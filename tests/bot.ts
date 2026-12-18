@@ -87,7 +87,8 @@ export function botInput(w: World, bot: Bot): InputCmd {
     if (melee) {
       // fists or a blade: get in close and keep swinging
       cmd.fire = d(near) < 90;
-      if (sees && d(near) > 40) { mx = near.x - p.x; my = near.y - p.y; }
+      // chase only what is close: something that keeps its distance would otherwise lead us around a wall for ever
+      if (sees && d(near) > 40 && (d(near) < 220 || inFight)) { mx = near.x - p.x; my = near.y - p.y; }
     } else {
       cmd.fire = sees || d(near) < 120;
       // a charge weapon only fires when the button is let go

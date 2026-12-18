@@ -60,6 +60,10 @@ export interface Player {
   dashT: number; dashCd: number; dashX: number; dashY: number;
   dashN: number; // dashes ready to use (boots can give a second one)
   parryT: number; parryCd: number;
+  parryMult: number; // the parry chain: what a parry gives back is multiplied by this
+  parryChainT: number; // the chain is lost when this runs out
+  parryCaught: boolean; // this press of parry caught something
+  parryNext: number; // what the chain becomes when this press is over
   parryFlash: number; // counts down after a successful parry (for the screen)
   slowT: number; weakT: number; // debuffs
   tickT: number; // time until a pool / cloud can hurt again

@@ -95,11 +95,12 @@ function strike(w: World, e: Enemy, range: number, damage: number, unblockable =
     if (p.dead || dist(e.x, e.y, p.x, p.y) >= range + 13) continue;
     if (!unblockable && p.parryT > 0) {
       const def = ENEMIES[e.type];
+      const chain = p.parryMult;
       parrySuccess(w, p, true);
       setState(e, 'chase');
       e.cd = Math.max(e.cd, 0.8);
       e.stunT = def.boss ? PARRY.bossStunTime : PARRY.stunTime;
-      hurtEnemy(w, e, hitPower(p) * PARRY.counterWeaponMult, p);
+      hurtEnemy(w, e, hitPower(p) * chain, p);
       return true;
     }
     if (damagePlayer(w, p, damage)) return true;

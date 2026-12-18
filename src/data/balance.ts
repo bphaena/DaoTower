@@ -68,12 +68,16 @@ export const PARRY = {
   radius: 46, // shots this close are caught
   successInvuln: 0.35,
   reflectSpeedMult: 1.7, // a caught shot flies back this much faster...
-  reflectDamageMult: 5, // ...and hits this much harder (or at least reflectWeaponMult x one hit of your weapon)
-  reflectWeaponMult: 2,
+  // What a parry gives back is the caught shot's own damage, or one hit of your weapon if that is more,
+  // times your PARRY CHAIN. The chain starts at 1 and grows with every parry in a row.
+  chainStart: 1,
+  chainStep: 0.5, // added by each parry that catches something
+  chainMax: 3,
+  chainTime: 6, // seconds without a parry before the chain is lost. A parry that catches nothing loses it at once
   stunTime: 1.7, // a parried melee attacker is stunned this long
   bossStunTime: 0.9,
   stunnedDamageTaken: 1.5, // stunned enemies take this much more damage
-  counterWeaponMult: 2, // parrying a melee hit also hurts the attacker: this x one hit of your weapon
+  // parrying a melee hit also hurts the attacker: one hit of your weapon x your parry chain
 };
 
 export const WEAPON_SLOTS = {

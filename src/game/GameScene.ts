@@ -68,6 +68,7 @@ export class GameScene extends Phaser.Scene {
   // minimap: fills in as the local player explores
   private miniTex?: Phaser.Textures.CanvasTexture;
   private miniImg?: Img;
+  private miniK = 2; // screen pixels per tile on the minimap
   private miniG!: Phaser.GameObjects.Graphics;
   private explored = new Uint8Array(0);
   private bossFound = false;
@@ -318,7 +319,7 @@ export class GameScene extends Phaser.Scene {
       case 'dash': playSound(this, 'dash'); this.burst(ev.x, ev.y - 10, 0x5af0ff, 6, 120); break;
       case 'parry':
         playSound(this, 'parry'); this.hitstop = 0.07;
-        this.float(ev.x, ev.y - 50, ev.melee ? 'PARRY! STUNNED' : 'PARRY!', '#5af0ff', 26, 900);
+        this.float(ev.x, ev.y - 50, `${ev.melee ? 'PARRY! STUNNED' : 'PARRY!'}${this.me.parryNext > PARRY.chainStart ? `  chain x${this.me.parryNext.toFixed(1)}` : ''}`, '#5af0ff', 26, 900);
         cam.shake(110, 0.006); cam.flash(90, 140, 240, 255);
         this.burst(ev.x, ev.y - 14, 0x5af0ff, 10, 260); this.burst(ev.x, ev.y - 14, 0xffffff, 6, 180);
         break;
@@ -455,7 +456,8 @@ export class GameScene extends Phaser.Scene {
       const mc = document.createElement('canvas');
       mc.width = f.w; mc.height = f.h;
       this.miniTex = this.textures.addCanvas('minimap', mc)!;
-      this.miniImg = this.add.image(W - 24 - f.w * 2, 92, 'minimap').setOrigin(0).setScale(2).setScrollFactor(0).setDepth(100000.5).setAlpha(0.92);
+      this.miniK = Math.min(2, 250 / f.w);
+      this.miniImg = this.add.image(W - 24 - f.w * this.miniK, 92, 'minimap').setOrigin(0).setScale(this.miniK).setScrollFactor(0).setDepth(100000.5).setAlpha(0.92);
     }
   }
 
@@ -830,6 +832,11 @@ export class GameScene extends Phaser.Scene {
       u.bar(24, ly + 22, 200, 4, p.boostT / KILL_REWARD.boostTime, 0x5af0ff);
       ly += 44;
     }
+    if (p.parryMult > PARRY.chainStart) {
+      u.text(24, ly, `PARRY CHAIN x${p.parryMult.toFixed(1)}  your parries hit back harder`, 14, '#ffffff');
+      u.bar(24, ly + 22, 200, 4, p.parryChainT / PARRY.chainTime, 0xffffff);
+      ly += 44;
+    }
     if (p.slowT > 0) { u.text(24, ly, `SLOWED ${p.slowT.toFixed(1)}s`, 14, '#9ab4ff'); ly += 20; }
     if (p.weakT > 0) { u.text(24, ly, `WEAKENED ${p.weakT.toFixed(1)}s — your hits do less`, 14, '#d0a0ff'); ly += 20; }
     if (this.saveFailed) u.text(24, ly, 'This browser will not let the game save (private window?)', 12, '#ff8a8a');
@@ -1063,7 +1070,8 @@ export class GameScene extends Phaser.Scene {
     }
     const d = DIFFICULTIES[w.run.difficulty];
     u.text(640, 572, `${d.name}: ${d.blurb}   ·   ${realmName(p.level)}, level ${p.level} (+${Math.round((p.level - 1) * CULTIVATION.damagePerLevel * 100)}% weapon damage)   ·   Year ${w.run.year}   ·   ${w.run.kills} kills, ${w.run.deaths} deaths`, 13, '#ffffff', 0.5, 0.5);
-    if (u.button(330, 596, 300, 44, 'RETURN TO THE TITLE', true, 0xffd23e)) {
+    if (u.button(330, 596, 300, 44, 'RESUME', true, 0x35d455)) { this.paused = false; playSound(this, 'pause'); }
+    if (u.button(650, 596, 300, 44, 'RETURN TO THE TITLE', true, 0xffd23e)) {
       // in the overworld and in heaven everything is already saved; in the tower you carry on from the start of the floor
       this.ended = true;
       this.scene.start('Title');
@@ -1428,9 +1436,9 @@ export class GameScene extends Phaser.Scene {
     if (!this.miniImg || this.paused) return;
     this.exploreT -= dt;
     if (this.exploreT <= 0) { this.exploreT = 0.15; this.explore(); }
-    const x0 = this.miniImg.x, y0 = this.miniImg.y, k = 2 / TILE;
-    u.rect(x0 - 3, y0 - 3, f.w * 2 + 6, f.h * 2 + 6, 0x05030a, 0.7);
-    u.frame(x0 - 3, y0 - 3, f.w * 2 + 6, f.h * 2 + 6, 0x4a2f66, 2);
+    const x0 = this.miniImg.x, y0 = this.miniImg.y, mk = this.miniK, k = mk / TILE;
+    u.rect(x0 - 3, y0 - 3, f.w * mk + 6, f.h * mk + 6, 0x05030a, 0.7);
+    u.frame(x0 - 3, y0 - 3, f.w * mk + 6, f.h * mk + 6, 0x4a2f66, 2);
     const seen = (x: number, y: number) => this.explored[Math.floor(y / TILE) * f.w + Math.floor(x / TILE)] === 1;
     const dot = (x: number, y: number, size: number, color: number) => g.fillStyle(color, 1).fillRect(x0 + x * k - size / 2, y0 + y * k - size / 2, size, size);
     for (const q of f.props) {
@@ -1442,7 +1450,7 @@ export class GameScene extends Phaser.Scene {
     for (const e of w.enemies) if (seen(e.x, e.y)) dot(e.x, e.y, (e.bossRoom && ENEMIES[e.type].boss) || e.champion ? 6 : 3, e.champion ? 0xff9a2e : 0xff3b3b);
     if (Math.floor(time / 250) % 2) dot(p.x, p.y, 5, 0xffffff); else dot(p.x, p.y, 5, 0x5af0ff);
     const left = w.enemies.length;
-    u.text(x0 + f.w, y0 + f.h * 2 + 8, `Enemies left on this floor: ${left}`, 12, left ? '#ff8a8a' : '#35d455', 0.5, 0);
+    u.text(x0 + (f.w * mk) / 2, y0 + f.h * mk + 8, `Enemies left on this floor: ${left}`, 12, left ? '#ff8a8a' : '#35d455', 0.5, 0);
   }
 }
 

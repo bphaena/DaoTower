@@ -257,7 +257,7 @@ export interface SegmentDef {
 
 const SEAL = 'Find the SEALED CHAMBER. Its guardian holds the way up';
 function fight(theme: string, tileset: string, title: string, shape: FloorShape, width: number, height: number, packs: number, boss: string, o: Partial<FloorDef> = {}): FloorDef {
-  return { kind: 'fight', theme, tileset, title, objective: SEAL, shape, width, height, packs, boss, furnaces: 1, partitions: Math.round((width * height) / 300), clutter: 0.36, chests: 3, champions: 1, ...o };
+  return { kind: 'fight', theme, tileset, title, objective: SEAL, shape, width, height, packs, boss, furnaces: width >= 140 ? 3 : 2, partitions: Math.round((width * height) / 300), clutter: 0.36, chests: width >= 140 ? 8 : 6, champions: width >= 140 ? 3 : 2, ...o };
 }
 /** The last floor of a segment: nothing but an antechamber and the ruler's throne room. */
 function throne(theme: string, tileset: string, title: string, boss: string): FloorDef {
@@ -270,47 +270,47 @@ export const SEGMENTS: SegmentDef[] = [
   {
     id: 'demons', theme: 'demons', name: 'The Demon Lands', blurb: 'Five floors of fire. The Demon King holds the throne.',
     floors: [
-      fight('demons', 'demon_wilds', 'The Demon Wilds', 'pools', 78, 52, 7, 'chieftain', { partySize: 4, enemyPool: ['hellhound', 'imp'], clutter: 0.4 }),
-      fight('demons', 'demon_outskirts', 'The Demon Kingdom Outskirts', 'cave', 84, 54, 8, 'crimsonblade'),
-      fight('demons', 'demon_city', 'The Demon Capital', 'rooms', 90, 58, 9, 'hellpriest'),
-      fight('demons', 'demon_palace', 'The Demon Palace', 'open', 90, 58, 10, 'general', { partySize: 6, clutter: 0.28 }),
+      fight('demons', 'demon_wilds', 'The Demon Wilds', 'pools', 156, 104, 21, 'chieftain', { partySize: 4, enemyPool: ['hellhound', 'imp'], clutter: 0.4 }),
+      fight('demons', 'demon_outskirts', 'The Demon Kingdom Outskirts', 'cave', 156, 104, 22, 'crimsonblade'),
+      fight('demons', 'demon_city', 'The Demon Capital', 'rooms', 128, 86, 18, 'hellpriest'),
+      fight('demons', 'demon_palace', 'The Demon Palace', 'open', 128, 86, 19, 'general', { partySize: 6, clutter: 0.28 }),
       throne('demons', 'demon_palace', 'The Demon Throne Room', 'demonking'),
     ],
   },
   {
     id: 'undead', theme: 'undead', name: 'The Lands of the Dead', blurb: 'Four floors of the restless dead. The Lich King holds the Bone Throne.',
     floors: [
-      fight('undead', 'undead_wilds', 'The Grave Wilds', 'open', 84, 54, 8, 'gravewarden', { partySize: 5, enemyPool: ['bonehound', 'bonearcher'], clutter: 0.5 }),
-      fight('undead', 'undead_outskirts', 'The Necropolis Outskirts', 'cave', 90, 58, 9, 'wraithblade'),
-      fight('undead', 'undead_city', 'The City of the Dead', 'rooms', 94, 60, 10, 'colossus'),
+      fight('undead', 'undead_wilds', 'The Grave Wilds', 'open', 156, 104, 21, 'gravewarden', { partySize: 5, enemyPool: ['bonehound', 'bonearcher'], clutter: 0.5 }),
+      fight('undead', 'undead_outskirts', 'The Necropolis Outskirts', 'cave', 156, 104, 22, 'wraithblade'),
+      fight('undead', 'undead_city', 'The City of the Dead', 'rooms', 128, 86, 18, 'colossus'),
       throne('undead', 'undead_city', 'The Bone Throne', 'lichking'),
     ],
   },
   {
     id: 'swamp', theme: 'swamp', name: 'The Sunken Mire', blurb: 'Four floors of bog and war drums. The Orc Warlord holds the hall.',
     floors: [
-      fight('swamp', 'swamp_marsh', 'The Drowned Marsh', 'pools', 84, 54, 8, 'goblinking', { partySize: 6, enemyPool: ['warg', 'slinger'], clutter: 0.45 }),
-      fight('swamp', 'swamp_warrens', 'The Goblin Warrens', 'cave', 88, 56, 9, 'boghag'),
-      fight('swamp', 'swamp_camp', 'The Orc War Camp', 'open', 90, 58, 10, 'blademaster', { clutter: 0.42 }),
+      fight('swamp', 'swamp_marsh', 'The Drowned Marsh', 'pools', 156, 104, 21, 'goblinking', { partySize: 6, enemyPool: ['warg', 'slinger'], clutter: 0.45 }),
+      fight('swamp', 'swamp_warrens', 'The Goblin Warrens', 'cave', 156, 104, 22, 'boghag'),
+      fight('swamp', 'swamp_camp', 'The Orc War Camp', 'open', 128, 86, 18, 'blademaster', { clutter: 0.42 }),
       throne('swamp', 'swamp_camp', "The Warlord's Hall", 'orcwarlord'),
     ],
   },
   {
     id: 'spiders', theme: 'spiders', name: 'The Silk Deeps', blurb: 'Four floors of web and venom. The Broodmother waits at the bottom of the dark.',
     floors: [
-      fight('spiders', 'spider_tunnels', 'The Webbed Tunnels', 'cave', 84, 54, 8, 'broodwarden', { partySize: 6, enemyPool: ['cavespider', 'spitter'] }),
-      fight('spiders', 'spider_hatchery', 'The Hatchery', 'pools', 88, 56, 9, 'silkdancer'),
-      fight('spiders', 'spider_city', 'The City of Silk', 'rooms', 92, 58, 10, 'venomseer'),
+      fight('spiders', 'spider_tunnels', 'The Webbed Tunnels', 'cave', 156, 104, 21, 'broodwarden', { partySize: 6, enemyPool: ['cavespider', 'spitter'] }),
+      fight('spiders', 'spider_hatchery', 'The Hatchery', 'pools', 156, 104, 22, 'silkdancer'),
+      fight('spiders', 'spider_city', 'The City of Silk', 'rooms', 128, 86, 18, 'venomseer'),
       throne('spiders', 'spider_city', "The Broodmother's Nest", 'broodmother'),
     ],
   },
   {
     id: 'spire', theme: 'spire', name: 'The Black Spire', blurb: 'Five floors of cold spellcraft. The Archmage holds the sanctum.',
     floors: [
-      fight('spire', 'spire_gardens', 'The Spire Gardens', 'pools', 80, 52, 7, 'headmaster', { partySize: 5, enemyPool: ['armor', 'apprentice'], clutter: 0.45 }),
-      fight('spire', 'spire_halls', 'The Apprentice Halls', 'rooms', 86, 56, 8, 'spellblade'),
-      fight('spire', 'spire_library', 'The Forbidden Library', 'rooms', 90, 58, 9, 'ironcolossus'),
-      fight('spire', 'spire_sanctum', 'The Laboratory', 'cave', 90, 58, 10, 'grandalchemist', { partySize: 6 }),
+      fight('spire', 'spire_gardens', 'The Spire Gardens', 'pools', 156, 104, 21, 'headmaster', { partySize: 5, enemyPool: ['armor', 'apprentice'], clutter: 0.45 }),
+      fight('spire', 'spire_halls', 'The Apprentice Halls', 'rooms', 156, 104, 22, 'spellblade'),
+      fight('spire', 'spire_library', 'The Forbidden Library', 'rooms', 128, 86, 18, 'ironcolossus'),
+      fight('spire', 'spire_sanctum', 'The Laboratory', 'cave', 128, 86, 19, 'grandalchemist', { partySize: 6 }),
       throne('spire', 'spire_sanctum', "The Archmage's Sanctum", 'archmage'),
     ],
   },

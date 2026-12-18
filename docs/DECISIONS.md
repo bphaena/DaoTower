@@ -142,6 +142,16 @@ The owner said: "Yeah push V1 to main and then build V2", and added customizatio
 
 - Call: the automated player still has to ascend on Normal through all five lands while dying freely. On Hard it only has to clear two lands in the time allowed: it is too simple to win its dropped gear back from a late ruler. A real player has not tried Hard in V2.
 
+## After the owner played V2 (2026-12-18)
+
+- Owner: floors "a LOT bigger, especially the first and second floors of each theme". Call: the first two floors of every land are 156 x 104 tiles (about 3.7 times the old area); later floors are 128 x 86 (about twice). Throne rooms are unchanged.
+- Call: bigger floors hold more of everything so they are not empty: 21 or 22 packs on the big floors (was 7 to 9), 18 or 19 on the others; 8 or 6 chests (was 3); 3 or 2 champions (was 1); 3 or 2 furnaces (was 1). This means more experience, gems and gear per floor than before. Not rebalanced yet.
+- Call: the map in the corner shrinks to fit the bigger floors.
+- Owner: the parry chain. Call on the details: a parry gives back the caught shot's own damage, or one hit of your weapon if that is more, times the chain. The chain is x1, then +0.5 per parry: x1, x1.5, x2, x2.5, x3 (the fifth parry in a row hits at x3). One press counts once however many shots it catches. It is lost by a parry that catches nothing, by 6 seconds without a parry, by dying, and on every new floor. A parried melee attacker is still stunned and still takes 50% more damage while stunned.
+- Call ("a bit OP"): Frost Seal every 28 s (was 20) and a smaller reach; Fire Blast every 18 s (was 14), smaller and about 30% weaker; Bone Call every 40 s (was 30) for 14 s (was 16). With Wind Step each dash takes 60% longer to come back.
+- Call ("wasn't noticeable"): boots give +16%, +11% or +6% speed (was 8, 5, 2) and 3, 6 or 10 armour (was 1, 3, 5).
+- Call: the automated player that plays carelessly can no longer finish five lands this size in two hours of game time, so its check is now "keeps climbing and clears at least three lands on Normal, one on Hard". The automated player that cannot die still has to finish the whole climb.
+
 ## Project
 
 - Call: the main game link showed a short "not released yet, play the beta" page until the owner said to release. **V1 was released to the main link on 2026-12-18** ("push V1 to main"). V2 is on the beta only.

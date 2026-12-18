@@ -26,7 +26,7 @@ Every number below lives in `src/data/` and can be changed without touching the 
 | Q | switch weapon (an empty slot is your fists) |
 | E | use, talk, pick up, open a chest, close a menu. In your house: put furniture on the spot you face |
 | G | use your robe's art, if it has one |
-| Esc, P or Tab | pause, and see everything about your weapons, robe and boots (C there shows the controls) |
+| Esc, P or Tab | pause (there is a RESUME button too), and see everything about your weapons, robe and boots (C there shows the controls) |
 | M | sound on / off |
 
 In menus, the number keys and F pick the options shown in [brackets]; the mouse works too.
@@ -36,7 +36,8 @@ In menus, the number keys and F pick the options shown in [brackets]; the mouse 
 - 100 health, +6 per cultivation level. Walk speed 190.
 - After being hit you cannot be hit again for half a second.
 - **Dash:** very fast for 0.15 s, safe for 0.2 s, ready again after 0.8 s.
-- **Parry:** lasts 0.2 s. A caught shot flies back 1.7 times faster and hits 5 times harder (at least twice one hit of your weapon). A parried melee attacker is hurt and stunned 1.7 s (a guardian 0.9 s) and takes 50% more damage while stunned. A parry that catches nothing has a 0.6 s wait. Purple attacks cannot be parried: dash.
+- **Parry:** lasts 0.2 s. A caught shot flies back 1.7 times faster. A parried melee attacker is hurt and stunned 1.7 s (a guardian 0.9 s) and takes 50% more damage while stunned. A parry that catches nothing has a 0.6 s wait. Purple attacks cannot be parried: dash.
+- **Parry chain:** a parry gives back the shot's own damage, or one hit of your weapon if that is more, times your chain. The chain starts at x1 and each parry in a row adds 0.5, up to x3. A parry that catches nothing, 6 s without a parry, dying, or a new floor puts it back to x1.
 - **Critical hits:** 5% chance, 2.5 times damage.
 - **Battle momentum:** every kill heals 2 and gives +20% speed and +25% attack rate for 4 s, stacking up to 3 times.
 
@@ -118,9 +119,9 @@ You wear one robe and one pair of boots. They have a rarity and durability like 
 | Daoist Robe | 6 | a normal extra stat |
 | Spirit Silk Robe | 4 | a strong extra stat (x1.5) |
 | Battle Robe | 10 | a weak extra stat (x0.7) |
-| Cloud Sandals | 1 | +8% speed |
-| Traveller's Boots | 3 | +5% speed |
-| Iron-shod Boots | 5 | +2% speed |
+| Cloud Sandals | 3 | +16% speed |
+| Traveller's Boots | 6 | +11% speed |
+| Iron-shod Boots | 10 | +6% speed |
 
 Higher rarity makes all of it stronger. Each piece also rolls between 85% and 130% of its numbers.
 
@@ -129,10 +130,10 @@ Higher rarity makes all of it stronger. Each piece also rolls between 85% and 13
 | Art | On | What it does |
 |---|---|---|
 | Iron Leg | boots | always on: your kick hits twice as hard and reaches 30% further |
-| Wind Step | boots | always on: you can dash twice in a row |
-| Frost Seal | robe | G: freezes every enemy within 280 for 2.5 s. Not guardians. Ready again after 20 s |
-| Fire Blast | robe | G: burns every enemy within 230 for 45 (more with your level). Ready again after 14 s |
-| Bone Call | robe | G: three friendly skeletons fight beside you for 16 s. They grow with your level. Ready again after 30 s |
+| Wind Step | boots | always on: you can dash twice in a row, but each dash takes 60% longer to come back |
+| Frost Seal | robe | G: freezes every enemy within 230 for 2.5 s. Not guardians. Ready again after 28 s |
+| Fire Blast | robe | G: burns every enemy within 210 for 32 (more with your level). Ready again after 18 s |
+| Bone Call | robe | G: three friendly skeletons fight beside you for 14 s. They grow with your level. Ready again after 40 s |
 
 At 0 durability a piece gives half its armour and stat, and its art sleeps until the blacksmith mends it. Getting hit wears your robe and boots a little.
 
@@ -145,7 +146,7 @@ Hair style (5), hair colour (8), headband colour (7, or none), skin (6) and clot
 - Gems are the only currency. You start with 100. Enemies drop them; guardians drop a lot.
 - An enemy may also drop a qi orb (20%, worth 2 full charges), a health orb (6%, heals 15) or a piece of gear (3%; about one in three of those is a robe or boots, the rest weapons). Guardians always leave gear, luckier than usual; rulers leave two, luckier still. Champions always leave one.
 - **Rarity is capped by how far you have climbed:** floors 1 to 3 give Orange at most, and one tier more opens every 3 floors. Deeper floors are also luckier. The furnace can break through the cap.
-- **Chests:** up to 3 are hidden on every floor except a throne room. Each holds gems (60, more on deeper floors) and, 6 times in 10, a piece of gear rolled with extra luck.
+- **Chests:** 8 are hidden on the big floors and 6 on the others (none in a throne room). Each holds gems (60, more on deeper floors) and, 6 times in 10, a piece of gear rolled with extra luck.
 - Things on the ground vanish after 40 s, except gear you dropped by dying on Hard.
 
 ## The Overworld
@@ -178,10 +179,10 @@ The mirror by the wall changes how you look. The house belongs to that world: a 
 
 ## The tower
 
-- A floor is a big land with packs of 3 to 5 enemies. Nothing respawns. Floors come in four shapes: open land, caves, land cut up by pools (water, lava or bog: you cannot cross, shots can), and halls of rooms.
+- A floor is a very big land with about 20 packs of 3 to 5 enemies. The first two floors of each land are the biggest. Nothing respawns. Floors come in four shapes: open land, caves, land cut up by pools (water, lava or bog: you cannot cross, shots can), and halls of rooms.
 - Somewhere on it is the **sealed chamber**. Step in and it seals behind you; the floor's guardian and its guards wake up. Clear the chamber and the portal inside it opens: that is the way up.
 - You do not have to kill the packs outside.
-- Each floor also has one **champion**: a normal enemy, bigger, tougher and marked in gold. It always drops gear. Chests and champions show on the map.
+- Each floor also has 2 or 3 **champions**: normal enemies, bigger, tougher and marked in gold. Each always drops gear. Chests and champions show on the map.
 - The last floor of a land is a small throne room with only the ruler.
 - If you run out of spare qi in a guardian fight, a qi orb appears every 8 s.
 

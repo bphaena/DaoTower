@@ -99,6 +99,9 @@ export function gainXp(w: World, p: Player, amount: number): void {
 
 /** The player's parry caught something. */
 export function parrySuccess(w: World, p: Player, melee: boolean): void {
+  // the chain grows once per press, however many shots that press caught
+  if (!p.parryCaught) { p.parryCaught = true; p.parryNext = Math.min(PARRY.chainMax, p.parryMult + PARRY.chainStep); }
+  p.parryChainT = PARRY.chainTime;
   p.parryCd = 0;
   p.parryFlash = 0.3;
   p.invuln = Math.max(p.invuln, PARRY.successInvuln);

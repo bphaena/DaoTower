@@ -78,7 +78,7 @@ function beginLife(w: World, seed: number, difficulty: DifficultyId, playerCount
 export function makePlayer(w: World, id: number, look?: PlayerLook): Player {
   const p: Player = {
     id, x: 0, y: 0, aim: -Math.PI / 2, moving: false,
-    dashT: 0, dashCd: 0, dashN: 1, dashX: 0, dashY: 0, parryT: 0, parryCd: 0, parryFlash: 0, slowT: 0, weakT: 0, tickT: 0,
+    dashT: 0, dashCd: 0, dashN: 1, dashX: 0, dashY: 0, parryT: 0, parryCd: 0, parryMult: PARRY.chainStart, parryChainT: 0, parryCaught: false, parryNext: PARRY.chainStart, parryFlash: 0, slowT: 0, weakT: 0, tickT: 0,
     weapon: makeGear(newId(w), PLAYER.startWeapon, 0), offhand: null, switchT: 0, burstLeft: 0, burstT: 0, charge: 0, bloom: 0,
     robe: null, boots: null, artCd: 0, look: cleanLook(look),
     reloadT: 0, drawing: false, fireCd: 0, kickCd: 0, swingT: 0,
@@ -157,7 +157,7 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): voi
 
 /** Forget everything short-lived about a player (when arriving somewhere, or coming back from a death). */
 function clearMoment(p: Player): void {
-  p.menu = null; p.dashT = 0; p.parryT = 0; p.slowT = 0; p.weakT = 0; p.charge = 0; p.bloom = 0; p.burstLeft = 0;
+  p.menu = null; p.dashT = 0; p.parryT = 0; p.parryMult = p.parryNext = PARRY.chainStart; p.parryChainT = 0; p.parryCaught = false; p.slowT = 0; p.weakT = 0; p.charge = 0; p.bloom = 0; p.burstLeft = 0;
   p.reloadT = 0; p.drawing = false; p.parryCd = Math.min(p.parryCd, 0); p.swingT = 0;
 }
 
@@ -297,8 +297,8 @@ function populate(w: World, rng: Rng): void {
       for (let i = 0; i < n; i++) {
         const type = rng.weighted(pool, (id) => ENEMIES[id].spawnWeight);
         const e = place(type, s.x, s.y, i, n, 46, level + (rng.chance(POPULATION.eliteChance) ? 1 : 0));
-        // the last packs placed are led by a champion: a mini boss
-        if (i === 0 && k >= (def.packs ?? 0) - (def.champions ?? 0)) makeChampion(e);
+        // the first packs that find a place are led by a champion: a mini boss
+        if (i === 0 && centers.length <= (def.champions ?? 0)) makeChampion(e);
       }
       break;
     }
@@ -397,12 +397,22 @@ function resolveDeath(w: World): void {
 
 // ---------------------------------------------------------------- players
 
+/** A press of parry is over: it either built the chain or, having caught nothing, lost it. */
+function endParry(p: Player): void {
+  p.parryMult = p.parryCaught ? p.parryNext : PARRY.chainStart;
+  p.parryNext = p.parryMult; p.parryCaught = false;
+}
+
 function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void {
   p.invuln -= dt; p.hurtT -= dt; p.fireCd -= dt; p.kickCd -= dt; p.swingT -= dt;
   p.artCd -= dt; p.parryCd -= dt; p.parryFlash -= dt; p.slowT -= dt; p.weakT -= dt; p.switchT -= dt; p.tickT -= dt;
-  if (p.parryT > 0) p.parryT -= dt;
+  if (p.parryT > 0) {
+    p.parryT -= dt;
+    if (p.parryT <= 0) endParry(p);
+  }
+  if (p.parryChainT > 0) { p.parryChainT -= dt; if (p.parryChainT <= 0 && p.parryT <= 0) p.parryMult = p.parryNext = PARRY.chainStart; }
   if (p.boostT > 0) { p.boostT -= dt; if (p.boostT <= 0) p.boostStacks = 0; }
-  if (p.dead) { p.moving = false; p.charge = 0; p.dashT = 0; p.parryT = 0; return; }
+  if (p.dead) { p.moving = false; p.charge = 0; p.dashT = 0; p.parryT = 0; p.parryMult = p.parryNext = PARRY.chainStart; p.parryCaught = false; return; }
   const f = w.floor;
   const boost = p.boostStacks / KILL_REWARD.maxStacks;
   const worn = wornStats(p);
@@ -410,7 +420,7 @@ function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void {
   // dashes come back one at a time (boots with Wind Step hold two)
   const maxDash = worn.bootsArt === 'windstep' ? ARMOR_TUNING.windstepDashes : 1;
   if (p.dashN > maxDash) p.dashN = maxDash;
-  if (p.dashN < maxDash) { p.dashCd -= dt; if (p.dashCd <= 0) { p.dashN++; p.dashCd = p.dashN < maxDash ? DASH.cooldown : 0; } }
+  if (p.dashN < maxDash) { p.dashCd -= dt; if (p.dashCd <= 0) { p.dashN++; p.dashCd = p.dashN < maxDash ? DASH.cooldown * (maxDash > 1 ? ARMOR_TUNING.windstepRecharge : 1) : 0; } }
 
   // --- move, dash
   let mx = cmd.moveX, my = cmd.moveY;
@@ -421,7 +431,7 @@ function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void {
   if (cmd.dash && p.dashN > 0 && p.dashT <= 0 && !p.menu) {
     // dash the way you are moving, or the way you are aiming if standing still
     p.dashX = p.moving ? mx : Math.cos(p.aim); p.dashY = p.moving ? my : Math.sin(p.aim);
-    p.dashT = DASH.time; p.dashN--; if (p.dashCd <= 0) p.dashCd = DASH.cooldown;
+    p.dashT = DASH.time; p.dashN--; if (p.dashCd <= 0) p.dashCd = DASH.cooldown * (maxDash > 1 ? ARMOR_TUNING.windstepRecharge : 1);
     p.invuln = Math.max(p.invuln, DASH.invuln);
     w.events.push({ type: 'dash', x: p.x, y: p.y });
   }
@@ -435,6 +445,7 @@ function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void {
 
   // --- parry
   if (cmd.parry && p.parryCd <= 0 && !p.menu) {
+    if (p.parryT > 0) endParry(p); // pressed again before the last one was over
     p.parryT = PARRY.window;
     p.parryCd = PARRY.window + PARRY.cooldown;
     w.events.push({ type: 'sound', name: 'parrySwing' });
@@ -1081,7 +1092,7 @@ function stepProjectiles(w: World, dt: number): void {
           const sp = Math.hypot(pr.vx, pr.vy) * PARRY.reflectSpeedMult;
           pr.fromPlayer = true; pr.ownerId = p.id; pr.parried = true; pr.homing = 0; pr.effect = '';
           pr.vx = Math.cos(p.aim) * sp; pr.vy = Math.sin(p.aim) * sp;
-          pr.damage = Math.max(pr.damage * PARRY.reflectDamageMult, hitPower(p) * PARRY.reflectWeaponMult);
+          pr.damage = Math.max(pr.damage, hitPower(p)) * p.parryMult;
           pr.life = 1.2; pr.bounces = 0; pr.hit = [];
           parrySuccess(w, p, false);
           break;

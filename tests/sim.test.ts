@@ -330,6 +330,30 @@ describe('4. combat', () => {
     expect(w.projectiles[0].fromPlayer).toBe(true);
     expect(w.run.parries).toBe(1);
   });
+  it('a parry gives back x1 at first; each parry in a row builds the chain to x3; a miss, a wait or a new floor loses it', () => {
+    const w = openArena();
+    const p = w.players[0];
+    const shot = (damage: number) => w.projectiles.push({ id: 6000 + w.projectiles.length, kind: 'bolt', look: 'fireball', spin: false, fromPlayer: false, ownerId: 0, x: p.x, y: p.y - 30, vx: 0, vy: 300, damage, radius: 6, life: 2, pierce: 0, bounces: 0, charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', unblockable: false, parried: false, hit: [], dead: false });
+    const parryOne = () => { w.projectiles.length = 0; shot(1000); run(w, { parry: true }, 1); run(w, {}, 2); const d = w.projectiles[0].damage; run(w, {}, 20); return d; };
+    expect(parryOne()).toBe(1000); // nothing extra right away
+    expect(p.parryMult).toBe(1.5);
+    expect(parryOne()).toBe(1500);
+    for (let i = 0; i < 6; i++) parryOne();
+    expect(p.parryMult).toBe(balance.PARRY.chainMax);
+    expect(parryOne()).toBe(3000);
+    // several shots caught by one press count once
+    p.parryMult = p.parryNext = 1; w.projectiles.length = 0; shot(10); shot(10); shot(10);
+    run(w, { parry: true }, 1); run(w, {}, 20);
+    expect(p.parryMult).toBe(1.5);
+    // a parry that catches nothing loses the chain
+    w.projectiles.length = 0; p.parryMult = p.parryNext = 2.5; p.parryChainT = 5;
+    run(w, { parry: true }, 1); run(w, {}, 30);
+    expect(p.parryMult).toBe(1);
+    // so does waiting too long
+    p.parryMult = p.parryNext = 2.5; p.parryChainT = 0.2; p.parryCd = 0;
+    run(w, {}, 30);
+    expect(p.parryMult).toBe(1);
+  });
   it('cultivation: kills give experience, levels give health and damage, and the realms have names', () => {
     const w = openArena();
     const p = w.players[0];

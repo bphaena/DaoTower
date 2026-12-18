@@ -159,11 +159,18 @@ try {
   check(await world((w) => w.enemies.some((e) => e.frozenT > 0) && w.players[0].artCd > 0), 'Frost Seal did not freeze anything');
   await sleep(600); await shot('frozen');
   await page.evaluate('window.__dst.giveArmor("silk", 4, "fire")'); await world((w) => { w.players[0].artCd = 0; });
-  await nearPack(110); await sleep(400);
   const hpSum = () => world((w) => w.enemies.reduce((n, e) => n + e.hp, 0) + w.enemies.length * 1e6);
-  const hp0 = await hpSum();
-  await key('g', 120); await shot('art-fire-blast');
-  check((await hpSum()) < hp0, 'Fire Blast did not burn anything');
+  let burned = false;
+  // stand beside the nearest pack (trying each side, in case a wall is in the way) and let it go
+  for (const dy of [70, -70, 40]) {
+    await world((w) => { w.players[0].artCd = 0; });
+    await nearPack(dy); await sleep(150);
+    const hp0 = await hpSum();
+    await key('g', 120);
+    if (!burned) await shot('art-fire-blast');
+    if ((await hpSum()) < hp0) { burned = true; break; }
+  }
+  check(burned, 'Fire Blast did not burn anything');
   await page.evaluate('window.__dst.giveArmor("daoist", 2, "summon")'); await world((w) => { w.players[0].artCd = 0; });
   await nearPack(160); await sleep(300); await key('g', 900); await shot('art-bone-call');
   check(await world((w) => w.allies.length === 3), 'Bone Call did not raise three skeletons');
@@ -179,7 +186,7 @@ try {
     for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { const tx = Math.floor(c.x / 48) + dx, ty = Math.floor(c.y / 48) + dy; if (f.tiles[ty * f.w + tx] === 0) { p.x = (tx + 0.5) * 48; p.y = (ty + 0.5) * 48; break; } } })()`);
   await sleep(400); await shot('chest'); await key('e', 500); await shot('chest-open');
   check(await world((w) => w.run.chests === 1 && w.floor.props.some((x) => x.kind === 'chest' && x.open)), 'The chest did not open');
-  check(await world((w) => w.enemies.filter((e) => e.champion).length === 1), 'Every floor should have a champion');
+  check(await world((w) => w.enemies.filter((e) => e.champion).length === w.floor.def.champions), 'Every floor should have its champions');
   await world((w) => { const e = w.enemies.find((x) => x.champion); const p = w.players[0]; p.x = e.x; p.y = e.y + 170; });
   await page.mouse.move(640, 230); await sleep(900); await shot('champion');
   await page.mouse.down(); await sleep(1500); await page.mouse.up();

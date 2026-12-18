@@ -208,3 +208,20 @@ My words are in `GAME_BRIEF.md`, appendix A7. All of it is built in V2 except:
 
 - "It still felt like a box that I was hunting for inside another box, the maps did not feel interesting, dynamic, rewarding, or unique."
 - (Claude's note: V2 changed the shape of the walls, but every floor is still one big area where you look for one sealed chamber. That goal is what has to change. No version yet.)
+
+## Said after playing the undead floors in V2 (2026-12-18)
+
+### Done on the beta the same day
+
+- "Played the undead zones, much better map, but I want them all a LOT bigger, especially the first and second floors of each theme."
+- "Also parry should not return extra damage right away. Each parry should build up a return damage multiplier starting at 1x building to 3x. I can beat the reskinned speed dealers with about 3 parries currently. A missed parry or too much time between them should reset the multiplier. Also reset it between floors. I can also beat the reskinned big pharma in two cycles of it's burst shots."
+- "The abilities all feel good though they are a bit busted and OP." / "Robe art felt good but a bit op" (They were turned down a little.)
+- "Boots, the extra speed wasn't noticeable nor was the armor but the double dash was cool, all be it a bit OP" (Speed and armour on boots were about doubled; the double dash comes back slower.)
+- "Pause screen looks good but needs a resume button."
+
+### Not placed in a version yet
+
+- **Difficulty:** "the more I play the less the difficulty settings make sense with no way out, it's really just "how much do you get punished for failing?""
+- **The house:** "The house works find but all the stuff feels useless which kinda sucks"
+- **Inventory:** "We will at some point need a better inventory system for viewing lots of drops on the ground at once as well as taking things without equipping them so they can be cooked down for mats or upgrades or eventually specific parts or materials."
+- **Pause screen:** "will likely need a full redesign when we have the full inventory system"
