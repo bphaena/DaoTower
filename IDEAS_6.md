@@ -203,3 +203,8 @@ My words are in `GAME_BRIEF.md`, appendix A7. All of it is built in V2 except:
 
 - Nicer, more detailed art for "the weapons and eventually the rest of the game". No version yet.
 - "We don't need to go too crazy here, just a natural progression of the loot system." (So robes and boots stayed small: no sets, no enchantments, not refinable. Those wait for the loot-made-of-parts idea above.)
+
+## Said after trying V2 (2026-12-18, after beating the demon floors)
+
+- "It still felt like a box that I was hunting for inside another box, the maps did not feel interesting, dynamic, rewarding, or unique."
+- (Claude's note: V2 changed the shape of the walls, but every floor is still one big area where you look for one sealed chamber. That goal is what has to change. No version yet.)

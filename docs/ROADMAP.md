@@ -24,6 +24,7 @@ Every judgment call is in `DECISIONS.md` under "V2".
 
 Known rough edges in V2:
 
+- **The maps missed (owner, 2026-12-18):** "It still felt like a box that I was hunting for inside another box, the maps did not feel interesting, dynamic, rewarding, or unique." The floor shapes changed but the goal on every floor did not. Not yet placed in a version.
 - **Balance is untested by a person.** 22 floors is a much longer climb than V1's 9. The automated player, which plays carelessly, died about 80 times on Normal before ascending and could not finish Hard.
 - The three new lands reuse the ten enemy behaviours from V1 with new looks and numbers. No new attack patterns.
 - Only the player character got the nicer art. Weapons, enemies, buildings and floors are as before. There is still no music.
