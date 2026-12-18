@@ -1,14 +1,20 @@
 import Phaser from 'phaser';
 import { createAssets, playSound, preloadAssets, unlockAudio } from '../assets/loader';
-import { CHIP_DENOMS } from '../data/balance';
-import { CLASSES } from '../data/classes';
+import { DIFFICULTIES, GEM_DENOMS, type DifficultyId } from '../data/balance';
+import { SEGMENTS } from '../data/floors';
+import { realmName } from '../sim/core';
 import { addFeedbackButton, setFeedbackInfo } from './feedback';
 import { RES } from './main';
+import { BUILT, CHANNEL, loadSave } from './storage';
 import { fitCamera, FONT } from './ui';
 
-export const CONTROLS = [
-  'WASD move', 'MOUSE aim', 'CLICK shoot', 'R reload', 'SHIFT dash', 'SPACE parry', 'Q switch gun', 'E use', 'RIGHT CLICK throw chip', 'TAB pause + controls',
+export const CONTROLS: [string, string][] = [
+  ['W A S D', 'move'], ['Mouse', 'aim'], ['Left click', 'attack (hold: charge Sword Intent)'], ['Right click / F', 'kick'], ['R', 'recharge qi'],
+  ['Shift', 'dash: you cannot be hurt mid-dash'], ['Space', 'parry: press just before a hit lands'], ['Q', 'switch weapon (empty slot = fists)'],
+  ['E', 'use / talk / pick up'], ['Esc / P / Tab', 'pause, and see your weapons'], ['M', 'sound on / off'],
 ];
+
+const IMPACT = 'Impact, "Arial Black", sans-serif';
 
 export class TitleScene extends Phaser.Scene {
   constructor() { super('Title'); }
@@ -18,46 +24,91 @@ export class TitleScene extends Phaser.Scene {
     createAssets(this);
     fitCamera(this, RES);
     const cx = 640;
+    this.cameras.main.setBackgroundColor('#0b0710');
     setFeedbackInfo(() => 'title screen');
     addFeedbackButton(this, 16, 14);
     // the beta link says so, so nobody mistakes it for the main game
-    const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
-    if (env.VITE_CHANNEL === 'beta') this.add.text(1264, 14, `BETA  test build\n${env.VITE_BUILT ?? ''}`, { fontFamily: FONT, fontSize: '15px', color: '#ff5ad1', align: 'right' }).setOrigin(1, 0).setDepth(1000);
-    // falling chips in the background
-    for (let i = 0; i < 40; i++) {
-      const im = this.add.image(Phaser.Math.Between(0, 1280), Phaser.Math.Between(-720, 0), `chip_${i % CHIP_DENOMS.length}`).setScale(Phaser.Math.Between(3, 6)).setAlpha(0.35);
-      this.tweens.add({ targets: im, y: 760, angle: 360, duration: Phaser.Math.Between(4000, 9000), repeat: -1, delay: Phaser.Math.Between(0, 4000) });
+    if (CHANNEL === 'beta') this.add.text(1264, 14, `BETA  test build\n${BUILT}`, { fontFamily: FONT, fontSize: '15px', color: '#ff5ad1', align: 'right' }).setOrigin(1, 0).setDepth(1000);
+    // gems drifting up, like sparks
+    for (let i = 0; i < 36; i++) {
+      const im = this.add.image(Phaser.Math.Between(0, 1280), Phaser.Math.Between(720, 1440), `gem_${i % GEM_DENOMS.length}`).setScale(Phaser.Math.Between(2, 5)).setAlpha(0.28);
+      this.tweens.add({ targets: im, y: -40, angle: 180, duration: Phaser.Math.Between(6000, 12000), repeat: -1, delay: Phaser.Math.Between(0, 5000) });
     }
-    const words = ['LOOT', 'LOOT', 'SPINN'];
-    const colors = ['#ffd23e', '#ff5ad1', '#2ee6d6'];
+    // D6 — the name, as three stacked words
+    const words = ['DAO!', 'SPIRIT!', 'TOWER!'];
+    const colors = ['#ffd23e', '#ff3b1e', '#3aff7a'];
     words.forEach((wd, i) => {
-      const t = this.add.text(cx, 76 + i * 104, wd, { fontFamily: 'Impact, "Arial Black", sans-serif', fontSize: '104px', color: colors[i], stroke: '#0b0710', strokeThickness: 12 }).setOrigin(0.5);
-      t.setShadow(6, 6, '#7a1030', 0, true, true);
+      const t = this.add.text(cx, 70 + i * 92, wd, { fontFamily: IMPACT, fontSize: '96px', color: colors[i], stroke: '#0b0710', strokeThickness: 12 }).setOrigin(0.5);
+      t.setShadow(6, 6, '#3a0a1c', 0, true, true);
       this.tweens.add({ targets: t, scale: 1.05, duration: 700, yoyo: true, repeat: -1, delay: i * 150, ease: 'Sine.inOut' });
     });
-    // pick who to play: click a card, or press 1 / 2 / 3
-    this.add.text(cx, 392, 'WHO ARE YOU PLAYING?', { fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#c8b8e0' }).setOrigin(0.5);
-    const ids = Object.keys(CLASSES).filter((id) => CLASSES[id].playable);
-    const cardW = 372, gap = 18, x0 = cx - (ids.length * cardW + (ids.length - 1) * gap) / 2;
-    const tints = [0xffd23e, 0xff5ad1, 0x9aff6a];
+    this.add.image(cx - 330, 190, 'char_cultivator_0').setScale(9);
+    this.add.image(cx + 330, 150, 'char_demonking_0').setScale(7).setFlipX(true);
+    this.add.image(cx + 430, 230, 'char_lichking_0').setScale(6).setFlipX(true);
+
+    const save = loadSave();
+    const run = save.run;
+    const menu = this.add.container(0, 0), pick = this.add.container(0, 0).setVisible(false);
     let started = false;
-    const go = (id: string) => { if (started) return; started = true; unlockAudio(); playSound(this, 'buy'); this.scene.start('Game', { classId: id }); };
+    const start = (data: object) => { if (started) return; started = true; unlockAudio(); playSound(this, 'buy'); this.scene.start('Game', data); };
+    const button = (into: Phaser.GameObjects.Container, x: number, y: number, w: number, h: number, label: string, color: number, fn: () => void, size = 30) => {
+      const box = this.add.rectangle(x, y, w, h, 0x1c1228, 0.96).setStrokeStyle(3, color).setInteractive({ useHandCursor: true });
+      const t = this.add.text(x, y, label, { fontFamily: FONT, fontSize: `${size}px`, fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5);
+      box.on('pointerover', () => box.setFillStyle(0x3a2a52, 0.98));
+      box.on('pointerout', () => box.setFillStyle(0x1c1228, 0.96));
+      box.on('pointerdown', fn);
+      into.add([box, t]);
+      return box;
+    };
+
+    // --- first screen: continue / new game
+    const showPick = () => { unlockAudio(); playSound(this, 'menu'); menu.setVisible(false); pick.setVisible(true); };
+    let y = 372;
+    if (run) {
+      const p = run.players[0];
+      const where = run.loc.kind === 'tower' ? SEGMENTS[run.loc.segment].floors[run.loc.floor].title : run.loc.kind === 'heaven' ? 'The Heavenly Realm' : 'The Overworld';
+      button(menu, cx, y, 520, 64, '[ENTER]  CONTINUE', 0x35d455, () => start({ mode: 'continue' }));
+      menu.add(this.add.text(cx, y + 48, `${DIFFICULTIES[run.run.difficulty].name}  ·  ${realmName(p.level)} (level ${p.level})  ·  ${where}  ·  year ${run.run.year}`, { fontFamily: FONT, fontSize: '14px', color: '#c8b8e0' }).setOrigin(0.5));
+      this.input.keyboard?.on('keydown-ENTER', () => { if (menu.visible) start({ mode: 'continue' }); });
+      y += 104;
+    }
+    button(menu, cx, y, 520, 64, run ? '[N]  NEW GAME' : '[ENTER]  NEW GAME', 0xffd23e, showPick);
+    if (run) menu.add(this.add.text(cx, y + 48, 'Starting a new game replaces the journey above. Your record of finished lives is kept.', { fontFamily: FONT, fontSize: '13px', color: '#ff8a8a' }).setOrigin(0.5));
+    else this.input.keyboard?.on('keydown-ENTER', () => { if (menu.visible) showPick(); });
+    this.input.keyboard?.on('keydown-N', () => { if (menu.visible) showPick(); });
+    const asc = save.records.filter((r) => r.outcome === 'ascended').length, fallen = save.records.length - asc;
+    if (save.records.length) menu.add(this.add.text(cx, 590, `Finished lives on this save:  ${asc} ascended,  ${fallen} fallen`, { fontFamily: FONT, fontSize: '15px', color: '#ffe89a' }).setOrigin(0.5));
+    menu.add(this.add.text(cx, 640, CONTROLS.slice(0, 9).map(([k, v]) => `${k} ${v.split(':')[0].split('(')[0].trim()}`).join('    '), { fontFamily: FONT, fontSize: '12px', color: '#8878a0', align: 'center', wordWrap: { width: 1220 } }).setOrigin(0.5));
+    menu.add(this.add.text(cx, 696, 'Your game is saved in this browser as you play.', { fontFamily: FONT, fontSize: '13px', color: '#8878a0' }).setOrigin(0.5));
+
+    // --- second screen: the difficulty box (D41)
+    pick.add(this.add.text(cx, 352, 'CHOOSE WHAT DEATH COSTS', { fontFamily: FONT, fontSize: '22px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5));
+    pick.add(this.add.text(cx, 378, 'This is set for the whole journey and cannot be changed later.', { fontFamily: FONT, fontSize: '13px', color: '#c8b8e0' }).setOrigin(0.5));
+    const ids: DifficultyId[] = ['normal', 'hard', 'hardcore'];
+    const cardW = 372, gap = 18, x0 = cx - (ids.length * cardW + (ids.length - 1) * gap) / 2;
+    const go = (d: DifficultyId) => start({ mode: 'new', difficulty: d });
     ids.forEach((id, i) => {
-      const k = CLASSES[id], x = x0 + i * (cardW + gap), y = 412, col = tints[i % tints.length], hex = '#' + col.toString(16).padStart(6, '0');
-      const box = this.add.rectangle(x, y, cardW, 196, 0x140e20, 0.94).setOrigin(0).setStrokeStyle(3, 0x4a3a6a).setInteractive({ useHandCursor: true });
-      box.on('pointerover', () => box.setStrokeStyle(4, col).setFillStyle(0x221634, 0.96));
-      box.on('pointerout', () => box.setStrokeStyle(3, 0x4a3a6a).setFillStyle(0x140e20, 0.94));
+      const d = DIFFICULTIES[id], x = x0 + i * (cardW + gap), yy = 400, hex = '#' + d.color.toString(16).padStart(6, '0');
+      const box = this.add.rectangle(x, yy, cardW, 220, 0x140e20, 0.96).setOrigin(0).setStrokeStyle(3, 0x4a3a6a).setInteractive({ useHandCursor: true });
+      box.on('pointerover', () => box.setStrokeStyle(4, d.color).setFillStyle(0x221634, 0.98));
+      box.on('pointerout', () => box.setStrokeStyle(3, 0x4a3a6a).setFillStyle(0x140e20, 0.96));
       box.on('pointerdown', () => go(id));
-      this.add.image(x + 44, y + 70, `char_${id}_0`).setScale(4);
-      this.add.text(x + 86, y + 12, `[${i + 1}] ${k.name}`, { fontFamily: FONT, fontSize: '24px', fontStyle: 'bold', color: '#ffffff' });
-      this.add.text(x + 86, y + 42, k.className, { fontFamily: FONT, fontSize: '16px', fontStyle: 'bold', color: hex });
-      this.add.text(x + 86, y + 66, k.blurb, { fontFamily: FONT, fontSize: '12px', color: hex, wordWrap: { width: cardW - 98 } });
-      this.add.text(x + 16, y + 112, k.how.join('\n'), { fontFamily: FONT, fontSize: '13px', color: '#c8b8e0', lineSpacing: 3 });
-      this.input.keyboard?.on(`keydown-${['ONE', 'TWO', 'THREE'][i]}`, () => go(id));
+      pick.add([box,
+        this.add.text(x + cardW / 2, yy + 34, `[${i + 1}] ${d.name}`, { fontFamily: IMPACT, fontSize: '40px', color: hex, stroke: '#0b0710', strokeThickness: 6 }).setOrigin(0.5),
+        this.add.text(x + cardW / 2, yy + 78, d.blurb, { fontFamily: FONT, fontSize: '16px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5),
+        this.add.text(x + cardW / 2, yy + 150, d.detail.join('\n'), { fontFamily: FONT, fontSize: '14px', color: '#c8b8e0', align: 'center', lineSpacing: 5 }).setOrigin(0.5),
+      ]);
+      this.input.keyboard?.on(`keydown-${['ONE', 'TWO', 'THREE'][i]}`, () => { if (pick.visible) go(id); });
     });
-    this.add.text(cx, 652, CONTROLS.join('     '), { fontFamily: FONT, fontSize: '12px', color: '#8878a0', align: 'center', wordWrap: { width: 1200 } }).setOrigin(0.5);
-    const start = this.add.text(cx, 700, 'CLICK a character, or press 1 / 2 / 3', { fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#ffffff', stroke: '#0b0710', strokeThickness: 5 }).setOrigin(0.5);
-    this.tweens.add({ targets: start, alpha: 0.3, duration: 500, yoyo: true, repeat: -1 });
-    this.input.keyboard?.once('keydown-ENTER', () => go(ids[0]));
+    const back = this.add.text(cx, 660, '[ESC]  back', { fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#2ee6d6' }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+    const goBack = () => { pick.setVisible(false); menu.setVisible(true); };
+    back.on('pointerdown', goBack);
+    this.input.keyboard?.on('keydown-ESC', () => { if (pick.visible) goBack(); });
+    pick.add(back);
+
+    // for the automated browser check
+    const hook = (window as unknown as { __dst: Record<string, unknown> }).__dst;
+    hook.scene = () => 'title';
+    hook.start = (mode: 'new' | 'continue', difficulty: DifficultyId = 'normal') => { const m = this.game.scene; m.stop('End'); m.stop('Title'); m.start('Game', { mode, difficulty }); };
   }
 }

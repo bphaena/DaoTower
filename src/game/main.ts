@@ -33,4 +33,4 @@ const game = new Phaser.Game({
 });
 
 // handy for automated browser checks
-(window as unknown as Record<string, unknown>).__lls = { game, feedbackReady, feedbackOpen };
+(window as unknown as Record<string, unknown>).__dst = { game, feedbackReady, feedbackOpen };

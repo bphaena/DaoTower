@@ -1,6 +1,6 @@
 # Tests the game and publishes it to GitHub Pages on every push to main.
 # The newest code goes to .../beta/.  The main link only changes when versions.json says so.
-# Live at https://bphaena.github.io/loot-loot-spinn/  (beta at .../beta/; frozen versions at .../v1/, .../v2/ ...; list at .../versions/)
+# Live at https://bphaena.github.io/DaoTower/  (beta at .../beta/; frozen versions at .../v1/, .../v2/ ...; list at .../versions/)
 name: Build and publish
 
 on:

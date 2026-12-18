@@ -1,9 +1,11 @@
-// Opens the published game and checks it starts with no errors.  Run with: node scripts/live-check.mjs
-// A frozen version can be checked with: node scripts/live-check.mjs v2
+// Opens the published game and checks it starts with no errors.
+//   node scripts/live-check.mjs          checks the beta link (the newest code)
+//   node scripts/live-check.mjs main     checks the main game link
+//   node scripts/live-check.mjs v2       checks a frozen version
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
-const VERSION = process.argv[2];
-const URL = 'https://bphaena.github.io/loot-loot-spinn/' + (VERSION ? VERSION + '/' : '');
+const WHICH = process.argv[2] ?? 'beta';
+const URL = 'https://bphaena.github.io/DaoTower/' + (WHICH === 'main' ? '' : WHICH + '/');
 mkdirSync('scripts/shots', { recursive: true });
 let browser;
 try { browser = await chromium.launch({ channel: 'msedge' }); } catch { browser = await chromium.launch({ channel: 'chrome' }); }
@@ -13,10 +15,12 @@ page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('pageerror', (e) => errors.push(String(e)));
 const res = await page.goto(URL);
 await new Promise((r) => setTimeout(r, 2500));
-await page.mouse.click(640, 360);
-await page.keyboard.press('1'); // newer versions ask which character to play
-await new Promise((r) => setTimeout(r, 2000));
-const ok = await page.evaluate('!!(window.__lls && window.__lls.world && window.__lls.world().players[0].chips > 0)');
+await page.screenshot({ path: 'scripts/shots/live-title.png' });
+await page.keyboard.press('n'); // new game
+await new Promise((r) => setTimeout(r, 500));
+await page.keyboard.press('1'); // Normal
+await new Promise((r) => setTimeout(r, 2500));
+const ok = await page.evaluate('!!(window.__dst && window.__dst.world && window.__dst.world().players[0].hp > 0 && window.__dst.world().loc.kind === "town")');
 await page.screenshot({ path: 'scripts/shots/live.png' });
 await browser.close();
 console.log(`${URL}  HTTP ${res.status()}, game running: ${ok}, errors: ${errors.length ? errors.join(' | ') : 'none'}`);

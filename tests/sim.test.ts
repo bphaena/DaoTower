@@ -1,5 +1,6 @@
 // Tests for the game rules. One block per V1 item from the brief.
 import { describe, expect, it } from 'vitest';
+import { missingAssets } from '../src/assets/manifest';
 import * as balance from '../src/data/balance';
 import { DIFFICULTIES, PLAYER, TILE, TOWN, UNARMED } from '../src/data/balance';
 import * as enemiesData from '../src/data/enemies';
@@ -456,6 +457,9 @@ describe('5–7. the tower', () => {
     const ta = new Set(SEGMENTS[0].floors.map((f) => f.tileset)), tb = new Set(SEGMENTS[1].floors.map((f) => f.tileset));
     for (const t of ta) { expect(tb.has(t)).toBe(false); expect(TILESETS[t]).toBeTruthy(); }
     for (const t of tb) expect(TILESETS[t]).toBeTruthy();
+  });
+  it('every enemy and every shot has a picture', () => {
+    expect(missingAssets()).toEqual([]);
   });
   it('every enemy named by a floor exists', () => {
     for (const s of SEGMENTS) for (const f of s.floors) {

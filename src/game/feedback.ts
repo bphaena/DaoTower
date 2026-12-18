@@ -15,7 +15,7 @@ export function setFeedbackInfo(fn: () => string): void { info = fn; }
 let box: HTMLDivElement | null = null;
 export const feedbackOpen = (): boolean => !!box;
 
-const NAME_KEY = 'lls-feedback-name';
+const NAME_KEY = 'daotower-feedback-name';
 const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
 
 const STYLE = `

@@ -3,38 +3,44 @@
 
 import Phaser from 'phaser';
 import { assetImage, createAssets, playSound, toggleMute } from '../assets/loader';
-import { BLACKJACK, CASHIER, CHIP_DENOMS, CHIP_THROW, DASH, JIMMY, KILL_REWARD, PARRY, SLICK, TILE } from '../data/balance';
-import { CLASSES } from '../data/classes';
+import { CULTIVATION, DASH, DIFFICULTIES, KILL_REWARD, PARRY, TILE, TOWN, UNARMED, type DifficultyId } from '../data/balance';
 import { ENEMIES } from '../data/enemies';
-import { THEMES } from '../data/floors';
-import { RARITIES, RARITY_CHIPPY } from '../data/rarities';
-import { GEAR_TUNING, STAT_LINES, TRAITS, TRAIT_IDS, WEAPON_BASES } from '../data/weapons';
-import { currentBet, handValue } from '../sim/blackjack';
-import { effectiveStats, featureChance, gearName, lockCount, spinCost } from '../sim/gear';
-import { parryRadius } from '../sim/core';
-import { chipIdxForValue, createWorld, enterFloor, interactTarget, repairCost, step, STEP } from '../sim/sim';
-import { T_BATH, T_BOSS, T_SOLID, T_TABLE, T_WALL, T_WRAP, type Action, type Enemy, type Gear, type InputCmd, type Player, type Prop, type SimEvent, type World } from '../sim/types';
+import { SEGMENTS, THEMES, TILESETS } from '../data/floors';
+import { RARITIES } from '../data/rarities';
+import { GEAR_TUNING, STAT_LINES, TRAITS, WEAPON_BASES } from '../data/weapons';
+import { damagePlayer, gemIdxForValue, killEnemy, realmName, unarmedMult, xpToNext } from '../sim/core';
+import { breakthroughChance, effectiveStats, gearName, refineCost, sealCount, traitPool } from '../sim/gear';
+import { T_PATH } from '../sim/map';
+import { fromSave } from '../sim/save';
+import { allSegmentsCleared, createWorld, enterTower, healCost, interactTarget, repairCost, step, STEP } from '../sim/sim';
+import { T_BOSS, T_LOW, T_SOLID, T_WALL, type Action, type Enemy, type Gear, type InputCmd, type Player, type Prop, type SimEvent, type World } from '../sim/types';
 import type { EndData } from './EndScene';
 import { feedbackOpen, feedbackReady, openFeedback, setFeedbackInfo } from './feedback';
 import { RES } from './main';
+import { loadSave, writeSave } from './storage';
+import { CONTROLS } from './TitleScene';
 import { css, fitCamera, FONT, Ui } from './ui';
 
 const S = 3; // every art pixel is drawn 3x3 on screen
 const W = 1280, H = 720;
 type Img = Phaser.GameObjects.Image;
-interface View { spr: Img; shadow?: Img; glow?: Img; gun?: Img; aura?: Img }
+interface View { spr: Img; shadow?: Img; glow?: Img; gun?: Img }
+type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean };
+const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, reload: false, interact: false });
+const rarCol = (rarity: number) => { const r = RARITIES[rarity]; return r.color === 0x1a1022 ? 0x8a4dff : r.color; };
+
+export interface StartData { mode?: 'new' | 'continue'; difficulty?: DifficultyId }
 
 export class GameScene extends Phaser.Scene {
   world!: World;
   private localId = 0;
   private acc = 0;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
-  private edges = { dash: false, parry: false, switchWeapon: false, reload: false, interact: false, chipNext: false, chipPrev: false };
+  private edges = noEdges();
   private paused = false;
   private hitstop = 0;
   private floorG!: Phaser.GameObjects.Graphics;
   private actions: Action[] = [];
-  private wheel = 0;
   private wasDown = false;
   private enemyV = new Map<number, View>();
   private playerV = new Map<number, View>();
@@ -48,6 +54,8 @@ export class GameScene extends Phaser.Scene {
   private snapCamera = true;
   private tickT = 0;
   private ended = false;
+  private savedT = 0; // shows "saved" for a moment
+  private saveFailed = false;
   // minimap: fills in as the local player explores
   private miniTex?: Phaser.Textures.CanvasTexture;
   private miniImg?: Img;
@@ -55,28 +63,29 @@ export class GameScene extends Phaser.Scene {
   private explored = new Uint8Array(0);
   private bossFound = false;
   private exploreT = 0;
+  private startData: StartData = {};
 
   constructor() { super('Game'); }
 
-  private classId = 'kenny';
-  init(data: { classId?: string }) {
-    // the character picked on the title screen; "run again" keeps the same one
-    if (data?.classId && CLASSES[data.classId]?.playable) this.classId = data.classId;
-  }
+  init(data: StartData) { this.startData = data ?? {}; }
 
   create() {
     createAssets(this);
     this.enemyV = new Map(); this.playerV = new Map(); this.projV = new Map(); this.pickV = new Map(); this.propV = new Map();
     this.floorImg = undefined; this.acc = 0; this.ended = false; this.actions = []; this.snapCamera = true; this.paused = false; this.hitstop = 0;
+    this.edges = noEdges(); this.savedT = 0; this.saveFailed = false; this.banner.t = 0;
     this.floorG = this.add.graphics().setDepth(0.8);
-    this.cameras.main.setBackgroundColor('#0b0710');
     fitCamera(this, RES);
-    this.world = createWorld((Math.random() * 2 ** 31) | 0, [this.classId]);
+    // D5: carry on from the save, or start a new journey (which keeps the record of finished lives)
+    const save = loadSave();
+    const fightSeed = (Math.random() * 2 ** 31) | 0;
+    const loaded = this.startData.mode === 'continue' ? fromSave(save, fightSeed) : null;
+    this.world = loaded ?? createWorld(fightSeed, this.startData.difficulty ?? 'normal', save.records);
     this.hud = new Ui(this, 100000, 0);
     this.wui = new Ui(this, 90000, 1);
     this.miniImg = undefined; this.miniTex = undefined;
     this.miniG = this.add.graphics().setDepth(100000.7).setScrollFactor(0);
-    this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,F,G') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,F') as Record<string, Phaser.Input.Keyboard.Key>;
     this.input.keyboard!.addCapture('TAB,SPACE');
     this.input.mouse?.disableContextMenu();
     // one-shot key presses (listening to the key event itself means even a very quick tap is never missed)
@@ -86,28 +95,10 @@ export class GameScene extends Phaser.Scene {
     press('R', () => { this.edges.reload = true; });
     press('E', () => { this.edges.interact = true; });
     press('Q', () => { this.edges.switchWeapon = true; });
-    press('C', () => { this.edges.chipNext = true; });
-    // menu keys do different things depending on which menu is open
-    const menuKey = (slot: Action | null, cashier: Action | null, blackjack: Action | null, elevator: Action | null = null) => () => {
-      const kind = this.me.menu?.kind;
-      const a = kind === 'slot' ? slot : kind === 'cashier' ? cashier : kind === 'blackjack' ? blackjack : kind === 'elevator' ? elevator : null;
-      if (a) this.actions.push(a);
-    };
-    const lockSlot = (index: number): Action => ({ type: 'lock', what: 'slot', index });
-    const lockLine = (index: number): Action => ({ type: 'lock', what: 'line', index });
-    press('F', menuKey({ type: 'spin' }, null, { type: 'blackjack', move: 'deal' }));
-    press('ONE', menuKey(lockSlot(0), { type: 'buy', item: 'health' }, { type: 'blackjack', move: 'hit' }, { type: 'elevator', choice: 'cashOut' }));
-    press('TWO', menuKey(lockSlot(1), { type: 'buy', item: 'ammo' }, { type: 'blackjack', move: 'stand' }, { type: 'elevator', choice: 'climb' }));
-    press('THREE', menuKey(lockSlot(2), { type: 'buy', item: 'repair' }, { type: 'blackjack', move: 'double' }));
-    press('FOUR', menuKey(lockSlot(3), null, null));
-    press('FIVE', menuKey(lockSlot(4), null, null));
-    press('SIX', menuKey(lockSlot(5), null, null));
-    press('SEVEN', menuKey(lockLine(0), null, null));
-    press('EIGHT', menuKey(lockLine(1), null, null));
-    press('NINE', menuKey(lockLine(2), null, null));
-    press('ZERO', menuKey(lockLine(3), null, null));
-    press('Z', menuKey(null, null, { type: 'blackjack', move: 'betDown' }));
-    press('X', menuKey(null, null, { type: 'blackjack', move: 'betUp' }));
+    // number keys and F do different things depending on which menu is open
+    const num = (n: number) => () => { const a = this.menuKey(n); if (a) this.actions.push(a); };
+    ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'ZERO'].forEach((k, i) => press(k, num(i + 1)));
+    press('F', num(0));
     const togglePause = () => { if (this.world.status !== 'playing') return; this.paused = !this.paused; playSound(this, 'pause'); };
     // Esc closes a menu if one is open, otherwise pauses
     press('ESC', () => { if (this.me.menu && !this.paused) this.actions.push({ type: 'closeMenu' }); else togglePause(); });
@@ -115,16 +106,39 @@ export class GameScene extends Phaser.Scene {
     press('TAB', togglePause);
     this.game.events.on(Phaser.Core.Events.BLUR, () => { if (this.world?.status === 'playing' && !this.ended) this.paused = true; });
     press('M', () => this.say(toggleMute() ? 'SOUND OFF' : 'SOUND ON', '', '#ffffff', 1));
-    this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => { this.wheel += Math.sign(dy); });
-    setFeedbackInfo(() => `playing ${this.me.classId} on floor ${this.world.floorIndex + 1} (${this.world.floor.def.title}), ${Math.floor(this.world.time)}s in`);
-    const hook = (window as unknown as { __lls: Record<string, unknown> }).__lls;
+    setFeedbackInfo(() => `${DIFFICULTIES[this.world.run.difficulty].name}, ${this.world.floor.def.title}, level ${this.me.level}, year ${this.world.run.year}, ${Math.floor(this.world.run.seconds)}s in`);
+    // for the automated browser check
+    const hook = (window as unknown as { __dst: Record<string, unknown> }).__dst;
+    hook.scene = () => 'game';
     hook.world = () => this.world;
-    hook.enterFloor = (i: number) => enterFloor(this.world, i);
     hook.paused = () => this.paused;
-    hook.start = (classId: string) => { const m = this.game.scene; m.stop('End'); m.stop('Title'); m.start('Game', { classId }); };
+    hook.act = (a: Action) => { this.actions.push(a); };
+    hook.enterTower = (segment: number, floor: number) => enterTower(this.world, segment, floor);
+    hook.clearRoom = () => { for (const e of this.world.enemies.filter((q) => q.bossRoom)) killEnemy(this.world, e, this.me); };
+    hook.killMe = () => { const p = this.me; p.invuln = 0; p.dashT = 0; p.hp = 1; damagePlayer(this.world, p, 999); };
+    // the world already has things to say (the first floor, the first save)
+    for (const ev of this.world.events) this.onEvent(ev);
+    this.world.events.length = 0;
   }
 
   private get me(): Player { return this.world.players[this.localId]; }
+
+  /** What a number key (1-9, 10 = the 0 key) or F (0) means in the menu that is open. */
+  private menuKey(n: number): Action | null {
+    const p = this.me, kind = p.menu?.kind;
+    if (!kind || this.paused) return null;
+    switch (kind) {
+      case 'furnace': return n === 0 ? { type: 'refine' } : n <= 6 ? { type: 'seal', what: 'slot', index: n - 1 } : { type: 'seal', what: 'line', index: n - 7 };
+      case 'healer': return n <= 1 ? { type: 'heal' } : null;
+      case 'smith': return n <= 1 ? { type: 'repair' } : null;
+      case 'shop': return n === 0 ? { type: 'buyQi' } : n <= this.world.run.shop.length ? { type: 'buy', index: n - 1 } : null;
+      case 'storage': return n === 1 ? { type: 'store', slot: 'weapon' } : n === 2 ? { type: 'store', slot: 'offhand' } : null;
+      case 'tower': return n <= 1 ? { type: 'enterTower' } : null;
+      case 'ascend': return n === 1 ? { type: 'ascend' } : n === 2 ? { type: 'returnTown' } : null;
+      case 'rebirth': return n >= 1 && n <= 3 ? { type: 'rebirth', difficulty: (['normal', 'hard', 'hardcore'] as const)[n - 1] } : null;
+      default: return null;
+    }
+  }
 
   // ------------------------------------------------------------------ frame
 
@@ -140,17 +154,14 @@ export class GameScene extends Phaser.Scene {
       stepped = true;
       step(w, { [this.localId]: cmd });
       // one-shot presses are used up by the first step that sees them
-      cmd.dash = cmd.parry = cmd.switchWeapon = cmd.reload = cmd.interact = cmd.chipNext = cmd.chipPrev = false;
+      cmd.dash = cmd.parry = cmd.switchWeapon = cmd.reload = cmd.interact = false;
       cmd.actions = [];
       this.acc -= STEP;
       for (const ev of w.events) this.onEvent(ev);
       w.events.length = 0;
     }
     // a key press waits for the next step that can use it (but is dropped while paused)
-    if (stepped || this.paused) {
-      this.edges = { dash: false, parry: false, switchWeapon: false, reload: false, interact: false, chipNext: false, chipPrev: false };
-      this.actions = [];
-    }
+    if (stepped || this.paused) { this.edges = noEdges(); this.actions = []; }
 
     this.wui.begin();
     this.syncPlayers(time);
@@ -161,40 +172,35 @@ export class GameScene extends Phaser.Scene {
     this.drawHazards(time);
     for (const s of w.shockwaves) {
       const a = 1 - s.r / s.maxR;
-      this.wui.g.lineStyle(10, 0xff9a2e, 0.35 * a + 0.2).strokeCircle(s.x, s.y, s.r);
-      this.wui.g.lineStyle(4, 0xffe14a, 0.6 * a + 0.4).strokeCircle(s.x, s.y, s.r);
+      this.wui.g.lineStyle(10, s.color, 0.35 * a + 0.2).strokeCircle(s.x, s.y, s.r);
+      this.wui.g.lineStyle(4, 0xffffff, 0.6 * a + 0.4).strokeCircle(s.x, s.y, s.r);
     }
     this.wui.end();
     this.updateCamera(dt);
     this.drawHud(time, dt);
 
-    if (w.status !== 'playing' && w.endT <= 0) {
+    if (w.status === 'lost' && w.endT <= 0) {
+      // a Hardcore death: the journey is over
       this.ended = true;
-      const p = this.me;
-      const data: EndData = {
-        won: w.status === 'won', floor: w.floor.def.title, floorNumber: w.floorIndex + 1, classId: p.classId, kills: w.stats.kills, chips: p.chips, jackpots: w.stats.jackpots,
-        spins: w.stats.spins, features: w.stats.features, hands: w.stats.hands, weapon: gearName(p.weapon), time: w.time,
-      };
+      const data: EndData = { record: w.records[w.records.length - 1], saved: writeSave(w) };
       this.scene.start('End', data);
     }
   }
 
   private readInput(): InputCmd {
     const k = this.keys, ptr = this.input.activePointer, cam = this.cameras.main;
-    if (this.wheel > 0) this.edges.chipNext = true;
-    if (this.wheel < 0) this.edges.chipPrev = true;
-    this.wheel = 0;
     const down = ptr.leftButtonDown();
     this.hud.click = down && !this.wasDown;
     this.wasDown = down;
     this.hud.mx = ptr.x / RES; this.hud.my = ptr.y / RES;
     const wp = cam.getWorldPoint(ptr.x, ptr.y);
+    const menu = !!this.me.menu;
     return {
       moveX: (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0),
       moveY: (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0),
       aimX: wp.x, aimY: wp.y + 16,
-      fire: down, throwHeld: ptr.rightButtonDown(),
-      burstHeld: k.F.isDown, healHeld: k.G.isDown,
+      fire: down && !menu,
+      kick: !menu && (ptr.rightButtonDown() || k.F.isDown),
       ...this.edges, actions: this.actions,
     };
   }
@@ -211,27 +217,39 @@ export class GameScene extends Phaser.Scene {
   // ------------------------------------------------------------------ events from the simulation
 
   private onEvent(ev: SimEvent) {
-    const cam = this.cameras.main;
+    const cam = this.cameras.main, w = this.world;
     switch (ev.type) {
-      case 'floor':
+      case 'floor': {
         this.buildFloor();
-        this.say(this.world.floor.def.title, this.world.floor.def.objective, '#ffd23e', 4);
+        const theme = THEMES[w.floor.def.theme];
+        const sub = w.loc.kind === 'tower' ? `${SEGMENTS[w.loc.segment].name}  ·  floor ${w.loc.floor + 1} of ${SEGMENTS[w.loc.segment].floors.length}` : w.loc.kind === 'town' ? `Year ${w.run.year}` : 'You have ascended';
+        this.say(w.floor.def.title, sub, css(theme.color), 4);
         cam.fadeIn(400, 11, 7, 16);
-        if (ev.index > 0) playSound(this, 'elevator');
+        playSound(this, 'portal');
+        break;
+      }
+      case 'save':
+        if (writeSave(w)) this.savedT = 2;
+        else if (!this.saveFailed) { this.saveFailed = true; }
         break;
       case 'shot':
-        playSound(this, ev.weapon === 'revolver' || ev.weapon === 'shotgun' || ev.weapon === 'launcher' || ev.weapon === 'rail' ? 'shot_heavy' : ev.weapon === 'cards' ? 'card' : 'shot');
-        this.burst(ev.x, ev.y - 14, 0xffe14a, 3, 60);
-        // no screen shake for your own shots: it was tiring on the eyes
+        playSound(this, ev.weapon === 'seal' || ev.weapon === 'breath' || ev.weapon === 'lotus' || ev.weapon === 'intent' ? 'shot_heavy' : 'shot');
+        this.burst(ev.x, ev.y - 14, 0xc8f4ff, 3, 60);
         break;
-      case 'chipThrow': playSound(this, ev.charged ? 'chipCharged' : 'chipThrow'); break;
+      case 'swing': {
+        playSound(this, ev.kind === 'weapon' ? 'swing' : ev.kind);
+        // a quick fading arc where the blow lands
+        const g = this.add.graphics().setDepth(93000);
+        const col = ev.kind === 'kick' ? 0xffb42e : ev.kind === 'punch' ? 0xffffff : 0xc8f4ff;
+        g.fillStyle(col, 0.28).slice(ev.x, ev.y - 12, ev.range, ev.aim - ev.arc / 2, ev.aim + ev.arc / 2).fillPath();
+        g.lineStyle(4, col, 0.9).beginPath().arc(ev.x, ev.y - 12, ev.range, ev.aim - ev.arc / 2, ev.aim + ev.arc / 2).strokePath();
+        this.tweens.add({ targets: g, alpha: 0, duration: 160, onComplete: () => g.destroy() });
+        break;
+      }
       case 'damage':
         if (ev.toPlayer) {
           this.float(ev.x, ev.y - 40, `-${ev.amount}`, '#ff5a5a', 22);
           playSound(this, 'hurt'); cam.shake(160, 0.008); cam.flash(120, 255, 40, 40);
-        } else if (ev.jackpot) {
-          this.float(ev.x, ev.y, `777  ${ev.amount}!`, '#ffd23e', 26);
-          playSound(this, 'jackpotHit'); this.burst(ev.x, ev.y, 0xffd23e, 6, 140);
         } else {
           this.float(ev.x, ev.y, ev.crit ? `${ev.amount}!` : `${ev.amount}`, ev.crit ? '#ffe14a' : '#ffffff', ev.crit ? 22 : 16);
           playSound(this, 'hit');
@@ -239,23 +257,17 @@ export class GameScene extends Phaser.Scene {
         break;
       case 'kill':
         playSound(this, 'kill');
-        this.burst(ev.x, ev.y - 20, 0xff3b3b, 10, 200); this.burst(ev.x, ev.y - 20, 0xffffff, 6, 140);
+        this.burst(ev.x, ev.y - 20, ENEMIES[ev.enemy].color, 10, 200); this.burst(ev.x, ev.y - 20, 0xffffff, 6, 140);
         if (ENEMIES[ev.enemy].boss) { cam.shake(900, 0.02); cam.flash(600, 255, 255, 255); }
         break;
       case 'pickup':
-        playSound(this, ev.kind === 'chips' ? 'chip' : 'pickup');
-        if (ev.kind === 'gear') this.say(gearName(this.me.weapon), 'equipped', css(RARITIES[ev.value].color === 0x1a1022 ? 0x8a4dff : RARITIES[ev.value].color), 2);
+        playSound(this, ev.kind === 'gems' ? 'gem' : 'pickup');
+        if (ev.kind === 'gear') this.say(gearName(this.me.weapon), 'in your hands', css(rarCol(ev.value)), 2);
         break;
-      case 'jackpot':
-        playSound(this, 'jackpot');
-        this.say('JACKPOT!', `+${ev.chips} chips and a loot drop`, '#ffd23e', 3);
-        cam.flash(300, 255, 210, 62);
-        for (let i = 0; i < 4; i++) this.burst(ev.x, ev.y - 20, [0xffd23e, 0xff5ad1, 0x2ee6d6, 0xffffff][i], 12, 320);
-        break;
-      case 'spinStart': playSound(this, 'menu'); break;
-      case 'spinEnd':
-        playSound(this, ev.feature ? 'feature' : 'spinEnd');
-        if (ev.feature) { this.say('FEATURE!', '+1 trait slot, better stats, higher rarity', '#2ee6d6', 3.5); cam.flash(400, 46, 230, 214); }
+      case 'refineStart': playSound(this, 'menu'); break;
+      case 'refineEnd':
+        playSound(this, ev.breakthrough ? 'breakthrough' : 'refineEnd');
+        if (ev.breakthrough) { this.say('BREAKTHROUGH!', '+1 inscription slot, better lines, higher rarity, fully restored', '#2ee6d6', 3.5); cam.flash(400, 46, 230, 214); }
         break;
       case 'counterStance': playSound(this, 'counterStance'); break;
       case 'counter':
@@ -264,7 +276,6 @@ export class GameScene extends Phaser.Scene {
         break;
       case 'text': this.float(ev.x, ev.y, ev.text, css(ev.color), 20, 1400); break;
       case 'sound': playSound(this, ev.name); break;
-      case 'wrap': playSound(this, 'wrap'); this.snapCamera = true; cam.flash(200, 46, 230, 214); break;
       case 'shockwave': playSound(this, 'shockwave'); cam.shake(250, 0.012); break;
       case 'dash': playSound(this, 'dash'); this.burst(ev.x, ev.y - 10, 0x5af0ff, 6, 120); break;
       case 'parry':
@@ -273,38 +284,41 @@ export class GameScene extends Phaser.Scene {
         cam.shake(110, 0.006); cam.flash(90, 140, 240, 255);
         this.burst(ev.x, ev.y - 14, 0x5af0ff, 10, 260); this.burst(ev.x, ev.y - 14, 0xffffff, 6, 180);
         break;
-      case 'absorb':
-        playSound(this, 'pickup'); this.burst(ev.x, ev.y, 0xffd23e, 3, 120);
-        break;
-      case 'focus':
-        if (ev.missed) { playSound(this, 'deny'); this.float(ev.x, ev.y - 50, 'NOTHING CAUGHT — long cooldown', '#ff8a8a', 14, 900); }
-        break;
-      case 'spend':
-        if (ev.kind === 'heal') { playSound(this, 'buy'); this.float(ev.x, ev.y - 50, `+${ev.amount} HP`, '#35d455', 24, 900); this.burst(ev.x, ev.y - 14, 0x35d455, 12, 200); }
-        else this.float(ev.x, ev.y - 60, `BURST ${ev.amount}`, '#ff8a3a', 22, 900);
-        break;
-      case 'withdrawal':
-        playSound(this, 'lose'); cam.shake(260, 0.008);
-        this.say('WITHDRAWAL', 'Half your buzz is gone. Get a kill!', '#ff5a5a', 2.5);
-        break;
-      case 'security':
-        playSound(this, 'deny'); this.burst(ev.x, ev.y, 0xff5a5a, 10, 220);
-        break;
       case 'explosion': {
         playSound(this, 'explosion'); cam.shake(100, 0.002);
-        this.burst(ev.x, ev.y, 0xffd23e, 12, 300); this.burst(ev.x, ev.y, 0x35d455, 8, 220);
-        const ring = this.add.image(ev.x, ev.y, 'fx_glow').setTint(0xffe14a).setBlendMode(Phaser.BlendModes.ADD).setDepth(94000).setScale(ev.r / 40);
+        this.burst(ev.x, ev.y, 0xff8ac8, 12, 300); this.burst(ev.x, ev.y, 0xffe14a, 8, 220);
+        const ring = this.add.image(ev.x, ev.y, 'fx_glow').setTint(0xffb4dc).setBlendMode(Phaser.BlendModes.ADD).setDepth(94000).setScale(ev.r / 40);
         this.tweens.add({ targets: ring, alpha: 0, scale: ev.r / 22, duration: 260, onComplete: () => ring.destroy() });
         break;
       }
-      case 'zone': playSound(this, ev.look === 'blast' ? 'explosion' : 'splash'); this.burst(ev.x, ev.y, ev.look === 'cloud' ? 0x9aff6a : ev.look === 'puddle' ? 0xff5ad1 : 0xffd23e, 10, 240); break;
-      case 'drain': this.float(ev.x, ev.y - 60, `-${ev.amount} chips`, '#ff5a5a', 16, 800); break;
-      case 'bossRoomEntered':
-        playSound(this, 'bossRoom'); cam.shake(300, 0.008);
-        this.say(ENEMIES[ev.boss].name.toUpperCase(), { groom: 'The doors are sealed. Clear the room!', speeddealer: 'He takes your chips the longer this lasts. Be quick!', bigpharma: 'Pillars block his spells... and his lasers.', pitboss: 'His charge cannot be parried. Make him hit a wall!' }[ev.boss] ?? 'Clear the room!', '#ff3b3b', 4);
+      case 'zone': playSound(this, ev.look === 'blast' ? 'explosion' : 'splash'); this.burst(ev.x, ev.y, ev.color, 10, 240); break;
+      case 'levelUp':
+        playSound(this, 'levelUp');
+        this.float(ev.x, ev.y - 60, `CULTIVATION RISES: ${realmName(ev.level)}`, '#ffe89a', 20, 1800);
+        this.burst(ev.x, ev.y - 20, 0xffe89a, 14, 260);
         break;
+      case 'death': playSound(this, 'death'); cam.shake(400, 0.012); break;
+      case 'respawn':
+        playSound(this, 'respawn'); this.snapCamera = true; cam.fadeIn(500, 11, 7, 16);
+        if (ev.mode === 'drop') this.say('YOU WAKE WITH EMPTY HANDS', 'Your gear lies where you fell, damaged. Go and get it.', '#ffa23e', 5);
+        else this.say('YOU WAKE AT THE START OF THE FLOOR', `Everything you carry lost ${DIFFICULTIES[w.run.difficulty].durabilityLoss} durability.`, '#35d455', 5);
+        break;
+      case 'bossRoomEntered': {
+        playSound(this, 'bossRoom'); cam.shake(300, 0.008);
+        const def = ENEMIES[ev.boss];
+        if (def) this.say(def.name.toUpperCase(), def.hint ?? 'The chamber is sealed. Clear it!', css(def.color), 4);
+        break;
+      }
       case 'bossRoomCleared':
-        this.say('BOSS ROOM CLEARED', 'The elevator at the top is unlocked', '#35d455', 4);
+        if (!w.floor.def.final) this.say('CHAMBER CLEARED', 'The way up is open, at the far wall of this chamber', '#35d455', 4);
+        break;
+      case 'segmentCleared':
+        playSound(this, 'segment');
+        this.say(`${SEGMENTS[ev.segment].name.toUpperCase()} — CONQUERED`, allSegmentsCleared(w) ? 'The tower is beaten. The light at the far wall leads beyond this world.' : 'The portal at the far wall leads home.', '#ffd23e', 6);
+        break;
+      case 'ascended':
+        playSound(this, 'ascend'); cam.flash(1200, 255, 244, 200);
+        this.say('ASCENSION', 'This life is written on the Stele of Incarnations', '#ffe89a', 6);
         break;
     }
   }
@@ -327,10 +341,11 @@ export class GameScene extends Phaser.Scene {
   // ------------------------------------------------------------------ floor
 
   private buildFloor() {
-    const f = this.world.floor, theme = THEMES[f.def.theme];
+    const f = this.world.floor, ts = TILESETS[f.def.tileset];
     for (const m of [this.enemyV, this.projV, this.pickV, this.propV]) { for (const v of m.values()) this.kill(v); m.clear(); }
     this.floorImg?.destroy();
     if (this.textures.exists('floor_bg')) this.textures.remove('floor_bg');
+    this.cameras.main.setBackgroundColor(css(ts.wall.dark));
     const canvas = document.createElement('canvas');
     // painted at art size (16 pixels a tile) and shown at 3x, so even huge floors are one small picture
     const A = TILE / S;
@@ -338,22 +353,25 @@ export class GameScene extends Phaser.Scene {
     const c = canvas.getContext('2d')!;
     c.imageSmoothingEnabled = false;
     const put = (key: string, tx: number, ty: number) => c.drawImage(assetImage(this, key), tx * A, ty * A, A, A);
+    const br = f.bossRoom;
+    const inRoom = (tx: number, ty: number) => !!br && tx >= br.tx && tx < br.tx + br.tw && ty >= br.ty && ty < br.ty + br.th;
     for (let ty = 0; ty < f.h; ty++) for (let tx = 0; tx < f.w; tx++) {
       const t = f.tiles[ty * f.w + tx];
       if (t === T_WALL) {
         const below = ty + 1 < f.h ? f.tiles[(ty + 1) * f.w + tx] : T_WALL;
-        put(below === T_WALL ? theme.wallTile : theme.wallFace, tx, ty);
-      } else if (t === T_BATH) put('tile_bath', tx, ty);
-      else if (t === T_WRAP) put('tile_wrap', tx, ty);
-      else if (t === T_BOSS) put('tile_boss_floor', tx, ty);
-      else { put(theme.floorTile, tx, ty); if (t === T_TABLE) put('tile_table', tx, ty); }
+        put(`tile_${ts.id}_${below === T_WALL ? 'wall' : 'face'}`, tx, ty);
+      } else if (t === T_PATH) put('tile_path', tx, ty);
+      else {
+        put(`tile_${ts.id}_${t === T_BOSS || inRoom(tx, ty) ? 'boss' : 'floor'}`, tx, ty);
+        if (t === T_LOW) put(`tile_${ts.id}_low`, tx, ty);
+      }
     }
     this.textures.addCanvas('floor_bg', canvas);
     this.floorImg = this.add.image(0, 0, 'floor_bg').setOrigin(0).setScale(S).setDepth(0);
     for (const p of f.props) this.propV.set(p.id, this.makeProp(p));
     this.snapCamera = true;
 
-    // minimap (fight floors only): one pixel per tile, revealed as you explore
+    // minimap (tower floors only): one pixel per tile, revealed as you explore
     this.miniImg?.destroy(); this.miniImg = undefined; this.miniTex = undefined;
     if (this.textures.exists('minimap')) this.textures.remove('minimap');
     this.explored = new Uint8Array(f.w * f.h);
@@ -362,7 +380,7 @@ export class GameScene extends Phaser.Scene {
       const mc = document.createElement('canvas');
       mc.width = f.w; mc.height = f.h;
       this.miniTex = this.textures.addCanvas('minimap', mc)!;
-      this.miniImg = this.add.image(W - 24 - f.w * 2, 72, 'minimap').setOrigin(0).setScale(2).setScrollFactor(0).setDepth(100000.5).setAlpha(0.92);
+      this.miniImg = this.add.image(W - 24 - f.w * 2, 92, 'minimap').setOrigin(0).setScale(2).setScrollFactor(0).setDepth(100000.5).setAlpha(0.92);
     }
   }
 
@@ -370,6 +388,7 @@ export class GameScene extends Phaser.Scene {
   private explore() {
     const f = this.world.floor, p = this.me, tex = this.miniTex;
     if (!tex) return;
+    const mm = TILESETS[f.def.tileset].minimap;
     const c = tex.getContext();
     const px = Math.floor(p.x / TILE), py = Math.floor(p.y / TILE), R = 15;
     let changed = false;
@@ -378,24 +397,32 @@ export class GameScene extends Phaser.Scene {
       if (this.explored[i] || (tx - px) * (tx - px) + (ty - py) * (ty - py) > R * R) continue;
       this.explored[i] = 1; changed = true;
       const t = f.tiles[i];
-      if (t === T_BOSS && !this.bossFound) { this.bossFound = true; this.say('BOSS ROOM FOUND', 'It is marked in red on your map', '#ff3b3b', 3); playSound(this, 'menu'); }
-      c.fillStyle = t === T_WALL ? '#9a8ab8' : t === T_BATH ? '#6ac8ff' : t === T_WRAP ? '#2ee6d6' : t === T_BOSS ? '#a8202e' : t === T_TABLE || t === T_SOLID ? '#5e3a50' : '#3a1a2c';
+      if (t === T_BOSS && !this.bossFound && !f.def.final) { this.bossFound = true; this.say('SEALED CHAMBER FOUND', 'It is marked on your map', css(THEMES[f.def.theme].color), 3); playSound(this, 'menu'); }
+      c.fillStyle = t === T_WALL ? mm.wall : t === T_BOSS ? mm.boss : t === T_LOW || t === T_SOLID ? mm.low : mm.floor;
+      c.globalAlpha = t === T_BOSS ? 0.55 : 1;
       c.fillRect(tx, ty, 1, 1);
     }
+    c.globalAlpha = 1;
     if (changed) tex.refresh();
   }
 
   private makeProp(p: Prop): View {
-    if (p.kind === 'elevator') return { spr: this.add.image(p.x, p.y, 'prop_elevator_closed').setScale(S).setDepth(0.6) };
-    if (p.kind === 'arrival') return { spr: this.add.image(p.x, p.y, 'prop_arrival').setScale(S).setDepth(0.5) };
-    if (p.kind === 'bathSign' || p.kind === 'bossSign' || p.kind === 'clubSign') return { spr: this.add.image(p.x, p.y, `prop_${p.kind}`).setScale(S).setDepth(2) };
-    const spr = this.add.image(p.x, p.y + TILE / 2, `prop_${p.kind}`).setOrigin(0.5, 1).setScale(S).setDepth(p.y + TILE / 2 - 2);
-    const v: View = { spr };
-    if (p.kind === 'slot') v.glow = this.add.image(p.x, p.y - 30, 'fx_glow').setScale(2.6).setTint(0xffd23e).setBlendMode(Phaser.BlendModes.ADD).setDepth(p.y + TILE / 2 - 3);
-    return v;
+    const f = this.world.floor, theme = f.def.theme, base = p.y + TILE / 2;
+    const standing = (key: string, depth = base - 2): Img => this.add.image(p.x, base, key).setOrigin(0.5, 1).setScale(S).setDepth(depth);
+    switch (p.kind) {
+      case 'arrival': return { spr: this.add.image(p.x, p.y, 'prop_arrival').setScale(S).setDepth(0.5) };
+      case 'sealSign': return { spr: this.add.image(p.x, p.y, `prop_seal_${theme}`).setScale(S).setDepth(2) };
+      case 'portal': return { spr: standing(`prop_portal_${theme}_closed`, 2), glow: this.add.image(p.x, p.y, 'fx_glow').setScale(2.4).setTint(THEMES[theme].color).setBlendMode(Phaser.BlendModes.ADD).setDepth(2.5).setVisible(false) };
+      case 'towerGate': case 'worldGate': return { spr: standing(`prop_${p.kind}`, 2), glow: this.add.image(p.x, p.y - 10, 'fx_glow').setScale(2.6).setTint(p.kind === 'towerGate' ? 0x7d6cff : 0xffe89a).setBlendMode(Phaser.BlendModes.ADD).setDepth(2.5) };
+      case 'decor': return { spr: standing(`prop_${f.def.tileset}_decor`) };
+      case 'house': return { spr: standing(`prop_house_${p.id % 2}`) };
+      case 'npc': return { spr: standing(`char_${p.look ?? 'villager'}_0`, base), shadow: this.add.image(p.x, base - 1, 'fx_shadow').setDepth(1).setScale(S) };
+      case 'furnace': return { spr: standing('prop_furnace'), glow: this.add.image(p.x, p.y - 12, 'fx_glow').setScale(2.2).setTint(0xff7a2e).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
+      default: return { spr: standing(`prop_${p.kind}`) }; // healer, shop, smith, storage, stele
+    }
   }
 
-  private kill(v: View) { v.spr.destroy(); v.shadow?.destroy(); v.glow?.destroy(); v.gun?.destroy(); v.aura?.destroy(); }
+  private kill(v: View) { v.spr.destroy(); v.shadow?.destroy(); v.glow?.destroy(); v.gun?.destroy(); }
 
   private sync<T extends { id: number }>(map: Map<number, View>, items: T[], make: (t: T) => View, update: (t: T, v: View) => void) {
     const seen = new Set<number>();
@@ -413,14 +440,10 @@ export class GameScene extends Phaser.Scene {
     else spr.setTint(otherwise).setTintMode(Phaser.TintModes.MULTIPLY);
   }
 
-  private gunLook(g: Gear): { key: string; tint: number; glow: number | null; soft: number } {
+  private gearLook(g: Gear | null): { key: string; tint: number; glow: number | null; soft: number } {
+    if (!g) return { key: 'wpn_fists', tint: 0xf0c8a0, glow: null, soft: 1 };
     const r = RARITIES[g.rarity];
-    return {
-      key: `gun_${g.baseId}${g.rarity === RARITY_CHIPPY ? '_chippy' : ''}`,
-      tint: g.rarity === RARITY_CHIPPY ? 0xffffff : r.color === 0x1a1022 ? 0x3a2a4a : r.color,
-      glow: r.glow ? (r.color2 && g.rarity !== RARITY_CHIPPY ? r.color2 : r.color) : null,
-      soft: r.glowStrength ?? 1,
-    };
+    return { key: `wpn_${g.baseId}`, tint: r.color === 0x1a1022 ? 0x3a2a4a : r.color, glow: r.glow ? (r.color2 ?? r.color) : null, soft: r.glowStrength ?? 1 };
   }
 
   // ------------------------------------------------------------------ drawing the world
@@ -428,70 +451,47 @@ export class GameScene extends Phaser.Scene {
   private syncPlayers(time: number) {
     this.sync(this.playerV, this.world.players, () => ({
       shadow: this.add.image(0, 0, 'fx_shadow').setDepth(1),
-      aura: this.add.image(0, 0, 'fx_glow').setTint(0xffd23e).setBlendMode(Phaser.BlendModes.ADD).setDepth(1.5),
-      spr: this.add.image(0, 0, 'char_kenny_0').setOrigin(0.5, 1).setScale(S),
-      gun: this.add.image(0, 0, 'gun_pistol').setScale(S),
+      spr: this.add.image(0, 0, 'char_cultivator_0').setOrigin(0.5, 1).setScale(S),
+      gun: this.add.image(0, 0, 'wpn_dart').setScale(S),
       glow: this.add.image(0, 0, 'fx_glow').setBlendMode(Phaser.BlendModes.ADD),
     }), (p, v) => {
       const frame = p.dashT > 0 ? 1 : p.moving ? 1 + (Math.floor(time / 120) % 2) : 0;
       const left = Math.cos(p.aim) < 0;
       const blink = p.invuln > 0 && p.dashT <= 0 && Math.floor(time / 70) % 2 === 0;
-      v.spr.setTexture(`char_${p.classId}_${frame}`).setPosition(p.x, p.y + 8).setDepth(p.y).setFlipX(left).setVisible(!p.dead).setAlpha(blink ? 0.45 : 1);
-      this.flash(v.spr, p.hurtT > 0.12, p.withdrawal ? 0x9a9aa8 : p.slowT > 0 ? 0x9ab4ff : p.weakT > 0 ? 0xd0a0ff : 0xffffff);
+      v.spr.setTexture(`char_cultivator_${frame}`).setPosition(p.x, p.y + 8).setDepth(p.y).setFlipX(left).setVisible(!p.dead).setAlpha(blink ? 0.45 : 1);
+      this.flash(v.spr, p.hurtT > 0.12, p.slowT > 0 ? 0x9ab4ff : p.weakT > 0 ? 0xd0a0ff : 0xffffff);
       v.spr.setRotation(p.dashT > 0 ? (p.dashX >= 0 ? 0.35 : -0.35) : 0);
       if (p.dashT > 0 && !p.dead) {
         // a fading trail behind the dash
-        const ghost = this.add.image(p.x, p.y + 8, `char_${p.classId}_1`).setOrigin(0.5, 1).setScale(S).setFlipX(left).setDepth(p.y - 1).setTint(0x5af0ff).setAlpha(0.5);
+        const ghost = this.add.image(p.x, p.y + 8, 'char_cultivator_1').setOrigin(0.5, 1).setScale(S).setFlipX(left).setDepth(p.y - 1).setTint(0x5af0ff).setAlpha(0.5);
         this.tweens.add({ targets: ghost, alpha: 0, duration: 220, onComplete: () => ghost.destroy() });
       }
       v.shadow!.setPosition(p.x, p.y + 7).setScale(S).setVisible(!p.dead);
-      v.aura!.setPosition(p.x, p.y - 14).setScale(1.3 + Math.sin(time / 80) * 0.15).setVisible(!p.dead && p.jackpotT > 0).setAlpha(0.55);
-      const look = this.gunLook(p.weapon);
-      const gx = p.x + Math.cos(p.aim) * 17, gy = p.y - 16 + Math.sin(p.aim) * 10;
-      const spin = p.reloadT > 0 && !p.scrounging ? (p.reloadT / effectiveStats(p.weapon).reloadTime) * Math.PI * 2 * (left ? 1 : -1) : 0;
-      v.gun!.setTexture(look.key).setTint(look.tint).setPosition(gx, gy).setRotation(p.aim + spin).setFlipY(left).setDepth(p.y + (Math.sin(p.aim) > 0 ? 1 : -1)).setVisible(!p.dead);
+      const look = this.gearLook(p.weapon);
+      const st = p.weapon ? effectiveStats(p.weapon) : null;
+      // a melee weapon sweeps across its arc as it swings; fists jab forward
+      const swing = p.swingT > 0 ? p.swingT / 0.14 : 0;
+      const reachOut = 17 + (!p.weapon && swing > 0 ? 12 * swing : 0);
+      const sweep = st?.melee && swing > 0 ? (swing - 0.5) * st.arc * (left ? -1 : 1) : 0;
+      const gx = p.x + Math.cos(p.aim + sweep) * reachOut, gy = p.y - 16 + Math.sin(p.aim + sweep) * (reachOut * 0.6);
+      const spin = st && !st.melee && p.reloadT > 0 && !p.drawing ? (p.reloadT / st.reloadTime) * Math.PI * 2 * (left ? 1 : -1) : 0;
+      v.gun!.setTexture(look.key).setTint(look.tint).setPosition(gx, gy).setRotation(p.aim + sweep + spin).setFlipY(left).setDepth(p.y + (Math.sin(p.aim) > 0 ? 1 : -1)).setVisible(!p.dead).setScale(p.weapon ? S : 2);
       v.glow!.setPosition(gx, gy).setDepth(p.y - 2).setVisible(!p.dead && look.glow !== null).setTint(look.glow ?? 0xffffff).setScale(1 + Math.sin(time / 200) * 0.15).setAlpha(0.8 * look.soft);
       if (p.dead) return;
       const g = this.wui.g;
-      const pr = parryRadius(p);
-      if (p.parryT > 0 && p.classId === 'slick') {
-        // Focus: a gold ring that thins out as it runs down
-        const left = p.parryT / Math.max(0.01, p.focusMax);
-        g.fillStyle(0xffd23e, 0.08).fillCircle(p.x, p.y - 12, pr);
-        g.lineStyle(2 + left * 5, 0xffd23e, 0.9).strokeCircle(p.x, p.y - 12, pr - 2);
-        g.lineStyle(2, 0xffffff, 0.5 + Math.sin(time / 60) * 0.3).strokeCircle(p.x, p.y - 12, pr - 10);
-        g.lineStyle(4, 0xffffff, 0.9).beginPath().arc(p.x, p.y - 12, pr + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left).strokePath();
-      } else if (p.parryT > 0) {
+      if (p.parryT > 0) {
         // the parry is "up": a bright ring
         g.lineStyle(5, 0xffffff, 0.95).strokeCircle(p.x, p.y - 12, PARRY.radius - 8);
         g.lineStyle(3, 0x5af0ff, 0.8).strokeCircle(p.x, p.y - 12, PARRY.radius - 2);
-      } else if (p.parryFlash > 0 && p.classId === 'slick') g.lineStyle(4, 0xffd23e, p.parryFlash * 3).strokeCircle(p.x, p.y - 12, pr + 4);
-      else if (p.parryFlash > 0) g.lineStyle(6, 0x5af0ff, p.parryFlash * 3).strokeCircle(p.x, p.y - 12, PARRY.radius + (0.3 - p.parryFlash) * 160);
-      if (p.abilityT > 0) {
-        // Slick charging a burst (red, grows to its real size) or a heal (green)
-        const k = p.abilityT / SLICK.chargeTime, burst = p.abilityKind === 'burst', col = burst ? 0xff5a3a : 0x35d455;
-        if (burst) { g.fillStyle(col, 0.1).fillCircle(p.x, p.y - 6, SLICK.burstRadius * k); g.lineStyle(3, col, 0.8).strokeCircle(p.x, p.y - 6, SLICK.burstRadius * k); g.lineStyle(1, col, 0.35).strokeCircle(p.x, p.y - 6, SLICK.burstRadius); }
-        else g.lineStyle(6, col, 0.85).beginPath().arc(p.x, p.y - 12, 30, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k).strokePath();
-        this.wui.text(p.x, p.y - 74, `${burst ? 'BURST' : 'HEAL'} ${Math.round(k * 100)}%`, 13, css(col), 0.5, 1);
-      }
-      if (p.classId === 'jimmy' && p.withdrawal) this.wui.text(p.x, p.y - 74, 'WITHDRAWAL', 13, Math.floor(time / 160) % 2 ? '#ff5a5a' : '#c8b8e0', 0.5, 1);
-      if (p.slowT > 0) this.wui.text(p.x, p.y - 74, 'SLOWED', 12, '#9ab4ff', 0.5, 1);
-      if (p.weakT > 0) this.wui.text(p.x, p.y - (p.slowT > 0 ? 88 : 74), 'WEAKENED', 12, '#d0a0ff', 0.5, 1);
-      const charge = WEAPON_BASES[p.weapon.baseId].charge;
-      if (p.gunCharge > 0 && charge) {
-        const f = Math.min(1, p.gunCharge / charge.time), full = f >= 1;
-        g.lineStyle(4, full ? 0xffffff : 0x2ee6d6, 0.9).beginPath();
+      } else if (p.parryFlash > 0) g.lineStyle(6, 0x5af0ff, p.parryFlash * 3).strokeCircle(p.x, p.y - 12, PARRY.radius + (0.3 - p.parryFlash) * 160);
+      if (p.slowT > 0) this.wui.text(p.x, p.y - 80, 'SLOWED', 12, '#9ab4ff', 0.5, 1);
+      if (p.weakT > 0) this.wui.text(p.x, p.y - (p.slowT > 0 ? 94 : 80), 'WEAKENED', 12, '#d0a0ff', 0.5, 1);
+      const charge = p.weapon ? WEAPON_BASES[p.weapon.baseId].charge : undefined;
+      if (p.charge > 0 && charge) {
+        const f = Math.min(1, p.charge / charge.time), full = f >= 1;
+        g.lineStyle(4, full ? 0xffffff : 0xa8c8ff, 0.9).beginPath();
         g.arc(p.x, p.y - 14, 26, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2).strokePath();
-        g.lineStyle(full ? 3 : 1, 0x2ee6d6, full ? 0.6 + Math.sin(time / 40) * 0.3 : 0.35).lineBetween(gx, gy, gx + Math.cos(p.aim) * 700, gy + Math.sin(p.aim) * 700);
-      }
-      if (p.chargeT > 0) {
-        // winding up a chip throw
-        const f = Math.min(1, p.chargeT / CHIP_THROW.chargeTime);
-        const full = f >= 1;
-        g.lineStyle(4, full ? 0xffd23e : 0xffffff, 0.9).beginPath();
-        g.arc(p.x, p.y - 14, 30, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2).strokePath();
-        let idx = p.chipIdx; while (idx > 0 && CHIP_DENOMS[idx].value > p.chips) idx--;
-        this.wui.image(p.x + Math.cos(p.aim) * 26, p.y - 16 + Math.sin(p.aim) * 16, `chip_${idx}`, full ? 3 + Math.sin(time / 40) * 0.4 : 2, 0xffffff, time / 80);
+        g.lineStyle(full ? 3 : 1, 0xa8c8ff, full ? 0.6 + Math.sin(time / 40) * 0.3 : 0.35).lineBetween(gx, gy, gx + Math.cos(p.aim) * 700, gy + Math.sin(p.aim) * 700);
       }
     });
   }
@@ -506,7 +506,7 @@ export class GameScene extends Phaser.Scene {
       const cantParry = e.state === 'chargeWind' || e.state === 'charge';
       const frame = e.moving ? 1 + (Math.floor(time / 140 + e.id) % 2) : 0;
       const shake = winding || e.state === 'morph' ? Math.sin(time / 18) * 2 : 0;
-      const giant = e.type === 'bigpharma' ? (e.phase === 2 ? def.ai.giantScale : e.state === 'morph' ? 1 + (def.ai.giantScale - 1) * Math.min(1, e.stateT / def.ai.morphTime) : 1) : 1;
+      const giant = def.behavior === 'sorcerer' ? (e.phase === 2 ? def.ai.giantScale : e.state === 'morph' ? 1 + (def.ai.giantScale - 1) * Math.min(1, e.stateT / def.ai.morphTime) : 1) : 1;
       const sc = S * def.scale * giant;
       v.spr.setTexture(`char_${e.type}_${frame}`).setPosition(e.x + shake, e.y + 8).setDepth(e.y).setFlipX(e.facing < 0).setScale(sc);
       v.spr.setRotation(e.state === 'dazed' || e.stunT > 0 ? Math.sin(time / 120) * 0.25 : e.state === 'lunge' || e.state === 'charge' || e.state === 'slash' || e.state === 'dart' ? e.facing * 0.3 : e.state === 'spin' ? time / 60 : 0);
@@ -515,66 +515,66 @@ export class GameScene extends Phaser.Scene {
       else {
         v.spr.setAlpha(e.state === 'blink' ? 0.15 + Math.abs(Math.sin(time / 30)) * 0.3 : e.bossRoom && !this.world.floor.bossAwake ? 0.85 : 1);
         this.flash(v.spr, e.hurtT > 0 || (e.state === 'morph' && Math.floor(time / 60) % 2 === 0),
-          e.stunT > 0 ? 0x8ad8ff : cantParry ? 0xd08aff : winding ? 0xff8a8a : e.state === 'dazed' ? 0x9a9aff : e.buffT > 0 && e.type === 'bachelor' ? 0xffd0a0 : e.phase === 2 && (def.boss || def.miniBoss) ? 0xffb4b4 : 0xffffff);
+          e.stunT > 0 ? 0x8ad8ff : cantParry ? 0xd08aff : winding ? 0xffb0b0 : e.state === 'dazed' ? 0x9a9aff : e.buffT > 0 && def.behavior === 'swarmer' ? 0xffe0a0 : 0xffffff);
       }
       v.shadow!.setPosition(e.x, e.y + 7).setScale(S * def.scale * giant);
       if ((e.state === 'dart' || e.state === 'slash') && Math.floor(time / 16) % 2 === 0) {
-        const ghost = this.add.image(e.x, e.y + 8, `char_${e.type}_1`).setOrigin(0.5, 1).setScale(sc).setFlipX(e.facing < 0).setDepth(e.y - 1).setTint(0xff5a5a).setAlpha(0.45);
+        const ghost = this.add.image(e.x, e.y + 8, `char_${e.type}_1`).setOrigin(0.5, 1).setScale(sc).setFlipX(e.facing < 0).setDepth(e.y - 1).setTint(def.color).setAlpha(0.45);
         this.tweens.add({ targets: ghost, alpha: 0, duration: 200, onComplete: () => ghost.destroy() });
       }
       // labels only for enemies on (or just off) the screen
       const cam = this.cameras.main;
       if (e.x < cam.scrollX - 80 || e.x > cam.scrollX + W + 80 || e.y < cam.scrollY - 80 || e.y > cam.scrollY + H + 160) return;
-      const top = e.y + 8 - 26 * sc;
+      const top = e.y + 8 - v.spr.displayHeight;
       if (counter) {
         this.wui.g.lineStyle(5, 0xffd23e, 0.9).strokeCircle(e.x, e.y - 40, 62 + Math.sin(time / 50) * 5);
-        this.wui.text(e.x, top - 8, 'COUNTER STANCE', 18, '#ffd23e', 0.5, 1);
+        this.wui.text(e.x, top - 8, 'COUNTER STANCE — DO NOT HIT', 16, '#ffd23e', 0.5, 1);
       } else if (e.stunT > 0) this.wui.text(e.x, top + 2, '★ STUNNED ★', 14, '#8ad8ff', 0.5, 1);
       else if (cantParry) this.wui.text(e.x, top + 4, "!! CAN'T PARRY — DASH !!", 16, '#d08aff', 0.5, 1);
       else if (winding) this.wui.text(e.x, top + 4, '!', 30, '#ff3b3b', 0.5, 1);
       else if (e.state === 'dazed') this.wui.text(e.x, top + 2, '@_@', 14, '#9a9aff', 0.5, 1);
       if (!def.boss) {
-        const name = def.miniBoss ? `${def.name} Lv${e.level}` : `Lv${e.level}`;
-        this.wui.text(e.x, top - (winding || e.stunT > 0 ? 24 : 2), name, def.miniBoss ? 15 : 12, def.miniBoss ? '#ffd23e' : e.type === 'security' ? '#ff8a8a' : e.type === 'highroller' ? '#ffd23e' : '#d8c8f0', 0.5, 1);
-        if (e.hp < e.maxHp) this.wui.bar(e.x - 20, e.y + 14, 40, 4, e.hp / e.maxHp, def.miniBoss ? 0xffd23e : 0xff3b3b);
+        this.wui.text(e.x, top - (winding || e.stunT > 0 ? 24 : 2), `${def.name} Lv${e.level}`, 11, '#d8c8f0', 0.5, 1);
+        if (e.hp < e.maxHp) this.wui.bar(e.x - 20, e.y + 14, 40, 4, e.hp / e.maxHp, 0xff3b3b);
       }
     });
   }
 
-  /** Warning circles, puddles, gas clouds, laser beams and the sealed boss door. */
+  /** Warning circles, pools, clouds, beams and the sealed chamber door. */
   private drawHazards(time: number) {
     const g = this.floorG, w = this.world, f = w.floor;
     g.clear();
     for (const z of w.zones) {
       if (z.delay > 0) {
         const k = Math.max(0, 1 - z.delay / 0.9);
-        const col = z.look === 'cloud' ? 0x9aff6a : z.look === 'puddle' ? 0xff5ad1 : 0xff3b3b;
-        g.fillStyle(col, 0.12 + k * 0.2).fillCircle(z.x, z.y, z.r);
-        g.fillStyle(col, 0.3).fillCircle(z.x, z.y, z.r * k);
-        g.lineStyle(3, col, 0.6 + Math.sin(time / 50) * 0.3).strokeCircle(z.x, z.y, z.r);
+        g.fillStyle(z.color, 0.12 + k * 0.2).fillCircle(z.x, z.y, z.r);
+        g.fillStyle(z.color, 0.3).fillCircle(z.x, z.y, z.r * k);
+        g.lineStyle(3, 0xffffff, 0.5 + Math.sin(time / 50) * 0.3).strokeCircle(z.x, z.y, z.r);
       } else {
-        const col = z.look === 'cloud' ? 0x7ad84a : 0xc84ab0;
         const a = Math.min(1, z.life) * (0.3 + Math.sin(time / 180 + z.id) * 0.06);
-        g.fillStyle(col, a).fillCircle(z.x, z.y, z.r);
-        g.fillStyle(col, a * 0.8).fillCircle(z.x + Math.sin(time / 300 + z.id) * 10, z.y + Math.cos(time / 260 + z.id) * 8, z.r * 0.7);
-        g.lineStyle(2, col, a + 0.2).strokeCircle(z.x, z.y, z.r);
+        g.fillStyle(z.color, a).fillCircle(z.x, z.y, z.r);
+        g.fillStyle(z.color, a * 0.8).fillCircle(z.x + Math.sin(time / 300 + z.id) * 10, z.y + Math.cos(time / 260 + z.id) * 8, z.r * 0.7);
+        g.lineStyle(2, z.color, a + 0.2).strokeCircle(z.x, z.y, z.r);
       }
     }
-    if (f.gateClosed) for (const i of f.gate) {
-      const x = (i % f.w) * TILE, y = Math.floor(i / f.w) * TILE;
-      g.fillStyle(0x1a0a12, 1).fillRect(x, y, TILE, TILE);
-      for (let k = 0; k < 4; k++) g.fillStyle(k % 2 ? 0xffd23e : 0xc8202e, 1).fillRect(x + 4 + k * 11, y, 7, TILE);
-      g.fillStyle(0x5a4a1c, 1).fillRect(x, y + 8, TILE, 5).fillRect(x, y + TILE - 14, TILE, 5);
+    if (f.gateClosed) {
+      const col = THEMES[f.def.theme].color;
+      for (const i of f.gate) {
+        const x = (i % f.w) * TILE, y = Math.floor(i / f.w) * TILE;
+        g.fillStyle(0x0c0810, 1).fillRect(x, y, TILE, TILE);
+        for (let k = 0; k < 4; k++) g.fillStyle(col, 0.55 + Math.sin(time / 120 + k) * 0.25).fillRect(x + 4 + k * 11, y, 7, TILE);
+        g.fillStyle(0x3a3440, 1).fillRect(x, y + 8, TILE, 5).fillRect(x, y + TILE - 14, TILE, 5);
+      }
     }
     const wg = this.wui.g;
     for (const b of w.beams) {
       const o = w.enemies.find((e) => e.id === b.ownerId);
       if (!o) continue;
       const ox = o.x, oy = o.y, ex = ox + Math.cos(b.angle) * b.reach, ey = oy + Math.sin(b.angle) * b.reach;
-      if (b.delay > 0) wg.lineStyle(2, 0xff3b3b, 0.35 + Math.abs(Math.sin(time / 60)) * 0.4).lineBetween(ox, oy, ex, ey);
+      if (b.delay > 0) wg.lineStyle(2, b.color, 0.35 + Math.abs(Math.sin(time / 60)) * 0.4).lineBetween(ox, oy, ex, ey);
       else {
-        wg.lineStyle(b.width + 10, 0xff3b3b, 0.35).lineBetween(ox, oy, ex, ey);
-        wg.lineStyle(b.width, 0xff6a4a, 0.85).lineBetween(ox, oy, ex, ey);
+        wg.lineStyle(b.width + 10, b.color, 0.35).lineBetween(ox, oy, ex, ey);
+        wg.lineStyle(b.width, b.color, 0.85).lineBetween(ox, oy, ex, ey);
         wg.lineStyle(b.width * 0.35, 0xffffff, 0.95).lineBetween(ox, oy, ex, ey);
         wg.fillStyle(0xffffff, 0.9).fillCircle(ex, ey, b.width * 0.6 + Math.sin(time / 30) * 3);
       }
@@ -582,20 +582,21 @@ export class GameScene extends Phaser.Scene {
   }
 
   private syncProjectiles(time: number) {
-    const turns = (k: string) => k === 'bullet' || k === 'rail' || k === 'pill' || k === 'shell';
+    const themeCol = THEMES[this.world.floor.def.theme].color;
     this.sync(this.projV, this.world.projectiles, (p) => {
-      const key = p.kind === 'chip' ? `chip_${p.chipIdx}` : `proj_${p.kind}`;
-      const v: View = { spr: this.add.image(p.x, p.y, key).setScale(p.kind === 'rail' ? S * (p.charged ? 1.6 : 1) : p.charged ? S * 1.5 : S) };
-      const glow = p.kind === 'reflect' ? 0xffd23e : p.kind === 'curse' ? 0xb04dff : p.kind === 'rail' ? 0x2ee6d6 : p.kind === 'shell' ? 0x35d455 : p.unblockable ? 0xd08aff : p.charged ? CHIP_DENOMS[p.chipIdx].color : null;
-      if (glow !== null) v.glow = this.add.image(p.x, p.y, 'fx_glow').setTint(glow).setBlendMode(Phaser.BlendModes.ADD).setScale(0.9);
+      const key = this.textures.exists(`proj_${p.look}`) ? `proj_${p.look}` : 'proj_fireball';
+      const v: View = { spr: this.add.image(p.x, p.y, key).setScale(p.charged ? S * 1.6 : S) };
+      const glow = p.look === 'reflect' ? 0xffd23e : p.look === 'curse' ? 0xb04dff : p.look === 'intent' ? 0xa8c8ff : p.look === 'lotus' ? 0xff8ac8 : p.unblockable ? 0xd08aff : !p.fromPlayer ? themeCol : null;
+      if (glow !== null) v.glow = this.add.image(p.x, p.y, 'fx_glow').setTint(glow).setBlendMode(Phaser.BlendModes.ADD).setScale(p.fromPlayer ? 0.9 : 0.6).setAlpha(p.fromPlayer ? 1 : 0.7);
       return v;
     }, (p, v) => {
       v.spr.setPosition(p.x, p.y - 18).setDepth(p.y + 2);
-      v.spr.setRotation(turns(p.kind) ? Math.atan2(p.vy, p.vx) : time / 60);
+      v.spr.setRotation(p.spin ? time / 60 : Math.atan2(p.vy, p.vx));
       if (p.parried) {
         // a shot the player sent back
         v.spr.setTint(0x5af0ff);
-        if (!v.glow) v.glow = this.add.image(p.x, p.y, 'fx_glow').setTint(0x5af0ff).setBlendMode(Phaser.BlendModes.ADD).setScale(1);
+        if (!v.glow) v.glow = this.add.image(p.x, p.y, 'fx_glow').setBlendMode(Phaser.BlendModes.ADD).setScale(1);
+        v.glow.setTint(0x5af0ff).setAlpha(1);
       }
       v.glow?.setPosition(p.x, p.y - 18).setDepth(p.y + 1);
     });
@@ -605,42 +606,58 @@ export class GameScene extends Phaser.Scene {
     const me = this.me;
     this.sync(this.pickV, this.world.pickups, (k) => {
       if (k.kind === 'gear') {
-        const look = this.gunLook(k.gear!);
+        const look = this.gearLook(k.gear!);
         return {
           glow: this.add.image(k.x, k.y, 'fx_glow').setTint(look.glow ?? look.tint).setBlendMode(Phaser.BlendModes.ADD).setScale(look.glow ? 1.6 : 1).setAlpha(look.glow ? 0.9 * look.soft : 0.5),
           spr: this.add.image(k.x, k.y, look.key).setTint(look.tint).setScale(S),
         };
       }
-      const key = k.kind === 'chips' ? `chip_${chipIdxForValue(k.value)}` : `pick_${k.kind}`;
-      return { shadow: this.add.image(k.x, k.y, 'fx_shadow').setDepth(1).setScale(1.5), spr: this.add.image(k.x, k.y, key).setScale(k.kind === 'chips' ? 2 : S) };
+      const key = k.kind === 'gems' ? `gem_${gemIdxForValue(k.value)}` : `pick_${k.kind}`;
+      return { shadow: this.add.image(k.x, k.y, 'fx_shadow').setDepth(1).setScale(1.5), spr: this.add.image(k.x, k.y, key).setScale(k.kind === 'gems' ? 2 : S) };
     }, (k, v) => {
       const bob = Math.abs(Math.sin(time / 260 + k.id)) * 6;
       v.spr.setPosition(k.x, k.y - 6 - bob).setDepth(k.y);
       v.shadow?.setPosition(k.x, k.y + 4);
-      if (k.age > 34) v.spr.setAlpha(Math.floor(time / 100) % 2 ? 1 : 0.3);
+      if (k.kind !== 'gear' && k.age > 34) v.spr.setAlpha(Math.floor(time / 100) % 2 ? 1 : 0.3);
       if (k.kind === 'gear') {
         v.glow!.setPosition(k.x, k.y - 6 - bob).setDepth(k.y - 1).setScale((RARITIES[k.gear!.rarity].glow ? 1.6 : 1) * (1 + Math.sin(time / 180) * 0.12));
-        if (Math.hypot(me.x - k.x, me.y - k.y) < 160) {
-          const r = RARITIES[k.gear!.rarity];
-          this.wui.text(k.x, k.y - 34 - bob, gearName(k.gear!), 14, css(r.color === 0x1a1022 ? 0x8a4dff : r.color), 0.5, 1);
-        }
+        if (k.keep || Math.hypot(me.x - k.x, me.y - k.y) < 160) this.wui.text(k.x, k.y - 34 - bob, (k.keep ? 'YOURS: ' : '') + gearName(k.gear!), 14, css(rarCol(k.gear!.rarity)), 0.5, 1);
       }
     });
   }
 
   private syncProps(time: number) {
-    for (const wr of this.world.floor.wraps) this.wui.text(wr.tx * TILE + TILE / 2 + (wr.side === 'west' ? 44 : -44), wr.ty * TILE - 4, wr.side === 'west' ? '◄ other side' : 'other side ►', 11, '#2ee6d6', 0.5, 1, 0.7 + Math.sin(time / 200) * 0.3);
-    for (const p of this.world.floor.props) {
+    const w = this.world, f = w.floor, theme = f.def.theme;
+    const pulse = 0.7 + Math.sin(time / 150) * 0.3;
+    for (const p of f.props) {
       const v = this.propV.get(p.id);
       if (!v) continue;
-      if (p.kind === 'elevator') {
-        v.spr.setTexture(p.open ? 'prop_elevator_open' : 'prop_elevator_closed');
-        this.wui.text(p.x, p.y + 30, !p.open ? 'LOCKED' : this.world.floor.def.kind === 'club' ? '$ CASH OUT $' : '▲ UP ▲', 14, p.open ? '#35d455' : '#ff5a5a', 0.5, 0, p.open ? 0.7 + Math.sin(time / 150) * 0.3 : 0.8);
-        if (p.open && this.world.floor.def.kind === 'club') this.wui.text(p.x, p.y + 48, 'or KEEP CLIMBING ▲', 12, '#ffd23e', 0.5, 0);
-      } else if (p.kind === 'slot') {
-        const spinning = (p.spinT ?? 0) > 0;
-        v.glow!.setAlpha(spinning ? 0.9 : 0.35 + Math.sin(time / 300 + p.id) * 0.15).setTint(spinning ? [0xffd23e, 0xff5ad1, 0x2ee6d6][Math.floor(time / 90) % 3] : 0xffd23e);
-        this.wui.text(p.x, p.y - 84, 'GEAR SLOTS', 12, '#ffd23e', 0.5, 1);
+      switch (p.kind) {
+        case 'portal':
+          v.spr.setTexture(`prop_portal_${theme}_${p.open ? 'open' : 'closed'}`);
+          v.glow?.setVisible(!!p.open).setAlpha(0.5 + Math.sin(time / 200) * 0.2);
+          this.wui.text(p.x, p.y + 30, !p.open ? 'SEALED' : !f.def.final ? '▲ THE WAY UP ▲' : allSegmentsCleared(w) ? '✦ ASCEND ✦' : '▼ THE WAY HOME ▼', 14, p.open ? '#35d455' : '#ff5a5a', 0.5, 0, p.open ? pulse : 0.8);
+          break;
+        case 'furnace': {
+          const busy = (p.refineT ?? 0) > 0;
+          v.glow!.setAlpha(busy ? 0.95 : 0.35 + Math.sin(time / 300 + p.id) * 0.15).setTint(busy ? [0xff7a2e, 0xffd23e, 0x2ee6d6][Math.floor(time / 90) % 3] : 0xff7a2e);
+          this.wui.text(p.x, p.y - 84, 'REFINING FURNACE', 12, '#ffb42e', 0.5, 1);
+          break;
+        }
+        case 'towerGate':
+          v.glow!.setAlpha(0.45 + Math.sin(time / 260) * 0.2);
+          this.wui.text(p.x, p.y + 30, allSegmentsCleared(w) ? '✦ ASCEND ✦' : '▲ THE TOWER ▲', 15, allSegmentsCleared(w) ? '#ffe89a' : '#c0b4ff', 0.5, 0, pulse);
+          break;
+        case 'worldGate':
+          v.glow!.setAlpha(0.5 + Math.sin(time / 260) * 0.2);
+          this.wui.text(p.x, p.y + 30, '◆ THE WORLD GATE ◆', 15, '#3a5a9a', 0.5, 0, pulse);
+          break;
+        case 'healer': this.wui.text(p.x, p.y - 118, 'HEALER', 14, '#7fe0a0', 0.5, 1); break;
+        case 'shop': this.wui.text(p.x, p.y - 118, 'SHOP', 14, '#ffb48a', 0.5, 1); break;
+        case 'smith': this.wui.text(p.x, p.y - 118, 'BLACKSMITH', 14, '#c8c8d8', 0.5, 1); break;
+        case 'storage': this.wui.text(p.x, p.y - 118, 'STORAGE', 14, '#e8c890', 0.5, 1); break;
+        case 'stele': this.wui.text(p.x, p.y - 86, 'STELE OF INCARNATIONS', 12, '#8a6a1c', 0.5, 1); break;
+        case 'npc': v.spr.setFlipX(this.me.x < p.x); break;
       }
     }
   }
@@ -648,210 +665,209 @@ export class GameScene extends Phaser.Scene {
   // ------------------------------------------------------------------ HUD + menus
 
   private drawHud(time: number, dt: number) {
-    const u = this.hud, w = this.world, p = this.me;
-    const st = effectiveStats(p.weapon);
-    const rar = RARITIES[p.weapon.rarity];
-    const rarCss = css(rar.color === 0x1a1022 ? 0x8a4dff : rar.color);
+    const u = this.hud, w = this.world, p = this.me, f = w.floor;
+    const st = p.weapon ? effectiveStats(p.weapon) : null;
+    const light = f.def.kind === 'heaven'; // pale background: use darker words
+    const dim = light ? '#4a4a6a' : '#c8b8e0';
     u.begin();
+    if (this.paused) { this.drawMinimap(time, dt); this.drawPause(); u.end(); return; }
 
     if (p.hp < 30 && !p.dead) u.frame(4, 4, W - 8, H - 8, 0xff3b3b, 8, 0.25 + Math.sin(time / 150) * 0.2);
 
-    // health, chips, boost
+    // health, cultivation, gems, momentum
     u.bar(24, 24, 280, 22, p.hp / p.maxHp, p.hp < 30 ? 0xff3b3b : 0x35d455);
     u.text(164, 35, `HP ${Math.ceil(p.hp)} / ${p.maxHp}`, 16, '#ffffff', 0.5, 0.5);
-    u.image(38, 74, 'chip_5', 3);
-    u.text(58, 74, `${p.chips}`, 28, '#ffd23e', 0, 0.5);
-    u.text(58 + String(p.chips).length * 17 + 10, 76, 'chips', 14, '#c8b8e0', 0, 0.5);
-    let ly = 100;
+    u.bar(24, 54, 280, 8, p.xp / xpToNext(p.level), 0xffe89a);
+    u.text(24, 68, `${realmName(p.level)}  ·  level ${p.level}`, 14, '#ffe89a');
+    u.image(36, 106, 'gem_3', 3);
+    u.text(56, 106, `${p.gems}`, 26, '#ffd23e', 0, 0.5);
+    u.text(56 + String(p.gems).length * 16 + 10, 108, 'gems', 14, dim, 0, 0.5);
+    let ly = 130;
     if (p.boostStacks > 0) {
-      u.text(24, ly, `KILL BOOST x${p.boostStacks}  +speed +fire rate`, 14, '#5af0ff');
+      u.text(24, ly, `BATTLE MOMENTUM x${p.boostStacks}  +speed +attack rate`, 14, '#5af0ff');
       u.bar(24, ly + 22, 200, 4, p.boostT / KILL_REWARD.boostTime, 0x5af0ff);
       ly += 44;
     }
-    if (p.classId === 'jimmy') {
-      // buzz, and the craving clock
-      const cap = Math.max(p.buzz, w.floor.enemyTotal), fight = w.floor.def.kind === 'fight';
-      u.text(24, ly, `BUZZ ${p.buzz}${fight ? ' / ' + cap : ''}   +${Math.round(p.buzz * JIMMY.damagePerBuzz * 100)}% damage  +${Math.round(p.buzz * JIMMY.fireRatePerBuzz * 100)}% fire rate  +${Math.round(p.buzz * JIMMY.speedPerBuzz * 100)}% speed`, 14, '#9aff6a');
-      ly += 22;
-      if (p.withdrawal) { u.text(24, ly, 'WITHDRAWAL — slow, weak and fragile until your next kill', 14, Math.floor(time / 160) % 2 ? '#ff5a5a' : '#ffffff'); ly += 22; }
-      else if (fight) {
-        const k = p.cravingT / JIMMY.cravingTime, low = p.cravingT < 6;
-        u.bar(24, ly + 4, 200, 8, k, low ? (Math.floor(time / 120) % 2 ? 0xff3b3b : 0xffd23e) : 0x9aff6a);
-        u.text(236, ly + 8, `next kill within ${p.cravingT.toFixed(0)}s${w.floor.bossAwake && !w.floor.objectiveDone ? '  (slowed: boss fight)' : p.menu ? '  (paused: menu)' : ''}`, 12, low ? '#ff8a8a' : '#c8b8e0', 0, 0.5);
-        ly += 22;
-      } else { u.text(24, ly, 'No cravings on this floor. Relax.', 12, '#c8b8e0'); ly += 20; }
-    }
-    if (p.inSafeRoom) { u.text(24, ly, 'SAFE ROOM — nothing can hurt you in here', 14, '#35d455'); ly += 22; }
     if (p.slowT > 0) { u.text(24, ly, `SLOWED ${p.slowT.toFixed(1)}s`, 14, '#9ab4ff'); ly += 20; }
     if (p.weakT > 0) { u.text(24, ly, `WEAKENED ${p.weakT.toFixed(1)}s — your hits do less`, 14, '#d0a0ff'); ly += 20; }
-    const drainer = w.floor.bossAwake ? w.enemies.find((e) => e.type === 'speeddealer') : undefined;
-    if (drainer) {
-      const ai = ENEMIES.speeddealer.ai, rate = Math.round(Math.min(ai.drainMax, ai.drainStart + ai.drainGrowth * w.floor.fightT));
-      u.text(24, ly, `THE HOUSE IS TAKING YOUR CHIPS: -${rate} a second`, 14, Math.floor(time / 200) % 2 ? '#ff5a5a' : '#ffd23e');
-    }
+    if (this.saveFailed) u.text(24, ly, 'This browser will not let the game save (private window?)', 12, '#ff8a8a');
 
-    // jackpot meter
-    const jf = w.jackpot.value / w.jackpot.target;
-    u.bar(440, 24, 400, 18, jf, [0xff5ad1, 0xffd23e, 0x2ee6d6][Math.floor(time / 200) % 3], 0x2a0a1c);
-    u.text(640, 33, `JACKPOT  ${Math.floor(w.jackpot.value)} / ${w.jackpot.target}`, 14, '#ffffff', 0.5, 0.5);
-    if (p.jackpotT > 0) u.text(640, 52, `★ 7 7 7 — EVERY HIT IS A JACKPOT — ${p.jackpotT.toFixed(1)}s ★`, 18, Math.floor(time / 100) % 2 ? '#ffd23e' : '#ffffff', 0.5, 0);
-
-    // floor + objective
-    u.text(W - 24, 20, w.floor.def.title, 16, '#ffffff', 1, 0);
-    const isFight = w.floor.def.kind === 'fight';
-    const done = w.floor.objectiveDone && isFight;
+    // where you are, and what to do
+    const diff = DIFFICULTIES[w.run.difficulty];
+    u.text(W - 24, 16, f.def.title, 16, light ? '#3a3a5a' : '#ffffff', 1, 0);
+    u.text(W - 24, 38, `Year ${w.run.year}  ·  ${diff.name}`, 12, css(diff.color), 1, 0);
+    const isFight = f.def.kind === 'fight';
+    const done = f.objectiveDone && isFight;
     const roomLeft = w.enemies.filter((e) => e.bossRoom).length;
-    const goal = !isFight ? w.floor.def.objective
-      : done ? 'Boss room cleared! Elevator unlocked at the top ▲'
-      : w.floor.bossAwake ? `Clear the BOSS ROOM — ${roomLeft} left in there`
-      : this.bossFound ? 'Clear the BOSS ROOM (red on the map) to unlock the elevator'
-      : 'Find the BOSS ROOM and clear it to unlock the elevator';
-    u.text(W - 24, 44, goal, 14, done ? '#35d455' : '#ffd23e', 1, 0);
+    const goal = !isFight ? f.def.objective
+      : done ? (f.def.final ? (allSegmentsCleared(w) ? 'The tower is conquered. Step into the light at the far wall' : 'The ruler has fallen. The way home is at the far wall') : 'Chamber cleared! The way up is at its far wall ▲')
+      : f.bossAwake ? `Clear the SEALED CHAMBER — ${roomLeft} left in there`
+      : f.def.final ? f.def.objective
+      : this.bossFound ? 'Clear the SEALED CHAMBER (marked on the map) to open the way up'
+      : f.def.objective;
+    u.text(W - 24, 56, goal, 13, done ? '#35d455' : light ? '#6a5a1c' : '#ffd23e', 1, 0);
+    if (this.savedT > 0) { this.savedT -= dt; u.text(W - 24, H - 20, 'saved', 12, '#35d455', 1, 0.5, Math.min(1, this.savedT)); }
     this.drawMinimap(time, dt);
 
     // weapons: the one in your hands, and the one in your other slot
-    const look = this.gunLook(p.weapon);
-    const charge = WEAPON_BASES[p.weapon.baseId].charge;
-    u.image(60, H - 92, look.key, 5, look.tint);
-    u.text(110, H - 122, gearName(p.weapon), 18, rarCss);
-    u.text(110, H - 98, p.reloadT > 0 ? (p.scrounging ? 'SCROUNGING AMMO...' : 'RELOADING...') : `${p.mag} / ${p.reserve}`, 26, p.mag === 0 ? '#ff5a5a' : '#ffffff');
-    if (charge && p.reloadT <= 0) u.text(250, H - 92, p.gunCharge > 0 ? (p.gunCharge >= charge.time ? 'FULL CHARGE — RELEASE!' : 'CHARGING...') : 'hold to charge', 12, p.gunCharge >= charge.time ? '#ffffff' : '#2ee6d6');
-    u.text(24, H - 62, st.broken ? 'BROKEN! half damage' : 'DURABILITY', 12, st.broken ? '#ff5a5a' : '#c8b8e0');
-    u.bar(170, H - 58, 150, 6, p.weapon.durability / GEAR_TUNING.maxDurability, p.weapon.durability < 25 ? 0xff3b3b : 0xc8c8d0);
-    if (p.stash) {
-      const sl = this.gunLook(p.stash), sr = RARITIES[p.stash.rarity];
+    const look = this.gearLook(p.weapon);
+    const charge = p.weapon ? WEAPON_BASES[p.weapon.baseId].charge : undefined;
+    u.image(60, H - 92, look.key, p.weapon ? 5 : 3, look.tint);
+    u.text(110, H - 122, gearName(p.weapon), 18, p.weapon ? css(rarCol(p.weapon.rarity)) : '#f0c8a0');
+    if (!p.weapon) u.text(110, H - 98, `bare hands  ·  ${Math.round(UNARMED.fists.damage * unarmedMult(p))} a punch`, 16, '#ffffff');
+    else if (st!.melee) u.text(110, H - 98, 'no qi needed', 16, '#ffffff');
+    else u.text(110, H - 98, p.reloadT > 0 ? (p.drawing ? 'DRAWING QI FROM THE AIR...' : 'RECHARGING...') : `${p.weapon.mag} / ${p.weapon.reserve} qi`, p.reloadT > 0 ? 18 : 26, p.weapon.mag === 0 ? '#ff5a5a' : '#ffffff');
+    if (charge && p.reloadT <= 0) u.text(270, H - 92, p.charge > 0 ? (p.charge >= charge.time ? 'FULL — RELEASE!' : 'CHARGING...') : 'hold to charge', 12, p.charge >= charge.time ? '#ffffff' : '#a8c8ff');
+    if (p.weapon) {
+      u.text(24, H - 62, st!.broken ? 'BROKEN! half damage' : 'DURABILITY', 12, st!.broken ? '#ff5a5a' : dim);
+      u.bar(170, H - 58, 150, 6, p.weapon.durability / GEAR_TUNING.maxDurability, p.weapon.durability < 25 ? 0xff3b3b : 0xc8c8d0);
+    }
+    if (p.offhand) {
+      const sl = this.gearLook(p.offhand);
       u.image(42, H - 28, sl.key, 3, sl.tint);
-      u.text(74, H - 36, `[Q] ${gearName(p.stash)}  ${p.stash.mag}/${p.stash.reserve}`, 13, css(sr.color === 0x1a1022 ? 0x8a4dff : sr.color));
-    } else u.text(24, H - 36, '[Q] second slot: empty', 12, '#7a6a90');
+      u.text(74, H - 36, `[Q] ${gearName(p.offhand)}${effectiveStats(p.offhand).melee ? '' : `  ${p.offhand.mag}/${p.offhand.reserve}`}`, 13, css(rarCol(p.offhand.rarity)));
+    } else u.text(24, H - 36, p.weapon ? '[Q] second slot: empty (your fists)' : '[Q] second slot: empty', 12, light ? '#6a6a8a' : '#9a8ab0');
 
-    // dash and parry
+    // dash, parry, kick
     const pip = (x: number, label: string, cd: number, max: number, color: number) => {
       const readyNow = cd <= 0;
       u.bar(x, H - 30, 110, 8, readyNow ? 1 : 1 - cd / max, readyNow ? color : 0x6a6a7a);
       u.text(x + 55, H - 46, label, 12, readyNow ? css(color) : '#7a6a90', 0.5, 0.5);
     };
-    pip(470, 'SHIFT  dash', p.dashCd, DASH.cooldown, 0x5af0ff);
-    if (p.classId === 'slick') {
-      if (p.focusOn) { u.bar(700, H - 30, 110, 8, p.parryT / Math.max(0.01, p.focusMax), 0xffd23e); u.text(755, H - 46, `FOCUS  ${p.parryT.toFixed(1)}s`, 12, '#ffd23e', 0.5, 0.5); }
-      else pip(700, 'SPACE  focus', p.parryCd, p.parryCdMax, 0xffd23e);
-      // the count, and how to spend it
-      const has = p.count > 0;
-      u.text(640, H - 96, `COUNT ${p.count} / ${SLICK.maxCount}`, 20, has ? '#ffd23e' : '#7a6a90', 0.5, 0.5);
-      u.bar(540, H - 80, 200, 6, p.count / SLICK.maxCount, 0xffd23e);
-      u.text(640, H - 64, 'hold F: burst      hold G: heal', 12, has ? '#ffffff' : '#7a6a90', 0.5, 0.5);
-      if (w.floor.def.kind === 'fight') {
-        const heat = p.focusUses % SLICK.heatLimit, hot = heat >= SLICK.heatLimit - 2;
-        u.text(830, H - 46, 'HEAT', 12, hot ? '#ff5a5a' : '#c8b8e0', 0, 0.5);
-        for (let i = 0; i < SLICK.heatLimit; i++) u.rect(830 + i * 9, H - 32, 7, 10, i < heat ? (hot ? 0xff3b3b : 0xffa23e) : 0x2a2030);
-        u.text(830, H - 14, `next focus lasts ${Math.max(SLICK.focusMinTime, SLICK.focusTime - SLICK.focusShrink * p.focusUses).toFixed(1)}s`, 11, '#c8b8e0', 0, 0.5);
-      }
-    } else pip(700, 'SPACE  parry', p.parryCd, p.parryCdMax, 0xffffff);
+    pip(450, 'SHIFT  dash', p.dashCd, DASH.cooldown, 0x5af0ff);
+    pip(585, 'SPACE  parry', p.parryCd, PARRY.window + PARRY.cooldown, 0xffffff);
+    pip(720, 'RIGHT CLICK  kick', p.kickCd, UNARMED.kick.cooldown, 0xffb42e);
 
-    // chip selector
-    u.text(W - 24, H - 96, 'RIGHT CLICK: throw chip   WHEEL / C: pick chip', 12, '#c8b8e0', 1, 0);
-    CHIP_DENOMS.forEach((d, i) => {
-      const x = W - 24 - (CHIP_DENOMS.length - 1 - i) * 52 - 20, sel = i === p.chipIdx, can = p.chips >= d.value;
-      if (sel) u.frame(x - 24, H - 74, 48, 60, 0xffd23e, 2);
-      u.image(x, H - 52, `chip_${i}`, sel ? 4 : 3, can ? 0xffffff : 0x555555);
-      u.text(x, H - 30, `${d.value}`, 12, can ? '#ffffff' : '#666677', 0.5, 0);
-    });
-
-    // boss / mini boss health
-    const boss = w.floor.bossAwake ? w.enemies.find((e) => e.bossRoom && (ENEMIES[e.type].boss || ENEMIES[e.type].miniBoss)) : undefined;
+    // guardian health
+    const boss = f.bossAwake ? w.enemies.find((e) => e.bossRoom && ENEMIES[e.type].boss) : undefined;
     if (boss) {
-      u.bar(340, 84, 600, 14, boss.hp / boss.maxHp, ENEMIES[boss.type].boss ? 0xff3b3b : 0xffd23e);
-      u.text(640, 102, ENEMIES[boss.type].name + (boss.stunT > 0 ? '  — STUNNED' : boss.phase === 2 ? '  — ENRAGED' : ''), 16, boss.stunT > 0 ? '#8ad8ff' : '#ffffff', 0.5, 0);
+      const def = ENEMIES[boss.type];
+      u.bar(340, 84, 600, 14, boss.hp / boss.maxHp, def.color);
+      u.text(640, 102, def.name + (boss.stunT > 0 ? '  — STUNNED' : boss.phase === 2 ? '  — ENRAGED' : ''), 16, boss.stunT > 0 ? '#8ad8ff' : '#ffffff', 0.5, 0);
     }
 
     // pointers to things off screen
-    const br = w.floor.bossRoom;
-    if (br && this.bossFound && !w.floor.objectiveDone && !w.floor.bossAwake) this.edgeArrow(br.doorX, br.doorY, 'BOSS ROOM', 0xff3b3b);
-    const el = w.floor.props.find((q) => q.kind === 'elevator');
-    if (el?.open && w.status === 'playing') this.edgeArrow(el.x, el.y, 'ELEVATOR', 0x35d455);
+    if (!p.menu) this.drawArrows();
 
     // prompt / menus
-    if (p.menu?.kind === 'slot') this.drawSlotMenu(time, dt);
-    else if (p.menu?.kind === 'cashier') this.drawCashierMenu();
-    else if (p.menu?.kind === 'blackjack') this.drawBlackjackMenu();
-    else if (p.menu?.kind === 'elevator') this.drawElevatorMenu();
-    else if (!p.dead) {
-      const t = interactTarget(w, p);
-      if (t) u.text(640, H - 150, `[E] ${t.label}`, t.gearPickupId !== undefined ? 16 : 22, '#ffffff', 0.5, 0.5);
-      // standing on a gun: show what it is, so you can compare before swapping
-      const floorGun = t?.gearPickupId !== undefined ? w.pickups.find((k) => k.id === t.gearPickupId)?.gear : undefined;
-      if (floorGun && !this.paused) this.gearCard(W - 364, 250, 340, floorGun, 'ON THE FLOOR');
+    switch (p.menu?.kind) {
+      case 'furnace': this.drawFurnaceMenu(time, dt); break;
+      case 'healer': this.drawHealerMenu(); break;
+      case 'shop': this.drawShopMenu(); break;
+      case 'smith': this.drawSmithMenu(); break;
+      case 'storage': this.drawStorageMenu(); break;
+      case 'tower': this.drawTowerMenu(); break;
+      case 'ascend': this.drawAscendMenu(); break;
+      case 'stele': this.drawSteleMenu(); break;
+      case 'rebirth': this.drawRebirthMenu(); break;
+      default:
+        if (!p.dead) {
+          const t = interactTarget(w, p);
+          if (t) u.text(640, H - 150, `[E] ${t.label}`, t.gearPickupId !== undefined ? 16 : 22, '#ffffff', 0.5, 0.5);
+          // standing on a weapon: show what it is, so you can compare before swapping
+          const found = t?.gearPickupId !== undefined ? w.pickups.find((k) => k.id === t.gearPickupId)?.gear : undefined;
+          if (found && !this.paused) this.gearCard(W - 364, 250, 340, found, 'ON THE GROUND');
+        }
     }
 
     if (this.banner.t > 0) {
       this.banner.t -= dt;
       const a = p.menu || this.paused ? 0 : Math.min(1, this.banner.t * 2);
-      u.text(640, 190, this.banner.text, 54, this.banner.color, 0.5, 0.5, a);
+      u.text(640, 190, this.banner.text, this.banner.text.length > 26 ? 38 : 54, this.banner.color, 0.5, 0.5, a);
       if (this.banner.sub) u.text(640, 236, this.banner.sub, 20, '#ffffff', 0.5, 0.5, a);
     }
-    if (p.dead) u.text(640, 320, 'BUSTED', 72, '#ff3b3b', 0.5, 0.5);
-    if (this.paused) this.drawPause();
+    if (p.dead) {
+      u.text(640, 310, 'YOU HAVE FALLEN', 72, '#ff3b3b', 0.5, 0.5);
+      u.text(640, 370, diff.onDeath === 'permadeath' ? 'Hardcore: this journey is over.' : diff.onDeath === 'drop' ? 'Hard: your gear stays where you fell.' : 'Normal: your gear is badly worn.', 20, '#ffffff', 0.5, 0.5);
+    }
     u.end();
   }
 
-  /** A card listing everything about one gun: how it plays, its numbers and its traits. */
+  /** Pointers at the edge of the screen to important things that are off it. */
+  private drawArrows() {
+    const w = this.world, f = w.floor, p = this.me;
+    const br = f.bossRoom;
+    if (br && (this.bossFound || f.def.final) && !f.objectiveDone && !f.bossAwake) this.edgeArrow(br.doorX, br.doorY, f.def.final ? 'THRONE ROOM' : 'SEALED CHAMBER', THEMES[f.def.theme].color);
+    const portal = f.props.find((q) => q.kind === 'portal');
+    if (portal?.open) this.edgeArrow(portal.x, portal.y, f.def.final ? 'PORTAL' : 'WAY UP', 0x35d455);
+    if (f.def.kind === 'town') { const gate = f.props.find((q) => q.kind === 'towerGate'); if (gate) this.edgeArrow(gate.x, gate.y, 'TOWER', 0xc0b4ff); }
+    for (const k of w.pickups) if (k.keep && !p.weapon) this.edgeArrow(k.x, k.y, 'YOUR GEAR', 0xffa23e);
+  }
+
+  /** A card listing everything about one weapon: how it plays, its numbers and its inscriptions. */
   private gearCard(x: number, y: number, wd: number, g: Gear, title: string) {
-    const u = this.hud, rar = RARITIES[g.rarity], st = effectiveStats(g), base = WEAPON_BASES[g.baseId];
-    const col = rar.color === 0x1a1022 ? 0x8a4dff : rar.color;
+    const u = this.hud, st = effectiveStats(g), base = WEAPON_BASES[g.baseId];
+    const col = rarCol(g.rarity);
     const traits = g.slots.filter((t): t is string => t !== null);
     const empty = g.slots.length - traits.length;
     const h = 236 + (traits.length + (empty ? 1 : 0)) * 18;
     u.panel(x, y, wd, h, col);
     u.text(x + 14, y + 10, title, 12, '#c8b8e0');
-    const look = this.gunLook(g);
+    const look = this.gearLook(g);
     u.image(x + wd - 50, y + 34, look.key, 4, look.tint);
     u.text(x + 14, y + 28, gearName(g), 18, css(col));
     // the blurb, wrapped by hand
     const words = base.blurb.split(' '); let line = '', ty = y + 56;
     for (const wd2 of words) { if ((line + ' ' + wd2).length > Math.floor((wd - 28) / 7.3)) { u.text(x + 14, ty, line, 12, '#ffffff'); ty += 15; line = wd2; } else line = line ? line + ' ' + wd2 : wd2; }
     u.text(x + 14, ty, line, 12, '#ffffff');
-    const rows: [string, string][] = [
-      ['Damage', `${st.damage.toFixed(1)}${st.pellets > 1 ? ' x' + st.pellets : ''}${base.burst ? ' x' + base.burst.count + ' burst' : ''}`],
-      ['Fire rate', `${st.fireRate.toFixed(1)} / s`],
-      ['Magazine', `${st.magSize}   (spare ${g.reserve})`],
-      ['Reload', `${st.reloadTime.toFixed(2)} s`],
+    const rows: [string, string][] = st.melee ? [
+      ['Damage', st.damage.toFixed(1)],
+      ['Speed', `${st.fireRate.toFixed(1)} swings / s`],
+      ['Reach', `${Math.round(st.reach)}`],
+      ['Force', `${Math.round(st.knockback)}`],
+      ['Qi', 'none needed'],
+      ['Durability', `${Math.round(g.durability)}%`],
+      ['Breakthroughs', `${g.breakthroughs}`],
+    ] : [
+      ['Damage', `${st.damage.toFixed(1)}${st.pellets > 1 ? ' x' + st.pellets : ''}${base.burst ? ' x' + base.burst.count + ' volley' : ''}`],
+      ['Speed', `${st.fireRate.toFixed(1)} / s`],
+      ['Qi charge', `${st.magSize}   (spare ${g.reserve})`],
+      ['Recharge', `${st.reloadTime.toFixed(2)} s`],
       ['Range', `${Math.round(st.bulletSpeed * st.range)}`],
       ['Durability', `${Math.round(g.durability)}%`],
-      ['Features', `${g.featureLevel}`],
+      ['Breakthroughs', `${g.breakthroughs}`],
     ];
     let ry = y + 106;
-    for (const [k, val] of rows) { u.text(x + 14, ry, k, 13, '#c8b8e0'); u.text(x + 120, ry, val, 13, '#ffffff'); ry += 17; }
+    for (const [k, val] of rows) { u.text(x + 14, ry, k, 13, '#c8b8e0'); u.text(x + 136, ry, val, 13, '#ffffff'); ry += 17; }
     ry += 4;
     for (const t of traits) { const d = TRAITS[t]; u.text(x + 14, ry, `${d.name}: ${d.desc}`, 12, css(d.color === 0xffffff ? 0xe8e8f0 : d.color)); ry += 18; }
-    if (empty) u.text(x + 14, ry, `${empty} empty trait slot${empty > 1 ? 's' : ''}`, 12, '#7a6a90');
+    if (empty) u.text(x + 14, ry, `${empty} empty inscription slot${empty > 1 ? 's' : ''}`, 12, '#7a6a90');
   }
 
-  /** The pause screen: both guns in full, and the controls. */
+  private fistsCard(x: number, y: number, wd: number, title: string) {
+    const u = this.hud, p = this.me, m = unarmedMult(p);
+    u.panel(x, y, wd, 150, 0xf0c8a0);
+    u.text(x + 14, y + 10, title, 12, '#c8b8e0');
+    u.text(x + 14, y + 28, 'Fists', 18, '#f0c8a0');
+    u.text(x + 14, y + 56, 'Your own two hands. Fast, short, and they\nnever break. Stronger with every level.', 12, '#ffffff');
+    u.text(x + 14, y + 96, `Punch ${Math.round(UNARMED.fists.damage * m)}  ·  ${UNARMED.fists.rate} a second`, 13, '#ffffff');
+    u.text(x + 14, y + 116, `Kick ${Math.round(UNARMED.kick.damage * m)}  ·  shoves and stuns`, 13, '#ffb42e');
+  }
+
+  /** The pause screen: both weapons in full, and the controls. */
   private drawPause() {
-    const u = this.hud, p = this.me;
-    u.rect(0, 0, W, H, 0x05030a, 0.82);
+    const u = this.hud, p = this.me, w = this.world;
+    u.rect(0, 0, W, H, 0x05030a, 0.86);
     u.text(640, 40, 'PAUSED', 44, '#ffd23e', 0.5, 0.5);
     u.text(640, 78, 'Esc, P or Tab to carry on', 14, '#c8b8e0', 0.5, 0.5);
-    this.gearCard(60, 104, 360, p.weapon, 'IN YOUR HANDS');
-    if (p.stash) this.gearCard(460, 104, 360, p.stash, 'SECOND SLOT — press Q to switch');
-    else { u.panel(460, 104, 360, 120, 0x4a4a5a); u.text(640, 164, 'SECOND SLOT: EMPTY\nThe next gun you pick up goes here.', 14, '#7a6a90', 0.5, 0.5); }
-    const cx = 860;
-    u.panel(cx, 104, 360, 430, 0x5af0ff);
+    if (p.weapon) this.gearCard(60, 104, 360, p.weapon, 'IN YOUR HANDS'); else this.fistsCard(60, 104, 360, 'IN YOUR HANDS');
+    if (p.offhand) this.gearCard(440, 104, 360, p.offhand, 'SECOND SLOT — press Q to switch');
+    else if (p.weapon) this.fistsCard(440, 104, 360, 'SECOND SLOT: EMPTY — press Q for fists');
+    else { u.panel(440, 104, 360, 90, 0x4a4a5a); u.text(620, 149, 'SECOND SLOT: EMPTY\nThe next weapon you pick up goes in your hands.', 12, '#9a8ab0', 0.5, 0.5); }
+    const cx = 820;
+    u.panel(cx, 104, 400, 400, 0x5af0ff);
     u.text(cx + 14, 114, 'CONTROLS', 12, '#c8b8e0');
-    const rows: [string, string][] = [
-      ['W A S D', 'move'], ['Mouse', 'aim'], ['Left click', 'shoot (hold to charge the Neon Rail)'], ['R', 'reload'],
-      ['Shift', 'dash — you cannot be hurt mid-dash'],
-      ...(p.classId === 'slick' ? [['Space', 'FOCUS — a ring that soaks up shots'], ['Hold F / G', 'spend your count: burst / heal']] as [string, string][] : [['Space', 'parry — press just before a hit lands']] as [string, string][]),
-      ['Q', 'switch gun'],
-      ['Right click', 'throw a chip (hold to wind up)'], ['Wheel / C', 'pick which chip'], ['E', 'use / pick up'],
-      ['Esc / P / Tab', 'pause, and see your guns'], ['M', 'sound on / off'],
-    ];
-    rows.forEach(([k, v], i) => { u.text(cx + 14, 140 + i * 26, k, 13, '#5af0ff'); u.text(cx + 130, 140 + i * 26, v, 12, '#ffffff'); });
-    const tip = p.classId === 'slick' ? 'FOCUS lasts up to 4 seconds but gets shorter\neach use on a floor, and a miss means a long\nwait. Overuse it and security comes for you.'
-      : p.classId === 'jimmy' ? 'Every kill adds BUZZ; every hit you take knocks\nsome off. Too long without a kill = WITHDRAWAL:\nhalf your buzz gone, weak until the next kill.'
-      : 'PARRY sends shots back 5x harder and stuns\nanyone who swings at you. Purple attacks\ncannot be parried: dash instead.';
-    u.text(cx + 14, 470, tip, 12, '#ffd23e');
-    if (feedbackReady() && !feedbackOpen() && u.button(540, 596, 200, 40, 'SEND FEEDBACK', true, 0x2ee6d6)) openFeedback(this.game);
-    u.text(640, 560, `${CLASSES[p.classId].name} — ${CLASSES[p.classId].className}: ${CLASSES[p.classId].blurb}`, 14, '#ffffff', 0.5, 0.5);
+    CONTROLS.forEach(([k, v], i) => { u.text(cx + 14, 140 + i * 26, k, 13, '#5af0ff'); u.text(cx + 150, 140 + i * 26, v, 12, '#ffffff'); });
+    u.text(cx + 14, 440, 'PARRY sends shots back much harder and stuns\nanyone who swings at you. Purple attacks\ncannot be parried: dash instead.', 12, '#ffd23e');
+    const d = DIFFICULTIES[w.run.difficulty];
+    u.text(640, 540, `${d.name}: ${d.blurb}   ·   ${realmName(p.level)}, level ${p.level} (+${Math.round((p.level - 1) * CULTIVATION.damagePerLevel * 100)}% weapon damage)   ·   Year ${w.run.year}   ·   ${w.run.kills} kills, ${w.run.deaths} deaths`, 13, '#ffffff', 0.5, 0.5);
+    if (u.button(330, 580, 300, 44, 'RETURN TO THE TITLE', true, 0xffd23e)) {
+      // in the overworld and in heaven everything is already saved; in the tower you carry on from the start of the floor
+      this.ended = true;
+      this.scene.start('Title');
+    }
+    if (feedbackReady() && !feedbackOpen() && u.button(650, 580, 300, 44, 'SEND FEEDBACK', true, 0x2ee6d6)) openFeedback(this.game);
+    u.text(640, 644, w.loc.kind === 'tower' ? 'Your journey was saved when you entered this floor. If you leave now, you carry on from the start of this floor.' : 'Your journey is saved.', 12, '#c8b8e0', 0.5, 0.5);
   }
 
   private edgeArrow(wx: number, wy: number, label: string, color: number) {
@@ -868,77 +884,211 @@ export class GameScene extends Phaser.Scene {
     u.text(x - Math.cos(a) * 14, y - Math.sin(a) * 14 - 16, label, 12, css(color), 0.5, 0.5);
   }
 
-  private drawSlotMenu(time: number, dt: number) {
+  /** Q4 — the refining furnace: pay gems to re-roll the weapon in your hands. */
+  private drawFurnaceMenu(time: number, dt: number) {
     const u = this.hud, p = this.me;
     const prop = this.world.floor.props.find((q) => q.id === p.menu!.propId)!;
-    const g = p.weapon, rar = RARITIES[g.rarity], st = effectiveStats(g), base = WEAPON_BASES[g.baseId];
-    const rarCol = rar.color === 0x1a1022 ? 0x8a4dff : rar.color;
-    const spinning = (prop.spinT ?? 0) > 0;
-    const elapsed = GEAR_TUNING.spinTime - (prop.spinT ?? 0);
     const X = 320, Y = 84, PW = 640, PH = 540;
-    const toggle = (what: 'slot' | 'line', index: number) => { if (!spinning) this.actions.push({ type: 'lock', what, index }); };
+    const g = p.weapon;
+    if (!g) {
+      u.panel(X, Y + 150, PW, 200, 0xffb42e);
+      u.text(640, Y + 190, '♨  REFINING FURNACE  ♨', 26, '#ffb42e', 0.5, 0.5);
+      u.text(640, Y + 250, 'The furnace refines the weapon in your hands.\nFists cannot be refined: they grow with your cultivation.', 16, '#ffffff', 0.5, 0.5);
+      u.text(640, Y + 322, '[Q] switch weapon     [E] close', 12, '#c8b8e0', 0.5, 0.5);
+      return;
+    }
+    const rar = RARITIES[g.rarity], st = effectiveStats(g), base = WEAPON_BASES[g.baseId];
+    const col = rarCol(g.rarity);
+    const busy = (prop.refineT ?? 0) > 0;
+    const elapsed = GEAR_TUNING.refineTime - (prop.refineT ?? 0);
+    const toggle = (what: 'slot' | 'line', index: number) => { if (!busy) this.actions.push({ type: 'seal', what, index }); };
     const over = (x: number, y: number, w2: number, h2: number) => u.mx >= x && u.mx <= x + w2 && u.my >= y && u.my <= y + h2;
-    u.panel(X, Y, PW, PH, spinning ? [0xffd23e, 0xff5ad1, 0x2ee6d6][Math.floor(time / 90) % 3] : 0xffd23e);
-    u.text(640, Y + 26, '★  GEAR SLOT MACHINE  ★', 26, '#ffd23e', 0.5, 0.5);
+    u.panel(X, Y, PW, PH, busy ? [0xff7a2e, 0xffd23e, 0x2ee6d6][Math.floor(time / 90) % 3] : 0xffb42e);
+    u.text(640, Y + 26, '♨  REFINING FURNACE  ♨', 26, '#ffb42e', 0.5, 0.5);
 
-    // the gear "on the screen"
-    const look = this.gunLook(g);
+    const look = this.gearLook(g);
     u.rect(X + 24, Y + 52, 150, 84, 0x05030a);
-    u.frame(X + 24, Y + 52, 150, 84, rarCol, 2);
+    u.frame(X + 24, Y + 52, 150, 84, col, 2);
     u.image(X + 99, Y + 94, look.key, 6, look.tint);
-    u.text(X + 190, Y + 54, gearName(g), 24, css(rarCol));
-    u.text(X + 190, Y + 86, `Worth ${rar.chipValue} chips    Features: ${g.featureLevel}`, 14, '#c8b8e0');
+    u.text(X + 190, Y + 54, gearName(g), 24, css(col));
+    u.text(X + 190, Y + 86, `Worth ${rar.gemValue} gems    Breakthroughs: ${g.breakthroughs}`, 14, '#c8b8e0');
     u.text(X + 190, Y + 108, `Durability ${Math.round(g.durability)}%`, 14, g.durability < 25 ? '#ff5a5a' : '#c8b8e0');
 
-    // reels: one per trait slot
-    u.text(X + 24, Y + 150, 'TRAIT REELS', 14, '#ffffff');
+    // inscriptions: one tablet per slot
+    u.text(X + 24, Y + 150, 'INSCRIPTIONS', 14, '#ffffff');
+    const pool = traitPool(g.baseId);
     let hint = '';
     const n = g.slots.length, rw = 92, gap = 8, x0 = 640 - (n * rw + (n - 1) * gap) / 2;
     for (let i = 0; i < n; i++) {
       const rx = x0 + i * (rw + gap), ry = Y + 174;
-      const stopped = !spinning || !!g.lockSlots[i] || elapsed > GEAR_TUNING.spinTime * (0.35 + (0.55 * (i + 1)) / n);
-      const id = !stopped ? TRAIT_IDS[Math.floor(time / 55 + i * 7) % TRAIT_IDS.length] : spinning && prop.pending ? prop.pending.slots[i] : g.slots[i];
-      const locked = !!g.lockSlots[i], hot = over(rx, ry, rw, 110);
-      u.rect(rx, ry, rw, 86, locked ? 0xd8e8f0 : 0xf6f0e0);
-      u.frame(rx, ry, rw, 86, locked ? 0x2e8ae6 : stopped ? 0xffd23e : 0x8a6a1c, locked ? 5 : 3);
-      u.text(rx + rw / 2, ry + 98, locked ? `[${i + 1}] LOCKED` : `[${i + 1}] lock`, 12, locked ? '#5ab4ff' : hot ? '#ffffff' : '#9a8aa8', 0.5, 0.5);
+      const settled = !busy || !!g.lockSlots[i] || elapsed > GEAR_TUNING.refineTime * (0.35 + (0.55 * (i + 1)) / n);
+      const id = !settled ? pool[Math.floor(time / 55 + i * 7) % pool.length] : busy && prop.pending ? prop.pending.slots[i] : g.slots[i];
+      const sealed = !!g.lockSlots[i], hot = over(rx, ry, rw, 110);
+      u.rect(rx, ry, rw, 86, sealed ? 0xd8e8f0 : 0xe8d8a8);
+      u.frame(rx, ry, rw, 86, sealed ? 0x2e8ae6 : settled ? 0xb8302a : 0x8a6a1c, sealed ? 5 : 3);
+      u.text(rx + rw / 2, ry + 98, sealed ? `[${i + 1}] SEALED` : `[${i + 1}] seal`, 12, sealed ? '#5ab4ff' : hot ? '#ffffff' : '#9a8aa8', 0.5, 0.5);
       if (hot && u.click) toggle('slot', i);
       if (id) {
         const t = TRAITS[id];
-        u.text(rx + rw / 2, ry + 30 + (stopped ? 0 : ((time / 3) % 30) - 15), t.symbol, 28, css(t.color === 0xffffff ? 0x444455 : t.color), 0.5, 0.5);
-        // the name on a dark strip, so it reads clearly
-        if (stopped) { u.rect(rx + 3, ry + 58, rw - 6, 22, 0x1a1024); u.text(rx + rw / 2, ry + 69, t.name, t.name.length > 9 ? 11 : 13, '#ffffff', 0.5, 0.5); }
-        if (stopped && hot) hint = `${t.name}: ${t.desc}`;
-      } else u.text(rx + rw / 2, ry + 43, 'empty', 14, '#9a8aa8', 0.5, 0.5);
+        u.text(rx + rw / 2, ry + 30 + (settled ? 0 : ((time / 3) % 30) - 15), t.symbol, 28, css(t.color === 0xffffff ? 0x444455 : t.color), 0.5, 0.5);
+        if (settled) { u.rect(rx + 3, ry + 58, rw - 6, 22, 0x1a1024); u.text(rx + rw / 2, ry + 69, t.name, t.name.length > 9 ? 10 : 13, '#ffffff', 0.5, 0.5); }
+        if (settled && hot) hint = `${t.name}: ${t.desc}`;
+      } else u.text(rx + rw / 2, ry + 43, 'blank', 14, '#7a6a58', 0.5, 0.5);
     }
 
     // lines: one per stat
-    u.text(X + 24, Y + 292, 'STAT LINES', 14, '#ffffff');
-    const labels = { damage: 'DAMAGE', fireRate: 'FIRE RATE', magSize: 'MAGAZINE', reloadTime: 'RELOAD' };
-    const values = {
-      damage: `${st.damage.toFixed(1)}${base.pellets > 1 ? ' x' + base.pellets : ''}`, fireRate: `${st.fireRate.toFixed(1)}/s`,
-      magSize: `${st.magSize}`, reloadTime: `${st.reloadTime.toFixed(2)}s`,
-    };
+    u.text(X + 24, Y + 292, 'LINES', 14, '#ffffff');
+    const labels = st.melee ? { damage: 'DAMAGE', fireRate: 'SPEED', magSize: 'REACH', reloadTime: 'FORCE' } : { damage: 'DAMAGE', fireRate: 'SPEED', magSize: 'QI CHARGE', reloadTime: 'RECHARGE' };
+    const values = st.melee
+      ? { damage: st.damage.toFixed(1), fireRate: `${st.fireRate.toFixed(1)}/s`, magSize: `${Math.round(st.reach)}`, reloadTime: `${Math.round(st.knockback)}` }
+      : { damage: `${st.damage.toFixed(1)}${base.pellets > 1 ? ' x' + base.pellets : ''}`, fireRate: `${st.fireRate.toFixed(1)}/s`, magSize: `${st.magSize}`, reloadTime: `${st.reloadTime.toFixed(2)}s` };
     STAT_LINES.forEach((s, i) => {
       const ly = Y + 316 + i * 28;
-      const locked = g.lockLines.includes(s), live = spinning && !locked;
+      const sealed = g.lockLines.includes(s), live = busy && !sealed;
       const frac = live ? (Math.sin(time / 40 + i * 2) + 1) / 2 : (g.rolls[s] - GEAR_TUNING.rollMin) / (GEAR_TUNING.rollMax - GEAR_TUNING.rollMin);
-      u.text(X + 24, ly, labels[s], 14, locked ? '#5ab4ff' : '#c8b8e0');
-      u.bar(X + 150, ly + 4, 250, 10, frac, locked ? 0x2e8ae6 : live ? 0xff5ad1 : frac > 0.66 ? 0x35d455 : frac > 0.33 ? 0xffd23e : 0xff5a5a);
+      u.text(X + 24, ly, labels[s], 14, sealed ? '#5ab4ff' : '#c8b8e0');
+      u.bar(X + 150, ly + 4, 250, 10, frac, sealed ? 0x2e8ae6 : live ? 0xff7a2e : frac > 0.66 ? 0x35d455 : frac > 0.33 ? 0xffd23e : 0xff5a5a);
       u.text(X + 416, ly, live ? '? ? ?' : values[s], 14, '#ffffff');
       const key = ['7', '8', '9', '0'][i], hot = over(X + 500, ly - 4, 120, 24);
-      u.rect(X + 500, ly - 3, 116, 22, locked ? 0x16364f : hot ? 0x4a2f66 : 0x2b1d3a);
-      u.frame(X + 500, ly - 3, 116, 22, locked ? 0x2e8ae6 : 0x6a5a80, 2);
-      u.text(X + 558, ly + 8, locked ? `[${key}] LOCKED` : `[${key}] lock`, 12, locked ? '#5ab4ff' : '#ffffff', 0.5, 0.5);
+      u.rect(X + 500, ly - 3, 116, 22, sealed ? 0x16364f : hot ? 0x4a2f66 : 0x2b1d3a);
+      u.frame(X + 500, ly - 3, 116, 22, sealed ? 0x2e8ae6 : 0x6a5a80, 2);
+      u.text(X + 558, ly + 8, sealed ? `[${key}] SEALED` : `[${key}] seal`, 12, sealed ? '#5ab4ff' : '#ffffff', 0.5, 0.5);
       if (hot && u.click) toggle('line', i);
     });
 
-    const cost = spinCost(g), locks = lockCount(g);
-    u.text(640, Y + 436, hint ? hint : locks ? `${locks} locked: spin price x${Math.pow(GEAR_TUNING.lockCostMult, locks).toFixed(2)}.  Locked reels and lines stay as they are.` : `Click a reel or a line (or press its number) to LOCK it. Each lock makes the spin cost x${GEAR_TUNING.lockCostMult}.`, 12, locks ? '#5ab4ff' : '#c8b8e0', 0.5, 0.5).setColor(hint ? '#ffffff' : locks ? '#5ab4ff' : '#c8b8e0');
-    if (u.button(X + 170, Y + 452, 300, 46, spinning ? 'SPINNING...' : `[F] SPIN — ${cost} chips`, !spinning && p.chips >= cost)) this.actions.push({ type: 'spin' });
-    u.text(640, Y + 516, !spinning && prop.lastFeature ? '★ FEATURE HIT! +1 slot, better stats, higher rarity ★' : `You have ${p.chips} chips.   FEATURE chance ${(featureChance(g) * 100).toFixed(1)}%: +1 slot, +stats, +rarity.   [E] close`, 12, !spinning && prop.lastFeature ? '#2ee6d6' : '#c8b8e0', 0.5, 0.5);
+    const cost = refineCost(g), seals = sealCount(g);
+    u.text(640, Y + 436, hint ? hint : seals ? `${seals} sealed: price x${Math.pow(GEAR_TUNING.sealCostMult, seals).toFixed(2)}.  Sealed inscriptions and lines stay as they are.` : `Click an inscription or a line (or press its number) to SEAL it. Each seal makes refining cost x${GEAR_TUNING.sealCostMult}.`, 12, seals ? '#5ab4ff' : '#c8b8e0', 0.5, 0.5);
+    if (u.button(X + 170, Y + 452, 300, 46, busy ? 'REFINING...' : `[F] REFINE — ${cost} gems`, !busy && p.gems >= cost, 0xffb42e)) this.actions.push({ type: 'refine' });
+    u.text(640, Y + 516, !busy && prop.lastBreakthrough ? '★ BREAKTHROUGH! +1 slot, better lines, higher rarity ★' : `You have ${p.gems} gems.   BREAKTHROUGH chance ${(breakthroughChance(g) * 100).toFixed(1)}%: +1 slot, +lines, +rarity.   [E] close`, 12, !busy && prop.lastBreakthrough ? '#2ee6d6' : '#c8b8e0', 0.5, 0.5);
 
-    if (spinning) { this.tickT -= dt; if (this.tickT <= 0) { this.tickT = 0.07; playSound(this, 'spinTick'); } }
+    if (busy) { this.tickT -= dt; if (this.tickT <= 0) { this.tickT = 0.07; playSound(this, 'refineTick'); } }
+  }
+
+  /** The frame every small menu shares. Returns the top-left corner. */
+  private menuPanel(title: string, color: number, PW: number, PH: number, sub = '', cx = 640): { X: number; Y: number } {
+    const u = this.hud, X = cx - PW / 2, Y = 360 - PH / 2;
+    u.panel(X, Y, PW, PH, color);
+    u.text(cx, Y + 28, title, 24, css(color), 0.5, 0.5);
+    if (sub) u.text(cx, Y + 58, sub, 13, '#c8b8e0', 0.5, 0.5);
+    u.text(cx, Y + PH - 18, '[E] close', 12, '#c8b8e0', 0.5, 0.5);
+    return { X, Y };
+  }
+
+  private drawHealerMenu() {
+    const u = this.hud, p = this.me;
+    const { X, Y } = this.menuPanel('HEALER', 0x7fe0a0, 520, 250, `You have ${p.gems} gems`);
+    const missing = p.maxHp - p.hp, cost = healCost(p);
+    u.text(640, Y + 92, `HP ${Math.ceil(p.hp)} / ${p.maxHp}`, 20, '#ffffff', 0.5, 0.5);
+    const label = missing <= 0 ? 'You are in perfect health' : p.gems >= cost ? `[1] Heal fully — ${cost} gems` : `[1] Heal what you can afford — ${p.gems} gems`;
+    if (u.button(X + 40, Y + 120, 440, 48, label, missing > 0 && p.gems >= TOWN.healPricePerHp, 0x7fe0a0)) this.actions.push({ type: 'heal' });
+    u.text(640, Y + 192, '"Sit. Breathe. The tower will still be there."', 13, '#c8b8e0', 0.5, 0.5);
+  }
+
+  private drawSmithMenu() {
+    const u = this.hud, p = this.me;
+    const { X, Y } = this.menuPanel('BLACKSMITH', 0xc8c8d8, 560, 290, `You have ${p.gems} gems`);
+    const cost = repairCost(p);
+    [p.weapon, p.offhand].forEach((g, i) => {
+      const y = Y + 86 + i * 30;
+      u.text(X + 40, y, i === 0 ? 'In your hands' : 'Second slot', 13, '#c8b8e0');
+      if (g) { u.text(X + 180, y, gearName(g), 13, css(rarCol(g.rarity))); u.bar(X + 390, y + 4, 100, 8, g.durability / GEAR_TUNING.maxDurability, g.durability < 25 ? 0xff3b3b : 0xc8c8d0); u.text(X + 500, y, `${Math.round(g.durability)}%`, 12, '#ffffff'); }
+      else u.text(X + 180, y, 'fists (never break)', 13, '#7a6a90');
+    });
+    if (u.button(X + 40, Y + 160, 480, 48, cost <= 0 ? 'Nothing needs repair' : `[1] Repair everything — ${cost} gems`, cost > 0 && p.gems >= cost, 0xc8c8d8)) this.actions.push({ type: 'repair' });
+    u.text(640, Y + 232, 'A broken weapon only does half damage. Rarer weapons cost more to mend.', 12, '#c8b8e0', 0.5, 0.5);
+  }
+
+  private drawShopMenu() {
+    const u = this.hud, p = this.me, run = this.world.run;
+    const rows = run.shop.length, CX = 420, PW = 760;
+    const { X, Y } = this.menuPanel('SHOP', 0xffb48a, PW, 230 + Math.max(1, rows) * 50, `You have ${p.gems} gems`, CX);
+    let hover: Gear | null = null;
+    if (!rows) u.text(CX, Y + 100, 'Sold out. New stock arrives when the years turn.', 14, '#c8b8e0', 0.5, 0.5);
+    run.shop.forEach((item, i) => {
+      const y = Y + 80 + i * 50, g = item.gear, look = this.gearLook(g);
+      const st = effectiveStats(g);
+      if (u.button(X + 30, y, 300, 42, '', p.gems >= item.price, rarCol(g.rarity))) this.actions.push({ type: 'buy', index: i });
+      u.image(X + 62, y + 21, look.key, 2, look.tint);
+      u.text(X + 96, y + 21, `[${i + 1}] ${gearName(g)}`, 13, css(rarCol(g.rarity)), 0, 0.5);
+      u.text(X + 346, y + 21, `${st.melee ? 'melee ' : 'ranged'}  ${st.damage.toFixed(0)} dmg${st.pellets > 1 ? ' x' + st.pellets : ''}  ·  ${g.slots.filter(Boolean).length}/${g.slots.length} inscribed`, 12, '#c8b8e0', 0, 0.5);
+      u.text(X + PW - 30, y + 21, `${item.price} gems`, 15, p.gems >= item.price ? '#ffd23e' : '#ff5a5a', 1, 0.5);
+      if (u.mx >= X + 30 && u.mx <= X + PW - 30 && u.my >= y && u.my <= y + 42) hover = g;
+    });
+    const qy = Y + 92 + Math.max(1, rows) * 50;
+    const ranged = [p.weapon, p.offhand].some((g) => g && !effectiveStats(g).melee);
+    if (u.button(X + 30, qy, 300, 42, `[F] Spare qi — ${TOWN.qiPrice} gems`, ranged && p.gems >= TOWN.qiPrice, 0x4ad8ff)) this.actions.push({ type: 'buyQi' });
+    u.text(X + 346, qy + 21, `${TOWN.qiCharges} full charges for each ranged weapon you carry`, 12, '#c8b8e0', 0, 0.5);
+    u.text(CX, qy + 68, 'A weapon you buy goes into a free slot, or to your storage if both slots are full.\nPoint at a weapon to see everything about it.', 12, '#c8b8e0', 0.5, 0.5);
+    if (hover) this.gearCard(W - 360, 130, 340, hover, 'FOR SALE');
+  }
+
+  private drawStorageMenu() {
+    const u = this.hud, p = this.me, run = this.world.run;
+    const CX = 420;
+    const { X, Y } = this.menuPanel('STORAGE', 0xe8c890, 760, 480, `${run.storage.length} / ${TOWN.storageSlots} stored. Things kept here are safe whatever happens in the tower.`, CX);
+    const full = run.storage.length >= TOWN.storageSlots;
+    if (u.button(X + 40, Y + 80, 330, 40, p.weapon ? `[1] Store ${gearName(p.weapon)}` : '[1] hands: fists', !!p.weapon && !full, 0xe8c890)) this.actions.push({ type: 'store', slot: 'weapon' });
+    if (u.button(X + 390, Y + 80, 330, 40, p.offhand ? `[2] Store ${gearName(p.offhand)}` : '[2] second slot: empty', !!p.offhand && !full, 0xe8c890)) this.actions.push({ type: 'store', slot: 'offhand' });
+    let hover: Gear | null = null;
+    for (let i = 0; i < TOWN.storageSlots; i++) {
+      const x = X + 40 + (i % 2) * 350, y = Y + 140 + Math.floor(i / 2) * 46, g = run.storage[i];
+      if (!g) { u.frame(x, y, 330, 38, 0x3a2a4a, 2); u.text(x + 165, y + 19, 'empty', 12, '#5a4a6a', 0.5, 0.5); continue; }
+      const look = this.gearLook(g);
+      if (u.button(x, y, 330, 38, `     ${gearName(g)}  (${Math.round(g.durability)}%)`, true, rarCol(g.rarity))) this.actions.push({ type: 'take', index: i });
+      u.image(x + 30, y + 19, look.key, 2, look.tint);
+      if (u.mx >= x && u.mx <= x + 330 && u.my >= y && u.my <= y + 38) hover = g;
+    }
+    u.text(CX, Y + 430, 'Click a stored weapon to take it. If both your slots are full it swaps with the one in your hands.', 12, '#c8b8e0', 0.5, 0.5);
+    if (hover) this.gearCard(W - 360, 130, 340, hover, 'IN STORAGE');
+  }
+
+  private drawTowerMenu() {
+    const u = this.hud, w = this.world;
+    const seg = SEGMENTS[Math.min(SEGMENTS.length - 1, w.run.segmentsCleared)];
+    const col = THEMES[seg.theme].color;
+    const { X, Y } = this.menuPanel('THE TOWER', 0xc0b4ff, 640, 300, `Lands conquered: ${w.run.segmentsCleared} of ${SEGMENTS.length}`);
+    u.text(640, Y + 96, seg.name.toUpperCase(), 28, css(col), 0.5, 0.5);
+    u.text(640, Y + 128, seg.blurb, 14, '#ffffff', 0.5, 0.5);
+    if (u.button(X + 60, Y + 156, 520, 50, '[1] ENTER THE TOWER', true, col)) this.actions.push({ type: 'enterTower' });
+    u.text(640, Y + 232, 'There is no way back until its ruler has fallen.\nHeal, repair and stock up on qi first.', 13, '#ff8a8a', 0.5, 0.5);
+  }
+
+  private drawAscendMenu() {
+    const u = this.hud, w = this.world;
+    const inTower = w.loc.kind === 'tower';
+    const { X, Y } = this.menuPanel('✦ ASCENSION ✦', 0xffe89a, 640, inTower ? 320 : 260, 'Every land in the tower has fallen. The heavens are open to you.');
+    if (u.button(X + 60, Y + 88, 520, 54, '[1] ASCEND to the Heavenly Realm', true, 0xffe89a)) this.actions.push({ type: 'ascend' });
+    u.text(640, Y + 164, 'This ends your life in this world and writes it on the Stele of Incarnations.\nFrom the Heavenly Realm you can live this world again.', 13, '#c8b8e0', 0.5, 0.5);
+    if (inTower && u.button(X + 60, Y + 204, 520, 46, '[2] Not yet — return to the overworld first', true, 0x35d455)) this.actions.push({ type: 'returnTown' });
+  }
+
+  /** D47 — the record of every finished life on this save. */
+  private drawSteleMenu() {
+    const u = this.hud, recs = this.world.records;
+    const shown = recs.slice(-10).reverse();
+    const { X, Y } = this.menuPanel('STELE OF INCARNATIONS', 0xffd23e, 900, 180 + Math.max(1, shown.length) * 30, `${recs.filter((r) => r.outcome === 'ascended').length} ascended  ·  ${recs.filter((r) => r.outcome === 'fallen').length} fallen`);
+    u.text(X + 30, Y + 84, '#     Fate        Difficulty   Cultivation               Kills  Deaths  Time     Weapon', 12, '#c8b8e0');
+    shown.forEach((r, i) => {
+      const y = Y + 108 + i * 30, n = recs.length - i;
+      const mins = Math.floor(r.seconds / 60), secs = String(r.seconds % 60).padStart(2, '0');
+      const line = `${String(n).padEnd(5)} ${(r.outcome === 'ascended' ? 'ASCENDED' : 'fell').padEnd(11)} ${DIFFICULTIES[r.difficulty].name.padEnd(12)} ${(realmName(r.level) + ' (lv ' + r.level + ')').padEnd(25)} ${String(r.kills).padEnd(6)} ${String(r.deaths).padEnd(7)} ${(mins + ':' + secs).padEnd(8)} ${r.weapon}`;
+      u.text(X + 30, y, line, 12, r.outcome === 'ascended' ? '#ffe89a' : '#ff8a8a');
+    });
+    if (!shown.length) u.text(640, Y + 112, 'Nothing is written here yet.', 14, '#c8b8e0', 0.5, 0.5);
+    u.text(640, Y + 126 + Math.max(1, shown.length) * 30, 'The stele remembers every life. One day it will shape what you become.', 12, '#c8b8e0', 0.5, 0.5);
+  }
+
+  /** Q10 — live the same world again from the beginning. */
+  private drawRebirthMenu() {
+    const u = this.hud;
+    const { X, Y } = this.menuPanel('THE WORLD GATE', 0x6ab0ff, 760, 330, 'Step through to be born into this world again, from the very beginning.');
+    (['normal', 'hard', 'hardcore'] as const).forEach((id, i) => {
+      const d = DIFFICULTIES[id];
+      if (u.button(X + 40 + i * 230, Y + 92, 220, 70, `[${i + 1}] ${d.name}`, true, d.color)) this.actions.push({ type: 'rebirth', difficulty: id });
+      u.text(X + 150 + i * 230, Y + 180, d.blurb, 11, css(d.color), 0.5, 0.5);
+    });
+    u.text(640, Y + 232, 'You start over as a new mortal: level 1, a Grey Spirit Dart, empty storage.\nThe same world, the same floors. Your record on the stele is kept.', 13, '#ffffff', 0.5, 0.5);
+    u.text(640, Y + 280, 'There is no hurry. You may stay here as long as you like.', 12, '#c8b8e0', 0.5, 0.5);
   }
 
   private drawMinimap(time: number, dt: number) {
@@ -954,92 +1104,14 @@ export class GameScene extends Phaser.Scene {
     const seen = (x: number, y: number) => this.explored[Math.floor(y / TILE) * f.w + Math.floor(x / TILE)] === 1;
     const dot = (x: number, y: number, size: number, color: number) => g.fillStyle(color, 1).fillRect(x0 + x * k - size / 2, y0 + y * k - size / 2, size, size);
     for (const q of f.props) {
-      if (q.kind === 'slot' && seen(q.x, q.y)) dot(q.x, q.y, 4, 0xffd23e);
-      else if (q.kind === 'elevator') dot(q.x, q.y + 30, 6, q.open ? 0x35d455 : 0x8a8a9a);
+      if (q.kind === 'furnace' && seen(q.x, q.y)) dot(q.x, q.y, 4, 0xffb42e);
+      else if (q.kind === 'portal' && (q.open || seen(q.x, q.y + TILE))) dot(q.x, q.y + 30, 6, q.open ? 0x35d455 : 0x8a8a9a);
     }
-    for (const e of w.enemies) if (seen(e.x, e.y)) dot(e.x, e.y, e.bossRoom && (ENEMIES[e.type].boss || ENEMIES[e.type].miniBoss) ? 6 : 3, e.type === 'security' ? 0xff9a2e : 0xff3b3b);
+    for (const kp of w.pickups) if (kp.keep) dot(kp.x, kp.y, 5, 0xffa23e);
+    for (const e of w.enemies) if (seen(e.x, e.y)) dot(e.x, e.y, e.bossRoom && ENEMIES[e.type].boss ? 6 : 3, 0xff3b3b);
     if (Math.floor(time / 250) % 2) dot(p.x, p.y, 5, 0xffffff); else dot(p.x, p.y, 5, 0x5af0ff);
     const left = w.enemies.length;
     u.text(x0 + f.w, y0 + f.h * 2 + 8, `Enemies left on this floor: ${left}`, 12, left ? '#ff8a8a' : '#35d455', 0.5, 0);
   }
-
-  private drawBlackjackMenu() {
-    const u = this.hud, p = this.me, h = p.bj;
-    const X = 340, Y = 110, PW = 600, PH = 470;
-    u.panel(X, Y, PW, PH, 0x35d455);
-    u.text(640, Y + 26, '♠ ♥  BLACKJACK  ♦ ♣', 26, '#35d455', 0.5, 0.5);
-    u.text(640, Y + 54, 'Closest to 21 wins. Dealer stands on 17. Blackjack pays 3 to 2.', 12, '#c8b8e0', 0.5, 0.5);
-    const playing = !!h && h.phase === 'player';
-    const cards = (list: number[], y: number, hideSecond: boolean) => {
-      const x0 = 640 - (list.length * 58 - 8) / 2;
-      list.forEach((card, i) => {
-        const cx = x0 + i * 58;
-        if (hideSecond && i === 1) { u.rect(cx, y, 50, 70, 0x7a1030); u.frame(cx, y, 50, 70, 0xffd23e, 2); u.text(cx + 25, y + 35, '?', 28, '#ffd23e', 0.5, 0.5); return; }
-        const rank = card % 13, suit = Math.floor(card / 13);
-        u.rect(cx, y, 50, 70, 0xf6f0e0); u.frame(cx, y, 50, 70, 0x2a1a3a, 2);
-        const red = suit === 1 || suit === 2;
-        u.text(cx + 25, y + 24, ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'][rank], 24, red ? '#c8202e' : '#2a2a33', 0.5, 0.5);
-        u.text(cx + 25, y + 52, ['♠', '♥', '♦', '♣'][suit], 22, red ? '#c8202e' : '#2a2a33', 0.5, 0.5);
-      });
-    };
-    if (h) {
-      u.text(640, Y + 80, playing ? 'DEALER' : `DEALER — ${handValue(h.dealer)}`, 14, '#ffffff', 0.5, 0.5);
-      cards(h.dealer, Y + 92, playing);
-      u.text(640, Y + 184, `YOU — ${handValue(h.player)}`, 14, '#ffffff', 0.5, 0.5);
-      cards(h.player, Y + 196, false);
-      if (!playing) {
-        const msg = { blackjack: `BLACKJACK! You win ${h.payout - h.bet} chips`, win: `YOU WIN ${h.payout - h.bet} chips`, push: 'PUSH — bet returned', lose: `Dealer wins. You lose ${h.bet} chips`, bust: `BUST! You lose ${h.bet} chips`, '': '' }[h.result];
-        u.text(640, Y + 292, msg, 22, h.result === 'lose' || h.result === 'bust' ? '#ff5a5a' : h.result === 'push' ? '#ffffff' : '#ffd23e', 0.5, 0.5);
-      } else u.text(640, Y + 292, `Bet on the table: ${h.bet} chips`, 16, '#ffd23e', 0.5, 0.5);
-    } else u.text(640, Y + 180, 'Pick your bet and deal.', 20, '#ffffff', 0.5, 0.5);
-
-    const act = (move: 'deal' | 'hit' | 'stand' | 'double' | 'betUp' | 'betDown') => this.actions.push({ type: 'blackjack', move });
-    const by = Y + 330;
-    if (playing && h) {
-      if (u.button(X + 40, by, 160, 46, '[1] HIT', true, 0x35d455)) act('hit');
-      if (u.button(X + 220, by, 160, 46, '[2] STAND', true, 0x35d455)) act('stand');
-      if (u.button(X + 400, by, 160, 46, '[3] DOUBLE', h.player.length === 2 && p.chips >= h.bet, 0x35d455)) act('double');
-    } else {
-      const bet = currentBet(p);
-      if (u.button(X + 40, by, 60, 46, '[Z] −', p.bjBetIdx > 0, 0x35d455)) act('betDown');
-      u.text(X + 170, by + 23, `BET ${bet}`, 22, '#ffd23e', 0.5, 0.5);
-      if (u.button(X + 240, by, 60, 46, '[X] +', p.bjBetIdx < BLACKJACK.bets.length - 1, 0x35d455)) act('betUp');
-      if (u.button(X + 330, by, 230, 46, '[F] DEAL', p.chips >= bet, 0x35d455)) act('deal');
-    }
-    u.text(640, Y + PH - 50, `You have ${p.chips} chips`, 16, '#ffd23e', 0.5, 0.5);
-    u.text(640, Y + PH - 22, '[E] leave the table (walking away mid-hand counts as standing)', 12, '#c8b8e0', 0.5, 0.5);
-  }
-
-  /** The Ballers Club elevator: end the run here, or carry on into endless mode. */
-  private drawElevatorMenu() {
-    const u = this.hud, w = this.world;
-    const X = 340, Y = 210, PW = 600, PH = 270;
-    u.panel(X, Y, PW, PH, 0xffd23e);
-    u.text(640, Y + 30, 'THE ELEVATOR', 24, '#ffd23e', 0.5, 0.5);
-    u.text(640, Y + 62, `You are on floor ${w.floorIndex + 1}. The house always has more floors.`, 14, '#c8b8e0', 0.5, 0.5);
-    if (u.button(X + 40, Y + 90, PW - 80, 48, '[1] CASH OUT — end the run a winner', true, 0x35d455)) this.actions.push({ type: 'elevator', choice: 'cashOut' });
-    if (u.button(X + 40, Y + 152, PW - 80, 48, `[2] KEEP CLIMBING — floor ${w.floorIndex + 2}, everything stronger`, true, 0xff5a5a)) this.actions.push({ type: 'elevator', choice: 'climb' });
-    u.text(640, Y + 222, 'Climbing keeps your guns, chips and health. Enemies get tougher every ten floors.', 12, '#c8b8e0', 0.5, 0.5);
-    u.text(640, Y + PH - 16, '[E] close', 12, '#c8b8e0', 0.5, 0.5);
-  }
-
-  private drawCashierMenu() {
-    const u = this.hud, p = this.me, st = effectiveStats(p.weapon);
-    const X = 380, Y = 170, PW = 520, PH = 340;
-    u.panel(X, Y, PW, PH, 0x35d455);
-    u.text(640, Y + 28, 'CASHIER — chips for goods', 24, '#35d455', 0.5, 0.5);
-    u.text(640, Y + 60, `You have ${p.chips} chips`, 16, '#ffd23e', 0.5, 0.5);
-    const rep = repairCost(p.weapon);
-    const rows: [string, string, 'health' | 'ammo' | 'repair', boolean][] = [
-      [`[1] Health +${CASHIER.healthAmount} — ${CASHIER.healthPrice} chips`, `HP ${Math.ceil(p.hp)}/${p.maxHp}`, 'health', p.chips >= CASHIER.healthPrice && p.hp < p.maxHp],
-      [`[2] Ammo +${st.magSize * CASHIER.ammoMags} — ${CASHIER.ammoPrice} chips`, `spare ammo ${p.reserve}`, 'ammo', p.chips >= CASHIER.ammoPrice],
-      [`[3] Repair gun — ${rep} chips`, `durability ${Math.round(p.weapon.durability)}%`, 'repair', rep > 0 && p.chips >= rep],
-    ];
-    rows.forEach(([label, info, item, ok], i) => {
-      const by = Y + 90 + i * 72;
-      if (u.button(X + 40, by, PW - 80, 44, label, ok, 0x35d455)) this.actions.push({ type: 'buy', item });
-      u.text(640, by + 56, info, 12, '#c8b8e0', 0.5, 0.5);
-    });
-    u.text(640, Y + PH - 18, '[E] close', 12, '#c8b8e0', 0.5, 0.5);
-  }
 }
+

@@ -1,11 +1,13 @@
 // THE ASSET MANIFEST — the single list of every picture and sound in the game.
 //
-// Game code only ever asks for an asset by its key (for example 'char_kenny_0').
+// Game code only ever asks for an asset by its key (for example 'char_imp_0').
 // To swap in a bought sprite pack later, change an entry here from
 //   { kind: 'generated', ... }  to  { kind: 'file', url: 'assets/whatever.png' }
 // and no game code has to change.
 
-import { CHIP_DENOMS } from '../data/balance';
+import { GEM_DENOMS } from '../data/balance';
+import { ENEMIES } from '../data/enemies';
+import { THEMES, TILESETS } from '../data/floors';
 import { WEAPON_BASES } from '../data/weapons';
 import * as D from './draw';
 
@@ -27,123 +29,145 @@ export interface SynthNote {
 
 const gen = (w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): ImageAsset => ({ kind: 'generated', w, h, draw });
 
-// How each character looks. Readable at a glance: every type has its own silhouette + colours.
+// How each two-legged character looks. Readable at a glance: every type has its own silhouette + colours.
 export const LOOKS: Record<string, D.Look> = {
-  kenny: { skin: '#f0c8a0', hair: '#5a3516', hairStyle: 'visor', top: '#c8232f', top2: '#f2f2f2', pants: '#2a2a40', shoes: '#111', extra: ['chain'] },
-  slick: { skin: '#c89868', hair: '#16161c', hairStyle: 'slick', top: '#1c2a5a', top2: '#f2f2f2', pants: '#16161c', shoes: '#000', extra: ['shades', 'tie'] },
-  jimmy: { skin: '#e8d0b8', hair: '#c8d84a', hairStyle: 'messy', top: '#3a8a4a', top2: '#2a2a33', pants: '#5a4a3a', shoes: '#f2f2f2', extra: ['rednose'] },
-  old: { skin: '#e8c4a8', hair: '#e8e8f0', hairStyle: 'bun', top: '#b48ad6', pants: '#7a6a5a', shoes: '#f2f2f2', extra: ['walker', 'glasses'], hunch: true },
-  drunk: { skin: '#e8b090', hair: '#3a2a1a', hairStyle: 'messy', top: '#8fb0a0', top2: '#f2f2f2', pants: '#4a4a3a', shoes: '#3a210c', extra: ['bottle', 'rednose'] },
-  bachelor: { skin: '#f0c8a0', hair: '#2a1a0a', hairStyle: 'partyhat', top: '#22b8c8', pants: '#e8dcc0', shoes: '#f2f2f2', extra: ['lei'] },
-  groom: { skin: '#f0c8a0', hair: '#111', hairStyle: 'tophat', top: '#16161c', top2: '#f2f2f2', pants: '#16161c', shoes: '#000', extra: ['bowtie'] },
-  security: { skin: '#b07850', hair: '#111', hairStyle: 'bald', top: '#101014', top2: '#f2f2f2', pants: '#101014', shoes: '#000', extra: ['shades', 'earpiece', 'tie'], wide: true },
-  dealer: { skin: '#d8a880', hair: '#1a1a1a', hairStyle: 'visor', top: '#f2f2f2', top2: '#16161c', pants: '#16161c', shoes: '#000', extra: ['vest', 'bowtie'] },
-  waitress: { skin: '#f0c8a0', hair: '#c8402e', hairStyle: 'bun', top: '#ff5ad1', top2: '#f2f2f2', pants: '#3a1a3a', shoes: '#c22', extra: ['bottle'] },
-  highroller: { skin: '#e8c4a8', hair: '#d8d8e0', hairStyle: 'slick', top: '#f2f2f2', top2: '#ffd23e', pants: '#f2f2f2', shoes: '#8a6a1c', extra: ['chain', 'shades'], wide: true },
-  speeddealer: { skin: '#f4e0d0', hair: '#f2f2f2', hairStyle: 'messy', top: '#c8202e', top2: '#f2f2f2', pants: '#16161c', shoes: '#f2f2f2', extra: ['vest', 'bowtie', 'rednose'] },
-  bigpharma: { skin: '#e0c0b0', hair: '#9aff6a', hairStyle: 'slick', top: '#f2f2f2', top2: '#9ad8ff', pants: '#c8c8d8', shoes: '#f2f2f2', extra: ['glasses', 'tie'], wide: true },
-  pitboss: { skin: '#e0b090', hair: '#1a1a1a', hairStyle: 'slick', top: '#6a6a7c', top2: '#f2f2f2', pants: '#4a4a5a', shoes: '#000', extra: ['tie', 'chain'], wide: true },
+  // you, and the people of the overworld
+  cultivator: { skin: '#f0c8a0', hair: '#1a1420', head: 'topknot', top: '#f2f2f2', top2: '#3a8aff', pants: '#2a3a6a', shoes: '#1a1420', extra: ['robe', 'sash'] },
+  elder: { skin: '#e8c4a8', hair: '#e8e8f0', head: 'long', top: '#7a5ab0', top2: '#ffd23e', pants: '#3a2a5a', shoes: '#2a1a0a', extra: ['robe', 'beard', 'staff', 'sash'], hunch: true, eye: '#1a1020' },
+  villager: { skin: '#e0b088', hair: '#c8a05a', head: 'hat', top: '#5a8a4a', pants: '#6a5a3a', shoes: '#3a2a1a' },
+  child: { skin: '#f0c8a0', hair: '#2a1a0a', head: 'messy', top: '#e0603a', pants: '#3a4a7a', shoes: '#3a2a1a' },
+  // demons: super red
+  imp: { skin: '#e0452e', hair: '#7a1410', head: 'horns', top: '#8a1a12', pants: '#5a100c', shoes: '#2a0806', eye: '#ffe14a', extra: ['wings'], top2: '#5a100c' },
+  cultist: { skin: '#3a0a0a', hair: '#b81e14', head: 'hood', top: '#b81e14', top2: '#ffb42e', pants: '#5a100c', shoes: '#1c0606', eye: '#ffb42e', extra: ['robe', 'sash'] },
+  witch: { skin: '#d87a6a', hair: '#2a0a10', head: 'hat', top: '#5a0f2a', top2: '#ff6a1e', pants: '#2a0810', shoes: '#1c0606', eye: '#ff6a1e', extra: ['robe', 'staff'] },
+  brute: { skin: '#b8281c', hair: '#2a0a0a', head: 'bighorns', top: '#3a0c0c', top2: '#8a8a8a', pants: '#2a0808', shoes: '#140404', eye: '#ffe14a', extra: ['pauldrons', 'tusks'], wide: true },
+  fiendling: { skin: '#ff5a3a', hair: '#7a1410', head: 'horns', top: '#c8301c', pants: '#7a1410', shoes: '#3a0a08', eye: '#ffffff' },
+  chieftain: { skin: '#c8301c', hair: '#1c0606', head: 'bighorns', top: '#5a2a14', top2: '#ffb42e', pants: '#3a1a0c', shoes: '#140404', eye: '#ffe14a', extra: ['pauldrons', 'tusks', 'sash'], wide: true },
+  crimsonblade: { skin: '#f0b8a8', hair: '#c81424', head: 'long', top: '#1c0608', top2: '#c81424', pants: '#1c0608', shoes: '#000', eye: '#ff2e4a', extra: ['sash', 'blade'] },
+  hellpriest: { skin: '#d8907a', hair: '#ff6a1e', head: 'crown', top: '#7a0f16', top2: '#ffb42e', pants: '#3a060a', shoes: '#1c0406', eye: '#ff6a1e', extra: ['robe', 'staff', 'sash'], wide: true },
+  general: { skin: '#b8281c', hair: '#3a3a44', head: 'helm', top: '#2a2a33', top2: '#c81424', pants: '#1c1c22', shoes: '#000', eye: '#ffe14a', extra: ['pauldrons', 'cape', 'blade'], wide: true },
+  demonking: { skin: '#a81c14', hair: '#140404', head: 'crown', top: '#1c0608', top2: '#8a0f16', pants: '#140406', shoes: '#000', eye: '#ffe14a', extra: ['pauldrons', 'cape', 'tusks', 'wings'], wide: true },
+  // undead: dark with glowing green
+  bonearcher: { skin: '#d8d8c0', hair: '#d8d8c0', head: 'skull', top: '#2a323a', top2: '#0e1216', pants: '#8a8a78', shoes: '#5a5a4c', eye: '#3aff7a', extra: ['ribs', 'bow'] },
+  ghoul: { skin: '#7a9a7a', hair: '#2a3a2a', head: 'messy', top: '#3a4438', pants: '#2a302a', shoes: '#1a1e1a', eye: '#3aff7a', extra: ['tatters'], hunch: true },
+  wraith: { skin: '#0a0d10', hair: '#1a2a26', head: 'hood', top: '#1a2a26', pants: '#1a2a26', shoes: '#1a2a26', eye: '#3aff7a', extra: ['ghost'] },
+  plaguebearer: { skin: '#8aa85a', hair: '#3a4a1a', head: 'bald', top: '#4a5a2a', top2: '#9aff3a', pants: '#2a341a', shoes: '#1a1e10', eye: '#d8ff6a', extra: ['apron'], wide: true },
+  deathknight: { skin: '#d8d8c0', hair: '#1a2028', head: 'helm', top: '#1a2028', top2: '#3aff7a', pants: '#12161c', shoes: '#000', eye: '#3aff7a', extra: ['pauldrons', 'blade'], wide: true },
+  skeleton: { skin: '#e8e8d0', hair: '#e8e8d0', head: 'skull', top: '#c8c8b0', top2: '#12161c', pants: '#c8c8b0', shoes: '#8a8a78', eye: '#3aff7a', extra: ['ribs'] },
+  gravewarden: { skin: '#9ab09a', hair: '#12161c', head: 'hood', top: '#1e2a24', top2: '#3aff7a', pants: '#12161c', shoes: '#000', eye: '#3aff7a', extra: ['robe', 'staff', 'pauldrons'], wide: true },
+  wraithblade: { skin: '#0a0d10', hair: '#22342e', head: 'hood', top: '#22342e', top2: '#5affc0', pants: '#22342e', shoes: '#22342e', eye: '#5affc0', extra: ['ghost', 'blade', 'sash'] },
+  colossus: { skin: '#e8e8d0', hair: '#e8e8d0', head: 'skull', top: '#b8b8a0', top2: '#0e1216', pants: '#b8b8a0', shoes: '#8a8a78', eye: '#9aff6a', extra: ['ribs', 'pauldrons', 'tusks'], wide: true },
+  lichking: { skin: '#d8e8d0', hair: '#0e1216', head: 'crown', top: '#141a22', top2: '#3aff7a', pants: '#0e1216', shoes: '#000', eye: '#3aff7a', extra: ['robe', 'staff', 'cape', 'sash'], wide: true },
+};
+// Four-legged ones.
+export const BEASTS: Record<string, { body: string; dark: string; eye: string; bone?: boolean }> = {
+  hellhound: { body: '#8a1a12', dark: '#3a0806', eye: '#ffb42e' },
+  bonehound: { body: '#d8d8c0', dark: '#3a4438', eye: '#3aff7a', bone: true },
 };
 
 function build(): Record<string, ImageAsset> {
   const m: Record<string, ImageAsset> = {
-    tile_casino_floor: gen(16, 16, D.tileCasinoFloor),
-    tile_rest_floor: gen(16, 16, D.tileRestFloor),
-    tile_boss_floor: gen(16, 16, D.tileBossFloor),
-    tile_club_floor: gen(16, 16, D.tileClubFloor),
-    tile_club_wallface: gen(16, 16, D.tileClubWallFace),
-    tile_casino_wall: gen(16, 16, D.tileWall),
-    tile_casino_wallface: gen(16, 16, D.tileWallFace),
-    tile_bath: gen(16, 16, D.tileBath),
-    tile_wrap: gen(16, 16, D.tileWrap),
-    tile_table: gen(16, 16, D.tileTable),
-    prop_slot: gen(20, 34, D.slotGear),
-    prop_slotDecor: gen(18, 28, D.slotDecor),
-    prop_cashier: gen(66, 40, D.cashierBooth),
-    prop_elevator_closed: gen(16, 16, D.elevator(false)),
-    prop_elevator_open: gen(16, 16, D.elevator(true)),
+    tile_path: gen(16, 16, D.tilePath),
+    prop_furnace: gen(22, 34, D.furnace),
     prop_arrival: gen(16, 16, D.arrivalPad),
-    prop_bathSign: gen(14, 12, D.bathSign),
-    prop_sink: gen(18, 18, D.sink),
-    prop_blackjack: gen(36, 24, D.blackjackTable),
-    prop_bossSign: gen(14, 14, D.bossSign),
-    prop_clubSign: gen(54, 11, D.clubSign),
-    proj_bullet: gen(6, 3, D.bullet),
-    proj_coin: gen(7, 7, D.coin),
-    proj_dice: gen(9, 9, D.dice),
-    proj_champagne: gen(6, 6, D.champagne),
-    proj_reflect: gen(10, 10, D.reflectOrb),
-    proj_card: gen(7, 9, D.card),
-    proj_cork: gen(8, 8, D.cork),
-    proj_pill: gen(9, 6, D.pill),
-    proj_curse: gen(11, 11, D.curse),
-    proj_shell: gen(9, 9, D.shell),
-    proj_rail: gen(16, 5, D.rail),
-    proj_pcard: gen(8, 6, D.playerCard),
-    pick_ammo: gen(12, 10, D.ammoBox),
+    prop_towerGate: gen(56, 62, D.towerGate),
+    prop_healer: gen(66, 44, D.stall('healer')),
+    prop_shop: gen(66, 44, D.stall('shop')),
+    prop_smith: gen(66, 44, D.stall('smith')),
+    prop_storage: gen(66, 44, D.stall('storage')),
+    prop_house_0: gen(98, 62, D.house('#8a2a24')),
+    prop_house_1: gen(98, 62, D.house('#2a5a7a')),
+    prop_stele: gen(20, 34, D.stele),
+    prop_worldGate: gen(56, 50, D.worldGate),
+    pick_qi: gen(12, 12, D.qiOrb),
     pick_health: gen(11, 10, D.heart),
     fx_shadow: gen(16, 8, D.shadow),
     fx_glow: gen(64, 64, D.glow),
     fx_pixel: gen(2, 2, D.pixel),
+    wpn_fists: gen(20, 11, D.weapon('fists')),
   };
-  for (const [id, look] of Object.entries(LOOKS)) for (let f = 0; f < 3; f++) m[`char_${id}_${f}`] = gen(D.PERSON_W, D.PERSON_H, D.person(look, f));
-  CHIP_DENOMS.forEach((d, i) => { m[`chip_${i}`] = gen(9, 9, D.chip(d.color)); });
-  for (const id of Object.keys(WEAPON_BASES)) {
-    m[`gun_${id}`] = gen(18, 11, D.gun(id));
-    m[`gun_${id}_chippy`] = gen(18, 11, D.gun(id, true));
+  // every tile set paints its own floor, walls, guardian-room floor, obstacle and scenery
+  for (const t of Object.values(TILESETS)) {
+    m[`tile_${t.id}_floor`] = gen(16, 16, D.tileFloor(t.floor));
+    m[`tile_${t.id}_wall`] = gen(16, 16, D.tileWall(t.wall));
+    m[`tile_${t.id}_face`] = gen(16, 16, D.tileFace(t.face));
+    m[`tile_${t.id}_boss`] = gen(16, 16, D.tileBoss(t.bossFloor));
+    m[`tile_${t.id}_low`] = gen(16, 16, D.tileLow(t.low));
+    m[`prop_${t.id}_decor`] = gen(18, 34, D.decor(t.decor));
   }
+  for (const th of Object.values(THEMES)) {
+    m[`prop_portal_${th.id}_closed`] = gen(20, 30, D.portal(false, th.color));
+    m[`prop_portal_${th.id}_open`] = gen(20, 30, D.portal(true, th.color));
+    m[`prop_seal_${th.id}`] = gen(14, 16, D.sealSign(th.color));
+  }
+  for (const [id, look] of Object.entries(LOOKS)) for (let f = 0; f < 3; f++) m[`char_${id}_${f}`] = gen(D.PERSON_W, D.PERSON_H, D.person(look, f));
+  for (const [id, look] of Object.entries(BEASTS)) for (let f = 0; f < 3; f++) m[`char_${id}_${f}`] = gen(D.BEAST_W, D.BEAST_H, D.beast(look, f));
+  GEM_DENOMS.forEach((d, i) => { m[`gem_${i}`] = gen(9, 10, D.gem(d.color)); });
+  for (const id of Object.keys(WEAPON_BASES)) m[`wpn_${id}`] = gen(20, 11, D.weapon(id));
+  for (const [id, s] of Object.entries(D.SHOTS)) m[`proj_${id}`] = gen(s.w, s.h, s.draw);
   return m;
 }
 
 export const IMAGES: Record<string, ImageAsset> = build();
 
+/** Every enemy must have a picture, and every shot a picture. Used by the tests. */
+export function missingAssets(): string[] {
+  const missing: string[] = [];
+  for (const e of Object.values(ENEMIES)) {
+    if (!IMAGES[`char_${e.id}_0`]) missing.push(`char_${e.id}_0`);
+    if (e.shot && !IMAGES[`proj_${e.shot}`]) missing.push(`proj_${e.shot}`);
+  }
+  for (const b of Object.values(WEAPON_BASES)) if (b.shot && !IMAGES[`proj_${b.shot}`]) missing.push(`proj_${b.shot}`);
+  return missing;
+}
+
 const n = (wave: SynthNote['wave'], from: number, to: number, dur: number, vol = 0.2, at = 0): SynthNote => ({ wave, from, to, dur, vol, at });
 const synth = (...notes: SynthNote[]): SoundAsset => ({ kind: 'synth', notes });
 
 export const SOUNDS: Record<string, SoundAsset> = {
-  shot: synth(n('square', 620, 140, 0.08, 0.12), n('noise', 0, 0, 0.06, 0.12)),
-  shot_heavy: synth(n('square', 320, 70, 0.16, 0.16), n('noise', 0, 0, 0.14, 0.2)),
-  chipThrow: synth(n('triangle', 900, 1500, 0.07, 0.12)),
-  chipCharged: synth(n('triangle', 600, 2200, 0.16, 0.16), n('square', 1200, 2400, 0.1, 0.05, 0.05)),
+  shot: synth(n('sine', 900, 300, 0.08, 0.12), n('noise', 0, 0, 0.04, 0.06)),
+  shot_heavy: synth(n('square', 320, 70, 0.16, 0.14), n('noise', 0, 0, 0.14, 0.18)),
+  swing: synth(n('noise', 0, 0, 0.07, 0.1), n('sine', 700, 250, 0.08, 0.05)),
+  punch: synth(n('square', 160, 90, 0.05, 0.1), n('noise', 0, 0, 0.03, 0.08)),
+  kick: synth(n('square', 130, 60, 0.09, 0.16), n('noise', 0, 0, 0.06, 0.12)),
   hit: synth(n('square', 220, 110, 0.05, 0.08)),
-  jackpotHit: synth(n('square', 880, 880, 0.05, 0.08), n('square', 1320, 1320, 0.07, 0.08, 0.05)),
   kill: synth(n('sawtooth', 300, 60, 0.18, 0.12), n('noise', 0, 0, 0.1, 0.08)),
   hurt: synth(n('sawtooth', 180, 80, 0.2, 0.2)),
-  chip: synth(n('sine', 1800, 2400, 0.05, 0.08)),
+  gem: synth(n('sine', 1800, 2600, 0.05, 0.08)),
   pickup: synth(n('sine', 700, 1100, 0.1, 0.12)),
-  reload: synth(n('square', 200, 200, 0.03, 0.08), n('square', 320, 320, 0.03, 0.08, 0.12)),
-  empty: synth(n('square', 120, 120, 0.03, 0.08)),
+  reload: synth(n('sine', 300, 600, 0.12, 0.08), n('sine', 600, 900, 0.1, 0.06, 0.1)),
   dash: synth(n('noise', 0, 0, 0.09, 0.1), n('sine', 500, 180, 0.1, 0.08)),
   parrySwing: synth(n('triangle', 700, 1100, 0.05, 0.06)),
   parry: synth(n('square', 1800, 2600, 0.07, 0.16), n('sine', 2600, 3200, 0.2, 0.12, 0.05), n('noise', 0, 0, 0.05, 0.1)),
   switch: synth(n('square', 240, 240, 0.03, 0.08), n('square', 420, 420, 0.04, 0.08, 0.06)),
-  lock: synth(n('square', 900, 600, 0.05, 0.1)),
+  seal: synth(n('square', 900, 600, 0.05, 0.1)),
   explosion: synth(n('sine', 140, 40, 0.3, 0.3), n('noise', 0, 0, 0.3, 0.25)),
-  card: synth(n('triangle', 1500, 900, 0.04, 0.05)),
-  cork: synth(n('square', 300, 900, 0.06, 0.14), n('noise', 0, 0, 0.04, 0.1)),
-  pill: synth(n('sine', 900, 500, 0.08, 0.06)),
+  enemyShot: synth(n('square', 300, 700, 0.06, 0.1), n('noise', 0, 0, 0.04, 0.08)),
+  enemyFan: synth(n('triangle', 1500, 900, 0.04, 0.05)),
+  enemyRing: synth(n('square', 500, 300, 0.05, 0.08), n('square', 420, 260, 0.05, 0.08, 0.06)),
+  enemyOrb: synth(n('sine', 900, 500, 0.08, 0.06)),
   curse: synth(n('sawtooth', 700, 200, 0.2, 0.1)),
   lob: synth(n('sine', 300, 700, 0.18, 0.08)),
   splash: synth(n('noise', 0, 0, 0.18, 0.12), n('sine', 200, 90, 0.15, 0.1)),
   morph: synth(n('sawtooth', 80, 320, 1.4, 0.18), n('square', 60, 240, 1.4, 0.08)),
-  laserCharge: synth(n('sine', 300, 1800, 0.9, 0.1), n('sawtooth', 150, 900, 0.9, 0.05)),
+  beamCharge: synth(n('sine', 300, 1800, 0.9, 0.1), n('sawtooth', 150, 900, 0.9, 0.05)),
   pause: synth(n('sine', 520, 390, 0.1, 0.1)),
   menu: synth(n('sine', 660, 880, 0.08, 0.1)),
   buy: synth(n('sine', 880, 880, 0.06, 0.12), n('sine', 1320, 1320, 0.12, 0.12, 0.07)),
+  repair: synth(n('square', 1400, 1400, 0.04, 0.12), n('square', 1100, 1100, 0.04, 0.12, 0.14), n('square', 1400, 1400, 0.06, 0.12, 0.28)),
   deny: synth(n('square', 160, 120, 0.15, 0.1)),
-  spinTick: synth(n('square', 1000, 1000, 0.015, 0.04)),
-  spinEnd: synth(n('sine', 520, 520, 0.08, 0.12), n('sine', 780, 780, 0.14, 0.12, 0.08)),
-  feature: synth(...[523, 659, 784, 1047, 1319, 1568, 2093].map((f, i) => n('square', f, f, 0.14, 0.1, i * 0.09)), n('sine', 2093, 2093, 0.6, 0.1, 0.63)),
-  jackpot: synth(...[784, 988, 1175, 1568, 1175, 1568, 1976, 2349].map((f, i) => n('square', f, f, 0.1, 0.1, i * 0.08))),
+  refineTick: synth(n('sine', 240, 300, 0.03, 0.05)),
+  refineEnd: synth(n('sine', 520, 520, 0.08, 0.12), n('sine', 780, 780, 0.14, 0.12, 0.08)),
+  breakthrough: synth(...[523, 659, 784, 1047, 1319, 1568, 2093].map((f, i) => n('sine', f, f, 0.16, 0.12, i * 0.09)), n('sine', 2093, 2093, 0.6, 0.1, 0.63)),
+  levelUp: synth(...[392, 523, 659, 784].map((f, i) => n('triangle', f, f, 0.14, 0.14, i * 0.08))),
   counterStance: synth(n('sine', 1400, 1400, 0.3, 0.1), n('sine', 2100, 2100, 0.3, 0.05)),
   counter: synth(n('square', 1600, 400, 0.2, 0.18), n('noise', 0, 0, 0.12, 0.15)),
-  elevator: synth(n('sine', 1047, 1047, 0.25, 0.15), n('sine', 784, 784, 0.4, 0.15, 0.25)),
+  portal: synth(n('sine', 523, 1047, 0.3, 0.12), n('sine', 784, 1568, 0.4, 0.1, 0.2)),
   shockwave: synth(n('sine', 110, 40, 0.4, 0.3), n('noise', 0, 0, 0.25, 0.15)),
-  coin: synth(n('sine', 1300, 900, 0.07, 0.06)),
   spray: synth(n('noise', 0, 0, 0.3, 0.12), n('sine', 500, 1200, 0.1, 0.06)),
-  dice: synth(n('square', 500, 300, 0.05, 0.08), n('square', 420, 260, 0.05, 0.08, 0.06)),
-  wrap: synth(n('sine', 300, 1400, 0.2, 0.12)),
-  win: synth(...[523, 659, 784, 1047, 784, 1047, 1319].map((f, i) => n('square', f, f, 0.18, 0.1, i * 0.15))),
+  ascend: synth(...[523, 659, 784, 1047, 1319, 1568, 2093, 2637].map((f, i) => n('sine', f, f, 0.5, 0.1, i * 0.16))),
+  segment: synth(...[523, 659, 784, 1047, 784, 1047, 1319].map((f, i) => n('square', f, f, 0.18, 0.1, i * 0.15))),
   bossRoom: synth(n('sawtooth', 110, 55, 0.6, 0.2), n('sawtooth', 165, 82, 0.6, 0.12, 0.1), n('noise', 0, 0, 0.3, 0.1)),
-  lose: synth(...[392, 330, 262, 196].map((f, i) => n('sawtooth', f, f * 0.95, 0.3, 0.1, i * 0.25))),
+  death: synth(...[392, 330, 262, 196].map((f, i) => n('sawtooth', f, f * 0.95, 0.3, 0.1, i * 0.25))),
+  respawn: synth(n('sine', 262, 523, 0.3, 0.12), n('sine', 392, 784, 0.3, 0.08, 0.15)),
 };
