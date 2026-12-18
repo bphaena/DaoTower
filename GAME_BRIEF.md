@@ -211,6 +211,8 @@ In my words: **overworld, theme segment floors, overworld, theme segment / ascen
 
 "Full incarnation": all 5 themes (full for now). A house you can decorate in the overworld, if not in V1 (D10). The Heavenly Realm lets you either revisit the overworld and crawl you just left, or visit a new one, with the "haven't ascended yet" ruleset (D48, D50). True form and incarnation (D46). Copy one skill or item per successful incarnation (D51). The power model (D52 to D56).
 
+**Added 2026-12-18 (my words are in appendix A7):** small character customizations (hair, headband colour and so on); inventory slots for armour and gear; two new gear types, robes and boots, some with an active ability; a higher quality, more detailed player character. Also in V2 from what I said after V1 (`IDEAS_6.md`): the three new themes are the orc and goblin swamp, the spider cave and the dark wizard tower; the order of the themes is random; floors are not all boxes; mini bosses and chests.
+
 ### V3 — The overworld and its people
 
 V2 plus the scaled-back overworld (D11), the economy (D12), town growth (D13), owning buildings (D14), crafting and farming (D15), hireable NPCs as companions and employees (D26 to D28), the first wild segments (D17, D18), basic overworld changes between crawls (D19), a handful of handmade stories (D23), simple time (D25) and the tribulation (D20). Families stay out.
@@ -432,3 +434,7 @@ Lines in quotation marks at the start of a paragraph are Claude's words that I w
 > What does the player fight with in V1? — Reskinned guns but throw in a few swords and melee options and maybe some dao inspired stuff and "fists" which is just punches and "legs" which are just kicks? I think that would be fun
 >
 > Which two themes should V1's two tower segments be? — Demons and undead! (demons are like super red, undead are dark with glowing green)
+
+### A7. Asking for V2 (2026-12-18)
+
+> Yeah push V1 to main and then build V2. Also add some small character customizations (hair, head band color, etc), inventory slots for armor/gear and two new gear types, robes and boots. Boots usually give a little armor, some speed, and sometimes have an active ability like an upgraded kick or extra dashes. Robes give armor and then another random stat like speed, health, damage, etc and will occasionally have an active like a spell that freezes all enemies in a radius (aside from bosses) for 2.5 seconds for example or the same thing but with a fire blast, or one that lets you summon a few friendly skeletons to help fight that scale with your level. We don't need to go too crazy here, just a natural progression of the loot system. If possible, I'd like the player character to look a bit higher quality and more detailed, and at some point I'd like the same for the weapons and eventually the rest of the game.

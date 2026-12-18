@@ -3,51 +3,48 @@
 What gets built next, and in what order. The order of the versions is the owner's (brief, section 4).
 **No version starts until the one before it is playable, pushed, live, and the owner has said go.** Everything lands on the beta link first.
 
-## Now: the owner has played V1 and passed it (2026-12-17)
+## Now: V1 is released; V2 is built and on the beta (2026-12-18)
 
-"V1 is a pass as far as i'm concerned. It's rough, but it's supposed to be."
+"Yeah push V1 to main and then build V2."
 
-1. Ask whether to **release V1** to the main game link (it is still only on the beta).
+- **Main game link:** V1.
+- **Beta link:** V2. It becomes the main game when the owner says "release it".
+
+Next:
+
+1. The owner plays V2 on the beta.
 2. Keep asking open questions Q2 to Q13 **one at a time** (see `DECISIONS.md`; Q1 and part of Q5 are answered).
-3. Get the owner's go for V2.
+3. Get the owner's go for V3.
 
-What the owner said after playing, and where it goes:
+## V2 — The full incarnation (built)
 
-| What was said | Where it goes |
-|---|---|
-| A Prismatic bow dropped early and carried the whole run | Balance pass at the start of V2: very rare tiers should not drop on the first floors |
-| Floors should not all be boxes with boxes inside | Proposed for V2: each new theme gets its own floor shapes (caves, swamp paths, tower rooms). Needs the owner's yes |
-| Mini bosses, chests, other loot to find | Proposed for V2 alongside the new floor shapes. Needs the owner's yes |
-| Nicer art "at some point" | No version yet (`IDEAS_6.md`) |
-| Gear (armor and so on) "at some point" | No version yet (`IDEAS_6.md`) |
-| Resources unique to each floor, kicking trees for fruit, consumables, the ultimate recipe | Belongs with crafting (D15, V3) unless the owner wants it sooner (`IDEAS_6.md`) |
-| Loot built from parts, replacing the furnace | "Eventually". No version yet (`IDEAS_6.md`) |
-| Random segment order | With V2's five themes |
+All five themes. A house you can decorate (D10). The Heavenly Realm lets you revisit the world you left or enter a new one (D48, D50). True form and incarnation (D46). Copy one item per successful incarnation (D51). The power model (D52 to D56). Plus what the owner added: robes and boots with arts, choosing how you look, a more detailed player character, floors with different shapes, chests, champions.
 
-Known rough edges in V1 (candidates for step 3):
+Every judgment call is in `DECISIONS.md` under "V2".
 
-- Balance is a first pass. An automated player that plays carelessly died 21 times on Normal before ascending; a real player has not tuned it yet.
-- The Undead enemies and guardians reuse the Demons' attack patterns with different looks and numbers.
-- All art and sound are simple generated placeholders. There is no music.
-- The overworld is one screen-and-a-half with four stalls. The townsfolk only say one line.
-- The Heavenly Realm is one room with two things in it.
-- Continuing mid-floor restarts that floor (see `DECISIONS.md`, Saving).
-- Keyboard and mouse only. No controller, no phone, no settings screen, no key rebinding.
+Known rough edges in V2:
 
-## V2 — The full incarnation
+- **Balance is untested by a person.** 22 floors is a much longer climb than V1's 9. The automated player, which plays carelessly, died about 80 times on Normal before ascending and could not finish Hard.
+- The three new lands reuse the ten enemy behaviours from V1 with new looks and numbers. No new attack patterns.
+- Only the player character got the nicer art. Weapons, enemies, buildings and floors are as before. There is still no music.
+- The true form's numbers (what a life is worth, how fast it levels, how big the boon is) are a first guess.
+- A "new world" is the same five lands in another order. Floor layouts differ, the lands do not.
+- There are no skills, so only items can be copied to the true form.
+- Robes and boots cannot be refined at the furnace.
+- The house is one room and furniture is only for looks (the bed heals).
+- Continuing mid-floor restarts that floor. Keyboard and mouse only.
 
-All five themes. A house you can decorate (D10). The Heavenly Realm lets you revisit the world you left or enter a new one under the "haven't ascended yet" rules (D48, D50). True form and incarnation (D46). Copy one skill or item per successful incarnation (D51). The power model (D52 to D56).
+Still open from the design:
 
-Questions to settle before or during V2:
+- **C13**: do later incarnations count by order or by quality? Both are kept for now (ranked by quality; the first ascension never counts below 50%).
+- **C2**: how different should a new world be?
+- The other open questions: floors per land (Q2), classes (Q7), levelling (Q8), and the rest of Q3 to Q13.
 
-- What are the other three themes, and what are their floors? **Candidates from the owner (2026-12-17):** an orc and goblin swamp world; a cave full of spiders and half spider people; a dark wizard tower. Not yet confirmed as the V2 three ("I got so many more of these").
-- Random segment order (Q1 answer): enemy strength must follow the position in the climb, not the theme.
-- **C13**: do later incarnations count by order or by quality? (Both statements stand; not settled.)
-- **C18**: is the house V1 or V2? (Q13 default says V2.)
-- **C2**: a "new world" is the same world in a different order "for now". How different?
-- What exactly can be copied to the true form: any weapon, a skill (there are no skills yet), a level?
-- What does difficulty multiply (D42)?
-- The other casino-free questions left from V1: classes (Q7), levelling (Q8).
+Asked for but not placed in a version yet (see `IDEAS_6.md`):
+
+- Nicer art for the weapons, then the rest of the game.
+- Resources unique to each floor, consumables, the ultimate recipe.
+- Loot built from parts, replacing the furnace.
 
 ## V3 — The overworld and its people
 

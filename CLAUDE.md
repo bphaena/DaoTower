@@ -4,9 +4,10 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 
 ## Where things stand
 
-- **V1 is built** ("one small world, start to finish"): title + difficulty box, saving, overworld, Demons segment, Undead segment, ascension, a one-room Heavenly Realm with replay.
-- Do not start V2 until the owner says go (brief, section 4).
-- Open questions Q1 to Q13 used their defaults for V1. They are logged in `docs/DECISIONS.md` and must now be asked **one at a time**, starting with Q1.
+- **V1 is released** on the main game link (2026-12-18).
+- **V2 is built and on the beta** ("the full incarnation"): five lands in a random order, floor shapes, chests and champions, robes and boots with arts, choosing how you look, a house, the true form, the altar, returning to a world or being born into a new one. It is not released to the main link until the owner says "release it".
+- Do not start V3 until the owner says go (brief, section 4).
+- Open questions Q2 to Q13 still use their defaults. They are logged in `docs/DECISIONS.md` and must be asked **one at a time**.
 - Section 7 of the brief lists contradictions in the design. **Never resolve those yourself.** Ask when one blocks you.
 
 ## Commands
@@ -15,9 +16,9 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 |---|---|
 | Install | `npm install` |
 | Play locally | `npm run dev` then open http://localhost:5173/DaoTower/ |
-| Tests (rules + an automated player that climbs both segments and ascends, about 70 s) | `npm test` |
+| Tests (rules + an automated player that climbs all five lands and ascends, about a minute) | `npm test` |
 | Build (also type-checks) | `npm run build` |
-| Browser check (plays every V1 item in a headless browser; needs a build first; screenshots land in `scripts/shots/`) | `npm run check:browser` |
+| Browser check (plays every V1 and V2 item in a headless browser, about 5 minutes; needs a build first; screenshots land in `scripts/shots/`) | `npm run check:browser` |
 | Build the whole published site (main + beta + old versions) | `npm run build:site` |
 | Check the published game | `node scripts/live-check.mjs` (beta), `node scripts/live-check.mjs main` |
 
@@ -27,7 +28,7 @@ Before telling the owner something works: run the tests, the build and the brows
 
 - Repo: https://github.com/bphaena/DaoTower (public). Every push to `main` runs `.github/workflows/pages.yml` and publishes to GitHub Pages.
 - **Beta** (always the newest code): https://bphaena.github.io/DaoTower/beta/
-- **Main game** (changes only when the owner says "release it"): https://bphaena.github.io/DaoTower/ . Nothing is released yet, so it shows a page pointing at the beta.
+- **Main game** (changes only when the owner says "release it"): https://bphaena.github.io/DaoTower/ . It is V1.
 - **All versions page**: https://bphaena.github.io/DaoTower/versions/
 - To release: add an entry at the top of `versions.json` (`id`, `name`, `date`, `commit`, `notes`) and set `"main"` to its id. Each old version stays playable at `/DaoTower/<id>/`.
 - Commit in small working steps with plain-English messages, push after each. Never force-push. Never commit secrets.
@@ -35,11 +36,11 @@ Before telling the owner something works: run the tests, the build and the brows
 
 ## How the code is organized (four layers, keep them apart)
 
-- `src/data/` — every number and content table (balance, weapons, rarities, enemies, floors/themes/segments). **Themes are data**: a new theme is new entries here plus art descriptions in `src/assets/manifest.ts`, not new code.
+- `src/data/` — every number and content table (balance, weapons, armor, rarities, enemies, floors/themes/segments, looks, house, trueform). **Themes are data**: a new theme is new entries here plus art descriptions in `src/assets/manifest.ts`, not new code.
 - `src/sim/` — all rules. No screen, keyboard or sound code. `createWorld()` + `step(world, inputs)`; it must stay able to run on a server and never assume exactly one player. `save.ts` turns a world into a versioned save and back.
 - `src/assets/` — the asset manifest and the painters that draw every picture and make every sound in code.
 - `src/game/` — Phaser scenes that draw the sim and read the keyboard and mouse. No rules. `storage.ts` is the only place that touches the browser's storage.
-- `tests/` — `sim.test.ts` (the ten V1 items as rules), `bot.ts` + `bot.test.ts` (the automated player).
+- `tests/` — `sim.test.ts` (the V1 and V2 items as rules), `bot.ts` + `bot.test.ts` (the automated player).
 
 ## Documents to keep current
 

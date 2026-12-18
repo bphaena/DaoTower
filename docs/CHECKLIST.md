@@ -3,7 +3,7 @@
 Every design item from `GAME_BRIEF.md`, with the version it belongs to and where it stands.
 Status is one of: **done**, **in progress**, **not started**. "Done (V1 part)" means the piece scheduled for V1 is built and more comes later.
 
-Last updated: 2026-12-17 (V1 built).
+Last updated: 2026-12-18 (V1 released to the main link; V2 built and on the beta).
 
 ## The ten V1 items (brief, section 4)
 
@@ -20,12 +20,30 @@ Last updated: 2026-12-17 (V1 built).
 | 9 | Death follows the difficulty box | done |
 | 10 | No casino content visible anywhere | done |
 
+## V2 (brief, section 4, plus what the owner added on 2026-12-18)
+
+| Item | Status |
+|---|---|
+| All five themes: Demons, Undead, Orcs and Goblins (swamp), Spiders (cave), the Dark Wizard (tower) | done |
+| A house you can decorate (D10) | done |
+| From the Heavenly Realm: revisit the world you left, or enter a new one (D48, D50) | done |
+| True form and incarnation (D46) | done |
+| Copy one skill or item per successful incarnation (D51) | done (items only: there are no skills yet) |
+| The power model (D52 to D56) | done (first numbers; not tuned by a real player) |
+| Owner, 2026-12-18: small character customizations (hair, headband colour and so on) | done |
+| Owner, 2026-12-18: inventory slots for armour and gear; robes and boots; arts on some of them | done |
+| Owner, 2026-12-18: a higher quality, more detailed player character | done (first pass) |
+| Owner, 2026-12-18: the same for weapons "at some point", and "eventually the rest of the game" | not started (no version yet, see `IDEAS_6.md`) |
+| Owner, 2026-12-17: floors that are not all boxes; mini bosses; chests | done (four floor shapes; a champion and chests on every floor) |
+| Owner, 2026-12-17: a very rare weapon should not carry a whole run from the first floor | done (rarity is capped by how far you have climbed) |
+| Owner, 2026-12-17: random order of the lands (Q1) | done |
+
 ## A. The tower and its floors
 
 | Item | What | Version | Status |
 |---|---|---|---|
 | D1 | Tower climb, floor by floor | V1 | done |
-| D2 | Themed segments | V1: two themes. V2: five | done (V1 part) |
+| D2 | Themed segments | V1: two themes. V2: five | done (five themes) |
 | D3 | What a segment looks like (wilds, outskirts, capital, palace, boss room) | V1 | done |
 | D4 | V1's two themes: Demons and Undead | V1 | done |
 | D5 | The tower is never explained | always | done (the game says nothing about it) |
@@ -38,7 +56,7 @@ Last updated: 2026-12-17 (V1 built).
 |---|---|---|---|
 | D8 | The overworld is the safe place between segments | V1 basic | done (V1 part) |
 | D9 | V1's overworld: tower entrance, healing, storage, shop, blacksmith | V1 | done |
-| D10 | A house you can decorate | V2, if not in V1 | not started |
+| D10 | A house you can decorate | V2, if not in V1 | done |
 | D11 | V3's overworld: a city with a castle, villages, resource plots | V3 | not started |
 | D12 | The inner-world economy | V3 | not started |
 | D13 | Towns grow as you climb | V3 | not started |
@@ -80,7 +98,7 @@ Last updated: 2026-12-17 (V1 built).
 | D39 | Weapons: reskinned guns, swords and melee, Dao-inspired things, fists, legs | V1 | done |
 | D40 | Durability and repair | V1 | done |
 | D41 | Difficulty box: Hardcore, Hard, Normal | V1 | done |
-| D42 | Difficulty raises what an incarnation is worth | agreed; used from V2 | done (V1 part: the difficulty is stored with every finished life) |
+| D42 | Difficulty raises what an incarnation is worth | agreed; used from V2 | done (Normal x1, Hard x1.5, Hardcore x2.5 on what a life is worth) |
 | D43 | Currency: gems | V1 | done |
 | D44 | Summons | V4 | not started |
 | D45 | Time slow and super speed | #6 | not started |
@@ -89,17 +107,17 @@ Last updated: 2026-12-17 (V1 built).
 
 | Item | What | Version | Status |
 |---|---|---|---|
-| D46 | Two characters: true form and incarnation | V2 | not started |
-| D47 | Establishing the true form | V1 records the clear. V2 uses it | done (V1 part: the clear is recorded) |
-| D48 | Incarnation worlds | V2 simple. #6 full | not started |
+| D46 | Two characters: true form and incarnation | V2 | done |
+| D47 | Establishing the true form | V1 records the clear. V2 uses it | done |
+| D48 | Incarnation worlds | V2 simple. #6 full | done (V2 part: the same five lands in a new order) |
 | D49 | Harder starting worlds | #6 | not started |
-| D50 | The "haven't ascended yet" ruleset | V2 | not started |
-| D51 | Copy one thing per successful incarnation | V2 | not started |
-| D52 | Incarnations are how the true form levels up | V2 | not started |
-| D53 | Quality beats count | V2 | not started |
-| D54 | The curve | V2 | not started |
-| D55 | Rank by quality, and the base always counts | V2 | not started |
-| D56 | Permadeath and the yearly rhythm | design intent | not started (V1 Hardcore is permadeath; the rest is V2+) |
+| D50 | The "haven't ascended yet" ruleset | V2 | done (V2 part: you begin again at level 1, with your true form's boon and an optional weakened echo) |
+| D51 | Copy one thing per successful incarnation | V2 | done (one item per ascended life, at the Altar of the True Form; no skills exist yet) |
+| D52 | Incarnations are how the true form levels up | V2 | done |
+| D53 | Quality beats count | V2 | done |
+| D54 | The curve | V2 | done (first numbers) |
+| D55 | Rank by quality, and the base always counts | V2 | done (see C13 in `DECISIONS.md`: both of the owner's statements are kept) |
+| D56 | Permadeath and the yearly rhythm | design intent | in progress (Hardcore is permadeath and worth the most; the yearly rhythm is later) |
 | D57 | Co-op incarnations | #6 | not started |
 | D58 | Getting back in when you die | #6 | not started |
 
@@ -107,7 +125,7 @@ Last updated: 2026-12-17 (V1 built).
 
 | Item | What | Version | Status |
 |---|---|---|---|
-| D59 | V1's Heavenly Realm: arrive after ascension, replay the world | V1 | done |
+| D59 | V1's Heavenly Realm: arrive after ascension, replay the world | V1 | done (now three things in the room: the stele, the altar, the world gate) |
 | D60 | The hub | V4 | not started |
 | D61 | Logging out (after ascending you are in the Heavenly Realm; before, you sleep where you are) | always | done (V1 part: continuing after ascension puts you in the Heavenly Realm; before it, in the overworld or at the start of your tower floor) |
 | D62 | PvP and mini games | V4 | not started |

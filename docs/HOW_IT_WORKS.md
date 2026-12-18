@@ -1,16 +1,16 @@
 # How it works
 
-A plain-language write-up of every mechanic and number in the current game (V1), and how the code is organized.
+A plain-language write-up of every mechanic and number in the current game (V2), and how the code is organized.
 Every number below lives in `src/data/` and can be changed without touching the rules.
 
 ## The shape of a journey
 
-1. **Title screen.** NEW GAME opens the difficulty box (Normal, Hard, Hardcore). CONTINUE appears when a journey is saved.
-2. **The Overworld**, year 1. Safe. Heal, shop, repair, store, refine, then walk into the tower gate.
-3. **The Demon Lands**, five floors. No way home until the Demon King is dead.
-4. **The Overworld**, year 2. The shop has better stock.
-5. **The Lands of the Dead**, four floors. Killing the Lich King opens ascension.
-6. **The Heavenly Realm.** The life is written on the Stele of Incarnations. The World Gate lets you live the world again.
+1. **Title screen.** NEW GAME opens the difficulty box (Normal, Hard, Hardcore), then a screen to choose how you look. CONTINUE appears when a journey is saved.
+2. **The Overworld**, year 1. Safe. Heal, shop, repair, store, refine, visit your house, then walk into the tower gate.
+3. **The tower: five lands**, in an order that is different in every world. You cannot go home from a land until its ruler is dead.
+4. **The Overworld** again after each ruler, one year later each time, with better stock in the shop.
+5. Killing the fifth ruler opens ascension.
+6. **The Heavenly Realm.** The life is written on the Stele of Incarnations and makes your true form stronger. From the World Gate you go back down to the world you left, or are born into a new one.
 
 ## Controls
 
@@ -24,8 +24,9 @@ Every number below lives in `src/data/` and can be changed without touching the 
 | Shift | dash: you cannot be hurt mid-dash |
 | Space | parry: press just before a hit lands |
 | Q | switch weapon (an empty slot is your fists) |
-| E | use, talk, pick up, close a menu |
-| Esc, P or Tab | pause, and see everything about your weapons |
+| E | use, talk, pick up, open a chest, close a menu. In your house: put furniture on the spot you face |
+| G | use your robe's art, if it has one |
+| Esc, P or Tab | pause, and see everything about your weapons, robe and boots (C there shows the controls) |
 | M | sound on / off |
 
 In menus, the number keys and F pick the options shown in [brackets]; the mouse works too.
@@ -42,7 +43,7 @@ In menus, the number keys and F pick the options shown in [brackets]; the mouse 
 ### Cultivation level
 
 - Experience comes from kills (more from higher-level enemies) and a lot from guardians.
-- Level 2 needs 60; each level after needs 32% more than the last.
+- Level 2 needs 60; each level after needs 20% more than the last.
 - Each level: +6 health, +4% weapon damage, +10% fist and kick damage. Levelling up heals you fully.
 - The level is shown as a realm with three stages each: Mortal, Qi Gathering, Foundation, Core Formation, Nascent Soul, Spirit Severing, Dao Seeking, Immortal Ascension.
 
@@ -104,10 +105,47 @@ Stands in the overworld and on most tower floors. Put the weapon in your hands i
 
 Price: 50 gems x the rarity's multiplier (1 for Grey up to 14 for Dark Matter) x 1.5 for every sealed inscription or line.
 
+## Robes and boots
+
+You wear one robe and one pair of boots. They have a rarity and durability like weapons, and are shown under your gems and in the pause screen.
+
+- **Armour:** each point makes every hit hurt 1% less. 60 is the most that counts.
+- **Robes** give armour and one extra stat, picked at random: Swift (move speed), Hale (health), Fierce (damage), Keen (critical chance) or Mending (heals over time).
+- **Boots** give a little armour and some speed.
+
+| Piece | Armour at Grey | Also |
+|---|---|---|
+| Daoist Robe | 6 | a normal extra stat |
+| Spirit Silk Robe | 4 | a strong extra stat (x1.5) |
+| Battle Robe | 10 | a weak extra stat (x0.7) |
+| Cloud Sandals | 1 | +8% speed |
+| Traveller's Boots | 3 | +5% speed |
+| Iron-shod Boots | 5 | +2% speed |
+
+Higher rarity makes all of it stronger. Each piece also rolls between 85% and 130% of its numbers.
+
+**Arts.** Now and then a piece carries an art: 12% of Grey pieces, +7% for each rarity tier above.
+
+| Art | On | What it does |
+|---|---|---|
+| Iron Leg | boots | always on: your kick hits twice as hard and reaches 30% further |
+| Wind Step | boots | always on: you can dash twice in a row |
+| Frost Seal | robe | G: freezes every enemy within 280 for 2.5 s. Not guardians. Ready again after 20 s |
+| Fire Blast | robe | G: burns every enemy within 230 for 45 (more with your level). Ready again after 14 s |
+| Bone Call | robe | G: three friendly skeletons fight beside you for 16 s. They grow with your level. Ready again after 30 s |
+
+At 0 durability a piece gives half its armour and stat, and its art sleeps until the blacksmith mends it. Getting hit wears your robe and boots a little.
+
+## How you look
+
+Hair style (5), hair colour (8), headband colour (7, or none), skin (6) and clothes colour (7). You choose when you start and can change it at the mirror in your house, free. The robe you wear shows on you. None of it changes any number.
+
 ## Gems and drops
 
 - Gems are the only currency. You start with 100. Enemies drop them; guardians drop a lot.
-- An enemy may also drop a qi orb (20%, worth 2 full charges), a health orb (6%, heals 15) or a weapon (2.5%). Guardians always leave a weapon, luckier than usual; rulers leave two, luckier still.
+- An enemy may also drop a qi orb (20%, worth 2 full charges), a health orb (6%, heals 15) or a piece of gear (3%; about one in three of those is a robe or boots, the rest weapons). Guardians always leave gear, luckier than usual; rulers leave two, luckier still. Champions always leave one.
+- **Rarity is capped by how far you have climbed:** floors 1 to 3 give Orange at most, and one tier more opens every 3 floors. Deeper floors are also luckier. The furnace can break through the cap.
+- **Chests:** up to 3 are hidden on every floor except a throne room. Each holds gems (60, more on deeper floors) and, 6 times in 10, a piece of gear rolled with extra luck.
 - Things on the ground vanish after 40 s, except gear you dropped by dying on Hard.
 
 ## The Overworld
@@ -115,86 +153,114 @@ Price: 50 gems x the rarity's multiplier (1 for Grey up to 14 for Dark Matter) x
 | Place | What it does | Price |
 |---|---|---|
 | Healer | fills your health | 0.5 gems per missing point |
-| Shop | sells 3 weapons (4 after the Demons, and better), and spare qi | weapon: its worth x 1.6. Qi: 30 gems for 3 full charges per ranged weapon |
-| Blacksmith | repairs the weapons you carry | 0.8 gems per missing point, more for higher rarity |
-| Storage | keeps up to 12 weapons safe | free |
+| Shop | sells 3 to 5 weapons and 2 robes or boots, better after every land you clear, and spare qi | weapon: its worth x 1.6. Qi: 30 gems for 3 full charges per ranged weapon |
+| Blacksmith | repairs the weapons you carry and what you wear | 0.8 gems per missing point, more for higher rarity |
+| Storage | keeps up to 12 weapons, robes or boots safe | free |
+| Your house | see below | |
 | Refining Furnace | see above | |
-| Tower gate | enters the next segment | |
+| Tower gate | enters the next land. After you have ascended from this world: any land you like, or back up to the Heavenly Realm | |
 
-Time: year 1 at the start. Each cleared segment makes it one year later and restocks the shop.
+Time: year 1 at the start. Each cleared land makes it one year later and restocks the shop.
+
+### Your house
+
+One room of your own. Face an empty spot and press E to choose a piece of furniture; it costs gems. Press E on a piece to take it away and get half back. Up to 60 pieces.
+
+| Piece | Gems | | Piece | Gems |
+|---|---|---|---|---|
+| Bed (sleep in it to heal, free) | 150 | | Paper lantern | 45 |
+| Tea table | 60 | | Bookshelf | 90 |
+| Cushion | 20 | | Weapon rack | 110 |
+| Rug | 40 | | Incense burner | 70 |
+| Potted bamboo | 30 | | Painted screen | 130 |
+
+The mirror by the wall changes how you look. The house belongs to that world: a new world has an empty one.
 
 ## The tower
 
-- A floor is a big open land with walls, low cover, and packs of 3 to 5 enemies. Nothing respawns.
+- A floor is a big land with packs of 3 to 5 enemies. Nothing respawns. Floors come in four shapes: open land, caves, land cut up by pools (water, lava or bog: you cannot cross, shots can), and halls of rooms.
 - Somewhere on it is the **sealed chamber**. Step in and it seals behind you; the floor's guardian and its guards wake up. Clear the chamber and the portal inside it opens: that is the way up.
 - You do not have to kill the packs outside.
-- The last floor of a segment is a small throne room with only the ruler.
+- Each floor also has one **champion**: a normal enemy, bigger, tougher and marked in gold. It always drops gear. Chests and champions show on the map.
+- The last floor of a land is a small throne room with only the ruler.
 - If you run out of spare qi in a guardian fight, a qi orb appears every 8 s.
 
-| Segment | Floor | Enemy level | Guardian |
-|---|---|---|---|
-| Demons | The Demon Wilds | 1 | The Horned Chieftain and his warband |
-| Demons | The Demon Kingdom Outskirts | 2 | The Crimson Blade |
-| Demons | The Demon Capital | 3 | The Hellfire Priest |
-| Demons | The Demon Palace | 4 | The Demon General and the palace guard |
-| Demons | The Demon Throne Room | 5 | THE DEMON KING |
-| Undead | The Grave Wilds | 5 | The Grave Warden and his dead |
-| Undead | The Necropolis Outskirts | 6 | The Wraith Blade |
-| Undead | The City of the Dead | 7 | The Bone Colossus |
-| Undead | The Bone Throne | 8 | THE LICH KING |
+Five lands, 22 floors. Every world climbs them in its own order.
 
-Each enemy level above 1 adds 32% health, 11% damage and 20% gems.
+| Land | Floors | Looks like | Ruler |
+|---|---|---|---|
+| The Demon Lands | 5 | super red | THE DEMON KING |
+| The Lands of the Dead | 4 | dark with glowing green | THE LICH KING |
+| The Sunken Mire (orcs and goblins) | 4 | swamp, yellow-green | THE ORC WARLORD |
+| The Silk Deeps (spiders and half spider people) | 4 | dark caves, purple | THE BROODMOTHER |
+| The Black Spire (the dark wizard) | 5 | cold blue stone | THE ARCHMAGE |
+
+**Enemy level = how many floors you have climbed in this world**, 1 on the first floor up to 22 on the last, whichever land it is. Each level above 1 adds 26% health, 8.5% damage and 20% gems.
 
 ### Enemies
 
-Ten kinds of behaviour, each used by one demon and one undead:
+Ten kinds of behaviour. Every land has its own creature for each:
 
-| Behaviour | Demon | Undead | What it does |
-|---|---|---|---|
-| Lobber | Imp | Bone Archer | throws single shots (three at once from level 3) |
-| Lunger | Hellhound | Bone Hound, Ghoul | winds up, then leaps at you; dazed if it misses |
-| Fanner | Flame Cultist | Wraith | fires fans and sweeping streams |
-| Bomber | Brimstone Witch | Plague Bearer | lobs bombs that leave a burning pool (from level 2) |
-| Ringer | Infernal Brute | Death Knight | big and slow, fires rings of shots (from level 3) |
-| Swarmer | Fiendling | Skeleton Soldier | runs at you; only appears as a guardian's guard |
-| Warlord (guardian) | Horned Chieftain, Demon General | Grave Warden | leads a warband and rallies it |
-| Duelist (guardian) | Crimson Blade | Wraith Blade | darts about and slashes; parry it |
-| Sorcerer (guardian) | Hellfire Priest | LICH KING | spells, then beams; pillars block them |
-| Tyrant (guardian) | DEMON KING | Bone Colossus | an unparryable charge; make it hit a wall |
+| Behaviour | Demons | Undead | Mire | Silk Deeps | Spire | What it does |
+|---|---|---|---|---|---|---|
+| Lobber | Imp | Bone Archer | Goblin Slinger | Spitting Spider | Apprentice | throws single shots (three at once from level 3) |
+| Lunger | Hellhound | Ghoul | Warg | Cave Spider | Living Armour | winds up, then leaps at you; dazed if it misses |
+| Fanner | Flame Cultist | Wraith | Goblin Shaman | Silk Weaver | Hexer | fires fans and sweeping streams |
+| Bomber | Brimstone Witch | Plague Bearer | Goblin Sapper | Venom Tender | Alchemist | lobs bombs that leave a pool (from level 2) |
+| Ringer | Infernal Brute | Death Knight | Orc Crusher | Silk Guard | Rune Golem | big and slow, fires rings of shots (from level 3) |
+| Swarmer | Fiendling | Skeleton Soldier | Goblin Runt | Spiderling | Homunculus | runs at you; only appears as a guardian's guard |
+
+Guardians use four behaviours: **Warlord** (leads a warband and rallies it), **Duelist** (darts about and slashes; parry it), **Sorcerer** (spells, then beams; pillars block them), **Tyrant** (an unparryable charge; make it hit a wall).
 
 ## Death
 
 There is a 1.6 s pause, then what the difficulty box says:
 
-- **Normal:** you wake at the start of the floor with full health. Every weapon you carry loses 40 durability.
-- **Hard:** you wake at the start of the floor with empty hands. Both weapons lie where you died, each with 30 durability gone. They wait there for as long as it takes.
+- **Normal:** you wake at the start of the floor with full health. Every weapon you carry, and your robe and boots, lose 40 durability.
+- **Hard:** you wake at the start of the floor with empty hands. Both weapons, your robe and your boots lie where you died, each with 30 durability gone. They wait there for as long as it takes.
 - **Hardcore:** the journey is over and its save is deleted. The life goes on the record as fallen.
 
 On Normal and Hard: enemies keep the wounds you gave them, the guardian's chamber reopens, and you are safe for 2 s.
 
-## Ascension and the Heavenly Realm
+In a world you have already ascended from, death is always the Normal kind, whatever the world's difficulty.
 
-- After the Lich King, his portal asks whether to ascend.
-- Ascending writes the life down: difficulty, level, year, deaths, kills, time played. V2 will use this to build the true form.
-- The Heavenly Realm has the **Stele of Incarnations** (reads the record) and the **World Gate** (pick a difficulty and live the same world again as a new level-1 cultivator).
+## Ascension, the true form and new lives
+
+After the fifth ruler, the portal asks whether to ascend. Ascending writes the life down and takes you to the Heavenly Realm. Three things stand there.
+
+**The Stele of Incarnations** lists every life and shows your true form.
+
+- A life is worth: 100, +3 per cultivation level, +5 per champion slain, +2 per chest opened, +4 per furnace breakthrough. That is multiplied by the difficulty (Normal 1, Hard 1.5, Hardcore 2.5) and loses 4% per death (never more than half). How long it took does not matter.
+- Only lives that ascended count.
+- Lives are ranked best first. The best counts in full, the next 60%, the next 36%, and so on. Your first ascension never counts less than 50%.
+- Add those up: that is your true form's **power**. Its level is 1 + one for every 40 power.
+- Each true form level above 1 gives your next life +3% health and damage (150% at most) and 40 extra gems at the start.
+
+**The Altar of the True Form** takes a copy of one thing you carry (a weapon, your robe or your boots) for each life that ascended. You keep the original.
+
+**The World Gate** has two ways down.
+
+- **Return** to the world you left. Everything is as it was. From its tower gate you may climb any land again, or press F to come back up.
+- **Be born into a new world:** the same five lands in a new order, at a difficulty you pick. You start as a level 1 mortal with a Grey dart, as you did the first time, but with your true form's boon. You may also bring an **echo** of one thing on the altar: the same item, two rarity tiers weaker. The old world, its house and its storage are let go.
 
 ## Saving
 
 - Saved in this browser, automatically: on arriving at any floor, after coming back from a death, and after anything done in the overworld.
 - Continue puts you where you were: the overworld, the Heavenly Realm, or the start of the tower floor you were on.
 - Each copy of the game (beta, main, each old version) has its own save.
-- The save has a version number so future updates can upgrade old saves.
+- The save has a version number so updates can upgrade old saves. V1 saves are upgraded to V2 when loaded: nothing is lost and the three new lands are added.
+- Your true form (the record of lives, and the altar) is kept apart from the journey, so a Hardcore death or a new game does not erase it.
 - Clearing the browser's site data deletes the save.
 
 ## How the code is organized
 
 | Folder | What is in it |
 |---|---|
-| `src/data/` | Every number and content table. `balance.ts` (player, difficulty, town, drops), `weapons.ts`, `rarities.ts`, `enemies.ts`, `floors.ts` (tile sets, themes, segments, floors). |
-| `src/sim/` | The rules, with no drawing or keyboard code. `sim.ts` (the world, a step of time, players, town actions, death, ascension), `core.ts` (damage, experience, drops), `enemies.ts` (the ten behaviours), `map.ts` (builds floors), `gear.ts` (weapons and refining), `path.ts` (enemy path-finding), `save.ts` (saves), `rng.ts` (seeded dice). |
-| `src/assets/` | `manifest.ts` lists every picture and sound; `draw.ts` paints them in code; `loader.ts` hands them to the game. |
+| `src/data/` | Every number and content table. `balance.ts` (player, difficulty, town, drops), `weapons.ts`, `armor.ts` (robes, boots, arts), `rarities.ts`, `enemies.ts`, `floors.ts` (tile sets, themes, segments, floors, shapes), `looks.ts`, `house.ts`, `trueform.ts`. |
+| `src/sim/` | The rules, with no drawing or keyboard code. `sim.ts` (the world, a step of time, players, town actions, death, ascension), `core.ts` (damage, experience, drops), `enemies.ts` (the ten behaviours), `map.ts` (builds floors), `gear.ts` (weapons, robes, boots and refining), `trueform.ts` (what a life is worth and what the true form gives), `path.ts` (enemy path-finding), `save.ts` (saves), `rng.ts` (seeded dice). |
+| `src/assets/` | `manifest.ts` lists every picture and sound; `draw.ts`, `hero.ts` (the player character) and `things.ts` (chests, furniture, gear icons) paint them in code; `loader.ts` hands them to the game. |
 | `src/game/` | What you see. `TitleScene.ts`, `GameScene.ts`, `EndScene.ts`, `ui.ts`, `storage.ts` (the only file that touches browser storage). |
-| `tests/` | `sim.test.ts` checks the rules; `bot.test.ts` runs an automated player through both segments to ascension on each difficulty. |
+| `tests/` | `sim.test.ts` checks the rules; `bot.test.ts` runs an automated player through all five lands to ascension. |
 | `scripts/` | `browser-check.mjs` plays the built game in a real browser; `build-site.mjs` builds main + beta + old versions; `live-check.mjs` checks the published game. |
 
 Adding a theme means: a tile set and a theme entry in `floors.ts`, its enemies in `enemies.ts` (each picks one of the ten behaviours), its floors in a segment, and looks for the new enemies in `manifest.ts`. No new rules code.

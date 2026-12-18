@@ -164,15 +164,19 @@ None of these has a version yet unless it says so. Ask me before building any of
 ### Gear
 
 - "I also want to introduce gear at some point." (V1 only has weapons.)
+- **Placed 2026-12-18:** robes and boots are built in V2. My words are in `GAME_BRIEF.md`, appendix A7. More kinds of gear have no version yet.
 
 ### Floors and what is on them
 
 - "the worlds shouldn't all be boxes with other boxes inside"
 - "maybe add some mini bosses, chests, and other loot to be found"
+- **Placed 2026-12-18:** floor shapes, chests and champions (a first take on mini bosses) are built in V2. See `docs/ROADMAP.md`.
 
 ### Art
 
 - "I want the art to be a little nice at some point"
+- 2026-12-18: "If possible, I'd like the player character to look a bit higher quality and more detailed, and at some point I'd like the same for the weapons and eventually the rest of the game."
+- (The player character was redrawn in V2. **Weapons, then the rest of the game, have no version yet.**)
 
 ### Balance
 
@@ -186,8 +190,16 @@ None of these has a version yet unless it says so. Ask me before building any of
 - "A cave full of spiders and half spider people"
 - "A dark wizard tower"
 
-(Claude's note: V2 needs three more themes and these are three. They are listed in `docs/ROADMAP.md` as the candidates for V2, not yet confirmed by me.)
+(**Placed 2026-12-18:** these three are V2's three new lands: the Sunken Mire, the Silk Deeps, the Black Spire. I had not confirmed them; they can be swapped. My other themes are still to come.)
 
 ### Segment order
 
 - Asked whether Demons should stay first and Undead second: "It should be random ig? Idk we're gonna build more."
+- **Placed 2026-12-18:** V2 puts the five lands in a random order in every world.
+
+## Said when I asked for V2 (2026-12-18)
+
+My words are in `GAME_BRIEF.md`, appendix A7. All of it is built in V2 except:
+
+- Nicer, more detailed art for "the weapons and eventually the rest of the game". No version yet.
+- "We don't need to go too crazy here, just a natural progression of the loot system." (So robes and boots stayed small: no sets, no enchantments, not refinable. Those wait for the loot-made-of-parts idea above.)

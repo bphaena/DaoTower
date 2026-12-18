@@ -8,7 +8,7 @@ Each one is a number or a table entry in `src/data/` unless noted, so changing i
 
 | # | Question | What V1 does | Asked? |
 |---|---|---|---|
-| Q1 | Segment order | Demons first, Undead second | **Answered 2026-12-17:** "It should be random ig? Idk we're gonna build more." Leaning random, not firm. V1 stays in fixed order; random order is planned with V2's five themes (it needs enemy strength to follow the position in the climb instead of the theme) |
+| Q1 | Segment order | Demons first, Undead second | **Answered 2026-12-17:** "It should be random ig? Idk we're gonna build more." Leaning random, not firm. **V2 (2026-12-18): the order is random.** Every world shuffles the five lands; enemy strength follows how many floors you have climbed, not the land |
 | Q2 | Floors per segment | Demons 5, Undead 4 | not yet |
 | Q3 | What the Undead floors are | Same shape as Demons: The Grave Wilds, The Necropolis Outskirts, The City of the Dead, The Bone Throne. Built plain; not polished until the owner has seen them | not yet |
 | Q4 | Casino mechanics | Blackjack, bathrooms, security, the jackpot meter and chip throwing are removed. Rarity, traits, durability and the kill reward are kept and renamed. The gear slot machine became the **Refining Furnace** (see below) | not yet |
@@ -20,7 +20,7 @@ Each one is a number or a table entry in `src/data/` unless noted, so changing i
 | Q10 | What "replay" means | The same world again from the beginning (you pick a difficulty again); every finished life stays on record | not yet |
 | Q11 | How the overworld changes after the first segment | The shop's stock improves; nothing else | not yet |
 | Q12 | "Player demand" in D13 | Not needed in V1 | not yet |
-| Q13 | The house | Not in V1 | not yet |
+| Q13 | The house | Not in V1. **Built in V2** (the brief lists it under V2) | not yet |
 
 ## Things the brief told Claude to report
 
@@ -81,8 +81,69 @@ Each one is a number or a table entry in `src/data/` unless noted, so changing i
 - Call: after you ascend, "Continue" puts you in the Heavenly Realm (this matches D61).
 - Call: replaying starts a fresh level-1 cultivator. Nothing carries over yet; that is V2's "copy one thing" (D51).
 
+## V2 (2026-12-18)
+
+The owner said: "Yeah push V1 to main and then build V2", and added customization, robes and boots, and a nicer-looking character. Everything below is a call Claude made to build it. All of it is numbers and tables in `src/data/`.
+
+**Lands and floors**
+
+- Call: the three new themes are the three the owner listed on 2026-12-17: orcs and goblins in a swamp (**The Sunken Mire**, 4 floors), spiders and half spider people in a cave (**The Silk Deeps**, 4 floors), a dark wizard's tower (**The Black Spire**, 5 floors). 22 floors in all. The owner had not confirmed these as "the V2 three"; they were the only candidates.
+- Call (Q1): every world puts the five lands in a random order. A saved V1 journey keeps Demons then Undead and gets the other three after, shuffled.
+- Call: an enemy's level is the number of floors you have climbed in this world (1 to 22), whatever the land. Each level adds 26% health, 8.5% damage, 20% gems (was 32%, 11%, 20% in V1, when there were only 8 levels).
+- Call: the new lands' enemies use the same ten behaviours as V1 with new looks and numbers. No new attack patterns yet.
+- Call: four floor shapes: open land, caves, land broken up by pools (water, lava, bog: you cannot walk through, shots fly over), and halls of rooms. Each land favours some shapes.
+- Call: every floor except a ruler's throne room hides up to 3 **chests** (gems, and 60% of the time a piece of gear, luckier than usual) and one **champion**: a bigger, tougher, gold-marked version of a normal enemy that always drops gear. This is the first take on "mini bosses, chests, and other loot to be found".
+- Call: rarity is capped by how far you have climbed. Floors 1 to 3: Orange at most. One more tier every 3 floors. This is the answer to the Prismatic bow that carried the first playthrough. The furnace can still break through the cap.
+- Call: you only go home after a land's ruler is beaten, as in V1. Time moves one year per land, so a full climb ends in year 6.
+- Call: ascension opens after the **fifth** ruler (in V1, after the second).
+
+**Robes and boots**
+
+- Call: two new slots, one robe and one pair of boots. They drop, sit in chests, are sold in the shop (2 pieces at a time), go in storage, and are mended by the blacksmith. They use the same rarity ladder and durability as weapons.
+- Call: armour is a plain percentage. 1 armour = hits hurt 1% less, 60 at most.
+- Call: three robes (Daoist, Spirit Silk, Battle) and three boots (Cloud Sandals, Traveller's Boots, Iron-shod Boots). A robe has armour and one random extra stat (speed, health, damage, critical chance, or healing over time). Boots have a little armour and some speed.
+- Call: "occasionally" an art means 12% of the time at Grey, +7% per rarity tier. Boots arts are always on: **Iron Leg** (kick hits twice as hard, reaches further) or **Wind Step** (two dashes in a row). Robe arts are used with **G**: **Frost Seal** (freezes enemies within reach for 2.5 s, not guardians, every 20 s), **Fire Blast** (every 14 s), **Bone Call** (three friendly skeletons for 16 s, every 30 s, stronger with your level).
+- Call: frozen enemies cannot move or attack. Champions can be frozen; guardians and rulers cannot.
+- Call: a robe or boots at 0 durability gives half its armour and stat and its art stops working until mended.
+- Call: death treats worn gear like weapons: Normal wears it down, Hard drops it where you died.
+- Call: robes and boots cannot go in the Refining Furnace yet. (The furnace is due to be replaced by loot made of parts, so it was left alone.)
+
+**How you look**
+
+- Call: five things to choose: hair style (5), hair colour (8), headband colour (7, or none), skin (6), clothes colour (7). Chosen on a new screen after the difficulty box, and changed any time at the mirror in your house. It costs nothing and changes no numbers.
+- Call: the robe you wear shows on your character (its cut and colour); without one you wear the clothes you chose.
+- Call: the player character was redrawn larger and with more detail (shading, a face, hair, a sash, a headband with tails). Weapons, enemies and the rest are unchanged, as asked ("at some point").
+
+**The house (D10, C18)**
+
+- Call: C18 asked which version the house belongs to. V1 did not have it, so it is in V2, which is what the brief's V2 paragraph says.
+- Call: one room, entered from a house in the overworld. Stand facing an empty spot and press E to pick from ten pieces of furniture, paid in gems. E on a piece takes it away and gives back half. Up to 60 pieces. It is only for looks, except the **bed, which heals you for free**.
+- Call: the house belongs to the world, not to you. A new world has an empty house.
+
+**True form and incarnations (D46 to D56)**
+
+- Call: your **true form** lives in the Heavenly Realm and is built only from lives that ascended. It belongs to the save slot, and survives Hardcore deaths and starting a new game from the title.
+- Call (D52, D53): a life's **worth** = (100 + 3 per level + 5 per champion slain + 2 per chest opened + 4 per furnace breakthrough) x difficulty (Normal 1, Hard 1.5, Hardcore 2.5), minus 4% per death (never less than half). Time played is not counted anywhere.
+- Call (D54, D55): lives are ranked best first. The best counts in full, the next 60%, the next 36%, and so on.
+- **C13 was not resolved.** Both of the owner's statements are kept side by side: lives are ranked by quality, and the first ascension ("the base story") never counts for less than 50%, wherever it ranks. If the owner wants order to matter more, or less, it is one number.
+- Call: true form level = total worth / 40, rounded down, +1. Each level above 1 gives the next life +3% health and damage (at most +150%) and 40 extra starting gems.
+- Call (D51): after each ascension the **Altar of the True Form** takes a copy of one thing you are carrying (a weapon, the robe or the boots). You keep the original. One copy per ascended life; choosing again replaces that life's copy. Only items, because there are no skills yet.
+- Call (D50, "nerfed but stronger than first time"): a new life starts at level 1 with a Grey dart, like the first time, plus the true form's boon, plus if you want an **echo** of one thing on the altar, two rarity tiers weaker than the real one.
+- Call (D48): the World Gate offers **return** (the world you left, exactly as it was: house, storage, shop; climb any land again from the tower gate; press F there to go back up) or **a new world** (the same five lands in a new order; pick a difficulty).
+- Call: only one world is kept. Being born into a new world lets go of the old one, with its house and storage. The gate says so.
+- Call: in a world you have already ascended from, dying only wears your gear (the Normal rule) whatever its difficulty, and nothing you do there changes that life's worth. Its record is already written.
+- Call: starting a new game from the title also gets the true form's boon, but no echo (echoes are chosen at the World Gate).
+
+**Saving**
+
+- Call: saves are now version 2. A V1 save is upgraded when loaded: nothing is lost, the journey gains the three new lands, and a V1 life that already ascended counts toward the true form.
+
+**Checks**
+
+- Call: the automated player still has to ascend on Normal through all five lands while dying freely. On Hard it only has to clear two lands in the time allowed: it is too simple to win its dropped gear back from a late ruler. A real player has not tried Hard in V2.
+
 ## Project
 
-- Call: the main game link shows a short "not released yet, play the beta" page until the owner says "release it" for the first time.
+- Call: the main game link showed a short "not released yet, play the beta" page until the owner said to release. **V1 was released to the main link on 2026-12-18** ("push V1 to main"). V2 is on the beta only.
 - Call: the feedback box from LOOT LOOT SPINN is kept in the code but switched off (it needs the owner's own form).
 - Call: LOOT LOOT SPINN's code was copied from a fresh throwaway clone at its newest commit. The owner's existing folder and repo were not touched.
