@@ -296,3 +296,21 @@ These came to Claude written up in the review brief, so they are a summary of wh
 - Parry: "Parry is fine though still a bit broken? We can revist later, it's not longer game breaking" (**To revisit. No version yet.**)
 - Bosses: "Bosses felt better, but they could be a bit harder" (Listed in `docs/V3_PLAN.md`, stage 1, as a question.)
 - Armour wear: "Armor is wearing but not too fast. Though I didn't try a "robe art only" run so idk what that feels like in practice."
+
+## More #6: what the overworld is made of, and visiting other worlds (2026-12-18)
+
+None of this has a version. It is #6. (V3's overworld stays the basic one in D11.)
+
+### The overworld will be made up of many things
+
+- "Ascetic mountains where you can meditate to gather qi and make a break through"
+- "Evil valleys where ninja villages are"
+- "a forest with monsters lurking if you go too deep and a temple to be explored if you make it through the monsters."
+- "Maybe some of them will even have "floating cities", mage/cultivator towers and sects"
+- "bandit camps and hideouts (A camp gets dispatched from a hideout to consistently steal resources from a node until the camp gets cleared)"
+
+### Visiting other people's worlds
+
+- "I also see in the future people visiting other people's worlds either as incarnations or invaders to learn/steal rare skills, items, or materials (like maybe one world produces a craft ingredient once every IRL month and it's very rare and valuable.)"
+- (Claude's note: this sits beside invasions, D69 and D70, which are V5, and the bigger overworld, D22. It adds two things those do not have: visiting as an incarnation and not only as an invader, and a world having something rare of its own that arrives on a real-world calendar.)
+
