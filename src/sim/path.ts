@@ -3,16 +3,16 @@
 // cannot see its target simply steps to whichever neighbouring tile has the lower number.
 
 import { TILE } from '../data/balance';
-import { isSafeTile, tileAt, tileAtWorld, tileHeight } from './map';
+import { tileAt, tileAtWorld, tileHeight } from './map';
 import type { Enemy, Floor, Player, World } from './types';
 
-const REACH = 48; // tiles: how far from a player the field is worked out
+const REACH = 90; // tiles: how far from a player the field is worked out
 const REFRESH = 0.3; // seconds between updates
 
 interface Field { floor: Floor; tx: number; ty: number; at: number; dist: Int16Array }
 const fields = new WeakMap<World, Map<number, Field>>();
 
-const walkable = (f: Floor, tx: number, ty: number) => { const t = tileAt(f, tx, ty); return tileHeight(t) === 0 && !isSafeTile(t); };
+const walkable = (f: Floor, tx: number, ty: number) => { const t = tileAt(f, tx, ty); return tileHeight(t) === 0; };
 
 /** Big enemies (wider than a tile) need a path that stays one tile clear of every obstacle. */
 function roomy(f: Floor, tx: number, ty: number): boolean {
@@ -55,7 +55,7 @@ export function clearLine(f: Floor, ax: number, ay: number, bx: number, by: numb
   const n = Math.ceil(d / 20);
   for (let i = 1; i < n; i++) {
     const t = tileAtWorld(f, ax + ((bx - ax) * i) / n, ay + ((by - ay) * i) / n);
-    if (tileHeight(t) > 0 || isSafeTile(t)) return false;
+    if (tileHeight(t) > 0) return false;
   }
   return true;
 }

@@ -1,112 +1,180 @@
-// Enemy types (D12, D13) and bosses (D27-D29). Each type has its own behaviour in src/sim/enemies.ts;
-// the numbers that drive those behaviours live here.
+// Enemy types. THEMES ARE DATA: an enemy is a name, a look (src/assets/manifest.ts), a few colours and
+// one of ten BEHAVIOURS. The behaviours themselves are coded once in src/sim/enemies.ts, so a new
+// theme's enemies are new entries in this file and nothing else.
+
+export type Behavior =
+  | 'lobber' // slow, keeps its distance and throws single shots (three at a time on later floors)
+  | 'lunger' // staggers in, winds up, lunges hard, is dazed afterwards. Parry the lunge
+  | 'fanner' // strafes at range and throws fans of shots; every third attack is a sweeping stream
+  | 'bomber' // quick; lobs something that lands where you stand and leaves a slowing pool
+  | 'ringer' // a tough elite that throws rings of shots in every direction
+  | 'swarmer' // fast pack that circles in and hits. Comes with a warlord
+  | 'warlord' // guardian: cone sprays, bouncing shots, rallies the warband; spins and sprays below half health
+  | 'duelist' // guardian: never walks, it darts. Fans, a parryable slash, a spiral of shots
+  | 'sorcerer' // guardian: debuffs, homing shots, lingering clouds, teleports; second form with sweeping beams
+  | 'tyrant'; // guardian: shockwave stomp, bouncing fan, an unparryable charge, falling fire, a counter stance
 
 export interface EnemyDef {
   id: string;
   name: string;
+  behavior: Behavior;
   hp: number;
   speed: number;
   radius: number;
   scale: number; // sprite size multiplier
-  chips: number; // average chip drop at level 1 (0 = never drops chips)
-  jackpot: number; // how much a kill fills the jackpot meter
-  boss?: boolean;
-  miniBoss?: boolean;
+  gems: number; // average gem drop at level 1 (0 = never drops gems)
+  xp: number; // cultivation xp at level 1
+  boss?: boolean; // leads a guardian room: cannot be shoved around, has the big health bar
+  ruler?: boolean; // the last boss of a segment
   spawnWeight: number; // 0 = never placed in ordinary packs
   minLevel?: number; // only appears in packs from this floor level up
-  bane?: string; // the class this boss is the natural enemy of (that class gets extra loot from it)
-  // free-form numbers used by this type's AI
-  ai: Record<string, number>;
+  shot: string; // picture its shots use (proj_<shot>)
+  color: number; // its accent colour: warning circles, pools, beams, shockwaves
+  lines?: Record<string, string>; // what it shouts (see the behaviours for which lines each one uses)
+  hint?: string; // shown when its guardian room seals
+  ai: Record<string, number>; // the numbers that drive its behaviour
 }
 
-export const LEVEL_SCALING = { hpPerLevel: 0.32, damagePerLevel: 0.11, chipsPerLevel: 0.2 };
+export const LEVEL_SCALING = { hpPerLevel: 0.32, damagePerLevel: 0.11, gemsPerLevel: 0.2 };
 
-export const ENEMIES: Record<string, EnemyDef> = {
-  // Slow. Keeps their distance and lobs coins out of a coin bucket (three at a time on later floors).
-  old: {
-    id: 'old', name: 'Old Timer', hp: 34, speed: 50, radius: 13, scale: 1, chips: 10, jackpot: 8, spawnWeight: 4,
-    ai: { range: 290, windup: 0.5, cooldown: 1.8, coinSpeed: 250, coinDamage: 10, tripleFromLevel: 3, tripleArc: 0.5 },
+// ------------------------------------------------------------------ the ten behaviours' default numbers
+
+type Base = Pick<EnemyDef, 'hp' | 'speed' | 'radius' | 'scale' | 'gems' | 'xp' | 'spawnWeight' | 'ai'> & Partial<EnemyDef>;
+
+const BASE: Record<Behavior, Base> = {
+  lobber: {
+    hp: 34, speed: 62, radius: 13, scale: 1, gems: 10, xp: 6, spawnWeight: 4,
+    ai: { range: 290, windup: 0.5, cooldown: 1.8, shotSpeed: 250, shotDamage: 10, tripleFromLevel: 3, tripleArc: 0.5 },
   },
-  // Staggers about, then lunges hard and is dazed afterwards.
-  drunk: {
-    id: 'drunk', name: 'Drunk', hp: 48, speed: 104, radius: 13, scale: 1, chips: 12, jackpot: 10, spawnWeight: 4,
+  lunger: {
+    hp: 48, speed: 104, radius: 13, scale: 1, gems: 12, xp: 7, spawnWeight: 4,
     ai: { lungeRange: 185, windup: 0.42, lungeSpeed: 420, lungeTime: 0.42, dazedTime: 0.9, lungeDamage: 16, wobble: 0.9 },
   },
-  // Card Shark: strafes at range and deals fans of cards; every third attack is a long sweeping stream.
-  dealer: {
-    id: 'dealer', name: 'Card Shark', hp: 40, speed: 92, radius: 12, scale: 1, chips: 14, jackpot: 10, spawnWeight: 3,
-    ai: { range: 330, windup: 0.45, cooldown: 2.2, fanCount: 5, fanArc: 0.7, cardSpeed: 250, cardDamage: 8, streamCount: 9, streamGap: 0.09, streamSweep: 0.7, streamSpeed: 300 },
+  fanner: {
+    hp: 40, speed: 92, radius: 12, scale: 1, gems: 14, xp: 8, spawnWeight: 3,
+    ai: { range: 330, windup: 0.45, cooldown: 2.2, fanCount: 5, fanArc: 0.7, shotSpeed: 250, shotDamage: 8, streamCount: 9, streamGap: 0.09, streamSweep: 0.7, streamSpeed: 300 },
   },
-  // Cocktail Waitress: quick, lobs drinks that splash where you are standing and leave a slowing puddle.
-  waitress: {
-    id: 'waitress', name: 'Cocktail Waitress', hp: 38, speed: 118, radius: 12, scale: 1, chips: 14, jackpot: 10, spawnWeight: 3, minLevel: 2,
-    ai: { range: 300, windup: 0.4, cooldown: 2.6, lobDelay: 0.85, splashRadius: 62, splashDamage: 12, puddleTime: 4, puddleTick: 4 },
+  bomber: {
+    hp: 38, speed: 118, radius: 12, scale: 1, gems: 14, xp: 8, spawnWeight: 3, minLevel: 2,
+    ai: { range: 300, windup: 0.4, cooldown: 2.6, lobDelay: 0.85, splashRadius: 62, splashDamage: 12, poolTime: 4, poolTick: 4 },
   },
-  // High Roller: a tough elite who throws rings of chips in every direction.
-  highroller: {
-    id: 'highroller', name: 'High Roller', hp: 150, speed: 66, radius: 15, scale: 1.2, chips: 70, jackpot: 25, spawnWeight: 1, minLevel: 3,
+  ringer: {
+    hp: 150, speed: 66, radius: 15, scale: 1.2, gems: 70, xp: 24, spawnWeight: 1, minLevel: 3,
     ai: { range: 380, windup: 0.6, cooldown: 2.8, ringCount: 14, ringSpeed: 190, ringDamage: 9, ringWaves: 2, ringGap: 0.35 },
   },
-  // Fast pack that circles and punches. Gets angrier when the groom shouts or dies.
-  bachelor: {
-    id: 'bachelor', name: 'Bachelor', hp: 40, speed: 136, radius: 12, scale: 1, chips: 12, jackpot: 9, spawnWeight: 0,
+  swarmer: {
+    hp: 40, speed: 136, radius: 12, scale: 1, gems: 12, xp: 6, spawnWeight: 0,
     ai: { punchRange: 36, windup: 0.28, cooldown: 0.9, punchDamage: 9, rallySpeed: 1.4, avengeSpeed: 1.25 },
   },
-  // Posted outside bathrooms. Ignores you until you get close or attack, then charges with a baton.
-  security: {
-    id: 'security', name: 'Security', hp: 170, speed: 150, radius: 15, scale: 1.25, chips: 40, jackpot: 20, spawnWeight: 0,
-    ai: { aggroRange: 175, leash: 430, batonRange: 46, windup: 0.33, cooldown: 1.0, batonDamage: 22, regen: 20 },
-  },
-
-  // ------------------------------------------------------------------ boss rooms
-
-  // Mini boss. Champagne sprays, bouncing corks, rallies his bachelors; below half health he spins and sprays everywhere.
-  groom: {
-    id: 'groom', name: 'The Groom', hp: 700, speed: 76, radius: 17, scale: 1.4, chips: 140, jackpot: 40, miniBoss: true, spawnWeight: 0,
+  warlord: {
+    hp: 700, speed: 76, radius: 17, scale: 1.4, gems: 140, xp: 90, boss: true, spawnWeight: 0,
     ai: {
       attackCooldown: 2.2, phase2Cooldown: 1.5,
       sprayRange: 480, sprayWindup: 0.6, sprayCount: 9, sprayArc: 1.0, spraySpeed: 290, sprayDamage: 10,
-      corkWindup: 0.5, corkCount: 3, corkArc: 0.5, corkSpeed: 340, corkDamage: 13, corkBounces: 3,
+      boltWindup: 0.5, boltCount: 3, boltArc: 0.5, boltSpeed: 340, boltDamage: 13, boltBounces: 3,
       rallyCooldown: 8, rallyTime: 4,
       spinWindup: 0.8, spinTime: 3.2, spinGap: 0.085, spinTurn: 0.26, spinArms: 2, spinSpeed: 230, spinDamage: 9,
     },
   },
-  // D28 — Speed Dealer. Super fast. The longer you are in his room, the more chips you lose.
-  speeddealer: {
-    id: 'speeddealer', name: 'THE SPEED DEALER', hp: 950, speed: 250, radius: 15, scale: 1.3, chips: 0, jackpot: 0, boss: true, spawnWeight: 0, bane: 'kenny',
+  duelist: {
+    hp: 950, speed: 250, radius: 15, scale: 1.3, gems: 180, xp: 110, boss: true, spawnWeight: 0,
     ai: {
-      dartSpeed: 780, dartMin: 200, dartMax: 340, dartPause: 0.28, phase2Pause: 0.16,
-      fanCount: 7, fanArc: 0.9, cardSpeed: 330, cardDamage: 10,
+      dartSpeed: 780, dartMin: 200, dartMax: 340, dartPause: 0.28, phase2Pause: 0.16, phase2At: 0.4,
+      fanCount: 7, fanArc: 0.9, shotSpeed: 330, shotDamage: 10,
       slashRange: 150, slashWindup: 0.3, slashSpeed: 900, slashTime: 0.28, slashDamage: 16,
-      shuffleEvery: 4, shuffleWindup: 0.6, shuffleTime: 2.6, shuffleGap: 0.07, shuffleTurn: 0.4, shuffleSpeed: 240, shuffleDamage: 9,
-      drainStart: 3, drainGrowth: 0.4, drainMax: 60, // chips per second: start + growth x seconds in the fight
-      potReturn: 0.5, // share of the drained chips he drops when beaten
+      spiralEvery: 4, spiralWindup: 0.6, spiralTime: 2.6, spiralGap: 0.07, spiralTurn: 0.4, spiralSpeed: 240, spiralDamage: 9,
     },
   },
-  // D27 — Big Pharma. Debuffer and spell caster; second phase is a giant pharmacist with laser eyes.
-  bigpharma: {
-    id: 'bigpharma', name: 'BIG PHARMA', hp: 1050, speed: 60, radius: 18, scale: 1.5, chips: 180, jackpot: 0, boss: true, spawnWeight: 0, bane: 'jimmy',
+  sorcerer: {
+    hp: 1050, speed: 60, radius: 18, scale: 1.5, gems: 180, xp: 120, boss: true, spawnWeight: 0,
     ai: {
       castCooldown: 1.7, phase2Cooldown: 1.3, blinkEvery: 6, blinkTime: 0.5,
-      pillWindup: 0.5, pillBursts: 3, pillGap: 0.4, pillCount: 5, pillArc: 1.1, pillSpeed: 180, pillHoming: 1.3, pillDamage: 9, pillLife: 3.6,
+      orbWindup: 0.5, orbBursts: 3, orbGap: 0.4, orbCount: 5, orbArc: 1.1, orbSpeed: 180, orbHoming: 1.3, orbDamage: 9, orbLife: 3.6,
       cloudWindup: 0.5, cloudCount: 3, cloudDelay: 0.9, cloudRadius: 74, cloudTime: 5.5, cloudTick: 5, cloudDamage: 6,
-      curseWindup: 0.45, curseSpeed: 460, curseDamage: 8, slowTime: 2.5, weakTime: 6,
+      curseWindup: 0.45, curseSpeed: 460, curseDamage: 8,
       morphTime: 1.6, giantScale: 1.7, giantSpeed: 44,
-      laserWindup: 1.0, laserTime: 2.8, laserSpread: 0.85, laserTurn: 0.55, laserDamage: 20, laserWidth: 26, laserLength: 1000,
+      beamWindup: 1.0, beamTime: 2.8, beamSpread: 0.85, beamTurn: 0.55, beamDamage: 20, beamWidth: 26, beamLength: 1000,
       sweepTime: 4.4, sweepTurn: 1.45, ringCount: 12, ringSpeed: 170, ringEvery: 1.1,
     },
   },
-  // D29 — Pit Boss. Counters wind-up attacks Smash-style. Drops NO chips.
-  pitboss: {
-    id: 'pitboss', name: 'THE PIT BOSS', hp: 1400, speed: 84, radius: 26, scale: 2.1, chips: 0, jackpot: 0, boss: true, spawnWeight: 0, bane: 'slick',
+  tyrant: {
+    hp: 1400, speed: 84, radius: 26, scale: 2.1, gems: 220, xp: 140, boss: true, spawnWeight: 0,
     ai: {
       attackCooldown: 2.0, phase2Cooldown: 1.2,
       stompWindup: 0.7, stompSpeed: 330, stompRadius: 520, stompDamage: 16, stomp2Delay: 0.45,
-      diceWindup: 0.5, diceCount: 9, diceArc: 1.3, diceSpeed: 310, diceDamage: 10, diceBounces: 1,
+      fanWindup: 0.5, fanCount: 9, fanArc: 1.3, fanSpeed: 310, fanDamage: 10, fanBounces: 1,
       chargeWindup: 0.6, chargeSpeed: 520, chargeTime: 0.75, chargeDamage: 22, wallDaze: 1.3,
       rainWindup: 0.5, rainCount: 7, rainDelay: 0.95, rainRadius: 66, rainDamage: 16, rainSpread: 190,
-      counterTime: 1.2, counterCooldown: 4.5, counterSightRange: 620, randomCounterEvery: 9,
+      counterTime: 1.2, counterCooldown: 4.5, counterSightRange: 620, randomCounterEvery: 9, counterWindupThreshold: 0.25,
       reflectDamage: 14, reflectChargedDamage: 32, reflectSpeed: 640,
     },
   },
 };
+
+type Over = Partial<Omit<EnemyDef, 'ai' | 'id' | 'name' | 'behavior'>> & { ai?: Record<string, number> };
+function enemy(id: string, name: string, behavior: Behavior, shot: string, color: number, over: Over = {}): EnemyDef {
+  const b = BASE[behavior];
+  return { ...b, ...over, id, name, behavior, shot, color, ai: { ...b.ai, ...(over.ai ?? {}) } } as EnemyDef;
+}
+
+const list: EnemyDef[] = [
+  // ================================================================== DEMONS (super red)
+  enemy('imp', 'Imp', 'lobber', 'fireball', 0xff5a2e),
+  enemy('hellhound', 'Hellhound', 'lunger', '', 0xff3b3b),
+  enemy('cultist', 'Flame Cultist', 'fanner', 'ember', 0xff8a2e),
+  enemy('witch', 'Brimstone Witch', 'bomber', '', 0xff6a1e),
+  enemy('brute', 'Infernal Brute', 'ringer', 'fireball', 0xff3b3b),
+  enemy('fiendling', 'Fiendling', 'swarmer', '', 0xff3b3b),
+  enemy('chieftain', 'The Horned Chieftain', 'warlord', 'ember', 0xff5a2e, {
+    lines: { phase2: 'BURN THEM ALL!', rally: 'TEAR THEM APART!', death: 'THE WARBAND IS BROKEN!' },
+    hint: 'The way is sealed. Kill the chieftain and his warband!',
+  }),
+  enemy('crimsonblade', 'The Crimson Blade', 'duelist', 'bloodblade', 0xff2e4a, {
+    lines: { phase2: 'NO MORE GAMES.' },
+    hint: 'She never walks, she darts. Parry her slash and she is wide open.',
+  }),
+  enemy('hellpriest', 'The Hellfire Priest', 'sorcerer', 'hexfire', 0xff6a1e, {
+    hp: 950,
+    lines: { morph1: 'THE FLAME TAKES ME...', morph2: '...AND I BECOME THE FLAME.' },
+    hint: 'Pillars block his spells... and his fire beams.',
+  }),
+  enemy('general', 'The Demon General', 'warlord', 'ember', 0xff3b3b, {
+    hp: 780, scale: 1.55,
+    lines: { phase2: 'FOR THE KING!', rally: 'HOLD THE PALACE!', death: 'THE PALACE GUARD HAS FALLEN!' },
+    hint: 'The palace guard stands with him. Thin them out first.',
+  }),
+  enemy('demonking', 'THE DEMON KING', 'tyrant', 'fireball', 0xff2e2e, {
+    ruler: true, gems: 600, xp: 320,
+    lines: { phase2: 'YOU DARE?!', crash: 'CRASH!' },
+    hint: 'His charge cannot be parried. Make him hit a wall!',
+  }),
+
+  // ================================================================== UNDEAD (dark with glowing green)
+  enemy('bonearcher', 'Bone Archer', 'lobber', 'bone', 0x6aff8a),
+  enemy('bonehound', 'Bone Hound', 'lunger', '', 0x6aff8a),
+  enemy('ghoul', 'Ghoul', 'lunger', '', 0x6aff8a, { hp: 56, speed: 96, ai: { lungeDamage: 18 } }),
+  enemy('wraith', 'Wraith', 'fanner', 'soulfire', 0x4aff9a),
+  enemy('plaguebearer', 'Plague Bearer', 'bomber', '', 0x9aff3a),
+  enemy('deathknight', 'Death Knight', 'ringer', 'soulfire', 0x4aff9a),
+  enemy('skeleton', 'Skeleton Soldier', 'swarmer', '', 0x6aff8a),
+  enemy('gravewarden', 'The Grave Warden', 'warlord', 'soulfire', 0x6aff8a, {
+    lines: { phase2: 'RISE! ALL OF YOU, RISE!', rally: 'DIG THEIR GRAVE!', death: 'THE DEAD LIE STILL AGAIN.' },
+    hint: 'The way is sealed. Put the warden and his dead back in the ground!',
+  }),
+  enemy('wraithblade', 'The Wraith Blade', 'duelist', 'ghostblade', 0x4aff9a, {
+    lines: { phase2: 'JOIN US.' },
+    hint: 'It is faster than your eyes. Parry the slash.',
+  }),
+  enemy('colossus', 'The Bone Colossus', 'tyrant', 'bone', 0x9aff6a, {
+    hp: 1250,
+    lines: { phase2: 'GRRRAAAAH!', crash: 'CRASH!' },
+    hint: 'Its charge cannot be parried. Make it hit a pillar!',
+  }),
+  enemy('lichking', 'THE LICH KING', 'sorcerer', 'skull', 0x4aff6a, {
+    ruler: true, hp: 1150, gems: 700, xp: 360,
+    lines: { morph1: 'DEATH IS ONLY A DOOR...', morph2: '...AND I HOLD THE KEY.' },
+    hint: 'Pillars block his curses... and his death gaze.',
+  }),
+];
+
+export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries(list.map((e) => [e.id, e]));

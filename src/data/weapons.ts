@@ -1,121 +1,151 @@
-// Weapon bases and traits. All balance numbers live here.
+// Weapon bases and inscriptions (traits). All balance numbers live here.
 // Each base is built to PLAY differently, not just have different numbers.
+//
+// D39: the ranged ones are LOOT LOOT SPINN's guns reskinned as spirit weapons. They hold "qi"
+// instead of bullets (Q6): a charge of qi, spare qi, and a recharge when the charge runs dry.
+// The melee ones (melee: {...}) swing in an arc in front of you, and use no qi.
 
 export interface WeaponBase {
   id: string;
   name: string;
   blurb: string; // one line on how it plays
-  damage: number; // per bullet
-  fireRate: number; // shots (or bursts) per second
-  magSize: number;
-  reloadTime: number; // seconds
-  pellets: number; // bullets per shot
+  damage: number; // per hit
+  fireRate: number; // attacks (or volleys) per second
+  magSize: number; // qi charges (ranged). For melee it only sets how fast the weapon wears
+  reloadTime: number; // seconds to recharge
+  pellets: number; // shots per attack
   spread: number; // radians of random spread
   bulletSpeed: number;
-  range: number; // seconds a bullet flies before it fizzles
-  startReserve: number; // spare ammo a fresh one comes with
+  range: number; // seconds a shot flies before it fades
+  startReserve: number; // spare qi a fresh one comes with
   dropWeight: number;
+  shot: string; // which picture its shots use (proj_<shot>)
   // --- what makes it different
-  pierce?: number; // enemies a bullet passes through
+  pierce?: number; // enemies a shot passes through
   bounces?: number; // wall bounces
   knockback?: number; // how hard a hit shoves the enemy back
   critBonus?: number;
-  burst?: { count: number; gap: number }; // one trigger pull fires several rounds
-  bloom?: { perShot: number; max: number; recover: number }; // spread that grows while you hold the trigger
-  explode?: { radius: number }; // the round blows up where it lands
+  burst?: { count: number; gap: number }; // one press fires several shots
+  bloom?: { perShot: number; max: number; recover: number }; // spread that grows while you hold the button
+  explode?: { radius: number }; // the shot blows up where it lands
   charge?: { time: number; minMult: number }; // hold to charge, release to fire
   bulletRadius?: number;
+  melee?: { range: number; arc: number }; // reach in pixels, and how wide the swing is in radians
 }
 
 export const WEAPON_BASES: Record<string, WeaponBase> = {
-  pistol: {
-    id: 'pistol', name: 'Pistol', blurb: 'Steady, accurate, quick to reload. Extra crit chance.',
-    damage: 13, fireRate: 4.5, magSize: 12, reloadTime: 1.0, pellets: 1, spread: 0.03, bulletSpeed: 760, range: 1.0, startReserve: 144, dropWeight: 4, critBonus: 0.1,
+  // ------------------------------------------------------------------ spirit weapons (ranged)
+  dart: {
+    id: 'dart', name: 'Spirit Dart', blurb: 'Flying needles of qi. Steady, accurate, quick to recharge. Extra crit chance.',
+    damage: 13, fireRate: 4.5, magSize: 12, reloadTime: 1.0, pellets: 1, spread: 0.03, bulletSpeed: 760, range: 1.0, startReserve: 144, dropWeight: 4, critBonus: 0.1, shot: 'dart',
   },
-  revolver: {
-    id: 'revolver', name: 'Revolver', blurb: 'Slow heavy rounds that punch through one enemy and shove them back.',
-    damage: 34, fireRate: 1.7, magSize: 6, reloadTime: 1.6, pellets: 1, spread: 0.01, bulletSpeed: 900, range: 1.0, startReserve: 54, dropWeight: 3, pierce: 1, knockback: 160,
+  seal: {
+    id: 'seal', name: 'Thunder Seal', blurb: 'Slow, heavy thunderbolts that punch through one enemy and shove them back.',
+    damage: 34, fireRate: 1.7, magSize: 6, reloadTime: 1.6, pellets: 1, spread: 0.01, bulletSpeed: 900, range: 1.0, startReserve: 54, dropWeight: 3, pierce: 1, knockback: 160, shot: 'thunder',
   },
-  smg: {
-    id: 'smg', name: 'SMG', blurb: 'Bullet hose. Short range, and it gets wilder the longer you hold the trigger.',
-    damage: 6, fireRate: 12, magSize: 32, reloadTime: 1.5, pellets: 1, spread: 0.04, bulletSpeed: 700, range: 0.55, startReserve: 256, dropWeight: 3, bloom: { perShot: 0.022, max: 0.3, recover: 0.5 },
+  needles: {
+    id: 'needles', name: 'Needle Storm', blurb: 'A stream of needles. Short range, and it gets wilder the longer you hold it.',
+    damage: 6, fireRate: 12, magSize: 32, reloadTime: 1.5, pellets: 1, spread: 0.04, bulletSpeed: 700, range: 0.55, startReserve: 256, dropWeight: 3, bloom: { perShot: 0.022, max: 0.3, recover: 0.5 }, shot: 'needle',
   },
-  shotgun: {
-    id: 'shotgun', name: 'Shotgun', blurb: 'Seven pellets. Brutal up close with a big shove, useless far away.',
-    damage: 8, fireRate: 1.3, magSize: 5, reloadTime: 1.9, pellets: 7, spread: 0.34, bulletSpeed: 640, range: 0.33, startReserve: 40, dropWeight: 3, knockback: 90,
+  breath: {
+    id: 'breath', name: "Dragon's Breath Gourd", blurb: 'Seven embers in a cone. Brutal up close with a big shove, useless far away.',
+    damage: 8, fireRate: 1.3, magSize: 5, reloadTime: 1.9, pellets: 7, spread: 0.34, bulletSpeed: 640, range: 0.33, startReserve: 40, dropWeight: 3, knockback: 90, shot: 'ember',
   },
-  rifle: {
-    id: 'rifle', name: 'Burst Rifle', blurb: 'Each pull fires a tight three-round burst. Long range.',
-    damage: 11, fireRate: 1.9, magSize: 24, reloadTime: 1.7, pellets: 1, spread: 0.012, bulletSpeed: 1000, range: 1.2, startReserve: 144, dropWeight: 3, burst: { count: 3, gap: 0.07 },
+  bow: {
+    id: 'bow', name: 'Spirit Bow', blurb: 'Each pull looses a tight volley of three arrows. Long range.',
+    damage: 11, fireRate: 1.9, magSize: 24, reloadTime: 1.7, pellets: 1, spread: 0.012, bulletSpeed: 1000, range: 1.2, startReserve: 144, dropWeight: 3, burst: { count: 3, gap: 0.07 }, shot: 'arrow',
   },
-  launcher: {
-    id: 'launcher', name: 'Chip Cannon', blurb: 'Lobs a slow round that explodes and hits everything nearby.',
-    damage: 38, fireRate: 0.9, magSize: 3, reloadTime: 2.2, pellets: 1, spread: 0.02, bulletSpeed: 430, range: 0.85, startReserve: 21, dropWeight: 2, explode: { radius: 84 }, bulletRadius: 7,
+  lotus: {
+    id: 'lotus', name: 'Fire Lotus', blurb: 'Throws a slow burning lotus that bursts and hits everything nearby.',
+    damage: 38, fireRate: 0.9, magSize: 3, reloadTime: 2.2, pellets: 1, spread: 0.02, bulletSpeed: 430, range: 0.85, startReserve: 21, dropWeight: 2, explode: { radius: 84 }, bulletRadius: 7, shot: 'lotus',
   },
-  cards: {
-    id: 'cards', name: 'Card Shooter', blurb: 'Razor cards that bounce off walls twice and cut through one enemy.',
-    damage: 9, fireRate: 5.5, magSize: 20, reloadTime: 1.3, pellets: 1, spread: 0.09, bulletSpeed: 560, range: 1.7, startReserve: 160, dropWeight: 2, bounces: 2, pierce: 1,
+  talisman: {
+    id: 'talisman', name: 'Flying Talismans', blurb: 'Paper talismans that bounce off walls twice and cut through one enemy.',
+    damage: 9, fireRate: 5.5, magSize: 20, reloadTime: 1.3, pellets: 1, spread: 0.09, bulletSpeed: 560, range: 1.7, startReserve: 160, dropWeight: 2, bounces: 2, pierce: 1, shot: 'talisman',
   },
-  rail: {
-    id: 'rail', name: 'Neon Rail', blurb: 'HOLD to charge, RELEASE to fire a bolt through everything in its path.',
-    damage: 75, fireRate: 1.4, magSize: 4, reloadTime: 2.0, pellets: 1, spread: 0, bulletSpeed: 1700, range: 0.6, startReserve: 28, dropWeight: 2, pierce: 99, charge: { time: 0.8, minMult: 0.25 }, bulletRadius: 7,
+  intent: {
+    id: 'intent', name: 'Sword Intent', blurb: 'HOLD to gather intent, RELEASE a blade of qi through everything in its path.',
+    damage: 75, fireRate: 1.4, magSize: 4, reloadTime: 2.0, pellets: 1, spread: 0, bulletSpeed: 1700, range: 0.6, startReserve: 28, dropWeight: 2, pierce: 99, charge: { time: 0.8, minMult: 0.25 }, bulletRadius: 7, shot: 'intent',
+  },
+  // ------------------------------------------------------------------ swords and other melee (no qi)
+  sword: {
+    id: 'sword', name: 'Iron Sword', blurb: 'A straight sword. Quick, clean cuts in a wide arc. Extra crit chance.',
+    damage: 24, fireRate: 2.6, magSize: 12, reloadTime: 0, pellets: 1, spread: 0, bulletSpeed: 0, range: 0, startReserve: 0, dropWeight: 3, critBonus: 0.08, knockback: 60, shot: '', melee: { range: 74, arc: 1.9 },
+  },
+  saber: {
+    id: 'saber', name: 'Great Saber', blurb: 'Slow and heavy. A huge sweeping cut that throws enemies back.',
+    damage: 62, fireRate: 1.05, magSize: 6, reloadTime: 0, pellets: 1, spread: 0, bulletSpeed: 0, range: 0, startReserve: 0, dropWeight: 2, knockback: 260, shot: '', melee: { range: 92, arc: 2.5 },
+  },
+  spear: {
+    id: 'spear', name: 'Spear', blurb: 'A long thrust in a narrow line. Keeps enemies at a distance.',
+    damage: 30, fireRate: 2.0, magSize: 10, reloadTime: 0, pellets: 1, spread: 0, bulletSpeed: 0, range: 0, startReserve: 0, dropWeight: 2, knockback: 120, shot: '', melee: { range: 136, arc: 0.5 },
+  },
+  daggers: {
+    id: 'daggers', name: 'Twin Daggers', blurb: 'Very fast, very short. Get in close and do not stop.',
+    damage: 11, fireRate: 6.5, magSize: 24, reloadTime: 0, pellets: 1, spread: 0, bulletSpeed: 0, range: 0, startReserve: 0, dropWeight: 2, critBonus: 0.12, knockback: 20, shot: '', melee: { range: 56, arc: 1.5 },
   },
 };
 
 export interface TraitDef {
   id: string;
   name: string;
-  symbol: string; // short text shown on the slot reel
+  symbol: string; // short text shown on the inscription slot
   desc: string;
   color: number;
+  only?: 'ranged' | 'melee'; // some inscriptions only make sense on one kind of weapon
 }
 
-// What each trait does is applied in src/sim/gear.ts (effectiveStats) and src/sim/sim.ts.
+// What each inscription does is applied in src/sim/gear.ts (effectiveStats) and src/sim/sim.ts.
 export const TRAITS: Record<string, TraitDef> = {
-  highroller: { id: 'highroller', name: 'High Roller', symbol: '$$$', desc: '+20% damage', color: 0xffd23e },
-  hotstreak: { id: 'hotstreak', name: 'Hot Streak', symbol: 'HOT', desc: '+20% fire rate', color: 0xff6a2e },
-  deeppockets: { id: 'deeppockets', name: 'Deep Pockets', symbol: 'MAG', desc: '+40% magazine', color: 0x6ac8ff },
-  quickhands: { id: 'quickhands', name: 'Quick Hands', symbol: 'QCK', desc: '-25% reload time', color: 0x9aff6a },
-  lucky: { id: 'lucky', name: 'Lucky 7', symbol: '777', desc: '+15% jackpot-hit chance', color: 0xff3b3b },
-  piercing: { id: 'piercing', name: 'Piercing', symbol: '>>>', desc: 'bullets go through 1 more enemy', color: 0xffffff },
-  ricochet: { id: 'ricochet', name: 'Ricochet', symbol: '<^>', desc: 'bullets bounce off walls once more', color: 0xc08cff },
-  vampire: { id: 'vampire', name: 'Bloodsucker', symbol: 'VMP', desc: 'heal a little on every hit', color: 0xd4305a },
-  chipmagnet: { id: 'chipmagnet', name: 'Chip Magnet', symbol: 'CHP', desc: '+25% chips from kills', color: 0x35d455 },
-  sturdy: { id: 'sturdy', name: 'Sturdy', symbol: 'STR', desc: 'wears out half as fast', color: 0xa0a0b0 },
+  might: { id: 'might', name: 'Might', symbol: 'MGT', desc: '+20% damage', color: 0xffd23e },
+  swift: { id: 'swift', name: 'Swiftness', symbol: 'SWF', desc: '+20% attack speed', color: 0xff6a2e },
+  deepwell: { id: 'deepwell', name: 'Deep Well', symbol: 'QI+', desc: '+40% qi charge', color: 0x6ac8ff, only: 'ranged' },
+  flow: { id: 'flow', name: 'Flowing Qi', symbol: 'FLW', desc: '-25% recharge time', color: 0x9aff6a, only: 'ranged' },
+  insight: { id: 'insight', name: 'Insight', symbol: 'EYE', desc: '+15% critical-hit chance', color: 0xff3b3b },
+  piercing: { id: 'piercing', name: 'Piercing', symbol: '>>>', desc: 'shots pass through 1 more enemy', color: 0xffffff, only: 'ranged' },
+  rebound: { id: 'rebound', name: 'Rebound', symbol: '<^>', desc: 'shots bounce off walls once more', color: 0xc08cff, only: 'ranged' },
+  lifesteal: { id: 'lifesteal', name: 'Life Drain', symbol: 'LIF', desc: 'heal a little on every hit', color: 0xd4305a },
+  fortune: { id: 'fortune', name: 'Fortune', symbol: 'GEM', desc: '+25% gems from kills', color: 0x35d455 },
+  tempered: { id: 'tempered', name: 'Tempered', symbol: 'TMP', desc: 'wears out half as fast', color: 0xa0a0b0 },
+  reach: { id: 'reach', name: 'Long Reach', symbol: 'RCH', desc: '+20% reach', color: 0x6ac8ff, only: 'melee' },
+  force: { id: 'force', name: 'Mountain Force', symbol: 'FRC', desc: '+60% knockback', color: 0x9aff6a, only: 'melee' },
 };
 
 export const TRAIT_IDS = Object.keys(TRAITS);
 
 export const TRAIT_TUNING = {
-  highrollerDamage: 0.2,
-  hotstreakFireRate: 0.2,
-  deeppocketsMag: 0.4,
-  quickhandsReload: 0.25,
-  luckyCrit: 0.15,
-  vampireHeal: 0.4,
-  chipmagnetBonus: 0.25,
-  sturdyWear: 0.5,
+  mightDamage: 0.2,
+  swiftFireRate: 0.2,
+  deepwellMag: 0.4,
+  flowReload: 0.25,
+  insightCrit: 0.15,
+  lifestealHeal: 0.4,
+  fortuneBonus: 0.25,
+  temperedWear: 0.5,
+  reachBonus: 0.2,
+  forceKnockback: 0.6,
 };
 
 export const GEAR_TUNING = {
   maxDurability: 100,
-  wearPerShot: 0.06, // per trigger pull, scaled so every gun lasts about the same number of magazines
+  wearPerShot: 0.06, // per attack, scaled so every kind of weapon lasts about the same number of charges
   brokenDamageMult: 0.5,
   maxSlots: 6,
-  // stat "lines" are re-rolled between these when the gear slot machine spins
+  traitChance: 0.6, // chance each inscription slot on a found weapon is already filled
+  // stat "lines" are re-rolled between these when the refining furnace is used
   rollMin: 0.85,
   rollMax: 1.3,
   rollSkew: 1.5, // higher = high rolls are rarer
-  blankReelChance: 0.15,
-  featureChance: 0.06,
-  featureDecay: 0.75, // each feature a gun already has makes the next one this much less likely
-  featureStatBonus: 0.1, // +10% all stats per feature
-  chippyUpgradeChance: 0.1, // Dark Matter -> Chippy on a feature
-  baseSpinCost: 50,
-  lockCostMult: 1.5, // each locked reel or line multiplies the spin price by this
-  spinTime: 1.8, // seconds the reels spin
+  blankSlotChance: 0.15,
+  breakthroughChance: 0.06,
+  breakthroughDecay: 0.75, // each breakthrough a weapon already has makes the next one this much less likely
+  breakthroughStatBonus: 0.1, // +10% all stats per breakthrough
+  baseRefineCost: 50,
+  sealCostMult: 1.5, // each sealed inscription or line multiplies the refining price by this
+  refineTime: 1.8, // seconds a refining takes
+  meleeReachPerLine: 0.5, // how much of the third line's bonus goes into a melee weapon's reach
 };
 
-// The stat lines shown on the gear slot machine
+// The four stat lines shown at the refining furnace. For melee weapons the last two read as REACH and FORCE.
 export const STAT_LINES = ['damage', 'fireRate', 'magSize', 'reloadTime'] as const;
 export type StatLine = (typeof STAT_LINES)[number];

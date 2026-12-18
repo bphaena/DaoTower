@@ -1,11 +1,11 @@
-// Shared game-rule helpers: movement against the map, damage, kills, drops, the jackpot meter.
+// Shared game-rule helpers: movement against the map, damage, kills, drops, cultivation.
 
-import { CHIP_DENOMS, DEBUFFS, DIFFICULTY, DROPS, ENDLESS, JACKPOT, JIMMY, KENNY, KILL_REWARD, PARRY, PLAYER, SLICK, TILE } from '../data/balance';
-import { RUN_FLOORS } from '../data/floors';
-import { CLASSES } from '../data/classes';
+import { CULTIVATION, DEATH, DEBUFFS, DROPS, GEM_DENOMS, KILL_REWARD, PARRY, PLAYER, TILE, TOWN, TUNING, UNARMED } from '../data/balance';
 import { ENEMIES, LEVEL_SCALING } from '../data/enemies';
+import { THEMES } from '../data/floors';
+import { RARITIES } from '../data/rarities';
 import { effectiveStats, rollGear } from './gear';
-import { elevatorOf, isSafeTile, tileAt, tileHeight } from './map';
+import { portalOf, tileAt, tileAtWorld, tileHeight } from './map';
 import { Rng } from './rng';
 import { T_BOSS, type Enemy, type Floor, type Gear, type Pickup, type Player, type Projectile, type World } from './types';
 
@@ -21,13 +21,11 @@ export const newId = (w: World) => w.nextId++;
 export const dist = (ax: number, ay: number, bx: number, by: number) => Math.hypot(ax - bx, ay - by);
 
 /** Is a circle at (x,y) blocked by the map? z = how high the thing is off the ground. */
-export function blocked(f: Floor, x: number, y: number, r: number, z: number, isEnemy: boolean): boolean {
+export function blocked(f: Floor, x: number, y: number, r: number, z = 0): boolean {
   const x0 = Math.floor((x - r) / TILE), x1 = Math.floor((x + r) / TILE);
   const y0 = Math.floor((y - r) / TILE), y1 = Math.floor((y + r) / TILE);
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-    const t = tileAt(f, tx, ty);
-    const solid = tileHeight(t) > z + 6 || (isEnemy && isSafeTile(t));
-    if (!solid) continue;
+    if (tileHeight(tileAt(f, tx, ty)) <= z + 6) continue;
     // circle vs tile rectangle
     const cx = Math.max(tx * TILE, Math.min(x, (tx + 1) * TILE));
     const cy = Math.max(ty * TILE, Math.min(y, (ty + 1) * TILE));
@@ -37,71 +35,77 @@ export function blocked(f: Floor, x: number, y: number, r: number, z: number, is
 }
 
 /** Move with sliding along walls. Returns true if it moved at all. */
-export function moveBody(f: Floor, b: { x: number; y: number }, dx: number, dy: number, r: number, z: number, isEnemy: boolean): boolean {
+export function moveBody(f: Floor, b: { x: number; y: number }, dx: number, dy: number, r: number): boolean {
   let moved = false;
-  // If we are somehow already overlapping an obstacle (for example after dropping off the edge of a
-  // table), shrink to a point so we can always walk back out instead of being frozen in place.
-  if (blocked(f, b.x, b.y, r, z, isEnemy)) r = 1;
-  if (dx !== 0 && !blocked(f, b.x + dx, b.y, r, z, isEnemy)) { b.x += dx; moved = true; }
-  if (dy !== 0 && !blocked(f, b.x, b.y + dy, r, z, isEnemy)) { b.y += dy; moved = true; }
+  // If we are somehow already overlapping an obstacle, shrink to a point so we can always walk
+  // back out instead of being frozen in place.
+  if (blocked(f, b.x, b.y, r)) r = 1;
+  if (dx !== 0 && !blocked(f, b.x + dx, b.y, r)) { b.x += dx; moved = true; }
+  if (dy !== 0 && !blocked(f, b.x, b.y + dy, r)) { b.y += dy; moved = true; }
   return moved;
 }
 
-/** How big an enemy's body is (Big Pharma grows in his second phase). */
+/** Is there a wall (not just a low obstacle) between two points? */
+export function wallBetween(f: Floor, ax: number, ay: number, bx: number, by: number): boolean {
+  const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 16);
+  for (let i = 1; i < n; i++) if (tileHeight(tileAtWorld(f, ax + ((bx - ax) * i) / n, ay + ((by - ay) * i) / n)) > 20) return true;
+  return false;
+}
+
+/** How big an enemy's body is (a sorcerer grows in its second form). */
 export function enemyRadius(e: Enemy): number {
   const def = ENEMIES[e.type];
-  return def.radius * (e.type === 'bigpharma' && e.phase === 2 ? def.ai.giantScale : 1);
+  return def.radius * (def.behavior === 'sorcerer' && e.phase === 2 ? def.ai.giantScale : 1);
 }
 
-/** How far out a player's parry (or Slick's Focus ring) reaches. */
-export function parryRadius(p: Player): number {
-  return p.classId === 'slick' ? SLICK.radius : PARRY.radius;
+// ------------------------------------------------------------------ cultivation
+
+export function xpToNext(level: number): number {
+  return Math.round(CULTIVATION.xpBase * Math.pow(CULTIVATION.xpGrowth, level - 1));
+}
+export function realmName(level: number): string {
+  const c = CULTIVATION;
+  const realm = Math.min(c.realms.length - 1, Math.floor((level - 1) / c.stagesPerRealm));
+  const stage = level - realm * c.stagesPerRealm;
+  return `${c.realms[realm]} ${stage}`;
+}
+/** Weapon damage bonus from cultivation level. */
+export function levelDamageMult(p: Player): number {
+  return 1 + (p.level - 1) * CULTIVATION.damagePerLevel;
+}
+export function unarmedMult(p: Player): number {
+  return 1 + (p.level - 1) * UNARMED.damagePerLevel;
+}
+/** What one full hit of whatever the player is holding is worth (used by parries). */
+export function hitPower(p: Player): number {
+  if (!p.weapon) return UNARMED.fists.damage * unarmedMult(p);
+  const st = effectiveStats(p.weapon);
+  return st.damage * st.pellets * levelDamageMult(p);
 }
 
-/** Class bonuses. Jimmy's buzz raises all three; withdrawal drags two of them down. */
-export function classDamageMult(p: Player): number {
-  return p.classId === 'jimmy' ? (1 + p.buzz * JIMMY.damagePerBuzz) * (p.withdrawal ? JIMMY.withdrawalDamage : 1) : 1;
-}
-export function classFireRateMult(p: Player): number {
-  return p.classId === 'jimmy' ? 1 + p.buzz * JIMMY.fireRatePerBuzz : 1;
-}
-export function classSpeedMult(p: Player): number {
-  return p.classId === 'jimmy' ? (1 + p.buzz * JIMMY.speedPerBuzz) * (p.withdrawal ? JIMMY.withdrawalSpeed : 1) : 1;
-}
-
-/** Endless mode: which time round the ten floors this is (0 = the first), and how much luckier loot is. */
-export function lapOf(w: World): number {
-  return Math.floor(w.floorIndex / RUN_FLOORS.length);
-}
-function luck(w: World, base: number): number {
-  return base * (1 + lapOf(w) * ENDLESS.luckPerLap);
+export function gainXp(w: World, p: Player, amount: number): void {
+  p.xp += Math.round(amount);
+  while (p.xp >= xpToNext(p.level)) {
+    p.xp -= xpToNext(p.level);
+    p.level++;
+    p.maxHp += CULTIVATION.hpPerLevel;
+    if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + CULTIVATION.hpPerLevel);
+    w.events.push({ type: 'levelUp', x: p.x, y: p.y, level: p.level });
+  }
 }
 
-/** Slick soaks something up into his count. */
-export function addCount(p: Player, n: number): void {
-  p.count = Math.min(SLICK.maxCount, p.count + n);
-  p.focusGot += n;
-}
+// ------------------------------------------------------------------ hits
 
 /** The player's parry caught something. */
 export function parrySuccess(w: World, p: Player, melee: boolean): void {
-  if (p.classId === 'slick') {
-    // Focus stays up: a blocked melee hit or shockwave just adds to the count
-    addCount(p, SLICK.meleeCount);
-    p.parryFlash = 0.3;
-    p.invuln = Math.max(p.invuln, PARRY.successInvuln);
-    w.stats.parries++;
-    w.events.push({ type: 'parry', x: p.x, y: p.y, melee });
-    return;
-  }
   p.parryCd = 0;
   p.parryFlash = 0.3;
   p.invuln = Math.max(p.invuln, PARRY.successInvuln);
-  w.stats.parries++;
+  w.run.parries++;
   w.events.push({ type: 'parry', x: p.x, y: p.y, melee });
 }
 
-/** A blast: hurts every enemy within r. */
+/** A blast: hurts every enemy within r. `damage` already includes the attacker's level bonus. */
 export function explodeAt(w: World, x: number, y: number, r: number, damage: number, by: Player | null): void {
   w.events.push({ type: 'explosion', x, y, r });
   for (const e of w.enemies) {
@@ -113,20 +117,20 @@ export function explodeAt(w: World, x: number, y: number, r: number, damage: num
   }
 }
 
-export function nearestPlayer(w: World, x: number, y: number, includeSafe = false): Player | null {
+export function nearestPlayer(w: World, x: number, y: number): Player | null {
   let best: Player | null = null, bd = Infinity;
   for (const p of w.players) {
-    if (p.dead || (!includeSafe && p.inSafeRoom)) continue;
+    if (p.dead) continue;
     const d = dist(x, y, p.x, p.y);
     if (d < bd) { bd = d; best = p; }
   }
   return best;
 }
 
-export function spawnProjectile(w: World, o: Partial<Projectile> & { kind: Projectile['kind']; x: number; y: number; vx: number; vy: number; damage: number }): Projectile {
+export function spawnProjectile(w: World, o: Partial<Projectile> & { x: number; y: number; vx: number; vy: number; damage: number; look: string }): Projectile {
   const p: Projectile = {
-    id: newId(w), fromPlayer: false, ownerId: -1, z: 12, radius: 5, life: 1.6, pierce: 0, bounces: 0, look: o.kind,
-    chipValue: 0, chipIdx: 0, charged: false, homing: 0, explode: 0, knockback: 0, effect: '', unblockable: false, parried: false, hit: [], dead: false, ...o,
+    id: newId(w), kind: 'bolt', spin: false, fromPlayer: false, ownerId: -1, radius: 5, life: 1.6, pierce: 0, bounces: 0,
+    charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', unblockable: false, parried: false, hit: [], dead: false, ...o,
   };
   w.projectiles.push(p);
   return p;
@@ -140,21 +144,21 @@ export function spawnPickup(w: World, kind: Pickup['kind'], x: number, y: number
   return p;
 }
 
-/** Drop a pile of chips worth `total`, as a handful of chip pickups. */
-export function dropChips(w: World, x: number, y: number, total: number, burst = 120): void {
+/** Drop gems worth `total`, as a handful of gem pickups. */
+export function dropGems(w: World, x: number, y: number, total: number, burst = 120): void {
   total = Math.round(total);
   if (total <= 0) return;
   let pieces = 0;
-  for (let i = CHIP_DENOMS.length - 1; i >= 0 && total > 0; i--) {
-    const v = CHIP_DENOMS[i].value;
-    while (total >= v && pieces < 9) { spawnPickup(w, 'chips', x, y, v, undefined, burst); total -= v; pieces++; }
+  for (let i = GEM_DENOMS.length - 1; i >= 0 && total > 0; i--) {
+    const v = GEM_DENOMS[i].value;
+    while (total >= v && pieces < 9) { spawnPickup(w, 'gems', x, y, v, undefined, burst); total -= v; pieces++; }
   }
-  if (total > 0) spawnPickup(w, 'chips', x, y, total, undefined, burst);
+  if (total > 0) spawnPickup(w, 'gems', x, y, total, undefined, burst);
 }
 
-export function chipIdxForValue(value: number): number {
+export function gemIdxForValue(value: number): number {
   let idx = 0;
-  for (let i = 0; i < CHIP_DENOMS.length; i++) if (CHIP_DENOMS[i].value <= value) idx = i;
+  for (let i = 0; i < GEM_DENOMS.length; i++) if (GEM_DENOMS[i].value <= value) idx = i;
   return idx;
 }
 
@@ -164,45 +168,46 @@ export function healPlayer(p: Player, amount: number): void {
 
 /** hazard = slow damage from standing in something: it has its own timer and gives no moment of safety */
 export function damagePlayer(w: World, p: Player, amount: number, hazard = false): boolean {
-  if (p.dead || p.inSafeRoom || w.status !== 'playing') return false;
+  if (p.dead || w.status !== 'playing') return false;
   if (hazard ? p.tickT > 0 || p.dashT > 0 : p.invuln > 0) return false;
-  if (p.classId === 'jimmy' && p.withdrawal) amount *= JIMMY.withdrawalDamageTaken;
   amount = Math.max(1, Math.round(amount));
   p.hp -= amount;
   if (hazard) p.tickT = PLAYER.hurtInvuln; else p.invuln = PLAYER.hurtInvuln;
   p.hurtT = 0.25;
-  if (p.classId === 'jimmy') p.buzz = Math.max(0, p.buzz - JIMMY.buzzLostPerHit); // getting hit kills the buzz
-  w.events.push({ type: 'damage', x: p.x, y: p.y, amount, crit: false, jackpot: false, toPlayer: true });
+  w.events.push({ type: 'damage', x: p.x, y: p.y, amount, crit: false, toPlayer: true });
   if (p.hp <= 0) {
     p.hp = 0;
     p.dead = true;
+    p.deathX = p.x; p.deathY = p.y;
     p.menu = null;
-    if (w.players.every((q) => q.dead)) { w.status = 'lost'; w.endT = 1.6; }
+    w.events.push({ type: 'death', playerId: p.id });
+    // what dying costs depends on the difficulty box: see resolveDeath in sim.ts
+    if (w.players.every((q) => q.dead)) w.deathT = DEATH.delay;
   }
   return true;
 }
 
 export function enemyDamageMult(e: Enemy): number {
-  return (1 + (e.level - 1) * LEVEL_SCALING.damagePerLevel) * DIFFICULTY.enemyDamage;
+  return (1 + (e.level - 1) * LEVEL_SCALING.damagePerLevel) * TUNING.enemyDamage;
 }
 
-/** A player's attack lands on an enemy. Works out jackpot hits (Kenny), applies damage, handles the kill. */
+/**
+ * A player's attack lands on an enemy: works out the critical hit, applies the damage, handles the kill.
+ * baseDamage must already include the attacker's level bonus.
+ */
 export function hurtEnemy(w: World, e: Enemy, baseDamage: number, by: Player | null, critBonus = 0): number {
   if (e.dead) return 0;
-  // boss room enemies cannot be picked off from the doorway: the fight starts when you step inside
+  // guardian room enemies cannot be picked off from the doorway: the fight starts when you step inside
   if (e.bossRoom && !w.floor.bossAwake) return 0;
   if (e.state === 'morph') return 0;
   if (by && by.weakT > 0) baseDamage *= DEBUFFS.weakMult;
-  if (by) baseDamage *= classDamageMult(by);
   if (e.stunT > 0) baseDamage *= PARRY.stunnedDamageTaken;
-  const rng = rngOf(w);
-  const jackpot = !!by && by.classId === 'kenny' && by.jackpotT > 0; // D14
-  const crit = jackpot || rng.chance(PLAYER.baseCritChance + critBonus);
+  const crit = rngOf(w).chance(PLAYER.baseCritChance + critBonus);
   const amount = Math.max(1, Math.round(baseDamage * (crit ? PLAYER.critMult : 1)));
   e.hp -= amount;
   e.hurtT = 0.12;
   e.angry = true;
-  w.events.push({ type: 'damage', x: e.x, y: e.y - 30, amount, crit, jackpot, toPlayer: false });
+  w.events.push({ type: 'damage', x: e.x, y: e.y - 30, amount, crit, toPlayer: false });
   if (e.hp <= 0) killEnemy(w, e, by);
   return amount;
 }
@@ -212,87 +217,76 @@ export function killEnemy(w: World, e: Enemy, by: Player | null): void {
   const def = ENEMIES[e.type];
   e.dead = true;
   e.hp = 0;
-  w.stats.kills++;
+  w.run.kills++;
   w.events.push({ type: 'kill', x: e.x, y: e.y, enemy: e.type });
 
   if (by) {
     by.kills++;
-    // D17 — a little health and a speed / fire-rate boost
+    // battle momentum: a little health and a speed / attack-rate boost
     healPlayer(by, KILL_REWARD.heal);
     by.boostT = KILL_REWARD.boostTime;
     by.boostStacks = Math.min(KILL_REWARD.maxStacks, by.boostStacks + 1);
-    // D14 — Kenny: every hit is a jackpot after a kill
-    if (by.classId === 'kenny') by.jackpotT = KENNY.jackpotWindow;
-    // D16 — Jimmy: every kill adds buzz (up to the floor's cap), feeds the craving and ends withdrawal
-    if (by.classId === 'jimmy') {
-      by.buzz = Math.min(Math.max(by.buzz, w.floor.enemyTotal), by.buzz + 1);
-      by.cravingT = JIMMY.cravingTime;
-      by.withdrawal = false;
-    }
   }
+  // cultivation: the whole party learns from every kill
+  const xp = def.xp * (1 + (e.level - 1) * CULTIVATION.xpPerEnemyLevel);
+  for (const p of w.players) gainXp(w, p, xp);
 
-  // Chips. The Pit Boss has chips: 0, so he drops none (D29).
-  if (def.chips > 0) {
-    const bonus = by ? effectiveStats(by.weapon).chipBonus : 0;
-    dropChips(w, e.x, e.y, def.chips * (1 + (e.level - 1) * LEVEL_SCALING.chipsPerLevel) * (1 + bonus) * rng.range(0.7, 1.3));
+  if (def.gems > 0) {
+    const bonus = by?.weapon ? effectiveStats(by.weapon).gemBonus : 0;
+    dropGems(w, e.x, e.y, def.gems * (1 + (e.level - 1) * LEVEL_SCALING.gemsPerLevel) * (1 + bonus) * rng.range(0.7, 1.3), def.boss ? 220 : 120);
   }
   if (!def.boss) {
-    if (rng.chance(DROPS.ammoChance)) spawnPickup(w, 'ammo', e.x, e.y, 1);
+    if (rng.chance(DROPS.qiChance)) spawnPickup(w, 'qi', e.x, e.y, 1);
     if (rng.chance(DROPS.healthChance)) spawnPickup(w, 'health', e.x, e.y, DROPS.healthAmount);
-    if (def.miniBoss || rng.chance(DROPS.gearChance)) spawnPickup(w, 'gear', e.x, e.y, 0, rollGear(newId(w), rng, luck(w, def.miniBoss ? DROPS.miniBossLuck : 1)), 60);
+    if (rng.chance(DROPS.gearChance)) spawnPickup(w, 'gear', e.x, e.y, 0, rollGear(newId(w), rng, 1), 60);
   } else {
-    // a boss leaves a (lucky) weapon behind. D27-D29: the class a boss is the bane of gets extra loot from it.
-    const bane = !!by && !!def.bane && CLASSES[by.classId]?.bane === e.type;
-    spawnPickup(w, 'gear', e.x, e.y, 0, rollGear(newId(w), rng, luck(w, bane ? DROPS.baneLuck : DROPS.bossLuck)), 60);
-    if (bane) {
-      for (let i = 0; i < DROPS.baneExtraGuns; i++) spawnPickup(w, 'gear', e.x, e.y, 0, rollGear(newId(w), rng, luck(w, DROPS.baneLuck)), 110);
-      w.events.push({ type: 'text', x: e.x, y: e.y - 80, text: 'BANE BONUS: extra loot!', color: 0x2ee6d6 });
-    }
-    // the Speed Dealer gives back part of what he took
-    if (e.pot > 0) dropChips(w, e.x, e.y, e.pot * def.ai.potReturn, 260);
-  }
-
-  // D8 — kills fill the jackpot meter
-  if (def.jackpot > 0) {
-    w.jackpot.value += def.jackpot * (1 + (e.level - 1) * 0.2);
-    if (w.jackpot.value >= w.jackpot.target) payJackpot(w, by ? by.x : e.x, by ? by.y : e.y);
-  }
-
-  if (e.type === 'groom') {
-    for (const o of w.enemies) if (o.type === 'bachelor' && !o.dead) o.angry = true;
-    w.events.push({ type: 'text', x: e.x, y: e.y - 50, text: 'THE WEDDING IS OFF!', color: 0xffffff });
-  }
-  if (def.boss) {
+    // a guardian leaves a (lucky) weapon behind; a segment's ruler leaves more, and luckier
+    const luck = def.ruler ? DROPS.rulerLuck : DROPS.guardianLuck;
+    spawnPickup(w, 'gear', e.x, e.y, 0, rollGear(newId(w), rng, luck), 60);
+    if (def.ruler) for (let i = 0; i < DROPS.rulerExtraGear; i++) spawnPickup(w, 'gear', e.x, e.y, 0, rollGear(newId(w), rng, luck), 110);
+    for (let i = 0; i < 3; i++) spawnPickup(w, 'health', e.x, e.y, DROPS.healthAmount, undefined, 200);
+    if (def.lines?.death) w.events.push({ type: 'text', x: e.x, y: e.y - 50, text: def.lines.death, color: 0xffffff });
+    // the warband fights on, faster, without its leader
+    const swarmer = THEMES[w.floor.def.theme]?.swarmer;
+    for (const o of w.enemies) if (o.type === swarmer && o.bossRoom && !o.dead) o.angry = true;
     w.projectiles = w.projectiles.filter((q) => q.fromPlayer);
     w.shockwaves.length = 0;
     w.zones.length = 0;
     w.beams.length = 0;
   }
-  // The boss room is cleared when everything that belongs to it is beaten: that unlocks the elevator.
+
+  // The guardian room is cleared when everything that belongs to it is beaten: that opens the way up.
   if (e.bossRoom && !w.enemies.some((o) => o.bossRoom && !o.dead)) {
     completeObjective(w);
-    // the doorway opens again
-    for (const i of w.floor.gate) w.floor.tiles[i] = T_BOSS;
+    for (const i of w.floor.gate) w.floor.tiles[i] = T_BOSS; // the doorway opens again
     w.floor.gateClosed = false;
     w.events.push({ type: 'bossRoomCleared' });
+    if (w.floor.def.final && w.loc.kind === 'tower') {
+      // D3: the segment's ruler is beaten: the way home is open at last
+      w.run.segmentsCleared = Math.max(w.run.segmentsCleared, w.loc.segment + 1);
+      w.events.push({ type: 'segmentCleared', segment: w.loc.segment });
+    }
   }
 }
 
 export function completeObjective(w: World): void {
   if (w.floor.objectiveDone) return;
   w.floor.objectiveDone = true;
-  elevatorOf(w.floor).open = true;
-  w.events.push({ type: 'sound', name: 'elevator' });
+  const portal = portalOf(w.floor);
+  if (portal) portal.open = true;
+  w.events.push({ type: 'sound', name: 'portal' });
 }
 
-export function payJackpot(w: World, x: number, y: number): void {
+// ------------------------------------------------------------------ the shop's stock
+
+/** Q11 — re-roll what the overworld shop sells. Better stock each time a segment is cleared. */
+export function restockShop(w: World): void {
   const rng = rngOf(w);
-  const chips = JACKPOT.chipPayout + JACKPOT.chipPayoutPerFloor * w.floorIndex;
-  w.jackpot.value = Math.max(0, w.jackpot.value - w.jackpot.target);
-  w.jackpot.target = Math.round(w.jackpot.target * JACKPOT.targetGrowth);
-  w.jackpot.count++;
-  w.stats.jackpots++;
-  dropChips(w, x, y, chips, 220);
-  spawnPickup(w, 'gear', x, y, 0, rollGear(newId(w), rng, luck(w, JACKPOT.lootLuck)), 90);
-  w.events.push({ type: 'jackpot', x, y, chips });
+  const tiers = TOWN.shopTiers;
+  const tier = tiers[Math.min(tiers.length - 1, w.run.segmentsCleared)];
+  w.run.shop = [];
+  for (let i = 0; i < tier.count; i++) {
+    const gear = rollGear(newId(w), rng, tier.luck);
+    w.run.shop.push({ gear, price: Math.round(RARITIES[gear.rarity].gemValue * TOWN.shopPriceMult) });
+  }
 }

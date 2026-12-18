@@ -1,4 +1,4 @@
-// All general balance numbers in one place.
+// All general balance numbers in one place. Every number here is a tuning knob.
 
 export const TILE = 48; // world pixels per map tile
 
@@ -7,20 +7,50 @@ export const PLAYER = {
   speed: 190,
   radius: 13,
   hurtInvuln: 0.5,
-  startChips: 500, // D23
-  startWeapon: 'pistol', // D23 (grey)
+  startGems: 100,
+  startWeapon: 'dart', // a Grey Spirit Dart; the second slot starts empty (= bare fists)
   baseCritChance: 0.05,
   critMult: 2.5,
   pickupRadius: 26,
   magnetRadius: 110,
   interactRadius: 70,
+  respawnInvuln: 2, // seconds of safety after coming back from a death
 };
 
-// One overall difficulty dial. 1 = as designed. Raise or lower these to make the whole game harder or easier.
-export const DIFFICULTY = {
+// One overall dial. 1 = as designed. Raise or lower these to make the whole game harder or easier.
+export const TUNING = {
   enemyHp: 1,
   enemyDamage: 1,
   enemySpeed: 1,
+};
+
+// D41 — the difficulty box, chosen when a journey starts. It decides what dying costs.
+export type DifficultyId = 'normal' | 'hard' | 'hardcore';
+export interface DifficultyDef {
+  id: DifficultyId;
+  name: string;
+  blurb: string; // one line for the title screen
+  detail: string[];
+  color: number;
+  onDeath: 'wear' | 'drop' | 'permadeath';
+  durabilityLoss: number; // durability points every carried weapon loses on death (wear and drop)
+}
+export const DIFFICULTIES: Record<DifficultyId, DifficultyDef> = {
+  normal: {
+    id: 'normal', name: 'NORMAL', blurb: 'Death wears your gear down.', color: 0x35d455, onDeath: 'wear', durabilityLoss: 40,
+    detail: ['When you die you wake at the start', 'of the floor. Every weapon you carry', 'takes heavy durability damage.', 'The blacksmith repairs it for gems.'],
+  },
+  hard: {
+    id: 'hard', name: 'HARD', blurb: 'Death makes you drop everything.', color: 0xffa23e, onDeath: 'drop', durabilityLoss: 30,
+    detail: ['When you die you wake at the start', 'of the floor with empty hands. Your', 'gear lies where you fell, damaged.', 'Go back and get it with fists and legs.'],
+  },
+  hardcore: {
+    id: 'hardcore', name: 'HARDCORE', blurb: 'Death is the end.', color: 0xff3b3b, onDeath: 'permadeath', durabilityLoss: 0,
+    detail: ['Permadeath. One life.', 'When you die the journey is over', 'and its save is gone for good.', ''],
+  },
+};
+export const DEATH = {
+  delay: 1.6, // seconds between the last player falling and what happens next
 };
 
 // Shift: a quick dash. You cannot be hurt while dashing.
@@ -38,24 +68,35 @@ export const PARRY = {
   radius: 46, // shots this close are caught
   successInvuln: 0.35,
   reflectSpeedMult: 1.7, // a caught shot flies back this much faster...
-  reflectDamageMult: 5, // ...and hits this much harder (or at least reflectWeaponMult x your gun's damage)
+  reflectDamageMult: 5, // ...and hits this much harder (or at least reflectWeaponMult x one hit of your weapon)
   reflectWeaponMult: 2,
   stunTime: 1.7, // a parried melee attacker is stunned this long
   bossStunTime: 0.9,
   stunnedDamageTaken: 1.5, // stunned enemies take this much more damage
-  counterWeaponMult: 2, // parrying a melee hit also hurts the attacker: this x your gun's damage
+  counterWeaponMult: 2, // parrying a melee hit also hurts the attacker: this x one hit of your weapon
 };
 
 export const WEAPON_SLOTS = {
-  switchTime: 0.25, // seconds before the other gun can fire
+  switchTime: 0.25, // seconds before the other weapon can attack
+};
+
+// D39 — "fists" and "legs". Fists are what you fight with when the slot in your hands is empty.
+// Legs are a kick on right click that is always there, whatever you are holding.
+// Both get stronger with your cultivation level, never break and use no qi.
+export const UNARMED = {
+  fists: { damage: 10, rate: 3.4, range: 48, arc: 1.7, knockback: 70 },
+  kick: { damage: 20, cooldown: 0.75, range: 60, arc: 1.3, knockback: 380, stun: 0.35 },
+  damagePerLevel: 0.1, // +10% punch and kick damage per cultivation level above 1
 };
 
 export const DEBUFFS = {
   slowMult: 0.6, // SLOWED: move speed
   weakMult: 0.6, // WEAKENED: damage you deal
+  slowTime: 2.5,
+  weakTime: 6,
 };
 
-// D17 — kill reward
+// Battle momentum: every kill heals a little and stacks a short speed / attack-rate boost.
 export const KILL_REWARD = {
   heal: 2,
   boostTime: 4,
@@ -64,122 +105,70 @@ export const KILL_REWARD = {
   maxStacks: 3,
 };
 
-// D21 — chips as a weapon. Value, colour, damage.
-export const CHIP_DENOMS = [
-  { value: 1, name: 'White', color: 0xf2f2f2, damage: 4 },
-  { value: 5, name: 'Red', color: 0xe03a3a, damage: 9 },
-  { value: 25, name: 'Green', color: 0x2fae4f, damage: 18 },
-  { value: 100, name: 'Black', color: 0x2a2a33, damage: 36 },
-  { value: 500, name: 'Purple', color: 0x8a3fd6, damage: 80 },
-  { value: 1000, name: 'Gold', color: 0xf0b62e, damage: 130 },
+// Q8 — cultivation level. Rises from kills and boss clears; each level is a small, permanent gain.
+export const CULTIVATION = {
+  xpBase: 60, // xp needed to go from level 1 to 2
+  xpGrowth: 1.32, // each level needs this much more than the one before
+  hpPerLevel: 6,
+  damagePerLevel: 0.04, // +4% weapon damage per level above 1
+  xpPerEnemyLevel: 0.25, // an enemy gives this much more xp per level above 1
+  stagesPerRealm: 3,
+  realms: ['Mortal', 'Qi Gathering', 'Foundation', 'Core Formation', 'Nascent Soul', 'Spirit Severing', 'Dao Seeking', 'Immortal Ascension'],
+};
+
+// D43 — gems, the currency. Dropped gems come in these sizes (value, colour).
+export const GEM_DENOMS = [
+  { value: 1, name: 'Sliver of jade', color: 0x8fe0a8 },
+  { value: 5, name: 'Jade', color: 0x35d455 },
+  { value: 25, name: 'Sapphire', color: 0x4a8cff },
+  { value: 100, name: 'Ruby', color: 0xff3b5a },
+  { value: 500, name: 'Amethyst', color: 0xb04dff },
+  { value: 1000, name: 'Sun stone', color: 0xffd23e },
 ];
 
-export const CHIP_THROW = {
-  speed: 560,
-  cooldown: 0.3,
-  chargeTime: 0.6, // hold this long for a fully wound-up throw
-  windupThreshold: 0.25, // after this long the throw counts as a "wind-up" (Pit Boss can counter it)
-  chargedDamageMult: 2.5,
-  chargedSpeedMult: 1.4,
-  chargedPierce: 2,
-  range: 0.9, // seconds of flight before a missed chip lands on the floor
-};
-
-// D8 / Q5 — jackpot meter
-export const JACKPOT = {
-  startTarget: 100,
-  targetGrowth: 1.3,
-  chipPayout: 150,
-  chipPayoutPerFloor: 75,
-  lootLuck: 3, // jackpot loot rolls are this many times luckier
-};
-
 export const DROPS = {
-  ammoChance: 0.2,
+  qiChance: 0.2, // a qi orb (refills ranged weapons)
   healthChance: 0.06,
   healthAmount: 15,
-  gearChance: 0.02,
-  miniBossLuck: 2, // the Groom's weapon drop is this much luckier
-  bossLuck: 4, // a boss's weapon drop
-  baneLuck: 6, // ...when the boss is your class's natural enemy (D27-D29: "yields him extra loot")
-  baneExtraGuns: 1,
+  gearChance: 0.025,
+  guardianLuck: 2.5, // a floor guardian's weapon drop is this much luckier
+  rulerLuck: 5, // a segment ruler's weapon drop
+  rulerExtraGear: 1, // rulers leave this many extra weapons
   pickupLife: 40,
-  // boss rooms: if a player in the fight is out of spare ammo, an ammo box appears this often so the fight can't dead-end
-  mercyAmmoEvery: 8,
-  ammoBoxMags: 2,
-  // With no spare ammo at all you can still reload by scrounging loose rounds: a free magazine, but this many times slower
-  scroungeReloadMult: 3, // an ammo box is worth this many magazines
-};
-
-// D20 — cashier prices
-export const CASHIER = {
-  healthPrice: 30,
-  healthAmount: 25,
-  ammoPrice: 30,
-  ammoMags: 3, // how many magazines of ammo one purchase gives
-  repairPricePerPoint: 1,
+  // guardian rooms: if a player in the fight has no spare qi, a qi orb appears this often so the fight can't dead-end
+  mercyQiEvery: 8,
+  qiOrbCharges: 2, // a qi orb is worth this many full charges
+  // With no spare qi at all you can still recharge by drawing qi from the air: free, but this many times slower
+  drawQiMult: 3,
 };
 
 // Enemies are finite: packs are placed when a floor is built and nothing respawns.
 export const POPULATION = {
   packMin: 3, // enemies per pack
-  packMax: 6,
-  minDistFromSpawn: 850, // no pack closer than this to where you arrive
-  packSpacing: 400, // packs are at least this far apart
+  packMax: 5,
+  minDistFromSpawn: 700, // no pack closer than this to where you arrive
+  packSpacing: 380, // packs are at least this far apart
   aggroRange: 430, // an idle enemy notices a player this close
   alertRange: 260, // ...and wakes its friends within this distance
   wanderRadius: 44,
   eliteChance: 0.2, // chance a pack member is one level higher
 };
 
-// Blackjack table (in the rest floor and the Ballers Club for now)
-export const BLACKJACK = {
-  bets: [5, 10, 25, 50, 100, 250, 500, 1000],
-  defaultBetIdx: 2,
-  blackjackPays: 1.5, // a natural 21 pays 3 to 2
-  dealerStandsOn: 17,
+// D9 — the overworld's services.
+export const TOWN = {
+  healPricePerHp: 0.5, // healer: gems per missing health point
+  qiPrice: 30, // shop: a qi refill for both weapons...
+  qiCharges: 3, // ...worth this many full charges each
+  repairPricePerPoint: 0.8, // blacksmith: gems per missing durability point...
+  repairRarityMult: 0.35, // ...plus this much per rarity tier
+  storageSlots: 12,
+  shopPriceMult: 1.6, // shop price = the weapon's gem value x this
+  // Q11 — the shop's stock improves each time a segment is cleared: [number of weapons, luck]
+  shopTiers: [{ count: 3, luck: 1 }, { count: 4, luck: 3 }, { count: 5, luck: 6 }],
 };
 
-// Endless mode: after the Ballers Club the ten floors repeat, harder each lap.
-export const ENDLESS = {
-  levelsPerLap: 8, // every enemy and boss is this many levels higher on each new lap
-  luckPerLap: 0.5, // loot rolls get this much luckier per lap (1 = twice as lucky)
-};
-
-// D15 — Slick (Counter). His Space is FOCUS: a long parry ring that soaks up shots into his "count".
-export const SLICK = {
-  focusTime: 4, // seconds the ring lasts on its first use on a floor
-  focusShrink: 0.3, // ...and each further use on the same floor lasts this much less
-  focusMinTime: 1.2,
-  radius: 62, // a bit wider than the normal parry (46)
-  cooldown: 1.2, // wait after a Focus that caught something
-  missCooldown: 5, // wait after a Focus that caught nothing
-  maxCount: 40,
-  meleeCount: 3, // a blocked melee hit or shockwave adds this many to the count
-  chargeTime: 1, // hold this long to spend the whole count; half as long spends half
-  burstRadius: 190,
-  burstPerCount: 0.9, // burst damage per count = this x one shot of the gun in his hands...
-  burstMinPerCount: 10, // ...but never less than this
-  healPerCount: 1.5,
-  heatLimit: 8, // every this many uses on one floor, security comes for him
-  guards: 3,
-};
-
-// D16 — Jimmy (Addict). Kills build "buzz"; go too long without one and he crashes.
-export const JIMMY = {
-  damagePerBuzz: 0.012,
-  fireRatePerBuzz: 0.005,
-  speedPerBuzz: 0.003,
-  buzzLostPerHit: 2, // every hit he takes knocks this much buzz off
-  cravingTime: 20, // seconds he can go without a kill
-  bossFightRate: 0.35, // the countdown runs this fast during a boss fight (1 = normal)
-  withdrawalBuzzLoss: 0.5, // share of his buzz lost when withdrawal hits
-  withdrawalSpeed: 0.7,
-  withdrawalDamage: 0.6,
-  withdrawalDamageTaken: 1.5,
-};
-
-// D14 / Q2 — Kenny
-export const KENNY = {
-  jackpotWindow: 3, // seconds after a kill where every hit is a jackpot hit
+// Saving (browser for now; a server in V4). Bump `version` when the save's shape changes and add a step in src/sim/save.ts.
+export const SAVE = {
+  version: 1,
+  maxRecords: 200,
 };

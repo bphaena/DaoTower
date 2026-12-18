@@ -1,11 +1,13 @@
-// Builds the floors: fight floors (with bathrooms and a boss room), the rest floor and the Ballers Club.
+// Builds the floors: tower floors (with a sealed guardian room), the overworld and the Heavenly Realm.
 
 import { TILE } from '../data/balance';
+import { ENEMIES } from '../data/enemies';
 import { BOSS_ROOM, BOSS_ROOMS, type FloorDef } from '../data/floors';
 import type { Rng } from './rng';
-import { T_BATH, T_BOSS, T_FLOOR, T_SOLID, T_TABLE, T_WALL, T_WRAP, type Bathroom, type Floor, type Prop } from './types';
+import { T_BOSS, T_FLOOR, T_LOW, T_SOLID, T_WALL, type Floor, type Prop, type PropKind } from './types';
 
-export const TABLE_HEIGHT = 16;
+export const T_PATH = 7; // a walkable path (the overworld)
+export const LOW_HEIGHT = 16;
 
 export function tileAt(f: Floor, tx: number, ty: number): number {
   if (tx < 0 || ty < 0 || tx >= f.w || ty >= f.h) return T_WALL;
@@ -17,15 +19,12 @@ export function tileAtWorld(f: Floor, x: number, y: number): number {
 /** How tall the ground/obstacle is on a tile. Walls are "infinitely" tall. */
 export function tileHeight(t: number): number {
   if (t === T_WALL || t === T_SOLID) return 9999;
-  if (t === T_TABLE) return TABLE_HEIGHT;
+  if (t === T_LOW) return LOW_HEIGHT;
   return 0;
-}
-export function isSafeTile(t: number): boolean {
-  return t === T_BATH || t === T_WRAP;
 }
 export const center = (t: number) => t * TILE + TILE / 2;
 
-/** Is this world position inside the floor's boss room? */
+/** Is this world position inside the floor's guardian room? */
 export function inBossRoom(f: Floor, x: number, y: number): boolean {
   const b = f.bossRoom;
   if (!b) return false;
@@ -33,7 +32,7 @@ export function inBossRoom(f: Floor, x: number, y: number): boolean {
   return tx >= b.tx && tx < b.tx + b.tw && ty >= b.ty && ty < b.ty + b.th;
 }
 
-export function buildFloor(def: FloorDef, index: number, rng: Rng, ids: { next: () => number }): Floor {
+export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number }): Floor {
   const w = def.width, h = def.height;
   const tiles = new Uint8Array(w * h);
   const set = (x: number, y: number, t: number) => { tiles[y * w + x] = t; };
@@ -41,74 +40,35 @@ export function buildFloor(def: FloorDef, index: number, rng: Rng, ids: { next: 
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) set(x, y, x === 0 || y === 0 || x === w - 1 || y === h - 1 ? T_WALL : T_FLOOR);
 
   const props: Prop[] = [];
-  const addProp = (kind: Prop['kind'], tx: number, ty: number, solid = true): Prop => {
+  const addProp = (kind: PropKind, tx: number, ty: number, solid = true): Prop => {
     const p: Prop = { id: ids.next(), kind, x: center(tx), y: center(ty) };
-    if (kind === 'slot') { p.spinT = 0; p.pending = null; p.lastFeature = false; }
-    if (kind === 'elevator') p.open = false;
+    if (kind === 'furnace') { p.refineT = 0; p.pending = null; p.lastBreakthrough = false; }
+    if (kind === 'portal') p.open = false;
     if (solid) set(tx, ty, T_SOLID);
     props.push(p);
     return p;
   };
-  /** a prop two tiles wide, centred on the seam between them */
-  const addWide = (kind: Prop['kind'], tx: number, ty: number): Prop => {
-    const p = addProp(kind, tx, ty);
-    set(tx + 1, ty, T_SOLID);
+  /** a market stall or workshop: four tiles wide, with the prop centred on it */
+  const addStall = (kind: PropKind, tx: number, ty: number): Prop => {
+    for (let x = tx; x < tx + 4; x++) set(x, ty, T_SOLID);
+    const p = addProp(kind, tx + 1, ty);
     p.x += TILE / 2;
     return p;
   };
-  const addCashier = (tx: number, ty: number) => {
-    for (let x = tx; x < tx + 4; x++) set(x, ty, T_SOLID);
-    const c = addProp('cashier', tx + 1, ty);
-    c.x += TILE / 2;
-  };
-  const bathrooms: Bathroom[] = [];
-  const wraps: Floor['wraps'] = [];
   const midX = Math.floor(w / 2);
-  const floor: Floor = { def, index, w, h, tiles, props, bathrooms, wraps, spawn: { x: center(midX), y: center(h - 3) }, time: 0, spawnT: 0, objectiveDone: false, bossAwake: false, gate: [], enemyTotal: 0, gateClosed: false, fightT: 0 };
-
-  // Elevator up at the top, arrival pad at the bottom.
-  addProp('elevator', midX, 0, false);
-  addProp('arrival', midX, h - 2, false);
+  const floor: Floor = { def, w, h, tiles, props, spawn: { x: center(midX), y: center(h - 3) }, time: 0, mercyT: 0, objectiveDone: false, bossAwake: false, gate: [], gateClosed: false, fightT: 0 };
 
   if (def.kind === 'fight') {
-    // D3 — up to two bathrooms, one on the west wall and one on the east wall.
-    const count = Math.min(def.maxBathrooms ?? 2, rng.chance(0.75) ? 2 : 1);
-    const sides: ('west' | 'east')[] = rng.chance(0.5) ? ['west', 'east'] : ['east', 'west'];
-    const cy = Math.floor(h / 2) + rng.int(-6, 6);
-    for (let i = 0; i < 2; i++) {
-      const side = sides[i];
-      const hasRoom = i < count;
-      const wx = side === 'west' ? 0 : w - 1;
-      set(wx, cy, T_WRAP);
-      wraps.push({ tx: wx, ty: cy, side });
-      if (!hasRoom) continue;
-      // room interior is 4 wide x 5 tall, hugging the outer wall
-      const x0 = side === 'west' ? 1 : w - 5;
-      const y0 = cy - 2;
-      for (let y = y0 - 1; y <= y0 + 5; y++) for (let x = x0 - 1; x <= x0 + 4; x++) {
-        if (x <= 0 || x >= w - 1) continue;
-        const inside = x >= x0 && x < x0 + 4 && y >= y0 && y < y0 + 5;
-        set(x, y, inside ? T_BATH : T_WALL);
-      }
-      // the door facing the casino floor
-      const doorX = side === 'west' ? x0 + 4 : x0 - 1;
-      set(doorX, cy, T_BATH);
-      bathrooms.push({ side, tx: x0, ty: y0, tw: 4, th: 5 });
-      // a gear slot machine and a sink inside
-      addProp('slot', side === 'west' ? x0 + 1 : x0 + 2, y0);
-      addProp('sink', side === 'west' ? x0 + 3 : x0, y0 + 4);
-      const sign = addProp('bathSign', doorX, cy - 1, false);
-      sign.y -= 8;
-    }
+    addProp('arrival', midX, h - 2, false);
 
-    // The boss room: a big walled room in the far (top) part of the floor with one door on its south side.
+    // The guardian room: a big walled room in the far (top) part of the floor with one door on its south side.
+    // The way up is inside it, on the far wall, behind the guardian.
     if (def.boss) {
-      const size = BOSS_ROOMS[def.boss] ?? BOSS_ROOMS.groom;
+      const behavior = ENEMIES[def.boss].behavior;
+      const size = BOSS_ROOMS[behavior] ?? BOSS_ROOMS.default;
       const bw = size.width, bh = size.height;
-      let bx = rng.int(12, w - 13 - bw);
-      const by = rng.int(8, Math.max(8, Math.floor(h * 0.42) - bh));
-      // keep the way from the elevator down into the hall open
-      if (Math.abs(bx + bw / 2 - midX) < bw / 2 + 4) bx = bx + bw / 2 < midX ? Math.max(8, midX - bw - 5) : Math.min(w - 9 - bw, midX + 5);
+      const bx = rng.int(4, Math.max(4, w - 5 - bw));
+      const by = rng.int(4, Math.max(4, Math.floor(h * 0.45) - bh));
       for (let y = by - 1; y <= by + bh; y++) for (let x = bx - 1; x <= bx + bw; x++) {
         const inside = x >= bx && x < bx + bw && y >= by && y < by + bh;
         set(x, y, inside ? T_BOSS : T_WALL);
@@ -118,39 +78,38 @@ export function buildFloor(def: FloorDef, index: number, rng: Rng, ids: { next: 
       floor.bossRoom = { tx: bx, ty: by, tw: bw, th: bh, doorX: center(d0 + 1), doorY: center(by + bh) };
       const cx = bx + Math.floor(bw / 2), cy = by + Math.floor(bh / 2);
       const pillar = (x: number, y: number) => set(x, y, T_WALL);
-      const table = (x: number, y: number) => { set(x, y, T_TABLE); set(x + 1, y, T_TABLE); };
-      if (def.boss === 'pitboss') {
-        // four big pillars to break up his charge
+      const low = (x: number, y: number) => { set(x, y, T_LOW); set(x + 1, y, T_LOW); };
+      if (behavior === 'tyrant') {
+        // four big pillars to break up the charge
         for (const [px, py] of [[bx + 6, by + 5], [bx + bw - 8, by + 5], [bx + 6, by + bh - 7], [bx + bw - 8, by + bh - 7]]) { pillar(px, py); pillar(px + 1, py); pillar(px, py + 1); pillar(px + 1, py + 1); }
-      } else if (def.boss === 'bigpharma') {
-        // two rows of pillars: the only cover from his lasers
+      } else if (behavior === 'sorcerer') {
+        // two rows of pillars: the only cover from the beams
         for (const px of [bx + 5, cx - 1, bx + bw - 6]) { pillar(px, by + 6); pillar(px, by + bh - 7); }
         pillar(bx + 9, cy); pillar(bx + bw - 10, cy);
-      } else if (def.boss === 'speeddealer') {
-        // card tables (shots fly over them) and a pillar in each corner
+      } else if (behavior === 'duelist') {
+        // low cover (shots fly over it) and a pillar in each corner
         for (const [px, py] of [[bx + 4, by + 4], [bx + bw - 5, by + 4], [bx + 4, by + bh - 5], [bx + bw - 5, by + bh - 5]]) pillar(px, py);
-        table(cx - 6, cy - 3); table(cx + 5, cy - 3); table(cx - 6, cy + 3); table(cx + 5, cy + 3);
+        low(cx - 6, cy - 3); low(cx + 5, cy - 3); low(cx - 6, cy + 3); low(cx + 5, cy + 3);
       } else {
-        // the wedding reception: banquet tables and a couple of pillars
+        // a war camp: low cover and a couple of pillars
         pillar(bx + 6, cy); pillar(bx + bw - 7, cy);
-        for (const tx of [bx + 3, bx + 9, bx + bw - 11, bx + bw - 5]) { table(tx, by + 4); table(tx, by + bh - 5); }
+        for (const tx of [bx + 3, bx + 9, bx + bw - 11, bx + bw - 5]) { low(tx, by + 4); low(tx, by + bh - 5); }
       }
-      addProp('bossSign', d0 - 1, by + bh, false);
-      addProp('bossSign', d0 + BOSS_ROOM.doorWidth, by + bh, false);
+      addProp('portal', cx, by - 1, false);
+      addProp('sealSign', d0 - 1, by + bh, false);
+      addProp('sealSign', d0 + BOSS_ROOM.doorWidth, by + bh, false);
     }
 
     const br = floor.bossRoom;
     const keepClear = (tx: number, ty: number) =>
-      (Math.abs(tx - midX) < 5 && (ty > h - 8 || ty < 6)) || // spawn + elevator
-      (!!br && tx >= br.tx - 3 && tx <= br.tx + br.tw + 2 && ty >= br.ty - 3 && ty <= br.ty + br.th + 6) ||
-      bathrooms.some((b) => tx >= b.tx - 5 && tx <= b.tx + b.tw + 4 && ty >= b.ty - 2 && ty <= b.ty + b.th + 1) ||
-      wraps.some((wr) => Math.abs(ty - wr.ty) < 2 && Math.abs(tx - wr.tx) < 6);
+      (Math.abs(tx - midX) < 5 && ty > h - 8) || // where you arrive
+      (!!br && tx >= br.tx - 3 && tx <= br.tx + br.tw + 2 && ty >= br.ty - 3 && ty <= br.ty + br.th + 6);
 
-    // Free-standing wall sections break the big hall into areas. Each keeps a 2-tile gap
+    // Free-standing wall sections break the floor into areas. Each keeps a 2-tile gap
     // from everything else, so they can never seal anything off.
     for (let i = 0; i < (def.partitions ?? 0); i++) {
       for (let tries = 0; tries < 30; tries++) {
-        const horiz = rng.chance(0.5), len = rng.int(6, 14);
+        const horiz = rng.chance(0.5), len = rng.int(5, 12);
         const pw = horiz ? len : 1, ph = horiz ? 1 : len;
         const px = rng.int(4, w - 5 - pw), py = rng.int(4, h - 5 - ph);
         let ok = true;
@@ -161,51 +120,70 @@ export function buildFloor(def: FloorDef, index: number, rng: Rng, ids: { next: 
       }
     }
 
-    // Casino furniture on a coarse grid so there is always a way around it.
+    // Low obstacles and tall scenery on a coarse grid, so there is always a way around them.
+    const clutter = def.clutter ?? 0;
     for (let gy = 3; gy < h - 4; gy += 4) for (let gx = 3; gx < w - 4; gx += 4) {
       const tx = gx + rng.int(0, 1), ty = gy + rng.int(0, 1);
       if (keepClear(tx, ty) || get(tx, ty) !== T_FLOOR || get(tx + 1, ty) !== T_FLOOR) continue;
       const roll = rng.next();
-      if (roll < 0.26) { set(tx, ty, T_TABLE); set(tx + 1, ty, T_TABLE); }
-      else if (roll < 0.4) { addProp('slotDecor', tx, ty); addProp('slotDecor', tx + 1, ty); }
+      if (roll < clutter * 0.6) { set(tx, ty, T_LOW); if (rng.chance(0.6)) set(tx + 1, ty, T_LOW); }
+      else if (roll < clutter) { addProp('decor', tx, ty); if (rng.chance(0.35)) addProp('decor', tx + 1, ty); }
     }
-    // Gear slot machines out on the open floor (risky to use mid-fight), spread apart.
+    // Refining furnaces out on the open floor (risky to use mid-fight), spread apart.
     const placed: { tx: number; ty: number }[] = [];
-    for (let n = 0; n < (def.gearSlots ?? 1); n++) {
+    for (let n = 0; n < (def.furnaces ?? 0); n++) {
       for (let tries = 0; tries < 300; tries++) {
-        const tx = rng.int(8, w - 9), ty = rng.int(8, h - 10);
+        const tx = rng.int(6, w - 7), ty = rng.int(6, h - 8);
         if (get(tx, ty) !== T_FLOOR || get(tx, ty + 1) !== T_FLOOR || keepClear(tx, ty)) continue;
         if (placed.some((s) => Math.hypot(s.tx - tx, s.ty - ty) < 22)) continue;
-        addProp('slot', tx, ty);
+        addProp('furnace', tx, ty);
         placed.push({ tx, ty });
         break;
       }
     }
-  } else if (def.kind === 'rest') {
-    // cashier top-left, gear slot machine top-right, a blackjack table in the middle
-    addCashier(3, 3);
-    addProp('slot', w - 5, 3);
-    addWide('blackjack', midX - 1, 8);
-    set(4, 11, T_TABLE); set(5, 11, T_TABLE); set(w - 6, 11, T_TABLE); set(w - 5, 11, T_TABLE);
+  } else if (def.kind === 'town') {
+    // D9 — the overworld: a small safe village. The tower stands at the north end.
+    floor.spawn = { x: center(midX), y: center(5) };
+    addProp('towerGate', midX, 0, false);
+    // paths: from the gate down the middle, and across to the four services
+    for (let y = 1; y < h - 3; y++) { set(midX - 1, y, T_PATH); set(midX, y, T_PATH); }
+    for (const py of [8, 17]) for (let x = 6; x < w - 6; x++) if (get(x, py) === T_FLOOR) set(x, py, T_PATH);
+    // houses behind each service, then the service itself facing the path
+    for (const [hx, hy] of [[4, 3], [w - 10, 3], [4, 12], [w - 10, 12]]) {
+      for (let y = hy; y < hy + 3; y++) for (let x = hx; x < hx + 6; x++) set(x, y, T_SOLID);
+      const house = addProp('house', hx + 2, hy + 2, false);
+      house.x += TILE / 2;
+    }
+    addStall('healer', 5, 6);
+    addStall('shop', w - 9, 6);
+    addStall('smith', 5, 15);
+    addStall('storage', w - 9, 15);
+    addProp('furnace', 12, 15);
+    // scenery: blossom trees round the edge, crates, a few villagers
+    for (const [tx, ty] of [[2, 2], [2, 10], [2, 20], [w - 3, 2], [w - 3, 10], [w - 3, 20], [11, 21], [w - 12, 21], [13, 3], [w - 14, 3], [7, 21], [w - 8, 21]]) addProp('decor', tx, ty);
+    for (const [tx, ty] of [[11, 6], [w - 12, 6], [w - 12, 15], [14, 12], [w - 15, 12]]) set(tx, ty, T_LOW);
+    const npc = (look: string, tx: number, ty: number) => { addProp('npc', tx, ty).look = look; };
+    npc('elder', midX + 3, 4);
+    npc('villager', 13, 10);
+    npc('child', w - 14, 19);
   } else {
-    // The Ballers Club: cashier, a row of gear slot machines, two blackjack tables
-    addCashier(3, 3);
-    for (const sx of [w - 10, w - 8, w - 6, w - 4]) addProp('slot', sx, 3);
-    addWide('blackjack', 8, 10);
-    addWide('blackjack', w - 10, 10);
-    for (const [tx, ty] of [[4, 15], [w - 6, 15], [midX - 6, 14], [midX + 5, 14]]) { set(tx, ty, T_TABLE); set(tx + 1, ty, T_TABLE); }
-    const sign = addProp('clubSign', midX, 0, false);
-    sign.x -= TILE * 6;
+    // D59 — the Heavenly Realm: one room. A stele that remembers, and a gate back into the world.
+    floor.spawn = { x: center(midX), y: center(h - 6) };
+    addProp('worldGate', midX, 0, false);
+    const stele = addProp('stele', 6, 6);
+    stele.y += 0;
+    for (const [tx, ty] of [[3, 3], [w - 4, 3], [3, h - 4], [w - 4, h - 4], [midX - 5, 4], [midX + 5, 4]]) addProp('decor', tx, ty);
+    for (const [tx, ty] of [[8, h - 5], [w - 9, h - 5], [w - 8, 7], [5, 11], [w - 6, 12]]) { set(tx, ty, T_LOW); set(tx + 1, ty, T_LOW); }
   }
   return floor;
 }
 
-/** Elevator door position in world pixels (the doorway is cut into the top wall). */
-export function elevatorOf(f: Floor): Prop {
-  return f.props.find((p) => p.kind === 'elevator')!;
+/** The way up (tower floors only). */
+export function portalOf(f: Floor): Prop | undefined {
+  return f.props.find((p) => p.kind === 'portal');
 }
 
-/** A random open floor position (not a safe room, boss room or furniture). */
+/** A random open floor position (not a guardian room, obstacle or scenery). */
 export function randomOpenSpot(f: Floor, rng: Rng): { x: number; y: number } {
   for (let i = 0; i < 500; i++) {
     const tx = rng.int(1, f.w - 2), ty = rng.int(1, f.h - 2);

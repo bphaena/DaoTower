@@ -1,0 +1,110 @@
+// The automated player used by the tests: it walks to wherever the game wants you next and fights on the way.
+import { TILE } from '../src/data/balance';
+import { effectiveStats } from '../src/sim/gear';
+import { inBossRoom, tileAt, tileHeight } from '../src/sim/map';
+import { clearLine } from '../src/sim/path';
+import { emptyInput, type InputCmd, type World } from '../src/sim/types';
+
+export interface Bot { field: Int32Array; goalKey: string; healed: boolean }
+export const newBot = (): Bot => ({ field: new Int32Array(0), goalKey: '', healed: false });
+
+/** distance-to-goal for every walkable tile (so the bot can path around walls) */
+function flow(w: World, gx: number, gy: number): Int32Array {
+  const f = w.floor, d = new Int32Array(f.w * f.h).fill(-1);
+  let q = [gx + gy * f.w];
+  d[q[0]] = 0;
+  while (q.length) {
+    const next: number[] = [];
+    for (const i of q) {
+      const x = i % f.w, y = (i - x) / f.w;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy, ni = nx + ny * f.w;
+        if (nx < 0 || ny < 0 || nx >= f.w || ny >= f.h || d[ni] >= 0 || tileHeight(tileAt(f, nx, ny)) > 0) continue;
+        d[ni] = d[i] + 1; next.push(ni);
+      }
+    }
+    q = next;
+  }
+  return d;
+}
+
+export function botInput(w: World, bot: Bot): InputCmd {
+  const p = w.players[0], f = w.floor;
+  const cmd = emptyInput();
+  if (p.dead) return cmd;
+  const d = (o: { x: number; y: number }) => Math.hypot(o.x - p.x, o.y - p.y);
+  const prop = (kind: string) => f.props.find((q) => q.kind === kind);
+
+  // menus: always take the way forward
+  if (p.menu) {
+    const k = p.menu.kind;
+    cmd.actions = [k === 'tower' ? { type: 'enterTower' } : k === 'ascend' ? { type: 'ascend' } : k === 'healer' ? { type: 'heal' } : { type: 'closeMenu' }];
+    if (k === 'healer') { bot.healed = true; cmd.actions.push({ type: 'closeMenu' }); }
+    return cmd;
+  }
+
+  // where are we heading?
+  let goal = { x: p.x, y: p.y }, key = 'none', use = false;
+  if (w.loc.kind === 'town') {
+    const healer = prop('healer')!, gate = prop('towerGate')!;
+    if (!bot.healed && p.hp < p.maxHp) { goal = { x: healer.x, y: healer.y + TILE }; key = 'healer'; }
+    else { goal = { x: gate.x, y: gate.y + TILE }; key = 'gate'; }
+    use = d(goal) < 30;
+  } else if (w.loc.kind === 'tower') {
+    bot.healed = false;
+    const br = f.bossRoom!;
+    // Hard: go and get the gear a death left behind before anything else
+    const mine = !p.weapon ? w.pickups.find((k) => k.kind === 'gear' && k.keep) : undefined;
+    if (mine) { goal = { x: mine.x, y: mine.y }; key = 'drop' + mine.id; use = d(mine) < 40; }
+    else if (!f.objectiveDone) { goal = { x: (br.tx + br.tw / 2) * TILE, y: (br.ty + br.th - 2) * TILE }; key = 'boss'; }
+    else { const portal = prop('portal')!; goal = { x: portal.x, y: portal.y + TILE }; key = 'portal'; use = d(goal) < 30; }
+  }
+  key += JSON.stringify(w.loc);
+  if (key !== bot.goalKey) { bot.goalKey = key; bot.field = flow(w, Math.floor(goal.x / TILE), Math.floor(goal.y / TILE)); }
+
+  // follow the distance field downhill
+  const tx = Math.floor(p.x / TILE), ty = Math.floor(p.y / TILE);
+  let best = bot.field[tx + ty * f.w], bx = goal.x, by = goal.y;
+  if (best > 0 || best < 0) {
+    if (best < 0) best = 1e9;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const v = bot.field[tx + dx + (ty + dy) * f.w];
+      if (v >= 0 && v < best) { best = v; bx = (tx + dx + 0.5) * TILE; by = (ty + dy + 0.5) * TILE; }
+    }
+  }
+  let mx = bx - p.x, my = by - p.y;
+
+  const inFight = f.bossAwake && !f.objectiveDone;
+  // during a guardian fight only the enemies sealed in the room with us matter
+  const awake = w.enemies.filter((e) => e.state !== 'idle' && (!inFight || e.bossRoom));
+  const near = awake.slice().sort((a, b) => d(a) - d(b))[0];
+  const st = p.weapon ? effectiveStats(p.weapon) : null;
+  const melee = !st || st.melee;
+  const fighting = !!near && d(near) < 520;
+  if (fighting) {
+    cmd.aimX = near.x; cmd.aimY = near.y;
+    const sees = clearLine(f, p.x, p.y, near.x, near.y);
+    if (melee) {
+      // fists or a blade: get in close and keep swinging
+      cmd.fire = d(near) < 90;
+      if (sees && d(near) > 40) { mx = near.x - p.x; my = near.y - p.y; }
+    } else {
+      cmd.fire = sees || d(near) < 120;
+      // a charge weapon only fires when the button is let go
+      if (cmd.fire && p.weapon!.baseId === 'intent' && Math.floor(f.time * 60) % 55 === 0) cmd.fire = false;
+      // only back away from something that can actually get at us
+      if (d(near) < 170 && (cmd.fire || d(near) < 70)) { mx = p.x - near.x + (near.y - p.y) * 0.8; my = p.y - near.y - (near.x - p.x) * 0.8; }
+      else if (inFight && inBossRoom(f, p.x, p.y)) { mx = -(near.y - p.y); my = near.x - p.x; }
+    }
+    cmd.kick = d(near) < 70;
+  }
+  const l = Math.hypot(mx, my) || 1;
+  cmd.moveX = mx / l; cmd.moveY = my / l;
+  cmd.dash = w.projectiles.some((q) => !q.fromPlayer && d(q) < 70) || w.shockwaves.some((s) => Math.abs(Math.hypot(s.x - p.x, s.y - p.y) - s.r) < 40);
+  cmd.reload = !!p.weapon && !melee && p.weapon.mag === 0;
+  // grab a weapon lying right here if our hands are empty, or it is a better ranged one
+  const found = w.pickups.find((k) => k.kind === 'gear' && d(k) < 44 && (!p.weapon || (!effectiveStats(k.gear!).melee && k.gear!.rarity > p.weapon.rarity)));
+  cmd.interact = use || (!!found && !fighting);
+  return cmd;
+}
+

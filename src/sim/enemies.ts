@@ -1,10 +1,9 @@
-// Enemy and boss behaviour. Every type acts visibly differently (D12).
-// All the numbers come from src/data/enemies.ts.
+// Enemy and guardian behaviour. Ten behaviours, each visibly different; every enemy type in
+// src/data/enemies.ts picks one of them and brings its own numbers, shots, colour and lines.
 
-import { ENEMIES, LEVEL_SCALING } from '../data/enemies';
-import { CHIP_THROW, DIFFICULTY, PARRY, POPULATION } from '../data/balance';
-import { blocked, damagePlayer, dist, enemyDamageMult, enemyRadius, hurtEnemy, moveBody, nearestPlayer, newId, parrySuccess, rngOf, spawnProjectile } from './core';
-import { effectiveStats } from './gear';
+import { PARRY, POPULATION, TUNING } from '../data/balance';
+import { ENEMIES, LEVEL_SCALING, type EnemyDef } from '../data/enemies';
+import { blocked, damagePlayer, dist, enemyDamageMult, enemyRadius, hitPower, hurtEnemy, moveBody, nearestPlayer, newId, parrySuccess, rngOf, spawnProjectile } from './core';
 import { inBossRoom } from './map';
 import { clearLine, dirToPlayer } from './path';
 import type { Enemy, Player, Projectile, World, Zone } from './types';
@@ -12,18 +11,37 @@ import type { Enemy, Player, Projectile, World, Zone } from './types';
 export function spawnEnemy(w: World, type: string, x: number, y: number, level: number): Enemy {
   const def = ENEMIES[type];
   const rng = rngOf(w);
-  const hp = Math.round(def.hp * (1 + (level - 1) * LEVEL_SCALING.hpPerLevel) * DIFFICULTY.enemyHp);
+  const hp = Math.round(def.hp * (1 + (level - 1) * LEVEL_SCALING.hpPerLevel) * TUNING.enemyHp);
   const e: Enemy = {
     id: newId(w), type, level, x, y, hp, maxHp: hp,
-    state: type === 'security' ? 'guard' : 'idle', stateT: 0,
+    state: 'idle', stateT: 0,
     cd: rng.range(0.5, 1.5), cd2: rng.range(3, 6),
-    dirX: 0, dirY: 1, homeX: x, homeY: y, facing: 1, moving: false, hurtT: 0,
-    buffT: type === 'pitboss' ? def.ai.randomCounterEvery : type === 'bigpharma' ? def.ai.blinkEvery : 0,
-    stunT: 0, kx: 0, ky: 0, n: 0, a: 0, atk: 0, t2: 0, pot: 0,
-    angry: false, seed: rng.next(), targetId: -1, phase: 1, bossRoom: false, dead: false,
+    dirX: 0, dirY: 1, homeX: x, homeY: y, spawnX: x, spawnY: y, facing: 1, moving: false, hurtT: 0,
+    buffT: startBuff(def),
+    stunT: 0, kx: 0, ky: 0, n: 0, a: 0, atk: 0,
+    angry: false, seed: rng.next(), phase: 1, bossRoom: false, dead: false,
   };
   w.enemies.push(e);
   return e;
+}
+
+function startBuff(def: EnemyDef): number {
+  return def.behavior === 'tyrant' ? def.ai.randomCounterEvery : def.behavior === 'sorcerer' ? def.ai.blinkEvery : 0;
+}
+
+/**
+ * Put a living enemy back where it started (used when the floor settles after the party dies).
+ * It keeps its wounds: so however hard a guardian is, every attempt brings it closer to falling,
+ * and nobody can end up stuck in the tower for good.
+ */
+export function resetEnemy(w: World, e: Enemy): void {
+  const def = ENEMIES[e.type];
+  e.x = e.spawnX; e.y = e.spawnY; e.homeX = e.spawnX; e.homeY = e.spawnY;
+  e.state = 'idle'; e.stateT = 0; e.n = 0; e.a = 0; e.atk = 0;
+  if (e.hp >= e.maxHp * 0.5) e.phase = 1;
+  e.cd = rngOf(w).range(0.5, 1.5); e.cd2 = rngOf(w).range(3, 6);
+  e.buffT = startBuff(def);
+  e.stunT = 0; e.kx = 0; e.ky = 0; e.angry = false; e.moving = false; e.hurtT = 0;
 }
 
 function setState(e: Enemy, s: string) { e.state = s; e.stateT = 0; e.n = 0; }
@@ -34,7 +52,7 @@ function go(w: World, e: Enemy, tx: number, ty: number, speed: number, dt: numbe
   if (d < 1) return false;
   return goDir(w, e, dx / d, dy / d, speed, dt);
 }
-/** Walk toward a player, going around walls and furniture when they are in the way. */
+/** Walk toward a player, going around walls and obstacles when they are in the way. */
 function chase(w: World, e: Enemy, p: Player, speed: number, dt: number): void {
   const v = dirToPlayer(w, e, p, ENEMIES[e.type].radius);
   goDir(w, e, v.x, v.y, speed, dt);
@@ -42,8 +60,8 @@ function chase(w: World, e: Enemy, p: Player, speed: number, dt: number): void {
 /** Returns false if it ran into something. */
 function goDir(w: World, e: Enemy, nx: number, ny: number, speed: number, dt: number): boolean {
   const r = ENEMIES[e.type].radius;
-  const ox = e.x, oy = e.y, step = speed * DIFFICULTY.enemySpeed * dt;
-  moveBody(w.floor, e, nx * step, ny * step, r, 0, true);
+  const ox = e.x, oy = e.y, step = speed * TUNING.enemySpeed * dt;
+  moveBody(w.floor, e, nx * step, ny * step, r);
   if (Math.abs(nx) > 0.2) e.facing = nx > 0 ? 1 : -1;
   e.moving = true;
   return Math.hypot(e.x - ox, e.y - oy) > step * 0.5;
@@ -55,7 +73,7 @@ function aimAt(e: Enemy, p: Player) {
 }
 const aimAngle = (e: Enemy) => Math.atan2(e.dirY, e.dirX);
 
-/** Is there a clear straight line (no wall or furniture) between this enemy and the player? */
+/** Is there a clear straight line (no wall or obstacle) between this enemy and the player? */
 function sees(w: World, e: Enemy, p: Player): boolean {
   return clearLine(w.floor, e.x, e.y, p.x, p.y);
 }
@@ -66,14 +84,14 @@ function sees(w: World, e: Enemy, p: Player): boolean {
  */
 function strike(w: World, e: Enemy, range: number, damage: number, unblockable = false): boolean {
   for (const p of w.players) {
-    if (p.dead || p.inSafeRoom || dist(e.x, e.y, p.x, p.y) >= range + 13) continue;
+    if (p.dead || dist(e.x, e.y, p.x, p.y) >= range + 13) continue;
     if (!unblockable && p.parryT > 0) {
-      const def = ENEMIES[e.type], st = effectiveStats(p.weapon);
+      const def = ENEMIES[e.type];
       parrySuccess(w, p, true);
       setState(e, 'chase');
       e.cd = Math.max(e.cd, 0.8);
-      e.stunT = def.boss || def.miniBoss ? PARRY.bossStunTime : PARRY.stunTime;
-      hurtEnemy(w, e, st.damage * st.pellets * PARRY.counterWeaponMult, p);
+      e.stunT = def.boss ? PARRY.bossStunTime : PARRY.stunTime;
+      hurtEnemy(w, e, hitPower(p) * PARRY.counterWeaponMult, p);
       return true;
     }
     if (damagePlayer(w, p, damage)) return true;
@@ -81,29 +99,34 @@ function strike(w: World, e: Enemy, range: number, damage: number, unblockable =
   return false;
 }
 
+function say(w: World, e: Enemy, line: string, color: number, dy = -70): void {
+  const text = ENEMIES[e.type].lines?.[line];
+  if (text) w.events.push({ type: 'text', x: e.x, y: e.y + dy, text, color });
+}
+
 // ------------------------------------------------------------------ shot patterns
 
 type Shot = Partial<Projectile>;
-function shoot(w: World, e: Enemy, kind: Projectile['kind'], angle: number, speed: number, damage: number, o: Shot = {}) {
-  spawnProjectile(w, { kind, x: e.x, y: e.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, damage, radius: 6, life: 2.6, ...o });
+function shoot(w: World, e: Enemy, angle: number, speed: number, damage: number, o: Shot = {}) {
+  spawnProjectile(w, { look: ENEMIES[e.type].shot, spin: true, x: e.x, y: e.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, damage, radius: 6, life: 2.6, ...o });
 }
-function fan(w: World, e: Enemy, kind: Projectile['kind'], count: number, arc: number, speed: number, damage: number, base = aimAngle(e), o: Shot = {}) {
-  for (let i = 0; i < count; i++) shoot(w, e, kind, count === 1 ? base : base - arc / 2 + (arc * i) / (count - 1), speed, damage, o);
+function fan(w: World, e: Enemy, count: number, arc: number, speed: number, damage: number, base = aimAngle(e), o: Shot = {}) {
+  for (let i = 0; i < count; i++) shoot(w, e, count === 1 ? base : base - arc / 2 + (arc * i) / (count - 1), speed, damage, o);
 }
-function ring(w: World, e: Enemy, kind: Projectile['kind'], count: number, speed: number, damage: number, offset = 0, o: Shot = {}) {
-  for (let i = 0; i < count; i++) shoot(w, e, kind, offset + (i / count) * Math.PI * 2, speed, damage, o);
+function ring(w: World, e: Enemy, count: number, speed: number, damage: number, offset = 0, o: Shot = {}) {
+  for (let i = 0; i < count; i++) shoot(w, e, offset + (i / count) * Math.PI * 2, speed, damage, o);
 }
-function zone(w: World, x: number, y: number, r: number, delay: number, damage: number, o: Partial<Zone> = {}) {
-  w.zones.push({ id: newId(w), x, y, r, delay, damage, life: 0, tick: 0, effect: '', effectTime: 0, look: 'blast', dead: false, ...o });
+function zone(w: World, e: Enemy, x: number, y: number, r: number, delay: number, damage: number, o: Partial<Zone> = {}) {
+  w.zones.push({ id: newId(w), x, y, r, delay, damage, life: 0, tick: 0, effect: '', effectTime: 0, look: 'blast', color: ENEMIES[e.type].color, dead: false, ...o });
 }
-/** A random clear spot in the boss room, between min and max pixels from (x, y). */
+/** A random clear spot in the guardian room, between min and max pixels from (x, y). */
 function roomSpot(w: World, e: Enemy, x: number, y: number, min: number, max: number, needLine: boolean): { x: number; y: number } | null {
   const rng = rngOf(w), f = w.floor, r = ENEMIES[e.type].radius + 6;
   for (let i = 0; i < 16; i++) {
     const a = rng.range(0, Math.PI * 2), d = rng.range(min, max);
     const sx = x + Math.cos(a) * d, sy = y + Math.sin(a) * d;
     if (f.bossRoom && !inBossRoom(f, sx, sy)) continue;
-    if (blocked(f, sx, sy, r, 0, true)) continue;
+    if (blocked(f, sx, sy, r)) continue;
     if (needLine && !clearLine(f, e.x, e.y, sx, sy)) continue;
     return { x: sx, y: sy };
   }
@@ -119,18 +142,18 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
   e.moving = false;
   // being shoved back
   if (Math.abs(e.kx) + Math.abs(e.ky) > 1) {
-    moveBody(w.floor, e, e.kx * dt, e.ky * dt, def.radius, 0, true);
+    moveBody(w.floor, e, e.kx * dt, e.ky * dt, def.radius);
     const fr = Math.pow(0.002, dt);
     e.kx *= fr; e.ky *= fr;
   }
-  // stunned by a parry (or by charging into a wall): cannot act
+  // stunned by a parry or a kick (or by charging into a wall): cannot act
   if (e.stunT > 0) { e.stunT -= dt; return; }
   const t = nearestPlayer(w, e.x, e.y);
   const d = t ? dist(e.x, e.y, t.x, t.y) : Infinity;
   const dmg = enemyDamageMult(e);
   const rng = rngOf(w);
 
-  // Enemies do nothing until a player comes close (or attacks them). Boss-room enemies wait
+  // Enemies do nothing until a player comes close (or attacks them). Guardian-room enemies wait
   // for the fight to start (a player walking into the room).
   if (e.state === 'idle') {
     const noticed = e.bossRoom ? w.floor.bossAwake : !!t && d < POPULATION.aggroRange;
@@ -148,15 +171,15 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
     }
   }
 
-  switch (e.type) {
-    case 'old': {
+  switch (def.behavior) {
+    case 'lobber': {
       if (e.state === 'windup') {
         if (e.stateT >= ai.windup) {
           if (t) {
             aimAt(e, t);
-            if (e.level >= ai.tripleFromLevel) fan(w, e, 'coin', 3, ai.tripleArc, ai.coinSpeed, ai.coinDamage * dmg);
-            else shoot(w, e, 'coin', aimAngle(e), ai.coinSpeed, ai.coinDamage * dmg);
-            w.events.push({ type: 'sound', name: 'coin' });
+            if (e.level >= ai.tripleFromLevel) fan(w, e, 3, ai.tripleArc, ai.shotSpeed, ai.shotDamage * dmg);
+            else shoot(w, e, aimAngle(e), ai.shotSpeed, ai.shotDamage * dmg);
+            w.events.push({ type: 'sound', name: 'enemyShot' });
           }
           e.cd = ai.cooldown;
           setState(e, 'chase');
@@ -169,7 +192,7 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
       }
       break;
     }
-    case 'drunk': {
+    case 'lunger': {
       if (e.state === 'windup') {
         if (e.stateT >= ai.windup) setState(e, 'lunge');
       } else if (e.state === 'lunge') {
@@ -181,7 +204,7 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
       } else if (t) {
         if (d < ai.lungeRange && e.cd <= 0 && sees(w, e, t)) { aimAt(e, t); setState(e, 'windup'); }
         else {
-          // stagger: weave from side to side on the way in
+          // weave from side to side on the way in
           const v = dirToPlayer(w, e, t);
           const a = Math.atan2(v.y, v.x) + Math.sin(w.time * 2.3 + e.seed * 20) * ai.wobble;
           goDir(w, e, Math.cos(a), Math.sin(a), def.speed, dt);
@@ -189,24 +212,24 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
       }
       break;
     }
-    case 'dealer': {
+    case 'fanner': {
       if (e.state === 'windup') {
         if (t) aimAt(e, t);
         if (e.stateT >= ai.windup) {
           e.atk++;
           if (e.atk % 3 === 0) { setState(e, 'stream'); e.a = aimAngle(e); }
           else {
-            fan(w, e, 'card', ai.fanCount, ai.fanArc, ai.cardSpeed, ai.cardDamage * dmg);
-            w.events.push({ type: 'sound', name: 'card' });
+            fan(w, e, ai.fanCount, ai.fanArc, ai.shotSpeed, ai.shotDamage * dmg);
+            w.events.push({ type: 'sound', name: 'enemyFan' });
             e.cd = ai.cooldown; setState(e, 'chase');
           }
         }
       } else if (e.state === 'stream') {
-        // a long sweeping stream of cards
+        // a long sweeping stream of shots
         while (e.n < ai.streamCount && e.stateT >= e.n * ai.streamGap) {
           const k = e.n / (ai.streamCount - 1) - 0.5;
-          shoot(w, e, 'card', e.a + k * ai.streamSweep * (e.seed < 0.5 ? 1 : -1), ai.streamSpeed, ai.cardDamage * dmg);
-          w.events.push({ type: 'sound', name: 'card' });
+          shoot(w, e, e.a + k * ai.streamSweep * (e.seed < 0.5 ? 1 : -1), ai.streamSpeed, ai.shotDamage * dmg);
+          w.events.push({ type: 'sound', name: 'enemyFan' });
           e.n++;
         }
         if (e.n >= ai.streamCount) { e.cd = ai.cooldown * 1.2; setState(e, 'chase'); }
@@ -222,12 +245,12 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
       }
       break;
     }
-    case 'waitress': {
+    case 'bomber': {
       if (e.state === 'windup') {
         if (e.stateT >= ai.windup) {
           if (t) {
-            // lobbed where the player is standing: it lands a moment later
-            zone(w, t.x, t.y, ai.splashRadius, ai.lobDelay, ai.splashDamage * dmg, { life: ai.puddleTime, tick: ai.puddleTick * dmg, effect: 'slow', effectTime: 0.5, look: 'puddle' });
+            // lobbed where the player is standing: it lands a moment later and leaves a pool
+            zone(w, e, t.x, t.y, ai.splashRadius, ai.lobDelay, ai.splashDamage * dmg, { life: ai.poolTime, tick: ai.poolTick * dmg, effect: 'slow', effectTime: 0.5, look: 'pool' });
             w.events.push({ type: 'sound', name: 'lob' });
           }
           e.cd = ai.cooldown; setState(e, 'chase');
@@ -243,13 +266,13 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
       }
       break;
     }
-    case 'highroller': {
+    case 'ringer': {
       if (e.state === 'windup') {
         if (e.stateT >= ai.windup) setState(e, 'rings');
       } else if (e.state === 'rings') {
         while (e.n < ai.ringWaves && e.stateT >= e.n * ai.ringGap) {
-          ring(w, e, 'chip', ai.ringCount, ai.ringSpeed, ai.ringDamage * dmg, e.seed * 6 + (e.n % 2) * (Math.PI / ai.ringCount), { chipIdx: 3, life: 3 });
-          w.events.push({ type: 'sound', name: 'dice' });
+          ring(w, e, ai.ringCount, ai.ringSpeed, ai.ringDamage * dmg, e.seed * 6 + (e.n % 2) * (Math.PI / ai.ringCount), { life: 3 });
+          w.events.push({ type: 'sound', name: 'enemyRing' });
           e.n++;
         }
         if (e.n >= ai.ringWaves) { e.cd = ai.cooldown; setState(e, 'chase'); }
@@ -259,8 +282,8 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
       }
       break;
     }
-    case 'bachelor': {
-      const speed = def.speed * (e.buffT > 0 ? ai.rallySpeed : 1) * (e.angry && !groomAlive(w) ? ai.avengeSpeed : 1);
+    case 'swarmer': {
+      const speed = def.speed * (e.buffT > 0 ? ai.rallySpeed : 1) * (e.angry && e.bossRoom && !leaderAlive(w) ? ai.avengeSpeed : 1);
       if (e.state === 'windup') {
         if (e.stateT >= ai.windup) {
           strike(w, e, ai.punchRange + 10, ai.punchDamage * dmg);
@@ -269,7 +292,7 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
       } else if (t) {
         if (d < ai.punchRange + 13 && e.cd <= 0) { aimAt(e, t); setState(e, 'windup'); }
         else if (d > 80) {
-          // circle in as a pack rather than a straight line
+          // circle in as a pack rather than in a straight line
           const a = e.seed * Math.PI * 2 + w.time * 0.9;
           const v = dirToPlayer(w, e, t);
           // straight line of sight: swing wide around the target; otherwise just follow the path
@@ -279,61 +302,30 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
       }
       break;
     }
-    case 'security': {
-      const homeD = dist(e.x, e.y, e.homeX, e.homeY);
-      if (e.state === 'guard') {
-        e.facing = e.homeX < w.floor.w * 24 ? 1 : -1;
-        if (t && (d < ai.aggroRange || (e.angry && d < ai.leash))) {
-          setState(e, 'chase');
-          w.events.push({ type: 'text', x: e.x, y: e.y - 56, text: 'HEY!', color: 0xff5a5a });
-        }
-        e.angry = false;
-      } else if (e.state === 'return') {
-        e.hp = Math.min(e.maxHp, e.hp + ai.regen * dt);
-        if (homeD < 6) setState(e, 'guard');
-        else go(w, e, e.homeX, e.homeY, def.speed, dt);
-        if (t && e.angry && dist(t.x, t.y, e.homeX, e.homeY) < ai.leash * 0.8) setState(e, 'chase');
-        e.angry = false;
-      } else if (e.state === 'windup') {
-        if (e.stateT >= ai.windup) {
-          strike(w, e, ai.batonRange + 12, ai.batonDamage * dmg);
-          if (e.state === 'windup') { e.cd = ai.cooldown; setState(e, 'chase'); }
-        }
-      } else {
-        // chase
-        if (!t || (!e.hunt && homeD > ai.leash)) { setState(e, 'return'); e.angry = false; }
-        else if (d < ai.batonRange + 13 && e.cd <= 0) { aimAt(e, t); setState(e, 'windup'); }
-        else if (d > ai.batonRange) chase(w, e, t, def.speed, dt);
-      }
-      break;
-    }
 
-    // ---------------------------------------------------------------- THE GROOM
-    case 'groom': {
-      if (e.phase === 1 && e.hp < e.maxHp * 0.5) {
-        e.phase = 2;
-        w.events.push({ type: 'text', x: e.x, y: e.y - 70, text: 'OPEN BAR!!', color: 0xffe14a });
-      }
+    // ---------------------------------------------------------------- WARLORD
+    case 'warlord': {
+      if (e.phase === 1 && e.hp < e.maxHp * 0.5) { e.phase = 2; say(w, e, 'phase2', 0xffe14a); }
       const after = () => { e.cd = e.phase === 2 ? ai.phase2Cooldown : ai.attackCooldown; setState(e, 'chase'); };
       if (e.state === 'windup') {
         if (e.stateT >= ai.sprayWindup) {
-          fan(w, e, 'champagne', ai.sprayCount + (e.phase === 2 ? 2 : 0), ai.sprayArc, ai.spraySpeed, ai.sprayDamage * dmg);
+          fan(w, e, ai.sprayCount + (e.phase === 2 ? 2 : 0), ai.sprayArc, ai.spraySpeed, ai.sprayDamage * dmg);
           w.events.push({ type: 'sound', name: 'spray' });
           after();
         }
-      } else if (e.state === 'corkWind') {
+      } else if (e.state === 'boltWind') {
         if (t) aimAt(e, t);
-        if (e.stateT >= ai.corkWindup) {
-          fan(w, e, 'cork', ai.corkCount, ai.corkArc, ai.corkSpeed, ai.corkDamage * dmg, aimAngle(e), { bounces: ai.corkBounces, life: 3.4, radius: 7 });
-          w.events.push({ type: 'sound', name: 'cork' });
+        if (e.stateT >= ai.boltWindup) {
+          fan(w, e, ai.boltCount, ai.boltArc, ai.boltSpeed, ai.boltDamage * dmg, aimAngle(e), { bounces: ai.boltBounces, life: 3.4, radius: 7 });
+          w.events.push({ type: 'sound', name: 'enemyShot' });
           after();
         }
       } else if (e.state === 'spinWind') {
         if (e.stateT >= ai.spinWindup) { setState(e, 'spin'); e.a = rng.range(0, 6.28); }
       } else if (e.state === 'spin') {
-        // spins on the spot spraying champagne in a spiral
+        // spins on the spot throwing shots out in a spiral
         while (e.stateT >= e.n * ai.spinGap && e.n * ai.spinGap < ai.spinTime) {
-          for (let k = 0; k < ai.spinArms; k++) shoot(w, e, 'champagne', e.a + (k / ai.spinArms) * Math.PI * 2, ai.spinSpeed, ai.spinDamage * dmg, { life: 3 });
+          for (let k = 0; k < ai.spinArms; k++) shoot(w, e, e.a + (k / ai.spinArms) * Math.PI * 2, ai.spinSpeed, ai.spinDamage * dmg, { life: 3 });
           e.a += ai.spinTurn; e.n++;
           if (e.n % 4 === 0) w.events.push({ type: 'sound', name: 'spray' });
         }
@@ -341,49 +333,32 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
       } else if (t) {
         if (e.cd2 <= 0 && d < 700) {
           e.cd2 = ai.rallyCooldown;
-          for (const o of w.enemies) if (o.type === 'bachelor' && !o.dead) o.buffT = ai.rallyTime;
-          w.events.push({ type: 'text', x: e.x, y: e.y - 60, text: "LET'S GOOO!", color: 0xffe14a });
+          for (const o of w.enemies) if (ENEMIES[o.type].behavior === 'swarmer' && o.bossRoom && !o.dead) o.buffT = ai.rallyTime;
+          say(w, e, 'rally', 0xffe14a, -60);
         }
         if (e.cd <= 0 && d < ai.sprayRange && sees(w, e, t)) {
           aimAt(e, t);
           const r = rng.next();
           e.atk++;
-          setState(e, e.phase === 2 && e.atk % 3 === 0 ? 'spinWind' : r < 0.45 ? 'corkWind' : 'windup');
+          setState(e, e.phase === 2 && e.atk % 3 === 0 ? 'spinWind' : r < 0.45 ? 'boltWind' : 'windup');
         } else if (d > 200) chase(w, e, t, def.speed, dt);
       }
       break;
     }
 
-    // ---------------------------------------------------------------- THE SPEED DEALER (D28)
-    case 'speeddealer': {
-      // The longer the fight goes on, the faster he takes your chips.
-      const f = w.floor;
-      const rate = Math.min(ai.drainMax, ai.drainStart + ai.drainGrowth * f.fightT);
-      e.t2 += rate * dt;
-      if (e.t2 >= 1) {
-        const whole = Math.floor(e.t2); e.t2 -= whole;
-        for (const p of w.players) {
-          if (p.dead || !inBossRoom(f, p.x, p.y)) continue;
-          const take = Math.min(p.chips, whole);
-          p.chips -= take; e.pot += take;
-        }
-      }
-      if (t && Math.floor(f.fightT) !== Math.floor(f.fightT - dt)) w.events.push({ type: 'drain', x: t.x, y: t.y, amount: Math.round(rate) });
-
-      if (e.phase === 1 && e.hp < e.maxHp * 0.4) {
-        e.phase = 2;
-        w.events.push({ type: 'text', x: e.x, y: e.y - 70, text: 'ALL IN.', color: 0xff3b3b });
-      }
+    // ---------------------------------------------------------------- DUELIST
+    case 'duelist': {
+      if (e.phase === 1 && e.hp < e.maxHp * ai.phase2At) { e.phase = 2; say(w, e, 'phase2', 0xff3b3b); }
       const two = e.phase === 2;
       if (e.state === 'dart') {
-        // zips to a new spot faster than you can track him
+        // zips to a new spot faster than you can track
         const arrived = dist(e.x, e.y, e.homeX, e.homeY) < 14 || !go(w, e, e.homeX, e.homeY, ai.dartSpeed, dt) || e.stateT > 0.7;
         if (arrived) {
           if (t) {
             aimAt(e, t);
-            fan(w, e, 'card', ai.fanCount, ai.fanArc, ai.cardSpeed, ai.cardDamage * dmg);
-            if (two) fan(w, e, 'card', ai.fanCount - 1, ai.fanArc * 0.85, ai.cardSpeed * 0.72, ai.cardDamage * dmg);
-            w.events.push({ type: 'sound', name: 'card' });
+            fan(w, e, ai.fanCount, ai.fanArc, ai.shotSpeed, ai.shotDamage * dmg);
+            if (two) fan(w, e, ai.fanCount - 1, ai.fanArc * 0.85, ai.shotSpeed * 0.72, ai.shotDamage * dmg);
+            w.events.push({ type: 'sound', name: 'enemyFan' });
           }
           e.atk++;
           e.cd = two ? ai.phase2Pause : ai.dartPause;
@@ -392,23 +367,22 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
       } else if (e.state === 'slashWind') {
         if (e.stateT >= ai.slashWindup) setState(e, 'slash');
       } else if (e.state === 'slash') {
-        // a blink-fast lunge straight through you: parry it and he is wide open
+        // a blink-fast lunge straight through you: parry it and the duelist is wide open
         goDir(w, e, e.dirX, e.dirY, ai.slashSpeed, dt);
         if (e.n === 0 && strike(w, e, def.radius + 8, ai.slashDamage * dmg)) e.n = 1;
         if (e.state === 'slash' && e.stateT >= ai.slashTime) { e.atk++; e.cd = 0.35; setState(e, 'chase'); }
-      } else if (e.state === 'shuffleWind') {
-        if (e.stateT >= ai.shuffleWindup) { setState(e, 'shuffle'); e.a = rng.range(0, 6.28); }
-      } else if (e.state === 'shuffle') {
-        // deals the whole deck out in a spiral
+      } else if (e.state === 'spiralWind') {
+        if (e.stateT >= ai.spiralWindup) { setState(e, 'spiral'); e.a = rng.range(0, 6.28); }
+      } else if (e.state === 'spiral') {
         const arms = two ? 3 : 2;
-        while (e.stateT >= e.n * ai.shuffleGap && e.n * ai.shuffleGap < ai.shuffleTime) {
-          for (let k = 0; k < arms; k++) shoot(w, e, 'card', e.a + (k / arms) * Math.PI * 2, ai.shuffleSpeed, ai.shuffleDamage * dmg, { life: 3.2 });
-          e.a += ai.shuffleTurn * (e.atk % 2 ? 1 : -1); e.n++;
-          if (e.n % 3 === 0) w.events.push({ type: 'sound', name: 'card' });
+        while (e.stateT >= e.n * ai.spiralGap && e.n * ai.spiralGap < ai.spiralTime) {
+          for (let k = 0; k < arms; k++) shoot(w, e, e.a + (k / arms) * Math.PI * 2, ai.spiralSpeed, ai.spiralDamage * dmg, { life: 3.2 });
+          e.a += ai.spiralTurn * (e.atk % 2 ? 1 : -1); e.n++;
+          if (e.n % 3 === 0) w.events.push({ type: 'sound', name: 'enemyFan' });
         }
-        if (e.stateT >= ai.shuffleTime) { e.atk++; e.cd = 0.6; setState(e, 'chase'); }
+        if (e.stateT >= ai.spiralTime) { e.atk++; e.cd = 0.6; setState(e, 'chase'); }
       } else if (t && e.cd <= 0) {
-        if (e.atk % ai.shuffleEvery === ai.shuffleEvery - 1) setState(e, 'shuffleWind');
+        if (e.atk % ai.spiralEvery === ai.spiralEvery - 1) setState(e, 'spiralWind');
         else if (d < ai.slashRange && rng.chance(0.6)) { aimAt(e, t); setState(e, 'slashWind'); }
         else {
           const spot = roomSpot(w, e, t.x, t.y, ai.dartMin, ai.dartMax, true);
@@ -419,20 +393,20 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
       break;
     }
 
-    // ---------------------------------------------------------------- BIG PHARMA (D27)
-    case 'bigpharma': {
+    // ---------------------------------------------------------------- SORCERER
+    case 'sorcerer': {
       if (e.phase === 1 && e.hp < e.maxHp * 0.5 && e.state !== 'morph') {
-        // second phase: he overdoses on his own supply and becomes a giant with laser eyes
+        // second form: cannot be hurt while it changes
         setState(e, 'morph');
         w.projectiles = w.projectiles.filter((q) => q.fromPlayer);
-        w.events.push({ type: 'text', x: e.x, y: e.y - 80, text: 'SIDE EFFECTS MAY INCLUDE...', color: 0x9aff6a });
+        say(w, e, 'morph1', def.color, -80);
         w.events.push({ type: 'sound', name: 'morph' });
       }
       const after = () => { e.atk++; e.cd = e.phase === 2 ? ai.phase2Cooldown : ai.castCooldown; setState(e, 'chase'); };
       if (e.state === 'morph') {
         if (e.stateT >= ai.morphTime) {
           e.phase = 2; e.cd = 0.8; e.atk = 0; setState(e, 'chase');
-          w.events.push({ type: 'text', x: e.x, y: e.y - 120, text: '...LASER EYES.', color: 0xff3b3b });
+          say(w, e, 'morph2', 0xff3b3b, -120);
           w.events.push({ type: 'shockwave', x: e.x, y: e.y });
         }
       } else if (e.state === 'blink') {
@@ -443,21 +417,21 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
           e.n = 1;
         }
         if (e.stateT >= ai.blinkTime) setState(e, 'chase');
-      } else if (e.state === 'pills') {
-        // volleys of pills that curve toward you
-        while (e.n < ai.pillBursts && e.stateT >= ai.pillWindup + e.n * ai.pillGap) {
+      } else if (e.state === 'orbs') {
+        // volleys of shots that curve toward you
+        while (e.n < ai.orbBursts && e.stateT >= ai.orbWindup + e.n * ai.orbGap) {
           if (t) aimAt(e, t);
-          fan(w, e, 'pill', ai.pillCount, ai.pillArc, ai.pillSpeed, ai.pillDamage * dmg, aimAngle(e), { homing: ai.pillHoming, life: ai.pillLife, effect: 'slow' });
-          w.events.push({ type: 'sound', name: 'pill' });
+          fan(w, e, ai.orbCount, ai.orbArc, ai.orbSpeed, ai.orbDamage * dmg, aimAngle(e), { homing: ai.orbHoming, life: ai.orbLife, effect: 'slow' });
+          w.events.push({ type: 'sound', name: 'enemyOrb' });
           e.n++;
         }
-        if (e.n >= ai.pillBursts) after();
+        if (e.n >= ai.orbBursts) after();
       } else if (e.state === 'clouds') {
         if (e.stateT >= ai.cloudWindup) {
-          // gas clouds that linger and slow you down
+          // clouds that linger and slow you down
           for (let i = 0; i < ai.cloudCount && t; i++) {
             const a = rng.range(0, 6.28), r = i === 0 ? 0 : rng.range(90, 190);
-            zone(w, t.x + Math.cos(a) * r, t.y + Math.sin(a) * r, ai.cloudRadius, ai.cloudDelay + i * 0.12, ai.cloudDamage * dmg, { life: ai.cloudTime, tick: ai.cloudTick * dmg, effect: 'slow', effectTime: 0.6, look: 'cloud' });
+            zone(w, e, t.x + Math.cos(a) * r, t.y + Math.sin(a) * r, ai.cloudRadius, ai.cloudDelay + i * 0.12, ai.cloudDamage * dmg, { life: ai.cloudTime, tick: ai.cloudTick * dmg, effect: 'slow', effectTime: 0.6, look: 'cloud' });
           }
           w.events.push({ type: 'sound', name: 'lob' });
           after();
@@ -466,60 +440,57 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
         if (t) aimAt(e, t);
         if (e.stateT >= ai.curseWindup) {
           // a fast bolt that weakens your damage
-          fan(w, e, 'curse', e.phase === 2 ? 3 : 1, 0.5, ai.curseSpeed, ai.curseDamage * dmg, aimAngle(e), { effect: 'weak', radius: 8 });
+          fan(w, e, e.phase === 2 ? 3 : 1, 0.5, ai.curseSpeed, ai.curseDamage * dmg, aimAngle(e), { effect: 'weak', radius: 8, look: 'curse' });
           w.events.push({ type: 'sound', name: 'curse' });
           after();
         }
-      } else if (e.state === 'lasers') {
-        if (e.stateT >= ai.laserWindup + ai.laserTime + 0.2) after();
+      } else if (e.state === 'beams') {
+        if (e.stateT >= ai.beamWindup + ai.beamTime + 0.2) after();
       } else if (e.state === 'sweep') {
-        // one beam turning all the way round, with rings of pills on top
-        while (e.stateT >= ai.laserWindup + e.n * ai.ringEvery && e.stateT < ai.laserWindup + ai.sweepTime) {
-          ring(w, e, 'pill', ai.ringCount, ai.ringSpeed, ai.pillDamage * dmg, e.n * 0.26, { life: 4 });
-          w.events.push({ type: 'sound', name: 'pill' });
+        // one beam turning all the way round, with rings of shots on top
+        while (e.stateT >= ai.beamWindup + e.n * ai.ringEvery && e.stateT < ai.beamWindup + ai.sweepTime) {
+          ring(w, e, ai.ringCount, ai.ringSpeed, ai.orbDamage * dmg, e.n * 0.26, { life: 4 });
+          w.events.push({ type: 'sound', name: 'enemyOrb' });
           e.n++;
         }
-        if (e.stateT >= ai.laserWindup + ai.sweepTime + 0.2) after();
+        if (e.stateT >= ai.beamWindup + ai.sweepTime + 0.2) after();
       } else if (t) {
         if (e.phase === 1) {
           if (e.buffT <= 0) { e.buffT = ai.blinkEvery; setState(e, 'blink'); }
-          else if (e.cd <= 0) setState(e, ['pills', 'clouds', 'curse'][e.atk % 3]);
+          else if (e.cd <= 0) setState(e, ['orbs', 'clouds', 'curse'][e.atk % 3]);
           else if (d < 230) goDir(w, e, (e.x - t.x) / d, (e.y - t.y) / d, def.speed, dt);
           else if (d > 430 || !sees(w, e, t)) chase(w, e, t, def.speed, dt);
         } else if (e.cd <= 0) {
           aimAt(e, t);
           const pick = e.atk % 4;
           const beam = (angle: number, turn: number, life: number) => w.beams.push({
-            id: newId(w), ownerId: e.id, angle, turn, delay: ai.laserWindup, life, width: ai.laserWidth, length: ai.laserLength, reach: ai.laserLength, damage: ai.laserDamage * dmg, dead: false,
+            id: newId(w), ownerId: e.id, angle, turn, delay: ai.beamWindup, life, width: ai.beamWidth, length: ai.beamLength, reach: ai.beamLength, damage: ai.beamDamage * dmg, color: def.color, dead: false,
           });
           if (pick === 0 || pick === 2) {
-            // two eye beams that start either side of you and sweep across
+            // two beams that start either side of you and sweep across
             const a = aimAngle(e);
-            beam(a - ai.laserSpread, ai.laserTurn, ai.laserTime);
-            beam(a + ai.laserSpread, -ai.laserTurn, ai.laserTime);
-            setState(e, 'lasers');
-          } else if (pick === 1) setState(e, 'pills');
+            beam(a - ai.beamSpread, ai.beamTurn, ai.beamTime);
+            beam(a + ai.beamSpread, -ai.beamTurn, ai.beamTime);
+            setState(e, 'beams');
+          } else if (pick === 1) setState(e, 'orbs');
           else {
             beam(aimAngle(e) + Math.PI, ai.sweepTurn * (rng.chance(0.5) ? 1 : -1), ai.sweepTime);
             setState(e, 'sweep');
           }
-          if (e.state !== 'pills') w.events.push({ type: 'sound', name: 'laserCharge' });
+          if (e.state !== 'orbs') w.events.push({ type: 'sound', name: 'beamCharge' });
         } else if (d > 150) chase(w, e, t, ai.giantSpeed, dt);
       }
       break;
     }
 
-    // ---------------------------------------------------------------- THE PIT BOSS (D29)
-    case 'pitboss': {
-      if (e.phase === 1 && e.hp < e.maxHp * 0.5) {
-        e.phase = 2;
-        w.events.push({ type: 'text', x: e.x, y: e.y - 110, text: "NOW YOU'VE DONE IT.", color: 0xff3b3b });
-      }
+    // ---------------------------------------------------------------- TYRANT
+    case 'tyrant': {
+      if (e.phase === 1 && e.hp < e.maxHp * 0.5) { e.phase = 2; say(w, e, 'phase2', 0xff3b3b, -110); }
       const two = e.phase === 2;
       const fast = two ? 0.8 : 1;
       const afterAttack = () => { e.cd = two ? ai.phase2Cooldown : ai.attackCooldown; setState(e, 'chase'); };
       const stomp = () => {
-        w.shockwaves.push({ id: newId(w), x: e.x, y: e.y, r: 20, maxR: ai.stompRadius, speed: ai.stompSpeed, damage: ai.stompDamage * dmg, hit: [], dead: false });
+        w.shockwaves.push({ id: newId(w), x: e.x, y: e.y, r: 20, maxR: ai.stompRadius, speed: ai.stompSpeed, damage: ai.stompDamage * dmg, color: def.color, hit: [], dead: false });
         w.events.push({ type: 'shockwave', x: e.x, y: e.y });
       };
       if (e.state === 'counter') {
@@ -528,20 +499,20 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
         if (e.stateT >= ai.stompWindup * fast) { stomp(); if (two) setState(e, 'stomp2'); else afterAttack(); }
       } else if (e.state === 'stomp2') {
         if (e.stateT >= ai.stomp2Delay) { stomp(); afterAttack(); }
-      } else if (e.state === 'diceWind') {
-        if (e.stateT >= ai.diceWindup * fast) {
+      } else if (e.state === 'fanWind') {
+        if (e.stateT >= ai.fanWindup * fast) {
           if (t) aimAt(e, t);
-          fan(w, e, 'dice', ai.diceCount, ai.diceArc, ai.diceSpeed, ai.diceDamage * dmg, aimAngle(e), { bounces: ai.diceBounces, life: 3 });
-          if (two) fan(w, e, 'dice', ai.diceCount - 1, ai.diceArc, ai.diceSpeed * 0.7, ai.diceDamage * dmg, aimAngle(e), { bounces: ai.diceBounces, life: 3.4 });
-          w.events.push({ type: 'sound', name: 'dice' });
+          fan(w, e, ai.fanCount, ai.fanArc, ai.fanSpeed, ai.fanDamage * dmg, aimAngle(e), { bounces: ai.fanBounces, life: 3 });
+          if (two) fan(w, e, ai.fanCount - 1, ai.fanArc, ai.fanSpeed * 0.7, ai.fanDamage * dmg, aimAngle(e), { bounces: ai.fanBounces, life: 3.4 });
+          w.events.push({ type: 'sound', name: 'enemyRing' });
           afterAttack();
         }
       } else if (e.state === 'rainWind') {
         if (e.stateT >= ai.rainWindup * fast) {
-          // chips rain from the ceiling: get out of the circles
+          // fire falls from above: get out of the circles
           for (let i = 0; i < ai.rainCount + (two ? 3 : 0) && t; i++) {
             const a = rng.range(0, 6.28), r = i < 2 ? i * 40 : rng.range(60, ai.rainSpread);
-            zone(w, t.x + Math.cos(a) * r, t.y + Math.sin(a) * r, ai.rainRadius, ai.rainDelay + i * 0.09, ai.rainDamage * dmg);
+            zone(w, e, t.x + Math.cos(a) * r, t.y + Math.sin(a) * r, ai.rainRadius, ai.rainDelay + i * 0.09, ai.rainDamage * dmg);
           }
           w.events.push({ type: 'sound', name: 'lob' });
           afterAttack();
@@ -550,18 +521,18 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
         if (t) aimAt(e, t);
         if (e.stateT >= ai.chargeWindup * fast) setState(e, 'charge');
       } else if (e.state === 'charge') {
-        // cannot be parried: dash out of the way. If he hits a wall he stuns himself.
+        // cannot be parried: dash out of the way. Hitting a wall stuns the tyrant.
         const moved = goDir(w, e, e.dirX, e.dirY, ai.chargeSpeed, dt);
         if (e.n === 0 && strike(w, e, def.radius + 6, ai.chargeDamage * dmg, true)) e.n = 1;
         if (!moved && e.stateT > 0.12) {
           afterAttack();
           e.stunT = ai.wallDaze;
-          w.events.push({ type: 'text', x: e.x, y: e.y - 110, text: 'CRASH!', color: 0xffe14a });
+          say(w, e, 'crash', 0xffe14a, -110);
           w.events.push({ type: 'sound', name: 'shockwave' });
         } else if (e.stateT >= ai.chargeTime) afterAttack();
       } else if (t) {
-        // D29 — the Smash-style counter: he reads a wind-up (a chip throw or a charging gun) and braces to throw it back.
-        const sawWindup = w.players.some((p) => !p.dead && (p.chargeT >= CHIP_THROW.windupThreshold || p.gunCharge >= CHIP_THROW.windupThreshold) && dist(p.x, p.y, e.x, e.y) < ai.counterSightRange);
+        // The counter: it reads a wind-up (a charging weapon) and braces to throw the hit back. It also does it unprompted now and then.
+        const sawWindup = w.players.some((p) => !p.dead && p.charge >= ai.counterWindupThreshold && dist(p.x, p.y, e.x, e.y) < ai.counterSightRange);
         if (e.cd2 <= 0 && (sawWindup || e.buffT <= 0)) {
           e.buffT = ai.randomCounterEvery * rng.range(0.7, 1.3);
           setState(e, 'counter');
@@ -570,7 +541,7 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
           const r = rng.next();
           aimAt(e, t);
           if (d < 230) setState(e, r < 0.45 ? 'stompWind' : r < 0.75 ? 'chargeWind' : 'rainWind');
-          else setState(e, r < 0.35 ? 'diceWind' : r < 0.6 ? 'chargeWind' : r < 0.85 ? 'rainWind' : 'stompWind');
+          else setState(e, r < 0.35 ? 'fanWind' : r < 0.6 ? 'chargeWind' : r < 0.85 ? 'rainWind' : 'stompWind');
         } else if (d > 70) chase(w, e, t, def.speed * (two ? 1.25 : 1), dt);
       }
       break;
@@ -578,8 +549,27 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
   }
 }
 
-function groomAlive(w: World): boolean {
-  return w.enemies.some((o) => o.type === 'groom' && !o.dead);
+/** Is the guardian room's leader still standing? */
+function leaderAlive(w: World): boolean {
+  return w.enemies.some((o) => o.bossRoom && ENEMIES[o.type].boss && !o.dead);
+}
+
+/**
+ * A tyrant in its counter stance throws a player's hit straight back. Returns true if it did
+ * (the hit does nothing).
+ */
+export function tryCounter(w: World, e: Enemy, by: Player | null, charged: boolean): boolean {
+  const def = ENEMIES[e.type];
+  if (def.behavior !== 'tyrant' || e.state !== 'counter') return false;
+  const ai = def.ai;
+  const tgt = by ?? w.players[0];
+  const d = dist(e.x, e.y, tgt.x, tgt.y) || 1;
+  spawnProjectile(w, {
+    kind: 'reflect', look: 'reflect', spin: true, x: e.x, y: e.y, vx: ((tgt.x - e.x) / d) * ai.reflectSpeed, vy: ((tgt.y - e.y) / d) * ai.reflectSpeed,
+    damage: (charged ? ai.reflectChargedDamage : ai.reflectDamage) * enemyDamageMult(e), radius: 7, life: 2,
+  });
+  w.events.push({ type: 'counter', x: e.x, y: e.y });
+  return true;
 }
 
 /** Keep enemies from standing inside each other. */
@@ -587,14 +577,13 @@ export function separateEnemies(w: World): void {
   const es = w.enemies;
   for (let i = 0; i < es.length; i++) for (let j = i + 1; j < es.length; j++) {
     const a = es[i], b = es[j];
-    if (a.state === 'guard' || b.state === 'guard') continue;
     const min = enemyRadius(a) + enemyRadius(b);
     const dx = b.x - a.x, dy = b.y - a.y;
     if (Math.abs(dx) >= min || Math.abs(dy) >= min) continue;
     const d = Math.hypot(dx, dy);
     if (d >= min || d < 0.01) continue;
     const push = (min - d) / 2, nx = dx / d, ny = dy / d;
-    if (!ENEMIES[a.type].boss) moveBody(w.floor, a, -nx * push, -ny * push, ENEMIES[a.type].radius, 0, true);
-    if (!ENEMIES[b.type].boss) moveBody(w.floor, b, nx * push, ny * push, ENEMIES[b.type].radius, 0, true);
+    if (!ENEMIES[a.type].boss) moveBody(w.floor, a, -nx * push, -ny * push, ENEMIES[a.type].radius);
+    if (!ENEMIES[b.type].boss) moveBody(w.floor, b, nx * push, ny * push, ENEMIES[b.type].radius);
   }
 }
