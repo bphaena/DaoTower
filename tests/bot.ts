@@ -5,8 +5,8 @@ import { inBossRoom, tileAt, tileHeight } from '../src/sim/map';
 import { clearLine } from '../src/sim/path';
 import { emptyInput, type InputCmd, type World } from '../src/sim/types';
 
-export interface Bot { field: Int32Array; goalKey: string; healed: boolean }
-export const newBot = (): Bot => ({ field: new Int32Array(0), goalKey: '', healed: false });
+export interface Bot { field: Int32Array; goalKey: string; healed: boolean; mended: boolean }
+export const newBot = (): Bot => ({ field: new Int32Array(0), goalKey: '', healed: false, mended: false });
 
 /** distance-to-goal for every walkable tile (so the bot can path around walls) */
 function flow(w: World, gx: number, gy: number): Int32Array {
@@ -38,8 +38,9 @@ export function botInput(w: World, bot: Bot): InputCmd {
   // menus: always take the way forward
   if (p.menu) {
     const k = p.menu.kind;
-    cmd.actions = [k === 'tower' ? { type: 'enterTower' } : k === 'ascend' ? { type: 'ascend' } : k === 'healer' ? { type: 'heal' } : { type: 'closeMenu' }];
+    cmd.actions = [k === 'tower' ? { type: 'enterTower' } : k === 'ascend' ? { type: 'ascend' } : k === 'healer' ? { type: 'heal' } : k === 'smith' ? { type: 'repair' } : { type: 'closeMenu' }];
     if (k === 'healer') { bot.healed = true; cmd.actions.push({ type: 'closeMenu' }); }
+    if (k === 'smith') { bot.mended = true; cmd.actions.push({ type: 'closeMenu' }); }
     return cmd;
   }
 
@@ -47,11 +48,14 @@ export function botInput(w: World, bot: Bot): InputCmd {
   let goal = { x: p.x, y: p.y }, key = 'none', use = false;
   if (w.loc.kind === 'town') {
     const healer = prop('healer')!, gate = prop('towerGate')!;
+    const smith = prop('smith');
+    const worn = [p.weapon, p.offhand, p.robe, p.boots].some((g) => g && g.durability < 60);
     if (!bot.healed && p.hp < p.maxHp) { goal = { x: healer.x, y: healer.y + TILE }; key = 'healer'; }
+    else if (!bot.mended && worn && smith) { goal = { x: smith.x, y: smith.y + TILE }; key = 'smith'; }
     else { goal = { x: gate.x, y: gate.y + TILE }; key = 'gate'; }
     use = d(goal) < 30;
   } else if (w.loc.kind === 'tower') {
-    bot.healed = false;
+    bot.healed = false; bot.mended = false;
     const br = f.bossRoom!;
     // Hard: go and get the gear a death left behind before anything else
     const mine = !p.weapon ? w.pickups.find((k) => k.kind === 'gear' && k.keep) : w.pickups.find((k) => k.kind === 'armor' && k.keep);

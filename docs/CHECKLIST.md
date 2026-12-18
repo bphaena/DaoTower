@@ -3,7 +3,7 @@
 Every design item from `GAME_BRIEF.md`, with the version it belongs to and where it stands.
 Status is one of: **done**, **in progress**, **not started**. "Done (V1 part)" means the piece scheduled for V1 is built and more comes later.
 
-Last updated: 2026-12-18 (V1 released to the main link; V2 built and on the beta).
+Last updated: 2026-12-18 (V2 released to the main link).
 
 ## The ten V1 items (brief, section 4)
 

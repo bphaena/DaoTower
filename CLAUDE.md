@@ -4,8 +4,7 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 
 ## Where things stand
 
-- **V1 is released** on the main game link (2026-12-18).
-- **V2 is built and on the beta** ("the full incarnation"): five lands in a random order, floor shapes, chests and champions, robes and boots with arts, choosing how you look, a house, the true form, the altar, returning to a world or being born into a new one. It is not released to the main link until the owner says "release it".
+- **V2 is released** on the main game link (2026-12-18, "the full incarnation"): five lands in a random order, floor shapes, chests and champions, robes and boots with arts, choosing how you look, a house, the true form, the altar, returning to a world or being born into a new one.
 - Do not start V3 until the owner says go (brief, section 4).
 - Open questions Q2 to Q13 still use their defaults. They are logged in `docs/DECISIONS.md` and must be asked **one at a time**.
 - Section 7 of the brief lists contradictions in the design. **Never resolve those yourself.** Ask when one blocks you.
@@ -28,7 +27,7 @@ Before telling the owner something works: run the tests, the build and the brows
 
 - Repo: https://github.com/bphaena/DaoTower (public). Every push to `main` runs `.github/workflows/pages.yml` and publishes to GitHub Pages.
 - **Beta** (always the newest code): https://bphaena.github.io/DaoTower/beta/
-- **Main game** (changes only when the owner says "release it"): https://bphaena.github.io/DaoTower/ . It is V1.
+- **Main game** (changes only when the owner says "release it"): https://bphaena.github.io/DaoTower/ . It is V2.
 - **All versions page**: https://bphaena.github.io/DaoTower/versions/
 - To release: add an entry at the top of `versions.json` (`id`, `name`, `date`, `commit`, `notes`) and set `"main"` to its id. Each old version stays playable at `/DaoTower/<id>/`.
 - Commit in small working steps with plain-English messages, push after each. Never force-push. Never commit secrets.

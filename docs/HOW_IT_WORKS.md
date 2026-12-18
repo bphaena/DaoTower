@@ -37,7 +37,7 @@ In menus, the number keys and F pick the options shown in [brackets]; the mouse 
 - After being hit you cannot be hit again for half a second.
 - **Dash:** very fast for 0.15 s, safe for 0.2 s, ready again after 0.8 s.
 - **Parry:** lasts 0.2 s. A caught shot flies back 1.7 times faster. A parried melee attacker is hurt and stunned 1.7 s (a guardian 0.9 s) and takes 50% more damage while stunned. A parry that catches nothing has a 0.6 s wait. Purple attacks cannot be parried: dash.
-- **Parry chain:** a parry gives back the shot's own damage, or one hit of your weapon if that is more, times your chain. The chain starts at x1 and each parry in a row adds 0.5, up to x3. A parry that catches nothing, 6 s without a parry, dying, or a new floor puts it back to x1.
+- **Parry chain:** the first shot a parry catches comes back with its own damage, or one hit of your weapon if that is more, times your chain. Any other shots caught by the same press come back with only their own damage. A parried melee attacker takes one hit of your weapon times your chain. The chain starts at x1 and each parry in a row adds 0.5, up to x3. A parry that catches nothing, 6 s without a parry, dying, or a new floor puts it back to x1.
 - **Critical hits:** 5% chance, 2.5 times damage.
 - **Battle momentum:** every kill heals 2 and gives +20% speed and +25% attack rate for 4 s, stacking up to 3 times.
 
@@ -196,7 +196,7 @@ Five lands, 22 floors. Every world climbs them in its own order.
 | The Silk Deeps (spiders and half spider people) | 4 | dark caves, purple | THE BROODMOTHER |
 | The Black Spire (the dark wizard) | 5 | cold blue stone | THE ARCHMAGE |
 
-**Enemy level = how many floors you have climbed in this world**, 1 on the first floor up to 22 on the last, whichever land it is. Each level above 1 adds 26% health, 8.5% damage and 20% gems.
+**Enemy level = how many floors you have climbed in this world**, 1 on the first floor up to 22 on the last, whichever land it is. Each level above 1 adds 26% health, 8.5% damage and 20% gems. Guardians and rulers have double health on top of that.
 
 ### Enemies
 

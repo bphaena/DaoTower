@@ -225,3 +225,18 @@ My words are in `GAME_BRIEF.md`, appendix A7. All of it is built in V2 except:
 - **The house:** "The house works find but all the stuff feels useless which kinda sucks"
 - **Inventory:** "We will at some point need a better inventory system for viewing lots of drops on the ground at once as well as taking things without equipping them so they can be cooked down for mats or upgrades or eventually specific parts or materials."
 - **Pause screen:** "will likely need a full redesign when we have the full inventory system"
+
+## Said when releasing V2 (2026-12-18)
+
+### Done the same day
+
+- "Parry is still broken and all bosses could use about 2x the health."
+
+### Not placed in a version yet
+
+- **More to do on a floor:** "The bigger maps are better and are now just needing a bit more to do aside from get stuck on walls and run around blowing up small groups on enemies for little to no reason."
+- (Claude's note: "get stuck on walls" may also be a movement problem to fix, not only a design one. Not yet looked at.)
+- **Where enemies are:** "At some point we should make it so enemies aren't just randomly around a floor but clustered in a few key areas, this will also be important for future stories/quests inside of floors."
+- **Going back to cleared floors:** "We may also in the future need the ability to go back to floors you already cleared mid climb as we add in things like demon blacksmiths or skeleton traders." (Related to D7, free travel through cleared floors, which is #6 and only after ascending.)
+- **People inside the tower:** "demon blacksmiths or skeleton traders".
+- **The overworld:** "When do we get the full stardew x KC3 overworlds?" (Claude reads "KC3" as Crusader Kings 3. To be confirmed.)

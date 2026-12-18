@@ -341,7 +341,14 @@ describe('4. combat', () => {
     for (let i = 0; i < 6; i++) parryOne();
     expect(p.parryMult).toBe(balance.PARRY.chainMax);
     expect(parryOne()).toBe(3000);
-    // several shots caught by one press count once
+    // several shots caught by one press count once, and only the first of them hits back like your weapon
+    p.parryMult = p.parryNext = 3; w.projectiles.length = 0; shot(1); shot(1); shot(1);
+    run(w, { parry: true }, 1);
+    const back = w.projectiles.map((q) => q.damage).sort((a, b) => b - a);
+    expect(back[0]).toBeGreaterThan(3);
+    expect(back[1]).toBe(1);
+    expect(back[2]).toBe(1);
+    run(w, {}, 20);
     p.parryMult = p.parryNext = 1; w.projectiles.length = 0; shot(10); shot(10); shot(10);
     run(w, { parry: true }, 1); run(w, {}, 20);
     expect(p.parryMult).toBe(1.5);

@@ -152,6 +152,12 @@ The owner said: "Yeah push V1 to main and then build V2", and added customizatio
 - Call ("wasn't noticeable"): boots give +16%, +11% or +6% speed (was 8, 5, 2) and 3, 6 or 10 armour (was 1, 3, 5).
 - Call: the automated player that plays carelessly can no longer finish five lands this size in two hours of game time, so its check is now "keeps climbing and clears at least three lands on Normal, one on Hard". The automated player that cannot die still has to finish the whole climb.
 
+## At the V2 release (2026-12-18)
+
+- Owner: "Parry is still broken". Claude read "broken" as "still too strong", and found why: one press could catch a whole burst, and every shot in it came back as a full weapon hit times the chain. Call: only the **first** shot a press catches returns a weapon hit times the chain; every other shot caught by that press returns only its own damage. The counter on a parried melee attacker no longer also gets the +50% that stunned enemies take. If "broken" meant something else, this needs another look.
+- Owner: "all bosses could use about 2x the health". Call: every guardian and ruler has twice the health (one number, `bossHp`). Champions are not bosses and were left alone.
+- Call: V2 was released to the main game link on the owner's word ("push what we have to main"). V1 stays playable at its own link.
+
 ## Project
 
 - Call: the main game link showed a short "not released yet, play the beta" page until the owner said to release. **V1 was released to the main link on 2026-12-18** ("push V1 to main"). V2 is on the beta only.

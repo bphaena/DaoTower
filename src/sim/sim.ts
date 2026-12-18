@@ -1092,7 +1092,8 @@ function stepProjectiles(w: World, dt: number): void {
           const sp = Math.hypot(pr.vx, pr.vy) * PARRY.reflectSpeedMult;
           pr.fromPlayer = true; pr.ownerId = p.id; pr.parried = true; pr.homing = 0; pr.effect = '';
           pr.vx = Math.cos(p.aim) * sp; pr.vy = Math.sin(p.aim) * sp;
-          pr.damage = Math.max(pr.damage, hitPower(p)) * p.parryMult;
+          // only the first shot a press catches hits back like your weapon; the rest return what they carried
+          pr.damage = p.parryCaught ? pr.damage : Math.max(pr.damage, hitPower(p)) * p.parryMult;
           pr.life = 1.2; pr.bounces = 0; pr.hit = [];
           parrySuccess(w, p, false);
           break;

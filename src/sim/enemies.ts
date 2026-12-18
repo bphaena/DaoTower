@@ -11,7 +11,7 @@ import type { Enemy, Player, Projectile, World, Zone } from './types';
 export function spawnEnemy(w: World, type: string, x: number, y: number, level: number): Enemy {
   const def = ENEMIES[type];
   const rng = rngOf(w);
-  const hp = Math.round(def.hp * (1 + (level - 1) * LEVEL_SCALING.hpPerLevel) * TUNING.enemyHp);
+  const hp = Math.round(def.hp * (1 + (level - 1) * LEVEL_SCALING.hpPerLevel) * TUNING.enemyHp * (def.boss ? TUNING.bossHp : 1));
   const e: Enemy = {
     id: newId(w), type, level, x, y, hp, maxHp: hp,
     state: 'idle', stateT: 0,
@@ -99,8 +99,9 @@ function strike(w: World, e: Enemy, range: number, damage: number, unblockable =
       parrySuccess(w, p, true);
       setState(e, 'chase');
       e.cd = Math.max(e.cd, 0.8);
-      e.stunT = def.boss ? PARRY.bossStunTime : PARRY.stunTime;
+      // the counter lands first, so it does not get the bonus a stunned enemy takes
       hurtEnemy(w, e, hitPower(p) * chain, p);
+      e.stunT = def.boss ? PARRY.bossStunTime : PARRY.stunTime;
       return true;
     }
     if (damagePlayer(w, p, damage)) return true;

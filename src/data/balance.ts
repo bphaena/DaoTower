@@ -20,6 +20,7 @@ export const PLAYER = {
 // One overall dial. 1 = as designed. Raise or lower these to make the whole game harder or easier.
 export const TUNING = {
   enemyHp: 1,
+  bossHp: 2, // guardians and rulers have this much more health on top (owner, 2026-12-18: "about 2x")
   enemyDamage: 1,
   enemySpeed: 1,
 };
@@ -68,8 +69,9 @@ export const PARRY = {
   radius: 46, // shots this close are caught
   successInvuln: 0.35,
   reflectSpeedMult: 1.7, // a caught shot flies back this much faster...
-  // What a parry gives back is the caught shot's own damage, or one hit of your weapon if that is more,
-  // times your PARRY CHAIN. The chain starts at 1 and grows with every parry in a row.
+  // What a parry gives back: the FIRST shot a press catches returns its own damage, or one hit of your weapon
+  // if that is more, times your PARRY CHAIN. Every other shot caught by the same press returns only its own
+  // damage. The chain starts at 1 and grows with every parry in a row.
   chainStart: 1,
   chainStep: 0.5, // added by each parry that catches something
   chainMax: 3,

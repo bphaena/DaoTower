@@ -3,16 +3,17 @@
 What gets built next, and in what order. The order of the versions is the owner's (brief, section 4).
 **No version starts until the one before it is playable, pushed, live, and the owner has said go.** Everything lands on the beta link first.
 
-## Now: V1 is released; V2 is built and on the beta (2026-12-18)
+## Now: V2 is released (2026-12-18)
 
 "Yeah push V1 to main and then build V2."
 
-- **Main game link:** V1.
-- **Beta link:** V2. It becomes the main game when the owner says "release it".
+- **Main game link:** V2 ("push what we have to main"). V1 is still playable at `/DaoTower/v1/`.
+- **Beta link:** the same as main until new work lands.
+- The owner is having the code reviewed outside this project; go over the findings when they arrive.
 
 Next:
 
-1. The owner plays V2 on the beta.
+1. Go over the code review.
 2. Keep asking open questions Q2 to Q13 **one at a time** (see `DECISIONS.md`; Q1 and part of Q5 are answered).
 3. Get the owner's go for V3.
 
@@ -45,6 +46,10 @@ Still open from the design:
 
 Asked for but not placed in a version yet (see `IDEAS_6.md`):
 
+- More to do on a floor; enemies gathered in a few key areas instead of scattered; "get stuck on walls".
+- Going back to cleared floors mid-climb; people inside the tower (demon blacksmiths, skeleton traders).
+- A way out of a land, or a rethink of what difficulty means.
+- A real inventory, and furniture that does something.
 - Nicer art for the weapons, then the rest of the game.
 - Resources unique to each floor, consumables, the ultimate recipe.
 - Loot built from parts, replacing the furnace.
