@@ -3,19 +3,19 @@
 What gets built next, and in what order. The order of the versions is the owner's (brief, section 4).
 **No version starts until the one before it is playable, pushed, live, and the owner has said go.** Everything lands on the beta link first.
 
-## Now: V2 is released (2026-12-18)
+## Now: waiting for the V3 plan to be reviewed (2026-12-18)
 
-"Yeah push V1 to main and then build V2."
-
-- **Main game link:** V2 ("push what we have to main"). V1 is still playable at `/DaoTower/v1/`.
+- **Main game link:** V2.1 (V2 plus the code review fixes, the parry chain, bigger floors, double boss health and the pause-screen test switches). V1 and the first V2 are still playable at `/DaoTower/v1/` and `/DaoTower/v2/`.
 - **Beta link:** the same as main until new work lands.
-- The code review is done and its fixes are in (see `DECISIONS.md`, "The code review").
-- **V3 will include a full floor overhaul** (owner, 2026-12-18): enemies gathered in key areas, and floors that can host more complex activities. Nothing partial before then.
+- **`docs/V3_PLAN.md` is the proposed plan for V3.** The owner is having it reviewed outside this project. **Nothing in V3 is built, and nothing starts until the owner says go.**
 
 Next:
 
-2. Keep asking open questions Q2 to Q13 **one at a time** (see `DECISIONS.md`; Q1 and part of Q5 are answered).
-3. Get the owner's go for V3.
+1. The owner comes back with the review of the V3 plan. Change the plan as asked.
+2. On "go", start stage 1 of the plan, asking its questions **one at a time** first.
+3. Still open and unanswered: should there be a way out of a land partway, or should the difficulty settings mean something else? (Question 17 in the plan.)
+
+Small things the owner said to come back to: parry is "still a bit broken" (not game-breaking); bosses "could be a bit harder"; nobody has tried a run that leans on a robe art to see how fast the robe wears.
 
 ## V2 — The full incarnation (built)
 
@@ -56,9 +56,7 @@ Asked for but not placed in a version yet (see `IDEAS_6.md`):
 
 ## V3 — The overworld and its people
 
-The scaled-back overworld (D11), economy (D12), town growth (D13), owning buildings (D14), crafting and farming (D15), hireable NPCs as companions and employees (D26 to D28), the first wild segments (D17, D18), basic overworld changes between crawls (D19), a handful of handmade stories (D23), simple time (D25), the tribulation (D20). Families stay out.
-
-Questions: Q12 (what "player demand" means), **C14** (what opens ascension: tribulation, supporters, faith?), **C12** (time).
+The proposed plan, in seven stages, with every open question, is in **`docs/V3_PLAN.md`**. In short: the floor overhaul (key areas with things to do), resources and crafting, a multi-area overworld, an economy with town growth and buildings, hired people and companions, wild segments, then stories and the tribulation. Families stay out.
 
 ## V4 — Online
 

@@ -3,7 +3,7 @@
 Every design item from `GAME_BRIEF.md`, with the version it belongs to and where it stands.
 Status is one of: **done**, **in progress**, **not started**. "Done (V1 part)" means the piece scheduled for V1 is built and more comes later.
 
-Last updated: 2026-12-18 (V2 released to the main link).
+Last updated: 2026-12-18 (V2.1 on the main link; V3 planned in `docs/V3_PLAN.md`, not started).
 
 ## The ten V1 items (brief, section 4)
 
@@ -169,4 +169,4 @@ Last updated: 2026-12-18 (V2 released to the main link).
 | Never assume exactly one player; the sim can run on a server | done (the rules take a list of players; only one is wired to a keyboard) |
 | Every balance number lives in `src/data/` | done |
 | No real money, no AI inside the rules | done |
-| Main link, beta link, every old version at its own link | done (V2 is on the main link; V1 is kept at `/DaoTower/v1/`) |
+| Main link, beta link, every old version at its own link | done (V2.1 is on the main link; V1 and V2 are kept at `/DaoTower/v1/` and `/DaoTower/v2/`) |

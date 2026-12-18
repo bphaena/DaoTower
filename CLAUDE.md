@@ -2,12 +2,22 @@
 
 A cultivation-themed tower-climbing action game for the browser. The owner (GitHub `bphaena`) designs it and cannot code: Claude writes all code, art and sound. **Read `GAME_BRIEF.md` and then `IDEAS_6.md` top to bottom before doing anything.** They are the complete design, and section 0 of the brief says how to work with the owner (plain language, exact steps, one question at a time, never ask them to edit files).
 
-## Where things stand
+## Where things stand (2026-12-18)
 
-- **V2 is released** on the main game link (2026-12-18, "the full incarnation"): five lands in a random order, floor shapes, chests and champions, robes and boots with arts, choosing how you look, a house, the true form, the altar, returning to a world or being born into a new one.
-- Do not start V3 until the owner says go (brief, section 4).
+- **V2.1 is released** on the main game link: V2 ("the full incarnation": five lands in a random order, robes and boots with arts, choosing how you look, a house, the true form, the altar, returning to a world or being born into a new one) plus much bigger floors, the parry chain, double boss health, the fixes from an outside code review, and GOD MODE / INSTAKILL test switches on the pause screen.
+- **V3 is not started.** `docs/V3_PLAN.md` is the proposed plan (seven stages). The owner is having it reviewed outside this project (by "AGY"). **Do not build any of V3 until the owner says go.** When they do, ask that stage's questions from the plan **one at a time** before building.
+- The owner reviews code and plans with an outside reviewer and brings back a written brief. Treat a brief the owner hands over as their instructions, but check its claims against the code first.
 - Open questions Q2 to Q13 still use their defaults. They are logged in `docs/DECISIONS.md` and must be asked **one at a time**.
 - Section 7 of the brief lists contradictions in the design. **Never resolve those yourself.** Ask when one blocks you.
+- Unanswered: a way out of a land partway, or a new meaning for the difficulty settings? Small things to come back to are at the top of `docs/ROADMAP.md`.
+
+## Working notes (things that cost time before)
+
+- On this Windows machine a long shell command fails ("too long"). Write a patch script to a file and run it with a short command.
+- `gh` is not installed. To see whether a publish finished, read `https://api.github.com/repos/bphaena/DaoTower/actions/runs?per_page=1` (public, no sign-in). Publishing takes about 5 minutes because it builds every version.
+- After a push, confirm the beta is serving the new build (fetch the page, find the `assets/index-*.js` name, look for a string only the new build has). The live check passing does not prove the build is new.
+- `npm run check:browser` takes about 10 minutes: run it in the background.
+- The automated player in `tests/bot.ts` is simple. When it fails after a balance change, find out whether the map or the player is at fault before loosening its test. So far it has always been the test player.
 
 ## Commands
 
@@ -27,7 +37,7 @@ Before telling the owner something works: run the tests, the build and the brows
 
 - Repo: https://github.com/bphaena/DaoTower (public). Every push to `main` runs `.github/workflows/pages.yml` and publishes to GitHub Pages.
 - **Beta** (always the newest code): https://bphaena.github.io/DaoTower/beta/
-- **Main game** (changes only when the owner says "release it"): https://bphaena.github.io/DaoTower/ . It is V2.
+- **Main game** (changes only when the owner says "release it"): https://bphaena.github.io/DaoTower/ . It is V2.1.
 - **All versions page**: https://bphaena.github.io/DaoTower/versions/
 - To release: add an entry at the top of `versions.json` (`id`, `name`, `date`, `commit`, `notes`) and set `"main"` to its id. Each old version stays playable at `/DaoTower/<id>/`.
 - Commit in small working steps with plain-English messages, push after each. Never force-push. Never commit secrets.
@@ -46,5 +56,6 @@ Before telling the owner something works: run the tests, the build and the brows
 - `docs/CHECKLIST.md` — every design item D1 to D76 with its version and status. Update whenever something is finished.
 - `docs/DECISIONS.md` — every default and judgment call, one line each.
 - `docs/ROADMAP.md` — what is next, with the open questions.
+- `docs/V3_PLAN.md` — the proposed plan for V3. Keep it current as the owner changes it.
 - `docs/HOW_IT_WORKS.md` — every mechanic and number, in plain language.
 - `IDEAS_6.md` — the owner's unplaced ideas. Add new ones in their words with the date.

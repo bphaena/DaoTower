@@ -289,3 +289,10 @@ These came to Claude written up in the review brief, so they are a summary of wh
 
 - A future mode: your army of past incarnations against another player's.
 - No forced server wipes. Instead a **Heavenly War** makes everywhere full-death PvP until most players are reset to un-ascended incarnations. The next era starts with a few ultra-powerful surviving elders and a wave of fresh cultivators carving out their piece of the Heavenly Realm.
+
+## Said after testing the review fixes (2026-12-18)
+
+- Walls: "Walls feel good"
+- Parry: "Parry is fine though still a bit broken? We can revist later, it's not longer game breaking" (**To revisit. No version yet.**)
+- Bosses: "Bosses felt better, but they could be a bit harder" (Listed in `docs/V3_PLAN.md`, stage 1, as a question.)
+- Armour wear: "Armor is wearing but not too fast. Though I didn't try a "robe art only" run so idk what that feels like in practice."

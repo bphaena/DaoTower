@@ -186,6 +186,12 @@ The owner had the code reviewed outside this project and approved the findings. 
 - Call: the rules file became five: `sim.ts`, `world.ts`, `player.ts`, `combat.ts`, `interact.ts`. The review asked for `combat.ts` and `interact.ts`; `world.ts` and `player.ts` were added so no two files need each other in a circle. Everything is still imported through `sim.ts`.
 - Call: the screen's menus moved to `src/game/menus/` (town, house, heaven, furnace, pause, item cards). `GameScene.ts` went from about 1,470 lines to about 1,000.
 
+## V2.1 and the V3 plan (2026-12-18)
+
+- Owner, after testing the review fixes: walls feel good; parry is fine but "still a bit broken", to revisit later; bosses felt better but "could be a bit harder"; armour wear is not too fast. Then: "I think this can be pushed to main".
+- Call: released to the main link as **V2.1** (id `v2-1`). The first V2 stays at `/DaoTower/v2/`.
+- Call: the V3 plan is written as `docs/V3_PLAN.md` for outside review, in seven stages, each playable by itself. It proposes; it decides nothing. Every gap in the design is listed there as a question to ask the owner one at a time.
+
 ## Project
 
 - Call: the main game link showed a short "not released yet, play the beta" page until the owner said to release. **V1 was released to the main link on 2026-12-18** ("push V1 to main"), and **V2 replaced it there the same day** ("push what we have to main"). V1 is kept at `/DaoTower/v1/`.
