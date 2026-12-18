@@ -10,7 +10,7 @@ import { fitCamera, FONT } from './ui';
 
 export const CONTROLS: [string, string][] = [
   ['W A S D', 'move'], ['Mouse', 'aim'], ['Left click', 'attack (hold: charge Sword Intent)'], ['Right click / F', 'kick'], ['R', 'recharge qi'],
-  ['Shift', 'dash: you cannot be hurt mid-dash'], ['Space', 'parry: press just before a hit lands'], ['Q', 'switch weapon (empty slot = fists)'],
+  ['Shift', 'dash: you cannot be hurt mid-dash'], ['Space', 'parry: press just as a hit lands'], ['Q', 'switch weapon (empty slot = fists)'],
   ['E', 'use / talk / pick up'], ['Esc / P / Tab', 'pause, and see your weapons'], ['M', 'sound on / off'],
 ];
 
