@@ -1,0 +1,143 @@
+# DAO! SPIRIT! TOWER! — #6: content and unplaced ideas
+
+"#6" is my code word for anything that is an idea without a clear place in the plan: general content updates and maybe some new systems here and there. In my words: "I think the secrete #6 in the order is PUMP OUT CONTENT." We add #6 content as we see fit.
+
+This file is the companion to `GAME_BRIEF.md`. The brief holds the whole design and the V1 to V5 plan. This file lists every idea that is not firmly inside V1 to V5, so none of them gets lost.
+
+Rules for this file:
+
+- Nothing here is built until I say so.
+- Whenever I mention a new idea with no clear place, add it here in my words with the date.
+- When an idea gets a version, move it into `GAME_BRIEF.md` and `docs/ROADMAP.md` and leave a one-line pointer here.
+- D numbers point to the matching item in `GAME_BRIEF.md`. C numbers point to the contradictions table in its section 7.
+- Everything was said on 2026-12-17 unless it says "notes", which means my notes from the couple of days before.
+
+---
+
+## 1. Content (the main point of #6)
+
+- **Pump out content.** This game will need a lot of content. I will try to keep it subdued in the testing phase. Once we have people playing regularly, content is naturally the next focus after the systems are done. (D73)
+- **How it gets made.** I will use my Claude subscription to the fullest to generate content for this game. I will upgrade it only if what we make warrants making that much more content. I am not upgrading if the systems don't work. (D73)
+- **More themes.** V2's five themes are "full for now". More themes, each with its own floors, enemies, bosses, loot and colors. (D2)
+- **Themes can be any length.** "could be 5 could be 3 how ever many the theme and tempo calls for". (notes, D2)
+- **Different worlds.** Incarnation worlds that are truly different from each other, not the same world in a different order. My oldest note: "proc gen worlds with realms and legendary treasures". (notes, D48, C2)
+- **Legendary treasures, legendary incarnations and crazy feats.** The things that still move your power when numbers stop mattering. (D54)
+
+## 2. Mystery floors
+
+- Mystery themes where you have to solve stuff. A "floor" might just be a symbolic scene you stumble into that says you followed the clues correctly. (notes, D6)
+- Plan: we build one together, then make a system for making them.
+- It would be cool if they are callbacks to famous literary or anime works and mysteries.
+
+## 3. A bigger, more dynamic overworld
+
+V3's overworld is deliberately basic (D11). "More dynamic overworlds than this are saved for #6 I think." (C8, C17)
+
+- A few villages, maybe a kingdom or two at most, some caves, valleys, oceans and mountains to explore and get levels and loot in. (D22)
+- More mystical zones, and things that change in the overworld between crawls. Example: an earthquake opening up a hole in the ground to an ancient temple with suspiciously level-perfect loot. (D19)
+- The overworld changing in lots of ways from theme 1 to theme 5. (D19)
+- "The top floor over world is the final form and what you get and what children are automatically born into." (notes, D21)
+- Wild segments beyond their first V3 versions: lootables, puzzles and traps inside them, refreshing every overworld year, bringing NPCs in to train, sending NPCs to collect resources from the actual floors or the overworld section. (notes, D17)
+- NPCs with dynamic civilizations. (D36)
+
+## 4. Stories
+
+- V3 has a handful of handmade stories. Everything beyond that is here. (D23)
+- Storylines for exclusive loot and NPC rewards, companions, affiliations and positions. As king you can collect taxes. If you help the king you can marry his daughter and take over when he dies. (D23)
+- Stories tied into the floors, like a dungeon break or a demon invasion. (D24)
+- Maybe part of an incarnation is that the kingdom of the overworld is at war with the final floor where the demons live, and you have to go up there and help the kingdom defeat the demons. "this last little bit is likely more for the secrete #6 item than V3". (D24, C16)
+- A story generation system made out of the economic and social simulations. Ideally we borrow for both of those, ideally something that already does both. (D35)
+
+## 5. AI dialog and NPC depth
+
+- At some point, full AI dialog for important NPCs. Not shops or background NPCs. (D34)
+- Background NPCs can have awakenings into full NPCs if something crazy happens. (D34)
+- "can we 'borrow' something here?" for the full NPC system. (D35)
+- Merging the economic simulation with a social one, for AI dialog and story purposes. (D35)
+- I am not worried about the Shadow of Mordor Nemesis patent: it will just be for me and my friends until I am ready to show it to a lawyer and a publisher. (D75)
+
+## 6. The social simulation (families, time and heirs)
+
+I said these come "when we do all the social stuff", and that time and aging are more social elements than anything else. No version number yet. (C9, C12)
+
+- Marriage: hire an NPC to marry you and have kids. Attention can be a factor, like coming back and clicking the "love" dialog option once a year to progress a relationship. A chore, basically, until we add NPC dialog. (D29)
+- NPCs can dual cultivate and even bear offspring, but none will have "talent" to ascend. Your bloodlines continue and you can keep marrying. (notes, D30)
+- Raising descendants is part of the player's own quest, next to ascending. (D12)
+- The talented child: a random prompt that a descendant has given birth to the first "talented" child since yourself, only if you consistently raise your bloodline to be more and more powerful and talented. Cripple the child by crushing their dantian, or it becomes a player on a new character who needs to clear your world. More disasters and world events come with it, and you could lose the world or be killed in it. You might get an in-game friend to mentor, or a respawning player who wants a boost. Not guaranteed, chosen randomly, not a bannable offense. Great stories should come out of this. (notes, D31. The real-player part needs V5.)
+- A lifetime: you have to complete the world in a lifetime, so time progresses naturally and you cannot wait too long in the overworld. (D33)
+- Old-age debuffs. If you do not succeed before they knock you down too hard, you take up the controls as your descendant. The run only ends if you die heirless. An apprentice or student could also work. (D33, C10)
+
+## 7. Ascension, faith and sects
+
+- "gain enough supporters or infamy, ascend". (notes, D1, C14)
+- Eventually part of ascending will be gathering faith and forming a sect of followers that can be anything from a doomsday cult to free-love hippies, using assistance from AI for interpreting and executing it in the world. (D37)
+- Fame: incarnating to gain more power, loot and fame in a new world. (notes, D47)
+
+## 8. Crafting and the blacksmith
+
+- The blacksmith mini game: you bring materials and do the repair yourself. It levels up your blacksmithing skill and your affinity with the blacksmith training you. (D16)
+- Different trainers give different buffs. Finding a legendary trainer is the best way to level late-game craftsmanship. (D16)
+- "If you're a blacksmith type": player types that shape what you can make. (notes, D64)
+- Crafting arriving in small pieces throughout various versions. (D15)
+
+## 9. Abilities
+
+- Time slow: players without compensating abilities (increased cognition, specific resistances, items) have input lag based on their speed stats. (notes, D45)
+- Super speed could work a similar way. (notes, D45)
+- It is important these are expensive to use in the Heavenly Realm and in dives. (notes, D45)
+- Temporarily summoning additional "true" powers, not only friends. (notes, D44. Friend summons are V4.)
+
+## 10. Incarnations and worlds
+
+- Choosing harder starting worlds, which may make you come across other cultivators (players?), for a higher true-form ceiling. (notes, D49)
+- One day difficulty is baked into the incarnation world you choose, replacing the difficulty box. (D42, C15)
+- Incarnating with a team member to clear a world co-op, scaled for two people. (D57)
+- Going back to an incarnation world once cleared, with the upper hand in a 1v1 there. (notes, D32, C6)
+- Getting back into a world after you die, to retake it from a hostile child player or a world event you were not strong enough to handle. (notes, D58)
+- Free travel through cleared floors once you ascend. You cannot take other cultivators until they clear the floor on their own. It looks like time travel to someone who has cleared it but not ascended. Maybe the first clear can only be with other non-ascended players. Once you clear it start to finish, an ascended player who has cleared it can move you freely. (notes, D7)
+- Whether later incarnations count by order or by quality. (C13)
+
+## 11. The Heavenly Realm and the inner world
+
+- The inner world as player housing, limited while you are in an incarnation. (notes, D60, D63)
+- Opening the inner world from inside your other worlds where you completed the natural ascension, even taking NPCs or small parts of the world into it. "That last part can come later." (notes, D63)
+- Mini games like parkour or shooting. (notes, D62)
+- "Stat leveled pvp and non". (notes, D62, C7)
+- Logging out after ascending puts you in the Heavenly Realm. Before ascending you sleep wherever you are. (notes, D61)
+- Whether the Heavenly Realm has any way to get resources, which decides whether materials brought in become heavenly materials. (D65)
+
+## 12. Heavenly gear (comes with PvP and dives, listed here so the rules are not lost)
+
+- An inner-world forge: each time you succeed an incarnation you copy one skill or item to the true body. Blacksmith types who choose materials each time can craft unique heavenly gear, the only way to really get to endgame+ in the dives. (notes, D51, D64, C4, C5)
+- Heavenly gear is only for Heavenly Realm PvP and dungeon dives. (D64)
+- Weapons always stay based in the realm they came from. A heavenly weapon used in an incarnation world is sealed to the power level of the one holding it. (D66)
+- If an invader brings one, loses and drops it, the player who gets it has a big boon and unlocks its full power once back in the Heavenly Realm with it. (D66)
+- Top-tier incarnation gear in its own world should beat invading heavenly gear, at least up to mid-tier heavenly gear. (D66)
+
+## 13. Dives, invasions and other players (V4 and V5 details, listed here so they are not lost)
+
+- Dao dives: procedurally generated dungeon caves, PvPvE, one theme, unlocked with the true form, balanced for heavenly abilities and loot, the only PvPvE with full heavenly stats. (notes, D67)
+- Dying in a dive: a chance of full death, or a respawn timer like 90 days. When it is up, take the character back nerfed a bit and abandon your new run, or lose it forever and keep going. (notes, D68)
+- Invading takes real-world days and gives the owner a heads-up plus info on you. The invader cannot do much in the meantime. (notes, D69)
+- Invaders get weaker the longer they stay. Stay too long and they may have to secretly train back up and clear the world to escape, or face heavy punishment for invading and failing and running. So they come in and fight quickly or get out, and nobody hides for three months. (notes, D70)
+- Player-driven economy. (D71)
+- A rivalry between the highest-level players and the strongest, via legendary incarnations and starting incarnations. (D56)
+
+## 14. Far future
+
+- Expand into 3D one day, once I know the full game I want to build. (D76)
+- Showing it to a lawyer and a publisher. (D75)
+
+---
+
+## Ideas that have a version but no detail yet
+
+Ask me about these when their version starts.
+
+- **The house you can decorate.** V2, "if not in V1". (D10, C18)
+- **What the other three themes are.** V2 has five themes. Only Demons and Undead are named.
+- **The first wild segments.** V3. (D17, D18)
+- **What the handful of handmade stories are.** V3. (D23)
+- **The tribulation.** V3. (D20)
+- **Tinkering with invades.** V4. (D69)
+- **Where the social simulation goes.** After V3. (section 6 above)
