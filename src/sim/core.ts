@@ -1,6 +1,7 @@
 // Shared game-rule helpers: movement against the map, damage, kills, drops, cultivation.
 
-import { CULTIVATION, DEATH, DEBUFFS, DROPS, GEM_DENOMS, KILL_REWARD, PARRY, PLAYER, TILE, TOWN, TUNING, UNARMED } from '../data/balance';
+import { ARMOR_TUNING } from '../data/armor';
+import { CULTIVATION, DEATH, DEBUFFS, DROPS, GEM_DENOMS, KILL_REWARD, MOVE, PARRY, PLAYER, TILE, TOWN, TUNING, UNARMED } from '../data/balance';
 import { CHAMPION, ENEMIES, LEVEL_SCALING } from '../data/enemies';
 import { SEGMENTS, THEMES } from '../data/floors';
 import { effectiveStats, isArmor, itemValue, levelLuck, rarityCap, refreshMaxHp, rollArmor, rollGear, rollItem, wornStats } from './gear';
@@ -33,14 +34,38 @@ export function blocked(f: Floor, x: number, y: number, r: number, z = 0): boole
   return false;
 }
 
-/** Move with sliding along walls. Returns true if it moved at all. */
+/**
+ * Move with sliding along walls. Returns true if it moved at all.
+ * A step that would end inside a wall is shortened until the body rests flush against it, and a body
+ * walking straight at the very corner of a wall is eased sideways round it instead of stopping dead.
+ */
 export function moveBody(f: Floor, b: { x: number; y: number }, dx: number, dy: number, r: number): boolean {
   let moved = false;
   // If we are somehow already overlapping an obstacle, shrink to a point so we can always walk
   // back out instead of being frozen in place.
   if (blocked(f, b.x, b.y, r)) r = 1;
-  if (dx !== 0 && !blocked(f, b.x + dx, b.y, r)) { b.x += dx; moved = true; }
-  if (dy !== 0 && !blocked(f, b.x, b.y + dy, r)) { b.y += dy; moved = true; }
+  const along = (ox: number, oy: number, d: number, other: number) => {
+    if (d === 0) return;
+    if (!blocked(f, b.x + ox * d, b.y + oy * d, r)) { b.x += ox * d; b.y += oy * d; moved = true; return; }
+    // as far as it goes
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 5; i++) { const m = (lo + hi) / 2; if (blocked(f, b.x + ox * d * m, b.y + oy * d * m, r)) hi = m; else lo = m; }
+    if (lo * Math.abs(d) > 0.01) { b.x += ox * d * lo; b.y += oy * d * lo; moved = true; }
+    // only a corner in the way, and not already steering sideways: slide round it
+    if (other !== 0) return;
+    const step = Math.min(Math.abs(d), 3);
+    for (let n = 2; n <= MOVE.cornerNudge; n += 2) {
+      for (const side of [1, -1]) {
+        const px = b.x + oy * n * side, py = b.y + ox * n * side;
+        if (blocked(f, px + ox * d, py + oy * d, r)) continue;
+        const sx = oy * step * side, sy = ox * step * side;
+        if (!blocked(f, b.x + sx, b.y + sy, r)) { b.x += sx; b.y += sy; moved = true; }
+        return;
+      }
+    }
+  };
+  along(1, 0, dx, dy);
+  along(0, 1, dy, dx);
   return moved;
 }
 
@@ -88,9 +113,8 @@ export function gainXp(w: World, p: Player, amount: number): void {
   while (p.xp >= xpToNext(p.level)) {
     p.xp -= xpToNext(p.level);
     p.level++;
-    const before = p.maxHp;
     refreshMaxHp(p);
-    if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + Math.max(0, p.maxHp - before));
+    if (!p.dead) p.hp = p.maxHp; // a new level heals you fully
     w.events.push({ type: 'levelUp', x: p.x, y: p.y, level: p.level });
   }
 }
@@ -102,7 +126,8 @@ export function parrySuccess(w: World, p: Player, melee: boolean): void {
   // the chain grows once per press, however many shots that press caught
   if (!p.parryCaught) { p.parryCaught = true; p.parryNext = Math.min(PARRY.chainMax, p.parryMult + PARRY.chainStep); }
   p.parryChainT = PARRY.chainTime;
-  p.parryCd = 0;
+  // the next press has to wait until this one is over, and a moment more
+  p.parryCd = Math.max(p.parryT, PARRY.chainCooldown);
   p.parryFlash = 0.3;
   p.invuln = Math.max(p.invuln, PARRY.successInvuln);
   w.run.parries++;
@@ -140,9 +165,26 @@ export function spawnProjectile(w: World, o: Partial<Projectile> & { x: number; 
   return p;
 }
 
+/** The nearest spot to (x, y) that can be walked on: where it is, if that is open ground already. */
+export function openGround(f: Floor, x: number, y: number): { x: number; y: number } {
+  const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
+  if (tileHeight(tileAt(f, tx, ty)) === 0) return { x, y };
+  for (let ring = 1; ring <= 6; ring++) {
+    let best: { x: number; y: number } | null = null, bd = Infinity;
+    for (let oy = -ring; oy <= ring; oy++) for (let ox = -ring; ox <= ring; ox++) {
+      if (Math.max(Math.abs(ox), Math.abs(oy)) !== ring || tileHeight(tileAt(f, tx + ox, ty + oy)) !== 0) continue;
+      const cx = (tx + ox + 0.5) * TILE, cy = (ty + oy + 0.5) * TILE, d = Math.hypot(cx - x, cy - y);
+      if (d < bd) { bd = d; best = { x: cx, y: cy }; }
+    }
+    if (best) return best;
+  }
+  return { x, y };
+}
+
 export function spawnPickup(w: World, kind: Pickup['kind'], x: number, y: number, value: number, gear?: Gear, burst = 120): Pickup {
   const rng = rngOf(w);
   const a = rng.range(0, Math.PI * 2), s = rng.range(0.3, 1) * burst;
+  ({ x, y } = openGround(w.floor, x, y));
   const p: Pickup = { id: newId(w), kind, x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, value, gear, age: 0, dead: false };
   w.pickups.push(p);
   return p;
@@ -178,6 +220,16 @@ export function healPlayer(p: Player, amount: number): void {
 }
 
 /** hazard = slow damage from standing in something: it has its own timer and gives no moment of safety */
+/** What you wear wears out: when you are hurt, and when you use its art. At 0 it is broken until mended. */
+export function wearArmor(w: World, p: Player, slot: 'robe' | 'boots', amount: number): void {
+  const a = p[slot];
+  if (!a || a.durability <= 0 || amount <= 0) return;
+  a.durability = Math.max(0, a.durability - amount);
+  if (a.durability > 0) return;
+  w.events.push({ type: 'text', x: p.x, y: p.y - 50, text: slot === 'robe' ? 'ROBE BROKEN!' : 'BOOTS BROKEN!', color: 0xff5a5a });
+  refreshMaxHp(p);
+}
+
 export function damagePlayer(w: World, p: Player, amount: number, hazard = false): boolean {
   if (p.dead || w.status !== 'playing') return false;
   if (hazard ? p.tickT > 0 || p.dashT > 0 : p.invuln > 0) return false;
@@ -196,6 +248,10 @@ export function damagePlayer(w: World, p: Player, amount: number, hazard = false
     w.events.push({ type: 'death', playerId: p.id });
     // what dying costs depends on the difficulty box: see resolveDeath in sim.ts
     if (w.players.every((q) => q.dead)) w.deathT = DEATH.delay;
+  } else {
+    // what you wear takes the blow too (the blow that kills you is paid for by the difficulty box instead)
+    wearArmor(w, p, 'robe', ARMOR_TUNING.wearPerHit);
+    wearArmor(w, p, 'boots', ARMOR_TUNING.wearPerHit);
   }
   return true;
 }

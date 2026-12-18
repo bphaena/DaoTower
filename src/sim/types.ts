@@ -249,6 +249,7 @@ export interface Prop {
   refineT?: number;
   refinePlayer?: number;
   pending?: RefineResult | null;
+  refineGearId?: number; // the weapon that went into the furnace: the result goes to that one and no other
   lastBreakthrough?: boolean;
 }
 

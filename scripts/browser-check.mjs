@@ -4,8 +4,9 @@
 // going back to the world you left, a new incarnation), closing the browser and continuing from
 // the save, and a death on each difficulty.
 // Saves screenshots to scripts/shots and fails if anything is wrong or the browser logs any error.
-// Run with:  npm run build  then  npm run check:browser
-import { spawn } from 'node:child_process';
+// It builds its own copy of the game (in dist-check) with the test hooks switched on; the published game has none.
+// Run with:  npm run check:browser
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 
@@ -14,7 +15,9 @@ const URL = `http://localhost:${PORT}/DaoTower/`;
 rmSync('scripts/shots', { recursive: true, force: true });
 mkdirSync('scripts/shots', { recursive: true });
 
-const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
+const built = spawnSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--outDir', 'dist-check', '--logLevel', 'error'], { stdio: 'inherit', env: { ...process.env, VITE_TEST_HOOKS: '1' } });
+if (built.status !== 0) { console.error('The check build failed'); process.exit(1); }
+const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--outDir', 'dist-check', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const errors = [];
 let browser;

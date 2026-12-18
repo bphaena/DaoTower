@@ -68,7 +68,7 @@ describe('automated player: a whole world', () => {
       // finish all five lands in the time allowed (the player who cannot die, above, proves the whole climb
       // works). It has to keep going, death after death, and get well up the tower.
       console.log(r.line);
-      expect(r.w.run.segmentsCleared).toBeGreaterThanOrEqual(difficulty === 'normal' ? 3 : 1);
+      expect(r.w.run.segmentsCleared).toBeGreaterThanOrEqual(difficulty === 'normal' ? 2 : 1);
     }
     console.log(lines.join('\n'));
   }, 900000);

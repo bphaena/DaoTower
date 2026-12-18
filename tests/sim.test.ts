@@ -18,15 +18,15 @@ import * as raritiesData from '../src/data/rarities';
 import { RARITIES } from '../src/data/rarities';
 import * as weaponsData from '../src/data/weapons';
 import { GEAR_TUNING, TRAITS, WEAPON_BASES } from '../src/data/weapons';
-import { damagePlayer, hurtEnemy, killEnemy, realmName, xpToNext } from '../src/sim/core';
+import { blocked, damagePlayer, gainXp, hitPower, hurtEnemy, killEnemy, realmName, spawnPickup, xpToNext } from '../src/sim/core';
 import { spawnEnemy } from '../src/sim/enemies';
-import { applyRefine, armorStats, effectiveStats, isArmor, makeArmor, makeGear, rarityCap, refineCost, rollItem, rollRefine, toggleSeal, traitPool, wornStats } from '../src/sim/gear';
+import { applyRefine, armorStats, effectiveStats, isArmor, makeArmor, makeGear, maxHpOf, rarityCap, refineCost, rollItem, rollRefine, toggleSeal, traitPool, wornStats } from '../src/sim/gear';
 import { inBossRoom, portalOf, tileAt, tileHeight } from '../src/sim/map';
 import { Rng } from '../src/sim/rng';
 import { emptySave, fromSave, migrate, toSave } from '../src/sim/save';
 import { allSegmentsCleared, createWorld, enterTower, floorLevel, healCost, interactTarget, landOrder, repairCost, segmentAt, step, totalFloors } from '../src/sim/sim';
 import { lifeValue, trueForm } from '../src/sim/trueform';
-import { emptyInput, T_FLOOR, type Action, type InputCmd, type RunRecord, type World } from '../src/sim/types';
+import { emptyInput, T_FLOOR, T_POOL, T_WALL, type Action, type InputCmd, type RunRecord, type World } from '../src/sim/types';
 
 const run = (w: World, cmd: Partial<InputCmd> = {}, steps = 1) => {
   for (let i = 0; i < steps; i++) step(w, { 0: { ...emptyInput(), aimX: w.players[0].x, aimY: w.players[0].y - 100, ...cmd } });
@@ -858,7 +858,7 @@ describe('V2: robes, boots and their arts', () => {
     expect(plain).toBeGreaterThan(0);
     expect(kick(true)).toBeGreaterThanOrEqual(plain * 1.9);
   });
-  it('robes and boots wear only when you die, the smith mends them, storage holds them, and Hard leaves them where you fell', () => {
+  it('the smith mends robes and boots, storage holds them, and Hard leaves them where you fell', () => {
     const w = createWorld(6, 'hard');
     const p = w.players[0];
     p.robe = makeArmor(w.nextId++, 'silk', 2); p.boots = makeArmor(w.nextId++, 'iron', 2);
@@ -1152,6 +1152,159 @@ describe('9. death follows the difficulty box', () => {
     expect(boss.state).toBe('idle');
     expect(boss.hp).toBe(Math.round(boss.maxHp * 0.7));
     expect(Math.hypot(boss.x - boss.spawnX, boss.y - boss.spawnY)).toBeLessThan(1);
+  });
+});
+
+describe('fixes from the code review (2026-12-18)', () => {
+  /** a bare stone floor around the player, with nothing on it */
+  function yard() {
+    const w = openArena();
+    const p = w.players[0], f = w.floor;
+    const tx = Math.floor(p.x / TILE), ty = Math.floor(p.y / TILE);
+    for (let y = ty - 5; y <= ty + 5; y++) for (let x = tx - 5; x <= tx + 5; x++) f.tiles[y * f.w + x] = T_FLOOR;
+    f.props = f.props.filter((q) => Math.abs(q.x - p.x) > 6 * TILE || Math.abs(q.y - p.y) > 6 * TILE);
+    p.x = (tx + 0.5) * TILE; p.y = (ty + 0.5) * TILE;
+    const set = (dx: number, dy: number, t: number) => { f.tiles[(ty + dy) * f.w + tx + dx] = t; };
+    return { w, p, f, tx, ty, set };
+  }
+  const shotAt = (w: World, x: number, y: number, damage: number) => w.projectiles.push({ id: 7000 + w.projectiles.length, kind: 'bolt', look: 'fireball', spin: false, fromPlayer: false, ownerId: 0, x, y, vx: 0, vy: 300, damage, radius: 6, life: 2, pierce: 0, bounces: 0, charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', unblockable: false, parried: false, hit: [], dead: false });
+
+  it('walking into a wall leaves you flush against it, and clipping the very corner of one slides you round it', () => {
+    const a = yard();
+    a.set(2, 0, T_WALL);
+    run(a.w, { moveX: 1 }, 60);
+    expect(a.p.x).toBeGreaterThan((a.tx + 2) * TILE - PLAYER.radius - 0.5); // flush, not stopped short
+    expect(a.p.x).toBeLessThanOrEqual((a.tx + 2) * TILE - PLAYER.radius);
+    expect(blocked(a.f, a.p.x, a.p.y, PLAYER.radius)).toBe(false);
+    // head-on into the middle of a wall there is no way round: you stay put
+    expect(Math.abs(a.p.y - (a.ty + 0.5) * TILE)).toBeLessThan(0.01);
+
+    const b = yard();
+    b.set(2, 0, T_WALL);
+    b.p.y = (b.ty + 1) * TILE + PLAYER.radius - 6; // the wall's lower corner is in the way by 6 pixels
+    run(b.w, { moveX: 1 }, 90);
+    expect(b.p.x).toBeGreaterThan((b.tx + 3) * TILE); // past the wall
+  });
+
+  it('mashing parry through a burst does not ride it up the chain: one press, one counter', () => {
+    const { w, p } = yard();
+    for (let i = 0; i < 5; i++) shotAt(w, p.x, p.y - 40 - i * 15, 1); // five shots, 0.05 s apart
+    const strong = new Set<number>();
+    for (let i = 0; i < 30; i++) {
+      run(w, { parry: true });
+      for (const q of w.projectiles) if (q.fromPlayer && q.damage > 1) strong.add(q.id);
+    }
+    expect(strong.size).toBe(1);
+    expect(p.parryMult).toBeLessThanOrEqual(balance.PARRY.chainStart + balance.PARRY.chainStep);
+    expect(p.hp).toBe(p.maxHp);
+  });
+
+  it('the furnace gives its result to the weapon that went in, even if you switch weapons while it burns', () => {
+    const w = createWorld(3, 'normal');
+    const p = w.players[0];
+    p.gems = 100000;
+    const cheap = p.weapon!;
+    p.offhand = makeGear(w.nextId++, 'bow', 5, new Rng(4));
+    const prized = p.offhand, before = JSON.stringify(prized), cheapBefore = JSON.stringify(cheap.rolls);
+    open(w, 'furnace');
+    act(w, { type: 'refine' });
+    run(w, { switchWeapon: true });
+    expect(p.weapon).toBe(prized);
+    run(w, {}, Math.ceil(GEAR_TUNING.refineTime * 60) + 30);
+    expect(JSON.stringify(prized)).toBe(before);
+    expect(JSON.stringify(cheap.rolls)).not.toBe(cheapBefore);
+    // and if the weapon is gone when the fire dies down, nothing else is touched
+    p.weapon = cheap; p.offhand = prized;
+    open(w, 'furnace');
+    act(w, { type: 'refine' });
+    p.weapon = null;
+    run(w, {}, Math.ceil(GEAR_TUNING.refineTime * 60) + 30);
+    expect(JSON.stringify(prized)).toBe(before);
+    expect(w.floor.props.find((q) => q.kind === 'furnace')!.refineT).toBe(0);
+  });
+
+  it('nothing you can pick up lands in, or slides into, a pool or onto a crate', () => {
+    const { w, p, f, tx, ty, set } = yard();
+    set(2, 0, T_POOL); set(3, 0, T_POOL);
+    const inPool = spawnPickup(w, 'gems', (tx + 2.5) * TILE, (ty + 0.5) * TILE, 5, undefined, 0);
+    expect(tileHeight(tileAt(f, Math.floor(inPool.x / TILE), Math.floor(inPool.y / TILE)))).toBe(0);
+    const sliding = spawnPickup(w, 'gear', p.x + 10, p.y, 0, makeGear(w.nextId++, 'dart', 0), 0);
+    sliding.vx = 900; sliding.vy = 0;
+    run(w, {}, 60);
+    expect(sliding.x).toBeLessThan((tx + 2) * TILE);
+    expect(tileHeight(tileAt(f, Math.floor(sliding.x / TILE), Math.floor(sliding.y / TILE)))).toBe(0);
+  });
+
+  it('robes and boots wear when you are hurt and when you use their arts, and say so when they break', () => {
+    const { w, p } = yard();
+    const T = ARMOR_TUNING, full = GEAR_TUNING.maxDurability;
+    p.robe = makeArmor(w.nextId++, 'daoist', 2); p.robe.art = 'fire';
+    p.boots = makeArmor(w.nextId++, 'leather', 2); p.boots.art = 'windstep';
+    p.invuln = 0;
+    damagePlayer(w, p, 5);
+    expect(p.robe.durability).toBe(full - T.wearPerHit);
+    expect(p.boots.durability).toBe(full - T.wearPerHit);
+    // the robe's art
+    run(w, { art: true });
+    expect(p.robe.durability).toBe(full - T.wearPerHit - T.wearPerArt);
+    // Wind Step: the first dash is free, the extra one wears the boots
+    run(w, {}, 300);
+    const boots = p.boots.durability;
+    run(w, { dash: true, moveX: -1 }); run(w, {}, 14);
+    expect(p.boots.durability).toBe(boots);
+    run(w, { dash: true, moveX: -1 }); run(w, {}, 14);
+    expect(p.boots.durability).toBe(boots - T.wearPerSecondDash);
+    // Iron Leg: every kick
+    p.boots.art = 'ironleg'; p.kickCd = 0;
+    run(w, { kick: true });
+    expect(p.boots.durability).toBe(boots - T.wearPerSecondDash - T.wearPerIronKick);
+    // breaking
+    p.robe.stat = 'health'; p.robe.statRoll = 1; p.robe.durability = 100;
+    const whole = maxHpOf(p);
+    p.robe.durability = 1; p.invuln = 0; w.events.length = 0;
+    damagePlayer(w, p, 1);
+    expect(p.robe.durability).toBe(0);
+    expect(w.events.some((e) => e.type === 'text' && e.text === 'ROBE BROKEN!')).toBe(true);
+    expect(p.maxHp).toBeLessThan(whole); // a broken robe gives half its bonus
+  });
+
+  it('a new level heals you fully', () => {
+    const { w, p } = yard();
+    p.hp = 7;
+    gainXp(w, p, xpToNext(p.level));
+    expect(p.level).toBe(2);
+    expect(p.hp).toBe(p.maxHp);
+  });
+
+  it('a save with nonsense in it is refused, not loaded', () => {
+    const good = () => { const w = createWorld(8, 'normal'); const p = w.players[0]; p.robe = makeArmor(w.nextId++, 'silk', 2); return JSON.parse(JSON.stringify(toSave(w))); };
+    expect(migrate(good())!.run).not.toBeNull();
+    const bad: ((d: any) => void)[] = [ // eslint-disable-line @typescript-eslint/no-explicit-any
+      (d) => { d.run.players[0].weapon.rarity = 99; },
+      (d) => { d.run.players[0].weapon.rarity = -1; },
+      (d) => { d.run.players[0].weapon.rarity = 1.5; },
+      (d) => { d.run.players[0].weapon.durability = null; },
+      (d) => { delete d.run.players[0].weapon.rolls.damage; },
+      (d) => { d.run.players[0].robe.rarity = 99; },
+      (d) => { d.run.players[0].robe.art = 'nonsense'; },
+      (d) => { d.run.players[0].robe.durability = 'lots'; },
+    ];
+    for (const spoil of bad) {
+      const d = good();
+      spoil(d);
+      const m = migrate(d)!;
+      expect(m.run).toBeNull();
+      expect(fromSave(m, 1)).toBeNull();
+    }
+  });
+
+  it('god mode also keeps lingering pools from slowing or weakening you', () => {
+    const { w, p } = yard();
+    act(w, { type: 'cheat', which: 'god', on: true });
+    w.zones.push({ ...({} as World['zones'][number]), id: 1, x: p.x, y: p.y, r: 80, delay: 0, life: 2, tick: 5, damage: 5, effect: 'slow', effectTime: 3, look: 'pool', color: 0xffffff, dead: false });
+    run(w, {}, 20);
+    expect(p.slowT).toBeLessThanOrEqual(0);
+    expect(p.hp).toBe(p.maxHp);
   });
 });
 

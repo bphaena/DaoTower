@@ -217,7 +217,7 @@ export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number },
           if (!walk(i)) tiles[i] = T_FLOOR;
           const x = i % w, y = (i - x) / w;
           // two tiles wide, so nothing gets wedged in it
-          for (const [dx, dy] of [[1, 0], [0, 1]]) { const nx = x + dx, ny = y + dy; if (inner(nx, ny) && !guarded(nx, ny) && !walk(ny * w + nx)) tiles[ny * w + nx] = T_FLOOR; }
+          for (const [dx, dy] of [[1, 0], [0, 1], [1, 1]]) { const nx = x + dx, ny = y + dy; if (inner(nx, ny) && !guarded(nx, ny) && !walk(ny * w + nx)) tiles[ny * w + nx] = T_FLOOR; }
         }
       }
     }

@@ -55,6 +55,9 @@ export const DEATH = {
 };
 
 // Shift: a quick dash. You cannot be hurt while dashing.
+// Walking into the very corner of a wall: if stepping sideways by up to this many pixels would clear it, you slide round.
+export const MOVE = { cornerNudge: 12 };
+
 export const DASH = {
   speed: 660,
   time: 0.15,
@@ -75,6 +78,7 @@ export const PARRY = {
   chainStart: 1,
   chainStep: 0.5, // added by each parry that catches something
   chainMax: 3,
+  chainCooldown: 0.25, // after a parry that caught something, this long before the next press (so mashing cannot ride one burst up the chain)
   chainTime: 6, // seconds without a parry before the chain is lost. A parry that catches nothing loses it at once
   stunTime: 1.7, // a parried melee attacker is stunned this long
   bossStunTime: 0.9,

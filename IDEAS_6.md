@@ -245,3 +245,47 @@ My words are in `GAME_BRIEF.md`, appendix A7. All of it is built in V2 except:
 
 - **Social simulation:** "The first little bit of social simulation can be added in whenever we add families and generations."
 - **Done the same day:** "Can we add a cheat button that lets me instakill and have god mode so I can speed run stuff where needed?"
+
+## From the code review and brainstorm (2026-12-18)
+
+These came to Claude written up in the review brief, so they are a summary of what I said, not my words one for one. **None of it is placed in a version** unless it says so. Nothing in the long-term dream is cut, only put in order.
+
+### Decided
+
+- The floor overhaul (enemies gathered in a few key areas, floors that can host more complex activities and landmarks) is part of **V3**. No partial version before then.
+
+### Life skills (#6)
+
+- Fishing, hunting, butchering, hide tanning and other RPG / MMO systems, over time, in bite-sized updates.
+
+### Different starts and different base stories (#6, future incarnation worlds)
+
+- Starting a life in wildly different circumstances. Examples: cut down as a martial god and waking up as an herb slave in an overworld, until you escape to the tower and rebuild your strength. Or starting as the most talented son of a king, and choosing between fighting your siblings for the throne or giving up the claim to cultivate (which makes the base story weaker).
+
+### Faction stories on floors (#6, grows D24)
+
+- For example Demon Wars on the demon floors: support a faction, help crown a new Demon King, or become the Demon King yourself. This changes the story of the climb and the stats, gear and legend you ascend with.
+
+### The two pillars of the Heavenly Realm
+
+- Everything in the end feeds **Combat Power** or **Influence** (economic, religious / faith, social, political), next to plain currency for trading and hiring.
+- (Note for the code: from V3, leave room on the record of each life for both Combat Power deeds and Influence deeds.)
+
+### Heavenly Court ranks (V4 / V5 or #6)
+
+- Top players and guild leaders who reach a Combat Power or Influence / Faith threshold can claim a seat on the Heavenly Court.
+
+### Black market and NPC market makers (V5, economy)
+
+- Albion-style: a special vendor buys player-crafted heavenly gear and puts it into dungeon dives as loot.
+- NPC craftsmen and vendors scale opposite to how many players are online, acting as market makers when few are. An empty Heavenly Realm should only lack social and PvP chances. It must **never** block progress because there are no player blacksmiths or traders.
+
+### Inner worlds and outer worlds (V4 / V5, grows D63)
+
+- **Inner worlds:** personal spaces in the Heavenly Realm that you customize. How many guests fit scales with the host's stats and strength. Nobody can enter while the owner is not inside.
+- **Outer worlds:** guild leaders can use special items or powers to summon one: a lasting space anyone with permission (or high enough stats) can enter. Player-run casinos, dojos, guild halls. The base Heavenly Realm stays lean, and the players and I grow it over time.
+
+### Incarnation armies and the Heavenly War (#6, V5 endgame)
+
+- A future mode: your army of past incarnations against another player's.
+- No forced server wipes. Instead a **Heavenly War** makes everywhere full-death PvP until most players are reset to un-ascended incarnations. The next era starts with a few ultra-powerful surviving elders and a wave of fresh cultivators carving out their piece of the Heavenly Realm.

@@ -169,4 +169,4 @@ Last updated: 2026-12-18 (V2 released to the main link).
 | Never assume exactly one player; the sim can run on a server | done (the rules take a list of players; only one is wired to a keyboard) |
 | Every balance number lives in `src/data/` | done |
 | No real money, no AI inside the rules | done |
-| Main link, beta link, every old version at its own link | done (nothing released to the main link yet) |
+| Main link, beta link, every old version at its own link | done (V2 is on the main link; V1 is kept at `/DaoTower/v1/`) |

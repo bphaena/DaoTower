@@ -126,8 +126,8 @@ The owner said: "Yeah push V1 to main and then build V2", and added customizatio
 - Call (D52, D53): a life's **worth** = (100 + 3 per level + 5 per champion slain + 2 per chest opened + 4 per furnace breakthrough) x difficulty (Normal 1, Hard 1.5, Hardcore 2.5), minus 4% per death (never less than half). Time played is not counted anywhere.
 - Call (D54, D55): lives are ranked best first. The best counts in full, the next 60%, the next 36%, and so on.
 - **C13 was not resolved.** Both of the owner's statements are kept side by side: lives are ranked by quality, and the first ascension ("the base story") never counts for less than 50%, wherever it ranks. If the owner wants order to matter more, or less, it is one number.
-- Call: true form level = total worth / 40, rounded down, +1. Each level above 1 gives the next life +3% health and damage (at most +150%) and 40 extra starting gems.
-- Call (D51): after each ascension the **Altar of the True Form** takes a copy of one thing you are carrying (a weapon, the robe or the boots). You keep the original. One copy per ascended life; choosing again replaces that life's copy. Only items, because there are no skills yet.
+- Call: true form level = 1 + the square root of (power / 40), rounded down. So level 2 needs 40 power, level 3 needs 160, level 4 needs 360: each level is harder to reach than the last. Each level above 1 gives the next life +3% health and damage (at most +150%) and 40 extra starting gems.
+- Call (D51): after each ascension the **Altar of the True Form** takes a copy of one thing you are carrying (a weapon, the robe or the boots). You keep the original. One copy per ascended life, and the choice cannot be undone (the altar says so before you choose). Only items, because there are no skills yet.
 - Call (D50, "nerfed but stronger than first time"): a new life starts at level 1 with a Grey dart, like the first time, plus the true form's boon, plus if you want an **echo** of one thing on the altar, two rarity tiers weaker than the real one.
 - Call (D48): the World Gate offers **return** (the world you left, exactly as it was: house, storage, shop; climb any land again from the tower gate; press F there to go back up) or **a new world** (the same five lands in a new order; pick a difficulty).
 - Call: only one world is kept. Being born into a new world lets go of the old one, with its house and storage. The gate says so.
@@ -164,8 +164,24 @@ The owner said: "Yeah push V1 to main and then build V2", and added customizatio
 - Call: they are off every time the game is loaded, and a pink line on the screen shows when one is on.
 - Call: they are in every copy of the game, the main link included, since only the owner and friends play. A life finished with them on counts toward the true form like any other. Both are easy to change (hide them outside the beta; mark such lives as not counting).
 
+## The code review (2026-12-18)
+
+The owner had the code reviewed outside this project and approved the findings. What was decided and done:
+
+- Owner: the floor overhaul (enemies gathered in key areas, more to do on a floor) waits for **V3**. No partial version before then.
+- Owner: the test switches stay, and lives finished with them on still count toward the true form, while only approved testers play.
+- Owner: robes and boots wear when you are hurt, when you die, **and when you use their arts**. Numbers (all in `src/data/armor.ts`): 1.5 per hit taken, 2 per robe art, 1 per extra Wind Step dash, 0.5 per Iron Leg kick, out of 100. Call: the blow that kills you does not also add wear, because death already charges its own.
+- Owner: a new level heals you fully.
+- Owner: the altar's choice stays final for each life.
+- Fixed: walking and dashing no longer stop dead a pixel short of a wall or on the corner of one. You end flush against a wall, and if only a corner is in the way (up to 12 pixels of it) you slide round. Passages dug to join up caves are a clean two tiles wide.
+- Fixed: pressing parry over and over during a burst no longer climbs the chain. After a parry that catches something, the next press has to wait 0.25 s. (The review suggested about 0.2 s; 0.25 leaves a small gap so that mashing cannot cover a whole burst.)
+- Fixed: the furnace gives its result to the weapon that went in. Before, switching weapons while it burned put a cheap weapon's refining onto an expensive one. If the weapon is no longer in your hands when it finishes, nothing happens and the gems are not returned.
+- Fixed: gems, orbs and gear can no longer land in or slide into a pool or onto a crate where you cannot reach them.
+- Fixed: the Wind Step dash bar fills smoothly; the pause-on-losing-focus listener is removed when a scene ends; a save with impossible values in it is refused instead of crashing the game; god mode also stops pools from slowing or weakening you.
+- Changed: the hooks that let a script jump floors, clear rooms or hand out gear only exist in development and in the copy of the game the browser check builds for itself. The published game does not have them. (The pause-screen test switches are separate and stay.)
+
 ## Project
 
-- Call: the main game link showed a short "not released yet, play the beta" page until the owner said to release. **V1 was released to the main link on 2026-12-18** ("push V1 to main"). V2 is on the beta only.
+- Call: the main game link showed a short "not released yet, play the beta" page until the owner said to release. **V1 was released to the main link on 2026-12-18** ("push V1 to main"), and **V2 replaced it there the same day** ("push what we have to main"). V1 is kept at `/DaoTower/v1/`.
 - Call: the feedback box from LOOT LOOT SPINN is kept in the code but switched off (it needs the owner's own form).
 - Call: LOOT LOOT SPINN's code was copied from a fresh throwaway clone at its newest commit. The owner's existing folder and repo were not touched.

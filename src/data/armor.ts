@@ -64,6 +64,11 @@ export const ARMOR_TUNING = {
   bootSpeedRarity: 0.5, // how much of a rarity's strength goes into boot speed
   brokenMult: 0.5, // at 0 durability: half armour, half stat, and its art sleeps
   ironlegDamage: 2, ironlegRange: 1.3,
+  // Wear (durability is 0 to 100). Robes and boots also wear when you die: see DIFFICULTIES.
+  wearPerHit: 1.5, // robe and boots, every time you are hurt
+  wearPerArt: 2, // the robe, every time you use its art
+  wearPerSecondDash: 1, // Wind Step boots, every time you use the extra dash
+  wearPerIronKick: 0.5, // Iron Leg boots, every kick
   windstepDashes: 2,
   windstepRecharge: 1.6, // with Wind Step each dash takes this much longer to come back
   // friendly skeletons

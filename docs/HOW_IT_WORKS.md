@@ -137,7 +137,9 @@ Higher rarity makes all of it stronger. Each piece also rolls between 85% and 13
 | Fire Blast | robe | G: burns every enemy within 210 for 32 (more with your level). Ready again after 18 s |
 | Bone Call | robe | G: three friendly skeletons fight beside you for 14 s. They grow with your level. Ready again after 40 s |
 
-At 0 durability a piece gives half its armour and stat, and its art sleeps until the blacksmith mends it. Getting hit wears your robe and boots a little.
+At 0 durability a piece gives half its armour and stat, and its art sleeps until the blacksmith mends it. 
+
+**Wear.** Out of 100: every hit you take wears your robe and boots by 1.5. Using a robe's art wears the robe by 2. The extra Wind Step dash wears the boots by 1, and every Iron Leg kick by 0.5. Dying wears them as the difficulty box says.
 
 ## How you look
 
@@ -236,10 +238,10 @@ After the fifth ruler, the portal asks whether to ascend. Ascending writes the l
 - A life is worth: 100, +3 per cultivation level, +5 per champion slain, +2 per chest opened, +4 per furnace breakthrough. That is multiplied by the difficulty (Normal 1, Hard 1.5, Hardcore 2.5) and loses 4% per death (never more than half). How long it took does not matter.
 - Only lives that ascended count.
 - Lives are ranked best first. The best counts in full, the next 60%, the next 36%, and so on. Your first ascension never counts less than 50%.
-- Add those up: that is your true form's **power**. Its level is 1 + one for every 40 power.
+- Add those up: that is your true form's **power**. Its level is 1 + the square root of (power / 40), rounded down: level 2 at 40 power, level 3 at 160, level 4 at 360, and so on.
 - Each true form level above 1 gives your next life +3% health and damage (150% at most) and 40 extra gems at the start.
 
-**The Altar of the True Form** takes a copy of one thing you carry (a weapon, your robe or your boots) for each life that ascended. You keep the original.
+**The Altar of the True Form** takes a copy of one thing you carry (a weapon, your robe or your boots) for each life that ascended. You keep the original. The choice cannot be changed afterwards.
 
 **The World Gate** has two ways down.
 
@@ -264,7 +266,7 @@ After the fifth ruler, the portal asks whether to ascend. Ascending writes the l
 | `src/assets/` | `manifest.ts` lists every picture and sound; `draw.ts`, `hero.ts` (the player character) and `things.ts` (chests, furniture, gear icons) paint them in code; `loader.ts` hands them to the game. |
 | `src/game/` | What you see. `TitleScene.ts`, `GameScene.ts`, `EndScene.ts`, `ui.ts`, `storage.ts` (the only file that touches browser storage). |
 | `tests/` | `sim.test.ts` checks the rules; `bot.test.ts` runs an automated player through all five lands to ascension. |
-| `scripts/` | `browser-check.mjs` plays the built game in a real browser; `build-site.mjs` builds main + beta + old versions; `live-check.mjs` checks the published game. |
+| `scripts/` | `browser-check.mjs` builds its own copy of the game and plays it in a real browser; `build-site.mjs` builds main + beta + old versions; `live-check.mjs` checks the published game. |
 
 Adding a theme means: a tile set and a theme entry in `floors.ts`, its enemies in `enemies.ts` (each picks one of the ten behaviours), its floors in a segment, and looks for the new enemies in `manifest.ts`. No new rules code.
 

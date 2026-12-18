@@ -5,10 +5,11 @@
 // you carry, your storage, the shop, where you are. A journey saved inside the tower continues from
 // the start of the floor you were on.
 
-import { ARMOR_BASES } from '../data/armor';
+import { ARMOR_BASES, ARTS, ROBE_STATS } from '../data/armor';
 import { DIFFICULTIES, SAVE, type DifficultyId } from '../data/balance';
 import { SEGMENTS } from '../data/floors';
-import { WEAPON_BASES } from '../data/weapons';
+import { RARITY_MAX } from '../data/rarities';
+import { STAT_LINES, WEAPON_BASES } from '../data/weapons';
 import { isArmor, refreshMaxHp } from './gear';
 import { blankWorld, cleanLook, landOrder, loadFloor, makePlayer, type FloorDrop } from './sim';
 import { lifeValue } from './trueform';
@@ -95,11 +96,21 @@ export function migrate(raw: unknown): SaveData | null {
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
+const validRarity = (r: unknown) => Number.isInteger(r) && (r as number) >= 0 && (r as number) <= RARITY_MAX;
+const validNumber = (n: unknown) => typeof n === 'number' && Number.isFinite(n);
 function validGear(g: Gear | null): boolean {
-  return g === null || (typeof g === 'object' && g.baseId in WEAPON_BASES && Array.isArray(g.slots) && !!g.rolls);
+  if (g === null) return true;
+  if (typeof g !== 'object' || !(g.baseId in WEAPON_BASES) || !Array.isArray(g.slots) || !g.rolls || typeof g.rolls !== 'object') return false;
+  if (!validRarity(g.rarity) || !validNumber(g.durability) || !validNumber(g.id)) return false;
+  if (!g.slots.every((t) => t === null || typeof t === 'string')) return false;
+  return STAT_LINES.every((k) => validNumber((g.rolls as Record<string, unknown>)[k]));
 }
 function validArmor(a: Armor | null | undefined, slot?: string): boolean {
-  return a === null || a === undefined || (typeof a === 'object' && a.baseId in ARMOR_BASES && (!slot || a.slot === slot));
+  if (a === null || a === undefined) return true;
+  if (typeof a !== 'object' || !(a.baseId in ARMOR_BASES) || (slot && a.slot !== slot)) return false;
+  if (a.slot !== ARMOR_BASES[a.baseId].slot || !validRarity(a.rarity) || !validNumber(a.durability) || !validNumber(a.id) || !validNumber(a.roll)) return false;
+  if (a.art !== null && a.art !== undefined && !(a.art in ARTS)) return false;
+  return a.stat === null || a.stat === undefined || a.stat in ROBE_STATS;
 }
 function validItem(it: Item | null): boolean {
   return it === null || (typeof it === 'object' && (isArmor(it) ? validArmor(it) : validGear(it)));

@@ -1,3 +1,4 @@
+import { TEST_HOOKS } from './env';
 import Phaser from 'phaser';
 import { heroLook } from '../assets/hero';
 import { createAssets, heroTextures, playSound, preloadAssets, unlockAudio } from '../assets/loader';
@@ -142,6 +143,6 @@ export class TitleScene extends Phaser.Scene {
     // for the automated browser check
     const hook = (window as unknown as { __dst: Record<string, unknown> }).__dst;
     hook.scene = () => 'title';
-    hook.start = (mode: 'new' | 'continue', difficulty: DifficultyId = 'normal', startLook?: PlayerLook) => { const m = this.game.scene; m.stop('End'); m.stop('Title'); m.start('Game', { mode, difficulty, look: startLook }); };
+    if (TEST_HOOKS) hook.start = (mode: 'new' | 'continue', difficulty: DifficultyId = 'normal', startLook?: PlayerLook) => { const m = this.game.scene; m.stop('End'); m.stop('Title'); m.start('Game', { mode, difficulty, look: startLook }); };
   }
 }

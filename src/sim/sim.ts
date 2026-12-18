@@ -11,7 +11,7 @@ import { RARITIES } from '../data/rarities';
 import { GEAR_TUNING, WEAPON_BASES } from '../data/weapons';
 import {
   blocked, completeObjective, damagePlayer, dist, dropGems, dropItem, enemyRadius, explodeAt, healPlayer, hitPower, hurtEnemy, levelDamageMult, moveBody, newId, parrySuccess, restockShop, rngOf,
-  spawnPickup, spawnProjectile, unarmedMult, wallBetween,
+  spawnPickup, spawnProjectile, unarmedMult, wallBetween, wearArmor,
 } from './core';
 import { makeChampion, resetEnemy, separateEnemies, spawnEnemy, stepEnemy, tryCounter } from './enemies';
 import { applyRefine, armorName, echoOf, effectiveStats, gearName, isArmor, itemName, levelLuck, makeGear, rarityCap, refineCost, refreshMaxHp, rollItem, rollRefine, toggleSeal, wornStats, type EffectiveStats } from './gear';
@@ -431,6 +431,7 @@ function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void {
   if (cmd.dash && p.dashN > 0 && p.dashT <= 0 && !p.menu) {
     // dash the way you are moving, or the way you are aiming if standing still
     p.dashX = p.moving ? mx : Math.cos(p.aim); p.dashY = p.moving ? my : Math.sin(p.aim);
+    if (p.dashN < maxDash) wearArmor(w, p, 'boots', ARMOR_TUNING.wearPerSecondDash); // the extra dash
     p.dashT = DASH.time; p.dashN--; if (p.dashCd <= 0) p.dashCd = DASH.cooldown * (maxDash > 1 ? ARMOR_TUNING.windstepRecharge : 1);
     p.invuln = Math.max(p.invuln, DASH.invuln);
     w.events.push({ type: 'dash', x: p.x, y: p.y });
@@ -532,6 +533,7 @@ function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void {
   if (cmd.kick && !p.menu && p.kickCd <= 0) {
     const k = UNARMED.kick, iron = worn.bootsArt === 'ironleg';
     p.kickCd = k.cooldown;
+    if (iron) wearArmor(w, p, 'boots', ARMOR_TUNING.wearPerIronKick);
     meleeHit(w, p, { range: k.range * (iron ? ARMOR_TUNING.ironlegRange : 1), arc: k.arc, damage: k.damage * unarmedMult(p) * (iron ? ARMOR_TUNING.ironlegDamage : 1), knockback: k.knockback, critBonus: 0, lifesteal: 0, stun: k.stun, kind: 'kick' });
   }
 
@@ -542,6 +544,8 @@ function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void {
 function useArt(w: World, p: Player, id: string): void {
   const art = ARTS[id];
   p.artCd = art.cooldown ?? 10;
+  const robeRarity = p.robe?.rarity ?? 0;
+  wearArmor(w, p, 'robe', ARMOR_TUNING.wearPerArt); // using the art wears the robe
   const r = art.radius ?? 0;
   w.events.push({ type: 'art', x: p.x, y: p.y, art: id, r });
   const fighting = (e: { bossRoom: boolean }) => !e.bossRoom || w.floor.bossAwake;
@@ -552,7 +556,7 @@ function useArt(w: World, p: Player, id: string): void {
       e.angry = true;
     }
   } else if (id === 'fire') {
-    const dmg = (art.damage ?? 0) * unarmedMult(p) * RARITIES[p.robe?.rarity ?? 0].statMult;
+    const dmg = (art.damage ?? 0) * unarmedMult(p) * RARITIES[robeRarity].statMult;
     for (const e of w.enemies) if (!e.dead && dist(p.x, p.y, e.x, e.y) <= r + enemyRadius(e) && !wallBetween(w.floor, p.x, p.y, e.x, e.y)) hurtEnemy(w, e, dmg, p);
   } else if (id === 'summon') {
     const n = art.count ?? 3;
@@ -816,9 +820,14 @@ export function healCost(p: Player): number {
   return Math.ceil((p.maxHp - p.hp) * TOWN.healPricePerHp);
 }
 
+/** Turn a test switch on or off. The screen calls this directly from the pause screen, where the world is standing still. */
+export function setCheat(w: World, which: 'god' | 'kill', on: boolean): void {
+  w.cheats[which] = on;
+}
+
 function doAction(w: World, p: Player, a: Action): void {
   if (a.type === 'closeMenu') { p.menu = null; return; }
-  if (a.type === 'cheat') { w.cheats[a.which] = a.on; return; }
+  if (a.type === 'cheat') { setCheat(w, a.which, a.on); return; }
   if (!p.menu) return;
   const menu = p.menu.kind;
   const prop = w.floor.props.find((q) => q.id === p.menu!.propId) ?? ({ id: -1 } as Prop);
@@ -841,6 +850,7 @@ function doAction(w: World, p: Player, a: Action): void {
       p.gems -= cost;
       run.refines++;
       prop.pending = rollRefine(p.weapon, rngOf(w));
+      prop.refineGearId = p.weapon.id;
       prop.refineT = GEAR_TUNING.refineTime;
       prop.refinePlayer = p.id;
       w.events.push({ type: 'refineStart', propId: prop.id });
@@ -996,8 +1006,12 @@ function stepProps(w: World, dt: number): void {
       const p = w.players.find((q) => q.id === prop.refinePlayer);
       const r = prop.pending;
       prop.pending = null;
-      if (p && r && p.weapon) {
-        applyRefine(p.weapon, r);
+      // the weapon that went in, wherever it is now in your hands. If you no longer carry it, the fire burns for nothing
+      const g = p ? [p.weapon, p.offhand].find((x) => x && x.id === prop.refineGearId) : null;
+      prop.refineGearId = undefined;
+      if (p && r && !g) w.events.push({ type: 'refineEnd', propId: prop.id, breakthrough: false });
+      if (p && r && g) {
+        applyRefine(g, r);
         prop.lastBreakthrough = r.breakthrough;
         if (r.breakthrough) w.run.breakthroughs++;
         w.events.push({ type: 'refineEnd', propId: prop.id, breakthrough: r.breakthrough });
@@ -1135,6 +1149,7 @@ function stepZones(w: World, dt: number): void {
   for (const z of w.zones) {
     const inside = (p: Player) => !p.dead && dist(z.x, z.y, p.x, p.y) < z.r + PLAYER.radius - 4;
     const debuff = (p: Player) => {
+      if (w.cheats.god) return;
       if (z.effect === 'slow') p.slowT = Math.max(p.slowT, z.effectTime);
       if (z.effect === 'weak') p.weakT = Math.max(p.weakT, z.effectTime);
     };
@@ -1182,7 +1197,7 @@ function stepPickups(w: World, dt: number): void {
     const fr = Math.pow(0.02, dt);
     pk.vx *= fr; pk.vy *= fr;
     const nx = pk.x + pk.vx * dt, ny = pk.y + pk.vy * dt;
-    if (tileHeight(tileAtWorld(w.floor, nx, ny)) < 20) { pk.x = nx; pk.y = ny; } else { pk.vx = 0; pk.vy = 0; }
+    if (tileHeight(tileAtWorld(w.floor, nx, ny)) === 0) { pk.x = nx; pk.y = ny; } else { pk.vx = 0; pk.vy = 0; }
     if (pk.kind === 'gear' || pk.kind === 'armor') continue; // gear is picked up with E, and never fades
     if (pk.age > DROPS.pickupLife) { pk.dead = true; continue; }
     if (pk.age < 0.35) continue;

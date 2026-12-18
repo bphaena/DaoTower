@@ -17,7 +17,7 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 | Play locally | `npm run dev` then open http://localhost:5173/DaoTower/ |
 | Tests (rules + an automated player that climbs all five lands and ascends, about a minute) | `npm test` |
 | Build (also type-checks) | `npm run build` |
-| Browser check (plays every V1 and V2 item in a headless browser, about 5 minutes; needs a build first; screenshots land in `scripts/shots/`) | `npm run check:browser` |
+| Browser check (builds its own copy with the test hooks on, then plays every V1 and V2 item in a headless browser, about 10 minutes; screenshots land in `scripts/shots/`) | `npm run check:browser` |
 | Build the whole published site (main + beta + old versions) | `npm run build:site` |
 | Check the published game | `node scripts/live-check.mjs` (beta), `node scripts/live-check.mjs main` |
 

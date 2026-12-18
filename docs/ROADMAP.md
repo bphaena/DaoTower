@@ -9,11 +9,11 @@ What gets built next, and in what order. The order of the versions is the owner'
 
 - **Main game link:** V2 ("push what we have to main"). V1 is still playable at `/DaoTower/v1/`.
 - **Beta link:** the same as main until new work lands.
-- The owner is having the code reviewed outside this project; go over the findings when they arrive.
+- The code review is done and its fixes are in (see `DECISIONS.md`, "The code review").
+- **V3 will include a full floor overhaul** (owner, 2026-12-18): enemies gathered in key areas, and floors that can host more complex activities. Nothing partial before then.
 
 Next:
 
-1. Go over the code review.
 2. Keep asking open questions Q2 to Q13 **one at a time** (see `DECISIONS.md`; Q1 and part of Q5 are answered).
 3. Get the owner's go for V3.
 

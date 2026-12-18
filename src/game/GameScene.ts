@@ -17,7 +17,8 @@ import { damagePlayer, gemIdxForValue, killEnemy, realmName, unarmedMult, xpToNe
 import { armorName, armorStats, breakthroughChance, echoOf, effectiveStats, gearName, isArmor, itemName, makeArmor, refineCost, sealCount, traitPool, wornStats } from '../sim/gear';
 import { T_PATH } from '../sim/map';
 import { fromSave } from '../sim/save';
-import { allSegmentsCleared, createWorld, deathRule, enterTower, floorLevel, healCost, interactTarget, repairCost, segmentAt, step, STEP, toHeaven, totalFloors } from '../sim/sim';
+import { allSegmentsCleared, createWorld, deathRule, enterTower, floorLevel, healCost, interactTarget, repairCost, segmentAt, setCheat, step, STEP, toHeaven, totalFloors } from '../sim/sim';
+import { TEST_HOOKS } from './env';
 import { trueForm } from '../sim/trueform';
 import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Action, type Ally, type Armor, type Enemy, type Gear, type InputCmd, type Item, type Player, type PlayerLook, type Prop, type SimEvent, type World } from '../sim/types';
 import type { EndData } from './EndScene';
@@ -106,8 +107,8 @@ export class GameScene extends Phaser.Scene {
     press('R', () => { this.edges.reload = true; });
     press('E', () => { this.edges.interact = true; });
     press('Q', () => { this.edges.switchWeapon = true; });
-    press('G', () => { if (this.paused) this.world.cheats.god = !this.world.cheats.god; else this.edges.art = true; });
-    press('K', () => { if (this.paused) this.world.cheats.kill = !this.world.cheats.kill; });
+    press('G', () => { if (this.paused) setCheat(this.world, 'god', !this.world.cheats.god); else this.edges.art = true; });
+    press('K', () => { if (this.paused) setCheat(this.world, 'kill', !this.world.cheats.kill); });
     press('C', () => { if (this.paused) this.pauseTab = this.pauseTab === 'gear' ? 'controls' : 'gear'; });
     // number keys and F do different things depending on which menu is open
     const num = (n: number) => () => { const a = this.menuKey(n); if (a) this.actions.push(a); };
@@ -118,7 +119,10 @@ export class GameScene extends Phaser.Scene {
     press('ESC', () => { if (this.me.menu && !this.paused) this.actions.push({ type: 'closeMenu' }); else togglePause(); });
     press('P', togglePause);
     press('TAB', togglePause);
-    this.game.events.on(Phaser.Core.Events.BLUR, () => { if (this.world?.status === 'playing' && !this.ended) this.paused = true; });
+    // pause when the window loses focus. The listener belongs to the whole game, so it is taken off again when this scene stops.
+    const onBlur = () => { if (this.world?.status === 'playing' && !this.ended) this.paused = true; };
+    this.game.events.on(Phaser.Core.Events.BLUR, onBlur);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(Phaser.Core.Events.BLUR, onBlur));
     press('M', () => this.say(toggleMute() ? 'SOUND OFF' : 'SOUND ON', '', '#ffffff', 1));
     setFeedbackInfo(() => `${DIFFICULTIES[this.world.run.difficulty].name}, ${this.world.floor.def.title}, level ${this.me.level}, year ${this.world.run.year}, ${Math.floor(this.world.run.seconds)}s in`);
     // for the automated browser check
@@ -126,15 +130,18 @@ export class GameScene extends Phaser.Scene {
     hook.scene = () => 'game';
     hook.world = () => this.world;
     hook.paused = () => this.paused;
-    hook.act = (a: Action) => { this.actions.push(a); };
-    hook.enterTower = (segment: number, floor: number) => enterTower(this.world, segment, floor);
-    hook.clearRoom = () => { for (const e of this.world.enemies.filter((q) => q.bossRoom)) killEnemy(this.world, e, this.me); };
-    hook.giveArmor = (baseId: string, rarity: number, art: string | null) => {
-      const a = makeArmor(this.world.nextId++, baseId, rarity); a.art = art;
-      this.me[a.slot] = a;
-    };
-    hook.goHeaven = () => toHeaven(this.world);
-    hook.killMe = () => { const p = this.me; p.invuln = 0; p.dashT = 0; p.hp = 1; damagePlayer(this.world, p, 999); };
+    // these change the game, so only a development or check build has them
+    if (TEST_HOOKS) {
+      hook.act = (a: Action) => { this.actions.push(a); };
+      hook.enterTower = (segment: number, floor: number) => enterTower(this.world, segment, floor);
+      hook.clearRoom = () => { for (const e of this.world.enemies.filter((q) => q.bossRoom)) killEnemy(this.world, e, this.me); };
+      hook.giveArmor = (baseId: string, rarity: number, art: string | null) => {
+        const a = makeArmor(this.world.nextId++, baseId, rarity); a.art = art;
+        this.me[a.slot] = a;
+      };
+      hook.goHeaven = () => toHeaven(this.world);
+      hook.killMe = () => { const p = this.me; p.invuln = 0; p.dashT = 0; p.hp = 1; damagePlayer(this.world, p, 999); };
+    }
     // the world already has things to say (the first floor, the first save)
     for (const ev of this.world.events) this.onEvent(ev);
     this.world.events.length = 0;
@@ -886,7 +893,7 @@ export class GameScene extends Phaser.Scene {
       u.text(x + 55, H - 46, label, 12, readyNow ? css(color) : '#7a6a90', 0.5, 0.5);
     };
     const twoDash = worn.bootsArt === 'windstep';
-    pip(450, twoDash ? `SHIFT  dash x${p.dashN}` : 'SHIFT  dash', p.dashN > 0 ? 0 : p.dashCd, DASH.cooldown, 0x5af0ff);
+    pip(450, twoDash ? `SHIFT  dash x${p.dashN}` : 'SHIFT  dash', p.dashN > 0 ? 0 : p.dashCd, DASH.cooldown * (twoDash ? ARMOR_TUNING.windstepRecharge : 1), 0x5af0ff);
     if (worn.robeArt) { const art = ARTS[worn.robeArt]; pip(855, `G  ${art.name}`, p.artCd, art.cooldown ?? 10, art.color); }
     pip(585, 'SPACE  parry', p.parryCd, PARRY.window + PARRY.cooldown, 0xffffff);
     pip(720, 'RIGHT CLICK  kick', p.kickCd, UNARMED.kick.cooldown, 0xffb42e);
@@ -1072,11 +1079,11 @@ export class GameScene extends Phaser.Scene {
     }
     const d = DIFFICULTIES[w.run.difficulty];
     u.text(640, 572, `${d.name}: ${d.blurb}   ·   ${realmName(p.level)}, level ${p.level} (+${Math.round((p.level - 1) * CULTIVATION.damagePerLevel * 100)}% weapon damage)   ·   Year ${w.run.year}   ·   ${w.run.kills} kills, ${w.run.deaths} deaths`, 13, '#ffffff', 0.5, 0.5);
-    // test switches: off again every time the game is loaded. (The game is stopped while paused, so they are set here directly.)
+    // test switches: off again every time the game is loaded. (The world stands still while paused, so the rules are asked directly instead of through an action.)
     const ch = w.cheats;
     u.text(30, 566, 'TESTING', 12, '#c8b8e0');
-    if (u.button(30, 584, 210, 30, `[G] GOD MODE: ${ch.god ? 'ON' : 'off'}`, true, ch.god ? 0xff5ad8 : 0x6a5a8a)) ch.god = !ch.god;
-    if (u.button(30, 620, 210, 30, `[K] INSTAKILL: ${ch.kill ? 'ON' : 'off'}`, true, ch.kill ? 0xff5ad8 : 0x6a5a8a)) ch.kill = !ch.kill;
+    if (u.button(30, 584, 210, 30, `[G] GOD MODE: ${ch.god ? 'ON' : 'off'}`, true, ch.god ? 0xff5ad8 : 0x6a5a8a)) setCheat(w, 'god', !ch.god);
+    if (u.button(30, 620, 210, 30, `[K] INSTAKILL: ${ch.kill ? 'ON' : 'off'}`, true, ch.kill ? 0xff5ad8 : 0x6a5a8a)) setCheat(w, 'kill', !ch.kill);
     if (u.button(330, 596, 300, 44, 'RESUME', true, 0x35d455)) { this.paused = false; playSound(this, 'pause'); }
     if (u.button(650, 596, 300, 44, 'RETURN TO THE TITLE', true, 0xffd23e)) {
       // in the overworld and in heaven everything is already saved; in the tower you carry on from the start of the floor
