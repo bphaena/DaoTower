@@ -8,11 +8,11 @@ Each one is a number or a table entry in `src/data/` unless noted, so changing i
 
 | # | Question | What V1 does | Asked? |
 |---|---|---|---|
-| Q1 | Segment order | Demons first, Undead second | not yet |
+| Q1 | Segment order | Demons first, Undead second | **Answered 2026-12-17:** "It should be random ig? Idk we're gonna build more." Leaning random, not firm. V1 stays in fixed order; random order is planned with V2's five themes (it needs enemy strength to follow the position in the climb instead of the theme) |
 | Q2 | Floors per segment | Demons 5, Undead 4 | not yet |
 | Q3 | What the Undead floors are | Same shape as Demons: The Grave Wilds, The Necropolis Outskirts, The City of the Dead, The Bone Throne. Built plain; not polished until the owner has seen them | not yet |
 | Q4 | Casino mechanics | Blackjack, bathrooms, security, the jackpot meter and chip throwing are removed. Rarity, traits, durability and the kill reward are kept and renamed. The gear slot machine became the **Refining Furnace** (see below) | not yet |
-| Q5 | Rarity ladder | Same colors, Chippy dropped, "Heavenly" renamed **Radiant**. Ladder: Grey, Blue, Orange, Red, Gold, Radiant, Prismatic, Dark Matter | not yet |
+| Q5 | Rarity ladder | Same colors, Chippy dropped, "Heavenly" renamed **Radiant**. Ladder: Grey, Blue, Orange, Red, Gold, Radiant, Prismatic, Dark Matter | **Answered 2026-12-17:** "I like radiant". The rest of the ladder not yet asked |
 | Q6 | Ammo | Ranged weapons hold a **qi charge** and **recharge** (was magazine and reload). Melee, fists and legs use no qi | not yet |
 | Q7 | Player characters | One cultivator, no classes | not yet |
 | Q8 | Levelling | A cultivation level from kills and boss clears: +6 health and +4% weapon damage per level (+10% for fists and legs). Shown as a realm name (Mortal, Qi Gathering, Foundation, ...) | not yet |
@@ -26,6 +26,7 @@ Each one is a number or a table entry in `src/data/` unless noted, so changing i
 
 - **Call (Q4): the gear slot machine is now the Refining Furnace.** You put a weapon in, pay gems, and its inscriptions and stat lines are re-rolled. You can **seal** any inscription or line to keep it (each seal raises the price by half). A small chance of a **BREAKTHROUGH**: the weapon gains a rarity tier, an inscription slot and +10% to everything. One furnace stands in the overworld and one on most tower floors.
 - **Call (Q5): the old "Heavenly" tier is called "Radiant".**
+- **Owner's reply (2026-12-17):** Radiant is liked, the file rename is fine, and the Refining Furnace will one day be replaced by loot built from parts (see `IDEAS_6.md`).
 - **Call: the brief file was renamed** from `GAME_BRIEF (1).md` to `GAME_BRIEF.md`, because the brief and the kickoff message both call it that. Nothing inside it was changed.
 
 ## Combat and gear

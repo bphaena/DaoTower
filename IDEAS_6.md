@@ -141,3 +141,53 @@ Ask me about these when their version starts.
 - **The tribulation.** V3. (D20)
 - **Tinkering with invades.** V4. (D69)
 - **Where the social simulation goes.** After V3. (section 6 above)
+
+---
+
+## Said after my first playthrough of V1 (2026-12-17)
+
+None of these has a version yet unless it says so. Ask me before building any of them.
+
+### Resources, consumables and recipes
+
+- "kicking demon trees should drop demon fruits, just a random thing, for when we have consumables and craftables"
+- "every floor should have unique resoruces"
+- "the last receipe in the world should be a combo of every single resource and be ultra rare and powerful."
+
+### Loot made of parts (replaces the Refining Furnace one day)
+
+- "For the furnace, eventually we're going to move to borderlands style loot system but craftable and modifyable where parts get stats and traits on them can be re rolled with a chance to upgrade or downgrade the part (down grade is a super low chance that grows as you roll it and goes back down as you use it)"
+- "So a grey handle blue hilt and red blade make a decent beginer sword, each part contributes stats and traits"
+- "then there are enchantments if you have enchantment slots which typically only will open up with "Full set" (ie all red parts of the same element) bonuses."
+- (This also means parts have an **element**. I have not said what the elements are.)
+
+### Gear
+
+- "I also want to introduce gear at some point." (V1 only has weapons.)
+
+### Floors and what is on them
+
+- "the worlds shouldn't all be boxes with other boxes inside"
+- "maybe add some mini bosses, chests, and other loot to be found"
+
+### Art
+
+- "I want the art to be a little nice at some point"
+
+### Balance
+
+- "Balence wasn't really tested, got a prismatic bow early on and it carried me hard. Had great stats too"
+
+### Themes
+
+"I got so many more of these tbh"
+
+- "An orc and goblin swamp world"
+- "A cave full of spiders and half spider people"
+- "A dark wizard tower"
+
+(Claude's note: V2 needs three more themes and these are three. They are listed in `docs/ROADMAP.md` as the candidates for V2, not yet confirmed by me.)
+
+### Segment order
+
+- Asked whether Demons should stay first and Undead second: "It should be random ig? Idk we're gonna build more."
