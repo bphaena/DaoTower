@@ -11,7 +11,7 @@ import { SEGMENTS } from '../data/floors';
 import { RARITY_MAX } from '../data/rarities';
 import { STAT_LINES, WEAPON_BASES } from '../data/weapons';
 import { isArmor, refreshMaxHp } from './gear';
-import { blankWorld, cleanLook, landOrder, loadFloor, makePlayer, type FloorDrop } from './sim';
+import { blankWorld, cleanLook, landOrder, loadFloor, makePlayer, type FloorDrop } from './world';
 import { lifeValue } from './trueform';
 import type { Armor, Gear, Item, Location, PlayerLook, Run, RunRecord, World } from './types';
 

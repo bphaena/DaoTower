@@ -1,0 +1,297 @@
+// Fighting: arts, allies, melee swings and shots, and everything in flight or on the floor that can hurt
+// (projectiles, shockwaves, warning circles and pools, beams), plus the guardian room and its mercy rule.
+
+import { ARMOR_TUNING, ARTS } from '../data/armor';
+import { DEBUFFS, DROPS, PARRY, PLAYER, TILE } from '../data/balance';
+import { ENEMIES } from '../data/enemies';
+import { RARITIES } from '../data/rarities';
+import { GEAR_TUNING, WEAPON_BASES } from '../data/weapons';
+import { blocked, damagePlayer, dist, enemyRadius, explodeAt, healPlayer, hitPower, hurtEnemy, levelDamageMult, moveBody, newId, parrySuccess, rngOf, spawnPickup, spawnProjectile, unarmedMult, wallBetween, wearArmor } from './core';
+import { tryCounter } from './enemies';
+import { effectiveStats, type EffectiveStats } from './gear';
+import { inBossRoom, tileAtWorld, tileHeight } from './map';
+import { T_SOLID, type Gear, type Player, type Projectile, type World } from './types';
+
+export function useArt(w: World, p: Player, id: string): void {
+  const art = ARTS[id];
+  p.artCd = art.cooldown ?? 10;
+  const robeRarity = p.robe?.rarity ?? 0;
+  wearArmor(w, p, 'robe', ARMOR_TUNING.wearPerArt); // using the art wears the robe
+  const r = art.radius ?? 0;
+  w.events.push({ type: 'art', x: p.x, y: p.y, art: id, r });
+  const fighting = (e: { bossRoom: boolean }) => !e.bossRoom || w.floor.bossAwake;
+  if (id === 'frost') {
+    for (const e of w.enemies) {
+      if (e.dead || ENEMIES[e.type].boss || !fighting(e) || dist(p.x, p.y, e.x, e.y) > r + enemyRadius(e)) continue;
+      e.frozenT = Math.max(e.frozenT, art.time ?? 2.5);
+      e.angry = true;
+    }
+  } else if (id === 'fire') {
+    const dmg = (art.damage ?? 0) * unarmedMult(p) * RARITIES[robeRarity].statMult;
+    for (const e of w.enemies) if (!e.dead && dist(p.x, p.y, e.x, e.y) <= r + enemyRadius(e) && !wallBetween(w.floor, p.x, p.y, e.x, e.y)) hurtEnemy(w, e, dmg, p);
+  } else if (id === 'summon') {
+    const n = art.count ?? 3;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      let x = p.x + Math.cos(a) * 44, y = p.y + Math.sin(a) * 44;
+      if (blocked(w.floor, x, y, 12)) { x = p.x; y = p.y; }
+      w.allies.push({ id: newId(w), ownerId: p.id, kind: 'skeleton', x, y, life: art.time ?? 15, cd: 0.4, damage: (art.damage ?? 8) * unarmedMult(p), facing: 1, moving: false, dead: false });
+    }
+  }
+}
+
+/** Friendly fighters: they go for the nearest enemy that is in the fight, hit it, and fade when their time is up. */
+export function stepAllies(w: World, dt: number): void {
+  const t = ARMOR_TUNING, f = w.floor;
+  for (const a of w.allies) {
+    a.life -= dt; a.cd -= dt; a.moving = false;
+    if (a.life <= 0) { a.dead = true; continue; }
+    const owner = w.players.find((p) => p.id === a.ownerId) ?? null;
+    let tgt: { x: number; y: number } | null = null, reach = 0, foe = null as World['enemies'][number] | null, bd = t.allySight;
+    for (const e of w.enemies) {
+      if (e.dead || (e.bossRoom && !f.bossAwake)) continue;
+      const d = dist(a.x, a.y, e.x, e.y);
+      if (d < bd) { bd = d; foe = e; }
+    }
+    if (foe) { tgt = foe; reach = t.allyReach + enemyRadius(foe); }
+    else if (owner && !owner.dead && dist(a.x, a.y, owner.x, owner.y) > t.allyLeash * 0.4) { tgt = owner; reach = 50; }
+    if (!tgt) continue;
+    const dx = tgt.x - a.x, dy = tgt.y - a.y, d = Math.hypot(dx, dy) || 1;
+    a.facing = dx < 0 ? -1 : 1;
+    if (d > reach) { a.moving = moveBody(f, a, (dx / d) * t.allySpeed * dt, (dy / d) * t.allySpeed * dt, 11); }
+    else if (foe && a.cd <= 0) { a.cd = t.allyHitEvery; hurtEnemy(w, foe, a.damage, owner); }
+    // never left behind
+    if (owner && dist(a.x, a.y, owner.x, owner.y) > 900) { a.x = owner.x; a.y = owner.y; }
+  }
+}
+
+/** Using a weapon wears it out (D40). At 0 it is broken: half damage until the blacksmith repairs it. */
+export function wearDown(w: World, p: Player, g: Gear, st: EffectiveStats): void {
+  if (st.broken) return;
+  // scaled by charge size so every kind of weapon lasts about the same number of charges
+  g.durability = Math.max(0, g.durability - GEAR_TUNING.wearPerShot * st.wearMult * (12 / WEAPON_BASES[g.baseId].magSize));
+  if (g.durability <= 0) w.events.push({ type: 'text', x: p.x, y: p.y - 50, text: 'WEAPON BROKEN!', color: 0xff5a5a });
+}
+
+export function angleDiff(a: number, b: number): number {
+  let d = a - b;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return Math.abs(d);
+}
+
+export interface Swing { range: number; arc: number; damage: number; knockback: number; critBonus: number; lifesteal: number; stun: number; kind: 'weapon' | 'punch' | 'kick' }
+
+/** A melee swing, punch or kick: hits every enemy inside an arc in front of the player. */
+export function meleeHit(w: World, p: Player, s: Swing): void {
+  p.swingT = 0.14;
+  w.events.push({ type: 'swing', x: p.x, y: p.y, aim: p.aim, range: s.range, arc: s.arc, kind: s.kind });
+  for (const e of w.enemies) {
+    if (e.dead) continue;
+    const dx = e.x - p.x, dy = e.y - 6 - p.y, d = Math.hypot(dx, dy), r = enemyRadius(e);
+    if (d > s.range + r) continue;
+    // right on top of you always counts; otherwise it has to be inside the arc (a big body is easier to catch)
+    if (d > r + 18 && angleDiff(Math.atan2(dy, dx), p.aim) > s.arc / 2 + Math.atan2(r, d)) continue;
+    if (wallBetween(w.floor, p.x, p.y, e.x, e.y)) continue;
+    if (tryCounter(w, e, p, false)) continue;
+    const def = ENEMIES[e.type];
+    const dealt = hurtEnemy(w, e, s.damage, p, s.critBonus);
+    if (dealt > 0 && s.lifesteal > 0) healPlayer(p, s.lifesteal);
+    if (!def.boss && dealt > 0) {
+      if (s.knockback > 0 && d > 1) { e.kx += (dx / d) * s.knockback; e.ky += (dy / d) * s.knockback; }
+      if (s.stun > 0 && !e.dead) e.stunT = Math.max(e.stunT, s.stun);
+    }
+  }
+}
+
+export function fireShot(w: World, p: Player, g: Gear, st: EffectiveStats, mult: number, full = false): void {
+  const rng = rngOf(w);
+  const base = WEAPON_BASES[g.baseId];
+  g.mag--;
+  wearDown(w, p, g, st);
+  const mx = p.x + Math.cos(p.aim) * 18, my = p.y + Math.sin(p.aim) * 18;
+  const spread = st.spread + p.bloom;
+  if (base.bloom) p.bloom = Math.min(base.bloom.max, p.bloom + base.bloom.perShot);
+  const kind: Projectile['kind'] = base.explode ? 'shell' : base.charge ? 'beam' : 'bolt';
+  for (let i = 0; i < st.pellets; i++) {
+    const a = p.aim + rng.range(-spread, spread);
+    const speed = st.bulletSpeed * (st.pellets > 1 ? rng.range(0.85, 1.1) : 1);
+    spawnProjectile(w, {
+      kind, look: base.shot, spin: !!base.explode || !!base.bounces, fromPlayer: true, ownerId: p.id, x: mx, y: my,
+      vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
+      damage: st.damage * mult * levelDamageMult(p), radius: st.bulletRadius, life: st.range, pierce: st.pierce, bounces: st.bounces,
+      knockback: st.knockback, explode: st.explodeRadius, charged: full, critBonus: st.critBonus, lifesteal: st.lifesteal,
+    });
+  }
+  w.events.push({ type: 'shot', x: mx, y: my, weapon: g.baseId });
+}
+
+/** Safety net: during a guardian fight, a player whose ranged weapon has no spare qi gets a qi orb now and then. */
+export function stepMercy(w: World, dt: number): void {
+  const f = w.floor;
+  if (!f.bossAwake || f.objectiveDone) return;
+  f.mercyT -= dt;
+  if (f.mercyT > 0) return;
+  f.mercyT = DROPS.mercyQiEvery;
+  const needy = w.players.find((p) => !p.dead && !!p.weapon && !effectiveStats(p.weapon).melee && p.weapon.reserve === 0 && inBossRoom(f, p.x, p.y));
+  if (needy && !w.pickups.some((k) => k.kind === 'qi')) {
+    const pk = spawnPickup(w, 'qi', needy.x, needy.y, 1, undefined, 260);
+    pk.age = -0.6; // give it a moment to scatter before it can be grabbed
+  }
+}
+
+/** The guardian fight starts when a player walks properly into the room. The doorway seals until it is over. */
+export function stepBossRoom(w: World, dt: number): void {
+  const f = w.floor, br = f.bossRoom;
+  if (!br || f.objectiveDone) return;
+  if (f.bossAwake) { f.fightT += dt; return; }
+  const first = w.players.find((p) => !p.dead && inBossRoom(f, p.x, p.y) && p.y < (br.ty + br.th - 1) * TILE);
+  if (!first) return;
+  f.bossAwake = true; f.fightT = 0;
+  for (const i of f.gate) f.tiles[i] = T_SOLID;
+  f.gateClosed = true;
+  // nobody gets left outside
+  for (const p of w.players) if (!p.dead && p !== first && !inBossRoom(f, p.x, p.y)) { p.x = first.x; p.y = first.y; p.menu = null; }
+  const boss = w.enemies.find((e) => e.bossRoom && ENEMIES[e.type].boss);
+  for (const e of w.enemies) if (e.bossRoom) e.angry = true;
+  w.events.push({ type: 'bossRoomEntered', boss: boss?.type ?? '' });
+}
+
+export function stepProjectiles(w: World, dt: number): void {
+  const f = w.floor;
+  for (const pr of w.projectiles) {
+    if (pr.dead) continue;
+    if (pr.homing > 0 && !pr.fromPlayer) {
+      // steer gently toward the nearest player
+      let tgt: Player | null = null, bd = Infinity;
+      for (const p of w.players) { const d = dist(pr.x, pr.y, p.x, p.y); if (!p.dead && d < bd) { bd = d; tgt = p; } }
+      if (tgt) {
+        const cur = Math.atan2(pr.vy, pr.vx), want = Math.atan2(tgt.y - pr.y, tgt.x - pr.x);
+        let da = want - cur; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+        const na = cur + Math.max(-pr.homing * dt, Math.min(pr.homing * dt, da)), sp = Math.hypot(pr.vx, pr.vy);
+        pr.vx = Math.cos(na) * sp; pr.vy = Math.sin(na) * sp;
+      }
+    }
+    const ox = pr.x, oy = pr.y;
+    pr.x += pr.vx * dt; pr.y += pr.vy * dt;
+    pr.life -= dt;
+    if (tileHeight(tileAtWorld(f, pr.x, pr.y)) > 20) {
+      if (pr.bounces > 0) {
+        pr.bounces--;
+        // work out which side we hit and flip that direction
+        if (tileHeight(tileAtWorld(f, ox + pr.vx * dt, oy)) > 20) pr.vx = -pr.vx;
+        if (tileHeight(tileAtWorld(f, ox, oy + pr.vy * dt)) > 20) pr.vy = -pr.vy;
+        pr.x = ox; pr.y = oy;
+      } else { endProjectile(w, pr, ox, oy); continue; }
+    }
+    if (pr.life <= 0) { endProjectile(w, pr, pr.x, pr.y); continue; }
+
+    if (pr.fromPlayer) {
+      const owner = w.players.find((p) => p.id === pr.ownerId) ?? null;
+      for (const e of w.enemies) {
+        if (e.dead || pr.hit.includes(e.id)) continue;
+        const def = ENEMIES[e.type];
+        if (dist(pr.x, pr.y, e.x, e.y - 6) > pr.radius + enemyRadius(e) + 4) continue;
+        if (tryCounter(w, e, owner, pr.charged)) { pr.dead = true; break; }
+        if (pr.explode > 0) { endProjectile(w, pr, pr.x, pr.y); break; }
+        const dealt = hurtEnemy(w, e, pr.damage, owner, pr.parried ? 0 : pr.critBonus);
+        if (owner && dealt > 0 && pr.lifesteal > 0 && !pr.parried) healPlayer(owner, pr.lifesteal);
+        if (pr.knockback > 0 && !def.boss) {
+          const sp = Math.hypot(pr.vx, pr.vy) || 1;
+          e.kx += (pr.vx / sp) * pr.knockback; e.ky += (pr.vy / sp) * pr.knockback;
+        }
+        pr.hit.push(e.id);
+        if (pr.pierce > 0) pr.pierce--; else { pr.dead = true; break; }
+      }
+    } else {
+      for (const p of w.players) {
+        if (p.dead) continue;
+        const d = dist(pr.x, pr.y, p.x, p.y);
+        if (p.parryT > 0 && !pr.unblockable && d < PARRY.radius + pr.radius) {
+          // parried: the shot is sent back where the player is aiming, faster and much harder
+          const sp = Math.hypot(pr.vx, pr.vy) * PARRY.reflectSpeedMult;
+          pr.fromPlayer = true; pr.ownerId = p.id; pr.parried = true; pr.homing = 0; pr.effect = '';
+          pr.vx = Math.cos(p.aim) * sp; pr.vy = Math.sin(p.aim) * sp;
+          // only the first shot a press catches hits back like your weapon; the rest return what they carried
+          pr.damage = p.parryCaught ? pr.damage : Math.max(pr.damage, hitPower(p)) * p.parryMult;
+          pr.life = 1.2; pr.bounces = 0; pr.hit = [];
+          parrySuccess(w, p, false);
+          break;
+        }
+        if (d > pr.radius + PLAYER.radius) continue;
+        if (damagePlayer(w, p, pr.damage)) {
+          if (pr.effect === 'slow') p.slowT = Math.max(p.slowT, DEBUFFS.slowTime);
+          if (pr.effect === 'weak') p.weakT = Math.max(p.weakT, DEBUFFS.weakTime);
+          pr.dead = true; break;
+        }
+      }
+    }
+  }
+}
+
+export function endProjectile(w: World, pr: Projectile, x: number, y: number): void {
+  pr.dead = true;
+  if (pr.explode > 0 && pr.fromPlayer) explodeAt(w, x, y, pr.explode, pr.damage, w.players.find((p) => p.id === pr.ownerId) ?? null);
+}
+
+export function stepShockwaves(w: World, dt: number): void {
+  for (const s of w.shockwaves) {
+    s.r += s.speed * dt;
+    if (s.r >= s.maxR) { s.dead = true; continue; }
+    for (const p of w.players) {
+      if (p.dead || s.hit.includes(p.id)) continue;
+      const d = dist(s.x, s.y, p.x, p.y);
+      // the wave rolls along the floor: parry it, or dash through it
+      if (Math.abs(d - s.r) > 16) continue;
+      if (p.parryT > 0) { s.hit.push(p.id); parrySuccess(w, p, false); }
+      else if (damagePlayer(w, p, s.damage)) s.hit.push(p.id);
+    }
+  }
+}
+
+/** Warning circles on the floor that go off, and the pools / clouds they leave behind. */
+export function stepZones(w: World, dt: number): void {
+  for (const z of w.zones) {
+    const inside = (p: Player) => !p.dead && dist(z.x, z.y, p.x, p.y) < z.r + PLAYER.radius - 4;
+    const debuff = (p: Player) => {
+      if (w.cheats.god) return;
+      if (z.effect === 'slow') p.slowT = Math.max(p.slowT, z.effectTime);
+      if (z.effect === 'weak') p.weakT = Math.max(p.weakT, z.effectTime);
+    };
+    if (z.delay > 0) {
+      z.delay -= dt;
+      if (z.delay > 0) continue;
+      w.events.push({ type: 'zone', x: z.x, y: z.y, look: z.look, color: z.color });
+      for (const p of w.players) if (inside(p) && damagePlayer(w, p, z.damage)) debuff(p);
+      if (z.life <= 0) z.dead = true;
+      continue;
+    }
+    z.life -= dt;
+    if (z.life <= 0) { z.dead = true; continue; }
+    for (const p of w.players) {
+      if (!inside(p) || p.dashT > 0) continue;
+      debuff(p);
+      if (z.tick > 0) damagePlayer(w, p, z.tick * PLAYER.hurtInvuln, true);
+    }
+  }
+}
+
+/** Beams: a thin warning line first, then they burn whatever they sweep across. Walls block them. */
+export function stepBeams(w: World, dt: number): void {
+  const f = w.floor;
+  for (const b of w.beams) {
+    const owner = w.enemies.find((e) => e.id === b.ownerId && !e.dead);
+    if (!owner) { b.dead = true; continue; }
+    if (b.delay > 0) b.delay -= dt;
+    else { b.life -= dt; b.angle += b.turn * dt; if (b.life <= 0) { b.dead = true; continue; } }
+    const ox = owner.x, oy = owner.y, cx = Math.cos(b.angle), cy = Math.sin(b.angle);
+    b.reach = b.length;
+    for (let d = 24; d < b.length; d += 12) if (tileHeight(tileAtWorld(f, ox + cx * d, oy + cy * d)) > 20) { b.reach = d; break; }
+    if (b.delay > 0) continue;
+    for (const p of w.players) {
+      if (p.dead) continue;
+      const along = Math.max(0, Math.min(b.reach, (p.x - ox) * cx + (p.y - oy) * cy));
+      if (dist(p.x, p.y, ox + cx * along, oy + cy * along) < b.width / 2 + PLAYER.radius - 3) damagePlayer(w, p, b.damage);
+    }
+  }
+}

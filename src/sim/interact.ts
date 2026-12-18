@@ -1,0 +1,387 @@
+// Using things: what E would do, menus, chests, picking things up, and every action a menu can ask for
+// (the healer, shop, smith, storage, furnace, your house, the stele, the altar, the world gate).
+
+import { DROPS, PLAYER, TILE, TOWN } from '../data/balance';
+import { FURNITURE, HOUSE } from '../data/house';
+import { GEAR_TUNING } from '../data/weapons';
+
+import { dist, dropGems, dropItem, healPlayer, newId, rngOf, spawnPickup } from './core';
+import { applyRefine, armorName, effectiveStats, equip, gearName, giveGear, isArmor, levelLuck, rarityCap, refineCost, refreshMaxHp, rollItem, rollRefine, toggleSeal, wear } from './gear';
+import { center, portalOf, tileAt, tileAtWorld, tileHeight } from './map';
+import { T_FLOOR, T_SOLID, type Action, type Gear, type Item, type Player, type Prop, type World } from './types';
+import { allSegmentsCleared, ascend, cleanLook, enterHouse, enterTower, enterTown, imprint, leaveHouse, rebirth, revisit, segmentAt, toHeaven } from './world';
+
+// ---------------------------------------------------------------- using things
+
+export interface InteractTarget { prop?: Prop; pickupId?: number; spot?: { tx: number; ty: number }; label: string }
+
+/** What is the player standing next to that E would use? Also used by the screen to show the prompt. */
+export function interactTarget(w: World, p: Player): InteractTarget | null {
+  let best: InteractTarget | null = null, bd = Infinity;
+  for (const q of w.pickups) {
+    if ((q.kind !== 'gear' && q.kind !== 'armor') || q.dead) continue;
+    const d = dist(p.x, p.y, q.x, q.y);
+    if (d < 44 && d < bd) {
+      bd = d;
+      if (q.armor) {
+        const old = p[q.armor.slot];
+        best = { pickupId: q.id, label: old ? `swap your ${armorName(old)} for the ${armorName(q.armor)}` : `put on the ${armorName(q.armor)}` };
+      } else {
+        const name = gearName(q.gear!);
+        best = { pickupId: q.id, label: !p.weapon ? `take the ${name}` : !p.offhand ? `pick up the ${name} (your ${gearName(p.weapon)} goes to the second slot)` : `swap your ${gearName(p.weapon)} for the ${name}` };
+      }
+    }
+  }
+  const labels: Partial<Record<Prop['kind'], string>> = {
+    furnace: 'use the REFINING FURNACE', healer: 'see the HEALER', shop: 'browse the SHOP', smith: 'see the BLACKSMITH', storage: 'open your STORAGE',
+    stele: 'read the STELE OF INCARNATIONS', worldGate: 'step up to the WORLD GATE', altar: 'kneel at the ALTAR OF THE TRUE FORM',
+    home: 'go into YOUR HOUSE', door: 'go outside', mirror: 'look in the MIRROR',
+  };
+  const done = w.run.ascended;
+  // in your house: the tile you are facing
+  const faceX = Math.floor((p.x + Math.cos(p.aim) * 46) / TILE), faceY = Math.floor((p.y + Math.sin(p.aim) * 46) / TILE);
+  for (const q of w.floor.props) {
+    const d = dist(p.x, p.y, q.x, q.y) - 20;
+    if (d > PLAYER.interactRadius || d >= bd) continue;
+    if (q.kind === 'furniture') {
+      // only the piece you face (or stand on), so furniture can be put side by side
+      const qx = Math.floor(q.x / TILE), qy = Math.floor(q.y / TILE);
+      if (!(qx === faceX && qy === faceY) && !(qx === Math.floor(p.x / TILE) && qy === Math.floor(p.y / TILE))) continue;
+    }
+    let label = labels[q.kind];
+    if (q.kind === 'portal' && q.open) {
+      label = !w.floor.def.final ? 'climb to the NEXT FLOOR' : allSegmentsCleared(w) && !done ? 'step into the LIGHT' : 'return to the OVERWORLD';
+    } else if (q.kind === 'towerGate') {
+      label = done ? 'step up to the TOWER' : allSegmentsCleared(w) ? 'the tower is conquered: ASCEND' : `enter the TOWER: ${segmentAt(w.run, w.run.segmentsCleared).name}`;
+    } else if (q.kind === 'chest') {
+      label = q.open ? undefined : 'open the CHEST';
+    } else if (q.kind === 'furniture') {
+      label = `${FURNITURE[q.look ?? '']?.name ?? 'furniture'}: use or take away`;
+    }
+    if (label) { bd = d; best = { prop: q, label }; }
+  }
+  if (!best && w.loc.kind === 'house') {
+    // D10: an empty spot in front of you is somewhere to put furniture
+    if (spotFree(w, p, faceX, faceY)) best = { spot: { tx: faceX, ty: faceY }, label: 'put furniture here' };
+  }
+  return best;
+}
+
+/** Can a piece of furniture go on this tile of the house? */
+export function spotFree(w: World, p: Player, tx: number, ty: number): boolean {
+  const f = w.floor;
+  if (tileAt(f, tx, ty) !== T_FLOOR) return false;
+  if (f.props.some((q) => Math.floor(q.x / TILE) === tx && Math.floor(q.y / TILE) === ty)) return false;
+  if (Math.floor(p.x / TILE) === tx && Math.floor(p.y / TILE) === ty) return false;
+  const door = f.props.find((q) => q.kind === 'door');
+  if (door && Math.abs(Math.floor(door.x / TILE) - tx) <= 1 && ty >= f.h - 3) return false; // keep the way out clear
+  return true;
+}
+
+export function openMenu(w: World, p: Player, kind: NonNullable<Player['menu']>['kind'], prop: Prop): void {
+  p.menu = { kind, propId: prop.id };
+  w.events.push({ type: 'sound', name: 'menu' });
+}
+
+export function interact(w: World, p: Player): void {
+  if (p.menu) { p.menu = null; return; }
+  const t = interactTarget(w, p);
+  if (!t) return;
+  if (t.pickupId !== undefined) {
+    const pk = w.pickups.find((q) => q.id === t.pickupId)!;
+    takeFromFloor(w, p, pk.armor ?? pk.gear!);
+    pk.dead = true;
+    return;
+  }
+  if (t.spot) { p.menu = { kind: 'decorate', propId: -1, tx: t.spot.tx, ty: t.spot.ty }; w.events.push({ type: 'sound', name: 'menu' }); return; }
+  const prop = t.prop!;
+  switch (prop.kind) {
+    case 'furnace': case 'healer': case 'shop': case 'smith': case 'storage': case 'stele': case 'altar': case 'mirror': case 'furniture':
+      openMenu(w, p, prop.kind, prop); break;
+    case 'worldGate': openMenu(w, p, 'rebirth', prop); break;
+    case 'towerGate': openMenu(w, p, allSegmentsCleared(w) && !w.run.ascended ? 'ascend' : 'tower', prop); break;
+    case 'home': enterHouse(w); break;
+    case 'door': leaveHouse(w); break;
+    case 'chest': openChest(w, prop); break;
+    case 'portal':
+      if (w.loc.kind !== 'tower') break;
+      if (!w.floor.def.final) enterTower(w, w.loc.segment, w.loc.floor + 1);
+      else if (allSegmentsCleared(w) && !w.run.ascended) openMenu(w, p, 'ascend', prop); // the last ruler has fallen: ascend now, or go home first
+      else enterTown(w);
+      break;
+  }
+}
+
+/** A treasure chest: gems, and often a weapon, a robe or boots. */
+export function openChest(w: World, prop: Prop): void {
+  if (prop.open) return;
+  prop.open = true;
+  const rng = rngOf(w), level = w.floor.def.level ?? 1;
+  w.run.chests++;
+  dropGems(w, prop.x, prop.y + 30, DROPS.chestGems * (1 + (level - 1) * DROPS.chestGemsPerLevel) * rng.range(0.7, 1.4), 90);
+  if (rng.chance(DROPS.chestGearChance)) {
+    const pk = dropItem(w, prop.x, prop.y + 40, rollItem(newId(w), rng, levelLuck(level, DROPS.chestLuck), rarityCap(level)), 0);
+    pk.vx = 0; pk.vy = 0;
+  } else spawnPickup(w, 'qi', prop.x, prop.y + 30, 1, undefined, 60);
+  w.events.push({ type: 'chest', x: prop.x, y: prop.y });
+}
+
+/** Pick something up off the floor. A weapon goes to a free slot (else the one in your hands is dropped); a robe or boots are put on (the old ones are dropped). */
+export function takeFromFloor(w: World, p: Player, it: Item): void {
+  const leave = (old: Item) => { const drop = dropItem(w, p.x, p.y + 30, old, 0); drop.vx = 0; drop.vy = 0; };
+  if (isArmor(it)) {
+    const old = wear(p, it);
+    if (old) leave(old);
+  } else if (p.weapon && p.offhand) {
+    leave(p.weapon);
+    equip(p, it);
+  } else if (p.weapon) {
+    p.offhand = p.weapon;
+    equip(p, it);
+  } else equip(p, it);
+  w.events.push({ type: 'pickup', kind: isArmor(it) ? it.slot : 'gear', value: it.rarity, playerId: p.id });
+}
+
+export function repairCostOf(g: Item | null): number {
+  if (!g) return 0;
+  return Math.ceil((GEAR_TUNING.maxDurability - g.durability) * TOWN.repairPricePerPoint * (1 + g.rarity * TOWN.repairRarityMult));
+}
+/** The blacksmith repairs everything you are carrying. */
+export function repairCost(p: Player): number {
+  return repairCostOf(p.weapon) + repairCostOf(p.offhand) + repairCostOf(p.robe) + repairCostOf(p.boots);
+}
+export function healCost(p: Player): number {
+  return Math.ceil((p.maxHp - p.hp) * TOWN.healPricePerHp);
+}
+
+/** Turn a test switch on or off. The screen calls this directly from the pause screen, where the world is standing still. */
+export function setCheat(w: World, which: 'god' | 'kill', on: boolean): void {
+  w.cheats[which] = on;
+}
+
+export function doAction(w: World, p: Player, a: Action): void {
+  if (a.type === 'closeMenu') { p.menu = null; return; }
+  if (a.type === 'cheat') { setCheat(w, a.which, a.on); return; }
+  if (!p.menu) return;
+  const menu = p.menu.kind;
+  const prop = w.floor.props.find((q) => q.id === p.menu!.propId) ?? ({ id: -1 } as Prop);
+  if (prop.id < 0 && menu !== 'decorate') return;
+  const deny = () => { w.events.push({ type: 'sound', name: 'deny' }); };
+  const done = (sound = 'buy') => { w.events.push({ type: 'sound', name: sound }); w.events.push({ type: 'save' }); };
+  const run = w.run;
+
+  switch (a.type) {
+    case 'seal':
+      if (menu !== 'furnace' || !p.weapon || (prop.refineT ?? 0) > 0) return;
+      toggleSeal(p.weapon, a.what, a.index);
+      w.events.push({ type: 'sound', name: 'seal' });
+      return;
+    case 'refine': {
+      // the weapon in your hands goes into the furnace: pay gems, and it is refined
+      if (menu !== 'furnace' || !p.weapon || (prop.refineT ?? 0) > 0) return;
+      const cost = refineCost(p.weapon);
+      if (p.gems < cost) return deny();
+      p.gems -= cost;
+      run.refines++;
+      prop.pending = rollRefine(p.weapon, rngOf(w));
+      prop.refineGearId = p.weapon.id;
+      prop.refineT = GEAR_TUNING.refineTime;
+      prop.refinePlayer = p.id;
+      w.events.push({ type: 'refineStart', propId: prop.id });
+      return;
+    }
+    case 'heal': {
+      if (menu !== 'healer') return;
+      const missing = p.maxHp - p.hp;
+      const amount = Math.min(missing, Math.floor(p.gems / TOWN.healPricePerHp)); // heal as much as you can pay for
+      if (amount <= 0) return deny();
+      p.gems -= Math.ceil(amount * TOWN.healPricePerHp);
+      healPlayer(p, amount);
+      return done();
+    }
+    case 'buyQi': {
+      if (menu !== 'shop') return;
+      const ranged = [p.weapon, p.offhand].filter((g): g is Gear => !!g && !effectiveStats(g).melee);
+      if (!ranged.length || p.gems < TOWN.qiPrice) return deny();
+      p.gems -= TOWN.qiPrice;
+      for (const g of ranged) g.reserve += effectiveStats(g).magSize * TOWN.qiCharges;
+      return done();
+    }
+    case 'buy': {
+      if (menu !== 'shop') return;
+      const entry = run.shop[a.index];
+      if (!entry || p.gems < entry.price) return deny();
+      const it = entry.item;
+      if (isArmor(it)) {
+        // you put it on; what you were wearing goes to storage
+        if (p[it.slot] && run.storage.length >= TOWN.storageSlots) return deny();
+        const old = wear(p, it);
+        if (old) run.storage.push(old);
+      } else if (!giveGear(p, it)) {
+        if (run.storage.length >= TOWN.storageSlots) return deny();
+        run.storage.push(it); // hands full: it is sent to your storage
+      }
+      p.gems -= entry.price;
+      run.shop.splice(a.index, 1);
+      return done();
+    }
+    case 'repair': {
+      if (menu !== 'smith') return;
+      const cost = repairCost(p);
+      if (cost <= 0 || p.gems < cost) return deny();
+      p.gems -= cost;
+      for (const g of [p.weapon, p.offhand, p.robe, p.boots]) if (g) g.durability = GEAR_TUNING.maxDurability;
+      refreshMaxHp(p);
+      return done('repair');
+    }
+    case 'store': {
+      if (menu !== 'storage') return;
+      const g = p[a.slot];
+      if (!g || run.storage.length >= TOWN.storageSlots) return deny();
+      run.storage.push(g);
+      if (a.slot === 'weapon') equip(p, null); else if (a.slot === 'offhand') p.offhand = null; else wear(p, null, a.slot);
+      return done('switch');
+    }
+    case 'take': {
+      if (menu !== 'storage') return;
+      const g = run.storage[a.index];
+      if (!g) return deny();
+      if (isArmor(g)) {
+        const old = wear(p, g);
+        if (old) run.storage[a.index] = old; else run.storage.splice(a.index, 1); // it swaps with what you were wearing
+      } else if (giveGear(p, g)) run.storage.splice(a.index, 1);
+      else { run.storage[a.index] = p.weapon!; equip(p, g); } // both slots full: it swaps with the one in your hands
+      return done('switch');
+    }
+    case 'enterTower': {
+      if (menu !== 'tower') return;
+      // a world you have ascended from can be climbed again, any land you like; otherwise it is always the next one
+      if (!run.ascended && allSegmentsCleared(w)) return;
+      const seg = run.ascended ? a.segment ?? 0 : run.segmentsCleared;
+      if (seg < 0 || seg >= run.order.length) return;
+      p.menu = null;
+      enterTower(w, seg, 0);
+      return;
+    }
+    case 'ascend':
+      if (menu !== 'ascend' || !allSegmentsCleared(w) || run.ascended) return;
+      p.menu = null;
+      ascend(w);
+      return;
+    case 'returnTown':
+      if (menu !== 'ascend' || w.loc.kind !== 'tower') return;
+      p.menu = null;
+      enterTown(w);
+      return;
+    case 'toHeaven':
+      if (menu !== 'tower' || !run.ascended) return;
+      p.menu = null;
+      toHeaven(w);
+      return;
+    case 'revisit':
+      if (menu !== 'rebirth' || w.loc.kind !== 'heaven') return;
+      p.menu = null;
+      revisit(w);
+      return;
+    case 'rebirth':
+      if (menu !== 'rebirth' || w.loc.kind !== 'heaven') return;
+      rebirth(w, a.difficulty, a.echo);
+      return;
+    case 'imprint':
+      if (menu !== 'altar' || w.loc.kind !== 'heaven') return;
+      if (!imprint(w, p, a.from, a.index)) deny();
+      return;
+    case 'setLook':
+      if (menu !== 'mirror') return;
+      p.look = cleanLook(a.look);
+      return done('switch');
+    case 'place': {
+      // D10: put a piece of furniture on the spot you chose
+      const m = p.menu, def = FURNITURE[a.id];
+      if (menu !== 'decorate' || w.loc.kind !== 'house' || !def || m.tx === undefined || m.ty === undefined) return;
+      if (p.gems < def.price || run.house.length >= HOUSE.maxPieces || !spotFree(w, p, m.tx, m.ty)) return deny();
+      p.gems -= def.price;
+      run.house.push({ id: def.id, tx: m.tx, ty: m.ty, solid: def.solid });
+      w.floor.props.push({ id: newId(w), kind: 'furniture', x: center(m.tx), y: center(m.ty), look: def.id });
+      if (def.solid) w.floor.tiles[m.ty * w.floor.w + m.tx] = T_SOLID;
+      p.menu = null;
+      w.events.push({ type: 'props' });
+      return done();
+    }
+    case 'removeFurniture': {
+      if (menu !== 'furniture' || w.loc.kind !== 'house' || prop.kind !== 'furniture') return;
+      const tx = Math.floor(prop.x / TILE), ty = Math.floor(prop.y / TILE);
+      run.house = run.house.filter((h) => h.tx !== tx || h.ty !== ty);
+      w.floor.props = w.floor.props.filter((q) => q !== prop);
+      w.floor.tiles[ty * w.floor.w + tx] = T_FLOOR;
+      p.gems += Math.floor((FURNITURE[prop.look ?? '']?.price ?? 0) * HOUSE.refund);
+      p.menu = null;
+      w.events.push({ type: 'props' });
+      return done('switch');
+    }
+    case 'rest':
+      // sleeping in your own bed mends you
+      if (menu !== 'furniture' || !FURNITURE[prop.look ?? '']?.rest) return;
+      healPlayer(p, p.maxHp);
+      p.menu = null;
+      w.events.push({ type: 'text', x: p.x, y: p.y - 60, text: 'You wake rested.', color: 0x7fe0a0 });
+      return done('respawn');
+  }
+}
+
+export function stepProps(w: World, dt: number): void {
+  for (const prop of w.floor.props) {
+    if (prop.kind !== 'furnace' || !prop.refineT || prop.refineT <= 0) continue;
+    prop.refineT -= dt;
+    if (prop.refineT <= 0) {
+      prop.refineT = 0;
+      const p = w.players.find((q) => q.id === prop.refinePlayer);
+      const r = prop.pending;
+      prop.pending = null;
+      // the weapon that went in, wherever it is now in your hands. If you no longer carry it, the fire burns for nothing
+      const g = p ? [p.weapon, p.offhand].find((x) => x && x.id === prop.refineGearId) : null;
+      prop.refineGearId = undefined;
+      if (p && r && !g) w.events.push({ type: 'refineEnd', propId: prop.id, breakthrough: false });
+      if (p && r && g) {
+        applyRefine(g, r);
+        prop.lastBreakthrough = r.breakthrough;
+        if (r.breakthrough) w.run.breakthroughs++;
+        w.events.push({ type: 'refineEnd', propId: prop.id, breakthrough: r.breakthrough });
+        if (w.floor.def.kind !== 'fight') w.events.push({ type: 'save' });
+      }
+    }
+  }
+}
+
+export function stepPickups(w: World, dt: number): void {
+  for (const pk of w.pickups) {
+    pk.age += dt;
+    const fr = Math.pow(0.02, dt);
+    pk.vx *= fr; pk.vy *= fr;
+    const nx = pk.x + pk.vx * dt, ny = pk.y + pk.vy * dt;
+    if (tileHeight(tileAtWorld(w.floor, nx, ny)) === 0) { pk.x = nx; pk.y = ny; } else { pk.vx = 0; pk.vy = 0; }
+    if (pk.kind === 'gear' || pk.kind === 'armor') continue; // gear is picked up with E, and never fades
+    if (pk.age > DROPS.pickupLife) { pk.dead = true; continue; }
+    if (pk.age < 0.35) continue;
+    for (const p of w.players) {
+      if (p.dead) continue;
+      const d = dist(pk.x, pk.y, p.x, p.y);
+      if (d < PLAYER.pickupRadius) {
+        pk.dead = true;
+        if (pk.kind === 'gems') { p.gems += pk.value; w.run.gemsEarned += pk.value; }
+        else if (pk.kind === 'health') healPlayer(p, pk.value);
+        else if (pk.kind === 'qi') {
+          // every ranged weapon you carry is topped up
+          for (const g of [p.weapon, p.offhand]) if (g && !effectiveStats(g).melee) g.reserve += Math.round(effectiveStats(g).magSize * DROPS.qiOrbCharges);
+        }
+        w.events.push({ type: 'pickup', kind: pk.kind, value: pk.value, playerId: p.id });
+        break;
+      } else if (d < PLAYER.magnetRadius) {
+        const pull = 420 * dt;
+        pk.x += ((p.x - pk.x) / d) * pull; pk.y += ((p.y - pk.y) / d) * pull;
+      }
+    }
+  }
+}
+
+export { portalOf };

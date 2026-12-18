@@ -180,6 +180,12 @@ The owner had the code reviewed outside this project and approved the findings. 
 - Fixed: the Wind Step dash bar fills smoothly; the pause-on-losing-focus listener is removed when a scene ends; a save with impossible values in it is refused instead of crashing the game; god mode also stops pools from slowing or weakening you.
 - Changed: the hooks that let a script jump floors, clear rooms or hand out gear only exist in development and in the copy of the game the browser check builds for itself. The published game does not have them. (The pause-screen test switches are separate and stay.)
 
+## Tidying before V3 (2026-12-18, from the code review)
+
+- The two biggest files were split so each new system can live in its own file. Nothing about how the game plays changed.
+- Call: the rules file became five: `sim.ts`, `world.ts`, `player.ts`, `combat.ts`, `interact.ts`. The review asked for `combat.ts` and `interact.ts`; `world.ts` and `player.ts` were added so no two files need each other in a circle. Everything is still imported through `sim.ts`.
+- Call: the screen's menus moved to `src/game/menus/` (town, house, heaven, furnace, pause, item cards). `GameScene.ts` went from about 1,470 lines to about 1,000.
+
 ## Project
 
 - Call: the main game link showed a short "not released yet, play the beta" page until the owner said to release. **V1 was released to the main link on 2026-12-18** ("push V1 to main"), and **V2 replaced it there the same day** ("push what we have to main"). V1 is kept at `/DaoTower/v1/`.

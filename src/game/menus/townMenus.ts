@@ -1,0 +1,120 @@
+// Menus of the overworld: healer, blacksmith, shop, storage, and the tower gate.
+
+import { ARTS, ROBE_STATS } from '../../data/armor';
+import { TOWN } from '../../data/balance';
+import { THEMES } from '../../data/floors';
+import { GEAR_TUNING } from '../../data/weapons';
+import { armorStats, effectiveStats, isArmor, itemName } from '../../sim/gear';
+import { healCost, repairCost, segmentAt } from '../../sim/sim';
+import { type Item } from '../../sim/types';
+import { css } from '../ui';
+import { W, rarCol, type MenuHost } from './host';
+import { itemCard, itemIcon } from './itemCard';
+import { menuPanel } from './panel';
+
+export function drawHealerMenu(m: MenuHost) {
+  const u = m.hud, p = m.me;
+  const { X, Y } = menuPanel(m, 'HEALER', 0x7fe0a0, 520, 250, `You have ${p.gems} gems`);
+  const missing = p.maxHp - p.hp, cost = healCost(p);
+  u.text(640, Y + 92, `HP ${Math.ceil(p.hp)} / ${p.maxHp}`, 20, '#ffffff', 0.5, 0.5);
+  const label = missing <= 0 ? 'You are in perfect health' : p.gems >= cost ? `[1] Heal fully — ${cost} gems` : `[1] Heal what you can afford — ${p.gems} gems`;
+  if (u.button(X + 40, Y + 120, 440, 48, label, missing > 0 && p.gems >= TOWN.healPricePerHp, 0x7fe0a0)) m.actions.push({ type: 'heal' });
+  u.text(640, Y + 192, '"Sit. Breathe. The tower will still be there."', 13, '#c8b8e0', 0.5, 0.5);
+}
+
+export function drawSmithMenu(m: MenuHost) {
+  const u = m.hud, p = m.me;
+  const { X, Y } = menuPanel(m, 'BLACKSMITH', 0xc8c8d8, 560, 350, `You have ${p.gems} gems`);
+  const cost = repairCost(p);
+  ([[p.weapon, 'In your hands', 'fists (never break)'], [p.offhand, 'Second slot', 'empty'], [p.robe, 'Robe', 'none'], [p.boots, 'Boots', 'none']] as [Item | null, string, string][]).forEach(([g, label, none], i) => {
+    const y = Y + 86 + i * 30;
+    u.text(X + 40, y, label, 13, '#c8b8e0');
+    if (g) { u.text(X + 180, y, itemName(g), 13, css(rarCol(g.rarity))); u.bar(X + 400, y + 4, 90, 8, g.durability / GEAR_TUNING.maxDurability, g.durability < 25 ? 0xff3b3b : 0xc8c8d0); u.text(X + 500, y, `${Math.round(g.durability)}%`, 12, '#ffffff'); }
+    else u.text(X + 180, y, none, 13, '#7a6a90');
+  });
+  if (u.button(X + 40, Y + 220, 480, 48, cost <= 0 ? 'Nothing needs repair' : `[1] Repair everything — ${cost} gems`, cost > 0 && p.gems >= cost, 0xc8c8d8)) m.actions.push({ type: 'repair' });
+  u.text(640, Y + 294, 'A broken weapon does half damage; a broken robe or boots protect half as well.\nRarer things cost more to mend.', 12, '#c8b8e0', 0.5, 0.5);
+}
+
+export function drawShopMenu(m: MenuHost) {
+  const u = m.hud, p = m.me, run = m.world.run;
+  const rows = run.shop.length, CX = 420, PW = 760;
+  const { X, Y } = menuPanel(m, 'SHOP', 0xffb48a, PW, 230 + Math.max(1, rows) * 50, `You have ${p.gems} gems`, CX);
+  let hover: Item | null = null;
+  if (!rows) u.text(CX, Y + 100, 'Sold out. New stock arrives when the years turn.', 14, '#c8b8e0', 0.5, 0.5);
+  run.shop.forEach((entry, i) => {
+    const y = Y + 80 + i * 50, g = entry.item;
+    if (u.button(X + 30, y, 300, 42, '', p.gems >= entry.price, rarCol(g.rarity))) m.actions.push({ type: 'buy', index: i });
+    itemIcon(m, X + 62, y + 21, g, 2);
+    u.text(X + 96, y + 21, `[${i + 1}] ${itemName(g)}`, 13, css(rarCol(g.rarity)), 0, 0.5);
+    let about: string;
+    if (isArmor(g)) {
+      const st = armorStats(g);
+      about = `${Math.round(st.armor)} armour` + (st.stat ? `  ·  ${ROBE_STATS[st.stat.id].desc(st.stat.value)}` : st.speed ? `  ·  +${Math.round(st.speed * 100)}% speed` : '') + (g.art ? `  ·  ${ARTS[g.art].name}` : '');
+    } else {
+      const st = effectiveStats(g);
+      about = `${st.melee ? 'melee ' : 'ranged'}  ${st.damage.toFixed(0)} dmg${st.pellets > 1 ? ' x' + st.pellets : ''}  ·  ${g.slots.filter(Boolean).length}/${g.slots.length} inscribed`;
+    }
+    u.text(X + 346, y + 21, about, 12, '#c8b8e0', 0, 0.5);
+    u.text(X + PW - 30, y + 21, `${entry.price} gems`, 15, p.gems >= entry.price ? '#ffd23e' : '#ff5a5a', 1, 0.5);
+    if (u.mx >= X + 30 && u.mx <= X + PW - 30 && u.my >= y && u.my <= y + 42) hover = g;
+  });
+  const qy = Y + 92 + Math.max(1, rows) * 50;
+  const ranged = [p.weapon, p.offhand].some((g) => g && !effectiveStats(g).melee);
+  if (u.button(X + 30, qy, 300, 42, `[F] Spare qi — ${TOWN.qiPrice} gems`, ranged && p.gems >= TOWN.qiPrice, 0x4ad8ff)) m.actions.push({ type: 'buyQi' });
+  u.text(X + 346, qy + 21, `${TOWN.qiCharges} full charges for each ranged weapon you carry`, 12, '#c8b8e0', 0, 0.5);
+  u.text(CX, qy + 68, 'A weapon goes into a free slot, or to storage if both are full. A robe or boots are put on,\nand what you were wearing goes to storage. Point at anything to see all about it.', 12, '#c8b8e0', 0.5, 0.5);
+  if (hover) itemCard(m, W - 360, 130, 340, hover, 'FOR SALE');
+}
+
+export function drawStorageMenu(m: MenuHost) {
+  const u = m.hud, p = m.me, run = m.world.run;
+  const CX = 420;
+  const { X, Y } = menuPanel(m, 'STORAGE', 0xe8c890, 760, 530, `${run.storage.length} / ${TOWN.storageSlots} stored. Things kept here are safe whatever happens in the tower.`, CX);
+  const full = run.storage.length >= TOWN.storageSlots;
+  const slots: ['weapon' | 'offhand' | 'robe' | 'boots', string][] = [['weapon', 'hands: fists'], ['offhand', 'second slot: empty'], ['robe', 'robe: none'], ['boots', 'boots: none']];
+  slots.forEach(([slot, none], i) => {
+    const it = p[slot];
+    if (u.button(X + 40 + (i % 2) * 350, Y + 78 + Math.floor(i / 2) * 44, 330, 38, it ? `[${i + 1}] Store ${itemName(it)}` : `[${i + 1}] ${none}`, !!it && !full, 0xe8c890)) m.actions.push({ type: 'store', slot });
+  });
+  let hover: Item | null = null;
+  for (let i = 0; i < TOWN.storageSlots; i++) {
+    const x = X + 40 + (i % 2) * 350, y = Y + 184 + Math.floor(i / 2) * 46, g = run.storage[i];
+    if (!g) { u.frame(x, y, 330, 38, 0x3a2a4a, 2); u.text(x + 165, y + 19, 'empty', 12, '#5a4a6a', 0.5, 0.5); continue; }
+    if (u.button(x, y, 330, 38, `     ${itemName(g)}  (${Math.round(g.durability)}%)`, true, rarCol(g.rarity))) m.actions.push({ type: 'take', index: i });
+    itemIcon(m, x + 30, y + 19, g, 2);
+    if (u.mx >= x && u.mx <= x + 330 && u.my >= y && u.my <= y + 38) hover = g;
+  }
+  u.text(CX, Y + 476, 'Click a stored thing to take it. A weapon swaps with the one in your hands if both slots are full;\na robe or boots swap with what you are wearing.', 12, '#c8b8e0', 0.5, 0.5);
+  if (hover) itemCard(m, W - 360, 130, 340, hover, 'IN STORAGE');
+}
+
+export function drawTowerMenu(m: MenuHost) {
+  const u = m.hud, w = m.world, run = w.run, n = run.order.length;
+  if (run.ascended) {
+    // D48: a world you have ascended from. Climb any of its lands again, or go back up.
+    const { X, Y } = menuPanel(m, 'THE TOWER', 0xc0b4ff, 640, 190 + n * 50, 'You have conquered m world. Its lands can be climbed again.');
+    for (let i = 0; i < n; i++) {
+      const seg = segmentAt(run, i);
+      if (u.button(X + 60, Y + 80 + i * 50, 520, 42, `[${i + 1}] ${seg.name}`, true, THEMES[seg.theme].color)) m.actions.push({ type: 'enterTower', segment: i });
+    }
+    if (u.button(X + 60, Y + 88 + n * 50, 520, 42, '[F] Return to the Heavenly Realm', true, 0xffe89a)) m.actions.push({ type: 'toHeaven' });
+    u.text(640, Y + 148 + n * 50, 'Dying here only wears your gear. Nothing more is written on the stele.', 12, '#c8b8e0', 0.5, 0.5);
+    return;
+  }
+  const seg = segmentAt(run, run.segmentsCleared);
+  const col = THEMES[seg.theme].color;
+  const { X, Y } = menuPanel(m, 'THE TOWER', 0xc0b4ff, 760, 340, `Lands conquered: ${run.segmentsCleared} of ${n}`);
+  // the climb so far: the lands behind you, the one ahead, and the unknown beyond
+  for (let i = 0; i < n; i++) {
+    const s2 = segmentAt(run, i), done = i < run.segmentsCleared, next = i === run.segmentsCleared;
+    const bw = 136, bx = 640 - (n * (bw + 6) - 6) / 2 + i * (bw + 6);
+    u.rect(bx, Y + 76, bw, 26, done ? 0x16301c : next ? 0x2b1d3a : 0x1c1420);
+    u.frame(bx, Y + 76, bw, 26, done ? 0x35d455 : next ? THEMES[s2.theme].color : 0x4a4a5a, 2);
+    u.text(bx + bw / 2, Y + 89, done ? `✓ ${s2.name}` : next ? s2.name : '? ? ?', 10, done ? '#35d455' : next ? '#ffffff' : '#6a6a7a', 0.5, 0.5);
+  }
+  u.text(640, Y + 136, seg.name.toUpperCase(), 28, css(col), 0.5, 0.5);
+  u.text(640, Y + 168, seg.blurb, 14, '#ffffff', 0.5, 0.5);
+  if (u.button(X + 120, Y + 196, 520, 50, '[1] ENTER THE TOWER', true, col)) m.actions.push({ type: 'enterTower' });
+  u.text(640, Y + 272, 'There is no way back until its ruler has fallen.\nHeal, repair and stock up on qi first.', 13, '#ff8a8a', 0.5, 0.5);
+}

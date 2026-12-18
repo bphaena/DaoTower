@@ -4,37 +4,37 @@
 import Phaser from 'phaser';
 import { heroLook, HERO_SCALE } from '../assets/hero';
 import { assetImage, createAssets, heroTextures, playSound, toggleMute } from '../assets/loader';
-import { ARMOR_BASES, ARMOR_TUNING, ARTS, ROBE_STATS } from '../data/armor';
-import { CULTIVATION, DASH, DIFFICULTIES, KILL_REWARD, PARRY, TILE, TOWN, UNARMED, type DifficultyId } from '../data/balance';
+import { ARMOR_BASES, ARMOR_TUNING, ARTS } from '../data/armor';
+import { DASH, DIFFICULTIES, KILL_REWARD, PARRY, TILE, UNARMED, type DifficultyId } from '../data/balance';
 import { CHAMPION, ENEMIES } from '../data/enemies';
 import { THEMES, TILESETS } from '../data/floors';
-import { FURNITURE, FURNITURE_IDS, HOUSE } from '../data/house';
-import { BAND_COLORS, HAIR_COLORS, HAIR_STYLES, LOOK_SIZES, OUTFIT_COLORS, SKIN_TONES } from '../data/looks';
-import { TRUE_FORM } from '../data/trueform';
+import { FURNITURE, FURNITURE_IDS } from '../data/house';
+import { LOOK_SIZES } from '../data/looks';
 import { RARITIES } from '../data/rarities';
-import { GEAR_TUNING, STAT_LINES, TRAITS, WEAPON_BASES } from '../data/weapons';
+import { GEAR_TUNING, WEAPON_BASES } from '../data/weapons';
 import { damagePlayer, gemIdxForValue, killEnemy, realmName, unarmedMult, xpToNext } from '../sim/core';
-import { armorName, armorStats, breakthroughChance, echoOf, effectiveStats, gearName, isArmor, itemName, makeArmor, refineCost, sealCount, traitPool, wornStats } from '../sim/gear';
+import { armorName, effectiveStats, gearName, itemName, makeArmor, wornStats } from '../sim/gear';
 import { T_PATH } from '../sim/map';
 import { fromSave } from '../sim/save';
-import { allSegmentsCleared, createWorld, deathRule, enterTower, floorLevel, healCost, interactTarget, repairCost, segmentAt, setCheat, step, STEP, toHeaven, totalFloors } from '../sim/sim';
+import { allSegmentsCleared, createWorld, deathRule, enterTower, floorLevel, interactTarget, segmentAt, setCheat, step, STEP, toHeaven, totalFloors } from '../sim/sim';
 import { TEST_HOOKS } from './env';
-import { trueForm } from '../sim/trueform';
-import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Action, type Ally, type Armor, type Enemy, type Gear, type InputCmd, type Item, type Player, type PlayerLook, type Prop, type SimEvent, type World } from '../sim/types';
+import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Action, type Ally, type Enemy, type Gear, type InputCmd, type Player, type PlayerLook, type Prop, type SimEvent, type World } from '../sim/types';
 import type { EndData } from './EndScene';
-import { feedbackOpen, feedbackReady, openFeedback, setFeedbackInfo } from './feedback';
+import { setFeedbackInfo } from './feedback';
 import { RES } from './main';
 import { loadLook, loadSave, saveLook, writeSave } from './storage';
-import { CONTROLS } from './TitleScene';
 import { css, fitCamera, FONT, Ui } from './ui';
+import { drawFurnaceMenu } from './menus/furnaceMenu';
+import { drawAltarMenu, drawAscendMenu, drawRebirthMenu, drawSteleMenu } from './menus/heavenMenus';
+import { H, rarCol, S, W, type Img } from './menus/host';
+import { drawDecorateMenu, drawFurnitureMenu, drawMirrorMenu } from './menus/houseMenus';
+import { itemCard } from './menus/itemCard';
+import { drawPause } from './menus/pauseMenu';
+import { drawHealerMenu, drawShopMenu, drawSmithMenu, drawStorageMenu, drawTowerMenu } from './menus/townMenus';
 
-const S = 3; // every art pixel is drawn 3x3 on screen
-const W = 1280, H = 720;
-type Img = Phaser.GameObjects.Image;
 interface View { spr: Img; shadow?: Img; glow?: Img; gun?: Img }
 type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean; art: boolean };
 const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, reload: false, interact: false, art: false });
-const rarCol = (rarity: number) => { const r = RARITIES[rarity]; return r.color === 0x1a1022 ? 0x8a4dff : r.color; };
 
 export interface StartData { mode?: 'new' | 'continue'; difficulty?: DifficultyId; look?: PlayerLook }
 
@@ -44,10 +44,10 @@ export class GameScene extends Phaser.Scene {
   private acc = 0;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private edges = noEdges();
-  private paused = false;
+  paused = false;
   private hitstop = 0;
   private floorG!: Phaser.GameObjects.Graphics;
-  private actions: Action[] = [];
+  actions: Action[] = [];
   private wasDown = false;
   private enemyV = new Map<number, View>();
   private playerV = new Map<number, View>();
@@ -55,15 +55,15 @@ export class GameScene extends Phaser.Scene {
   private pickV = new Map<number, View>();
   private propV = new Map<number, View>();
   private allyV = new Map<number, View>();
-  private pauseTab: 'gear' | 'controls' = 'gear';
-  private echoPick = -1; // which of the true form's things to bring into a new life
+  pauseTab: 'gear' | 'controls' = 'gear';
+  echoPick = -1; // which of the true form's things to bring into a new life
   private floorImg?: Img;
-  private hud!: Ui;
+  hud!: Ui;
   private wui!: Ui;
   private banner = { text: '', sub: '', t: 0, color: '#ffffff' };
   private snapCamera = true;
-  private tickT = 0;
-  private ended = false;
+  tickT = 0;
+  ended = false;
   private savedT = 0; // shows "saved" for a moment
   private saveFailed = false;
   // minimap: fills in as the local player explores
@@ -147,7 +147,7 @@ export class GameScene extends Phaser.Scene {
     this.world.events.length = 0;
   }
 
-  private get me(): Player { return this.world.players[this.localId]; }
+  get me(): Player { return this.world.players[this.localId]; }
 
   /** What a number key (1-9, 10 = the 0 key) or F (0) means in the menu that is open. */
   private menuKey(n: number): Action | null {
@@ -177,7 +177,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** The action that moves one part of your look on by one (the mirror). */
-  private lookStep(part: keyof PlayerLook, by: number): Action {
+  lookStep(part: keyof PlayerLook, by: number): Action {
     const look = { ...this.me.look }, n = LOOK_SIZES[part];
     look[part] = (look[part] + by + n) % n;
     saveLook(look);
@@ -533,7 +533,7 @@ export class GameScene extends Phaser.Scene {
     else spr.setTint(otherwise).setTintMode(Phaser.TintModes.MULTIPLY);
   }
 
-  private gearLook(g: Gear | null): { key: string; tint: number; glow: number | null; soft: number } {
+  gearLook(g: Gear | null): { key: string; tint: number; glow: number | null; soft: number } {
     if (!g) return { key: 'wpn_fists', tint: 0xf0c8a0, glow: null, soft: 1 };
     const r = RARITIES[g.rarity];
     return { key: `wpn_${g.baseId}`, tint: r.color === 0x1a1022 ? 0x3a2a4a : r.color, glow: r.glow ? (r.color2 ?? r.color) : null, soft: r.glowStrength ?? 1 };
@@ -807,7 +807,7 @@ export class GameScene extends Phaser.Scene {
     const light = f.def.kind === 'heaven'; // pale background: use darker words
     const dim = light ? '#4a4a6a' : '#c8b8e0';
     u.begin();
-    if (this.paused) { this.drawMinimap(time, dt); this.drawPause(); u.end(); return; }
+    if (this.paused) { this.drawMinimap(time, dt); drawPause(this); u.end(); return; }
 
     if (p.hp < 30 && !p.dead) u.frame(4, 4, W - 8, H - 8, 0xff3b3b, 8, 0.25 + Math.sin(time / 150) * 0.2);
 
@@ -911,19 +911,19 @@ export class GameScene extends Phaser.Scene {
 
     // prompt / menus
     switch (p.menu?.kind) {
-      case 'furnace': this.drawFurnaceMenu(time, dt); break;
-      case 'healer': this.drawHealerMenu(); break;
-      case 'shop': this.drawShopMenu(); break;
-      case 'smith': this.drawSmithMenu(); break;
-      case 'storage': this.drawStorageMenu(); break;
-      case 'tower': this.drawTowerMenu(); break;
-      case 'ascend': this.drawAscendMenu(); break;
-      case 'stele': this.drawSteleMenu(); break;
-      case 'rebirth': this.drawRebirthMenu(); break;
-      case 'decorate': this.drawDecorateMenu(); break;
-      case 'furniture': this.drawFurnitureMenu(); break;
-      case 'mirror': this.drawMirrorMenu(); break;
-      case 'altar': this.drawAltarMenu(); break;
+      case 'furnace': drawFurnaceMenu(this, time, dt); break;
+      case 'healer': drawHealerMenu(this); break;
+      case 'shop': drawShopMenu(this); break;
+      case 'smith': drawSmithMenu(this); break;
+      case 'storage': drawStorageMenu(this); break;
+      case 'tower': drawTowerMenu(this); break;
+      case 'ascend': drawAscendMenu(this); break;
+      case 'stele': drawSteleMenu(this); break;
+      case 'rebirth': drawRebirthMenu(this); break;
+      case 'decorate': drawDecorateMenu(this); break;
+      case 'furniture': drawFurnitureMenu(this); break;
+      case 'mirror': drawMirrorMenu(this); break;
+      case 'altar': drawAltarMenu(this); break;
       default:
         if (!p.dead) {
           const t = interactTarget(w, p);
@@ -931,7 +931,7 @@ export class GameScene extends Phaser.Scene {
           // standing on a weapon, a robe or boots: show what it is, so you can compare before swapping
           const pk = t?.pickupId !== undefined ? w.pickups.find((k) => k.id === t.pickupId) : undefined;
           const found = pk?.armor ?? pk?.gear;
-          if (found && !this.paused) this.itemCard(W - 364, 250, 340, found, 'ON THE GROUND');
+          if (found && !this.paused) itemCard(this, W - 364, 250, 340, found, 'ON THE GROUND');
         }
     }
 
@@ -961,139 +961,6 @@ export class GameScene extends Phaser.Scene {
     if (f.def.kind === 'heaven') { const gate = f.props.find((q) => q.kind === 'worldGate'); if (gate) this.edgeArrow(gate.x, gate.y, 'WORLD GATE', 0x6ab0ff); }
   }
 
-  /** A card listing everything about one weapon: how it plays, its numbers and its inscriptions. */
-  private gearCard(x: number, y: number, wd: number, g: Gear, title: string) {
-    const u = this.hud, st = effectiveStats(g), base = WEAPON_BASES[g.baseId];
-    const col = rarCol(g.rarity);
-    const traits = g.slots.filter((t): t is string => t !== null);
-    const empty = g.slots.length - traits.length;
-    const h = 236 + (traits.length + (empty ? 1 : 0)) * 18;
-    u.panel(x, y, wd, h, col);
-    u.text(x + 14, y + 10, title, 12, '#c8b8e0');
-    const look = this.gearLook(g);
-    u.image(x + wd - 50, y + 34, look.key, 4, look.tint);
-    u.text(x + 14, y + 28, gearName(g), 18, css(col));
-    // the blurb, wrapped by hand
-    const words = base.blurb.split(' '); let line = '', ty = y + 56;
-    for (const wd2 of words) { if ((line + ' ' + wd2).length > Math.floor((wd - 28) / 7.3)) { u.text(x + 14, ty, line, 12, '#ffffff'); ty += 15; line = wd2; } else line = line ? line + ' ' + wd2 : wd2; }
-    u.text(x + 14, ty, line, 12, '#ffffff');
-    const rows: [string, string][] = st.melee ? [
-      ['Damage', st.damage.toFixed(1)],
-      ['Speed', `${st.fireRate.toFixed(1)} swings / s`],
-      ['Reach', `${Math.round(st.reach)}`],
-      ['Force', `${Math.round(st.knockback)}`],
-      ['Qi', 'none needed'],
-      ['Durability', `${Math.round(g.durability)}%`],
-      ['Breakthroughs', `${g.breakthroughs}`],
-    ] : [
-      ['Damage', `${st.damage.toFixed(1)}${st.pellets > 1 ? ' x' + st.pellets : ''}${base.burst ? ' x' + base.burst.count + ' volley' : ''}`],
-      ['Speed', `${st.fireRate.toFixed(1)} / s`],
-      ['Qi charge', `${st.magSize}   (spare ${g.reserve})`],
-      ['Recharge', `${st.reloadTime.toFixed(2)} s`],
-      ['Range', `${Math.round(st.bulletSpeed * st.range)}`],
-      ['Durability', `${Math.round(g.durability)}%`],
-      ['Breakthroughs', `${g.breakthroughs}`],
-    ];
-    let ry = y + 106;
-    for (const [k, val] of rows) { u.text(x + 14, ry, k, 13, '#c8b8e0'); u.text(x + 136, ry, val, 13, '#ffffff'); ry += 17; }
-    ry += 4;
-    for (const t of traits) { const d = TRAITS[t]; u.text(x + 14, ry, `${d.name}: ${d.desc}`, 12, css(d.color === 0xffffff ? 0xe8e8f0 : d.color)); ry += 18; }
-    if (empty) u.text(x + 14, ry, `${empty} empty inscription slot${empty > 1 ? 's' : ''}`, 12, '#7a6a90');
-  }
-
-  /** Words wrapped to a width. Returns the y under the last line. */
-  private wrap(x: number, y: number, wd: number, text: string, color = '#ffffff', size = 12): number {
-    const max = Math.floor(wd / (size * 0.61));
-    let line = '';
-    for (const word of text.split(' ')) {
-      if ((line + ' ' + word).length > max && line) { this.hud.text(x, y, line, size, color); y += size + 3; line = word; } else line = line ? line + ' ' + word : word;
-    }
-    if (line) { this.hud.text(x, y, line, size, color); y += size + 3; }
-    return y;
-  }
-
-  /** A card for a robe or a pair of boots. */
-  private armorCard(x: number, y: number, wd: number, a: Armor, title: string) {
-    const u = this.hud, st = armorStats(a), base = ARMOR_BASES[a.baseId], col = rarCol(a.rarity);
-    const art = a.art ? ARTS[a.art] : null;
-    u.panel(x, y, wd, art ? 218 : 166, col);
-    u.text(x + 14, y + 10, title, 12, '#c8b8e0');
-    u.image(x + wd - 36, y + 34, `arm_${a.baseId}`, 3, col);
-    u.text(x + 14, y + 28, armorName(a), 18, css(col));
-    let ry = this.wrap(x + 14, y + 56, wd - 80, base.blurb) + 6;
-    const rows: [string, string][] = [['Armour', `${st.armor.toFixed(1)}  (hits hurt ${Math.round(st.armor)}% less)`]];
-    if (st.speed > 0) rows.push(['Speed', `+${(st.speed * 100).toFixed(1)}%`]);
-    if (st.stat) rows.push([ROBE_STATS[st.stat.id].name, ROBE_STATS[st.stat.id].desc(st.stat.value)]);
-    rows.push(['Durability', `${Math.round(a.durability)}%${st.broken ? '  BROKEN: half as good' : ''}`]);
-    for (const [k, val] of rows) { u.text(x + 14, ry, k, 13, '#c8b8e0'); u.text(x + 110, ry, val, 13, st.broken && k === 'Durability' ? '#ff5a5a' : '#ffffff'); ry += 17; }
-    if (art) {
-      ry += 4;
-      u.text(x + 14, ry, `ART: ${art.name}${a.slot === 'robe' ? `  ·  [G], every ${art.cooldown} s` : '  ·  always on'}`, 13, css(art.color));
-      this.wrap(x + 14, ry + 18, wd - 28, art.desc.charAt(0).toUpperCase() + art.desc.slice(1) + '.', st.broken ? '#7a6a90' : '#ffffff');
-    }
-  }
-
-  private itemCard(x: number, y: number, wd: number, it: Item, title: string) {
-    if (isArmor(it)) this.armorCard(x, y, wd, it, title); else this.gearCard(x, y, wd, it, title);
-  }
-  private itemIcon(x: number, y: number, it: Item, scale: number) {
-    if (isArmor(it)) this.hud.image(x, y, `arm_${it.baseId}`, scale * 0.9, rarCol(it.rarity));
-    else { const look = this.gearLook(it); this.hud.image(x, y, look.key, scale, look.tint); }
-  }
-
-  private fistsCard(x: number, y: number, wd: number, title: string) {
-    const u = this.hud, p = this.me, m = unarmedMult(p);
-    u.panel(x, y, wd, 150, 0xf0c8a0);
-    u.text(x + 14, y + 10, title, 12, '#c8b8e0');
-    u.text(x + 14, y + 28, 'Fists', 18, '#f0c8a0');
-    u.text(x + 14, y + 56, 'Your own two hands. Fast, short, and they\nnever break. Stronger with every level.', 12, '#ffffff');
-    u.text(x + 14, y + 96, `Punch ${Math.round(UNARMED.fists.damage * m)}  ·  ${UNARMED.fists.rate} a second`, 13, '#ffffff');
-    u.text(x + 14, y + 116, `Kick ${Math.round(UNARMED.kick.damage * m)}  ·  shoves and stuns`, 13, '#ffb42e');
-  }
-
-  /** The pause screen: everything you carry and wear, in full. [C] shows the controls instead. */
-  private drawPause() {
-    const u = this.hud, p = this.me, w = this.world;
-    u.rect(0, 0, W, H, 0x05030a, 0.86);
-    u.text(640, 40, 'PAUSED', 44, '#ffd23e', 0.5, 0.5);
-    u.text(640, 78, 'Esc, P or Tab to carry on', 14, '#c8b8e0', 0.5, 0.5);
-    if (u.button(1040, 24, 210, 40, this.pauseTab === 'gear' ? '[C] CONTROLS' : '[C] YOUR GEAR', true, 0x5af0ff)) this.pauseTab = this.pauseTab === 'gear' ? 'controls' : 'gear';
-    if (this.pauseTab === 'controls') {
-      const cx = 380;
-      u.panel(cx, 104, 520, 420, 0x5af0ff);
-      u.text(cx + 14, 114, 'CONTROLS', 12, '#c8b8e0');
-      CONTROLS.forEach(([k, v], i) => { u.text(cx + 24, 140 + i * 25, k, 13, '#5af0ff'); u.text(cx + 180, 140 + i * 25, v, 12, '#ffffff'); });
-      u.text(cx + 24, 462, 'PARRY sends shots back much harder and stuns anyone who\nswings at you. Purple attacks cannot be parried: dash instead.', 12, '#ffd23e');
-    } else {
-      if (p.weapon) this.gearCard(30, 104, 350, p.weapon, 'IN YOUR HANDS'); else this.fistsCard(30, 104, 350, 'IN YOUR HANDS');
-      if (p.offhand) this.gearCard(390, 104, 350, p.offhand, 'SECOND SLOT — press Q to switch');
-      else if (p.weapon) this.fistsCard(390, 104, 350, 'SECOND SLOT: EMPTY — press Q for fists');
-      else { u.panel(390, 104, 350, 90, 0x4a4a5a); u.text(565, 149, 'SECOND SLOT: EMPTY\nThe next weapon you pick up goes in your hands.', 12, '#9a8ab0', 0.5, 0.5); }
-      // what you wear
-      const none = (y: number, what: string) => { u.panel(750, y, 500, 90, 0x4a4a5a); u.text(1000, y + 45, `${what}: NONE\nLook in chests, on champions and rulers, and in the shop.`, 12, '#9a8ab0', 0.5, 0.5); };
-      if (p.robe) this.armorCard(750, 104, 500, p.robe, 'ROBE'); else none(104, 'ROBE');
-      const by = 104 + (p.robe ? (p.robe.art ? 226 : 174) : 98);
-      if (p.boots) this.armorCard(750, by, 500, p.boots, 'BOOTS'); else none(by, 'BOOTS');
-      const worn = wornStats(p);
-      u.text(750, 90, `WHAT YOU WEAR   ·   armour ${Math.round(worn.armor)} (at most ${ARMOR_TUNING.cap}): every hit hurts ${Math.round(worn.armor)}% less`, 12, '#c8b8e0', 0, 0.5);
-    }
-    const d = DIFFICULTIES[w.run.difficulty];
-    u.text(640, 572, `${d.name}: ${d.blurb}   ·   ${realmName(p.level)}, level ${p.level} (+${Math.round((p.level - 1) * CULTIVATION.damagePerLevel * 100)}% weapon damage)   ·   Year ${w.run.year}   ·   ${w.run.kills} kills, ${w.run.deaths} deaths`, 13, '#ffffff', 0.5, 0.5);
-    // test switches: off again every time the game is loaded. (The world stands still while paused, so the rules are asked directly instead of through an action.)
-    const ch = w.cheats;
-    u.text(30, 566, 'TESTING', 12, '#c8b8e0');
-    if (u.button(30, 584, 210, 30, `[G] GOD MODE: ${ch.god ? 'ON' : 'off'}`, true, ch.god ? 0xff5ad8 : 0x6a5a8a)) setCheat(w, 'god', !ch.god);
-    if (u.button(30, 620, 210, 30, `[K] INSTAKILL: ${ch.kill ? 'ON' : 'off'}`, true, ch.kill ? 0xff5ad8 : 0x6a5a8a)) setCheat(w, 'kill', !ch.kill);
-    if (u.button(330, 596, 300, 44, 'RESUME', true, 0x35d455)) { this.paused = false; playSound(this, 'pause'); }
-    if (u.button(650, 596, 300, 44, 'RETURN TO THE TITLE', true, 0xffd23e)) {
-      // in the overworld and in heaven everything is already saved; in the tower you carry on from the start of the floor
-      this.ended = true;
-      this.scene.start('Title');
-    }
-    if (feedbackReady() && !feedbackOpen() && u.button(650, 596, 300, 44, 'SEND FEEDBACK', true, 0x2ee6d6)) openFeedback(this.game);
-    u.text(640, 662, w.loc.kind === 'tower' ? 'Your journey was saved when you entered this floor. If you leave now, you carry on from the start of this floor.' : 'Your journey is saved.', 12, '#c8b8e0', 0.5, 0.5);
-  }
-
   private edgeArrow(wx: number, wy: number, label: string, color: number) {
     const cam = this.cameras.main, u = this.hud;
     const sx = wx - cam.scrollX, sy = wy - cam.scrollY;
@@ -1106,341 +973,6 @@ export class GameScene extends Phaser.Scene {
       x + Math.cos(a + 2.5) * 12, y + Math.sin(a + 2.5) * 12,
       x + Math.cos(a - 2.5) * 12, y + Math.sin(a - 2.5) * 12);
     u.text(x - Math.cos(a) * 14, y - Math.sin(a) * 14 - 16, label, 12, css(color), 0.5, 0.5);
-  }
-
-  /** Q4 — the refining furnace: pay gems to re-roll the weapon in your hands. */
-  private drawFurnaceMenu(time: number, dt: number) {
-    const u = this.hud, p = this.me;
-    const prop = this.world.floor.props.find((q) => q.id === p.menu!.propId)!;
-    const X = 320, Y = 84, PW = 640, PH = 540;
-    const g = p.weapon;
-    if (!g) {
-      u.panel(X, Y + 150, PW, 200, 0xffb42e);
-      u.text(640, Y + 190, '♨  REFINING FURNACE  ♨', 26, '#ffb42e', 0.5, 0.5);
-      u.text(640, Y + 250, 'The furnace refines the weapon in your hands.\nFists cannot be refined: they grow with your cultivation.', 16, '#ffffff', 0.5, 0.5);
-      u.text(640, Y + 322, '[Q] switch weapon     [E] close', 12, '#c8b8e0', 0.5, 0.5);
-      return;
-    }
-    const rar = RARITIES[g.rarity], st = effectiveStats(g), base = WEAPON_BASES[g.baseId];
-    const col = rarCol(g.rarity);
-    const busy = (prop.refineT ?? 0) > 0;
-    const elapsed = GEAR_TUNING.refineTime - (prop.refineT ?? 0);
-    const toggle = (what: 'slot' | 'line', index: number) => { if (!busy) this.actions.push({ type: 'seal', what, index }); };
-    const over = (x: number, y: number, w2: number, h2: number) => u.mx >= x && u.mx <= x + w2 && u.my >= y && u.my <= y + h2;
-    u.panel(X, Y, PW, PH, busy ? [0xff7a2e, 0xffd23e, 0x2ee6d6][Math.floor(time / 90) % 3] : 0xffb42e);
-    u.text(640, Y + 26, '♨  REFINING FURNACE  ♨', 26, '#ffb42e', 0.5, 0.5);
-
-    const look = this.gearLook(g);
-    u.rect(X + 24, Y + 52, 150, 84, 0x05030a);
-    u.frame(X + 24, Y + 52, 150, 84, col, 2);
-    u.image(X + 99, Y + 94, look.key, 6, look.tint);
-    u.text(X + 190, Y + 54, gearName(g), 24, css(col));
-    u.text(X + 190, Y + 86, `Worth ${rar.gemValue} gems    Breakthroughs: ${g.breakthroughs}`, 14, '#c8b8e0');
-    u.text(X + 190, Y + 108, `Durability ${Math.round(g.durability)}%`, 14, g.durability < 25 ? '#ff5a5a' : '#c8b8e0');
-
-    // inscriptions: one tablet per slot
-    u.text(X + 24, Y + 150, 'INSCRIPTIONS', 14, '#ffffff');
-    const pool = traitPool(g.baseId);
-    let hint = '';
-    const n = g.slots.length, rw = 92, gap = 8, x0 = 640 - (n * rw + (n - 1) * gap) / 2;
-    for (let i = 0; i < n; i++) {
-      const rx = x0 + i * (rw + gap), ry = Y + 174;
-      const settled = !busy || !!g.lockSlots[i] || elapsed > GEAR_TUNING.refineTime * (0.35 + (0.55 * (i + 1)) / n);
-      const id = !settled ? pool[Math.floor(time / 55 + i * 7) % pool.length] : busy && prop.pending ? prop.pending.slots[i] : g.slots[i];
-      const sealed = !!g.lockSlots[i], hot = over(rx, ry, rw, 110);
-      u.rect(rx, ry, rw, 86, sealed ? 0xd8e8f0 : 0xe8d8a8);
-      u.frame(rx, ry, rw, 86, sealed ? 0x2e8ae6 : settled ? 0xb8302a : 0x8a6a1c, sealed ? 5 : 3);
-      u.text(rx + rw / 2, ry + 98, sealed ? `[${i + 1}] SEALED` : `[${i + 1}] seal`, 12, sealed ? '#5ab4ff' : hot ? '#ffffff' : '#9a8aa8', 0.5, 0.5);
-      if (hot && u.click) toggle('slot', i);
-      if (id) {
-        const t = TRAITS[id];
-        u.text(rx + rw / 2, ry + 30 + (settled ? 0 : ((time / 3) % 30) - 15), t.symbol, 28, css(t.color === 0xffffff ? 0x444455 : t.color), 0.5, 0.5);
-        if (settled) { u.rect(rx + 3, ry + 58, rw - 6, 22, 0x1a1024); u.text(rx + rw / 2, ry + 69, t.name, t.name.length > 9 ? 10 : 13, '#ffffff', 0.5, 0.5); }
-        if (settled && hot) hint = `${t.name}: ${t.desc}`;
-      } else u.text(rx + rw / 2, ry + 43, 'blank', 14, '#7a6a58', 0.5, 0.5);
-    }
-
-    // lines: one per stat
-    u.text(X + 24, Y + 292, 'LINES', 14, '#ffffff');
-    const labels = st.melee ? { damage: 'DAMAGE', fireRate: 'SPEED', magSize: 'REACH', reloadTime: 'FORCE' } : { damage: 'DAMAGE', fireRate: 'SPEED', magSize: 'QI CHARGE', reloadTime: 'RECHARGE' };
-    const values = st.melee
-      ? { damage: st.damage.toFixed(1), fireRate: `${st.fireRate.toFixed(1)}/s`, magSize: `${Math.round(st.reach)}`, reloadTime: `${Math.round(st.knockback)}` }
-      : { damage: `${st.damage.toFixed(1)}${base.pellets > 1 ? ' x' + base.pellets : ''}`, fireRate: `${st.fireRate.toFixed(1)}/s`, magSize: `${st.magSize}`, reloadTime: `${st.reloadTime.toFixed(2)}s` };
-    STAT_LINES.forEach((s, i) => {
-      const ly = Y + 316 + i * 28;
-      const sealed = g.lockLines.includes(s), live = busy && !sealed;
-      const frac = live ? (Math.sin(time / 40 + i * 2) + 1) / 2 : (g.rolls[s] - GEAR_TUNING.rollMin) / (GEAR_TUNING.rollMax - GEAR_TUNING.rollMin);
-      u.text(X + 24, ly, labels[s], 14, sealed ? '#5ab4ff' : '#c8b8e0');
-      u.bar(X + 150, ly + 4, 250, 10, frac, sealed ? 0x2e8ae6 : live ? 0xff7a2e : frac > 0.66 ? 0x35d455 : frac > 0.33 ? 0xffd23e : 0xff5a5a);
-      u.text(X + 416, ly, live ? '? ? ?' : values[s], 14, '#ffffff');
-      const key = ['7', '8', '9', '0'][i], hot = over(X + 500, ly - 4, 120, 24);
-      u.rect(X + 500, ly - 3, 116, 22, sealed ? 0x16364f : hot ? 0x4a2f66 : 0x2b1d3a);
-      u.frame(X + 500, ly - 3, 116, 22, sealed ? 0x2e8ae6 : 0x6a5a80, 2);
-      u.text(X + 558, ly + 8, sealed ? `[${key}] SEALED` : `[${key}] seal`, 12, sealed ? '#5ab4ff' : '#ffffff', 0.5, 0.5);
-      if (hot && u.click) toggle('line', i);
-    });
-
-    const cost = refineCost(g), seals = sealCount(g);
-    u.text(640, Y + 436, hint ? hint : seals ? `${seals} sealed: price x${Math.pow(GEAR_TUNING.sealCostMult, seals).toFixed(2)}.  Sealed inscriptions and lines stay as they are.` : `Click an inscription or a line (or press its number) to SEAL it. Each seal makes refining cost x${GEAR_TUNING.sealCostMult}.`, 12, seals ? '#5ab4ff' : '#c8b8e0', 0.5, 0.5);
-    if (u.button(X + 170, Y + 452, 300, 46, busy ? 'REFINING...' : `[F] REFINE — ${cost} gems`, !busy && p.gems >= cost, 0xffb42e)) this.actions.push({ type: 'refine' });
-    u.text(640, Y + 516, !busy && prop.lastBreakthrough ? '★ BREAKTHROUGH! +1 slot, better lines, higher rarity ★' : `You have ${p.gems} gems.   BREAKTHROUGH chance ${(breakthroughChance(g) * 100).toFixed(1)}%: +1 slot, +lines, +rarity.   [E] close`, 12, !busy && prop.lastBreakthrough ? '#2ee6d6' : '#c8b8e0', 0.5, 0.5);
-
-    if (busy) { this.tickT -= dt; if (this.tickT <= 0) { this.tickT = 0.07; playSound(this, 'refineTick'); } }
-  }
-
-  /** The frame every small menu shares. Returns the top-left corner. */
-  private menuPanel(title: string, color: number, PW: number, PH: number, sub = '', cx = 640): { X: number; Y: number } {
-    const u = this.hud, X = cx - PW / 2, Y = 360 - PH / 2;
-    u.panel(X, Y, PW, PH, color);
-    u.text(cx, Y + 28, title, 24, css(color), 0.5, 0.5);
-    if (sub) u.text(cx, Y + 58, sub, 13, '#c8b8e0', 0.5, 0.5);
-    u.text(cx, Y + PH - 18, '[E] close', 12, '#c8b8e0', 0.5, 0.5);
-    return { X, Y };
-  }
-
-  private drawHealerMenu() {
-    const u = this.hud, p = this.me;
-    const { X, Y } = this.menuPanel('HEALER', 0x7fe0a0, 520, 250, `You have ${p.gems} gems`);
-    const missing = p.maxHp - p.hp, cost = healCost(p);
-    u.text(640, Y + 92, `HP ${Math.ceil(p.hp)} / ${p.maxHp}`, 20, '#ffffff', 0.5, 0.5);
-    const label = missing <= 0 ? 'You are in perfect health' : p.gems >= cost ? `[1] Heal fully — ${cost} gems` : `[1] Heal what you can afford — ${p.gems} gems`;
-    if (u.button(X + 40, Y + 120, 440, 48, label, missing > 0 && p.gems >= TOWN.healPricePerHp, 0x7fe0a0)) this.actions.push({ type: 'heal' });
-    u.text(640, Y + 192, '"Sit. Breathe. The tower will still be there."', 13, '#c8b8e0', 0.5, 0.5);
-  }
-
-  private drawSmithMenu() {
-    const u = this.hud, p = this.me;
-    const { X, Y } = this.menuPanel('BLACKSMITH', 0xc8c8d8, 560, 350, `You have ${p.gems} gems`);
-    const cost = repairCost(p);
-    ([[p.weapon, 'In your hands', 'fists (never break)'], [p.offhand, 'Second slot', 'empty'], [p.robe, 'Robe', 'none'], [p.boots, 'Boots', 'none']] as [Item | null, string, string][]).forEach(([g, label, none], i) => {
-      const y = Y + 86 + i * 30;
-      u.text(X + 40, y, label, 13, '#c8b8e0');
-      if (g) { u.text(X + 180, y, itemName(g), 13, css(rarCol(g.rarity))); u.bar(X + 400, y + 4, 90, 8, g.durability / GEAR_TUNING.maxDurability, g.durability < 25 ? 0xff3b3b : 0xc8c8d0); u.text(X + 500, y, `${Math.round(g.durability)}%`, 12, '#ffffff'); }
-      else u.text(X + 180, y, none, 13, '#7a6a90');
-    });
-    if (u.button(X + 40, Y + 220, 480, 48, cost <= 0 ? 'Nothing needs repair' : `[1] Repair everything — ${cost} gems`, cost > 0 && p.gems >= cost, 0xc8c8d8)) this.actions.push({ type: 'repair' });
-    u.text(640, Y + 294, 'A broken weapon does half damage; a broken robe or boots protect half as well.\nRarer things cost more to mend.', 12, '#c8b8e0', 0.5, 0.5);
-  }
-
-  private drawShopMenu() {
-    const u = this.hud, p = this.me, run = this.world.run;
-    const rows = run.shop.length, CX = 420, PW = 760;
-    const { X, Y } = this.menuPanel('SHOP', 0xffb48a, PW, 230 + Math.max(1, rows) * 50, `You have ${p.gems} gems`, CX);
-    let hover: Item | null = null;
-    if (!rows) u.text(CX, Y + 100, 'Sold out. New stock arrives when the years turn.', 14, '#c8b8e0', 0.5, 0.5);
-    run.shop.forEach((entry, i) => {
-      const y = Y + 80 + i * 50, g = entry.item;
-      if (u.button(X + 30, y, 300, 42, '', p.gems >= entry.price, rarCol(g.rarity))) this.actions.push({ type: 'buy', index: i });
-      this.itemIcon(X + 62, y + 21, g, 2);
-      u.text(X + 96, y + 21, `[${i + 1}] ${itemName(g)}`, 13, css(rarCol(g.rarity)), 0, 0.5);
-      let about: string;
-      if (isArmor(g)) {
-        const st = armorStats(g);
-        about = `${Math.round(st.armor)} armour` + (st.stat ? `  ·  ${ROBE_STATS[st.stat.id].desc(st.stat.value)}` : st.speed ? `  ·  +${Math.round(st.speed * 100)}% speed` : '') + (g.art ? `  ·  ${ARTS[g.art].name}` : '');
-      } else {
-        const st = effectiveStats(g);
-        about = `${st.melee ? 'melee ' : 'ranged'}  ${st.damage.toFixed(0)} dmg${st.pellets > 1 ? ' x' + st.pellets : ''}  ·  ${g.slots.filter(Boolean).length}/${g.slots.length} inscribed`;
-      }
-      u.text(X + 346, y + 21, about, 12, '#c8b8e0', 0, 0.5);
-      u.text(X + PW - 30, y + 21, `${entry.price} gems`, 15, p.gems >= entry.price ? '#ffd23e' : '#ff5a5a', 1, 0.5);
-      if (u.mx >= X + 30 && u.mx <= X + PW - 30 && u.my >= y && u.my <= y + 42) hover = g;
-    });
-    const qy = Y + 92 + Math.max(1, rows) * 50;
-    const ranged = [p.weapon, p.offhand].some((g) => g && !effectiveStats(g).melee);
-    if (u.button(X + 30, qy, 300, 42, `[F] Spare qi — ${TOWN.qiPrice} gems`, ranged && p.gems >= TOWN.qiPrice, 0x4ad8ff)) this.actions.push({ type: 'buyQi' });
-    u.text(X + 346, qy + 21, `${TOWN.qiCharges} full charges for each ranged weapon you carry`, 12, '#c8b8e0', 0, 0.5);
-    u.text(CX, qy + 68, 'A weapon goes into a free slot, or to storage if both are full. A robe or boots are put on,\nand what you were wearing goes to storage. Point at anything to see all about it.', 12, '#c8b8e0', 0.5, 0.5);
-    if (hover) this.itemCard(W - 360, 130, 340, hover, 'FOR SALE');
-  }
-
-  private drawStorageMenu() {
-    const u = this.hud, p = this.me, run = this.world.run;
-    const CX = 420;
-    const { X, Y } = this.menuPanel('STORAGE', 0xe8c890, 760, 530, `${run.storage.length} / ${TOWN.storageSlots} stored. Things kept here are safe whatever happens in the tower.`, CX);
-    const full = run.storage.length >= TOWN.storageSlots;
-    const slots: ['weapon' | 'offhand' | 'robe' | 'boots', string][] = [['weapon', 'hands: fists'], ['offhand', 'second slot: empty'], ['robe', 'robe: none'], ['boots', 'boots: none']];
-    slots.forEach(([slot, none], i) => {
-      const it = p[slot];
-      if (u.button(X + 40 + (i % 2) * 350, Y + 78 + Math.floor(i / 2) * 44, 330, 38, it ? `[${i + 1}] Store ${itemName(it)}` : `[${i + 1}] ${none}`, !!it && !full, 0xe8c890)) this.actions.push({ type: 'store', slot });
-    });
-    let hover: Item | null = null;
-    for (let i = 0; i < TOWN.storageSlots; i++) {
-      const x = X + 40 + (i % 2) * 350, y = Y + 184 + Math.floor(i / 2) * 46, g = run.storage[i];
-      if (!g) { u.frame(x, y, 330, 38, 0x3a2a4a, 2); u.text(x + 165, y + 19, 'empty', 12, '#5a4a6a', 0.5, 0.5); continue; }
-      if (u.button(x, y, 330, 38, `     ${itemName(g)}  (${Math.round(g.durability)}%)`, true, rarCol(g.rarity))) this.actions.push({ type: 'take', index: i });
-      this.itemIcon(x + 30, y + 19, g, 2);
-      if (u.mx >= x && u.mx <= x + 330 && u.my >= y && u.my <= y + 38) hover = g;
-    }
-    u.text(CX, Y + 476, 'Click a stored thing to take it. A weapon swaps with the one in your hands if both slots are full;\na robe or boots swap with what you are wearing.', 12, '#c8b8e0', 0.5, 0.5);
-    if (hover) this.itemCard(W - 360, 130, 340, hover, 'IN STORAGE');
-  }
-
-  private drawTowerMenu() {
-    const u = this.hud, w = this.world, run = w.run, n = run.order.length;
-    if (run.ascended) {
-      // D48: a world you have ascended from. Climb any of its lands again, or go back up.
-      const { X, Y } = this.menuPanel('THE TOWER', 0xc0b4ff, 640, 190 + n * 50, 'You have conquered this world. Its lands can be climbed again.');
-      for (let i = 0; i < n; i++) {
-        const seg = segmentAt(run, i);
-        if (u.button(X + 60, Y + 80 + i * 50, 520, 42, `[${i + 1}] ${seg.name}`, true, THEMES[seg.theme].color)) this.actions.push({ type: 'enterTower', segment: i });
-      }
-      if (u.button(X + 60, Y + 88 + n * 50, 520, 42, '[F] Return to the Heavenly Realm', true, 0xffe89a)) this.actions.push({ type: 'toHeaven' });
-      u.text(640, Y + 148 + n * 50, 'Dying here only wears your gear. Nothing more is written on the stele.', 12, '#c8b8e0', 0.5, 0.5);
-      return;
-    }
-    const seg = segmentAt(run, run.segmentsCleared);
-    const col = THEMES[seg.theme].color;
-    const { X, Y } = this.menuPanel('THE TOWER', 0xc0b4ff, 760, 340, `Lands conquered: ${run.segmentsCleared} of ${n}`);
-    // the climb so far: the lands behind you, the one ahead, and the unknown beyond
-    for (let i = 0; i < n; i++) {
-      const s2 = segmentAt(run, i), done = i < run.segmentsCleared, next = i === run.segmentsCleared;
-      const bw = 136, bx = 640 - (n * (bw + 6) - 6) / 2 + i * (bw + 6);
-      u.rect(bx, Y + 76, bw, 26, done ? 0x16301c : next ? 0x2b1d3a : 0x1c1420);
-      u.frame(bx, Y + 76, bw, 26, done ? 0x35d455 : next ? THEMES[s2.theme].color : 0x4a4a5a, 2);
-      u.text(bx + bw / 2, Y + 89, done ? `✓ ${s2.name}` : next ? s2.name : '? ? ?', 10, done ? '#35d455' : next ? '#ffffff' : '#6a6a7a', 0.5, 0.5);
-    }
-    u.text(640, Y + 136, seg.name.toUpperCase(), 28, css(col), 0.5, 0.5);
-    u.text(640, Y + 168, seg.blurb, 14, '#ffffff', 0.5, 0.5);
-    if (u.button(X + 120, Y + 196, 520, 50, '[1] ENTER THE TOWER', true, col)) this.actions.push({ type: 'enterTower' });
-    u.text(640, Y + 272, 'There is no way back until its ruler has fallen.\nHeal, repair and stock up on qi first.', 13, '#ff8a8a', 0.5, 0.5);
-  }
-
-  private drawAscendMenu() {
-    const u = this.hud, w = this.world;
-    const inTower = w.loc.kind === 'tower';
-    const { X, Y } = this.menuPanel('✦ ASCENSION ✦', 0xffe89a, 640, inTower ? 320 : 260, 'Every land in the tower has fallen. The heavens are open to you.');
-    if (u.button(X + 60, Y + 88, 520, 54, '[1] ASCEND to the Heavenly Realm', true, 0xffe89a)) this.actions.push({ type: 'ascend' });
-    u.text(640, Y + 164, 'This life is written on the Stele of Incarnations and added to your true form.\nFrom the Heavenly Realm you can come back to this world, or be born into a new one.', 13, '#c8b8e0', 0.5, 0.5);
-    if (inTower && u.button(X + 60, Y + 204, 520, 46, '[2] Not yet — return to the overworld first', true, 0x35d455)) this.actions.push({ type: 'returnTown' });
-  }
-
-  /** D47, D52-D56 — the record of every finished life on this save, and the true form they add up to. */
-  private drawSteleMenu() {
-    const u = this.hud, recs = this.world.records, tf = trueForm(recs);
-    const shown = recs.slice(-10).reverse();
-    const { X, Y } = this.menuPanel('STELE OF INCARNATIONS', 0xffd23e, 1040, 260 + Math.max(1, shown.length) * 28, `${recs.filter((r) => r.outcome === 'ascended').length} ascended  ·  ${recs.filter((r) => r.outcome === 'fallen').length} fallen`);
-    u.text(640, Y + 86, tf.lives ? `YOUR TRUE FORM   level ${tf.level}   ·   power ${tf.power}` : 'YOUR TRUE FORM has not yet taken shape', 18, '#ffe89a', 0.5, 0.5);
-    u.text(640, Y + 110, tf.lives ? `Your next life begins with +${Math.round(tf.boon * 100)}% health and damage${tf.startGems ? ` and ${tf.startGems} extra gems` : ''}.` : 'Ascend once and it begins.', 13, '#ffffff', 0.5, 0.5);
-    u.text(X + 30, Y + 140, '#    Fate       Difficulty  Cultivation               Kills  Deaths  Time    Worth  Counts  Weapon', 12, '#c8b8e0');
-    shown.forEach((r, i) => {
-      const y = Y + 162 + i * 28, idx = recs.length - 1 - i;
-      const mins = Math.floor(r.seconds / 60), secs = String(r.seconds % 60).padStart(2, '0');
-      const rank = tf.ranked.find((x) => x.index === idx);
-      const counts = rank ? `${Math.round(rank.weight * 100)}%` : '-';
-      const line = `${String(idx + 1).padEnd(4)} ${(r.outcome === 'ascended' ? 'ASCENDED' : 'fell').padEnd(10)} ${DIFFICULTIES[r.difficulty].name.padEnd(11)} ${(realmName(r.level) + ' (lv ' + r.level + ')').padEnd(25)} ${String(r.kills).padEnd(6)} ${String(r.deaths).padEnd(7)} ${(mins + ':' + secs).padEnd(7)} ${String(r.value || '-').padEnd(6)} ${counts.padEnd(7)} ${r.weapon}`;
-      u.text(X + 30, y, line, 12, r.outcome === 'ascended' ? '#ffe89a' : '#ff8a8a');
-    });
-    if (!shown.length) u.text(640, Y + 166, 'Nothing is written here yet.', 14, '#c8b8e0', 0.5, 0.5);
-    const by = Y + 176 + Math.max(1, shown.length) * 28;
-    u.text(640, by, `A life is worth what you DID in it, not how long it took: ascending, your level, champions slain, chests opened, breakthroughs.\nHard is worth x${TRUE_FORM.difficulty.hard}, Hardcore x${TRUE_FORM.difficulty.hardcore}. Deaths make it worth less. Only lives that ascended count.\nYour best life counts in full; each one after it counts ${Math.round(TRUE_FORM.rankDecay * 100)}% of the one before. Your first ascension never counts less than ${Math.round(TRUE_FORM.baseFloor * 100)}%.`, 12, '#c8b8e0', 0.5, 0);
-  }
-
-  /** D48, D50 — the World Gate: go back to the world you left, or be born into a new one. */
-  private drawRebirthMenu() {
-    const u = this.hud, w = this.world, tf = trueForm(w.records), vault = w.vault;
-    if (this.echoPick >= vault.length) this.echoPick = -1;
-    const { X, Y } = this.menuPanel('THE WORLD GATE', 0x6ab0ff, 860, 520, 'There is no hurry. You may stay here as long as you like.');
-    if (u.button(X + 40, Y + 78, 780, 46, '[4] RETURN to the world you left', true, 0x35d455)) this.actions.push({ type: 'revisit' });
-    u.text(640, Y + 140, 'Everything is as you left it: your house, your storage, the tower (climb any land again).', 12, '#c8b8e0', 0.5, 0.5);
-    u.rect(X + 40, Y + 162, 780, 2, 0x6ab0ff, 0.5);
-    u.text(640, Y + 184, 'OR BE BORN INTO A NEW WORLD', 20, '#6ab0ff', 0.5, 0.5);
-    u.text(640, Y + 222, `The same five lands, in a new order. You begin again as a mortal: level 1, a Grey Spirit Dart, nothing else.\nBut your true form (level ${tf.level}) goes with you: +${Math.round(tf.boon * 100)}% health and damage${tf.startGems ? `, ${tf.startGems} extra gems` : ''}. You must ascend again.`, 13, '#ffffff', 0.5, 0.5);
-    // the echo
-    u.text(X + 40, Y + 262, vault.length ? `Bring an ECHO of one thing your true form holds (${ARMOR_TUNING.echoTiers} rarity tiers weaker).  [5] next` : 'Your true form holds nothing yet. Kneel at the altar here to give it one thing from the life you just lived.', 12, '#ffe89a');
-    if (vault.length) {
-      const pickBtn = (i: number, label: string, col: number, bx: number, by: number) => {
-        const on = this.echoPick === i;
-        if (u.button(bx, by, 250, 32, (on ? '► ' : '') + label, true, on ? 0xffffff : col)) { this.echoPick = i; playSound(this, 'switch'); }
-      };
-      pickBtn(-1, 'nothing', 0x6a6a7a, X + 40, Y + 284);
-      vault.slice(0, 5).forEach((it, i) => pickBtn(i, itemName(echoOf(it, 0)), rarCol(echoOf(it, 0).rarity), X + 40 + ((i + 1) % 3) * 265, Y + 284 + Math.floor((i + 1) / 3) * 38));
-    }
-    (['normal', 'hard', 'hardcore'] as const).forEach((id, i) => {
-      const d = DIFFICULTIES[id];
-      if (u.button(X + 40 + i * 265, Y + 372, 250, 60, `[${i + 1}] ${d.name}`, true, d.color)) this.actions.push({ type: 'rebirth', difficulty: id, echo: this.echoPick });
-      u.text(X + 165 + i * 265, Y + 446, `${d.blurb}`, 11, css(d.color), 0.5, 0.5);
-      u.text(X + 165 + i * 265, Y + 464, `a life worth x${TRUE_FORM.difficulty[id]}`, 11, '#ffe89a', 0.5, 0.5);
-    });
-  }
-
-  /** D51 — the altar: give one thing from this life to your true form. */
-  private drawAltarMenu() {
-    const u = this.hud, w = this.world, p = this.me, run = w.run;
-    const CX = 420;
-    const { X, Y } = this.menuPanel('ALTAR OF THE TRUE FORM', 0xffe89a, 760, 540, 'Each life that ascends may leave ONE thing with your true form, forever.', CX);
-    let hover: Item | null = null;
-    if (run.imprinted) {
-      const rec = [...w.records].reverse().find((r) => r.seed === run.seed && r.outcome === 'ascended');
-      u.text(CX, Y + 110, 'This life has given its gift:', 14, '#c8b8e0', 0.5, 0.5);
-      u.text(CX, Y + 140, rec?.imprint ?? 'a treasure', 22, '#ffe89a', 0.5, 0.5);
-    } else {
-      u.text(CX, Y + 86, 'Choose carefully: it cannot be undone. You keep the thing itself; the true form keeps a perfect copy.', 12, '#ffffff', 0.5, 0.5);
-      const slots: ['weapon' | 'offhand' | 'robe' | 'boots', string][] = [['weapon', 'hands'], ['offhand', 'second slot'], ['robe', 'robe'], ['boots', 'boots']];
-      slots.forEach(([slot, label], i) => {
-        const it = p[slot], x = X + 40 + (i % 2) * 350, y = Y + 106 + Math.floor(i / 2) * 44;
-        if (u.button(x, y, 330, 38, it ? `[${i + 1}] ${itemName(it)}` : `[${i + 1}] ${label}: nothing`, !!it, it ? rarCol(it.rarity) : 0x4a4a5a)) this.actions.push({ type: 'imprint', from: slot, index: 0 });
-        if (it && u.mx >= x && u.mx <= x + 330 && u.my >= y && u.my <= y + 38) hover = it;
-      });
-      u.text(X + 40, Y + 200, 'From your storage:', 12, '#c8b8e0');
-      run.storage.slice(0, 8).forEach((it, i) => {
-        const x = X + 40 + (i % 2) * 350, y = Y + 220 + Math.floor(i / 2) * 42;
-        if (u.button(x, y, 330, 36, `     ${itemName(it)}`, true, rarCol(it.rarity))) this.actions.push({ type: 'imprint', from: 'storage', index: i });
-        this.itemIcon(x + 30, y + 18, it, 2);
-        if (u.mx >= x && u.mx <= x + 330 && u.my >= y && u.my <= y + 36) hover = it;
-      });
-      if (!run.storage.length) u.text(X + 60, Y + 226, '(empty)', 12, '#5a4a6a');
-    }
-    u.text(X + 40, Y + 400, `HELD BY YOUR TRUE FORM (${w.vault.length}):`, 12, '#ffe89a');
-    if (!w.vault.length) u.text(X + 40, Y + 420, 'Nothing yet.', 12, '#7a6a90');
-    w.vault.slice(-8).forEach((it, i) => {
-      const x = X + 40 + (i % 2) * 350, y = Y + 420 + Math.floor(i / 2) * 18;
-      u.text(x, y, itemName(it), 12, css(rarCol(it.rarity)));
-      if (u.mx >= x && u.mx <= x + 330 && u.my >= y && u.my <= y + 18) hover = it;
-    });
-    u.text(CX, Y + 500, 'A new life may carry an echo of one of these (weaker, but yours from the first step).', 12, '#c8b8e0', 0.5, 0.5);
-    if (hover) this.itemCard(W - 360, 130, 340, hover, 'A TREASURE');
-  }
-
-  /** How you look. Changes nothing about how you fight. */
-  private drawMirrorMenu() {
-    const u = this.hud, p = this.me, CX = 420;
-    const { X, Y } = this.menuPanel('MIRROR', 0xa8d8f0, 600, 400, 'Change how you look. It costs nothing, and you can come back any time.', CX);
-    const rows: [keyof PlayerLook, string, string][] = [
-      ['hair', 'Hair', HAIR_STYLES[p.look.hair]], ['hairColor', 'Hair colour', HAIR_COLORS[p.look.hairColor].name], ['band', 'Headband', BAND_COLORS[p.look.band].name],
-      ['skin', 'Skin', SKIN_TONES[p.look.skin].name], ['robe', 'Clothes', OUTFIT_COLORS[p.look.robe].name],
-    ];
-    rows.forEach(([part, label, value], i) => {
-      const y = Y + 90 + i * 50;
-      u.text(X + 40, y + 20, `[${i + 1}] ${label}`, 15, '#c8b8e0', 0, 0.5);
-      if (u.button(X + 230, y, 44, 40, '◄', true, 0xa8d8f0)) this.actions.push(this.lookStep(part, -1));
-      u.text(X + 400, y + 20, value, 16, '#ffffff', 0.5, 0.5);
-      if (u.button(X + 526, y, 44, 40, '►', true, 0xa8d8f0)) this.actions.push(this.lookStep(part, 1));
-    });
-    if (p.robe) u.text(CX, Y + 350, 'The robe you are wearing covers your clothes.', 12, '#c8b8e0', 0.5, 0.5);
-    u.panel(840, 200, 300, 320, 0xa8d8f0);
-    u.image(990, 360, `${heroTextures(this, heroLook(p))}_0`, 6);
-  }
-
-  /** D10 — choose a piece of furniture for the spot in front of you. */
-  private drawDecorateMenu() {
-    const u = this.hud, p = this.me, n = FURNITURE_IDS.length;
-    const full = this.world.run.house.length >= HOUSE.maxPieces;
-    const { X, Y } = this.menuPanel('FURNISH YOUR HOUSE', 0x7fe0a0, 560, 150 + n * 40, full ? 'Your house is full. Take something away first.' : `You have ${p.gems} gems. Taking a piece away later gives back half.`);
-    FURNITURE_IDS.forEach((id, i) => {
-      const def = FURNITURE[id], y = Y + 80 + i * 40;
-      if (u.button(X + 40, y, 480, 34, `[${(i + 1) % 10}] ${def.name}${def.rest ? ' (sleep in it to heal)' : ''}  —  ${def.price} gems`, !full && p.gems >= def.price, 0x7fe0a0)) this.actions.push({ type: 'place', id });
-      u.image(X + 64, y + 17, `furn_${id}`, 1.1);
-    });
-  }
-
-  private drawFurnitureMenu() {
-    const u = this.hud, p = this.me;
-    const prop = this.world.floor.props.find((q) => q.id === p.menu!.propId);
-    const def = FURNITURE[prop?.look ?? ''];
-    if (!def) return;
-    const { X, Y } = this.menuPanel(def.name.toUpperCase(), 0x7fe0a0, 520, def.rest ? 250 : 190);
-    if (u.button(X + 40, Y + 70, 440, 46, `[1] Take it away (+${Math.floor(def.price * HOUSE.refund)} gems)`, true, 0xe8c890)) this.actions.push({ type: 'removeFurniture' });
-    if (def.rest && u.button(X + 40, Y + 130, 440, 46, p.hp < p.maxHp ? '[2] Sleep: wake fully healed' : '[2] Sleep (you are in perfect health)', true, 0x7fe0a0)) this.actions.push({ type: 'rest' });
   }
 
   private drawMinimap(time: number, dt: number) {

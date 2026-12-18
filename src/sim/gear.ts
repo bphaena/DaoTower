@@ -4,7 +4,7 @@ import { RARITIES, RARITY_MAX } from '../data/rarities';
 import { GEAR_TUNING, STAT_LINES, TRAITS, TRAIT_IDS, TRAIT_TUNING, WEAPON_BASES, type StatLine } from '../data/weapons';
 import type { Rng } from './rng';
 import { ARMOR_BASES, ARMOR_TUNING, ARTS, ROBE_STATS } from '../data/armor';
-import { CULTIVATION, DROPS, PLAYER } from '../data/balance';
+import { CULTIVATION, DROPS, PLAYER, WEAPON_SLOTS } from '../data/balance';
 import type { Armor, ArmorSlot, Gear, Item, Player, RefineResult } from './types';
 
 export const isMelee = (baseId: string): boolean => !!WEAPON_BASES[baseId].melee;
@@ -263,4 +263,29 @@ export function applyRefine(g: Gear, r: RefineResult): void {
     g.durability = GEAR_TUNING.maxDurability;
   }
   g.mag = Math.min(g.mag, effectiveStats(g).magSize);
+}
+
+// ------------------------------------------------------------------ putting things in hands and on backs
+
+/** Put a weapon in the player's hands (or empty them), ready after the usual moment it takes to switch. */
+export function equip(p: Player, g: Gear | null): void {
+  p.weapon = g;
+  if (g) g.mag = Math.min(g.mag, effectiveStats(g).magSize);
+  p.reloadT = 0; p.drawing = false; p.charge = 0; p.bloom = 0; p.burstLeft = 0;
+  p.switchT = WEAPON_SLOTS.switchTime;
+}
+
+/** Put a weapon into the player's hands if they are empty, else the other slot. False if both are full. */
+export function giveGear(p: Player, g: Gear): boolean {
+  if (!p.weapon) { equip(p, g); return true; }
+  if (!p.offhand) { p.offhand = g; return true; }
+  return false;
+}
+
+/** Put a robe or boots on. Returns what was being worn there before (or null). */
+export function wear(p: Player, a: Armor | null, slot: 'robe' | 'boots' = a?.slot ?? 'robe'): Armor | null {
+  const old = p[slot];
+  p[slot] = a;
+  refreshMaxHp(p);
+  return old;
 }
