@@ -2,22 +2,28 @@
 // All game RULES live in src/sim — this file only draws and listens.
 
 import Phaser from 'phaser';
-import { assetImage, createAssets, playSound, toggleMute } from '../assets/loader';
+import { heroLook, HERO_SCALE } from '../assets/hero';
+import { assetImage, createAssets, heroTextures, playSound, toggleMute } from '../assets/loader';
+import { ARMOR_BASES, ARMOR_TUNING, ARTS, ROBE_STATS } from '../data/armor';
 import { CULTIVATION, DASH, DIFFICULTIES, KILL_REWARD, PARRY, TILE, TOWN, UNARMED, type DifficultyId } from '../data/balance';
-import { ENEMIES } from '../data/enemies';
-import { SEGMENTS, THEMES, TILESETS } from '../data/floors';
+import { CHAMPION, ENEMIES } from '../data/enemies';
+import { THEMES, TILESETS } from '../data/floors';
+import { FURNITURE, FURNITURE_IDS, HOUSE } from '../data/house';
+import { BAND_COLORS, HAIR_COLORS, HAIR_STYLES, LOOK_SIZES, OUTFIT_COLORS, SKIN_TONES } from '../data/looks';
+import { TRUE_FORM } from '../data/trueform';
 import { RARITIES } from '../data/rarities';
 import { GEAR_TUNING, STAT_LINES, TRAITS, WEAPON_BASES } from '../data/weapons';
 import { damagePlayer, gemIdxForValue, killEnemy, realmName, unarmedMult, xpToNext } from '../sim/core';
-import { breakthroughChance, effectiveStats, gearName, refineCost, sealCount, traitPool } from '../sim/gear';
+import { armorName, armorStats, breakthroughChance, echoOf, effectiveStats, gearName, isArmor, itemName, makeArmor, refineCost, sealCount, traitPool, wornStats } from '../sim/gear';
 import { T_PATH } from '../sim/map';
 import { fromSave } from '../sim/save';
-import { allSegmentsCleared, createWorld, enterTower, healCost, interactTarget, repairCost, step, STEP } from '../sim/sim';
-import { T_BOSS, T_LOW, T_SOLID, T_WALL, type Action, type Enemy, type Gear, type InputCmd, type Player, type Prop, type SimEvent, type World } from '../sim/types';
+import { allSegmentsCleared, createWorld, deathRule, enterTower, floorLevel, healCost, interactTarget, repairCost, segmentAt, step, STEP, toHeaven, totalFloors } from '../sim/sim';
+import { trueForm } from '../sim/trueform';
+import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Action, type Ally, type Armor, type Enemy, type Gear, type InputCmd, type Item, type Player, type PlayerLook, type Prop, type SimEvent, type World } from '../sim/types';
 import type { EndData } from './EndScene';
 import { feedbackOpen, feedbackReady, openFeedback, setFeedbackInfo } from './feedback';
 import { RES } from './main';
-import { loadSave, writeSave } from './storage';
+import { loadLook, loadSave, saveLook, writeSave } from './storage';
 import { CONTROLS } from './TitleScene';
 import { css, fitCamera, FONT, Ui } from './ui';
 
@@ -25,11 +31,11 @@ const S = 3; // every art pixel is drawn 3x3 on screen
 const W = 1280, H = 720;
 type Img = Phaser.GameObjects.Image;
 interface View { spr: Img; shadow?: Img; glow?: Img; gun?: Img }
-type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean };
-const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, reload: false, interact: false });
+type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean; art: boolean };
+const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, reload: false, interact: false, art: false });
 const rarCol = (rarity: number) => { const r = RARITIES[rarity]; return r.color === 0x1a1022 ? 0x8a4dff : r.color; };
 
-export interface StartData { mode?: 'new' | 'continue'; difficulty?: DifficultyId }
+export interface StartData { mode?: 'new' | 'continue'; difficulty?: DifficultyId; look?: PlayerLook }
 
 export class GameScene extends Phaser.Scene {
   world!: World;
@@ -47,6 +53,9 @@ export class GameScene extends Phaser.Scene {
   private projV = new Map<number, View>();
   private pickV = new Map<number, View>();
   private propV = new Map<number, View>();
+  private allyV = new Map<number, View>();
+  private pauseTab: 'gear' | 'controls' = 'gear';
+  private echoPick = -1; // which of the true form's things to bring into a new life
   private floorImg?: Img;
   private hud!: Ui;
   private wui!: Ui;
@@ -71,7 +80,8 @@ export class GameScene extends Phaser.Scene {
 
   create() {
     createAssets(this);
-    this.enemyV = new Map(); this.playerV = new Map(); this.projV = new Map(); this.pickV = new Map(); this.propV = new Map();
+    this.enemyV = new Map(); this.playerV = new Map(); this.projV = new Map(); this.pickV = new Map(); this.propV = new Map(); this.allyV = new Map();
+    this.pauseTab = 'gear'; this.echoPick = -1;
     this.floorImg = undefined; this.acc = 0; this.ended = false; this.actions = []; this.snapCamera = true; this.paused = false; this.hitstop = 0;
     this.edges = noEdges(); this.savedT = 0; this.saveFailed = false; this.banner.t = 0;
     this.floorG = this.add.graphics().setDepth(0.8);
@@ -80,7 +90,7 @@ export class GameScene extends Phaser.Scene {
     const save = loadSave();
     const fightSeed = (Math.random() * 2 ** 31) | 0;
     const loaded = this.startData.mode === 'continue' ? fromSave(save, fightSeed) : null;
-    this.world = loaded ?? createWorld(fightSeed, this.startData.difficulty ?? 'normal', save.records);
+    this.world = loaded ?? createWorld(fightSeed, this.startData.difficulty ?? 'normal', { records: save.records, vault: save.vault, look: this.startData.look ?? loadLook() });
     this.hud = new Ui(this, 100000, 0);
     this.wui = new Ui(this, 90000, 1);
     this.miniImg = undefined; this.miniTex = undefined;
@@ -95,11 +105,13 @@ export class GameScene extends Phaser.Scene {
     press('R', () => { this.edges.reload = true; });
     press('E', () => { this.edges.interact = true; });
     press('Q', () => { this.edges.switchWeapon = true; });
+    press('G', () => { this.edges.art = true; });
+    press('C', () => { if (this.paused) this.pauseTab = this.pauseTab === 'gear' ? 'controls' : 'gear'; });
     // number keys and F do different things depending on which menu is open
     const num = (n: number) => () => { const a = this.menuKey(n); if (a) this.actions.push(a); };
     ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'ZERO'].forEach((k, i) => press(k, num(i + 1)));
     press('F', num(0));
-    const togglePause = () => { if (this.world.status !== 'playing') return; this.paused = !this.paused; playSound(this, 'pause'); };
+    const togglePause = () => { if (this.world.status !== 'playing') return; this.paused = !this.paused; this.pauseTab = 'gear'; playSound(this, 'pause'); };
     // Esc closes a menu if one is open, otherwise pauses
     press('ESC', () => { if (this.me.menu && !this.paused) this.actions.push({ type: 'closeMenu' }); else togglePause(); });
     press('P', togglePause);
@@ -115,6 +127,11 @@ export class GameScene extends Phaser.Scene {
     hook.act = (a: Action) => { this.actions.push(a); };
     hook.enterTower = (segment: number, floor: number) => enterTower(this.world, segment, floor);
     hook.clearRoom = () => { for (const e of this.world.enemies.filter((q) => q.bossRoom)) killEnemy(this.world, e, this.me); };
+    hook.giveArmor = (baseId: string, rarity: number, art: string | null) => {
+      const a = makeArmor(this.world.nextId++, baseId, rarity); a.art = art;
+      this.me[a.slot] = a;
+    };
+    hook.goHeaven = () => toHeaven(this.world);
     hook.killMe = () => { const p = this.me; p.invuln = 0; p.dashT = 0; p.hp = 1; damagePlayer(this.world, p, 999); };
     // the world already has things to say (the first floor, the first save)
     for (const ev of this.world.events) this.onEvent(ev);
@@ -132,12 +149,30 @@ export class GameScene extends Phaser.Scene {
       case 'healer': return n <= 1 ? { type: 'heal' } : null;
       case 'smith': return n <= 1 ? { type: 'repair' } : null;
       case 'shop': return n === 0 ? { type: 'buyQi' } : n <= this.world.run.shop.length ? { type: 'buy', index: n - 1 } : null;
-      case 'storage': return n === 1 ? { type: 'store', slot: 'weapon' } : n === 2 ? { type: 'store', slot: 'offhand' } : null;
-      case 'tower': return n <= 1 ? { type: 'enterTower' } : null;
+      case 'storage': return n >= 1 && n <= 4 ? { type: 'store', slot: (['weapon', 'offhand', 'robe', 'boots'] as const)[n - 1] } : null;
+      case 'tower':
+        if (!this.world.run.ascended) return n <= 1 ? { type: 'enterTower' } : null;
+        return n === 0 ? { type: 'toHeaven' } : n <= this.world.run.order.length ? { type: 'enterTower', segment: n - 1 } : null;
       case 'ascend': return n === 1 ? { type: 'ascend' } : n === 2 ? { type: 'returnTown' } : null;
-      case 'rebirth': return n >= 1 && n <= 3 ? { type: 'rebirth', difficulty: (['normal', 'hard', 'hardcore'] as const)[n - 1] } : null;
+      case 'rebirth':
+        if (n >= 1 && n <= 3) return { type: 'rebirth', difficulty: (['normal', 'hard', 'hardcore'] as const)[n - 1], echo: this.echoPick };
+        if (n === 4) return { type: 'revisit' };
+        if (n === 5) { this.echoPick = this.echoPick + 1 >= this.world.vault.length ? -1 : this.echoPick + 1; playSound(this, 'switch'); }
+        return null;
+      case 'decorate': return n >= 1 && n <= FURNITURE_IDS.length ? { type: 'place', id: FURNITURE_IDS[n - 1] } : null;
+      case 'furniture': return n === 1 ? { type: 'removeFurniture' } : n === 2 ? { type: 'rest' } : null;
+      case 'mirror': return n >= 1 && n <= 5 ? this.lookStep((['hair', 'hairColor', 'band', 'skin', 'robe'] as const)[n - 1], 1) : null;
+      case 'altar': return n >= 1 && n <= 4 ? { type: 'imprint', from: (['weapon', 'offhand', 'robe', 'boots'] as const)[n - 1], index: 0 } : null;
       default: return null;
     }
+  }
+
+  /** The action that moves one part of your look on by one (the mirror). */
+  private lookStep(part: keyof PlayerLook, by: number): Action {
+    const look = { ...this.me.look }, n = LOOK_SIZES[part];
+    look[part] = (look[part] + by + n) % n;
+    saveLook(look);
+    return { type: 'setLook', look };
   }
 
   // ------------------------------------------------------------------ frame
@@ -154,7 +189,7 @@ export class GameScene extends Phaser.Scene {
       stepped = true;
       step(w, { [this.localId]: cmd });
       // one-shot presses are used up by the first step that sees them
-      cmd.dash = cmd.parry = cmd.switchWeapon = cmd.reload = cmd.interact = false;
+      cmd.dash = cmd.parry = cmd.switchWeapon = cmd.reload = cmd.interact = cmd.art = false;
       cmd.actions = [];
       this.acc -= STEP;
       for (const ev of w.events) this.onEvent(ev);
@@ -166,6 +201,7 @@ export class GameScene extends Phaser.Scene {
     this.wui.begin();
     this.syncPlayers(time);
     this.syncEnemies(time);
+    this.syncAllies(time);
     this.syncProjectiles(time);
     this.syncPickups(time);
     this.syncProps(time);
@@ -222,7 +258,8 @@ export class GameScene extends Phaser.Scene {
       case 'floor': {
         this.buildFloor();
         const theme = THEMES[w.floor.def.theme];
-        const sub = w.loc.kind === 'tower' ? `${SEGMENTS[w.loc.segment].name}  ·  floor ${w.loc.floor + 1} of ${SEGMENTS[w.loc.segment].floors.length}` : w.loc.kind === 'town' ? `Year ${w.run.year}` : 'You have ascended';
+        const seg = w.loc.kind === 'tower' ? segmentAt(w.run, w.loc.segment) : null;
+        const sub = w.loc.kind === 'tower' ? `${seg!.name}  ·  floor ${w.loc.floor + 1} of ${seg!.floors.length}  ·  ${floorLevel(w.run, w.loc.segment, w.loc.floor)} of ${totalFloors(w.run)} in all` : w.loc.kind === 'town' ? `Year ${w.run.year}` : w.loc.kind === 'house' ? 'Press E on an empty spot to put furniture there' : 'You have ascended';
         this.say(w.floor.def.title, sub, css(theme.color), 4);
         cam.fadeIn(400, 11, 7, 16);
         playSound(this, 'portal');
@@ -263,6 +300,7 @@ export class GameScene extends Phaser.Scene {
       case 'pickup':
         playSound(this, ev.kind === 'gems' ? 'gem' : 'pickup');
         if (ev.kind === 'gear') this.say(gearName(this.me.weapon), 'in your hands', css(rarCol(ev.value)), 2);
+        if (ev.kind === 'robe' || ev.kind === 'boots') { const a = this.me[ev.kind]; if (a) this.say(armorName(a), a.art ? `you put it on  ·  it carries ${ARTS[a.art].name}${a.slot === 'robe' ? ': press G' : ''}` : 'you put it on', css(rarCol(ev.value)), 2.5); }
         break;
       case 'refineStart': playSound(this, 'menu'); break;
       case 'refineEnd':
@@ -301,7 +339,7 @@ export class GameScene extends Phaser.Scene {
       case 'respawn':
         playSound(this, 'respawn'); this.snapCamera = true; cam.fadeIn(500, 11, 7, 16);
         if (ev.mode === 'drop') this.say('YOU WAKE WITH EMPTY HANDS', 'Your gear lies where you fell, damaged. Go and get it.', '#ffa23e', 5);
-        else this.say('YOU WAKE AT THE START OF THE FLOOR', `Everything you carry lost ${DIFFICULTIES[w.run.difficulty].durabilityLoss} durability.`, '#35d455', 5);
+        else this.say('YOU WAKE AT THE START OF THE FLOOR', `Everything you carry lost ${deathRule(w).durabilityLoss} durability.`, '#35d455', 5);
         break;
       case 'bossRoomEntered': {
         playSound(this, 'bossRoom'); cam.shake(300, 0.008);
@@ -314,11 +352,37 @@ export class GameScene extends Phaser.Scene {
         break;
       case 'segmentCleared':
         playSound(this, 'segment');
-        this.say(`${SEGMENTS[ev.segment].name.toUpperCase()} — CONQUERED`, allSegmentsCleared(w) ? 'The tower is beaten. The light at the far wall leads beyond this world.' : 'The portal at the far wall leads home.', '#ffd23e', 6);
+        this.say(`${segmentAt(w.run, ev.segment).name.toUpperCase()} — CONQUERED`, w.run.ascended ? 'The portal at the far wall leads home.' : allSegmentsCleared(w) ? 'The tower is beaten. The light at the far wall leads beyond this world.' : 'The portal at the far wall leads home.', '#ffd23e', 6);
         break;
       case 'ascended':
         playSound(this, 'ascend'); cam.flash(1200, 255, 244, 200);
         this.say('ASCENSION', 'This life is written on the Stele of Incarnations', '#ffe89a', 6);
+        break;
+      case 'art': {
+        const art = ARTS[ev.art];
+        playSound(this, ev.art === 'frost' ? 'frost' : ev.art === 'fire' ? 'explosion' : 'summon');
+        this.float(ev.x, ev.y - 70, art.name.toUpperCase() + '!', css(art.color), 24, 1100);
+        this.burst(ev.x, ev.y - 10, art.color, 18, 420); this.burst(ev.x, ev.y - 10, 0xffffff, 8, 260);
+        if (ev.r > 0) {
+          const ring = this.add.image(ev.x, ev.y, 'fx_glow').setTint(art.color).setBlendMode(Phaser.BlendModes.ADD).setDepth(94000).setScale(ev.r / 60);
+          this.tweens.add({ targets: ring, alpha: 0, scale: ev.r / 26, duration: 420, onComplete: () => ring.destroy() });
+          const g = this.add.graphics().setDepth(93000);
+          g.lineStyle(6, art.color, 0.9).strokeCircle(ev.x, ev.y, ev.r); g.fillStyle(art.color, 0.18).fillCircle(ev.x, ev.y, ev.r);
+          this.tweens.add({ targets: g, alpha: 0, duration: 500, onComplete: () => g.destroy() });
+        }
+        if (ev.art === 'fire') cam.shake(160, 0.008);
+        break;
+      }
+      case 'chest': playSound(this, 'chest'); this.burst(ev.x, ev.y - 20, 0xffd23e, 16, 300); this.float(ev.x, ev.y - 50, 'TREASURE!', '#ffd23e', 20, 1000); break;
+      case 'imprint':
+        playSound(this, 'imprint'); cam.flash(800, 255, 244, 200);
+        this.say('YOUR TRUE FORM REMEMBERS', `${ev.name} is now part of you, in every life to come`, '#ffe89a', 6);
+        break;
+      case 'props':
+        // the furniture changed: draw the room's things afresh
+        for (const v of this.propV.values()) this.kill(v);
+        this.propV.clear();
+        for (const q of w.floor.props) this.propV.set(q.id, this.makeProp(q));
         break;
     }
   }
@@ -342,7 +406,7 @@ export class GameScene extends Phaser.Scene {
 
   private buildFloor() {
     const f = this.world.floor, ts = TILESETS[f.def.tileset];
-    for (const m of [this.enemyV, this.projV, this.pickV, this.propV]) { for (const v of m.values()) this.kill(v); m.clear(); }
+    for (const m of [this.enemyV, this.projV, this.pickV, this.propV, this.allyV]) { for (const v of m.values()) this.kill(v); m.clear(); }
     this.floorImg?.destroy();
     if (this.textures.exists('floor_bg')) this.textures.remove('floor_bg');
     this.cameras.main.setBackgroundColor(css(ts.wall.dark));
@@ -361,7 +425,18 @@ export class GameScene extends Phaser.Scene {
         const below = ty + 1 < f.h ? f.tiles[(ty + 1) * f.w + tx] : T_WALL;
         put(`tile_${ts.id}_${below === T_WALL ? 'wall' : 'face'}`, tx, ty);
       } else if (t === T_PATH) put('tile_path', tx, ty);
-      else {
+      else if (t === T_POOL) {
+        // water, lava or bog; with a dark lip where the bank is
+        if (ts.pool) put(`tile_${ts.id}_pool`, tx, ty); else { put(`tile_${ts.id}_floor`, tx, ty); put(`tile_${ts.id}_low`, tx, ty); }
+        const at = (x: number, y: number) => (x < 0 || y < 0 || x >= f.w || y >= f.h ? T_WALL : f.tiles[y * f.w + x]);
+        c.fillStyle = 'rgba(0,0,0,0.42)';
+        if (at(tx, ty - 1) !== T_POOL) c.fillRect(tx * A, ty * A, A, 3);
+        c.fillStyle = 'rgba(0,0,0,0.25)';
+        if (at(tx - 1, ty) !== T_POOL) c.fillRect(tx * A, ty * A, 1, A);
+        if (at(tx + 1, ty) !== T_POOL) c.fillRect(tx * A + A - 1, ty * A, 1, A);
+        c.fillStyle = 'rgba(255,255,255,0.16)';
+        if (at(tx, ty + 1) !== T_POOL) c.fillRect(tx * A, ty * A + A - 1, A, 1);
+      } else {
         put(`tile_${ts.id}_${t === T_BOSS || inRoom(tx, ty) ? 'boss' : 'floor'}`, tx, ty);
         if (t === T_LOW) put(`tile_${ts.id}_low`, tx, ty);
       }
@@ -388,7 +463,8 @@ export class GameScene extends Phaser.Scene {
   private explore() {
     const f = this.world.floor, p = this.me, tex = this.miniTex;
     if (!tex) return;
-    const mm = TILESETS[f.def.tileset].minimap;
+    const ts = TILESETS[f.def.tileset], mm = ts.minimap;
+    const poolCol = ts.pool ? css(ts.pool.a) : mm.low;
     const c = tex.getContext();
     const px = Math.floor(p.x / TILE), py = Math.floor(p.y / TILE), R = 15;
     let changed = false;
@@ -398,7 +474,7 @@ export class GameScene extends Phaser.Scene {
       this.explored[i] = 1; changed = true;
       const t = f.tiles[i];
       if (t === T_BOSS && !this.bossFound && !f.def.final) { this.bossFound = true; this.say('SEALED CHAMBER FOUND', 'It is marked on your map', css(THEMES[f.def.theme].color), 3); playSound(this, 'menu'); }
-      c.fillStyle = t === T_WALL ? mm.wall : t === T_BOSS ? mm.boss : t === T_LOW || t === T_SOLID ? mm.low : mm.floor;
+      c.fillStyle = t === T_WALL ? mm.wall : t === T_BOSS ? mm.boss : t === T_POOL ? poolCol : t === T_LOW || t === T_SOLID ? mm.low : mm.floor;
       c.globalAlpha = t === T_BOSS ? 0.55 : 1;
       c.fillRect(tx, ty, 1, 1);
     }
@@ -418,7 +494,14 @@ export class GameScene extends Phaser.Scene {
       case 'house': return { spr: standing(`prop_house_${p.id % 2}`) };
       case 'npc': return { spr: standing(`char_${p.look ?? 'villager'}_0`, base), shadow: this.add.image(p.x, base - 1, 'fx_shadow').setDepth(1).setScale(S) };
       case 'furnace': return { spr: standing('prop_furnace'), glow: this.add.image(p.x, p.y - 12, 'fx_glow').setScale(2.2).setTint(0xff7a2e).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
-      default: return { spr: standing(`prop_${p.kind}`) }; // healer, shop, smith, storage, stele
+      case 'chest': return { spr: standing(p.open ? 'prop_chest_open' : 'prop_chest_closed'), glow: this.add.image(p.x, p.y, 'fx_glow').setScale(1.6).setTint(0xffd23e).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
+      case 'altar': return { spr: standing('prop_altar'), glow: this.add.image(p.x, p.y - 40, 'fx_glow').setScale(2.4).setTint(0xffe89a).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
+      case 'furniture': {
+        const key = `furn_${p.look}`;
+        // rugs and cushions lie on the floor (you walk over them); everything else stands
+        return FURNITURE[p.look ?? '']?.solid ? { spr: standing(key) } : { spr: this.add.image(p.x, p.y, key).setScale(S).setDepth(0.6) };
+      }
+      default: return { spr: standing(`prop_${p.kind}`) }; // healer, shop, smith, storage, stele, home, door, mirror
     }
   }
 
@@ -451,19 +534,20 @@ export class GameScene extends Phaser.Scene {
   private syncPlayers(time: number) {
     this.sync(this.playerV, this.world.players, () => ({
       shadow: this.add.image(0, 0, 'fx_shadow').setDepth(1),
-      spr: this.add.image(0, 0, 'char_cultivator_0').setOrigin(0.5, 1).setScale(S),
+      spr: this.add.image(0, 0, 'fx_pixel').setOrigin(0.5, 1).setScale(HERO_SCALE),
       gun: this.add.image(0, 0, 'wpn_dart').setScale(S),
       glow: this.add.image(0, 0, 'fx_glow').setBlendMode(Phaser.BlendModes.ADD),
     }), (p, v) => {
       const frame = p.dashT > 0 ? 1 : p.moving ? 1 + (Math.floor(time / 120) % 2) : 0;
       const left = Math.cos(p.aim) < 0;
       const blink = p.invuln > 0 && p.dashT <= 0 && Math.floor(time / 70) % 2 === 0;
-      v.spr.setTexture(`char_cultivator_${frame}`).setPosition(p.x, p.y + 8).setDepth(p.y).setFlipX(left).setVisible(!p.dead).setAlpha(blink ? 0.45 : 1);
+      const hero = heroTextures(this, heroLook(p));
+      v.spr.setTexture(`${hero}_${frame}`).setPosition(p.x, p.y + 8).setDepth(p.y).setFlipX(left).setVisible(!p.dead).setAlpha(blink ? 0.45 : 1);
       this.flash(v.spr, p.hurtT > 0.12, p.slowT > 0 ? 0x9ab4ff : p.weakT > 0 ? 0xd0a0ff : 0xffffff);
       v.spr.setRotation(p.dashT > 0 ? (p.dashX >= 0 ? 0.35 : -0.35) : 0);
       if (p.dashT > 0 && !p.dead) {
         // a fading trail behind the dash
-        const ghost = this.add.image(p.x, p.y + 8, 'char_cultivator_1').setOrigin(0.5, 1).setScale(S).setFlipX(left).setDepth(p.y - 1).setTint(0x5af0ff).setAlpha(0.5);
+        const ghost = this.add.image(p.x, p.y + 8, `${hero}_1`).setOrigin(0.5, 1).setScale(HERO_SCALE).setFlipX(left).setDepth(p.y - 1).setTint(0x5af0ff).setAlpha(0.5);
         this.tweens.add({ targets: ghost, alpha: 0, duration: 220, onComplete: () => ghost.destroy() });
       }
       v.shadow!.setPosition(p.x, p.y + 7).setScale(S).setVisible(!p.dead);
@@ -500,14 +584,17 @@ export class GameScene extends Phaser.Scene {
     this.sync(this.enemyV, this.world.enemies, (e: Enemy) => ({
       shadow: this.add.image(0, 0, 'fx_shadow').setDepth(1).setScale(S * ENEMIES[e.type].scale),
       spr: this.add.image(0, 0, `char_${e.type}_0`).setOrigin(0.5, 1).setScale(S * ENEMIES[e.type].scale),
+      glow: e.champion ? this.add.image(0, 0, 'fx_glow').setTint(0xffd23e).setBlendMode(Phaser.BlendModes.ADD).setDepth(1.5) : undefined,
     }), (e, v) => {
       const def = ENEMIES[e.type];
       const winding = e.stunT <= 0 && (e.state === 'windup' || e.state.endsWith('Wind'));
       const cantParry = e.state === 'chargeWind' || e.state === 'charge';
-      const frame = e.moving ? 1 + (Math.floor(time / 140 + e.id) % 2) : 0;
+      const frame = e.moving && e.frozenT <= 0 ? 1 + (Math.floor(time / 140 + e.id) % 2) : 0;
       const shake = winding || e.state === 'morph' ? Math.sin(time / 18) * 2 : 0;
       const giant = def.behavior === 'sorcerer' ? (e.phase === 2 ? def.ai.giantScale : e.state === 'morph' ? 1 + (def.ai.giantScale - 1) * Math.min(1, e.stateT / def.ai.morphTime) : 1) : 1;
-      const sc = S * def.scale * giant;
+      const sc = S * def.scale * giant * (e.champion ? CHAMPION.scale : 1);
+      const frozen = e.frozenT > 0;
+      v.glow?.setPosition(e.x, e.y).setScale(2 + Math.sin(time / 200 + e.id) * 0.3).setAlpha(0.55);
       v.spr.setTexture(`char_${e.type}_${frame}`).setPosition(e.x + shake, e.y + 8).setDepth(e.y).setFlipX(e.facing < 0).setScale(sc);
       v.spr.setRotation(e.state === 'dazed' || e.stunT > 0 ? Math.sin(time / 120) * 0.25 : e.state === 'lunge' || e.state === 'charge' || e.state === 'slash' || e.state === 'dart' ? e.facing * 0.3 : e.state === 'spin' ? time / 60 : 0);
       const counter = e.state === 'counter';
@@ -515,9 +602,9 @@ export class GameScene extends Phaser.Scene {
       else {
         v.spr.setAlpha(e.state === 'blink' ? 0.15 + Math.abs(Math.sin(time / 30)) * 0.3 : e.bossRoom && !this.world.floor.bossAwake ? 0.85 : 1);
         this.flash(v.spr, e.hurtT > 0 || (e.state === 'morph' && Math.floor(time / 60) % 2 === 0),
-          e.stunT > 0 ? 0x8ad8ff : cantParry ? 0xd08aff : winding ? 0xffb0b0 : e.state === 'dazed' ? 0x9a9aff : e.buffT > 0 && def.behavior === 'swarmer' ? 0xffe0a0 : 0xffffff);
+          frozen ? 0x6ac8ff : e.stunT > 0 ? 0x8ad8ff : cantParry ? 0xd08aff : winding ? 0xffb0b0 : e.state === 'dazed' ? 0x9a9aff : e.buffT > 0 && def.behavior === 'swarmer' ? 0xffe0a0 : 0xffffff);
       }
-      v.shadow!.setPosition(e.x, e.y + 7).setScale(S * def.scale * giant);
+      v.shadow!.setPosition(e.x, e.y + 7).setScale(sc);
       if ((e.state === 'dart' || e.state === 'slash') && Math.floor(time / 16) % 2 === 0) {
         const ghost = this.add.image(e.x, e.y + 8, `char_${e.type}_1`).setOrigin(0.5, 1).setScale(sc).setFlipX(e.facing < 0).setDepth(e.y - 1).setTint(def.color).setAlpha(0.45);
         this.tweens.add({ targets: ghost, alpha: 0, duration: 200, onComplete: () => ghost.destroy() });
@@ -529,14 +616,33 @@ export class GameScene extends Phaser.Scene {
       if (counter) {
         this.wui.g.lineStyle(5, 0xffd23e, 0.9).strokeCircle(e.x, e.y - 40, 62 + Math.sin(time / 50) * 5);
         this.wui.text(e.x, top - 8, 'COUNTER STANCE — DO NOT HIT', 16, '#ffd23e', 0.5, 1);
-      } else if (e.stunT > 0) this.wui.text(e.x, top + 2, '★ STUNNED ★', 14, '#8ad8ff', 0.5, 1);
+      } else if (frozen) this.wui.text(e.x, top + 2, `❄ FROZEN ${e.frozenT.toFixed(1)} ❄`, 14, '#8ad8ff', 0.5, 1);
+      else if (e.stunT > 0) this.wui.text(e.x, top + 2, '★ STUNNED ★', 14, '#8ad8ff', 0.5, 1);
       else if (cantParry) this.wui.text(e.x, top + 4, "!! CAN'T PARRY — DASH !!", 16, '#d08aff', 0.5, 1);
       else if (winding) this.wui.text(e.x, top + 4, '!', 30, '#ff3b3b', 0.5, 1);
       else if (e.state === 'dazed') this.wui.text(e.x, top + 2, '@_@', 14, '#9a9aff', 0.5, 1);
       if (!def.boss) {
-        this.wui.text(e.x, top - (winding || e.stunT > 0 ? 24 : 2), `${def.name} Lv${e.level}`, 11, '#d8c8f0', 0.5, 1);
-        if (e.hp < e.maxHp) this.wui.bar(e.x - 20, e.y + 14, 40, 4, e.hp / e.maxHp, 0xff3b3b);
+        this.wui.text(e.x, top - (winding || e.stunT > 0 || frozen ? 24 : 2), e.champion ? `★ CHAMPION ${def.name} Lv${e.level} ★` : `${def.name} Lv${e.level}`, e.champion ? 13 : 11, e.champion ? '#ffd23e' : '#d8c8f0', 0.5, 1);
+        if (e.champion) this.wui.bar(e.x - 36, e.y + 14, 72, 6, e.hp / e.maxHp, 0xffd23e);
+        else if (e.hp < e.maxHp) this.wui.bar(e.x - 20, e.y + 14, 40, 4, e.hp / e.maxHp, 0xff3b3b);
       }
+    });
+  }
+
+  /** Friends called up by an art: pale blue, and they fade as their time runs out. */
+  private syncAllies(time: number) {
+    this.sync(this.allyV, this.world.allies, (a: Ally) => ({
+      shadow: this.add.image(0, 0, 'fx_shadow').setDepth(1).setScale(S),
+      spr: this.add.image(a.x, a.y, `char_ally_${a.kind}_0`).setOrigin(0.5, 1).setScale(S),
+      glow: this.add.image(a.x, a.y, 'fx_glow').setTint(0x5ac8ff).setBlendMode(Phaser.BlendModes.ADD).setScale(1.4).setAlpha(0.5),
+    }), (a, v) => {
+      const frame = a.moving ? 1 + (Math.floor(time / 130 + a.id) % 2) : 0;
+      const fade = a.life < 2 ? 0.35 + (Math.floor(time / 90) % 2) * 0.4 : 1;
+      v.spr.setTexture(`char_ally_${a.kind}_${frame}`).setPosition(a.x, a.y + 8).setDepth(a.y).setFlipX(a.facing < 0).setAlpha(fade);
+      v.spr.setRotation(a.cd > ARMOR_TUNING.allyHitEvery - 0.15 ? a.facing * 0.35 : 0);
+      v.shadow!.setPosition(a.x, a.y + 7);
+      v.glow!.setPosition(a.x, a.y - 20).setDepth(a.y - 1);
+      this.wui.text(a.x, a.y - 84, 'ally', 10, '#8ad8ff', 0.5, 1);
     });
   }
 
@@ -605,6 +711,13 @@ export class GameScene extends Phaser.Scene {
   private syncPickups(time: number) {
     const me = this.me;
     this.sync(this.pickV, this.world.pickups, (k) => {
+      if (k.kind === 'armor') {
+        const col = rarCol(k.armor!.rarity), rr = RARITIES[k.armor!.rarity];
+        return {
+          glow: this.add.image(k.x, k.y, 'fx_glow').setTint(rr.glow ? (rr.color2 ?? col) : col).setBlendMode(Phaser.BlendModes.ADD).setScale(rr.glow ? 1.6 : 1).setAlpha(rr.glow ? 0.9 : 0.5),
+          spr: this.add.image(k.x, k.y, `arm_${k.armor!.baseId}`).setTint(col).setScale(S),
+        };
+      }
       if (k.kind === 'gear') {
         const look = this.gearLook(k.gear!);
         return {
@@ -618,10 +731,11 @@ export class GameScene extends Phaser.Scene {
       const bob = Math.abs(Math.sin(time / 260 + k.id)) * 6;
       v.spr.setPosition(k.x, k.y - 6 - bob).setDepth(k.y);
       v.shadow?.setPosition(k.x, k.y + 4);
-      if (k.kind !== 'gear' && k.age > 34) v.spr.setAlpha(Math.floor(time / 100) % 2 ? 1 : 0.3);
-      if (k.kind === 'gear') {
-        v.glow!.setPosition(k.x, k.y - 6 - bob).setDepth(k.y - 1).setScale((RARITIES[k.gear!.rarity].glow ? 1.6 : 1) * (1 + Math.sin(time / 180) * 0.12));
-        if (k.keep || Math.hypot(me.x - k.x, me.y - k.y) < 160) this.wui.text(k.x, k.y - 34 - bob, (k.keep ? 'YOURS: ' : '') + gearName(k.gear!), 14, css(rarCol(k.gear!.rarity)), 0.5, 1);
+      const it = k.armor ?? k.gear;
+      if (!it && k.age > 34) v.spr.setAlpha(Math.floor(time / 100) % 2 ? 1 : 0.3);
+      if (it) {
+        v.glow!.setPosition(k.x, k.y - 6 - bob).setDepth(k.y - 1).setScale((RARITIES[it.rarity].glow ? 1.6 : 1) * (1 + Math.sin(time / 180) * 0.12));
+        if (k.keep || Math.hypot(me.x - k.x, me.y - k.y) < 160) this.wui.text(k.x, k.y - 34 - bob, (k.keep ? 'YOURS: ' : '') + itemName(it), 14, css(rarCol(it.rarity)), 0.5, 1);
       }
     });
   }
@@ -636,7 +750,7 @@ export class GameScene extends Phaser.Scene {
         case 'portal':
           v.spr.setTexture(`prop_portal_${theme}_${p.open ? 'open' : 'closed'}`);
           v.glow?.setVisible(!!p.open).setAlpha(0.5 + Math.sin(time / 200) * 0.2);
-          this.wui.text(p.x, p.y + 30, !p.open ? 'SEALED' : !f.def.final ? '▲ THE WAY UP ▲' : allSegmentsCleared(w) ? '✦ ASCEND ✦' : '▼ THE WAY HOME ▼', 14, p.open ? '#35d455' : '#ff5a5a', 0.5, 0, p.open ? pulse : 0.8);
+          this.wui.text(p.x, p.y + 30, !p.open ? 'SEALED' : !f.def.final ? '▲ THE WAY UP ▲' : allSegmentsCleared(w) && !w.run.ascended ? '✦ ASCEND ✦' : '▼ THE WAY HOME ▼', 14, p.open ? '#35d455' : '#ff5a5a', 0.5, 0, p.open ? pulse : 0.8);
           break;
         case 'furnace': {
           const busy = (p.refineT ?? 0) > 0;
@@ -644,9 +758,22 @@ export class GameScene extends Phaser.Scene {
           this.wui.text(p.x, p.y - 84, 'REFINING FURNACE', 12, '#ffb42e', 0.5, 1);
           break;
         }
-        case 'towerGate':
+        case 'towerGate': {
+          const asc = allSegmentsCleared(w) && !w.run.ascended;
           v.glow!.setAlpha(0.45 + Math.sin(time / 260) * 0.2);
-          this.wui.text(p.x, p.y + 30, allSegmentsCleared(w) ? '✦ ASCEND ✦' : '▲ THE TOWER ▲', 15, allSegmentsCleared(w) ? '#ffe89a' : '#c0b4ff', 0.5, 0, pulse);
+          this.wui.text(p.x, p.y + 30, asc ? '✦ ASCEND ✦' : '▲ THE TOWER ▲', 15, asc ? '#ffe89a' : '#c0b4ff', 0.5, 0, pulse);
+          break;
+        }
+        case 'chest':
+          v.spr.setTexture(p.open ? 'prop_chest_open' : 'prop_chest_closed');
+          v.glow!.setVisible(!p.open).setAlpha(0.35 + Math.sin(time / 220 + p.id) * 0.2);
+          break;
+        case 'home': this.wui.text(p.x, p.y - 172, 'YOUR HOUSE', 14, '#7fe0a0', 0.5, 1); break;
+        case 'door': this.wui.text(p.x, p.y - 62, '▼ OUTSIDE ▼', 12, '#ffd23e', 0.5, 1, pulse); break;
+        case 'mirror': this.wui.text(p.x, p.y - 80, 'MIRROR', 12, '#a8d8f0', 0.5, 1); break;
+        case 'altar':
+          v.glow!.setAlpha(0.5 + Math.sin(time / 240) * 0.25);
+          this.wui.text(p.x, p.y - 96, 'ALTAR OF THE TRUE FORM', 12, '#8a6a1c', 0.5, 1);
           break;
         case 'worldGate':
           v.glow!.setAlpha(0.5 + Math.sin(time / 260) * 0.2);
@@ -683,6 +810,21 @@ export class GameScene extends Phaser.Scene {
     u.text(56, 106, `${p.gems}`, 26, '#ffd23e', 0, 0.5);
     u.text(56 + String(p.gems).length * 16 + 10, 108, 'gems', 14, dim, 0, 0.5);
     let ly = 130;
+    // what you are wearing
+    const worn = wornStats(p);
+    if (p.robe || p.boots) {
+      let wx = 24;
+      for (const a of [p.robe, p.boots]) {
+        if (!a) continue;
+        u.image(wx + 12, ly + 10, `arm_${a.baseId}`, 1.5, rarCol(a.rarity));
+        const name = ARMOR_BASES[a.baseId].name + (a.durability <= 0 ? ' (BROKEN)' : '');
+        u.text(wx + 30, ly + 3, name, 12, a.durability <= 0 ? '#ff5a5a' : css(rarCol(a.rarity)));
+        wx += 40 + name.length * 7.3;
+      }
+      u.text(wx, ly + 3, `armour ${Math.round(worn.armor)}`, 12, dim);
+      ly += 26;
+    }
+    if (p.boon > 0) { u.text(24, ly, `True form: +${Math.round(p.boon * 100)}% health and damage`, 12, '#ffe89a'); ly += 20; }
     if (p.boostStacks > 0) {
       u.text(24, ly, `BATTLE MOMENTUM x${p.boostStacks}  +speed +attack rate`, 14, '#5af0ff');
       u.bar(24, ly + 22, 200, 4, p.boostT / KILL_REWARD.boostTime, 0x5af0ff);
@@ -734,7 +876,9 @@ export class GameScene extends Phaser.Scene {
       u.bar(x, H - 30, 110, 8, readyNow ? 1 : 1 - cd / max, readyNow ? color : 0x6a6a7a);
       u.text(x + 55, H - 46, label, 12, readyNow ? css(color) : '#7a6a90', 0.5, 0.5);
     };
-    pip(450, 'SHIFT  dash', p.dashCd, DASH.cooldown, 0x5af0ff);
+    const twoDash = worn.bootsArt === 'windstep';
+    pip(450, twoDash ? `SHIFT  dash x${p.dashN}` : 'SHIFT  dash', p.dashN > 0 ? 0 : p.dashCd, DASH.cooldown, 0x5af0ff);
+    if (worn.robeArt) { const art = ARTS[worn.robeArt]; pip(855, `G  ${art.name}`, p.artCd, art.cooldown ?? 10, art.color); }
     pip(585, 'SPACE  parry', p.parryCd, PARRY.window + PARRY.cooldown, 0xffffff);
     pip(720, 'RIGHT CLICK  kick', p.kickCd, UNARMED.kick.cooldown, 0xffb42e);
 
@@ -760,13 +904,18 @@ export class GameScene extends Phaser.Scene {
       case 'ascend': this.drawAscendMenu(); break;
       case 'stele': this.drawSteleMenu(); break;
       case 'rebirth': this.drawRebirthMenu(); break;
+      case 'decorate': this.drawDecorateMenu(); break;
+      case 'furniture': this.drawFurnitureMenu(); break;
+      case 'mirror': this.drawMirrorMenu(); break;
+      case 'altar': this.drawAltarMenu(); break;
       default:
         if (!p.dead) {
           const t = interactTarget(w, p);
-          if (t) u.text(640, H - 150, `[E] ${t.label}`, t.gearPickupId !== undefined ? 16 : 22, '#ffffff', 0.5, 0.5);
-          // standing on a weapon: show what it is, so you can compare before swapping
-          const found = t?.gearPickupId !== undefined ? w.pickups.find((k) => k.id === t.gearPickupId)?.gear : undefined;
-          if (found && !this.paused) this.gearCard(W - 364, 250, 340, found, 'ON THE GROUND');
+          if (t) u.text(640, H - 150, `[E] ${t.label}`, t.pickupId !== undefined ? 16 : 22, '#ffffff', 0.5, 0.5);
+          // standing on a weapon, a robe or boots: show what it is, so you can compare before swapping
+          const pk = t?.pickupId !== undefined ? w.pickups.find((k) => k.id === t.pickupId) : undefined;
+          const found = pk?.armor ?? pk?.gear;
+          if (found && !this.paused) this.itemCard(W - 364, 250, 340, found, 'ON THE GROUND');
         }
     }
 
@@ -778,7 +927,8 @@ export class GameScene extends Phaser.Scene {
     }
     if (p.dead) {
       u.text(640, 310, 'YOU HAVE FALLEN', 72, '#ff3b3b', 0.5, 0.5);
-      u.text(640, 370, diff.onDeath === 'permadeath' ? 'Hardcore: this journey is over.' : diff.onDeath === 'drop' ? 'Hard: your gear stays where you fell.' : 'Normal: your gear is badly worn.', 20, '#ffffff', 0.5, 0.5);
+      const rule = deathRule(w).onDeath;
+      u.text(640, 370, rule === 'permadeath' ? 'Hardcore: this journey is over.' : rule === 'drop' ? 'Hard: your gear stays where you fell.' : w.run.ascended ? 'This life is already won: your gear is only worn.' : 'Normal: your gear is badly worn.', 20, '#ffffff', 0.5, 0.5);
     }
     u.end();
   }
@@ -792,6 +942,7 @@ export class GameScene extends Phaser.Scene {
     if (portal?.open) this.edgeArrow(portal.x, portal.y, f.def.final ? 'PORTAL' : 'WAY UP', 0x35d455);
     if (f.def.kind === 'town') { const gate = f.props.find((q) => q.kind === 'towerGate'); if (gate) this.edgeArrow(gate.x, gate.y, 'TOWER', 0xc0b4ff); }
     for (const k of w.pickups) if (k.keep && !p.weapon) this.edgeArrow(k.x, k.y, 'YOUR GEAR', 0xffa23e);
+    if (f.def.kind === 'heaven') { const gate = f.props.find((q) => q.kind === 'worldGate'); if (gate) this.edgeArrow(gate.x, gate.y, 'WORLD GATE', 0x6ab0ff); }
   }
 
   /** A card listing everything about one weapon: how it plays, its numbers and its inscriptions. */
@@ -834,6 +985,46 @@ export class GameScene extends Phaser.Scene {
     if (empty) u.text(x + 14, ry, `${empty} empty inscription slot${empty > 1 ? 's' : ''}`, 12, '#7a6a90');
   }
 
+  /** Words wrapped to a width. Returns the y under the last line. */
+  private wrap(x: number, y: number, wd: number, text: string, color = '#ffffff', size = 12): number {
+    const max = Math.floor(wd / (size * 0.61));
+    let line = '';
+    for (const word of text.split(' ')) {
+      if ((line + ' ' + word).length > max && line) { this.hud.text(x, y, line, size, color); y += size + 3; line = word; } else line = line ? line + ' ' + word : word;
+    }
+    if (line) { this.hud.text(x, y, line, size, color); y += size + 3; }
+    return y;
+  }
+
+  /** A card for a robe or a pair of boots. */
+  private armorCard(x: number, y: number, wd: number, a: Armor, title: string) {
+    const u = this.hud, st = armorStats(a), base = ARMOR_BASES[a.baseId], col = rarCol(a.rarity);
+    const art = a.art ? ARTS[a.art] : null;
+    u.panel(x, y, wd, art ? 218 : 166, col);
+    u.text(x + 14, y + 10, title, 12, '#c8b8e0');
+    u.image(x + wd - 36, y + 34, `arm_${a.baseId}`, 3, col);
+    u.text(x + 14, y + 28, armorName(a), 18, css(col));
+    let ry = this.wrap(x + 14, y + 56, wd - 80, base.blurb) + 6;
+    const rows: [string, string][] = [['Armour', `${st.armor.toFixed(1)}  (hits hurt ${Math.round(st.armor)}% less)`]];
+    if (st.speed > 0) rows.push(['Speed', `+${(st.speed * 100).toFixed(1)}%`]);
+    if (st.stat) rows.push([ROBE_STATS[st.stat.id].name, ROBE_STATS[st.stat.id].desc(st.stat.value)]);
+    rows.push(['Durability', `${Math.round(a.durability)}%${st.broken ? '  BROKEN: half as good' : ''}`]);
+    for (const [k, val] of rows) { u.text(x + 14, ry, k, 13, '#c8b8e0'); u.text(x + 110, ry, val, 13, st.broken && k === 'Durability' ? '#ff5a5a' : '#ffffff'); ry += 17; }
+    if (art) {
+      ry += 4;
+      u.text(x + 14, ry, `ART: ${art.name}${a.slot === 'robe' ? `  ·  [G], every ${art.cooldown} s` : '  ·  always on'}`, 13, css(art.color));
+      this.wrap(x + 14, ry + 18, wd - 28, art.desc.charAt(0).toUpperCase() + art.desc.slice(1) + '.', st.broken ? '#7a6a90' : '#ffffff');
+    }
+  }
+
+  private itemCard(x: number, y: number, wd: number, it: Item, title: string) {
+    if (isArmor(it)) this.armorCard(x, y, wd, it, title); else this.gearCard(x, y, wd, it, title);
+  }
+  private itemIcon(x: number, y: number, it: Item, scale: number) {
+    if (isArmor(it)) this.hud.image(x, y, `arm_${it.baseId}`, scale * 0.9, rarCol(it.rarity));
+    else { const look = this.gearLook(it); this.hud.image(x, y, look.key, scale, look.tint); }
+  }
+
   private fistsCard(x: number, y: number, wd: number, title: string) {
     const u = this.hud, p = this.me, m = unarmedMult(p);
     u.panel(x, y, wd, 150, 0xf0c8a0);
@@ -844,30 +1035,41 @@ export class GameScene extends Phaser.Scene {
     u.text(x + 14, y + 116, `Kick ${Math.round(UNARMED.kick.damage * m)}  ·  shoves and stuns`, 13, '#ffb42e');
   }
 
-  /** The pause screen: both weapons in full, and the controls. */
+  /** The pause screen: everything you carry and wear, in full. [C] shows the controls instead. */
   private drawPause() {
     const u = this.hud, p = this.me, w = this.world;
     u.rect(0, 0, W, H, 0x05030a, 0.86);
     u.text(640, 40, 'PAUSED', 44, '#ffd23e', 0.5, 0.5);
     u.text(640, 78, 'Esc, P or Tab to carry on', 14, '#c8b8e0', 0.5, 0.5);
-    if (p.weapon) this.gearCard(60, 104, 360, p.weapon, 'IN YOUR HANDS'); else this.fistsCard(60, 104, 360, 'IN YOUR HANDS');
-    if (p.offhand) this.gearCard(440, 104, 360, p.offhand, 'SECOND SLOT — press Q to switch');
-    else if (p.weapon) this.fistsCard(440, 104, 360, 'SECOND SLOT: EMPTY — press Q for fists');
-    else { u.panel(440, 104, 360, 90, 0x4a4a5a); u.text(620, 149, 'SECOND SLOT: EMPTY\nThe next weapon you pick up goes in your hands.', 12, '#9a8ab0', 0.5, 0.5); }
-    const cx = 820;
-    u.panel(cx, 104, 400, 400, 0x5af0ff);
-    u.text(cx + 14, 114, 'CONTROLS', 12, '#c8b8e0');
-    CONTROLS.forEach(([k, v], i) => { u.text(cx + 14, 140 + i * 26, k, 13, '#5af0ff'); u.text(cx + 150, 140 + i * 26, v, 12, '#ffffff'); });
-    u.text(cx + 14, 440, 'PARRY sends shots back much harder and stuns\nanyone who swings at you. Purple attacks\ncannot be parried: dash instead.', 12, '#ffd23e');
+    if (u.button(1040, 24, 210, 40, this.pauseTab === 'gear' ? '[C] CONTROLS' : '[C] YOUR GEAR', true, 0x5af0ff)) this.pauseTab = this.pauseTab === 'gear' ? 'controls' : 'gear';
+    if (this.pauseTab === 'controls') {
+      const cx = 380;
+      u.panel(cx, 104, 520, 420, 0x5af0ff);
+      u.text(cx + 14, 114, 'CONTROLS', 12, '#c8b8e0');
+      CONTROLS.forEach(([k, v], i) => { u.text(cx + 24, 140 + i * 25, k, 13, '#5af0ff'); u.text(cx + 180, 140 + i * 25, v, 12, '#ffffff'); });
+      u.text(cx + 24, 462, 'PARRY sends shots back much harder and stuns anyone who\nswings at you. Purple attacks cannot be parried: dash instead.', 12, '#ffd23e');
+    } else {
+      if (p.weapon) this.gearCard(30, 104, 350, p.weapon, 'IN YOUR HANDS'); else this.fistsCard(30, 104, 350, 'IN YOUR HANDS');
+      if (p.offhand) this.gearCard(390, 104, 350, p.offhand, 'SECOND SLOT — press Q to switch');
+      else if (p.weapon) this.fistsCard(390, 104, 350, 'SECOND SLOT: EMPTY — press Q for fists');
+      else { u.panel(390, 104, 350, 90, 0x4a4a5a); u.text(565, 149, 'SECOND SLOT: EMPTY\nThe next weapon you pick up goes in your hands.', 12, '#9a8ab0', 0.5, 0.5); }
+      // what you wear
+      const none = (y: number, what: string) => { u.panel(750, y, 500, 90, 0x4a4a5a); u.text(1000, y + 45, `${what}: NONE\nLook in chests, on champions and rulers, and in the shop.`, 12, '#9a8ab0', 0.5, 0.5); };
+      if (p.robe) this.armorCard(750, 104, 500, p.robe, 'ROBE'); else none(104, 'ROBE');
+      const by = 104 + (p.robe ? (p.robe.art ? 226 : 174) : 98);
+      if (p.boots) this.armorCard(750, by, 500, p.boots, 'BOOTS'); else none(by, 'BOOTS');
+      const worn = wornStats(p);
+      u.text(750, 90, `WHAT YOU WEAR   ·   armour ${Math.round(worn.armor)} (at most ${ARMOR_TUNING.cap}): every hit hurts ${Math.round(worn.armor)}% less`, 12, '#c8b8e0', 0, 0.5);
+    }
     const d = DIFFICULTIES[w.run.difficulty];
-    u.text(640, 540, `${d.name}: ${d.blurb}   ·   ${realmName(p.level)}, level ${p.level} (+${Math.round((p.level - 1) * CULTIVATION.damagePerLevel * 100)}% weapon damage)   ·   Year ${w.run.year}   ·   ${w.run.kills} kills, ${w.run.deaths} deaths`, 13, '#ffffff', 0.5, 0.5);
-    if (u.button(330, 580, 300, 44, 'RETURN TO THE TITLE', true, 0xffd23e)) {
+    u.text(640, 572, `${d.name}: ${d.blurb}   ·   ${realmName(p.level)}, level ${p.level} (+${Math.round((p.level - 1) * CULTIVATION.damagePerLevel * 100)}% weapon damage)   ·   Year ${w.run.year}   ·   ${w.run.kills} kills, ${w.run.deaths} deaths`, 13, '#ffffff', 0.5, 0.5);
+    if (u.button(330, 596, 300, 44, 'RETURN TO THE TITLE', true, 0xffd23e)) {
       // in the overworld and in heaven everything is already saved; in the tower you carry on from the start of the floor
       this.ended = true;
       this.scene.start('Title');
     }
-    if (feedbackReady() && !feedbackOpen() && u.button(650, 580, 300, 44, 'SEND FEEDBACK', true, 0x2ee6d6)) openFeedback(this.game);
-    u.text(640, 644, w.loc.kind === 'tower' ? 'Your journey was saved when you entered this floor. If you leave now, you carry on from the start of this floor.' : 'Your journey is saved.', 12, '#c8b8e0', 0.5, 0.5);
+    if (feedbackReady() && !feedbackOpen() && u.button(650, 596, 300, 44, 'SEND FEEDBACK', true, 0x2ee6d6)) openFeedback(this.game);
+    u.text(640, 662, w.loc.kind === 'tower' ? 'Your journey was saved when you entered this floor. If you leave now, you carry on from the start of this floor.' : 'Your journey is saved.', 12, '#c8b8e0', 0.5, 0.5);
   }
 
   private edgeArrow(wx: number, wy: number, label: string, color: number) {
@@ -986,71 +1188,99 @@ export class GameScene extends Phaser.Scene {
 
   private drawSmithMenu() {
     const u = this.hud, p = this.me;
-    const { X, Y } = this.menuPanel('BLACKSMITH', 0xc8c8d8, 560, 290, `You have ${p.gems} gems`);
+    const { X, Y } = this.menuPanel('BLACKSMITH', 0xc8c8d8, 560, 350, `You have ${p.gems} gems`);
     const cost = repairCost(p);
-    [p.weapon, p.offhand].forEach((g, i) => {
+    ([[p.weapon, 'In your hands', 'fists (never break)'], [p.offhand, 'Second slot', 'empty'], [p.robe, 'Robe', 'none'], [p.boots, 'Boots', 'none']] as [Item | null, string, string][]).forEach(([g, label, none], i) => {
       const y = Y + 86 + i * 30;
-      u.text(X + 40, y, i === 0 ? 'In your hands' : 'Second slot', 13, '#c8b8e0');
-      if (g) { u.text(X + 180, y, gearName(g), 13, css(rarCol(g.rarity))); u.bar(X + 390, y + 4, 100, 8, g.durability / GEAR_TUNING.maxDurability, g.durability < 25 ? 0xff3b3b : 0xc8c8d0); u.text(X + 500, y, `${Math.round(g.durability)}%`, 12, '#ffffff'); }
-      else u.text(X + 180, y, 'fists (never break)', 13, '#7a6a90');
+      u.text(X + 40, y, label, 13, '#c8b8e0');
+      if (g) { u.text(X + 180, y, itemName(g), 13, css(rarCol(g.rarity))); u.bar(X + 400, y + 4, 90, 8, g.durability / GEAR_TUNING.maxDurability, g.durability < 25 ? 0xff3b3b : 0xc8c8d0); u.text(X + 500, y, `${Math.round(g.durability)}%`, 12, '#ffffff'); }
+      else u.text(X + 180, y, none, 13, '#7a6a90');
     });
-    if (u.button(X + 40, Y + 160, 480, 48, cost <= 0 ? 'Nothing needs repair' : `[1] Repair everything — ${cost} gems`, cost > 0 && p.gems >= cost, 0xc8c8d8)) this.actions.push({ type: 'repair' });
-    u.text(640, Y + 232, 'A broken weapon only does half damage. Rarer weapons cost more to mend.', 12, '#c8b8e0', 0.5, 0.5);
+    if (u.button(X + 40, Y + 220, 480, 48, cost <= 0 ? 'Nothing needs repair' : `[1] Repair everything — ${cost} gems`, cost > 0 && p.gems >= cost, 0xc8c8d8)) this.actions.push({ type: 'repair' });
+    u.text(640, Y + 294, 'A broken weapon does half damage; a broken robe or boots protect half as well.\nRarer things cost more to mend.', 12, '#c8b8e0', 0.5, 0.5);
   }
 
   private drawShopMenu() {
     const u = this.hud, p = this.me, run = this.world.run;
     const rows = run.shop.length, CX = 420, PW = 760;
     const { X, Y } = this.menuPanel('SHOP', 0xffb48a, PW, 230 + Math.max(1, rows) * 50, `You have ${p.gems} gems`, CX);
-    let hover: Gear | null = null;
+    let hover: Item | null = null;
     if (!rows) u.text(CX, Y + 100, 'Sold out. New stock arrives when the years turn.', 14, '#c8b8e0', 0.5, 0.5);
-    run.shop.forEach((item, i) => {
-      const y = Y + 80 + i * 50, g = item.gear, look = this.gearLook(g);
-      const st = effectiveStats(g);
-      if (u.button(X + 30, y, 300, 42, '', p.gems >= item.price, rarCol(g.rarity))) this.actions.push({ type: 'buy', index: i });
-      u.image(X + 62, y + 21, look.key, 2, look.tint);
-      u.text(X + 96, y + 21, `[${i + 1}] ${gearName(g)}`, 13, css(rarCol(g.rarity)), 0, 0.5);
-      u.text(X + 346, y + 21, `${st.melee ? 'melee ' : 'ranged'}  ${st.damage.toFixed(0)} dmg${st.pellets > 1 ? ' x' + st.pellets : ''}  ·  ${g.slots.filter(Boolean).length}/${g.slots.length} inscribed`, 12, '#c8b8e0', 0, 0.5);
-      u.text(X + PW - 30, y + 21, `${item.price} gems`, 15, p.gems >= item.price ? '#ffd23e' : '#ff5a5a', 1, 0.5);
+    run.shop.forEach((entry, i) => {
+      const y = Y + 80 + i * 50, g = entry.item;
+      if (u.button(X + 30, y, 300, 42, '', p.gems >= entry.price, rarCol(g.rarity))) this.actions.push({ type: 'buy', index: i });
+      this.itemIcon(X + 62, y + 21, g, 2);
+      u.text(X + 96, y + 21, `[${i + 1}] ${itemName(g)}`, 13, css(rarCol(g.rarity)), 0, 0.5);
+      let about: string;
+      if (isArmor(g)) {
+        const st = armorStats(g);
+        about = `${Math.round(st.armor)} armour` + (st.stat ? `  ·  ${ROBE_STATS[st.stat.id].desc(st.stat.value)}` : st.speed ? `  ·  +${Math.round(st.speed * 100)}% speed` : '') + (g.art ? `  ·  ${ARTS[g.art].name}` : '');
+      } else {
+        const st = effectiveStats(g);
+        about = `${st.melee ? 'melee ' : 'ranged'}  ${st.damage.toFixed(0)} dmg${st.pellets > 1 ? ' x' + st.pellets : ''}  ·  ${g.slots.filter(Boolean).length}/${g.slots.length} inscribed`;
+      }
+      u.text(X + 346, y + 21, about, 12, '#c8b8e0', 0, 0.5);
+      u.text(X + PW - 30, y + 21, `${entry.price} gems`, 15, p.gems >= entry.price ? '#ffd23e' : '#ff5a5a', 1, 0.5);
       if (u.mx >= X + 30 && u.mx <= X + PW - 30 && u.my >= y && u.my <= y + 42) hover = g;
     });
     const qy = Y + 92 + Math.max(1, rows) * 50;
     const ranged = [p.weapon, p.offhand].some((g) => g && !effectiveStats(g).melee);
     if (u.button(X + 30, qy, 300, 42, `[F] Spare qi — ${TOWN.qiPrice} gems`, ranged && p.gems >= TOWN.qiPrice, 0x4ad8ff)) this.actions.push({ type: 'buyQi' });
     u.text(X + 346, qy + 21, `${TOWN.qiCharges} full charges for each ranged weapon you carry`, 12, '#c8b8e0', 0, 0.5);
-    u.text(CX, qy + 68, 'A weapon you buy goes into a free slot, or to your storage if both slots are full.\nPoint at a weapon to see everything about it.', 12, '#c8b8e0', 0.5, 0.5);
-    if (hover) this.gearCard(W - 360, 130, 340, hover, 'FOR SALE');
+    u.text(CX, qy + 68, 'A weapon goes into a free slot, or to storage if both are full. A robe or boots are put on,\nand what you were wearing goes to storage. Point at anything to see all about it.', 12, '#c8b8e0', 0.5, 0.5);
+    if (hover) this.itemCard(W - 360, 130, 340, hover, 'FOR SALE');
   }
 
   private drawStorageMenu() {
     const u = this.hud, p = this.me, run = this.world.run;
     const CX = 420;
-    const { X, Y } = this.menuPanel('STORAGE', 0xe8c890, 760, 480, `${run.storage.length} / ${TOWN.storageSlots} stored. Things kept here are safe whatever happens in the tower.`, CX);
+    const { X, Y } = this.menuPanel('STORAGE', 0xe8c890, 760, 530, `${run.storage.length} / ${TOWN.storageSlots} stored. Things kept here are safe whatever happens in the tower.`, CX);
     const full = run.storage.length >= TOWN.storageSlots;
-    if (u.button(X + 40, Y + 80, 330, 40, p.weapon ? `[1] Store ${gearName(p.weapon)}` : '[1] hands: fists', !!p.weapon && !full, 0xe8c890)) this.actions.push({ type: 'store', slot: 'weapon' });
-    if (u.button(X + 390, Y + 80, 330, 40, p.offhand ? `[2] Store ${gearName(p.offhand)}` : '[2] second slot: empty', !!p.offhand && !full, 0xe8c890)) this.actions.push({ type: 'store', slot: 'offhand' });
-    let hover: Gear | null = null;
+    const slots: ['weapon' | 'offhand' | 'robe' | 'boots', string][] = [['weapon', 'hands: fists'], ['offhand', 'second slot: empty'], ['robe', 'robe: none'], ['boots', 'boots: none']];
+    slots.forEach(([slot, none], i) => {
+      const it = p[slot];
+      if (u.button(X + 40 + (i % 2) * 350, Y + 78 + Math.floor(i / 2) * 44, 330, 38, it ? `[${i + 1}] Store ${itemName(it)}` : `[${i + 1}] ${none}`, !!it && !full, 0xe8c890)) this.actions.push({ type: 'store', slot });
+    });
+    let hover: Item | null = null;
     for (let i = 0; i < TOWN.storageSlots; i++) {
-      const x = X + 40 + (i % 2) * 350, y = Y + 140 + Math.floor(i / 2) * 46, g = run.storage[i];
+      const x = X + 40 + (i % 2) * 350, y = Y + 184 + Math.floor(i / 2) * 46, g = run.storage[i];
       if (!g) { u.frame(x, y, 330, 38, 0x3a2a4a, 2); u.text(x + 165, y + 19, 'empty', 12, '#5a4a6a', 0.5, 0.5); continue; }
-      const look = this.gearLook(g);
-      if (u.button(x, y, 330, 38, `     ${gearName(g)}  (${Math.round(g.durability)}%)`, true, rarCol(g.rarity))) this.actions.push({ type: 'take', index: i });
-      u.image(x + 30, y + 19, look.key, 2, look.tint);
+      if (u.button(x, y, 330, 38, `     ${itemName(g)}  (${Math.round(g.durability)}%)`, true, rarCol(g.rarity))) this.actions.push({ type: 'take', index: i });
+      this.itemIcon(x + 30, y + 19, g, 2);
       if (u.mx >= x && u.mx <= x + 330 && u.my >= y && u.my <= y + 38) hover = g;
     }
-    u.text(CX, Y + 430, 'Click a stored weapon to take it. If both your slots are full it swaps with the one in your hands.', 12, '#c8b8e0', 0.5, 0.5);
-    if (hover) this.gearCard(W - 360, 130, 340, hover, 'IN STORAGE');
+    u.text(CX, Y + 476, 'Click a stored thing to take it. A weapon swaps with the one in your hands if both slots are full;\na robe or boots swap with what you are wearing.', 12, '#c8b8e0', 0.5, 0.5);
+    if (hover) this.itemCard(W - 360, 130, 340, hover, 'IN STORAGE');
   }
 
   private drawTowerMenu() {
-    const u = this.hud, w = this.world;
-    const seg = SEGMENTS[Math.min(SEGMENTS.length - 1, w.run.segmentsCleared)];
+    const u = this.hud, w = this.world, run = w.run, n = run.order.length;
+    if (run.ascended) {
+      // D48: a world you have ascended from. Climb any of its lands again, or go back up.
+      const { X, Y } = this.menuPanel('THE TOWER', 0xc0b4ff, 640, 190 + n * 50, 'You have conquered this world. Its lands can be climbed again.');
+      for (let i = 0; i < n; i++) {
+        const seg = segmentAt(run, i);
+        if (u.button(X + 60, Y + 80 + i * 50, 520, 42, `[${i + 1}] ${seg.name}`, true, THEMES[seg.theme].color)) this.actions.push({ type: 'enterTower', segment: i });
+      }
+      if (u.button(X + 60, Y + 88 + n * 50, 520, 42, '[F] Return to the Heavenly Realm', true, 0xffe89a)) this.actions.push({ type: 'toHeaven' });
+      u.text(640, Y + 148 + n * 50, 'Dying here only wears your gear. Nothing more is written on the stele.', 12, '#c8b8e0', 0.5, 0.5);
+      return;
+    }
+    const seg = segmentAt(run, run.segmentsCleared);
     const col = THEMES[seg.theme].color;
-    const { X, Y } = this.menuPanel('THE TOWER', 0xc0b4ff, 640, 300, `Lands conquered: ${w.run.segmentsCleared} of ${SEGMENTS.length}`);
-    u.text(640, Y + 96, seg.name.toUpperCase(), 28, css(col), 0.5, 0.5);
-    u.text(640, Y + 128, seg.blurb, 14, '#ffffff', 0.5, 0.5);
-    if (u.button(X + 60, Y + 156, 520, 50, '[1] ENTER THE TOWER', true, col)) this.actions.push({ type: 'enterTower' });
-    u.text(640, Y + 232, 'There is no way back until its ruler has fallen.\nHeal, repair and stock up on qi first.', 13, '#ff8a8a', 0.5, 0.5);
+    const { X, Y } = this.menuPanel('THE TOWER', 0xc0b4ff, 760, 340, `Lands conquered: ${run.segmentsCleared} of ${n}`);
+    // the climb so far: the lands behind you, the one ahead, and the unknown beyond
+    for (let i = 0; i < n; i++) {
+      const s2 = segmentAt(run, i), done = i < run.segmentsCleared, next = i === run.segmentsCleared;
+      const bw = 136, bx = 640 - (n * (bw + 6) - 6) / 2 + i * (bw + 6);
+      u.rect(bx, Y + 76, bw, 26, done ? 0x16301c : next ? 0x2b1d3a : 0x1c1420);
+      u.frame(bx, Y + 76, bw, 26, done ? 0x35d455 : next ? THEMES[s2.theme].color : 0x4a4a5a, 2);
+      u.text(bx + bw / 2, Y + 89, done ? `✓ ${s2.name}` : next ? s2.name : '? ? ?', 10, done ? '#35d455' : next ? '#ffffff' : '#6a6a7a', 0.5, 0.5);
+    }
+    u.text(640, Y + 136, seg.name.toUpperCase(), 28, css(col), 0.5, 0.5);
+    u.text(640, Y + 168, seg.blurb, 14, '#ffffff', 0.5, 0.5);
+    if (u.button(X + 120, Y + 196, 520, 50, '[1] ENTER THE TOWER', true, col)) this.actions.push({ type: 'enterTower' });
+    u.text(640, Y + 272, 'There is no way back until its ruler has fallen.\nHeal, repair and stock up on qi first.', 13, '#ff8a8a', 0.5, 0.5);
   }
 
   private drawAscendMenu() {
@@ -1058,37 +1288,137 @@ export class GameScene extends Phaser.Scene {
     const inTower = w.loc.kind === 'tower';
     const { X, Y } = this.menuPanel('✦ ASCENSION ✦', 0xffe89a, 640, inTower ? 320 : 260, 'Every land in the tower has fallen. The heavens are open to you.');
     if (u.button(X + 60, Y + 88, 520, 54, '[1] ASCEND to the Heavenly Realm', true, 0xffe89a)) this.actions.push({ type: 'ascend' });
-    u.text(640, Y + 164, 'This ends your life in this world and writes it on the Stele of Incarnations.\nFrom the Heavenly Realm you can live this world again.', 13, '#c8b8e0', 0.5, 0.5);
+    u.text(640, Y + 164, 'This life is written on the Stele of Incarnations and added to your true form.\nFrom the Heavenly Realm you can come back to this world, or be born into a new one.', 13, '#c8b8e0', 0.5, 0.5);
     if (inTower && u.button(X + 60, Y + 204, 520, 46, '[2] Not yet — return to the overworld first', true, 0x35d455)) this.actions.push({ type: 'returnTown' });
   }
 
-  /** D47 — the record of every finished life on this save. */
+  /** D47, D52-D56 — the record of every finished life on this save, and the true form they add up to. */
   private drawSteleMenu() {
-    const u = this.hud, recs = this.world.records;
+    const u = this.hud, recs = this.world.records, tf = trueForm(recs);
     const shown = recs.slice(-10).reverse();
-    const { X, Y } = this.menuPanel('STELE OF INCARNATIONS', 0xffd23e, 900, 180 + Math.max(1, shown.length) * 30, `${recs.filter((r) => r.outcome === 'ascended').length} ascended  ·  ${recs.filter((r) => r.outcome === 'fallen').length} fallen`);
-    u.text(X + 30, Y + 84, '#     Fate        Difficulty   Cultivation               Kills  Deaths  Time     Weapon', 12, '#c8b8e0');
+    const { X, Y } = this.menuPanel('STELE OF INCARNATIONS', 0xffd23e, 1040, 260 + Math.max(1, shown.length) * 28, `${recs.filter((r) => r.outcome === 'ascended').length} ascended  ·  ${recs.filter((r) => r.outcome === 'fallen').length} fallen`);
+    u.text(640, Y + 86, tf.lives ? `YOUR TRUE FORM   level ${tf.level}   ·   power ${tf.power}` : 'YOUR TRUE FORM has not yet taken shape', 18, '#ffe89a', 0.5, 0.5);
+    u.text(640, Y + 110, tf.lives ? `Your next life begins with +${Math.round(tf.boon * 100)}% health and damage${tf.startGems ? ` and ${tf.startGems} extra gems` : ''}.` : 'Ascend once and it begins.', 13, '#ffffff', 0.5, 0.5);
+    u.text(X + 30, Y + 140, '#    Fate       Difficulty  Cultivation               Kills  Deaths  Time    Worth  Counts  Weapon', 12, '#c8b8e0');
     shown.forEach((r, i) => {
-      const y = Y + 108 + i * 30, n = recs.length - i;
+      const y = Y + 162 + i * 28, idx = recs.length - 1 - i;
       const mins = Math.floor(r.seconds / 60), secs = String(r.seconds % 60).padStart(2, '0');
-      const line = `${String(n).padEnd(5)} ${(r.outcome === 'ascended' ? 'ASCENDED' : 'fell').padEnd(11)} ${DIFFICULTIES[r.difficulty].name.padEnd(12)} ${(realmName(r.level) + ' (lv ' + r.level + ')').padEnd(25)} ${String(r.kills).padEnd(6)} ${String(r.deaths).padEnd(7)} ${(mins + ':' + secs).padEnd(8)} ${r.weapon}`;
+      const rank = tf.ranked.find((x) => x.index === idx);
+      const counts = rank ? `${Math.round(rank.weight * 100)}%` : '-';
+      const line = `${String(idx + 1).padEnd(4)} ${(r.outcome === 'ascended' ? 'ASCENDED' : 'fell').padEnd(10)} ${DIFFICULTIES[r.difficulty].name.padEnd(11)} ${(realmName(r.level) + ' (lv ' + r.level + ')').padEnd(25)} ${String(r.kills).padEnd(6)} ${String(r.deaths).padEnd(7)} ${(mins + ':' + secs).padEnd(7)} ${String(r.value || '-').padEnd(6)} ${counts.padEnd(7)} ${r.weapon}`;
       u.text(X + 30, y, line, 12, r.outcome === 'ascended' ? '#ffe89a' : '#ff8a8a');
     });
-    if (!shown.length) u.text(640, Y + 112, 'Nothing is written here yet.', 14, '#c8b8e0', 0.5, 0.5);
-    u.text(640, Y + 126 + Math.max(1, shown.length) * 30, 'The stele remembers every life. One day it will shape what you become.', 12, '#c8b8e0', 0.5, 0.5);
+    if (!shown.length) u.text(640, Y + 166, 'Nothing is written here yet.', 14, '#c8b8e0', 0.5, 0.5);
+    const by = Y + 176 + Math.max(1, shown.length) * 28;
+    u.text(640, by, `A life is worth what you DID in it, not how long it took: ascending, your level, champions slain, chests opened, breakthroughs.\nHard is worth x${TRUE_FORM.difficulty.hard}, Hardcore x${TRUE_FORM.difficulty.hardcore}. Deaths make it worth less. Only lives that ascended count.\nYour best life counts in full; each one after it counts ${Math.round(TRUE_FORM.rankDecay * 100)}% of the one before. Your first ascension never counts less than ${Math.round(TRUE_FORM.baseFloor * 100)}%.`, 12, '#c8b8e0', 0.5, 0);
   }
 
-  /** Q10 — live the same world again from the beginning. */
+  /** D48, D50 — the World Gate: go back to the world you left, or be born into a new one. */
   private drawRebirthMenu() {
-    const u = this.hud;
-    const { X, Y } = this.menuPanel('THE WORLD GATE', 0x6ab0ff, 760, 330, 'Step through to be born into this world again, from the very beginning.');
+    const u = this.hud, w = this.world, tf = trueForm(w.records), vault = w.vault;
+    if (this.echoPick >= vault.length) this.echoPick = -1;
+    const { X, Y } = this.menuPanel('THE WORLD GATE', 0x6ab0ff, 860, 520, 'There is no hurry. You may stay here as long as you like.');
+    if (u.button(X + 40, Y + 78, 780, 46, '[4] RETURN to the world you left', true, 0x35d455)) this.actions.push({ type: 'revisit' });
+    u.text(640, Y + 140, 'Everything is as you left it: your house, your storage, the tower (climb any land again).', 12, '#c8b8e0', 0.5, 0.5);
+    u.rect(X + 40, Y + 162, 780, 2, 0x6ab0ff, 0.5);
+    u.text(640, Y + 184, 'OR BE BORN INTO A NEW WORLD', 20, '#6ab0ff', 0.5, 0.5);
+    u.text(640, Y + 222, `The same five lands, in a new order. You begin again as a mortal: level 1, a Grey Spirit Dart, nothing else.\nBut your true form (level ${tf.level}) goes with you: +${Math.round(tf.boon * 100)}% health and damage${tf.startGems ? `, ${tf.startGems} extra gems` : ''}. You must ascend again.`, 13, '#ffffff', 0.5, 0.5);
+    // the echo
+    u.text(X + 40, Y + 262, vault.length ? `Bring an ECHO of one thing your true form holds (${ARMOR_TUNING.echoTiers} rarity tiers weaker).  [5] next` : 'Your true form holds nothing yet. Kneel at the altar here to give it one thing from the life you just lived.', 12, '#ffe89a');
+    if (vault.length) {
+      const pickBtn = (i: number, label: string, col: number, bx: number, by: number) => {
+        const on = this.echoPick === i;
+        if (u.button(bx, by, 250, 32, (on ? '► ' : '') + label, true, on ? 0xffffff : col)) { this.echoPick = i; playSound(this, 'switch'); }
+      };
+      pickBtn(-1, 'nothing', 0x6a6a7a, X + 40, Y + 284);
+      vault.slice(0, 5).forEach((it, i) => pickBtn(i, itemName(echoOf(it, 0)), rarCol(echoOf(it, 0).rarity), X + 40 + ((i + 1) % 3) * 265, Y + 284 + Math.floor((i + 1) / 3) * 38));
+    }
     (['normal', 'hard', 'hardcore'] as const).forEach((id, i) => {
       const d = DIFFICULTIES[id];
-      if (u.button(X + 40 + i * 230, Y + 92, 220, 70, `[${i + 1}] ${d.name}`, true, d.color)) this.actions.push({ type: 'rebirth', difficulty: id });
-      u.text(X + 150 + i * 230, Y + 180, d.blurb, 11, css(d.color), 0.5, 0.5);
+      if (u.button(X + 40 + i * 265, Y + 372, 250, 60, `[${i + 1}] ${d.name}`, true, d.color)) this.actions.push({ type: 'rebirth', difficulty: id, echo: this.echoPick });
+      u.text(X + 165 + i * 265, Y + 446, `${d.blurb}`, 11, css(d.color), 0.5, 0.5);
+      u.text(X + 165 + i * 265, Y + 464, `a life worth x${TRUE_FORM.difficulty[id]}`, 11, '#ffe89a', 0.5, 0.5);
     });
-    u.text(640, Y + 232, 'You start over as a new mortal: level 1, a Grey Spirit Dart, empty storage.\nThe same world, the same floors. Your record on the stele is kept.', 13, '#ffffff', 0.5, 0.5);
-    u.text(640, Y + 280, 'There is no hurry. You may stay here as long as you like.', 12, '#c8b8e0', 0.5, 0.5);
+  }
+
+  /** D51 — the altar: give one thing from this life to your true form. */
+  private drawAltarMenu() {
+    const u = this.hud, w = this.world, p = this.me, run = w.run;
+    const CX = 420;
+    const { X, Y } = this.menuPanel('ALTAR OF THE TRUE FORM', 0xffe89a, 760, 540, 'Each life that ascends may leave ONE thing with your true form, forever.', CX);
+    let hover: Item | null = null;
+    if (run.imprinted) {
+      const rec = [...w.records].reverse().find((r) => r.seed === run.seed && r.outcome === 'ascended');
+      u.text(CX, Y + 110, 'This life has given its gift:', 14, '#c8b8e0', 0.5, 0.5);
+      u.text(CX, Y + 140, rec?.imprint ?? 'a treasure', 22, '#ffe89a', 0.5, 0.5);
+    } else {
+      u.text(CX, Y + 86, 'Choose carefully: it cannot be undone. You keep the thing itself; the true form keeps a perfect copy.', 12, '#ffffff', 0.5, 0.5);
+      const slots: ['weapon' | 'offhand' | 'robe' | 'boots', string][] = [['weapon', 'hands'], ['offhand', 'second slot'], ['robe', 'robe'], ['boots', 'boots']];
+      slots.forEach(([slot, label], i) => {
+        const it = p[slot], x = X + 40 + (i % 2) * 350, y = Y + 106 + Math.floor(i / 2) * 44;
+        if (u.button(x, y, 330, 38, it ? `[${i + 1}] ${itemName(it)}` : `[${i + 1}] ${label}: nothing`, !!it, it ? rarCol(it.rarity) : 0x4a4a5a)) this.actions.push({ type: 'imprint', from: slot, index: 0 });
+        if (it && u.mx >= x && u.mx <= x + 330 && u.my >= y && u.my <= y + 38) hover = it;
+      });
+      u.text(X + 40, Y + 200, 'From your storage:', 12, '#c8b8e0');
+      run.storage.slice(0, 8).forEach((it, i) => {
+        const x = X + 40 + (i % 2) * 350, y = Y + 220 + Math.floor(i / 2) * 42;
+        if (u.button(x, y, 330, 36, `     ${itemName(it)}`, true, rarCol(it.rarity))) this.actions.push({ type: 'imprint', from: 'storage', index: i });
+        this.itemIcon(x + 30, y + 18, it, 2);
+        if (u.mx >= x && u.mx <= x + 330 && u.my >= y && u.my <= y + 36) hover = it;
+      });
+      if (!run.storage.length) u.text(X + 60, Y + 226, '(empty)', 12, '#5a4a6a');
+    }
+    u.text(X + 40, Y + 400, `HELD BY YOUR TRUE FORM (${w.vault.length}):`, 12, '#ffe89a');
+    if (!w.vault.length) u.text(X + 40, Y + 420, 'Nothing yet.', 12, '#7a6a90');
+    w.vault.slice(-8).forEach((it, i) => {
+      const x = X + 40 + (i % 2) * 350, y = Y + 420 + Math.floor(i / 2) * 18;
+      u.text(x, y, itemName(it), 12, css(rarCol(it.rarity)));
+      if (u.mx >= x && u.mx <= x + 330 && u.my >= y && u.my <= y + 18) hover = it;
+    });
+    u.text(CX, Y + 500, 'A new life may carry an echo of one of these (weaker, but yours from the first step).', 12, '#c8b8e0', 0.5, 0.5);
+    if (hover) this.itemCard(W - 360, 130, 340, hover, 'A TREASURE');
+  }
+
+  /** How you look. Changes nothing about how you fight. */
+  private drawMirrorMenu() {
+    const u = this.hud, p = this.me, CX = 420;
+    const { X, Y } = this.menuPanel('MIRROR', 0xa8d8f0, 600, 400, 'Change how you look. It costs nothing, and you can come back any time.', CX);
+    const rows: [keyof PlayerLook, string, string][] = [
+      ['hair', 'Hair', HAIR_STYLES[p.look.hair]], ['hairColor', 'Hair colour', HAIR_COLORS[p.look.hairColor].name], ['band', 'Headband', BAND_COLORS[p.look.band].name],
+      ['skin', 'Skin', SKIN_TONES[p.look.skin].name], ['robe', 'Clothes', OUTFIT_COLORS[p.look.robe].name],
+    ];
+    rows.forEach(([part, label, value], i) => {
+      const y = Y + 90 + i * 50;
+      u.text(X + 40, y + 20, `[${i + 1}] ${label}`, 15, '#c8b8e0', 0, 0.5);
+      if (u.button(X + 230, y, 44, 40, '◄', true, 0xa8d8f0)) this.actions.push(this.lookStep(part, -1));
+      u.text(X + 400, y + 20, value, 16, '#ffffff', 0.5, 0.5);
+      if (u.button(X + 526, y, 44, 40, '►', true, 0xa8d8f0)) this.actions.push(this.lookStep(part, 1));
+    });
+    if (p.robe) u.text(CX, Y + 350, 'The robe you are wearing covers your clothes.', 12, '#c8b8e0', 0.5, 0.5);
+    u.panel(840, 200, 300, 320, 0xa8d8f0);
+    u.image(990, 360, `${heroTextures(this, heroLook(p))}_0`, 6);
+  }
+
+  /** D10 — choose a piece of furniture for the spot in front of you. */
+  private drawDecorateMenu() {
+    const u = this.hud, p = this.me, n = FURNITURE_IDS.length;
+    const full = this.world.run.house.length >= HOUSE.maxPieces;
+    const { X, Y } = this.menuPanel('FURNISH YOUR HOUSE', 0x7fe0a0, 560, 150 + n * 40, full ? 'Your house is full. Take something away first.' : `You have ${p.gems} gems. Taking a piece away later gives back half.`);
+    FURNITURE_IDS.forEach((id, i) => {
+      const def = FURNITURE[id], y = Y + 80 + i * 40;
+      if (u.button(X + 40, y, 480, 34, `[${(i + 1) % 10}] ${def.name}${def.rest ? ' (sleep in it to heal)' : ''}  —  ${def.price} gems`, !full && p.gems >= def.price, 0x7fe0a0)) this.actions.push({ type: 'place', id });
+      u.image(X + 64, y + 17, `furn_${id}`, 1.1);
+    });
+  }
+
+  private drawFurnitureMenu() {
+    const u = this.hud, p = this.me;
+    const prop = this.world.floor.props.find((q) => q.id === p.menu!.propId);
+    const def = FURNITURE[prop?.look ?? ''];
+    if (!def) return;
+    const { X, Y } = this.menuPanel(def.name.toUpperCase(), 0x7fe0a0, 520, def.rest ? 250 : 190);
+    if (u.button(X + 40, Y + 70, 440, 46, `[1] Take it away (+${Math.floor(def.price * HOUSE.refund)} gems)`, true, 0xe8c890)) this.actions.push({ type: 'removeFurniture' });
+    if (def.rest && u.button(X + 40, Y + 130, 440, 46, p.hp < p.maxHp ? '[2] Sleep: wake fully healed' : '[2] Sleep (you are in perfect health)', true, 0x7fe0a0)) this.actions.push({ type: 'rest' });
   }
 
   private drawMinimap(time: number, dt: number) {
@@ -1105,10 +1435,11 @@ export class GameScene extends Phaser.Scene {
     const dot = (x: number, y: number, size: number, color: number) => g.fillStyle(color, 1).fillRect(x0 + x * k - size / 2, y0 + y * k - size / 2, size, size);
     for (const q of f.props) {
       if (q.kind === 'furnace' && seen(q.x, q.y)) dot(q.x, q.y, 4, 0xffb42e);
+      else if (q.kind === 'chest' && !q.open && seen(q.x, q.y)) dot(q.x, q.y, 4, 0xffd23e);
       else if (q.kind === 'portal' && (q.open || seen(q.x, q.y + TILE))) dot(q.x, q.y + 30, 6, q.open ? 0x35d455 : 0x8a8a9a);
     }
     for (const kp of w.pickups) if (kp.keep) dot(kp.x, kp.y, 5, 0xffa23e);
-    for (const e of w.enemies) if (seen(e.x, e.y)) dot(e.x, e.y, e.bossRoom && ENEMIES[e.type].boss ? 6 : 3, 0xff3b3b);
+    for (const e of w.enemies) if (seen(e.x, e.y)) dot(e.x, e.y, (e.bossRoom && ENEMIES[e.type].boss) || e.champion ? 6 : 3, e.champion ? 0xff9a2e : 0xff3b3b);
     if (Math.floor(time / 250) % 2) dot(p.x, p.y, 5, 0xffffff); else dot(p.x, p.y, 5, 0x5af0ff);
     const left = w.enemies.length;
     u.text(x0 + f.w, y0 + f.h * 2 + 8, `Enemies left on this floor: ${left}`, 12, left ? '#ff8a8a' : '#35d455', 0.5, 0);

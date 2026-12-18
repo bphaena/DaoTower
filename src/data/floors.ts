@@ -8,8 +8,8 @@ import type { Behavior } from './enemies';
 // ------------------------------------------------------------------ tile sets (art descriptions)
 
 export type FloorPattern = 'cracks' | 'flagstones' | 'brick' | 'carpet' | 'grass' | 'soil' | 'cloud';
-export type LowKind = 'rock' | 'bush' | 'tomb' | 'brazier' | 'bones' | 'crate' | 'cloud';
-export type DecorKind = 'tree' | 'pillar' | 'statue' | 'spike' | 'lantern';
+export type LowKind = 'rock' | 'bush' | 'tomb' | 'brazier' | 'bones' | 'crate' | 'cloud' | 'pool' | 'web' | 'books';
+export type DecorKind = 'tree' | 'pillar' | 'statue' | 'spike' | 'lantern' | 'shelf' | 'mushroom';
 
 export interface TilesetDef {
   id: string;
@@ -18,6 +18,7 @@ export interface TilesetDef {
   face: { base: number; trim: number; detail: number; glow?: number }; // the front of a wall, seen from below
   bossFloor: { base: number; alt: number; line: number; rune: number };
   low: { kind: LowKind; a: number; b: number; c: number }; // low obstacle: blocks walking, shots fly over
+  pool?: { a: number; b: number; c: number }; // what the pools of a 'pools' shaped floor look like (water, lava, bog). Default: the low obstacle
   decor: { kind: DecorKind; a: number; b: number; c: number }; // tall scenery: blocks everything
   minimap: { floor: string; wall: string; low: string; boss: string };
 }
@@ -30,6 +31,7 @@ export const TILESETS: Record<string, TilesetDef> = {
     wall: { base: 0x2a0a0c, light: 0x44100f, dark: 0x180506 }, face: { base: 0x4a0e0e, trim: 0x8a1c12, detail: 0x2a0808, glow: 0xff3b1e },
     bossFloor: { base: 0x240808, alt: 0x32090a, line: 0x5a100c, rune: 0xff3b1e },
     low: { kind: 'bush', a: 0x7a1a10, b: 0xb82a14, c: 0xff7a2e }, decor: { kind: 'tree', a: 0x1c0808, b: 0x3a0e0a, c: 0xff5a1e },
+    pool: { a: 0xd8400e, b: 0xff8a1e, c: 0xffe14a },
     minimap: { floor: '#4a1410', wall: '#c06050', low: '#7a2a1c', boss: '#ff3b1e' },
   }),
   demon_outskirts: ts({
@@ -75,6 +77,83 @@ export const TILESETS: Record<string, TilesetDef> = {
     low: { kind: 'tomb', a: 0x2a323c, b: 0x44505c, c: 0x3aff7a }, decor: { kind: 'statue', a: 0x0c1016, b: 0x222a34, c: 0x3aff7a },
     minimap: { floor: '#181c26', wall: '#6a8a90', low: '#3a4654', boss: '#3aff7a' },
   }),
+  // --- the sunken mire (orcs and goblins): murky olive and mud, with ochre war paint
+  swamp_marsh: ts({
+    id: 'swamp_marsh', floor: { pattern: 'grass', base: 0x3a4a22, alt: 0x4a5c2a, speck: 0xc8b432 },
+    wall: { base: 0x1c2410, light: 0x2e3a1a, dark: 0x10160a }, face: { base: 0x3a3018, trim: 0x6a5a22, detail: 0x221c0e, glow: 0xd8c832 },
+    bossFloor: { base: 0x2a2a14, alt: 0x34341a, line: 0x5a4a1c, rune: 0xd8c832 },
+    low: { kind: 'bush', a: 0x2a3a18, b: 0x4a6a22, c: 0xd8c832 }, decor: { kind: 'tree', a: 0x2a1e10, b: 0x34481c, c: 0x8aa82e },
+    pool: { a: 0x2a5a52, b: 0x3a7a6a, c: 0x9ad8b0 },
+    minimap: { floor: '#3a4a22', wall: '#8a8a4a', low: '#2a5a52', boss: '#d8c832' },
+  }),
+  swamp_warrens: ts({
+    id: 'swamp_warrens', floor: { pattern: 'soil', base: 0x3a2e1a, alt: 0x4a3a20, speck: 0xc8b432 },
+    wall: { base: 0x1e160c, light: 0x34281a, dark: 0x120c06 }, face: { base: 0x3e2e18, trim: 0x7a6a2a, detail: 0x241a0c, glow: 0xd8c832 },
+    bossFloor: { base: 0x2a2010, alt: 0x342814, line: 0x5a4a1c, rune: 0xd8c832 },
+    low: { kind: 'bones', a: 0xd8d0b0, b: 0x6a5a3a, c: 0x1a1408 }, decor: { kind: 'mushroom', a: 0xc8c0a0, b: 0x8a9a2e, c: 0xe8e06a },
+    minimap: { floor: '#3a2e1a', wall: '#8a7a4a', low: '#6a5a3a', boss: '#d8c832' },
+  }),
+  swamp_camp: ts({
+    id: 'swamp_camp', floor: { pattern: 'flagstones', base: 0x4a4028, alt: 0x3a301c, speck: 0xc8b432 },
+    wall: { base: 0x2a1e0e, light: 0x4a3418, dark: 0x180f06 }, face: { base: 0x5a3e1c, trim: 0xb8302a, detail: 0x34220e, glow: 0xd8c832 },
+    bossFloor: { base: 0x2c2212, alt: 0x382c16, line: 0x7a2a1c, rune: 0xd8c832 },
+    low: { kind: 'crate', a: 0x6a4a24, b: 0x8a6230, c: 0x3a2812 }, decor: { kind: 'spike', a: 0x4a3418, b: 0x7a5a2a, c: 0xb8302a },
+    pool: { a: 0x2a5a52, b: 0x3a7a6a, c: 0x9ad8b0 },
+    minimap: { floor: '#4a4028', wall: '#9a7a4a', low: '#6a4a24', boss: '#d8c832' },
+  }),
+  // --- the silk deeps (spiders and the half-spider folk): black stone, pale silk, violet venom
+  spider_tunnels: ts({
+    id: 'spider_tunnels', floor: { pattern: 'cracks', base: 0x1e1a2a, alt: 0x262034, speck: 0xc84dff },
+    wall: { base: 0x0c0a14, light: 0x1c1828, dark: 0x06050a }, face: { base: 0x1a1626, trim: 0x4a2a6a, detail: 0x0e0c16, glow: 0xc84dff },
+    bossFloor: { base: 0x120e1c, alt: 0x181226, line: 0x3a1e5a, rune: 0xc84dff },
+    low: { kind: 'web', a: 0xe8e4f4, b: 0xb8b0d0, c: 0xc84dff }, decor: { kind: 'spike', a: 0x2a2438, b: 0x4a4060, c: 0xc84dff },
+    minimap: { floor: '#1e1a2a', wall: '#7a6a9a', low: '#b8b0d0', boss: '#c84dff' },
+  }),
+  spider_hatchery: ts({
+    id: 'spider_hatchery', floor: { pattern: 'soil', base: 0x241a2c, alt: 0x2e2238, speck: 0xe8e4f4 },
+    wall: { base: 0x0e0a16, light: 0x201a2c, dark: 0x07050b }, face: { base: 0x221a2e, trim: 0xb8b0d0, detail: 0x100c18, glow: 0xc84dff },
+    bossFloor: { base: 0x140e1e, alt: 0x1a1228, line: 0x3a1e5a, rune: 0xc84dff },
+    low: { kind: 'web', a: 0xe8e4f4, b: 0xb8b0d0, c: 0xc84dff }, decor: { kind: 'mushroom', a: 0xd8d0e8, b: 0x6a2a9a, c: 0xe0a0ff },
+    pool: { a: 0x4a1a7a, b: 0x7a2ab8, c: 0xe0a0ff },
+    minimap: { floor: '#241a2c', wall: '#7a6a9a', low: '#b8b0d0', boss: '#c84dff' },
+  }),
+  spider_city: ts({
+    id: 'spider_city', floor: { pattern: 'flagstones', base: 0x2a2440, alt: 0x1c1830, speck: 0xc84dff },
+    wall: { base: 0x100c1e, light: 0x241e3a, dark: 0x08060f }, face: { base: 0x2a2244, trim: 0xe8e4f4, detail: 0x14102a, glow: 0xc84dff },
+    bossFloor: { base: 0x161028, alt: 0x1e1634, line: 0x4a2a7a, rune: 0xe0a0ff },
+    low: { kind: 'web', a: 0xe8e4f4, b: 0xb8b0d0, c: 0xc84dff }, decor: { kind: 'pillar', a: 0x2a2244, b: 0x4a4070, c: 0xe8e4f4 },
+    minimap: { floor: '#2a2440', wall: '#8a7ab0', low: '#b8b0d0', boss: '#c84dff' },
+  }),
+  // --- the black spire (a dark wizard's tower): midnight blue stone and cold arcane light
+  spire_gardens: ts({
+    id: 'spire_gardens', floor: { pattern: 'grass', base: 0x16263a, alt: 0x1e3248, speck: 0x5ac8ff },
+    wall: { base: 0x0a1020, light: 0x162238, dark: 0x050810 }, face: { base: 0x14203a, trim: 0x2a5a9a, detail: 0x0a1222, glow: 0x5ac8ff },
+    bossFloor: { base: 0x0c1426, alt: 0x101a30, line: 0x1e3a6a, rune: 0x5ac8ff },
+    low: { kind: 'bush', a: 0x122a3a, b: 0x1e4a5a, c: 0x5ac8ff }, decor: { kind: 'tree', a: 0x0c1420, b: 0x16344a, c: 0x8ae0ff },
+    pool: { a: 0x1e3a8a, b: 0x3a6ad8, c: 0xc8e8ff },
+    minimap: { floor: '#16263a', wall: '#5a7ab0', low: '#1e4a5a', boss: '#5ac8ff' },
+  }),
+  spire_halls: ts({
+    id: 'spire_halls', floor: { pattern: 'flagstones', base: 0x22283e, alt: 0x181c30, speck: 0x5ac8ff },
+    wall: { base: 0x0c0e1e, light: 0x1c2038, dark: 0x06070f }, face: { base: 0x1c2240, trim: 0x4a8cff, detail: 0x0e1226, glow: 0x5ac8ff },
+    bossFloor: { base: 0x10142a, alt: 0x161a34, line: 0x2a3a7a, rune: 0x5ac8ff },
+    low: { kind: 'books', a: 0x6a2a2a, b: 0x2a4a8a, c: 0xe8d8a8 }, decor: { kind: 'lantern', a: 0x1c2038, b: 0x2a3a6a, c: 0x5ac8ff },
+    minimap: { floor: '#22283e', wall: '#6a7ab8', low: '#6a4a5a', boss: '#5ac8ff' },
+  }),
+  spire_library: ts({
+    id: 'spire_library', floor: { pattern: 'carpet', base: 0x1e2a6a, alt: 0x10142a, speck: 0xffd23e },
+    wall: { base: 0x0e0c1c, light: 0x201c36, dark: 0x07060e }, face: { base: 0x3a2412, trim: 0xffd23e, detail: 0x1e1208, glow: 0x5ac8ff },
+    bossFloor: { base: 0x0e1024, alt: 0x14162e, line: 0x2a3a8a, rune: 0xffd23e },
+    low: { kind: 'books', a: 0x6a2a2a, b: 0x2a4a8a, c: 0xe8d8a8 }, decor: { kind: 'shelf', a: 0x3a2412, b: 0x5a3a1c, c: 0x5ac8ff },
+    minimap: { floor: '#1e2a6a', wall: '#7a6a9a', low: '#6a4a5a', boss: '#ffd23e' },
+  }),
+  spire_sanctum: ts({
+    id: 'spire_sanctum', floor: { pattern: 'brick', base: 0x1a1c36, alt: 0x0e1022, speck: 0x5ac8ff },
+    wall: { base: 0x08081a, light: 0x18183a, dark: 0x04040c }, face: { base: 0x14143a, trim: 0x5ac8ff, detail: 0x0a0a22, glow: 0xc8e8ff },
+    bossFloor: { base: 0x0a0a20, alt: 0x10102c, line: 0x2a2a8a, rune: 0x5ac8ff },
+    low: { kind: 'brazier', a: 0x14143a, b: 0x3a8aff, c: 0xc8e8ff }, decor: { kind: 'statue', a: 0x14143a, b: 0x2a2a5a, c: 0x5ac8ff },
+    minimap: { floor: '#1a1c36', wall: '#6a6ab8', low: '#3a8aff', boss: '#5ac8ff' },
+  }),
   // --- the safe places
   town: ts({
     id: 'town', floor: { pattern: 'grass', base: 0x3f7a3a, alt: 0x4a8a42, speck: 0xe8d06a },
@@ -82,6 +161,13 @@ export const TILESETS: Record<string, TilesetDef> = {
     bossFloor: { base: 0x3f7a3a, alt: 0x4a8a42, line: 0x3f7a3a, rune: 0xe8d06a },
     low: { kind: 'crate', a: 0x7a5230, b: 0x9a6a3c, c: 0x5a3a20 }, decor: { kind: 'tree', a: 0x4a2e16, b: 0x2f6a34, c: 0xff9ac8 },
     minimap: { floor: '#3f7a3a', wall: '#8a6238', low: '#7a5230', boss: '#3f7a3a' },
+  }),
+  house: ts({
+    id: 'house', floor: { pattern: 'flagstones', base: 0xa87a4a, alt: 0x8a6238, speck: 0xc89a62 },
+    wall: { base: 0x3a2412, light: 0x5a3a20, dark: 0x1e1208 }, face: { base: 0xe8dcc0, trim: 0x8a2a24, detail: 0xb8a888, glow: 0xffd23e },
+    bossFloor: { base: 0xa87a4a, alt: 0x8a6238, line: 0xa87a4a, rune: 0xc89a62 },
+    low: { kind: 'crate', a: 0x7a5230, b: 0x9a6a3c, c: 0x5a3a20 }, decor: { kind: 'lantern', a: 0x5a3a20, b: 0x8a2a24, c: 0xffd23e },
+    minimap: { floor: '#a87a4a', wall: '#3a2412', low: '#7a5230', boss: '#a87a4a' },
   }),
   heaven: ts({
     id: 'heaven', floor: { pattern: 'cloud', base: 0xdfeaf6, alt: 0xf4f8fc, speck: 0xffe89a },
@@ -105,6 +191,9 @@ export interface ThemeDef {
 export const THEMES: Record<string, ThemeDef> = {
   demons: { id: 'demons', name: 'Demons', color: 0xff3b1e, enemyPool: ['imp', 'hellhound', 'cultist', 'witch', 'brute'], swarmer: 'fiendling' },
   undead: { id: 'undead', name: 'Undead', color: 0x3aff7a, enemyPool: ['bonearcher', 'ghoul', 'wraith', 'plaguebearer', 'deathknight'], swarmer: 'skeleton' },
+  swamp: { id: 'swamp', name: 'Orcs and Goblins', color: 0xd8c832, enemyPool: ['slinger', 'warg', 'shaman', 'sapper', 'crusher'], swarmer: 'runt' },
+  spiders: { id: 'spiders', name: 'Spiders', color: 0xc84dff, enemyPool: ['spitter', 'cavespider', 'weaver', 'venomsac', 'silkguard'], swarmer: 'spiderling' },
+  spire: { id: 'spire', name: 'The Dark Wizard', color: 0x5ac8ff, enemyPool: ['apprentice', 'armor', 'hexer', 'alchemist', 'golem'], swarmer: 'homunculus' },
   overworld: { id: 'overworld', name: 'Overworld', color: 0xffd23e, enemyPool: [], swarmer: '' },
   heaven: { id: 'heaven', name: 'Heavenly Realm', color: 0xffe89a, enemyPool: [], swarmer: '' },
 };
@@ -114,7 +203,14 @@ export const THEMES: Record<string, ThemeDef> = {
 // fight  = enemies, and a sealed guardian room whose guardian holds the way up
 // town   = the overworld: safe, with the services
 // heaven = the Heavenly Realm: safe, where you can replay the world
-export type FloorKind = 'fight' | 'town' | 'heaven';
+export type FloorKind = 'fight' | 'town' | 'heaven' | 'house';
+
+// How a tower floor is laid out, so the lands do not all feel the same:
+// open  = a wide land broken up by free-standing walls
+// cave  = winding tunnels and caverns
+// pools = open ground cut up by pools (water, lava, bog) that you must walk around but can shoot across
+// rooms = halls and chambers joined by doorways
+export type FloorShape = 'open' | 'cave' | 'pools' | 'rooms';
 
 export interface FloorDef {
   kind: FloorKind;
@@ -124,7 +220,10 @@ export interface FloorDef {
   objective: string;
   width: number; // in tiles
   height: number;
-  level?: number; // enemy level on this floor
+  level?: number; // enemy level on this floor. Tower floors get theirs from how far up the climb they are (see floorDefAt in src/sim/sim.ts)
+  shape?: FloorShape;
+  chests?: number; // treasure chests hidden around the floor
+  champions?: number; // packs led by a champion: a much tougher enemy that always leaves gear behind
   // Enemies are FINITE: this many packs are placed when the floor is built and nothing respawns.
   packs?: number;
   enemyPool?: string[]; // overrides the theme's pool for this floor
@@ -157,33 +256,62 @@ export interface SegmentDef {
 }
 
 const SEAL = 'Find the SEALED CHAMBER. Its guardian holds the way up';
-function fight(theme: string, tileset: string, title: string, level: number, width: number, height: number, packs: number, boss: string, o: Partial<FloorDef> = {}): FloorDef {
-  return { kind: 'fight', theme, tileset, title, objective: SEAL, width, height, level, packs, boss, bossLevel: level, furnaces: 1, partitions: Math.round((width * height) / 300), clutter: 0.36, ...o };
+function fight(theme: string, tileset: string, title: string, shape: FloorShape, width: number, height: number, packs: number, boss: string, o: Partial<FloorDef> = {}): FloorDef {
+  return { kind: 'fight', theme, tileset, title, objective: SEAL, shape, width, height, packs, boss, furnaces: 1, partitions: Math.round((width * height) / 300), clutter: 0.36, chests: 3, champions: 1, ...o };
 }
 /** The last floor of a segment: nothing but an antechamber and the ruler's throne room. */
-function throne(theme: string, tileset: string, title: string, level: number, boss: string): FloorDef {
-  return { kind: 'fight', theme, tileset, title, objective: 'The ruler of this land waits beyond the door', width: 42, height: 36, level, packs: 0, boss, bossLevel: level, furnaces: 0, partitions: 0, clutter: 0, final: true };
+function throne(theme: string, tileset: string, title: string, boss: string): FloorDef {
+  return { kind: 'fight', theme, tileset, title, objective: 'The ruler of this land waits beyond the door', shape: 'open', width: 42, height: 36, packs: 0, boss, furnaces: 0, partitions: 0, clutter: 0, chests: 0, champions: 0, final: true };
 }
 
-// D2, D3, D4, Q1, Q2, Q3 — V1's two segments. Demons is shaped exactly like D3; Undead follows the same shape in four floors.
+// D2, D3, D4 — the five lands. Each world climbs them in its own order (Q1), and the enemies get
+// stronger with every floor climbed, whichever land it belongs to.
 export const SEGMENTS: SegmentDef[] = [
   {
     id: 'demons', theme: 'demons', name: 'The Demon Lands', blurb: 'Five floors of fire. The Demon King holds the throne.',
     floors: [
-      fight('demons', 'demon_wilds', 'The Demon Wilds', 1, 78, 52, 7, 'chieftain', { partySize: 4, enemyPool: ['hellhound', 'imp'], clutter: 0.5 }),
-      fight('demons', 'demon_outskirts', 'The Demon Kingdom Outskirts', 2, 84, 54, 8, 'crimsonblade'),
-      fight('demons', 'demon_city', 'The Demon Capital', 3, 90, 58, 9, 'hellpriest'),
-      fight('demons', 'demon_palace', 'The Demon Palace', 4, 90, 58, 10, 'general', { partySize: 6, clutter: 0.28 }),
-      throne('demons', 'demon_palace', 'The Demon Throne Room', 5, 'demonking'),
+      fight('demons', 'demon_wilds', 'The Demon Wilds', 'pools', 78, 52, 7, 'chieftain', { partySize: 4, enemyPool: ['hellhound', 'imp'], clutter: 0.4 }),
+      fight('demons', 'demon_outskirts', 'The Demon Kingdom Outskirts', 'cave', 84, 54, 8, 'crimsonblade'),
+      fight('demons', 'demon_city', 'The Demon Capital', 'rooms', 90, 58, 9, 'hellpriest'),
+      fight('demons', 'demon_palace', 'The Demon Palace', 'open', 90, 58, 10, 'general', { partySize: 6, clutter: 0.28 }),
+      throne('demons', 'demon_palace', 'The Demon Throne Room', 'demonking'),
     ],
   },
   {
     id: 'undead', theme: 'undead', name: 'The Lands of the Dead', blurb: 'Four floors of the restless dead. The Lich King holds the Bone Throne.',
     floors: [
-      fight('undead', 'undead_wilds', 'The Grave Wilds', 5, 84, 54, 8, 'gravewarden', { partySize: 5, enemyPool: ['bonehound', 'bonearcher'], clutter: 0.5 }),
-      fight('undead', 'undead_outskirts', 'The Necropolis Outskirts', 6, 90, 58, 9, 'wraithblade'),
-      fight('undead', 'undead_city', 'The City of the Dead', 7, 94, 60, 10, 'colossus'),
-      throne('undead', 'undead_city', 'The Bone Throne', 8, 'lichking'),
+      fight('undead', 'undead_wilds', 'The Grave Wilds', 'open', 84, 54, 8, 'gravewarden', { partySize: 5, enemyPool: ['bonehound', 'bonearcher'], clutter: 0.5 }),
+      fight('undead', 'undead_outskirts', 'The Necropolis Outskirts', 'cave', 90, 58, 9, 'wraithblade'),
+      fight('undead', 'undead_city', 'The City of the Dead', 'rooms', 94, 60, 10, 'colossus'),
+      throne('undead', 'undead_city', 'The Bone Throne', 'lichking'),
+    ],
+  },
+  {
+    id: 'swamp', theme: 'swamp', name: 'The Sunken Mire', blurb: 'Four floors of bog and war drums. The Orc Warlord holds the hall.',
+    floors: [
+      fight('swamp', 'swamp_marsh', 'The Drowned Marsh', 'pools', 84, 54, 8, 'goblinking', { partySize: 6, enemyPool: ['warg', 'slinger'], clutter: 0.45 }),
+      fight('swamp', 'swamp_warrens', 'The Goblin Warrens', 'cave', 88, 56, 9, 'boghag'),
+      fight('swamp', 'swamp_camp', 'The Orc War Camp', 'open', 90, 58, 10, 'blademaster', { clutter: 0.42 }),
+      throne('swamp', 'swamp_camp', "The Warlord's Hall", 'orcwarlord'),
+    ],
+  },
+  {
+    id: 'spiders', theme: 'spiders', name: 'The Silk Deeps', blurb: 'Four floors of web and venom. The Broodmother waits at the bottom of the dark.',
+    floors: [
+      fight('spiders', 'spider_tunnels', 'The Webbed Tunnels', 'cave', 84, 54, 8, 'broodwarden', { partySize: 6, enemyPool: ['cavespider', 'spitter'] }),
+      fight('spiders', 'spider_hatchery', 'The Hatchery', 'pools', 88, 56, 9, 'silkdancer'),
+      fight('spiders', 'spider_city', 'The City of Silk', 'rooms', 92, 58, 10, 'venomseer'),
+      throne('spiders', 'spider_city', "The Broodmother's Nest", 'broodmother'),
+    ],
+  },
+  {
+    id: 'spire', theme: 'spire', name: 'The Black Spire', blurb: 'Five floors of cold spellcraft. The Archmage holds the sanctum.',
+    floors: [
+      fight('spire', 'spire_gardens', 'The Spire Gardens', 'pools', 80, 52, 7, 'headmaster', { partySize: 5, enemyPool: ['armor', 'apprentice'], clutter: 0.45 }),
+      fight('spire', 'spire_halls', 'The Apprentice Halls', 'rooms', 86, 56, 8, 'spellblade'),
+      fight('spire', 'spire_library', 'The Forbidden Library', 'rooms', 90, 58, 9, 'ironcolossus'),
+      fight('spire', 'spire_sanctum', 'The Laboratory', 'cave', 90, 58, 10, 'grandalchemist', { partySize: 6 }),
+      throne('spire', 'spire_sanctum', "The Archmage's Sanctum", 'archmage'),
     ],
   },
 ];
@@ -192,7 +320,11 @@ export const TOWN_FLOOR: FloorDef = {
   kind: 'town', theme: 'overworld', tileset: 'town', title: 'The Overworld', objective: 'Safe. Heal, shop, repair and store here, then enter the TOWER', width: 36, height: 24,
 };
 export const HEAVEN_FLOOR: FloorDef = {
-  kind: 'heaven', theme: 'heaven', tileset: 'heaven', title: 'The Heavenly Realm', objective: 'You have ascended. Read the STELE, or step into the WORLD GATE to live the world again', width: 26, height: 18,
+  kind: 'heaven', theme: 'heaven', tileset: 'heaven', title: 'The Heavenly Realm', objective: 'The Heavenly Realm. Your true form rests here', width: 28, height: 18,
+};
+// D10 — the inside of your house in the overworld.
+export const HOUSE_FLOOR: FloorDef = {
+  kind: 'house', theme: 'overworld', tileset: 'house', title: 'Your House', objective: 'Home. Press E on an empty spot to put furniture there', width: 16, height: 11,
 };
 
 /** D25 — time. Each cleared segment advances the overworld by this many years. */

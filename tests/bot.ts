@@ -54,7 +54,7 @@ export function botInput(w: World, bot: Bot): InputCmd {
     bot.healed = false;
     const br = f.bossRoom!;
     // Hard: go and get the gear a death left behind before anything else
-    const mine = !p.weapon ? w.pickups.find((k) => k.kind === 'gear' && k.keep) : undefined;
+    const mine = !p.weapon ? w.pickups.find((k) => k.kind === 'gear' && k.keep) : w.pickups.find((k) => k.kind === 'armor' && k.keep);
     if (mine) { goal = { x: mine.x, y: mine.y }; key = 'drop' + mine.id; use = d(mine) < 40; }
     else if (!f.objectiveDone) { goal = { x: (br.tx + br.tw / 2) * TILE, y: (br.ty + br.th - 2) * TILE }; key = 'boss'; }
     else { const portal = prop('portal')!; goal = { x: portal.x, y: portal.y + TILE }; key = 'portal'; use = d(goal) < 30; }
@@ -103,7 +103,11 @@ export function botInput(w: World, bot: Bot): InputCmd {
   cmd.dash = w.projectiles.some((q) => !q.fromPlayer && d(q) < 70) || w.shockwaves.some((s) => Math.abs(Math.hypot(s.x - p.x, s.y - p.y) - s.r) < 40);
   cmd.reload = !!p.weapon && !melee && p.weapon.mag === 0;
   // grab a weapon lying right here if our hands are empty, or it is a better ranged one
-  const found = w.pickups.find((k) => k.kind === 'gear' && d(k) < 44 && (!p.weapon || (!effectiveStats(k.gear!).melee && k.gear!.rarity > p.weapon.rarity)));
+  const found = w.pickups.find((k) => d(k) < 44 && (
+    (k.kind === 'gear' && (!p.weapon || (!effectiveStats(k.gear!).melee && k.gear!.rarity > p.weapon.rarity)))
+    // robes and boots: put on anything better than what we have
+    || (k.kind === 'armor' && (p[k.armor!.slot]?.rarity ?? -1) < k.armor!.rarity)));
+  cmd.art = fighting && d(near) < 200;
   cmd.interact = use || (!!found && !fighting);
   return cmd;
 }

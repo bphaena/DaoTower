@@ -6,7 +6,9 @@
 // version never touch each other's saves.
 
 import { emptySave, migrate, toSave, type SaveData } from '../sim/save';
-import type { World } from '../sim/types';
+import { DEFAULT_LOOK } from '../data/looks';
+import { cleanLook } from '../sim/sim';
+import type { PlayerLook, World } from '../sim/types';
 
 const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
 /** dev (npm run dev), beta, main, or v1, v2... */
@@ -30,4 +32,13 @@ export function writeSave(w: World): boolean {
     localStorage.setItem(SAVE_KEY, JSON.stringify(toSave(w)));
     return true;
   } catch { return false; }
+}
+
+/** The look you last chose, so a new game starts with it. */
+const LOOK_KEY = `daotower-look-${CHANNEL}`;
+export function loadLook(): PlayerLook {
+  try { return cleanLook(JSON.parse(localStorage.getItem(LOOK_KEY) ?? 'null')); } catch { return { ...DEFAULT_LOOK }; }
+}
+export function saveLook(look: PlayerLook): void {
+  try { localStorage.setItem(LOOK_KEY, JSON.stringify(look)); } catch { /* it just won't be remembered */ }
 }

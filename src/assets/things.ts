@@ -1,0 +1,116 @@
+// More pictures drawn in code: treasure chests, your house and its furniture, the heavenly altar,
+// and the robes and boots you can find.
+
+import { outlined, r, type Ctx } from './draw';
+
+type Painter = (c: Ctx) => void;
+
+/** A treasure chest (22 x 20). Open = lid up, gold glinting inside. */
+export const chest = (open: boolean): Painter => outlined(22, 20, (c) => {
+  const wood = '#8a5a24', dark = '#5a3a14', gold = '#ffd23e', band = '#c9a23a';
+  if (open) {
+    r(c, 2, 1, 18, 6, dark); r(c, 3, 2, 16, 4, '#3a2410'); r(c, 2, 1, 18, 1, band);
+    r(c, 2, 8, 18, 3, '#1c1008'); r(c, 4, 7, 14, 3, gold); r(c, 6, 6, 4, 2, gold); r(c, 12, 6, 3, 2, '#fff4a0'); r(c, 8, 8, 2, 1, '#ffffff'); r(c, 15, 7, 2, 2, '#4ad8ff');
+  } else {
+    r(c, 2, 3, 18, 7, wood); r(c, 3, 2, 16, 2, wood); r(c, 2, 3, 18, 1, '#a87234'); r(c, 2, 9, 18, 1, band);
+  }
+  r(c, 2, 10, 18, 9, wood); r(c, 2, 18, 18, 1, dark); r(c, 2, 10, 1, 9, '#a87234'); r(c, 19, 10, 1, 9, dark);
+  r(c, 5, open ? 10 : 3, 2, open ? 9 : 16, band); r(c, 15, open ? 10 : 3, 2, open ? 9 : 16, band);
+  r(c, 9, 10, 4, 4, gold); r(c, 10, 11, 2, 2, '#1c1008');
+});
+
+/** The way out of your house: a wooden door set in the wall (20 x 24). */
+export const door: Painter = outlined(20, 24, (c) => {
+  r(c, 1, 1, 18, 22, '#3a2412'); r(c, 3, 3, 14, 20, '#7a4a22'); r(c, 9, 3, 2, 20, '#3a2412');
+  r(c, 4, 5, 4, 7, '#8a5a2c'); r(c, 12, 5, 4, 7, '#8a5a2c'); r(c, 4, 14, 4, 7, '#8a5a2c'); r(c, 12, 14, 4, 7, '#8a5a2c');
+  r(c, 7, 12, 1, 2, '#ffd23e'); r(c, 12, 12, 1, 2, '#ffd23e'); r(c, 1, 1, 18, 1, '#c9a23a');
+});
+
+/** A standing bronze mirror (16 x 30). */
+export const mirror: Painter = outlined(16, 30, (c) => {
+  r(c, 2, 1, 12, 22, '#8a5a24'); r(c, 4, 0, 8, 1, '#c9a23a'); r(c, 2, 1, 12, 1, '#c9a23a');
+  r(c, 4, 3, 8, 18, '#a8d8f0'); r(c, 4, 3, 8, 6, '#d8f0ff'); r(c, 5, 5, 2, 8, '#ffffff'); r(c, 9, 12, 2, 6, '#7ab8e0');
+  r(c, 3, 23, 10, 2, '#6a4218'); r(c, 1, 25, 3, 4, '#5a3a14'); r(c, 12, 25, 3, 4, '#5a3a14'); r(c, 4, 25, 8, 1, '#5a3a14');
+});
+
+/** The Altar of the True Form (34 x 34): a jade slab with a still flame of light. */
+export const altar: Painter = outlined(34, 34, (c) => {
+  r(c, 1, 26, 32, 7, '#b8c8e0'); r(c, 1, 26, 32, 1, '#e8f0fa'); r(c, 4, 20, 26, 6, '#dfeaf6'); r(c, 4, 20, 26, 1, '#ffffff');
+  r(c, 7, 14, 20, 6, '#f0e2b0'); r(c, 7, 14, 20, 1, '#fff4c2'); r(c, 9, 16, 16, 1, '#ffd23e'); r(c, 9, 18, 16, 1, '#c9a23a');
+  r(c, 15, 4, 4, 10, '#fff4c2'); r(c, 14, 6, 6, 7, '#ffd23e'); r(c, 16, 1, 2, 4, '#ffffff'); r(c, 16, 7, 2, 5, '#ffffff'); r(c, 13, 9, 1, 3, '#ffd23e'); r(c, 20, 9, 1, 3, '#ffd23e');
+  r(c, 4, 22, 3, 3, '#35d48a'); r(c, 27, 22, 3, 3, '#35d48a');
+});
+
+/** Furniture for your house. Flat pieces are 16 x 16, tall ones 16 x 28 (standing on the bottom edge). */
+export const FURNITURE_ART: Record<string, { w: number; h: number; draw: Painter }> = {
+  bed: { w: 18, h: 26, draw: outlined(18, 26, (c) => {
+    r(c, 1, 1, 16, 24, '#6a4218'); r(c, 1, 1, 16, 3, '#8a5a24'); r(c, 2, 4, 14, 20, '#e8e0d0');
+    r(c, 3, 5, 12, 5, '#ffffff'); r(c, 4, 6, 10, 3, '#f0e8e0'); r(c, 2, 11, 14, 13, '#8a2a24'); r(c, 2, 11, 14, 2, '#b8403a'); r(c, 2, 16, 14, 1, '#c9a23a'); r(c, 2, 20, 14, 1, '#c9a23a');
+    r(c, 1, 24, 16, 1, '#3a2410');
+  }) },
+  table: { w: 16, h: 16, draw: outlined(16, 16, (c) => {
+    r(c, 1, 4, 14, 6, '#8a5a24'); r(c, 1, 4, 14, 1, '#a87234'); r(c, 2, 10, 2, 5, '#5a3a14'); r(c, 12, 10, 2, 5, '#5a3a14'); r(c, 1, 9, 14, 1, '#5a3a14');
+    r(c, 5, 2, 4, 3, '#e8e8f0'); r(c, 9, 3, 1, 1, '#e8e8f0'); r(c, 6, 1, 2, 1, '#e8e8f0'); r(c, 11, 3, 2, 2, '#c8d8e8');
+  }) },
+  cushion: { w: 14, h: 12, draw: outlined(14, 12, (c) => {
+    r(c, 2, 3, 10, 7, '#b04dff'); r(c, 1, 4, 12, 5, '#b04dff'); r(c, 3, 4, 8, 2, '#d090ff'); r(c, 6, 6, 2, 2, '#ffd23e'); r(c, 2, 9, 10, 1, '#7a2ab8');
+  }) },
+  rug: { w: 16, h: 16, draw: (c) => {
+    r(c, 1, 2, 14, 12, '#8a2a24'); r(c, 2, 3, 12, 10, '#b8403a'); r(c, 3, 4, 10, 8, '#8a2a24'); r(c, 7, 7, 2, 2, '#ffd23e'); r(c, 4, 5, 1, 1, '#ffd23e'); r(c, 11, 5, 1, 1, '#ffd23e'); r(c, 4, 10, 1, 1, '#ffd23e'); r(c, 11, 10, 1, 1, '#ffd23e');
+    for (let x = 1; x < 15; x += 2) { r(c, x, 1, 1, 1, '#e8d8a8'); r(c, x, 14, 1, 1, '#e8d8a8'); }
+  } },
+  plant: { w: 16, h: 28, draw: outlined(16, 28, (c) => {
+    r(c, 4, 20, 8, 7, '#b8603a'); r(c, 3, 19, 10, 2, '#d8804a'); r(c, 5, 26, 6, 1, '#8a4020');
+    r(c, 7, 4, 1, 16, '#3f8a3a'); r(c, 10, 8, 1, 12, '#3f8a3a'); r(c, 5, 10, 1, 10, '#2f6a34');
+    r(c, 8, 5, 4, 1, '#5ab84a'); r(c, 3, 8, 4, 1, '#5ab84a'); r(c, 11, 10, 4, 1, '#5ab84a'); r(c, 1, 13, 4, 1, '#5ab84a'); r(c, 8, 13, 3, 1, '#5ab84a'); r(c, 4, 2, 3, 1, '#5ab84a'); r(c, 6, 16, 3, 1, '#5ab84a');
+  }) },
+  lantern: { w: 14, h: 28, draw: outlined(14, 28, (c) => {
+    r(c, 6, 14, 2, 12, '#5a3a14'); r(c, 3, 26, 8, 1, '#5a3a14'); r(c, 2, 3, 10, 11, '#d83a2e'); r(c, 1, 2, 12, 2, '#3a2410'); r(c, 1, 13, 12, 2, '#3a2410');
+    r(c, 4, 5, 6, 7, '#ffb48a'); r(c, 6, 6, 2, 5, '#fff4c2'); r(c, 6, 0, 2, 2, '#c9a23a'); r(c, 6, 15, 2, 3, '#ffd23e');
+  }) },
+  shelf: { w: 16, h: 28, draw: outlined(16, 28, (c) => {
+    r(c, 1, 1, 14, 26, '#5a3a14'); r(c, 1, 1, 14, 1, '#8a5a24'); r(c, 1, 1, 1, 26, '#8a5a24');
+    const cols = ['#8a2a2a', '#2a4a8a', '#2f6a34', '#c9a23a', '#6a3a9a', '#e8d8a8'];
+    for (let y = 3; y < 24; y += 8) { r(c, 2, y + 6, 12, 1, '#8a5a24'); for (let i = 0; i < 6; i++) r(c, 2 + i * 2, y + (i % 2), 2, 6 - (i % 2), cols[(i + y) % cols.length]); }
+  }) },
+  rack: { w: 16, h: 28, draw: outlined(16, 28, (c) => {
+    r(c, 1, 4, 2, 23, '#5a3a14'); r(c, 13, 4, 2, 23, '#5a3a14'); r(c, 1, 8, 14, 2, '#8a5a24'); r(c, 1, 20, 14, 2, '#8a5a24'); r(c, 0, 26, 16, 1, '#3a2410');
+    r(c, 5, 1, 1, 22, '#dfe8f0'); r(c, 4, 18, 3, 1, '#c9a23a'); r(c, 5, 19, 1, 4, '#6a4218');
+    r(c, 10, 2, 1, 24, '#6a4218'); r(c, 9, 0, 3, 4, '#dfe8f0'); r(c, 10, 4, 1, 1, '#d83a2e');
+  }) },
+  incense: { w: 14, h: 18, draw: outlined(14, 18, (c) => {
+    r(c, 2, 9, 10, 5, '#8a5a24'); r(c, 1, 8, 12, 2, '#c9a23a'); r(c, 3, 14, 2, 3, '#6a4218'); r(c, 9, 14, 2, 3, '#6a4218'); r(c, 5, 10, 4, 2, '#ff7a2e');
+    r(c, 6, 4, 1, 4, '#c8a070'); r(c, 6, 3, 1, 1, '#ff5a1e'); r(c, 7, 1, 1, 2, 'rgba(255,255,255,0.6)'); r(c, 5, 0, 1, 2, 'rgba(255,255,255,0.4)');
+  }) },
+  screen: { w: 18, h: 28, draw: outlined(18, 28, (c) => {
+    r(c, 1, 2, 16, 25, '#3a2410');
+    for (let i = 0; i < 3; i++) { const x = 2 + i * 5; r(c, x, 3, 4, 22, '#f0e8d0'); r(c, x, 14, 4, 11, '#d8e8d0'); }
+    r(c, 3, 8, 2, 5, '#5a6a7a'); r(c, 2, 11, 4, 3, '#5a6a7a'); r(c, 8, 6, 2, 2, '#d83a2e'); r(c, 13, 9, 2, 6, '#3f8a3a'); r(c, 12, 12, 4, 1, '#3f8a3a'); r(c, 7, 17, 4, 1, '#4a8cff'); r(c, 2, 19, 14, 1, '#4a8cff');
+  }) },
+};
+
+/** Robes and boots as you see them on the ground and in menus (16 x 16), in light grey so the game can tint them with the rarity colour. */
+export const armorIcon = (baseId: string): Painter => outlined(16, 16, (c) => {
+  const body = '#e8e8e8', dark = '#a8a8a8', deep = '#7a7a7a';
+  switch (baseId) {
+    case 'daoist': case 'silk': case 'battle':
+      // a robe laid out: sleeves wide, collar crossed
+      r(c, 4, 2, 8, 13, body); r(c, 1, 3, 3, 6, body); r(c, 12, 3, 3, 6, body); r(c, 3, 11, 10, 4, body);
+      r(c, 7, 2, 2, 2, deep); r(c, 6, 3, 1, 3, dark); r(c, 9, 3, 1, 3, dark); r(c, 7, 6, 2, 1, dark); r(c, 4, 9, 8, 1, dark); r(c, 8, 10, 1, 5, dark);
+      r(c, 1, 8, 3, 1, dark); r(c, 12, 8, 3, 1, dark);
+      if (baseId === 'battle') { r(c, 4, 5, 8, 1, deep); r(c, 4, 7, 8, 1, deep); r(c, 3, 12, 2, 3, dark); r(c, 6, 12, 1, 3, dark); r(c, 10, 12, 1, 3, dark); r(c, 12, 12, 1, 3, dark); r(c, 1, 2, 4, 2, deep); r(c, 11, 2, 4, 2, deep); }
+      if (baseId === 'silk') { r(c, 5, 4, 1, 1, '#ffffff'); r(c, 10, 12, 1, 1, '#ffffff'); r(c, 2, 5, 1, 1, '#ffffff'); r(c, 0, 4, 1, 5, body); r(c, 15, 4, 1, 5, body); }
+      break;
+    case 'sandals':
+      r(c, 1, 10, 6, 2, body); r(c, 1, 12, 6, 1, deep); r(c, 2, 8, 1, 2, dark); r(c, 5, 8, 1, 2, dark); r(c, 2, 7, 4, 1, dark);
+      r(c, 9, 11, 6, 2, body); r(c, 9, 13, 6, 1, deep); r(c, 10, 9, 1, 2, dark); r(c, 13, 9, 1, 2, dark); r(c, 10, 8, 4, 1, dark); break;
+    default: {
+      // a pair of boots, toes to the right
+      const iron = baseId === 'iron';
+      for (const [x, y] of [[1, 2], [8, 4]] as const) {
+        r(c, x, y, 4, 8, body); r(c, x, y + 6, 7, 3, body); r(c, x, y + 9, 7, 1, deep); r(c, x, y, 4, 1, dark); r(c, x + 3, y + 1, 1, 5, dark);
+        if (iron) { r(c, x + 4, y + 6, 3, 2, deep); r(c, x, y + 3, 4, 1, deep); }
+      }
+    }
+  }
+});

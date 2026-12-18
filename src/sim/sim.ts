@@ -1,80 +1,143 @@
 // The game simulation: create a world, then call step() 60 times a second with each player's input.
 // Nothing in here touches the screen, the keyboard, the mouse or the save file.
 
+import { ARMOR_TUNING, ARTS } from '../data/armor';
 import { DASH, DEATH, DEBUFFS, DIFFICULTIES, DROPS, KILL_REWARD, PARRY, PLAYER, POPULATION, TILE, TOWN, UNARMED, WEAPON_SLOTS, type DifficultyId } from '../data/balance';
 import { ENEMIES } from '../data/enemies';
-import { HEAVEN_FLOOR, SEGMENTS, THEMES, TIME, TOWN_FLOOR, type FloorDef } from '../data/floors';
+import { HEAVEN_FLOOR, HOUSE_FLOOR, SEGMENTS, THEMES, TIME, TOWN_FLOOR, type FloorDef, type SegmentDef } from '../data/floors';
+import { FURNITURE, HOUSE } from '../data/house';
+import { DEFAULT_LOOK, LOOK_SIZES } from '../data/looks';
+import { RARITIES } from '../data/rarities';
 import { GEAR_TUNING, WEAPON_BASES } from '../data/weapons';
 import {
-  blocked, completeObjective, damagePlayer, dist, enemyRadius, explodeAt, healPlayer, hitPower, hurtEnemy, levelDamageMult, moveBody, newId, parrySuccess, restockShop, rngOf,
+  blocked, completeObjective, damagePlayer, dist, dropGems, dropItem, enemyRadius, explodeAt, healPlayer, hitPower, hurtEnemy, levelDamageMult, moveBody, newId, parrySuccess, restockShop, rngOf,
   spawnPickup, spawnProjectile, unarmedMult, wallBetween,
 } from './core';
-import { resetEnemy, separateEnemies, spawnEnemy, stepEnemy, tryCounter } from './enemies';
-import { applyRefine, effectiveStats, gearName, makeGear, refineCost, rollRefine, toggleSeal, type EffectiveStats } from './gear';
-import { buildFloor, inBossRoom, portalOf, randomOpenSpot, tileAtWorld, tileHeight } from './map';
+import { makeChampion, resetEnemy, separateEnemies, spawnEnemy, stepEnemy, tryCounter } from './enemies';
+import { applyRefine, armorName, echoOf, effectiveStats, gearName, isArmor, itemName, levelLuck, makeGear, rarityCap, refineCost, refreshMaxHp, rollItem, rollRefine, toggleSeal, wornStats, type EffectiveStats } from './gear';
+import { buildFloor, center, inBossRoom, portalOf, randomOpenSpot, tileAt, tileAtWorld, tileHeight } from './map';
 import { Rng } from './rng';
-import { T_BOSS, T_SOLID, type Action, type Gear, type InputCmd, type Location, type Player, type Projectile, type Prop, type Run, type RunRecord, type World } from './types';
+import { lifeValue, trueForm } from './trueform';
+import { T_BOSS, T_FLOOR, T_SOLID, type Action, type Armor, type Gear, type InputCmd, type Item, type Location, type Player, type PlayerLook, type Projectile, type Prop, type Run, type RunRecord, type World } from './types';
 
 export const STEP = 1 / 60;
 
 // ---------------------------------------------------------------- starting and travelling
 
-export function newRun(seed: number, difficulty: DifficultyId): Run {
+/** Q1 — every world climbs the five lands in its own order, decided by the world's seed. */
+export function landOrder(seed: number): number[] {
+  const rng = new Rng(((seed ^ 0x2f6e2b1) >>> 0) || 1);
+  const order = SEGMENTS.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) { const k = rng.int(0, i); [order[i], order[k]] = [order[k], order[i]]; }
+  return order;
+}
+
+export function newRun(seed: number, difficulty: DifficultyId, boon = 0, incarnation = 1): Run {
   return {
-    seed, difficulty, segmentsCleared: 0, year: TIME.startYear, storage: [], shop: [], ascended: false,
+    seed, order: landOrder(seed), incarnation, boon, imprinted: false, house: [], champions: 0, chests: 0,
+    difficulty, segmentsCleared: 0, year: TIME.startYear, storage: [], shop: [], ascended: false,
     kills: 0, deaths: 0, seconds: 0, refines: 0, breakthroughs: 0, parries: 0, gemsEarned: 0,
   };
 }
 
 /** An empty world with no floor yet. Used by createWorld and by loading a save. */
-export function blankWorld(seed: number, difficulty: DifficultyId, records: RunRecord[]): World {
+export function blankWorld(seed: number, difficulty: DifficultyId, records: RunRecord[], vault: Item[] = []): World {
   return {
-    seed, time: 0, nextId: 1, loc: { kind: 'town' }, floor: null as never, run: newRun(seed, difficulty), records,
-    players: [], enemies: [], projectiles: [], pickups: [], shockwaves: [], zones: [], beams: [],
+    seed, time: 0, nextId: 1, loc: { kind: 'town' }, floor: null as never, run: newRun(seed, difficulty), records, vault,
+    players: [], enemies: [], allies: [], projectiles: [], pickups: [], shockwaves: [], zones: [], beams: [],
     events: [], status: 'playing', deathT: 0, endT: 0,
   };
 }
 
-/** A brand new journey: one cultivator per player, standing in the overworld. */
-export function createWorld(seed: number, difficulty: DifficultyId = 'normal', records: RunRecord[] = [], playerCount = 1): World {
-  const w = blankWorld(seed, difficulty, records);
-  for (let i = 0; i < playerCount; i++) w.players.push(makePlayer(w, i));
-  restockShop(w);
-  enterTown(w);
+export interface NewWorld { records?: RunRecord[]; vault?: Item[]; playerCount?: number; look?: PlayerLook }
+
+/**
+ * A brand new life: one cultivator per player, standing in the overworld.
+ * If earlier lives ascended, the true form they built gives this one its boon (D50).
+ */
+export function createWorld(seed: number, difficulty: DifficultyId = 'normal', o: NewWorld = {}): World {
+  const w = blankWorld(seed, difficulty, o.records ?? [], o.vault ?? []);
+  beginLife(w, seed, difficulty, o.playerCount ?? 1, o.look ? [o.look] : []);
   return w;
 }
 
-export function makePlayer(w: World, id: number): Player {
-  return {
+/** Start a life in world `seed`: fresh run, fresh cultivators, the true form's boon applied. */
+function beginLife(w: World, seed: number, difficulty: DifficultyId, playerCount: number, looks: PlayerLook[]): void {
+  const tf = trueForm(w.records);
+  w.run = newRun(seed, difficulty, tf.boon, tf.lives + 1);
+  w.players = [];
+  for (let i = 0; i < playerCount; i++) {
+    const p = makePlayer(w, i, looks[i]);
+    p.gems += tf.startGems;
+    w.players.push(p);
+  }
+  restockShop(w);
+  enterTown(w);
+}
+
+export function makePlayer(w: World, id: number, look?: PlayerLook): Player {
+  const p: Player = {
     id, x: 0, y: 0, aim: -Math.PI / 2, moving: false,
-    dashT: 0, dashCd: 0, dashX: 0, dashY: 0, parryT: 0, parryCd: 0, parryFlash: 0, slowT: 0, weakT: 0, tickT: 0,
+    dashT: 0, dashCd: 0, dashN: 1, dashX: 0, dashY: 0, parryT: 0, parryCd: 0, parryFlash: 0, slowT: 0, weakT: 0, tickT: 0,
     weapon: makeGear(newId(w), PLAYER.startWeapon, 0), offhand: null, switchT: 0, burstLeft: 0, burstT: 0, charge: 0, bloom: 0,
+    robe: null, boots: null, artCd: 0, look: cleanLook(look),
     reloadT: 0, drawing: false, fireCd: 0, kickCd: 0, swingT: 0,
-    hp: PLAYER.maxHp, maxHp: PLAYER.maxHp, gems: PLAYER.startGems, level: 1, xp: 0,
+    hp: PLAYER.maxHp, maxHp: PLAYER.maxHp, gems: PLAYER.startGems, level: 1, xp: 0, boon: w.run.boon,
     boostT: 0, boostStacks: 0, invuln: 0, hurtT: 0, dead: false, deathX: 0, deathY: 0, menu: null, kills: 0,
   };
+  refreshMaxHp(p);
+  p.hp = p.maxHp;
+  return p;
+}
+
+/** A look with every part inside the lists in src/data/looks.ts. */
+export function cleanLook(look?: Partial<PlayerLook> | null): PlayerLook {
+  const out = { ...DEFAULT_LOOK };
+  for (const k of Object.keys(out) as (keyof PlayerLook)[]) {
+    const v = look?.[k];
+    if (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < LOOK_SIZES[k]) out[k] = v;
+  }
+  return out;
 }
 
 /** Every floor of a world is laid out from the world's seed, so it is the same each time you come back to it. */
 function floorSeed(seed: number, loc: Location): number {
-  const a = loc.kind === 'tower' ? (loc.segment + 1) * 0x9e3779b1 + (loc.floor + 1) * 0x85ebca6b : loc.kind === 'town' ? 0x51ed270b : 0x7ea7beef;
+  const a = loc.kind === 'tower' ? (loc.segment + 1) * 0x9e3779b1 + (loc.floor + 1) * 0x85ebca6b : loc.kind === 'town' ? 0x51ed270b : loc.kind === 'house' ? 0x40053e11 : 0x7ea7beef;
   return ((seed ^ a) >>> 0) || 1;
 }
 
-export function floorDefAt(loc: Location): FloorDef {
-  return loc.kind === 'tower' ? SEGMENTS[loc.segment].floors[loc.floor] : loc.kind === 'town' ? TOWN_FLOOR : HEAVEN_FLOOR;
+/** The land that stands at step `pos` of this world's climb. */
+export function segmentAt(run: Run, pos: number): SegmentDef {
+  return SEGMENTS[run.order[Math.max(0, Math.min(run.order.length - 1, pos))]];
+}
+/** Enemies get stronger with every floor climbed, whichever land it is: the level is how many floors up you are. */
+export function floorLevel(run: Run, pos: number, floor: number): number {
+  let n = floor + 1;
+  for (let i = 0; i < pos; i++) n += segmentAt(run, i).floors.length;
+  return n;
+}
+export function totalFloors(run: Run): number {
+  return run.order.reduce((n, _, i) => n + segmentAt(run, i).floors.length, 0);
 }
 
-/** Gear a death left lying on this floor (Hard), so a loaded save can put it back. */
-export interface FloorDrop { x: number; y: number; gear: Gear }
+export function floorDefAt(w: World, loc: Location): FloorDef {
+  if (loc.kind === 'town') return TOWN_FLOOR;
+  if (loc.kind === 'house') return HOUSE_FLOOR;
+  if (loc.kind === 'heaven') return HEAVEN_FLOOR;
+  const level = floorLevel(w.run, loc.segment, loc.floor);
+  return { ...segmentAt(w.run, loc.segment).floors[loc.floor], level, bossLevel: level };
+}
+
+/** Something a death left lying on this floor (Hard), so a loaded save can put it back. */
+export interface FloorDrop { x: number; y: number; item: Item }
 
 /** Build the floor at `loc` and put the party at its start. */
 export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): void {
-  const def = floorDefAt(loc);
+  const def = floorDefAt(w, loc);
   const rng = new Rng(floorSeed(w.run.seed, loc));
   w.loc = loc;
-  w.floor = buildFloor(def, rng, { next: () => newId(w) });
-  w.enemies = []; w.projectiles = []; w.pickups = []; w.shockwaves = []; w.zones = []; w.beams = [];
+  w.floor = buildFloor(def, rng, { next: () => newId(w) }, loc.kind === 'house' ? w.run.house : []);
+  w.enemies = []; w.allies = []; w.projectiles = []; w.pickups = []; w.shockwaves = []; w.zones = []; w.beams = [];
   w.deathT = 0;
   const f = w.floor;
   w.players.forEach((p, i) => {
@@ -85,7 +148,7 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): voi
   if (def.kind === 'fight') populate(w, rng);
   else f.objectiveDone = true;
   for (const d of drops) {
-    const pk = spawnPickup(w, 'gear', d.x, d.y, 0, d.gear, 0);
+    const pk = dropItem(w, d.x, d.y, d.item, 0);
     pk.vx = 0; pk.vy = 0; pk.keep = true;
   }
   w.events.push({ type: 'floor' });
@@ -117,19 +180,32 @@ export function enterTower(w: World, segment: number, floor: number): void {
   loadFloor(w, { kind: 'tower', segment, floor });
 }
 
+/** D10 — into your house, and back out to its front door. */
+export function enterHouse(w: World): void {
+  loadFloor(w, { kind: 'house' });
+}
+export function leaveHouse(w: World): void {
+  enterTown(w);
+  const home = w.floor.props.find((q) => q.kind === 'home');
+  if (home) w.players.forEach((p, i) => { p.x = home.x + (i - (w.players.length - 1) / 2) * 40; p.y = home.y + TILE; });
+}
+
 export function allSegmentsCleared(w: World): boolean {
-  return w.run.segmentsCleared >= SEGMENTS.length;
+  return w.run.segmentsCleared >= w.run.order.length;
 }
 
 export function makeRecord(w: World, outcome: RunRecord['outcome']): RunRecord {
-  const p = w.players[0];
-  return {
-    outcome, difficulty: w.run.difficulty, seed: w.run.seed, level: p.level, kills: w.run.kills, deaths: w.run.deaths, seconds: Math.round(w.run.seconds),
-    segmentsCleared: w.run.segmentsCleared, year: w.run.year, weapon: gearName(p.weapon), where: w.floor.def.title, at: null,
+  const p = w.players[0], run = w.run;
+  const r: RunRecord = {
+    outcome, difficulty: run.difficulty, seed: run.seed, level: p.level, kills: run.kills, deaths: run.deaths, seconds: Math.round(run.seconds),
+    segmentsCleared: run.segmentsCleared, year: run.year, weapon: gearName(p.weapon), where: w.floor.def.title, at: null,
+    value: 0, champions: run.champions, chests: run.chests, breakthroughs: run.breakthroughs, lands: run.order.map((i) => SEGMENTS[i].id), imprint: null,
   };
+  r.value = lifeValue(r);
+  return r;
 }
 
-/** D59, D47 — ascension. The finished incarnation is recorded (with its difficulty) and you arrive in the Heavenly Realm. */
+/** D59, D47 — ascension. The finished incarnation is recorded (with its difficulty and its worth) and you arrive in the Heavenly Realm. */
 export function ascend(w: World): void {
   if (!allSegmentsCleared(w) || w.run.ascended) return;
   w.run.ascended = true;
@@ -138,14 +214,48 @@ export function ascend(w: World): void {
   w.events.push({ type: 'ascended' });
 }
 
-/** Q10 — replay: the same world again from the beginning, as a fresh cultivator. The records are kept. */
-export function rebirth(w: World, difficulty: DifficultyId): void {
-  const count = w.players.length;
-  w.run = newRun(w.run.seed, difficulty);
-  w.players = [];
-  for (let i = 0; i < count; i++) w.players.push(makePlayer(w, i));
-  restockShop(w);
+/** D48 — from the Heavenly Realm, back down into the world you left (and up again). Nothing is recorded twice. */
+export function revisit(w: World): void {
+  if (w.loc.kind !== 'heaven' || !w.run.ascended) return;
   enterTown(w);
+}
+export function toHeaven(w: World): void {
+  if (!w.run.ascended) return;
+  loadFloor(w, { kind: 'heaven' });
+}
+
+/**
+ * D48, D50 — a new incarnation: a new world (the same lands in a new order), a new mortal body.
+ * You must clear it and ascend again. The true form's boon makes you stronger than your first time,
+ * and you may bring an echo of one thing the true form holds.
+ */
+export function rebirth(w: World, difficulty: DifficultyId, echo = -1): void {
+  const looks = w.players.map((p) => p.look);
+  let seed = rngOf(w).int(1, 0x7ffffffe);
+  if (seed === w.run.seed) seed++;
+  beginLife(w, seed, difficulty, w.players.length, looks);
+  const it = w.vault[echo];
+  if (it) {
+    const p = w.players[0], copy = echoOf(it, newId(w));
+    if (isArmor(copy)) wear(p, copy); else p.offhand = copy;
+  }
+  w.events.push({ type: 'save' });
+}
+
+/** D51 — copy one thing you carry (or have stored) to the true form. Once per life that ascended. */
+function imprint(w: World, p: Player, from: 'weapon' | 'offhand' | 'robe' | 'boots' | 'storage', index: number): boolean {
+  if (!w.run.ascended || w.run.imprinted) return false;
+  const it: Item | null | undefined = from === 'storage' ? w.run.storage[index] : p[from];
+  if (!it) return false;
+  const copy = JSON.parse(JSON.stringify(it)) as Item;
+  copy.id = newId(w);
+  copy.durability = GEAR_TUNING.maxDurability;
+  w.vault.push(copy);
+  w.run.imprinted = true;
+  for (let i = w.records.length - 1; i >= 0; i--) if (w.records[i].seed === w.run.seed && w.records[i].outcome === 'ascended') { w.records[i].imprint = itemName(it); break; }
+  w.events.push({ type: 'imprint', name: itemName(it) });
+  w.events.push({ type: 'save' });
+  return true;
 }
 
 /** Place every enemy the floor will ever have. Nothing respawns. */
@@ -186,7 +296,9 @@ function populate(w: World, rng: Rng): void {
       const n = rng.int(POPULATION.packMin, POPULATION.packMax);
       for (let i = 0; i < n; i++) {
         const type = rng.weighted(pool, (id) => ENEMIES[id].spawnWeight);
-        place(type, s.x, s.y, i, n, 46, level + (rng.chance(POPULATION.eliteChance) ? 1 : 0));
+        const e = place(type, s.x, s.y, i, n, 46, level + (rng.chance(POPULATION.eliteChance) ? 1 : 0));
+        // the last packs placed are led by a champion: a mini boss
+        if (i === 0 && k >= (def.packs ?? 0) - (def.champions ?? 0)) makeChampion(e);
       }
       break;
     }
@@ -209,6 +321,7 @@ export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): voi
     stepMercy(w, dt);
     for (const e of w.enemies) if (!e.dead) stepEnemy(w, e, dt);
     separateEnemies(w);
+    stepAllies(w, dt);
   }
   stepProjectiles(w, dt);
   stepShockwaves(w, dt);
@@ -221,6 +334,7 @@ export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): voi
     if (w.deathT <= 0) resolveDeath(w);
   }
   w.enemies = w.enemies.filter((e) => !e.dead);
+  w.allies = w.allies.filter((a) => !a.dead);
   w.projectiles = w.projectiles.filter((p) => !p.dead);
   w.pickups = w.pickups.filter((p) => !p.dead);
   w.shockwaves = w.shockwaves.filter((s) => !s.dead);
@@ -230,9 +344,14 @@ export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): voi
 
 // ---------------------------------------------------------------- death (D41: the difficulty box)
 
+/** What a death costs here. In a world you have already ascended from, it is always just wear: that life is already won. */
+export function deathRule(w: World): { onDeath: 'wear' | 'drop' | 'permadeath'; durabilityLoss: number } {
+  return w.run.ascended ? DIFFICULTIES.normal : DIFFICULTIES[w.run.difficulty];
+}
+
 /** The whole party has fallen. What that costs depends on the difficulty chosen at the start. */
 function resolveDeath(w: World): void {
-  const diff = DIFFICULTIES[w.run.difficulty];
+  const diff = deathRule(w);
   w.run.deaths++;
   if (diff.onDeath === 'permadeath') {
     // Hardcore: the journey is over, for good
@@ -244,18 +363,19 @@ function resolveDeath(w: World): void {
   }
   const f = w.floor;
   for (const p of w.players) {
-    const carried = [p.weapon, p.offhand].filter((g): g is Gear => !!g);
+    const carried = [p.weapon, p.offhand, p.robe, p.boots].filter((g): g is Gear | Armor => !!g);
     for (const g of carried) g.durability = Math.max(0, g.durability - diff.durabilityLoss);
     if (diff.onDeath === 'drop') {
-      // Hard: everything you carried is left where you fell, damaged (D41, C11)
+      // Hard: everything you carried and wore is left where you fell, damaged (D41, C11)
       carried.forEach((g, i) => {
         // side by side where you fell (never inside an obstacle, where you could not reach it)
-        const ox = p.deathX + (i === 0 ? -18 : 18);
-        const pk = spawnPickup(w, 'gear', tileHeight(tileAtWorld(f, ox, p.deathY)) === 0 ? ox : p.deathX, p.deathY, 0, g, 0);
+        const ox = p.deathX + (i - (carried.length - 1) / 2) * 30;
+        const pk = dropItem(w, tileHeight(tileAtWorld(f, ox, p.deathY)) === 0 ? ox : p.deathX, p.deathY, g, 0);
         pk.vx = 0; pk.vy = 0; pk.keep = true;
       });
-      p.weapon = null; p.offhand = null;
+      p.weapon = null; p.offhand = null; p.robe = null; p.boots = null;
     }
+    refreshMaxHp(p);
     // Q9: you come back at the start of the floor you died on
     p.dead = false;
     p.hp = p.maxHp;
@@ -264,7 +384,7 @@ function resolveDeath(w: World): void {
     clearMoment(p);
   }
   // the floor settles: everything still alive goes back to where it started, and an unfinished guardian fight starts over
-  w.projectiles = []; w.shockwaves = []; w.zones = []; w.beams = [];
+  w.projectiles = []; w.shockwaves = []; w.zones = []; w.beams = []; w.allies = [];
   for (const e of w.enemies) if (!e.dead) resetEnemy(w, e);
   if (!f.objectiveDone) {
     f.bossAwake = false; f.fightT = 0;
@@ -279,12 +399,18 @@ function resolveDeath(w: World): void {
 
 function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void {
   p.invuln -= dt; p.hurtT -= dt; p.fireCd -= dt; p.kickCd -= dt; p.swingT -= dt;
-  p.dashCd -= dt; p.parryCd -= dt; p.parryFlash -= dt; p.slowT -= dt; p.weakT -= dt; p.switchT -= dt; p.tickT -= dt;
+  p.artCd -= dt; p.parryCd -= dt; p.parryFlash -= dt; p.slowT -= dt; p.weakT -= dt; p.switchT -= dt; p.tickT -= dt;
   if (p.parryT > 0) p.parryT -= dt;
   if (p.boostT > 0) { p.boostT -= dt; if (p.boostT <= 0) p.boostStacks = 0; }
   if (p.dead) { p.moving = false; p.charge = 0; p.dashT = 0; p.parryT = 0; return; }
   const f = w.floor;
   const boost = p.boostStacks / KILL_REWARD.maxStacks;
+  const worn = wornStats(p);
+  if (worn.regen > 0 && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + worn.regen * dt);
+  // dashes come back one at a time (boots with Wind Step hold two)
+  const maxDash = worn.bootsArt === 'windstep' ? ARMOR_TUNING.windstepDashes : 1;
+  if (p.dashN > maxDash) p.dashN = maxDash;
+  if (p.dashN < maxDash) { p.dashCd -= dt; if (p.dashCd <= 0) { p.dashN++; p.dashCd = p.dashN < maxDash ? DASH.cooldown : 0; } }
 
   // --- move, dash
   let mx = cmd.moveX, my = cmd.moveY;
@@ -292,10 +418,10 @@ function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void {
   p.moving = ml > 0.1;
   if (p.moving) { mx /= ml; my /= ml; }
   if (Math.hypot(cmd.aimX - p.x, cmd.aimY - p.y) > 4) p.aim = Math.atan2(cmd.aimY - p.y, cmd.aimX - p.x);
-  if (cmd.dash && p.dashCd <= 0 && p.dashT <= 0 && !p.menu) {
+  if (cmd.dash && p.dashN > 0 && p.dashT <= 0 && !p.menu) {
     // dash the way you are moving, or the way you are aiming if standing still
     p.dashX = p.moving ? mx : Math.cos(p.aim); p.dashY = p.moving ? my : Math.sin(p.aim);
-    p.dashT = DASH.time; p.dashCd = DASH.cooldown;
+    p.dashT = DASH.time; p.dashN--; if (p.dashCd <= 0) p.dashCd = DASH.cooldown;
     p.invuln = Math.max(p.invuln, DASH.invuln);
     w.events.push({ type: 'dash', x: p.x, y: p.y });
   }
@@ -303,7 +429,7 @@ function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void {
     p.dashT -= dt;
     moveBody(f, p, p.dashX * DASH.speed * dt, p.dashY * DASH.speed * dt, PLAYER.radius);
   } else if (p.moving) {
-    const speed = PLAYER.speed * (1 + KILL_REWARD.speedBonus * boost) * (p.charge > 0 ? 0.75 : 1) * (p.slowT > 0 ? DEBUFFS.slowMult : 1);
+    const speed = PLAYER.speed * (1 + worn.speed) * (1 + KILL_REWARD.speedBonus * boost) * (p.charge > 0 ? 0.75 : 1) * (p.slowT > 0 ? DEBUFFS.slowMult : 1);
     moveBody(f, p, mx * speed * dt, my * speed * dt, PLAYER.radius);
   }
 
@@ -324,8 +450,10 @@ function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void {
 
   // --- menus
   if (p.menu) {
-    const prop = f.props.find((q) => q.id === p.menu!.propId);
-    if (!prop || dist(p.x, p.y, prop.x, prop.y) > PLAYER.interactRadius + 60) p.menu = null;
+    const m = p.menu;
+    const prop = f.props.find((q) => q.id === m.propId);
+    const at = prop ?? (m.kind === 'decorate' && m.tx !== undefined && m.ty !== undefined ? { x: center(m.tx), y: center(m.ty) } : null);
+    if (!at || dist(p.x, p.y, at.x, at.y) > PLAYER.interactRadius + 60) p.menu = null;
   }
   for (const a of cmd.actions) { doAction(w, p, a); if (w.floor !== f) return; } // an action may have taken us to another floor
   if (cmd.interact) { interact(w, p); if (w.floor !== f) return; }
@@ -347,7 +475,7 @@ function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void {
     if (st.melee) {
       if (cmd.fire && ready && p.fireCd <= 0) {
         p.fireCd = 1 / (st.fireRate * rate);
-        wear(w, p, g, st);
+        wearDown(w, p, g, st);
         meleeHit(w, p, { range: st.reach, arc: st.arc, damage: st.damage * levelDamageMult(p), knockback: st.knockback, critBonus: st.critBonus, lifesteal: st.lifesteal, stun: 0, kind: 'weapon' });
       }
     } else {
@@ -391,14 +519,68 @@ function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void {
 
   // --- legs: a kick that is always there, whatever you are holding (D39)
   if (cmd.kick && !p.menu && p.kickCd <= 0) {
-    const k = UNARMED.kick;
+    const k = UNARMED.kick, iron = worn.bootsArt === 'ironleg';
     p.kickCd = k.cooldown;
-    meleeHit(w, p, { range: k.range, arc: k.arc, damage: k.damage * unarmedMult(p), knockback: k.knockback, critBonus: 0, lifesteal: 0, stun: k.stun, kind: 'kick' });
+    meleeHit(w, p, { range: k.range * (iron ? ARMOR_TUNING.ironlegRange : 1), arc: k.arc, damage: k.damage * unarmedMult(p) * (iron ? ARMOR_TUNING.ironlegDamage : 1), knockback: k.knockback, critBonus: 0, lifesteal: 0, stun: k.stun, kind: 'kick' });
+  }
+
+  // --- the art woven into your robe
+  if (cmd.art && !p.menu && p.artCd <= 0 && worn.robeArt) useArt(w, p, worn.robeArt);
+}
+
+function useArt(w: World, p: Player, id: string): void {
+  const art = ARTS[id];
+  p.artCd = art.cooldown ?? 10;
+  const r = art.radius ?? 0;
+  w.events.push({ type: 'art', x: p.x, y: p.y, art: id, r });
+  const fighting = (e: { bossRoom: boolean }) => !e.bossRoom || w.floor.bossAwake;
+  if (id === 'frost') {
+    for (const e of w.enemies) {
+      if (e.dead || ENEMIES[e.type].boss || !fighting(e) || dist(p.x, p.y, e.x, e.y) > r + enemyRadius(e)) continue;
+      e.frozenT = Math.max(e.frozenT, art.time ?? 2.5);
+      e.angry = true;
+    }
+  } else if (id === 'fire') {
+    const dmg = (art.damage ?? 0) * unarmedMult(p) * RARITIES[p.robe?.rarity ?? 0].statMult;
+    for (const e of w.enemies) if (!e.dead && dist(p.x, p.y, e.x, e.y) <= r + enemyRadius(e) && !wallBetween(w.floor, p.x, p.y, e.x, e.y)) hurtEnemy(w, e, dmg, p);
+  } else if (id === 'summon') {
+    const n = art.count ?? 3;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      let x = p.x + Math.cos(a) * 44, y = p.y + Math.sin(a) * 44;
+      if (blocked(w.floor, x, y, 12)) { x = p.x; y = p.y; }
+      w.allies.push({ id: newId(w), ownerId: p.id, kind: 'skeleton', x, y, life: art.time ?? 15, cd: 0.4, damage: (art.damage ?? 8) * unarmedMult(p), facing: 1, moving: false, dead: false });
+    }
+  }
+}
+
+/** Friendly fighters: they go for the nearest enemy that is in the fight, hit it, and fade when their time is up. */
+function stepAllies(w: World, dt: number): void {
+  const t = ARMOR_TUNING, f = w.floor;
+  for (const a of w.allies) {
+    a.life -= dt; a.cd -= dt; a.moving = false;
+    if (a.life <= 0) { a.dead = true; continue; }
+    const owner = w.players.find((p) => p.id === a.ownerId) ?? null;
+    let tgt: { x: number; y: number } | null = null, reach = 0, foe = null as World['enemies'][number] | null, bd = t.allySight;
+    for (const e of w.enemies) {
+      if (e.dead || (e.bossRoom && !f.bossAwake)) continue;
+      const d = dist(a.x, a.y, e.x, e.y);
+      if (d < bd) { bd = d; foe = e; }
+    }
+    if (foe) { tgt = foe; reach = t.allyReach + enemyRadius(foe); }
+    else if (owner && !owner.dead && dist(a.x, a.y, owner.x, owner.y) > t.allyLeash * 0.4) { tgt = owner; reach = 50; }
+    if (!tgt) continue;
+    const dx = tgt.x - a.x, dy = tgt.y - a.y, d = Math.hypot(dx, dy) || 1;
+    a.facing = dx < 0 ? -1 : 1;
+    if (d > reach) { a.moving = moveBody(f, a, (dx / d) * t.allySpeed * dt, (dy / d) * t.allySpeed * dt, 11); }
+    else if (foe && a.cd <= 0) { a.cd = t.allyHitEvery; hurtEnemy(w, foe, a.damage, owner); }
+    // never left behind
+    if (owner && dist(a.x, a.y, owner.x, owner.y) > 900) { a.x = owner.x; a.y = owner.y; }
   }
 }
 
 /** Using a weapon wears it out (D40). At 0 it is broken: half damage until the blacksmith repairs it. */
-function wear(w: World, p: Player, g: Gear, st: EffectiveStats): void {
+function wearDown(w: World, p: Player, g: Gear, st: EffectiveStats): void {
   if (st.broken) return;
   // scaled by charge size so every kind of weapon lasts about the same number of charges
   g.durability = Math.max(0, g.durability - GEAR_TUNING.wearPerShot * st.wearMult * (12 / WEAPON_BASES[g.baseId].magSize));
@@ -440,7 +622,7 @@ function fireShot(w: World, p: Player, g: Gear, st: EffectiveStats, mult: number
   const rng = rngOf(w);
   const base = WEAPON_BASES[g.baseId];
   g.mag--;
-  wear(w, p, g, st);
+  wearDown(w, p, g, st);
   const mx = p.x + Math.cos(p.aim) * 18, my = p.y + Math.sin(p.aim) * 18;
   const spread = st.spread + p.bloom;
   if (base.bloom) p.bloom = Math.min(base.bloom.max, p.bloom + base.bloom.perShot);
@@ -472,38 +654,79 @@ function giveGear(p: Player, g: Gear): boolean {
   return false;
 }
 
+/** Put a robe or boots on. Returns what was being worn there before (or null). */
+function wear(p: Player, a: Armor | null, slot: 'robe' | 'boots' = a?.slot ?? 'robe'): Armor | null {
+  const old = p[slot];
+  p[slot] = a;
+  refreshMaxHp(p);
+  return old;
+}
+
 // ---------------------------------------------------------------- using things
 
-export interface InteractTarget { prop?: Prop; gearPickupId?: number; label: string }
+export interface InteractTarget { prop?: Prop; pickupId?: number; spot?: { tx: number; ty: number }; label: string }
 
 /** What is the player standing next to that E would use? Also used by the screen to show the prompt. */
 export function interactTarget(w: World, p: Player): InteractTarget | null {
   let best: InteractTarget | null = null, bd = Infinity;
   for (const q of w.pickups) {
-    if (q.kind !== 'gear' || q.dead) continue;
+    if ((q.kind !== 'gear' && q.kind !== 'armor') || q.dead) continue;
     const d = dist(p.x, p.y, q.x, q.y);
     if (d < 44 && d < bd) {
       bd = d;
-      const name = gearName(q.gear!);
-      best = { gearPickupId: q.id, label: !p.weapon ? `take the ${name}` : !p.offhand ? `pick up the ${name} (your ${gearName(p.weapon)} goes to the second slot)` : `swap your ${gearName(p.weapon)} for the ${name}` };
+      if (q.armor) {
+        const old = p[q.armor.slot];
+        best = { pickupId: q.id, label: old ? `swap your ${armorName(old)} for the ${armorName(q.armor)}` : `put on the ${armorName(q.armor)}` };
+      } else {
+        const name = gearName(q.gear!);
+        best = { pickupId: q.id, label: !p.weapon ? `take the ${name}` : !p.offhand ? `pick up the ${name} (your ${gearName(p.weapon)} goes to the second slot)` : `swap your ${gearName(p.weapon)} for the ${name}` };
+      }
     }
   }
   const labels: Partial<Record<Prop['kind'], string>> = {
     furnace: 'use the REFINING FURNACE', healer: 'see the HEALER', shop: 'browse the SHOP', smith: 'see the BLACKSMITH', storage: 'open your STORAGE',
-    stele: 'read the STELE OF INCARNATIONS', worldGate: 'step up to the WORLD GATE',
+    stele: 'read the STELE OF INCARNATIONS', worldGate: 'step up to the WORLD GATE', altar: 'kneel at the ALTAR OF THE TRUE FORM',
+    home: 'go into YOUR HOUSE', door: 'go outside', mirror: 'look in the MIRROR',
   };
+  const done = w.run.ascended;
+  // in your house: the tile you are facing
+  const faceX = Math.floor((p.x + Math.cos(p.aim) * 46) / TILE), faceY = Math.floor((p.y + Math.sin(p.aim) * 46) / TILE);
   for (const q of w.floor.props) {
     const d = dist(p.x, p.y, q.x, q.y) - 20;
     if (d > PLAYER.interactRadius || d >= bd) continue;
+    if (q.kind === 'furniture') {
+      // only the piece you face (or stand on), so furniture can be put side by side
+      const qx = Math.floor(q.x / TILE), qy = Math.floor(q.y / TILE);
+      if (!(qx === faceX && qy === faceY) && !(qx === Math.floor(p.x / TILE) && qy === Math.floor(p.y / TILE))) continue;
+    }
     let label = labels[q.kind];
     if (q.kind === 'portal' && q.open) {
-      label = !w.floor.def.final ? 'climb to the NEXT FLOOR' : allSegmentsCleared(w) && w.loc.kind === 'tower' && w.loc.segment === SEGMENTS.length - 1 ? 'step into the LIGHT' : 'return to the OVERWORLD';
+      label = !w.floor.def.final ? 'climb to the NEXT FLOOR' : allSegmentsCleared(w) && !done ? 'step into the LIGHT' : 'return to the OVERWORLD';
     } else if (q.kind === 'towerGate') {
-      label = allSegmentsCleared(w) ? 'the tower is conquered: ASCEND' : `enter the TOWER: ${SEGMENTS[w.run.segmentsCleared].name}`;
+      label = done ? 'step up to the TOWER' : allSegmentsCleared(w) ? 'the tower is conquered: ASCEND' : `enter the TOWER: ${segmentAt(w.run, w.run.segmentsCleared).name}`;
+    } else if (q.kind === 'chest') {
+      label = q.open ? undefined : 'open the CHEST';
+    } else if (q.kind === 'furniture') {
+      label = `${FURNITURE[q.look ?? '']?.name ?? 'furniture'}: use or take away`;
     }
     if (label) { bd = d; best = { prop: q, label }; }
   }
+  if (!best && w.loc.kind === 'house') {
+    // D10: an empty spot in front of you is somewhere to put furniture
+    if (spotFree(w, p, faceX, faceY)) best = { spot: { tx: faceX, ty: faceY }, label: 'put furniture here' };
+  }
   return best;
+}
+
+/** Can a piece of furniture go on this tile of the house? */
+function spotFree(w: World, p: Player, tx: number, ty: number): boolean {
+  const f = w.floor;
+  if (tileAt(f, tx, ty) !== T_FLOOR) return false;
+  if (f.props.some((q) => Math.floor(q.x / TILE) === tx && Math.floor(q.y / TILE) === ty)) return false;
+  if (Math.floor(p.x / TILE) === tx && Math.floor(p.y / TILE) === ty) return false;
+  const door = f.props.find((q) => q.kind === 'door');
+  if (door && Math.abs(Math.floor(door.x / TILE) - tx) <= 1 && ty >= f.h - 3) return false; // keep the way out clear
+  return true;
 }
 
 function openMenu(w: World, p: Player, kind: NonNullable<Player['menu']>['kind'], prop: Prop): void {
@@ -515,47 +738,68 @@ function interact(w: World, p: Player): void {
   if (p.menu) { p.menu = null; return; }
   const t = interactTarget(w, p);
   if (!t) return;
-  if (t.gearPickupId !== undefined) {
-    const pk = w.pickups.find((q) => q.id === t.gearPickupId)!;
-    takeFromFloor(w, p, pk.gear!);
+  if (t.pickupId !== undefined) {
+    const pk = w.pickups.find((q) => q.id === t.pickupId)!;
+    takeFromFloor(w, p, pk.armor ?? pk.gear!);
     pk.dead = true;
     return;
   }
+  if (t.spot) { p.menu = { kind: 'decorate', propId: -1, tx: t.spot.tx, ty: t.spot.ty }; w.events.push({ type: 'sound', name: 'menu' }); return; }
   const prop = t.prop!;
   switch (prop.kind) {
-    case 'furnace': case 'healer': case 'shop': case 'smith': case 'storage': case 'stele':
+    case 'furnace': case 'healer': case 'shop': case 'smith': case 'storage': case 'stele': case 'altar': case 'mirror': case 'furniture':
       openMenu(w, p, prop.kind, prop); break;
     case 'worldGate': openMenu(w, p, 'rebirth', prop); break;
-    case 'towerGate': openMenu(w, p, allSegmentsCleared(w) ? 'ascend' : 'tower', prop); break;
+    case 'towerGate': openMenu(w, p, allSegmentsCleared(w) && !w.run.ascended ? 'ascend' : 'tower', prop); break;
+    case 'home': enterHouse(w); break;
+    case 'door': leaveHouse(w); break;
+    case 'chest': openChest(w, prop); break;
     case 'portal':
       if (w.loc.kind !== 'tower') break;
       if (!w.floor.def.final) enterTower(w, w.loc.segment, w.loc.floor + 1);
-      else if (allSegmentsCleared(w)) openMenu(w, p, 'ascend', prop); // the last ruler has fallen: ascend now, or go home first
+      else if (allSegmentsCleared(w) && !w.run.ascended) openMenu(w, p, 'ascend', prop); // the last ruler has fallen: ascend now, or go home first
       else enterTown(w);
       break;
   }
 }
 
-/** Pick a weapon up off the floor. With a free slot you keep everything; otherwise the one in your hands is dropped. */
-function takeFromFloor(w: World, p: Player, g: Gear): void {
-  if (p.weapon && p.offhand) {
-    const drop = spawnPickup(w, 'gear', p.x, p.y + 30, 0, p.weapon, 0);
-    drop.vx = 0; drop.vy = 0;
-    equip(p, g);
-  } else if (p.weapon) {
-    p.offhand = p.weapon;
-    equip(p, g);
-  } else equip(p, g);
-  w.events.push({ type: 'pickup', kind: 'gear', value: g.rarity, playerId: p.id });
+/** A treasure chest: gems, and often a weapon, a robe or boots. */
+function openChest(w: World, prop: Prop): void {
+  if (prop.open) return;
+  prop.open = true;
+  const rng = rngOf(w), level = w.floor.def.level ?? 1;
+  w.run.chests++;
+  dropGems(w, prop.x, prop.y + 30, DROPS.chestGems * (1 + (level - 1) * DROPS.chestGemsPerLevel) * rng.range(0.7, 1.4), 90);
+  if (rng.chance(DROPS.chestGearChance)) {
+    const pk = dropItem(w, prop.x, prop.y + 40, rollItem(newId(w), rng, levelLuck(level, DROPS.chestLuck), rarityCap(level)), 0);
+    pk.vx = 0; pk.vy = 0;
+  } else spawnPickup(w, 'qi', prop.x, prop.y + 30, 1, undefined, 60);
+  w.events.push({ type: 'chest', x: prop.x, y: prop.y });
 }
 
-export function repairCostOf(g: Gear | null): number {
+/** Pick something up off the floor. A weapon goes to a free slot (else the one in your hands is dropped); a robe or boots are put on (the old ones are dropped). */
+function takeFromFloor(w: World, p: Player, it: Item): void {
+  const leave = (old: Item) => { const drop = dropItem(w, p.x, p.y + 30, old, 0); drop.vx = 0; drop.vy = 0; };
+  if (isArmor(it)) {
+    const old = wear(p, it);
+    if (old) leave(old);
+  } else if (p.weapon && p.offhand) {
+    leave(p.weapon);
+    equip(p, it);
+  } else if (p.weapon) {
+    p.offhand = p.weapon;
+    equip(p, it);
+  } else equip(p, it);
+  w.events.push({ type: 'pickup', kind: isArmor(it) ? it.slot : 'gear', value: it.rarity, playerId: p.id });
+}
+
+export function repairCostOf(g: Item | null): number {
   if (!g) return 0;
   return Math.ceil((GEAR_TUNING.maxDurability - g.durability) * TOWN.repairPricePerPoint * (1 + g.rarity * TOWN.repairRarityMult));
 }
 /** The blacksmith repairs everything you are carrying. */
 export function repairCost(p: Player): number {
-  return repairCostOf(p.weapon) + repairCostOf(p.offhand);
+  return repairCostOf(p.weapon) + repairCostOf(p.offhand) + repairCostOf(p.robe) + repairCostOf(p.boots);
 }
 export function healCost(p: Player): number {
   return Math.ceil((p.maxHp - p.hp) * TOWN.healPricePerHp);
@@ -565,8 +809,8 @@ function doAction(w: World, p: Player, a: Action): void {
   if (a.type === 'closeMenu') { p.menu = null; return; }
   if (!p.menu) return;
   const menu = p.menu.kind;
-  const prop = w.floor.props.find((q) => q.id === p.menu!.propId);
-  if (!prop) return;
+  const prop = w.floor.props.find((q) => q.id === p.menu!.propId) ?? ({ id: -1 } as Prop);
+  if (prop.id < 0 && menu !== 'decorate') return;
   const deny = () => { w.events.push({ type: 'sound', name: 'deny' }); };
   const done = (sound = 'buy') => { w.events.push({ type: 'sound', name: sound }); w.events.push({ type: 'save' }); };
   const run = w.run;
@@ -609,13 +853,19 @@ function doAction(w: World, p: Player, a: Action): void {
     }
     case 'buy': {
       if (menu !== 'shop') return;
-      const item = run.shop[a.index];
-      if (!item || p.gems < item.price) return deny();
-      if (!giveGear(p, item.gear)) {
+      const entry = run.shop[a.index];
+      if (!entry || p.gems < entry.price) return deny();
+      const it = entry.item;
+      if (isArmor(it)) {
+        // you put it on; what you were wearing goes to storage
+        if (p[it.slot] && run.storage.length >= TOWN.storageSlots) return deny();
+        const old = wear(p, it);
+        if (old) run.storage.push(old);
+      } else if (!giveGear(p, it)) {
         if (run.storage.length >= TOWN.storageSlots) return deny();
-        run.storage.push(item.gear); // hands full: it is sent to your storage
+        run.storage.push(it); // hands full: it is sent to your storage
       }
-      p.gems -= item.price;
+      p.gems -= entry.price;
       run.shop.splice(a.index, 1);
       return done();
     }
@@ -624,32 +874,41 @@ function doAction(w: World, p: Player, a: Action): void {
       const cost = repairCost(p);
       if (cost <= 0 || p.gems < cost) return deny();
       p.gems -= cost;
-      for (const g of [p.weapon, p.offhand]) if (g) g.durability = GEAR_TUNING.maxDurability;
+      for (const g of [p.weapon, p.offhand, p.robe, p.boots]) if (g) g.durability = GEAR_TUNING.maxDurability;
+      refreshMaxHp(p);
       return done('repair');
     }
     case 'store': {
       if (menu !== 'storage') return;
-      const g = a.slot === 'weapon' ? p.weapon : p.offhand;
+      const g = p[a.slot];
       if (!g || run.storage.length >= TOWN.storageSlots) return deny();
       run.storage.push(g);
-      if (a.slot === 'weapon') equip(p, null); else p.offhand = null;
+      if (a.slot === 'weapon') equip(p, null); else if (a.slot === 'offhand') p.offhand = null; else wear(p, null, a.slot);
       return done('switch');
     }
     case 'take': {
       if (menu !== 'storage') return;
       const g = run.storage[a.index];
       if (!g) return deny();
-      if (giveGear(p, g)) run.storage.splice(a.index, 1);
+      if (isArmor(g)) {
+        const old = wear(p, g);
+        if (old) run.storage[a.index] = old; else run.storage.splice(a.index, 1); // it swaps with what you were wearing
+      } else if (giveGear(p, g)) run.storage.splice(a.index, 1);
       else { run.storage[a.index] = p.weapon!; equip(p, g); } // both slots full: it swaps with the one in your hands
       return done('switch');
     }
-    case 'enterTower':
-      if (menu !== 'tower' || allSegmentsCleared(w)) return;
+    case 'enterTower': {
+      if (menu !== 'tower') return;
+      // a world you have ascended from can be climbed again, any land you like; otherwise it is always the next one
+      if (!run.ascended && allSegmentsCleared(w)) return;
+      const seg = run.ascended ? a.segment ?? 0 : run.segmentsCleared;
+      if (seg < 0 || seg >= run.order.length) return;
       p.menu = null;
-      enterTower(w, run.segmentsCleared, 0);
+      enterTower(w, seg, 0);
       return;
+    }
     case 'ascend':
-      if (menu !== 'ascend' || !allSegmentsCleared(w)) return;
+      if (menu !== 'ascend' || !allSegmentsCleared(w) || run.ascended) return;
       p.menu = null;
       ascend(w);
       return;
@@ -658,10 +917,59 @@ function doAction(w: World, p: Player, a: Action): void {
       p.menu = null;
       enterTown(w);
       return;
+    case 'toHeaven':
+      if (menu !== 'tower' || !run.ascended) return;
+      p.menu = null;
+      toHeaven(w);
+      return;
+    case 'revisit':
+      if (menu !== 'rebirth' || w.loc.kind !== 'heaven') return;
+      p.menu = null;
+      revisit(w);
+      return;
     case 'rebirth':
       if (menu !== 'rebirth' || w.loc.kind !== 'heaven') return;
-      rebirth(w, a.difficulty);
+      rebirth(w, a.difficulty, a.echo);
       return;
+    case 'imprint':
+      if (menu !== 'altar' || w.loc.kind !== 'heaven') return;
+      if (!imprint(w, p, a.from, a.index)) deny();
+      return;
+    case 'setLook':
+      if (menu !== 'mirror') return;
+      p.look = cleanLook(a.look);
+      return done('switch');
+    case 'place': {
+      // D10: put a piece of furniture on the spot you chose
+      const m = p.menu, def = FURNITURE[a.id];
+      if (menu !== 'decorate' || w.loc.kind !== 'house' || !def || m.tx === undefined || m.ty === undefined) return;
+      if (p.gems < def.price || run.house.length >= HOUSE.maxPieces || !spotFree(w, p, m.tx, m.ty)) return deny();
+      p.gems -= def.price;
+      run.house.push({ id: def.id, tx: m.tx, ty: m.ty, solid: def.solid });
+      w.floor.props.push({ id: newId(w), kind: 'furniture', x: center(m.tx), y: center(m.ty), look: def.id });
+      if (def.solid) w.floor.tiles[m.ty * w.floor.w + m.tx] = T_SOLID;
+      p.menu = null;
+      w.events.push({ type: 'props' });
+      return done();
+    }
+    case 'removeFurniture': {
+      if (menu !== 'furniture' || w.loc.kind !== 'house' || prop.kind !== 'furniture') return;
+      const tx = Math.floor(prop.x / TILE), ty = Math.floor(prop.y / TILE);
+      run.house = run.house.filter((h) => h.tx !== tx || h.ty !== ty);
+      w.floor.props = w.floor.props.filter((q) => q !== prop);
+      w.floor.tiles[ty * w.floor.w + tx] = T_FLOOR;
+      p.gems += Math.floor((FURNITURE[prop.look ?? '']?.price ?? 0) * HOUSE.refund);
+      p.menu = null;
+      w.events.push({ type: 'props' });
+      return done('switch');
+    }
+    case 'rest':
+      // sleeping in your own bed mends you
+      if (menu !== 'furniture' || !FURNITURE[prop.look ?? '']?.rest) return;
+      healPlayer(p, p.maxHp);
+      p.menu = null;
+      w.events.push({ type: 'text', x: p.x, y: p.y - 60, text: 'You wake rested.', color: 0x7fe0a0 });
+      return done('respawn');
   }
 }
 
@@ -862,7 +1170,7 @@ function stepPickups(w: World, dt: number): void {
     pk.vx *= fr; pk.vy *= fr;
     const nx = pk.x + pk.vx * dt, ny = pk.y + pk.vy * dt;
     if (tileHeight(tileAtWorld(w.floor, nx, ny)) < 20) { pk.x = nx; pk.y = ny; } else { pk.vx = 0; pk.vy = 0; }
-    if (pk.kind === 'gear') continue; // gear is picked up with E, and never fades
+    if (pk.kind === 'gear' || pk.kind === 'armor') continue; // gear is picked up with E, and never fades
     if (pk.age > DROPS.pickupLife) { pk.dead = true; continue; }
     if (pk.age < 0.35) continue;
     for (const p of w.players) {

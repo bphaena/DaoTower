@@ -10,6 +10,7 @@ export const T_WALL = 1;
 export const T_LOW = 2; // low obstacle: blocks walking, but shots fly over it
 export const T_SOLID = 5; // invisible solid under a tall prop (furnace, pillar, market stall...)
 export const T_BOSS = 6; // guardian room floor
+export const T_POOL = 8; // water, lava or bog: blocks walking, shots fly over it
 
 export interface Gear {
   id: number;
@@ -27,8 +28,29 @@ export interface Gear {
   lockLines: StatLine[];
 }
 
-export type MenuKind = 'furnace' | 'healer' | 'shop' | 'smith' | 'storage' | 'tower' | 'ascend' | 'stele' | 'rebirth';
-export type MenuState = null | { kind: MenuKind; propId: number };
+// Robes and boots: worn, not held. They soak up damage, add a stat, and sometimes carry an art.
+export type ArmorSlot = 'robe' | 'boots';
+export interface Armor {
+  id: number;
+  slot: ArmorSlot;
+  baseId: string;
+  rarity: number;
+  roll: number; // how good this one's armour is (like a weapon's lines)
+  stat: string | null; // robes: the extra stat it gives (see ROBE_STATS)
+  statRoll: number;
+  art: string | null; // the art woven into it, if any (see ARTS)
+  durability: number;
+}
+export type Item = Gear | Armor;
+
+// D-custom — how your cultivator looks. Indexes into the lists in src/data/looks.ts.
+export interface PlayerLook { hair: number; hairColor: number; band: number; skin: number; robe: number }
+
+/** One piece of furniture in your house. */
+export interface Furniture { id: string; tx: number; ty: number; solid: boolean }
+
+export type MenuKind = 'furnace' | 'healer' | 'shop' | 'smith' | 'storage' | 'tower' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar';
+export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number };
 
 export interface Player {
   id: number;
@@ -36,6 +58,7 @@ export interface Player {
   aim: number; // radians
   // dash (Shift) and parry (Space)
   dashT: number; dashCd: number; dashX: number; dashY: number;
+  dashN: number; // dashes ready to use (boots can give a second one)
   parryT: number; parryCd: number;
   parryFlash: number; // counts down after a successful parry (for the screen)
   slowT: number; weakT: number; // debuffs
@@ -43,6 +66,11 @@ export interface Player {
   // two weapon slots. null in your hands = bare fists
   weapon: Gear | null;
   offhand: Gear | null;
+  // what you wear
+  robe: Armor | null;
+  boots: Armor | null;
+  artCd: number; // time until your robe's art can be used again
+  look: PlayerLook;
   switchT: number;
   burstLeft: number; burstT: number; // burst weapons
   charge: number; // charge weapons: how long the button has been held
@@ -56,6 +84,7 @@ export interface Player {
   hp: number; maxHp: number;
   gems: number;
   level: number; xp: number; // cultivation
+  boon: number; // the true form's gift to this life: this much more health and damage (0.12 = +12%)
   boostT: number; boostStacks: number; // battle momentum
   invuln: number;
   hurtT: number;
@@ -63,6 +92,20 @@ export interface Player {
   deathX: number; deathY: number;
   menu: MenuState;
   kills: number;
+}
+
+// A friendly fighter called up by an art. It fights beside you for a while, then fades.
+export interface Ally {
+  id: number;
+  ownerId: number;
+  kind: string;
+  x: number; y: number;
+  life: number;
+  cd: number;
+  damage: number;
+  facing: number;
+  moving: boolean;
+  dead: boolean;
 }
 
 export interface Enemy {
@@ -83,6 +126,8 @@ export interface Enemy {
   hurtT: number;
   buffT: number;
   stunT: number; // parried or kicked: cannot act, takes extra damage
+  frozenT: number; // frozen by an art: cannot act
+  champion: boolean; // a mini boss leading its pack
   kx: number; ky: number; // knockback speed
   n: number; // shots fired so far in the current attack
   a: number; // spare angle (spirals)
@@ -123,12 +168,13 @@ export interface Projectile {
 
 export interface Pickup {
   id: number;
-  kind: 'gems' | 'qi' | 'health' | 'gear';
+  kind: 'gems' | 'qi' | 'health' | 'gear' | 'armor';
   x: number; y: number;
   vx: number; vy: number;
   value: number;
   gear?: Gear;
-  keep?: boolean; // gear dropped by a death on Hard: it stays put, and is remembered by the save
+  armor?: Armor;
+  keep?: boolean; // dropped by a death on Hard: it stays put, and is remembered by the save
   age: number;
   dead: boolean;
 }
@@ -185,14 +231,16 @@ export type PropKind =
   | 'sealSign' // marks a guardian room's door
   | 'towerGate' | 'healer' | 'shop' | 'smith' | 'storage' // the overworld
   | 'house' | 'npc' // overworld scenery
-  | 'stele' | 'worldGate'; // the Heavenly Realm
+  | 'chest' // treasure, out on a tower floor
+  | 'home' | 'door' | 'mirror' | 'furniture' // your house
+  | 'stele' | 'worldGate' | 'altar'; // the Heavenly Realm
 
 export interface Prop {
   id: number;
   kind: PropKind;
   x: number; y: number;
-  open?: boolean; // portal
-  look?: string; // npc: which character picture
+  open?: boolean; // portal, chest
+  look?: string; // npc: which character picture. furniture: which piece
   // refining furnace state
   refineT?: number;
   refinePlayer?: number;
@@ -219,11 +267,12 @@ export interface Floor {
 // Where the party is.
 export type Location =
   | { kind: 'town' }
-  | { kind: 'tower'; segment: number; floor: number }
+  | { kind: 'tower'; segment: number; floor: number } // segment = how far up the climb (0 = the first land of this world)
+  | { kind: 'house' }
   | { kind: 'heaven' };
 
 // One weapon for sale in the overworld shop.
-export interface ShopItem { gear: Gear; price: number }
+export interface ShopItem { item: Item; price: number }
 
 // A finished journey, kept for good (D47, D42: V2 turns these into the true form).
 export interface RunRecord {
@@ -237,17 +286,28 @@ export interface RunRecord {
   segmentsCleared: number;
   year: number;
   weapon: string; // the weapon in hand at the end
+  // V2: what the life was worth to the true form (D52), and the deeds that made it so
+  value: number;
+  champions: number; chests: number; breakthroughs: number;
+  lands: string[]; // the order this world's lands came in
+  imprint: string | null; // what was copied to the true form from this life (D51)
   where: string; // where it ended
   at: number | null; // real-world time it ended (ms since 1970); stamped by whoever saves it
 }
 
 // The journey in progress: everything about it that is not on the current floor.
 export interface Run {
-  seed: number; // decides the layout of every floor of this world
+  seed: number; // decides the layout of every floor of this world, and the order of its lands
+  order: number[]; // which land (index into SEGMENTS) stands at each step of the climb
+  incarnation: number; // 1 = your first life
+  boon: number; // the true form's gift to this life: this much more health and damage (0.12 = +12%)
+  imprinted: boolean; // has this life's one copy to the true form been made (D51)
+  house: Furniture[]; // D10
+  champions: number; chests: number;
   difficulty: DifficultyId;
   segmentsCleared: number;
   year: number;
-  storage: Gear[];
+  storage: Item[];
   shop: ShopItem[];
   ascended: boolean;
   kills: number; deaths: number; seconds: number; refines: number; breakthroughs: number; parries: number; gemsEarned: number;
@@ -279,6 +339,10 @@ export type SimEvent =
   | { type: 'ascended' }
   | { type: 'bossRoomCleared' }
   | { type: 'bossRoomEntered'; boss: string }
+  | { type: 'art'; x: number; y: number; art: string; r: number }
+  | { type: 'chest'; x: number; y: number }
+  | { type: 'props' } // the furniture changed: redraw it
+  | { type: 'imprint'; name: string }
   | { type: 'save' }; // a good moment to write the save
 
 export type Action =
@@ -288,12 +352,19 @@ export type Action =
   | { type: 'buy'; index: number } // a weapon from the shop's stock
   | { type: 'buyQi' }
   | { type: 'repair' }
-  | { type: 'store'; slot: 'weapon' | 'offhand' }
+  | { type: 'store'; slot: 'weapon' | 'offhand' | 'robe' | 'boots' }
   | { type: 'take'; index: number }
-  | { type: 'enterTower' }
+  | { type: 'enterTower'; segment?: number } // segment: only in a world you have already ascended from, where any land can be climbed again
   | { type: 'ascend' }
   | { type: 'returnTown' }
-  | { type: 'rebirth'; difficulty: DifficultyId }
+  | { type: 'rebirth'; difficulty: DifficultyId; echo: number } // a new incarnation. echo = which vault item to bring (-1 = none)
+  | { type: 'revisit' } // from the Heavenly Realm, back to the world you left
+  | { type: 'toHeaven' } // and back again
+  | { type: 'imprint'; from: 'weapon' | 'offhand' | 'robe' | 'boots' | 'storage'; index: number }
+  | { type: 'place'; id: string }
+  | { type: 'removeFurniture' }
+  | { type: 'rest' }
+  | { type: 'setLook'; look: PlayerLook }
   | { type: 'closeMenu' };
 
 // What one player wants to do this step. The simulation only ever sees these.
@@ -302,6 +373,7 @@ export interface InputCmd {
   aimX: number; aimY: number; // world position being aimed at
   fire: boolean;
   kick: boolean;
+  art: boolean; // use your robe's art
   dash: boolean;
   parry: boolean;
   switchWeapon: boolean;
@@ -311,7 +383,7 @@ export interface InputCmd {
 }
 
 export function emptyInput(): InputCmd {
-  return { moveX: 0, moveY: 0, aimX: 0, aimY: 0, fire: false, kick: false, dash: false, parry: false, switchWeapon: false, reload: false, interact: false, actions: [] };
+  return { moveX: 0, moveY: 0, aimX: 0, aimY: 0, fire: false, kick: false, art: false, dash: false, parry: false, switchWeapon: false, reload: false, interact: false, actions: [] };
 }
 
 export interface World {
@@ -322,8 +394,10 @@ export interface World {
   floor: Floor;
   run: Run;
   records: RunRecord[]; // every finished journey on this save, oldest first
+  vault: Item[]; // D51: what your true form holds, one thing copied from each life that ascended
   players: Player[]; // never assume there is exactly one
   enemies: Enemy[];
+  allies: Ally[];
   projectiles: Projectile[];
   pickups: Pickup[];
   shockwaves: Shockwave[];

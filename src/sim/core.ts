@@ -1,13 +1,12 @@
 // Shared game-rule helpers: movement against the map, damage, kills, drops, cultivation.
 
 import { CULTIVATION, DEATH, DEBUFFS, DROPS, GEM_DENOMS, KILL_REWARD, PARRY, PLAYER, TILE, TOWN, TUNING, UNARMED } from '../data/balance';
-import { ENEMIES, LEVEL_SCALING } from '../data/enemies';
-import { THEMES } from '../data/floors';
-import { RARITIES } from '../data/rarities';
-import { effectiveStats, rollGear } from './gear';
+import { CHAMPION, ENEMIES, LEVEL_SCALING } from '../data/enemies';
+import { SEGMENTS, THEMES } from '../data/floors';
+import { effectiveStats, isArmor, itemValue, levelLuck, rarityCap, refreshMaxHp, rollArmor, rollGear, rollItem, wornStats } from './gear';
 import { portalOf, tileAt, tileAtWorld, tileHeight } from './map';
 import { Rng } from './rng';
-import { T_BOSS, type Enemy, type Floor, type Gear, type Pickup, type Player, type Projectile, type World } from './types';
+import { T_BOSS, type Enemy, type Floor, type Gear, type Item, type Pickup, type Player, type Projectile, type World } from './types';
 
 // One random stream per world. Kept outside the World object so the World stays plain data.
 const rngs = new WeakMap<World, Rng>();
@@ -55,7 +54,7 @@ export function wallBetween(f: Floor, ax: number, ay: number, bx: number, by: nu
 /** How big an enemy's body is (a sorcerer grows in its second form). */
 export function enemyRadius(e: Enemy): number {
   const def = ENEMIES[e.type];
-  return def.radius * (def.behavior === 'sorcerer' && e.phase === 2 ? def.ai.giantScale : 1);
+  return def.radius * (def.behavior === 'sorcerer' && e.phase === 2 ? def.ai.giantScale : 1) * (e.champion ? 1.2 : 1);
 }
 
 // ------------------------------------------------------------------ cultivation
@@ -70,11 +69,12 @@ export function realmName(level: number): string {
   return `${c.realms[realm]} ${stage}`;
 }
 /** Weapon damage bonus from cultivation level. */
+/** Everything that multiplies a weapon's damage: cultivation level, the true form's boon, a robe's bonus. */
 export function levelDamageMult(p: Player): number {
-  return 1 + (p.level - 1) * CULTIVATION.damagePerLevel;
+  return (1 + (p.level - 1) * CULTIVATION.damagePerLevel) * (1 + p.boon) * (1 + wornStats(p).damage);
 }
 export function unarmedMult(p: Player): number {
-  return 1 + (p.level - 1) * UNARMED.damagePerLevel;
+  return (1 + (p.level - 1) * UNARMED.damagePerLevel) * (1 + p.boon) * (1 + wornStats(p).damage);
 }
 /** What one full hit of whatever the player is holding is worth (used by parries). */
 export function hitPower(p: Player): number {
@@ -88,8 +88,9 @@ export function gainXp(w: World, p: Player, amount: number): void {
   while (p.xp >= xpToNext(p.level)) {
     p.xp -= xpToNext(p.level);
     p.level++;
-    p.maxHp += CULTIVATION.hpPerLevel;
-    if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + CULTIVATION.hpPerLevel);
+    const before = p.maxHp;
+    refreshMaxHp(p);
+    if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + Math.max(0, p.maxHp - before));
     w.events.push({ type: 'levelUp', x: p.x, y: p.y, level: p.level });
   }
 }
@@ -143,6 +144,13 @@ export function spawnPickup(w: World, kind: Pickup['kind'], x: number, y: number
   w.pickups.push(p);
   return p;
 }
+/** Leave a weapon, a robe or a pair of boots on the ground. */
+export function dropItem(w: World, x: number, y: number, it: Item, burst = 60): Pickup {
+  if (!isArmor(it)) return spawnPickup(w, 'gear', x, y, 0, it, burst);
+  const pk = spawnPickup(w, 'armor', x, y, 0, undefined, burst);
+  pk.armor = it;
+  return pk;
+}
 
 /** Drop gems worth `total`, as a handful of gem pickups. */
 export function dropGems(w: World, x: number, y: number, total: number, burst = 120): void {
@@ -170,7 +178,8 @@ export function healPlayer(p: Player, amount: number): void {
 export function damagePlayer(w: World, p: Player, amount: number, hazard = false): boolean {
   if (p.dead || w.status !== 'playing') return false;
   if (hazard ? p.tickT > 0 || p.dashT > 0 : p.invuln > 0) return false;
-  amount = Math.max(1, Math.round(amount));
+  // robes and boots: every point of armour takes 1% off the hit
+  amount = Math.max(1, Math.round(amount * (1 - wornStats(p).armor / 100)));
   p.hp -= amount;
   if (hazard) p.tickT = PLAYER.hurtInvuln; else p.invuln = PLAYER.hurtInvuln;
   p.hurtT = 0.25;
@@ -188,7 +197,7 @@ export function damagePlayer(w: World, p: Player, amount: number, hazard = false
 }
 
 export function enemyDamageMult(e: Enemy): number {
-  return (1 + (e.level - 1) * LEVEL_SCALING.damagePerLevel) * TUNING.enemyDamage;
+  return (1 + (e.level - 1) * LEVEL_SCALING.damagePerLevel) * TUNING.enemyDamage * (e.champion ? CHAMPION.damage : 1);
 }
 
 /**
@@ -202,7 +211,7 @@ export function hurtEnemy(w: World, e: Enemy, baseDamage: number, by: Player | n
   if (e.state === 'morph') return 0;
   if (by && by.weakT > 0) baseDamage *= DEBUFFS.weakMult;
   if (e.stunT > 0) baseDamage *= PARRY.stunnedDamageTaken;
-  const crit = rngOf(w).chance(PLAYER.baseCritChance + critBonus);
+  const crit = rngOf(w).chance(PLAYER.baseCritChance + critBonus + (by ? wornStats(by).crit : 0));
   const amount = Math.max(1, Math.round(baseDamage * (crit ? PLAYER.critMult : 1)));
   e.hp -= amount;
   e.hurtT = 0.12;
@@ -228,22 +237,32 @@ export function killEnemy(w: World, e: Enemy, by: Player | null): void {
     by.boostStacks = Math.min(KILL_REWARD.maxStacks, by.boostStacks + 1);
   }
   // cultivation: the whole party learns from every kill
-  const xp = def.xp * (1 + (e.level - 1) * CULTIVATION.xpPerEnemyLevel);
+  const big = e.champion ? CHAMPION : null;
+  const xp = def.xp * (1 + (e.level - 1) * CULTIVATION.xpPerEnemyLevel) * (big ? big.xp : 1);
   for (const p of w.players) gainXp(w, p, xp);
 
   if (def.gems > 0) {
     const bonus = by?.weapon ? effectiveStats(by.weapon).gemBonus : 0;
-    dropGems(w, e.x, e.y, def.gems * (1 + (e.level - 1) * LEVEL_SCALING.gemsPerLevel) * (1 + bonus) * rng.range(0.7, 1.3), def.boss ? 220 : 120);
+    dropGems(w, e.x, e.y, def.gems * (1 + (e.level - 1) * LEVEL_SCALING.gemsPerLevel) * (1 + bonus) * rng.range(0.7, 1.3) * (big ? big.gems : 1), def.boss || big ? 220 : 120);
   }
-  if (!def.boss) {
+  // what can drop depends on how far up the climb this floor is
+  const cap = rarityCap(e.level);
+  const drop = (luck: number, burst = 60) => dropItem(w, e.x, e.y, rollItem(newId(w), rng, levelLuck(e.level, luck), cap), burst);
+  if (big) {
+    // a champion always leaves something behind
+    w.run.champions++;
+    drop(big.luck);
+    spawnPickup(w, 'health', e.x, e.y, DROPS.healthAmount, undefined, 160);
+    w.events.push({ type: 'text', x: e.x, y: e.y - 60, text: 'CHAMPION SLAIN', color: 0xffd23e });
+  } else if (!def.boss) {
     if (rng.chance(DROPS.qiChance)) spawnPickup(w, 'qi', e.x, e.y, 1);
     if (rng.chance(DROPS.healthChance)) spawnPickup(w, 'health', e.x, e.y, DROPS.healthAmount);
-    if (rng.chance(DROPS.gearChance)) spawnPickup(w, 'gear', e.x, e.y, 0, rollGear(newId(w), rng, 1), 60);
+    if (rng.chance(DROPS.gearChance)) drop(1);
   } else {
-    // a guardian leaves a (lucky) weapon behind; a segment's ruler leaves more, and luckier
+    // a guardian leaves a (lucky) weapon behind; a land's ruler leaves more, and luckier
     const luck = def.ruler ? DROPS.rulerLuck : DROPS.guardianLuck;
-    spawnPickup(w, 'gear', e.x, e.y, 0, rollGear(newId(w), rng, luck), 60);
-    if (def.ruler) for (let i = 0; i < DROPS.rulerExtraGear; i++) spawnPickup(w, 'gear', e.x, e.y, 0, rollGear(newId(w), rng, luck), 110);
+    dropItem(w, e.x, e.y, rollGear(newId(w), rng, levelLuck(e.level, luck), cap), 60);
+    if (def.ruler) { for (let i = 0; i < DROPS.rulerExtraGear; i++) drop(luck, 110); dropItem(w, e.x, e.y, rollArmor(newId(w), rng, levelLuck(e.level, luck), cap), 110); }
     for (let i = 0; i < 3; i++) spawnPickup(w, 'health', e.x, e.y, DROPS.healthAmount, undefined, 200);
     if (def.lines?.death) w.events.push({ type: 'text', x: e.x, y: e.y - 50, text: def.lines.death, color: 0xffffff });
     // the warband fights on, faster, without its leader
@@ -279,14 +298,22 @@ export function completeObjective(w: World): void {
 
 // ------------------------------------------------------------------ the shop's stock
 
-/** Q11 — re-roll what the overworld shop sells. Better stock each time a segment is cleared. */
+/** How many floors of the climb lie below the party's furthest point: what the shop and the true form's echo are scaled to. */
+export function climbLevel(w: World): number {
+  let floors = 0;
+  for (let i = 0; i < w.run.segmentsCleared && i < w.run.order.length; i++) floors += SEGMENTS[w.run.order[i]].floors.length;
+  return floors + 1;
+}
+
+/** Q11 — re-roll what the overworld shop sells. Better stock each time a land is cleared. */
 export function restockShop(w: World): void {
   const rng = rngOf(w);
   const tiers = TOWN.shopTiers;
   const tier = tiers[Math.min(tiers.length - 1, w.run.segmentsCleared)];
+  const cap = rarityCap(climbLevel(w));
   w.run.shop = [];
-  for (let i = 0; i < tier.count; i++) {
-    const gear = rollGear(newId(w), rng, tier.luck);
-    w.run.shop.push({ gear, price: Math.round(RARITIES[gear.rarity].gemValue * TOWN.shopPriceMult) });
-  }
+  const add = (item: Item) => w.run.shop.push({ item, price: Math.round(itemValue(item) * TOWN.shopPriceMult) });
+  for (let i = 0; i < tier.count; i++) add(rollGear(newId(w), rng, tier.luck, cap));
+  add(rollArmor(newId(w), rng, tier.luck, cap, 'robe'));
+  for (let i = 1; i < TOWN.shopArmor; i++) add(rollArmor(newId(w), rng, tier.luck, cap, 'boots'));
 }

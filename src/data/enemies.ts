@@ -35,7 +35,11 @@ export interface EnemyDef {
   ai: Record<string, number>; // the numbers that drive its behaviour
 }
 
-export const LEVEL_SCALING = { hpPerLevel: 0.32, damagePerLevel: 0.11, gemsPerLevel: 0.2 };
+// What each enemy level above 1 adds. A world is about 22 floors tall, and the level is the floor number.
+export const LEVEL_SCALING = { hpPerLevel: 0.26, damagePerLevel: 0.085, gemsPerLevel: 0.2 };
+
+// A champion leads one pack on most floors: a mini boss. Much tougher, hits harder, always leaves gear.
+export const CHAMPION = { hp: 4, damage: 1.3, scale: 1.35, xp: 6, gems: 6, luck: 2.5, levels: 1 };
 
 // ------------------------------------------------------------------ the ten behaviours' default numbers
 
@@ -174,6 +178,89 @@ const list: EnemyDef[] = [
     ruler: true, hp: 1150, gems: 700, xp: 360,
     lines: { morph1: 'DEATH IS ONLY A DOOR...', morph2: '...AND I HOLD THE KEY.' },
     hint: 'Pillars block his curses... and his death gaze.',
+  }),
+
+  // ================================================================== THE SUNKEN MIRE (orcs and goblins)
+  enemy('slinger', 'Goblin Slinger', 'lobber', 'stone', 0xd8c832),
+  enemy('warg', 'Warg', 'lunger', '', 0xd8c832),
+  enemy('shaman', 'Goblin Shaman', 'fanner', 'bogfire', 0x9ad832),
+  enemy('sapper', 'Goblin Sapper', 'bomber', '', 0xd88a32),
+  enemy('crusher', 'Orc Crusher', 'ringer', 'stone', 0xd8c832),
+  enemy('runt', 'Goblin Runt', 'swarmer', '', 0xd8c832),
+  enemy('goblinking', 'The Goblin King', 'warlord', 'stone', 0xd8c832, {
+    lines: { phase2: 'GET THEM! GET THEM ALL!', rally: 'STAB! STAB! STAB!', death: 'THE GOBLINS SCATTER!' },
+    hint: 'The way is sealed. Bring down the king and his mob!',
+  }),
+  enemy('boghag', 'The Bog Hag', 'sorcerer', 'bogfire', 0x9ad832, {
+    hp: 980,
+    lines: { morph1: 'THE MIRE REMEMBERS...', morph2: '...AND THE MIRE RISES.' },
+    hint: 'Pillars block her curses... and her marsh lights.',
+  }),
+  enemy('blademaster', 'The Orc Blademaster', 'duelist', 'bloodblade', 0xd88a32, {
+    lines: { phase2: 'NOW I AM ANGRY.' },
+    hint: 'He closes the gap in a blink. Parry the slash and he is wide open.',
+  }),
+  enemy('orcwarlord', 'THE ORC WARLORD', 'tyrant', 'stone', 0xd8a032, {
+    ruler: true, gems: 600, xp: 320,
+    lines: { phase2: 'WAAAAAGH!', crash: 'CRASH!' },
+    hint: 'His charge cannot be parried. Make him hit a wall!',
+  }),
+
+  // ================================================================== THE SILK DEEPS (spiders and the half-spider folk)
+  enemy('spitter', 'Spitting Spider', 'lobber', 'venom', 0xc84dff),
+  enemy('cavespider', 'Cave Spider', 'lunger', '', 0xc84dff),
+  enemy('weaver', 'Silk Weaver', 'fanner', 'silk', 0xe8e4f4),
+  enemy('venomsac', 'Venom Tender', 'bomber', '', 0xa0ff4a),
+  enemy('silkguard', 'Silk Guard', 'ringer', 'venom', 0xc84dff),
+  enemy('spiderling', 'Spiderling', 'swarmer', '', 0xc84dff, { scale: 0.75 }),
+  enemy('broodwarden', 'The Brood Warden', 'warlord', 'venom', 0xc84dff, {
+    lines: { phase2: 'FEED, MY CHILDREN!', rally: 'SWARM!', death: 'THE BROOD IS ORPHANED!' },
+    hint: 'The way is sealed. Kill the warden and every spiderling!',
+  }),
+  enemy('silkdancer', 'The Silk Dancer', 'duelist', 'silk', 0xe8e4f4, {
+    lines: { phase2: 'DANCE WITH ME.' },
+    hint: 'Eight legs, never still. Parry her slash.',
+  }),
+  enemy('venomseer', 'The Venom Seer', 'sorcerer', 'venom', 0xa0ff4a, {
+    hp: 1000,
+    lines: { morph1: 'I HAVE SEEN YOUR END...', morph2: '...IT HAS EIGHT EYES.' },
+    hint: 'Pillars block her venom... and her gaze.',
+  }),
+  enemy('broodmother', 'THE BROODMOTHER', 'tyrant', 'venom', 0xc84dff, {
+    ruler: true, gems: 650, xp: 340,
+    lines: { phase2: 'SKREEEEEE!', crash: 'CRASH!' },
+    hint: 'Her charge cannot be parried. Make her hit a wall!',
+  }),
+
+  // ================================================================== THE BLACK SPIRE (a dark wizard's tower)
+  enemy('apprentice', 'Apprentice', 'lobber', 'frostbolt', 0x5ac8ff),
+  enemy('armor', 'Living Armour', 'lunger', '', 0x8ab4d8, { hp: 58, speed: 92 }),
+  enemy('hexer', 'Hexer', 'fanner', 'arcane', 0x8a6aff),
+  enemy('alchemist', 'Alchemist', 'bomber', '', 0x4affc8),
+  enemy('golem', 'Rune Golem', 'ringer', 'arcane', 0x5ac8ff),
+  enemy('homunculus', 'Homunculus', 'swarmer', '', 0x4affc8),
+  enemy('headmaster', 'The Headmaster', 'warlord', 'arcane', 0x5ac8ff, {
+    lines: { phase2: 'CLASS IS IN SESSION!', rally: 'ATTACK, YOU DULLARDS!', death: 'CLASS DISMISSED.' },
+    hint: 'The way is sealed. Deal with the Headmaster and his creations!',
+  }),
+  enemy('spellblade', 'The Spellblade', 'duelist', 'frostbolt', 0x5ac8ff, {
+    lines: { phase2: 'ENOUGH PLAY.' },
+    hint: 'She steps through the air itself. Parry the slash.',
+  }),
+  enemy('ironcolossus', 'The Iron Librarian', 'tyrant', 'arcane', 0x8ab4d8, {
+    hp: 1250,
+    lines: { phase2: 'SILENCE!', crash: 'CRASH!' },
+    hint: 'Its charge cannot be parried. Make it hit a pillar!',
+  }),
+  enemy('grandalchemist', 'The Grand Alchemist', 'warlord', 'arcane', 0x4affc8, {
+    hp: 820, scale: 1.5,
+    lines: { phase2: 'A LITTLE MORE OF THIS...', rally: 'DRINK UP, MY PETS!', death: 'THE EXPERIMENT IS OVER.' },
+    hint: 'His creations fight for him. Thin them out first.',
+  }),
+  enemy('archmage', 'THE ARCHMAGE', 'sorcerer', 'arcane', 0x5ac8ff, {
+    ruler: true, hp: 1200, gems: 700, xp: 360,
+    lines: { morph1: 'YOU FIGHT A MAN...', morph2: '...NOW FIGHT A STORM.' },
+    hint: 'Pillars block his spells... and his lightning.',
   }),
 ];
 

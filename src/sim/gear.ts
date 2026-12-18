@@ -3,7 +3,9 @@
 import { RARITIES, RARITY_MAX } from '../data/rarities';
 import { GEAR_TUNING, STAT_LINES, TRAITS, TRAIT_IDS, TRAIT_TUNING, WEAPON_BASES, type StatLine } from '../data/weapons';
 import type { Rng } from './rng';
-import type { Gear, RefineResult } from './types';
+import { ARMOR_BASES, ARMOR_TUNING, ARTS, ROBE_STATS } from '../data/armor';
+import { CULTIVATION, DROPS, PLAYER } from '../data/balance';
+import type { Armor, ArmorSlot, Gear, Item, Player, RefineResult } from './types';
 
 export const isMelee = (baseId: string): boolean => !!WEAPON_BASES[baseId].melee;
 
@@ -32,20 +34,112 @@ function rollLine(rng: Rng): number {
   return Math.round((g.rollMin + (g.rollMax - g.rollMin) * Math.pow(rng.next(), g.rollSkew)) * 100) / 100;
 }
 
-export function rollRarity(rng: Rng, luck = 1): number {
+/** The best rarity that can turn up on a floor of this level: the rarest tiers wait higher in the climb. */
+export function rarityCap(level: number): number {
+  return Math.max(0, Math.min(RARITY_MAX, DROPS.rarityCapBase + Math.floor((level - 1) / DROPS.rarityCapEvery)));
+}
+/** How lucky drops are on a floor of this level, times whatever luck the source has. */
+export const levelLuck = (level: number, luck = 1) => luck * (1 + (level - 1) * DROPS.luckPerLevel);
+
+export function rollRarity(rng: Rng, luck = 1, cap = RARITY_MAX): number {
   // luck > 1 makes the rarer tiers more likely
-  const idx = RARITIES.map((_, i) => i);
+  const idx = RARITIES.map((_, i) => i).filter((i) => i <= cap);
   return rng.weighted(idx, (i) => RARITIES[i].dropWeight * Math.pow(luck, i / 3));
 }
 
-export function rollGear(id: number, rng: Rng, luck = 1): Gear {
+export function rollGear(id: number, rng: Rng, luck = 1, cap = RARITY_MAX): Gear {
   const base = rng.weighted(Object.values(WEAPON_BASES), (b) => b.dropWeight);
-  return makeGear(id, base.id, rollRarity(rng, luck), rng);
+  return makeGear(id, base.id, rollRarity(rng, luck, cap), rng);
 }
 
 export function gearName(g: Gear | null): string {
   return g ? `${RARITIES[g.rarity].name} ${WEAPON_BASES[g.baseId].name}` : 'Fists';
 }
+
+// ------------------------------------------------------------------ robes and boots
+
+export const isArmor = (it: Item): it is Armor => 'slot' in it;
+
+export function makeArmor(id: number, baseId: string, rarity: number, rng?: Rng): Armor {
+  const base = ARMOR_BASES[baseId], t = ARMOR_TUNING;
+  const roll = () => (rng ? Math.round(rng.range(t.rollMin, t.rollMax) * 100) / 100 : 1);
+  const arts = Object.values(ARTS).filter((a) => a.slot === base.slot).map((a) => a.id);
+  return {
+    id, slot: base.slot, baseId, rarity, roll: roll(),
+    stat: base.slot === 'robe' ? (rng ? rng.pick(Object.keys(ROBE_STATS)) : 'health') : null,
+    statRoll: roll(),
+    art: rng && rng.chance(t.artChance + t.artChancePerRarity * rarity) ? rng.pick(arts) : null,
+    durability: GEAR_TUNING.maxDurability,
+  };
+}
+export function rollArmor(id: number, rng: Rng, luck = 1, cap = RARITY_MAX, slot?: ArmorSlot): Armor {
+  const base = rng.weighted(Object.values(ARMOR_BASES).filter((b) => !slot || b.slot === slot), (b) => b.dropWeight);
+  return makeArmor(id, base.id, rollRarity(rng, luck, cap), rng);
+}
+/** A weapon, or now and then a robe or a pair of boots. */
+export function rollItem(id: number, rng: Rng, luck = 1, cap = RARITY_MAX): Item {
+  return rng.chance(DROPS.armorShare) ? rollArmor(id, rng, luck, cap) : rollGear(id, rng, luck, cap);
+}
+
+export function armorName(a: Armor): string {
+  return `${RARITIES[a.rarity].name} ${ARMOR_BASES[a.baseId].name}`;
+}
+export const itemName = (it: Item): string => (isArmor(it) ? armorName(it) : gearName(it));
+
+export interface ArmorStats { armor: number; speed: number; stat: { id: string; value: number } | null; art: string | null; broken: boolean }
+export function armorStats(a: Armor): ArmorStats {
+  const base = ARMOR_BASES[a.baseId], t = ARMOR_TUNING, mult = RARITIES[a.rarity].statMult;
+  const broken = a.durability <= 0, k = broken ? t.brokenMult : 1;
+  return {
+    armor: base.armor * mult * a.roll * k,
+    speed: (base.speed ?? 0) * (1 + (mult - 1) * t.bootSpeedRarity) * k,
+    stat: a.stat ? { id: a.stat, value: ROBE_STATS[a.stat].per * (base.statMult ?? 1) * mult * a.statRoll * k } : null,
+    art: broken ? null : a.art,
+    broken,
+  };
+}
+
+/** Everything the player's robe and boots add up to. */
+export interface WornStats { armor: number; speed: number; health: number; damage: number; crit: number; regen: number; robeArt: string | null; bootsArt: string | null }
+export function wornStats(p: Player): WornStats {
+  const out: WornStats = { armor: 0, speed: 0, health: 0, damage: 0, crit: 0, regen: 0, robeArt: null, bootsArt: null };
+  for (const a of [p.robe, p.boots]) {
+    if (!a) continue;
+    const st = armorStats(a);
+    out.armor += st.armor; out.speed += st.speed;
+    if (st.stat) out[st.stat.id as 'speed' | 'health' | 'damage' | 'crit' | 'regen'] += st.stat.value;
+    if (a.slot === 'robe') out.robeArt = st.art; else out.bootsArt = st.art;
+  }
+  out.armor = Math.min(ARMOR_TUNING.cap, out.armor);
+  return out;
+}
+
+/** The most health this player can have: cultivation level, the true form's boon, and a robe's bonus. */
+export function maxHpOf(p: Player): number {
+  return Math.round((PLAYER.maxHp + (p.level - 1) * CULTIVATION.hpPerLevel) * (1 + p.boon) * (1 + wornStats(p).health));
+}
+/** Call after anything that changes it (new robe, level up, loading). Never heals. */
+export function refreshMaxHp(p: Player): void {
+  p.maxHp = maxHpOf(p);
+  p.hp = Math.min(p.hp, p.maxHp);
+}
+
+/** D50 — a weaker copy of something the true form holds, to carry into a new life. */
+export function echoOf(it: Item, id: number): Item {
+  const c = JSON.parse(JSON.stringify(it)) as Item;
+  c.id = id;
+  c.rarity = Math.max(0, c.rarity - ARMOR_TUNING.echoTiers);
+  c.durability = GEAR_TUNING.maxDurability;
+  if (!isArmor(c)) {
+    c.breakthroughs = 0;
+    c.slots = c.slots.slice(0, Math.max(1, RARITIES[c.rarity].slots));
+    c.lockSlots = c.slots.map(() => false); c.lockLines = [];
+    c.reserve = WEAPON_BASES[c.baseId].startReserve;
+    c.mag = effectiveStats(c).magSize;
+  }
+  return c;
+}
+export const itemValue = (it: Item): number => Math.round(RARITIES[it.rarity].gemValue * (isArmor(it) ? 0.7 : 1));
 
 function countTrait(g: Gear, id: string): number {
   let n = 0;

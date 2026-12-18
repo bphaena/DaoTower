@@ -1,17 +1,20 @@
 import Phaser from 'phaser';
-import { createAssets, playSound, preloadAssets, unlockAudio } from '../assets/loader';
+import { heroLook } from '../assets/hero';
+import { createAssets, heroTextures, playSound, preloadAssets, unlockAudio } from '../assets/loader';
 import { DIFFICULTIES, GEM_DENOMS, type DifficultyId } from '../data/balance';
 import { SEGMENTS } from '../data/floors';
+import { BAND_COLORS, HAIR_COLORS, HAIR_STYLES, LOOK_SIZES, OUTFIT_COLORS, SKIN_TONES } from '../data/looks';
+import type { PlayerLook } from '../sim/types';
 import { realmName } from '../sim/core';
 import { addFeedbackButton, setFeedbackInfo } from './feedback';
 import { RES } from './main';
-import { BUILT, CHANNEL, loadSave } from './storage';
+import { BUILT, CHANNEL, loadLook, loadSave, saveLook } from './storage';
 import { fitCamera, FONT } from './ui';
 
 export const CONTROLS: [string, string][] = [
   ['W A S D', 'move'], ['Mouse', 'aim'], ['Left click', 'attack (hold: charge Sword Intent)'], ['Right click / F', 'kick'], ['R', 'recharge qi'],
   ['Shift', 'dash: you cannot be hurt mid-dash'], ['Space', 'parry: press just as a hit lands'], ['Q', 'switch weapon (empty slot = fists)'],
-  ['E', 'use / talk / pick up'], ['Esc / P / Tab', 'pause, and see your weapons'], ['M', 'sound on / off'],
+  ['E', 'use / talk / pick up'], ['G', "use your robe's art, if it has one"], ['Esc / P / Tab', 'pause, and see all you carry and wear'], ['M', 'sound on / off'],
 ];
 
 const IMPACT = 'Impact, "Arial Black", sans-serif';
@@ -42,13 +45,15 @@ export class TitleScene extends Phaser.Scene {
       t.setShadow(6, 6, '#3a0a1c', 0, true, true);
       this.tweens.add({ targets: t, scale: 1.05, duration: 700, yoyo: true, repeat: -1, delay: i * 150, ease: 'Sine.inOut' });
     });
-    this.add.image(cx - 330, 190, 'char_cultivator_0').setScale(9);
+    const look: PlayerLook = loadLook();
+    const heroKey = () => `${heroTextures(this, heroLook({ look, robe: null, boots: null }))}_0`;
+    const titleHero = this.add.image(cx - 330, 190, heroKey()).setScale(6);
     this.add.image(cx + 330, 150, 'char_demonking_0').setScale(7).setFlipX(true);
     this.add.image(cx + 430, 230, 'char_lichking_0').setScale(6).setFlipX(true);
 
     const save = loadSave();
     const run = save.run;
-    const menu = this.add.container(0, 0), pick = this.add.container(0, 0).setVisible(false);
+    const menu = this.add.container(0, 0), pick = this.add.container(0, 0).setVisible(false), dress = this.add.container(0, 0).setVisible(false);
     let started = false;
     const start = (data: object) => { if (started) return; started = true; unlockAudio(); playSound(this, 'buy'); this.scene.start('Game', data); };
     const button = (into: Phaser.GameObjects.Container, x: number, y: number, w: number, h: number, label: string, color: number, fn: () => void, size = 30) => {
@@ -66,14 +71,14 @@ export class TitleScene extends Phaser.Scene {
     let y = 372;
     if (run) {
       const p = run.players[0];
-      const where = run.loc.kind === 'tower' ? SEGMENTS[run.loc.segment].floors[run.loc.floor].title : run.loc.kind === 'heaven' ? 'The Heavenly Realm' : 'The Overworld';
+      const where = run.loc.kind === 'tower' ? SEGMENTS[run.run.order[run.loc.segment]].floors[run.loc.floor].title : run.loc.kind === 'heaven' ? 'The Heavenly Realm' : run.loc.kind === 'house' ? 'Your house' : 'The Overworld';
       button(menu, cx, y, 520, 64, '[ENTER]  CONTINUE', 0x35d455, () => start({ mode: 'continue' }));
       menu.add(this.add.text(cx, y + 48, `${DIFFICULTIES[run.run.difficulty].name}  ·  ${realmName(p.level)} (level ${p.level})  ·  ${where}  ·  year ${run.run.year}`, { fontFamily: FONT, fontSize: '14px', color: '#c8b8e0' }).setOrigin(0.5));
       this.input.keyboard?.on('keydown-ENTER', () => { if (menu.visible) start({ mode: 'continue' }); });
       y += 104;
     }
     button(menu, cx, y, 520, 64, run ? '[N]  NEW GAME' : '[ENTER]  NEW GAME', 0xffd23e, showPick);
-    if (run) menu.add(this.add.text(cx, y + 48, 'Starting a new game replaces the journey above. Your record of finished lives is kept.', { fontFamily: FONT, fontSize: '13px', color: '#ff8a8a' }).setOrigin(0.5));
+    if (run) menu.add(this.add.text(cx, y + 48, 'Starting a new game replaces the journey above. Your finished lives and your true form are kept.', { fontFamily: FONT, fontSize: '13px', color: '#ff8a8a' }).setOrigin(0.5));
     else this.input.keyboard?.on('keydown-ENTER', () => { if (menu.visible) showPick(); });
     this.input.keyboard?.on('keydown-N', () => { if (menu.visible) showPick(); });
     const asc = save.records.filter((r) => r.outcome === 'ascended').length, fallen = save.records.length - asc;
@@ -86,7 +91,35 @@ export class TitleScene extends Phaser.Scene {
     pick.add(this.add.text(cx, 378, 'This is set for the whole journey and cannot be changed later.', { fontFamily: FONT, fontSize: '13px', color: '#c8b8e0' }).setOrigin(0.5));
     const ids: DifficultyId[] = ['normal', 'hard', 'hardcore'];
     const cardW = 372, gap = 18, x0 = cx - (ids.length * cardW + (ids.length - 1) * gap) / 2;
-    const go = (d: DifficultyId) => start({ mode: 'new', difficulty: d });
+    // --- third screen: how you look
+    let chosen: DifficultyId = 'normal';
+    let dressReady = false; // so the key press that chose the difficulty is not also read by this screen
+    const go = (d: DifficultyId) => { if (!pick.visible) return; chosen = d; playSound(this, 'menu'); pick.setVisible(false); dress.setVisible(true); dressReady = false; this.time.delayedCall(80, () => { dressReady = true; }); };
+    const begin = () => { if (!dress.visible || !dressReady) return; saveLook(look); start({ mode: 'new', difficulty: chosen, look: { ...look } }); };
+    dress.add(this.add.text(cx, 352, 'CHOOSE HOW YOU LOOK', { fontFamily: FONT, fontSize: '22px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5));
+    dress.add(this.add.text(cx, 378, 'You can change this any time at the mirror in your house.', { fontFamily: FONT, fontSize: '13px', color: '#c8b8e0' }).setOrigin(0.5));
+    dress.add(this.add.rectangle(cx + 250, 520, 220, 230, 0x140e20, 0.96).setStrokeStyle(3, 0x4a3a6a));
+    const preview = this.add.image(cx + 250, 520, heroKey()).setScale(5);
+    dress.add(preview);
+    const parts: [keyof PlayerLook, string, (v: number) => string][] = [
+      ['hair', 'Hair', (v) => HAIR_STYLES[v]], ['hairColor', 'Hair colour', (v) => HAIR_COLORS[v].name], ['band', 'Headband', (v) => BAND_COLORS[v].name],
+      ['skin', 'Skin', (v) => SKIN_TONES[v].name], ['robe', 'Clothes', (v) => OUTFIT_COLORS[v].name],
+    ];
+    parts.forEach(([part, label, name], i) => {
+      const yy = 420 + i * 46;
+      const value = this.add.text(cx - 80, yy, name(look[part]), { fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5);
+      const turn = (by: number) => {
+        if (!dress.visible || !dressReady) return;
+        look[part] = (look[part] + by + LOOK_SIZES[part]) % LOOK_SIZES[part];
+        value.setText(name(look[part])); preview.setTexture(heroKey()); titleHero.setTexture(heroKey()); playSound(this, 'switch');
+      };
+      dress.add([this.add.text(cx - 400, yy, `[${i + 1}] ${label}`, { fontFamily: FONT, fontSize: '16px', color: '#c8b8e0' }).setOrigin(0, 0.5), value]);
+      button(dress, cx - 190, yy, 40, 36, '◄', 0xa8d8f0, () => turn(-1), 18);
+      button(dress, cx + 30, yy, 40, 36, '►', 0xa8d8f0, () => turn(1), 18);
+      this.input.keyboard?.on(`keydown-${['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE'][i]}`, () => turn(1));
+    });
+    button(dress, cx, 668, 420, 50, '[ENTER]  BEGIN', 0x35d455, begin, 24);
+    this.input.keyboard?.on('keydown-ENTER', begin);
     ids.forEach((id, i) => {
       const d = DIFFICULTIES[id], x = x0 + i * (cardW + gap), yy = 400, hex = '#' + d.color.toString(16).padStart(6, '0');
       const box = this.add.rectangle(x, yy, cardW, 220, 0x140e20, 0.96).setOrigin(0).setStrokeStyle(3, 0x4a3a6a).setInteractive({ useHandCursor: true });
@@ -103,12 +136,12 @@ export class TitleScene extends Phaser.Scene {
     const back = this.add.text(cx, 660, '[ESC]  back', { fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#2ee6d6' }).setOrigin(0.5).setInteractive({ useHandCursor: true });
     const goBack = () => { pick.setVisible(false); menu.setVisible(true); };
     back.on('pointerdown', goBack);
-    this.input.keyboard?.on('keydown-ESC', () => { if (pick.visible) goBack(); });
+    this.input.keyboard?.on('keydown-ESC', () => { if (dress.visible) { dress.setVisible(false); pick.setVisible(true); } else if (pick.visible) goBack(); });
     pick.add(back);
 
     // for the automated browser check
     const hook = (window as unknown as { __dst: Record<string, unknown> }).__dst;
     hook.scene = () => 'title';
-    hook.start = (mode: 'new' | 'continue', difficulty: DifficultyId = 'normal') => { const m = this.game.scene; m.stop('End'); m.stop('Title'); m.start('Game', { mode, difficulty }); };
+    hook.start = (mode: 'new' | 'continue', difficulty: DifficultyId = 'normal', startLook?: PlayerLook) => { const m = this.game.scene; m.stop('End'); m.stop('Title'); m.start('Game', { mode, difficulty, look: startLook }); };
   }
 }

@@ -2,7 +2,7 @@
 // src/data/enemies.ts picks one of them and brings its own numbers, shots, colour and lines.
 
 import { PARRY, POPULATION, TUNING } from '../data/balance';
-import { ENEMIES, LEVEL_SCALING, type EnemyDef } from '../data/enemies';
+import { CHAMPION, ENEMIES, LEVEL_SCALING, type EnemyDef } from '../data/enemies';
 import { blocked, damagePlayer, dist, enemyDamageMult, enemyRadius, hitPower, hurtEnemy, moveBody, nearestPlayer, newId, parrySuccess, rngOf, spawnProjectile } from './core';
 import { inBossRoom } from './map';
 import { clearLine, dirToPlayer } from './path';
@@ -18,11 +18,19 @@ export function spawnEnemy(w: World, type: string, x: number, y: number, level: 
     cd: rng.range(0.5, 1.5), cd2: rng.range(3, 6),
     dirX: 0, dirY: 1, homeX: x, homeY: y, spawnX: x, spawnY: y, facing: 1, moving: false, hurtT: 0,
     buffT: startBuff(def),
-    stunT: 0, kx: 0, ky: 0, n: 0, a: 0, atk: 0,
+    stunT: 0, frozenT: 0, champion: false, kx: 0, ky: 0, n: 0, a: 0, atk: 0,
     angry: false, seed: rng.next(), phase: 1, bossRoom: false, dead: false,
   };
   w.enemies.push(e);
   return e;
+}
+
+/** Turn an ordinary enemy into the champion of its pack: a mini boss. */
+export function makeChampion(e: Enemy): void {
+  e.champion = true;
+  e.level += CHAMPION.levels;
+  e.maxHp = Math.round(e.maxHp * CHAMPION.hp);
+  e.hp = e.maxHp;
 }
 
 function startBuff(def: EnemyDef): number {
@@ -41,7 +49,7 @@ export function resetEnemy(w: World, e: Enemy): void {
   if (e.hp >= e.maxHp * 0.5) e.phase = 1;
   e.cd = rngOf(w).range(0.5, 1.5); e.cd2 = rngOf(w).range(3, 6);
   e.buffT = startBuff(def);
-  e.stunT = 0; e.kx = 0; e.ky = 0; e.angry = false; e.moving = false; e.hurtT = 0;
+  e.stunT = 0; e.frozenT = 0; e.kx = 0; e.ky = 0; e.angry = false; e.moving = false; e.hurtT = 0;
 }
 
 function setState(e: Enemy, s: string) { e.state = s; e.stateT = 0; e.n = 0; }
@@ -147,6 +155,7 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
     e.kx *= fr; e.ky *= fr;
   }
   // stunned by a parry or a kick (or by charging into a wall): cannot act
+  if (e.frozenT > 0) { e.frozenT -= dt; return; }
   if (e.stunT > 0) { e.stunT -= dt; return; }
   const t = nearestPlayer(w, e.x, e.y);
   const d = t ? dist(e.x, e.y, t.x, t.y) : Infinity;

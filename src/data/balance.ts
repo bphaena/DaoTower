@@ -108,7 +108,7 @@ export const KILL_REWARD = {
 // Q8 — cultivation level. Rises from kills and boss clears; each level is a small, permanent gain.
 export const CULTIVATION = {
   xpBase: 60, // xp needed to go from level 1 to 2
-  xpGrowth: 1.32, // each level needs this much more than the one before
+  xpGrowth: 1.2, // each level needs this much more than the one before
   hpPerLevel: 6,
   damagePerLevel: 0.04, // +4% weapon damage per level above 1
   xpPerEnemyLevel: 0.25, // an enemy gives this much more xp per level above 1
@@ -130,7 +130,13 @@ export const DROPS = {
   qiChance: 0.2, // a qi orb (refills ranged weapons)
   healthChance: 0.06,
   healthAmount: 15,
-  gearChance: 0.025,
+  gearChance: 0.03,
+  armorShare: 0.35, // how many gear drops are robes or boots instead of weapons
+  // the rarest tiers only turn up higher in the climb: floor levels 1-3 give up to Orange, then one more tier every 3 floors
+  rarityCapBase: 2, rarityCapEvery: 3,
+  luckPerLevel: 0.08, // drops get a little luckier with every floor climbed
+  // treasure chests
+  chestGems: 60, chestGemsPerLevel: 0.25, chestGearChance: 0.6, chestLuck: 2,
   guardianLuck: 2.5, // a floor guardian's weapon drop is this much luckier
   rulerLuck: 5, // a segment ruler's weapon drop
   rulerExtraGear: 1, // rulers leave this many extra weapons
@@ -164,11 +170,12 @@ export const TOWN = {
   storageSlots: 12,
   shopPriceMult: 1.6, // shop price = the weapon's gem value x this
   // Q11 — the shop's stock improves each time a segment is cleared: [number of weapons, luck]
-  shopTiers: [{ count: 3, luck: 1 }, { count: 4, luck: 3 }, { count: 5, luck: 6 }],
+  shopTiers: [{ count: 3, luck: 1 }, { count: 3, luck: 2 }, { count: 4, luck: 3 }, { count: 4, luck: 4.5 }, { count: 5, luck: 6 }, { count: 5, luck: 8 }],
+  shopArmor: 2, // robes or boots for sale as well
 };
 
 // Saving (browser for now; a server in V4). Bump `version` when the save's shape changes and add a step in src/sim/save.ts.
 export const SAVE = {
-  version: 1,
+  version: 2,
   maxRecords: 200,
 };

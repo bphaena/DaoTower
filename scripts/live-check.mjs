@@ -19,6 +19,8 @@ await page.screenshot({ path: 'scripts/shots/live-title.png' });
 await page.keyboard.press('n'); // new game
 await new Promise((r) => setTimeout(r, 500));
 await page.keyboard.press('1'); // Normal
+await new Promise((r) => setTimeout(r, 800));
+await page.keyboard.press('Enter'); // V2 on: the look screen (V1 has none, where this does nothing)
 await new Promise((r) => setTimeout(r, 2500));
 const ok = await page.evaluate('!!(window.__dst && window.__dst.world && window.__dst.world().players[0].hp > 0 && window.__dst.world().loc.kind === "town")');
 await page.screenshot({ path: 'scripts/shots/live.png' });

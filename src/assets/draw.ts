@@ -6,13 +6,13 @@ import type { TilesetDef } from '../data/floors';
 export type Ctx = CanvasRenderingContext2D;
 type Painter = (c: Ctx) => void;
 
-const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
+export const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 export function r(c: Ctx, x: number, y: number, w: number, h: number, color: string | number) {
   c.fillStyle = typeof color === 'number' ? hex(color) : color;
   c.fillRect(x, y, w, h);
 }
 /** a number colour made lighter (k > 1) or darker (k < 1) */
-function shade(n: number, k: number): string {
+export function shade(n: number, k: number): string {
   const f = (v: number) => Math.max(0, Math.min(255, Math.round(v * k)));
   return hex((f((n >> 16) & 255) << 16) | (f((n >> 8) & 255) << 8) | f(n & 255));
 }
@@ -36,7 +36,7 @@ export function outlined(w: number, h: number, paint: Painter, outline = '#0c081
 // ------------------------------------------------------------------ people
 
 export type Head = 'short' | 'bald' | 'topknot' | 'long' | 'messy' | 'hood' | 'horns' | 'bighorns' | 'crown' | 'helm' | 'skull' | 'hat';
-export type Extra = 'robe' | 'sash' | 'beard' | 'cape' | 'staff' | 'bow' | 'blade' | 'wings' | 'ribs' | 'pauldrons' | 'tusks' | 'apron' | 'tatters' | 'ghost';
+export type Extra = 'robe' | 'sash' | 'beard' | 'cape' | 'staff' | 'bow' | 'blade' | 'wings' | 'ribs' | 'pauldrons' | 'tusks' | 'apron' | 'tatters' | 'ghost' | 'ears' | 'spider' | 'plate' | 'flask' | 'club' | 'eyes';
 export interface Look {
   skin: string; hair: string; top: string; top2?: string; pants: string; shoes: string;
   head: Head;
@@ -57,6 +57,16 @@ export function person(look: Look, frame: number): Painter {
     const bob = frame === 0 ? 0 : -1;
     const robe = ex.includes('robe'), ghost = ex.includes('ghost');
     // behind the body
+    if (ex.includes('spider')) {
+      // the half-spider folk: a dark abdomen and six legs arching out behind
+      const d = '#140e20';
+      r(c, bx - 1, oy + 13, bw + 2, 6, d);
+      for (let i = 0; i < 3; i++) {
+        const y = oy + 8 + i * 3 + bob, wig = (i + frame) % 2;
+        r(c, bx - 3, y, 3, 1, d); r(c, bx - 4, y + 1, 1, 3 + wig, d);
+        r(c, bx + bw, y, 3, 1, d); r(c, bx + bw + 3, y + 1, 1, 4 - wig, d);
+      }
+    }
     if (ex.includes('wings')) { r(c, bx - 4, oy + 6 + bob, 4, 7, look.top2 ?? look.top); r(c, bx + bw, oy + 6 + bob, 4, 7, look.top2 ?? look.top); r(c, bx - 5, oy + 5 + bob, 2, 4, look.top2 ?? look.top); r(c, bx + bw + 3, oy + 5 + bob, 2, 4, look.top2 ?? look.top); }
     if (ex.includes('cape')) r(c, bx - 1, oy + 8 + bob, bw + 2, 11 - bob, look.top2 ?? '#400');
     // legs
@@ -79,6 +89,7 @@ export function person(look: Look, frame: number): Painter {
     if (ex.includes('sash')) r(c, bx, oy + 13 + bob, bw, 1, look.top2 ?? '#c22');
     if (ex.includes('apron')) r(c, bx + 1, oy + 10 + bob, bw - 2, 6, look.top2 ?? '#553');
     if (ex.includes('ribs')) for (let i = 0; i < 3; i++) r(c, bx + 1, oy + 9 + bob + i * 2, bw - 2, 1, look.top2 ?? '#111');
+    if (ex.includes('plate')) { r(c, bx + 1, oy + 11 + bob, bw - 2, 1, look.top2 ?? '#888'); r(c, bx + 1, oy + 9 + bob, 1, 1, look.top2 ?? '#888'); r(c, bx + bw - 2, oy + 9 + bob, 1, 1, look.top2 ?? '#888'); r(c, ox + 7, oy + 12 + bob, 2, 2, 'rgba(0,0,0,0.35)'); }
     if (ex.includes('tatters')) { r(c, bx + 1, oy + 14, 1, 2, look.top); r(c, bx + bw - 2, oy + 14, 1, 3, look.top); }
     if (ex.includes('pauldrons')) { r(c, bx - 2, oy + 7 + bob, 3, 3, look.top2 ?? '#888'); r(c, bx + bw - 1, oy + 7 + bob, 3, 3, look.top2 ?? '#888'); }
     // head
@@ -87,6 +98,8 @@ export function person(look: Look, frame: number): Painter {
     r(c, ox + 5, hy, 6, 6, look.skin);
     r(c, ox + 6, hy + 3, 1, 1, eye); r(c, ox + 9, hy + 3, 1, 1, eye);
     if (ex.includes('beard')) { r(c, ox + 6, hy + 5, 4, 2, look.hair); r(c, ox + 7, hy + 7, 2, 2, look.hair); }
+    if (ex.includes('ears')) { r(c, ox + 3, hy + 1, 2, 2, look.skin); r(c, ox + 11, hy + 1, 2, 2, look.skin); r(c, ox + 2, hy, 1, 2, look.skin); r(c, ox + 13, hy, 1, 2, look.skin); }
+    if (ex.includes('eyes')) { r(c, ox + 6, hy + 1, 1, 1, eye); r(c, ox + 9, hy + 1, 1, 1, eye); r(c, ox + 5, hy + 2, 1, 1, eye); r(c, ox + 10, hy + 2, 1, 1, eye); }
     if (ex.includes('tusks')) { r(c, ox + 5, hy + 5, 1, 2, '#f2f2e0'); r(c, ox + 10, hy + 5, 1, 2, '#f2f2e0'); }
     switch (look.head) {
       case 'short': r(c, ox + 5, hy - 1, 6, 2, look.hair); break;
@@ -105,13 +118,16 @@ export function person(look: Look, frame: number): Painter {
     // things carried
     if (ex.includes('staff')) { r(c, bx + bw + 1, oy + 1 + bob, 1, 19, '#6a4a2a'); r(c, bx + bw, oy - 1 + bob, 3, 3, look.eye ?? '#ffd23e'); }
     if (ex.includes('bow')) { r(c, bx + bw + 2, oy + 6 + bob, 1, 10, '#c8c8b0'); r(c, bx + bw + 1, oy + 5 + bob, 1, 2, '#c8c8b0'); r(c, bx + bw + 1, oy + 15 + bob, 1, 2, '#c8c8b0'); }
+    if (ex.includes('flask')) { r(c, bx + bw + 1, oy + 10 + bob, 3, 4, look.top2 ?? '#4fc'); r(c, bx + bw + 2, oy + 8 + bob, 1, 2, '#e8e8f0'); r(c, bx + bw + 1, oy + 10 + bob, 1, 1, '#ffffff'); }
+    if (ex.includes('club')) { r(c, bx + bw + 1, oy + 6 + bob, 2, 10, '#6a4a2a'); r(c, bx + bw, oy + 2 + bob, 4, 5, '#4a321a'); r(c, bx + bw + 1, oy + 3 + bob, 1, 1, '#c8c8c8'); r(c, bx + bw + 3, oy + 5 + bob, 1, 1, '#c8c8c8'); }
     if (ex.includes('blade')) { r(c, bx + bw + 1, oy + 3 + bob, 1, 10, '#dfe8f0'); r(c, bx + bw, oy + 12 + bob, 3, 1, '#8a6a1c'); }
   });
 }
 
 /** A four-legged beast, seen from the side (it faces right). */
 export const BEAST_W = 26, BEAST_H = 18;
-export function beast(look: { body: string; dark: string; eye: string; bone?: boolean }, frame: number): Painter {
+export function beast(look: { body: string; dark: string; eye: string; bone?: boolean; spider?: boolean }, frame: number): Painter {
+  if (look.spider) return spider(look, frame);
   return outlined(BEAST_W, BEAST_H, (c) => {
     const bob = frame === 0 ? 0 : -1;
     const a = frame === 1 ? 1 : 0, b = frame === 2 ? 1 : 0;
@@ -127,6 +143,26 @@ export function beast(look: { body: string; dark: string; eye: string; bone?: bo
     r(c, 23, 10 + bob, 1, 1, '#f2f2e0');
     if (look.bone) { for (let x = 6; x < 17; x += 3) r(c, x, 7 + bob, 1, 4, look.dark); r(c, 4, 6 + bob, 16, 1, look.dark); }
     else { r(c, 6, 5 + bob, 2, 1, look.eye); r(c, 10, 5 + bob, 2, 1, look.eye); r(c, 14, 5 + bob, 2, 1, look.eye); }
+  });
+}
+
+/** An eight-legged one: fat abdomen, small head, legs that ripple as it walks. */
+function spider(look: { body: string; dark: string; eye: string }, frame: number): Painter {
+  return outlined(BEAST_W, BEAST_H, (c) => {
+    const bob = frame === 0 ? 0 : -1;
+    // far legs (arching over the back), then near legs (down to the ground)
+    for (let i = 0; i < 4; i++) {
+      const x = 9 + i * 3, wig = (i + frame) % 2, lean = i < 2 ? -1 : 1;
+      r(c, x, 3 + bob - wig, 1, 4, look.dark); r(c, x + lean, 2 + bob - wig, 1, 2, look.dark); r(c, x + lean * 2, 3 + bob - wig, 1, 3, look.dark);
+      r(c, x, 11, 1, 2, look.dark); r(c, x + lean, 12, 1, 2, look.dark); r(c, x + lean * 2, 13, 1, 4 - wig, look.dark);
+    }
+    // abdomen, thorax, head
+    r(c, 2, 6 + bob, 10, 7, look.body); r(c, 3, 5 + bob, 8, 9, look.body); r(c, 4, 4 + bob, 6, 1, look.body);
+    r(c, 3, 12 + bob, 8, 1, look.dark);
+    r(c, 6, 7 + bob, 3, 1, look.eye); r(c, 7, 6 + bob, 1, 4, look.eye);
+    r(c, 12, 7 + bob, 5, 5, look.body); r(c, 16, 6 + bob, 5, 6, look.body);
+    r(c, 19, 7 + bob, 1, 1, look.eye); r(c, 19, 9 + bob, 1, 1, look.eye); r(c, 17, 7 + bob, 1, 1, look.eye); r(c, 17, 9 + bob, 1, 1, look.eye);
+    r(c, 21, 8 + bob, 2, 1, '#f2f2e0'); r(c, 21, 10 + bob, 2, 1, '#f2f2e0'); r(c, 22, 9 + bob, 1, 1, '#f2f2e0');
   });
 }
 
@@ -179,7 +215,28 @@ export function tileLow(t: TilesetDef['low']): Painter {
       case 'bones': r(c, 2, 9, 12, 5, b); r(c, 4, 7, 8, 3, b); r(c, 3, 9, 4, 1, a); r(c, 8, 10, 5, 1, a); r(c, 5, 12, 6, 1, a); r(c, 6, 4, 4, 4, a); r(c, 7, 6, 1, 1, k); r(c, 9, 6, 1, 1, k); break;
       case 'crate': r(c, 2, 3, 12, 11, a); r(c, 2, 3, 12, 1, b); r(c, 2, 13, 12, 1, k); r(c, 2, 3, 1, 11, k); r(c, 13, 3, 1, 11, k); r(c, 3, 4, 10, 1, b); for (let i = 0; i < 9; i++) r(c, 3 + i, 5 + i, 2, 1, k); break;
       case 'cloud': r(c, 2, 7, 12, 6, b); r(c, 4, 5, 8, 3, a); r(c, 3, 8, 10, 3, a); r(c, 3, 13, 10, 1, k); break;
+      case 'pool': r(c, 2, 4, 12, 9, a); r(c, 4, 3, 8, 11, a); r(c, 4, 6, 5, 1, b); r(c, 8, 9, 4, 1, b); r(c, 6, 5, 1, 1, k); break;
+      case 'web':
+        // a thick knot of spider silk
+        for (let i = 0; i < 14; i++) { r(c, 1 + i, 1 + i, 1, 1, b); r(c, 14 - i, 1 + i, 1, 1, b); }
+        r(c, 7, 1, 1, 14, b); r(c, 1, 7, 14, 1, b);
+        r(c, 4, 4, 8, 1, a); r(c, 4, 11, 8, 1, a); r(c, 4, 4, 1, 8, a); r(c, 11, 4, 1, 8, a);
+        r(c, 6, 6, 4, 4, a); r(c, 7, 7, 2, 2, k); break;
+      case 'books':
+        r(c, 2, 11, 12, 3, a); r(c, 2, 11, 12, 1, shade(t.a, 1.3)); r(c, 11, 12, 2, 1, k);
+        r(c, 3, 8, 10, 3, b); r(c, 3, 8, 10, 1, shade(t.b, 1.3)); r(c, 4, 9, 2, 1, k);
+        r(c, 4, 5, 9, 3, shade(t.a, 0.75)); r(c, 4, 5, 9, 1, a); r(c, 10, 6, 2, 1, k);
+        r(c, 2, 14, 12, 1, 'rgba(0,0,0,0.4)'); break;
     }
+  };
+}
+/** Water, lava or bog (a full tile). You cannot walk in it; shots fly over it. */
+export function tilePool(t: { a: number; b: number; c: number }): Painter {
+  return (c) => {
+    r(c, 0, 0, 16, 16, t.a);
+    r(c, 1, 3, 5, 1, t.b); r(c, 9, 6, 6, 1, t.b); r(c, 3, 10, 6, 1, t.b); r(c, 11, 13, 4, 1, t.b); r(c, 0, 14, 2, 1, t.b);
+    r(c, 2, 2, 2, 1, shade(t.a, 0.75)); r(c, 10, 5, 3, 1, shade(t.a, 0.75)); r(c, 5, 9, 2, 1, shade(t.a, 0.75));
+    r(c, 12, 2, 1, 1, t.c); r(c, 5, 12, 1, 1, t.c); r(c, 7, 6, 1, 1, t.c);
   };
 }
 /** Tall scenery that blocks everything (18 x 34, standing on the bottom edge). */
@@ -199,6 +256,19 @@ export function decor(t: TilesetDef['decor']): Painter {
       case 'spike':
         r(c, 7, 2, 2, 30, a); r(c, 6, 10, 4, 22, a); r(c, 5, 20, 6, 12, a); r(c, 4, 28, 8, 5, a);
         r(c, 8, 4, 1, 26, b); r(c, 7, 14, 1, 2, k); r(c, 9, 22, 1, 2, k); r(c, 6, 27, 1, 2, k); break;
+      case 'shelf':
+        r(c, 1, 2, 16, 31, a); r(c, 1, 2, 16, 1, b); r(c, 1, 2, 1, 31, b); r(c, 16, 2, 1, 31, shade(t.a, 0.6));
+        for (let y = 4; y < 30; y += 7) {
+          r(c, 2, y + 6, 14, 1, b);
+          const cols = ['#8a2a2a', '#2a4a8a', '#2f6a34', '#c9a23a', '#6a3a9a', '#8a2a2a', '#e8d8a8'];
+          for (let i = 0; i < 7; i++) r(c, 2 + i * 2, y + (i % 3 === 1 ? 1 : 0), 2, 6 - (i % 3 === 1 ? 1 : 0), cols[(i + y) % cols.length]);
+        }
+        r(c, 8, 12, 2, 2, k); r(c, 4, 26, 2, 2, k); break;
+      case 'mushroom':
+        r(c, 7, 14, 4, 18, a); r(c, 6, 28, 6, 4, a); r(c, 8, 16, 1, 14, shade(t.a, 0.7));
+        r(c, 2, 6, 14, 8, b); r(c, 4, 3, 10, 4, b); r(c, 1, 9, 16, 4, b); r(c, 3, 13, 12, 1, shade(t.b, 0.6));
+        r(c, 5, 5, 2, 2, k); r(c, 11, 7, 2, 2, k); r(c, 8, 9, 2, 2, k); r(c, 3, 10, 1, 1, k); r(c, 14, 10, 1, 1, k);
+        r(c, 2, 24, 3, 6, a); r(c, 1, 21, 5, 4, b); r(c, 2, 22, 1, 1, k); break;
       case 'lantern':
         r(c, 8, 12, 2, 20, a); r(c, 5, 31, 8, 2, a); r(c, 4, 2, 10, 10, b); r(c, 3, 1, 12, 2, a); r(c, 6, 4, 6, 6, k); r(c, 8, 5, 2, 4, '#ffffff'); break;
     }
@@ -261,7 +331,7 @@ export function stall(kind: 'healer' | 'shop' | 'smith' | 'storage'): Painter {
   });
 }
 /** A village house seen from the front (98 x 62). */
-export const house = (roof: string): Painter => outlined(98, 62, (c) => {
+export const house = (roof: string, door = false): Painter => outlined(98, 62, (c) => {
   r(c, 4, 22, 90, 38, '#e8dcc0'); r(c, 4, 22, 90, 2, '#b8a888'); r(c, 4, 56, 90, 4, '#8a7a5c');
   r(c, 1, 14, 96, 9, roof); r(c, 6, 7, 86, 8, roof); r(c, 14, 2, 70, 6, roof); r(c, 1, 21, 96, 2, 'rgba(0,0,0,0.3)');
   for (let x = 8; x < 92; x += 8) r(c, x, 4, 1, 16, 'rgba(0,0,0,0.18)');
@@ -269,6 +339,12 @@ export const house = (roof: string): Painter => outlined(98, 62, (c) => {
   r(c, 12, 30, 16, 14, '#5a3a20'); r(c, 14, 32, 12, 10, '#ffe8a0'); r(c, 19, 32, 2, 10, '#5a3a20'); r(c, 14, 36, 12, 2, '#5a3a20');
   r(c, 70, 30, 16, 14, '#5a3a20'); r(c, 72, 32, 12, 10, '#ffe8a0'); r(c, 77, 32, 2, 10, '#5a3a20'); r(c, 72, 36, 12, 2, '#5a3a20');
   r(c, 8, 22, 3, 38, '#8a2a24'); r(c, 87, 22, 3, 38, '#8a2a24');
+  if (door) {
+    // your own front door, with a lantern either side
+    r(c, 39, 32, 20, 28, '#3a2412'); r(c, 41, 34, 16, 26, '#7a4a22'); r(c, 48, 34, 2, 26, '#3a2412'); r(c, 45, 46, 2, 2, '#ffd23e'); r(c, 51, 46, 2, 2, '#ffd23e');
+    r(c, 37, 29, 24, 3, '#c9a23a'); r(c, 44, 24, 10, 5, '#1c1420'); r(c, 46, 25, 6, 3, '#ffd23e');
+    r(c, 33, 36, 4, 6, '#ff9a3a'); r(c, 34, 37, 2, 3, '#ffe8a0'); r(c, 61, 36, 4, 6, '#ff9a3a'); r(c, 62, 37, 2, 3, '#ffe8a0');
+  }
 });
 export const stele: Painter = outlined(20, 34, (c) => {
   r(c, 2, 28, 16, 5, '#8a94a8'); r(c, 4, 3, 12, 26, '#c8d4e8'); r(c, 6, 1, 8, 2, '#c8d4e8'); r(c, 4, 3, 2, 26, '#e8f0fa');
@@ -314,6 +390,12 @@ export const SHOTS: Record<string, { w: number; h: number; draw: Painter }> = {
   skull: { w: 10, h: 10, draw: outlined(10, 10, (c) => { r(c, 2, 1, 6, 6, '#e8e8d0'); r(c, 3, 7, 4, 2, '#e8e8d0'); r(c, 3, 3, 1, 2, '#2ee66a'); r(c, 6, 3, 1, 2, '#2ee66a'); r(c, 4, 8, 1, 1, '#111'); }) },
   curse: { w: 11, h: 11, draw: (c) => { r(c, 3, 0, 5, 11, '#b04dff'); r(c, 0, 3, 11, 5, '#b04dff'); r(c, 2, 2, 7, 7, '#8a2be0'); r(c, 4, 4, 3, 3, '#f0d0ff'); } },
   reflect: { w: 10, h: 10, draw: orb(10, '#ffd23e', '#ffffff') },
+  stone: { w: 8, h: 8, draw: outlined(8, 8, (c) => { r(c, 2, 1, 4, 6, '#8a8a80'); r(c, 1, 2, 6, 4, '#8a8a80'); r(c, 2, 2, 2, 2, '#c8c8b8'); r(c, 4, 5, 2, 1, '#55554c'); }) },
+  bogfire: { w: 9, h: 9, draw: orb(9, '#7ab82a', '#f0ffb0') },
+  venom: { w: 9, h: 9, draw: orb(9, '#8a2be0', '#a0ff4a') },
+  silk: { w: 9, h: 9, draw: outlined(9, 9, (c) => { r(c, 3, 1, 3, 7, '#e8e4f4'); r(c, 1, 3, 7, 3, '#e8e4f4'); r(c, 2, 2, 5, 5, '#ffffff'); r(c, 4, 4, 1, 1, '#c84dff'); }) },
+  frostbolt: { w: 9, h: 9, draw: orb(9, '#3a9aff', '#ffffff') },
+  arcane: { w: 9, h: 9, draw: orb(9, '#7a5aff', '#e0d8ff') },
 };
 
 /** Weapons are drawn in light grey so the game can tint them with the rarity colour. They point right. */

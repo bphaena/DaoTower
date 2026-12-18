@@ -1,6 +1,7 @@
 // Turns the manifest into things Phaser and the speakers can use.
 
 import Phaser from 'phaser';
+import { hero, heroKey, HERO_H, HERO_W, type HeroLook } from './hero';
 import { IMAGES, SOUNDS, type SynthNote } from './manifest';
 
 /** Call in a scene's preload(): queues any file-based images. */
@@ -20,6 +21,24 @@ export function createAssets(scene: Phaser.Scene): void {
     a.draw(ctx);
     scene.textures.addCanvas(key, canvas);
   }
+}
+
+/**
+ * The player's pictures are painted to order, because there are too many looks to paint ahead of time.
+ * Returns the key to use: add `_0`, `_1` or `_2` for the frame.
+ */
+export function heroTextures(scene: Phaser.Scene, look: HeroLook): string {
+  const key = heroKey(look);
+  for (let f = 0; f < 3; f++) {
+    if (scene.textures.exists(`${key}_${f}`)) continue;
+    const canvas = document.createElement('canvas');
+    canvas.width = HERO_W; canvas.height = HERO_H;
+    const ctx = canvas.getContext('2d')!;
+    ctx.imageSmoothingEnabled = false;
+    hero(look, f)(ctx);
+    scene.textures.addCanvas(`${key}_${f}`, canvas);
+  }
+  return key;
 }
 
 /** The raw picture behind an asset key (used to paint the floor). */

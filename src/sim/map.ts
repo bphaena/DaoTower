@@ -4,7 +4,7 @@ import { TILE } from '../data/balance';
 import { ENEMIES } from '../data/enemies';
 import { BOSS_ROOM, BOSS_ROOMS, type FloorDef } from '../data/floors';
 import type { Rng } from './rng';
-import { T_BOSS, T_FLOOR, T_LOW, T_SOLID, T_WALL, type Floor, type Prop, type PropKind } from './types';
+import { T_BOSS, T_FLOOR, T_LOW, T_POOL, T_SOLID, T_WALL, type Floor, type Furniture, type Prop, type PropKind } from './types';
 
 export const T_PATH = 7; // a walkable path (the overworld)
 export const LOW_HEIGHT = 16;
@@ -19,7 +19,7 @@ export function tileAtWorld(f: Floor, x: number, y: number): number {
 /** How tall the ground/obstacle is on a tile. Walls are "infinitely" tall. */
 export function tileHeight(t: number): number {
   if (t === T_WALL || t === T_SOLID) return 9999;
-  if (t === T_LOW) return LOW_HEIGHT;
+  if (t === T_LOW || t === T_POOL) return LOW_HEIGHT;
   return 0;
 }
 export const center = (t: number) => t * TILE + TILE / 2;
@@ -32,7 +32,7 @@ export function inBossRoom(f: Floor, x: number, y: number): boolean {
   return tx >= b.tx && tx < b.tx + b.tw && ty >= b.ty && ty < b.ty + b.th;
 }
 
-export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number }): Floor {
+export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number }, furniture: Furniture[] = []): Floor {
   const w = def.width, h = def.height;
   const tiles = new Uint8Array(w * h);
   const set = (x: number, y: number, t: number) => { tiles[y * w + x] = t; };
@@ -43,7 +43,7 @@ export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number })
   const addProp = (kind: PropKind, tx: number, ty: number, solid = true): Prop => {
     const p: Prop = { id: ids.next(), kind, x: center(tx), y: center(ty) };
     if (kind === 'furnace') { p.refineT = 0; p.pending = null; p.lastBreakthrough = false; }
-    if (kind === 'portal') p.open = false;
+    if (kind === 'portal' || kind === 'chest') p.open = false;
     if (solid) set(tx, ty, T_SOLID);
     props.push(p);
     return p;
@@ -105,9 +105,59 @@ export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number })
       (Math.abs(tx - midX) < 5 && ty > h - 8) || // where you arrive
       (!!br && tx >= br.tx - 3 && tx <= br.tx + br.tw + 2 && ty >= br.ty - 3 && ty <= br.ty + br.th + 6);
 
-    // Free-standing wall sections break the floor into areas. Each keeps a 2-tile gap
+    const shape = def.shape ?? 'open';
+    /** the guardian room and its walls: nothing may be carved through these */
+    const guarded = (tx: number, ty: number) => !!br && tx >= br.tx - 1 && tx <= br.tx + br.tw && ty >= br.ty - 1 && ty <= br.ty + br.th;
+    const inner = (tx: number, ty: number) => tx > 0 && ty > 0 && tx < w - 1 && ty < h - 1;
+
+    /** Grow natural-looking blobs of `tile` (cave rock, or pools) over the open floor. */
+    const blobs = (tile: number, fill: number, rounds: number) => {
+      let on = new Uint8Array(w * h);
+      const free = (x: number, y: number) => inner(x, y) && get(x, y) === T_FLOOR && !keepClear(x, y);
+      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if (free(x, y) && rng.chance(fill)) on[y * w + x] = 1;
+      for (let k = 0; k < rounds; k++) {
+        const next = new Uint8Array(w * h);
+        for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+          if (!free(x, y)) continue;
+          let n = 0;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const ax = x + dx, ay = y + dy;
+            if (!inner(ax, ay)) { if (tile === T_WALL) n++; } else if (on[ay * w + ax]) n++;
+          }
+          next[y * w + x] = n >= 5 ? 1 : 0;
+        }
+        on = next;
+      }
+      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if (on[y * w + x]) set(x, y, tile);
+    };
+
+    if (shape === 'cave') blobs(T_WALL, 0.43, 4);
+    else if (shape === 'pools') blobs(T_POOL, 0.4, 3);
+    else if (shape === 'rooms') {
+      // Halls and chambers: a grid of walls, with a doorway through every wall (and some walls left out for bigger halls).
+      const cw = 13, ch = 11;
+      const wall = (x: number, y: number) => { if (inner(x, y) && get(x, y) === T_FLOOR && !keepClear(x, y)) set(x, y, T_WALL); };
+      const open = (x: number, y: number) => { if (inner(x, y) && get(x, y) === T_WALL && !guarded(x, y)) set(x, y, T_FLOOR); };
+      for (let x = cw; x < w - 4; x += cw) for (let y0 = 1; y0 < h - 1; y0 += ch) {
+        if (rng.chance(0.22)) continue;
+        const len = Math.min(ch, h - 1 - y0);
+        for (let y = y0; y < y0 + len; y++) wall(x, y);
+        const d = y0 + rng.int(2, Math.max(2, len - 5));
+        for (let y = d; y < d + 3; y++) open(x, y);
+      }
+      for (let y = ch; y < h - 4; y += ch) for (let x0 = 1; x0 < w - 1; x0 += cw) {
+        if (rng.chance(0.22)) continue;
+        const len = Math.min(cw, w - 1 - x0);
+        for (let x = x0; x < x0 + len; x++) wall(x, y);
+        const d = x0 + rng.int(2, Math.max(2, len - 5));
+        for (let x = d; x < d + 3; x++) open(x, y);
+      }
+    }
+
+    // Free-standing wall sections break open ground into areas. Each keeps a 2-tile gap
     // from everything else, so they can never seal anything off.
-    for (let i = 0; i < (def.partitions ?? 0); i++) {
+    const partitions = shape === 'open' ? (def.partitions ?? 0) : shape === 'pools' ? Math.round((def.partitions ?? 0) / 2) : 0;
+    for (let i = 0; i < partitions; i++) {
       for (let tries = 0; tries < 30; tries++) {
         const horiz = rng.chance(0.5), len = rng.int(5, 12);
         const pw = horiz ? len : 1, ph = horiz ? 1 : len;
@@ -120,27 +170,89 @@ export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number })
       }
     }
 
-    // Low obstacles and tall scenery on a coarse grid, so there is always a way around them.
+    // Whatever the shape, every piece of open ground must be reachable from where you arrive:
+    // small cut-off pockets are filled in, bigger ones get a passage dug through to them.
+    {
+      const walk = (i: number) => tiles[i] === T_FLOOR || tiles[i] === T_BOSS;
+      const flood = (start: number, mark: Uint8Array, id: number): number[] => {
+        const out = [start]; mark[start] = id;
+        for (let k = 0; k < out.length; k++) {
+          const i = out[k], x = i % w, y = (i - x) / w;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nx = x + dx, ny = y + dy, ni = ny * w + nx;
+            if (!inner(nx, ny) || mark[ni] || !walk(ni)) continue;
+            mark[ni] = id; out.push(ni);
+          }
+        }
+        return out;
+      };
+      const start = (h - 3) * w + midX;
+      tiles[start] = T_FLOOR;
+      for (let guard = 0; guard < 200; guard++) {
+        const mark = new Uint8Array(w * h);
+        flood(start, mark, 1);
+        let pocket: number[] | null = null;
+        for (let i = 0; i < w * h && !pocket; i++) if (!mark[i] && walk(i)) pocket = flood(i, mark, 2);
+        if (!pocket) break;
+        const holdsRoom = pocket.some((i) => tiles[i] === T_BOSS);
+        if (pocket.length < 24 && !holdsRoom) { for (const i of pocket) tiles[i] = shape === 'pools' ? T_POOL : T_WALL; continue; }
+        // dig the shortest passage from this pocket to the main ground
+        const from = new Int32Array(w * h).fill(-1);
+        let q = pocket.filter((i) => tiles[i] !== T_BOSS || !holdsRoom).slice();
+        if (!q.length) q = pocket.slice();
+        for (const i of q) from[i] = i;
+        let hit = -1;
+        for (let k = 0; k < q.length && hit < 0; k++) {
+          const i = q[k], x = i % w, y = (i - x) / w;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nx = x + dx, ny = y + dy, ni = ny * w + nx;
+            if (!inner(nx, ny) || from[ni] >= 0 || (guarded(nx, ny) && !walk(ni))) continue;
+            from[ni] = i;
+            if (mark[ni] === 1) { hit = ni; break; }
+            q.push(ni);
+          }
+        }
+        if (hit < 0) { for (const i of pocket) if (tiles[i] === T_FLOOR) tiles[i] = T_WALL; continue; }
+        for (let i = hit; from[i] !== i; i = from[i]) {
+          if (!walk(i)) tiles[i] = T_FLOOR;
+          const x = i % w, y = (i - x) / w;
+          // two tiles wide, so nothing gets wedged in it
+          for (const [dx, dy] of [[1, 0], [0, 1]]) { const nx = x + dx, ny = y + dy; if (inner(nx, ny) && !guarded(nx, ny) && !walk(ny * w + nx)) tiles[ny * w + nx] = T_FLOOR; }
+        }
+      }
+    }
+
+    /** an obstacle may only stand where there is open floor all round it, so there is always a way past */
+    const roomFor = (tx: number, ty: number, wide = 1) => {
+      for (let y = ty - 1; y <= ty + 1; y++) for (let x = tx - 1; x <= tx + wide; x++) if (get(x, y) !== T_FLOOR || keepClear(x, y)) return false;
+      return true;
+    };
+    // Low obstacles and tall scenery on a coarse grid.
     const clutter = def.clutter ?? 0;
     for (let gy = 3; gy < h - 4; gy += 4) for (let gx = 3; gx < w - 4; gx += 4) {
       const tx = gx + rng.int(0, 1), ty = gy + rng.int(0, 1);
-      if (keepClear(tx, ty) || get(tx, ty) !== T_FLOOR || get(tx + 1, ty) !== T_FLOOR) continue;
+      if (!roomFor(tx, ty, 2)) continue;
       const roll = rng.next();
       if (roll < clutter * 0.6) { set(tx, ty, T_LOW); if (rng.chance(0.6)) set(tx + 1, ty, T_LOW); }
       else if (roll < clutter) { addProp('decor', tx, ty); if (rng.chance(0.35)) addProp('decor', tx + 1, ty); }
     }
-    // Refining furnaces out on the open floor (risky to use mid-fight), spread apart.
+    // Refining furnaces (risky to use mid-fight) and treasure chests, spread apart.
     const placed: { tx: number; ty: number }[] = [];
-    for (let n = 0; n < (def.furnaces ?? 0); n++) {
-      for (let tries = 0; tries < 300; tries++) {
-        const tx = rng.int(6, w - 7), ty = rng.int(6, h - 8);
-        if (get(tx, ty) !== T_FLOOR || get(tx, ty + 1) !== T_FLOOR || keepClear(tx, ty)) continue;
-        if (placed.some((s) => Math.hypot(s.tx - tx, s.ty - ty) < 22)) continue;
-        addProp('furnace', tx, ty);
-        placed.push({ tx, ty });
-        break;
+    const scatter = (kind: PropKind, count: number, apart: number, fromSpawn: number) => {
+      for (let n = 0; n < count; n++) {
+        for (let tries = 0; tries < 400; tries++) {
+          const tx = rng.int(4, w - 5), ty = rng.int(4, h - 6);
+          if (!roomFor(tx, ty)) continue;
+          if (Math.hypot(tx - midX, ty - (h - 3)) < fromSpawn) continue;
+          if (placed.some((s) => Math.hypot(s.tx - tx, s.ty - ty) < apart)) continue;
+          addProp(kind, tx, ty);
+          placed.push({ tx, ty });
+          break;
+        }
       }
-    }
+    };
+    scatter('furnace', def.furnaces ?? 0, 22, 8);
+    scatter('chest', def.chests ?? 0, 14, 16);
   } else if (def.kind === 'town') {
     // D9 — the overworld: a small safe village. The tower stands at the north end.
     floor.spawn = { x: center(midX), y: center(5) };
@@ -159,19 +271,37 @@ export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number })
     addStall('smith', 5, 15);
     addStall('storage', w - 9, 15);
     addProp('furnace', 12, 15);
+    // D10 — your own house, at the south end of the village
+    {
+      const hx = midX + 4, hy = h - 5;
+      for (let y = hy; y < hy + 3; y++) for (let x = hx; x < hx + 6; x++) set(x, y, T_SOLID);
+      const home = addProp('home', hx + 2, hy + 2, false);
+      home.x += TILE / 2;
+      for (let y = 18; y < h - 1; y++) if (get(midX + 2, y) === T_FLOOR) set(midX + 2, y, T_PATH);
+      for (let x = midX + 2; x < hx + 7; x++) if (get(x, h - 2) === T_FLOOR) set(x, h - 2, T_PATH);
+    }
     // scenery: blossom trees round the edge, crates, a few villagers
-    for (const [tx, ty] of [[2, 2], [2, 10], [2, 20], [w - 3, 2], [w - 3, 10], [w - 3, 20], [11, 21], [w - 12, 21], [13, 3], [w - 14, 3], [7, 21], [w - 8, 21]]) addProp('decor', tx, ty);
+    for (const [tx, ty] of [[2, 2], [2, 10], [2, 20], [w - 3, 2], [w - 3, 10], [w - 3, 20], [11, 21], [13, 3], [w - 14, 3], [7, 21], [w - 3, 15]]) addProp('decor', tx, ty);
     for (const [tx, ty] of [[11, 6], [w - 12, 6], [w - 12, 15], [14, 12], [w - 15, 12]]) set(tx, ty, T_LOW);
     const npc = (look: string, tx: number, ty: number) => { addProp('npc', tx, ty).look = look; };
     npc('elder', midX + 3, 4);
     npc('villager', 13, 10);
     npc('child', w - 14, 19);
+  } else if (def.kind === 'house') {
+    // D10 — inside your house: one room. The door is in the south wall; a mirror stands by the north one.
+    floor.spawn = { x: center(midX), y: center(h - 3) };
+    addProp('door', midX, h - 1, false);
+    addProp('mirror', 3, 1, true);
+    for (const it of furniture) {
+      if (it.tx < 1 || it.ty < 1 || it.tx >= w - 1 || it.ty >= h - 1 || get(it.tx, it.ty) !== T_FLOOR) continue;
+      addProp('furniture', it.tx, it.ty, it.solid).look = it.id;
+    }
   } else {
-    // D59 — the Heavenly Realm: one room. A stele that remembers, and a gate back into the world.
+    // D59 — the Heavenly Realm: one room. A stele that remembers, an altar for your true form, and a gate back into the world.
     floor.spawn = { x: center(midX), y: center(h - 6) };
     addProp('worldGate', midX, 0, false);
-    const stele = addProp('stele', 6, 6);
-    stele.y += 0;
+    addProp('stele', 6, 6);
+    addProp('altar', w - 7, 6);
     for (const [tx, ty] of [[3, 3], [w - 4, 3], [3, h - 4], [w - 4, h - 4], [midX - 5, 4], [midX + 5, 4]]) addProp('decor', tx, ty);
     for (const [tx, ty] of [[8, h - 5], [w - 9, h - 5], [w - 8, 7], [5, 11], [w - 6, 12]]) { set(tx, ty, T_LOW); set(tx + 1, ty, T_LOW); }
   }

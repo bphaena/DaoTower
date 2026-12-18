@@ -5,11 +5,14 @@
 //   { kind: 'generated', ... }  to  { kind: 'file', url: 'assets/whatever.png' }
 // and no game code has to change.
 
+import { ARMOR_BASES } from '../data/armor';
 import { GEM_DENOMS } from '../data/balance';
 import { ENEMIES } from '../data/enemies';
 import { THEMES, TILESETS } from '../data/floors';
+import { FURNITURE_IDS } from '../data/house';
 import { WEAPON_BASES } from '../data/weapons';
 import * as D from './draw';
+import * as T from './things';
 
 export type ImageAsset =
   | { kind: 'generated'; w: number; h: number; draw: (c: CanvasRenderingContext2D) => void }
@@ -57,12 +60,48 @@ export const LOOKS: Record<string, D.Look> = {
   gravewarden: { skin: '#9ab09a', hair: '#12161c', head: 'hood', top: '#1e2a24', top2: '#3aff7a', pants: '#12161c', shoes: '#000', eye: '#3aff7a', extra: ['robe', 'staff', 'pauldrons'], wide: true },
   wraithblade: { skin: '#0a0d10', hair: '#22342e', head: 'hood', top: '#22342e', top2: '#5affc0', pants: '#22342e', shoes: '#22342e', eye: '#5affc0', extra: ['ghost', 'blade', 'sash'] },
   colossus: { skin: '#e8e8d0', hair: '#e8e8d0', head: 'skull', top: '#b8b8a0', top2: '#0e1216', pants: '#b8b8a0', shoes: '#8a8a78', eye: '#9aff6a', extra: ['ribs', 'pauldrons', 'tusks'], wide: true },
+  // the Sunken Mire: goblins (small, big ears) and orcs (broad, tusked), mud and sickly yellow
+  slinger: { skin: '#7ab83a', hair: '#3a2a1a', head: 'bald', top: '#6a4a2a', pants: '#4a3a2a', shoes: '#2a1a0a', eye: '#ffe14a', extra: ['ears'] },
+  shaman: { skin: '#6aa83a', hair: '#4a2a5a', head: 'hood', top: '#4a2a5a', top2: '#9ad832', pants: '#2a1a3a', shoes: '#1a1020', eye: '#d8ff6a', extra: ['ears', 'robe', 'staff'] },
+  sapper: { skin: '#8ab83a', hair: '#5a4a3a', head: 'helm', top: '#7a4a1a', top2: '#ff7a2e', pants: '#4a3a2a', shoes: '#2a1a0a', eye: '#ffe14a', extra: ['ears', 'apron'] },
+  crusher: { skin: '#4a7a3a', hair: '#1a1a1a', head: 'messy', top: '#5a4a3a', top2: '#8a8a8a', pants: '#3a2a1a', shoes: '#1a1008', eye: '#ffe14a', extra: ['pauldrons', 'tusks', 'club'], wide: true },
+  runt: { skin: '#9ad84a', hair: '#3a2a1a', head: 'bald', top: '#5a4a2a', pants: '#3a2a1a', shoes: '#2a1a0a', eye: '#ffffff', extra: ['ears'] },
+  goblinking: { skin: '#7ab83a', hair: '#3a2a1a', head: 'crown', top: '#8a2a24', top2: '#ffd23e', pants: '#4a3a2a', shoes: '#2a1a0a', eye: '#ffe14a', extra: ['ears', 'cape', 'tusks'], wide: true },
+  boghag: { skin: '#6a9a6a', hair: '#c8d8c0', head: 'long', top: '#2a3a2a', top2: '#9ad832', pants: '#1a2a1a', shoes: '#101a10', eye: '#d8ff6a', extra: ['robe', 'staff', 'tatters'], hunch: true, wide: true },
+  blademaster: { skin: '#4a7a3a', hair: '#1a1a1a', head: 'topknot', top: '#3a2a1a', top2: '#d88a32', pants: '#2a1a10', shoes: '#000', eye: '#ffb42e', extra: ['tusks', 'blade', 'sash', 'pauldrons'], wide: true },
+  orcwarlord: { skin: '#3a6a2a', hair: '#1a1a1a', head: 'bighorns', top: '#2a2a2a', top2: '#d8a032', pants: '#1a1a1a', shoes: '#000', eye: '#ffe14a', extra: ['pauldrons', 'cape', 'tusks', 'club'], wide: true },
+  // the Silk Deeps: the half-spider folk, pale and violet
+  weaver: { skin: '#c8b8e0', hair: '#e8e4f4', head: 'long', top: '#3a2a5a', top2: '#e8e4f4', pants: '#1a1026', shoes: '#1a1026', eye: '#c84dff', extra: ['spider', 'robe'] },
+  venomsac: { skin: '#a8c87a', hair: '#2a3a1a', head: 'bald', top: '#2a3a1a', top2: '#a0ff4a', pants: '#1a2410', shoes: '#101808', eye: '#a0ff4a', extra: ['spider', 'apron', 'flask'], wide: true },
+  silkguard: { skin: '#c8b8e0', hair: '#2a2244', head: 'helm', top: '#2a2244', top2: '#c84dff', pants: '#1a1026', shoes: '#000', eye: '#c84dff', extra: ['spider', 'pauldrons', 'blade'], wide: true },
+  broodwarden: { skin: '#b8a8d0', hair: '#1a1026', head: 'hood', top: '#1a1026', top2: '#c84dff', pants: '#0e0a16', shoes: '#000', eye: '#c84dff', extra: ['spider', 'pauldrons', 'staff'], wide: true },
+  silkdancer: { skin: '#e8dcf0', hair: '#e8e4f4', head: 'long', top: '#e8e4f4', top2: '#c84dff', pants: '#b8b0d0', shoes: '#3a2a5a', eye: '#c84dff', extra: ['spider', 'sash', 'blade'] },
+  venomseer: { skin: '#b8d8a0', hair: '#2a1a3a', head: 'crown', top: '#2a1a3a', top2: '#a0ff4a', pants: '#1a1026', shoes: '#000', eye: '#a0ff4a', extra: ['spider', 'robe', 'staff', 'eyes'], wide: true },
+  // the Black Spire: wizards and the things they made, midnight blue and cold light
+  apprentice: { skin: '#e8c8a8', hair: '#2a3a8a', head: 'hat', top: '#2a3a8a', top2: '#5ac8ff', pants: '#1a2040', shoes: '#101428', extra: ['robe', 'staff'], eye: '#1a1020' },
+  armor: { skin: '#0a0c14', hair: '#8ab4d8', head: 'helm', top: '#6a8ab0', top2: '#5ac8ff', pants: '#4a6a90', shoes: '#3a4a6a', eye: '#5ac8ff', extra: ['pauldrons', 'plate', 'blade'], wide: true },
+  hexer: { skin: '#d8c0e0', hair: '#3a1a6a', head: 'hood', top: '#3a1a6a', top2: '#8a6aff', pants: '#1e0e3a', shoes: '#100820', eye: '#c8a0ff', extra: ['robe', 'sash'] },
+  alchemist: { skin: '#e0c8a0', hair: '#e8e8f0', head: 'messy', top: '#e8e8d8', top2: '#4affc8', pants: '#3a3a4a', shoes: '#1a1a24', eye: '#1a1020', extra: ['apron', 'flask'] },
+  golem: { skin: '#5a6a8a', hair: '#5a6a8a', head: 'bald', top: '#4a5a7a', top2: '#5ac8ff', pants: '#3a4a6a', shoes: '#2a3a5a', eye: '#5ac8ff', extra: ['pauldrons', 'plate'], wide: true },
+  homunculus: { skin: '#7affd8', hair: '#3ac8a0', head: 'bald', top: '#3ac8a0', pants: '#2a9a7a', shoes: '#1a6a5a', eye: '#ffffff' },
+  headmaster: { skin: '#e0c0a0', hair: '#1c2240', head: 'hat', top: '#1c2240', top2: '#ffd23e', pants: '#0e1226', shoes: '#000', eye: '#5ac8ff', extra: ['robe', 'staff', 'sash', 'cape'], wide: true },
+  spellblade: { skin: '#e8d0c0', hair: '#5ac8ff', head: 'long', top: '#14203a', top2: '#5ac8ff', pants: '#0a1222', shoes: '#000', eye: '#5ac8ff', extra: ['sash', 'blade', 'cape'] },
+  ironcolossus: { skin: '#3a4458', hair: '#8ab4d8', head: 'helm', top: '#55607a', top2: '#ffd23e', pants: '#3a4458', shoes: '#1c2230', eye: '#ffd23e', extra: ['pauldrons', 'plate'], wide: true },
+  grandalchemist: { skin: '#d8c8a0', hair: '#4affc8', head: 'messy', top: '#2a2a3a', top2: '#4affc8', pants: '#1a1a24', shoes: '#000', eye: '#4affc8', extra: ['apron', 'flask', 'pauldrons'], wide: true },
+  archmage: { skin: '#d8d8f0', hair: '#e8e8ff', head: 'crown', top: '#0e0e2a', top2: '#5ac8ff', pants: '#08081a', shoes: '#000', eye: '#5ac8ff', extra: ['robe', 'staff', 'cape', 'beard', 'sash'], wide: true },
+  // friends
+  ally_skeleton: { skin: '#e8f0ff', hair: '#e8f0ff', head: 'skull', top: '#c8d8f0', top2: '#2a4a8a', pants: '#c8d8f0', shoes: '#8a9ab8', eye: '#5ac8ff', extra: ['ribs', 'blade'] },
   lichking: { skin: '#d8e8d0', hair: '#0e1216', head: 'crown', top: '#141a22', top2: '#3aff7a', pants: '#0e1216', shoes: '#000', eye: '#3aff7a', extra: ['robe', 'staff', 'cape', 'sash'], wide: true },
 };
 // Four-legged ones.
-export const BEASTS: Record<string, { body: string; dark: string; eye: string; bone?: boolean }> = {
+export const BEASTS: Record<string, { body: string; dark: string; eye: string; bone?: boolean; spider?: boolean }> = {
   hellhound: { body: '#8a1a12', dark: '#3a0806', eye: '#ffb42e' },
   bonehound: { body: '#d8d8c0', dark: '#3a4438', eye: '#3aff7a', bone: true },
+  warg: { body: '#6a5a3a', dark: '#3a2a1a', eye: '#ffe14a' },
+  spitter: { body: '#3a2a5a', dark: '#1a1026', eye: '#a0ff4a', spider: true },
+  cavespider: { body: '#2a2233', dark: '#0e0a16', eye: '#ff3a5a', spider: true },
+  spiderling: { body: '#4a3a6a', dark: '#1a1026', eye: '#c84dff', spider: true },
+  broodmother: { body: '#2a1a3a', dark: '#0e0816', eye: '#ff3a5a', spider: true },
 };
 
 function build(): Record<string, ImageAsset> {
@@ -79,6 +118,12 @@ function build(): Record<string, ImageAsset> {
     prop_house_1: gen(98, 62, D.house('#2a5a7a')),
     prop_stele: gen(20, 34, D.stele),
     prop_worldGate: gen(56, 50, D.worldGate),
+    prop_home: gen(98, 62, D.house('#2f6a4a', true)),
+    prop_chest_closed: gen(22, 20, T.chest(false)),
+    prop_chest_open: gen(22, 20, T.chest(true)),
+    prop_door: gen(20, 24, T.door),
+    prop_mirror: gen(16, 30, T.mirror),
+    prop_altar: gen(34, 34, T.altar),
     pick_qi: gen(12, 12, D.qiOrb),
     pick_health: gen(11, 10, D.heart),
     fx_shadow: gen(16, 8, D.shadow),
@@ -93,6 +138,7 @@ function build(): Record<string, ImageAsset> {
     m[`tile_${t.id}_face`] = gen(16, 16, D.tileFace(t.face));
     m[`tile_${t.id}_boss`] = gen(16, 16, D.tileBoss(t.bossFloor));
     m[`tile_${t.id}_low`] = gen(16, 16, D.tileLow(t.low));
+    if (t.pool) m[`tile_${t.id}_pool`] = gen(16, 16, D.tilePool(t.pool));
     m[`prop_${t.id}_decor`] = gen(18, 34, D.decor(t.decor));
   }
   for (const th of Object.values(THEMES)) {
@@ -104,6 +150,8 @@ function build(): Record<string, ImageAsset> {
   for (const [id, look] of Object.entries(BEASTS)) for (let f = 0; f < 3; f++) m[`char_${id}_${f}`] = gen(D.BEAST_W, D.BEAST_H, D.beast(look, f));
   GEM_DENOMS.forEach((d, i) => { m[`gem_${i}`] = gen(9, 10, D.gem(d.color)); });
   for (const id of Object.keys(WEAPON_BASES)) m[`wpn_${id}`] = gen(20, 11, D.weapon(id));
+  for (const id of Object.keys(ARMOR_BASES)) m[`arm_${id}`] = gen(16, 16, T.armorIcon(id));
+  for (const [id, f] of Object.entries(T.FURNITURE_ART)) m[`furn_${id}`] = gen(f.w, f.h, f.draw);
   for (const [id, s] of Object.entries(D.SHOTS)) m[`proj_${id}`] = gen(s.w, s.h, s.draw);
   return m;
 }
@@ -118,6 +166,8 @@ export function missingAssets(): string[] {
     if (e.shot && !IMAGES[`proj_${e.shot}`]) missing.push(`proj_${e.shot}`);
   }
   for (const b of Object.values(WEAPON_BASES)) if (b.shot && !IMAGES[`proj_${b.shot}`]) missing.push(`proj_${b.shot}`);
+  for (const t of Object.values(TILESETS)) for (const part of ['floor', 'wall', 'face', 'boss', 'low']) if (!IMAGES[`tile_${t.id}_${part}`]) missing.push(`tile_${t.id}_${part}`);
+  for (const id of FURNITURE_IDS) if (!IMAGES[`furn_${id}`]) missing.push(`furn_${id}`);
   return missing;
 }
 
@@ -170,4 +220,8 @@ export const SOUNDS: Record<string, SoundAsset> = {
   bossRoom: synth(n('sawtooth', 110, 55, 0.6, 0.2), n('sawtooth', 165, 82, 0.6, 0.12, 0.1), n('noise', 0, 0, 0.3, 0.1)),
   death: synth(...[392, 330, 262, 196].map((f, i) => n('sawtooth', f, f * 0.95, 0.3, 0.1, i * 0.25))),
   respawn: synth(n('sine', 262, 523, 0.3, 0.12), n('sine', 392, 784, 0.3, 0.08, 0.15)),
+  frost: synth(n('sine', 2400, 900, 0.35, 0.12), n('triangle', 1800, 3000, 0.2, 0.08, 0.05), n('noise', 0, 0, 0.2, 0.06)),
+  summon: synth(n('sawtooth', 90, 180, 0.5, 0.12), n('square', 220, 330, 0.12, 0.08, 0.25), n('square', 330, 440, 0.12, 0.08, 0.4)),
+  chest: synth(n('square', 200, 300, 0.08, 0.1), n('sine', 784, 784, 0.1, 0.12, 0.1), n('sine', 1047, 1047, 0.1, 0.12, 0.2), n('sine', 1568, 1568, 0.25, 0.12, 0.3)),
+  imprint: synth(...[392, 523, 784, 1047, 1568].map((f, i) => n('sine', f, f * 2, 0.6, 0.1, i * 0.12))),
 };

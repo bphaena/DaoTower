@@ -1,6 +1,8 @@
-// Loads the built game in a headless browser and plays through every V1 item for real:
-// title and difficulty box, the overworld services, both tower segments, ascension, the Heavenly
-// Realm, closing the browser and continuing from the save, and a death on each difficulty.
+// Loads the built game in a headless browser and plays through everything for real:
+// title, difficulty box and look, the overworld services, your house, all five lands of the tower
+// (chests, champions, robes, boots and their arts), ascension, the Heavenly Realm (stele, altar,
+// going back to the world you left, a new incarnation), closing the browser and continuing from
+// the save, and a death on each difficulty.
 // Saves screenshots to scripts/shots and fails if anything is wrong or the browser logs any error.
 // Run with:  npm run build  then  npm run check:browser
 import { spawn } from 'node:child_process';
@@ -28,8 +30,10 @@ try {
   const scene = () => page.evaluate('window.__dst.scene()');
   const check = (ok, what) => { if (!ok) throw new Error(what); };
   const key = async (k, wait = 300) => { await page.keyboard.press(k); await sleep(wait); };
-  const god = () => world((w) => { const p = w.players[0]; p.maxHp = 100000; p.hp = 100000; });
-  const mortal = () => world((w) => { const p = w.players[0]; p.maxHp = 100; p.hp = 100; });
+  // cannot die (kept topped up, because a level-up works the real health out again)
+  const god = () => page.evaluate('clearInterval(window.__god); window.__god = setInterval(() => { const p = window.__dst.world && window.__dst.world().players[0]; if (p && !p.dead) { p.maxHp = 100000; p.hp = 100000; } }, 40)');
+  const mortal = () => page.evaluate('clearInterval(window.__god)');
+  const where = () => world((w) => ({ kind: w.loc.kind, seg: w.loc.segment ?? -1, floor: w.loc.floor ?? -1, final: !!w.floor.def.final, boss: w.floor.def.boss, theme: w.floor.def.theme, level: w.floor.def.level, year: w.run.year, cleared: w.run.segmentsCleared }));
   /** stand in front of something in the overworld / heaven */
   const goTo = (kind) => page.evaluate(`(() => { const w = window.__dst.world(); const q = w.floor.props.find((x) => x.kind === '${kind}'); const p = w.players[0]; p.menu = null; p.x = q.x; p.y = q.y + 48; })()`);
   const intoRoom = () => world((w) => { const b = w.floor.bossRoom; const p = w.players[0]; p.x = b.doorX; p.y = b.doorY - 150; });
@@ -44,9 +48,15 @@ try {
   await shot('title');
   check((await scene()) === 'title', 'The game did not start on the title screen');
   await key('Enter'); await shot('difficulty-box');
-  await key('1', 1500); // Normal
-  check((await scene()) === 'game', 'Choosing a difficulty did not start the game');
+  await key('1', 500); // Normal
+  check((await scene()) === 'title', 'After the difficulty box you should choose how you look');
+  await shot('look-default');
+  await key('1'); await key('1'); await key('2'); await key('2'); await key('2'); await key('2'); await key('3'); await key('5');
+  await shot('look-changed');
+  await key('Enter', 1500);
+  check((await scene()) === 'game', 'Choosing a look did not start the game');
   check(await world((w) => w.loc.kind === 'town' && w.run.difficulty === 'normal'), 'A new game should start in the overworld on Normal');
+  check(await world((w) => JSON.stringify(w.players[0].look) === JSON.stringify({ hair: 2, hairColor: 4, band: 1, skin: 1, robe: 1 })), 'The look chosen on the title screen was not the one you got');
   await shot('overworld');
 
   // ---------------------------------------------------------------- 3. the overworld: walk about, every service
@@ -62,26 +72,60 @@ try {
   await key('e');
   await goTo('shop'); await sleep(200); await key('e'); await page.mouse.move(600, 300); await sleep(200); await shot('shop'); await key('1'); await key('f');
   check(await world((w) => !!w.players[0].offhand), 'Buying a weapon from the shop did not work');
-  await key('e');
+  // a robe and boots from the shop
+  const robeAt = await world((w) => w.run.shop.findIndex((e) => e.item.slot === 'robe'));
+  await page.mouse.move(600, 300 + robeAt * 50 - 50); await sleep(200); await shot('shop-robe');
+  await key(String(robeAt + 1));
+  const bootsAt = await world((w) => w.run.shop.findIndex((e) => e.item.slot === 'boots'));
+  await key(String(bootsAt + 1));
+  check(await world((w) => !!w.players[0].robe && !!w.players[0].boots), 'Buying a robe and boots from the shop did not put them on');
+  await key('e'); await sleep(200); await shot('wearing-robe-and-boots');
   await goTo('storage'); await sleep(200); await key('e'); await key('2'); await shot('storage');
   check(await world((w) => w.run.storage.length === 1 && !w.players[0].offhand), 'Storing a weapon did not work');
+  await key('e');
+  await world((w) => { w.players[0].robe.durability = 10; });
+  await goTo('smith'); await sleep(200); await key('e'); await shot('blacksmith-robe'); await key('1');
+  check(await world((w) => w.players[0].robe.durability === 100), 'The blacksmith did not mend the robe');
   await key('e');
   await goTo('furnace'); await sleep(200); await key('e'); await key('7'); await shot('furnace'); await key('f', 900); await shot('furnace-refining'); await sleep(1400); await key('e');
   check(await world((w) => w.run.refines === 1), 'The refining furnace did not refine');
 
   // ---------------------------------------------------------------- 2. saving: close the browser, come back, continue
-  const before = await world((w) => JSON.stringify({ g: w.players[0].gems, s: w.run.storage.map((x) => x.id), w: w.players[0].weapon.rolls, d: w.run.difficulty }));
+  // ---------------------------------------------------------------- your house (D10): furniture, the bed, the mirror
+  const face = async (tx, ty) => { await page.evaluate(`(() => { const p = window.__dst.world().players[0]; p.menu = null; p.x = ${tx - 0.5} * 48; p.y = ${ty + 0.5} * 48; })()`); await page.mouse.move(1100, 345); await sleep(250); };
+  await goTo('home'); await sleep(200); await shot('house-outside'); await key('e', 1200);
+  check(await world((w) => w.loc.kind === 'house'), 'The door of your house did not let you in');
+  await shot('house-empty');
+  await face(4, 3); await key('e'); await shot('furnish-menu'); await key('1');
+  check(await world((w) => w.run.house.length === 1 && w.run.house[0].id === 'bed'), 'Putting a bed in your house did not work');
+  let k = 2;
+  for (const [tx, ty] of [[8, 3], [11, 4], [5, 6], [9, 6], [12, 7], [3, 7], [7, 4], [13, 3], [10, 8]]) { await face(tx, ty); await key('e', 150); await key(String(k % 10), 150); k++; }
+  check(await world((w) => w.run.house.length === 10), 'Not every kind of furniture could be placed');
+  await world((w) => { const p = w.players[0]; p.x = 8.5 * 48; p.y = 7.5 * 48; });
+  await sleep(300); await shot('house-furnished');
+  await world((w) => { w.players[0].hp = 20; });
+  await face(4, 3); await key('e'); await shot('bed-menu'); await key('2');
+  check(await world((w) => w.players[0].hp === w.players[0].maxHp), 'Sleeping in your bed did not heal you');
+  await face(8, 3); await key('e'); await key('1');
+  check(await world((w) => w.run.house.length === 9), 'Taking a piece of furniture away did not work');
+  await goTo('mirror'); await sleep(200); await key('e'); await shot('mirror'); await key('1'); await key('3'); await key('3'); await sleep(200); await shot('mirror-changed');
+  check(await world((w) => w.players[0].look.hair === 3 && w.players[0].look.band === 3), 'The mirror did not change your look');
+  await key('e');
+  await world((w) => { const q = w.floor.props.find((x) => x.kind === 'door'); const p = w.players[0]; p.menu = null; p.x = q.x; p.y = q.y - 48; });
+  await sleep(200); await key('e', 1200);
+  check(await world((w) => w.loc.kind === 'town'), 'The door did not lead back outside');
+
+  const before = await world((w) => JSON.stringify({ g: w.players[0].gems, s: w.run.storage.map((x) => x.id), w: w.players[0].weapon.rolls, d: w.run.difficulty, r: w.players[0].robe.id, h: w.run.house.length, l: w.players[0].look }));
   await reload();
   await shot('title-with-continue');
   await key('Enter', 1500);
-  const after = await world((w) => JSON.stringify({ g: w.players[0].gems, s: w.run.storage.map((x) => x.id), w: w.players[0].weapon.rolls, d: w.run.difficulty }));
+  const after = await world((w) => JSON.stringify({ g: w.players[0].gems, s: w.run.storage.map((x) => x.id), w: w.players[0].weapon.rolls, d: w.run.difficulty, r: w.players[0].robe.id, h: w.run.house.length, l: w.players[0].look }));
   check(before === after, `Continue did not bring the journey back: ${before} vs ${after}`);
   await shot('continued');
 
-  // ---------------------------------------------------------------- 4 + 5. into the tower: Demons, combat
+  // ---------------------------------------------------------------- into the tower: the first land, combat
   await goTo('towerGate'); await sleep(200); await key('e'); await shot('tower-gate'); await key('1', 1500);
-  check(await world((w) => w.loc.kind === 'tower' && w.loc.segment === 0 && w.loc.floor === 0), 'The tower gate did not lead to the first Demons floor');
-  await shot('demon-wilds');
+  check(await world((w) => w.loc.kind === 'tower' && w.loc.segment === 0 && w.loc.floor === 0 && w.floor.def.level === 1), 'The tower gate did not lead to the first floor of the first land');
   await page.mouse.move(900, 200);
   await page.keyboard.down('d'); await page.mouse.down(); await sleep(600);
   await page.keyboard.press('Shift'); await sleep(60); await shot('dash');
@@ -90,11 +134,12 @@ try {
   await sleep(600);
   // a pack to fight: shoot, then switch to fists, punch and kick
   await god();
-  await world((w) => { const e = w.enemies.find((x) => !x.bossRoom); const p = w.players[0]; p.x = e.x; p.y = e.y + 150; });
+  const nearPack = (dy) => page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0]; const e = w.enemies.filter((x) => !x.bossRoom && !x.champion).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; p.x = e.x; p.y = e.y + ${dy}; })()`);
+  await nearPack(150);
   await page.mouse.move(640, 230); await page.mouse.down(); await sleep(2200); await shot('fight-ranged'); await page.mouse.up();
   await key('q', 400);
   check(await world((w) => w.players[0].weapon === null), 'Q should switch to bare fists when the second slot is empty');
-  await world((w) => { const e = w.enemies.filter((x) => !x.bossRoom).sort((a, b) => Math.hypot(a.x - w.players[0].x, a.y - w.players[0].y) - Math.hypot(b.x - w.players[0].x, b.y - w.players[0].y))[0]; const p = w.players[0]; p.x = e.x; p.y = e.y + 50; });
+  await nearPack(50);
   await page.mouse.down(); await sleep(250); await shot('fists'); await sleep(900); await page.mouse.up();
   await page.mouse.down({ button: 'right' }); await sleep(120); await shot('kick'); await sleep(500); await page.mouse.up({ button: 'right' });
   // a sword on the ground: look at it, pick it up, swing it
@@ -103,69 +148,122 @@ try {
   await key('e');
   check(await world((w) => w.players[0].weapon?.baseId === 'saber' && w.players[0].offhand?.baseId === 'dart'), 'Picking up a weapon with an empty hand should keep both');
   await page.mouse.down(); await sleep(140); await shot('saber-swing'); await sleep(900); await page.mouse.up();
-  await key('Tab'); await shot('pause'); await key('Tab');
 
-  // every guardian of the Demons
-  const names = ['chieftain', 'crimson-blade', 'hellfire-priest', 'demon-general', 'demon-king'];
-  for (let f = 0; f < 5; f++) {
-    if (f > 0) check((await world((w) => (w.loc.kind === 'tower' ? w.loc.floor : -1))) === f, `Floor ${f + 1} of the Demons was not reached`);
-    await god();
-    if (f === 4) { await sleep(600); await shot('demon-throne-antechamber'); }
-    await intoRoom(); await page.mouse.move(640, 150); await page.mouse.down(); await sleep(f === 2 ? 5200 : 3500); await shot(`demons-${f + 1}-${names[f]}`); await page.mouse.up();
-    if (f === 2) { await world((w) => { const b = w.enemies.find((e) => e.bossRoom); b.hp = b.maxHp * 0.45; }); await sleep(6500); await shot('hellfire-priest-beams'); }
-    check(await world((w) => w.floor.gateClosed), 'The guardian room should seal while the fight is on');
-    await page.evaluate('window.__dst.clearRoom()'); await sleep(900);
-    if (f === 0) await shot('chamber-cleared');
-    await toPortal(); await sleep(300);
-    if (f === 4) await shot('demon-king-beaten');
-    await key('e', 1500);
-  }
-  // ---------------------------------------------------------------- 6. back to the overworld, a year later
-  check(await world((w) => w.loc.kind === 'town' && w.run.year === 2 && w.run.segmentsCleared === 1), 'Beating the Demon King should lead home, one year on');
-  await shot('overworld-year-2');
-  await goTo('shop'); await sleep(200); await key('e'); await shot('shop-year-2'); await key('e');
+  // ---------------------------------------------------------------- robes and boots: found on the ground, and their arts
+  await world((w) => { const p = w.players[0]; w.pickups.push({ id: 99003, kind: 'armor', x: p.x, y: p.y, vx: 0, vy: 0, value: 0, age: 1, dead: false, armor: { id: 99004, slot: 'robe', baseId: 'battle', rarity: 6, roll: 1.2, stat: 'damage', statRoll: 1.1, art: 'frost', durability: 100 } }); });
+  await sleep(300); await shot('robe-on-ground');
+  await key('e');
+  check(await world((w) => w.players[0].robe?.baseId === 'battle' && w.pickups.some((x) => x.armor && !x.dead)), 'Picking up a robe should put it on and drop the old one');
+  await sleep(1200); await shot('battle-robe-on');
+  await nearPack(110); await sleep(500); await key('g', 250); await shot('art-frost-seal');
+  check(await world((w) => w.enemies.some((e) => e.frozenT > 0) && w.players[0].artCd > 0), 'Frost Seal did not freeze anything');
+  await sleep(600); await shot('frozen');
+  await page.evaluate('window.__dst.giveArmor("silk", 4, "fire")'); await world((w) => { w.players[0].artCd = 0; });
+  await nearPack(110); await sleep(400);
+  const hpSum = () => world((w) => w.enemies.reduce((n, e) => n + e.hp, 0) + w.enemies.length * 1e6);
+  const hp0 = await hpSum();
+  await key('g', 120); await shot('art-fire-blast');
+  check((await hpSum()) < hp0, 'Fire Blast did not burn anything');
+  await page.evaluate('window.__dst.giveArmor("daoist", 2, "summon")'); await world((w) => { w.players[0].artCd = 0; });
+  await nearPack(160); await sleep(300); await key('g', 900); await shot('art-bone-call');
+  check(await world((w) => w.allies.length === 3), 'Bone Call did not raise three skeletons');
+  await sleep(2500); await shot('skeletons-fighting');
+  await page.evaluate('window.__dst.giveArmor("sandals", 3, "windstep")');
+  await sleep(2500);
+  await page.keyboard.down('d'); await key('Shift', 260); await key('Shift', 120); await page.keyboard.up('d');
+  check(await world((w) => w.players[0].dashN === 0), 'Wind Step should give two dashes in a row');
+  await key('Tab'); await shot('pause-gear'); await key('c'); await shot('pause-controls'); await key('Tab');
 
-  // ---------------------------------------------------------------- 7. Undead
-  await goTo('towerGate'); await sleep(200); await key('e'); await shot('tower-gate-undead'); await key('1', 1500);
-  const dead = ['grave-warden', 'wraith-blade', 'bone-colossus', 'lich-king'];
-  for (let f = 0; f < 4; f++) {
-    check((await world((w) => (w.loc.kind === 'tower' && w.loc.segment === 1 ? w.loc.floor : -1))) === f, `Floor ${f + 1} of the Undead was not reached`);
-    await god();
-    if (f === 0) {
-      await sleep(500); await shot('grave-wilds');
-      await world((w) => { const e = w.enemies.find((x) => !x.bossRoom); const p = w.players[0]; p.x = e.x; p.y = e.y + 140; });
-      await page.mouse.move(640, 240); await sleep(1800); await shot('undead-pack');
+  // ---------------------------------------------------------------- chests and champions
+  await page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0], f = w.floor; const c = f.props.find((x) => x.kind === 'chest');
+    for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { const tx = Math.floor(c.x / 48) + dx, ty = Math.floor(c.y / 48) + dy; if (f.tiles[ty * f.w + tx] === 0) { p.x = (tx + 0.5) * 48; p.y = (ty + 0.5) * 48; break; } } })()`);
+  await sleep(400); await shot('chest'); await key('e', 500); await shot('chest-open');
+  check(await world((w) => w.run.chests === 1 && w.floor.props.some((x) => x.kind === 'chest' && x.open)), 'The chest did not open');
+  check(await world((w) => w.enemies.filter((e) => e.champion).length === 1), 'Every floor should have a champion');
+  await world((w) => { const e = w.enemies.find((x) => x.champion); const p = w.players[0]; p.x = e.x; p.y = e.y + 170; });
+  await page.mouse.move(640, 230); await sleep(900); await shot('champion');
+  await page.mouse.down(); await sleep(1500); await page.mouse.up();
+
+  // ---------------------------------------------------------------- all five lands, every guardian
+  const lands = await world((w) => w.run.order.length);
+  check(lands === 5, 'A world should have five lands');
+  const themes = [];
+  let floorsClimbed = 0;
+  for (let s = 0; s < lands; s++) {
+    if (s > 0) {
+      const t = await where();
+      check(t.kind === 'town' && t.year === s + 1 && t.cleared === s, `Beating the ruler of land ${s} should lead home, one year on`);
+      if (s === 1) { await shot('overworld-year-2'); await goTo('shop'); await sleep(200); await key('e'); await shot('shop-year-2'); await key('e'); }
+      await goTo('towerGate'); await sleep(200); await key('e'); await shot(`tower-gate-land-${s + 1}`); await key('1', 1500);
     }
-    await intoRoom(); await page.mouse.move(640, 150); await page.mouse.down(); await sleep(f === 3 ? 5200 : 3500); await shot(`undead-${f + 1}-${dead[f]}`); await page.mouse.up();
-    await page.evaluate('window.__dst.clearRoom()'); await sleep(900);
-    await toPortal(); await sleep(300);
-    await key('e', f === 3 ? 500 : 1500);
+    for (let f = 0; ; f++) {
+      const t = await where();
+      check(t.kind === 'tower' && t.seg === s && t.floor === f, `Land ${s + 1} floor ${f + 1} was not reached: ${JSON.stringify(t)}`);
+      floorsClimbed++;
+      check(t.level === floorsClimbed, `Floor levels should rise by one each floor: ${JSON.stringify(t)}`);
+      if (f === 0) themes.push(t.theme);
+      await god();
+      await sleep(500); await shot(`${t.theme}-${f + 1}-floor`);
+      if (!t.final && (f === 0 || s > 0)) { await nearPack(140); await page.mouse.move(640, 240); await sleep(1500); await shot(`${t.theme}-${f + 1}-pack`); }
+      await intoRoom(); await page.mouse.move(640, 150); await page.mouse.down(); await sleep(t.final ? 4500 : 3000); await shot(`${t.theme}-${f + 1}-${t.boss}`); await page.mouse.up();
+      check(await world((w) => w.floor.gateClosed), 'The guardian room should seal while the fight is on');
+      await page.evaluate('window.__dst.clearRoom()'); await sleep(900);
+      if (s === 0 && f === 0) await shot('chamber-cleared');
+      await toPortal(); await sleep(300);
+      if (t.final) { await shot(`${t.theme}-ruler-beaten`); await key('e', s === lands - 1 ? 500 : 1500); break; }
+      await key('e', 1500);
+    }
   }
-  // ---------------------------------------------------------------- 8. ascension, the Heavenly Realm
-  check(await world((w) => w.players[0].menu?.kind === 'ascend'), 'Beating the Lich King should offer ascension');
+  check(new Set(themes).size === 5 && floorsClimbed === 22, `Five different lands and 22 floors were expected: ${themes} ${floorsClimbed}`);
+  // ---------------------------------------------------------------- ascension, the Heavenly Realm
+  check(await world((w) => w.players[0].menu?.kind === 'ascend'), 'Beating the last ruler should offer ascension');
   await shot('ascend-choice');
   await key('1', 1800);
-  check(await world((w) => w.loc.kind === 'heaven' && w.records.length === 1 && w.records[0].outcome === 'ascended' && w.records[0].difficulty === 'normal'), 'Ascending should lead to the Heavenly Realm and record the life');
+  check(await world((w) => w.loc.kind === 'heaven' && w.records.length === 1 && w.records[0].outcome === 'ascended' && w.records[0].difficulty === 'normal' && w.records[0].value > 0), 'Ascending should lead to the Heavenly Realm and record the life and its worth');
+  await mortal();
   await sleep(1500); await shot('heavenly-realm');
   await goTo('stele'); await sleep(200); await key('e'); await shot('stele'); await key('e');
+  // D51: give one thing to the true form
+  await goTo('altar'); await sleep(200); await key('e'); await page.mouse.move(300, 290); await sleep(200); await shot('altar'); await key('1', 900);
+  check(await world((w) => w.vault.length === 1 && w.run.imprinted && !!w.players[0].weapon), 'The altar should copy one thing to the true form and leave you the thing itself');
+  await shot('altar-given'); await key('e');
   // close the browser in heaven, come back
   await reload(); await shot('title-after-ascending'); await key('Enter', 1500);
-  check(await world((w) => w.loc.kind === 'heaven' && w.records.length === 1 && typeof w.records[0].at === 'number'), 'Continue should bring you back to the Heavenly Realm with the record kept');
-  // live the world again, on Hard
-  await goTo('worldGate'); await sleep(200); await key('e'); await shot('world-gate'); await key('2', 1500);
-  check(await world((w) => w.loc.kind === 'town' && w.run.difficulty === 'hard' && w.players[0].level === 1 && w.records.length === 1), 'The world gate should start the same world again on the chosen difficulty');
+  check(await world((w) => w.loc.kind === 'heaven' && w.records.length === 1 && typeof w.records[0].at === 'number' && w.vault.length === 1), 'Continue should bring you back to the Heavenly Realm with the record and the true form kept');
+  // D48: back down to the world you left
+  await goTo('worldGate'); await sleep(200); await key('e'); await shot('world-gate'); await key('4', 1500);
+  check(await world((w) => w.loc.kind === 'town' && w.run.ascended && w.run.house.length === 9), 'The world gate should lead back to the world you left, as you left it');
+  await shot('back-in-the-world-you-left');
+  await goTo('towerGate'); await sleep(200); await key('e'); await shot('tower-gate-conquered'); await key('f', 1500);
+  check(await world((w) => w.loc.kind === 'heaven'), 'The tower gate of a conquered world should lead back up to the Heavenly Realm');
+  await goTo('worldGate'); await sleep(200); await key('e'); await key('4', 1500);
+  await goTo('towerGate'); await sleep(200); await key('e'); await key('3', 1500);
+  check(await world((w) => w.loc.kind === 'tower' && w.loc.segment === 2 && w.loc.floor === 0), 'A conquered world should let you climb any land again');
+  await page.evaluate('window.__dst.killMe()'); await sleep(2800);
+  check(await world((w) => !w.players[0].dead && !!w.players[0].weapon && w.records.length === 1), 'Dying in a world you already ascended from should only wear your gear');
+  // close the browser there, come back, and go up again: on to a new incarnation, on Hard, carrying an echo
+  await reload(); await key('Enter', 1500);
+  check(await world((w) => w.loc.kind === 'tower' && w.run.ascended), 'Continue should carry on in the conquered world');
+  await page.evaluate('window.__dst.goHeaven()'); await sleep(1500);
+  check(await world((w) => w.loc.kind === 'heaven'), 'There should be a way back up to the Heavenly Realm');
+  const firstHp = await world((w) => w.players[0].maxHp - 0);
+  await goTo('worldGate'); await sleep(200); await key('e'); await key('5'); await sleep(200); await shot('world-gate-echo'); await key('2', 1500);
+  check(await world((w) => w.loc.kind === 'town' && w.run.difficulty === 'hard' && w.players[0].level === 1 && w.records.length === 1 && w.run.incarnation === 2 && !w.run.ascended && w.run.boon > 0 && w.run.house.length === 0), 'The world gate should start a new incarnation on the chosen difficulty, with the true form\'s boon');
+  check(await world((w) => !!w.players[0].offhand && w.vault.length === 1), 'The new life should carry an echo of what the true form holds');
+  check(firstHp > 0, 'health should be a number');
   await shot('reborn-on-hard');
+  await key('Tab'); await shot('reborn-pause'); await key('Tab');
 
   // ---------------------------------------------------------------- 9. death on HARD
   await page.evaluate('window.__dst.enterTower(0, 0)'); await sleep(900);
   await page.keyboard.down('w'); await sleep(1500); await page.keyboard.up('w');
   await page.evaluate('window.__dst.killMe()'); await sleep(700); await shot('death-hard'); await sleep(2200);
-  check(await world((w) => !w.players[0].dead && w.players[0].weapon === null && w.pickups.filter((k) => k.keep).length === 1 && w.pickups.find((k) => k.keep).gear.durability === 70), 'Hard: gear should be left where you died, damaged');
+  check(await world((w) => !w.players[0].dead && w.players[0].weapon === null && w.players[0].offhand === null && w.pickups.filter((k) => k.keep).length === 2 && w.pickups.find((k) => k.keep).gear.durability === 70), 'Hard: gear should be left where you died, damaged');
   await shot('respawn-hard');
   await reload(); await key('Enter', 1500);
-  check(await world((w) => w.loc.kind === 'tower' && w.players[0].weapon === null && w.pickups.filter((k) => k.keep).length === 1), 'Hard: the dropped gear should still be there after closing the browser');
+  check(await world((w) => w.loc.kind === 'tower' && w.players[0].weapon === null && w.pickups.filter((k) => k.keep).length === 2), 'Hard: the dropped gear should still be there after closing the browser');
   await page.keyboard.down('w'); await sleep(1500); await page.keyboard.up('w'); await sleep(200); await shot('dropped-gear'); await key('e');
-  check(await world((w) => w.players[0].weapon?.baseId === 'dart'), 'Hard: you should be able to pick your gear back up');
+  check(await world((w) => !!w.players[0].weapon), 'Hard: you should be able to pick your gear back up');
 
   // ---------------------------------------------------------------- 9. death on NORMAL
   await page.evaluate('window.__dst.start("new", "normal")'); await sleep(1500);
@@ -197,4 +295,4 @@ try {
   server.kill();
 }
 if (errors.length) { console.error('BROWSER ERRORS:\n' + errors.join('\n')); process.exit(1); }
-console.log('Browser check passed: every V1 item worked and there were no console errors. Screenshots are in scripts/shots');
+console.log('Browser check passed: everything in V1 and V2 worked and there were no console errors. Screenshots are in scripts/shots');
