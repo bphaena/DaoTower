@@ -369,6 +369,7 @@ export type Action =
   | { type: 'removeFurniture' }
   | { type: 'rest' }
   | { type: 'setLook'; look: PlayerLook }
+  | { type: 'cheat'; which: 'god' | 'kill'; on: boolean }
   | { type: 'closeMenu' };
 
 // What one player wants to do this step. The simulation only ever sees these.
@@ -402,6 +403,8 @@ export interface World {
   players: Player[]; // never assume there is exactly one
   enemies: Enemy[];
   allies: Ally[];
+  /** Test switches (owner, 2026-12-18). Never saved: they are off again whenever the game is loaded. */
+  cheats: { god: boolean; kill: boolean };
   projectiles: Projectile[];
   pickups: Pickup[];
   shockwaves: Shockwave[];

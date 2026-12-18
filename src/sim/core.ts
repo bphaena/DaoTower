@@ -181,6 +181,7 @@ export function healPlayer(p: Player, amount: number): void {
 export function damagePlayer(w: World, p: Player, amount: number, hazard = false): boolean {
   if (p.dead || w.status !== 'playing') return false;
   if (hazard ? p.tickT > 0 || p.dashT > 0 : p.invuln > 0) return false;
+  if (w.cheats.god) return false;
   // robes and boots: every point of armour takes 1% off the hit
   amount = Math.max(1, Math.round(amount * (1 - wornStats(p).armor / 100)));
   p.hp -= amount;
@@ -212,7 +213,8 @@ export function hurtEnemy(w: World, e: Enemy, baseDamage: number, by: Player | n
   // guardian room enemies cannot be picked off from the doorway: the fight starts when you step inside
   if (e.bossRoom && !w.floor.bossAwake) return 0;
   if (e.state === 'morph') return 0;
-  if (by && by.weakT > 0) baseDamage *= DEBUFFS.weakMult;
+  if (by && w.cheats.kill) baseDamage = Math.max(baseDamage, e.hp);
+  if (by && by.weakT > 0 && !w.cheats.kill) baseDamage *= DEBUFFS.weakMult;
   if (e.stunT > 0) baseDamage *= PARRY.stunnedDamageTaken;
   const crit = rngOf(w).chance(PLAYER.baseCritChance + critBonus + (by ? wornStats(by).crit : 0));
   const amount = Math.max(1, Math.round(baseDamage * (crit ? PLAYER.critMult : 1)));

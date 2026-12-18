@@ -106,7 +106,8 @@ export class GameScene extends Phaser.Scene {
     press('R', () => { this.edges.reload = true; });
     press('E', () => { this.edges.interact = true; });
     press('Q', () => { this.edges.switchWeapon = true; });
-    press('G', () => { this.edges.art = true; });
+    press('G', () => { if (this.paused) this.world.cheats.god = !this.world.cheats.god; else this.edges.art = true; });
+    press('K', () => { if (this.paused) this.world.cheats.kill = !this.world.cheats.kill; });
     press('C', () => { if (this.paused) this.pauseTab = this.pauseTab === 'gear' ? 'controls' : 'gear'; });
     // number keys and F do different things depending on which menu is open
     const num = (n: number) => () => { const a = this.menuKey(n); if (a) this.actions.push(a); };
@@ -837,6 +838,7 @@ export class GameScene extends Phaser.Scene {
       u.bar(24, ly + 22, 200, 4, p.parryChainT / PARRY.chainTime, 0xffffff);
       ly += 44;
     }
+    if (w.cheats.god || w.cheats.kill) { u.text(24, ly, `TESTING: ${[w.cheats.god ? 'god mode' : '', w.cheats.kill ? 'instakill' : ''].filter(Boolean).join(' + ')}`, 12, '#ff5ad8'); ly += 20; }
     if (p.slowT > 0) { u.text(24, ly, `SLOWED ${p.slowT.toFixed(1)}s`, 14, '#9ab4ff'); ly += 20; }
     if (p.weakT > 0) { u.text(24, ly, `WEAKENED ${p.weakT.toFixed(1)}s — your hits do less`, 14, '#d0a0ff'); ly += 20; }
     if (this.saveFailed) u.text(24, ly, 'This browser will not let the game save (private window?)', 12, '#ff8a8a');
@@ -1070,6 +1072,11 @@ export class GameScene extends Phaser.Scene {
     }
     const d = DIFFICULTIES[w.run.difficulty];
     u.text(640, 572, `${d.name}: ${d.blurb}   ·   ${realmName(p.level)}, level ${p.level} (+${Math.round((p.level - 1) * CULTIVATION.damagePerLevel * 100)}% weapon damage)   ·   Year ${w.run.year}   ·   ${w.run.kills} kills, ${w.run.deaths} deaths`, 13, '#ffffff', 0.5, 0.5);
+    // test switches: off again every time the game is loaded. (The game is stopped while paused, so they are set here directly.)
+    const ch = w.cheats;
+    u.text(30, 566, 'TESTING', 12, '#c8b8e0');
+    if (u.button(30, 584, 210, 30, `[G] GOD MODE: ${ch.god ? 'ON' : 'off'}`, true, ch.god ? 0xff5ad8 : 0x6a5a8a)) ch.god = !ch.god;
+    if (u.button(30, 620, 210, 30, `[K] INSTAKILL: ${ch.kill ? 'ON' : 'off'}`, true, ch.kill ? 0xff5ad8 : 0x6a5a8a)) ch.kill = !ch.kill;
     if (u.button(330, 596, 300, 44, 'RESUME', true, 0x35d455)) { this.paused = false; playSound(this, 'pause'); }
     if (u.button(650, 596, 300, 44, 'RETURN TO THE TITLE', true, 0xffd23e)) {
       // in the overworld and in heaven everything is already saved; in the tower you carry on from the start of the floor

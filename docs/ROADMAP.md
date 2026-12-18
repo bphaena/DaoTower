@@ -74,6 +74,8 @@ Questions: **C4**, **C5** (heavenly gear and the forge), **C6** (invading a clea
 
 ## The social simulation (no version number)
 
+Owner, 2026-12-18: "The first little bit of social simulation can be added in whenever we add families and generations."
+
 Families, marriage, bloodlines, aging, a lifetime and heirs (D29 to D33). Ask the owner where it goes when V3 is done. **C9**, **C10**.
 
 ## #6 — Everything else

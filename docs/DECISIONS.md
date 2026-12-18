@@ -158,6 +158,12 @@ The owner said: "Yeah push V1 to main and then build V2", and added customizatio
 - Owner: "all bosses could use about 2x the health". Call: every guardian and ruler has twice the health (one number, `bossHp`). Champions are not bosses and were left alone.
 - Call: V2 was released to the main game link on the owner's word ("push what we have to main"). V1 stays playable at its own link.
 
+## Test switches (2026-12-18)
+
+- Owner asked for a cheat button with instakill and god mode, for speed-running when testing. Call: two switches on the pause screen (keys G and K while paused). **God mode:** nothing can hurt you. **Instakill:** anything you hit dies in one hit (a guardian still has to be woken by stepping into its chamber).
+- Call: they are off every time the game is loaded, and a pink line on the screen shows when one is on.
+- Call: they are in every copy of the game, the main link included, since only the owner and friends play. A life finished with them on counts toward the true form like any other. Both are easy to change (hide them outside the beta; mark such lives as not counting).
+
 ## Project
 
 - Call: the main game link showed a short "not released yet, play the beta" page until the owner said to release. **V1 was released to the main link on 2026-12-18** ("push V1 to main"). V2 is on the beta only.

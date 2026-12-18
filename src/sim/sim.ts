@@ -44,7 +44,7 @@ export function newRun(seed: number, difficulty: DifficultyId, boon = 0, incarna
 export function blankWorld(seed: number, difficulty: DifficultyId, records: RunRecord[], vault: Item[] = []): World {
   return {
     seed, time: 0, nextId: 1, loc: { kind: 'town' }, floor: null as never, run: newRun(seed, difficulty), records, vault,
-    players: [], enemies: [], allies: [], projectiles: [], pickups: [], shockwaves: [], zones: [], beams: [],
+    players: [], enemies: [], allies: [], cheats: { god: false, kill: false }, projectiles: [], pickups: [], shockwaves: [], zones: [], beams: [],
     events: [], status: 'playing', deathT: 0, endT: 0,
   };
 }
@@ -818,6 +818,7 @@ export function healCost(p: Player): number {
 
 function doAction(w: World, p: Player, a: Action): void {
   if (a.type === 'closeMenu') { p.menu = null; return; }
+  if (a.type === 'cheat') { w.cheats[a.which] = a.on; return; }
   if (!p.menu) return;
   const menu = p.menu.kind;
   const prop = w.floor.props.find((q) => q.id === p.menu!.propId) ?? ({ id: -1 } as Prop);

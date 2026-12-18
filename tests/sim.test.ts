@@ -18,7 +18,7 @@ import * as raritiesData from '../src/data/rarities';
 import { RARITIES } from '../src/data/rarities';
 import * as weaponsData from '../src/data/weapons';
 import { GEAR_TUNING, TRAITS, WEAPON_BASES } from '../src/data/weapons';
-import { killEnemy, realmName, xpToNext } from '../src/sim/core';
+import { damagePlayer, hurtEnemy, killEnemy, realmName, xpToNext } from '../src/sim/core';
 import { spawnEnemy } from '../src/sim/enemies';
 import { applyRefine, armorStats, effectiveStats, isArmor, makeArmor, makeGear, rarityCap, refineCost, rollItem, rollRefine, toggleSeal, traitPool, wornStats } from '../src/sim/gear';
 import { inBossRoom, portalOf, tileAt, tileHeight } from '../src/sim/map';
@@ -360,6 +360,18 @@ describe('4. combat', () => {
     p.parryMult = p.parryNext = 2.5; p.parryChainT = 0.2; p.parryCd = 0;
     run(w, {}, 30);
     expect(p.parryMult).toBe(1);
+  });
+  it('test switches: god mode stops all damage, instakill fells anything in one hit, and both start off', () => {
+    const w = openArena();
+    const p = w.players[0];
+    expect(w.cheats).toEqual({ god: false, kill: false });
+    act(w, { type: 'cheat', which: 'god', on: true });
+    expect(damagePlayer(w, p, 50)).toBe(false);
+    expect(p.hp).toBe(p.maxHp);
+    const e = dummy(w, 'brute');
+    act(w, { type: 'cheat', which: 'kill', on: true });
+    hurtEnemy(w, e, 1, p);
+    expect(e.dead).toBe(true);
   });
   it('cultivation: kills give experience, levels give health and damage, and the realms have names', () => {
     const w = openArena();

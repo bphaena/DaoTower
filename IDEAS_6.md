@@ -240,3 +240,8 @@ My words are in `GAME_BRIEF.md`, appendix A7. All of it is built in V2 except:
 - **Going back to cleared floors:** "We may also in the future need the ability to go back to floors you already cleared mid climb as we add in things like demon blacksmiths or skeleton traders." (Related to D7, free travel through cleared floors, which is #6 and only after ascending.)
 - **People inside the tower:** "demon blacksmiths or skeleton traders".
 - **The overworld:** "When do we get the full stardew x KC3 overworlds?" (Claude reads "KC3" as Crusader Kings 3. To be confirmed.)
+
+## Said after the V2 release (2026-12-18)
+
+- **Social simulation:** "The first little bit of social simulation can be added in whenever we add families and generations."
+- **Done the same day:** "Can we add a cheat button that lets me instakill and have god mode so I can speed run stuff where needed?"

@@ -29,6 +29,8 @@ Every number below lives in `src/data/` and can be changed without touching the 
 | Esc, P or Tab | pause (there is a RESUME button too), and see everything about your weapons, robe and boots (C there shows the controls) |
 | M | sound on / off |
 
+**Test switches.** On the pause screen, bottom left: GOD MODE (G) means nothing can hurt you, INSTAKILL (K) means everything you hit dies at once. Both turn off whenever the game is loaded.
+
 In menus, the number keys and F pick the options shown in [brackets]; the mouse works too.
 
 ## You
