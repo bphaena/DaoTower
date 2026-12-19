@@ -5,6 +5,16 @@
 // instead of bullets (Q6): a charge of qi, spare qi, and a recharge when the charge runs dry.
 // The melee ones (melee: {...}) swing in an arc in front of you, and use no qi.
 
+// How melee is swung (owner, 2026-12-19: "with the sword I just ran into people holding it down and it usually
+// worked out"; committed swings "for big and medium swords", stamina "with the daggers").
+export const MELEE = {
+  buffer: 0.2, // a press a moment too early still swings, this many seconds later at most
+  rootMove: 0, // how much of your walking speed is left during a committed swing (a dash still gets you out)
+  staminaDelay: 0.5, // stamina starts coming back this long after the last swing...
+  staminaRegen: 0.7, // ...at this much of the bar a second
+  windedUntil: 0.5, // swung until it ran out: no swinging until this much is back
+};
+
 export interface WeaponBase {
   id: string;
   name: string;
@@ -30,7 +40,10 @@ export interface WeaponBase {
   explode?: { radius: number }; // the shot blows up where it lands
   charge?: { time: number; minMult: number }; // hold to charge, release to fire
   bulletRadius?: number;
-  melee?: { range: number; arc: number }; // reach in pixels, and how wide the swing is in radians
+  // reach in pixels, and how wide the swing is in radians. `root`: one press is one swing, and it holds you still
+  // for this many seconds (the committed swings of swords). `stamina`: holding the button keeps swinging, but
+  // each swing costs this share of your stamina (daggers). See MELEE below.
+  melee?: { range: number; arc: number; root?: number; stamina?: number };
 }
 
 export const WEAPON_BASES: Record<string, WeaponBase> = {
@@ -69,20 +82,20 @@ export const WEAPON_BASES: Record<string, WeaponBase> = {
   },
   // ------------------------------------------------------------------ swords and other melee (no qi)
   sword: {
-    id: 'sword', name: 'Iron Sword', blurb: 'A straight sword. Quick, clean cuts in a wide arc. Extra crit chance.',
-    damage: 24, fireRate: 2.6, magSize: 12, reloadTime: 0, pellets: 1, spread: 0, bulletSpeed: 0, range: 0, startReserve: 0, dropWeight: 3, critBonus: 0.08, knockback: 60, shot: '', melee: { range: 74, arc: 1.9 },
+    id: 'sword', name: 'Iron Sword', blurb: 'A straight sword. One press, one clean cut in a wide arc. Extra crit chance.',
+    damage: 30, fireRate: 2.0, magSize: 12, reloadTime: 0, pellets: 1, spread: 0, bulletSpeed: 0, range: 0, startReserve: 0, dropWeight: 3, critBonus: 0.08, knockback: 60, shot: '', melee: { range: 74, arc: 1.9, root: 0.18 },
   },
   saber: {
-    id: 'saber', name: 'Great Saber', blurb: 'Slow and heavy. A huge sweeping cut that throws enemies back.',
-    damage: 62, fireRate: 1.05, magSize: 6, reloadTime: 0, pellets: 1, spread: 0, bulletSpeed: 0, range: 0, startReserve: 0, dropWeight: 2, knockback: 260, shot: '', melee: { range: 92, arc: 2.5 },
+    id: 'saber', name: 'Great Saber', blurb: 'Slow and heavy. One press, one huge sweeping cut that throws enemies back.',
+    damage: 70, fireRate: 1.0, magSize: 6, reloadTime: 0, pellets: 1, spread: 0, bulletSpeed: 0, range: 0, startReserve: 0, dropWeight: 2, knockback: 260, shot: '', melee: { range: 92, arc: 2.5, root: 0.32 },
   },
   spear: {
-    id: 'spear', name: 'Spear', blurb: 'A long thrust in a narrow line. Keeps enemies at a distance.',
-    damage: 30, fireRate: 2.0, magSize: 10, reloadTime: 0, pellets: 1, spread: 0, bulletSpeed: 0, range: 0, startReserve: 0, dropWeight: 2, knockback: 120, shot: '', melee: { range: 136, arc: 0.5 },
+    id: 'spear', name: 'Spear', blurb: 'One press, one long thrust in a narrow line. Keeps enemies at a distance.',
+    damage: 34, fireRate: 1.7, magSize: 10, reloadTime: 0, pellets: 1, spread: 0, bulletSpeed: 0, range: 0, startReserve: 0, dropWeight: 2, knockback: 120, shot: '', melee: { range: 136, arc: 0.5, root: 0.22 },
   },
   daggers: {
-    id: 'daggers', name: 'Twin Daggers', blurb: 'Very fast, very short. Get in close and do not stop.',
-    damage: 11, fireRate: 6.5, magSize: 24, reloadTime: 0, pellets: 1, spread: 0, bulletSpeed: 0, range: 0, startReserve: 0, dropWeight: 2, critBonus: 0.12, knockback: 20, shot: '', melee: { range: 56, arc: 1.5 },
+    id: 'daggers', name: 'Twin Daggers', blurb: 'Very fast, very short. Hold to keep cutting, until your arms tire.',
+    damage: 11, fireRate: 6.5, magSize: 24, reloadTime: 0, pellets: 1, spread: 0, bulletSpeed: 0, range: 0, startReserve: 0, dropWeight: 2, critBonus: 0.12, knockback: 20, shot: '', melee: { range: 56, arc: 1.5, stamina: 0.1 },
   },
 };
 

@@ -19,7 +19,7 @@ import { FLOOR_RESOURCE, GATHER, LAND_FRUIT, RESOURCES } from '../src/data/resou
 import * as raritiesData from '../src/data/rarities';
 import { RARITIES } from '../src/data/rarities';
 import * as weaponsData from '../src/data/weapons';
-import { GEAR_TUNING, TRAITS, WEAPON_BASES } from '../src/data/weapons';
+import { GEAR_TUNING, MELEE, TRAITS, WEAPON_BASES } from '../src/data/weapons';
 import { blocked, damagePlayer, enemyDamageMult, gainXp, healPlayer, hurtEnemy, killEnemy, realmName, spawnPickup, xpToNext } from '../src/sim/core';
 import { cutChance } from '../src/sim/combat';
 import { spawnEnemy } from '../src/sim/enemies';
@@ -1786,7 +1786,7 @@ describe('a blade in mid-swing cuts shots out of the air (owner, 2026-12-18)', (
     const { w, g } = setup(0);
     let cut = 0;
     for (let i = 0; i < 200; i++) {
-      w.projectiles = []; w.events.length = 0; w.players[0].fireCd = 0; g.durability = 100;
+      w.projectiles = []; w.events.length = 0; w.players[0].fireCd = 0; w.players[0].fireHeld = false; g.durability = 100;
       shotAt(w, 0, -40, { damage: 16 });
       run(w, { fire: true });
       if (w.events.some((e) => e.type === 'cut')) cut++;
@@ -1795,7 +1795,7 @@ describe('a blade in mid-swing cuts shots out of the air (owner, 2026-12-18)', (
     expect(want).toBeGreaterThan(0.2);
     expect(want).toBeLessThan(0.8);
     expect(Math.abs(cut / 200 - want)).toBeLessThan(0.12);
-    w.projectiles = []; w.events.length = 0; w.players[0].fireCd = 0;
+    w.projectiles = []; w.events.length = 0; w.players[0].fireCd = 0; w.players[0].fireHeld = false;
     shotAt(w, 0, -40, { unblockable: true, damage: 0.001 });
     run(w, { fire: true });
     expect(w.events.some((e) => e.type === 'cut')).toBe(false);
@@ -2584,6 +2584,67 @@ describe('one kind of blood at a time: a new kind ends the old, and asks first (
     drinkBlood(w, p, bloodId('swamp', 0));
     expect(p.blood).toEqual({ swamp: [0] });
     expect(wantsBlood(p, bloodId('demons', 0))).toBe(true);
+  });
+});
+
+describe('how melee is swung: committed swings for swords, stamina for daggers (owner, 2026-12-19)', () => {
+  const armed = (baseId: string) => {
+    const w = createWorld(5, 'normal'), p = w.players[0];
+    w.enemies = [];
+    p.weapon = makeGear(9001, baseId, 0); p.fireCd = 0; w.events.length = 0;
+    const swings = () => { const n = w.events.filter((e) => e.type === 'swing').length; w.events.length = 0; return n; };
+    return { w, p, swings };
+  };
+
+  it('a sword: holding the button swings once; each swing is a fresh press, and it holds you still for a moment', () => {
+    for (const id of ['sword', 'saber', 'spear']) {
+      const { w, p, swings } = armed(id);
+      const root = WEAPON_BASES[id].melee!.root!;
+      expect(root).toBeGreaterThan(0);
+      run(w, { fire: true }, 180);
+      expect(swings(), id).toBe(1);
+      // let go and press again: another
+      run(w, {}); run(w, { fire: true });
+      expect(swings(), id).toBe(1);
+      // rooted: walking does nothing until the swing is over; then it does
+      const x = p.x;
+      run(w, { moveX: 1 }, Math.floor(root * 60) - 1);
+      expect(p.x, id).toBe(x);
+      run(w, { moveX: 1 }, 10);
+      expect(p.x, id).toBeGreaterThan(x);
+      // a press a moment too early still swings when the blade is ready
+      run(w, {}, 120); run(w, { fire: true }); swings();
+      run(w, {}, Math.floor((p.fireCd - 0.1) * 60)); run(w, { fire: true });
+      expect(swings(), id).toBe(0); // not ready yet
+      run(w, {}, 12);
+      expect(swings(), id).toBe(1);
+      // ...but one pressed far too early is forgotten
+      run(w, {}); run(w, { fire: true }); run(w, {}, 120);
+      expect(swings(), id).toBe(0);
+    }
+  });
+
+  it('daggers: holding keeps cutting until your stamina is gone; then you are winded until half of it is back', () => {
+    const { w, p, swings } = armed('daggers');
+    const cost = WEAPON_BASES.daggers.melee!.stamina!;
+    let held = 0;
+    while (!p.winded && held++ < 600) run(w, { fire: true });
+    expect(swings()).toBe(Math.round(1 / cost));
+    expect(p.winded).toBe(true);
+    expect(p.stamina).toBeLessThan(0.02);
+    // still holding: nothing, until some has come back
+    run(w, { fire: true }, 20);
+    expect(swings()).toBe(0);
+    // rest: nothing until the wait is over, then it fills, and at half you can cut again
+    run(w, {}, Math.ceil((MELEE.staminaDelay + MELEE.windedUntil / MELEE.staminaRegen) * 60) + 2);
+    expect(p.winded).toBe(false);
+    run(w, { fire: true }, 3);
+    expect(swings()).toBe(1);
+    // a few cuts and a rest never wind you
+    run(w, {}, 300);
+    expect(p.stamina).toBe(1);
+    run(w, { fire: true }, 20);
+    expect(p.winded).toBe(false);
   });
 });
 

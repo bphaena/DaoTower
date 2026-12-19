@@ -6,8 +6,8 @@ import { clearLine } from '../src/sim/path';
 import { interactTarget } from '../src/sim/sim';
 import { emptyInput, type InputCmd, type World } from '../src/sim/types';
 
-export interface Bot { field: Int32Array; goalKey: string; healed: boolean; mended: boolean; px: number; py: number; still: number; walkOn: number }
-export const newBot = (): Bot => ({ field: new Int32Array(0), goalKey: '', healed: false, mended: false, px: 0, py: 0, still: 0, walkOn: 0 });
+export interface Bot { field: Int32Array; goalKey: string; healed: boolean; mended: boolean; px: number; py: number; still: number; walkOn: number; pulse: boolean }
+export const newBot = (): Bot => ({ field: new Int32Array(0), goalKey: '', healed: false, mended: false, px: 0, py: 0, still: 0, walkOn: 0, pulse: false });
 
 /** distance-to-goal for every walkable tile (so the bot can path around walls) */
 function flow(w: World, gx: number, gy: number): Int32Array {
@@ -101,7 +101,9 @@ export function botInput(w: World, bot: Bot): InputCmd {
     const sees = clearLine(f, p.x, p.y, near.x, near.y);
     if (melee) {
       // fists or a blade: get in close and keep swinging
-      cmd.fire = d(near) < 90;
+      // (a sword wants a fresh press for every swing, so press on every other step)
+      bot.pulse = !bot.pulse;
+      cmd.fire = d(near) < 90 && bot.pulse;
       // chase only what is close: something that keeps its distance would otherwise lead us around a wall for ever
       // (but with empty hands and our weapon lying on this floor, fetch the weapon first)
       if (sees && d(near) > 40 && (d(near) < 220 || inFight) && !(key.startsWith('drop') && !p.weapon)) { mx = near.x - p.x; my = near.y - p.y; }

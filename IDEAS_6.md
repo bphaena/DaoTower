@@ -394,3 +394,10 @@ None of these are built. They are in my words.
 
 - The owner: "Because unlike 3d high skill expression combat possible with wacky ideas, 2d just doesn't give that feeling of being a badass or cool. We will get that other ways and make the stories a big driving factor and then at the end game it's stories with other players and sometimes a heavenly war or Dunegon war (a heavenly war but in the duengon and without perma death wipes)"
 - (Claude's reading, not a decision: the game should not lean on combat skill alone to feel great. Stories are the main driver; in the end game the stories are with other players, with now and then a heavenly war, or a dungeon war, which is a heavenly war fought inside the dungeon with no permanent-death wipes. **Not placed:** stories are V3 stage 5; other players and wars need the server, #6.)
+
+## Weapon paths, their skills, and Sword Intent as a sword's ability (2026-12-19)
+
+- The owner: "I want to eventually fold the sword intent into the swords as an ability. Where each slash charges it up and then you can release it with a button press."
+- The owner: "In the future each weapon path will have its own skills and abilities. Everything from the sword intent slash to being able to hypnotize NPCs (and some monsters) to being able to fly (flying swords!)"
+- The owner, on fast melee after playing: "I think we need to reword the idea of things that swing fast, frankly with how the game works im not sure they have a place." Then: committed swings "for big and medium swords", stamina "with the daggers" (built 2026-12-19).
+- (Claude's note: not placed in a version. Sword Intent is today a ranged weapon of its own (`intent`); folding it in would remove that weapon or change it. Hypnotizing NPCs needs the NPCs of V3 stage 3 and later.)

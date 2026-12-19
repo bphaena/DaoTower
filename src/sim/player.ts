@@ -2,7 +2,7 @@
 
 import { ARMOR_TUNING } from '../data/armor';
 import { DASH, DEBUFFS, DROPS, KILL_REWARD, PARRY, PLAYER, UNARMED, SWORD_CUT } from '../data/balance';
-import { WEAPON_BASES } from '../data/weapons';
+import { MELEE, WEAPON_BASES } from '../data/weapons';
 import { cutShots, fireShot, meleeHit, useArt, wearDown } from './combat';
 import { dist, levelDamageMult, moveBody, unarmedMult, wearArmor } from './core';
 import { effectiveStats, equip, wornStats } from './gear';
@@ -22,7 +22,10 @@ export function endParry(p: Player): void {
 }
 
 export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void {
-  p.invuln -= dt; p.hurtT -= dt; p.fireCd -= dt; p.kickCd -= dt; p.swingT -= dt; p.riposteT -= dt;
+  p.invuln -= dt; p.hurtT -= dt; p.fireCd -= dt; p.kickCd -= dt; p.swingT -= dt; p.riposteT -= dt; p.rootT -= dt; p.swingBuf -= dt;
+  // stamina comes back when the daggers rest
+  if (p.staminaT > 0) p.staminaT -= dt;
+  else if (p.stamina < 1) { p.stamina = Math.min(1, p.stamina + MELEE.staminaRegen * dt); if (p.stamina >= MELEE.windedUntil) p.winded = false; }
   stepBuffs(p, dt);
   stepForm(w, p, dt);
   p.artCd -= dt; p.parryCd -= dt; p.parryFlash -= dt; p.slowT -= dt; p.weakT -= dt; p.switchT -= dt; p.tickT -= dt;
@@ -60,7 +63,7 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
     p.dashT -= dt;
     moveBody(f, p, p.dashX * DASH.speed * dt, p.dashY * DASH.speed * dt, PLAYER.radius);
   } else if (p.moving) {
-    const speed = PLAYER.speed * (1 + worn.speed) * (1 + KILL_REWARD.speedBonus * boost) * (p.charge > 0 ? 0.75 : 1) * (p.slowT > 0 ? DEBUFFS.slowMult : 1) * (1 + buffAmount(p, 'swift')) * bloodSpeed(p);
+    const speed = PLAYER.speed * (1 + worn.speed) * (1 + KILL_REWARD.speedBonus * boost) * (p.charge > 0 ? 0.75 : 1) * (p.slowT > 0 ? DEBUFFS.slowMult : 1) * (1 + buffAmount(p, 'swift')) * bloodSpeed(p) * (p.rootT > 0 ? MELEE.rootMove : 1);
     moveBody(f, p, mx * speed * dt, my * speed * dt, PLAYER.radius);
   }
 
@@ -105,8 +108,15 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
     const base = WEAPON_BASES[g.baseId];
     const st = effectiveStats(g);
     if (st.melee) {
-      if (cmd.fire && ready && p.fireCd <= 0) {
+      const m = base.melee!;
+      // a committed swing wants a fresh press each time (one a moment early still counts); daggers swing for as long as the button is held and there is stamina
+      if (cmd.fire && !p.fireHeld) p.swingBuf = MELEE.buffer;
+      const want = m.root ? p.swingBuf > 0 : cmd.fire && !p.winded;
+      if (want && ready && p.fireCd <= 0) {
         p.fireCd = 1 / (st.fireRate * rate);
+        p.swingBuf = 0;
+        if (m.root) p.rootT = m.root;
+        if (m.stamina) { p.stamina = Math.max(0, p.stamina - m.stamina); p.staminaT = MELEE.staminaDelay; if (p.stamina < 1e-6) { p.stamina = 0; p.winded = true; w.events.push({ type: 'text', x: p.x, y: p.y - 50, text: 'WINDED', color: 0xffd23e }); } }
         wearDown(w, p, g, st);
         meleeHit(w, p, { range: st.reach, arc: st.arc, damage: st.damage * levelDamageMult(p), knockback: st.knockback, critBonus: st.critBonus, lifesteal: st.lifesteal, stun: 0, kind: 'weapon' });
         cutShots(w, p, g, st);
@@ -150,6 +160,8 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
       }
     }
   }
+
+  p.fireHeld = cmd.fire;
 
   // --- your true monster: a quick transformation
   if (cmd.form && !p.menu) transform(w, p);

@@ -1026,7 +1026,11 @@ export class GameScene extends Phaser.Scene {
     u.image(60, H - 92, look.key, p.weapon ? 5 : 3, look.tint);
     u.text(110, H - 122, gearName(p.weapon), 18, p.weapon ? css(rarCol(p.weapon.rarity)) : '#f0c8a0');
     if (!p.weapon) u.text(110, H - 98, `bare hands  ·  ${Math.round(UNARMED.fists.damage * unarmedMult(p))} a punch`, 16, '#ffffff');
-    else if (st!.melee) u.text(110, H - 98, 'no qi needed', 16, '#ffffff');
+    else if (st!.melee) {
+      const m = WEAPON_BASES[p.weapon.baseId].melee!;
+      if (m.stamina) { u.text(110, H - 98, p.winded ? 'WINDED' : 'hold to cut', 14, p.winded ? '#ff5a5a' : '#ffffff'); u.bar(200, H - 91, 120, 6, p.stamina, p.winded ? 0xff5a5a : 0xffd23e); }
+      else u.text(110, H - 98, 'one press, one swing', 16, '#ffffff');
+    }
     else u.text(110, H - 98, p.reloadT > 0 ? (p.drawing ? 'DRAWING QI FROM THE AIR...' : 'RECHARGING...') : `${p.weapon.mag} / ${p.weapon.reserve} qi`, p.reloadT > 0 ? 18 : 26, p.weapon.mag === 0 ? '#ff5a5a' : '#ffffff');
     if (charge && p.reloadT <= 0) u.text(270, H - 92, p.charge > 0 ? (p.charge >= charge.time ? 'FULL — RELEASE!' : 'CHARGING...') : 'hold to charge', 12, p.charge >= charge.time ? '#ffffff' : '#a8c8ff');
     if (p.weapon) {

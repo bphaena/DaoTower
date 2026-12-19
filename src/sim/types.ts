@@ -90,6 +90,8 @@ export interface Player {
   drawing: boolean; // recharging with no spare qi (slow, free)
   fireCd: number;
   kickCd: number;
+  fireHeld: boolean; swingBuf: number; rootT: number; // melee: was the button down last step; a press waiting to swing; held still by a swing
+  stamina: number; staminaT: number; winded: boolean; // daggers: 0 to 1; the wait before it comes back; swung until it ran out
   swingT: number; // counts down after a melee swing, punch or kick (for the screen)
   riposteT: number; // counts down after a blade's swing: an enemy's melee blow that lands in this time is turned aside
   moving: boolean;
