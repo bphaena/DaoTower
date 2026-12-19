@@ -338,6 +338,8 @@ export class GameScene extends Phaser.Scene {
         break;
       case 'trueMonster': { const d = FORMS[ev.theme]; playSound(this, 'ascend'); if (ev.tier === 2) { this.say(`ELDER ${d.name.toUpperCase()}`, `Every drop of its elder blood is yours: your ${d.form} is at its strongest`, css(d.color), 6); break; } this.say(`YOU ARE A ${d.name.toUpperCase()}`, `${d.stats}  ·  ${d.drawback}  ·  press V for ${d.form}`, css(d.color), 6); break; }
       case 'form': { const d = FORMS[ev.theme]; playSound(this, 'shockwave'); this.burst(ev.x, ev.y - 20, d.color, 26, 320); this.float(ev.x, ev.y - 70, d.form, css(d.color), 24, 1400); break; }
+      case 'bloodAsk': { const d = THINGS[ev.id], old = ev.lost.map((t) => FORMS[t].blood).join(' and '); playSound(this, 'deny'); this.say(`GIVE UP YOUR ${old.toUpperCase()}?`, `${d?.name ?? 'This'} ends all of it. Press the same key again to drink.`, '#ff8a8a', BLOOD.askTime); break; }
+      case 'bloodLost': this.float(ev.x, ev.y - 84, `${ev.lost.map((t) => FORMS[t].blood).join(' and ')} leaves you`, '#ff8a8a', 18, 2200); break;
       case 'eat': { const d = THINGS[ev.id], use = USES[ev.id]; playSound(this, 'heal'); if (d) this.float(ev.x, ev.y - 50, use?.buff ? `${d.name}: ${BUFFS[use.buff].name}` : d.name, css(d.color), 18, 1300); this.burst(ev.x, ev.y - 20, d?.color ?? 0x7fe0a0, 8, 160); break; }
       case 'gather': { const d = THINGS[ev.id]; playSound(this, 'pickup'); if (d) this.float(ev.x, ev.y - 40, `+${ev.n} ${d.name}`, css(d.color), 18, 1300); break; }
       case 'shake': this.burst(ev.x, ev.y - 50, 0x8ad86a, 6, 140); break;

@@ -18,6 +18,7 @@ export const BLOOD = {
   kind: 0.4, // ... and this much more against that land's own kind
   trueKind: 0.1, // once you are its true monster, the bonus against its kind is only this
   formTime: 10, formCooldown: 60, // the transformation, in seconds
+  askTime: 6, // a potion of another kind asks first: press again within this many seconds to drink it
 };
 
 // Tier 2: what a land's whole set of elder blood adds to its true monster (each potion gives its share, like tier 1).

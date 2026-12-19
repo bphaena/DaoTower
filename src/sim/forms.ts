@@ -1,7 +1,7 @@
 // MONSTER BLOOD, the doing (V3 stage 2): guardians leave it, you drink it, the full set makes you a true
 // monster, and V transforms you. The numbers are in src/data/blood.ts; the sums are in blood.ts.
 
-import { BLOODS, BLOODS2, FORMS, FORM_POWER, blood2Id, bloodCount, bloodId } from '../data/blood';
+import { BLOOD, BLOODS, BLOODS2, FORMS, FORM_POWER, blood2Id, bloodCount, bloodId } from '../data/blood';
 import { hurtEnemy, healPlayer, newId, openGround } from './core';
 import { hasAllBlood, hasAllBlood2, inForm, drunk, drunk2, formCooldownOf, formTimeOf } from './blood';
 import { refreshMaxHp } from './gear';
@@ -34,8 +34,30 @@ export function dropBlood(w: World, e: Enemy): void {
   w.pickups.push({ id: newId(w), kind: 'res', x: at.x, y: at.y, vx: 0, vy: 0, value: 1, age: 0, dead: false, res: id, keep: true });
 }
 
-/** Drink one. It is for good. The full set of a land makes you its true monster (one a life, for now). */
+/**
+ * One kind of blood at a time (owner, 2026-12-19: "if you take a potion for a new race you have to give up the
+ * entirety of the old one"). These are the lands whose blood, elder blood and true form drinking this would end.
+ */
+export function bloodLost(p: Player, id: string): string[] {
+  const b = BLOODS[id];
+  if (!b) return [];
+  const held = new Set([...Object.keys(p.blood).filter((t) => drunk(p, t).length), ...Object.keys(p.blood2).filter((t) => drunk2(p, t).length)]);
+  if (p.form) held.add(p.form);
+  held.delete(b.theme);
+  return [...held];
+}
+/** "...a confirmation message the first time before you switch": true if it has only asked, and nothing was drunk. */
+export function askBeforeBlood(w: World, p: Player, id: string): boolean {
+  const lost = bloodLost(p, id);
+  if (!lost.length || (p.bloodAsk?.id === id && p.bloodAsk.t > 0)) return false;
+  p.bloodAsk = { id, t: BLOOD.askTime };
+  w.events.push({ type: 'bloodAsk', id, lost, playerId: p.id });
+  return true;
+}
+
+/** Drink one. The full set of a land makes you its true monster. Blood of another land ends all you had of the old one. */
 export function drinkBlood(w: World, p: Player, id: string): void {
+  p.bloodAsk = null;
   const b2 = BLOODS2[id];
   if (b2) {
     if (!wantsBlood(p, id)) return;
@@ -47,6 +69,13 @@ export function drinkBlood(w: World, p: Player, id: string): void {
   }
   const b = BLOODS[id];
   if (!b || !wantsBlood(p, id)) return;
+  const lost = bloodLost(p, id);
+  if (lost.length) {
+    for (const t of lost) { delete p.blood[t]; delete p.blood2[t]; }
+    p.form = null; p.formT = 0; p.formCd = 0; // (any form held is another land's: this land's set is not yet whole, or the potion would not be wanted)
+    refreshMaxHp(p);
+    w.events.push({ type: 'bloodLost', lost, x: p.x, y: p.y, playerId: p.id });
+  }
   p.blood[b.theme] = [...drunk(p, b.theme), b.index].sort((x, y) => x - y);
   const def = FORMS[b.theme];
   if (hasAllBlood(p, b.theme) && !p.form) {
@@ -66,6 +95,7 @@ export function transform(w: World, p: Player): void {
 }
 
 export function stepForm(w: World, p: Player, dt: number): void {
+  if (p.bloodAsk && (p.bloodAsk.t -= dt) <= 0) p.bloodAsk = null;
   if (p.formT > 0) {
     p.formT -= dt;
     // the spider leaves a web behind it

@@ -107,6 +107,7 @@ export interface Player {
   blood2: Record<string, number[]>; // elder (tier 2) blood drunk, the same way
   blood: Record<string, number[]>; // monster blood drunk: for each land, which floors' potions (src/sim/blood.ts)
   form: string | null; // the true monster you have become (a land's theme); one a life for now
+  bloodAsk: { id: string; t: number } | null; // a potion that would end your other blood has asked: press again to drink it (never saved)
   formT: number; formCd: number; webT: number; // transformed for this long; ready again in this long
   belt: (string | null)[]; // three kinds of thing to eat, on keys 1 to 3 (src/sim/belt.ts)
   beltCd: number;
@@ -438,6 +439,8 @@ export type SimEvent =
   | { type: 'gather'; id: string; n: number; x: number; y: number; playerId: number } // something went into a pack
   | { type: 'trueMonster'; theme: string; playerId: number; tier?: number } // tier 2 = all of its elder blood is drunk
   | { type: 'form'; theme: string; x: number; y: number; playerId: number }
+  | { type: 'bloodAsk'; id: string; lost: string[]; playerId: number } // drinking this ends the blood of these lands: asked once, before it is drunk
+  | { type: 'bloodLost'; lost: string[]; x: number; y: number; playerId: number }
   | { type: 'eat'; id: string; x: number; y: number; playerId: number }
   | { type: 'shake'; x: number; y: number } // a kick shook a piece of scenery
   | { type: 'props' } // the furniture changed: redraw it

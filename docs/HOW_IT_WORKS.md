@@ -240,7 +240,8 @@ The mirror by the wall changes how you look. The house belongs to that world: a 
 - **Drinking is for good** (for this life) and works **everywhere**: a little more damage against everything, and a lot more against that land's own kind (everything that lives in that land). A whole land's blood is worth +8% against everything and +40% against its kind.
 - **A land's first potion gives far less than its last.** The shares grow with the square of the floor: of a 5-floor land the potions give 2%, 7%, 16%, 29% and 45% of the whole.
 - Each potion can be drunk once. A guardian you have already drunk from leaves no more.
-- **Drink a land's whole set, in any order, and you become its TRUE MONSTER.** One a life for now: the first you complete. Blood of other lands still counts as blood.
+- **Drink a land's whole set, in any order, and you become its TRUE MONSTER.**
+- **One kind of blood at a time** (owner, 2026-12-19: "if you take a potion for a new race you have to give up the entirety of the old one and there's a confirmation message the first time before you switch"). Drinking the blood of another land ends everything you had of the old one: its potions' bonuses, its true monster and form, and its elder blood. The first press of the belt key only **asks** (a red message naming what you would give up); press the same key again within 6 seconds to drink. After that, more potions of the new kind do not ask. The old kind can be drunk again from its first potion, if you find them again.
 - A true monster's stats are always on, its bonus against its own kind falls to +10%, and **V** transforms you for 10 seconds (then 60 seconds of rest):
 
 | Land | You become | Always | Drawback | V: the form |

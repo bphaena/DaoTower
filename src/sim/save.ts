@@ -200,7 +200,7 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
     // elder blood only counts for the true monster you are
     const elder = cleanBlood(sp.blood2);
     p.blood2 = p.form && elder[p.form] ? { [p.form]: elder[p.form] } : {};
-    p.formT = 0; p.formCd = 0; p.webT = 0;
+    p.formT = 0; p.formCd = 0; p.webT = 0; p.bloodAsk = null;
     refreshMaxHp(p);
     p.hp = Math.max(1, Math.min(p.maxHp, sp.hp));
     w.players.push(p);

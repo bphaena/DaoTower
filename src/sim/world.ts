@@ -81,7 +81,7 @@ export function makePlayer(w: World, id: number, look?: PlayerLook): Player {
     robe: null, boots: null, artCd: 0, look: cleanLook(look),
     reloadT: 0, drawing: false, fireCd: 0, kickCd: 0, swingT: 0, riposteT: 0,
     hp: PLAYER.maxHp, maxHp: PLAYER.maxHp, gems: PLAYER.startGems, level: 1, xp: 0, boon: w.run.boon,
-    boostT: 0, boostStacks: 0, invuln: 0, hurtT: 0, dead: false, deathX: 0, deathY: 0, menu: null, kills: 0, pack: {}, blood: {}, blood2: {}, form: null, formT: 0, formCd: 0, webT: 0, belt: [null, null, null], beltCd: 0, buffs: { might: 0, swift: 0, guard: 0 },
+    boostT: 0, boostStacks: 0, invuln: 0, hurtT: 0, dead: false, deathX: 0, deathY: 0, menu: null, kills: 0, pack: {}, blood: {}, blood2: {}, form: null, bloodAsk: null, formT: 0, formCd: 0, webT: 0, belt: [null, null, null], beltCd: 0, buffs: { might: 0, swift: 0, guard: 0 },
   };
   refreshMaxHp(p);
   p.hp = p.maxHp;

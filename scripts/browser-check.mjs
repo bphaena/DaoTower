@@ -325,6 +325,13 @@ try {
     await key('Tab'); await key('c'); await shot('pause-true-monster'); await key('Tab');
     await key('v', 500); await shot('transformed');
     check(await world((w) => w.players[0].formT > 0), 'V should transform a true monster');
+    // One kind of blood at a time (owner, 2026-12-19): another land's potion asks first, the same key again drinks it
+    const other = land === 'undead' ? 'swamp' : 'undead';
+    await world(`(w) => { const p = w.players[0], id = 'blood_${other}_0'; p.pack = { ...p.pack, [id]: 1 }; p.belt = [id, null, null]; p.beltCd = 0; }`);
+    await key('1', 700); await shot('blood-ask');
+    check(await world((w) => w.players[0].form === w.floor.def.theme && !!w.players[0].bloodAsk), 'A potion of another land should ask before it ends your blood');
+    await world((w) => { w.players[0].beltCd = 0; }); await key('1', 700); await shot('blood-switched');
+    check(await world(`(w) => { const p = w.players[0]; return p.form === null && Object.keys(p.blood).join() === '${other}'; }`), 'Pressing again should drink it and end the old blood');
     await world((w) => { const p = w.players[0]; p.blood = {}; p.form = null; p.formT = 0; p.formCd = 0; p.maxHp = 100000; p.hp = 100000; });
     // Puzzle rooms (owner, 2026-12-19): find one of each puzzle in this world, look at it, and solve it.
     await god();

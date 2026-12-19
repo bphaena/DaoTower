@@ -35,7 +35,7 @@ import { TRIAL } from '../src/data/trials';
 import { cheatsOn, setCheat, turnDial } from '../src/sim/sim';
 import { BLOOD2, blood2Id } from '../src/data/blood';
 import { bloodHealing, bloodTaken, formCooldownOf, formTimeOf, tier2 } from '../src/sim/blood';
-import { wantsBlood } from '../src/sim/sim';
+import { useBelt, wantsBlood } from '../src/sim/sim';
 import { braziersLit, trialOf } from '../src/sim/sim';
 import { addToPack, canCraft, canGoDown, floorResource, packCount, packList, setBelt, takeFromPack } from '../src/sim/sim';
 import { allSegmentsCleared, areaHint, createWorld, enterTower, floorLevel, healCost, hideoutOf, interactTarget, keeperName, landOrder, questAreas, repairCost, repairPrice, segmentAt, step, totalFloors } from '../src/sim/sim';
@@ -2398,7 +2398,7 @@ describe('V3 stage 2: monster blood and the true monster', () => {
     expect(min).toBe(Math.round(1000 * bloodDamage(p, theme)));
   });
 
-  it('the whole of a land\'s blood, in any order, makes you its true monster: one a life', () => {
+  it('the whole of a land\'s blood, in any order, makes you its true monster: one at a time', () => {
     const { w, p } = lone();
     const n = bloodCount('demons');
     for (const i of [n - 1, 0, 2]) drinkBlood(w, p, bloodId('demons', i));
@@ -2414,10 +2414,10 @@ describe('V3 stage 2: monster blood and the true monster', () => {
     // the drawback: healing works less
     p.hp = 1; healPlayer(p, 40);
     expect(p.hp).toBeCloseTo(1 + 40 * 0.75, 6);
-    // a second land's blood still counts, but you stay what you are
+    // a second land's blood ends the first (owner, 2026-12-19): you become what you drank
     drinkAll(w, p, 'undead');
-    expect(p.form).toBe('demons');
-    expect(bloodDamage(p, 'undead')).toBeCloseTo(1 + FORMS.demons.damage! + BLOOD.all + BLOOD.kind, 6);
+    expect(p.form).toBe('undead');
+    expect(p.blood).toEqual({ undead: [0, 1, 2, 3].slice(0, bloodCount('undead')) });
     // health forms change your health at once
     const b = lone(), hp = b.p.maxHp;
     drinkAll(b.w, b.p, 'spiders');
@@ -2517,12 +2517,12 @@ describe('V3 stage 2: monster blood and the true monster', () => {
 
   it('blood and the true monster are saved with you; nonsense in a save is dropped', () => {
     const { w, p } = lone();
-    drinkAll(w, p, 'swamp'); drinkBlood(w, p, bloodId('demons', 2));
+    drinkAll(w, p, 'swamp');
     addToPack(p, bloodId('undead', 0));
     const data = JSON.parse(JSON.stringify(toSave(w)));
     const q = fromSave(migrate(data)!, 1)!.players[0];
     expect(q.form).toBe('swamp');
-    expect(q.blood).toEqual({ swamp: [0, 1, 2, 3], demons: [2] });
+    expect(q.blood).toEqual({ swamp: [0, 1, 2, 3] });
     expect(packCount(q, bloodId('undead', 0))).toBe(1);
     data.run.players[0].blood = { swamp: [0, 0, 9, 'x'], nowhere: [1] };
     const r = fromSave(migrate(data)!, 1)!.players[0];
@@ -2532,6 +2532,58 @@ describe('V3 stage 2: monster blood and the true monster', () => {
     const s = fromSave(migrate(data)!, 1)!.players[0];
     expect(s.blood).toEqual({});
     expect(s.form).toBe(null);
+  });
+});
+
+describe('one kind of blood at a time: a new kind ends the old, and asks first (owner, 2026-12-19)', () => {
+  const lone = () => { const w = createWorld(31, 'normal'); return { w, p: w.players[0] }; };
+
+  it('a potion of another land asks first, and the same key again drinks it', () => {
+    const { w, p } = lone();
+    for (let i = 0; i < bloodCount('demons'); i++) drinkBlood(w, p, bloodId('demons', i));
+    drinkBlood(w, p, blood2Id('demons', 0));
+    expect(p.form).toBe('demons');
+    const id = bloodId('undead', 0);
+    addToPack(p, id); p.belt = [id, null, null]; p.beltCd = 0; w.events.length = 0;
+    useBelt(w, p, 0);
+    // asked, nothing drunk, nothing lost
+    expect(w.events.some((e) => e.type === 'bloodAsk' && e.id === id && e.lost.join() === 'demons')).toBe(true);
+    expect(packCount(p, id)).toBe(1);
+    expect(p.form).toBe('demons');
+    expect(p.blood.undead).toBeUndefined();
+    p.beltCd = 0; useBelt(w, p, 0);
+    expect(packCount(p, id)).toBe(0);
+    expect(p.blood).toEqual({ undead: [0] });
+    expect(p.blood2).toEqual({});
+    expect(p.form).toBe(null);
+    expect(bloodDamage(p, 'demons')).toBeCloseTo(bloodDamage(p, 'spire'), 6); // nothing of the demon is left
+    // more of the new kind does not ask again
+    const next = bloodId('undead', 1);
+    addToPack(p, next); p.belt = [next, null, null]; p.beltCd = 0; w.events.length = 0;
+    useBelt(w, p, 0);
+    expect(w.events.some((e) => e.type === 'bloodAsk')).toBe(false);
+    expect(p.blood).toEqual({ undead: [0, 1] });
+  });
+
+  it('the question lapses: wait too long and it asks again', () => {
+    const { w, p } = lone();
+    drinkBlood(w, p, bloodId('demons', 0));
+    const id = bloodId('swamp', 0);
+    addToPack(p, id); p.belt = [id, null, null]; p.beltCd = 0;
+    useBelt(w, p, 0);
+    run(w, {}, (BLOOD.askTime + 1) * 60);
+    w.events.length = 0; p.beltCd = 0;
+    useBelt(w, p, 0);
+    expect(w.events.some((e) => e.type === 'bloodAsk')).toBe(true);
+    expect(p.blood).toEqual({ demons: [0] });
+  });
+
+  it('the blood you gave up can be drunk again from the start', () => {
+    const { w, p } = lone();
+    drinkBlood(w, p, bloodId('demons', 0)); drinkBlood(w, p, bloodId('demons', 1));
+    drinkBlood(w, p, bloodId('swamp', 0));
+    expect(p.blood).toEqual({ swamp: [0] });
+    expect(wantsBlood(p, bloodId('demons', 0))).toBe(true);
   });
 });
 

@@ -3,7 +3,7 @@
 
 import { BELT, BUFFS, USES, type BuffKind } from '../data/recipes';
 import { healPlayer } from './core';
-import { drinkBlood, wantsBlood } from './forms';
+import { askBeforeBlood, drinkBlood, wantsBlood } from './forms';
 import { effectiveStats } from './gear';
 import { packCount, takeFromPack } from './inventory';
 import type { Gear, Player, World } from './types';
@@ -37,6 +37,7 @@ export function useBelt(w: World, p: Player, slot: number): void {
   const id = p.belt[slot], u = id ? USES[id] : undefined;
   if (!id || !u || p.dead || p.beltCd > 0) return;
   if (packCount(p, id) < 1 || !worthEating(p, id)) { w.events.push({ type: 'sound', name: 'deny' }); return; }
+  if (u.blood && askBeforeBlood(w, p, id)) { p.beltCd = BELT.cooldown; return; } // it asks first; the same key again drinks it
   takeFromPack(p, id, 1);
   p.beltCd = BELT.cooldown;
   if (u.blood) { drinkBlood(w, p, id); p.belt[slot] = null; } // drunk once, for good: it leaves the belt

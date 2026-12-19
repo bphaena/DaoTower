@@ -135,7 +135,7 @@ export { floorResource } from './gather';
 export { canGoDown, goDown } from './world';
 export { setBelt, useBelt, worthEating } from './belt';
 export { bloodDamage, drunk, drunk2, tier2, formCooldownOf, formTimeOf, formOf, hasAllBlood, inForm } from './blood';
-export { drinkBlood, transform, wantsBlood } from './forms';
+export { askBeforeBlood, bloodLost, drinkBlood, transform, wantsBlood } from './forms';
 export { canCraft, craft } from './crafting';
 export { addToPack, packCount, packList, takeFromPack } from './inventory';
 export { healCost, inFurnace, interactTarget, repairCost, repairCostOf, repairPrice, type InteractTarget } from './interact';
