@@ -24,6 +24,7 @@ Every number below lives in `src/data/` and can be changed without touching the 
 | Shift | dash: you cannot be hurt mid-dash |
 | Space | parry: press just before a hit lands |
 | Q | switch weapon (an empty slot is your fists) |
+| 1, 2, 3 | eat what is in that place on your belt |
 | E | use, talk, pick up, open a chest, close a menu. In your house: put furniture on the spot you face |
 | G | use your robe's art, if it has one |
 | Esc, P or Tab | pause (there is a RESUME button too), and see everything about your weapons, robe and boots (C there shows the controls) |
@@ -215,7 +216,14 @@ The mirror by the wall changes how you look. The house belongs to that world: a 
 - The map shows gathering spots you have seen as small coloured dots.
 - **Your pack** is the middle tab of the pause screen (Tab, then C): every kind you carry, how many, and where it comes from. It has no size limit yet. Weapons, robes and boots are not kept in it.
 - **Dying:** on Normal you keep your pack. On Hard it is left where you fell, in one sack beside your gear; it never fades, the save remembers it, and walking over it gives everything back. On Hardcore the journey is over.
-- What gathered things are **for** (food, qi fruits, potions) comes with crafting, the next part of stage 2. Right now they can only be collected.
+- **Eating: the belt.** Three places at the bottom right of the screen, on keys **1, 2 and 3**. Each holds a kind of thing to eat and shows how many you have. Something you can eat goes onto an empty place by itself. To move it, open your pack (Tab, then C) and click it: each click moves it one place along, and off the end takes it off. There are 1.2 seconds between bites, and food is not eaten at full health.
+- **Fruit** can be eaten as it is: 10% of your health.
+- **The workbench** stands in the town, north-west, by the healer. Press E, then click a recipe you have the makings of (those are listed first). Each land has:
+  - a **food** (2 of its fruit + 1 of its first floor's find): heals 45%.
+  - a **qi fruit** from its second floor (1 fruit + 2 of the find): fills your ranged weapons, gives as much qi again in reserve, and +25% damage for 45 seconds.
+  - a **qi fruit** from its third floor: heals 15% and +20% speed for 45 seconds.
+  - in the Demon Lands and the Black Spire, a **qi fruit** from the fourth floor: heals 15% and 30% less damage taken for 45 seconds.
+- Buffs that are on you are listed above the belt with their seconds left. The same buff does not stack: eating another only tops its time back up.
 
 **The hidden market** (owner, 2026-12-18: "a secrete shop or blacksmith to some floors").
 
@@ -329,7 +337,7 @@ After the fifth ruler, the portal asks whether to ascend. Ascending writes the l
 | `tests/` | `sim.test.ts` checks the rules; `bot.test.ts` runs an automated player through all five lands to ascension. |
 | `scripts/` | `browser-check.mjs` builds its own copy of the game and plays it in a real browser; `build-site.mjs` builds main + beta + old versions; `live-check.mjs` checks the published game. |
 
-The floor's key areas are placed by `sim/layout.ts` (both styles) and run by `sim/areas.ts` (who lives in them, the activities, the vault key). Adding a kind of area is a letter grid and a line per land in `data/areas.ts`. The hidden market is one more kind of area (`hideout` in `data/areas.ts`, with its numbers in `HIDEOUT`); `sim/hideout.ts` decides which floors have one, what the merchant sells and what the smith charges. Things to gather are a table in `data/resources.ts`; `sim/gather.ts` puts the gathering spots on a floor and handles E and kicks, and `sim/inventory.ts` is the pack. The menu toolkit (`game/ui.ts`, with its plain arithmetic in `game/wrap.ts`) has tabs, wrapped text and scrolling lists for every menu to share.
+The floor's key areas are placed by `sim/layout.ts` (both styles) and run by `sim/areas.ts` (who lives in them, the activities, the vault key). Adding a kind of area is a letter grid and a line per land in `data/areas.ts`. The hidden market is one more kind of area (`hideout` in `data/areas.ts`, with its numbers in `HIDEOUT`); `sim/hideout.ts` decides which floors have one, what the merchant sells and what the smith charges. Things to gather are a table in `data/resources.ts`; `sim/gather.ts` puts the gathering spots on a floor and handles E and kicks, and `sim/inventory.ts` is the pack. The menu toolkit (`game/ui.ts`, with its plain arithmetic in `game/wrap.ts`) has tabs, wrapped text and scrolling lists for every menu to share. What can be eaten and the recipes are `data/recipes.ts`; `sim/belt.ts` is eating and buffs, `sim/crafting.ts` the workbench, `game/menus/craftMenu.ts` its menu.
 
 Adding a theme means: a tile set and a theme entry in `floors.ts`, its areas in `areas.ts`, its enemies in `enemies.ts` (each picks one of the ten behaviours), its floors in a segment, and looks for the new enemies in `manifest.ts`. No new rules code.
 

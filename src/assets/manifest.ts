@@ -10,6 +10,7 @@ import { GEM_DENOMS } from '../data/balance';
 import { ENEMIES } from '../data/enemies';
 import { THEMES, TILESETS } from '../data/floors';
 import { FURNITURE_IDS } from '../data/house';
+import { THINGS } from '../data/recipes';
 import { FLOOR_RESOURCE, RESOURCES } from '../data/resources';
 import { WEAPON_BASES } from '../data/weapons';
 import * as D from './draw';
@@ -160,7 +161,8 @@ function build(): Record<string, ImageAsset> {
   for (const id of Object.keys(WEAPON_BASES)) m[`wpn_${id}`] = gen(20, 11, D.weapon(id));
   for (const id of Object.keys(ARMOR_BASES)) m[`arm_${id}`] = gen(16, 16, T.armorIcon(id));
   // things to gather: each one's small picture, the spot it is gathered from, and a pack left on the ground
-  for (const d of Object.values(RESOURCES)) m[`res_${d.id}`] = gen(12, 12, T.resIcon(d.kind, d.color));
+  m.prop_workbench = gen(26, 22, T.workbench);
+  for (const d of Object.values(THINGS)) m[`res_${d.id}`] = gen(12, 12, T.resIcon(d.kind, d.color));
   for (const id of Object.values(FLOOR_RESOURCE)) m[`prop_node_${id}`] = gen(18, 18, T.nodeProp(RESOURCES[id].kind, RESOURCES[id].color));
   m.pick_pack = gen(14, 14, T.bundle);
   for (const [id, f] of Object.entries(T.FURNITURE_ART)) m[`furn_${id}`] = gen(f.w, f.h, f.draw);

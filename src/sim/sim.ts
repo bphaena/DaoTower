@@ -8,6 +8,7 @@
 //   interact.ts  E, menus and every town / house / heaven action
 //   areas.ts     a tower floor's key areas: who lives in them and what there is to do (layout.ts places them)
 //   gather.ts    things to gather on a floor; inventory.ts  the pack they go into
+//   belt.ts      eating from keys 1 to 3; crafting.ts  the workbench
 //   hideout.ts   the hidden market some tower floors have: which floors, its wares, its smith's prices
 
 import { DIFFICULTIES, PLAYER } from '../data/balance';
@@ -122,5 +123,7 @@ export * from './world';
 export { areaAt, areaHint, questAreas } from './areas';
 export { hideoutOf, keeperName, smithMarkup } from './hideout';
 export { floorResource } from './gather';
+export { setBelt, useBelt, worthEating } from './belt';
+export { canCraft, craft } from './crafting';
 export { addToPack, packCount, packList, takeFromPack } from './inventory';
 export { healCost, inFurnace, interactTarget, repairCost, repairCostOf, repairPrice, setCheat, type InteractTarget } from './interact';

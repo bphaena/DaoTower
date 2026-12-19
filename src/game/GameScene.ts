@@ -32,11 +32,13 @@ import { drawDecorateMenu, drawFurnitureMenu, drawMirrorMenu } from './menus/hou
 import { itemCard } from './menus/itemCard';
 import { drawPause, PAUSE_TABS } from './menus/pauseMenu';
 import { RESOURCES } from '../data/resources';
+import { BELT, BUFFS, THINGS, USES, type BuffKind } from '../data/recipes';
+import { drawCraftMenu } from './menus/craftMenu';
 import { drawHealerMenu, drawShopMenu, drawSmithMenu, drawStorageMenu, drawTowerMenu } from './menus/townMenus';
 
 interface View { spr: Img; shadow?: Img; glow?: Img; gun?: Img }
-type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean; art: boolean };
-const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, reload: false, interact: false, art: false });
+type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean; art: boolean; belt: number };
+const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, reload: false, interact: false, art: false, belt: 0 });
 
 export interface StartData { mode?: 'new' | 'continue'; difficulty?: DifficultyId; look?: PlayerLook }
 
@@ -116,7 +118,7 @@ export class GameScene extends Phaser.Scene {
     this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => { this.wheelTurned += Math.sign(dy); });
     press('C', () => { if (this.paused) this.pauseTab = PAUSE_TABS[(PAUSE_TABS.indexOf(this.pauseTab) + 1) % PAUSE_TABS.length]; });
     // number keys and F do different things depending on which menu is open
-    const num = (n: number) => () => { const a = this.menuKey(n); if (a) this.actions.push(a); };
+    const num = (n: number) => () => { const a = this.menuKey(n); if (a) this.actions.push(a); else if (!this.me.menu && !this.paused && n >= 1 && n <= BELT.slots) this.edges.belt = n; };
     ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'ZERO'].forEach((k, i) => press(k, num(i + 1)));
     press('F', num(0));
     // at the furnace: T puts the next thing in (weapon, robe, boots)
@@ -320,7 +322,8 @@ export class GameScene extends Phaser.Scene {
         if (ev.kind === 'gear') this.say(gearName(this.me.weapon), 'in your hands', css(rarCol(ev.value)), 2);
         if (ev.kind === 'robe' || ev.kind === 'boots') { const a = this.me[ev.kind]; if (a) this.say(armorName(a), a.art ? `you put it on  ·  it carries ${ARTS[a.art].name}${a.slot === 'robe' ? ': press G' : ''}` : 'you put it on', css(rarCol(ev.value)), 2.5); }
         break;
-      case 'gather': { const d = RESOURCES[ev.id]; playSound(this, 'pickup'); if (d) this.float(ev.x, ev.y - 40, `+${ev.n} ${d.name}`, css(d.color), 18, 1300); break; }
+      case 'eat': { const d = THINGS[ev.id], use = USES[ev.id]; playSound(this, 'heal'); if (d) this.float(ev.x, ev.y - 50, use?.buff ? `${d.name}: ${BUFFS[use.buff].name}` : d.name, css(d.color), 18, 1300); this.burst(ev.x, ev.y - 20, d?.color ?? 0x7fe0a0, 8, 160); break; }
+      case 'gather': { const d = THINGS[ev.id]; playSound(this, 'pickup'); if (d) this.float(ev.x, ev.y - 40, `+${ev.n} ${d.name}`, css(d.color), 18, 1300); break; }
       case 'shake': this.burst(ev.x, ev.y - 50, 0x8ad86a, 6, 140); break;
       case 'refineStart': playSound(this, 'menu'); break;
       case 'refineEnd':
@@ -546,6 +549,7 @@ export class GameScene extends Phaser.Scene {
       case 'npc': return { spr: standing(`char_${p.look ?? 'villager'}_0`, base), shadow: this.add.image(p.x, base - 1, 'fx_shadow').setDepth(1).setScale(S) };
       case 'furnace': return { spr: standing('prop_furnace'), glow: this.add.image(p.x, p.y - 12, 'fx_glow').setScale(2.2).setTint(0xff7a2e).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
       case 'node': return { spr: standing(`prop_node_${p.look}`) };
+      case 'workbench': return { spr: standing('prop_workbench') };
       case 'towerSmith': case 'towerShop': return { spr: standing(`prop_${p.kind}_${theme}`), glow: this.add.image(p.x, p.y - 20, 'fx_glow').setScale(2).setTint(p.kind === 'towerSmith' ? 0xff7a2e : 0xffd23e).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
       case 'shrine': return { spr: standing(p.open ? 'prop_shrine_free' : 'prop_shrine_sealed'), glow: this.add.image(p.x, p.y - 30, 'fx_glow').setScale(2).setTint(p.open ? 0x7affc8 : 0xff3b3b).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
       case 'chest': return { spr: standing(p.open ? 'prop_chest_open' : p.locked ? 'prop_chest_sealed' : 'prop_chest_closed'), glow: this.add.image(p.x, p.y, 'fx_glow').setScale(1.6).setTint(0xffd23e).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
@@ -850,6 +854,7 @@ export class GameScene extends Phaser.Scene {
         case 'smith': this.wui.text(p.x, p.y - 118, 'BLACKSMITH', 14, '#c8c8d8', 0.5, 1); break;
         case 'storage': this.wui.text(p.x, p.y - 118, 'STORAGE', 14, '#e8c890', 0.5, 1); break;
         case 'node': v.spr.setAlpha(p.open ? 0.25 : 1); break;
+        case 'workbench': this.wui.text(p.x, p.y - 70, 'WORKBENCH', 14, '#e8c890', 0.5, 1); break;
         case 'towerSmith': this.wui.text(p.x, p.y - 100, keeperName(w, 'smith').toUpperCase(), 12, '#c8c8d8', 0.5, 1); break;
         case 'towerShop': this.wui.text(p.x, p.y - 100, keeperName(w, 'merchant').toUpperCase(), 12, '#ffd23e', 0.5, 1); break;
         case 'stele': this.wui.text(p.x, p.y - 86, 'STELE OF INCARNATIONS', 12, '#8a6a1c', 0.5, 1); break;
@@ -969,6 +974,16 @@ export class GameScene extends Phaser.Scene {
     if (worn.robeArt) { const art = ARTS[worn.robeArt]; pip(855, `G  ${art.name}`, p.artCd, art.cooldown ?? 10, art.color); }
     pip(585, 'SPACE  parry', p.parryCd, PARRY.window + PARRY.cooldown, 0xffffff);
     pip(720, 'RIGHT CLICK  kick', p.kickCd, UNARMED.kick.cooldown, 0xffb42e);
+    // the belt: what keys 1, 2 and 3 will eat, and how many are left
+    p.belt.forEach((id, i) => {
+      const x = 1090 + i * 58, y = H - 64, n = id ? p.pack[id] ?? 0 : 0;
+      u.rect(x, y, 50, 50, 0x120a1c, 0.85); u.rect(x, y + 48, 50, 2, id && n ? THINGS[id].color : 0x4a3a5a);
+      u.text(x + 4, y + 2, `${i + 1}`, 11, '#c8b8e0');
+      if (!id) return;
+      u.image(x + 25, y + 26, `res_${id}`, 2.5).setAlpha(n ? (p.beltCd > 0 ? 0.5 : 1) : 0.25);
+      u.text(x + 46, y + 36, `${n}`, 12, n ? '#ffffff' : '#7a6a90', 1);
+    });
+    (Object.keys(p.buffs) as BuffKind[]).filter((k) => p.buffs[k] > 0).forEach((k, i) => u.text(1262, H - 84 - i * 16, `${BUFFS[k].name}  ${Math.ceil(p.buffs[k])}s`, 12, css(BUFFS[k].color), 1));
 
     // guardian health
     const boss = f.bossAwake ? w.enemies.find((e) => e.bossRoom && ENEMIES[e.type].boss) : undefined;
@@ -987,6 +1002,7 @@ export class GameScene extends Phaser.Scene {
       case 'healer': drawHealerMenu(this); break;
       case 'shop': case 'merchant': drawShopMenu(this); break;
       case 'smith': drawSmithMenu(this); break;
+      case 'craft': drawCraftMenu(this); break;
       case 'storage': drawStorageMenu(this); break;
       case 'tower': drawTowerMenu(this); break;
       case 'ascend': drawAscendMenu(this); break;

@@ -67,6 +67,17 @@ try {
   await page.keyboard.down('a'); await sleep(700); await page.keyboard.up('a');
   await shot('overworld-walk');
   await world((w) => { const p = w.players[0]; p.hp = 35; p.gems = 5000; p.weapon.durability = 20; });
+  // V3 stage 2: the workbench makes food from what you gathered, and key 1 eats from the belt
+  await world((w) => { const p = w.players[0]; p.pack = { demonfruit: 3, emberroot: 1, brimstone: 2 }; p.belt = ['demonfruit', null, null]; });
+  await goTo('workbench'); await sleep(200); await shot('workbench-prompt'); await key('e'); await page.mouse.move(640, 190); await sleep(200); await shot('workbench');
+  check(await world((w) => w.players[0].menu?.kind === 'craft'), 'E at the workbench should open it');
+  await page.mouse.click(640, 190); await sleep(300); await shot('workbench-made');
+  check(await world((w) => Object.keys(w.players[0].pack).some((id) => id === 'emberstew' || id === 'brimfruit')), 'Clicking a recipe you have the makings of should make it');
+  await key('e'); await sleep(200);
+  check(await world((w) => { const p = w.players[0]; const n = p.pack.demonfruit ?? 0; return p.hp < p.maxHp && n >= 1; }), 'Should be hurt and holding fruit before eating');
+  const fruitBefore = await world((w) => w.players[0].pack.demonfruit ?? 0), hpBefore = await world((w) => w.players[0].hp);
+  await key('1', 400); await shot('belt-eaten');
+  check(await world((w) => w.players[0].pack.demonfruit ?? 0) === fruitBefore - 1 && await world((w) => w.players[0].hp) > hpBefore, 'Key 1 should eat a fruit from the belt and heal');
   await goTo('healer'); await sleep(200); await shot('healer-prompt'); await key('e'); await shot('healer'); await key('1');
   check(await world((w) => w.players[0].hp === w.players[0].maxHp), 'The healer did not heal');
   await key('e');

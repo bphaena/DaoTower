@@ -5,7 +5,8 @@
 // What a death does to it follows the gear rule (owner: "B"): Normal keeps it, Hard leaves it where you
 // fell with your gear, Hardcore ends the journey.
 
-import { RESOURCES, type ResourceDef } from '../data/resources';
+import { BELT, THINGS, USES } from '../data/recipes';
+import type { ResourceDef } from '../data/resources';
 import { spawnPickup } from './core';
 import type { Pickup, Player, World } from './types';
 
@@ -16,7 +17,7 @@ export function cleanPack(raw: unknown): Pack {
   const out: Pack = {};
   if (!raw || typeof raw !== 'object') return out;
   for (const [id, n] of Object.entries(raw as Record<string, unknown>)) {
-    if (RESOURCES[id] && typeof n === 'number' && Number.isFinite(n) && n >= 1) out[id] = Math.floor(n);
+    if (THINGS[id] && typeof n === 'number' && Number.isFinite(n) && n >= 1) out[id] = Math.floor(n);
   }
   return out;
 }
@@ -25,8 +26,10 @@ export function packCount(p: Player, id: string): number {
   return p.pack[id] ?? 0;
 }
 export function addToPack(p: Player, id: string, n = 1): void {
-  if (!RESOURCES[id] || n <= 0) return;
+  if (!THINGS[id] || n <= 0) return;
   p.pack[id] = packCount(p, id) + Math.floor(n);
+  // something you can eat goes onto your belt by itself, if there is an empty place for it
+  if (USES[id] && !p.belt.includes(id)) { const free = p.belt.indexOf(null); if (free >= 0 && free < BELT.slots) p.belt[free] = id; }
 }
 /** Take `n` of something out. Nothing is taken unless there is enough. */
 export function takeFromPack(p: Player, id: string, n = 1): boolean {
@@ -39,7 +42,7 @@ export const packEmpty = (pack: Pack) => Object.keys(pack).length === 0;
 
 /** What is in a pack, in the order of the resource table (so it does not jump about on screen). */
 export function packList(pack: Pack): { def: ResourceDef; n: number }[] {
-  return Object.values(RESOURCES).filter((d) => (pack[d.id] ?? 0) > 0).map((def) => ({ def, n: pack[def.id] }));
+  return Object.values(THINGS).filter((d) => (pack[d.id] ?? 0) > 0).map((def) => ({ def, n: pack[def.id] }));
 }
 
 /** Leave a whole pack on the ground as a bundle (a death on Hard). It stays put and is remembered by the save. */

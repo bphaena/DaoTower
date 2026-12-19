@@ -11,6 +11,7 @@ import { SEGMENTS } from '../data/floors';
 import { RARITY_MAX } from '../data/rarities';
 import { STAT_LINES, WEAPON_BASES } from '../data/weapons';
 import { isArmor, refreshMaxHp } from './gear';
+import { cleanBelt } from './belt';
 import { cleanPack, type Pack } from './inventory';
 import { blankWorld, cleanLook, landOrder, loadFloor, makePlayer, type FloorDrop } from './world';
 import { lifeValue } from './trueform';
@@ -21,6 +22,7 @@ export interface SavedPlayer {
   robe: Armor | null; boots: Armor | null; look: PlayerLook; boon: number;
   hp: number; maxHp: number; gems: number; level: number; xp: number; kills: number;
   pack: Pack; // what you have gathered
+  belt: (string | null)[];
 }
 export interface SavedRun {
   run: Run;
@@ -54,7 +56,7 @@ export function toSave(w: World): SaveData {
       loc: w.loc,
       players: w.players.map((p) => ({
         weapon: p.weapon, offhand: p.offhand, robe: p.robe, boots: p.boots, look: p.look, boon: p.boon,
-        hp: p.dead ? p.maxHp : p.hp, maxHp: p.maxHp, gems: p.gems, level: p.level, xp: p.xp, kills: p.kills, pack: p.pack,
+        hp: p.dead ? p.maxHp : p.hp, maxHp: p.maxHp, gems: p.gems, level: p.level, xp: p.xp, kills: p.kills, pack: p.pack, belt: p.belt,
       })),
       drops: w.pickups.filter((k) => k.keep && (k.gear || k.armor || k.pack) && !k.dead).map((k) => (k.pack ? { x: k.x, y: k.y, pack: k.pack } : { x: k.x, y: k.y, item: (k.armor ?? k.gear)! })),
       nextId: w.nextId,
@@ -167,6 +169,7 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
     p.look = cleanLook(sp.look);
     p.robe = sp.robe ?? null; p.boots = sp.boots ?? null; p.boon = sp.boon ?? 0;
     p.pack = cleanPack(sp.pack);
+    p.belt = cleanBelt(sp.belt);
     refreshMaxHp(p);
     p.hp = Math.max(1, Math.min(p.maxHp, sp.hp));
     w.players.push(p);

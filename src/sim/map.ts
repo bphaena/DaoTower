@@ -268,6 +268,7 @@ export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number },
     addStall('smith', 5, 15);
     addStall('storage', w - 9, 15);
     addProp('furnace', 12, 15);
+    addProp('workbench', 13, 6); // V3 stage 2: food and qi fruits are made here
     // D10 — your own house, at the south end of the village
     {
       const hx = midX + 4, hy = h - 5;

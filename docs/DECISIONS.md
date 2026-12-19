@@ -230,6 +230,9 @@ The owner had the code reviewed outside this project and approved the findings. 
 - Call (stage 2): gathering is E at a spot, with nothing to wait for and no tool needed. A spot gives 1 or 2. Spots are not locked while their area's enemies live: the enemies are the lock.
 - Call (stage 2): the pack belongs to each player (not shared by the party), has no size limit yet, and is saved with the player. Save version 4; older saves gain an empty pack.
 - Call (stage 2): on Hard the whole pack is left as one sack that never fades, not item by item.
+- Call (stage 2): the belt holds a KIND of thing in each of 3 places (not a single item), fills itself when a place is empty, and is rearranged from the pack tab. Keys 1 to 3 only eat when no menu is open (menus use the number keys).
+- Call (stage 2): raw fruit heals 10%; food 45%; qi fruits give might (+25% damage), swiftness (+20% speed) or iron skin (30% less damage) for 45 seconds. Recipes need only things from one land, and every gathered thing is used by exactly one recipe. All numbers are in `src/data/recipes.ts`.
+- Call (stage 2): crafting is instant and free (no gems), at one workbench in the town (owner: "A"). Things in the pack cannot be sold yet.
 - Call (stage 1): a floor you are on is still not saved, so closing the browser mid-floor resets its areas. Only the count of areas cleared is kept, per life.
 
 ## Project

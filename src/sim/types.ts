@@ -53,7 +53,7 @@ export interface PlayerLook { hair: number; hairColor: number; band: number; ski
 /** One piece of furniture in your house. */
 export interface Furniture { id: string; tx: number; ty: number; solid: boolean }
 
-export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar';
+export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft';
 /** what lies in the furnace: the weapon in your hands, or the robe or boots you wear */
 export type FurnaceItem = 'weapon' | 'robe' | 'boots';
 export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number; item?: FurnaceItem };
@@ -103,6 +103,9 @@ export interface Player {
   deathX: number; deathY: number;
   menu: MenuState;
   kills: number;
+  belt: (string | null)[]; // three kinds of thing to eat, on keys 1 to 3 (src/sim/belt.ts)
+  beltCd: number;
+  buffs: { might: number; swift: number; guard: number }; // seconds left of each (from qi fruits)
   pack: Record<string, number>; // what you have gathered: a count for each resource id (src/sim/inventory.ts)
 }
 
@@ -255,6 +258,7 @@ export type PropKind =
   | 'house' | 'npc' // overworld scenery
   | 'chest' // treasure, out on a tower floor
   | 'shrine' // the sealed shrine of a key area
+  | 'workbench' // in town: turns what you gathered into food and qi fruits
   | 'node' // a gathering spot in a key area (look = the resource; open = gathered)
   | 'towerSmith' | 'towerShop' // the hidden market: a blacksmith and a merchant inside the tower
   | 'home' | 'door' | 'mirror' | 'furniture' // your house
@@ -401,6 +405,7 @@ export type SimEvent =
   | { type: 'riposte'; x: number; y: number }
   | { type: 'area'; id: number; what: 'entered' | 'cleared' | 'ambush' | 'key' | 'vault' }
   | { type: 'gather'; id: string; n: number; x: number; y: number; playerId: number } // something went into a pack
+  | { type: 'eat'; id: string; x: number; y: number; playerId: number }
   | { type: 'shake'; x: number; y: number } // a kick shook a piece of scenery
   | { type: 'props' } // the furniture changed: redraw it
   | { type: 'imprint'; name: string }
@@ -414,6 +419,7 @@ export type Action =
   | { type: 'buy'; index: number } // from the stock of the shop (or hidden merchant) you are standing at
   | { type: 'buyQi' }
   | { type: 'repair' }
+  | { type: 'craft'; id: string } // at the workbench
   | { type: 'store'; slot: 'weapon' | 'offhand' | 'robe' | 'boots' }
   | { type: 'take'; index: number }
   | { type: 'enterTower'; segment?: number } // segment: only in a world you have already ascended from, where any land can be climbed again
@@ -440,13 +446,14 @@ export interface InputCmd {
   dash: boolean;
   parry: boolean;
   switchWeapon: boolean;
+  belt: number; // 1, 2 or 3 = eat what is in that place on your belt; 0 = nothing
   reload: boolean;
   interact: boolean;
   actions: Action[];
 }
 
 export function emptyInput(): InputCmd {
-  return { moveX: 0, moveY: 0, aimX: 0, aimY: 0, fire: false, kick: false, art: false, dash: false, parry: false, switchWeapon: false, reload: false, interact: false, actions: [] };
+  return { moveX: 0, moveY: 0, aimX: 0, aimY: 0, fire: false, kick: false, art: false, dash: false, parry: false, switchWeapon: false, belt: 0, reload: false, interact: false, actions: [] };
 }
 
 export interface World {

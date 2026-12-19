@@ -28,7 +28,8 @@ import { inBossRoom, portalOf, tileAt, tileHeight } from '../src/sim/map';
 import { clampScroll, wrapText } from '../src/game/wrap';
 import { Rng } from '../src/sim/rng';
 import { emptySave, fromSave, migrate, toSave } from '../src/sim/save';
-import { addToPack, floorResource, packCount, packList, takeFromPack } from '../src/sim/sim';
+import { BELT, BUFFS, MADE, RECIPES, THINGS, USES, useText } from '../src/data/recipes';
+import { addToPack, canCraft, floorResource, packCount, packList, setBelt, takeFromPack } from '../src/sim/sim';
 import { allSegmentsCleared, areaHint, createWorld, enterTower, floorLevel, healCost, hideoutOf, interactTarget, keeperName, landOrder, questAreas, repairCost, repairPrice, segmentAt, step, totalFloors } from '../src/sim/sim';
 import { lifeValue, trueForm } from '../src/sim/trueform';
 import { emptyInput, T_FLOOR, T_PATH, T_POOL, T_SOLID, T_WALL, type Action, type InputCmd, type RunRecord, type World } from '../src/sim/types';
@@ -2132,5 +2133,135 @@ describe('V3 stage 2: things to gather, and the pack', () => {
     run(h, {}, 40);
     expect(p.pack).toEqual({ emberroot: 4, demonfruit: 2 });
     expect(h.pickups.some((k) => k.kind === 'pack' && !k.dead)).toBe(false);
+  });
+});
+
+describe('V3 stage 2: food, qi fruits, the belt and the workbench', () => {
+  it('every recipe is made of real things, every gathered thing has a use, and everything made can be eaten', () => {
+    const used = new Set<string>();
+    for (const r of RECIPES) {
+      expect(MADE[r.id], r.id).toBeTruthy();
+      expect(USES[r.id], r.id).toBeTruthy();
+      for (const [id, n] of Object.entries(r.needs)) { expect(RESOURCES[id], `${r.id} needs ${id}`).toBeTruthy(); expect(n).toBeGreaterThan(0); expect(RESOURCES[id].land).toBe(MADE[r.id].land); used.add(id); }
+    }
+    for (const id of Object.keys(RESOURCES)) expect(used.has(id), `${id} is used in a recipe`).toBe(true);
+    for (const id of Object.keys(MADE)) expect(RECIPES.some((r) => r.id === id), id).toBe(true);
+    for (const id of Object.values(LAND_FRUIT)) expect(USES[id].heal, 'fruit can be eaten raw').toBeGreaterThan(0);
+    for (const id of Object.keys(USES)) { expect(THINGS[id], id).toBeTruthy(); expect(useText(id).length).toBeGreaterThan(5); }
+    expect(missingAssets()).toEqual([]);
+  });
+
+  it('what you can eat goes onto your belt by itself; key 1 eats one; food is not wasted at full health', () => {
+    const w = createWorld(2, 'normal'), p = w.players[0];
+    addToPack(p, 'emberroot', 2); // not something to eat
+    expect(p.belt).toEqual([null, null, null]);
+    addToPack(p, 'demonfruit', 2); addToPack(p, 'emberstew', 1); addToPack(p, 'demonfruit', 1);
+    expect(p.belt).toEqual(['demonfruit', 'emberstew', null]);
+    // full health: nothing is eaten
+    run(w, { belt: 1 });
+    expect(packCount(p, 'demonfruit')).toBe(3);
+    p.hp = 1;
+    w.events.length = 0;
+    run(w, { belt: 1 });
+    expect(packCount(p, 'demonfruit')).toBe(2);
+    expect(p.hp).toBeCloseTo(1 + p.maxHp * USES.demonfruit.heal!, 0);
+    expect(w.events.some((e) => e.type === 'eat' && e.id === 'demonfruit')).toBe(true);
+    // one bite at a time
+    run(w, { belt: 2 });
+    expect(packCount(p, 'emberstew')).toBe(1);
+    run(w, {}, Math.ceil(BELT.cooldown * 60) + 2);
+    const before = p.hp;
+    run(w, { belt: 2 });
+    expect(packCount(p, 'emberstew')).toBe(0);
+    expect(p.hp).toBeGreaterThan(before + p.maxHp * 0.4);
+    // an empty place, or a place with none left, does nothing
+    run(w, {}, 100);
+    run(w, { belt: 2 }); run(w, { belt: 3 });
+    expect(p.belt[1]).toBe('emberstew');
+    // moving things about: never in two places at once, and only things you can eat
+    setBelt(p, 2, 'demonfruit');
+    expect(p.belt).toEqual([null, 'emberstew', 'demonfruit']);
+    setBelt(p, 0, 'emberroot');
+    expect(p.belt[0]).toBe(null);
+    // no eating with a menu open
+    open(w, 'shop'); p.hp = 1;
+    run(w, { belt: 3 });
+    expect(packCount(p, 'demonfruit')).toBe(2);
+  });
+
+  it('qi fruits: one refills your qi and hits harder, one is fast, one is tough, each for a while', () => {
+    const w = createWorld(2, 'normal'), p = w.players[0];
+    enterTower(w, 0, 0);
+    w.enemies = []; w.floor.areas = [];
+    p.weapon = makeGear(w.nextId++, 'bow', 2, new Rng(5));
+    const size = effectiveStats(p.weapon).magSize;
+    p.weapon.mag = 0; p.weapon.reserve = 0;
+    addToPack(p, 'brimfruit'); addToPack(p, 'hornfruit'); addToPack(p, 'ashfruit');
+    expect(p.belt).toEqual(['brimfruit', 'hornfruit', 'ashfruit']);
+    const dummy = () => { const e = spawnEnemy(w, 'brute', p.x + 60, p.y, 1); e.hp = e.maxHp = 1e6; return e; };
+    const hit = () => { const e = dummy(); let min = 1e9; for (let i = 0; i < 40; i++) min = Math.min(min, hurtEnemy(w, e, 100, p)); e.dead = true; return min; };
+    const plain = hit();
+    run(w, { belt: 1 });
+    expect(p.weapon.mag).toBe(size);
+    expect(p.weapon.reserve).toBe(size);
+    expect(p.buffs.might).toBeGreaterThan(44);
+    expect(hit()).toBe(Math.round(plain * (1 + BUFFS.might.amount)));
+    // iron skin
+    run(w, {}, 90); run(w, { belt: 3 });
+    expect(p.buffs.guard).toBeGreaterThan(44);
+    p.invuln = 0; const hp = p.hp;
+    damagePlayer(w, p, 100);
+    expect(hp - p.hp).toBe(Math.round(100 * (1 - wornStats(p).armor / 100) * (1 - BUFFS.guard.amount)));
+    // swiftness
+    const walk = () => { const x = p.x; run(w, { moveX: 1 }, 20); return p.x - x; };
+    p.x = w.floor.spawn.x; p.y = w.floor.spawn.y;
+    const slow = walk();
+    p.x = w.floor.spawn.x; p.y = w.floor.spawn.y;
+    run(w, {}, 90); run(w, { belt: 2 });
+    expect(p.buffs.swift).toBeGreaterThan(44);
+    p.x = w.floor.spawn.x;
+    expect(walk()).toBeGreaterThan(slow * 1.1);
+    // and they wear off
+    run(w, {}, 46 * 60);
+    expect(p.buffs).toEqual({ might: 0, swift: 0, guard: 0 });
+    expect(hit()).toBe(plain);
+  });
+
+  it('the workbench stands in the town and turns what you gathered into food and qi fruits', () => {
+    const w = createWorld(6, 'normal'), p = w.players[0];
+    open(w, 'workbench');
+    expect(p.menu?.kind).toBe('craft');
+    // nothing to make it with
+    act(w, { type: 'craft', id: 'emberstew' });
+    expect(packCount(p, 'emberstew')).toBe(0);
+    addToPack(p, 'demonfruit', 3); addToPack(p, 'emberroot', 1); addToPack(p, 'brimstone', 2);
+    expect(canCraft(p, RECIPES.find((r) => r.id === 'emberstew')!)).toBe(true);
+    act(w, { type: 'craft', id: 'emberstew' });
+    expect(p.pack).toEqual({ demonfruit: 1, brimstone: 2, emberstew: 1 });
+    act(w, { type: 'craft', id: 'emberstew' }); // the root is used up
+    expect(packCount(p, 'emberstew')).toBe(1);
+    act(w, { type: 'craft', id: 'brimfruit' });
+    expect(p.pack).toEqual({ emberstew: 1, brimfruit: 1 });
+    expect(p.belt).toEqual(['demonfruit', 'emberstew', 'brimfruit']);
+    act(w, { type: 'craft', id: 'not-a-recipe' });
+    // only at the workbench
+    act(w, { type: 'closeMenu' });
+    addToPack(p, 'gravepear', 2); addToPack(p, 'gravemoss', 1);
+    open(w, 'shop');
+    act(w, { type: 'craft', id: 'mosspie' });
+    expect(packCount(p, 'mosspie')).toBe(0);
+  });
+
+  it('the belt is saved with you, made things too, and a tampered belt is cleaned', () => {
+    const w = createWorld(4, 'normal'), p = w.players[0];
+    addToPack(p, 'mooncake', 2); addToPack(p, 'starplum', 1);
+    const data = JSON.parse(JSON.stringify(toSave(w)));
+    const w2 = fromSave(migrate(data)!, 1)!;
+    expect(w2.players[0].pack).toEqual({ mooncake: 2, starplum: 1 });
+    expect(w2.players[0].belt).toEqual(['mooncake', 'starplum', null]);
+    data.run.players[0].belt = ['emberroot', 'mooncake', 'mooncake', 'starplum'];
+    expect(fromSave(migrate(data)!, 1)!.players[0].belt).toEqual([null, 'mooncake', null]);
+    delete data.run.players[0].belt;
+    expect(fromSave(migrate(data)!, 1)!.players[0].belt).toEqual([null, null, null]);
   });
 });

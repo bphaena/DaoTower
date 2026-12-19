@@ -5,7 +5,8 @@ import { ARMOR_TUNING } from '../../data/armor';
 import { CULTIVATION, DIFFICULTIES } from '../../data/balance';
 import { realmName } from '../../sim/core';
 import { wornStats } from '../../sim/gear';
-import { packList, setCheat } from '../../sim/sim';
+import { packList, setBelt, setCheat } from '../../sim/sim';
+import { BELT, USES, useText } from '../../data/recipes';
 import { feedbackOpen, feedbackReady, openFeedback } from '../feedback';
 import { CONTROLS } from '../TitleScene';
 import { css, type ListState } from '../ui';
@@ -42,15 +43,23 @@ export function drawPause(m: MenuHost) {
     const rows = packList(p.pack), px = 290;
     u.panel(px, 104, 700, 440, 0xe8c890);
     u.text(px + 14, 114, `YOUR PACK   ·   ${rows.reduce((n, q) => n + q.n, 0)} things of ${rows.length} kinds`, 12, '#c8b8e0');
-    if (!rows.length) u.wrapped(px + 60, 250, 580, 'Empty. Every floor of the tower has one thing found only there: look for its gathering spots in the key areas and press E. A kick at tall scenery sometimes shakes a fruit loose. What they are for comes with crafting, soon.', 14, '#9a8ab0');
-    u.list(px + 14, 140, 672, 390, 39, rows.length, packRows, (i, x, y, w2, over) => {
-      const { def, n } = rows[i];
-      u.rect(x, y, w2, 36, over ? 0x2b1d3a : 0x1c1420);
+    if (!rows.length) u.wrapped(px + 60, 250, 580, 'Empty. Every floor of the tower has one thing found only there: look for its gathering spots in the key areas and press E. A kick at tall scenery sometimes shakes a fruit loose. Fruit can be eaten; the rest is cooked into food and qi fruits at the WORKBENCH in town.', 14, '#9a8ab0');
+    if (rows.some((q) => USES[q.def.id])) u.text(px + 686, 114, 'click something you can eat to move it along your belt (keys 1, 2, 3)', 11, '#ffd23e', 1);
+    const hit = u.list(px + 14, 140, 672, 390, 39, rows.length, packRows, (i, x, y, w2, over) => {
+      const { def, n } = rows[i], slot = p.belt.indexOf(def.id);
+      u.rect(x, y, w2, 36, over && USES[def.id] ? 0x3a2a4a : 0x1c1420);
+      if (slot >= 0) u.text(x + 310, y + 18, `BELT [${slot + 1}]`, 12, '#ffd23e', 0, 0.5);
       u.image(x + 22, y + 18, `res_${def.id}`, 2);
       u.text(x + 46, y + 18, def.name, 14, css(def.color), 0, 0.5);
       u.text(x + 250, y + 18, `x ${n}`, 14, '#ffffff', 0, 0.5);
-      u.text(x + w2 - 10, y + 18, def.from, 11, '#9a8ab0', 1, 0.5);
+      u.text(x + w2 - 10, y + 18, USES[def.id] ? useText(def.id) : def.from, 11, USES[def.id] ? '#7fe0a0' : '#9a8ab0', 1, 0.5);
     });
+    // a click moves it to the next place on the belt, and off the end takes it off
+    if (hit >= 0 && USES[rows[hit].def.id]) {
+      const id = rows[hit].def.id, at = p.belt.indexOf(id);
+      if (at >= 0) p.belt[at] = null;
+      if (at + 1 < BELT.slots) setBelt(p, at + 1, id);
+    }
   } else {
     if (p.weapon) gearCard(m, 30, 104, 350, p.weapon, 'IN YOUR HANDS'); else fistsCard(m, 30, 104, 350, 'IN YOUR HANDS');
     if (p.offhand) gearCard(m, 390, 104, 350, p.offhand, 'SECOND SLOT — press Q to switch');

@@ -62,6 +62,8 @@ export const resIcon = (kind: string, color: number): Painter => outlined(12, 12
   const lite = shade(color, 1.35), dark = shade(color, 0.6);
   if (kind === 'plant') { r(c, 5, 6, 2, 5, '#4a6a2a'); r(c, 2, 2, 4, 5, color); r(c, 6, 1, 4, 5, color); r(c, 3, 3, 2, 2, lite); r(c, 7, 2, 2, 2, lite); r(c, 4, 6, 4, 1, dark); }
   else if (kind === 'ore') { r(c, 2, 5, 8, 6, '#5a5a6a'); r(c, 3, 4, 5, 2, '#6a6a7a'); r(c, 3, 2, 3, 5, color); r(c, 7, 4, 2, 4, color); r(c, 4, 3, 1, 2, lite); r(c, 2, 10, 8, 1, '#3a3a44'); }
+  else if (kind === 'food') { r(c, 1, 6, 10, 2, '#e8dcc0'); r(c, 2, 8, 8, 2, '#c8b890'); r(c, 3, 10, 6, 1, '#8a7a5c'); r(c, 2, 5, 8, 2, color); r(c, 3, 4, 3, 1, lite); r(c, 4, 1, 1, 2, '#ffffff'); r(c, 7, 2, 1, 2, '#ffffff'); }
+  else if (kind === 'qifruit') { r(c, 3, 3, 6, 7, color); r(c, 2, 4, 8, 5, color); r(c, 4, 4, 2, 2, '#ffffff'); r(c, 5, 6, 2, 2, lite); r(c, 5, 1, 2, 2, '#ffd23e'); r(c, 3, 10, 6, 1, dark); r(c, 0, 6, 1, 1, '#ffe89a'); r(c, 11, 3, 1, 1, '#ffe89a'); r(c, 10, 10, 1, 1, '#ffe89a'); }
   else if (kind === 'fruit') { r(c, 3, 4, 6, 6, color); r(c, 2, 5, 8, 4, color); r(c, 4, 5, 2, 2, lite); r(c, 5, 2, 1, 2, '#5a3a20'); r(c, 6, 2, 3, 1, '#4a8a3a'); r(c, 3, 9, 6, 1, dark); }
   else { r(c, 2, 3, 8, 8, color); r(c, 2, 3, 8, 2, lite); r(c, 2, 9, 8, 2, dark); r(c, 5, 2, 2, 10, '#c9a23a'); r(c, 1, 6, 10, 1, '#c9a23a'); }
 });
@@ -79,6 +81,13 @@ export const nodeProp = (kind: string, color: number): Painter => outlined(18, 1
     r(c, 2, 8, 14, 9, '#6a4a2a'); r(c, 2, 8, 14, 2, '#8a6a3c'); r(c, 2, 16, 14, 1, '#3a2410'); r(c, 8, 8, 2, 9, '#4a3018');
     r(c, 4, 4, 5, 5, color); r(c, 10, 5, 4, 4, color); r(c, 5, 5, 2, 1, lite); r(c, 11, 6, 1, 1, lite);
   }
+});
+
+/** The workbench in town (26 x 22): a table with a pot, a board and a knife. */
+export const workbench: Painter = outlined(26, 22, (c) => {
+  r(c, 1, 9, 24, 4, '#a87234'); r(c, 1, 9, 24, 1, '#c89a54'); r(c, 2, 13, 3, 8, '#6a4218'); r(c, 21, 13, 3, 8, '#6a4218'); r(c, 5, 15, 16, 2, '#6a4218');
+  r(c, 4, 3, 8, 6, '#3a3a44'); r(c, 3, 3, 10, 1, '#55555f'); r(c, 5, 1, 2, 1, '#e8e8f0'); r(c, 8, 0, 2, 2, '#e8e8f0');
+  r(c, 15, 7, 8, 2, '#e8dcc0'); r(c, 16, 5, 3, 2, '#ff5a3a'); r(c, 20, 6, 2, 1, '#5ac84a'); r(c, 14, 4, 1, 4, '#c8c8d8');
 });
 
 /** A whole pack left on the ground (14 x 14): a tied sack. */

@@ -1,6 +1,7 @@
 // Shared game-rule helpers: movement against the map, damage, kills, drops, cultivation.
 
 import { ARMOR_TUNING } from '../data/armor';
+import { BUFFS } from '../data/recipes';
 import { CULTIVATION, DEATH, DEBUFFS, DROPS, GEM_DENOMS, KILL_REWARD, MOVE, PARRY, PLAYER, TILE, TOWN, TUNING, UNARMED } from '../data/balance';
 import { CHAMPION, ENEMIES, LEVEL_SCALING } from '../data/enemies';
 import { SEGMENTS, THEMES } from '../data/floors';
@@ -235,7 +236,7 @@ export function damagePlayer(w: World, p: Player, amount: number, hazard = false
   if (hazard ? p.tickT > 0 || p.dashT > 0 : p.invuln > 0) return false;
   if (w.cheats.god) return false;
   // robes and boots: every point of armour takes 1% off the hit
-  amount = Math.max(1, Math.round(amount * (1 - wornStats(p).armor / 100)));
+  amount = Math.max(1, Math.round(amount * (1 - wornStats(p).armor / 100) * (p.buffs.guard > 0 ? 1 - BUFFS.guard.amount : 1)));
   p.hp -= amount;
   if (hazard) p.tickT = PLAYER.hurtInvuln; else p.invuln = PLAYER.hurtInvuln;
   p.hurtT = 0.25;
@@ -271,6 +272,7 @@ export function hurtEnemy(w: World, e: Enemy, baseDamage: number, by: Player | n
   if (e.state === 'morph') return 0;
   if (by && w.cheats.kill) baseDamage = Math.max(baseDamage, e.hp);
   if (by && by.weakT > 0 && !w.cheats.kill) baseDamage *= DEBUFFS.weakMult;
+  if (by && by.buffs.might > 0) baseDamage *= 1 + BUFFS.might.amount; // a qi fruit
   if (e.stunT > 0) baseDamage *= PARRY.stunnedDamageTaken;
   const crit = rngOf(w).chance(PLAYER.baseCritChance + critBonus + (by ? wornStats(by).crit : 0));
   const amount = Math.max(1, Math.round(baseDamage * (crit ? PLAYER.critMult : 1)));
