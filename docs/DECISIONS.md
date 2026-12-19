@@ -196,6 +196,15 @@ The owner had the code reviewed outside this project and approved the findings. 
 - Call: the stage order in the V3 plan is taken as settled, because the review the owner handed over says to keep it.
 - Owner, 2026-12-18: harder bosses means new attacks and more damage, guards that respawn at half health, more interesting patterns, and "bosses and enemies in different areas are different to fight". No more health. Call: "different areas" is read as both the five lands and the key areas inside a floor.
 - Owner, 2026-12-18: **GO for V3 stage 1.**
+- Call (stage 1): six kinds of key area (camp, ruined hall, shrine, nest, arena, vault). 8 on a land's first two floors, 6 on the later ones, none in a throne room. Every floor has exactly one arena and one vault, and the arena's champion holds the vault's key.
+- Call (stage 1): which floors are rooms and which are natural: built places (capitals, palaces, cities, the war camp, the halls and library of the Spire) are rooms; wilds, outskirts, caves and marshes are natural. Changing one floor's style is one word in `src/data/floors.ts`.
+- Call (stage 1): a sealed chest cannot be opened until its area is cleared, so you cannot grab it and run. The two loose chests off the roads are still free.
+- Call (stage 1): an area counts as cleared when nothing of it is left alive, even if you lured its enemies out and killed them elsewhere.
+- Call (stage 1): clearing an area gives experience worth about three kills and nothing else by itself: the reward is the chest, the shrine or the key. Resources come in stage 2; the spots for them are already in every area.
+- Call (stage 1): "more damage" for guardians is +25%, on top of nothing else. Their guards come back once, at half health, the same number as at the start.
+- Call (stage 1): each land's twist (burning ground, the dead rising, mobs, slowing venom, spells that follow) is a few numbers on the land in `src/data/floors.ts`. A guardian's shots carry its land's twist at half strength, because it throws so many.
+- Call (stage 1): the undead that rise again give no experience, gems or drops the second time, so the twist cannot be farmed.
+- Call (stage 1): a floor you are on is still not saved, so closing the browser mid-floor resets its areas. Only the count of areas cleared is kept, per life.
 
 ## Project
 

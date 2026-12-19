@@ -3,7 +3,7 @@
 Every design item from `GAME_BRIEF.md`, with the version it belongs to and where it stands.
 Status is one of: **done**, **in progress**, **not started**. "Done (V1 part)" means the piece scheduled for V1 is built and more comes later.
 
-Last updated: 2026-12-18 (V2.1 on the main link; V3 planned in `docs/V3_PLAN.md`, not started).
+Last updated: 2026-12-18 (V2.1 on the main link; V3 stage 1 is on the beta; stages 2 to 7 not started).
 
 ## The ten V1 items (brief, section 4)
 
@@ -158,6 +158,18 @@ Last updated: 2026-12-18 (V2.1 on the main link; V3 planned in `docs/V3_PLAN.md`
 | D74 | What "#6" means | always | done (`IDEAS_6.md` is kept) |
 | D75 | Who plays it: the owner and friends for now | always | done (nothing is advertised; the repo has to be public for free Pages) |
 | D76 | 3D one day | #6 | not started (rules are kept apart from the 2D drawing so a 3D version can reuse them) |
+
+## V3 stages (`docs/V3_PLAN.md`)
+
+| Stage | What | Status |
+|---|---|---|
+| 1 | Floors worth exploring: key areas with something to do in each, roads, two floor styles to compare, map markers, harder guardians, lands that fight differently | done, on the beta. Waiting for the owner to play it and pick a floor style |
+| 2 | The pack, resources and crafting | not started (needs its own go) |
+| 3 | The big overworld | not started |
+| 4 | People: hiring, companions, employees | not started |
+| 5 | Owning buildings, farming, the economy | not started |
+| 6 | Wild segments and the tribulation | not started |
+| 7 | Storylines | not started |
 
 ## Technical promises (brief, section 1)
 

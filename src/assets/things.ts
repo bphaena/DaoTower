@@ -19,6 +19,24 @@ export const chest = (open: boolean): Painter => outlined(22, 20, (c) => {
   r(c, 9, 10, 4, 4, gold); r(c, 10, 11, 2, 2, '#1c1008');
 });
 
+/** A chest that will not open yet: the same chest, bound in dark iron with a glowing seal (22 x 20). */
+export const chestSealed: Painter = outlined(22, 20, (c) => {
+  const wood = '#5a4a3a', dark = '#2a2018', iron = '#3a3440', seal = '#ff5a5a';
+  r(c, 2, 3, 18, 7, wood); r(c, 3, 2, 16, 2, wood); r(c, 2, 10, 18, 9, wood); r(c, 2, 18, 18, 1, dark);
+  r(c, 2, 6, 18, 2, iron); r(c, 2, 13, 18, 2, iron); r(c, 5, 2, 2, 17, iron); r(c, 15, 2, 2, 17, iron);
+  r(c, 8, 8, 6, 6, iron); r(c, 9, 9, 4, 4, seal); r(c, 10, 10, 2, 2, '#ffd0d0');
+});
+
+/** A shrine in the tower (22 x 32): a stone lantern. Dark and red while its keepers live, bright once the seal is broken. */
+export const shrine = (free: boolean): Painter => outlined(22, 32, (c) => {
+  const stone = '#8a8a9a', light = '#b8b8c8', dark = '#4a4a5a', glow = free ? '#7affc8' : '#ff3b3b', core = free ? '#ffffff' : '#ffb0a0';
+  r(c, 2, 27, 18, 4, dark); r(c, 4, 24, 14, 3, stone); r(c, 4, 24, 14, 1, light);
+  r(c, 8, 16, 6, 8, stone); r(c, 8, 16, 1, 8, light);
+  r(c, 5, 8, 12, 8, dark); r(c, 6, 9, 10, 6, glow); r(c, 9, 10, 4, 4, core); r(c, 10, 9, 2, 6, core);
+  r(c, 2, 5, 18, 3, stone); r(c, 2, 5, 18, 1, light); r(c, 5, 3, 12, 2, stone); r(c, 9, 1, 4, 2, light);
+  r(c, 1, 6, 2, 3, stone); r(c, 19, 6, 2, 3, stone);
+});
+
 /** The way out of your house: a wooden door set in the wall (20 x 24). */
 export const door: Painter = outlined(20, 24, (c) => {
   r(c, 1, 1, 18, 22, '#3a2412'); r(c, 3, 3, 14, 20, '#7a4a22'); r(c, 9, 3, 2, 20, '#3a2412');

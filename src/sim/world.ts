@@ -1,16 +1,15 @@
 // Worlds and where you are in them: starting a life, the order of the lands, building a floor and
 // filling it with enemies, going to the overworld, your house and the Heavenly Realm, ascending, being reborn.
 
-import { DROPS, PARRY, PLAYER, POPULATION, TILE, type DifficultyId } from '../data/balance';
-import { ENEMIES } from '../data/enemies';
-import { HEAVEN_FLOOR, HOUSE_FLOOR, SEGMENTS, THEMES, TIME, TOWN_FLOOR, type FloorDef, type SegmentDef } from '../data/floors';
+import { DROPS, PARRY, PLAYER, TILE, type DifficultyId } from '../data/balance';
+import { HEAVEN_FLOOR, HOUSE_FLOOR, SEGMENTS, TIME, TOWN_FLOOR, type FloorDef, type SegmentDef } from '../data/floors';
 import { DEFAULT_LOOK, LOOK_SIZES } from '../data/looks';
 import { GEAR_TUNING } from '../data/weapons';
-import { blocked, dist, dropItem, newId, restockShop, rngOf } from './core';
-import { makeChampion, spawnEnemy } from './enemies';
+import { populateFloor } from './areas';
+import { dropItem, newId, restockShop, rngOf } from './core';
 import { echoOf, gearName, isArmor, itemName, makeGear, refreshMaxHp, wear } from './gear';
 
-import { buildFloor, randomOpenSpot } from './map';
+import { buildFloor } from './map';
 import { Rng } from './rng';
 import { lifeValue, trueForm } from './trueform';
 import { type Item, type Location, type Player, type PlayerLook, type Run, type RunRecord, type World } from './types';
@@ -29,7 +28,7 @@ export function landOrder(seed: number): number[] {
 
 export function newRun(seed: number, difficulty: DifficultyId, boon = 0, incarnation = 1): Run {
   return {
-    seed, order: landOrder(seed), incarnation, boon, imprinted: false, house: [], champions: 0, chests: 0,
+    seed, order: landOrder(seed), incarnation, boon, imprinted: false, house: [], champions: 0, chests: 0, areas: 0,
     difficulty, segmentsCleared: 0, year: TIME.startYear, storage: [], shop: [], ascended: false,
     kills: 0, deaths: 0, seconds: 0, refines: 0, breakthroughs: 0, parries: 0, gemsEarned: 0,
   };
@@ -140,7 +139,7 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): voi
     clearMoment(p);
   });
   f.mercyT = DROPS.mercyQiEvery;
-  if (def.kind === 'fight') populate(w, rng);
+  if (def.kind === 'fight') populateFloor(w, rng);
   else f.objectiveDone = true;
   for (const d of drops) {
     const pk = dropItem(w, d.x, d.y, d.item, 0);
@@ -194,7 +193,7 @@ export function makeRecord(w: World, outcome: RunRecord['outcome']): RunRecord {
   const r: RunRecord = {
     outcome, difficulty: run.difficulty, seed: run.seed, level: p.level, kills: run.kills, deaths: run.deaths, seconds: Math.round(run.seconds),
     segmentsCleared: run.segmentsCleared, year: run.year, weapon: gearName(p.weapon), where: w.floor.def.title, at: null,
-    value: 0, champions: run.champions, chests: run.chests, breakthroughs: run.breakthroughs, lands: run.order.map((i) => SEGMENTS[i].id), imprint: null,
+    value: 0, champions: run.champions, chests: run.chests, areas: run.areas, breakthroughs: run.breakthroughs, lands: run.order.map((i) => SEGMENTS[i].id), imprint: null,
   };
   r.value = lifeValue(r);
   return r;
@@ -251,51 +250,4 @@ export function imprint(w: World, p: Player, from: 'weapon' | 'offhand' | 'robe'
   w.events.push({ type: 'imprint', name: itemName(it) });
   w.events.push({ type: 'save' });
   return true;
-}
-
-/** Place every enemy the floor will ever have. Nothing respawns. */
-export function populate(w: World, rng: Rng): void {
-  const f = w.floor, def = f.def;
-  const level = def.level ?? 1;
-  const theme = THEMES[def.theme];
-  const place = (type: string, cx: number, cy: number, i: number, n: number, radius: number, lvl: number) => {
-    const a = (i / Math.max(1, n)) * Math.PI * 2;
-    let x = cx + Math.cos(a) * radius, y = cy + Math.sin(a) * radius;
-    if (blocked(f, x, y, ENEMIES[type].radius + 2)) { x = cx; y = cy; }
-    return spawnEnemy(w, type, x, y, lvl);
-  };
-
-  // The guardian room
-  const br = f.bossRoom;
-  if (br && def.boss) {
-    const cx = (br.tx + br.tw / 2) * TILE, cy = (br.ty + br.th / 2 - 1) * TILE;
-    const boss = spawnEnemy(w, def.boss, cx, cy, def.bossLevel ?? level);
-    boss.bossRoom = true;
-    if (ENEMIES[def.boss].behavior === 'warlord' && theme.swarmer) {
-      const n = def.partySize ?? 4;
-      for (let i = 0; i < n; i++) place(theme.swarmer, cx, cy, i, n, 90, level).bossRoom = true;
-    }
-  }
-
-  // Ordinary packs, spread across the floor and away from where you arrive
-  const pool = (def.enemyPool ?? theme.enemyPool).filter((id) => (ENEMIES[id].minLevel ?? 1) <= level);
-  const centers: { x: number; y: number }[] = [];
-  for (let k = 0; k < (def.packs ?? 0) && pool.length > 0; k++) {
-    for (let tries = 0; tries < 80; tries++) {
-      const s = randomOpenSpot(f, rng);
-      if (dist(s.x, s.y, f.spawn.x, f.spawn.y) < POPULATION.minDistFromSpawn) continue;
-      if (centers.some((c) => dist(c.x, c.y, s.x, s.y) < POPULATION.packSpacing)) continue;
-      if (blocked(f, s.x, s.y, 20)) continue;
-      if (br && dist(s.x, s.y, br.doorX, br.doorY) < POPULATION.packSpacing) continue; // leave the guardian room door clear
-      centers.push(s);
-      const n = rng.int(POPULATION.packMin, POPULATION.packMax);
-      for (let i = 0; i < n; i++) {
-        const type = rng.weighted(pool, (id) => ENEMIES[id].spawnWeight);
-        const e = place(type, s.x, s.y, i, n, 46, level + (rng.chance(POPULATION.eliteChance) ? 1 : 0));
-        // the first packs that find a place are led by a champion: a mini boss
-        if (i === 0 && centers.length <= (def.champions ?? 0)) makeChampion(e);
-      }
-      break;
-    }
-  }
 }

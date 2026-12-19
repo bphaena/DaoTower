@@ -22,6 +22,7 @@ export const TUNING = {
   enemyHp: 1,
   bossHp: 2, // guardians and rulers have this much more health on top (owner, 2026-12-18: "about 2x")
   enemyDamage: 1,
+  bossDamage: 1.25, // guardians and rulers hit this much harder (owner, 2026-12-18: harder bosses, but no more health)
   enemySpeed: 1,
 };
 
@@ -158,12 +159,9 @@ export const DROPS = {
   drawQiMult: 3,
 };
 
-// Enemies are finite: packs are placed when a floor is built and nothing respawns.
+// Enemies are finite: they are placed in the floor's key areas when it is built (src/data/areas.ts).
 export const POPULATION = {
-  packMin: 3, // enemies per pack
-  packMax: 5,
-  minDistFromSpawn: 700, // no pack closer than this to where you arrive
-  packSpacing: 380, // packs are at least this far apart
+  minDistFromSpawn: 700, // no wanderer closer than this to where you arrive
   aggroRange: 430, // an idle enemy notices a player this close
   alertRange: 260, // ...and wakes its friends within this distance
   wanderRadius: 44,
@@ -186,6 +184,6 @@ export const TOWN = {
 
 // Saving (browser for now; a server in V4). Bump `version` when the save's shape changes and add a step in src/sim/save.ts.
 export const SAVE = {
-  version: 2,
+  version: 3,
   maxRecords: 200,
 };

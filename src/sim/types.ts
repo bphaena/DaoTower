@@ -1,6 +1,7 @@
 // The shapes of everything in the game world. No drawing or input code in here:
 // this folder (src/sim) is pure game rules so it can later run on a server, or under a 3D screen.
 
+import type { AreaActivity } from '../data/areas';
 import type { DifficultyId } from '../data/balance';
 import type { FloorDef } from '../data/floors';
 import type { StatLine } from '../data/weapons';
@@ -10,6 +11,7 @@ export const T_WALL = 1;
 export const T_LOW = 2; // low obstacle: blocks walking, but shots fly over it
 export const T_SOLID = 5; // invisible solid under a tall prop (furnace, pillar, market stall...)
 export const T_BOSS = 6; // guardian room floor
+export const T_PATH = 7; // a road: walkable, and kept clear of obstacles
 export const T_POOL = 8; // water, lava or bog: blocks walking, shots fly over it
 
 export interface Gear {
@@ -140,6 +142,10 @@ export interface Enemy {
   seed: number;
   phase: number;
   bossRoom: boolean; // belongs to the guardian room: must be beaten to open the way up
+  area: number; // which key area of the floor it belongs to (-1 = none: a wanderer, or the guardian room)
+  risen: boolean; // has already come back from the dead once (the undead lands)
+  called: boolean; // a guardian that has already called its guards back
+  mods: { speed: number; damage: number }; // what its area and its land change about it
   dead: boolean;
 }
 
@@ -164,6 +170,8 @@ export interface Projectile {
   critBonus: number;
   lifesteal: number;
   effect: '' | 'slow' | 'weak'; // debuff applied to a player it hits
+  effectTime: number; // how long that lasts (0 = the usual time)
+  leave: number; // radius of the burning ground it leaves where it lands (0 = none)
   unblockable: boolean; // cannot be parried
   parried: boolean; // an enemy shot the player sent back
   hit: number[]; // enemy ids already hit (for piercing)
@@ -236,6 +244,7 @@ export type PropKind =
   | 'towerGate' | 'healer' | 'shop' | 'smith' | 'storage' // the overworld
   | 'house' | 'npc' // overworld scenery
   | 'chest' // treasure, out on a tower floor
+  | 'shrine' // the sealed shrine of a key area
   | 'home' | 'door' | 'mirror' | 'furniture' // your house
   | 'stele' | 'worldGate' | 'altar'; // the Heavenly Realm
 
@@ -243,7 +252,10 @@ export interface Prop {
   id: number;
   kind: PropKind;
   x: number; y: number;
-  open?: boolean; // portal, chest
+  open?: boolean; // portal, chest, shrine
+  locked?: boolean; // a chest that will not open until its area is cleared
+  area?: number; // the key area this belongs to
+  rich?: boolean; // a vault's chest: luckier
   look?: string; // npc: which character picture. furniture: which piece
   // refining furnace state
   refineT?: number;
@@ -251,6 +263,25 @@ export interface Prop {
   pending?: RefineResult | null;
   refineGearId?: number; // the weapon that went into the furnace: the result goes to that one and no other
   lastBreakthrough?: boolean;
+}
+
+// A key area of a tower floor: a hand-designed place with something to do in it (V3 stage 1).
+export interface AreaState {
+  id: number; // its place in floor.areas
+  kind: string; // which entry of the land's set (src/data/areas.ts)
+  name: string;
+  activity: AreaActivity;
+  tx: number; ty: number; w: number; h: number; // in tiles
+  x: number; y: number; // its middle, in world pixels
+  state: 'untouched' | 'entered' | 'cleared'; // stories attach to this (stage 7)
+  spots: { x: number; y: number; leader: boolean }[]; // where its enemies stand
+  nodes: { x: number; y: number }[]; // where resources will be (stage 2)
+  chests: number[]; // prop ids
+  shrine: number; // prop id, or -1
+  door: number[]; // tile indexes of a vault's door
+  doorOpen: boolean;
+  wave: number; // ambush: waves sent so far
+  waveT: number; // ambush: time until the next wave
 }
 
 export interface Floor {
@@ -267,6 +298,9 @@ export interface Floor {
   mercyT: number;
   objectiveDone: boolean;
   bossAwake: boolean; // has the guardian room fight started
+  areas: AreaState[];
+  keys: number; // vault keys the party holds on this floor
+  risers: { type: string; level: number; x: number; y: number; t: number; area: number }[]; // the dead, about to rise again
 }
 
 // Where the party is.
@@ -294,6 +328,7 @@ export interface RunRecord {
   // V2: what the life was worth to the true form (D52), and the deeds that made it so
   value: number;
   champions: number; chests: number; breakthroughs: number;
+  areas: number; // key areas cleared (V3)
   lands: string[]; // the order this world's lands came in
   imprint: string | null; // what was copied to the true form from this life (D51)
   where: string; // where it ended
@@ -309,6 +344,7 @@ export interface Run {
   imprinted: boolean; // has this life's one copy to the true form been made (D51)
   house: Furniture[]; // D10
   champions: number; chests: number;
+  areas: number; // key areas cleared in this life (V3)
   difficulty: DifficultyId;
   segmentsCleared: number;
   year: number;
@@ -346,6 +382,7 @@ export type SimEvent =
   | { type: 'bossRoomEntered'; boss: string }
   | { type: 'art'; x: number; y: number; art: string; r: number }
   | { type: 'chest'; x: number; y: number }
+  | { type: 'area'; id: number; what: 'entered' | 'cleared' | 'ambush' | 'key' | 'vault' }
   | { type: 'props' } // the furniture changed: redraw it
   | { type: 'imprint'; name: string }
   | { type: 'save' }; // a good moment to write the save

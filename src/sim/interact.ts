@@ -1,6 +1,7 @@
 // Using things: what E would do, menus, chests, picking things up, and every action a menu can ask for
 // (the healer, shop, smith, storage, furnace, your house, the stele, the altar, the world gate).
 
+import { AREAS } from '../data/areas';
 import { DROPS, PLAYER, TILE, TOWN } from '../data/balance';
 import { FURNITURE, HOUSE } from '../data/house';
 import { GEAR_TUNING } from '../data/weapons';
@@ -54,7 +55,9 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
     } else if (q.kind === 'towerGate') {
       label = done ? 'step up to the TOWER' : allSegmentsCleared(w) ? 'the tower is conquered: ASCEND' : `enter the TOWER: ${segmentAt(w.run, w.run.segmentsCleared).name}`;
     } else if (q.kind === 'chest') {
-      label = q.open ? undefined : 'open the CHEST';
+      label = q.open ? undefined : q.locked ? `sealed chest: ${chestHint(w, q)}` : 'open the CHEST';
+    } else if (q.kind === 'shrine') {
+      label = undefined;
     } else if (q.kind === 'furniture') {
       label = `${FURNITURE[q.look ?? '']?.name ?? 'furniture'}: use or take away`;
     }
@@ -112,15 +115,23 @@ export function interact(w: World, p: Player): void {
   }
 }
 
-/** A treasure chest: gems, and often a weapon, a robe or boots. */
+/** Why a sealed chest will not open yet. */
+function chestHint(w: World, q: Prop): string {
+  const a = w.floor.areas[q.area ?? -1];
+  return !a ? 'it will not open' : a.activity === 'seal' ? 'defeat the keepers of the shrine' : a.activity === 'ambush' ? 'survive the ambush' : `clear the ${a.name}`;
+}
+
+/** A treasure chest: gems, and often a weapon, a robe or boots. A vault's chest always holds one, and a luckier one. */
 export function openChest(w: World, prop: Prop): void {
   if (prop.open) return;
+  if (prop.locked) { w.events.push({ type: 'sound', name: 'deny' }); return; }
   prop.open = true;
   const rng = rngOf(w), level = w.floor.def.level ?? 1;
+  const luck = DROPS.chestLuck * (prop.rich ? AREAS.vaultLuck : 1);
   w.run.chests++;
   dropGems(w, prop.x, prop.y + 30, DROPS.chestGems * (1 + (level - 1) * DROPS.chestGemsPerLevel) * rng.range(0.7, 1.4), 90);
-  if (rng.chance(DROPS.chestGearChance)) {
-    const pk = dropItem(w, prop.x, prop.y + 40, rollItem(newId(w), rng, levelLuck(level, DROPS.chestLuck), rarityCap(level)), 0);
+  if (prop.rich || rng.chance(DROPS.chestGearChance)) {
+    const pk = dropItem(w, prop.x, prop.y + 40, rollItem(newId(w), rng, levelLuck(level, luck), rarityCap(level)), 0);
     pk.vx = 0; pk.vy = 0;
   } else spawnPickup(w, 'qi', prop.x, prop.y + 30, 1, undefined, 60);
   w.events.push({ type: 'chest', x: prop.x, y: prop.y });

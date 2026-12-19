@@ -121,6 +121,9 @@ function build(): Record<string, ImageAsset> {
     prop_home: gen(98, 62, D.house('#2f6a4a', true)),
     prop_chest_closed: gen(22, 20, T.chest(false)),
     prop_chest_open: gen(22, 20, T.chest(true)),
+    prop_chest_sealed: gen(22, 20, T.chestSealed),
+    prop_shrine_sealed: gen(22, 32, T.shrine(false)),
+    prop_shrine_free: gen(22, 32, T.shrine(true)),
     prop_door: gen(20, 24, T.door),
     prop_mirror: gen(16, 30, T.mirror),
     prop_altar: gen(34, 34, T.altar),
@@ -134,6 +137,7 @@ function build(): Record<string, ImageAsset> {
   // every tile set paints its own floor, walls, guardian-room floor, obstacle and scenery
   for (const t of Object.values(TILESETS)) {
     m[`tile_${t.id}_floor`] = gen(16, 16, D.tileFloor(t.floor));
+    m[`tile_${t.id}_road`] = gen(16, 16, D.tileRoad(t.floor));
     m[`tile_${t.id}_wall`] = gen(16, 16, D.tileWall(t.wall));
     m[`tile_${t.id}_face`] = gen(16, 16, D.tileFace(t.face));
     m[`tile_${t.id}_boss`] = gen(16, 16, D.tileBoss(t.bossFloor));

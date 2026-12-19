@@ -159,7 +159,7 @@ export function nearestPlayer(w: World, x: number, y: number): Player | null {
 export function spawnProjectile(w: World, o: Partial<Projectile> & { x: number; y: number; vx: number; vy: number; damage: number; look: string }): Projectile {
   const p: Projectile = {
     id: newId(w), kind: 'bolt', spin: false, fromPlayer: false, ownerId: -1, radius: 5, life: 1.6, pierce: 0, bounces: 0,
-    charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', unblockable: false, parried: false, hit: [], dead: false, ...o,
+    charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', effectTime: 0, leave: 0, unblockable: false, parried: false, hit: [], dead: false, ...o,
   };
   w.projectiles.push(p);
   return p;
@@ -257,7 +257,7 @@ export function damagePlayer(w: World, p: Player, amount: number, hazard = false
 }
 
 export function enemyDamageMult(e: Enemy): number {
-  return (1 + (e.level - 1) * LEVEL_SCALING.damagePerLevel) * TUNING.enemyDamage * (e.champion ? CHAMPION.damage : 1);
+  return (1 + (e.level - 1) * LEVEL_SCALING.damagePerLevel) * TUNING.enemyDamage * (e.champion ? CHAMPION.damage : 1) * e.mods.damage * (ENEMIES[e.type].boss ? TUNING.bossDamage : 1);
 }
 
 /**
@@ -300,9 +300,13 @@ export function killEnemy(w: World, e: Enemy, by: Player | null): void {
   // cultivation: the whole party learns from every kill
   const big = e.champion ? CHAMPION : null;
   const xp = def.xp * (1 + (e.level - 1) * CULTIVATION.xpPerEnemyLevel) * (big ? big.xp : 1);
-  for (const p of w.players) gainXp(w, p, xp);
+  // (something that has already risen from the dead once gives nothing the second time)
+  if (!e.risen) for (const p of w.players) gainXp(w, p, xp);
+  // the undead lands: the fallen sometimes get up again, once
+  const revive = THEMES[w.floor.def.theme]?.twist?.revive;
+  if (revive && !e.risen && !def.boss && !e.bossRoom && !e.champion && rng.chance(revive.chance)) w.floor.risers.push({ type: e.type, level: e.level, x: e.x, y: e.y, t: revive.delay, area: e.area });
 
-  if (def.gems > 0) {
+  if (def.gems > 0 && !e.risen) {
     const bonus = by?.weapon ? effectiveStats(by.weapon).gemBonus : 0;
     dropGems(w, e.x, e.y, def.gems * (1 + (e.level - 1) * LEVEL_SCALING.gemsPerLevel) * (1 + bonus) * rng.range(0.7, 1.3) * (big ? big.gems : 1), def.boss || big ? 220 : 120);
   }
@@ -315,6 +319,8 @@ export function killEnemy(w: World, e: Enemy, by: Player | null): void {
     drop(big.luck);
     spawnPickup(w, 'health', e.x, e.y, DROPS.healthAmount, undefined, 160);
     w.events.push({ type: 'text', x: e.x, y: e.y - 60, text: 'CHAMPION SLAIN', color: 0xffd23e });
+  } else if (e.risen) {
+    // nothing
   } else if (!def.boss) {
     if (rng.chance(DROPS.qiChance)) spawnPickup(w, 'qi', e.x, e.y, 1);
     if (rng.chance(DROPS.healthChance)) spawnPickup(w, 'health', e.x, e.y, DROPS.healthAmount);

@@ -82,12 +82,21 @@ function v1to2(d: any): void {
   for (const p of Array.isArray(s.players) ? s.players : []) if (p) { p.robe = null; p.boots = null; p.boon = 0; }
 }
 
+/** Version 2 (V2.1) -> version 3 (V3 stage 1: key areas). Each life now counts the areas it cleared. */
+function v2to3(d: any): void {
+  for (const r of Array.isArray(d.records) ? d.records : []) if (r && typeof r === 'object' && typeof r.areas !== 'number') r.areas = 0;
+  const run = d.run?.run;
+  if (run && typeof run === 'object' && typeof run.areas !== 'number') run.areas = 0;
+}
+
 /** Bring older save formats up to date. Returns null if the data cannot be used. */
 export function migrate(raw: unknown): SaveData | null {
   if (!raw || typeof raw !== 'object') return null;
   const d = copy(raw) as any;
   if (typeof d.version !== 'number' || d.version > SAVE.version || d.version < 1) return null;
+  // one step for each version, in order: a save from any earlier version walks up through all of them
   if (d.version < 2) v1to2(d);
+  if (d.version < 3) v2to3(d);
   const records: RunRecord[] = Array.isArray(d.records) ? d.records.filter((r: any) => r && typeof r === 'object' && r.difficulty in DIFFICULTIES) : [];
   const vault: Item[] = Array.isArray(d.vault) ? d.vault.filter((it: any) => validItem(it) && it !== null) : [];
   let run: SavedRun | null = d.run ?? null;

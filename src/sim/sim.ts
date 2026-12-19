@@ -6,8 +6,10 @@
 //   player.ts    one player for one step
 //   combat.ts    attacks, arts, allies, shots, hazards, the guardian room
 //   interact.ts  E, menus and every town / house / heaven action
+//   areas.ts     a tower floor's key areas: who lives in them and what there is to do (layout.ts places them)
 
 import { DIFFICULTIES, PLAYER } from '../data/balance';
+import { stepAreas } from './areas';
 import { stepAllies, stepBeams, stepBossRoom, stepMercy, stepProjectiles, stepShockwaves, stepZones } from './combat';
 import { dropItem } from './core';
 import { resetEnemy, separateEnemies, stepEnemy } from './enemies';
@@ -35,6 +37,7 @@ export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): voi
     for (const e of w.enemies) if (!e.dead) stepEnemy(w, e, dt);
     separateEnemies(w);
     stepAllies(w, dt);
+    stepAreas(w, dt);
   }
   stepProjectiles(w, dt);
   stepShockwaves(w, dt);
@@ -110,4 +113,5 @@ function resolveDeath(w: World): void {
 
 // One front door: the screen, the save code and the tests import all of this from here.
 export * from './world';
+export { areaAt, areaHint } from './areas';
 export { healCost, interactTarget, repairCost, repairCostOf, setCheat, type InteractTarget } from './interact';

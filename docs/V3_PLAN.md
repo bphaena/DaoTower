@@ -1,6 +1,6 @@
 # V3 plan — The overworld and its people
 
-**Status: the owner said GO for stage 1 on 2026-12-18. Stage 1 is being built. Each later stage still waits for its own go.**
+**Status: stage 1 is built and on the beta (2026-12-18), waiting for the owner to play it and pick a floor style. Each later stage still waits for its own go.**
 Written 2026-12-18 by Claude. Reviewed the same day by the outside reviewer (AGY); the owner handed the review over and this version includes it. What the review changed is listed in section 8.
 
 Everything in "What V3 is" comes from `GAME_BRIEF.md` (D numbers) or from what the owner said on 2026-12-18. Everything in "How I propose to build it" is Claude's proposal and can be changed. Where the design does not say, the gap is listed under "Questions" and is **not** filled in here.
@@ -47,7 +47,9 @@ So I propose building it in **seven stages**. Each stage ends playable, tested, 
 
 ## 3. The stages
 
-### Stage 1 — Floors worth exploring (the floor overhaul)
+### Stage 1 — Floors worth exploring (the floor overhaul) — BUILT
+
+Built as written below. What exactly was built, with every number, is in `docs/HOW_IT_WORKS.md` under "The tower". Judgment calls are in `docs/DECISIONS.md`.
 
 First because it is the owner's loudest complaint, it touches the part of the game played most, and resources (stage 2) need somewhere to be found.
 

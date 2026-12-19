@@ -1,6 +1,7 @@
 // Tests for the game rules. One block per V1 item from the brief, then the V2 items.
 import { describe, expect, it } from 'vitest';
 import { missingAssets } from '../src/assets/manifest';
+import { AREAS, AREA_TEMPLATES, LAND_AREAS } from '../src/data/areas';
 import * as armorData from '../src/data/armor';
 import { ARMOR_TUNING, ARTS } from '../src/data/armor';
 import * as balance from '../src/data/balance';
@@ -18,7 +19,7 @@ import * as raritiesData from '../src/data/rarities';
 import { RARITIES } from '../src/data/rarities';
 import * as weaponsData from '../src/data/weapons';
 import { GEAR_TUNING, TRAITS, WEAPON_BASES } from '../src/data/weapons';
-import { blocked, damagePlayer, gainXp, hurtEnemy, killEnemy, realmName, spawnPickup, xpToNext } from '../src/sim/core';
+import { blocked, damagePlayer, enemyDamageMult, gainXp, hurtEnemy, killEnemy, realmName, spawnPickup, xpToNext } from '../src/sim/core';
 import { spawnEnemy } from '../src/sim/enemies';
 import { applyRefine, armorStats, effectiveStats, isArmor, makeArmor, makeGear, maxHpOf, rarityCap, refineCost, rollItem, rollRefine, toggleSeal, traitPool, wornStats } from '../src/sim/gear';
 import { inBossRoom, portalOf, tileAt, tileHeight } from '../src/sim/map';
@@ -26,7 +27,7 @@ import { Rng } from '../src/sim/rng';
 import { emptySave, fromSave, migrate, toSave } from '../src/sim/save';
 import { allSegmentsCleared, createWorld, enterTower, floorLevel, healCost, interactTarget, landOrder, repairCost, segmentAt, step, totalFloors } from '../src/sim/sim';
 import { lifeValue, trueForm } from '../src/sim/trueform';
-import { emptyInput, T_FLOOR, T_POOL, T_WALL, type Action, type InputCmd, type RunRecord, type World } from '../src/sim/types';
+import { emptyInput, T_FLOOR, T_PATH, T_POOL, T_SOLID, T_WALL, type Action, type InputCmd, type RunRecord, type World } from '../src/sim/types';
 
 const run = (w: World, cmd: Partial<InputCmd> = {}, steps = 1) => {
   for (let i = 0; i < steps; i++) step(w, { 0: { ...emptyInput(), aimX: w.players[0].x, aimY: w.players[0].y - 100, ...cmd } });
@@ -69,6 +70,7 @@ function openArena(seed = 5) {
   const w = createWorld(seed, 'normal');
   enterTower(w, 0, 0);
   w.enemies = [];
+  w.floor.areas = []; // (an emptied area would count as cleared, and pay out)
   return w;
 }
 /** kill the player and let the death play out */
@@ -76,7 +78,7 @@ function die(w: World) {
   const p = w.players[0];
   p.invuln = 0; p.hp = 1;
   const e = spawnEnemy(w, 'imp', p.x + 300, p.y, 1);
-  w.projectiles.push({ id: 99999, kind: 'bolt', look: 'fireball', spin: false, fromPlayer: false, ownerId: e.id, x: p.x, y: p.y, vx: 0, vy: 0, damage: 50, radius: 6, life: 1, pierce: 0, bounces: 0, charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', unblockable: true, parried: false, hit: [], dead: false });
+  w.projectiles.push({ id: 99999, kind: 'bolt', look: 'fireball', spin: false, fromPlayer: false, ownerId: e.id, x: p.x, y: p.y, vx: 0, vy: 0, damage: 50, radius: 6, life: 1, pierce: 0, bounces: 0, charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', effectTime: 0, leave: 0, unblockable: true, parried: false, hit: [], dead: false });
   run(w);
   expect(p.dead).toBe(true);
   run(w, {}, Math.ceil(balance.DEATH.delay * 60) + 2);
@@ -324,7 +326,7 @@ describe('4. combat', () => {
     const p = w.players[0];
     const e = spawnEnemy(w, 'imp', p.x, p.y - 300, 1);
     e.stunT = 99;
-    w.projectiles.push({ id: 5000, kind: 'bolt', look: 'fireball', spin: false, fromPlayer: false, ownerId: e.id, x: p.x, y: p.y - 30, vx: 0, vy: 300, damage: 10, radius: 6, life: 2, pierce: 0, bounces: 0, charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', unblockable: false, parried: false, hit: [], dead: false });
+    w.projectiles.push({ id: 5000, kind: 'bolt', look: 'fireball', spin: false, fromPlayer: false, ownerId: e.id, x: p.x, y: p.y - 30, vx: 0, vy: 300, damage: 10, radius: 6, life: 2, pierce: 0, bounces: 0, charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', effectTime: 0, leave: 0, unblockable: false, parried: false, hit: [], dead: false });
     run(w, { parry: true }, 3);
     expect(p.hp).toBe(p.maxHp);
     expect(w.projectiles[0].fromPlayer).toBe(true);
@@ -333,7 +335,7 @@ describe('4. combat', () => {
   it('a parry gives back x1 at first; each parry in a row builds the chain to x3; a miss, a wait or a new floor loses it', () => {
     const w = openArena();
     const p = w.players[0];
-    const shot = (damage: number) => w.projectiles.push({ id: 6000 + w.projectiles.length, kind: 'bolt', look: 'fireball', spin: false, fromPlayer: false, ownerId: 0, x: p.x, y: p.y - 30, vx: 0, vy: 300, damage, radius: 6, life: 2, pierce: 0, bounces: 0, charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', unblockable: false, parried: false, hit: [], dead: false });
+    const shot = (damage: number) => w.projectiles.push({ id: 6000 + w.projectiles.length, kind: 'bolt', look: 'fireball', spin: false, fromPlayer: false, ownerId: 0, x: p.x, y: p.y - 30, vx: 0, vy: 300, damage, radius: 6, life: 2, pierce: 0, bounces: 0, charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', effectTime: 0, leave: 0, unblockable: false, parried: false, hit: [], dead: false });
     const parryOne = () => { w.projectiles.length = 0; shot(1000); run(w, { parry: true }, 1); run(w, {}, 2); const d = w.projectiles[0].damage; run(w, {}, 20); return d; };
     expect(parryOne()).toBe(1000); // nothing extra right away
     expect(p.parryMult).toBe(1.5);
@@ -464,6 +466,8 @@ describe('5–7. the tower', () => {
       for (let s = 0; s < w.run.order.length; s++) for (let fl = 0; fl < segmentAt(w.run, s).floors.length; fl++) {
         enterTower(w, s, fl);
         const f = w.floor, br = f.bossRoom!;
+        // (a vault is shut until its key comes: open it, so what is inside counts as somewhere you can get to)
+        for (const a of f.areas) for (const i of a.door) f.tiles[i] = T_FLOOR;
         const seen = new Uint8Array(f.w * f.h);
         let q = [Math.floor(f.spawn.x / TILE) + Math.floor(f.spawn.y / TILE) * f.w];
         seen[q[0]] = 1;
@@ -689,7 +693,7 @@ describe('8. ascension and the Heavenly Realm', () => {
 describe('V2: the true form (D46, D52 to D56, D42)', () => {
   const life = (o: Partial<RunRecord>): RunRecord => ({
     outcome: 'ascended', difficulty: 'normal', seed: 1, level: 20, kills: 500, deaths: 0, seconds: 3600, segmentsCleared: 5, year: 6, weapon: 'x', where: 'x', at: null,
-    value: 0, champions: 10, chests: 20, breakthroughs: 2, lands: [], imprint: null, ...o,
+    value: 0, champions: 10, chests: 20, areas: 0, breakthroughs: 2, lands: [], imprint: null, ...o,
   });
   const valued = (o: Partial<RunRecord>) => { const r = life(o); r.value = lifeValue(r); return r; };
   it('D52: a life is worth what was done in it, never how long it took', () => {
@@ -749,7 +753,7 @@ describe('V2: robes, boots and their arts', () => {
   const hitFor = (w: World, dmg: number) => {
     const p = w.players[0], before = p.hp;
     p.invuln = 0;
-    w.projectiles.push({ id: w.nextId++, kind: 'bolt', look: 'fireball', spin: false, fromPlayer: false, ownerId: -1, x: p.x, y: p.y, vx: 0, vy: 0, damage: dmg, radius: 6, life: 1, pierce: 0, bounces: 0, charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', unblockable: true, parried: false, hit: [], dead: false });
+    w.projectiles.push({ id: w.nextId++, kind: 'bolt', look: 'fireball', spin: false, fromPlayer: false, ownerId: -1, x: p.x, y: p.y, vx: 0, vy: 0, damage: dmg, radius: 6, life: 1, pierce: 0, bounces: 0, charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', effectTime: 0, leave: 0, unblockable: true, parried: false, hit: [], dead: false });
     run(w);
     return before - p.hp;
   };
@@ -911,7 +915,8 @@ describe('V2: chests, champions and what drops', () => {
     const w = createWorld(3, 'normal');
     enterTower(w, 0, 0);
     const p = w.players[0];
-    const chests = w.floor.props.filter((q) => q.kind === 'chest');
+    // loose chests off the roads; the rest belong to the key areas (see the stage 1 tests below)
+    const chests = w.floor.props.filter((q) => q.kind === 'chest' && q.area === undefined);
     expect(chests.length).toBe(w.floor.def.chests);
     expect(chests.length).toBeGreaterThan(0);
     w.enemies = [];
@@ -933,7 +938,7 @@ describe('V2: chests, champions and what drops', () => {
     const w = createWorld(3, 'normal');
     enterTower(w, 0, 0);
     const champs = w.enemies.filter((e) => e.champion);
-    expect(champs.length).toBe(w.floor.def.champions);
+    expect(champs.length).toBeGreaterThan(0);
     const c = champs[0], plain = spawnEnemy(w, c.type, c.x, c.y, c.level - CHAMPION.levels);
     expect(c.bossRoom).toBe(false);
     expect(c.maxHp).toBeGreaterThan(plain.maxHp * 3);
@@ -1167,7 +1172,7 @@ describe('fixes from the code review (2026-12-18)', () => {
     const set = (dx: number, dy: number, t: number) => { f.tiles[(ty + dy) * f.w + tx + dx] = t; };
     return { w, p, f, tx, ty, set };
   }
-  const shotAt = (w: World, x: number, y: number, damage: number) => w.projectiles.push({ id: 7000 + w.projectiles.length, kind: 'bolt', look: 'fireball', spin: false, fromPlayer: false, ownerId: 0, x, y, vx: 0, vy: 300, damage, radius: 6, life: 2, pierce: 0, bounces: 0, charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', unblockable: false, parried: false, hit: [], dead: false });
+  const shotAt = (w: World, x: number, y: number, damage: number) => w.projectiles.push({ id: 7000 + w.projectiles.length, kind: 'bolt', look: 'fireball', spin: false, fromPlayer: false, ownerId: 0, x, y, vx: 0, vy: 300, damage, radius: 6, life: 2, pierce: 0, bounces: 0, charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', effectTime: 0, leave: 0, unblockable: false, parried: false, hit: [], dead: false });
 
   it('walking into a wall leaves you flush against it, and clipping the very corner of one slides you round it', () => {
     const a = yard();
@@ -1320,5 +1325,325 @@ describe('10. no casino content', () => {
   });
   it('the rarity names: the old "Heavenly" tier is renamed', () => {
     expect(RARITIES.some((r) => /heavenly/i.test(r.name))).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// V3 stage 1: the floor overhaul (key areas, roads, two floor styles, lands that fight differently)
+// ---------------------------------------------------------------------------------------------
+describe('V3 stage 1: key areas and roads', () => {
+  /** every fight floor (not throne rooms) of a world */
+  const floors = (seed: number, each: (w: World, s: number, fl: number) => void) => {
+    const w = createWorld(seed, 'normal');
+    for (let s = 0; s < w.run.order.length; s++) for (let fl = 0; fl < segmentAt(w.run, s).floors.length - 1; fl++) { enterTower(w, s, fl); each(w, s, fl); }
+  };
+  /** a world standing on the first floor that passes the test */
+  const find = (ok: (w: World) => boolean, seed = 1): World => {
+    const w = createWorld(seed, 'normal');
+    for (let s = 0; s < w.run.order.length; s++) for (let fl = 0; fl < segmentAt(w.run, s).floors.length - 1; fl++) { enterTower(w, s, fl); if (ok(w)) return w; }
+    throw new Error('no such floor');
+  };
+  const area = (w: World, activity: string) => w.floor.areas.find((a) => a.activity === activity)!;
+  const inside = (w: World, id: number) => w.enemies.filter((e) => e.area === id && !e.dead);
+  const killAll = (w: World, id: number) => { for (const e of inside(w, id)) killEnemy(w, e, w.players[0]); w.enemies = w.enemies.filter((e) => !e.dead); };
+  const reach = (w: World) => {
+    const f = w.floor, seen = new Uint8Array(f.w * f.h);
+    let q = [Math.floor(f.spawn.x / TILE) + Math.floor(f.spawn.y / TILE) * f.w];
+    seen[q[0]] = 1;
+    while (q.length) {
+      const next: number[] = [];
+      for (const i of q) for (const d of [1, -1, f.w, -f.w]) { const n = i + d; if (!seen[n] && tileHeight(tileAt(f, n % f.w, Math.floor(n / f.w))) === 0) { seen[n] = 1; next.push(n); } }
+      q = next;
+    }
+    return (x: number, y: number) => seen[Math.floor(x / TILE) + Math.floor(y / TILE) * f.w] === 1;
+  };
+
+  it('the area templates are well formed, and every land has its own version of each', () => {
+    for (const [kind, t] of Object.entries(AREA_TEMPLATES)) {
+      for (const row of t.rows) expect(row.length, kind).toBe(t.rows[0].length);
+      expect(t.gates.length, kind).toBeGreaterThan(0);
+      expect(t.rows.join('')).toMatch(kind === 'vault' ? /D/ : /[eL]/);
+    }
+    for (const theme of Object.keys(THEMES)) {
+      if (!SEGMENTS.some((sg) => sg.floors.some((f) => f.theme === theme && f.kind === 'fight'))) continue;
+      for (const kind of Object.keys(AREA_TEMPLATES)) {
+        const spec = LAND_AREAS[theme]?.[kind as keyof typeof AREA_TEMPLATES];
+        expect(spec, `${theme} ${kind}`).toBeTruthy();
+        for (const id of [...spec!.enemies, ...(spec!.leader ? [spec!.leader] : [])]) expect(ENEMIES[id], `${theme} ${kind} ${id}`).toBeTruthy();
+      }
+    }
+  });
+
+  it('every floor gets every one of its areas, joined by roads, in every world; every land has both floor styles', () => {
+    const styles: Record<string, Set<string>> = {};
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) floors(seed, (w, s, fl) => {
+      const f = w.floor, tag = `seed ${seed} ${s}/${fl} ${f.def.title}`;
+      expect(f.areas.map((a) => a.kind), tag).toEqual(f.def.areas);
+      (styles[f.def.theme] ??= new Set()).add(f.def.shape === 'rooms' ? 'rooms' : 'natural');
+      let roads = 0;
+      for (const t of f.tiles) if (t === T_PATH) roads++;
+      expect(roads, tag).toBeGreaterThan(150);
+      // areas keep clear of each other, of where you arrive and of the guardian room
+      for (const a of f.areas) {
+        for (const b of f.areas) if (a.id < b.id) expect(a.tx + a.w <= b.tx || b.tx + b.w <= a.tx || a.ty + a.h <= b.ty || b.ty + b.h <= a.ty, tag).toBe(true);
+        expect(inBossRoom(f, a.x, a.y), tag).toBe(false);
+      }
+      // you can walk to the middle of every area but a shut vault, and to every enemy
+      const at = reach(w);
+      for (const a of f.areas) if (a.activity !== 'vault') expect(f.props.some((q) => q.area === a.id) || a.spots.length > 0, tag).toBe(true);
+      for (const a of f.areas) for (const sp of a.spots) expect(at(sp.x, sp.y), `${tag} ${a.kind} spot`).toBe(true);
+      for (const e of w.enemies) expect(at(e.x, e.y), `${tag} ${e.type}`).toBe(true);
+      // a vault is shut tight until its key comes
+      for (const a of f.areas) if (a.activity === 'vault') {
+        expect(a.doorOpen, tag).toBe(false);
+        expect(a.door.length, tag).toBeGreaterThan(0);
+        for (const i of a.door) expect(f.tiles[i], tag).toBe(T_SOLID);
+        for (const id of a.chests) { const c = f.props.find((q) => q.id === id)!; expect(at(c.x, c.y + TILE) || at(c.x, c.y - TILE) || at(c.x + TILE, c.y) || at(c.x - TILE, c.y), `${tag} vault chest`).toBe(false); }
+      }
+    });
+    for (const [theme, set] of Object.entries(styles)) expect([...set].sort(), theme).toEqual(['natural', 'rooms']);
+  });
+
+  it('the land between areas is quiet: most of a floor\'s enemies live in its areas', () => {
+    floors(3, (w) => {
+      const out = w.enemies.filter((e) => !e.bossRoom);
+      const inAreas = out.filter((e) => e.area >= 0).length;
+      expect(inAreas).toBeGreaterThan(out.length * 0.6);
+      expect(out.length).toBeGreaterThan(12);
+    });
+  });
+
+  it('clearing a camp opens its chest and counts; an emptied area cannot be cleared twice', () => {
+    const w = find((q) => !!area(q, 'clear'));
+    const p = w.players[0], a = area(w, 'clear'), chest = w.floor.props.find((q) => q.id === a.chests[0])!;
+    expect(chest.locked).toBe(true);
+    expect(inside(w, a.id).length).toBeGreaterThan(2);
+    // sealed: E does nothing but say why
+    p.x = chest.x; p.y = chest.y + TILE; p.invuln = 99;
+    expect(interactTarget(w, p)!.label).toMatch(/sealed chest/);
+    run(w, { interact: true });
+    expect(chest.open).toBeFalsy();
+    expect(a.state).toBe('entered');
+    const xp = p.xp + p.level * 1e6;
+    killAll(w, a.id);
+    run(w);
+    expect(a.state).toBe('cleared');
+    expect(chest.locked).toBe(false);
+    expect(w.run.areas).toBe(1);
+    expect(p.xp + p.level * 1e6).toBeGreaterThan(xp);
+    expect(w.events.some((e) => e.type === 'area' && e.what === 'cleared')).toBe(true);
+    w.pickups = []; // (what they dropped would be picked up first)
+    run(w, { interact: true });
+    expect(chest.open).toBe(true);
+    run(w, {}, 30);
+    expect(w.run.areas).toBe(1);
+  });
+
+  it('an ambush is empty until you walk in, then comes in waves; the chest opens after the last', () => {
+    const w = find((q) => !!area(q, 'ambush'));
+    const p = w.players[0], a = area(w, 'ambush');
+    expect(inside(w, a.id).length).toBe(0);
+    run(w, {}, 30);
+    expect(a.state).toBe('untouched');
+    p.x = a.x; p.y = a.y + 60; p.invuln = 9999;
+    w.cheats.god = true;
+    run(w);
+    expect(a.wave).toBe(1);
+    const first = inside(w, a.id).length;
+    expect(first).toBeGreaterThan(0);
+    expect(inside(w, a.id).every((e) => e.angry)).toBe(true);
+    for (let wave = 1; wave <= AREAS.ambushWaves.length; wave++) {
+      expect(a.wave).toBe(wave);
+      expect(a.state).not.toBe('cleared');
+      killAll(w, a.id);
+      run(w, {}, Math.ceil(AREAS.ambushGap * 60) + 3);
+    }
+    expect(a.state).toBe('cleared');
+    expect(w.floor.props.find((q) => q.id === a.chests[0])!.locked).toBe(false);
+  });
+
+  it('a shrine heals when its keepers fall', () => {
+    const w = find((q) => !!area(q, 'seal'));
+    const a = area(w, 'seal'), shrine = w.floor.props.find((q) => q.id === a.shrine)!;
+    expect(shrine.kind).toBe('shrine');
+    w.pickups = [];
+    killAll(w, a.id);
+    w.pickups = [];
+    run(w);
+    expect(shrine.open).toBe(true);
+    expect(w.pickups.filter((k) => k.kind === 'health').length).toBeGreaterThan(0);
+  });
+
+  it('the arena\'s champion holds the vault key; the vault opens when the key comes, and its chests are better', () => {
+    const w = find((q) => !!area(q, 'elite') && !!area(q, 'vault'));
+    const p = w.players[0], f = w.floor, arena = area(w, 'elite'), vault = area(w, 'vault');
+    w.cheats.god = true;
+    expect(inside(w, arena.id).some((e) => e.champion)).toBe(true);
+    // without the key the door stays shut
+    const di = vault.door[1], dx = ((di % f.w) + 0.5) * TILE, dy = (Math.floor(di / f.w) + 0.5) * TILE;
+    const south = f.tiles[di + f.w] !== T_WALL && tileHeight(f.tiles[di + f.w]) === 0 ? 1 : -1;
+    p.x = dx; p.y = dy + south * TILE;
+    run(w, {}, 5);
+    expect(vault.doorOpen).toBe(false);
+    killAll(w, arena.id);
+    w.events.length = 0;
+    run(w, {}, 3);
+    expect(arena.state).toBe('cleared');
+    // the key comes, and (standing at the door) is used at once
+    expect(w.events.some((e) => e.type === 'area' && e.what === 'key')).toBe(true);
+    expect(vault.doorOpen).toBe(true);
+    expect(f.keys).toBe(0);
+    for (const i of vault.door) expect(f.tiles[i]).toBe(T_FLOOR);
+    // every vault chest holds gear
+    w.pickups = [];
+    w.enemies = [];
+    for (const id of vault.chests) {
+      const c = f.props.find((q) => q.id === id)!;
+      expect(c.rich).toBe(true);
+      p.x = c.x; p.y = c.y + TILE;
+      run(w, { interact: true });
+      expect(c.open).toBe(true);
+    }
+    expect(w.pickups.filter((k) => k.kind === 'gear' || k.kind === 'armor').length).toBeGreaterThanOrEqual(vault.chests.length);
+    run(w);
+    expect(vault.state).toBe('cleared');
+  });
+
+  it('the count of areas cleared is kept with the life, and an older save gains it', () => {
+    const w = createWorld(4, 'normal');
+    enterTower(w, 0, 0);
+    w.run.areas = 5;
+    const data = JSON.parse(JSON.stringify(toSave(w)));
+    expect(fromSave(migrate(data)!, 1)!.run.areas).toBe(5);
+    // a V2.1 save (version 2) has no such count
+    data.version = 2;
+    delete data.run.run.areas;
+    data.records = [{ outcome: 'fallen', difficulty: 'normal', seed: 1, level: 3, kills: 10, deaths: 1, seconds: 100, segmentsCleared: 0, year: 1, weapon: 'x', where: 'x', at: null, value: 1, champions: 0, chests: 0, breakthroughs: 0, lands: [], imprint: null }];
+    const m = migrate(data)!;
+    expect(m.version).toBe(3);
+    expect(m.records[0].areas).toBe(0);
+    const w2 = fromSave(m, 1)!;
+    expect(w2.run.areas).toBe(0);
+    expect(w2.floor.areas.length).toBeGreaterThan(0);
+  });
+});
+
+describe('V3 stage 1: lands and guardians that fight differently', () => {
+  const land = (theme: string, seed = 1): World => {
+    const w = createWorld(seed, 'normal');
+    for (let s = 0; s < w.run.order.length; s++) if (segmentAt(w.run, s).floors[0].theme === theme) { enterTower(w, s, 0); w.enemies = []; w.floor.areas = []; return w; }
+    throw new Error(theme);
+  };
+  const shooter = (w: World, type: string) => {
+    const p = w.players[0];
+    const e = spawnEnemy(w, type, p.x, p.y - 200, 1);
+    e.angry = true; e.cd = 0;
+    return e;
+  };
+  it('every land has a twist, and says what it is', () => {
+    for (const sg of SEGMENTS) { const th = THEMES[sg.floors[0].theme]; expect(th.twist, th.id).toBeTruthy(); expect(th.twistLine, th.id).toBeTruthy(); }
+  });
+  it('demons: fire keeps burning where it lands', () => {
+    const w = land('demons'), p = w.players[0];
+    w.cheats.god = true;
+    shooter(w, 'imp');
+    let pools = 0;
+    for (let i = 0; i < 1500 && !pools; i++) { run(w); pools = w.zones.filter((z) => z.look === 'pool' && z.tick > 0).length; }
+    expect(pools).toBeGreaterThan(0);
+    expect(p.hp).toBe(p.maxHp);
+  });
+  it('the undead: some of the fallen rise again, once, and give nothing the second time', () => {
+    const w = land('undead'), p = w.players[0];
+    const type = THEMES.undead.enemyPool[0];
+    let rose = 0;
+    for (let i = 0; i < 60; i++) killEnemy(w, spawnEnemy(w, type, p.x + 300, p.y - 300, 1), p);
+    w.enemies = [];
+    expect(w.floor.risers.length).toBeGreaterThan(5);
+    expect(w.floor.risers.length).toBeLessThan(50);
+    const waiting = w.floor.risers.length;
+    run(w, {}, Math.ceil(THEMES.undead.twist!.revive!.delay * 60) + 2);
+    rose = w.enemies.filter((e) => e.risen).length;
+    expect(rose).toBe(waiting);
+    expect(w.enemies[0].hp).toBeLessThan(w.enemies[0].maxHp);
+    const xp = p.xp, level = p.level, kills = w.floor.risers.length;
+    for (const e of [...w.enemies]) killEnemy(w, e, p);
+    expect(w.floor.risers.length).toBe(kills);
+    expect([p.level, p.xp]).toEqual([level, xp]);
+  });
+  it('the swamp: more of them in every area, each one weaker', () => {
+    const count = (theme: string) => {
+      const w = createWorld(1, 'normal');
+      for (let s = 0; s < w.run.order.length; s++) if (segmentAt(w.run, s).floors[0].theme === theme) enterTower(w, s, 0);
+      return w.enemies.filter((e) => e.area >= 0).length / w.floor.areas.filter((a) => a.activity !== 'ambush' && a.activity !== 'vault').length;
+    };
+    expect(count('swamp')).toBeGreaterThan(count('demons') * 1.25);
+  });
+  it('spiders: venom slows; the dark wizard\'s land: spells follow you', () => {
+    const w = land('spiders'), p = w.players[0];
+    const spitter = THEMES.spiders.enemyPool.find((id) => ENEMIES[id].behavior === 'lobber' || ENEMIES[id].behavior === 'fanner');
+    if (spitter) {
+      shooter(w, spitter);
+      for (let i = 0; i < 600 && !w.projectiles.some((q) => !q.fromPlayer); i++) run(w);
+      expect(w.projectiles.find((q) => !q.fromPlayer)!.effect).toBe('slow');
+    }
+    const w2 = land('spire');
+    const caster = THEMES.spire.enemyPool.find((id) => ENEMIES[id].behavior === 'lobber' || ENEMIES[id].behavior === 'fanner')!;
+    shooter(w2, caster);
+    for (let i = 0; i < 600 && !w2.projectiles.some((q) => !q.fromPlayer); i++) run(w2);
+    expect(w2.projectiles.find((q) => !q.fromPlayer)!.homing).toBeGreaterThan(0);
+  });
+  it('guardians hit harder than before, and a warlord\'s guards come back at half health', () => {
+    const w = createWorld(2, 'normal');
+    let found = false;
+    for (let s = 0; s < w.run.order.length && !found; s++) for (let fl = 0; fl < segmentAt(w.run, s).floors.length && !found; fl++) {
+      enterTower(w, s, fl);
+      const boss = w.enemies.find((e) => ENEMIES[e.type].behavior === 'warlord' && e.bossRoom);
+      if (!boss) continue;
+      found = true;
+      const p = w.players[0], br = w.floor.bossRoom!;
+      w.cheats.god = true;
+      expect(enemyDamageMult(boss)).toBeCloseTo(enemyDamageMult({ ...boss, type: THEMES[w.floor.def.theme].enemyPool[0] }) * balance.TUNING.bossDamage);
+      p.x = (br.tx + br.tw / 2) * TILE; p.y = (br.ty + br.th - 3) * TILE;
+      run(w);
+      for (const e of w.enemies.filter((q) => q.bossRoom && q !== boss)) killEnemy(w, e, p);
+      w.enemies = w.enemies.filter((e) => !e.dead);
+      run(w, {}, 30);
+      expect(w.enemies.filter((e) => e.bossRoom).length).toBe(1);
+      boss.hp = boss.maxHp * 0.49;
+      run(w, {}, 3);
+      const guards = w.enemies.filter((e) => e.bossRoom && e !== boss);
+      expect(guards.length).toBe(w.floor.def.partySize ?? 4);
+      expect(guards.every((e) => inBossRoom(w.floor, e.x, e.y))).toBe(true);
+      // only once
+      for (const e of guards) killEnemy(w, e, p);
+      w.enemies = w.enemies.filter((e) => !e.dead);
+      run(w, {}, 60);
+      expect(w.enemies.filter((e) => e.bossRoom).length).toBe(1);
+      expect(w.floor.objectiveDone).toBe(false);
+    }
+    expect(found).toBe(true);
+  });
+  it('each kind of guardian has its new attack', () => {
+    const seen = new Set<string>();
+    const want: Record<string, string> = { warlord: 'barrageWind', duelist: 'crossWind', sorcerer: 'cage', tyrant: 'leapWind' };
+    for (const seed of [1, 2]) {
+      const w = createWorld(seed, 'normal');
+      for (let s = 0; s < w.run.order.length; s++) for (let fl = 0; fl < segmentAt(w.run, s).floors.length; fl++) {
+        enterTower(w, s, fl);
+        const boss = w.enemies.find((e) => e.bossRoom && ENEMIES[e.type].boss)!;
+        const kind = ENEMIES[boss.type].behavior;
+        if (seen.has(kind)) continue;
+        const p = w.players[0], br = w.floor.bossRoom!;
+        w.cheats.god = true;
+        p.x = (br.tx + br.tw / 2) * TILE; p.y = (br.ty + br.th - 3) * TILE;
+        for (let i = 0; i < 60 * 90 && !seen.has(kind); i++) {
+          run(w, { moveX: Math.sin(i / 50), moveY: 0 });
+          if (boss.state === want[kind]) seen.add(kind);
+          expect(Number.isFinite(boss.x) && Number.isFinite(boss.y)).toBe(true);
+        }
+        expect(inBossRoom(w.floor, boss.x, boss.y), `${boss.type} stays in its room`).toBe(true);
+      }
+    }
+    expect([...seen].sort()).toEqual(['duelist', 'sorcerer', 'tyrant', 'warlord']);
   });
 });

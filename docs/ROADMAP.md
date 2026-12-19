@@ -3,17 +3,25 @@
 What gets built next, and in what order. The order of the versions is the owner's (brief, section 4).
 **No version starts until the one before it is playable, pushed, live, and the owner has said go.** Everything lands on the beta link first.
 
-## Now: building V3 stage 1, floors worth exploring (go given 2026-12-18)
+## Now: V3 stage 1 is on the beta, waiting for the owner to play it
 
-- **Main game link:** V2.1 (V2 plus the code review fixes, the parry chain, bigger floors, double boss health and the pause-screen test switches). V1 and the first V2 are still playable at `/DaoTower/v1/` and `/DaoTower/v2/`.
-- **Beta link:** the same as main until new work lands.
-- **`docs/V3_PLAN.md` is the plan for V3.** The outside review came back and is worked into it (its section 8 says what changed). **Nothing in V3 is built, and nothing starts until the owner says go.**
+- **Main game link:** V2.1. V1 and the first V2 are still playable at `/DaoTower/v1/` and `/DaoTower/v2/`.
+- **Beta link:** V2.1 plus V3 stage 1 (the floor overhaul): key areas with something to do in each, roads, two floor styles, map markers, a new attack for every kind of guardian, guards that come back, and lands that fight differently.
+- `docs/V3_PLAN.md` is the plan. Stages 2 to 7 are not started and **each needs its own go**.
 
 Next:
 
-1. Ask the last question before stage 1 (question 3, harder bosses). Questions 1, 2 and 7 are answered: the stage order stays; floors are built in two styles for the owner to compare; menus stay in the game's own toolkit, built to be swappable.
-2. On "go", start stage 1 of the plan.
-3. Still open and unanswered: should there be a way out of a land partway, or should the difficulty settings mean something else? (Question 22 in the plan.)
+1. The owner plays stage 1 on the beta and says **which floor style is right** (natural, rooms, or keep both), and whether "enemies in different areas are different to fight" was read correctly (each land has a twist; each kind of area has its own mix of enemies).
+2. Fix what the owner finds.
+3. On "go" for stage 2 (the pack, resources and crafting), ask its questions from the plan one at a time, then build it.
+4. Still open and unanswered: should there be a way out of a land partway, or should the difficulty settings mean something else? (Question 22 in the plan.)
+
+Rough edges in stage 1, known:
+
+- Nothing was rebalanced for how much a floor now gives (vault chests always hold gear; sealed chests wait behind fights).
+- The areas of a floor are not saved: closing the browser partway through a floor resets it, as before.
+- The automated player still only heads for the sealed chamber; it does not clear areas. Areas are covered by the rule tests and the browser check.
+- Diagonal roads on natural floors are stepped, because the land is square tiles.
 
 Small things the owner said to come back to: parry is "still a bit broken" (not game-breaking); bosses "could be a bit harder"; nobody has tried a run that leans on a robe art to see how fast the robe wears.
 

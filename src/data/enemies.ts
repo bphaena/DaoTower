@@ -9,10 +9,10 @@ export type Behavior =
   | 'bomber' // quick; lobs something that lands where you stand and leaves a slowing pool
   | 'ringer' // a tough elite that throws rings of shots in every direction
   | 'swarmer' // fast pack that circles in and hits. Comes with a warlord
-  | 'warlord' // guardian: cone sprays, bouncing shots, rallies the warband; spins and sprays below half health
-  | 'duelist' // guardian: never walks, it darts. Fans, a parryable slash, a spiral of shots
-  | 'sorcerer' // guardian: debuffs, homing shots, lingering clouds, teleports; second form with sweeping beams
-  | 'tyrant'; // guardian: shockwave stomp, bouncing fan, an unparryable charge, falling fire, a counter stance
+  | 'warlord' // guardian: cone sprays, bouncing shots, a walking barrage, rallies the warband; at half health its guards return and it spins and sprays
+  | 'duelist' // guardian: never walks, it darts. Fans, a parryable slash, crossing lines of blade strikes, a spiral of shots
+  | 'sorcerer' // guardian: debuffs, homing shots, lingering clouds, a closing cage, teleports; second form with sweeping beams
+  | 'tyrant'; // guardian: shockwave stomp, bouncing fan, an unparryable charge, falling fire, a great leap, a counter stance
 
 export interface EnemyDef {
   id: string;
@@ -77,6 +77,8 @@ const BASE: Record<Behavior, Base> = {
       sprayRange: 480, sprayWindup: 0.6, sprayCount: 9, sprayArc: 1.0, spraySpeed: 290, sprayDamage: 10,
       boltWindup: 0.5, boltCount: 3, boltArc: 0.5, boltSpeed: 340, boltDamage: 13, boltBounces: 3,
       rallyCooldown: 8, rallyTime: 4,
+      guardsAt: 0.5, // its guards come back when it falls to this share of its health
+      barrageWindup: 0.6, barrageCount: 6, barrageStep: 92, barrageRadius: 56, barrageDelay: 0.5, barrageGap: 0.13, barrageDamage: 15, barrageSplay: 0.5,
       spinWindup: 0.8, spinTime: 3.2, spinGap: 0.085, spinTurn: 0.26, spinArms: 2, spinSpeed: 230, spinDamage: 9,
     },
   },
@@ -86,6 +88,7 @@ const BASE: Record<Behavior, Base> = {
       dartSpeed: 780, dartMin: 200, dartMax: 340, dartPause: 0.28, phase2Pause: 0.16, phase2At: 0.4,
       fanCount: 7, fanArc: 0.9, shotSpeed: 330, shotDamage: 10,
       slashRange: 150, slashWindup: 0.3, slashSpeed: 900, slashTime: 0.28, slashDamage: 16,
+      crossEvery: 5, crossWindup: 0.45, crossReach: 4, crossStep: 62, crossRadius: 34, crossDelay: 0.6, crossDamage: 14,
       spiralEvery: 4, spiralWindup: 0.6, spiralTime: 2.6, spiralGap: 0.07, spiralTurn: 0.4, spiralSpeed: 240, spiralDamage: 9,
     },
   },
@@ -96,6 +99,7 @@ const BASE: Record<Behavior, Base> = {
       orbWindup: 0.5, orbBursts: 3, orbGap: 0.4, orbCount: 5, orbArc: 1.1, orbSpeed: 180, orbHoming: 1.3, orbDamage: 9, orbLife: 3.6,
       cloudWindup: 0.5, cloudCount: 3, cloudDelay: 0.9, cloudRadius: 74, cloudTime: 5.5, cloudTick: 5, cloudDamage: 6,
       curseWindup: 0.45, curseSpeed: 460, curseDamage: 8,
+      cageWindup: 0.5, cageCount: 10, cageRadius: 185, cageCloud: 50, cageDelay: 0.7, cageTime: 3.2, cageTick: 6, cageBlast: 118, cageFuse: 1.9, cageDamage: 22,
       morphTime: 1.6, giantScale: 1.7, giantSpeed: 44,
       beamWindup: 1.0, beamTime: 2.8, beamSpread: 0.85, beamTurn: 0.55, beamDamage: 20, beamWidth: 26, beamLength: 1000,
       sweepTime: 4.4, sweepTurn: 1.45, ringCount: 12, ringSpeed: 170, ringEvery: 1.1,
@@ -108,6 +112,7 @@ const BASE: Record<Behavior, Base> = {
       stompWindup: 0.7, stompSpeed: 330, stompRadius: 520, stompDamage: 16, stomp2Delay: 0.45,
       fanWindup: 0.5, fanCount: 9, fanArc: 1.3, fanSpeed: 310, fanDamage: 10, fanBounces: 1,
       chargeWindup: 0.6, chargeSpeed: 520, chargeTime: 0.75, chargeDamage: 22, wallDaze: 1.3,
+      leapWindup: 0.55, leapAir: 0.75, leapRadius: 128, leapDamage: 20, leapRing: 12, leapRingSpeed: 215,
       rainWindup: 0.5, rainCount: 7, rainDelay: 0.95, rainRadius: 66, rainDamage: 16, rainSpread: 190,
       counterTime: 1.2, counterCooldown: 4.5, counterSightRange: 620, randomCounterEvery: 9, counterWindupThreshold: 0.25,
       reflectDamage: 14, reflectChargedDamage: 32, reflectSpeed: 640,

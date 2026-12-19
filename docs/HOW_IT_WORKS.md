@@ -183,10 +183,25 @@ The mirror by the wall changes how you look. The house belongs to that world: a 
 
 ## The tower
 
-- A floor is a very big land with about 20 packs of 3 to 5 enemies. The first two floors of each land are the biggest. Nothing respawns. Floors come in four shapes: open land, caves, land cut up by pools (water, lava or bog: you cannot cross, shots can), and halls of rooms.
+- A floor is a very big land built from **key areas** joined by **roads**. The first two floors of each land have 8 areas, the later ones 6. Enemies live in the areas. Between them the land is quiet, with a few wanderers in ones and twos. Nothing respawns.
+- Floors come in **two styles** (V3 stage 1, for the owner to compare). **Natural** floors are open land, caves, or land cut up by pools (water, lava or bog: you cannot cross, shots can), with the areas set into the land and winding roads between them. **Room** floors are solid rock with each area in its own room, plain halls between, and straight corridors. Every land has both. Room floors: the Demon Capital and Palace, the City of the Dead, the City of Silk, the Orc War Camp, the Apprentice Halls and the Forbidden Library. Everything else is natural.
+- Roads are 3 tiles wide, paler than the ground, and show on the map. Every area, the place you arrive and the sealed chamber's door are joined by them.
+- The six kinds of area, each with something to do (every land has its own name and its own mix of enemies for each):
+
+| Area | What to do | What you get |
+|---|---|---|
+| Camp | Clear it out. A champion leads it | Its sealed chest opens |
+| Ruined hall | Clear it out: they shoot from behind cover | Its two sealed chests open |
+| Shrine | Defeat its keepers to break the seal | The shrine gives health and qi, and its chest opens |
+| Nest | It looks empty, with a chest left out. Walk up and it comes at you in 3 waves | The chest opens after the last wave |
+| Arena | A champion (one level higher again) and its seconds. Optional | The champion's gear, and **the key to the vault** |
+| Vault | Shut until you bring the key to its door | Three chests that always hold gear, with twice the luck |
+
+- Clearing an area also gives experience (about as much as a few kills). Each life counts the areas it cleared.
+- The map marks every area: a hollow square where you have not been, a coloured one once found, green once cleared. The line under the floor's goal says what to do in the area you are standing in.
 - Somewhere on it is the **sealed chamber**. Step in and it seals behind you; the floor's guardian and its guards wake up. Clear the chamber and the portal inside it opens: that is the way up.
-- You do not have to kill the packs outside.
-- Each floor also has 2 or 3 **champions**: normal enemies, bigger, tougher and marked in gold. Each always drops gear. Chests and champions show on the map.
+- You do not have to clear anything outside the chamber.
+- **Champions** are normal enemies, bigger, tougher and marked in gold. Each always drops gear. They lead camps and arenas: 2 or 3 a floor. There are also 2 loose chests off the roads. Chests and champions show on the map.
 - The last floor of a land is a small throne room with only the ruler.
 - If you run out of spare qi in a guardian fight, a qi orb appears every 8 s.
 
@@ -200,7 +215,7 @@ Five lands, 22 floors. Every world climbs them in its own order.
 | The Silk Deeps (spiders and half spider people) | 4 | dark caves, purple | THE BROODMOTHER |
 | The Black Spire (the dark wizard) | 5 | cold blue stone | THE ARCHMAGE |
 
-**Enemy level = how many floors you have climbed in this world**, 1 on the first floor up to 22 on the last, whichever land it is. Each level above 1 adds 26% health, 8.5% damage and 20% gems. Guardians and rulers have double health on top of that.
+**Enemy level = how many floors you have climbed in this world**, 1 on the first floor up to 22 on the last, whichever land it is. Each level above 1 adds 26% health, 8.5% damage and 20% gems. Guardians and rulers have double health on top of that, and hit 25% harder.
 
 ### Enemies
 
@@ -215,7 +230,26 @@ Ten kinds of behaviour. Every land has its own creature for each:
 | Ringer | Infernal Brute | Death Knight | Orc Crusher | Silk Guard | Rune Golem | big and slow, fires rings of shots (from level 3) |
 | Swarmer | Fiendling | Skeleton Soldier | Goblin Runt | Spiderling | Homunculus | runs at you; only appears as a guardian's guard |
 
-Guardians use four behaviours: **Warlord** (leads a warband and rallies it), **Duelist** (darts about and slashes; parry it), **Sorcerer** (spells, then beams; pillars block them), **Tyrant** (an unparryable charge; make it hit a wall).
+Guardians use four behaviours. Each gained an attack in V3 stage 1:
+
+| Guardian | What it does | New in V3 |
+|---|---|---|
+| **Warlord** | leads a warband and rallies it | a line of blasts that walks out from it toward you (three lines below half health): step aside, not back. **At half health its guards come back, once** |
+| **Duelist** | darts about and slashes; parry it | crossing lines of blade strikes through where you stood, then straight into a slash |
+| **Sorcerer** | spells, then beams; pillars block them | a ring of slowing cloud closes round you with one gap, and the middle goes off: leave through the gap |
+| **Tyrant** | an unparryable charge; make it hit a wall | a great leap: a circle shows where it lands, and a ring of shots flies out from there |
+
+### Each land fights differently
+
+Every enemy and guardian in a land carries that land's twist. The floor tells you what it is when you arrive.
+
+| Land | Twist |
+|---|---|
+| Demons | Their fire keeps burning where it lands: nearly half their shots leave a small burning patch for 2.6 s |
+| Undead | About a third of the fallen get up again after 2.4 s, once, at half health. The second time they give nothing |
+| Mire | They come in mobs: half as many again in every area, each with 72% of the health |
+| Silk Deeps | Every shot slows you for 1.2 s, and the leapers leap from 30% further and faster |
+| Spire | Their spells follow you (a little slower), and a caster you get close to steps through the air to somewhere else, every 5 s |
 
 ## Death
 
@@ -253,7 +287,7 @@ After the fifth ruler, the portal asks whether to ascend. Ascending writes the l
 - Saved in this browser, automatically: on arriving at any floor, after coming back from a death, and after anything done in the overworld.
 - Continue puts you where you were: the overworld, the Heavenly Realm, or the start of the tower floor you were on.
 - Each copy of the game (beta, main, each old version) has its own save.
-- The save has a version number so updates can upgrade old saves. V1 saves are upgraded to V2 when loaded: nothing is lost and the three new lands are added.
+- The save has a version number so updates can upgrade old saves, one step per version: V1 saves gain the three new lands, V2 saves gain the count of areas cleared. Nothing is lost.
 - Your true form (the record of lives, and the altar) is kept apart from the journey, so a Hardcore death or a new game does not erase it.
 - Clearing the browser's site data deletes the save.
 
@@ -261,13 +295,15 @@ After the fifth ruler, the portal asks whether to ascend. Ascending writes the l
 
 | Folder | What is in it |
 |---|---|
-| `src/data/` | Every number and content table. `balance.ts` (player, difficulty, town, drops), `weapons.ts`, `armor.ts` (robes, boots, arts), `rarities.ts`, `enemies.ts`, `floors.ts` (tile sets, themes, segments, floors, shapes), `looks.ts`, `house.ts`, `trueform.ts`. |
+| `src/data/` | Every number and content table. `balance.ts` (player, difficulty, town, drops), `weapons.ts`, `armor.ts` (robes, boots, arts), `rarities.ts`, `enemies.ts`, `floors.ts` (tile sets, themes and their twists, segments, floors, shapes), `areas.ts` (the key areas: their layouts drawn as letter grids, each land's version of them, the activity numbers), `looks.ts`, `house.ts`, `trueform.ts`. |
 | `src/sim/` | The rules, with no drawing or keyboard code. `sim.ts` (a step of time, and what a death costs; everything else is imported through it), `world.ts` (starting a life, building floors, travelling, ascending, rebirth), `player.ts` (one player for one step), `combat.ts` (attacks, arts, allies, shots, hazards, the guardian room), `interact.ts` (E, chests, pickups, and every town, house and heaven action), `core.ts` (movement, damage, experience, drops), `enemies.ts` (the ten behaviours), `map.ts` (builds floors), `gear.ts` (weapons, robes, boots and refining), `trueform.ts` (what a life is worth and what the true form gives), `path.ts` (enemy path-finding), `save.ts` (saves), `rng.ts` (seeded dice). |
 | `src/assets/` | `manifest.ts` lists every picture and sound; `draw.ts`, `hero.ts` (the player character) and `things.ts` (chests, furniture, gear icons) paint them in code; `loader.ts` hands them to the game. |
 | `src/game/` | What you see. `TitleScene.ts`, `GameScene.ts` (draws the world, camera, map, input, HUD), `menus/` (one file per group of menus: town, house, heaven, furnace, pause, and the item cards), `EndScene.ts`, `ui.ts`, `storage.ts` (the only file that touches browser storage). |
 | `tests/` | `sim.test.ts` checks the rules; `bot.test.ts` runs an automated player through all five lands to ascension. |
 | `scripts/` | `browser-check.mjs` builds its own copy of the game and plays it in a real browser; `build-site.mjs` builds main + beta + old versions; `live-check.mjs` checks the published game. |
 
-Adding a theme means: a tile set and a theme entry in `floors.ts`, its enemies in `enemies.ts` (each picks one of the ten behaviours), its floors in a segment, and looks for the new enemies in `manifest.ts`. No new rules code.
+The floor's key areas are placed by `sim/layout.ts` (both styles) and run by `sim/areas.ts` (who lives in them, the activities, the vault key). Adding a kind of area is a letter grid and a line per land in `data/areas.ts`.
+
+Adding a theme means: a tile set and a theme entry in `floors.ts`, its areas in `areas.ts`, its enemies in `enemies.ts` (each picks one of the ten behaviours), its floors in a segment, and looks for the new enemies in `manifest.ts`. No new rules code.
 
 The rules take a list of players and a list of inputs each step, and all randomness comes from a seed, so the same code can run on a server later.

@@ -183,6 +183,16 @@ export function tileFloor(t: TilesetDef['floor']): Painter {
     }
   };
 }
+/** A tower floor's road: the land's own ground, worn pale and set with flat stones. */
+export function tileRoad(t: TilesetDef['floor']): Painter {
+  return (c) => {
+    const base = shade(t.base, 1.55), stone = shade(t.base, 1.95), dark = shade(t.base, 1.2);
+    r(c, 0, 0, 16, 16, base);
+    r(c, 1, 2, 5, 4, stone); r(c, 9, 1, 5, 3, stone); r(c, 6, 8, 6, 4, stone); r(c, 0, 11, 4, 3, stone); r(c, 13, 10, 3, 4, stone);
+    r(c, 1, 5, 5, 1, dark); r(c, 9, 3, 5, 1, dark); r(c, 6, 11, 6, 1, dark); r(c, 0, 13, 4, 1, dark); r(c, 13, 13, 3, 1, dark);
+    r(c, 7, 5, 1, 1, hex(t.speck)); r(c, 3, 9, 1, 1, dark); r(c, 12, 6, 1, 1, dark);
+  };
+}
 export const tilePath: Painter = (c) => {
   r(c, 0, 0, 16, 16, '#b89a6a'); r(c, 2, 3, 4, 3, '#a88a5c'); r(c, 9, 2, 5, 3, '#c8aa78'); r(c, 6, 9, 5, 4, '#a88a5c'); r(c, 1, 11, 3, 3, '#c8aa78'); r(c, 12, 10, 3, 4, '#a88a5c');
 };

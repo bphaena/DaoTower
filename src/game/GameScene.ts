@@ -16,7 +16,8 @@ import { damagePlayer, gemIdxForValue, killEnemy, realmName, unarmedMult, xpToNe
 import { armorName, effectiveStats, gearName, itemName, makeArmor, wornStats } from '../sim/gear';
 import { T_PATH } from '../sim/map';
 import { fromSave } from '../sim/save';
-import { allSegmentsCleared, createWorld, deathRule, enterTower, floorLevel, interactTarget, segmentAt, setCheat, step, STEP, toHeaven, totalFloors } from '../sim/sim';
+import { shade } from '../assets/draw';
+import { allSegmentsCleared, areaAt, areaHint, createWorld, deathRule, enterTower, floorLevel, interactTarget, segmentAt, setCheat, step, STEP, toHeaven, totalFloors } from '../sim/sim';
 import { TEST_HOOKS } from './env';
 import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Action, type Ally, type Enemy, type Gear, type InputCmd, type Player, type PlayerLook, type Prop, type SimEvent, type World } from '../sim/types';
 import type { EndData } from './EndScene';
@@ -72,6 +73,7 @@ export class GameScene extends Phaser.Scene {
   private miniK = 2; // screen pixels per tile on the minimap
   private miniG!: Phaser.GameObjects.Graphics;
   private explored = new Uint8Array(0);
+  private keyNote = 0; // seconds left of the 'you have the vault key' note
   private bossFound = false;
   private exploreT = 0;
   private startData: StartData = {};
@@ -356,6 +358,20 @@ export class GameScene extends Phaser.Scene {
         if (def) this.say(def.name.toUpperCase(), def.hint ?? 'The chamber is sealed. Clear it!', css(def.color), 4);
         break;
       }
+      case 'area': {
+        const a = w.floor.areas[ev.id];
+        if (!a) break;
+        const col = css(THEMES[w.floor.def.theme].color), name = a.name.toUpperCase();
+        if (ev.what === 'entered') { if (a.activity !== 'ambush') { this.say(name, areaHint(w, a), col, 3); playSound(this, 'menu'); } }
+        else if (ev.what === 'ambush') { this.say('AMBUSH!', `The ${a.name} was not empty. Three waves. Hold on!`, '#ff5a5a', 3); playSound(this, 'bossRoom'); cam.shake(300, 0.01); }
+        else if (ev.what === 'cleared') {
+          const got = a.activity === 'seal' ? 'The seal is broken. The shrine restores you, and its chest is open' : a.activity === 'vault' ? 'The vault is emptied' : a.chests.length ? 'Its chest is open' : 'Well fought';
+          this.say(`${name} CLEARED`, `${got}  ·  ${w.floor.areas.filter((q) => q.state === 'cleared').length} of ${w.floor.areas.length} areas on this floor`, '#35d455', 3.5);
+          playSound(this, 'chest');
+        } else if (ev.what === 'key') { this.float(a.x, a.y - 60, 'THE VAULT KEY!', '#ffffff', 22, 1800); this.keyNote = 6; }
+        else if (ev.what === 'vault') { this.say('THE VAULT OPENS', 'Everything in a vault is better than what lies outside it', '#ffffff', 3.5); playSound(this, 'portal'); cam.shake(250, 0.006); }
+        break;
+      }
       case 'bossRoomCleared':
         if (!w.floor.def.final) this.say('CHAMBER CLEARED', 'The way up is open, at the far wall of this chamber', '#35d455', 4);
         break;
@@ -433,7 +449,7 @@ export class GameScene extends Phaser.Scene {
       if (t === T_WALL) {
         const below = ty + 1 < f.h ? f.tiles[(ty + 1) * f.w + tx] : T_WALL;
         put(`tile_${ts.id}_${below === T_WALL ? 'wall' : 'face'}`, tx, ty);
-      } else if (t === T_PATH) put('tile_path', tx, ty);
+      } else if (t === T_PATH) put(f.def.kind === 'fight' ? `tile_${ts.id}_road` : 'tile_path', tx, ty);
       else if (t === T_POOL) {
         // water, lava or bog; with a dark lip where the bank is
         if (ts.pool) put(`tile_${ts.id}_pool`, tx, ty); else { put(`tile_${ts.id}_floor`, tx, ty); put(`tile_${ts.id}_low`, tx, ty); }
@@ -459,7 +475,7 @@ export class GameScene extends Phaser.Scene {
     this.miniImg?.destroy(); this.miniImg = undefined; this.miniTex = undefined;
     if (this.textures.exists('minimap')) this.textures.remove('minimap');
     this.explored = new Uint8Array(f.w * f.h);
-    this.bossFound = false; this.exploreT = 0;
+    this.bossFound = false; this.exploreT = 0; this.keyNote = 0;
     if (f.def.kind === 'fight') {
       const mc = document.createElement('canvas');
       mc.width = f.w; mc.height = f.h;
@@ -475,6 +491,7 @@ export class GameScene extends Phaser.Scene {
     if (!tex) return;
     const ts = TILESETS[f.def.tileset], mm = ts.minimap;
     const poolCol = ts.pool ? css(ts.pool.a) : mm.low;
+    const roadCol = shade(ts.floor.base, 1.9); // roads stand out, so you can follow them
     const c = tex.getContext();
     const px = Math.floor(p.x / TILE), py = Math.floor(p.y / TILE), R = 15;
     let changed = false;
@@ -484,7 +501,7 @@ export class GameScene extends Phaser.Scene {
       this.explored[i] = 1; changed = true;
       const t = f.tiles[i];
       if (t === T_BOSS && !this.bossFound && !f.def.final) { this.bossFound = true; this.say('SEALED CHAMBER FOUND', 'It is marked on your map', css(THEMES[f.def.theme].color), 3); playSound(this, 'menu'); }
-      c.fillStyle = t === T_WALL ? mm.wall : t === T_BOSS ? mm.boss : t === T_POOL ? poolCol : t === T_LOW || t === T_SOLID ? mm.low : mm.floor;
+      c.fillStyle = t === T_WALL ? mm.wall : t === T_BOSS ? mm.boss : t === T_POOL ? poolCol : t === T_LOW || t === T_SOLID ? mm.low : t === T_PATH ? roadCol : mm.floor;
       c.globalAlpha = t === T_BOSS ? 0.55 : 1;
       c.fillRect(tx, ty, 1, 1);
     }
@@ -504,7 +521,8 @@ export class GameScene extends Phaser.Scene {
       case 'house': return { spr: standing(`prop_house_${p.id % 2}`) };
       case 'npc': return { spr: standing(`char_${p.look ?? 'villager'}_0`, base), shadow: this.add.image(p.x, base - 1, 'fx_shadow').setDepth(1).setScale(S) };
       case 'furnace': return { spr: standing('prop_furnace'), glow: this.add.image(p.x, p.y - 12, 'fx_glow').setScale(2.2).setTint(0xff7a2e).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
-      case 'chest': return { spr: standing(p.open ? 'prop_chest_open' : 'prop_chest_closed'), glow: this.add.image(p.x, p.y, 'fx_glow').setScale(1.6).setTint(0xffd23e).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
+      case 'shrine': return { spr: standing(p.open ? 'prop_shrine_free' : 'prop_shrine_sealed'), glow: this.add.image(p.x, p.y - 30, 'fx_glow').setScale(2).setTint(p.open ? 0x7affc8 : 0xff3b3b).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
+      case 'chest': return { spr: standing(p.open ? 'prop_chest_open' : p.locked ? 'prop_chest_sealed' : 'prop_chest_closed'), glow: this.add.image(p.x, p.y, 'fx_glow').setScale(1.6).setTint(0xffd23e).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
       case 'altar': return { spr: standing('prop_altar'), glow: this.add.image(p.x, p.y - 40, 'fx_glow').setScale(2.4).setTint(0xffe89a).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
       case 'furniture': {
         const key = `furn_${p.look}`;
@@ -673,6 +691,13 @@ export class GameScene extends Phaser.Scene {
         g.lineStyle(2, z.color, a + 0.2).strokeCircle(z.x, z.y, z.r);
       }
     }
+    // a vault's door, shut until its key comes
+    for (const a of f.areas) if (a.door.length && !a.doorOpen) for (const i of a.door) {
+      const x = (i % f.w) * TILE, y = Math.floor(i / f.w) * TILE;
+      g.fillStyle(0x0c0810, 1).fillRect(x, y, TILE, TILE);
+      for (let k = 0; k < 4; k++) g.fillStyle(0xffd23e, 0.6 + Math.sin(time / 160 + k) * 0.2).fillRect(x + 4 + k * 11, y, 7, TILE);
+      g.fillStyle(0x3a3440, 1).fillRect(x, y + 8, TILE, 5).fillRect(x, y + TILE - 14, TILE, 5);
+    }
     if (f.gateClosed) {
       const col = THEMES[f.def.theme].color;
       for (const i of f.gate) {
@@ -775,8 +800,13 @@ export class GameScene extends Phaser.Scene {
           break;
         }
         case 'chest':
-          v.spr.setTexture(p.open ? 'prop_chest_open' : 'prop_chest_closed');
-          v.glow!.setVisible(!p.open).setAlpha(0.35 + Math.sin(time / 220 + p.id) * 0.2);
+          v.spr.setTexture(p.open ? 'prop_chest_open' : p.locked ? 'prop_chest_sealed' : 'prop_chest_closed');
+          v.glow!.setVisible(!p.open).setTint(p.locked ? 0xff5a5a : p.rich ? 0xffffff : 0xffd23e).setAlpha((p.locked ? 0.18 : 0.35) + Math.sin(time / 220 + p.id) * 0.2);
+          break;
+        case 'shrine':
+          v.spr.setTexture(p.open ? 'prop_shrine_free' : 'prop_shrine_sealed');
+          v.glow!.setTint(p.open ? 0x7affc8 : 0xff3b3b).setAlpha(0.4 + Math.sin(time / 260 + p.id) * 0.2);
+          this.wui.text(p.x, p.y - 108, p.open ? 'SEAL BROKEN' : 'SEALED SHRINE', 12, p.open ? '#7affc8' : '#ff8a8a', 0.5, 1);
           break;
         case 'home': this.wui.text(p.x, p.y - 172, 'YOUR HOUSE', 14, '#7fe0a0', 0.5, 1); break;
         case 'door': this.wui.text(p.x, p.y - 62, '▼ OUTSIDE ▼', 12, '#ffd23e', 0.5, 1, pulse); break;
@@ -864,6 +894,17 @@ export class GameScene extends Phaser.Scene {
       : this.bossFound ? 'Clear the SEALED CHAMBER (marked on the map) to open the way up'
       : f.def.objective;
     u.text(W - 24, 56, goal, 13, done ? '#35d455' : light ? '#6a5a1c' : '#ffd23e', 1, 0);
+    if (isFight && f.areas.length) {
+      // the area you are standing in and what to do there; otherwise how the floor stands
+      const here = areaAt(w, p.x, p.y), cleared = f.areas.filter((a) => a.state === 'cleared').length;
+      const twist = THEMES[f.def.theme].twistLine;
+      if (this.keyNote > 0) this.keyNote -= dt;
+      const line = here ? `${here.name}: ${areaHint(w, here)}`
+        : f.keys > 0 ? 'You hold the VAULT KEY. The vault is marked on your map'
+        : f.time < 14 && twist ? twist
+        : `Areas cleared: ${cleared} of ${f.areas.length}`;
+      u.text(W - 24, 74, line, 12, here?.state === 'cleared' ? '#35d455' : f.keys > 0 && !here ? '#ffffff' : light ? '#3a3a5a' : '#c8c0e0', 1, 0);
+    }
     if (this.savedT > 0) { this.savedT -= dt; u.text(W - 24, H - 20, 'saved', 12, '#35d455', 1, 0.5, Math.min(1, this.savedT)); }
     this.drawMinimap(time, dt);
 
@@ -992,8 +1033,18 @@ export class GameScene extends Phaser.Scene {
       else if (q.kind === 'chest' && !q.open && seen(q.x, q.y)) dot(q.x, q.y, 4, 0xffd23e);
       else if (q.kind === 'portal' && (q.open || seen(q.x, q.y + TILE))) dot(q.x, q.y + 30, 6, q.open ? 0x35d455 : 0x8a8a9a);
     }
+    // the floor's key areas: a hollow mark where one has not been found, its colour once it has, green when it is cleared
+    const ACT: Record<string, number> = { clear: 0xff8a3e, ambush: 0xffd23e, seal: 0x5ac8ff, elite: 0xff3bd8, vault: 0xffffff };
+    for (const a of f.areas) {
+      const ax = x0 + a.x * k, ay = y0 + a.y * k;
+      const found = a.state !== 'untouched' || seen(a.x, a.y);
+      if (a.state === 'cleared') g.fillStyle(0x0b0710, 1).fillRect(ax - 5, ay - 5, 10, 10).fillStyle(0x35d455, 1).fillRect(ax - 4, ay - 4, 8, 8).fillStyle(0x0b0710, 1).fillRect(ax - 2, ay - 1, 4, 2);
+      else if (found) g.fillStyle(0x0b0710, 1).fillRect(ax - 5, ay - 5, 10, 10).fillStyle(a.activity === 'ambush' && a.wave === 0 ? ACT.clear : ACT[a.activity], Math.floor(time / 400) % 2 ? 1 : 0.75).fillRect(ax - 4, ay - 4, 8, 8);
+      else g.lineStyle(1, 0xa8a0c0, 0.7).strokeRect(ax - 4, ay - 4, 8, 8);
+    }
     for (const kp of w.pickups) if (kp.keep) dot(kp.x, kp.y, 5, 0xffa23e);
     for (const e of w.enemies) if (seen(e.x, e.y)) dot(e.x, e.y, (e.bossRoom && ENEMIES[e.type].boss) || e.champion ? 6 : 3, e.champion ? 0xff9a2e : 0xff3b3b);
+    u.text(x0 + (f.w * mk) / 2, y0 + f.h * mk + 26, 'squares are areas: hollow = not found, green = cleared', 10, '#a8a0c0', 0.5, 0);
     if (Math.floor(time / 250) % 2) dot(p.x, p.y, 5, 0xffffff); else dot(p.x, p.y, 5, 0x5af0ff);
     const left = w.enemies.length;
     u.text(x0 + (f.w * mk) / 2, y0 + f.h * mk + 8, `Enemies left on this floor: ${left}`, 12, left ? '#ff8a8a' : '#35d455', 0.5, 0);

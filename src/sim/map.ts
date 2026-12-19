@@ -4,9 +4,10 @@ import { TILE } from '../data/balance';
 import { ENEMIES } from '../data/enemies';
 import { BOSS_ROOM, BOSS_ROOMS, type FloorDef } from '../data/floors';
 import type { Rng } from './rng';
-import { T_BOSS, T_FLOOR, T_LOW, T_POOL, T_SOLID, T_WALL, type Floor, type Furniture, type Prop, type PropKind } from './types';
+import { inArea, layoutNatural, layoutRooms, roomCells } from './layout';
+import { T_BOSS, T_FLOOR, T_LOW, T_PATH, T_POOL, T_SOLID, T_WALL, type Floor, type Furniture, type Prop, type PropKind } from './types';
 
-export const T_PATH = 7; // a walkable path (the overworld)
+export { T_PATH };
 export const LOW_HEIGHT = 16;
 
 export function tileAt(f: Floor, tx: number, ty: number): number {
@@ -56,10 +57,14 @@ export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number },
     return p;
   };
   const midX = Math.floor(w / 2);
-  const floor: Floor = { def, w, h, tiles, props, spawn: { x: center(midX), y: center(h - 3) }, time: 0, mercyT: 0, objectiveDone: false, bossAwake: false, gate: [], gateClosed: false, fightT: 0 };
+  const floor: Floor = { def, w, h, tiles, props, spawn: { x: center(midX), y: center(h - 3) }, time: 0, mercyT: 0, objectiveDone: false, bossAwake: false, gate: [], gateClosed: false, fightT: 0, areas: [], keys: 0, risers: [] };
 
   if (def.kind === 'fight') {
+    // a floor of rooms starts as solid rock, and the rooms are cut into it
+    const roomy = def.shape === 'rooms';
+    if (roomy) for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) set(x, y, T_WALL);
     addProp('arrival', midX, h - 2, false);
+    let doorTile: { tx: number; ty: number } | null = null;
 
     // The guardian room: a big walled room in the far (top) part of the floor with one door on its south side.
     // The way up is inside it, on the far wall, behind the guardian.
@@ -67,8 +72,10 @@ export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number },
       const behavior = ENEMIES[def.boss].behavior;
       const size = BOSS_ROOMS[behavior] ?? BOSS_ROOMS.default;
       const bw = size.width, bh = size.height;
-      const bx = rng.int(4, Math.max(4, w - 5 - bw));
-      const by = rng.int(4, Math.max(4, Math.floor(h * 0.45) - bh));
+      // on a floor of rooms the guardian room lines up with the grid the rooms sit in, so it costs as few of them as it can
+      const cells = roomCells(w, h);
+      const bx = roomy ? Math.round(cells.x0 + rng.int(0, cells.cols - 2) * cells.cw) + 3 : rng.int(4, Math.max(4, w - 5 - bw));
+      const by = roomy ? 4 : rng.int(4, Math.max(4, Math.floor(h * 0.45) - bh));
       for (let y = by - 1; y <= by + bh; y++) for (let x = bx - 1; x <= bx + bw; x++) {
         const inside = x >= bx && x < bx + bw && y >= by && y < by + bh;
         set(x, y, inside ? T_BOSS : T_WALL);
@@ -76,6 +83,7 @@ export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number },
       const d0 = bx + Math.floor((bw - BOSS_ROOM.doorWidth) / 2);
       for (let x = d0; x < d0 + BOSS_ROOM.doorWidth; x++) { set(x, by + bh, T_BOSS); floor.gate.push((by + bh) * w + x); }
       floor.bossRoom = { tx: bx, ty: by, tw: bw, th: bh, doorX: center(d0 + 1), doorY: center(by + bh) };
+      doorTile = { tx: d0 + 1, ty: by + bh + 1 };
       const cx = bx + Math.floor(bw / 2), cy = by + Math.floor(bh / 2);
       const pillar = (x: number, y: number) => set(x, y, T_WALL);
       const low = (x: number, y: number) => { set(x, y, T_LOW); set(x + 1, y, T_LOW); };
@@ -133,26 +141,6 @@ export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number },
 
     if (shape === 'cave') blobs(T_WALL, 0.43, 4);
     else if (shape === 'pools') blobs(T_POOL, 0.4, 3);
-    else if (shape === 'rooms') {
-      // Halls and chambers: a grid of walls, with a doorway through every wall (and some walls left out for bigger halls).
-      const cw = 13, ch = 11;
-      const wall = (x: number, y: number) => { if (inner(x, y) && get(x, y) === T_FLOOR && !keepClear(x, y)) set(x, y, T_WALL); };
-      const open = (x: number, y: number) => { if (inner(x, y) && get(x, y) === T_WALL && !guarded(x, y)) set(x, y, T_FLOOR); };
-      for (let x = cw; x < w - 4; x += cw) for (let y0 = 1; y0 < h - 1; y0 += ch) {
-        if (rng.chance(0.22)) continue;
-        const len = Math.min(ch, h - 1 - y0);
-        for (let y = y0; y < y0 + len; y++) wall(x, y);
-        const d = y0 + rng.int(2, Math.max(2, len - 5));
-        for (let y = d; y < d + 3; y++) open(x, y);
-      }
-      for (let y = ch; y < h - 4; y += ch) for (let x0 = 1; x0 < w - 1; x0 += cw) {
-        if (rng.chance(0.22)) continue;
-        const len = Math.min(cw, w - 1 - x0);
-        for (let x = x0; x < x0 + len; x++) wall(x, y);
-        const d = x0 + rng.int(2, Math.max(2, len - 5));
-        for (let x = d; x < d + 3; x++) open(x, y);
-      }
-    }
 
     // Free-standing wall sections break open ground into areas. Each keeps a 2-tile gap
     // from everything else, so they can never seal anything off.
@@ -170,10 +158,14 @@ export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number },
       }
     }
 
+    // The key areas, and the roads (or corridors) that join them, where you arrive and the guardian room.
+    const ground = { def, rng, floor, w, h, tiles, addProp, spawn: { tx: midX, ty: h - 3 }, guarded, keepClear };
+    if (roomy) layoutRooms(ground, doorTile); else layoutNatural(ground, doorTile);
+
     // Whatever the shape, every piece of open ground must be reachable from where you arrive:
     // small cut-off pockets are filled in, bigger ones get a passage dug through to them.
     {
-      const walk = (i: number) => tiles[i] === T_FLOOR || tiles[i] === T_BOSS;
+      const walk = (i: number) => tiles[i] === T_FLOOR || tiles[i] === T_BOSS || tiles[i] === T_PATH;
       const flood = (start: number, mark: Uint8Array, id: number): number[] => {
         const out = [start]; mark[start] = id;
         for (let k = 0; k < out.length; k++) {
@@ -206,7 +198,8 @@ export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number },
           const i = q[k], x = i % w, y = (i - x) / w;
           for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
             const nx = x + dx, ny = y + dy, ni = ny * w + nx;
-            if (!inner(nx, ny) || from[ni] >= 0 || (guarded(nx, ny) && !walk(ni))) continue;
+            // never dig through the guardian room's walls, nor through an area's own (a vault must stay a vault)
+            if (!inner(nx, ny) || from[ni] >= 0 || ((guarded(nx, ny) || inArea(floor, nx, ny)) && !walk(ni))) continue;
             from[ni] = i;
             if (mark[ni] === 1) { hit = ni; break; }
             q.push(ni);
@@ -217,14 +210,14 @@ export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number },
           if (!walk(i)) tiles[i] = T_FLOOR;
           const x = i % w, y = (i - x) / w;
           // two tiles wide, so nothing gets wedged in it
-          for (const [dx, dy] of [[1, 0], [0, 1], [1, 1]]) { const nx = x + dx, ny = y + dy; if (inner(nx, ny) && !guarded(nx, ny) && !walk(ny * w + nx)) tiles[ny * w + nx] = T_FLOOR; }
+          for (const [dx, dy] of [[1, 0], [0, 1], [1, 1]]) { const nx = x + dx, ny = y + dy; if (inner(nx, ny) && !guarded(nx, ny) && !inArea(floor, nx, ny) && !walk(ny * w + nx)) tiles[ny * w + nx] = T_FLOOR; }
         }
       }
     }
 
     /** an obstacle may only stand where there is open floor all round it, so there is always a way past */
     const roomFor = (tx: number, ty: number, wide = 1) => {
-      for (let y = ty - 1; y <= ty + 1; y++) for (let x = tx - 1; x <= tx + wide; x++) if (get(x, y) !== T_FLOOR || keepClear(x, y)) return false;
+      for (let y = ty - 1; y <= ty + 1; y++) for (let x = tx - 1; x <= tx + wide; x++) if (get(x, y) !== T_FLOOR || keepClear(x, y) || inArea(floor, x, y, 1)) return false;
       return true;
     };
     // Low obstacles and tall scenery on a coarse grid.
@@ -253,6 +246,8 @@ export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number },
     };
     scatter('furnace', def.furnaces ?? 0, 22, 8);
     scatter('chest', def.chests ?? 0, 14, 16);
+    // a vault's door is shut until the key comes (see src/sim/areas.ts)
+    for (const a of floor.areas) for (const i of a.door) tiles[i] = T_SOLID;
   } else if (def.kind === 'town') {
     // D9 — the overworld: a small safe village. The tower stands at the north end.
     floor.spawn = { x: center(midX), y: center(5) };
@@ -317,7 +312,7 @@ export function portalOf(f: Floor): Prop | undefined {
 export function randomOpenSpot(f: Floor, rng: Rng): { x: number; y: number } {
   for (let i = 0; i < 500; i++) {
     const tx = rng.int(1, f.w - 2), ty = rng.int(1, f.h - 2);
-    if (tileAt(f, tx, ty) === T_FLOOR) return { x: center(tx), y: center(ty) };
+    if (tileAt(f, tx, ty) === T_FLOOR && !inArea(f, tx, ty, 1)) return { x: center(tx), y: center(ty) };
   }
   return { ...f.spawn };
 }

@@ -4,6 +4,7 @@
 import { ARMOR_TUNING, ARTS } from '../data/armor';
 import { DEBUFFS, DROPS, PARRY, PLAYER, TILE } from '../data/balance';
 import { ENEMIES } from '../data/enemies';
+import { THEMES } from '../data/floors';
 import { RARITIES } from '../data/rarities';
 import { GEAR_TUNING, WEAPON_BASES } from '../data/weapons';
 import { blocked, damagePlayer, dist, enemyRadius, explodeAt, healPlayer, hitPower, hurtEnemy, levelDamageMult, moveBody, newId, parrySuccess, rngOf, spawnPickup, spawnProjectile, unarmedMult, wallBetween, wearArmor } from './core';
@@ -220,8 +221,8 @@ export function stepProjectiles(w: World, dt: number): void {
         }
         if (d > pr.radius + PLAYER.radius) continue;
         if (damagePlayer(w, p, pr.damage)) {
-          if (pr.effect === 'slow') p.slowT = Math.max(p.slowT, DEBUFFS.slowTime);
-          if (pr.effect === 'weak') p.weakT = Math.max(p.weakT, DEBUFFS.weakTime);
+          if (pr.effect === 'slow') p.slowT = Math.max(p.slowT, pr.effectTime || DEBUFFS.slowTime);
+          if (pr.effect === 'weak') p.weakT = Math.max(p.weakT, pr.effectTime || DEBUFFS.weakTime);
           pr.dead = true; break;
         }
       }
@@ -232,6 +233,11 @@ export function stepProjectiles(w: World, dt: number): void {
 export function endProjectile(w: World, pr: Projectile, x: number, y: number): void {
   pr.dead = true;
   if (pr.explode > 0 && pr.fromPlayer) explodeAt(w, x, y, pr.explode, pr.damage, w.players.find((p) => p.id === pr.ownerId) ?? null);
+  // the demon lands: a shot that misses keeps burning where it landed
+  const burn = THEMES[w.floor.def.theme]?.twist?.burn;
+  if (burn && pr.leave > 0 && !pr.fromPlayer) {
+    w.zones.push({ id: newId(w), x, y, r: pr.leave, delay: 0, damage: 0, life: burn.time, tick: burn.tick * (pr.damage / 10), effect: '', effectTime: 0, look: 'pool', color: THEMES[w.floor.def.theme].color, dead: false });
+  }
 }
 
 export function stepShockwaves(w: World, dt: number): void {

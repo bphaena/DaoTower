@@ -3,7 +3,8 @@
 
 import { PARRY, POPULATION, TUNING } from '../data/balance';
 import { CHAMPION, ENEMIES, LEVEL_SCALING, type EnemyDef } from '../data/enemies';
-import { blocked, damagePlayer, dist, enemyDamageMult, enemyRadius, hitPower, hurtEnemy, moveBody, nearestPlayer, newId, parrySuccess, rngOf, spawnProjectile } from './core';
+import { THEMES, type LandTwist } from '../data/floors';
+import { blocked, damagePlayer, dist, enemyDamageMult, enemyRadius, hitPower, hurtEnemy, moveBody, nearestPlayer, newId, openGround, parrySuccess, rngOf, spawnProjectile } from './core';
 import { inBossRoom } from './map';
 import { clearLine, dirToPlayer } from './path';
 import type { Enemy, Player, Projectile, World, Zone } from './types';
@@ -19,7 +20,7 @@ export function spawnEnemy(w: World, type: string, x: number, y: number, level: 
     dirX: 0, dirY: 1, homeX: x, homeY: y, spawnX: x, spawnY: y, facing: 1, moving: false, hurtT: 0,
     buffT: startBuff(def),
     stunT: 0, frozenT: 0, champion: false, kx: 0, ky: 0, n: 0, a: 0, atk: 0,
-    angry: false, seed: rng.next(), phase: 1, bossRoom: false, dead: false,
+    angry: false, seed: rng.next(), phase: 1, bossRoom: false, area: -1, risen: false, called: false, mods: { speed: 1, damage: 1 }, dead: false,
   };
   w.enemies.push(e);
   return e;
@@ -68,7 +69,7 @@ function chase(w: World, e: Enemy, p: Player, speed: number, dt: number): void {
 /** Returns false if it ran into something. */
 function goDir(w: World, e: Enemy, nx: number, ny: number, speed: number, dt: number): boolean {
   const r = ENEMIES[e.type].radius;
-  const ox = e.x, oy = e.y, step = speed * TUNING.enemySpeed * dt;
+  const ox = e.x, oy = e.y, step = speed * TUNING.enemySpeed * e.mods.speed * dt;
   moveBody(w.floor, e, nx * step, ny * step, r);
   if (Math.abs(nx) > 0.2) e.facing = nx > 0 ? 1 : -1;
   e.moving = true;
@@ -116,9 +117,21 @@ function say(w: World, e: Enemy, line: string, color: number, dy = -70): void {
 
 // ------------------------------------------------------------------ shot patterns
 
+/** What makes this land's enemies fight differently (see LandTwist in src/data/floors.ts). */
+const twistOf = (w: World): LandTwist | undefined => THEMES[w.floor.def.theme]?.twist;
+
 type Shot = Partial<Projectile>;
 function shoot(w: World, e: Enemy, angle: number, speed: number, damage: number, o: Shot = {}) {
-  spawnProjectile(w, { look: ENEMIES[e.type].shot, spin: true, x: e.x, y: e.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, damage, radius: 6, life: 2.6, ...o });
+  const def = ENEMIES[e.type], tw = twistOf(w);
+  const extra: Shot = {};
+  if (tw) {
+    // every shot carries the land's twist: a guardian's by half, since it throws so many
+    speed *= tw.shotSpeed ?? 1;
+    if (tw.homing) extra.homing = tw.homing * (def.boss ? 0.5 : 1);
+    if (tw.shotEffect) { extra.effect = tw.shotEffect.effect; extra.effectTime = tw.shotEffect.time; }
+    if (tw.burn && rngOf(w).chance(def.boss ? tw.burn.bossChance : tw.burn.chance)) extra.leave = tw.burn.radius;
+  }
+  spawnProjectile(w, { look: def.shot, spin: true, x: e.x, y: e.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, damage, radius: 6, life: 2.6, ...extra, ...o });
 }
 function fan(w: World, e: Enemy, count: number, arc: number, speed: number, damage: number, base = aimAngle(e), o: Shot = {}) {
   for (let i = 0; i < count; i++) shoot(w, e, count === 1 ? base : base - arc / 2 + (arc * i) / (count - 1), speed, damage, o);
@@ -141,6 +154,45 @@ function roomSpot(w: World, e: Enemy, x: number, y: number, min: number, max: nu
     return { x: sx, y: sy };
   }
   return null;
+}
+
+/** A clear spot between min and max pixels from (x, y) that can be seen from there, outside the guardian room. */
+function openSpot(w: World, e: Enemy, x: number, y: number, min: number, max: number): { x: number; y: number } | null {
+  const rng = rngOf(w), f = w.floor, r = ENEMIES[e.type].radius + 6;
+  for (let i = 0; i < 12; i++) {
+    const a = rng.range(0, Math.PI * 2), d = rng.range(min, max);
+    const sx = x + Math.cos(a) * d, sy = y + Math.sin(a) * d;
+    if (inBossRoom(f, sx, sy) || blocked(f, sx, sy, r) || !clearLine(f, x, y, sx, sy)) continue;
+    return { x: sx, y: sy };
+  }
+  return null;
+}
+
+/** The dark wizard's land: a shooter that you get too close to steps through the air to somewhere else. */
+function tryBlink(w: World, e: Enemy, t: Player, d: number): void {
+  const blink = twistOf(w)?.blink;
+  if (!blink || e.bossRoom || d > blink.range || e.buffT > 0) return;
+  e.buffT = blink.every;
+  const spot = openSpot(w, e, t.x, t.y, 240, 340);
+  if (!spot) return;
+  w.events.push({ type: 'dash', x: e.x, y: e.y });
+  e.x = spot.x; e.y = spot.y;
+  w.events.push({ type: 'dash', x: e.x, y: e.y });
+}
+
+/** A guardian calls its guards back (owner, 2026-12-18: "I clear them super fast and then forget they were ever there"). */
+function callGuards(w: World, e: Enemy): void {
+  const f = w.floor, swarmer = THEMES[f.def.theme]?.swarmer;
+  if (e.called || !swarmer || !ENEMIES[swarmer]) return;
+  e.called = true;
+  const n = f.def.partySize ?? 4;
+  for (let i = 0; i < n; i++) {
+    const spot = roomSpot(w, e, e.x, e.y, 110, 300, false) ?? openGround(f, e.x, e.y);
+    const g = spawnEnemy(w, swarmer, spot.x, spot.y, e.level);
+    g.bossRoom = true; g.angry = true; g.state = 'chase';
+  }
+  w.events.push({ type: 'text', x: e.x, y: e.y - 96, text: 'THE GUARDS RETURN!', color: 0xffe14a });
+  w.events.push({ type: 'sound', name: 'bossRoom' });
 }
 
 // ------------------------------------------------------------------ one step for one enemy
@@ -196,6 +248,7 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
           setState(e, 'chase');
         }
       } else if (t) {
+        tryBlink(w, e, t, d);
         if (d > ai.range) chase(w, e, t, def.speed, dt);
         else if (e.cd <= 0 && sees(w, e, t)) { aimAt(e, t); setState(e, 'windup'); }
         else if (!sees(w, e, t)) chase(w, e, t, def.speed, dt);
@@ -204,16 +257,17 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
       break;
     }
     case 'lunger': {
+      const leap = twistOf(w)?.lunge ?? 1; // the spider lands: they leap from further away, and faster
       if (e.state === 'windup') {
         if (e.stateT >= ai.windup) setState(e, 'lunge');
       } else if (e.state === 'lunge') {
-        goDir(w, e, e.dirX, e.dirY, ai.lungeSpeed, dt);
+        goDir(w, e, e.dirX, e.dirY, ai.lungeSpeed * leap, dt);
         if (e.n === 0 && strike(w, e, def.radius + 4, ai.lungeDamage * dmg)) e.n = 1;
         if (e.state === 'lunge' && e.stateT >= ai.lungeTime) setState(e, 'dazed');
       } else if (e.state === 'dazed') {
         if (e.stateT >= ai.dazedTime) { setState(e, 'chase'); e.cd = 1.0; }
       } else if (t) {
-        if (d < ai.lungeRange && e.cd <= 0 && sees(w, e, t)) { aimAt(e, t); setState(e, 'windup'); }
+        if (d < ai.lungeRange * leap && e.cd <= 0 && sees(w, e, t)) { aimAt(e, t); setState(e, 'windup'); }
         else {
           // weave from side to side on the way in
           const v = dirToPlayer(w, e, t);
@@ -245,6 +299,7 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
         }
         if (e.n >= ai.streamCount) { e.cd = ai.cooldown * 1.2; setState(e, 'chase'); }
       } else if (t) {
+        tryBlink(w, e, t, d);
         if (d > ai.range || !sees(w, e, t)) chase(w, e, t, def.speed, dt);
         else if (e.cd <= 0) { aimAt(e, t); setState(e, 'windup'); }
         else if (d < ai.range * 0.5) goDir(w, e, (e.x - t.x) / d, (e.y - t.y) / d, def.speed, dt);
@@ -267,6 +322,7 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
           e.cd = ai.cooldown; setState(e, 'chase');
         }
       } else if (t) {
+        tryBlink(w, e, t, d);
         if (d > ai.range + 60) chase(w, e, t, def.speed, dt);
         else if (e.cd <= 0) setState(e, 'windup');
         else if (d < 150) goDir(w, e, (e.x - t.x) / d, (e.y - t.y) / d, def.speed, dt);
@@ -317,6 +373,7 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
     // ---------------------------------------------------------------- WARLORD
     case 'warlord': {
       if (e.phase === 1 && e.hp < e.maxHp * 0.5) { e.phase = 2; say(w, e, 'phase2', 0xffe14a); }
+      if (!e.called && e.hp < e.maxHp * ai.guardsAt) callGuards(w, e);
       const after = () => { e.cd = e.phase === 2 ? ai.phase2Cooldown : ai.attackCooldown; setState(e, 'chase'); };
       if (e.state === 'windup') {
         if (e.stateT >= ai.sprayWindup) {
@@ -329,6 +386,18 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
         if (e.stateT >= ai.boltWindup) {
           fan(w, e, ai.boltCount, ai.boltArc, ai.boltSpeed, ai.boltDamage * dmg, aimAngle(e), { bounces: ai.boltBounces, life: 3.4, radius: 7 });
           w.events.push({ type: 'sound', name: 'enemyShot' });
+          after();
+        }
+      } else if (e.state === 'barrageWind') {
+        if (t) aimAt(e, t);
+        if (e.stateT >= ai.barrageWindup) {
+          // a line of blasts walking out from the warlord (three lines below half health): step aside, not back
+          const lines = e.phase === 2 ? [-ai.barrageSplay, 0, ai.barrageSplay] : [0];
+          for (const off of lines) {
+            const a = aimAngle(e) + off;
+            for (let k = 1; k <= ai.barrageCount; k++) zone(w, e, e.x + Math.cos(a) * k * ai.barrageStep, e.y + Math.sin(a) * k * ai.barrageStep, ai.barrageRadius, ai.barrageDelay + k * ai.barrageGap, ai.barrageDamage * dmg);
+          }
+          w.events.push({ type: 'sound', name: 'lob' });
           after();
         }
       } else if (e.state === 'spinWind') {
@@ -351,7 +420,7 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
           aimAt(e, t);
           const r = rng.next();
           e.atk++;
-          setState(e, e.phase === 2 && e.atk % 3 === 0 ? 'spinWind' : r < 0.45 ? 'boltWind' : 'windup');
+          setState(e, e.phase === 2 && e.atk % 3 === 0 ? 'spinWind' : e.atk % 4 === 2 ? 'barrageWind' : r < 0.45 ? 'boltWind' : 'windup');
         } else if (d > 200) chase(w, e, t, def.speed, dt);
       }
       break;
@@ -382,6 +451,18 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
         goDir(w, e, e.dirX, e.dirY, ai.slashSpeed, dt);
         if (e.n === 0 && strike(w, e, def.radius + 8, ai.slashDamage * dmg)) e.n = 1;
         if (e.state === 'slash' && e.stateT >= ai.slashTime) { e.atk++; e.cd = 0.35; setState(e, 'chase'); }
+      } else if (e.state === 'crossWind') {
+        if (e.stateT >= ai.crossWindup) {
+          // crossing lines of blade strikes through where you stood (three lines when enraged), then straight into a slash
+          const lines = two ? 3 : 2, base = rng.range(0, Math.PI);
+          for (let l = 0; l < lines; l++) {
+            const a = base + (l * Math.PI) / lines;
+            for (let k = -ai.crossReach; k <= ai.crossReach; k++) zone(w, e, e.homeX + Math.cos(a) * k * ai.crossStep, e.homeY + Math.sin(a) * k * ai.crossStep, ai.crossRadius, ai.crossDelay + Math.abs(k) * 0.05, ai.crossDamage * dmg);
+          }
+          w.events.push({ type: 'sound', name: 'enemyFan' });
+          e.atk++;
+          if (t) { aimAt(e, t); setState(e, 'slashWind'); } else setState(e, 'chase');
+        }
       } else if (e.state === 'spiralWind') {
         if (e.stateT >= ai.spiralWindup) { setState(e, 'spiral'); e.a = rng.range(0, 6.28); }
       } else if (e.state === 'spiral') {
@@ -394,6 +475,7 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
         if (e.stateT >= ai.spiralTime) { e.atk++; e.cd = 0.6; setState(e, 'chase'); }
       } else if (t && e.cd <= 0) {
         if (e.atk % ai.spiralEvery === ai.spiralEvery - 1) setState(e, 'spiralWind');
+        else if (e.atk % ai.crossEvery === ai.crossEvery - 2) { e.homeX = t.x; e.homeY = t.y; setState(e, 'crossWind'); }
         else if (d < ai.slashRange && rng.chance(0.6)) { aimAt(e, t); setState(e, 'slashWind'); }
         else {
           const spot = roomSpot(w, e, t.x, t.y, ai.dartMin, ai.dartMax, true);
@@ -447,6 +529,21 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
           w.events.push({ type: 'sound', name: 'lob' });
           after();
         }
+      } else if (e.state === 'cage') {
+        if (e.stateT >= ai.cageWindup) {
+          // a ring of slowing cloud closes round you with one gap in it, and the middle goes off: get out through the gap
+          if (t) {
+            const gap = rng.int(0, ai.cageCount - 1);
+            for (let i = 0; i < ai.cageCount; i++) {
+              if (i === gap || i === (gap + 1) % ai.cageCount) continue;
+              const a = (i / ai.cageCount) * Math.PI * 2;
+              zone(w, e, t.x + Math.cos(a) * ai.cageRadius, t.y + Math.sin(a) * ai.cageRadius, ai.cageCloud, ai.cageDelay, ai.cloudDamage * dmg, { life: ai.cageTime, tick: ai.cageTick * dmg, effect: 'slow', effectTime: 0.6, look: 'cloud' });
+            }
+            zone(w, e, t.x, t.y, ai.cageBlast, ai.cageFuse, ai.cageDamage * dmg);
+          }
+          w.events.push({ type: 'sound', name: 'lob' });
+          after();
+        }
       } else if (e.state === 'curse') {
         if (t) aimAt(e, t);
         if (e.stateT >= ai.curseWindup) {
@@ -468,12 +565,12 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
       } else if (t) {
         if (e.phase === 1) {
           if (e.buffT <= 0) { e.buffT = ai.blinkEvery; setState(e, 'blink'); }
-          else if (e.cd <= 0) setState(e, ['orbs', 'clouds', 'curse'][e.atk % 3]);
+          else if (e.cd <= 0) setState(e, ['orbs', 'clouds', 'curse', 'cage'][e.atk % 4]);
           else if (d < 230) goDir(w, e, (e.x - t.x) / d, (e.y - t.y) / d, def.speed, dt);
           else if (d > 430 || !sees(w, e, t)) chase(w, e, t, def.speed, dt);
         } else if (e.cd <= 0) {
           aimAt(e, t);
-          const pick = e.atk % 4;
+          const pick = e.atk % 5;
           const beam = (angle: number, turn: number, life: number) => w.beams.push({
             id: newId(w), ownerId: e.id, angle, turn, delay: ai.beamWindup, life, width: ai.beamWidth, length: ai.beamLength, reach: ai.beamLength, damage: ai.beamDamage * dmg, color: def.color, dead: false,
           });
@@ -484,11 +581,12 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
             beam(a + ai.beamSpread, -ai.beamTurn, ai.beamTime);
             setState(e, 'beams');
           } else if (pick === 1) setState(e, 'orbs');
+          else if (pick === 4) setState(e, 'cage');
           else {
             beam(aimAngle(e) + Math.PI, ai.sweepTurn * (rng.chance(0.5) ? 1 : -1), ai.sweepTime);
             setState(e, 'sweep');
           }
-          if (e.state !== 'orbs') w.events.push({ type: 'sound', name: 'beamCharge' });
+          if (e.state !== 'orbs' && e.state !== 'cage') w.events.push({ type: 'sound', name: 'beamCharge' });
         } else if (d > 150) chase(w, e, t, ai.giantSpeed, dt);
       }
       break;
@@ -528,6 +626,26 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
           w.events.push({ type: 'sound', name: 'lob' });
           afterAttack();
         }
+      } else if (e.state === 'leapWind') {
+        if (e.stateT >= ai.leapWindup * fast) {
+          // it jumps: a circle shows where it will come down. Be somewhere else.
+          const land = t && !blocked(w.floor, t.x, t.y, def.radius + 4) ? { x: t.x, y: t.y } : roomSpot(w, e, t?.x ?? e.x, t?.y ?? e.y, 0, 160, false);
+          if (!land) afterAttack();
+          else {
+            e.homeX = land.x; e.homeY = land.y;
+            zone(w, e, land.x, land.y, ai.leapRadius, ai.leapAir, ai.leapDamage * dmg);
+            setState(e, 'leap');
+          }
+        }
+      } else if (e.state === 'leap') {
+        const left = ai.leapAir - e.stateT;
+        if (left > dt) { e.x += ((e.homeX - e.x) * dt) / left; e.y += ((e.homeY - e.y) * dt) / left; e.moving = true; }
+        else {
+          e.x = e.homeX; e.y = e.homeY;
+          ring(w, e, ai.leapRing, ai.leapRingSpeed, ai.fanDamage * dmg, rng.range(0, 1), { life: 2.4 });
+          w.events.push({ type: 'shockwave', x: e.x, y: e.y });
+          afterAttack();
+        }
       } else if (e.state === 'chargeWind') {
         if (t) aimAt(e, t);
         if (e.stateT >= ai.chargeWindup * fast) setState(e, 'charge');
@@ -551,8 +669,8 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
         } else if (e.cd <= 0) {
           const r = rng.next();
           aimAt(e, t);
-          if (d < 230) setState(e, r < 0.45 ? 'stompWind' : r < 0.75 ? 'chargeWind' : 'rainWind');
-          else setState(e, r < 0.35 ? 'fanWind' : r < 0.6 ? 'chargeWind' : r < 0.85 ? 'rainWind' : 'stompWind');
+          if (d < 230) setState(e, r < 0.4 ? 'stompWind' : r < 0.65 ? 'chargeWind' : r < 0.85 ? 'rainWind' : 'leapWind');
+          else setState(e, r < 0.28 ? 'fanWind' : r < 0.5 ? 'chargeWind' : r < 0.7 ? 'rainWind' : r < 0.92 ? 'leapWind' : 'stompWind');
         } else if (d > 70) chase(w, e, t, def.speed * (two ? 1.25 : 1), dt);
       }
       break;

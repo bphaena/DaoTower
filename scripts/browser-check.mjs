@@ -129,6 +129,31 @@ try {
   // ---------------------------------------------------------------- into the tower: the first land, combat
   await goTo('towerGate'); await sleep(200); await key('e'); await shot('tower-gate'); await key('1', 1500);
   check(await world((w) => w.loc.kind === 'tower' && w.loc.segment === 0 && w.loc.floor === 0 && w.floor.def.level === 1), 'The tower gate did not lead to the first floor of the first land');
+  // ---------------------------------------------------------------- V3 stage 1: the floor's key areas
+  await shot('tower-arrive');
+  check(await world((w) => w.floor.areas.length >= 6 && w.floor.areas.length === w.floor.def.areas.length), 'The floor should have every one of its key areas');
+  check(await world((w) => w.floor.tiles.includes(7)), 'The floor should have roads');
+  await god();
+  const areaOf = (act) => `w.floor.areas.find((a) => a.activity === '${act}')`;
+  const toArea = (act, dy = 70) => page.evaluate(`(() => { const w = window.__dst.world(), a = ${areaOf(act)}, p = w.players[0]; p.x = a.x; p.y = a.y + ${dy}; })()`);
+  const emptyArea = (act) => page.evaluate(`(() => { const w = window.__dst.world(), a = ${areaOf(act)}; for (const e of w.enemies) if (e.area === a.id) e.dead = true; })()`);
+  const areaIs = (act, state) => page.evaluate(`(() => { const w = window.__dst.world(); return ${areaOf(act)}.state === '${state}'; })()`);
+  await toArea('clear'); await sleep(700); await shot('area-camp');
+  check(await areaIs('clear', 'entered'), 'Walking into a camp should count as finding it');
+  check(await world((w) => { const a = w.floor.areas.find((q) => q.activity === 'clear'); return w.floor.props.find((q) => q.id === a.chests[0]).locked === true; }), 'A camp\'s chest should be sealed while its enemies live');
+  await emptyArea('clear'); await sleep(500); await shot('area-cleared');
+  check(await areaIs('clear', 'cleared') && await world((w) => w.run.areas === 1), 'Emptying a camp should clear it');
+  await world((w) => { const a = w.floor.areas.find((q) => q.activity === 'clear'), c = w.floor.props.find((q) => q.id === a.chests[0]), p = w.players[0]; w.pickups.length = 0; p.x = c.x; p.y = c.y + 48; });
+  await sleep(200); await key('e', 500);
+  check(await world((w) => { const a = w.floor.areas.find((q) => q.activity === 'clear'); return w.floor.props.find((q) => q.id === a.chests[0]).open === true; }), 'A cleared camp\'s chest should open');
+  await toArea('ambush', 40); await sleep(700); await shot('area-ambush');
+  check(await world((w) => { const a = w.floor.areas.find((q) => q.activity === 'ambush'); return a.wave === 1 && w.enemies.some((e) => e.area === a.id); }), 'Walking up to the bait should spring the ambush');
+  await emptyArea('ambush');
+  await toArea('seal'); await sleep(600); await emptyArea('seal'); await sleep(500); await shot('area-shrine');
+  check(await areaIs('seal', 'cleared'), 'Defeating a shrine\'s keepers should break its seal');
+  await mortal();
+  await world((w) => { const p = w.players[0]; p.x = w.floor.spawn.x; p.y = w.floor.spawn.y; p.maxHp = 100; p.hp = 100; });
+  await sleep(300);
   await page.mouse.move(900, 200);
   await page.keyboard.down('d'); await page.mouse.down(); await sleep(600);
   await page.keyboard.press('Shift'); await sleep(60); await shot('dash');
@@ -185,14 +210,22 @@ try {
   await key('Tab'); await shot('pause-gear'); await key('c'); await shot('pause-controls'); await key('Tab');
 
   // ---------------------------------------------------------------- chests and champions
-  await page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0], f = w.floor; const c = f.props.find((x) => x.kind === 'chest');
+  await page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0], f = w.floor; const c = f.props.find((x) => x.kind === 'chest' && x.area === undefined);
     for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { const tx = Math.floor(c.x / 48) + dx, ty = Math.floor(c.y / 48) + dy; if (f.tiles[ty * f.w + tx] === 0) { p.x = (tx + 0.5) * 48; p.y = (ty + 0.5) * 48; break; } } })()`);
   await sleep(400); await shot('chest'); await key('e', 500); await shot('chest-open');
-  check(await world((w) => w.run.chests === 1 && w.floor.props.some((x) => x.kind === 'chest' && x.open)), 'The chest did not open');
-  check(await world((w) => { const n = w.enemies.filter((e) => e.champion).length; return n >= 1 && n <= w.floor.def.champions; }), 'Every floor should have its champions');
+  check(await world((w) => w.run.chests === 2 && w.floor.props.some((x) => x.kind === 'chest' && x.area === undefined && x.open)), 'The chest did not open');
+  check(await world((w) => { const n = w.enemies.filter((e) => e.champion).length; return n >= 1; }), 'Every floor should have a champion, in its arena');
   await world((w) => { const e = w.enemies.find((x) => x.champion); const p = w.players[0]; p.x = e.x; p.y = e.y + 170; });
   await page.mouse.move(640, 230); await sleep(900); await shot('champion');
   await page.mouse.down(); await sleep(1500); await page.mouse.up();
+  // the arena's champion holds the key to the vault
+  check(await world((w) => { const a = w.floor.areas.find((q) => q.activity === 'vault'); return !a.doorOpen; }), 'The vault should start shut');
+  await toArea('elite', 110); await sleep(600); await shot('area-arena');
+  await emptyArea('elite'); await sleep(400);
+  check(await world((w) => w.floor.keys === 1), 'The arena\'s champion should leave the vault key');
+  await world((w) => { const a = w.floor.areas.find((q) => q.activity === 'vault'), i = a.door[1], p = w.players[0]; p.x = (i % w.floor.w + 0.5) * 48; p.y = (Math.floor(i / w.floor.w) + 1.6) * 48; });
+  await sleep(600); await shot('area-vault');
+  check(await world((w) => w.floor.areas.find((q) => q.activity === 'vault').doorOpen && w.floor.keys === 0), 'Bringing the key to the vault should open it');
 
   // ---------------------------------------------------------------- all five lands, every guardian
   const lands = await world((w) => w.run.order.length);
