@@ -342,3 +342,14 @@ These came to Claude written up in the review, so they are a summary of what I s
 - On swords cutting shots: "yes I like A as well but make sure it uses durability to do so otherwise I think it would become op. And maybe we give attacks tiers so a grey sword can't eat the final bosses attacks?" (**Built.**)
 - On swords, after the first version with hard tiers: "Make the chance of a sword eating a bullet based on the rarity, not a hard yes or no, higher tiers can do better. Like maybe we take the damage of the projectile against the damage of the sword and basically roll a dice. However a Heavenly sword against a regular mob attack should be like a 99% success rate. And make it so if you time your sword swing at the moment of a melee attack it does a \"riposte\" which blocks the melee attack and does back 1.25x the regular sword damage." (**Built.**)
 - On the hidden shop and blacksmith: "Yeah you can add the hidden shop and blacksmith whenever." (**Next to build.**)
+
+## New ideas before stage 2 (2026-12-18)
+
+None of these are built. They are in my words.
+
+- **An ancient chaotic magic system:** "a lord of mysteries style ancient chaotic magic system. Take potions, level up, become a god, chant rituals, have rituals chanted in your name, go too deep, become a monster, beat that monster in your innerworld as your true form, return to your self, be sick asf" (**Not placed.** Claude's note: it touches the true form, D-items on the inner world, and stage 2's crafting if potions come from there. Ask where it belongs before building any of it.)
+- **Weapon alt fires:** "Can we add weapon alt fires with swords being and ability that's like a lunging slash? I'd rather people have too many abilities to use than have any piece of gear be boring. (this one can come in limited form throughout.)" (**Not placed.** Allowed to arrive a little at a time.)
+- **Swords and the dash:** "Give swords buffs to your dash distance (and maybe you can hold the dash button to charge up a longer one?)" (**Not placed.**)
+- **Where balance lives:** "Balance happens in the heavenly realm, find a way to break ur world and you can breeze on through and sometimes get great stories." (A design rule, not a feature. Claude's reading: inside one world, overpowered builds are welcome and are not to be balanced away; real balance is for the heavenly realm. Confirm this reading with the owner.)
+- **Advanced difficulty menu:** "Advanced difficulty menu to customize game rules for testing purposes. (keep inventory, enemy health, loot rarities, etc)" (**Not placed.** Claude's note: sits beside GOD MODE and INSTAKILL on the pause screen, and may answer part of plan question 22 on what the difficulty settings mean.)
+- **Seeds:** "Seed picker for seeded runs." and "Run seeds" (**Not placed.** Claude's note: the game is already built on seeded randomness, so this is mostly showing the seed and letting the player type one.)
