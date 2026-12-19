@@ -57,7 +57,7 @@ export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number },
     return p;
   };
   const midX = Math.floor(w / 2);
-  const floor: Floor = { def, w, h, tiles, props, spawn: { x: center(midX), y: center(h - 3) }, time: 0, mercyT: 0, objectiveDone: false, bossAwake: false, gate: [], gateClosed: false, fightT: 0, areas: [], keys: 0, risers: [], stock: [] };
+  const floor: Floor = { def, w, h, tiles, props, spawn: { x: center(midX), y: center(h - 3) }, time: 0, mercyT: 0, webs: [], objectiveDone: false, bossAwake: false, gate: [], gateClosed: false, fightT: 0, areas: [], keys: 0, risers: [], stock: [] };
 
   if (def.kind === 'fight') {
     // a floor of rooms starts as solid rock, and the rooms are cut into it

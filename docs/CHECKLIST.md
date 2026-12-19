@@ -166,7 +166,7 @@ Last updated: 2026-12-18 (V2.1 on the main link; V3 stage 1 and the owner's foll
 | 1 | Floors worth exploring: key areas with something to do in each, roads, two floor styles (both kept), map markers, harder guardians, lands that fight differently | done, on the beta |
 | 1+ | Asked for after playing stage 1: robes and boots at the furnace; repair by refining with nothing sealed; swords cut shots and riposte | done, on the beta |
 | 1+ | A hidden shop and blacksmith on some floors | done, on the beta (about one floor in three; not on the map until found) |
-| 2 | Things to gather, a pack, a belt, crafting | in progress, on the beta: the menu pieces, one thing to gather on every floor, fruit from kicked scenery, the pack, the belt on keys 1 to 3, the workbench with food and qi fruits, the way back down. Still to build: monster blood potions |
+| 2 | Things to gather, a pack, a belt, crafting | built, on the beta: the menu pieces, one thing to gather on every floor, fruit from kicked scenery, the pack, the belt, the workbench with food and qi fruits, the way back down, monster blood tier 1 with the five true-monster forms, stronger enemies. Owed from the owner's answers: hard fights hidden behind puzzles on a first climb; tier 2 blood |
 | 3 | The big overworld | not started |
 | 4 | The economy, town growth, owning buildings | not started |
 | 5 | People you hire | not started |

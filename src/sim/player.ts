@@ -8,6 +8,8 @@ import { dist, levelDamageMult, moveBody, unarmedMult, wearArmor } from './core'
 import { effectiveStats, equip, wornStats } from './gear';
 import { doAction, interact } from './interact';
 import { buffAmount, stepBuffs, useBelt } from './belt';
+import { bloodSpeed } from './blood';
+import { stepForm, transform } from './forms';
 import { shakeScenery } from './gather';
 import { center } from './map';
 import { type InputCmd, type Player, type World } from './types';
@@ -21,6 +23,7 @@ export function endParry(p: Player): void {
 export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void {
   p.invuln -= dt; p.hurtT -= dt; p.fireCd -= dt; p.kickCd -= dt; p.swingT -= dt; p.riposteT -= dt;
   stepBuffs(p, dt);
+  stepForm(w, p, dt);
   p.artCd -= dt; p.parryCd -= dt; p.parryFlash -= dt; p.slowT -= dt; p.weakT -= dt; p.switchT -= dt; p.tickT -= dt;
   if (p.parryT > 0) {
     p.parryT -= dt;
@@ -56,7 +59,7 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
     p.dashT -= dt;
     moveBody(f, p, p.dashX * DASH.speed * dt, p.dashY * DASH.speed * dt, PLAYER.radius);
   } else if (p.moving) {
-    const speed = PLAYER.speed * (1 + worn.speed) * (1 + KILL_REWARD.speedBonus * boost) * (p.charge > 0 ? 0.75 : 1) * (p.slowT > 0 ? DEBUFFS.slowMult : 1) * (1 + buffAmount(p, 'swift'));
+    const speed = PLAYER.speed * (1 + worn.speed) * (1 + KILL_REWARD.speedBonus * boost) * (p.charge > 0 ? 0.75 : 1) * (p.slowT > 0 ? DEBUFFS.slowMult : 1) * (1 + buffAmount(p, 'swift')) * bloodSpeed(p);
     moveBody(f, p, mx * speed * dt, my * speed * dt, PLAYER.radius);
   }
 
@@ -146,6 +149,9 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
       }
     }
   }
+
+  // --- your true monster: a quick transformation
+  if (cmd.form && !p.menu) transform(w, p);
 
   // --- the belt: eat what is on key 1, 2 or 3
   if (cmd.belt && !p.menu) useBelt(w, p, cmd.belt - 1);

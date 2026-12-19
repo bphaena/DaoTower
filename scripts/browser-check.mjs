@@ -283,6 +283,22 @@ try {
     await world((w) => { const p = w.players[0], q = w.floor.props.find((x) => x.kind === 'arrival'); p.x = q.x; p.y = q.y - 40; });
     await sleep(400); await shot('way-down-prompt'); await key('e', 900); await shot('way-down-arrived');
     check(await world((w) => w.loc.floor === 0 && w.floor.again === true && w.floor.props.filter((q) => q.kind === 'chest').every((q) => q.open)), 'E at the pad should lead to the floor below, with its chests already empty');
+    // V3 stage 2: monster blood. Drink the last potion of this land from the belt, become its true monster, press V.
+    const land = await world((w) => w.floor.def.theme);
+    await world((w) => {
+      const p = w.players[0], theme = w.floor.def.theme, n = w.run.order.length && w.floor && Object.keys(p).length ? 0 : 0;
+      const floors = (theme === 'demons' || theme === 'spire') ? 5 : 4;
+      p.blood = { [theme]: Array.from({ length: floors - 1 }, (_, i) => i) };
+      const id = 'blood_' + theme + '_' + (floors - 1);
+      p.pack = { ...p.pack, [id]: 1 }; p.belt = [id, null, null]; p.beltCd = 0; w.enemies = [];
+      return n;
+    });
+    await sleep(300); await shot('blood-on-belt'); await key('1', 900); await shot('true-monster');
+    check(await world((w) => w.players[0].form === w.floor.def.theme), `Drinking the last ${land} potion should make you its true monster`);
+    await key('Tab'); await key('c'); await shot('pause-true-monster'); await key('Tab');
+    await key('v', 500); await shot('transformed');
+    check(await world((w) => w.players[0].formT > 0), 'V should transform a true monster');
+    await world((w) => { const p = w.players[0]; p.blood = {}; p.form = null; p.formT = 0; p.formCd = 0; p.maxHp = 100000; p.hp = 100000; });
     await page.evaluate('window.__dst.enterTower(0, 0)'); await sleep(900);
   }
 

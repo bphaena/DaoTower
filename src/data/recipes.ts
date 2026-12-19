@@ -6,12 +6,13 @@
 // - QI FRUITS (also made there) refill qi or make you stronger, faster or tougher for a while.
 // Each land's floors give the makings of that land's food and qi fruits, so every thing gathered has a use.
 
+import { BLOODS, bloodText } from './blood';
 import { RESOURCES, type ResourceDef } from './resources';
 
 export type BuffKind = 'might' | 'swift' | 'guard';
 
 /** What eating one does. Fractions are of your full health; qi is in full charges of each ranged weapon you carry. */
-export interface UseDef { heal?: number; qi?: number; buff?: BuffKind; seconds?: number }
+export interface UseDef { heal?: number; qi?: number; buff?: BuffKind; seconds?: number; blood?: boolean } // blood: a monster's blood, drunk once and for good
 
 export interface RecipeDef { id: string; needs: Record<string, number>; makes: number }
 
@@ -48,7 +49,7 @@ export const MADE: Record<string, ResourceDef> = Object.fromEntries([
 ].map((d) => [d.id, d]));
 
 /** Everything a pack can hold: what is found and what is made. */
-export const THINGS: Record<string, ResourceDef> = { ...RESOURCES, ...MADE };
+export const THINGS: Record<string, ResourceDef> = { ...RESOURCES, ...MADE, ...BLOODS };
 
 const meal: UseDef = { heal: MEAL };
 const qi: UseDef = { qi: 1, buff: 'might', seconds: LAST };
@@ -62,6 +63,7 @@ export const USES: Record<string, UseDef> = {
   brimfruit: qi, dustfruit: qi, glowfruit: qi, shellfruit: qi, chalkfruit: qi,
   hornfruit: swift, waxfruit: swift, paintfruit: swift, venomfruit: swift, inkfruit: swift,
   ashfruit: guard, silverfruit: guard,
+  ...Object.fromEntries(Object.keys(BLOODS).map((id) => [id, { blood: true }])),
 };
 
 const recipe = (id: string, needs: Record<string, number>): RecipeDef => ({ id, needs, makes: 1 });
@@ -79,6 +81,7 @@ export const RECIPES: RecipeDef[] = [
 export function useText(id: string): string {
   const u = USES[id];
   if (!u) return '';
+  if (u.blood) return bloodText(id);
   const parts: string[] = [];
   if (u.heal) parts.push(`heals ${Math.round(u.heal * 100)}% of your health`);
   if (u.qi) parts.push('refills your qi');

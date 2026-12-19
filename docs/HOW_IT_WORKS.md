@@ -24,7 +24,8 @@ Every number below lives in `src/data/` and can be changed without touching the 
 | Shift | dash: you cannot be hurt mid-dash |
 | Space | parry: press just before a hit lands |
 | Q | switch weapon (an empty slot is your fists) |
-| 1, 2, 3 | eat what is in that place on your belt |
+| 1, 2, 3 | eat or drink what is in that place on your belt |
+| V | transform, once you are a true monster |
 | E | use, talk, pick up, open a chest, close a menu. In your house: put furniture on the spot you face |
 | G | use your robe's art, if it has one |
 | Esc, P or Tab | pause (there is a RESUME button too), and see everything about your weapons, robe and boots (C there shows the controls) |
@@ -225,6 +226,28 @@ The mirror by the wall changes how you look. The house belongs to that world: a 
   - in the Demon Lands and the Black Spire, a **qi fruit** from the fourth floor: heals 15% and 30% less damage taken for 45 seconds.
 - Buffs that are on you are listed above the belt with their seconds left. The same buff does not stack: eating another only tops its time back up.
 
+**Monster blood and the true monster** (the owner's idea, 2026-12-18; V3 stage 2).
+
+- **Every guardian leaves its floor's blood potion**, the ruler too: Blood of the Demon I to V, Blood of the Dead I to IV, and so on. It lies where the guardian fell and does not fade. Walk over it and it goes to your pack and onto your belt; press its key (1, 2 or 3) to drink.
+- **Drinking is for good** (for this life) and works **everywhere**: a little more damage against everything, and a lot more against that land's own kind (everything that lives in that land). A whole land's blood is worth +8% against everything and +40% against its kind.
+- **A land's first potion gives far less than its last.** The shares grow with the square of the floor: of a 5-floor land the potions give 2%, 7%, 16%, 29% and 45% of the whole.
+- Each potion can be drunk once. A guardian you have already drunk from leaves no more.
+- **Drink a land's whole set, in any order, and you become its TRUE MONSTER.** One a life for now: the first you complete. Blood of other lands still counts as blood.
+- A true monster's stats are always on, its bonus against its own kind falls to +10%, and **V** transforms you for 10 seconds (then 60 seconds of rest):
+
+| Land | You become | Always | Drawback | V: the form |
+|---|---|---|---|---|
+| Demon Lands | True Demon | +15% damage | healing works 25% less on you | hits set enemies on fire (60% of the hit again over 3 seconds) |
+| Lands of the Dead | True Undead | +15% health | 10% slower | every hit heals 2% of your health; you cannot drop below 1 health |
+| Sunken Mire | True Orc | +15% melee and kick damage | ranged weapons waste 15% of their qi | you grow; blows and kicks hit twice as hard and throw enemies back |
+| Silk Deeps | True Spider | +10% speed | 10% less health | 50% faster, leaving webs that slow enemies to under half speed |
+| Black Spire | True Arcane | +20% qi (one shot in six is free) | you take 10% more damage | shots cost no qi and pass through 2 more enemies |
+
+- **To make up for it, enemies are stronger** (owner: "C"): everything in the tower has 10% more health and hits 10% harder than before. And a floor you **walk back down to** is *awakened*: 60% more health and 30% harder hits on everything, and its guardian's weapon is twice as lucky and may be one tier better than that floor normally allows.
+- The game can still be finished without drinking anything: the automated player does it.
+- Your pack tab shows the blood you have drunk and, once you are one, your true monster.
+- **Not built yet:** tier 2 potions (the owner: gated by an easter egg and/or crafting); the extra-hard fights of a first climb hidden behind puzzles; changing resistances and weaknesses; potions earned through stories.
+
 **The way back down** (owner, 2026-12-18).
 
 - On every floor of a land but its first, the pad you arrive on is also **the way back down**. Walk a few steps away from it, come back, and press **E**. (It does nothing until you have stepped away, so the E that brought you up cannot bounce you back.)
@@ -344,7 +367,7 @@ After the fifth ruler, the portal asks whether to ascend. Ascending writes the l
 | `tests/` | `sim.test.ts` checks the rules; `bot.test.ts` runs an automated player through all five lands to ascension. |
 | `scripts/` | `browser-check.mjs` builds its own copy of the game and plays it in a real browser; `build-site.mjs` builds main + beta + old versions; `live-check.mjs` checks the published game. |
 
-The floor's key areas are placed by `sim/layout.ts` (both styles) and run by `sim/areas.ts` (who lives in them, the activities, the vault key). Adding a kind of area is a letter grid and a line per land in `data/areas.ts`. The hidden market is one more kind of area (`hideout` in `data/areas.ts`, with its numbers in `HIDEOUT`); `sim/hideout.ts` decides which floors have one, what the merchant sells and what the smith charges. Things to gather are a table in `data/resources.ts`; `sim/gather.ts` puts the gathering spots on a floor and handles E and kicks, and `sim/inventory.ts` is the pack. The menu toolkit (`game/ui.ts`, with its plain arithmetic in `game/wrap.ts`) has tabs, wrapped text and scrolling lists for every menu to share. What can be eaten and the recipes are `data/recipes.ts`; `sim/belt.ts` is eating and buffs, `sim/crafting.ts` the workbench, `game/menus/craftMenu.ts` its menu.
+The floor's key areas are placed by `sim/layout.ts` (both styles) and run by `sim/areas.ts` (who lives in them, the activities, the vault key). Adding a kind of area is a letter grid and a line per land in `data/areas.ts`. The hidden market is one more kind of area (`hideout` in `data/areas.ts`, with its numbers in `HIDEOUT`); `sim/hideout.ts` decides which floors have one, what the merchant sells and what the smith charges. Things to gather are a table in `data/resources.ts`; `sim/gather.ts` puts the gathering spots on a floor and handles E and kicks, and `sim/inventory.ts` is the pack. The menu toolkit (`game/ui.ts`, with its plain arithmetic in `game/wrap.ts`) has tabs, wrapped text and scrolling lists for every menu to share. What can be eaten and the recipes are `data/recipes.ts`; `sim/belt.ts` is eating and buffs, `sim/crafting.ts` the workbench, `game/menus/craftMenu.ts` its menu. Monster blood is `data/blood.ts` (every number and the five forms), `sim/blood.ts` (what it is worth: sums only) and `sim/forms.ts` (dropping, drinking, transforming, fire and webs).
 
 Adding a theme means: a tile set and a theme entry in `floors.ts`, its areas in `areas.ts`, its enemies in `enemies.ts` (each picks one of the ten behaviours), its floors in a segment, and looks for the new enemies in `manifest.ts`. No new rules code.
 

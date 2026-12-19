@@ -11,7 +11,9 @@ import { SEGMENTS } from '../data/floors';
 import { RARITY_MAX } from '../data/rarities';
 import { STAT_LINES, WEAPON_BASES } from '../data/weapons';
 import { isArmor, refreshMaxHp } from './gear';
+import { FORMS, bloodCount } from '../data/blood';
 import { cleanBelt } from './belt';
+import { hasAllBlood } from './blood';
 import { cleanPack, type Pack } from './inventory';
 import { blankWorld, cleanLook, landOrder, loadFloor, makePlayer, type FloorDrop } from './world';
 import { lifeValue } from './trueform';
@@ -23,6 +25,7 @@ export interface SavedPlayer {
   hp: number; maxHp: number; gems: number; level: number; xp: number; kills: number;
   pack: Pack; // what you have gathered
   belt: (string | null)[];
+  blood: Record<string, number[]>; form: string | null;
 }
 export interface SavedRun {
   run: Run;
@@ -56,7 +59,7 @@ export function toSave(w: World): SaveData {
       loc: w.loc,
       players: w.players.map((p) => ({
         weapon: p.weapon, offhand: p.offhand, robe: p.robe, boots: p.boots, look: p.look, boon: p.boon,
-        hp: p.dead ? p.maxHp : p.hp, maxHp: p.maxHp, gems: p.gems, level: p.level, xp: p.xp, kills: p.kills, pack: p.pack, belt: p.belt,
+        hp: p.dead ? p.maxHp : p.hp, maxHp: p.maxHp, gems: p.gems, level: p.level, xp: p.xp, kills: p.kills, pack: p.pack, belt: p.belt, blood: p.blood, form: p.form,
       })),
       drops: w.pickups.filter((k) => k.keep && (k.gear || k.armor || k.pack) && !k.dead).map((k) => (k.pack ? { x: k.x, y: k.y, pack: k.pack } : { x: k.x, y: k.y, item: (k.armor ?? k.gear)! })),
       nextId: w.nextId,
@@ -91,6 +94,18 @@ function v2to3(d: any): void {
   for (const r of Array.isArray(d.records) ? d.records : []) if (r && typeof r === 'object' && typeof r.areas !== 'number') r.areas = 0;
   const run = d.run?.run;
   if (run && typeof run === 'object' && typeof run.areas !== 'number') run.areas = 0;
+}
+
+/** Monster blood as it was saved, made safe: for each real land, real floor numbers, once each. */
+function cleanBlood(raw: unknown): Record<string, number[]> {
+  const out: Record<string, number[]> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [theme, list] of Object.entries(raw as Record<string, unknown>)) {
+    if (!FORMS[theme] || !Array.isArray(list)) continue;
+    const ok = [...new Set(list.filter((i) => Number.isInteger(i) && i >= 0 && i < bloodCount(theme)))].sort((a, b) => a - b);
+    if (ok.length) out[theme] = ok;
+  }
+  return out;
 }
 
 /** Version 3 (V3 stage 1) -> version 4 (V3 stage 2: things to gather). Everyone gains an empty pack. */
@@ -172,6 +187,9 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
     p.robe = sp.robe ?? null; p.boots = sp.boots ?? null; p.boon = sp.boon ?? 0;
     p.pack = cleanPack(sp.pack);
     p.belt = cleanBelt(sp.belt);
+    p.blood = cleanBlood(sp.blood);
+    p.form = typeof sp.form === 'string' && FORMS[sp.form] && hasAllBlood(p, sp.form) ? sp.form : null;
+    p.formT = 0; p.formCd = 0; p.webT = 0;
     refreshMaxHp(p);
     p.hp = Math.max(1, Math.min(p.maxHp, sp.hp));
     w.players.push(p);

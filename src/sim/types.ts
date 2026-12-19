@@ -103,6 +103,9 @@ export interface Player {
   deathX: number; deathY: number;
   menu: MenuState;
   kills: number;
+  blood: Record<string, number[]>; // monster blood drunk: for each land, which floors' potions (src/sim/blood.ts)
+  form: string | null; // the true monster you have become (a land's theme); one a life for now
+  formT: number; formCd: number; webT: number; // transformed for this long; ready again in this long
   belt: (string | null)[]; // three kinds of thing to eat, on keys 1 to 3 (src/sim/belt.ts)
   beltCd: number;
   buffs: { might: number; swift: number; guard: number }; // seconds left of each (from qi fruits)
@@ -125,6 +128,8 @@ export interface Ally {
 
 export interface Enemy {
   id: number;
+  burnT?: number; burnDps?: number; burnTick?: number; // set alight by a demon form
+  webbed?: boolean; // standing in a web this step
   type: string;
   level: number;
   x: number; y: number;
@@ -318,6 +323,7 @@ export interface Floor {
   bossAwake: boolean; // has the guardian room fight started
   areas: AreaState[];
   keys: number; // vault keys the party holds on this floor
+  webs: { id: number; x: number; y: number; life: number }[]; // left by a spider form: enemies in one are slowed
   risers: { type: string; level: number; x: number; y: number; t: number; area: number }[]; // the dead, about to rise again
   stock: ShopItem[]; // what the hidden merchant of this floor has for sale (empty when there is none)
 }
@@ -407,6 +413,8 @@ export type SimEvent =
   | { type: 'riposte'; x: number; y: number }
   | { type: 'area'; id: number; what: 'entered' | 'cleared' | 'ambush' | 'key' | 'vault' }
   | { type: 'gather'; id: string; n: number; x: number; y: number; playerId: number } // something went into a pack
+  | { type: 'trueMonster'; theme: string; playerId: number }
+  | { type: 'form'; theme: string; x: number; y: number; playerId: number }
   | { type: 'eat'; id: string; x: number; y: number; playerId: number }
   | { type: 'shake'; x: number; y: number } // a kick shook a piece of scenery
   | { type: 'props' } // the furniture changed: redraw it
@@ -448,6 +456,7 @@ export interface InputCmd {
   dash: boolean;
   parry: boolean;
   switchWeapon: boolean;
+  form: boolean; // transform into your true monster
   belt: number; // 1, 2 or 3 = eat what is in that place on your belt; 0 = nothing
   reload: boolean;
   interact: boolean;
@@ -455,7 +464,7 @@ export interface InputCmd {
 }
 
 export function emptyInput(): InputCmd {
-  return { moveX: 0, moveY: 0, aimX: 0, aimY: 0, fire: false, kick: false, art: false, dash: false, parry: false, switchWeapon: false, belt: 0, reload: false, interact: false, actions: [] };
+  return { moveX: 0, moveY: 0, aimX: 0, aimY: 0, fire: false, kick: false, art: false, dash: false, parry: false, switchWeapon: false, form: false, belt: 0, reload: false, interact: false, actions: [] };
 }
 
 export interface World {

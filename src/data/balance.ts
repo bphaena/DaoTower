@@ -19,9 +19,9 @@ export const PLAYER = {
 
 // One overall dial. 1 = as designed. Raise or lower these to make the whole game harder or easier.
 export const TUNING = {
-  enemyHp: 1,
+  enemyHp: 1.1, // owner, 2026-12-18: a little stronger everywhere, to make up for monster blood
   bossHp: 2, // guardians and rulers have this much more health on top (owner, 2026-12-18: "about 2x")
-  enemyDamage: 1,
+  enemyDamage: 1.1,
   bossDamage: 1.25, // guardians and rulers hit this much harder (owner, 2026-12-18: harder bosses, but no more health)
   enemySpeed: 1,
 };

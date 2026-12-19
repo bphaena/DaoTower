@@ -8,6 +8,7 @@ import { THEMES } from '../data/floors';
 import { RARITIES } from '../data/rarities';
 import { GEAR_TUNING, WEAPON_BASES } from '../data/weapons';
 import { blocked, damagePlayer, dist, enemyRadius, explodeAt, healPlayer, hitPower, hurtEnemy, levelDamageMult, moveBody, newId, parrySuccess, rngOf, spawnPickup, spawnProjectile, unarmedMult, wallBetween, wearArmor } from './core';
+import { bloodKnockback, bloodMelee, bloodPierce, shotCost } from './blood';
 import { tryCounter } from './enemies';
 import { effectiveStats, type EffectiveStats } from './gear';
 import { inBossRoom, tileAtWorld, tileHeight } from './map';
@@ -85,6 +86,7 @@ export interface Swing { range: number; arc: number; damage: number; knockback: 
 
 /** A melee swing, punch or kick: hits every enemy inside an arc in front of the player. */
 export function meleeHit(w: World, p: Player, s: Swing): void {
+  s = { ...s, damage: s.damage * bloodMelee(p), knockback: s.knockback * bloodKnockback(p) };
   p.swingT = 0.14;
   w.events.push({ type: 'swing', x: p.x, y: p.y, aim: p.aim, range: s.range, arc: s.arc, kind: s.kind });
   for (const e of w.enemies) {
@@ -134,7 +136,7 @@ export function cutShots(w: World, p: Player, g: Gear, st: EffectiveStats): void
 export function fireShot(w: World, p: Player, g: Gear, st: EffectiveStats, mult: number, full = false): void {
   const rng = rngOf(w);
   const base = WEAPON_BASES[g.baseId];
-  g.mag--;
+  g.mag = Math.max(0, g.mag - (p.form ? shotCost(p, rng.next()) : 1));
   wearDown(w, p, g, st);
   const mx = p.x + Math.cos(p.aim) * 18, my = p.y + Math.sin(p.aim) * 18;
   const spread = st.spread + p.bloom;
@@ -146,7 +148,7 @@ export function fireShot(w: World, p: Player, g: Gear, st: EffectiveStats, mult:
     spawnProjectile(w, {
       kind, look: base.shot, spin: !!base.explode || !!base.bounces, fromPlayer: true, ownerId: p.id, x: mx, y: my,
       vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
-      damage: st.damage * mult * levelDamageMult(p), radius: st.bulletRadius, life: st.range, pierce: st.pierce, bounces: st.bounces,
+      damage: st.damage * mult * levelDamageMult(p), radius: st.bulletRadius, life: st.range, pierce: st.pierce + bloodPierce(p), bounces: st.bounces,
       knockback: st.knockback, explode: st.explodeRadius, charged: full, critBonus: st.critBonus, lifesteal: st.lifesteal,
     });
   }

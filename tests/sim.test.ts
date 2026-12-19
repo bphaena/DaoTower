@@ -20,7 +20,7 @@ import * as raritiesData from '../src/data/rarities';
 import { RARITIES } from '../src/data/rarities';
 import * as weaponsData from '../src/data/weapons';
 import { GEAR_TUNING, TRAITS, WEAPON_BASES } from '../src/data/weapons';
-import { blocked, damagePlayer, enemyDamageMult, gainXp, hurtEnemy, killEnemy, realmName, spawnPickup, xpToNext } from '../src/sim/core';
+import { blocked, damagePlayer, enemyDamageMult, gainXp, healPlayer, hurtEnemy, killEnemy, realmName, spawnPickup, xpToNext } from '../src/sim/core';
 import { cutChance } from '../src/sim/combat';
 import { spawnEnemy } from '../src/sim/enemies';
 import { applyArmorRefine, applyRefine, armorSeals, armorStats, effectiveStats, isArmor, makeArmor, makeGear, maxHpOf, rarityCap, refineCost, refineCostOf, rollArmorRefine, rollItem, rollRefine, toggleSeal, traitPool, wornStats } from '../src/sim/gear';
@@ -29,6 +29,8 @@ import { clampScroll, wrapText } from '../src/game/wrap';
 import { Rng } from '../src/sim/rng';
 import { emptySave, fromSave, migrate, toSave } from '../src/sim/save';
 import { BELT, BUFFS, MADE, RECIPES, THINGS, USES, useText } from '../src/data/recipes';
+import { AWAKENED, BLOOD, BLOODS, FORMS, FORM_POWER, bloodCount, bloodId, bloodShare } from '../src/data/blood';
+import { bloodDamage, drinkBlood, goDown, hasAllBlood, inForm } from '../src/sim/sim';
 import { addToPack, canCraft, canGoDown, floorResource, packCount, packList, setBelt, takeFromPack } from '../src/sim/sim';
 import { allSegmentsCleared, areaHint, createWorld, enterTower, floorLevel, healCost, hideoutOf, interactTarget, keeperName, landOrder, questAreas, repairCost, repairPrice, segmentAt, step, totalFloors } from '../src/sim/sim';
 import { lifeValue, trueForm } from '../src/sim/trueform';
@@ -2335,5 +2337,194 @@ describe('V3 stage 2: the way back down', () => {
     expect(w2.floor.again).toBeFalsy();
     data.run.run.reach = { segment: 'x', floor: 99 };
     expect(fromSave(migrate(data)!, 1)!.run.reach).toEqual({ segment: 0, floor: 2 });
+  });
+});
+
+describe('V3 stage 2: monster blood and the true monster', () => {
+  const lone = (seed = 3) => { const w = createWorld(seed, 'normal'); return { w, p: w.players[0] }; };
+  /** drink a land's potions straight from the pack */
+  const drinkAll = (w: World, p: World['players'][0], theme: string, upTo = bloodCount(theme)) => { for (let i = 0; i < upTo; i++) drinkBlood(w, p, bloodId(theme, i)); };
+
+  it('every guardian has a potion; a land\'s first gives far less than its last; the shares add up to the whole', () => {
+    for (const sg of SEGMENTS) {
+      expect(FORMS[sg.theme], sg.theme).toBeTruthy();
+      expect(bloodCount(sg.theme)).toBe(sg.floors.length);
+      let sum = 0;
+      sg.floors.forEach((_f, i) => { expect(BLOODS[bloodId(sg.theme, i)]).toBeTruthy(); expect(THINGS[bloodId(sg.theme, i)].kind).toBe('blood'); expect(useText(bloodId(sg.theme, i))).toContain('for good'); sum += bloodShare(sg.theme, i); });
+      expect(sum).toBeCloseTo(1, 6);
+      expect(bloodShare(sg.theme, sg.floors.length - 1)).toBeGreaterThan(bloodShare(sg.theme, 0) * 10);
+    }
+    expect(missingAssets()).toEqual([]);
+  });
+
+  it('a guardian leaves its floor\'s blood; drinking it is for good, once, and makes you hit that kind harder', () => {
+    const { w, p } = lone();
+    enterTower(w, 0, 1);
+    const theme = w.floor.def.theme, id = bloodId(theme, 1);
+    clearFloor(w);
+    const pk = w.pickups.find((k) => k.res === id)!;
+    expect(pk.keep).toBe(true);
+    pk.age = 9999; run(w, {}, 3);
+    expect(pk.dead).toBe(false); // it waits for you
+    p.x = pk.x; p.y = pk.y; run(w, {}, 30);
+    expect(packCount(p, id)).toBe(1);
+    expect(p.belt).toContain(id);
+    const before = bloodDamage(p, theme);
+    expect(before).toBe(1);
+    run(w, { belt: p.belt.indexOf(id) + 1 });
+    expect(p.blood[theme]).toEqual([1]);
+    expect(packCount(p, id)).toBe(0);
+    expect(p.belt).not.toContain(id);
+    expect(p.form).toBe(null);
+    const share = bloodShare(theme, 1);
+    expect(bloodDamage(p, theme)).toBeCloseTo(1 + BLOOD.all * share + BLOOD.kind * share, 6);
+    expect(bloodDamage(p, 'overworld')).toBeCloseTo(1 + BLOOD.all * share, 6);
+    // a second one cannot be drunk, and the guardian does not leave another
+    addToPack(p, id); setBelt(p, 0, id);
+    run(w, {}, 120); run(w, { belt: 1 });
+    expect(packCount(p, id)).toBe(1);
+    takeFromPack(p, id);
+    enterTower(w, 0, 1); clearFloor(w);
+    expect(w.pickups.some((k) => k.res === id)).toBe(false);
+    // the real thing: a hit on this land's kind is that much bigger
+    const e = spawnEnemy(w, 'brute', p.x + 60, p.y, 1); e.hp = e.maxHp = 1e6;
+    let min = 1e9; for (let i = 0; i < 40; i++) min = Math.min(min, hurtEnemy(w, e, 1000, p));
+    expect(min).toBe(Math.round(1000 * bloodDamage(p, theme)));
+  });
+
+  it('the whole of a land\'s blood, in any order, makes you its true monster: one a life', () => {
+    const { w, p } = lone();
+    const n = bloodCount('demons');
+    for (const i of [n - 1, 0, 2]) drinkBlood(w, p, bloodId('demons', i));
+    expect(p.form).toBe(null);
+    w.events.length = 0;
+    for (let i = 0; i < n; i++) drinkBlood(w, p, bloodId('demons', i));
+    expect(hasAllBlood(p, 'demons')).toBe(true);
+    expect(p.form).toBe('demons');
+    expect(w.events.some((e) => e.type === 'trueMonster' && e.theme === 'demons')).toBe(true);
+    // better stats, always on; a smaller bonus against its own kind; nothing more against the rest
+    expect(bloodDamage(p, 'undead')).toBeCloseTo(1 + FORMS.demons.damage!, 6);
+    expect(bloodDamage(p, 'demons')).toBeCloseTo(1 + FORMS.demons.damage! + BLOOD.trueKind, 6);
+    // the drawback: healing works less
+    p.hp = 1; healPlayer(p, 40);
+    expect(p.hp).toBeCloseTo(1 + 40 * 0.75, 6);
+    // a second land's blood still counts, but you stay what you are
+    drinkAll(w, p, 'undead');
+    expect(p.form).toBe('demons');
+    expect(bloodDamage(p, 'undead')).toBeCloseTo(1 + FORMS.demons.damage! + BLOOD.all + BLOOD.kind, 6);
+    // health forms change your health at once
+    const b = lone(), hp = b.p.maxHp;
+    drinkAll(b.w, b.p, 'spiders');
+    expect(b.p.maxHp).toBe(Math.round(hp * 0.9));
+    const c = lone();
+    drinkAll(c.w, c.p, 'undead');
+    expect(c.p.maxHp).toBe(Math.round(hp * 1.15));
+  });
+
+  it('V transforms you for a few seconds, then it must rest', () => {
+    const { w, p } = lone();
+    run(w, { form: true });
+    expect(p.formT).toBe(0); // not a true monster: nothing happens
+    drinkAll(w, p, 'spire');
+    w.events.length = 0;
+    run(w, { form: true });
+    expect(inForm(p, 'spire')).toBe(true);
+    expect(w.events.some((e) => e.type === 'form')).toBe(true);
+    run(w, {}, Math.round((BLOOD.formTime - 1) * 60));
+    expect(inForm(p)).toBe(true);
+    run(w, {}, 90);
+    expect(inForm(p)).toBe(false);
+    run(w, { form: true });
+    expect(inForm(p)).toBe(false); // resting
+    run(w, {}, Math.round(BLOOD.formCooldown * 60));
+    run(w, { form: true });
+    expect(inForm(p)).toBe(true);
+  });
+
+  it('each form does what it says', () => {
+    const on = (theme: string) => { const { w, p } = lone(); enterTower(w, 0, 0); w.enemies = []; w.floor.areas = []; drinkAll(w, p, theme); run(w, { form: true }); expect(inForm(p, theme)).toBe(true); return { w, p }; };
+    const dummy = (w: World, x: number, y: number) => { const e = spawnEnemy(w, 'brute', x, y, 1); e.hp = e.maxHp = 1e6; e.state = 'idle'; return e; };
+    { // demon: hits set enemies alight, and the fire keeps hurting
+      const { w, p } = on('demons'), e = dummy(w, p.x + 300, p.y);
+      hurtEnemy(w, e, 1000, p);
+      expect(e.burnT).toBeGreaterThan(0);
+      const hp = e.hp;
+      run(w, {}, Math.round(FORM_POWER.burnTime * 60) + 40);
+      expect(hp - e.hp).toBeGreaterThan(1000 * FORM_POWER.burnFraction * 0.8);
+      expect(e.burnT).toBeLessThanOrEqual(0);
+    }
+    { // undead: hits heal, and nothing can bring you below 1
+      const { w, p } = on('undead'), e = dummy(w, p.x + 300, p.y);
+      p.hp = 10; hurtEnemy(w, e, 100, p);
+      expect(p.hp).toBeCloseTo(10 + p.maxHp * FORM_POWER.stealOfMax, 6);
+      p.invuln = 0; damagePlayer(w, p, 99999);
+      expect(p.hp).toBe(1);
+      expect(p.dead).toBe(false);
+    }
+    { // orc: blows and kicks land twice as hard (and 15% more at all times)
+      const a = lone(); enterTower(a.w, 0, 0); a.w.enemies = []; a.w.floor.areas = [];
+      const kick = (w: World, p: World['players'][0]) => { const e = dummy(w, p.x, p.y - 30); let min = 1e9; for (let i = 0; i < 30; i++) { e.hp = 1e6; e.x = p.x; e.y = p.y - 30; e.stunT = 0; p.kickCd = 0; run(w, { kick: true }); if (e.hp < 1e6) min = Math.min(min, 1e6 - e.hp); } e.dead = true; return min; };
+      const plain = kick(a.w, a.p);
+      const { w, p } = on('swamp');
+      expect(kick(w, p) / plain).toBeCloseTo(1.15 * FORM_POWER.melee, 0);
+    }
+    { // spider: faster, and the webs it leaves slow enemies
+      const { w, p } = on('spiders');
+      const x0 = p.x; run(w, { moveX: 1 }, 20);
+      expect(w.floor.webs.length).toBeGreaterThan(0);
+      const fast = p.x - x0;
+      const b = lone(); enterTower(b.w, 0, 0); b.w.enemies = []; b.w.floor.areas = [];
+      const y0 = b.p.x; run(b.w, { moveX: 1 }, 20);
+      expect(fast).toBeGreaterThan((b.p.x - y0) * 1.5);
+      const e = dummy(w, w.floor.webs[0].x, w.floor.webs[0].y);
+      run(w);
+      expect(e.webbed).toBe(true);
+      run(w, {}, Math.round((BLOOD.formTime + FORM_POWER.webLife) * 60) + 30);
+      expect(e.webbed).toBe(false);
+      expect(w.floor.webs.length).toBe(0);
+    }
+    { // magical: shots cost no qi and go through more enemies
+      const { w, p } = on('spire');
+      p.weapon = makeGear(w.nextId++, 'bow', 2, new Rng(5));
+      const mag = p.weapon.mag;
+      w.projectiles = [];
+      run(w, { fire: true, aimX: p.x, aimY: p.y - 200 }, 3);
+      expect(w.projectiles.length).toBeGreaterThan(0);
+      expect(p.weapon.mag).toBe(mag);
+      expect(w.projectiles[0].pierce).toBe(effectiveStats(p.weapon).pierce + FORM_POWER.pierce);
+    }
+  });
+
+  it('a floor you walk back down to is stronger, and its guardian\'s loot may be a tier better', () => {
+    const { w } = lone();
+    enterTower(w, 0, 0);
+    const boss = w.enemies.find((e) => e.bossRoom && ENEMIES[e.type].boss)!;
+    const hp = boss.maxHp, dmg = enemyDamageMult(boss);
+    enterTower(w, 0, 1);
+    goDown(w);
+    const again = w.enemies.find((e) => e.bossRoom && ENEMIES[e.type].boss)!;
+    expect(w.floor.again).toBe(true);
+    expect(again.maxHp).toBe(Math.round(hp * AWAKENED.hp));
+    expect(enemyDamageMult(again)).toBeCloseTo(dmg * AWAKENED.damage, 6);
+    for (const e of w.enemies.slice(0, 20)) expect(e.mods.damage).toBe(AWAKENED.damage);
+  });
+
+  it('blood and the true monster are saved with you; nonsense in a save is dropped', () => {
+    const { w, p } = lone();
+    drinkAll(w, p, 'swamp'); drinkBlood(w, p, bloodId('demons', 2));
+    addToPack(p, bloodId('undead', 0));
+    const data = JSON.parse(JSON.stringify(toSave(w)));
+    const q = fromSave(migrate(data)!, 1)!.players[0];
+    expect(q.form).toBe('swamp');
+    expect(q.blood).toEqual({ swamp: [0, 1, 2, 3], demons: [2] });
+    expect(packCount(q, bloodId('undead', 0))).toBe(1);
+    data.run.players[0].blood = { swamp: [0, 0, 9, 'x'], nowhere: [1] };
+    const r = fromSave(migrate(data)!, 1)!.players[0];
+    expect(r.blood).toEqual({ swamp: [0] });
+    expect(r.form).toBe(null); // not the whole set: not a true monster
+    delete data.run.players[0].blood; delete data.run.players[0].form;
+    const s = fromSave(migrate(data)!, 1)!.players[0];
+    expect(s.blood).toEqual({});
+    expect(s.form).toBe(null);
   });
 });

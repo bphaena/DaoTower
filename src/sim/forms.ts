@@ -1,0 +1,81 @@
+// MONSTER BLOOD, the doing (V3 stage 2): guardians leave it, you drink it, the full set makes you a true
+// monster, and V transforms you. The numbers are in src/data/blood.ts; the sums are in blood.ts.
+
+import { BLOOD, BLOODS, FORMS, FORM_POWER, bloodId } from '../data/blood';
+import { hurtEnemy, healPlayer, newId, openGround } from './core';
+import { hasAllBlood, inForm, drunk } from './blood';
+import { refreshMaxHp } from './gear';
+import { packCount } from './inventory';
+import type { Enemy, Player, World } from './types';
+
+/** Has this player any use for this potion? (Not one already drunk.) */
+export const wantsBlood = (p: Player, id: string): boolean => !!BLOODS[id] && !drunk(p, BLOODS[id].theme).includes(BLOODS[id].index);
+
+/** A guardian falls: it leaves its floor's blood, unless everyone has drunk it or already carries it. */
+export function dropBlood(w: World, e: Enemy): void {
+  if (w.loc.kind !== 'tower') return;
+  const id = bloodId(w.floor.def.theme, w.loc.floor);
+  if (!BLOODS[id] || !w.players.some((p) => wantsBlood(p, id) && packCount(p, id) < 1)) return;
+  if (w.pickups.some((k) => k.res === id && !k.dead)) return;
+  // (placed by hand, a step below the guardian, so that nothing random is used: a fight plays out the same with or without blood in the game)
+  const at = openGround(w.floor, e.x, e.y + 34);
+  w.pickups.push({ id: newId(w), kind: 'res', x: at.x, y: at.y, vx: 0, vy: 0, value: 1, age: 0, dead: false, res: id, keep: true });
+}
+
+/** Drink one. It is for good. The full set of a land makes you its true monster (one a life, for now). */
+export function drinkBlood(w: World, p: Player, id: string): void {
+  const b = BLOODS[id];
+  if (!b || !wantsBlood(p, id)) return;
+  p.blood[b.theme] = [...drunk(p, b.theme), b.index].sort((x, y) => x - y);
+  const def = FORMS[b.theme];
+  if (hasAllBlood(p, b.theme) && !p.form) {
+    p.form = b.theme; p.formT = 0; p.formCd = 0;
+    refreshMaxHp(p);
+    w.events.push({ type: 'trueMonster', theme: b.theme, playerId: p.id });
+  } else {
+    w.events.push({ type: 'text', x: p.x, y: p.y - 60, text: `${def.blood.toUpperCase()}: ${drunk(p, b.theme).length} of ${BLOODS[id] ? Object.values(BLOODS).filter((q) => q.theme === b.theme).length : 0}`, color: def.color });
+  }
+}
+
+/** The key: become the monster for a few seconds. */
+export function transform(w: World, p: Player): void {
+  if (!p.form || p.dead || p.formCd > 0 || p.formT > 0) return;
+  p.formT = BLOOD.formTime; p.formCd = BLOOD.formCooldown; p.webT = 0;
+  w.events.push({ type: 'form', theme: p.form, x: p.x, y: p.y, playerId: p.id });
+}
+
+export function stepForm(w: World, p: Player, dt: number): void {
+  if (p.formT > 0) {
+    p.formT -= dt;
+    // the spider leaves a web behind it
+    if (p.form === 'spiders' && !p.dead) {
+      p.webT -= dt;
+      if (p.webT <= 0) { p.webT = FORM_POWER.webEvery; w.floor.webs.push({ id: newId(w), x: p.x, y: p.y, life: FORM_POWER.webLife }); }
+    }
+  } else if (p.formCd > 0) p.formCd -= dt;
+}
+
+/** One of your hits has landed (dealt > 0): what the form you are in adds to it. */
+export function formHit(w: World, p: Player, e: Enemy, dealt: number): void {
+  if (!inForm(p) || dealt <= 0) return;
+  if (p.form === 'demons' && !e.dead) { e.burnT = FORM_POWER.burnTime; e.burnDps = Math.max(e.burnDps ?? 0, (dealt * FORM_POWER.burnFraction) / FORM_POWER.burnTime); e.burnTick = e.burnTick ?? FORM_POWER.burnTick; }
+  if (p.form === 'undead') healPlayer(p, p.maxHp * FORM_POWER.stealOfMax);
+}
+
+/** Fires that are burning, and webs that are lying about. */
+export function stepBlood(w: World, dt: number): void {
+  for (const e of w.enemies) {
+    e.webbed = false;
+    if (e.dead || !e.burnT || e.burnT <= 0) continue;
+    e.burnT -= dt; e.burnTick = (e.burnTick ?? 0) - dt;
+    if (e.burnTick <= 0) { e.burnTick += FORM_POWER.burnTick; hurtEnemy(w, e, (e.burnDps ?? 0) * FORM_POWER.burnTick, null); }
+    if (e.burnT <= 0) e.burnDps = 0;
+  }
+  const webs = w.floor.webs;
+  if (!webs.length) return;
+  for (const web of webs) {
+    web.life -= dt;
+    for (const e of w.enemies) if (!e.dead && Math.hypot(e.x - web.x, e.y - web.y) < FORM_POWER.webRadius + 10) e.webbed = true;
+  }
+  w.floor.webs = webs.filter((q) => q.life > 0);
+}

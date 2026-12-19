@@ -5,7 +5,7 @@
 // key areas; and every land has a fruit, shaken out of its tall scenery with a kick.
 // What they are made into is in recipes (the next step of stage 2).
 
-export type ResourceKind = 'plant' | 'ore' | 'part' | 'fruit' | 'food' | 'qifruit'; // the last two are made, not found (src/data/recipes.ts)
+export type ResourceKind = 'plant' | 'ore' | 'part' | 'fruit' | 'food' | 'qifruit' | 'blood'; // the last two are made, not found (src/data/recipes.ts)
 
 export interface ResourceDef {
   id: string;

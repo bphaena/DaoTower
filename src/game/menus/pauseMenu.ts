@@ -7,6 +7,8 @@ import { realmName } from '../../sim/core';
 import { wornStats } from '../../sim/gear';
 import { packList, setBelt, setCheat } from '../../sim/sim';
 import { BELT, USES, useText } from '../../data/recipes';
+import { FORMS, bloodCount } from '../../data/blood';
+import { drunk, formOf } from '../../sim/sim';
 import { feedbackOpen, feedbackReady, openFeedback } from '../feedback';
 import { CONTROLS } from '../TitleScene';
 import { css, type ListState } from '../ui';
@@ -43,6 +45,13 @@ export function drawPause(m: MenuHost) {
     const rows = packList(p.pack), px = 290;
     u.panel(px, 104, 700, 440, 0xe8c890);
     u.text(px + 14, 114, `YOUR PACK   ·   ${rows.reduce((n, q) => n + q.n, 0)} things of ${rows.length} kinds`, 12, '#c8b8e0');
+    {
+      // monster blood: what you have drunk, and the true monster you are
+      const lands = Object.values(FORMS).filter((d) => drunk(p, d.theme).length);
+      const form = formOf(p);
+      if (form) u.text(px, 552, `${form.name.toUpperCase()}:  ${form.stats}  ·  ${form.drawback}  ·  V: ${form.power}`, 11, css(form.color));
+      else if (lands.length) u.text(px, 552, 'Blood drunk:  ' + lands.map((d) => `${d.blood} ${drunk(p, d.theme).length}/${bloodCount(d.theme)}`).join('   ·   ') + '   (drink a whole land\'s to become its true monster)', 11, '#ff9a8a');
+    }
     if (!rows.length) u.wrapped(px + 60, 250, 580, 'Empty. Every floor of the tower has one thing found only there: look for its gathering spots in the key areas and press E. A kick at tall scenery sometimes shakes a fruit loose. Fruit can be eaten; the rest is cooked into food and qi fruits at the WORKBENCH in town.', 14, '#9a8ab0');
     if (rows.some((q) => USES[q.def.id])) u.text(px + 686, 114, 'click something you can eat to move it along your belt (keys 1, 2, 3)', 11, '#ffd23e', 1);
     const hit = u.list(px + 14, 140, 672, 390, 39, rows.length, packRows, (i, x, y, w2, over) => {

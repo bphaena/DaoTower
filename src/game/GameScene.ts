@@ -34,11 +34,12 @@ import { drawPause, PAUSE_TABS } from './menus/pauseMenu';
 import { RESOURCES } from '../data/resources';
 import { BELT, BUFFS, THINGS, USES, type BuffKind } from '../data/recipes';
 import { drawCraftMenu } from './menus/craftMenu';
+import { BLOOD, FORMS, FORM_POWER } from '../data/blood';
 import { drawHealerMenu, drawShopMenu, drawSmithMenu, drawStorageMenu, drawTowerMenu } from './menus/townMenus';
 
 interface View { spr: Img; shadow?: Img; glow?: Img; gun?: Img }
-type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean; art: boolean; belt: number };
-const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, reload: false, interact: false, art: false, belt: 0 });
+type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean; art: boolean; belt: number; form: boolean };
+const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, reload: false, interact: false, art: false, belt: 0, form: false });
 
 export interface StartData { mode?: 'new' | 'continue'; difficulty?: DifficultyId; look?: PlayerLook }
 
@@ -113,6 +114,7 @@ export class GameScene extends Phaser.Scene {
     press('R', () => { this.edges.reload = true; });
     press('E', () => { this.edges.interact = true; });
     press('Q', () => { this.edges.switchWeapon = true; });
+    press('V', () => { this.edges.form = true; });
     press('G', () => { if (this.paused) setCheat(this.world, 'god', !this.world.cheats.god); else this.edges.art = true; });
     press('K', () => { if (this.paused) setCheat(this.world, 'kill', !this.world.cheats.kill); });
     this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => { this.wheelTurned += Math.sign(dy); });
@@ -322,6 +324,8 @@ export class GameScene extends Phaser.Scene {
         if (ev.kind === 'gear') this.say(gearName(this.me.weapon), 'in your hands', css(rarCol(ev.value)), 2);
         if (ev.kind === 'robe' || ev.kind === 'boots') { const a = this.me[ev.kind]; if (a) this.say(armorName(a), a.art ? `you put it on  ·  it carries ${ARTS[a.art].name}${a.slot === 'robe' ? ': press G' : ''}` : 'you put it on', css(rarCol(ev.value)), 2.5); }
         break;
+      case 'trueMonster': { const d = FORMS[ev.theme]; playSound(this, 'ascend'); this.say(`YOU ARE A ${d.name.toUpperCase()}`, `${d.stats}  ·  ${d.drawback}  ·  press V for ${d.form}`, css(d.color), 6); break; }
+      case 'form': { const d = FORMS[ev.theme]; playSound(this, 'shockwave'); this.burst(ev.x, ev.y - 20, d.color, 26, 320); this.float(ev.x, ev.y - 70, d.form, css(d.color), 24, 1400); break; }
       case 'eat': { const d = THINGS[ev.id], use = USES[ev.id]; playSound(this, 'heal'); if (d) this.float(ev.x, ev.y - 50, use?.buff ? `${d.name}: ${BUFFS[use.buff].name}` : d.name, css(d.color), 18, 1300); this.burst(ev.x, ev.y - 20, d?.color ?? 0x7fe0a0, 8, 160); break; }
       case 'gather': { const d = THINGS[ev.id]; playSound(this, 'pickup'); if (d) this.float(ev.x, ev.y - 40, `+${ev.n} ${d.name}`, css(d.color), 18, 1300); break; }
       case 'shake': this.burst(ev.x, ev.y - 50, 0x8ad86a, 6, 140); break;
@@ -601,7 +605,15 @@ export class GameScene extends Phaser.Scene {
       const blink = p.invuln > 0 && p.dashT <= 0 && Math.floor(time / 70) % 2 === 0;
       const hero = heroTextures(this, heroLook(p));
       v.spr.setTexture(`${hero}_${frame}`).setPosition(p.x, p.y + 8).setDepth(p.y).setFlipX(left).setVisible(!p.dead).setAlpha(blink ? 0.45 : 1);
-      this.flash(v.spr, p.hurtT > 0.12, p.slowT > 0 ? 0x9ab4ff : p.weakT > 0 ? 0xd0a0ff : 0xffffff);
+      if (p === this.me) {
+        // webs on the ground, and enemies that are alight
+        for (const web of this.world.floor.webs) this.wui.image(web.x, web.y, 'fx_glow', 2.6, 0xe8e0ff).setAlpha(Math.min(0.4, web.life * 0.4));
+        for (const e of this.world.enemies) if (!e.dead && (e.burnT ?? 0) > 0) this.wui.image(e.x, e.y - 14, 'fx_glow', 1.6 + Math.sin(time / 60 + e.id) * 0.3, 0xff7a2e).setAlpha(0.7);
+      }
+      // transformed: the land's colour, and the orc form is bigger
+      const formed = p.form && p.formT > 0 ? FORMS[p.form] : null;
+      v.spr.setScale(HERO_SCALE * (formed?.theme === 'swamp' ? FORM_POWER.scale : 1));
+      this.flash(v.spr, p.hurtT > 0.12, formed ? formed.color : p.slowT > 0 ? 0x9ab4ff : p.weakT > 0 ? 0xd0a0ff : 0xffffff);
       v.spr.setRotation(p.dashT > 0 ? (p.dashX >= 0 ? 0.35 : -0.35) : 0);
       if (p.dashT > 0 && !p.dead) {
         // a fading trail behind the dash
@@ -975,6 +987,7 @@ export class GameScene extends Phaser.Scene {
     if (worn.robeArt) { const art = ARTS[worn.robeArt]; pip(855, `G  ${art.name}`, p.artCd, art.cooldown ?? 10, art.color); }
     pip(585, 'SPACE  parry', p.parryCd, PARRY.window + PARRY.cooldown, 0xffffff);
     pip(720, 'RIGHT CLICK  kick', p.kickCd, UNARMED.kick.cooldown, 0xffb42e);
+    if (p.form) { const d = FORMS[p.form]; pip(965, p.formT > 0 ? `${d.form}  ${Math.ceil(p.formT)}s` : `V  ${d.form}`, p.formT > 0 ? 0 : p.formCd, BLOOD.formCooldown, d.color); }
     // the belt: what keys 1, 2 and 3 will eat, and how many are left
     p.belt.forEach((id, i) => {
       const x = 1090 + i * 58, y = H - 86, n = id ? p.pack[id] ?? 0 : 0;

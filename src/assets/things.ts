@@ -62,6 +62,7 @@ export const resIcon = (kind: string, color: number): Painter => outlined(12, 12
   const lite = shade(color, 1.35), dark = shade(color, 0.6);
   if (kind === 'plant') { r(c, 5, 6, 2, 5, '#4a6a2a'); r(c, 2, 2, 4, 5, color); r(c, 6, 1, 4, 5, color); r(c, 3, 3, 2, 2, lite); r(c, 7, 2, 2, 2, lite); r(c, 4, 6, 4, 1, dark); }
   else if (kind === 'ore') { r(c, 2, 5, 8, 6, '#5a5a6a'); r(c, 3, 4, 5, 2, '#6a6a7a'); r(c, 3, 2, 3, 5, color); r(c, 7, 4, 2, 4, color); r(c, 4, 3, 1, 2, lite); r(c, 2, 10, 8, 1, '#3a3a44'); }
+  else if (kind === 'blood') { r(c, 5, 0, 2, 2, '#8a5a24'); r(c, 4, 2, 4, 2, '#dfe8f0'); r(c, 3, 4, 6, 7, '#dfe8f0'); r(c, 4, 5, 4, 5, color); r(c, 4, 5, 1, 2, lite); r(c, 3, 10, 6, 1, dark); r(c, 0, 3, 1, 1, lite); r(c, 10, 7, 1, 1, lite); }
   else if (kind === 'food') { r(c, 1, 6, 10, 2, '#e8dcc0'); r(c, 2, 8, 8, 2, '#c8b890'); r(c, 3, 10, 6, 1, '#8a7a5c'); r(c, 2, 5, 8, 2, color); r(c, 3, 4, 3, 1, lite); r(c, 4, 1, 1, 2, '#ffffff'); r(c, 7, 2, 1, 2, '#ffffff'); }
   else if (kind === 'qifruit') { r(c, 3, 3, 6, 7, color); r(c, 2, 4, 8, 5, color); r(c, 4, 4, 2, 2, '#ffffff'); r(c, 5, 6, 2, 2, lite); r(c, 5, 1, 2, 2, '#ffd23e'); r(c, 3, 10, 6, 1, dark); r(c, 0, 6, 1, 1, '#ffe89a'); r(c, 11, 3, 1, 1, '#ffe89a'); r(c, 10, 10, 1, 1, '#ffe89a'); }
   else if (kind === 'fruit') { r(c, 3, 4, 6, 6, color); r(c, 2, 5, 8, 4, color); r(c, 4, 5, 2, 2, lite); r(c, 5, 2, 1, 2, '#5a3a20'); r(c, 6, 2, 3, 1, '#4a8a3a'); r(c, 3, 9, 6, 1, dark); }

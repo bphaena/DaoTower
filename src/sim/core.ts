@@ -2,6 +2,10 @@
 
 import { ARMOR_TUNING } from '../data/armor';
 import { BUFFS } from '../data/recipes';
+import { AWAKENED } from '../data/blood';
+import { RARITY_MAX } from '../data/rarities';
+import { bloodDamage, bloodHealing, bloodTaken, inForm } from './blood';
+import { dropBlood, formHit } from './forms';
 import { CULTIVATION, DEATH, DEBUFFS, DROPS, GEM_DENOMS, KILL_REWARD, MOVE, PARRY, PLAYER, TILE, TOWN, TUNING, UNARMED } from '../data/balance';
 import { CHAMPION, ENEMIES, LEVEL_SCALING } from '../data/enemies';
 import { SEGMENTS, THEMES } from '../data/floors';
@@ -217,7 +221,7 @@ export function gemIdxForValue(value: number): number {
 }
 
 export function healPlayer(p: Player, amount: number): void {
-  if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + amount);
+  if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + amount * bloodHealing(p));
 }
 
 /** hazard = slow damage from standing in something: it has its own timer and gives no moment of safety */
@@ -236,8 +240,9 @@ export function damagePlayer(w: World, p: Player, amount: number, hazard = false
   if (hazard ? p.tickT > 0 || p.dashT > 0 : p.invuln > 0) return false;
   if (w.cheats.god) return false;
   // robes and boots: every point of armour takes 1% off the hit
-  amount = Math.max(1, Math.round(amount * (1 - wornStats(p).armor / 100) * (p.buffs.guard > 0 ? 1 - BUFFS.guard.amount : 1)));
+  amount = Math.max(1, Math.round(amount * (1 - wornStats(p).armor / 100) * (p.buffs.guard > 0 ? 1 - BUFFS.guard.amount : 1) * bloodTaken(p)));
   p.hp -= amount;
+  if (inForm(p, 'undead')) p.hp = Math.max(1, p.hp); // the undead form cannot be brought below 1
   if (hazard) p.tickT = PLAYER.hurtInvuln; else p.invuln = PLAYER.hurtInvuln;
   p.hurtT = 0.25;
   w.events.push({ type: 'damage', x: p.x, y: p.y, amount, crit: false, toPlayer: true });
@@ -272,11 +277,13 @@ export function hurtEnemy(w: World, e: Enemy, baseDamage: number, by: Player | n
   if (e.state === 'morph') return 0;
   if (by && w.cheats.kill) baseDamage = Math.max(baseDamage, e.hp);
   if (by && by.weakT > 0 && !w.cheats.kill) baseDamage *= DEBUFFS.weakMult;
+  if (by) baseDamage *= bloodDamage(by, w.floor.def.theme);
   if (by && by.buffs.might > 0) baseDamage *= 1 + BUFFS.might.amount; // a qi fruit
   if (e.stunT > 0) baseDamage *= PARRY.stunnedDamageTaken;
   const crit = rngOf(w).chance(PLAYER.baseCritChance + critBonus + (by ? wornStats(by).crit : 0));
   const amount = Math.max(1, Math.round(baseDamage * (crit ? PLAYER.critMult : 1)));
   e.hp -= amount;
+  if (by) formHit(w, by, e, amount);
   e.hurtT = 0.12;
   e.angry = true;
   w.events.push({ type: 'damage', x: e.x, y: e.y - 30, amount, crit, toPlayer: false });
@@ -329,8 +336,11 @@ export function killEnemy(w: World, e: Enemy, by: Player | null): void {
     if (rng.chance(DROPS.gearChance)) drop(1);
   } else {
     // a guardian leaves a (lucky) weapon behind; a land's ruler leaves more, and luckier
-    const luck = def.ruler ? DROPS.rulerLuck : DROPS.guardianLuck;
-    dropItem(w, e.x, e.y, rollGear(newId(w), rng, levelLuck(e.level, luck), cap), 60);
+    // (on a floor you walked back down to, it is luckier and may be a tier better: the reward for the harder fight)
+    const again = !!w.floor.again;
+    const luck = (def.ruler ? DROPS.rulerLuck : DROPS.guardianLuck) * (again ? AWAKENED.luck : 1);
+    dropItem(w, e.x, e.y, rollGear(newId(w), rng, levelLuck(e.level, luck), Math.min(RARITY_MAX, cap + (again ? AWAKENED.capBonus : 0))), 60);
+    dropBlood(w, e);
     if (def.ruler) { for (let i = 0; i < DROPS.rulerExtraGear; i++) drop(luck, 110); dropItem(w, e.x, e.y, rollArmor(newId(w), rng, levelLuck(e.level, luck), cap), 110); }
     for (let i = 0; i < 3; i++) spawnPickup(w, 'health', e.x, e.y, DROPS.healthAmount, undefined, 200);
     if (def.lines?.death) w.events.push({ type: 'text', x: e.x, y: e.y - 50, text: def.lines.death, color: 0xffffff });

@@ -47,9 +47,12 @@ export function botInput(w: World, bot: Bot): InputCmd {
 
   // Pressed into a corner and going nowhere for three seconds (backing away from something behind a chest that it
   // cannot hit, say)? Then stop backing away for a while and walk on. A person would simply step round.
-  bot.still = Math.hypot(p.x - bot.px, p.y - bot.py) < 0.5 ? bot.still + 1 : 0;
-  bot.px = p.x; bot.py = p.y;
-  if (bot.still > 180) { bot.walkOn = 240; bot.still = 0; }
+  // (Measured over the whole three seconds, not step by step: pressed against a wall it still jiggles a little.
+  // Seen with a risen wraith on the far side of a guardian room's wall: it could not reach us, nor we it.)
+  if (++bot.still >= 180) {
+    if (Math.hypot(p.x - bot.px, p.y - bot.py) < 24) bot.walkOn = 240;
+    bot.still = 0; bot.px = p.x; bot.py = p.y;
+  }
   if (bot.walkOn > 0) bot.walkOn--;
 
   // where are we heading?

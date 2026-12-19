@@ -2,6 +2,7 @@
 // src/data/enemies.ts picks one of them and brings its own numbers, shots, colour and lines.
 
 import { PARRY, POPULATION, TUNING, SWORD_CUT } from '../data/balance';
+import { AWAKENED, FORM_POWER } from '../data/blood';
 import { CHAMPION, ENEMIES, LEVEL_SCALING, type EnemyDef } from '../data/enemies';
 import { THEMES, type LandTwist } from '../data/floors';
 import { blocked, damagePlayer, dist, enemyDamageMult, enemyRadius, hitPower, hurtEnemy, levelDamageMult, moveBody, nearestPlayer, newId, openGround, parrySuccess, rngOf, spawnProjectile } from './core';
@@ -13,7 +14,8 @@ import type { Enemy, Player, Projectile, World, Zone } from './types';
 export function spawnEnemy(w: World, type: string, x: number, y: number, level: number): Enemy {
   const def = ENEMIES[type];
   const rng = rngOf(w);
-  const hp = Math.round(def.hp * (1 + (level - 1) * LEVEL_SCALING.hpPerLevel) * TUNING.enemyHp * (def.boss ? TUNING.bossHp : 1));
+  const again = !!w.floor.again; // a floor walked back down to: everything on it is stronger
+  const hp = Math.round(def.hp * (1 + (level - 1) * LEVEL_SCALING.hpPerLevel) * TUNING.enemyHp * (def.boss ? TUNING.bossHp : 1) * (again ? AWAKENED.hp : 1));
   const e: Enemy = {
     id: newId(w), type, level, x, y, hp, maxHp: hp,
     state: 'idle', stateT: 0,
@@ -21,7 +23,7 @@ export function spawnEnemy(w: World, type: string, x: number, y: number, level: 
     dirX: 0, dirY: 1, homeX: x, homeY: y, spawnX: x, spawnY: y, facing: 1, moving: false, hurtT: 0,
     buffT: startBuff(def),
     stunT: 0, frozenT: 0, champion: false, kx: 0, ky: 0, n: 0, a: 0, atk: 0,
-    angry: false, seed: rng.next(), phase: 1, bossRoom: false, area: -1, risen: false, called: false, mods: { speed: 1, damage: 1 }, dead: false,
+    angry: false, seed: rng.next(), phase: 1, bossRoom: false, area: -1, risen: false, called: false, mods: { speed: 1, damage: again ? AWAKENED.damage : 1 }, dead: false,
   };
   w.enemies.push(e);
   return e;
@@ -70,7 +72,7 @@ function chase(w: World, e: Enemy, p: Player, speed: number, dt: number): void {
 /** Returns false if it ran into something. */
 function goDir(w: World, e: Enemy, nx: number, ny: number, speed: number, dt: number): boolean {
   const r = ENEMIES[e.type].radius;
-  const ox = e.x, oy = e.y, step = speed * TUNING.enemySpeed * e.mods.speed * dt;
+  const ox = e.x, oy = e.y, step = speed * TUNING.enemySpeed * e.mods.speed * (e.webbed ? FORM_POWER.webSlow : 1) * dt;
   moveBody(w.floor, e, nx * step, ny * step, r);
   if (Math.abs(nx) > 0.2) e.facing = nx > 0 ? 1 : -1;
   e.moving = true;

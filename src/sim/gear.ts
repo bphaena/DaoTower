@@ -1,6 +1,7 @@
 // Gear: weapons with a rarity, inscription slots and stat "lines", and the refining furnace that re-rolls them.
 
 import { RARITIES, RARITY_MAX } from '../data/rarities';
+import { bloodHealth } from './blood';
 import { GEAR_TUNING, STAT_LINES, TRAITS, TRAIT_IDS, TRAIT_TUNING, WEAPON_BASES, type StatLine } from '../data/weapons';
 import type { Rng } from './rng';
 import { ARMOR_BASES, ARMOR_TUNING, ARTS, ROBE_STATS } from '../data/armor';
@@ -116,7 +117,7 @@ export function wornStats(p: Player): WornStats {
 
 /** The most health this player can have: cultivation level, the true form's boon, and a robe's bonus. */
 export function maxHpOf(p: Player): number {
-  return Math.round((PLAYER.maxHp + (p.level - 1) * CULTIVATION.hpPerLevel) * (1 + p.boon) * (1 + wornStats(p).health));
+  return Math.round((PLAYER.maxHp + (p.level - 1) * CULTIVATION.hpPerLevel) * (1 + p.boon) * (1 + wornStats(p).health) * bloodHealth(p));
 }
 /** Call after anything that changes it (new robe, level up, loading). Never heals. */
 export function refreshMaxHp(p: Player): void {
