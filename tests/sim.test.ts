@@ -1907,6 +1907,7 @@ describe('the hidden market: a smith and a merchant on some tower floors (owner,
     for (const e of f.stock) {
       expect(e.price).toBe(Math.round(RARITIES[e.item.rarity].gemValue * (isArmor(e.item) ? 0.7 : 1) * HIDEOUT.priceMult));
       expect(e.item.rarity).toBeLessThanOrEqual(rarityCap(level) + HIDEOUT.capBonus);
+      expect(e.item.rarity).toBeGreaterThanOrEqual(1); // never the lowest tier
     }
     // the same floor of the same world always has the same wares
     const again = hiding();

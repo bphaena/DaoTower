@@ -244,6 +244,7 @@ export const HIDEOUT = {
   stock: 3, // things the merchant has for sale
   luck: 3, // how much luckier its stock is than what the floor drops...
   capBonus: 1, // ...and it may be this many rarity tiers above what the floor can drop
+  floorBelowCap: 1, // nothing it sells is more than this many tiers below the best the floor can drop (and never the lowest tier)
   priceMult: 2.2, // price = the thing's gem value x this (the town's shop: 1.6)
   repairMarkup: 1.5, // a smith inside the tower charges this much more than the one in town
 };
