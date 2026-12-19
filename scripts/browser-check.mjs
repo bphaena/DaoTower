@@ -71,7 +71,7 @@ try {
   await world((w) => { const p = w.players[0]; p.pack = { demonfruit: 3, emberroot: 1, brimstone: 2 }; p.belt = ['demonfruit', null, null]; });
   await goTo('workbench'); await sleep(200); await shot('workbench-prompt'); await key('e'); await page.mouse.move(640, 190); await sleep(200); await shot('workbench');
   check(await world((w) => w.players[0].menu?.kind === 'craft'), 'E at the workbench should open it');
-  await page.mouse.click(640, 190); await sleep(300); await shot('workbench-made');
+  await page.mouse.down(); await sleep(120); await page.mouse.up(); await sleep(300); await shot('workbench-made');
   check(await world((w) => Object.keys(w.players[0].pack).some((id) => id === 'emberstew' || id === 'brimfruit')), 'Clicking a recipe you have the makings of should make it');
   await key('e'); await sleep(200);
   check(await world((w) => { const p = w.players[0]; const n = p.pack.demonfruit ?? 0; return p.hp < p.maxHp && n >= 1; }), 'Should be hurt and holding fruit before eating');

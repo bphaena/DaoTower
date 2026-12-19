@@ -24,7 +24,7 @@ export function drawCraftMenu(m: MenuHost) {
       const have = packCount(p, id);
       u.image(nx + 10, y + 16, `res_${id}`, 1.5);
       u.text(nx + 26, y + 16, `${THINGS[id].name}  ${have}/${n}`, 12, have >= n ? '#7fe0a0' : '#ff7a7a', 0, 0.5);
-      u.text(nx + 26, y + 36, THINGS[id].from, 10, '#7a6a90', 0, 0.5);
+      u.text(nx + 26, y + 36, THINGS[id].kind === 'fruit' ? 'kick tall scenery there' : THINGS[id].from, 10, '#7a6a90', 0, 0.5);
       nx += 240;
     }
     const own = packCount(p, r.id);
