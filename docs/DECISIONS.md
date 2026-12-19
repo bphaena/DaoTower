@@ -191,6 +191,9 @@ The owner had the code reviewed outside this project and approved the findings. 
 - Owner, after testing the review fixes: walls feel good; parry is fine but "still a bit broken", to revisit later; bosses felt better but "could be a bit harder"; armour wear is not too fast. Then: "I think this can be pushed to main".
 - Call: released to the main link as **V2.1** (id `v2-1`). The first V2 stays at `/DaoTower/v2/`.
 - Call: the V3 plan is written as `docs/V3_PLAN.md` for outside review, in seven stages, each playable by itself. It proposes; it decides nothing. Every gap in the design is listed there as a question to ask the owner one at a time.
+- Owner, 2026-12-18: V3 stage 1 builds floors in **two styles** to compare: natural floors with areas stamped in, and room-and-corridor floors. The owner picks after playing. Call: outdoor floors are natural and built places are rooms, at least one of each per land; the style is one word in the floor's data.
+- Owner, 2026-12-18: V3's menus extend the game's own menu toolkit, not web-page menus, **on the condition it can be changed later without breaking things**. Call: menus only describe their contents, keep their own state, and act through the rules, so the toolkit file is the only thing a swap would rewrite.
+- Call: the stage order in the V3 plan is taken as settled, because the review the owner handed over says to keep it.
 
 ## Project
 

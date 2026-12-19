@@ -11,7 +11,7 @@ What gets built next, and in what order. The order of the versions is the owner'
 
 Next:
 
-1. Ask the questions before stage 1 **one at a time** (questions 2 and 3 in the plan; question 1 was settled by the review).
+1. Ask the last question before stage 1 (question 3, harder bosses). Questions 1, 2 and 7 are answered: the stage order stays; floors are built in two styles for the owner to compare; menus stay in the game's own toolkit, built to be swappable.
 2. On "go", start stage 1 of the plan.
 3. Still open and unanswered: should there be a way out of a land partway, or should the difficulty settings mean something else? (Question 22 in the plan.)
 

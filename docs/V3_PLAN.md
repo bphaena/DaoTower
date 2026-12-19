@@ -1,6 +1,6 @@
 # V3 plan — The overworld and its people
 
-**Status: reviewed, waiting for the owner's "go". Nothing here is built. Do not start until the owner says go.**
+**Status: reviewed, questions 1, 2 and 7 answered, waiting for the owner's "go". Nothing here is built. Do not start until the owner says go.**
 Written 2026-12-18 by Claude. Reviewed the same day by the outside reviewer (AGY); the owner handed the review over and this version includes it. What the review changed is listed in section 8.
 
 Everything in "What V3 is" comes from `GAME_BRIEF.md` (D numbers) or from what the owner said on 2026-12-18. Everything in "How I propose to build it" is Claude's proposal and can be changed. Where the design does not say, the gap is listed under "Questions" and is **not** filled in here.
@@ -61,13 +61,23 @@ First because it is the owner's loudest complaint, it touches the part of the ga
 - **The hook for stories.** Each area has an id and a state (untouched, entered, cleared). Stories in stage 7 attach to those.
 - **Bosses "a bit harder".** A tuning pass on guardians and rulers, decided with the owner (see the questions).
 
-How the areas sit in the land is the owner's call (question 2): stamped onto the natural shapes the floors have now (caves, pools, open ground), or floors made only of rooms and corridors.
+- **Two styles of floor, side by side, as a trial** (the owner, 2026-12-18: "Can we do some in this style and some not and take the feed back on them to tell us which is correct?"):
+  - **Natural floors:** the caves, pools and open ground the floors have now, with the areas stamped into them and roads between. Proposed for the outdoor floors of each land (the wilds, the outskirts, the tunnels).
+  - **Room floors:** made only of hand-designed rooms joined by corridors, in the style of Enter the Gungeon and Hades. Proposed for the built places (the cities, palaces and halls).
+  - Every land gets at least one of each, so the owner meets both in any climb. Which style a floor uses is one word in that floor's data, so any floor can be switched in a minute.
+  - Both styles use the same area templates, activities and area states. Only how the areas are joined differs.
+  - At the end of stage 1 the owner plays both and says which is right: one, the other, or the mix kept for good. That answer is recorded and the losing style is removed or kept accordingly.
 
 Code: `src/data/areas.ts` (the area templates and each land's set), `src/sim/areas.ts` (area state and activities), a rewrite of the layout part of `src/sim/map.ts`. Enemy placement moves out of `world.ts` into `areas.ts`.
 
 ### Stage 2 — Resources, an inventory, and crafting
 
-- **Menus first.** The game's menu toolkit (`src/game/ui.ts`) can draw text, bars, boxes and buttons, and nothing else: no scrolling lists, no text that wraps. Stages 2 to 7 add about eight menus that need those. So stage 2 starts by adding scrolling lists, tabs and wrapped text once, for every later menu to share. See question 7.
+- **Menus first.** The game's menu toolkit (`src/game/ui.ts`) can draw text, bars, boxes and buttons, and nothing else: no scrolling lists, no text that wraps. Stages 2 to 7 add about eight menus that need those. So stage 2 starts by adding scrolling lists, tabs and wrapped text once, for every later menu to share.
+- **Decided (question 7): the game's own toolkit is extended; no web-page menus.** The owner: "Yeah you're probably right, just really think about this one before locking it in and make sure we can change it later without breaking things." So it is built to be swappable, by three rules:
+  1. **A menu only says what is in it.** It hands the toolkit its rows, tabs and text and is told what was clicked. It never touches the drawing engine or pixel-level layout of a list itself. (Checked: today's menus already work this way; none of them touches the engine directly.)
+  2. **What a menu remembers** (which tab, how far it is scrolled, what is selected) lives with the menu, not inside the drawing.
+  3. **Everything a menu does** goes to the rules as an action, as now. No menu changes the game directly.
+  With those three, swapping to web-page menus later, or adding controller support, means rewriting the one toolkit file, not the menus and not the rules. The new pieces are built and proven on the pause screen (which already has tabs) before the pack menu uses them.
 - **Resources.** Each land has its own (the owner: "every floor should have unique resoruces"). They come from areas, chests, and things you can hit ("kicking demon trees should drop demon fruits").
 - **A pack.** Resources need somewhere to go, so V3 needs a first inventory: stacks of resources and consumables. This is smaller than the "better inventory system" the owner described, and is a step toward it. See question 4.
 - **A belt for fights** (from the review). Number keys only work inside menus today, so there is no way to drink something mid-fight. Two or three belt slots on keys 1, 2 and 3 while playing, shown on the screen beside the dash, parry and kick markers.
@@ -155,7 +165,8 @@ Carried from the code review and the brief:
 ## 5. What could go wrong
 
 - **Size.** The stages are the answer. Each is useful alone.
-- **Floors turning back into boxes.** The owner's first complaint about floors was "a box that I was hunting for inside another box". Hand-designed areas are rooms. If the whole floor becomes rooms and corridors, that complaint can come back. Question 2.
+- **Floors turning back into boxes.** The owner's first complaint about floors was "a box that I was hunting for inside another box". Floors made only of rooms and corridors could bring that back. Stage 1 builds both styles so the owner can judge by playing.
+- **Two floor styles cost more than one.** About a third more work in stage 1's floor builder, and both must be proven never to leave you stuck. Accepted, because guessing wrong would cost more.
 - **The economy feeling like a spreadsheet.** The brief says the player should only see it "if the player even cares to look deep enough". So it stays small and shows itself through prices, stock and what gets built.
 - **Too few years in a life** for farming and workers to matter. Question 10.
 - **Companions trivializing fights,** as the arts nearly did. The hard cap and a small party size are the guard. Expect a tuning round.
@@ -172,7 +183,7 @@ Asked **one at a time**, each when its stage is reached. Defaults are what Claud
 **Before stage 1**
 
 1. **Stage order.** *Settled by the review, which says to keep it:* floors, resources and crafting, overworld, economy and buildings, hired people, wild segments, stories and the tribulation. The owner can still change it.
-2. **How are the hand-designed areas set into a floor?** (a) Stamped onto the natural land the floors have now, with roads between them; or (b) floors made only of rooms joined by corridors, in the style of Enter the Gungeon and Hades, which the review says the owner liked. Default: (a).
+2. **How are the hand-designed areas set into a floor?** *Answered 2026-12-18: build both and compare.* Natural floors with areas stamped in for the outdoor floors, room-and-corridor floors for the built places, at least one of each in every land. The owner picks after playing stage 1.
 3. **"A bit harder" bosses:** more health again, more damage, new attack patterns, or more guards? Default: one new attack per guardian kind, no more health.
 
 **Stage 2**
@@ -180,7 +191,7 @@ Asked **one at a time**, each when its stage is reached. Defaults are what Claud
 4. **How much inventory?** Default: a simple pack for resources and consumables only; weapons and armour keep their four slots and storage. The full inventory the owner described waits.
 5. **Where does crafting happen?** Default: one workbench in the city, more recipes as the city grows.
 6. **What happens to your pack when you die,** on Normal, Hard and Hardcore? (New, from the review.) No default: the brief only speaks of gear.
-7. **How the new menus are built.** (New, from the review.) Add scrolling, tabs and wrapped text to the game's own menu toolkit, or lay web-page menus over the game? Default: the game's own toolkit.
+7. **How the new menus are built.** *Answered 2026-12-18: the game's own toolkit, built so it can be swapped later* (the three rules in stage 2).
 
 **Stage 3**
 
@@ -248,7 +259,7 @@ Every claim in the review was checked against the code at `e6b7da0` before it we
 
 Where Claude differs from the review:
 
-- **A, replacing the floor shapes.** The review suggests replacing the natural shapes with rooms and roads. The plan keeps the shapes as a default and asks (question 2), because the owner called the shaped floors "much better" and had complained about boxes inside boxes. The Gungeon / Hades preference is not in the brief or `IDEAS_6.md`; it is taken from the review.
+- **A, replacing the floor shapes.** The review suggests replacing the natural shapes with rooms and roads. Claude would have kept the shapes, because the owner called the shaped floors "much better" and had complained about boxes inside boxes. **The owner settled it: build some floors each way and decide from playing them.**
 - **A, faster floor building.** Not adopted as a goal. Only the cave and pool floors use the slow method, the repair step usually finishes in a few passes, and building floors is not what makes the tests slow.
-- **D, web-page menus.** Not the default. They would sit outside the game's picture (which scales as one piece), the browser check's screenshots, and any later controller or console version. The review's other option, extending the game's own toolkit, is the default.
+- **D, web-page menus.** Not used (the owner agreed, on the condition that it can be changed later; see stage 2). They would sit outside the game's picture (which scales as one piece), the browser check's screenshots, and any later controller or console version. The review's other option, extending the game's own toolkit, is the default.
 - **D, "hardcoded 1280 x 720".** Not a fault: the game is drawn in 1280 x 720 units on purpose and scaled to fit.
