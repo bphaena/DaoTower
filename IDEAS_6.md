@@ -337,3 +337,6 @@ These came to Claude written up in the review, so they are a summary of what I s
 - "Swords need something to make up for the fact that you have almost zero time to time parries" (**Not placed.** Claude asked which way to go.)
 - "Maybe add something like a secrete shop or blacksmith to some floors?" (**Not placed.** Would be a new kind of key area.)
 - "when are we adding consumable like food (for healing) or qi fruits (for buffs and qi refills)?" (**Placed:** V3 stage 2, with the pack and the belt.)
+- On the two floor styles: "I've played both floors, and I want to keep both, it's def better with variety" (**Decided.**)
+- The missing 30% of the maps: "I'm not quiet sure, i guess the answer would be \"A reason to be a floor other than clearing it\" which would also be a reason to go BACK and revisit a floor." (**Not placed.** Things to gather in stage 2 are part of it. Hidden shops, stories and wild segments may be more of it.)
+- On swords cutting shots: "yes I like A as well but make sure it uses durability to do so otherwise I think it would become op. And maybe we give attacks tiers so a grey sword can't eat the final bosses attacks?" (**Built.**)

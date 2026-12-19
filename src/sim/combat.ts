@@ -2,7 +2,7 @@
 // (projectiles, shockwaves, warning circles and pools, beams), plus the guardian room and its mercy rule.
 
 import { ARMOR_TUNING, ARTS } from '../data/armor';
-import { DEBUFFS, DROPS, PARRY, PLAYER, TILE } from '../data/balance';
+import { DEBUFFS, DROPS, PARRY, PLAYER, SWORD_CUT, TILE } from '../data/balance';
 import { ENEMIES } from '../data/enemies';
 import { THEMES } from '../data/floors';
 import { RARITIES } from '../data/rarities';
@@ -103,6 +103,24 @@ export function meleeHit(w: World, p: Player, s: Swing): void {
       if (s.stun > 0 && !e.dead) e.stunT = Math.max(e.stunT, s.stun);
     }
   }
+}
+
+/** A blade in mid-swing cuts enemy shots out of the air. Each one costs the blade durability; a broken blade cuts nothing. */
+export function cutShots(w: World, p: Player, g: Gear, st: EffectiveStats): void {
+  let cut = 0, tooStrong = false;
+  for (const pr of w.projectiles) {
+    if (pr.dead || pr.fromPlayer || pr.unblockable || g.durability <= 0) continue;
+    const dx = pr.x - p.x, dy = pr.y - p.y, d = Math.hypot(dx, dy);
+    if (d > st.reach + SWORD_CUT.reach + pr.radius) continue;
+    if (d > 22 && angleDiff(Math.atan2(dy, dx), p.aim) > st.arc / 2 + Math.atan2(pr.radius, d)) continue;
+    if (pr.tier > g.rarity) { tooStrong = true; continue; }
+    pr.dead = true; // (it simply ends: no burning ground, nothing sent back)
+    cut++;
+    g.durability = Math.max(0, g.durability - SWORD_CUT.wear * st.wearMult);
+    w.events.push({ type: 'cut', x: pr.x, y: pr.y });
+    if (g.durability <= 0) w.events.push({ type: 'text', x: p.x, y: p.y - 50, text: 'WEAPON BROKEN!', color: 0xff5a5a });
+  }
+  if (tooStrong && !cut) w.events.push({ type: 'text', x: p.x, y: p.y - 56, text: 'TOO STRONG FOR THIS BLADE', color: 0xc8c0e0 });
 }
 
 export function fireShot(w: World, p: Player, g: Gear, st: EffectiveStats, mult: number, full = false): void {

@@ -159,7 +159,7 @@ export function nearestPlayer(w: World, x: number, y: number): Player | null {
 export function spawnProjectile(w: World, o: Partial<Projectile> & { x: number; y: number; vx: number; vy: number; damage: number; look: string }): Projectile {
   const p: Projectile = {
     id: newId(w), kind: 'bolt', spin: false, fromPlayer: false, ownerId: -1, radius: 5, life: 1.6, pierce: 0, bounces: 0,
-    charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', effectTime: 0, leave: 0, unblockable: false, parried: false, hit: [], dead: false, ...o,
+    charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', effectTime: 0, leave: 0, tier: 0, unblockable: false, parried: false, hit: [], dead: false, ...o,
   };
   w.projectiles.push(p);
   return p;

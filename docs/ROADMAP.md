@@ -11,12 +11,12 @@ What gets built next, and in what order. The order of the versions is the owner'
 
 Next:
 
-1. The owner plays stage 1 on the beta and says **which floor style is right** (natural, rooms, or keep both), and whether "enemies in different areas are different to fight" was read correctly (each land has a twist; each kind of area has its own mix of enemies).
+1. (Answered: keep both floor styles.) Still to confirm: whether "enemies in different areas are different to fight" was read correctly (each land has a twist; each kind of area has its own mix of enemies).
 2. Fix what the owner finds.
 3. On "go" for stage 2 (the pack, resources and crafting), ask its questions from the plan one at a time, then build it.
 4. Still open and unanswered: should there be a way out of a land partway, or should the difficulty settings mean something else? (Question 22 in the plan.)
 
-From the owner's first play of stage 1 (2026-12-18): maps "much bigger and more interesting... like 70% of the way there"; "Bosses felt way better!". Built since: robes and boots at the furnace, repair by refining with nothing sealed, deep rock drawn dark. Waiting on the owner: what swords get to make up for parry timing (asked), then whether to add a hidden shop or blacksmith to some floors. Consumables (food, qi fruits) are stage 2.
+From the owner's first play of stage 1 (2026-12-18): maps "much bigger and more interesting... like 70% of the way there"; "Bosses felt way better!". Built since: robes and boots at the furnace, repair by refining with nothing sealed, deep rock drawn dark. Then: swords cut shots out of the air (costs durability; guardians' shots need a good enough blade). The owner keeps both floor styles. Waiting on the owner: whether to add a hidden shop or blacksmith to some floors (asked). **The missing 30% of the maps, in the owner's words: "A reason to be a floor other than clearing it", which would also be a reason to go back to a floor.** Stage 2 (things to gather) is part of the answer; the rest is not designed. Consumables (food, qi fruits) are stage 2.
 
 Rough edges in stage 1, known:
 

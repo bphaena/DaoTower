@@ -3,7 +3,7 @@
 import { ARMOR_TUNING } from '../data/armor';
 import { DASH, DEBUFFS, DROPS, KILL_REWARD, PARRY, PLAYER, UNARMED } from '../data/balance';
 import { WEAPON_BASES } from '../data/weapons';
-import { fireShot, meleeHit, useArt, wearDown } from './combat';
+import { cutShots, fireShot, meleeHit, useArt, wearDown } from './combat';
 import { dist, levelDamageMult, moveBody, unarmedMult, wearArmor } from './core';
 import { effectiveStats, equip, wornStats } from './gear';
 import { doAction, interact } from './interact';
@@ -102,6 +102,7 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
         p.fireCd = 1 / (st.fireRate * rate);
         wearDown(w, p, g, st);
         meleeHit(w, p, { range: st.reach, arc: st.arc, damage: st.damage * levelDamageMult(p), knockback: st.knockback, critBonus: st.critBonus, lifesteal: st.lifesteal, stun: 0, kind: 'weapon' });
+        cutShots(w, p, g, st);
       }
     } else {
       if (g.mag > st.magSize) g.mag = st.magSize;

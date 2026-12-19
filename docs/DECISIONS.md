@@ -208,6 +208,8 @@ The owner had the code reviewed outside this project and approved the findings. 
 - Call: the repair is for weapons too, costs nothing extra, and happens only when nothing at all is sealed. So mending a prized item means risking its rolls, or walking it to the blacksmith.
 - Call: a robe or boots remembers its seals and breakthroughs as two optional fields on the item, so no save upgrade was needed.
 - Owner, 2026-12-18: on the Black Spire "there was only one surface type I couldn't clearly tell was a wall and not a walk way". Call: taken to be the flat tops of solid rock on room floors, which looked like paving. Deep rock is now near-black on every tower floor. To confirm with the owner.
+- Owner, 2026-12-18: **keep both floor styles**: "it's def better with variety". Question 2 of the V3 plan is settled.
+- Owner, 2026-12-18: swords cut shots out of the air (option A), "but make sure it uses durability to do so otherwise I think it would become op. And maybe we give attacks tiers so a grey sword can't eat the final bosses attacks?" Call: 0.6 durability a shot. Call: only guardians' shots have tiers, one rarity for every 5 floors climbed, so ordinary enemies can always be cut and the last ruler needs Gold. Call: the Tempered inscription halves the cost, as it does all wear. All three numbers are in `SWORD_CUT` in `src/data/balance.ts`.
 - Call (stage 1): a floor you are on is still not saved, so closing the browser mid-floor resets its areas. Only the count of areas cleared is kept, per life.
 
 ## Project

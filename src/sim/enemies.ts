@@ -1,7 +1,7 @@
 // Enemy and guardian behaviour. Ten behaviours, each visibly different; every enemy type in
 // src/data/enemies.ts picks one of them and brings its own numbers, shots, colour and lines.
 
-import { PARRY, POPULATION, TUNING } from '../data/balance';
+import { PARRY, POPULATION, TUNING, SWORD_CUT } from '../data/balance';
 import { CHAMPION, ENEMIES, LEVEL_SCALING, type EnemyDef } from '../data/enemies';
 import { THEMES, type LandTwist } from '../data/floors';
 import { blocked, damagePlayer, dist, enemyDamageMult, enemyRadius, hitPower, hurtEnemy, moveBody, nearestPlayer, newId, openGround, parrySuccess, rngOf, spawnProjectile } from './core';
@@ -123,7 +123,8 @@ const twistOf = (w: World): LandTwist | undefined => THEMES[w.floor.def.theme]?.
 type Shot = Partial<Projectile>;
 function shoot(w: World, e: Enemy, angle: number, speed: number, damage: number, o: Shot = {}) {
   const def = ENEMIES[e.type], tw = twistOf(w);
-  const extra: Shot = {};
+  // a guardian's shots take a better blade to cut, the higher you have climbed
+  const extra: Shot = { tier: def.boss ? Math.floor((e.level - 1) / SWORD_CUT.bossTierEvery) : 0 };
   if (tw) {
     // every shot carries the land's twist: a guardian's by half, since it throws so many
     speed *= tw.shotSpeed ?? 1;

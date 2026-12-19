@@ -67,6 +67,15 @@ export const DASH = {
 };
 
 // Space: parry. Press it just before a hit lands.
+// A blade in mid-swing cuts enemy shots out of the air (owner, 2026-12-18: swords get almost no time to parry).
+// The shot is destroyed, not sent back: that stays the reward for a real parry. It costs the blade durability,
+// and a guardian's shots need a blade of high enough rarity ("a grey sword can't eat the final bosses attacks").
+export const SWORD_CUT = {
+  wear: 0.6, // durability lost for each shot cut (about ten swings' worth)
+  reach: 12, // pixels past the blade's reach that still count
+  bossTierEvery: 5, // a guardian's shots need one rarity tier more for every this many floors climbed: any blade to floor 5, Blue from 6, Orange from 11, Red from 16, Gold from 21
+};
+
 export const PARRY = {
   window: 0.2, // seconds the parry is "up" after pressing
   cooldown: 0.6, // wait after a parry that caught nothing

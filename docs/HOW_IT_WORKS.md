@@ -67,7 +67,7 @@ You carry two slots. You start with a Grey Spirit Dart and one empty slot.
 | Flying Talismans | bounce off walls twice, pass through one enemy | 9 | 5.5 | 20 |
 | Sword Intent | hold to charge 0.8 s, release a blade through everything | up to 75 | 1.4 | 4 |
 
-**Melee (no qi).** Iron Sword (quick, wide, extra crit), Great Saber (slow, huge, throws enemies back), Spear (long narrow thrust), Twin Daggers (very fast, very short). A swing hits everything in its arc.
+**Melee (no qi).** Iron Sword (quick, wide, extra crit), Great Saber (slow, huge, throws enemies back), Spear (long narrow thrust), Twin Daggers (very fast, very short). A swing hits everything in its arc. **A swing also cuts enemy shots out of the air**: any shot inside the swing is destroyed (not sent back; that is what a parry is for). Each shot cut costs the blade 0.6 durability, about ten swings' worth, and a broken blade cuts nothing. Fists and kicks do not cut. A guardian's shots need a good enough blade: any blade up to floor 5, Blue from floor 6, Orange from 11, Red from 16, Gold from 21 (so the last ruler needs Gold). Shots that cannot be parried cannot be cut. Bombs, beams and shockwaves are not shots.
 
 **Fists.** What you use when the slot in your hands is empty. 10 damage, 3.4 punches a second, short reach.
 

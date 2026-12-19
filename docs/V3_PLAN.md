@@ -188,7 +188,7 @@ Asked **one at a time**, each when its stage is reached. Defaults are what Claud
 **Before stage 1**
 
 1. **Stage order.** *Settled by the review, which says to keep it:* floors, resources and crafting, overworld, economy and buildings, hired people, wild segments, stories and the tribulation. The owner can still change it.
-2. **How are the hand-designed areas set into a floor?** *Answered 2026-12-18: build both and compare.* Natural floors with areas stamped in for the outdoor floors, room-and-corridor floors for the built places, at least one of each in every land. The owner picks after playing stage 1.
+2. **How are the hand-designed areas set into a floor?** *Answered 2026-12-18: build both and compare.* Natural floors with areas stamped in for the outdoor floors, room-and-corridor floors for the built places, at least one of each in every land. The owner picks after playing stage 1. **Picked 2026-12-18: keep both. "it's def better with variety".**
 3. **"A bit harder" bosses.** *Answered 2026-12-18:* new attacks and more damage, guards that come back at half health, more interesting patterns, and lands and areas that fight differently. No more health.
 
 **Stage 2**
