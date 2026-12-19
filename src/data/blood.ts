@@ -6,7 +6,9 @@
 // - Drink every potion of one land, in any order, and you become its TRUE MONSTER: better stats that are
 //   always on, a drawback, a smaller bonus against that kind, and a quick TRANSFORMATION on a key.
 //   One true form a life, for now (the first you complete).
-// - Tier 2 is not built: the owner will gate it behind an easter egg and/or crafting.
+// - TIER 2 (owner, 2026-12-19: crafting). Once you are a land's true monster, its guardians leave their blood
+//   again. At the workbench, one potion and a few of the thing found only on that guardian's floor make that
+//   floor's ELDER blood. Each one drunk makes the true monster stronger; the numbers are BLOOD2 below.
 
 import { SEGMENTS } from './floors';
 import type { ResourceDef } from './resources';
@@ -16,6 +18,15 @@ export const BLOOD = {
   kind: 0.4, // ... and this much more against that land's own kind
   trueKind: 0.1, // once you are its true monster, the bonus against its kind is only this
   formTime: 10, formCooldown: 60, // the transformation, in seconds
+};
+
+// Tier 2: what a land's whole set of elder blood adds to its true monster (each potion gives its share, like tier 1).
+export const BLOOD2 = {
+  need: 3, // how many of the floor's own find one potion takes (a ruler's floor has none: its land's fruit instead)
+  stats: 1, // the true monster's always-on bonus grows by this much of itself (1 = doubled). Its drawback does not grow
+  kind: 0.3, // the bonus against its own kind grows by this
+  formTime: 10, // the transformation lasts this many seconds longer...
+  formCooldown: 20, // ...and is ready this many seconds sooner
 };
 
 export interface FormDef {
@@ -71,6 +82,22 @@ export const BLOODS: Record<string, ResourceDef & { theme: string; index: number
     return [bloodId(s.theme, i), { id: bloodId(s.theme, i), name: `${d.blood} ${ROMAN[i]}`, kind: 'blood' as const, color: d.color, land: s.theme, from: `left by the guardian of ${f.title}`, theme: s.theme, index: i }];
   })),
 );
+
+export const blood2Id = (theme: string, index: number): string => `blood2_${theme}_${index}`;
+/** Every tier 2 potion. `theme` and `index` say whose blood it was. */
+export const BLOODS2: Record<string, ResourceDef & { theme: string; index: number }> = Object.fromEntries(
+  SEGMENTS.flatMap((s) => s.floors.map((_, i) => {
+    const d = FORMS[s.theme];
+    return [blood2Id(s.theme, i), { id: blood2Id(s.theme, i), name: `Elder ${d.blood} ${ROMAN[i]}`, kind: 'blood' as const, color: d.color, land: s.theme, from: `made at the workbench in town, by a ${d.name}`, theme: s.theme, index: i }];
+  })),
+);
+
+export function blood2Text(id: string): string {
+  const b = BLOODS2[id];
+  if (!b) return '';
+  const share = bloodShare(b.theme, b.index), pct = (v: number) => `${Math.max(1, Math.round(v * 100))}%`, d = FORMS[b.theme];
+  return `${d.name} only: bonus +${pct(BLOOD2.stats * share)} stronger, +${pct(BLOOD2.kind * share)} vs its kind, form +${(BLOOD2.formTime * share).toFixed(1)}s`;
+}
 
 export function bloodText(id: string): string {
   const b = BLOODS[id];

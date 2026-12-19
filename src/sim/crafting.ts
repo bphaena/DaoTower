@@ -8,6 +8,7 @@ import type { Player } from './types';
 export const recipeOf = (id: string): RecipeDef | undefined => RECIPES.find((r) => r.id === id);
 
 export function canCraft(p: Player, r: RecipeDef): boolean {
+  if (r.form && p.form !== r.form) return false; // elder blood: only that land's true monster knows how
   return Object.entries(r.needs).every(([id, n]) => packCount(p, id) >= n);
 }
 

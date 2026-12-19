@@ -5,6 +5,7 @@
 // What a death does to it follows the gear rule (owner: "B"): Normal keeps it, Hard leaves it where you
 // fell with your gear, Hardcore ends the journey.
 
+import { BLOODS } from '../data/blood';
 import { BELT, THINGS, USES } from '../data/recipes';
 import type { ResourceDef } from '../data/resources';
 import { spawnPickup } from './core';
@@ -29,7 +30,9 @@ export function addToPack(p: Player, id: string, n = 1): void {
   if (!THINGS[id] || n <= 0) return;
   p.pack[id] = packCount(p, id) + Math.floor(n);
   // something you can eat goes onto your belt by itself, if there is an empty place for it
-  if (USES[id] && !p.belt.includes(id)) { const free = p.belt.indexOf(null); if (free >= 0 && free < BELT.slots) p.belt[free] = id; }
+  // (but not a guardian's blood you have already drunk: that is only kept to make elder blood from)
+  const spent = !!BLOODS[id] && (p.blood[BLOODS[id].theme] ?? []).includes(BLOODS[id].index);
+  if (USES[id] && !spent && !p.belt.includes(id)) { const free = p.belt.indexOf(null); if (free >= 0 && free < BELT.slots) p.belt[free] = id; }
 }
 /** Take `n` of something out. Nothing is taken unless there is enough. */
 export function takeFromPack(p: Player, id: string, n = 1): boolean {

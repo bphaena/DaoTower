@@ -78,6 +78,20 @@ try {
   const fruitBefore = await world((w) => w.players[0].pack.demonfruit ?? 0), hpBefore = await world((w) => w.players[0].hp);
   await key('1', 400); await shot('belt-eaten');
   check(await world((w) => w.players[0].pack.demonfruit ?? 0) === fruitBefore - 1 && await world((w) => w.players[0].hp) > hpBefore, 'Key 1 should eat a fruit from the belt and heal');
+  {
+    // Tier 2 blood (owner, 2026-12-19): a True Demon makes elder blood at the workbench from a guardian's potion and that floor's find, then drinks it
+    const keep = await world((w) => { const p = w.players[0]; const k = { pack: p.pack, belt: p.belt }; p.blood = { demons: [0, 1, 2, 3, 4] }; p.form = 'demons'; p.pack = { blood_demons_0: 1, emberroot: 3 }; p.belt = [null, null, null]; return k; });
+    await goTo('workbench'); await sleep(200); await key('e'); await page.mouse.move(640, 190); await sleep(200); await shot('workbench-elder-blood');
+    await page.mouse.down(); await sleep(120); await page.mouse.up(); await sleep(300);
+    check(await world((w) => w.players[0].pack.blood2_demons_0 === 1 && !w.players[0].pack.blood_demons_0), 'A True Demon should be able to make elder blood at the workbench');
+    await key('e'); await sleep(200);
+    const slot = await world((w) => { const p = w.players[0]; p.beltCd = 0; return p.belt.indexOf('blood2_demons_0') + 1; });
+    check(slot > 0, 'Elder blood should go onto the belt');
+    await key(String(slot), 500);
+    check(await world((w) => (w.players[0].blood2.demons ?? []).join() === '0'), 'Drinking elder blood from the belt should count');
+    await key('Tab'); await key('c'); await shot('pause-elder-blood'); await key('Tab');
+    await world(`(w) => { const p = w.players[0], k = ${JSON.stringify(keep)}; p.blood = {}; p.blood2 = {}; p.form = null; p.formT = 0; p.formCd = 0; p.pack = k.pack; p.belt = k.belt; p.beltCd = 0; }`);
+  }
   await goTo('healer'); await sleep(200); await shot('healer-prompt'); await key('e'); await shot('healer'); await key('1');
   check(await world((w) => w.players[0].hp === w.players[0].maxHp), 'The healer did not heal');
   await key('e');

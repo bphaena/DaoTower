@@ -17,7 +17,7 @@ import { armorName, effectiveStats, gearName, itemName, makeArmor, wornStats } f
 import { T_PATH } from '../sim/map';
 import { fromSave } from '../sim/save';
 import { shade } from '../assets/draw';
-import { allSegmentsCleared, areaAt, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, hideoutOf, interactTarget, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, braziersLit, trialOf } from '../sim/sim';
+import { allSegmentsCleared, areaAt, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, hideoutOf, interactTarget, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, braziersLit, trialOf, formCooldownOf } from '../sim/sim';
 import { CHIME_COLORS } from '../data/trials';
 import { TEST_HOOKS } from './env';
 import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Action, type Ally, type Enemy, type Gear, type InputCmd, type Player, type PlayerLook, type Prop, type SimEvent, type World } from '../sim/types';
@@ -151,6 +151,7 @@ export class GameScene extends Phaser.Scene {
         // go to the first floor of this world whose puzzle room has this puzzle
         const w = this.world;
         for (let s = 0; s < w.run.order.length; s++) for (let fl = 0; fl < segmentAt(w.run, s).floors.length - 1; fl++) {
+          w.run.reach = null; // (as a first visit: on a floor walked back down to, the room already stands open)
           enterTower(w, s, fl);
           if (trialOf(w.floor)?.trial?.kind === kind) return true;
         }
@@ -335,7 +336,7 @@ export class GameScene extends Phaser.Scene {
         if (ev.kind === 'gear') this.say(gearName(this.me.weapon), 'in your hands', css(rarCol(ev.value)), 2);
         if (ev.kind === 'robe' || ev.kind === 'boots') { const a = this.me[ev.kind]; if (a) this.say(armorName(a), a.art ? `you put it on  ·  it carries ${ARTS[a.art].name}${a.slot === 'robe' ? ': press G' : ''}` : 'you put it on', css(rarCol(ev.value)), 2.5); }
         break;
-      case 'trueMonster': { const d = FORMS[ev.theme]; playSound(this, 'ascend'); this.say(`YOU ARE A ${d.name.toUpperCase()}`, `${d.stats}  ·  ${d.drawback}  ·  press V for ${d.form}`, css(d.color), 6); break; }
+      case 'trueMonster': { const d = FORMS[ev.theme]; playSound(this, 'ascend'); if (ev.tier === 2) { this.say(`ELDER ${d.name.toUpperCase()}`, `Every drop of its elder blood is yours: your ${d.form} is at its strongest`, css(d.color), 6); break; } this.say(`YOU ARE A ${d.name.toUpperCase()}`, `${d.stats}  ·  ${d.drawback}  ·  press V for ${d.form}`, css(d.color), 6); break; }
       case 'form': { const d = FORMS[ev.theme]; playSound(this, 'shockwave'); this.burst(ev.x, ev.y - 20, d.color, 26, 320); this.float(ev.x, ev.y - 70, d.form, css(d.color), 24, 1400); break; }
       case 'eat': { const d = THINGS[ev.id], use = USES[ev.id]; playSound(this, 'heal'); if (d) this.float(ev.x, ev.y - 50, use?.buff ? `${d.name}: ${BUFFS[use.buff].name}` : d.name, css(d.color), 18, 1300); this.burst(ev.x, ev.y - 20, d?.color ?? 0x7fe0a0, 8, 160); break; }
       case 'gather': { const d = THINGS[ev.id]; playSound(this, 'pickup'); if (d) this.float(ev.x, ev.y - 40, `+${ev.n} ${d.name}`, css(d.color), 18, 1300); break; }
@@ -1045,7 +1046,7 @@ export class GameScene extends Phaser.Scene {
     if (worn.robeArt) { const art = ARTS[worn.robeArt]; pip(855, `G  ${art.name}`, p.artCd, art.cooldown ?? 10, art.color); }
     pip(585, 'SPACE  parry', p.parryCd, PARRY.window + PARRY.cooldown, 0xffffff);
     pip(720, 'RIGHT CLICK  kick', p.kickCd, UNARMED.kick.cooldown, 0xffb42e);
-    if (p.form) { const d = FORMS[p.form]; pip(975, p.formT > 0 ? `${d.form}  ${Math.ceil(p.formT)}s` : `V  ${d.form}`, p.formT > 0 ? 0 : p.formCd, BLOOD.formCooldown, d.color); }
+    if (p.form) { const d = FORMS[p.form]; pip(975, p.formT > 0 ? `${d.form}  ${Math.ceil(p.formT)}s` : `V  ${d.form}`, p.formT > 0 ? 0 : p.formCd, formCooldownOf(p), d.color); }
     // the belt: what keys 1, 2 and 3 will eat, and how many are left
     p.belt.forEach((id, i) => {
       const x = 1090 + i * 58, y = H - 86, n = id ? p.pack[id] ?? 0 : 0;

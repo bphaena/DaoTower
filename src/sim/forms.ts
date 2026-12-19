@@ -1,21 +1,33 @@
 // MONSTER BLOOD, the doing (V3 stage 2): guardians leave it, you drink it, the full set makes you a true
 // monster, and V transforms you. The numbers are in src/data/blood.ts; the sums are in blood.ts.
 
-import { BLOOD, BLOODS, FORMS, FORM_POWER, bloodId } from '../data/blood';
+import { BLOODS, BLOODS2, FORMS, FORM_POWER, blood2Id, bloodCount, bloodId } from '../data/blood';
 import { hurtEnemy, healPlayer, newId, openGround } from './core';
-import { hasAllBlood, inForm, drunk } from './blood';
+import { hasAllBlood, hasAllBlood2, inForm, drunk, drunk2, formCooldownOf, formTimeOf } from './blood';
 import { refreshMaxHp } from './gear';
 import { packCount } from './inventory';
 import type { Enemy, Player, World } from './types';
 
 /** Has this player any use for this potion? (Not one already drunk.) */
-export const wantsBlood = (p: Player, id: string): boolean => !!BLOODS[id] && !drunk(p, BLOODS[id].theme).includes(BLOODS[id].index);
+export function wantsBlood(p: Player, id: string): boolean {
+  const b2 = BLOODS2[id];
+  // elder blood is only for the true monster of that blood
+  if (b2) return p.form === b2.theme && !drunk2(p, b2.theme).includes(b2.index);
+  return !!BLOODS[id] && !drunk(p, BLOODS[id].theme).includes(BLOODS[id].index);
+}
+/** Has this player any use for a guardian's potion: to drink, or (a true monster) to make its elder blood from? */
+function needsBlood(p: Player, id: string): boolean {
+  const b = BLOODS[id];
+  if (!b || packCount(p, id) >= 1) return false;
+  if (wantsBlood(p, id)) return true;
+  return p.form === b.theme && !drunk2(p, b.theme).includes(b.index) && packCount(p, blood2Id(b.theme, b.index)) < 1;
+}
 
 /** A guardian falls: it leaves its floor's blood, unless everyone has drunk it or already carries it. */
 export function dropBlood(w: World, e: Enemy): void {
   if (w.loc.kind !== 'tower') return;
   const id = bloodId(w.floor.def.theme, w.loc.floor);
-  if (!BLOODS[id] || !w.players.some((p) => wantsBlood(p, id) && packCount(p, id) < 1)) return;
+  if (!BLOODS[id] || !w.players.some((p) => needsBlood(p, id))) return;
   if (w.pickups.some((k) => k.res === id && !k.dead)) return;
   // (placed by hand, a step below the guardian, so that nothing random is used: a fight plays out the same with or without blood in the game)
   const at = openGround(w.floor, e.x, e.y + 34);
@@ -24,6 +36,15 @@ export function dropBlood(w: World, e: Enemy): void {
 
 /** Drink one. It is for good. The full set of a land makes you its true monster (one a life, for now). */
 export function drinkBlood(w: World, p: Player, id: string): void {
+  const b2 = BLOODS2[id];
+  if (b2) {
+    if (!wantsBlood(p, id)) return;
+    p.blood2[b2.theme] = [...drunk2(p, b2.theme), b2.index].sort((x, y) => x - y);
+    refreshMaxHp(p);
+    if (hasAllBlood2(p, b2.theme)) w.events.push({ type: 'trueMonster', theme: b2.theme, playerId: p.id, tier: 2 });
+    else w.events.push({ type: 'text', x: p.x, y: p.y - 60, text: `ELDER ${FORMS[b2.theme].blood.toUpperCase()}: ${drunk2(p, b2.theme).length} of ${bloodCount(b2.theme)}`, color: FORMS[b2.theme].color });
+    return;
+  }
   const b = BLOODS[id];
   if (!b || !wantsBlood(p, id)) return;
   p.blood[b.theme] = [...drunk(p, b.theme), b.index].sort((x, y) => x - y);
@@ -40,7 +61,7 @@ export function drinkBlood(w: World, p: Player, id: string): void {
 /** The key: become the monster for a few seconds. */
 export function transform(w: World, p: Player): void {
   if (!p.form || p.dead || p.formCd > 0 || p.formT > 0) return;
-  p.formT = BLOOD.formTime; p.formCd = BLOOD.formCooldown; p.webT = 0;
+  p.formT = formTimeOf(p); p.formCd = formCooldownOf(p); p.webT = 0;
   w.events.push({ type: 'form', theme: p.form, x: p.x, y: p.y, playerId: p.id });
 }
 

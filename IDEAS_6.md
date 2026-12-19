@@ -373,6 +373,8 @@ None of these are built. They are in my words.
 - (Claude's reading: the table is approved as a starting point. Enemies get stronger to make up for the potions. The best loot sits behind fights that are balanced for someone who has the buff. A land's first potion gives far less than its last. The game must still be clearable with no potions at all. A maybe for later, not decided: potions are earned through stories, so easier combat is the reward for role-play.)
 - (Claude's reading: the ability is a short transformation into that land's alt form, on a key, with a cooldown. One form per land. What each form does is still to be proposed and approved.)
 - (Claude's reading: tier 2 potions are reached through a hidden secret, through crafting, or both. Not decided which; not built with tier 1.)
+- On how tier 2 is made (2026-12-19; "A" = crafting: as a true monster, a land's tier 1 potion and the thing found only on that floor, at the workbench): "A"
+- (**Built 2026-12-19** as elder blood. What it gives is Claude's first guess: it strengthens the form you already have.)
 - (Claude's reading: each blood potion gives small stats that work everywhere, plus a big bonus against that land's own kind of enemy. On becoming the True Monster the stats get better and the bonus against that kind gets smaller. The same for every land. Later, not now: it also changes your resistances and weaknesses.)
 - (Claude's reading: a potion's buff is permanent, not for one floor. Tier 2 potions cannot be got at all until you hold the land's True Monster ability, so the tiers are always done in order. Still to ask: does a "theme buff" work everywhere or only in its own land; and what the thing is that only the True Monster ability lets you do.)
 

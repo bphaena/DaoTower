@@ -25,7 +25,7 @@ export interface SavedPlayer {
   hp: number; maxHp: number; gems: number; level: number; xp: number; kills: number;
   pack: Pack; // what you have gathered
   belt: (string | null)[];
-  blood: Record<string, number[]>; form: string | null;
+  blood: Record<string, number[]>; blood2: Record<string, number[]>; form: string | null;
 }
 export interface SavedRun {
   run: Run;
@@ -59,7 +59,7 @@ export function toSave(w: World): SaveData {
       loc: w.loc,
       players: w.players.map((p) => ({
         weapon: p.weapon, offhand: p.offhand, robe: p.robe, boots: p.boots, look: p.look, boon: p.boon,
-        hp: p.dead ? p.maxHp : p.hp, maxHp: p.maxHp, gems: p.gems, level: p.level, xp: p.xp, kills: p.kills, pack: p.pack, belt: p.belt, blood: p.blood, form: p.form,
+        hp: p.dead ? p.maxHp : p.hp, maxHp: p.maxHp, gems: p.gems, level: p.level, xp: p.xp, kills: p.kills, pack: p.pack, belt: p.belt, blood: p.blood, blood2: p.blood2, form: p.form,
       })),
       drops: w.pickups.filter((k) => k.keep && (k.gear || k.armor || k.pack) && !k.dead).map((k) => (k.pack ? { x: k.x, y: k.y, pack: k.pack } : { x: k.x, y: k.y, item: (k.armor ?? k.gear)! })),
       nextId: w.nextId,
@@ -117,6 +117,13 @@ function v3to4(d: any): void {
   if (s.run && typeof s.run === 'object' && s.run.reach === undefined) s.run.reach = null;
 }
 
+/** Version 4 -> version 5 (tier 2 blood). Nobody has drunk any elder blood yet. */
+function v4to5(d: any): void {
+  const s = d.run;
+  if (!s || typeof s !== 'object') return;
+  for (const p of Array.isArray(s.players) ? s.players : []) if (p && typeof p === 'object' && (!p.blood2 || typeof p.blood2 !== 'object')) p.blood2 = {};
+}
+
 /** Bring older save formats up to date. Returns null if the data cannot be used. */
 export function migrate(raw: unknown): SaveData | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -126,6 +133,7 @@ export function migrate(raw: unknown): SaveData | null {
   if (d.version < 2) v1to2(d);
   if (d.version < 3) v2to3(d);
   if (d.version < 4) v3to4(d);
+  if (d.version < 5) v4to5(d);
   const records: RunRecord[] = Array.isArray(d.records) ? d.records.filter((r: any) => r && typeof r === 'object' && r.difficulty in DIFFICULTIES) : [];
   const vault: Item[] = Array.isArray(d.vault) ? d.vault.filter((it: any) => validItem(it) && it !== null) : [];
   let run: SavedRun | null = d.run ?? null;
@@ -189,6 +197,9 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
     p.belt = cleanBelt(sp.belt);
     p.blood = cleanBlood(sp.blood);
     p.form = typeof sp.form === 'string' && FORMS[sp.form] && hasAllBlood(p, sp.form) ? sp.form : null;
+    // elder blood only counts for the true monster you are
+    const elder = cleanBlood(sp.blood2);
+    p.blood2 = p.form && elder[p.form] ? { [p.form]: elder[p.form] } : {};
     p.formT = 0; p.formCd = 0; p.webT = 0;
     refreshMaxHp(p);
     p.hp = Math.max(1, Math.min(p.maxHp, sp.hp));

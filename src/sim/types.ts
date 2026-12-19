@@ -104,6 +104,7 @@ export interface Player {
   deathX: number; deathY: number;
   menu: MenuState;
   kills: number;
+  blood2: Record<string, number[]>; // elder (tier 2) blood drunk, the same way
   blood: Record<string, number[]>; // monster blood drunk: for each land, which floors' potions (src/sim/blood.ts)
   form: string | null; // the true monster you have become (a land's theme); one a life for now
   formT: number; formCd: number; webT: number; // transformed for this long; ready again in this long
@@ -435,7 +436,7 @@ export type SimEvent =
   | { type: 'area'; id: number; what: 'entered' | 'cleared' | 'ambush' | 'key' | 'vault' | 'warden' }
   | { type: 'puzzle'; what: 'brazier' | 'chime' | 'wrong' | 'rune' | 'stone' | 'thud' | 'solved'; x: number; y: number; n?: number; of?: number } // a puzzle room's puzzle
   | { type: 'gather'; id: string; n: number; x: number; y: number; playerId: number } // something went into a pack
-  | { type: 'trueMonster'; theme: string; playerId: number }
+  | { type: 'trueMonster'; theme: string; playerId: number; tier?: number } // tier 2 = all of its elder blood is drunk
   | { type: 'form'; theme: string; x: number; y: number; playerId: number }
   | { type: 'eat'; id: string; x: number; y: number; playerId: number }
   | { type: 'shake'; x: number; y: number } // a kick shook a piece of scenery

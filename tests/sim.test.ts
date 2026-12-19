@@ -32,6 +32,9 @@ import { BELT, BUFFS, MADE, RECIPES, THINGS, USES, useText } from '../src/data/r
 import { AWAKENED, BLOOD, BLOODS, FORMS, FORM_POWER, bloodCount, bloodId, bloodShare } from '../src/data/blood';
 import { bloodDamage, drinkBlood, goDown, hasAllBlood, inForm } from '../src/sim/sim';
 import { TRIAL } from '../src/data/trials';
+import { BLOOD2, blood2Id } from '../src/data/blood';
+import { bloodHealing, bloodTaken, formCooldownOf, formTimeOf, tier2 } from '../src/sim/blood';
+import { wantsBlood } from '../src/sim/sim';
 import { braziersLit, trialOf } from '../src/sim/sim';
 import { addToPack, canCraft, canGoDown, floorResource, packCount, packList, setBelt, takeFromPack } from '../src/sim/sim';
 import { allSegmentsCleared, areaHint, createWorld, enterTower, floorLevel, healCost, hideoutOf, interactTarget, keeperName, landOrder, questAreas, repairCost, repairPrice, segmentAt, step, totalFloors } from '../src/sim/sim';
@@ -2097,7 +2100,7 @@ describe('V3 stage 2: things to gather, and the pack', () => {
     // version 3 (V3 stage 1) had no pack
     data.version = 3; delete data.run.players[0].pack; delete data.run.run.gathered;
     const m = migrate(data)!;
-    expect(m.version).toBe(4);
+    expect(m.version).toBe(balance.SAVE.version);
     const w3 = fromSave(m, 1)!;
     expect(w3.players[0].pack).toEqual({});
     expect(w3.run.gathered).toBe(0);
@@ -2143,7 +2146,7 @@ describe('V3 stage 2: things to gather, and the pack', () => {
 describe('V3 stage 2: food, qi fruits, the belt and the workbench', () => {
   it('every recipe is made of real things, every gathered thing has a use, and everything made can be eaten', () => {
     const used = new Set<string>();
-    for (const r of RECIPES) {
+    for (const r of RECIPES.filter((q) => !q.form)) { // (elder blood has its own tests)
       expect(MADE[r.id], r.id).toBeTruthy();
       expect(USES[r.id], r.id).toBeTruthy();
       for (const [id, n] of Object.entries(r.needs)) { expect(RESOURCES[id], `${r.id} needs ${id}`).toBeTruthy(); expect(n).toBeGreaterThan(0); expect(RESOURCES[id].land).toBe(MADE[r.id].land); used.add(id); }
@@ -2809,5 +2812,133 @@ describe('puzzle rooms: a puzzle, a warden and a better chest on some tower floo
     run(w!, {}, 5);
     expect(w!.enemies.some((e) => e.area === a.id)).toBe(false);
     expect(w!.run.areas).toBe(before);
+  });
+});
+
+describe('V3 stage 2: tier 2 (elder) blood, made at the workbench by a true monster (owner, 2026-12-19)', () => {
+  const lone = (seed = 3) => { const w = createWorld(seed, 'normal'); return { w, p: w.players[0] }; };
+  const become = (w: World, p: World['players'][0], theme: string) => { for (let i = 0; i < bloodCount(theme); i++) drinkBlood(w, p, bloodId(theme, i)); };
+
+  it('every guardian\'s potion has an elder recipe: the potion and three of what is found only on its floor (the land\'s fruit for a ruler)', () => {
+    for (const sg of SEGMENTS) sg.floors.forEach((f, i) => {
+      const id = blood2Id(sg.theme, i), r = RECIPES.find((q) => q.id === id)!;
+      expect(r, id).toBeTruthy();
+      expect(r.form).toBe(sg.theme);
+      expect(THINGS[id].kind).toBe('blood');
+      expect(USES[id].blood).toBe(true);
+      expect(useText(id)).toContain(FORMS[sg.theme].name);
+      const other = f.final ? LAND_FRUIT[sg.theme] : FLOOR_RESOURCE[f.tileset];
+      expect(RESOURCES[other], id).toBeTruthy();
+      expect(r.needs).toEqual({ [bloodId(sg.theme, i)]: 1, [other]: BLOOD2.need });
+    });
+    expect(RECIPES.filter((r) => r.form).length).toBe(22);
+    expect(missingAssets()).toEqual([]);
+  });
+
+  it('only that land\'s true monster can make it or drink it', () => {
+    const { w, p } = lone();
+    const id1 = bloodId('demons', 0), id2 = blood2Id('demons', 0), r = RECIPES.find((q) => q.id === id2)!;
+    const other = Object.keys(r.needs).find((k) => k !== id1)!;
+    addToPack(p, id1); addToPack(p, other, BLOOD2.need);
+    expect(canCraft(p, r)).toBe(false); // not a true monster
+    become(w, p, 'undead');
+    expect(p.form).toBe('undead');
+    expect(canCraft(p, r)).toBe(false); // the wrong one
+    addToPack(p, id2);
+    expect(wantsBlood(p, id2)).toBe(false);
+    drinkBlood(w, p, id2);
+    expect(p.blood2).toEqual({});
+    const q = lone(), d = q.p;
+    become(q.w, d, 'demons');
+    addToPack(d, id1); addToPack(d, other, BLOOD2.need - 1);
+    expect(canCraft(d, r)).toBe(false); // one short
+    addToPack(d, other, 1);
+    expect(canCraft(d, r)).toBe(true);
+    // a potion already drunk is kept for the workbench: it does not take a place on the belt
+    expect(d.belt).not.toContain(id1);
+  });
+
+  it('a true monster\'s guardians leave their blood again, until its elder blood is made and drunk', () => {
+    const { w, p } = lone();
+    enterTower(w, 0, 1);
+    const theme = w.floor.def.theme, id1 = bloodId(theme, 1), id2 = blood2Id(theme, 1);
+    become(w, p, theme);
+    clearFloor(w);
+    expect(w.pickups.filter((k) => k.res === id1).length).toBe(1);
+    // carrying it (or the elder blood made from it): no second one
+    addToPack(p, id1);
+    enterTower(w, 0, 1); clearFloor(w);
+    expect(w.pickups.some((k) => k.res === id1)).toBe(false);
+    // at the workbench in town
+    const r = RECIPES.find((q) => q.id === id2)!;
+    for (const [k, n] of Object.entries(r.needs)) if (k !== id1) addToPack(p, k, n);
+    const town = createWorld(3, 'normal'); // (a world still in its town: the same player is carried there to use the workbench)
+    town.players[0] = p; open(town, 'workbench'); act(town, { type: 'craft', id: id2 });
+    p.menu = null;
+    expect(packCount(p, id2)).toBe(1);
+    expect(packCount(p, id1)).toBe(0);
+    expect(p.belt).toContain(id2); // this one is to drink
+    enterTower(w, 0, 1); clearFloor(w);
+    expect(w.pickups.some((k) => k.res === id1)).toBe(false);
+    // drunk from the belt, once and for good
+    p.beltCd = 0;
+    run(w, { belt: p.belt.indexOf(id2) + 1 });
+    expect(p.blood2[theme]).toEqual([1]);
+    expect(packCount(p, id2)).toBe(0);
+    enterTower(w, 0, 1); clearFloor(w);
+    expect(w.pickups.some((k) => k.res === id1)).toBe(false);
+    // the floor below still has its own to give
+    enterTower(w, 0, 0); clearFloor(w);
+    expect(w.pickups.some((k) => k.res === bloodId(theme, 0))).toBe(true);
+  });
+
+  it('each one drunk makes the true monster stronger; the whole set doubles its bonus, lengthens the form and shortens the wait. The drawback stays', () => {
+    for (const theme of Object.keys(FORMS)) {
+      const { w, p } = lone();
+      become(w, p, theme);
+      const f = FORMS[theme], n = bloodCount(theme);
+      const base = { dmg: bloodDamage(p, theme), hp: maxHpOf(p), heal: bloodHealing(p), taken: bloodTaken(p) };
+      expect(tier2(p)).toBe(0);
+      expect(formTimeOf(p)).toBe(BLOOD.formTime);
+      // the first potion is a small step
+      drinkBlood(w, p, blood2Id(theme, 0));
+      expect(tier2(p)).toBeCloseTo(bloodShare(theme, 0), 6);
+      expect(bloodDamage(p, theme)).toBeGreaterThan(base.dmg);
+      expect(formTimeOf(p)).toBeGreaterThan(BLOOD.formTime);
+      // drinking it again does nothing
+      drinkBlood(w, p, blood2Id(theme, 0));
+      expect(p.blood2[theme]).toEqual([0]);
+      w.events.length = 0;
+      for (let i = 1; i < n; i++) drinkBlood(w, p, blood2Id(theme, i));
+      expect(w.events.some((e) => e.type === 'trueMonster' && e.tier === 2), theme).toBe(true);
+      expect(tier2(p)).toBeCloseTo(1, 6);
+      expect(bloodDamage(p, theme)).toBeCloseTo(1 + (f.damage ?? 0) * (1 + BLOOD2.stats) + BLOOD.trueKind + BLOOD2.kind, 6);
+      expect(bloodDamage(p, 'overworld')).toBeCloseTo(1 + (f.damage ?? 0) * (1 + BLOOD2.stats), 6);
+      if ((f.health ?? 0) > 0) expect(maxHpOf(p)).toBeGreaterThan(base.hp);
+      if ((f.health ?? 0) < 0) expect(maxHpOf(p)).toBe(base.hp);
+      expect(bloodHealing(p)).toBe(base.heal);
+      expect(bloodTaken(p)).toBe(base.taken);
+      expect(formTimeOf(p)).toBeCloseTo(BLOOD.formTime + BLOOD2.formTime, 6);
+      expect(formCooldownOf(p)).toBeCloseTo(BLOOD.formCooldown - BLOOD2.formCooldown, 6);
+      run(w, { form: true });
+      expect(p.formT).toBeGreaterThan(BLOOD.formTime);
+      expect(p.formCd).toBeLessThan(BLOOD.formCooldown);
+    }
+  });
+
+  it('it is saved, and a save from before it loads with none drunk', () => {
+    const { w, p } = lone();
+    become(w, p, 'spiders');
+    drinkBlood(w, p, blood2Id('spiders', 2));
+    const data = JSON.parse(JSON.stringify(toSave(w)));
+    expect(data.version).toBe(5);
+    expect(fromSave(migrate(data)!, 1)!.players[0].blood2).toEqual({ spiders: [2] });
+    // nonsense is dropped, and so is elder blood of a form you do not hold
+    data.run.players[0].blood2 = { spiders: [2, 2, 99, -1], demons: [0], junk: [1] };
+    expect(fromSave(migrate(data)!, 1)!.players[0].blood2).toEqual({ spiders: [2] });
+    data.version = 4; delete data.run.players[0].blood2;
+    const m = migrate(data)!;
+    expect(m.version).toBe(5);
+    expect(fromSave(m, 1)!.players[0].blood2).toEqual({});
   });
 });

@@ -6,15 +6,16 @@
 // - QI FRUITS (also made there) refill qi or make you stronger, faster or tougher for a while.
 // Each land's floors give the makings of that land's food and qi fruits, so every thing gathered has a use.
 
-import { BLOODS, bloodText } from './blood';
-import { RESOURCES, type ResourceDef } from './resources';
+import { BLOOD2, BLOODS, BLOODS2, blood2Id, blood2Text, bloodId, bloodText } from './blood';
+import { SEGMENTS } from './floors';
+import { FLOOR_RESOURCE, LAND_FRUIT, RESOURCES, type ResourceDef } from './resources';
 
 export type BuffKind = 'might' | 'swift' | 'guard';
 
 /** What eating one does. Fractions are of your full health; qi is in full charges of each ranged weapon you carry. */
 export interface UseDef { heal?: number; qi?: number; buff?: BuffKind; seconds?: number; blood?: boolean } // blood: a monster's blood, drunk once and for good
 
-export interface RecipeDef { id: string; needs: Record<string, number>; makes: number }
+export interface RecipeDef { id: string; needs: Record<string, number>; makes: number; form?: string } // form: only this land's true monster can make it
 
 // The knobs.
 export const BELT = { slots: 3, cooldown: 1.2 }; // seconds between one bite and the next
@@ -49,7 +50,7 @@ export const MADE: Record<string, ResourceDef> = Object.fromEntries([
 ].map((d) => [d.id, d]));
 
 /** Everything a pack can hold: what is found and what is made. */
-export const THINGS: Record<string, ResourceDef> = { ...RESOURCES, ...MADE, ...BLOODS };
+export const THINGS: Record<string, ResourceDef> = { ...RESOURCES, ...MADE, ...BLOODS, ...BLOODS2 };
 
 const meal: UseDef = { heal: MEAL };
 const qi: UseDef = { qi: 1, buff: 'might', seconds: LAST };
@@ -63,7 +64,7 @@ export const USES: Record<string, UseDef> = {
   brimfruit: qi, dustfruit: qi, glowfruit: qi, shellfruit: qi, chalkfruit: qi,
   hornfruit: swift, waxfruit: swift, paintfruit: swift, venomfruit: swift, inkfruit: swift,
   ashfruit: guard, silverfruit: guard,
-  ...Object.fromEntries(Object.keys(BLOODS).map((id) => [id, { blood: true }])),
+  ...Object.fromEntries([...Object.keys(BLOODS), ...Object.keys(BLOODS2)].map((id) => [id, { blood: true }])),
 };
 
 const recipe = (id: string, needs: Record<string, number>): RecipeDef => ({ id, needs, makes: 1 });
@@ -75,13 +76,15 @@ export const RECIPES: RecipeDef[] = [
   recipe('reedbroth', { bogberry: 2, bogreed: 1 }), recipe('glowfruit', { bogberry: 1, glowcap: 2 }), recipe('paintfruit', { bogberry: 1, warpaint: 2 }),
   recipe('silkwrap', { silkfig: 2, rawsilk: 1 }), recipe('shellfruit', { silkfig: 1, broodshell: 2 }), recipe('venomfruit', { silkfig: 1, venomgland: 2 }),
   recipe('mooncake', { starplum: 2, moonpetal: 1 }), recipe('chalkfruit', { starplum: 1, runechalk: 2 }), recipe('inkfruit', { starplum: 1, blackink: 2 }), recipe('silverfruit', { starplum: 1, quicksilver: 2 }),
+  // tier 2 blood: a guardian's potion and a few of the thing found only on its floor (a ruler's throne room has none: the land's fruit)
+  ...SEGMENTS.flatMap((s) => s.floors.map((f, i): RecipeDef => ({ id: blood2Id(s.theme, i), needs: { [bloodId(s.theme, i)]: 1, [(!f.final && FLOOR_RESOURCE[f.tileset]) || LAND_FRUIT[s.theme]]: BLOOD2.need }, makes: 1, form: s.theme }))),
 ];
 
 /** In plain words, what eating one does. */
 export function useText(id: string): string {
   const u = USES[id];
   if (!u) return '';
-  if (u.blood) return bloodText(id);
+  if (u.blood) return BLOODS2[id] ? blood2Text(id) : bloodText(id);
   const parts: string[] = [];
   if (u.heal) parts.push(`heals ${Math.round(u.heal * 100)}% of your health`);
   if (u.qi) parts.push('refills your qi');

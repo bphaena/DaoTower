@@ -247,7 +247,10 @@ The owner had the code reviewed outside this project and approved the findings. 
 - Call (puzzle rooms): the warden is the land's biggest ordinary enemy as a champion, +2 levels, x2.5 health, x1.35 damage. Its chest: always gear, 3x a chest's luck, up to one tier above the floor's cap, 3x gems. All in `TRIAL`, `src/data/trials.ts`. The numbers are a first guess: the owner has not fought one.
 - Call (puzzle rooms): nothing is saved (a floor is rebuilt when you come back, as before). On a floor walked back down to, the chamber is open and empty rather than a second free chest.
 - Call (puzzle rooms): the puzzles are kept gentle (4 braziers shown on the map once seen, a 4-note tune that replays, runes 3 steps from solved, a 4-move stone that cannot get stuck). Harder versions are numbers in `TRIAL` or a new room picture.
-- NOT built, and owed: tier 2, resistances and weaknesses.
+- Owner, 2026-12-19 (how tier 2 is made): "A" = crafting: as a true monster, a land's tier 1 potion plus the thing found only on that floor, at the workbench.
+- Call (tier 2): to have a tier 1 potion to craft with, a true monster's guardians leave their blood again. In practice that means walking back down the awakened floors from the ruler's room. A ruler's floor has nothing to gather, so its recipe takes the land's fruit.
+- Call (tier 2): what it gives was not specified, so a first guess: it strengthens the form you already have (bonus doubled, +30% against its kind, form 10 s longer and ready 20 s sooner at the full set). No new form, no new drawback. `BLOOD2` in `src/data/blood.ts`. Save version 5; older saves load with none drunk.
+- NOT built: resistances and weaknesses.
 - Call (stage 1): a floor you are on is still not saved, so closing the browser mid-floor resets its areas. Only the count of areas cleared is kept, per life.
 
 ## Project

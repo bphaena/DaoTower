@@ -2,7 +2,6 @@
 // each press eats one from your pack. What each thing does is data (USES in src/data/recipes.ts).
 
 import { BELT, BUFFS, USES, type BuffKind } from '../data/recipes';
-import { BLOODS } from '../data/blood';
 import { healPlayer } from './core';
 import { drinkBlood, wantsBlood } from './forms';
 import { effectiveStats } from './gear';
@@ -40,7 +39,7 @@ export function useBelt(w: World, p: Player, slot: number): void {
   if (packCount(p, id) < 1 || !worthEating(p, id)) { w.events.push({ type: 'sound', name: 'deny' }); return; }
   takeFromPack(p, id, 1);
   p.beltCd = BELT.cooldown;
-  if (BLOODS[id]) { drinkBlood(w, p, id); p.belt[slot] = null; } // drunk once, for good: it leaves the belt
+  if (u.blood) { drinkBlood(w, p, id); p.belt[slot] = null; } // drunk once, for good: it leaves the belt
   if (u.heal) healPlayer(p, p.maxHp * u.heal);
   if (u.qi) for (const g of [p.weapon, p.offhand].filter((q): q is Gear => !!q && !effectiveStats(q).melee)) {
     const size = effectiveStats(g).magSize;

@@ -246,7 +246,13 @@ The mirror by the wall changes how you look. The house belongs to that world: a 
 - **To make up for it, enemies are stronger** (owner: "C"): everything in the tower has 10% more health and hits 10% harder than before. And a floor you **walk back down to** is *awakened*: 60% more health and 30% harder hits on everything, and its guardian's weapon is twice as lucky and may be one tier better than that floor normally allows.
 - The game can still be finished without drinking anything: the automated player does it.
 - Your pack tab shows the blood you have drunk and, once you are one, your true monster.
-- **Not built yet:** tier 2 potions (the owner: gated by an easter egg and/or crafting); changing resistances and weaknesses; potions earned through stories. (The extra-hard fights of a first climb hidden behind puzzles are built: see "Puzzle rooms".)
+- **Tier 2: elder blood** (owner, 2026-12-19: made by crafting).
+  - Once you are a land's true monster, **its guardians leave their blood again** when you beat them (one at a time: not while you carry that potion or the elder blood made from it). A potion you have already drunk does not go on your belt: it is kept for the workbench.
+  - At the **workbench in town**, a true monster sees one more recipe for each floor of its land: **that floor's guardian potion + 3 of the thing found only on that floor** makes that floor's **Elder Blood**. (A ruler's throne room has nothing to gather: its recipe takes 3 of the land's fruit.) Nobody else can make it or drink it.
+  - To get the potions again you walk back down from the ruler's floor: those floors are awakened (much stronger), their guardians are back, and so are their things to gather.
+  - Each elder blood drunk is for good and gives its share (the first far less than the last, as with tier 1). The whole set: your true monster's always-on bonus is **doubled** (its drawback is not), the bonus against its own kind goes from +10% to **+40%**, the transformation lasts **20 seconds instead of 10** and is ready again after **40 seconds instead of 60**. A banner names you ELDER.
+  - The numbers are `BLOOD2` in `src/data/blood.ts`.
+- **Not built yet:** changing resistances and weaknesses; potions earned through stories. (The extra-hard fights of a first climb hidden behind puzzles are built: see "Puzzle rooms".)
 
 **The way back down** (owner, 2026-12-18).
 
