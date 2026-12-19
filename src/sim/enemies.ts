@@ -15,7 +15,7 @@ export function spawnEnemy(w: World, type: string, x: number, y: number, level: 
   const def = ENEMIES[type];
   const rng = rngOf(w);
   const again = !!w.floor.again; // a floor walked back down to: everything on it is stronger
-  const hp = Math.round(def.hp * (1 + (level - 1) * LEVEL_SCALING.hpPerLevel) * TUNING.enemyHp * (def.boss ? TUNING.bossHp : 1) * (again ? AWAKENED.hp : 1));
+  const hp = Math.round(def.hp * (1 + (level - 1) * LEVEL_SCALING.hpPerLevel) * TUNING.enemyHp * (def.boss ? TUNING.bossHp : 1) * (again ? AWAKENED.hp : 1) * w.cheats.enemyHp);
   const e: Enemy = {
     id: newId(w), type, level, x, y, hp, maxHp: hp,
     state: 'idle', stateT: 0,

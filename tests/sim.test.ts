@@ -32,6 +32,7 @@ import { BELT, BUFFS, MADE, RECIPES, THINGS, USES, useText } from '../src/data/r
 import { AWAKENED, BLOOD, BLOODS, FORMS, FORM_POWER, bloodCount, bloodId, bloodShare } from '../src/data/blood';
 import { bloodDamage, drinkBlood, goDown, hasAllBlood, inForm } from '../src/sim/sim';
 import { TRIAL } from '../src/data/trials';
+import { cheatsOn, setCheat, turnDial } from '../src/sim/sim';
 import { BLOOD2, blood2Id } from '../src/data/blood';
 import { bloodHealing, bloodTaken, formCooldownOf, formTimeOf, tier2 } from '../src/sim/blood';
 import { wantsBlood } from '../src/sim/sim';
@@ -378,7 +379,7 @@ describe('4. combat', () => {
   it('test switches: god mode stops all damage, instakill fells anything in one hit, and both start off', () => {
     const w = openArena();
     const p = w.players[0];
-    expect(w.cheats).toEqual({ god: false, kill: false });
+    expect(w.cheats).toEqual({ god: false, kill: false, keep: false, enemyHp: 1, loot: 0 });
     act(w, { type: 'cheat', which: 'god', on: true });
     expect(damagePlayer(w, p, 50)).toBe(false);
     expect(p.hp).toBe(p.maxHp);
@@ -2940,5 +2941,88 @@ describe('V3 stage 2: tier 2 (elder) blood, made at the workbench by a true mons
     const m = migrate(data)!;
     expect(m.version).toBe(5);
     expect(fromSave(m, 1)!.players[0].blood2).toEqual({});
+  });
+});
+
+describe('test rules and seeds (owner, 2026-12-18: "keep inventory, enemy health, loot rarities", "Seed picker")', () => {
+  it('nothing lost on death: no wear, nothing dropped, and even a Hardcore life goes on', () => {
+    for (const d of ['normal', 'hard', 'hardcore'] as const) {
+      const w = createWorld(6, d), p = w.players[0];
+      enterTower(w, 0, 1);
+      p.offhand = makeGear(w.nextId++, 'sword', 2);
+      addToPack(p, 'emberroot', 2);
+      setCheat(w, 'keep', true);
+      const weapon = p.weapon!, wear = weapon.durability;
+      w.events.length = 0;
+      die(w);
+      expect(w.status, d).toBe('playing');
+      expect(p.dead, d).toBe(false);
+      expect(p.weapon, d).toBe(weapon);
+      expect(weapon.durability, d).toBe(wear);
+      expect(p.offhand, d).toBeTruthy();
+      expect(packCount(p, 'emberroot'), d).toBe(2);
+      expect(w.pickups.some((k) => k.keep), d).toBe(false);
+      expect(w.events.some((e) => e.type === 'respawn' && e.mode === 'kept'), d).toBe(true);
+      expect(w.records.length, d).toBe(0);
+      expect(cheatsOn(w)).toEqual(['nothing lost on death']);
+    }
+  });
+
+  it('the enemy health dial changes everything alive and everything that comes after, and turns back to normal', () => {
+    const w = createWorld(6, 'normal');
+    enterTower(w, 0, 1);
+    const e = w.enemies.find((q) => !q.bossRoom)!, full = e.maxHp;
+    e.hp = Math.round(full / 2);
+    const plain = spawnEnemy(w, e.type, 100, 100, e.level).maxHp; // (the one on the floor may be tougher for where it lives)
+    w.enemies.pop();
+    const seen: number[] = [];
+    for (let i = 0; i < balance.TEST_RULES.enemyHp.length; i++) {
+      turnDial(w, 'enemyHp');
+      seen.push(w.cheats.enemyHp);
+      expect(e.maxHp).toBeCloseTo(full * w.cheats.enemyHp, -1);
+      expect(e.hp / e.maxHp).toBeCloseTo(0.5, 1);
+      const fresh = spawnEnemy(w, e.type, 100, 100, e.level);
+      expect(fresh.maxHp).toBeCloseTo(plain * w.cheats.enemyHp, -1);
+      w.enemies = w.enemies.filter((q) => q !== fresh);
+    }
+    expect(seen).toEqual([0.5, 2, 4, 1]);
+    expect(e.maxHp).toBe(full);
+    expect(cheatsOn(w)).toEqual([]);
+  });
+
+  it('the loot dial lets chests hold tiers the floor cannot drop', () => {
+    const best = (turns: number) => {
+      const w = createWorld(6, 'normal'), p = w.players[0];
+      enterTower(w, 0, 0);
+      w.enemies = [];
+      for (let i = 0; i < turns; i++) turnDial(w, 'loot');
+      const chest = w.floor.props.find((q) => q.kind === 'chest' && !q.locked)!;
+      let top = 0;
+      for (let k = 0; k < 300; k++) {
+        chest.open = false; w.pickups = [];
+        p.x = chest.x; p.y = chest.y + TILE; run(w, { interact: true });
+        for (const q of w.pickups) if (q.gear || q.armor) top = Math.max(top, (q.gear ?? q.armor)!.rarity);
+      }
+      return { top, cap: rarityCap(w.floor.def.level ?? 1), on: cheatsOn(w) };
+    };
+    const plain = best(0), up = best(2);
+    expect(plain.top).toBeLessThanOrEqual(plain.cap);
+    expect(up.top).toBe(up.cap + 2);
+    expect(up.on).toEqual(['loot +2 tiers']);
+    expect(best(3).on).toEqual([]); // round again to normal
+  });
+
+  it('test rules are never saved, and the same seed is the same world', () => {
+    const w = createWorld(4242, 'normal');
+    setCheat(w, 'keep', true); turnDial(w, 'enemyHp'); turnDial(w, 'loot');
+    const back = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 1)!;
+    expect(back.cheats).toEqual({ god: false, kill: false, keep: false, enemyHp: 1, loot: 0 });
+    expect(back.run.seed).toBe(4242);
+    const a = createWorld(4242, 'normal'), b = createWorld(4242, 'hard'), c = createWorld(4243, 'normal');
+    expect(a.run.order).toEqual(b.run.order);
+    enterTower(a, 0, 1); enterTower(b, 0, 1); enterTower(c, 0, 1);
+    expect(Array.from(a.floor.tiles)).toEqual(Array.from(b.floor.tiles));
+    expect(a.floor.props.map((q) => [q.kind, q.x, q.y])).toEqual(b.floor.props.map((q) => [q.kind, q.x, q.y]));
+    expect(Array.from(a.floor.tiles)).not.toEqual(Array.from(c.floor.tiles));
   });
 });

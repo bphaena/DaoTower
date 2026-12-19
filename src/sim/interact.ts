@@ -14,6 +14,7 @@ import { keeperName, smithMarkup } from './hideout';
 import { TRIAL } from '../data/trials';
 import { RARITY_MAX } from '../data/rarities';
 import { trialLabel, useTrialProp } from './trials';
+import { lootCap, lootLuck, setCheat } from './testrules';
 import { addToPack, takeBundle } from './inventory';
 import { THINGS } from '../data/recipes';
 import { applyArmorRefine, applyRefine, armorName, effectiveStats, equip, gearName, giveGear, isArmor, levelLuck, rarityCap, refineCostOf, refreshMaxHp, rollArmorRefine, rollItem, rollRefine, toggleArmorSeal, toggleSeal, wear } from './gear';
@@ -154,8 +155,8 @@ export function openChest(w: World, prop: Prop): void {
   if (prop.locked) { w.events.push({ type: 'sound', name: 'deny' }); return; }
   prop.open = true;
   const rng = rngOf(w), level = w.floor.def.level ?? 1;
-  const luck = DROPS.chestLuck * (prop.rich ? AREAS.vaultLuck : prop.grand ? TRIAL.chestLuck : 1);
-  const cap = Math.min(RARITY_MAX, rarityCap(level) + (prop.grand ? TRIAL.chestCap : 0));
+  const luck = lootLuck(w, DROPS.chestLuck * (prop.rich ? AREAS.vaultLuck : prop.grand ? TRIAL.chestLuck : 1));
+  const cap = lootCap(w, Math.min(RARITY_MAX, rarityCap(level) + (prop.grand ? TRIAL.chestCap : 0)));
   w.run.chests++;
   dropGems(w, prop.x, prop.y + 30, DROPS.chestGems * (1 + (level - 1) * DROPS.chestGemsPerLevel) * rng.range(0.7, 1.4) * (prop.grand ? TRIAL.chestGems : 1), 90);
   if (prop.rich || prop.grand || rng.chance(DROPS.chestGearChance)) {
@@ -195,11 +196,6 @@ export function repairPrice(w: World, p: Player): number {
 }
 export function healCost(p: Player): number {
   return Math.ceil((p.maxHp - p.hp) * TOWN.healPricePerHp);
-}
-
-/** Turn a test switch on or off. The screen calls this directly from the pause screen, where the world is standing still. */
-export function setCheat(w: World, which: 'god' | 'kill', on: boolean): void {
-  w.cheats[which] = on;
 }
 
 /** What a player has in the furnace they are standing at. */

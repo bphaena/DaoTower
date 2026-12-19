@@ -54,7 +54,7 @@ export function drinkBlood(w: World, p: Player, id: string): void {
     refreshMaxHp(p);
     w.events.push({ type: 'trueMonster', theme: b.theme, playerId: p.id });
   } else {
-    w.events.push({ type: 'text', x: p.x, y: p.y - 60, text: `${def.blood.toUpperCase()}: ${drunk(p, b.theme).length} of ${BLOODS[id] ? Object.values(BLOODS).filter((q) => q.theme === b.theme).length : 0}`, color: def.color });
+    w.events.push({ type: 'text', x: p.x, y: p.y - 60, text: `${def.blood.toUpperCase()}: ${drunk(p, b.theme).length} of ${bloodCount(b.theme)}`, color: def.color });
   }
 }
 

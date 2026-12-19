@@ -77,7 +77,9 @@ export function deathRule(w: World): { onDeath: 'wear' | 'drop' | 'permadeath'; 
 
 /** The whole party has fallen. What that costs depends on the difficulty chosen at the start. */
 function resolveDeath(w: World): void {
-  const diff = deathRule(w);
+  // (the test rule "nothing lost on death" turns any death into a free one)
+  const kept = w.cheats.keep;
+  const diff = kept ? { onDeath: 'wear' as const, durabilityLoss: 0 } : deathRule(w);
   w.run.deaths++;
   if (diff.onDeath === 'permadeath') {
     // Hardcore: the journey is over, for good
@@ -120,7 +122,7 @@ function resolveDeath(w: World): void {
     for (const i of f.gate) f.tiles[i] = T_BOSS;
     f.gateClosed = false;
   }
-  w.events.push({ type: 'respawn', mode: diff.onDeath });
+  w.events.push({ type: 'respawn', mode: kept ? 'kept' : diff.onDeath });
   w.events.push({ type: 'save' });
 }
 
@@ -136,4 +138,5 @@ export { bloodDamage, drunk, drunk2, tier2, formCooldownOf, formTimeOf, formOf, 
 export { drinkBlood, transform, wantsBlood } from './forms';
 export { canCraft, craft } from './crafting';
 export { addToPack, packCount, packList, takeFromPack } from './inventory';
-export { healCost, inFurnace, interactTarget, repairCost, repairCostOf, repairPrice, setCheat, type InteractTarget } from './interact';
+export { healCost, inFurnace, interactTarget, repairCost, repairCostOf, repairPrice, type InteractTarget } from './interact';
+export { cheatsOn, setCheat, turnDial } from './testrules';

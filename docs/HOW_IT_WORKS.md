@@ -33,6 +33,14 @@ Every number below lives in `src/data/` and can be changed without touching the 
 
 **Test switches.** On the pause screen, bottom left: GOD MODE (G) means nothing can hurt you, INSTAKILL (K) means everything you hit dies at once. Both turn off whenever the game is loaded.
 
+**Test rules** (owner, 2026-12-18: "keep inventory, enemy health, loot rarities"). On the pause screen, bottom right. Click a button to change it. Like the test switches they are never saved: they are off again whenever the game is loaded. Anything switched on is named in pink at the left of the screen while you play.
+
+- **NO DEATH COST**: a death costs no durability, drops nothing, and does not end a Hardcore life.
+- **ENEMY HEALTH**: each click turns it to x0.5, x2, x4, then back to x1. Enemies already on the floor change at once.
+- **LOOT**: each click turns it to +1 tier, +2 tiers, then back to normal. Drops from enemies, guardians and chests may be that many tiers above what the floor allows, and are 3 or 5 times luckier. (Shops and the hidden merchant are not changed.)
+
+**Seeds** (owner, 2026-12-18: "Seed picker for seeded runs", "Run seeds"). A world is built from one number, its seed: the order of the lands, every floor's map, where the hidden markets and puzzle rooms are. The pause screen shows it at the top left ("World seed"). On the title screen, where you choose what death costs, press **S** (or click the "World seed" line), type a number and press ENTER: the new game is that world. Leave it alone for a random world. Fights still play out differently each time.
+
 In menus, the number keys and F pick the options shown in [brackets]; the mouse works too.
 
 ## You

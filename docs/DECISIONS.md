@@ -251,6 +251,10 @@ The owner had the code reviewed outside this project and approved the findings. 
 - Call (tier 2): to have a tier 1 potion to craft with, a true monster's guardians leave their blood again. In practice that means walking back down the awakened floors from the ruler's room. A ruler's floor has nothing to gather, so its recipe takes the land's fruit.
 - Call (tier 2): what it gives was not specified, so a first guess: it strengthens the form you already have (bonus doubled, +30% against its kind, form 10 s longer and ready 20 s sooner at the full set). No new form, no new drawback. `BLOOD2` in `src/data/blood.ts`. Save version 5; older saves load with none drunk.
 - NOT built: resistances and weaknesses.
+- Owner, 2026-12-19: "Kinda B just do some clean up, bug fixing, and whatever else you gotta do while I test" (B = the two small test tools: seeds and the test rules menu).
+- Call (test rules): three of them, the three the owner named: lose nothing on death, enemy health (x0.5, x2, x4), loot (+1 or +2 tiers and luckier). Never saved, like GOD MODE. `TEST_RULES` in `src/data/balance.ts`, `src/sim/testrules.ts`.
+- Call (seeds): the seed decides the world (land order, maps, markets, puzzle rooms), not how fights roll. A typed seed is 1 to 9 digits.
+- Noted, not changed (2026-12-19): in a first life a land cannot be entered again once you have gone home from it, so its elder blood has to be gathered before you leave: beat the ruler, walk back down for the potions and finds, climb up again, then craft in town. After ascending, any land can be entered again. This is part of the open question about a way out of a land (plan question 22).
 - Call (stage 1): a floor you are on is still not saved, so closing the browser mid-floor resets its areas. Only the count of areas cleared is kept, per life.
 
 ## Project

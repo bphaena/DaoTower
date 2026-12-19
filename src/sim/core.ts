@@ -12,6 +12,7 @@ import { SEGMENTS, THEMES } from '../data/floors';
 import { effectiveStats, isArmor, itemValue, levelLuck, rarityCap, refreshMaxHp, rollArmor, rollGear, rollItem, wornStats } from './gear';
 import { portalOf, tileAt, tileAtWorld, tileHeight } from './map';
 import { Rng } from './rng';
+import { lootCap, lootLuck } from './testrules';
 import { T_BOSS, type Enemy, type Floor, type Gear, type Item, type Pickup, type Player, type Projectile, type World } from './types';
 
 // One random stream per world. Kept outside the World object so the World stays plain data.
@@ -320,8 +321,8 @@ export function killEnemy(w: World, e: Enemy, by: Player | null): void {
     dropGems(w, e.x, e.y, def.gems * (1 + (e.level - 1) * LEVEL_SCALING.gemsPerLevel) * (1 + bonus) * rng.range(0.7, 1.3) * (big ? big.gems : 1), def.boss || big ? 220 : 120);
   }
   // what can drop depends on how far up the climb this floor is
-  const cap = rarityCap(e.level);
-  const drop = (luck: number, burst = 60) => dropItem(w, e.x, e.y, rollItem(newId(w), rng, levelLuck(e.level, luck), cap), burst);
+  const cap = lootCap(w, rarityCap(e.level));
+  const drop = (luck: number, burst = 60) => dropItem(w, e.x, e.y, rollItem(newId(w), rng, levelLuck(e.level, lootLuck(w, luck)), cap), burst);
   if (big) {
     // a champion always leaves something behind
     w.run.champions++;
@@ -338,10 +339,10 @@ export function killEnemy(w: World, e: Enemy, by: Player | null): void {
     // a guardian leaves a (lucky) weapon behind; a land's ruler leaves more, and luckier
     // (on a floor you walked back down to, it is luckier and may be a tier better: the reward for the harder fight)
     const again = !!w.floor.again;
-    const luck = (def.ruler ? DROPS.rulerLuck : DROPS.guardianLuck) * (again ? AWAKENED.luck : 1);
+    const plain = (def.ruler ? DROPS.rulerLuck : DROPS.guardianLuck) * (again ? AWAKENED.luck : 1), luck = lootLuck(w, plain);
     dropItem(w, e.x, e.y, rollGear(newId(w), rng, levelLuck(e.level, luck), Math.min(RARITY_MAX, cap + (again ? AWAKENED.capBonus : 0))), 60);
     dropBlood(w, e);
-    if (def.ruler) { for (let i = 0; i < DROPS.rulerExtraGear; i++) drop(luck, 110); dropItem(w, e.x, e.y, rollArmor(newId(w), rng, levelLuck(e.level, luck), cap), 110); }
+    if (def.ruler) { for (let i = 0; i < DROPS.rulerExtraGear; i++) drop(plain, 110); dropItem(w, e.x, e.y, rollArmor(newId(w), rng, levelLuck(e.level, luck), cap), 110); }
     for (let i = 0; i < 3; i++) spawnPickup(w, 'health', e.x, e.y, DROPS.healthAmount, undefined, 200);
     if (def.lines?.death) w.events.push({ type: 'text', x: e.x, y: e.y - 50, text: def.lines.death, color: 0xffffff });
     // the warband fights on, faster, without its leader

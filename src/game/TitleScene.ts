@@ -92,11 +92,26 @@ export class TitleScene extends Phaser.Scene {
     pick.add(this.add.text(cx, 378, 'This is set for the whole journey and cannot be changed later.', { fontFamily: FONT, fontSize: '13px', color: '#c8b8e0' }).setOrigin(0.5));
     const ids: DifficultyId[] = ['normal', 'hard', 'hardcore'];
     const cardW = 372, gap = 18, x0 = cx - (ids.length * cardW + (ids.length - 1) * gap) / 2;
+    // the world's seed (owner, 2026-12-18: "Seed picker for seeded runs"): leave it alone for a new world, or type one to play a world again
+    let seedText = '', typing = false, typedAt = -1000;
+    const seedLine = this.add.text(cx, 636, '', { fontFamily: FONT, fontSize: '15px', color: '#c8b8e0' }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+    const showSeed = () => seedLine.setText(typing ? `World seed:  ${seedText}_     (type numbers, then ENTER)` : seedText ? `World seed:  ${seedText}     [S] change` : 'World seed:  a new random world     [S] type a seed to play a world again').setColor(typing ? '#ffd23e' : '#c8b8e0');
+    const setTyping = (on: boolean) => { typing = on; typedAt = this.time.now; showSeed(); };
+    seedLine.on('pointerdown', () => { if (pick.visible) setTyping(!typing); });
+    this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => {
+      if (!pick.visible) return;
+      if (!typing) { if (ev.key === 's' || ev.key === 'S') setTyping(true); return; }
+      if (ev.key >= '0' && ev.key <= '9') { if (seedText.length < 9) seedText = String(Number(seedText + ev.key) || ''); showSeed(); }
+      else if (ev.key === 'Backspace') { seedText = seedText.slice(0, -1); showSeed(); }
+      else if (ev.key === 'Enter' || ev.key === 'Escape' || ev.key === 's' || ev.key === 'S') setTyping(false);
+    });
+    showSeed();
+    pick.add(seedLine);
     // --- third screen: how you look
     let chosen: DifficultyId = 'normal';
     let dressReady = false; // so the key press that chose the difficulty is not also read by this screen
-    const go = (d: DifficultyId) => { if (!pick.visible) return; chosen = d; playSound(this, 'menu'); pick.setVisible(false); dress.setVisible(true); dressReady = false; this.time.delayedCall(80, () => { dressReady = true; }); };
-    const begin = () => { if (!dress.visible || !dressReady) return; saveLook(look); start({ mode: 'new', difficulty: chosen, look: { ...look } }); };
+    const go = (d: DifficultyId) => { if (!pick.visible || typing) return; chosen = d; playSound(this, 'menu'); pick.setVisible(false); dress.setVisible(true); dressReady = false; this.time.delayedCall(80, () => { dressReady = true; }); };
+    const begin = () => { if (!dress.visible || !dressReady) return; saveLook(look); start({ mode: 'new', difficulty: chosen, look: { ...look }, seed: seedText ? Math.max(1, Math.min(2147483646, Number(seedText))) : undefined }); };
     dress.add(this.add.text(cx, 352, 'CHOOSE HOW YOU LOOK', { fontFamily: FONT, fontSize: '22px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5));
     dress.add(this.add.text(cx, 378, 'You can change this any time at the mirror in your house.', { fontFamily: FONT, fontSize: '13px', color: '#c8b8e0' }).setOrigin(0.5));
     dress.add(this.add.rectangle(cx + 250, 520, 220, 230, 0x140e20, 0.96).setStrokeStyle(3, 0x4a3a6a));
@@ -134,10 +149,10 @@ export class TitleScene extends Phaser.Scene {
       ]);
       this.input.keyboard?.on(`keydown-${['ONE', 'TWO', 'THREE'][i]}`, () => { if (pick.visible) go(id); });
     });
-    const back = this.add.text(cx, 660, '[ESC]  back', { fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#2ee6d6' }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+    const back = this.add.text(cx, 676, '[ESC]  back', { fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#2ee6d6' }).setOrigin(0.5).setInteractive({ useHandCursor: true });
     const goBack = () => { pick.setVisible(false); menu.setVisible(true); };
     back.on('pointerdown', goBack);
-    this.input.keyboard?.on('keydown-ESC', () => { if (dress.visible) { dress.setVisible(false); pick.setVisible(true); } else if (pick.visible) goBack(); });
+    this.input.keyboard?.on('keydown-ESC', () => { if (typing || this.time.now - typedAt < 80) return; if (dress.visible) { dress.setVisible(false); pick.setVisible(true); } else if (pick.visible) goBack(); });
     pick.add(back);
 
     // for the automated browser check

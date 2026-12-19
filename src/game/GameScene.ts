@@ -17,7 +17,7 @@ import { armorName, effectiveStats, gearName, itemName, makeArmor, wornStats } f
 import { T_PATH } from '../sim/map';
 import { fromSave } from '../sim/save';
 import { shade } from '../assets/draw';
-import { allSegmentsCleared, areaAt, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, hideoutOf, interactTarget, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, braziersLit, trialOf, formCooldownOf } from '../sim/sim';
+import { allSegmentsCleared, areaAt, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, hideoutOf, interactTarget, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
 import { CHIME_COLORS } from '../data/trials';
 import { TEST_HOOKS } from './env';
 import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Action, type Ally, type Enemy, type Gear, type InputCmd, type Player, type PlayerLook, type Prop, type SimEvent, type World } from '../sim/types';
@@ -42,7 +42,7 @@ interface View { spr: Img; shadow?: Img; glow?: Img; gun?: Img }
 type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean; art: boolean; belt: number; form: boolean };
 const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, reload: false, interact: false, art: false, belt: 0, form: false });
 
-export interface StartData { mode?: 'new' | 'continue'; difficulty?: DifficultyId; look?: PlayerLook }
+export interface StartData { mode?: 'new' | 'continue'; difficulty?: DifficultyId; look?: PlayerLook; seed?: number } // seed: a world chosen on the title screen
 
 export class GameScene extends Phaser.Scene {
   world!: World;
@@ -101,7 +101,7 @@ export class GameScene extends Phaser.Scene {
     const save = loadSave();
     const fightSeed = (Math.random() * 2 ** 31) | 0;
     const loaded = this.startData.mode === 'continue' ? fromSave(save, fightSeed) : null;
-    this.world = loaded ?? createWorld(fightSeed, this.startData.difficulty ?? 'normal', { records: save.records, vault: save.vault, look: this.startData.look ?? loadLook() });
+    this.world = loaded ?? createWorld(this.startData.seed ?? fightSeed, this.startData.difficulty ?? 'normal', { records: save.records, vault: save.vault, look: this.startData.look ?? loadLook() });
     this.hud = new Ui(this, 100000, 0);
     this.wui = new Ui(this, 90000, 1);
     this.miniImg = undefined; this.miniTex = undefined;
@@ -399,7 +399,8 @@ export class GameScene extends Phaser.Scene {
       case 'death': playSound(this, 'death'); cam.shake(400, 0.012); break;
       case 'respawn':
         playSound(this, 'respawn'); this.snapCamera = true; cam.fadeIn(500, 11, 7, 16);
-        if (ev.mode === 'drop') this.say('YOU WAKE WITH EMPTY HANDS', 'Your gear lies where you fell, damaged. Go and get it.', '#ffa23e', 5);
+        if (ev.mode === 'kept') this.say('YOU WAKE AT THE START OF THE FLOOR', 'Testing: nothing was lost.', '#ff5ad8', 4);
+        else if (ev.mode === 'drop') this.say('YOU WAKE WITH EMPTY HANDS', 'Your gear lies where you fell, damaged. Go and get it.', '#ffa23e', 5);
         else this.say('YOU WAKE AT THE START OF THE FLOOR', `Everything you carry lost ${deathRule(w).durabilityLoss} durability.`, '#35d455', 5);
         break;
       case 'bossRoomEntered': {
@@ -976,7 +977,8 @@ export class GameScene extends Phaser.Scene {
       u.bar(24, ly + 22, 200, 4, p.parryChainT / PARRY.chainTime, 0xffffff);
       ly += 44;
     }
-    if (w.cheats.god || w.cheats.kill) { u.text(24, ly, `TESTING: ${[w.cheats.god ? 'god mode' : '', w.cheats.kill ? 'instakill' : ''].filter(Boolean).join(' + ')}`, 12, '#ff5ad8'); ly += 20; }
+    const testing = cheatsOn(w);
+    if (testing.length) { u.text(24, ly, `TESTING: ${testing.join(' + ')}`, 12, '#ff5ad8'); ly += 20; }
     if (p.slowT > 0) { u.text(24, ly, `SLOWED ${p.slowT.toFixed(1)}s`, 14, '#9ab4ff'); ly += 20; }
     if (p.weakT > 0) { u.text(24, ly, `WEAKENED ${p.weakT.toFixed(1)}s — your hits do less`, 14, '#d0a0ff'); ly += 20; }
     if (this.saveFailed) u.text(24, ly, 'This browser will not let the game save (private window?)', 12, '#ff8a8a');

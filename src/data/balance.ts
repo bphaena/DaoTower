@@ -203,6 +203,13 @@ export const TOWN = {
   shopArmor: 2, // robes or boots for sale as well
 };
 
+// The test rules on the pause screen (src/sim/testrules.ts): what each dial can be turned to. The first is the game as it is meant to be.
+export const TEST_RULES = {
+  enemyHp: [1, 0.5, 2, 4], // enemy health, times this
+  loot: [0, 1, 2], // drops may be this many rarity tiers above what the floor allows...
+  lootLuckPerTier: 2, // ...and are this much luckier again for each of those tiers
+};
+
 // Saving (browser for now; a server in V4). Bump `version` when the save's shape changes and add a step in src/sim/save.ts.
 export const SAVE = {
   version: 5,

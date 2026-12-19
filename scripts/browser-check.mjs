@@ -51,6 +51,11 @@ try {
   await shot('title');
   check((await scene()) === 'title', 'The game did not start on the title screen');
   await key('Enter'); await shot('difficulty-box');
+  // a seed typed here is the world you get (the digits 1 to 3 must not pick a difficulty while typing)
+  const typedSeed = String(100000 + Math.floor(Math.random() * 899999)) + '123';
+  await key('s', 150); for (const ch of typedSeed) await key(ch, 60);
+  await shot('seed-typing'); await key('Enter', 200);
+  check((await scene()) === 'title', 'Typing a seed should not leave the title screen');
   await key('1', 500); // Normal
   check((await scene()) === 'title', 'After the difficulty box you should choose how you look');
   await shot('look-default');
@@ -59,6 +64,7 @@ try {
   await key('Enter', 1500);
   check((await scene()) === 'game', 'Choosing a look did not start the game');
   check(await world((w) => w.loc.kind === 'town' && w.run.difficulty === 'normal'), 'A new game should start in the overworld on Normal');
+  check(await world((w) => w.run.seed) === Number(typedSeed), 'The world should have the seed typed on the title screen');
   check(await world((w) => JSON.stringify(w.players[0].look) === JSON.stringify({ hair: 2, hairColor: 4, band: 1, skin: 1, robe: 1 })), 'The look chosen on the title screen was not the one you got');
   await shot('overworld');
 
@@ -175,7 +181,14 @@ try {
   await world((w) => { const a = w.floor.areas.find((q) => q.activity === 'clear'), n = w.floor.props.find((q) => q.kind === 'node' && q.area === a.id), p = w.players[0]; p.x = n.x; p.y = n.y + 20; });
   await sleep(400); await shot('gather-spot'); await key('e', 400); await shot('gathered');
   check(await world((w) => Object.values(w.players[0].pack).reduce((n, v) => n + v, 0) >= 1 && w.run.gathered >= 1), 'E at a gathering spot should put something in your pack');
-  await key('Tab'); await key('c'); await shot('pause-pack'); await key('Tab');
+  await key('Tab'); await key('c'); await shot('pause-pack');
+  // the test rules on the pause screen: click one on, see it, click it off
+  const click = async (x, y) => { await page.mouse.move(x, y); await sleep(80); await page.mouse.down(); await sleep(120); await page.mouse.up(); await sleep(200); };
+  await click(1158, 594); await click(1158, 620); await click(1158, 646); await shot('pause-test-rules');
+  check(await world((w) => w.cheats.keep === true && w.cheats.enemyHp === 0.5 && w.cheats.loot === 1), 'The three test rule buttons should each change their rule');
+  await click(1158, 594); await click(1158, 620); await click(1158, 620); await click(1158, 620); await click(1158, 646); await click(1158, 646);
+  check(await world((w) => !w.cheats.keep && w.cheats.enemyHp === 1 && w.cheats.loot === 0), 'The test rules should turn back to normal');
+  await key('Tab');
   await toArea('ambush', 40); await sleep(700); await shot('area-ambush');
   check(await world((w) => { const a = w.floor.areas.find((q) => q.activity === 'ambush'); return a.wave === 1 && w.enemies.some((e) => e.area === a.id); }), 'Walking up to the bait should spring the ambush');
   await emptyArea('ambush');

@@ -5,7 +5,7 @@ import { ARMOR_TUNING } from '../../data/armor';
 import { CULTIVATION, DIFFICULTIES } from '../../data/balance';
 import { realmName } from '../../sim/core';
 import { wornStats } from '../../sim/gear';
-import { packList, setBelt, setCheat } from '../../sim/sim';
+import { packList, setBelt, setCheat, turnDial } from '../../sim/sim';
 import { BELT, USES, useText } from '../../data/recipes';
 import { FORMS, bloodCount } from '../../data/blood';
 import { drunk, drunk2, formOf } from '../../sim/sim';
@@ -89,6 +89,12 @@ export function drawPause(m: MenuHost) {
   u.text(30, 566, 'TESTING', 12, '#c8b8e0');
   if (u.button(30, 584, 210, 30, `[G] GOD MODE: ${ch.god ? 'ON' : 'off'}`, true, ch.god ? 0xff5ad8 : 0x6a5a8a)) setCheat(w, 'god', !ch.god);
   if (u.button(30, 620, 210, 30, `[K] INSTAKILL: ${ch.kill ? 'ON' : 'off'}`, true, ch.kill ? 0xff5ad8 : 0x6a5a8a)) setCheat(w, 'kill', !ch.kill);
+  // the test rules (owner, 2026-12-18): what death costs, how tough enemies are, how good the loot is
+  if (u.button(1060, 582, 196, 24, `NO DEATH COST: ${ch.keep ? 'ON' : 'off'}`, true, ch.keep ? 0xff5ad8 : 0x6a5a8a)) setCheat(w, 'keep', !ch.keep);
+  if (u.button(1060, 608, 196, 24, `ENEMY HEALTH: x${ch.enemyHp}`, true, ch.enemyHp !== 1 ? 0xff5ad8 : 0x6a5a8a)) turnDial(w, 'enemyHp');
+  if (u.button(1060, 634, 196, 24, `LOOT: ${ch.loot ? `+${ch.loot} tier${ch.loot > 1 ? 's' : ''}` : 'normal'}`, true, ch.loot ? 0xff5ad8 : 0x6a5a8a)) turnDial(w, 'loot');
+  // the world's seed: type it on the title screen to play this same world again
+  u.text(30, 40, `World seed  ${w.run.seed}`, 13, '#c8b8e0', 0, 0.5);
   if (u.button(330, 596, 300, 44, 'RESUME', true, 0x35d455)) { m.paused = false; playSound(m, 'pause'); }
   if (u.button(650, 596, 300, 44, 'RETURN TO THE TITLE', true, 0xffd23e)) {
     // in the overworld and in heaven everything is already saved; in the tower you carry on from the start of the floor

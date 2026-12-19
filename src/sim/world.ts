@@ -10,6 +10,7 @@ import { dropItem, newId, restockShop, rngOf } from './core';
 import { echoOf, gearName, isArmor, itemName, makeGear, refreshMaxHp, wear } from './gear';
 import { hideoutSeed } from './hideout';
 import { trialSeed } from './trials';
+import { noCheats } from './testrules';
 import { dropPack, type Pack } from './inventory';
 
 import { buildFloor } from './map';
@@ -41,7 +42,7 @@ export function newRun(seed: number, difficulty: DifficultyId, boon = 0, incarna
 export function blankWorld(seed: number, difficulty: DifficultyId, records: RunRecord[], vault: Item[] = []): World {
   return {
     seed, time: 0, nextId: 1, loc: { kind: 'town' }, floor: null as never, run: newRun(seed, difficulty), records, vault,
-    players: [], enemies: [], allies: [], cheats: { god: false, kill: false }, projectiles: [], pickups: [], shockwaves: [], zones: [], beams: [],
+    players: [], enemies: [], allies: [], cheats: noCheats(), projectiles: [], pickups: [], shockwaves: [], zones: [], beams: [],
     events: [], status: 'playing', deathT: 0, endT: 0,
   };
 }

@@ -424,7 +424,7 @@ export type SimEvent =
   | { type: 'zone'; x: number; y: number; look: string; color: number }
   | { type: 'levelUp'; x: number; y: number; level: number }
   | { type: 'death'; playerId: number }
-  | { type: 'respawn'; mode: 'wear' | 'drop' }
+  | { type: 'respawn'; mode: 'wear' | 'drop' | 'kept' } // kept: the test rule that death costs nothing
   | { type: 'segmentCleared'; segment: number }
   | { type: 'ascended' }
   | { type: 'bossRoomCleared' }
@@ -466,7 +466,7 @@ export type Action =
   | { type: 'removeFurniture' }
   | { type: 'rest' }
   | { type: 'setLook'; look: PlayerLook }
-  | { type: 'cheat'; which: 'god' | 'kill'; on: boolean }
+  | { type: 'cheat'; which: 'god' | 'kill' | 'keep'; on: boolean }
   | { type: 'closeMenu' };
 
 // What one player wants to do this step. The simulation only ever sees these.
@@ -503,7 +503,7 @@ export interface World {
   enemies: Enemy[];
   allies: Ally[];
   /** Test switches (owner, 2026-12-18). Never saved: they are off again whenever the game is loaded. */
-  cheats: { god: boolean; kill: boolean };
+  cheats: { god: boolean; kill: boolean; keep: boolean; enemyHp: number; loot: number }; // test rules: never saved (src/sim/testrules.ts)
   projectiles: Projectile[];
   pickups: Pickup[];
   shockwaves: Shockwave[];
