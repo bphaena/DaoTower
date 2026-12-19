@@ -15,6 +15,7 @@ import * as looksData from '../src/data/looks';
 import * as trueFormData from '../src/data/trueform';
 import { TRUE_FORM } from '../src/data/trueform';
 import { SEGMENTS, THEMES, TILESETS } from '../src/data/floors';
+import { FLOOR_RESOURCE, GATHER, LAND_FRUIT, RESOURCES } from '../src/data/resources';
 import * as raritiesData from '../src/data/rarities';
 import { RARITIES } from '../src/data/rarities';
 import * as weaponsData from '../src/data/weapons';
@@ -27,6 +28,7 @@ import { inBossRoom, portalOf, tileAt, tileHeight } from '../src/sim/map';
 import { clampScroll, wrapText } from '../src/game/wrap';
 import { Rng } from '../src/sim/rng';
 import { emptySave, fromSave, migrate, toSave } from '../src/sim/save';
+import { addToPack, floorResource, packCount, packList, takeFromPack } from '../src/sim/sim';
 import { allSegmentsCleared, areaHint, createWorld, enterTower, floorLevel, healCost, hideoutOf, interactTarget, keeperName, landOrder, questAreas, repairCost, repairPrice, segmentAt, step, totalFloors } from '../src/sim/sim';
 import { lifeValue, trueForm } from '../src/sim/trueform';
 import { emptyInput, T_FLOOR, T_PATH, T_POOL, T_SOLID, T_WALL, type Action, type InputCmd, type RunRecord, type World } from '../src/sim/types';
@@ -1523,7 +1525,7 @@ describe('V3 stage 1: key areas and roads', () => {
     delete data.run.run.areas;
     data.records = [{ outcome: 'fallen', difficulty: 'normal', seed: 1, level: 3, kills: 10, deaths: 1, seconds: 100, segmentsCleared: 0, year: 1, weapon: 'x', where: 'x', at: null, value: 1, champions: 0, chests: 0, breakthroughs: 0, lands: [], imprint: null }];
     const m = migrate(data)!;
-    expect(m.version).toBe(3);
+    expect(m.version).toBe(balance.SAVE.version);
     expect(m.records[0].areas).toBe(0);
     const w2 = fromSave(m, 1)!;
     expect(w2.run.areas).toBe(0);
@@ -1987,5 +1989,148 @@ describe('V3 stage 2: the menu toolkit (wrapped text and scrolling lists)', () =
     st.scroll = 5; expect(clampScroll(st, 20, 8)).toBe(5);
     st.scroll = 4; expect(clampScroll(st, 6, 8)).toBe(0);
     st.scroll = NaN; expect(clampScroll(st, 20, 8)).toBe(0);
+  });
+});
+
+describe('V3 stage 2: things to gather, and the pack', () => {
+  const onFloor = (seed = 3, s = 0, fl = 0) => { const w = createWorld(seed, 'normal'); enterTower(w, s, fl); w.enemies = w.enemies.filter((e) => e.bossRoom); w.floor.areas = []; return w; };
+
+  it('every floor but a throne room has one thing found only there; every land has a fruit; each has a picture', () => {
+    const seen = new Set<string>();
+    for (const sg of SEGMENTS) for (const f of sg.floors) {
+      const id = FLOOR_RESOURCE[f.tileset];
+      if (f.final) continue;
+      expect(RESOURCES[id], f.title).toBeTruthy();
+      expect(RESOURCES[id].land, f.title).toBe(f.theme);
+      expect(RESOURCES[id].from, f.title).toBe(f.title);
+      expect(seen.has(id), f.title).toBe(false); // found on this floor and no other
+      seen.add(id);
+      expect(RESOURCES[LAND_FRUIT[f.theme]]?.kind, f.theme).toBe('fruit');
+    }
+    expect(seen.size).toBe(17);
+    expect(missingAssets()).toEqual([]);
+  });
+
+  it('every area of a floor has spots to gather at; E at one fills your pack, once; coming back to the floor refills it', () => {
+    const w = createWorld(3, 'normal');
+    enterTower(w, 0, 1);
+    const f = w.floor, id = floorResource(w)!, p = w.players[0];
+    const nodes = f.props.filter((q) => q.kind === 'node');
+    expect(nodes.length).toBeGreaterThan(8);
+    for (const a of f.areas) if (!a.hidden) expect(nodes.some((q) => q.area === a.id), a.kind).toBe(true);
+    for (const q of nodes) { expect(q.look).toBe(id); expect(tileHeight(tileAt(f, Math.floor(q.x / TILE), Math.floor(q.y / TILE))), 'a spot you can stand at').toBe(0); }
+    w.enemies = []; f.areas = [];
+    const node = nodes[0];
+    p.x = node.x; p.y = node.y + 20;
+    expect(interactTarget(w, p)!.label).toContain(RESOURCES[id].name.toUpperCase());
+    w.events.length = 0;
+    run(w, { interact: true });
+    const got = packCount(p, id);
+    expect(got).toBeGreaterThanOrEqual(GATHER.nodeMin);
+    expect(got).toBeLessThanOrEqual(GATHER.nodeMax);
+    expect(node.open).toBe(true);
+    expect(w.run.gathered).toBe(got);
+    expect(w.events.some((e) => e.type === 'gather' && e.id === id && e.n === got)).toBe(true);
+    // a bare spot gives nothing more
+    run(w, { interact: true });
+    expect(packCount(p, id)).toBe(got);
+    // the floor is built again when you come back: its spots are full again
+    enterTower(w, 0, 1);
+    expect(w.floor.props.filter((q) => q.kind === 'node').every((q) => !q.open)).toBe(true);
+    expect(packCount(p, id)).toBe(got);
+    // a throne room has nothing to gather
+    enterTower(w, 0, segmentAt(w.run, 0).floors.length - 1);
+    expect(w.floor.props.some((q) => q.kind === 'node')).toBe(false);
+  });
+
+  it('a kick at tall scenery sometimes shakes the land\'s fruit loose; each piece only once', () => {
+    const w = onFloor(), p = w.players[0], fruit = LAND_FRUIT[w.floor.def.theme];
+    const trees = w.floor.props.filter((q) => q.kind === 'decor');
+    expect(trees.length).toBeGreaterThan(20);
+    let shaken = 0;
+    for (const t of trees.slice(0, 40)) {
+      p.x = t.x; p.y = t.y + 44; p.kickCd = 0;
+      run(w, { kick: true, aimX: t.x, aimY: t.y });
+      if (t.open) shaken++;
+    }
+    expect(shaken).toBeGreaterThanOrEqual(30);
+    const dropped = w.pickups.filter((k) => k.kind === 'res' && k.res === fruit).length + packCount(p, fruit);
+    expect(dropped).toBeGreaterThan(shaken * GATHER.treeChance * 0.4);
+    expect(dropped).toBeLessThan(shaken);
+    // walking over a fruit puts it in your pack
+    const k = spawnPickup(w, 'res', p.x, p.y, 1); k.res = fruit; k.vx = 0; k.vy = 0;
+    const had = packCount(p, fruit);
+    run(w, {}, 40);
+    expect(packCount(p, fruit)).toBeGreaterThan(had);
+    // a tree already shaken gives nothing more
+    const t = trees.find((q) => q.open)!, n = w.pickups.length;
+    for (let i = 0; i < 6; i++) { p.x = t.x; p.y = t.y + 44; p.kickCd = 0; run(w, { kick: true, aimX: t.x, aimY: t.y }); }
+    expect(w.pickups.filter((q) => !q.dead).length).toBeLessThanOrEqual(n);
+  });
+
+  it('the pack counts stacks, never goes below nothing, and only holds real things', () => {
+    const w = createWorld(1, 'normal'), p = w.players[0];
+    addToPack(p, 'emberroot', 3); addToPack(p, 'demonfruit'); addToPack(p, 'no-such-thing', 5);
+    expect(p.pack).toEqual({ emberroot: 3, demonfruit: 1 });
+    expect(takeFromPack(p, 'emberroot', 4)).toBe(false);
+    expect(takeFromPack(p, 'emberroot', 2)).toBe(true);
+    expect(takeFromPack(p, 'demonfruit', 1)).toBe(true);
+    expect(p.pack).toEqual({ emberroot: 1 });
+    expect(packList(p.pack).map((q) => [q.def.name, q.n])).toEqual([['Ember Root', 1]]);
+  });
+
+  it('the pack is saved with you, and a save from before stage 2 gains an empty one', () => {
+    const w = createWorld(4, 'normal'), p = w.players[0];
+    addToPack(p, 'gravemoss', 7); w.run.gathered = 7;
+    const data = JSON.parse(JSON.stringify(toSave(w)));
+    const w2 = fromSave(migrate(data)!, 1)!;
+    expect(w2.players[0].pack).toEqual({ gravemoss: 7 });
+    expect(w2.run.gathered).toBe(7);
+    // a pack that has been tampered with is cleaned, not trusted
+    data.run.players[0].pack = { gravemoss: 2.9, nonsense: 4, soulwax: -1 };
+    expect(fromSave(migrate(data)!, 1)!.players[0].pack).toEqual({ gravemoss: 2 });
+    // version 3 (V3 stage 1) had no pack
+    data.version = 3; delete data.run.players[0].pack; delete data.run.run.gathered;
+    const m = migrate(data)!;
+    expect(m.version).toBe(4);
+    const w3 = fromSave(m, 1)!;
+    expect(w3.players[0].pack).toEqual({});
+    expect(w3.run.gathered).toBe(0);
+    // and so does every older version, walking up through each step
+    data.version = 2; delete data.run.run.areas;
+    expect(fromSave(migrate(data)!, 1)!.players[0].pack).toEqual({});
+  });
+
+  it('death and the pack: Normal keeps it; Hard leaves it where you fell and the save remembers it; a new life starts empty', () => {
+    const n = createWorld(5, 'normal');
+    enterTower(n, 0, 0);
+    addToPack(n.players[0], 'emberroot', 4);
+    die(n);
+    expect(n.players[0].pack).toEqual({ emberroot: 4 });
+
+    const h = createWorld(5, 'hard'), p = h.players[0];
+    enterTower(h, 0, 0);
+    h.enemies = h.enemies.filter((e) => e.bossRoom); h.floor.areas = [];
+    addToPack(p, 'emberroot', 4); addToPack(p, 'demonfruit', 2);
+    p.y -= 200;
+    const at = { x: p.x, y: p.y };
+    die(h);
+    expect(p.pack).toEqual({});
+    const bag = h.pickups.find((k) => k.kind === 'pack')!;
+    expect(bag.keep).toBe(true);
+    expect(bag.pack).toEqual({ emberroot: 4, demonfruit: 2 });
+    expect(Math.hypot(bag.x - at.x, bag.y - at.y)).toBeLessThan(80);
+    // close the browser and come back: it is still lying there
+    const h2 = fromSave(migrate(JSON.parse(JSON.stringify(toSave(h))))!, 2)!;
+    const bag2 = h2.pickups.find((k) => k.kind === 'pack')!;
+    expect(bag2.pack).toEqual({ emberroot: 4, demonfruit: 2 });
+    // it does not fade however long you take, and walking over it gives everything back
+    bag.age = 9999;
+    run(h, {}, 5);
+    expect(bag.dead).toBe(false);
+    p.x = bag.x; p.y = bag.y;
+    run(h, {}, 40);
+    expect(p.pack).toEqual({ emberroot: 4, demonfruit: 2 });
+    expect(h.pickups.some((k) => k.kind === 'pack' && !k.dead)).toBe(false);
   });
 });

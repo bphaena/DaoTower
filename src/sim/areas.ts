@@ -14,6 +14,7 @@ import { ENEMIES } from '../data/enemies';
 import { THEMES } from '../data/floors';
 import { blocked, dist, gainXp, openGround, rngOf, spawnPickup } from './core';
 import { makeChampion, spawnEnemy } from './enemies';
+import { placeNodes } from './gather';
 import { stockHideout } from './hideout';
 import { inArea } from './layout';
 import { randomOpenSpot } from './map';
@@ -70,6 +71,8 @@ export function populateFloor(w: World, rng: Rng): void {
 
   // and the hidden market, if this floor has one, lays out its wares
   stockHideout(w);
+  // things to gather, on the spots the areas keep for them
+  placeNodes(w);
 }
 
 /** Put an area's enemies on their spots. `share` = how much of the area comes (an ambush sends it in waves). */

@@ -207,6 +207,16 @@ The mirror by the wall changes how you look. The house belongs to that world: a 
 - Clearing an area also gives experience (about as much as a few kills). Each life counts the areas it cleared.
 - The map marks every area: a hollow square where you have not been, a coloured one once found, green once cleared. The line under the floor's goal says what to do in the area you are standing in.
 
+**Things to gather, and your pack** (V3 stage 2, first part).
+
+- Every tower floor but a throne room has **one thing found only on that floor** (Ember Root in the Demon Wilds, Soul Wax in the City of the Dead, and so on: 17 in all). Its **gathering spots** are in the floor's key areas, two or so in each. Stand at one and press **E**: 1 or 2 go into your pack and the spot is bare.
+- Every land has a **fruit** (Demon Fruit, Grave Pear, Bog Berries, Silk Fig, Star Plum). **Kick tall scenery** and 4 times in 10 a fruit drops; walk over it to take it. Each piece of scenery can be shaken once a visit.
+- A floor is built again whenever you come to it, so its spots and scenery are full again.
+- The map shows gathering spots you have seen as small coloured dots.
+- **Your pack** is the middle tab of the pause screen (Tab, then C): every kind you carry, how many, and where it comes from. It has no size limit yet. Weapons, robes and boots are not kept in it.
+- **Dying:** on Normal you keep your pack. On Hard it is left where you fell, in one sack beside your gear; it never fades, the save remembers it, and walking over it gives everything back. On Hardcore the journey is over.
+- What gathered things are **for** (food, qi fruits, potions) comes with crafting, the next part of stage 2. Right now they can only be collected.
+
 **The hidden market** (owner, 2026-12-18: "a secrete shop or blacksmith to some floors").
 
 - About **one tower floor in three** hides one (never a throne room). Which floors is decided by the world's seed, so it is the same every time you come back to that floor of that world.
@@ -304,7 +314,7 @@ After the fifth ruler, the portal asks whether to ascend. Ascending writes the l
 - Saved in this browser, automatically: on arriving at any floor, after coming back from a death, and after anything done in the overworld.
 - Continue puts you where you were: the overworld, the Heavenly Realm, or the start of the tower floor you were on.
 - Each copy of the game (beta, main, each old version) has its own save.
-- The save has a version number so updates can upgrade old saves, one step per version: V1 saves gain the three new lands, V2 saves gain the count of areas cleared. Nothing is lost.
+- The save has a version number so updates can upgrade old saves, one step per version: V1 saves gain the three new lands, V2 saves gain the count of areas cleared, V3 stage 1 saves gain an empty pack. Nothing is lost.
 - Your true form (the record of lives, and the altar) is kept apart from the journey, so a Hardcore death or a new game does not erase it.
 - Clearing the browser's site data deletes the save.
 
@@ -319,7 +329,7 @@ After the fifth ruler, the portal asks whether to ascend. Ascending writes the l
 | `tests/` | `sim.test.ts` checks the rules; `bot.test.ts` runs an automated player through all five lands to ascension. |
 | `scripts/` | `browser-check.mjs` builds its own copy of the game and plays it in a real browser; `build-site.mjs` builds main + beta + old versions; `live-check.mjs` checks the published game. |
 
-The floor's key areas are placed by `sim/layout.ts` (both styles) and run by `sim/areas.ts` (who lives in them, the activities, the vault key). Adding a kind of area is a letter grid and a line per land in `data/areas.ts`. The hidden market is one more kind of area (`hideout` in `data/areas.ts`, with its numbers in `HIDEOUT`); `sim/hideout.ts` decides which floors have one, what the merchant sells and what the smith charges.
+The floor's key areas are placed by `sim/layout.ts` (both styles) and run by `sim/areas.ts` (who lives in them, the activities, the vault key). Adding a kind of area is a letter grid and a line per land in `data/areas.ts`. The hidden market is one more kind of area (`hideout` in `data/areas.ts`, with its numbers in `HIDEOUT`); `sim/hideout.ts` decides which floors have one, what the merchant sells and what the smith charges. Things to gather are a table in `data/resources.ts`; `sim/gather.ts` puts the gathering spots on a floor and handles E and kicks, and `sim/inventory.ts` is the pack. The menu toolkit (`game/ui.ts`, with its plain arithmetic in `game/wrap.ts`) has tabs, wrapped text and scrolling lists for every menu to share.
 
 Adding a theme means: a tile set and a theme entry in `floors.ts`, its areas in `areas.ts`, its enemies in `enemies.ts` (each picks one of the ten behaviours), its floors in a segment, and looks for the new enemies in `manifest.ts`. No new rules code.
 

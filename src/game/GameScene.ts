@@ -30,7 +30,8 @@ import { drawAltarMenu, drawAscendMenu, drawRebirthMenu, drawSteleMenu } from '.
 import { H, rarCol, S, W, type Img } from './menus/host';
 import { drawDecorateMenu, drawFurnitureMenu, drawMirrorMenu } from './menus/houseMenus';
 import { itemCard } from './menus/itemCard';
-import { drawPause } from './menus/pauseMenu';
+import { drawPause, PAUSE_TABS } from './menus/pauseMenu';
+import { RESOURCES } from '../data/resources';
 import { drawHealerMenu, drawShopMenu, drawSmithMenu, drawStorageMenu, drawTowerMenu } from './menus/townMenus';
 
 interface View { spr: Img; shadow?: Img; glow?: Img; gun?: Img }
@@ -57,7 +58,7 @@ export class GameScene extends Phaser.Scene {
   private pickV = new Map<number, View>();
   private propV = new Map<number, View>();
   private allyV = new Map<number, View>();
-  pauseTab: 'gear' | 'controls' = 'gear';
+  pauseTab: 'gear' | 'pack' | 'controls' = 'gear';
   echoPick = -1; // which of the true form's things to bring into a new life
   private floorImg?: Img;
   hud!: Ui;
@@ -113,7 +114,7 @@ export class GameScene extends Phaser.Scene {
     press('G', () => { if (this.paused) setCheat(this.world, 'god', !this.world.cheats.god); else this.edges.art = true; });
     press('K', () => { if (this.paused) setCheat(this.world, 'kill', !this.world.cheats.kill); });
     this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => { this.wheelTurned += Math.sign(dy); });
-    press('C', () => { if (this.paused) this.pauseTab = this.pauseTab === 'gear' ? 'controls' : 'gear'; });
+    press('C', () => { if (this.paused) this.pauseTab = PAUSE_TABS[(PAUSE_TABS.indexOf(this.pauseTab) + 1) % PAUSE_TABS.length]; });
     // number keys and F do different things depending on which menu is open
     const num = (n: number) => () => { const a = this.menuKey(n); if (a) this.actions.push(a); };
     ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'ZERO'].forEach((k, i) => press(k, num(i + 1)));
@@ -319,6 +320,8 @@ export class GameScene extends Phaser.Scene {
         if (ev.kind === 'gear') this.say(gearName(this.me.weapon), 'in your hands', css(rarCol(ev.value)), 2);
         if (ev.kind === 'robe' || ev.kind === 'boots') { const a = this.me[ev.kind]; if (a) this.say(armorName(a), a.art ? `you put it on  ·  it carries ${ARTS[a.art].name}${a.slot === 'robe' ? ': press G' : ''}` : 'you put it on', css(rarCol(ev.value)), 2.5); }
         break;
+      case 'gather': { const d = RESOURCES[ev.id]; playSound(this, 'pickup'); if (d) this.float(ev.x, ev.y - 40, `+${ev.n} ${d.name}`, css(d.color), 18, 1300); break; }
+      case 'shake': this.burst(ev.x, ev.y - 50, 0x8ad86a, 6, 140); break;
       case 'refineStart': playSound(this, 'menu'); break;
       case 'refineEnd':
         playSound(this, ev.breakthrough ? 'breakthrough' : 'refineEnd');
@@ -542,6 +545,7 @@ export class GameScene extends Phaser.Scene {
       case 'house': return { spr: standing(`prop_house_${p.id % 2}`) };
       case 'npc': return { spr: standing(`char_${p.look ?? 'villager'}_0`, base), shadow: this.add.image(p.x, base - 1, 'fx_shadow').setDepth(1).setScale(S) };
       case 'furnace': return { spr: standing('prop_furnace'), glow: this.add.image(p.x, p.y - 12, 'fx_glow').setScale(2.2).setTint(0xff7a2e).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
+      case 'node': return { spr: standing(`prop_node_${p.look}`) };
       case 'towerSmith': case 'towerShop': return { spr: standing(`prop_${p.kind}_${theme}`), glow: this.add.image(p.x, p.y - 20, 'fx_glow').setScale(2).setTint(p.kind === 'towerSmith' ? 0xff7a2e : 0xffd23e).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
       case 'shrine': return { spr: standing(p.open ? 'prop_shrine_free' : 'prop_shrine_sealed'), glow: this.add.image(p.x, p.y - 30, 'fx_glow').setScale(2).setTint(p.open ? 0x7affc8 : 0xff3b3b).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
       case 'chest': return { spr: standing(p.open ? 'prop_chest_open' : p.locked ? 'prop_chest_sealed' : 'prop_chest_closed'), glow: this.add.image(p.x, p.y, 'fx_glow').setScale(1.6).setTint(0xffd23e).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
@@ -782,7 +786,7 @@ export class GameScene extends Phaser.Scene {
           spr: this.add.image(k.x, k.y, look.key).setTint(look.tint).setScale(S),
         };
       }
-      const key = k.kind === 'gems' ? `gem_${gemIdxForValue(k.value)}` : `pick_${k.kind}`;
+      const key = k.kind === 'gems' ? `gem_${gemIdxForValue(k.value)}` : k.kind === 'res' ? `res_${k.res}` : `pick_${k.kind}`;
       return { shadow: this.add.image(k.x, k.y, 'fx_shadow').setDepth(1).setScale(1.5), spr: this.add.image(k.x, k.y, key).setScale(k.kind === 'gems' ? 2 : S) };
     }, (k, v) => {
       const bob = Math.abs(Math.sin(time / 260 + k.id)) * 6;
@@ -845,6 +849,7 @@ export class GameScene extends Phaser.Scene {
         case 'shop': this.wui.text(p.x, p.y - 118, 'SHOP', 14, '#ffb48a', 0.5, 1); break;
         case 'smith': this.wui.text(p.x, p.y - 118, 'BLACKSMITH', 14, '#c8c8d8', 0.5, 1); break;
         case 'storage': this.wui.text(p.x, p.y - 118, 'STORAGE', 14, '#e8c890', 0.5, 1); break;
+        case 'node': v.spr.setAlpha(p.open ? 0.25 : 1); break;
         case 'towerSmith': this.wui.text(p.x, p.y - 100, keeperName(w, 'smith').toUpperCase(), 12, '#c8c8d8', 0.5, 1); break;
         case 'towerShop': this.wui.text(p.x, p.y - 100, keeperName(w, 'merchant').toUpperCase(), 12, '#ffd23e', 0.5, 1); break;
         case 'stele': this.wui.text(p.x, p.y - 86, 'STELE OF INCARNATIONS', 12, '#8a6a1c', 0.5, 1); break;
@@ -1056,6 +1061,7 @@ export class GameScene extends Phaser.Scene {
     const dot = (x: number, y: number, size: number, color: number) => g.fillStyle(color, 1).fillRect(x0 + x * k - size / 2, y0 + y * k - size / 2, size, size);
     for (const q of f.props) {
       if (q.kind === 'furnace' && seen(q.x, q.y)) dot(q.x, q.y, 4, 0xffb42e);
+      else if (q.kind === 'node' && !q.open && seen(q.x, q.y)) dot(q.x, q.y, 3, RESOURCES[q.look ?? '']?.color ?? 0x8ad86a);
       else if (q.kind === 'chest' && !q.open && seen(q.x, q.y)) dot(q.x, q.y, 4, 0xffd23e);
       else if (q.kind === 'portal' && (q.open || seen(q.x, q.y + TILE))) dot(q.x, q.y + 30, 6, q.open ? 0x35d455 : 0x8a8a9a);
     }

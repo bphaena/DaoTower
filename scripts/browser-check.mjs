@@ -146,6 +146,11 @@ try {
   await world((w) => { const a = w.floor.areas.find((q) => q.activity === 'clear'), c = w.floor.props.find((q) => q.id === a.chests[0]), p = w.players[0]; w.pickups.length = 0; p.x = c.x; p.y = c.y + 48; });
   await sleep(200); await key('e', 500);
   check(await world((w) => { const a = w.floor.areas.find((q) => q.activity === 'clear'); return w.floor.props.find((q) => q.id === a.chests[0]).open === true; }), 'A cleared camp\'s chest should open');
+  // V3 stage 2: gather what grows in the cleared camp, and see it in the pack
+  await world((w) => { const a = w.floor.areas.find((q) => q.activity === 'clear'), n = w.floor.props.find((q) => q.kind === 'node' && q.area === a.id), p = w.players[0]; p.x = n.x; p.y = n.y + 20; });
+  await sleep(400); await shot('gather-spot'); await key('e', 400); await shot('gathered');
+  check(await world((w) => Object.values(w.players[0].pack).reduce((n, v) => n + v, 0) >= 1 && w.run.gathered >= 1), 'E at a gathering spot should put something in your pack');
+  await key('Tab'); await key('c'); await shot('pause-pack'); await key('Tab');
   await toArea('ambush', 40); await sleep(700); await shot('area-ambush');
   check(await world((w) => { const a = w.floor.areas.find((q) => q.activity === 'ambush'); return a.wave === 1 && w.enemies.some((e) => e.area === a.id); }), 'Walking up to the bait should spring the ambush');
   await emptyArea('ambush');
@@ -208,7 +213,7 @@ try {
   await sleep(2500);
   await page.keyboard.down('d'); await key('Shift', 260); await key('Shift', 120); await page.keyboard.up('d');
   check(await world((w) => w.players[0].dashN === 0), 'Wind Step should give two dashes in a row');
-  await key('Tab'); await shot('pause-gear'); await key('c'); await shot('pause-controls'); await key('Tab');
+  await key('Tab'); await shot('pause-gear'); await key('c'); await key('c'); await shot('pause-controls'); await key('Tab');
 
   // ---------------------------------------------------------------- chests and champions
   await page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0], f = w.floor; const c = f.props.find((x) => x.kind === 'chest' && x.area === undefined);

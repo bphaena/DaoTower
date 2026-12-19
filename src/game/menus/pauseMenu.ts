@@ -5,16 +5,18 @@ import { ARMOR_TUNING } from '../../data/armor';
 import { CULTIVATION, DIFFICULTIES } from '../../data/balance';
 import { realmName } from '../../sim/core';
 import { wornStats } from '../../sim/gear';
-import { setCheat } from '../../sim/sim';
+import { packList, setCheat } from '../../sim/sim';
 import { feedbackOpen, feedbackReady, openFeedback } from '../feedback';
 import { CONTROLS } from '../TitleScene';
-import { type ListState } from '../ui';
+import { css, type ListState } from '../ui';
 import { W, H, type MenuHost } from './host';
 import { gearCard, armorCard, fistsCard } from './itemCard';
 
 // what this menu remembers (the tab itself is kept by the scene, because the C key changes it too)
-const TABS = ['gear', 'controls'] as const;
+export const PAUSE_TABS = ['gear', 'pack', 'controls'] as const;
+const TABS = PAUSE_TABS;
 const controlsList: ListState = { scroll: 0 };
+const packRows: ListState = { scroll: 0 };
 
 /** The pause screen: everything you carry and wear, in full. [C] shows the controls instead. */
 export function drawPause(m: MenuHost) {
@@ -22,7 +24,7 @@ export function drawPause(m: MenuHost) {
   u.rect(0, 0, W, H, 0x05030a, 0.86);
   u.text(640, 40, 'PAUSED', 44, '#ffd23e', 0.5, 0.5);
   u.text(640, 78, 'Esc, P or Tab to carry on', 14, '#c8b8e0', 0.5, 0.5);
-  const tab = u.tabs(900, 28, ['YOUR GEAR', 'CONTROLS'], TABS.indexOf(m.pauseTab), 0x5af0ff);
+  const tab = u.tabs(830, 28, ['YOUR GEAR', 'YOUR PACK', 'CONTROLS'], TABS.indexOf(m.pauseTab), 0x5af0ff, 136);
   if (tab >= 0) m.pauseTab = TABS[tab];
   u.text(1252, 74, '[C] switches', 11, '#9a8ab0', 1, 0.5);
   if (m.pauseTab === 'controls') {
@@ -35,6 +37,20 @@ export function drawPause(m: MenuHost) {
       u.text(x + 10, y + 4, CONTROLS[i][0], 13, '#5af0ff'); u.text(x + 166, y + 4, CONTROLS[i][1], 12, '#ffffff');
     });
     u.wrapped(cx + 24, 458, 472, 'PARRY sends shots back much harder and stuns anyone who swings at you. Purple attacks cannot be parried: dash instead.', 12, '#ffd23e');
+  } else if (m.pauseTab === 'pack') {
+    // what you have gathered: one row a thing, in a list that scrolls
+    const rows = packList(p.pack), px = 290;
+    u.panel(px, 104, 700, 440, 0xe8c890);
+    u.text(px + 14, 114, `YOUR PACK   ·   ${rows.reduce((n, q) => n + q.n, 0)} things of ${rows.length} kinds`, 12, '#c8b8e0');
+    if (!rows.length) u.wrapped(px + 60, 250, 580, 'Empty. Every floor of the tower has one thing found only there: look for its gathering spots in the key areas and press E. A kick at tall scenery sometimes shakes a fruit loose. What they are for comes with crafting, soon.', 14, '#9a8ab0');
+    u.list(px + 14, 140, 672, 390, 39, rows.length, packRows, (i, x, y, w2, over) => {
+      const { def, n } = rows[i];
+      u.rect(x, y, w2, 36, over ? 0x2b1d3a : 0x1c1420);
+      u.image(x + 22, y + 18, `res_${def.id}`, 2);
+      u.text(x + 46, y + 18, def.name, 14, css(def.color), 0, 0.5);
+      u.text(x + 250, y + 18, `x ${n}`, 14, '#ffffff', 0, 0.5);
+      u.text(x + w2 - 10, y + 18, def.from, 11, '#9a8ab0', 1, 0.5);
+    });
   } else {
     if (p.weapon) gearCard(m, 30, 104, 350, p.weapon, 'IN YOUR HANDS'); else fistsCard(m, 30, 104, 350, 'IN YOUR HANDS');
     if (p.offhand) gearCard(m, 390, 104, 350, p.offhand, 'SECOND SLOT — press Q to switch');

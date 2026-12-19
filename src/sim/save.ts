@@ -11,6 +11,7 @@ import { SEGMENTS } from '../data/floors';
 import { RARITY_MAX } from '../data/rarities';
 import { STAT_LINES, WEAPON_BASES } from '../data/weapons';
 import { isArmor, refreshMaxHp } from './gear';
+import { cleanPack, type Pack } from './inventory';
 import { blankWorld, cleanLook, landOrder, loadFloor, makePlayer, type FloorDrop } from './world';
 import { lifeValue } from './trueform';
 import type { Armor, Gear, Item, Location, PlayerLook, Run, RunRecord, World } from './types';
@@ -19,6 +20,7 @@ export interface SavedPlayer {
   weapon: Gear | null; offhand: Gear | null;
   robe: Armor | null; boots: Armor | null; look: PlayerLook; boon: number;
   hp: number; maxHp: number; gems: number; level: number; xp: number; kills: number;
+  pack: Pack; // what you have gathered
 }
 export interface SavedRun {
   run: Run;
@@ -52,9 +54,9 @@ export function toSave(w: World): SaveData {
       loc: w.loc,
       players: w.players.map((p) => ({
         weapon: p.weapon, offhand: p.offhand, robe: p.robe, boots: p.boots, look: p.look, boon: p.boon,
-        hp: p.dead ? p.maxHp : p.hp, maxHp: p.maxHp, gems: p.gems, level: p.level, xp: p.xp, kills: p.kills,
+        hp: p.dead ? p.maxHp : p.hp, maxHp: p.maxHp, gems: p.gems, level: p.level, xp: p.xp, kills: p.kills, pack: p.pack,
       })),
-      drops: w.pickups.filter((k) => k.keep && (k.gear || k.armor) && !k.dead).map((k) => ({ x: k.x, y: k.y, item: (k.armor ?? k.gear)! })),
+      drops: w.pickups.filter((k) => k.keep && (k.gear || k.armor || k.pack) && !k.dead).map((k) => (k.pack ? { x: k.x, y: k.y, pack: k.pack } : { x: k.x, y: k.y, item: (k.armor ?? k.gear)! })),
       nextId: w.nextId,
     }),
   };
@@ -89,6 +91,14 @@ function v2to3(d: any): void {
   if (run && typeof run === 'object' && typeof run.areas !== 'number') run.areas = 0;
 }
 
+/** Version 3 (V3 stage 1) -> version 4 (V3 stage 2: things to gather). Everyone gains an empty pack. */
+function v3to4(d: any): void {
+  const s = d.run;
+  if (!s || typeof s !== 'object') return;
+  for (const p of Array.isArray(s.players) ? s.players : []) if (p && typeof p === 'object' && (!p.pack || typeof p.pack !== 'object')) p.pack = {};
+  if (s.run && typeof s.run === 'object' && typeof s.run.gathered !== 'number') s.run.gathered = 0;
+}
+
 /** Bring older save formats up to date. Returns null if the data cannot be used. */
 export function migrate(raw: unknown): SaveData | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -97,6 +107,7 @@ export function migrate(raw: unknown): SaveData | null {
   // one step for each version, in order: a save from any earlier version walks up through all of them
   if (d.version < 2) v1to2(d);
   if (d.version < 3) v2to3(d);
+  if (d.version < 4) v3to4(d);
   const records: RunRecord[] = Array.isArray(d.records) ? d.records.filter((r: any) => r && typeof r === 'object' && r.difficulty in DIFFICULTIES) : [];
   const vault: Item[] = Array.isArray(d.vault) ? d.vault.filter((it: any) => validItem(it) && it !== null) : [];
   let run: SavedRun | null = d.run ?? null;
@@ -132,7 +143,7 @@ function validRun(s: SavedRun): boolean {
   if (!s.players.every((p) => p && validGear(p.weapon) && validGear(p.offhand) && validArmor(p.robe, 'robe') && validArmor(p.boots, 'boots') && p.maxHp > 0)) return false;
   if (!Array.isArray(run.storage) || !Array.isArray(run.shop) || !Array.isArray(run.house)) return false;
   if (!run.storage.every(validItem) || !run.shop.every((e) => e && e.item && validItem(e.item))) return false;
-  if (s.drops && !s.drops.every((e) => e && e.item && validItem(e.item))) return false;
+  if (s.drops && !s.drops.every((e) => e && ((e.item && validItem(e.item)) || (!e.item && e.pack && typeof e.pack === 'object')))) return false;
   const loc = s.loc;
   if (!loc) return false;
   if (loc.kind === 'tower') return !!SEGMENTS[run.order[loc.segment]]?.floors[loc.floor];
@@ -155,10 +166,11 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
     Object.assign(p, sp);
     p.look = cleanLook(sp.look);
     p.robe = sp.robe ?? null; p.boots = sp.boots ?? null; p.boon = sp.boon ?? 0;
+    p.pack = cleanPack(sp.pack);
     refreshMaxHp(p);
     p.hp = Math.max(1, Math.min(p.maxHp, sp.hp));
     w.players.push(p);
   });
-  loadFloor(w, c.loc, c.drops ?? []);
+  loadFloor(w, c.loc, (c.drops ?? []).map((d) => (d.pack ? { ...d, pack: cleanPack(d.pack) } : d)));
   return w;
 }

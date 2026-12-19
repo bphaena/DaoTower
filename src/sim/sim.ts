@@ -7,6 +7,7 @@
 //   combat.ts    attacks, arts, allies, shots, hazards, the guardian room
 //   interact.ts  E, menus and every town / house / heaven action
 //   areas.ts     a tower floor's key areas: who lives in them and what there is to do (layout.ts places them)
+//   gather.ts    things to gather on a floor; inventory.ts  the pack they go into
 //   hideout.ts   the hidden market some tower floors have: which floors, its wares, its smith's prices
 
 import { DIFFICULTIES, PLAYER } from '../data/balance';
@@ -16,6 +17,7 @@ import { dropItem } from './core';
 import { resetEnemy, separateEnemies, stepEnemy } from './enemies';
 import { refreshMaxHp } from './gear';
 import { stepPickups, stepProps } from './interact';
+import { dropPack } from './inventory';
 import { tileAtWorld, tileHeight } from './map';
 import { stepPlayer } from './player';
 import { T_BOSS, type Armor, type Gear, type InputCmd, type World } from './types';
@@ -91,6 +93,9 @@ function resolveDeath(w: World): void {
         pk.vx = 0; pk.vy = 0; pk.keep = true;
       });
       p.weapon = null; p.offhand = null; p.robe = null; p.boots = null;
+      // and so is your pack, in one bundle (owner, 2026-12-18)
+      dropPack(w, p.deathX, p.deathY + 26, p.pack);
+      p.pack = {};
     }
     refreshMaxHp(p);
     // Q9: you come back at the start of the floor you died on
@@ -116,4 +121,6 @@ function resolveDeath(w: World): void {
 export * from './world';
 export { areaAt, areaHint, questAreas } from './areas';
 export { hideoutOf, keeperName, smithMarkup } from './hideout';
+export { floorResource } from './gather';
+export { addToPack, packCount, packList, takeFromPack } from './inventory';
 export { healCost, inFurnace, interactTarget, repairCost, repairCostOf, repairPrice, setCheat, type InteractTarget } from './interact';

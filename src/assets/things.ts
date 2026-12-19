@@ -57,6 +57,36 @@ export const keeper = (who: 'smith' | 'merchant', color: number): Painter => out
   }
 });
 
+/** A gathered thing, small (12 x 12): a leaf, a stone, a bundle or a fruit, in its own colour. */
+export const resIcon = (kind: string, color: number): Painter => outlined(12, 12, (c) => {
+  const lite = shade(color, 1.35), dark = shade(color, 0.6);
+  if (kind === 'plant') { r(c, 5, 6, 2, 5, '#4a6a2a'); r(c, 2, 2, 4, 5, color); r(c, 6, 1, 4, 5, color); r(c, 3, 3, 2, 2, lite); r(c, 7, 2, 2, 2, lite); r(c, 4, 6, 4, 1, dark); }
+  else if (kind === 'ore') { r(c, 2, 5, 8, 6, '#5a5a6a'); r(c, 3, 4, 5, 2, '#6a6a7a'); r(c, 3, 2, 3, 5, color); r(c, 7, 4, 2, 4, color); r(c, 4, 3, 1, 2, lite); r(c, 2, 10, 8, 1, '#3a3a44'); }
+  else if (kind === 'fruit') { r(c, 3, 4, 6, 6, color); r(c, 2, 5, 8, 4, color); r(c, 4, 5, 2, 2, lite); r(c, 5, 2, 1, 2, '#5a3a20'); r(c, 6, 2, 3, 1, '#4a8a3a'); r(c, 3, 9, 6, 1, dark); }
+  else { r(c, 2, 3, 8, 8, color); r(c, 2, 3, 8, 2, lite); r(c, 2, 9, 8, 2, dark); r(c, 5, 2, 2, 10, '#c9a23a'); r(c, 1, 6, 10, 1, '#c9a23a'); }
+});
+
+/** Somewhere to gather it (18 x 18): a bush, a seam of stone or a heap, showing the colour of what it gives. */
+export const nodeProp = (kind: string, color: number): Painter => outlined(18, 18, (c) => {
+  const lite = shade(color, 1.35);
+  if (kind === 'plant') {
+    r(c, 2, 8, 14, 8, '#2f5a2a'); r(c, 4, 5, 10, 4, '#3a6a30'); r(c, 1, 11, 16, 4, '#2f5a2a'); r(c, 3, 15, 12, 2, '#1e3a1c');
+    for (const [x, y] of [[4, 7], [9, 5], [13, 9], [6, 11], [11, 12]]) { r(c, x, y, 3, 3, color); r(c, x, y, 1, 1, lite); }
+  } else if (kind === 'ore') {
+    r(c, 2, 9, 14, 8, '#5a5a6a'); r(c, 4, 6, 9, 4, '#6a6a7a'); r(c, 2, 16, 14, 1, '#3a3a44');
+    r(c, 4, 3, 3, 8, color); r(c, 9, 5, 3, 7, color); r(c, 13, 9, 2, 5, color); r(c, 5, 4, 1, 4, lite); r(c, 10, 6, 1, 3, lite);
+  } else {
+    r(c, 2, 8, 14, 9, '#6a4a2a'); r(c, 2, 8, 14, 2, '#8a6a3c'); r(c, 2, 16, 14, 1, '#3a2410'); r(c, 8, 8, 2, 9, '#4a3018');
+    r(c, 4, 4, 5, 5, color); r(c, 10, 5, 4, 4, color); r(c, 5, 5, 2, 1, lite); r(c, 11, 6, 1, 1, lite);
+  }
+});
+
+/** A whole pack left on the ground (14 x 14): a tied sack. */
+export const bundle: Painter = outlined(14, 14, (c) => {
+  r(c, 2, 5, 10, 8, '#8a6a3c'); r(c, 3, 4, 8, 2, '#8a6a3c'); r(c, 2, 5, 2, 8, '#a88a54'); r(c, 2, 12, 10, 1, '#5a3a20');
+  r(c, 5, 2, 4, 3, '#a88a54'); r(c, 4, 4, 6, 1, '#c9a23a'); r(c, 7, 7, 3, 3, '#ffd23e');
+});
+
 /** The way out of your house: a wooden door set in the wall (20 x 24). */
 export const door: Painter = outlined(20, 24, (c) => {
   r(c, 1, 1, 18, 22, '#3a2412'); r(c, 3, 3, 14, 20, '#7a4a22'); r(c, 9, 3, 2, 20, '#3a2412');

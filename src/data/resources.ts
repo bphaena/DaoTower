@@ -1,0 +1,67 @@
+// THINGS TO GATHER (V3 stage 2). Everything here is data: to add one, add a line.
+//
+// The owner: "every floor should have unique resoruces" and "kicking demon trees should drop demon fruits".
+// So: every tower floor (but a throne room) has ONE thing found only there, gathered from the spots in its
+// key areas; and every land has a fruit, shaken out of its tall scenery with a kick.
+// What they are made into is in recipes (the next step of stage 2).
+
+export type ResourceKind = 'plant' | 'ore' | 'part' | 'fruit';
+
+export interface ResourceDef {
+  id: string;
+  name: string;
+  kind: ResourceKind; // decides its picture
+  color: number;
+  land: string; // the theme it comes from
+  from: string; // told to the player: where it is found
+}
+
+const res = (id: string, name: string, kind: ResourceKind, color: number, land: string, from: string): ResourceDef => ({ id, name, kind, color, land, from });
+
+export const RESOURCES: Record<string, ResourceDef> = Object.fromEntries([
+  // the Demon Lands
+  res('emberroot', 'Ember Root', 'plant', 0xff7a2e, 'demons', 'The Demon Wilds'),
+  res('brimstone', 'Brimstone Shard', 'ore', 0xffd23e, 'demons', 'The Demon Kingdom Outskirts'),
+  res('hornfiling', 'Horn Filings', 'part', 0xc8402e, 'demons', 'The Demon Capital'),
+  res('royalash', 'Royal Ash', 'ore', 0xb8a0a0, 'demons', 'The Demon Palace'),
+  res('demonfruit', 'Demon Fruit', 'fruit', 0xff3b1e, 'demons', 'kicked out of the scenery of the Demon Lands'),
+  // the Lands of the Dead
+  res('gravemoss', 'Grave Moss', 'plant', 0x3aff7a, 'undead', 'The Grave Wilds'),
+  res('tombdust', 'Tomb Dust', 'ore', 0xc8c8b0, 'undead', 'The Necropolis Outskirts'),
+  res('soulwax', 'Soul Wax', 'part', 0x9af0d0, 'undead', 'The City of the Dead'),
+  res('gravepear', 'Grave Pear', 'fruit', 0x8affb0, 'undead', 'kicked out of the scenery of the Lands of the Dead'),
+  // the Sunken Mire
+  res('bogreed', 'Bog Reed', 'plant', 0xa8c83a, 'swamp', 'The Drowned Marsh'),
+  res('glowcap', 'Glowcap', 'plant', 0x5af0c8, 'swamp', 'The Goblin Warrens'),
+  res('warpaint', 'War Paint', 'part', 0xd8c832, 'swamp', 'The Orc War Camp'),
+  res('bogberry', 'Bog Berries', 'fruit', 0xd8e04a, 'swamp', 'kicked out of the scenery of the Sunken Mire'),
+  // the Silk Deeps
+  res('rawsilk', 'Raw Silk', 'part', 0xe8e0ff, 'spiders', 'The Webbed Tunnels'),
+  res('broodshell', 'Brood Shell', 'ore', 0xc84dff, 'spiders', 'The Hatchery'),
+  res('venomgland', 'Venom Gland', 'part', 0xa0ff4a, 'spiders', 'The City of Silk'),
+  res('silkfig', 'Silk Fig', 'fruit', 0xd88aff, 'spiders', 'kicked out of the scenery of the Silk Deeps'),
+  // the Black Spire
+  res('moonpetal', 'Moon Petal', 'plant', 0xa8d8ff, 'spire', 'The Spire Gardens'),
+  res('runechalk', 'Rune Chalk', 'ore', 0xf2f2f2, 'spire', 'The Apprentice Halls'),
+  res('blackink', 'Forbidden Ink', 'part', 0x6a5aff, 'spire', 'The Forbidden Library'),
+  res('quicksilver', 'Quicksilver', 'ore', 0xc8d8e8, 'spire', 'The Laboratory'),
+  res('starplum', 'Star Plum', 'fruit', 0x5ac8ff, 'spire', 'kicked out of the scenery of the Black Spire'),
+].map((d) => [d.id, d]));
+
+/** The one thing found only on each floor, by the floor's tile set (see src/data/floors.ts). Throne rooms have none. */
+export const FLOOR_RESOURCE: Record<string, string> = {
+  demon_wilds: 'emberroot', demon_outskirts: 'brimstone', demon_city: 'hornfiling', demon_palace: 'royalash',
+  undead_wilds: 'gravemoss', undead_outskirts: 'tombdust', undead_city: 'soulwax',
+  swamp_marsh: 'bogreed', swamp_warrens: 'glowcap', swamp_camp: 'warpaint',
+  spider_tunnels: 'rawsilk', spider_hatchery: 'broodshell', spider_city: 'venomgland',
+  spire_gardens: 'moonpetal', spire_halls: 'runechalk', spire_library: 'blackink', spire_sanctum: 'quicksilver',
+};
+
+/** Each land's fruit, by theme. */
+export const LAND_FRUIT: Record<string, string> = { demons: 'demonfruit', undead: 'gravepear', swamp: 'bogberry', spiders: 'silkfig', spire: 'starplum' };
+
+// The knobs.
+export const GATHER = {
+  nodeMin: 1, nodeMax: 2, // what one gathering spot gives
+  treeChance: 0.4, // a kicked piece of tall scenery drops a fruit this often (each piece can be shaken once a visit)
+};

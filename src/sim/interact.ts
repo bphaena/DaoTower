@@ -7,7 +7,10 @@ import { FURNITURE, HOUSE } from '../data/house';
 import { GEAR_TUNING } from '../data/weapons';
 
 import { dist, dropGems, dropItem, healPlayer, newId, rngOf, spawnPickup } from './core';
+import { gatherNode } from './gather';
 import { keeperName, smithMarkup } from './hideout';
+import { addToPack, takeBundle } from './inventory';
+import { RESOURCES } from '../data/resources';
 import { applyArmorRefine, applyRefine, armorName, effectiveStats, equip, gearName, giveGear, isArmor, levelLuck, rarityCap, refineCostOf, refreshMaxHp, rollArmorRefine, rollItem, rollRefine, toggleArmorSeal, toggleSeal, wear } from './gear';
 import { center, portalOf, tileAt, tileAtWorld, tileHeight } from './map';
 import { T_FLOOR, T_SOLID, type Action, type Gear, type Item, type Player, type Prop, type World } from './types';
@@ -59,6 +62,8 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
       label = q.open ? undefined : q.locked ? `sealed chest: ${chestHint(w, q)}` : 'open the CHEST';
     } else if (q.kind === 'shrine') {
       label = undefined;
+    } else if (q.kind === 'node') {
+      label = q.open ? undefined : `gather ${(RESOURCES[q.look ?? '']?.name ?? 'what grows here').toUpperCase()}`;
     } else if (q.kind === 'towerSmith') {
       label = `see the ${keeperName(w, 'smith').toUpperCase()}`;
     } else if (q.kind === 'towerShop') {
@@ -106,6 +111,7 @@ export function interact(w: World, p: Player): void {
   switch (prop.kind) {
     case 'furnace': case 'healer': case 'shop': case 'smith': case 'storage': case 'stele': case 'altar': case 'mirror': case 'furniture':
       openMenu(w, p, prop.kind, prop); break;
+    case 'node': gatherNode(w, p, prop); break;
     case 'towerSmith': openMenu(w, p, 'smith', prop); break;
     case 'towerShop': openMenu(w, p, 'merchant', prop); break;
     case 'worldGate': openMenu(w, p, 'rebirth', prop); break;
@@ -408,7 +414,7 @@ export function stepPickups(w: World, dt: number): void {
     const nx = pk.x + pk.vx * dt, ny = pk.y + pk.vy * dt;
     if (tileHeight(tileAtWorld(w.floor, nx, ny)) === 0) { pk.x = nx; pk.y = ny; } else { pk.vx = 0; pk.vy = 0; }
     if (pk.kind === 'gear' || pk.kind === 'armor') continue; // gear is picked up with E, and never fades
-    if (pk.age > DROPS.pickupLife) { pk.dead = true; continue; }
+    if (pk.age > DROPS.pickupLife && !pk.keep) { pk.dead = true; continue; }
     if (pk.age < 0.35) continue;
     for (const p of w.players) {
       if (p.dead) continue;
@@ -417,6 +423,8 @@ export function stepPickups(w: World, dt: number): void {
         pk.dead = true;
         if (pk.kind === 'gems') { p.gems += pk.value; w.run.gemsEarned += pk.value; }
         else if (pk.kind === 'health') healPlayer(p, pk.value);
+        else if (pk.kind === 'res' && pk.res) { addToPack(p, pk.res, pk.value); w.run.gathered += pk.value; w.events.push({ type: 'gather', id: pk.res, n: pk.value, x: pk.x, y: pk.y, playerId: p.id }); }
+        else if (pk.kind === 'pack') takeBundle(p, pk);
         else if (pk.kind === 'qi') {
           // every ranged weapon you carry is topped up
           for (const g of [p.weapon, p.offhand]) if (g && !effectiveStats(g).melee) g.reserve += Math.round(effectiveStats(g).magSize * DROPS.qiOrbCharges);

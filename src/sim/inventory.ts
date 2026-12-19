@@ -1,0 +1,55 @@
+// THE PACK (V3 stage 2): stacks of the things you gather. It belongs to a PLAYER (each has their own),
+// is plain data (a count per resource id) and is saved with them. Weapons, robes and boots are not kept
+// here: they have their own four slots and the storage in town (owner, 2026-12-18: "The simple pack is fine for now").
+//
+// What a death does to it follows the gear rule (owner: "B"): Normal keeps it, Hard leaves it where you
+// fell with your gear, Hardcore ends the journey.
+
+import { RESOURCES, type ResourceDef } from '../data/resources';
+import { spawnPickup } from './core';
+import type { Pickup, Player, World } from './types';
+
+export type Pack = Record<string, number>;
+
+/** A pack with only real things in it, in whole numbers above zero (for loading saves). */
+export function cleanPack(raw: unknown): Pack {
+  const out: Pack = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [id, n] of Object.entries(raw as Record<string, unknown>)) {
+    if (RESOURCES[id] && typeof n === 'number' && Number.isFinite(n) && n >= 1) out[id] = Math.floor(n);
+  }
+  return out;
+}
+
+export function packCount(p: Player, id: string): number {
+  return p.pack[id] ?? 0;
+}
+export function addToPack(p: Player, id: string, n = 1): void {
+  if (!RESOURCES[id] || n <= 0) return;
+  p.pack[id] = packCount(p, id) + Math.floor(n);
+}
+/** Take `n` of something out. Nothing is taken unless there is enough. */
+export function takeFromPack(p: Player, id: string, n = 1): boolean {
+  const have = packCount(p, id);
+  if (n <= 0 || have < n) return false;
+  if (have === n) delete p.pack[id]; else p.pack[id] = have - n;
+  return true;
+}
+export const packEmpty = (pack: Pack) => Object.keys(pack).length === 0;
+
+/** What is in a pack, in the order of the resource table (so it does not jump about on screen). */
+export function packList(pack: Pack): { def: ResourceDef; n: number }[] {
+  return Object.values(RESOURCES).filter((d) => (pack[d.id] ?? 0) > 0).map((def) => ({ def, n: pack[def.id] }));
+}
+
+/** Leave a whole pack on the ground as a bundle (a death on Hard). It stays put and is remembered by the save. */
+export function dropPack(w: World, x: number, y: number, pack: Pack): Pickup | null {
+  if (packEmpty(pack)) return null;
+  const pk = spawnPickup(w, 'pack', x, y, 0, undefined, 0);
+  pk.vx = 0; pk.vy = 0; pk.keep = true; pk.pack = { ...pack };
+  return pk;
+}
+/** Walk over a bundle and everything in it is yours again. */
+export function takeBundle(p: Player, pk: Pickup): void {
+  for (const [id, n] of Object.entries(pk.pack ?? {})) addToPack(p, id, n);
+}

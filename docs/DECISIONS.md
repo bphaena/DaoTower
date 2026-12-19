@@ -224,6 +224,10 @@ The owner had the code reviewed outside this project and approved the findings. 
 - Owner, 2026-12-18 (plan question 5): crafting happens at one workbench in the town ("A"). No craft spots inside the tower for now.
 - Owner, 2026-12-18 (plan question 6): on death the pack follows the gear rule ("B"). Normal: you keep it. Hard: it is left where you died with your gear. Hardcore: the journey is over, so it is gone.
 - Owner, 2026-12-18: **you can walk back down to a floor you already cleared, mid-climb** ("A"). As proposed by Claude: from a floor's arrival pad you return to the floor below; a floor you come back to has its guardian and its gatherable things again, but not its chests. Accepted risk: a guardian can be farmed (the owner: breaking a world is allowed).
+- Call (stage 2): "every floor should have unique resoruces" is built as exactly one thing per floor, found only there (17 floors; throne rooms have none), plus one fruit per land from kicked scenery ("kicking demon trees should drop demon fruits"). Any tall scenery counts as a "tree", in every land. All of it is the table in `src/data/resources.ts`.
+- Call (stage 2): gathering is E at a spot, with nothing to wait for and no tool needed. A spot gives 1 or 2. Spots are not locked while their area's enemies live: the enemies are the lock.
+- Call (stage 2): the pack belongs to each player (not shared by the party), has no size limit yet, and is saved with the player. Save version 4; older saves gain an empty pack.
+- Call (stage 2): on Hard the whole pack is left as one sack that never fades, not item by item.
 - Call (stage 1): a floor you are on is still not saved, so closing the browser mid-floor resets its areas. Only the count of areas cleared is kept, per life.
 
 ## Project

@@ -9,6 +9,7 @@ import { populateFloor } from './areas';
 import { dropItem, newId, restockShop, rngOf } from './core';
 import { echoOf, gearName, isArmor, itemName, makeGear, refreshMaxHp, wear } from './gear';
 import { hideoutSeed } from './hideout';
+import { dropPack, type Pack } from './inventory';
 
 import { buildFloor } from './map';
 import { Rng } from './rng';
@@ -29,7 +30,7 @@ export function landOrder(seed: number): number[] {
 
 export function newRun(seed: number, difficulty: DifficultyId, boon = 0, incarnation = 1): Run {
   return {
-    seed, order: landOrder(seed), incarnation, boon, imprinted: false, house: [], champions: 0, chests: 0, areas: 0,
+    seed, order: landOrder(seed), incarnation, boon, imprinted: false, house: [], champions: 0, chests: 0, areas: 0, gathered: 0,
     difficulty, segmentsCleared: 0, year: TIME.startYear, storage: [], shop: [], ascended: false,
     kills: 0, deaths: 0, seconds: 0, refines: 0, breakthroughs: 0, parries: 0, gemsEarned: 0,
   };
@@ -78,7 +79,7 @@ export function makePlayer(w: World, id: number, look?: PlayerLook): Player {
     robe: null, boots: null, artCd: 0, look: cleanLook(look),
     reloadT: 0, drawing: false, fireCd: 0, kickCd: 0, swingT: 0, riposteT: 0,
     hp: PLAYER.maxHp, maxHp: PLAYER.maxHp, gems: PLAYER.startGems, level: 1, xp: 0, boon: w.run.boon,
-    boostT: 0, boostStacks: 0, invuln: 0, hurtT: 0, dead: false, deathX: 0, deathY: 0, menu: null, kills: 0,
+    boostT: 0, boostStacks: 0, invuln: 0, hurtT: 0, dead: false, deathX: 0, deathY: 0, menu: null, kills: 0, pack: {},
   };
   refreshMaxHp(p);
   p.hp = p.maxHp;
@@ -125,7 +126,7 @@ export function floorDefAt(w: World, loc: Location): FloorDef {
 }
 
 /** Something a death left lying on this floor (Hard), so a loaded save can put it back. */
-export interface FloorDrop { x: number; y: number; item: Item }
+export interface FloorDrop { x: number; y: number; item?: Item; pack?: Pack } // a piece of gear, or a whole pack
 
 /** Build the floor at `loc` and put the party at its start. */
 export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): void {
@@ -144,6 +145,8 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): voi
   if (def.kind === 'fight') populateFloor(w, rng);
   else f.objectiveDone = true;
   for (const d of drops) {
+    if (d.pack) dropPack(w, d.x, d.y, d.pack);
+    if (!d.item) continue;
     const pk = dropItem(w, d.x, d.y, d.item, 0);
     pk.vx = 0; pk.vy = 0; pk.keep = true;
   }

@@ -103,6 +103,7 @@ export interface Player {
   deathX: number; deathY: number;
   menu: MenuState;
   kills: number;
+  pack: Record<string, number>; // what you have gathered: a count for each resource id (src/sim/inventory.ts)
 }
 
 // A friendly fighter called up by an art. It fights beside you for a while, then fades.
@@ -185,12 +186,14 @@ export interface Projectile {
 
 export interface Pickup {
   id: number;
-  kind: 'gems' | 'qi' | 'health' | 'gear' | 'armor';
+  kind: 'gems' | 'qi' | 'health' | 'gear' | 'armor' | 'res' | 'pack'; // res = one gathered thing; pack = a whole pack left by a death on Hard
   x: number; y: number;
   vx: number; vy: number;
   value: number;
   gear?: Gear;
   armor?: Armor;
+  res?: string; // kind 'res': which resource
+  pack?: Record<string, number>; // kind 'pack': what is in the bundle
   keep?: boolean; // dropped by a death on Hard: it stays put, and is remembered by the save
   age: number;
   dead: boolean;
@@ -252,6 +255,7 @@ export type PropKind =
   | 'house' | 'npc' // overworld scenery
   | 'chest' // treasure, out on a tower floor
   | 'shrine' // the sealed shrine of a key area
+  | 'node' // a gathering spot in a key area (look = the resource; open = gathered)
   | 'towerSmith' | 'towerShop' // the hidden market: a blacksmith and a merchant inside the tower
   | 'home' | 'door' | 'mirror' | 'furniture' // your house
   | 'stele' | 'worldGate' | 'altar'; // the Heavenly Realm
@@ -260,11 +264,11 @@ export interface Prop {
   id: number;
   kind: PropKind;
   x: number; y: number;
-  open?: boolean; // portal, chest, shrine
+  open?: boolean; // portal, chest, shrine. node: gathered. decor: already shaken by a kick
   locked?: boolean; // a chest that will not open until its area is cleared
   area?: number; // the key area this belongs to
   rich?: boolean; // a vault's chest: luckier
-  look?: string; // npc: which character picture. furniture: which piece
+  look?: string; // npc: which character picture. furniture: which piece. node: which resource
   // refining furnace state
   refineT?: number;
   refinePlayer?: number;
@@ -355,6 +359,7 @@ export interface Run {
   house: Furniture[]; // D10
   champions: number; chests: number;
   areas: number; // key areas cleared in this life (V3)
+  gathered: number; // things gathered in this life (V3 stage 2)
   difficulty: DifficultyId;
   segmentsCleared: number;
   year: number;
@@ -395,6 +400,8 @@ export type SimEvent =
   | { type: 'cut'; x: number; y: number } // a blade cut a shot out of the air
   | { type: 'riposte'; x: number; y: number }
   | { type: 'area'; id: number; what: 'entered' | 'cleared' | 'ambush' | 'key' | 'vault' }
+  | { type: 'gather'; id: string; n: number; x: number; y: number; playerId: number } // something went into a pack
+  | { type: 'shake'; x: number; y: number } // a kick shook a piece of scenery
   | { type: 'props' } // the furniture changed: redraw it
   | { type: 'imprint'; name: string }
   | { type: 'save' }; // a good moment to write the save
