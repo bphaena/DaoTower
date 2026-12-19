@@ -1,7 +1,7 @@
 // More pictures drawn in code: treasure chests, your house and its furniture, the heavenly altar,
 // and the robes and boots you can find.
 
-import { outlined, r, type Ctx } from './draw';
+import { outlined, r, shade, type Ctx } from './draw';
 
 type Painter = (c: Ctx) => void;
 
@@ -35,6 +35,26 @@ export const shrine = (free: boolean): Painter => outlined(22, 32, (c) => {
   r(c, 5, 8, 12, 8, dark); r(c, 6, 9, 10, 6, glow); r(c, 9, 10, 4, 4, core); r(c, 10, 9, 2, 6, core);
   r(c, 2, 5, 18, 3, stone); r(c, 2, 5, 18, 1, light); r(c, 5, 3, 12, 2, stone); r(c, 9, 1, 4, 2, light);
   r(c, 1, 6, 2, 3, stone); r(c, 19, 6, 2, 3, stone);
+});
+
+/** Someone hiding in the tower (30 x 34): a hooded figure in the land's colour, at an anvil (the smith) or beside a pack and a cloth of wares (the merchant). */
+export const keeper = (who: 'smith' | 'merchant', color: number): Painter => outlined(30, 34, (c) => {
+  const cloak = shade(color, 0.42), fold = shade(color, 0.28), dark = '#120c18';
+  // hood, and two eyes in its shadow
+  r(c, 10, 3, 10, 9, cloak); r(c, 11, 2, 8, 1, cloak); r(c, 12, 6, 6, 5, dark); r(c, 13, 8, 1, 1, color); r(c, 16, 8, 1, 1, color);
+  // the cloak
+  r(c, 8, 12, 14, 17, cloak); r(c, 7, 26, 16, 4, cloak); r(c, 14, 12, 2, 18, color); r(c, 8, 12, 2, 17, fold); r(c, 20, 12, 2, 17, fold);
+  if (who === 'smith') {
+    // a hammer held up, an anvil in front, a spark on it
+    r(c, 23, 9, 2, 11, '#6a4a2a'); r(c, 21, 6, 6, 4, '#8a8a9c'); r(c, 21, 6, 6, 1, '#c8c8d8'); r(c, 21, 16, 3, 3, cloak);
+    r(c, 1, 24, 13, 3, '#8a8a9c'); r(c, 1, 24, 13, 1, '#c8c8d8'); r(c, 4, 27, 8, 2, '#55555f'); r(c, 5, 29, 6, 4, '#3a3a44');
+    r(c, 6, 22, 3, 2, '#ff5a1e'); r(c, 7, 21, 1, 1, '#ffd23e');
+  } else {
+    // a pack as tall as the merchant, a lantern, and wares laid out on a cloth
+    r(c, 21, 7, 8, 14, '#7a5230'); r(c, 21, 7, 8, 2, '#b8905a'); r(c, 21, 13, 8, 1, '#c9a23a'); r(c, 24, 5, 2, 2, '#b8905a');
+    r(c, 26, 22, 3, 4, '#3a3440'); r(c, 27, 23, 1, 2, '#ffd23e');
+    r(c, 0, 29, 15, 4, '#3a2a5c'); r(c, 0, 29, 15, 1, '#5a4a8c'); r(c, 2, 26, 3, 3, '#ffd23e'); r(c, 7, 27, 2, 2, '#4ad8ff'); r(c, 11, 25, 2, 4, '#e0453a'); r(c, 11, 25, 2, 1, '#c8c8d8');
+  }
 });
 
 /** The way out of your house: a wooden door set in the wall (20 x 24). */

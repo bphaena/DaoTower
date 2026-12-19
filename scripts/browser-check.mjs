@@ -131,7 +131,7 @@ try {
   check(await world((w) => w.loc.kind === 'tower' && w.loc.segment === 0 && w.loc.floor === 0 && w.floor.def.level === 1), 'The tower gate did not lead to the first floor of the first land');
   // ---------------------------------------------------------------- V3 stage 1: the floor's key areas
   await shot('tower-arrive');
-  check(await world((w) => w.floor.areas.length >= 6 && w.floor.areas.length === w.floor.def.areas.length), 'The floor should have every one of its key areas');
+  check(await world((w) => w.floor.areas.length >= 6 && w.floor.areas.filter((a) => !a.hidden).length === w.floor.def.areas.length), 'The floor should have every one of its key areas');
   check(await world((w) => w.floor.tiles.includes(7)), 'The floor should have roads');
   await god();
   const areaOf = (act) => `w.floor.areas.find((a) => a.activity === '${act}')`;
@@ -227,6 +227,36 @@ try {
   await world((w) => { const a = w.floor.areas.find((q) => q.activity === 'vault'), i = a.door[1], p = w.players[0]; p.x = (i % w.floor.w + 0.5) * 48; p.y = (Math.floor(i / w.floor.w) + 1.6) * 48; });
   await sleep(600); await shot('area-vault');
   check(await world((w) => w.floor.areas.find((q) => q.activity === 'vault').doorOpen && w.floor.keys === 0), 'Bringing the key to the vault should open it');
+
+  // ---------------------------------------------------------------- the hidden market: a smith and a merchant on about one floor in three
+  {
+    let found = false;
+    for (let s = 0; s < 5 && !found; s++) for (let f = 0; f < 4 && !found; f++) {
+      await page.evaluate(`window.__dst.enterTower(${s}, ${f})`); await sleep(400);
+      found = await world((w) => w.floor.areas.some((a) => a.activity === 'haven'));
+    }
+    if (!found) console.log('(this world hides no market on its first four floors of any land: about one world in five hundred. Not checked this time.)');
+    else {
+      await god(); await sleep(600);
+      check(await world((w) => { const a = w.floor.areas.find((q) => q.activity === 'haven'); return a.hidden && a.state === 'untouched' && w.floor.stock.length === 3; }), 'A hidden market should start unfound, with three things for sale');
+      await shot('hidden-market-somewhere');
+      await world((w) => { for (const e of w.enemies) if (!e.bossRoom) e.dead = true; const p = w.players[0]; p.gems = 100000; p.weapon.durability = 30; });
+      await goTo('towerSmith'); await sleep(900); await shot('hidden-market-found');
+      check(await world((w) => w.floor.areas.find((q) => q.activity === 'haven').state === 'entered'), 'Walking into the hidden market should find it');
+      await key('e'); await shot('hidden-smith');
+      check(await world((w) => w.players[0].menu?.kind === 'smith'), 'E beside the hidden smith should open the smith');
+      await key('1');
+      check(await world((w) => w.players[0].weapon.durability === 100 && w.players[0].gems < 100000), 'The hidden smith did not repair');
+      await key('e');
+      await goTo('towerShop'); await sleep(300); await key('e'); await page.mouse.move(600, 300); await sleep(200); await shot('hidden-merchant');
+      check(await world((w) => w.players[0].menu?.kind === 'merchant'), 'E beside the hidden merchant should open their wares');
+      await key('1');
+      check(await world((w) => w.floor.stock.length === 2), 'Buying from the hidden merchant did not work');
+      await key('e'); await sleep(300); await shot('hidden-market-bought');
+      await key('Tab'); await sleep(200); await key('Tab');
+    }
+    await page.evaluate('window.__dst.enterTower(0, 0)'); await sleep(900);
+  }
 
   // ---------------------------------------------------------------- all five lands, every guardian
   const lands = await world((w) => w.run.order.length);

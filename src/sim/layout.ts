@@ -5,10 +5,10 @@
 //   room floors (rooms): every area is a room, plain halls fill the gaps, and corridors join them
 // Both use the same area templates (src/data/areas.ts), so an area plays the same either way.
 
-import { AREAS, AREA_TEMPLATES, LAND_AREAS, type AreaKind, type Side } from '../data/areas';
+import { AREAS, AREA_TEMPLATES, HIDEOUT, LAND_AREAS, type AreaKind, type Side } from '../data/areas';
 import { TILE } from '../data/balance';
 import type { FloorDef } from '../data/floors';
-import type { Rng } from './rng';
+import { Rng } from './rng';
 import { T_BOSS, T_FLOOR, T_LOW, T_PATH, T_POOL, T_SOLID, T_WALL, type AreaState, type Floor, type Prop, type PropKind } from './types';
 
 export interface Ground {
@@ -50,7 +50,7 @@ function stamp(g: Ground, kind: AreaKind, ox: number, oy: number, room: Rect | n
   const set = (x: number, y: number, v: number) => { g.tiles[y * g.w + x] = v; };
   const rect = room ?? { tx: ox, ty: oy, w: tw, h: th };
   const a: AreaState = {
-    id: g.floor.areas.length, kind, name: spec?.name ?? kind, activity: t.activity,
+    id: g.floor.areas.length, kind, name: spec?.name ?? kind, activity: t.activity, hidden: !!t.hidden,
     tx: rect.tx, ty: rect.ty, w: rect.w, h: rect.h, x: (rect.tx + rect.w / 2) * TILE, y: (rect.ty + rect.h / 2) * TILE,
     state: 'untouched', spots: [], nodes: [], chests: [], shrine: -1, door: [], doorOpen: false, wave: 0, waveT: 0,
   };
@@ -74,6 +74,8 @@ function stamp(g: Ground, kind: AreaKind, ox: number, oy: number, room: Rect | n
       const p = g.addProp('shrine', x, y);
       p.area = a.id; p.open = false;
       a.shrine = p.id;
+    } else if (ch === 'B' || ch === 'M') {
+      g.addProp(ch === 'B' ? 'towerSmith' : 'towerShop', x, y).area = a.id;
     }
   }
   // the ways in: the middle three tiles of each side a road may use
@@ -158,6 +160,38 @@ export function layoutRooms(g: Ground, doorTile: { tx: number; ty: number } | nu
     }
   }
   joinNodes(g, nodes, true);
+}
+
+// ---------------------------------------------------------------- the hidden market
+
+/**
+ * Tuck the hidden market away somewhere: far from the other areas, off the roads, and with no road of its own.
+ * On a natural floor it is stamped into the land; on a floor of rooms it is cut into solid rock, and the
+ * repair pass in map.ts digs a narrow way through to it. It rolls its own dice (`seed`), so a floor
+ * without one is laid out exactly as it was before there were any.
+ */
+export function layoutHideout(g: Ground, seed: number, rooms: boolean): void {
+  const { w, h, tiles } = g, rng = new Rng(seed);
+  const t = AREA_TEMPLATES.hideout, tw = t.rows[0].length, th = t.rows.length;
+  const m = rooms ? 2 : HIDEOUT.fromRoad;
+  let best: { x: number; y: number } | null = null, bestD = -1, found = 0;
+  for (let tries = 0; tries < 1500 && found < 12; tries++) {
+    const x = rng.int(3, w - 4 - tw), y = rng.int(3, h - 6 - th);
+    const cx = x + tw / 2, cy = y + th / 2;
+    if (Math.hypot(cx - g.spawn.tx, cy - g.spawn.ty) < AREAS.fromSpawn) continue;
+    if (g.floor.areas.some((a) => x < a.tx + a.w + AREAS.apart && x + tw + AREAS.apart > a.tx && y < a.ty + a.h + AREAS.apart && y + th + AREAS.apart > a.ty)) continue;
+    let ok = true;
+    for (let yy = y - m; yy < y + th + m && ok; yy++) for (let xx = x - m; xx < x + tw + m; xx++) {
+      if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+      const tile = tiles[yy * w + xx];
+      if (g.keepClear(xx, yy) || g.guarded(xx, yy) || tile === T_BOSS || (rooms ? tile !== T_WALL : tile === T_PATH)) { ok = false; break; }
+    }
+    if (!ok) continue;
+    found++;
+    const d = Math.min(Math.hypot(cx - g.spawn.tx, cy - g.spawn.ty), ...g.floor.areas.map((a) => Math.hypot(a.tx + a.w / 2 - cx, a.ty + a.h / 2 - cy)));
+    if (d > bestD) { bestD = d; best = { x, y }; }
+  }
+  if (best) stamp(g, 'hideout', best.x, best.y, null);
 }
 
 // ---------------------------------------------------------------- roads and corridors

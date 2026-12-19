@@ -149,6 +149,9 @@ function build(): Record<string, ImageAsset> {
     m[`prop_portal_${th.id}_closed`] = gen(20, 30, D.portal(false, th.color));
     m[`prop_portal_${th.id}_open`] = gen(20, 30, D.portal(true, th.color));
     m[`prop_seal_${th.id}`] = gen(14, 16, D.sealSign(th.color));
+    // the hidden market's two keepers, in the land's colour
+    m[`prop_towerSmith_${th.id}`] = gen(30, 34, T.keeper('smith', th.color));
+    m[`prop_towerShop_${th.id}`] = gen(30, 34, T.keeper('merchant', th.color));
   }
   for (const [id, look] of Object.entries(LOOKS)) for (let f = 0; f < 3; f++) m[`char_${id}_${f}`] = gen(D.PERSON_W, D.PERSON_H, D.person(look, f));
   for (const [id, look] of Object.entries(BEASTS)) for (let f = 0; f < 3; f++) m[`char_${id}_${f}`] = gen(D.BEAST_W, D.BEAST_H, D.beast(look, f));

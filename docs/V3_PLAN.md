@@ -1,6 +1,6 @@
 # V3 plan — The overworld and its people
 
-**Status: stage 1 is built, on the beta, and played by the owner (2026-12-18), who keeps both floor styles. Next: the hidden shop and blacksmith the owner agreed to, then the go for stage 2. `docs/ROADMAP.md` has the order. Each later stage still waits for its own go.**
+**Status: stage 1 is built, on the beta, and played by the owner (2026-12-18), who keeps both floor styles. The hidden shop and blacksmith the owner agreed to are built too (2026-12-18). Next: the go for stage 2. `docs/ROADMAP.md` has the order. Each later stage still waits for its own go.**
 Written 2026-12-18 by Claude. Reviewed the same day by the outside reviewer (AGY); the owner handed the review over and this version includes it. What the review changed is listed in section 8.
 
 Everything in "What V3 is" comes from `GAME_BRIEF.md` (D numbers) or from what the owner said on 2026-12-18. Everything in "How I propose to build it" is Claude's proposal and can be changed. Where the design does not say, the gap is listed under "Questions" and is **not** filled in here.

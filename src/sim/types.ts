@@ -53,7 +53,7 @@ export interface PlayerLook { hair: number; hairColor: number; band: number; ski
 /** One piece of furniture in your house. */
 export interface Furniture { id: string; tx: number; ty: number; solid: boolean }
 
-export type MenuKind = 'furnace' | 'healer' | 'shop' | 'smith' | 'storage' | 'tower' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar';
+export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar';
 /** what lies in the furnace: the weapon in your hands, or the robe or boots you wear */
 export type FurnaceItem = 'weapon' | 'robe' | 'boots';
 export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number; item?: FurnaceItem };
@@ -252,6 +252,7 @@ export type PropKind =
   | 'house' | 'npc' // overworld scenery
   | 'chest' // treasure, out on a tower floor
   | 'shrine' // the sealed shrine of a key area
+  | 'towerSmith' | 'towerShop' // the hidden market: a blacksmith and a merchant inside the tower
   | 'home' | 'door' | 'mirror' | 'furniture' // your house
   | 'stele' | 'worldGate' | 'altar'; // the Heavenly Realm
 
@@ -278,6 +279,7 @@ export interface AreaState {
   kind: string; // which entry of the land's set (src/data/areas.ts)
   name: string;
   activity: AreaActivity;
+  hidden: boolean; // the hidden market: not on the map until someone walks in
   tx: number; ty: number; w: number; h: number; // in tiles
   x: number; y: number; // its middle, in world pixels
   state: 'untouched' | 'entered' | 'cleared'; // stories attach to this (stage 7)
@@ -308,6 +310,7 @@ export interface Floor {
   areas: AreaState[];
   keys: number; // vault keys the party holds on this floor
   risers: { type: string; level: number; x: number; y: number; t: number; area: number }[]; // the dead, about to rise again
+  stock: ShopItem[]; // what the hidden merchant of this floor has for sale (empty when there is none)
 }
 
 // Where the party is.
@@ -317,7 +320,7 @@ export type Location =
   | { kind: 'house' }
   | { kind: 'heaven' };
 
-// One weapon for sale in the overworld shop.
+// One thing for sale, in the overworld shop or at a hidden merchant's.
 export interface ShopItem { item: Item; price: number }
 
 // A finished journey, kept for good (D47, D42: V2 turns these into the true form).
@@ -401,7 +404,7 @@ export type Action =
   | { type: 'furnaceItem'; item: FurnaceItem }
   | { type: 'seal'; what: 'slot' | 'line'; index: number }
   | { type: 'heal' }
-  | { type: 'buy'; index: number } // a weapon from the shop's stock
+  | { type: 'buy'; index: number } // from the stock of the shop (or hidden merchant) you are standing at
   | { type: 'buyQi' }
   | { type: 'repair' }
   | { type: 'store'; slot: 'weapon' | 'offhand' | 'robe' | 'boots' }

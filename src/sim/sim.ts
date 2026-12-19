@@ -7,6 +7,7 @@
 //   combat.ts    attacks, arts, allies, shots, hazards, the guardian room
 //   interact.ts  E, menus and every town / house / heaven action
 //   areas.ts     a tower floor's key areas: who lives in them and what there is to do (layout.ts places them)
+//   hideout.ts   the hidden market some tower floors have: which floors, its wares, its smith's prices
 
 import { DIFFICULTIES, PLAYER } from '../data/balance';
 import { stepAreas } from './areas';
@@ -113,5 +114,6 @@ function resolveDeath(w: World): void {
 
 // One front door: the screen, the save code and the tests import all of this from here.
 export * from './world';
-export { areaAt, areaHint } from './areas';
-export { healCost, inFurnace, interactTarget, repairCost, repairCostOf, setCheat, type InteractTarget } from './interact';
+export { areaAt, areaHint, questAreas } from './areas';
+export { hideoutOf, keeperName, smithMarkup } from './hideout';
+export { healCost, inFurnace, interactTarget, repairCost, repairCostOf, repairPrice, setCheat, type InteractTarget } from './interact';

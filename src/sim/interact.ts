@@ -7,6 +7,7 @@ import { FURNITURE, HOUSE } from '../data/house';
 import { GEAR_TUNING } from '../data/weapons';
 
 import { dist, dropGems, dropItem, healPlayer, newId, rngOf, spawnPickup } from './core';
+import { keeperName, smithMarkup } from './hideout';
 import { applyArmorRefine, applyRefine, armorName, effectiveStats, equip, gearName, giveGear, isArmor, levelLuck, rarityCap, refineCostOf, refreshMaxHp, rollArmorRefine, rollItem, rollRefine, toggleArmorSeal, toggleSeal, wear } from './gear';
 import { center, portalOf, tileAt, tileAtWorld, tileHeight } from './map';
 import { T_FLOOR, T_SOLID, type Action, type Gear, type Item, type Player, type Prop, type World } from './types';
@@ -58,6 +59,10 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
       label = q.open ? undefined : q.locked ? `sealed chest: ${chestHint(w, q)}` : 'open the CHEST';
     } else if (q.kind === 'shrine') {
       label = undefined;
+    } else if (q.kind === 'towerSmith') {
+      label = `see the ${keeperName(w, 'smith').toUpperCase()}`;
+    } else if (q.kind === 'towerShop') {
+      label = `trade with the ${keeperName(w, 'merchant').toUpperCase()}`;
     } else if (q.kind === 'furniture') {
       label = `${FURNITURE[q.look ?? '']?.name ?? 'furniture'}: use or take away`;
     }
@@ -101,6 +106,8 @@ export function interact(w: World, p: Player): void {
   switch (prop.kind) {
     case 'furnace': case 'healer': case 'shop': case 'smith': case 'storage': case 'stele': case 'altar': case 'mirror': case 'furniture':
       openMenu(w, p, prop.kind, prop); break;
+    case 'towerSmith': openMenu(w, p, 'smith', prop); break;
+    case 'towerShop': openMenu(w, p, 'merchant', prop); break;
     case 'worldGate': openMenu(w, p, 'rebirth', prop); break;
     case 'towerGate': openMenu(w, p, allSegmentsCleared(w) && !w.run.ascended ? 'ascend' : 'tower', prop); break;
     case 'home': enterHouse(w); break;
@@ -161,6 +168,10 @@ export function repairCostOf(g: Item | null): number {
 export function repairCost(p: Player): number {
   return repairCostOf(p.weapon) + repairCostOf(p.offhand) + repairCostOf(p.robe) + repairCostOf(p.boots);
 }
+/** What the smith you are standing at asks: the one hidden in the tower charges more than the one in town. */
+export function repairPrice(w: World, p: Player): number {
+  return Math.ceil(repairCost(p) * smithMarkup(w));
+}
 export function healCost(p: Player): number {
   return Math.ceil((p.maxHp - p.hp) * TOWN.healPricePerHp);
 }
@@ -184,7 +195,8 @@ export function doAction(w: World, p: Player, a: Action): void {
   const prop = w.floor.props.find((q) => q.id === p.menu!.propId) ?? ({ id: -1 } as Prop);
   if (prop.id < 0 && menu !== 'decorate') return;
   const deny = () => { w.events.push({ type: 'sound', name: 'deny' }); };
-  const done = (sound = 'buy') => { w.events.push({ type: 'sound', name: sound }); w.events.push({ type: 'save' }); };
+  // (nothing is saved part way through a tower floor: a save there restarts the floor, chests and all)
+  const done = (sound = 'buy') => { w.events.push({ type: 'sound', name: sound }); if (w.floor.def.kind !== 'fight') w.events.push({ type: 'save' }); };
   const run = w.run;
 
   switch (a.type) {
@@ -226,7 +238,7 @@ export function doAction(w: World, p: Player, a: Action): void {
       return done();
     }
     case 'buyQi': {
-      if (menu !== 'shop') return;
+      if (menu !== 'shop' && menu !== 'merchant') return;
       const ranged = [p.weapon, p.offhand].filter((g): g is Gear => !!g && !effectiveStats(g).melee);
       if (!ranged.length || p.gems < TOWN.qiPrice) return deny();
       p.gems -= TOWN.qiPrice;
@@ -234,6 +246,15 @@ export function doAction(w: World, p: Player, a: Action): void {
       return done();
     }
     case 'buy': {
+      if (menu === 'merchant') {
+        // the hidden merchant: what you buy goes straight into your hands (or onto you), and what it replaces is left at your feet
+        const entry = w.floor.stock[a.index];
+        if (!entry || p.gems < entry.price) return deny();
+        p.gems -= entry.price;
+        w.floor.stock.splice(a.index, 1);
+        takeFromFloor(w, p, entry.item);
+        return done();
+      }
       if (menu !== 'shop') return;
       const entry = run.shop[a.index];
       if (!entry || p.gems < entry.price) return deny();
@@ -253,7 +274,7 @@ export function doAction(w: World, p: Player, a: Action): void {
     }
     case 'repair': {
       if (menu !== 'smith') return;
-      const cost = repairCost(p);
+      const cost = repairPrice(w, p);
       if (cost <= 0 || p.gems < cost) return deny();
       p.gems -= cost;
       for (const g of [p.weapon, p.offhand, p.robe, p.boots]) if (g) g.durability = GEAR_TUNING.maxDurability;

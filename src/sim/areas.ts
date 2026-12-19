@@ -6,6 +6,7 @@
 //   seal   - beat the shrine's keepers and the seal breaks
 //   elite  - one champion and its seconds. Optional. It holds the key to the floor's vault
 //   vault  - locked until the key comes near; emptied, it is cleared
+//   haven  - the hidden market: nothing to fight and nothing to clear (src/sim/hideout.ts)
 
 import { ACTIVITY_HINT, AREAS, LAND_AREAS, type AreaKind } from '../data/areas';
 import { CULTIVATION, POPULATION, TILE } from '../data/balance';
@@ -13,10 +14,11 @@ import { ENEMIES } from '../data/enemies';
 import { THEMES } from '../data/floors';
 import { blocked, dist, gainXp, openGround, rngOf, spawnPickup } from './core';
 import { makeChampion, spawnEnemy } from './enemies';
+import { stockHideout } from './hideout';
 import { inArea } from './layout';
 import { randomOpenSpot } from './map';
 import type { Rng } from './rng';
-import { T_FLOOR, type AreaState, type Enemy, type World } from './types';
+import { T_FLOOR, type AreaState, type Enemy, type Floor, type World } from './types';
 
 /** Place every enemy the floor starts with: the guardian's room, the key areas, and a few wanderers between them. */
 export function populateFloor(w: World, rng: Rng): void {
@@ -42,7 +44,7 @@ export function populateFloor(w: World, rng: Rng): void {
   }
 
   // The key areas. An ambush shows nothing until it is sprung.
-  for (const a of f.areas) if (a.activity !== 'ambush') fillArea(w, a, 1, rng);
+  for (const a of f.areas) if (a.activity !== 'ambush' && a.activity !== 'haven') fillArea(w, a, 1, rng);
   // a vault with no champion on the floor to hold its key simply stands open
   if (!f.areas.some((a) => a.activity === 'elite')) for (const a of f.areas) if (a.activity === 'vault') openVault(w, a);
 
@@ -65,6 +67,9 @@ export function populateFloor(w: World, rng: Rng): void {
       break;
     }
   }
+
+  // and the hidden market, if this floor has one, lays out its wares
+  stockHideout(w);
 }
 
 /** Put an area's enemies on their spots. `share` = how much of the area comes (an ambush sends it in waves). */
@@ -199,6 +204,11 @@ export function stepAreas(w: World, dt: number): void {
 function inArea1(a: AreaState, x: number, y: number): boolean {
   const tx = x / TILE, ty = y / TILE;
   return tx >= a.tx && tx < a.tx + a.w && ty >= a.ty && ty < a.ty + a.h;
+}
+
+/** The areas of a floor that have something to do in them (so: not the hidden market). */
+export function questAreas(f: Floor): AreaState[] {
+  return f.areas.filter((a) => a.activity !== 'haven');
 }
 
 /** The area a player is standing in, if any (for the screen). */

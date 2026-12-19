@@ -3,19 +3,20 @@
 What gets built next, and in what order. The order of the versions is the owner's (brief, section 4).
 **No version starts until the one before it is playable, pushed, live, and the owner has said go.** Everything lands on the beta link first.
 
-## Now: V3 stage 1 is done and on the beta. Next is the hidden shop, then stage 2
+## Now: V3 stage 1 and the hidden market are done and on the beta. Next is the go for stage 2
 
 - **Main game link:** V2.1. V1 and the first V2 are still playable at `/DaoTower/v1/` and `/DaoTower/v2/`.
 - **Beta link:** V2.1 plus V3 stage 1 and what the owner asked for after playing it (all 2026-12-18):
   - the floor overhaul: key areas with something to do in each, roads, two floor styles (the owner keeps both), map markers, a new attack for every kind of guardian, guards that come back, lands that fight differently;
   - the furnace takes robes and boots; a refining with nothing sealed repairs;
   - swords: a swing can cut shots out of the air (a dice roll by blade strength, costs durability), and a well-timed swing ripostes a melee blow;
-  - solid rock is drawn near-black.
+  - solid rock is drawn near-black;
+  - the hidden market: about one floor in three hides a smith and a merchant, off the roads and not on the map until found (not yet played by the owner).
 - `docs/V3_PLAN.md` is the plan. Stages 2 to 7 are not started and **each needs its own go**.
 
 ### Next, in order
 
-1. **The hidden shop and blacksmith** (the owner: "Yeah you can add the hidden shop and blacksmith whenever"). No question needed. Claude's proposal, which the owner has seen: a new kind of key area on about one floor in three, off the roads, not marked on the map until found; a wandering smith who repairs for gems and a hidden merchant with a few items better than the town's. How to build it: a new template and a line per land in `src/data/areas.ts`, an activity with nothing to fight, and the existing smith and shop menus (the merchant needs its own small stock, not the town's `run.shop`). Test, browser check, push.
+1. ~~The hidden shop and blacksmith~~ **Built 2026-12-18** (details in `docs/HOW_IT_WORKS.md`, "The hidden market"; its numbers are `HIDEOUT` in `src/data/areas.ts`). Waiting for the owner to play it.
 2. **Ask for the go on stage 2** (things to gather on each floor, a pack, a belt on keys 1 to 3, crafting food and qi fruits). On go, ask questions 4, 5 and 6 of the plan **one at a time**, then build. Stage 2 starts by adding scrolling lists, tabs and wrapped text to `src/game/ui.ts`.
 3. Not designed yet, and wanted: **"A reason to be a floor other than clearing it"**, which is also a reason to go back to a floor (the owner's words for the missing 30% of the maps). Stage 2's things to gather and the hidden shop are part of it. Raise it when planning stage 2: for example things that grow back, so a cleared floor is worth another visit.
 4. Still to confirm with the owner: "enemies in different areas are different to fight" was read as each land having a twist and each kind of area its own mix of enemies.

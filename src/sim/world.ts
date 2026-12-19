@@ -8,6 +8,7 @@ import { GEAR_TUNING } from '../data/weapons';
 import { populateFloor } from './areas';
 import { dropItem, newId, restockShop, rngOf } from './core';
 import { echoOf, gearName, isArmor, itemName, makeGear, refreshMaxHp, wear } from './gear';
+import { hideoutSeed } from './hideout';
 
 import { buildFloor } from './map';
 import { Rng } from './rng';
@@ -119,7 +120,8 @@ export function floorDefAt(w: World, loc: Location): FloorDef {
   if (loc.kind === 'house') return HOUSE_FLOOR;
   if (loc.kind === 'heaven') return HEAVEN_FLOOR;
   const level = floorLevel(w.run, loc.segment, loc.floor);
-  return { ...segmentAt(w.run, loc.segment).floors[loc.floor], level, bossLevel: level };
+  const def = segmentAt(w.run, loc.segment).floors[loc.floor];
+  return { ...def, level, bossLevel: level, hideout: hideoutSeed(w.run.seed, loc, def) };
 }
 
 /** Something a death left lying on this floor (Hard), so a loaded save can put it back. */

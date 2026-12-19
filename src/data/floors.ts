@@ -266,6 +266,7 @@ export interface FloorDef {
   partitions?: number; // free-standing wall sections that break up the floor
   clutter?: number; // 0..1: how much of the floor is scattered with low obstacles and scenery
   final?: boolean; // the last floor of its segment: its guardian is the segment's ruler
+  hideout?: number; // not written here: the world sets it (src/sim/hideout.ts). Not 0 = this floor hides a market, and the number decides where
 }
 
 // Guardian room interior sizes in tiles (the screen shows about 27 x 15), by the guardian's behaviour.

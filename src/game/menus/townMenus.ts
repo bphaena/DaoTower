@@ -1,11 +1,12 @@
 // Menus of the overworld: healer, blacksmith, shop, storage, and the tower gate.
+// The blacksmith's and the shop's are also used by the smith and the merchant hidden inside the tower.
 
 import { ARTS, ROBE_STATS } from '../../data/armor';
 import { TOWN } from '../../data/balance';
 import { THEMES } from '../../data/floors';
 import { GEAR_TUNING } from '../../data/weapons';
 import { armorStats, effectiveStats, isArmor, itemName } from '../../sim/gear';
-import { healCost, repairCost, segmentAt } from '../../sim/sim';
+import { healCost, keeperName, repairPrice, segmentAt } from '../../sim/sim';
 import { type Item } from '../../sim/types';
 import { css } from '../ui';
 import { W, rarCol, type MenuHost } from './host';
@@ -24,8 +25,9 @@ export function drawHealerMenu(m: MenuHost) {
 
 export function drawSmithMenu(m: MenuHost) {
   const u = m.hud, p = m.me;
-  const { X, Y } = menuPanel(m, 'BLACKSMITH', 0xc8c8d8, 560, 350, `You have ${p.gems} gems`);
-  const cost = repairCost(p);
+  const tower = m.world.loc.kind === 'tower'; // the smith hidden inside the tower
+  const { X, Y } = menuPanel(m, tower ? keeperName(m.world, 'smith').toUpperCase() : 'BLACKSMITH', 0xc8c8d8, 560, 350, `You have ${p.gems} gems`);
+  const cost = repairPrice(m.world, p);
   ([[p.weapon, 'In your hands', 'fists (never break)'], [p.offhand, 'Second slot', 'empty'], [p.robe, 'Robe', 'none'], [p.boots, 'Boots', 'none']] as [Item | null, string, string][]).forEach(([g, label, none], i) => {
     const y = Y + 86 + i * 30;
     u.text(X + 40, y, label, 13, '#c8b8e0');
@@ -33,16 +35,18 @@ export function drawSmithMenu(m: MenuHost) {
     else u.text(X + 180, y, none, 13, '#7a6a90');
   });
   if (u.button(X + 40, Y + 220, 480, 48, cost <= 0 ? 'Nothing needs repair' : `[1] Repair everything — ${cost} gems`, cost > 0 && p.gems >= cost, 0xc8c8d8)) m.actions.push({ type: 'repair' });
-  u.text(640, Y + 294, 'A broken weapon does half damage; a broken robe or boots protect half as well.\nRarer things cost more to mend.', 12, '#c8b8e0', 0.5, 0.5);
+  u.text(640, Y + 294, tower ? '"Nobody comes this far up to mend things. So I charge half again what the town does."\nThe furnace mends too, but it changes what it mends. I do not.' : 'A broken weapon does half damage; a broken robe or boots protect half as well.\nRarer things cost more to mend.', 12, '#c8b8e0', 0.5, 0.5);
 }
 
 export function drawShopMenu(m: MenuHost) {
-  const u = m.hud, p = m.me, run = m.world.run;
-  const rows = run.shop.length, CX = 420, PW = 760;
-  const { X, Y } = menuPanel(m, 'SHOP', 0xffb48a, PW, 230 + Math.max(1, rows) * 50, `You have ${p.gems} gems`, CX);
+  const u = m.hud, p = m.me, w = m.world;
+  const hidden = p.menu?.kind === 'merchant'; // the merchant hidden inside the tower, with a stock of their own
+  const stock = hidden ? w.floor.stock : w.run.shop;
+  const rows = stock.length, CX = 420, PW = 760;
+  const { X, Y } = menuPanel(m, hidden ? keeperName(w, 'merchant').toUpperCase() : 'SHOP', hidden ? THEMES[w.floor.def.theme].color : 0xffb48a, PW, 230 + Math.max(1, rows) * 50, hidden ? `You have ${p.gems} gems. "Better than anything they sell down in the town."` : `You have ${p.gems} gems`, CX);
   let hover: Item | null = null;
-  if (!rows) u.text(CX, Y + 100, 'Sold out. New stock arrives when the years turn.', 14, '#c8b8e0', 0.5, 0.5);
-  run.shop.forEach((entry, i) => {
+  if (!rows) u.text(CX, Y + 100, hidden ? 'Sold out. "Look for me on another floor."' : 'Sold out. New stock arrives when the years turn.', 14, '#c8b8e0', 0.5, 0.5);
+  stock.forEach((entry, i) => {
     const y = Y + 80 + i * 50, g = entry.item;
     if (u.button(X + 30, y, 300, 42, '', p.gems >= entry.price, rarCol(g.rarity))) m.actions.push({ type: 'buy', index: i });
     itemIcon(m, X + 62, y + 21, g, 2);
@@ -63,7 +67,7 @@ export function drawShopMenu(m: MenuHost) {
   const ranged = [p.weapon, p.offhand].some((g) => g && !effectiveStats(g).melee);
   if (u.button(X + 30, qy, 300, 42, `[F] Spare qi — ${TOWN.qiPrice} gems`, ranged && p.gems >= TOWN.qiPrice, 0x4ad8ff)) m.actions.push({ type: 'buyQi' });
   u.text(X + 346, qy + 21, `${TOWN.qiCharges} full charges for each ranged weapon you carry`, 12, '#c8b8e0', 0, 0.5);
-  u.text(CX, qy + 68, 'A weapon goes into a free slot, or to storage if both are full. A robe or boots are put on,\nand what you were wearing goes to storage. Point at anything to see all about it.', 12, '#c8b8e0', 0.5, 0.5);
+  u.text(CX, qy + 68, hidden ? 'What you buy goes straight into your hands, or onto you. What it replaces is left at your feet:\npress E on it to swap back. Point at anything to see all about it.' : 'A weapon goes into a free slot, or to storage if both are full. A robe or boots are put on,\nand what you were wearing goes to storage. Point at anything to see all about it.', 12, '#c8b8e0', 0.5, 0.5);
   if (hover) itemCard(m, W - 360, 130, 340, hover, 'FOR SALE');
 }
 
@@ -93,7 +97,7 @@ export function drawTowerMenu(m: MenuHost) {
   const u = m.hud, w = m.world, run = w.run, n = run.order.length;
   if (run.ascended) {
     // D48: a world you have ascended from. Climb any of its lands again, or go back up.
-    const { X, Y } = menuPanel(m, 'THE TOWER', 0xc0b4ff, 640, 190 + n * 50, 'You have conquered m world. Its lands can be climbed again.');
+    const { X, Y } = menuPanel(m, 'THE TOWER', 0xc0b4ff, 640, 190 + n * 50, 'You have conquered this world. Its lands can be climbed again.');
     for (let i = 0; i < n; i++) {
       const seg = segmentAt(run, i);
       if (u.button(X + 60, Y + 80 + i * 50, 520, 42, `[${i + 1}] ${seg.name}`, true, THEMES[seg.theme].color)) m.actions.push({ type: 'enterTower', segment: i });

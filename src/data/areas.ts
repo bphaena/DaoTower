@@ -12,16 +12,18 @@
 //   e        an enemy stands here            L   its leader stands here
 //   C        a chest                         S   the shrine (a seal)
 //   D        a vault door (locked)           r   a resource will be here (stage 2)
+//   B        a blacksmith stands here        M   a merchant stands here (the hidden market)
 
 // what there is to do in an area
-export type AreaActivity = 'clear' | 'ambush' | 'seal' | 'vault' | 'elite';
-export type AreaKind = 'camp' | 'shrine' | 'nest' | 'hall' | 'arena' | 'vault';
+export type AreaActivity = 'clear' | 'ambush' | 'seal' | 'vault' | 'elite' | 'haven';
+export type AreaKind = 'camp' | 'shrine' | 'nest' | 'hall' | 'arena' | 'vault' | 'hideout';
 export type Side = 'N' | 'S' | 'E' | 'W';
 
 export interface AreaTemplate {
   rows: string[];
   activity: AreaActivity;
   gates: Side[]; // the sides a road may come in by (the middle three tiles of that side are opened)
+  hidden?: boolean; // never one of a floor's listed areas: no road leads to it and the map does not show it until you walk in
 }
 
 export const AREA_TEMPLATES: Record<AreaKind, AreaTemplate> = {
@@ -126,6 +128,19 @@ export const AREA_TEMPLATES: Record<AreaKind, AreaTemplate> = {
       '...............',
     ],
   },
+  // the hidden market: a smith and a merchant in a walled nook, off the roads. Nothing to fight (owner, 2026-12-18).
+  hideout: {
+    activity: 'haven', gates: ['S'], hidden: true,
+    rows: [
+      '###########',
+      '#.........#',
+      '#..B...M..#',
+      '#.........#',
+      '#.o.....o.#',
+      '#.........#',
+      '####...####',
+    ],
+  },
 };
 
 /** What a player is told on walking into an area, by what there is to do there. */
@@ -135,6 +150,7 @@ export const ACTIVITY_HINT: Record<AreaActivity, string> = {
   seal: 'Defeat its keepers to break the seal',
   vault: 'Locked. A champion on this floor holds the key',
   elite: 'A champion waits here. Beat it, or walk on by',
+  haven: 'A smith and a merchant, hiding from the tower. Walk up and press E',
 };
 
 /** One land's version of a kind of area: its name there, and who lives in it. */
@@ -144,13 +160,14 @@ export interface AreaSpec {
   leader?: string; // the enemy at the 'L' spot (default: the first of `enemies`)
   champion?: boolean; // the leader is a champion
   hp?: number; speed?: number; damage?: number; // what living here does to them
+  smith?: string; merchant?: string; // the hidden market: what this land's smith and merchant are called
 }
 
 // the six parts every land's enemies play (see src/data/enemies.ts)
 interface Roles { lobber: string; lunger: string; fanner: string; bomber: string; ringer: string; swarmer: string }
 
 /** The usual mix for each kind of area. A land can change any of it. */
-function standard(r: Roles, names: Record<AreaKind, string>, over: Partial<Record<AreaKind, Partial<AreaSpec>>> = {}): Record<AreaKind, AreaSpec> {
+function standard(r: Roles, names: Record<Exclude<AreaKind, 'hideout'>, string>, hide: { name: string; smith: string; merchant: string }, over: Partial<Record<AreaKind, Partial<AreaSpec>>> = {}): Record<AreaKind, AreaSpec> {
   const base: Record<AreaKind, AreaSpec> = {
     // a mixed warband with a champion at its fire
     camp: { name: names.camp, enemies: [r.lunger, r.lobber, r.lunger, r.fanner], leader: r.lunger, champion: true },
@@ -164,6 +181,8 @@ function standard(r: Roles, names: Record<AreaKind, string>, over: Partial<Recor
     arena: { name: names.arena, enemies: [r.lunger, r.fanner], leader: r.ringer, champion: true, hp: 1.2 },
     // the vault's guards stand outside the door
     vault: { name: names.vault, enemies: [r.lunger, r.bomber] },
+    // nobody to fight: the two who keep it
+    hideout: { ...hide, enemies: [] },
   };
   for (const k of Object.keys(over) as AreaKind[]) base[k] = { ...base[k], ...over[k] };
   return base;
@@ -173,26 +192,31 @@ export const LAND_AREAS: Record<string, Record<AreaKind, AreaSpec>> = {
   demons: standard(
     { lobber: 'imp', lunger: 'hellhound', fanner: 'cultist', bomber: 'witch', ringer: 'brute', swarmer: 'fiendling' },
     { camp: 'Raider Camp', shrine: 'Blood Shrine', nest: 'Hound Pit', hall: 'Ruined Hall', arena: 'Fighting Pit', vault: 'Brimstone Vault' },
+    { name: 'Cinder Market', smith: 'Demon Blacksmith', merchant: 'Horned Pedlar' },
     { nest: { enemies: ['hellhound', 'fiendling', 'hellhound', 'fiendling', 'hellhound', 'fiendling'] } },
   ),
   undead: standard(
     { lobber: 'bonearcher', lunger: 'ghoul', fanner: 'wraith', bomber: 'plaguebearer', ringer: 'deathknight', swarmer: 'skeleton' },
     { camp: 'Grave Camp', shrine: 'Soul Shrine', nest: 'Open Graves', hall: 'Fallen Chapel', arena: 'Duelling Ground', vault: 'Sealed Crypt' },
+    { name: 'Grave Market', smith: 'Bone Smith', merchant: 'Skeleton Trader' },
     { camp: { enemies: ['bonehound', 'bonearcher', 'ghoul', 'bonearcher'], leader: 'ghoul' }, hall: { enemies: ['wraith', 'bonearcher', 'wraith', 'plaguebearer'] } },
   ),
   swamp: standard(
     { lobber: 'slinger', lunger: 'warg', fanner: 'shaman', bomber: 'sapper', ringer: 'crusher', swarmer: 'runt' },
     { camp: 'Goblin Camp', shrine: 'Bog Totem', nest: 'Warg Den', hall: 'Drum Hall', arena: 'Orc Ring', vault: 'Loot Hoard' },
+    { name: 'Bog Market', smith: 'Orc Tinker', merchant: 'Goblin Fence' },
     { nest: { enemies: ['warg', 'runt', 'warg', 'runt', 'warg', 'runt'] }, vault: { enemies: ['sapper', 'sapper'] } },
   ),
   spiders: standard(
     { lobber: 'spitter', lunger: 'cavespider', fanner: 'weaver', bomber: 'venomsac', ringer: 'silkguard', swarmer: 'spiderling' },
     { camp: "Hunters' Camp", shrine: 'Silk Altar', nest: 'Egg Nest', hall: 'Woven Hall', arena: 'Web Arena', vault: 'Cocoon Vault' },
+    { name: 'Silk Market', smith: 'Chitin Smith', merchant: 'Silk Trader' },
     { camp: { enemies: ['cavespider', 'spitter', 'cavespider', 'spitter'], leader: 'cavespider' }, nest: { enemies: ['spiderling', 'spiderling', 'spiderling', 'spiderling', 'spiderling', 'cavespider'], speed: 1.25 } },
   ),
   spire: standard(
     { lobber: 'apprentice', lunger: 'armor', fanner: 'hexer', bomber: 'alchemist', ringer: 'golem', swarmer: 'homunculus' },
     { camp: 'Guard Post', shrine: 'Rune Shrine', nest: 'Vat Room', hall: 'Lecture Hall', arena: 'Proving Circle', vault: 'Locked Study' },
+    { name: 'Back Room', smith: 'Rune Smith', merchant: 'Runaway Apprentice' },
     { camp: { enemies: ['armor', 'apprentice', 'armor', 'apprentice'], leader: 'armor' }, hall: { enemies: ['hexer', 'apprentice', 'hexer', 'apprentice'] } },
   ),
 };
@@ -212,3 +236,15 @@ export const AREAS = {
   wanderers: { min: 1, max: 2, fromArea: 300 }, // loose enemies between the areas, in ones and twos
   doorReach: 130, // a vault opens when the key comes this close
 };
+
+// The hidden market (owner, 2026-12-18: "a secrete shop or blacksmith to some floors").
+export const HIDEOUT = {
+  chance: 1 / 3, // how many tower floors hide one (never a throne room)
+  fromRoad: 4, // on a natural floor: no road within this many tiles of it
+  stock: 3, // things the merchant has for sale
+  luck: 3, // how much luckier its stock is than what the floor drops...
+  capBonus: 1, // ...and it may be this many rarity tiers above what the floor can drop
+  priceMult: 2.2, // price = the thing's gem value x this (the town's shop: 1.6)
+  repairMarkup: 1.5, // a smith inside the tower charges this much more than the one in town
+};
+

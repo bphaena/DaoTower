@@ -206,6 +206,16 @@ The mirror by the wall changes how you look. The house belongs to that world: a 
 
 - Clearing an area also gives experience (about as much as a few kills). Each life counts the areas it cleared.
 - The map marks every area: a hollow square where you have not been, a coloured one once found, green once cleared. The line under the floor's goal says what to do in the area you are standing in.
+
+**The hidden market** (owner, 2026-12-18: "a secrete shop or blacksmith to some floors").
+
+- About **one tower floor in three** hides one (never a throne room). Which floors is decided by the world's seed, so it is the same every time you come back to that floor of that world.
+- It is a small walled nook with one opening, on its south side. No road leads to it and it is set as far from the floor's other areas as it will go. On a floor of rooms it is cut into the solid rock, with a narrow passage dug through to it.
+- **It is not on the map until you walk into it.** A floor that has one says so in the line under the floor's goal ("Forge smoke on the air: someone is hiding on this floor"), but not where. Once found, it is a pale green square on the map.
+- Two people keep it, named after the land (the Demon Blacksmith and the Horned Pedlar, the Bone Smith and the Skeleton Trader, and so on). Nobody there fights, it is never "cleared", and it does not count among the floor's areas. Enemies can still follow you in.
+- **The smith** repairs everything you carry, like the one in town, for **half again the town's price**. Unlike a furnace, it changes nothing about what it mends.
+- **The merchant** has **3 things** of their own (not the town shop's stock): rolled with 3 times the floor's luck, and allowed to be **one rarity tier higher** than anything that floor can drop. Price: the thing's worth x 2.2 (the town: x 1.6). They also sell spare qi at the town's price. What you buy goes straight into your hands or onto you; what it replaces is left at your feet.
+- The same floor of the same world always has the same wares. Like the rest of a floor, the market is not saved: leave the floor and come back, and it is stocked again.
 - Somewhere on it is the **sealed chamber**. Step in and it seals behind you; the floor's guardian and its guards wake up. Clear the chamber and the portal inside it opens: that is the way up.
 - You do not have to clear anything outside the chamber.
 - **Champions** are normal enemies, bigger, tougher and marked in gold. Each always drops gear. They lead camps and arenas: 2 or 3 a floor. There are also 2 loose chests off the roads. Chests and champions show on the map.
@@ -309,7 +319,7 @@ After the fifth ruler, the portal asks whether to ascend. Ascending writes the l
 | `tests/` | `sim.test.ts` checks the rules; `bot.test.ts` runs an automated player through all five lands to ascension. |
 | `scripts/` | `browser-check.mjs` builds its own copy of the game and plays it in a real browser; `build-site.mjs` builds main + beta + old versions; `live-check.mjs` checks the published game. |
 
-The floor's key areas are placed by `sim/layout.ts` (both styles) and run by `sim/areas.ts` (who lives in them, the activities, the vault key). Adding a kind of area is a letter grid and a line per land in `data/areas.ts`.
+The floor's key areas are placed by `sim/layout.ts` (both styles) and run by `sim/areas.ts` (who lives in them, the activities, the vault key). Adding a kind of area is a letter grid and a line per land in `data/areas.ts`. The hidden market is one more kind of area (`hideout` in `data/areas.ts`, with its numbers in `HIDEOUT`); `sim/hideout.ts` decides which floors have one, what the merchant sells and what the smith charges.
 
 Adding a theme means: a tile set and a theme entry in `floors.ts`, its areas in `areas.ts`, its enemies in `enemies.ts` (each picks one of the ten behaviours), its floors in a segment, and looks for the new enemies in `manifest.ts`. No new rules code.
 

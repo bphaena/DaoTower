@@ -17,7 +17,7 @@ import { armorName, effectiveStats, gearName, itemName, makeArmor, wornStats } f
 import { T_PATH } from '../sim/map';
 import { fromSave } from '../sim/save';
 import { shade } from '../assets/draw';
-import { allSegmentsCleared, areaAt, areaHint, createWorld, deathRule, enterTower, floorLevel, interactTarget, segmentAt, setCheat, step, STEP, toHeaven, totalFloors } from '../sim/sim';
+import { allSegmentsCleared, areaAt, areaHint, createWorld, deathRule, enterTower, floorLevel, hideoutOf, interactTarget, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors } from '../sim/sim';
 import { TEST_HOOKS } from './env';
 import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Action, type Ally, type Enemy, type Gear, type InputCmd, type Player, type PlayerLook, type Prop, type SimEvent, type World } from '../sim/types';
 import type { EndData } from './EndScene';
@@ -162,6 +162,7 @@ export class GameScene extends Phaser.Scene {
       case 'healer': return n <= 1 ? { type: 'heal' } : null;
       case 'smith': return n <= 1 ? { type: 'repair' } : null;
       case 'shop': return n === 0 ? { type: 'buyQi' } : n <= this.world.run.shop.length ? { type: 'buy', index: n - 1 } : null;
+      case 'merchant': return n === 0 ? { type: 'buyQi' } : n <= this.world.floor.stock.length ? { type: 'buy', index: n - 1 } : null;
       case 'storage': return n >= 1 && n <= 4 ? { type: 'store', slot: (['weapon', 'offhand', 'robe', 'boots'] as const)[n - 1] } : null;
       case 'tower':
         if (!this.world.run.ascended) return n <= 1 ? { type: 'enterTower' } : null;
@@ -366,11 +367,12 @@ export class GameScene extends Phaser.Scene {
         const a = w.floor.areas[ev.id];
         if (!a) break;
         const col = css(THEMES[w.floor.def.theme].color), name = a.name.toUpperCase();
-        if (ev.what === 'entered') { if (a.activity !== 'ambush') { this.say(name, areaHint(w, a), col, 3); playSound(this, 'menu'); } }
+        if (ev.what === 'entered' && a.activity === 'haven') { this.say(`${name} FOUND`, 'A smith and a merchant are hiding here. It is on your map now', '#ffd23e', 4); playSound(this, 'chest'); }
+        else if (ev.what === 'entered') { if (a.activity !== 'ambush') { this.say(name, areaHint(w, a), col, 3); playSound(this, 'menu'); } }
         else if (ev.what === 'ambush') { this.say('AMBUSH!', `The ${a.name} was not empty. Three waves. Hold on!`, '#ff5a5a', 3); playSound(this, 'bossRoom'); cam.shake(300, 0.01); }
         else if (ev.what === 'cleared') {
           const got = a.activity === 'seal' ? 'The seal is broken. The shrine restores you, and its chest is open' : a.activity === 'vault' ? 'The vault is emptied' : a.chests.length ? 'Its chest is open' : 'Well fought';
-          this.say(`${name} CLEARED`, `${got}  ·  ${w.floor.areas.filter((q) => q.state === 'cleared').length} of ${w.floor.areas.length} areas on this floor`, '#35d455', 3.5);
+          this.say(`${name} CLEARED`, `${got}  ·  ${w.floor.areas.filter((q) => q.state === 'cleared').length} of ${questAreas(w.floor).length} areas on this floor`, '#35d455', 3.5);
           playSound(this, 'chest');
         } else if (ev.what === 'key') { this.float(a.x, a.y - 60, 'THE VAULT KEY!', '#ffffff', 22, 1800); this.keyNote = 6; }
         else if (ev.what === 'vault') { this.say('THE VAULT OPENS', 'Everything in a vault is better than what lies outside it', '#ffffff', 3.5); playSound(this, 'portal'); cam.shake(250, 0.006); }
@@ -537,6 +539,7 @@ export class GameScene extends Phaser.Scene {
       case 'house': return { spr: standing(`prop_house_${p.id % 2}`) };
       case 'npc': return { spr: standing(`char_${p.look ?? 'villager'}_0`, base), shadow: this.add.image(p.x, base - 1, 'fx_shadow').setDepth(1).setScale(S) };
       case 'furnace': return { spr: standing('prop_furnace'), glow: this.add.image(p.x, p.y - 12, 'fx_glow').setScale(2.2).setTint(0xff7a2e).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
+      case 'towerSmith': case 'towerShop': return { spr: standing(`prop_${p.kind}_${theme}`), glow: this.add.image(p.x, p.y - 20, 'fx_glow').setScale(2).setTint(p.kind === 'towerSmith' ? 0xff7a2e : 0xffd23e).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
       case 'shrine': return { spr: standing(p.open ? 'prop_shrine_free' : 'prop_shrine_sealed'), glow: this.add.image(p.x, p.y - 30, 'fx_glow').setScale(2).setTint(p.open ? 0x7affc8 : 0xff3b3b).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
       case 'chest': return { spr: standing(p.open ? 'prop_chest_open' : p.locked ? 'prop_chest_sealed' : 'prop_chest_closed'), glow: this.add.image(p.x, p.y, 'fx_glow').setScale(1.6).setTint(0xffd23e).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
       case 'altar': return { spr: standing('prop_altar'), glow: this.add.image(p.x, p.y - 40, 'fx_glow').setScale(2.4).setTint(0xffe89a).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
@@ -839,6 +842,8 @@ export class GameScene extends Phaser.Scene {
         case 'shop': this.wui.text(p.x, p.y - 118, 'SHOP', 14, '#ffb48a', 0.5, 1); break;
         case 'smith': this.wui.text(p.x, p.y - 118, 'BLACKSMITH', 14, '#c8c8d8', 0.5, 1); break;
         case 'storage': this.wui.text(p.x, p.y - 118, 'STORAGE', 14, '#e8c890', 0.5, 1); break;
+        case 'towerSmith': this.wui.text(p.x, p.y - 100, keeperName(w, 'smith').toUpperCase(), 12, '#c8c8d8', 0.5, 1); break;
+        case 'towerShop': this.wui.text(p.x, p.y - 100, keeperName(w, 'merchant').toUpperCase(), 12, '#ffd23e', 0.5, 1); break;
         case 'stele': this.wui.text(p.x, p.y - 86, 'STELE OF INCARNATIONS', 12, '#8a6a1c', 0.5, 1); break;
         case 'npc': v.spr.setFlipX(this.me.x < p.x); break;
       }
@@ -913,12 +918,14 @@ export class GameScene extends Phaser.Scene {
     if (isFight && f.areas.length) {
       // the area you are standing in and what to do there; otherwise how the floor stands
       const here = areaAt(w, p.x, p.y), cleared = f.areas.filter((a) => a.state === 'cleared').length;
+      // a floor that hides a market says so, but not where
+      const hide = hideoutOf(f), smoke = !hide ? '' : hide.state === 'untouched' ? '  ·  Forge smoke on the air: someone is hiding on this floor' : `  ·  The ${hide.name} is on your map`;
       const twist = THEMES[f.def.theme].twistLine;
       if (this.keyNote > 0) this.keyNote -= dt;
       const line = here ? `${here.name}: ${areaHint(w, here)}`
         : f.keys > 0 ? 'You hold the VAULT KEY. The vault is marked on your map'
         : f.time < 14 && twist ? twist
-        : `Areas cleared: ${cleared} of ${f.areas.length}`;
+        : `Areas cleared: ${cleared} of ${questAreas(f).length}${smoke}`;
       u.text(W - 24, 74, line, 12, here?.state === 'cleared' ? '#35d455' : f.keys > 0 && !here ? '#ffffff' : light ? '#3a3a5a' : '#c8c0e0', 1, 0);
     }
     if (this.savedT > 0) { this.savedT -= dt; u.text(W - 24, H - 20, 'saved', 12, '#35d455', 1, 0.5, Math.min(1, this.savedT)); }
@@ -970,7 +977,7 @@ export class GameScene extends Phaser.Scene {
     switch (p.menu?.kind) {
       case 'furnace': drawFurnaceMenu(this, time, dt); break;
       case 'healer': drawHealerMenu(this); break;
-      case 'shop': drawShopMenu(this); break;
+      case 'shop': case 'merchant': drawShopMenu(this); break;
       case 'smith': drawSmithMenu(this); break;
       case 'storage': drawStorageMenu(this); break;
       case 'tower': drawTowerMenu(this); break;
@@ -1050,8 +1057,9 @@ export class GameScene extends Phaser.Scene {
       else if (q.kind === 'portal' && (q.open || seen(q.x, q.y + TILE))) dot(q.x, q.y + 30, 6, q.open ? 0x35d455 : 0x8a8a9a);
     }
     // the floor's key areas: a hollow mark where one has not been found, its colour once it has, green when it is cleared
-    const ACT: Record<string, number> = { clear: 0xff8a3e, ambush: 0xffd23e, seal: 0x5ac8ff, elite: 0xff3bd8, vault: 0xffffff };
+    const ACT: Record<string, number> = { clear: 0xff8a3e, ambush: 0xffd23e, seal: 0x5ac8ff, elite: 0xff3bd8, vault: 0xffffff, haven: 0x7fe0a0 };
     for (const a of f.areas) {
+      if (a.hidden && a.state === 'untouched') continue; // the hidden market is not on the map until you have walked into it
       const ax = x0 + a.x * k, ay = y0 + a.y * k;
       const found = a.state !== 'untouched' || seen(a.x, a.y);
       if (a.state === 'cleared') g.fillStyle(0x0b0710, 1).fillRect(ax - 5, ay - 5, 10, 10).fillStyle(0x35d455, 1).fillRect(ax - 4, ay - 4, 8, 8).fillStyle(0x0b0710, 1).fillRect(ax - 2, ay - 1, 4, 2);

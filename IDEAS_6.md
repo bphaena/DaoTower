@@ -335,13 +335,13 @@ These came to Claude written up in the review, so they are a summary of what I s
 - "The maps feel much bigger and more interesting! We're like 70% of the way there on them! I only played the black spire this time and there was only one surface type I couldn't clearly tell was a wall and not a walk way." (Claude's guess at the surface: solid rock on room floors. Now drawn near-black. The other 30% is not yet said.)
 - "Bosses felt way better!"
 - "Swords need something to make up for the fact that you have almost zero time to time parries" (**Not placed.** Claude asked which way to go.)
-- "Maybe add something like a secrete shop or blacksmith to some floors?" (**Not placed.** Would be a new kind of key area.)
+- "Maybe add something like a secrete shop or blacksmith to some floors?" (**Built 2026-12-18** as the hidden market: a new kind of key area.)
 - "when are we adding consumable like food (for healing) or qi fruits (for buffs and qi refills)?" (**Placed:** V3 stage 2, with the pack and the belt.)
 - On the two floor styles: "I've played both floors, and I want to keep both, it's def better with variety" (**Decided.**)
 - The missing 30% of the maps: "I'm not quiet sure, i guess the answer would be \"A reason to be a floor other than clearing it\" which would also be a reason to go BACK and revisit a floor." (**Not placed.** Things to gather in stage 2 are part of it. Hidden shops, stories and wild segments may be more of it.)
 - On swords cutting shots: "yes I like A as well but make sure it uses durability to do so otherwise I think it would become op. And maybe we give attacks tiers so a grey sword can't eat the final bosses attacks?" (**Built.**)
 - On swords, after the first version with hard tiers: "Make the chance of a sword eating a bullet based on the rarity, not a hard yes or no, higher tiers can do better. Like maybe we take the damage of the projectile against the damage of the sword and basically roll a dice. However a Heavenly sword against a regular mob attack should be like a 99% success rate. And make it so if you time your sword swing at the moment of a melee attack it does a \"riposte\" which blocks the melee attack and does back 1.25x the regular sword damage." (**Built.**)
-- On the hidden shop and blacksmith: "Yeah you can add the hidden shop and blacksmith whenever." (**Next to build.**)
+- On the hidden shop and blacksmith: "Yeah you can add the hidden shop and blacksmith whenever." (**Built 2026-12-18.**)
 
 ## New ideas before stage 2 (2026-12-18)
 

@@ -1,7 +1,7 @@
 // Tests for the game rules. One block per V1 item from the brief, then the V2 items.
 import { describe, expect, it } from 'vitest';
 import { missingAssets } from '../src/assets/manifest';
-import { AREAS, AREA_TEMPLATES, LAND_AREAS } from '../src/data/areas';
+import { AREAS, AREA_TEMPLATES, HIDEOUT, LAND_AREAS } from '../src/data/areas';
 import * as armorData from '../src/data/armor';
 import { ARMOR_TUNING, ARTS } from '../src/data/armor';
 import * as balance from '../src/data/balance';
@@ -26,7 +26,7 @@ import { applyArmorRefine, applyRefine, armorSeals, armorStats, effectiveStats, 
 import { inBossRoom, portalOf, tileAt, tileHeight } from '../src/sim/map';
 import { Rng } from '../src/sim/rng';
 import { emptySave, fromSave, migrate, toSave } from '../src/sim/save';
-import { allSegmentsCleared, createWorld, enterTower, floorLevel, healCost, interactTarget, landOrder, repairCost, segmentAt, step, totalFloors } from '../src/sim/sim';
+import { allSegmentsCleared, areaHint, createWorld, enterTower, floorLevel, healCost, hideoutOf, interactTarget, keeperName, landOrder, questAreas, repairCost, repairPrice, segmentAt, step, totalFloors } from '../src/sim/sim';
 import { lifeValue, trueForm } from '../src/sim/trueform';
 import { emptyInput, T_FLOOR, T_PATH, T_POOL, T_SOLID, T_WALL, type Action, type InputCmd, type RunRecord, type World } from '../src/sim/types';
 
@@ -1363,7 +1363,7 @@ describe('V3 stage 1: key areas and roads', () => {
     for (const [kind, t] of Object.entries(AREA_TEMPLATES)) {
       for (const row of t.rows) expect(row.length, kind).toBe(t.rows[0].length);
       expect(t.gates.length, kind).toBeGreaterThan(0);
-      expect(t.rows.join('')).toMatch(kind === 'vault' ? /D/ : /[eL]/);
+      expect(t.rows.join('')).toMatch(kind === 'vault' ? /D/ : kind === 'hideout' ? /B.*M/ : /[eL]/);
     }
     for (const theme of Object.keys(THEMES)) {
       if (!SEGMENTS.some((sg) => sg.floors.some((f) => f.theme === theme && f.kind === 'fight'))) continue;
@@ -1379,7 +1379,8 @@ describe('V3 stage 1: key areas and roads', () => {
     const styles: Record<string, Set<string>> = {};
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) floors(seed, (w, s, fl) => {
       const f = w.floor, tag = `seed ${seed} ${s}/${fl} ${f.def.title}`;
-      expect(f.areas.map((a) => a.kind), tag).toEqual(f.def.areas);
+      // (a floor may also hide a market, which is never one of its listed areas: it has its own tests below)
+      expect(f.areas.filter((a) => !a.hidden).map((a) => a.kind), tag).toEqual(f.def.areas);
       (styles[f.def.theme] ??= new Set()).add(f.def.shape === 'rooms' ? 'rooms' : 'natural');
       let roads = 0;
       for (const t of f.tiles) if (t === T_PATH) roads++;
@@ -1575,7 +1576,7 @@ describe('V3 stage 1: lands and guardians that fight differently', () => {
     const count = (theme: string) => {
       const w = createWorld(1, 'normal');
       for (let s = 0; s < w.run.order.length; s++) if (segmentAt(w.run, s).floors[0].theme === theme) enterTower(w, s, 0);
-      return w.enemies.filter((e) => e.area >= 0).length / w.floor.areas.filter((a) => a.activity !== 'ambush' && a.activity !== 'vault').length;
+      return w.enemies.filter((e) => e.area >= 0).length / questAreas(w.floor).filter((a) => a.activity !== 'ambush' && a.activity !== 'vault').length;
     };
     expect(count('swamp')).toBeGreaterThan(count('demons') * 1.25);
   });
@@ -1817,5 +1818,154 @@ describe('a blade in mid-swing cuts shots out of the air (owner, 2026-12-18)', (
     const back = lunge(true, true);
     expect(back.rip).toBe(false);
     expect(back.hurt).toBe(true);
+  });
+});
+
+describe('the hidden market: a smith and a merchant on some tower floors (owner, 2026-12-18)', () => {
+  /** a world standing on its first floor that hides a market */
+  const hiding = (seed = 1): World => {
+    const w = createWorld(seed, 'normal');
+    for (let s = 0; s < w.run.order.length; s++) for (let fl = 0; fl < segmentAt(w.run, s).floors.length; fl++) { enterTower(w, s, fl); if (hideoutOf(w.floor)) return w; }
+    throw new Error('no hidden market in this world');
+  };
+  const reach = (w: World) => {
+    const f = w.floor, seen = new Uint8Array(f.w * f.h);
+    let q = [Math.floor(f.spawn.x / TILE) + Math.floor(f.spawn.y / TILE) * f.w];
+    seen[q[0]] = 1;
+    while (q.length) {
+      const next: number[] = [];
+      for (const i of q) for (const d of [1, -1, f.w, -f.w]) { const n = i + d; if (!seen[n] && tileHeight(tileAt(f, n % f.w, Math.floor(n / f.w))) === 0) { seen[n] = 1; next.push(n); } }
+      q = next;
+    }
+    return (x: number, y: number) => seen[Math.floor(x / TILE) + Math.floor(y / TILE) * f.w] === 1;
+  };
+
+  it('about one floor in three hides one, on both styles of floor, never a throne room; it is off the roads and can be walked to', () => {
+    let floors = 0, hidden = 0;
+    const styles = new Set<string>(), lands = new Set<string>();
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+      const w = createWorld(seed, 'normal');
+      for (let s = 0; s < w.run.order.length; s++) for (let fl = 0; fl < segmentAt(w.run, s).floors.length; fl++) {
+        enterTower(w, s, fl);
+        const f = w.floor, h = hideoutOf(f), tag = `seed ${seed} ${s}/${fl} ${f.def.title}`;
+        if (f.def.final) { expect(h, tag).toBeUndefined(); expect(f.def.hideout, tag).toBe(0); continue; }
+        floors++;
+        if (!f.def.hideout) { expect(h, tag).toBeUndefined(); expect(f.stock, tag).toEqual([]); continue; }
+        // a floor that is meant to hide one always finds somewhere to put it
+        expect(h, tag).toBeTruthy();
+        hidden++;
+        styles.add(f.def.shape === 'rooms' ? 'rooms' : 'natural'); lands.add(f.def.theme);
+        expect(h!.hidden, tag).toBe(true);
+        expect(h!.state, tag).toBe('untouched');
+        // no road runs into it, and it keeps clear of the other areas and of the guardian room
+        for (let y = h!.ty; y < h!.ty + h!.h; y++) for (let x = h!.tx; x < h!.tx + h!.w; x++) expect(tileAt(f, x, y), tag).not.toBe(T_PATH);
+        for (const b of f.areas) if (b !== h) expect(h!.tx + h!.w <= b.tx || b.tx + b.w <= h!.tx || h!.ty + h!.h <= b.ty || b.ty + b.h <= h!.ty, tag).toBe(true);
+        expect(inBossRoom(f, h!.x, h!.y), tag).toBe(false);
+        // its two keepers are there, and you can walk up to both
+        const at = reach(w);
+        for (const kind of ['towerSmith', 'towerShop']) {
+          const k = f.props.filter((q) => q.kind === kind);
+          expect(k.length, `${tag} ${kind}`).toBe(1);
+          expect(k[0].area, tag).toBe(h!.id);
+          expect(at(k[0].x, k[0].y + TILE), `${tag} ${kind} reach`).toBe(true);
+        }
+        // nobody to fight lives there, and the merchant has laid out their wares
+        expect(w.enemies.some((e) => e.area === h!.id), tag).toBe(false);
+        expect(f.stock.length, tag).toBe(HIDEOUT.stock);
+      }
+    }
+    expect(hidden / floors).toBeGreaterThan(0.2);
+    expect(hidden / floors).toBeLessThan(0.47);
+    expect([...styles].sort()).toEqual(['natural', 'rooms']);
+    expect(lands.size).toBe(5);
+    // every land has its own names for the place and the two who keep it
+    for (const land of lands) { const sp = LAND_AREAS[land].hideout; expect(sp.name && sp.smith && sp.merchant, land).toBeTruthy(); }
+  });
+
+  it('it is found by walking in; it is never cleared and never counts as one of the floor\'s areas', () => {
+    const w = hiding(), p = w.players[0], h = hideoutOf(w.floor)!;
+    expect(questAreas(w.floor)).not.toContain(h);
+    expect(questAreas(w.floor).length).toBe(w.floor.areas.length - 1);
+    const smith = w.floor.props.find((q) => q.kind === 'towerSmith')!;
+    w.enemies = w.enemies.filter((e) => e.bossRoom);
+    w.floor.areas = [h]; h.id = 0; // (only the market is left, so nothing else pays out)
+    const before = w.run.areas;
+    w.events.length = 0;
+    p.x = smith.x; p.y = smith.y + TILE;
+    run(w, {}, 30);
+    expect(h.state).toBe('entered');
+    expect(w.events.some((e) => e.type === 'area' && e.what === 'entered')).toBe(true);
+    expect(w.events.some((e) => e.type === 'area' && e.what === 'cleared')).toBe(false);
+    expect(w.run.areas).toBe(before);
+    expect(areaHint(w, h)).toMatch(/smith and a merchant/);
+  });
+
+  it('the merchant has a stock of their own, better than the floor drops; what you buy goes into your hands', () => {
+    const w = hiding(), p = w.players[0], f = w.floor;
+    w.enemies = [];
+    const level = f.def.level ?? 1;
+    for (const e of f.stock) {
+      expect(e.price).toBe(Math.round(RARITIES[e.item.rarity].gemValue * (isArmor(e.item) ? 0.7 : 1) * HIDEOUT.priceMult));
+      expect(e.item.rarity).toBeLessThanOrEqual(rarityCap(level) + HIDEOUT.capBonus);
+    }
+    // the same floor of the same world always has the same wares
+    const again = hiding();
+    expect(again.floor.stock.map((e) => [e.item.baseId, e.item.rarity, e.price])).toEqual(f.stock.map((e) => [e.item.baseId, e.item.rarity, e.price]));
+    const townShop = w.run.shop.length;
+    open(w, 'towerShop');
+    expect(p.menu?.kind).toBe('merchant');
+    expect(interactTarget(w, { ...p, menu: null })!.label).toContain(keeperName(w, 'merchant').toUpperCase());
+    // not enough gems: nothing happens
+    p.gems = 0;
+    act(w, { type: 'buy', index: 0 });
+    expect(f.stock.length).toBe(HIDEOUT.stock);
+    // enough: every one of them can be bought, each lands on you, and whatever it replaces is left at your feet
+    p.gems = 1000000;
+    const mine = p.weapon!;
+    w.events.length = 0;
+    while (f.stock.length) {
+      const e = f.stock[0], gems = p.gems;
+      act(w, { type: 'buy', index: 0 });
+      expect(p.gems).toBe(gems - e.price);
+      expect(isArmor(e.item) ? p[e.item.slot] : p.weapon).toBe(e.item);
+    }
+    const lying = w.pickups.filter((k) => !k.dead).map((k) => k.gear ?? k.armor);
+    const held = [p.weapon, p.offhand, p.robe, p.boots];
+    expect(held.includes(mine) || lying.includes(mine)).toBe(true); // nothing is lost
+    // the town's shop is another shop, and nothing is saved part way through a floor
+    expect(w.run.shop.length).toBe(townShop);
+    expect(w.events.some((e) => e.type === 'save')).toBe(false);
+    act(w, { type: 'buy', index: 0 });
+    expect(f.stock.length).toBe(0);
+    // spare qi is sold here too
+    p.weapon = makeGear(w.nextId++, 'dart', 0, new Rng(4));
+    const had = p.weapon.reserve, gems = p.gems;
+    act(w, { type: 'buyQi' });
+    expect(p.weapon.reserve).toBeGreaterThan(had);
+    expect(p.gems).toBe(gems - TOWN.qiPrice);
+  });
+
+  it('the smith mends everything you carry, for half again what the town\'s smith asks', () => {
+    const w = hiding(), p = w.players[0];
+    w.enemies = [];
+    p.robe = makeArmor(w.nextId++, 'silk', 1, new Rng(3));
+    p.weapon!.durability = 20; p.robe.durability = 35;
+    const town = repairCost(p);
+    expect(town).toBeGreaterThan(0);
+    expect(repairPrice(w, p)).toBe(Math.ceil(town * HIDEOUT.repairMarkup));
+    open(w, 'towerSmith');
+    expect(p.menu?.kind).toBe('smith');
+    p.gems = repairPrice(w, p) - 1;
+    act(w, { type: 'repair' });
+    expect(p.weapon!.durability).toBe(20);
+    p.gems = repairPrice(w, p) + 7;
+    act(w, { type: 'repair' });
+    expect(p.gems).toBe(7);
+    expect(p.weapon!.durability).toBe(GEAR_TUNING.maxDurability);
+    expect(p.robe.durability).toBe(GEAR_TUNING.maxDurability);
+    // in the overworld the smith's price is what it always was
+    const t = createWorld(1, 'normal'), tp = t.players[0];
+    tp.weapon!.durability = 20;
+    expect(repairPrice(t, tp)).toBe(repairCost(tp));
   });
 });

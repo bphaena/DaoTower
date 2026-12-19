@@ -4,7 +4,7 @@ import { TILE } from '../data/balance';
 import { ENEMIES } from '../data/enemies';
 import { BOSS_ROOM, BOSS_ROOMS, type FloorDef } from '../data/floors';
 import type { Rng } from './rng';
-import { inArea, layoutNatural, layoutRooms, roomCells } from './layout';
+import { inArea, layoutHideout, layoutNatural, layoutRooms, roomCells } from './layout';
 import { T_BOSS, T_FLOOR, T_LOW, T_PATH, T_POOL, T_SOLID, T_WALL, type Floor, type Furniture, type Prop, type PropKind } from './types';
 
 export { T_PATH };
@@ -57,7 +57,7 @@ export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number },
     return p;
   };
   const midX = Math.floor(w / 2);
-  const floor: Floor = { def, w, h, tiles, props, spawn: { x: center(midX), y: center(h - 3) }, time: 0, mercyT: 0, objectiveDone: false, bossAwake: false, gate: [], gateClosed: false, fightT: 0, areas: [], keys: 0, risers: [] };
+  const floor: Floor = { def, w, h, tiles, props, spawn: { x: center(midX), y: center(h - 3) }, time: 0, mercyT: 0, objectiveDone: false, bossAwake: false, gate: [], gateClosed: false, fightT: 0, areas: [], keys: 0, risers: [], stock: [] };
 
   if (def.kind === 'fight') {
     // a floor of rooms starts as solid rock, and the rooms are cut into it
@@ -161,6 +161,8 @@ export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number },
     // The key areas, and the roads (or corridors) that join them, where you arrive and the guardian room.
     const ground = { def, rng, floor, w, h, tiles, addProp, spawn: { tx: midX, ty: h - 3 }, guarded, keepClear };
     if (roomy) layoutRooms(ground, doorTile); else layoutNatural(ground, doorTile);
+    // some floors hide a market, off the roads (src/sim/hideout.ts says which)
+    if (def.hideout) layoutHideout(ground, def.hideout, roomy);
 
     // Whatever the shape, every piece of open ground must be reachable from where you arrive:
     // small cut-off pockets are filled in, bigger ones get a passage dug through to them.

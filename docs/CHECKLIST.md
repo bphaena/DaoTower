@@ -165,7 +165,7 @@ Last updated: 2026-12-18 (V2.1 on the main link; V3 stage 1 and the owner's foll
 |---|---|---|
 | 1 | Floors worth exploring: key areas with something to do in each, roads, two floor styles (both kept), map markers, harder guardians, lands that fight differently | done, on the beta |
 | 1+ | Asked for after playing stage 1: robes and boots at the furnace; repair by refining with nothing sealed; swords cut shots and riposte | done, on the beta |
-| 1+ | A hidden shop and blacksmith on some floors | not started (the owner said yes; next thing to build) |
+| 1+ | A hidden shop and blacksmith on some floors | done, on the beta (about one floor in three; not on the map until found) |
 | 2 | Things to gather, a pack, a belt, crafting | not started (needs its own go) |
 | 3 | The big overworld | not started |
 | 4 | The economy, town growth, owning buildings | not started |

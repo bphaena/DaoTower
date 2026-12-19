@@ -5,8 +5,8 @@ import { inBossRoom, tileAt, tileHeight } from '../src/sim/map';
 import { clearLine } from '../src/sim/path';
 import { emptyInput, type InputCmd, type World } from '../src/sim/types';
 
-export interface Bot { field: Int32Array; goalKey: string; healed: boolean; mended: boolean }
-export const newBot = (): Bot => ({ field: new Int32Array(0), goalKey: '', healed: false, mended: false });
+export interface Bot { field: Int32Array; goalKey: string; healed: boolean; mended: boolean; px: number; py: number; still: number; walkOn: number }
+export const newBot = (): Bot => ({ field: new Int32Array(0), goalKey: '', healed: false, mended: false, px: 0, py: 0, still: 0, walkOn: 0 });
 
 /** distance-to-goal for every walkable tile (so the bot can path around walls) */
 function flow(w: World, gx: number, gy: number): Int32Array {
@@ -43,6 +43,13 @@ export function botInput(w: World, bot: Bot): InputCmd {
     if (k === 'smith') { bot.mended = true; cmd.actions.push({ type: 'closeMenu' }); }
     return cmd;
   }
+
+  // Pressed into a corner and going nowhere for three seconds (backing away from something behind a chest that it
+  // cannot hit, say)? Then stop backing away for a while and walk on. A person would simply step round.
+  bot.still = Math.hypot(p.x - bot.px, p.y - bot.py) < 0.5 ? bot.still + 1 : 0;
+  bot.px = p.x; bot.py = p.y;
+  if (bot.still > 180) { bot.walkOn = 240; bot.still = 0; }
+  if (bot.walkOn > 0) bot.walkOn--;
 
   // where are we heading?
   let goal = { x: p.x, y: p.y }, key = 'none', use = false;
@@ -98,7 +105,7 @@ export function botInput(w: World, bot: Bot): InputCmd {
       // a charge weapon only fires when the button is let go
       if (cmd.fire && p.weapon!.baseId === 'intent' && Math.floor(f.time * 60) % 55 === 0) cmd.fire = false;
       // only back away from something that can actually get at us
-      if (d(near) < 170 && (cmd.fire || d(near) < 70)) { mx = p.x - near.x + (near.y - p.y) * 0.8; my = p.y - near.y - (near.x - p.x) * 0.8; }
+      if (!bot.walkOn && d(near) < 170 && (cmd.fire || d(near) < 70)) { mx = p.x - near.x + (near.y - p.y) * 0.8; my = p.y - near.y - (near.x - p.x) * 0.8; }
       else if (inFight && inBossRoom(f, p.x, p.y)) { mx = -(near.y - p.y); my = near.x - p.x; }
     }
     cmd.kick = d(near) < 70;
