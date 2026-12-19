@@ -49,12 +49,12 @@ export function drawPause(m: MenuHost) {
       // monster blood: what you have drunk, and the true monster you are
       const lands = Object.values(FORMS).filter((d) => drunk(p, d.theme).length);
       const form = formOf(p);
-      if (form) u.text(px, 552, `${form.name.toUpperCase()}:  ${form.stats}  ·  ${form.drawback}  ·  V: ${form.power}`, 11, css(form.color));
-      else if (lands.length) u.text(px, 552, 'Blood drunk:  ' + lands.map((d) => `${d.blood} ${drunk(p, d.theme).length}/${bloodCount(d.theme)}`).join('   ·   ') + '   (drink a whole land\'s to become its true monster)', 11, '#ff9a8a');
+      if (form) u.wrapped(px + 14, 492, 672, `${form.name.toUpperCase()}:  ${form.stats}  ·  ${form.drawback}  ·  V: ${form.power}`, 12, css(form.color));
+      else if (lands.length) u.wrapped(px + 14, 492, 672, 'Blood drunk:  ' + lands.map((d) => `${d.blood} ${drunk(p, d.theme).length}/${bloodCount(d.theme)}`).join('   ·   ') + '   (drink a whole land\'s to become its true monster)', 12, '#ff9a8a');
     }
     if (!rows.length) u.wrapped(px + 60, 250, 580, 'Empty. Every floor of the tower has one thing found only there: look for its gathering spots in the key areas and press E. A kick at tall scenery sometimes shakes a fruit loose. Fruit can be eaten; the rest is cooked into food and qi fruits at the WORKBENCH in town.', 14, '#9a8ab0');
-    if (rows.some((q) => USES[q.def.id])) u.text(px + 686, 114, 'click something you can eat to move it along your belt (keys 1, 2, 3)', 11, '#ffd23e', 1);
-    const hit = u.list(px + 14, 140, 672, 390, 39, rows.length, packRows, (i, x, y, w2, over) => {
+    if (rows.some((q) => USES[q.def.id])) u.text(px + 686, 114, 'click food or drink to move it along your belt', 11, '#ffd23e', 1);
+    const hit = u.list(px + 14, 140, 672, 342, 39, rows.length, packRows, (i, x, y, w2, over) => {
       const { def, n } = rows[i], slot = p.belt.indexOf(def.id);
       u.rect(x, y, w2, 36, over && USES[def.id] ? 0x3a2a4a : 0x1c1420);
       if (slot >= 0) u.text(x + 310, y + 18, `BELT [${slot + 1}]`, 12, '#ffd23e', 0, 0.5);

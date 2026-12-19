@@ -987,7 +987,7 @@ export class GameScene extends Phaser.Scene {
     if (worn.robeArt) { const art = ARTS[worn.robeArt]; pip(855, `G  ${art.name}`, p.artCd, art.cooldown ?? 10, art.color); }
     pip(585, 'SPACE  parry', p.parryCd, PARRY.window + PARRY.cooldown, 0xffffff);
     pip(720, 'RIGHT CLICK  kick', p.kickCd, UNARMED.kick.cooldown, 0xffb42e);
-    if (p.form) { const d = FORMS[p.form]; pip(965, p.formT > 0 ? `${d.form}  ${Math.ceil(p.formT)}s` : `V  ${d.form}`, p.formT > 0 ? 0 : p.formCd, BLOOD.formCooldown, d.color); }
+    if (p.form) { const d = FORMS[p.form]; pip(975, p.formT > 0 ? `${d.form}  ${Math.ceil(p.formT)}s` : `V  ${d.form}`, p.formT > 0 ? 0 : p.formCd, BLOOD.formCooldown, d.color); }
     // the belt: what keys 1, 2 and 3 will eat, and how many are left
     p.belt.forEach((id, i) => {
       const x = 1090 + i * 58, y = H - 86, n = id ? p.pack[id] ?? 0 : 0;
