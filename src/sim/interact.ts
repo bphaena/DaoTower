@@ -7,7 +7,7 @@ import { FURNITURE, HOUSE } from '../data/house';
 import { GEAR_TUNING } from '../data/weapons';
 
 import { dist, dropGems, dropItem, healPlayer, newId, rngOf, spawnPickup } from './core';
-import { applyRefine, armorName, effectiveStats, equip, gearName, giveGear, isArmor, levelLuck, rarityCap, refineCost, refreshMaxHp, rollItem, rollRefine, toggleSeal, wear } from './gear';
+import { applyArmorRefine, applyRefine, armorName, effectiveStats, equip, gearName, giveGear, isArmor, levelLuck, rarityCap, refineCostOf, refreshMaxHp, rollArmorRefine, rollItem, rollRefine, toggleArmorSeal, toggleSeal, wear } from './gear';
 import { center, portalOf, tileAt, tileAtWorld, tileHeight } from './map';
 import { T_FLOOR, T_SOLID, type Action, type Gear, type Item, type Player, type Prop, type World } from './types';
 import { allSegmentsCleared, ascend, cleanLook, enterHouse, enterTower, enterTown, imprint, leaveHouse, rebirth, revisit, segmentAt, toHeaven } from './world';
@@ -170,6 +170,12 @@ export function setCheat(w: World, which: 'god' | 'kill', on: boolean): void {
   w.cheats[which] = on;
 }
 
+/** What a player has in the furnace they are standing at. */
+export function inFurnace(p: Player): Item | null {
+  const which = p.menu?.item ?? 'weapon';
+  return which === 'robe' ? p.robe : which === 'boots' ? p.boots : p.weapon;
+}
+
 export function doAction(w: World, p: Player, a: Action): void {
   if (a.type === 'closeMenu') { p.menu = null; return; }
   if (a.type === 'cheat') { setCheat(w, a.which, a.on); return; }
@@ -182,20 +188,29 @@ export function doAction(w: World, p: Player, a: Action): void {
   const run = w.run;
 
   switch (a.type) {
-    case 'seal':
-      if (menu !== 'furnace' || !p.weapon || (prop.refineT ?? 0) > 0) return;
-      toggleSeal(p.weapon, a.what, a.index);
+    case 'furnaceItem':
+      // choose what lies in the furnace: the weapon in your hands, your robe or your boots
+      if (menu !== 'furnace' || (prop.refineT ?? 0) > 0) return;
+      p.menu.item = a.item;
+      w.events.push({ type: 'sound', name: 'menu' });
+      return;
+    case 'seal': {
+      const it = inFurnace(p);
+      if (menu !== 'furnace' || !it || (prop.refineT ?? 0) > 0) return;
+      if (isArmor(it)) { if (a.what !== 'line') return; toggleArmorSeal(it, a.index); } else toggleSeal(it, a.what, a.index);
       w.events.push({ type: 'sound', name: 'seal' });
       return;
+    }
     case 'refine': {
-      // the weapon in your hands goes into the furnace: pay gems, and it is refined
-      if (menu !== 'furnace' || !p.weapon || (prop.refineT ?? 0) > 0) return;
-      const cost = refineCost(p.weapon);
+      // what lies in the furnace is refined: pay gems, and it is re-rolled. With nothing sealed it also comes out whole
+      const it = inFurnace(p);
+      if (menu !== 'furnace' || !it || (prop.refineT ?? 0) > 0) return;
+      const cost = refineCostOf(it);
       if (p.gems < cost) return deny();
       p.gems -= cost;
       run.refines++;
-      prop.pending = rollRefine(p.weapon, rngOf(w));
-      prop.refineGearId = p.weapon.id;
+      prop.pending = isArmor(it) ? rollArmorRefine(it, rngOf(w)) : rollRefine(it, rngOf(w));
+      prop.refineGearId = it.id;
       prop.refineT = GEAR_TUNING.refineTime;
       prop.refinePlayer = p.id;
       w.events.push({ type: 'refineStart', propId: prop.id });
@@ -350,11 +365,11 @@ export function stepProps(w: World, dt: number): void {
       const r = prop.pending;
       prop.pending = null;
       // the weapon that went in, wherever it is now in your hands. If you no longer carry it, the fire burns for nothing
-      const g = p ? [p.weapon, p.offhand].find((x) => x && x.id === prop.refineGearId) : null;
+      const g = p ? ([p.weapon, p.offhand, p.robe, p.boots] as (Item | null)[]).find((x) => x && x.id === prop.refineGearId) : null;
       prop.refineGearId = undefined;
       if (p && r && !g) w.events.push({ type: 'refineEnd', propId: prop.id, breakthrough: false });
       if (p && r && g) {
-        applyRefine(g, r);
+        if (isArmor(g)) applyArmorRefine(g, r); else applyRefine(g, r);
         prop.lastBreakthrough = r.breakthrough;
         if (r.breakthrough) w.run.breakthroughs++;
         w.events.push({ type: 'refineEnd', propId: prop.id, breakthrough: r.breakthrough });

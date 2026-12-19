@@ -204,6 +204,10 @@ The owner had the code reviewed outside this project and approved the findings. 
 - Call (stage 1): "more damage" for guardians is +25%, on top of nothing else. Their guards come back once, at half health, the same number as at the start.
 - Call (stage 1): each land's twist (burning ground, the dead rising, mobs, slowing venom, spells that follow) is a few numbers on the land in `src/data/floors.ts`. A guardian's shots carry its land's twist at half strength, because it throws so many.
 - Call (stage 1): the undead that rise again give no experience, gems or drops the second time, so the twist cannot be farmed.
+- Owner, 2026-12-18, after playing stage 1: "I want a way to roll gear" and "rolling with no seals should restore durabillity allowing you to fix stuff mid climb". Call: "gear" is read as robes and boots, which the furnace could not take before. They re-roll armour, a robe's stat, and the art; each can be sealed; same price rule and breakthrough chance as weapons.
+- Call: the repair is for weapons too, costs nothing extra, and happens only when nothing at all is sealed. So mending a prized item means risking its rolls, or walking it to the blacksmith.
+- Call: a robe or boots remembers its seals and breakthroughs as two optional fields on the item, so no save upgrade was needed.
+- Owner, 2026-12-18: on the Black Spire "there was only one surface type I couldn't clearly tell was a wall and not a walk way". Call: taken to be the flat tops of solid rock on room floors, which looked like paving. Deep rock is now near-black on every tower floor. To confirm with the owner.
 - Call (stage 1): a floor you are on is still not saved, so closing the browser mid-floor resets its areas. Only the count of areas cleared is kept, per life.
 
 ## Project

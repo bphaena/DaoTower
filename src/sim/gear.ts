@@ -250,7 +250,51 @@ export function rollRefine(g: Gear, rng: Rng, forceBreakthrough = false): Refine
     if (slots.length < gt.maxSlots) slots.push(rng.pick(pool));
     if (g.rarity < RARITY_MAX) newRarity = g.rarity + 1;
   }
-  return { slots, rolls, breakthrough, newRarity };
+  return { slots, rolls, breakthrough, newRarity, repair: sealCount(g) === 0 };
+}
+
+// ---- robes and boots at the furnace (owner, 2026-12-18: "I want a way to roll gear")
+/** The three things a refining re-rolls on a robe or boots. Boots have no stat. */
+export const ARMOR_LINES = ['armor', 'stat', 'art'] as const;
+export const armorLines = (a: Armor): string[] => ARMOR_LINES.filter((l) => l !== 'stat' || a.slot === 'robe');
+export const armorSeals = (a: Armor): number => (a.locks ?? []).filter((l) => armorLines(a).includes(l)).length;
+export function toggleArmorSeal(a: Armor, index: number): void {
+  const l = ARMOR_LINES[index];
+  if (!l || !armorLines(a).includes(l)) return;
+  const locks = a.locks ?? [];
+  a.locks = locks.includes(l) ? locks.filter((x) => x !== l) : [...locks, l];
+}
+/** Anything that can go in the furnace: what a refining costs, and its chance of a breakthrough. */
+export function refineCostOf(it: Item): number {
+  return isArmor(it) ? Math.round(GEAR_TUNING.baseRefineCost * RARITIES[it.rarity].refineCostMult * Math.pow(GEAR_TUNING.sealCostMult, armorSeals(it))) : refineCost(it);
+}
+export function breakthroughChanceOf(it: Item): number {
+  return isArmor(it) ? GEAR_TUNING.breakthroughChance * Math.pow(GEAR_TUNING.breakthroughDecay, it.breakthroughs ?? 0) : breakthroughChance(it);
+}
+export function rollArmorRefine(a: Armor, rng: Rng, forceBreakthrough = false): RefineResult {
+  const t = ARMOR_TUNING, locks = a.locks ?? [];
+  const roll = () => Math.round(rng.range(t.rollMin, t.rollMax) * 100) / 100;
+  const arts = Object.values(ARTS).filter((x) => x.slot === a.slot).map((x) => x.id);
+  const out = { roll: a.roll, stat: a.stat, statRoll: a.statRoll, art: a.art };
+  if (!locks.includes('armor')) out.roll = roll();
+  if (a.slot === 'robe' && !locks.includes('stat')) { out.stat = rng.pick(Object.keys(ROBE_STATS)); out.statRoll = roll(); }
+  if (!locks.includes('art')) out.art = rng.chance(t.artChance + t.artChancePerRarity * a.rarity) ? rng.pick(arts) : null;
+  const breakthrough = forceBreakthrough || rng.chance(breakthroughChanceOf(a));
+  let newRarity = a.rarity;
+  if (breakthrough) {
+    // a breakthrough never makes it worse, and never takes an art away
+    out.roll = Math.max(out.roll, a.roll);
+    if (out.stat === a.stat) out.statRoll = Math.max(out.statRoll, a.statRoll);
+    if (!out.art) out.art = a.art;
+    if (a.rarity < RARITY_MAX) newRarity = a.rarity + 1;
+  }
+  return { slots: [], rolls: {} as Record<StatLine, number>, breakthrough, newRarity, repair: armorSeals(a) === 0, armor: out };
+}
+export function applyArmorRefine(a: Armor, r: RefineResult): void {
+  if (!r.armor) return;
+  a.roll = r.armor.roll; a.stat = r.armor.stat; a.statRoll = r.armor.statRoll; a.art = r.armor.art;
+  if (r.breakthrough) { a.breakthroughs = (a.breakthroughs ?? 0) + 1; a.rarity = r.newRarity; }
+  if (r.breakthrough || r.repair) a.durability = GEAR_TUNING.maxDurability;
 }
 
 export function applyRefine(g: Gear, r: RefineResult): void {
@@ -260,8 +304,9 @@ export function applyRefine(g: Gear, r: RefineResult): void {
   if (r.breakthrough) {
     g.breakthroughs += 1;
     g.rarity = r.newRarity;
-    g.durability = GEAR_TUNING.maxDurability;
   }
+  // a breakthrough, or a refining with nothing sealed, makes it whole again
+  if (r.breakthrough || r.repair) g.durability = GEAR_TUNING.maxDurability;
   g.mag = Math.min(g.mag, effectiveStats(g).magSize);
 }
 

@@ -16,6 +16,8 @@ Next:
 3. On "go" for stage 2 (the pack, resources and crafting), ask its questions from the plan one at a time, then build it.
 4. Still open and unanswered: should there be a way out of a land partway, or should the difficulty settings mean something else? (Question 22 in the plan.)
 
+From the owner's first play of stage 1 (2026-12-18): maps "much bigger and more interesting... like 70% of the way there"; "Bosses felt way better!". Built since: robes and boots at the furnace, repair by refining with nothing sealed, deep rock drawn dark. Waiting on the owner: what swords get to make up for parry timing (asked), then whether to add a hidden shop or blacksmith to some floors. Consumables (food, qi fruits) are stage 2.
+
 Rough edges in stage 1, known:
 
 - Nothing was rebalanced for how much a floor now gives (vault chests always hold gear; sealed chests wait behind fights).

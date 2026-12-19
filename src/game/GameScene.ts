@@ -116,6 +116,8 @@ export class GameScene extends Phaser.Scene {
     const num = (n: number) => () => { const a = this.menuKey(n); if (a) this.actions.push(a); };
     ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'ZERO'].forEach((k, i) => press(k, num(i + 1)));
     press('F', num(0));
+    // at the furnace: T puts the next thing in (weapon, robe, boots)
+    press('T', () => { const mn = this.me.menu; if (mn?.kind === 'furnace' && !this.paused) this.actions.push({ type: 'furnaceItem', item: (['robe', 'boots', 'weapon'] as const)[['weapon', 'robe', 'boots'].indexOf(mn.item ?? 'weapon')] }); });
     const togglePause = () => { if (this.world.status !== 'playing') return; this.paused = !this.paused; this.pauseTab = 'gear'; playSound(this, 'pause'); };
     // Esc closes a menu if one is open, otherwise pauses
     press('ESC', () => { if (this.me.menu && !this.paused) this.actions.push({ type: 'closeMenu' }); else togglePause(); });
@@ -444,9 +446,21 @@ export class GameScene extends Phaser.Scene {
     const put = (key: string, tx: number, ty: number) => c.drawImage(assetImage(this, key), tx * A, ty * A, A, A);
     const br = f.bossRoom;
     const inRoom = (tx: number, ty: number) => !!br && tx >= br.tx && tx < br.tx + br.tw && ty >= br.ty && ty < br.ty + br.th;
+    // solid rock with nothing but rock around it is painted near-black, so only the rim of a wall looks like a wall
+    // and a mass of rock can never be taken for a floor (owner, 2026-12-18)
+    const rock = shade(ts.wall.dark, 0.38);
+    const deep = (tx: number, ty: number) => {
+      if (f.def.kind !== 'fight') return false;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const x = tx + dx, y = ty + dy;
+        if (x >= 0 && y >= 0 && x < f.w && y < f.h && f.tiles[y * f.w + x] !== T_WALL) return false;
+      }
+      return true;
+    };
     for (let ty = 0; ty < f.h; ty++) for (let tx = 0; tx < f.w; tx++) {
       const t = f.tiles[ty * f.w + tx];
-      if (t === T_WALL) {
+      if (t === T_WALL && deep(tx, ty)) { c.fillStyle = rock; c.fillRect(tx * A, ty * A, A, A); }
+      else if (t === T_WALL) {
         const below = ty + 1 < f.h ? f.tiles[(ty + 1) * f.w + tx] : T_WALL;
         put(`tile_${ts.id}_${below === T_WALL ? 'wall' : 'face'}`, tx, ty);
       } else if (t === T_PATH) put(f.def.kind === 'fight' ? `tile_${ts.id}_road` : 'tile_path', tx, ty);

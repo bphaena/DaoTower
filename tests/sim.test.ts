@@ -21,7 +21,7 @@ import * as weaponsData from '../src/data/weapons';
 import { GEAR_TUNING, TRAITS, WEAPON_BASES } from '../src/data/weapons';
 import { blocked, damagePlayer, enemyDamageMult, gainXp, hurtEnemy, killEnemy, realmName, spawnPickup, xpToNext } from '../src/sim/core';
 import { spawnEnemy } from '../src/sim/enemies';
-import { applyRefine, armorStats, effectiveStats, isArmor, makeArmor, makeGear, maxHpOf, rarityCap, refineCost, rollItem, rollRefine, toggleSeal, traitPool, wornStats } from '../src/sim/gear';
+import { applyArmorRefine, applyRefine, armorSeals, armorStats, effectiveStats, isArmor, makeArmor, makeGear, maxHpOf, rarityCap, refineCost, refineCostOf, rollArmorRefine, rollItem, rollRefine, toggleSeal, traitPool, wornStats } from '../src/sim/gear';
 import { inBossRoom, portalOf, tileAt, tileHeight } from '../src/sim/map';
 import { Rng } from '../src/sim/rng';
 import { emptySave, fromSave, migrate, toSave } from '../src/sim/save';
@@ -1645,5 +1645,71 @@ describe('V3 stage 1: lands and guardians that fight differently', () => {
       }
     }
     expect([...seen].sort()).toEqual(['duelist', 'sorcerer', 'tyrant', 'warlord']);
+  });
+});
+
+describe('the furnace: robes and boots, and repairs (owner, 2026-12-18)', () => {
+  const burn = (w: World) => run(w, {}, Math.ceil(GEAR_TUNING.refineTime * 60) + 2);
+  it('a refining with nothing sealed makes a weapon whole again; with a seal it does not', () => {
+    const w = createWorld(3, 'normal'), p = w.players[0];
+    p.weapon = makeGear(w.nextId++, 'bow', 3, new Rng(9));
+    p.gems = 100000;
+    const g = p.weapon;
+    g.durability = 12;
+    open(w, 'furnace');
+    act(w, { type: 'seal', what: 'line', index: 0 });
+    act(w, { type: 'refine' }); burn(w);
+    if (g.breakthroughs === 0) expect(g.durability).toBe(12);
+    g.durability = 12;
+    act(w, { type: 'seal', what: 'line', index: 0 });
+    act(w, { type: 'refine' }); burn(w);
+    expect(g.durability).toBe(GEAR_TUNING.maxDurability);
+  });
+  it('a robe or boots can go in the furnace: re-rolled, repaired, and seals keep what you sealed', () => {
+    const w = createWorld(3, 'normal'), p = w.players[0];
+    p.gems = 1000000;
+    p.robe = makeArmor(w.nextId++, 'battle', 3, new Rng(2));
+    p.boots = makeArmor(w.nextId++, Object.values(armorData.ARMOR_BASES).find((b) => b.slot === 'boots')!.id, 2, new Rng(3));
+    const robe = p.robe, boots = p.boots, weapon = JSON.stringify(p.weapon);
+    robe.durability = 0; boots.durability = 30;
+    open(w, 'furnace');
+    act(w, { type: 'furnaceItem', item: 'robe' });
+    const cost = refineCostOf(robe), gems = p.gems;
+    const seen = new Set<string>();
+    for (let i = 0; i < 12; i++) { act(w, { type: 'refine' }); burn(w); seen.add(`${robe.roll}/${robe.stat}/${robe.statRoll}/${robe.art}`); }
+    expect(seen.size).toBeGreaterThan(6);
+    expect(p.gems).toBeLessThanOrEqual(gems - cost * 12);
+    expect(robe.durability).toBe(GEAR_TUNING.maxDurability);
+    expect(JSON.stringify(p.weapon)).toBe(weapon);
+    expect(w.run.refines).toBe(12);
+    // seal the stat: it stays, it costs more, and there is no repair
+    act(w, { type: 'seal', what: 'line', index: 1 });
+    expect(armorSeals(robe)).toBe(1);
+    expect(refineCostOf(robe)).toBeGreaterThan(refineCostOf({ ...robe, locks: [] }));
+    const kept = [robe.stat, robe.statRoll], rarity = robe.rarity;
+    robe.durability = 40;
+    for (let i = 0; i < 6; i++) { act(w, { type: 'refine' }); burn(w); if (robe.rarity === rarity) expect([robe.stat, robe.statRoll]).toEqual(kept); }
+    if (robe.rarity === rarity) expect(robe.durability).toBe(40);
+    // boots have no stat to seal
+    act(w, { type: 'furnaceItem', item: 'boots' });
+    act(w, { type: 'seal', what: 'line', index: 1 });
+    expect(armorSeals(boots)).toBe(0);
+    act(w, { type: 'refine' }); burn(w);
+    expect(boots.durability).toBe(GEAR_TUNING.maxDurability);
+    expect(boots.stat).toBeNull();
+    // a wrecked robe that survives a save keeps its seals
+    const w2 = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 1)!;
+    expect(w2.players[0].robe!.locks).toEqual(['stat']);
+  });
+  it('a breakthrough on a robe raises its rarity and never makes it worse', () => {
+    for (let seed = 1; seed < 30; seed++) {
+      const a = makeArmor(1, 'battle', 2, new Rng(seed));
+      const before = { ...a };
+      applyArmorRefine(a, rollArmorRefine(a, new Rng(seed * 7), true));
+      expect(a.rarity).toBe(3);
+      expect(a.roll).toBeGreaterThanOrEqual(before.roll);
+      if (before.art) expect(a.art).toBeTruthy();
+      expect(a.breakthroughs).toBe(1);
+    }
   });
 });

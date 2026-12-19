@@ -100,11 +100,15 @@ Every weapon has 100 durability and loses a little with each attack. At 0 it is 
 
 ### The Refining Furnace
 
-Stands in the overworld and on most tower floors. Put the weapon in your hands in, pay, and after 1.8 s:
+Stands in the overworld and on most tower floors (2 or 3 a floor). It takes the weapon in your hands, **or the robe or boots you are wearing**: the tabs at the top, or [T], choose which. Pay, and after 1.8 s a weapon comes out with:
 
 - every unsealed inscription is re-rolled (15% chance a slot comes up blank),
 - every unsealed stat line (damage, speed, qi charge or reach, recharge or force) is re-rolled between 85% and 130% of normal, high rolls being rarer,
 - 6% chance of a **BREAKTHROUGH**: one rarity tier up, one more inscription slot, +10% to all stats. Each breakthrough a weapon already has makes the next one 25% less likely.
+
+A robe or boots has three things to re-roll and seal: its **armour** (85% to 130%), a robe's **extra stat** (which one, and how strong), and its **art** (which one, or none: the same odds as when it dropped). A breakthrough raises its rarity and never makes anything worse or takes an art away.
+
+**A refining with nothing sealed also repairs the thing to 100% durability.** That is how you mend gear in the middle of a climb. Seal anything and there is no repair (a breakthrough always repairs).
 
 Price: 50 gems x the rarity's multiplier (1 for Grey up to 14 for Dark Matter) x 1.5 for every sealed inscription or line.
 
@@ -184,6 +188,7 @@ The mirror by the wall changes how you look. The house belongs to that world: a 
 ## The tower
 
 - A floor is a very big land built from **key areas** joined by **roads**. The first two floors of each land have 8 areas, the later ones 6. Enemies live in the areas. Between them the land is quiet, with a few wanderers in ones and twos. Nothing respawns.
+- Solid rock with nothing but rock around it is drawn near-black, so only the rim of a wall looks like a wall.
 - Floors come in **two styles** (V3 stage 1, for the owner to compare). **Natural** floors are open land, caves, or land cut up by pools (water, lava or bog: you cannot cross, shots can), with the areas set into the land and winding roads between them. **Room** floors are solid rock with each area in its own room, plain halls between, and straight corridors. Every land has both. Room floors: the Demon Capital and Palace, the City of the Dead, the City of Silk, the Orc War Camp, the Apprentice Halls and the Forbidden Library. Everything else is natural.
 - Roads are 3 tiles wide, paler than the ground, and show on the map. Every area, the place you arrive and the sealed chamber's door are joined by them.
 - The six kinds of area, each with something to do (every land has its own name and its own mix of enemies for each):

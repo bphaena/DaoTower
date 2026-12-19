@@ -327,3 +327,13 @@ These came to Claude written up in the review, so they are a summary of what I s
 - **Floors:** the review says I liked the Enter the Gungeon / Hades style of hand-designed room layouts stitched together. Asked whether to do that or keep the natural floors: "Can we do some in this style and some not and take the feed back on them to tell us which is correct?" (**Placed:** V3 stage 1 builds both.)
 - **Harder bosses (placed: V3 stage 1):** "A and C, add respawns of guards at 50% hp or something, I clear them super fast and then forget they were ever there. Throw in some more interesting patterns and make it so bosses and enemies in different areas are different to fight." (A was a new attack for each kind of guardian, C was more damage per hit.)
 - **Menus:** on extending the game's own menus and not using web-page menus: "Yeah you're probably right, just really think about this one before locking it in and make sure we can change it later without breaking things." (**Placed:** V3 stage 2.)
+
+## After playing V3 stage 1 (2026-12-18)
+
+- "I want a way to roll gear" (**Built:** the furnace takes robes and boots.)
+- "rolling with no seals should restore durabillity allowing you to fix stuff mid climb,  broke 3/4 of my equipment on the second of 5 floors, it was brutal!" (**Built.**)
+- "The maps feel much bigger and more interesting! We're like 70% of the way there on them! I only played the black spire this time and there was only one surface type I couldn't clearly tell was a wall and not a walk way." (Claude's guess at the surface: solid rock on room floors. Now drawn near-black. The other 30% is not yet said.)
+- "Bosses felt way better!"
+- "Swords need something to make up for the fact that you have almost zero time to time parries" (**Not placed.** Claude asked which way to go.)
+- "Maybe add something like a secrete shop or blacksmith to some floors?" (**Not placed.** Would be a new kind of key area.)
+- "when are we adding consumable like food (for healing) or qi fruits (for buffs and qi refills)?" (**Placed:** V3 stage 2, with the pack and the belt.)

@@ -42,6 +42,8 @@ export interface Armor {
   statRoll: number;
   art: string | null; // the art woven into it, if any (see ARTS)
   durability: number;
+  locks?: string[]; // what is sealed at the furnace: 'armor', 'stat', 'art' (absent = nothing)
+  breakthroughs?: number; // absent = 0
 }
 export type Item = Gear | Armor;
 
@@ -52,7 +54,9 @@ export interface PlayerLook { hair: number; hairColor: number; band: number; ski
 export interface Furniture { id: string; tx: number; ty: number; solid: boolean }
 
 export type MenuKind = 'furnace' | 'healer' | 'shop' | 'smith' | 'storage' | 'tower' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar';
-export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number };
+/** what lies in the furnace: the weapon in your hands, or the robe or boots you wear */
+export type FurnaceItem = 'weapon' | 'robe' | 'boots';
+export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number; item?: FurnaceItem };
 
 export interface Player {
   id: number;
@@ -233,6 +237,8 @@ export interface RefineResult {
   rolls: Record<StatLine, number>;
   breakthrough: boolean;
   newRarity: number;
+  repair: boolean; // refined with nothing sealed: it comes out whole again
+  armor?: { roll: number; stat: string | null; statRoll: number; art: string | null }; // set when a robe or boots went in
 }
 
 export type PropKind =
@@ -389,6 +395,7 @@ export type SimEvent =
 
 export type Action =
   | { type: 'refine' }
+  | { type: 'furnaceItem'; item: FurnaceItem }
   | { type: 'seal'; what: 'slot' | 'line'; index: number }
   | { type: 'heal' }
   | { type: 'buy'; index: number } // a weapon from the shop's stock

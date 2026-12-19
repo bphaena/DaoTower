@@ -114,4 +114,4 @@ function resolveDeath(w: World): void {
 // One front door: the screen, the save code and the tests import all of this from here.
 export * from './world';
 export { areaAt, areaHint } from './areas';
-export { healCost, interactTarget, repairCost, repairCostOf, setCheat, type InteractTarget } from './interact';
+export { healCost, inFurnace, interactTarget, repairCost, repairCostOf, setCheat, type InteractTarget } from './interact';
