@@ -50,6 +50,7 @@ export class GameScene extends Phaser.Scene {
   private floorG!: Phaser.GameObjects.Graphics;
   actions: Action[] = [];
   private wasDown = false;
+  private wheelTurned = 0; // mouse wheel notches since the last frame
   private enemyV = new Map<number, View>();
   private playerV = new Map<number, View>();
   private projV = new Map<number, View>();
@@ -111,6 +112,7 @@ export class GameScene extends Phaser.Scene {
     press('Q', () => { this.edges.switchWeapon = true; });
     press('G', () => { if (this.paused) setCheat(this.world, 'god', !this.world.cheats.god); else this.edges.art = true; });
     press('K', () => { if (this.paused) setCheat(this.world, 'kill', !this.world.cheats.kill); });
+    this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => { this.wheelTurned += Math.sign(dy); });
     press('C', () => { if (this.paused) this.pauseTab = this.pauseTab === 'gear' ? 'controls' : 'gear'; });
     // number keys and F do different things depending on which menu is open
     const num = (n: number) => () => { const a = this.menuKey(n); if (a) this.actions.push(a); };
@@ -243,6 +245,7 @@ export class GameScene extends Phaser.Scene {
     this.hud.click = down && !this.wasDown;
     this.wasDown = down;
     this.hud.mx = ptr.x / RES; this.hud.my = ptr.y / RES;
+    this.hud.wheel = this.wheelTurned; this.wheelTurned = 0;
     const wp = cam.getWorldPoint(ptr.x, ptr.y);
     const menu = !!this.me.menu;
     return {

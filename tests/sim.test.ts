@@ -24,6 +24,7 @@ import { cutChance } from '../src/sim/combat';
 import { spawnEnemy } from '../src/sim/enemies';
 import { applyArmorRefine, applyRefine, armorSeals, armorStats, effectiveStats, isArmor, makeArmor, makeGear, maxHpOf, rarityCap, refineCost, refineCostOf, rollArmorRefine, rollItem, rollRefine, toggleSeal, traitPool, wornStats } from '../src/sim/gear';
 import { inBossRoom, portalOf, tileAt, tileHeight } from '../src/sim/map';
+import { clampScroll, wrapText } from '../src/game/wrap';
 import { Rng } from '../src/sim/rng';
 import { emptySave, fromSave, migrate, toSave } from '../src/sim/save';
 import { allSegmentsCleared, areaHint, createWorld, enterTower, floorLevel, healCost, hideoutOf, interactTarget, keeperName, landOrder, questAreas, repairCost, repairPrice, segmentAt, step, totalFloors } from '../src/sim/sim';
@@ -1968,5 +1969,23 @@ describe('the hidden market: a smith and a merchant on some tower floors (owner,
     const t = createWorld(1, 'normal'), tp = t.players[0];
     tp.weapon!.durability = 20;
     expect(repairPrice(t, tp)).toBe(repairCost(tp));
+  });
+});
+
+describe('V3 stage 2: the menu toolkit (wrapped text and scrolling lists)', () => {
+  it('text wraps at spaces, keeps its own line breaks, and cuts a word too long for a line', () => {
+    expect(wrapText('the quick brown fox', 10)).toEqual(['the quick', 'brown fox']);
+    expect(wrapText('one\ntwo three', 20)).toEqual(['one', 'two three']);
+    expect(wrapText('abcdefghij', 4)).toEqual(['abcd', 'efgh', 'ij']);
+    expect(wrapText('', 10)).toEqual(['']);
+    for (const line of wrapText('PARRY sends shots back much harder and stuns anyone who swings at you.', 30)) expect(line.length).toBeLessThanOrEqual(30);
+  });
+  it('a list cannot be scrolled past its ends, and a short list does not scroll at all', () => {
+    const st = { scroll: -3 };
+    expect(clampScroll(st, 20, 8)).toBe(0);
+    st.scroll = 99; expect(clampScroll(st, 20, 8)).toBe(12);
+    st.scroll = 5; expect(clampScroll(st, 20, 8)).toBe(5);
+    st.scroll = 4; expect(clampScroll(st, 6, 8)).toBe(0);
+    st.scroll = NaN; expect(clampScroll(st, 20, 8)).toBe(0);
   });
 });

@@ -8,8 +8,13 @@ import { wornStats } from '../../sim/gear';
 import { setCheat } from '../../sim/sim';
 import { feedbackOpen, feedbackReady, openFeedback } from '../feedback';
 import { CONTROLS } from '../TitleScene';
+import { type ListState } from '../ui';
 import { W, H, type MenuHost } from './host';
 import { gearCard, armorCard, fistsCard } from './itemCard';
+
+// what this menu remembers (the tab itself is kept by the scene, because the C key changes it too)
+const TABS = ['gear', 'controls'] as const;
+const controlsList: ListState = { scroll: 0 };
 
 /** The pause screen: everything you carry and wear, in full. [C] shows the controls instead. */
 export function drawPause(m: MenuHost) {
@@ -17,13 +22,19 @@ export function drawPause(m: MenuHost) {
   u.rect(0, 0, W, H, 0x05030a, 0.86);
   u.text(640, 40, 'PAUSED', 44, '#ffd23e', 0.5, 0.5);
   u.text(640, 78, 'Esc, P or Tab to carry on', 14, '#c8b8e0', 0.5, 0.5);
-  if (u.button(1040, 24, 210, 40, m.pauseTab === 'gear' ? '[C] CONTROLS' : '[C] YOUR GEAR', true, 0x5af0ff)) m.pauseTab = m.pauseTab === 'gear' ? 'controls' : 'gear';
+  const tab = u.tabs(900, 28, ['YOUR GEAR', 'CONTROLS'], TABS.indexOf(m.pauseTab), 0x5af0ff);
+  if (tab >= 0) m.pauseTab = TABS[tab];
+  u.text(1252, 74, '[C] switches', 11, '#9a8ab0', 1, 0.5);
   if (m.pauseTab === 'controls') {
     const cx = 380;
     u.panel(cx, 104, 520, 420, 0x5af0ff);
     u.text(cx + 14, 114, 'CONTROLS', 12, '#c8b8e0');
-    CONTROLS.forEach(([k, v], i) => { u.text(cx + 24, 140 + i * 25, k, 13, '#5af0ff'); u.text(cx + 180, 140 + i * 25, v, 12, '#ffffff'); });
-    u.text(cx + 24, 462, 'PARRY sends shots back much harder and stuns anyone who\nswings at you. Purple attacks cannot be parried: dash instead.', 12, '#ffd23e');
+    // (a list that scrolls, should the controls ever outgrow the panel; the mouse wheel turns it)
+    u.list(cx + 14, 136, 492, 310, 25, CONTROLS.length, controlsList, (i, x, y, w2, over) => {
+      if (over) u.rect(x, y, w2, 24, 0x2b1d3a);
+      u.text(x + 10, y + 4, CONTROLS[i][0], 13, '#5af0ff'); u.text(x + 166, y + 4, CONTROLS[i][1], 12, '#ffffff');
+    });
+    u.wrapped(cx + 24, 458, 472, 'PARRY sends shots back much harder and stuns anyone who swings at you. Purple attacks cannot be parried: dash instead.', 12, '#ffd23e');
   } else {
     if (p.weapon) gearCard(m, 30, 104, 350, p.weapon, 'IN YOUR HANDS'); else fistsCard(m, 30, 104, 350, 'IN YOUR HANDS');
     if (p.offhand) gearCard(m, 390, 104, 350, p.offhand, 'SECOND SLOT — press Q to switch');
@@ -51,5 +62,5 @@ export function drawPause(m: MenuHost) {
     m.scene.start('Title');
   }
   if (feedbackReady() && !feedbackOpen() && u.button(650, 596, 300, 44, 'SEND FEEDBACK', true, 0x2ee6d6)) openFeedback(m.game);
-  u.text(640, 662, w.loc.kind === 'tower' ? 'Your journey was saved when you entered m floor. If you leave now, you carry on from the start of m floor.' : 'Your journey is saved.', 12, '#c8b8e0', 0.5, 0.5);
+  u.text(640, 662, w.loc.kind === 'tower' ? 'Your journey was saved when you entered this floor. If you leave now, you carry on from the start of this floor.' : 'Your journey is saved.', 12, '#c8b8e0', 0.5, 0.5);
 }

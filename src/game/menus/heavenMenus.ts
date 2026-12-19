@@ -71,7 +71,7 @@ export function drawRebirthMenu(m: MenuHost) {
   });
 }
 
-/** D51 — the altar: give one thing from m life to your true form. */
+/** D51 — the altar: give one thing from this life to your true form. */
 export function drawAltarMenu(m: MenuHost) {
   const u = m.hud, w = m.world, p = m.me, run = w.run;
   const CX = 420;

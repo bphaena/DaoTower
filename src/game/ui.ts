@@ -1,6 +1,13 @@
-// A tiny "draw it again every frame" helper for HUD text, bars, icons and buttons.
+// A tiny "draw it again every frame" helper for HUD text, bars, icons and buttons, and (V3 stage 2) the
+// three pieces every bigger menu shares: tabs, text that wraps, and lists that scroll.
+//
+// The rules that keep this file swappable (owner, 2026-12-18: "make sure we can change it later"):
+//   1. a menu only says what is in it (its rows, tabs and words) and is told what was clicked;
+//   2. what a menu remembers (which tab, how far it has scrolled) is kept by the menu, and handed in;
+//   3. everything a menu does goes to the rules as an action.
 
 import Phaser from 'phaser';
+import { clampScroll, wrapText, type ListState } from './wrap';
 
 /** Call first thing in every scene: makes the scene draw in 1280 x 720 units on the bigger picture. */
 export function fitCamera(scene: Phaser.Scene, res: number): void {
@@ -9,6 +16,8 @@ export function fitCamera(scene: Phaser.Scene, res: number): void {
 
 export const FONT = '"Courier New", Courier, monospace';
 export const css = (n: number) => '#' + n.toString(16).padStart(6, '0');
+
+export { clampScroll, wrapText, type ListState } from './wrap';
 
 export class Ui {
   private texts: Phaser.GameObjects.Text[] = [];
@@ -20,6 +29,8 @@ export class Ui {
   click = false;
   mx = 0;
   my = 0;
+  /** set by the scene each frame: how many notches the mouse wheel turned (+ = down) */
+  wheel = 0;
 
   constructor(private scene: Phaser.Scene, private depth: number, private scroll: number) {
     this.g = scene.add.graphics().setDepth(depth).setScrollFactor(scroll);
@@ -76,5 +87,57 @@ export class Ui {
     this.frame(x, y, w, h, enabled ? color : 0x4a4a5a, 2);
     this.text(x + w / 2, y + h / 2, label, 16, enabled ? '#ffffff' : '#777788', 0.5, 0.5);
     return enabled && over && this.click;
+  }
+
+  /** A row of tabs, the active one lit. Returns the index of the tab clicked this frame, or -1. */
+  tabs(x: number, y: number, labels: string[], active: number, color = 0xffd23e, w = 170, h = 34): number {
+    let hit = -1;
+    labels.forEach((label, i) => {
+      const tx = x + i * (w + 6), on = i === active;
+      const over = this.mx >= tx && this.mx <= tx + w && this.my >= y && this.my <= y + h;
+      this.rect(tx, y, w, h, on ? 0x4a2f66 : over ? 0x2b1d3a : 0x1c1420);
+      this.frame(tx, y, w, h, on ? color : 0x4a4a5a, 2);
+      if (on) this.rect(tx, y + h - 3, w, 3, color);
+      this.text(tx + w / 2, y + h / 2, label, 14, on ? '#ffffff' : '#9a8ab0', 0.5, 0.5);
+      if (over && this.click && !on) hit = i;
+    });
+    return hit;
+  }
+
+  /** Text that wraps to fit a width. Returns how tall it came out, so the next thing can go under it. */
+  wrapped(x: number, y: number, w: number, s: string, size = 12, color = '#c8b8e0'): number {
+    // (the font is fixed-width: every letter is 0.6 of its size wide)
+    const rows = wrapText(s, w / (size * 0.6));
+    this.text(x, y, rows.join('\n'), size, color);
+    return Math.ceil(rows.length * size * 1.25);
+  }
+
+  /**
+   * A list that scrolls: `count` rows of `rowH`, as many as fit in `h` shown at once. The mouse wheel turns it
+   * while the mouse is over it, and its bar can be clicked. `row` draws one row; the menu decides what is in it.
+   * Returns the index of the row clicked this frame, or -1.
+   */
+  list(x: number, y: number, w: number, h: number, rowH: number, count: number, state: ListState, row: (i: number, x: number, y: number, w: number, over: boolean) => void): number {
+    const shown = Math.max(1, Math.floor(h / rowH)), more = count > shown, barW = more ? 12 : 0;
+    const inside = this.mx >= x && this.mx <= x + w && this.my >= y && this.my <= y + h;
+    if (inside && this.wheel) state.scroll += this.wheel;
+    let first = clampScroll(state, count, shown), hit = -1;
+    if (more) {
+      // the bar: click above or below the thumb to move a page
+      const bx = x + w - barW, th = Math.max(16, (h * shown) / count), ty = y + ((h - th) * first) / (count - shown);
+      this.rect(bx, y, barW, h, 0x1c1420);
+      this.rect(bx + 2, ty, barW - 4, th, 0x6a5a8a);
+      if (this.click && this.mx >= bx && this.mx <= bx + barW && this.my >= y && this.my <= y + h) {
+        state.scroll += this.my < ty ? -shown : this.my > ty + th ? shown : 0;
+        first = clampScroll(state, count, shown);
+      }
+    }
+    for (let i = first; i < Math.min(count, first + shown); i++) {
+      const ry = y + (i - first) * rowH, rw = w - barW - (more ? 4 : 0);
+      const over = this.mx >= x && this.mx <= x + rw && this.my >= ry && this.my < ry + rowH;
+      row(i, x, ry, rw, over);
+      if (over && this.click) hit = i;
+    }
+    return hit;
   }
 }
