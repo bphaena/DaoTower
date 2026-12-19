@@ -194,6 +194,8 @@ The owner had the code reviewed outside this project and approved the findings. 
 - Owner, 2026-12-18: V3 stage 1 builds floors in **two styles** to compare: natural floors with areas stamped in, and room-and-corridor floors. The owner picks after playing. Call: outdoor floors are natural and built places are rooms, at least one of each per land; the style is one word in the floor's data.
 - Owner, 2026-12-18: V3's menus extend the game's own menu toolkit, not web-page menus, **on the condition it can be changed later without breaking things**. Call: menus only describe their contents, keep their own state, and act through the rules, so the toolkit file is the only thing a swap would rewrite.
 - Call: the stage order in the V3 plan is taken as settled, because the review the owner handed over says to keep it.
+- Owner, 2026-12-18: harder bosses means new attacks and more damage, guards that respawn at half health, more interesting patterns, and "bosses and enemies in different areas are different to fight". No more health. Call: "different areas" is read as both the five lands and the key areas inside a floor.
+- Owner, 2026-12-18: **GO for V3 stage 1.**
 
 ## Project
 

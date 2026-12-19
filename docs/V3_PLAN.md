@@ -1,6 +1,6 @@
 # V3 plan — The overworld and its people
 
-**Status: reviewed, questions 1, 2 and 7 answered, waiting for the owner's "go". Nothing here is built. Do not start until the owner says go.**
+**Status: the owner said GO for stage 1 on 2026-12-18. Stage 1 is being built. Each later stage still waits for its own go.**
 Written 2026-12-18 by Claude. Reviewed the same day by the outside reviewer (AGY); the owner handed the review over and this version includes it. What the review changed is listed in section 8.
 
 Everything in "What V3 is" comes from `GAME_BRIEF.md` (D numbers) or from what the owner said on 2026-12-18. Everything in "How I propose to build it" is Claude's proposal and can be changed. Where the design does not say, the gap is listed under "Questions" and is **not** filled in here.
@@ -59,7 +59,10 @@ First because it is the owner's loudest complaint, it touches the part of the ga
 - **Something to do in each area.** A small menu of activity kinds, data-driven so lands can mix them: clear a camp to open its chest; survive an ambush; break a seal by defeating its keepers; a locked vault whose key is held by a champion; an optional elite.
 - **A reason to do them.** Clearing areas is what gives resources, chests and champions. The guardian's chamber stays the way up.
 - **The hook for stories.** Each area has an id and a state (untouched, entered, cleared). Stories in stage 7 attach to those.
-- **Bosses "a bit harder".** A tuning pass on guardians and rulers, decided with the owner (see the questions).
+- **Bosses "a bit harder"** (the owner's answer, 2026-12-18: "A and C, add respawns of guards at 50% hp or something, I clear them super fast and then forget they were ever there. Throw in some more interesting patterns and make it so bosses and enemies in different areas are different to fight."):
+  - a new attack for each kind of guardian, and guardians hit harder. No more health.
+  - a guardian with guards calls them back when it falls to half health.
+  - each land fights differently: its enemies and guardians carry that land's own twist, and each key area has its own mix of enemies. (Claude read "different areas" as both the lands and the key areas inside a floor. To confirm when the owner plays it.)
 
 - **Two styles of floor, side by side, as a trial** (the owner, 2026-12-18: "Can we do some in this style and some not and take the feed back on them to tell us which is correct?"):
   - **Natural floors:** the caves, pools and open ground the floors have now, with the areas stamped into them and roads between. Proposed for the outdoor floors of each land (the wilds, the outskirts, the tunnels).
@@ -184,7 +187,7 @@ Asked **one at a time**, each when its stage is reached. Defaults are what Claud
 
 1. **Stage order.** *Settled by the review, which says to keep it:* floors, resources and crafting, overworld, economy and buildings, hired people, wild segments, stories and the tribulation. The owner can still change it.
 2. **How are the hand-designed areas set into a floor?** *Answered 2026-12-18: build both and compare.* Natural floors with areas stamped in for the outdoor floors, room-and-corridor floors for the built places, at least one of each in every land. The owner picks after playing stage 1.
-3. **"A bit harder" bosses:** more health again, more damage, new attack patterns, or more guards? Default: one new attack per guardian kind, no more health.
+3. **"A bit harder" bosses.** *Answered 2026-12-18:* new attacks and more damage, guards that come back at half health, more interesting patterns, and lands and areas that fight differently. No more health.
 
 **Stage 2**
 

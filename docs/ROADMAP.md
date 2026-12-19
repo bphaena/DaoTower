@@ -3,7 +3,7 @@
 What gets built next, and in what order. The order of the versions is the owner's (brief, section 4).
 **No version starts until the one before it is playable, pushed, live, and the owner has said go.** Everything lands on the beta link first.
 
-## Now: the V3 plan is reviewed, waiting for the owner's go (2026-12-18)
+## Now: building V3 stage 1, floors worth exploring (go given 2026-12-18)
 
 - **Main game link:** V2.1 (V2 plus the code review fixes, the parry chain, bigger floors, double boss health and the pause-screen test switches). V1 and the first V2 are still playable at `/DaoTower/v1/` and `/DaoTower/v2/`.
 - **Beta link:** the same as main until new work lands.
