@@ -353,3 +353,22 @@ None of these are built. They are in my words.
 - **Where balance lives:** "Balance happens in the heavenly realm, find a way to break ur world and you can breeze on through and sometimes get great stories." (A design rule, not a feature. Claude's reading: inside one world, overpowered builds are welcome and are not to be balanced away; real balance is for the heavenly realm. Confirm this reading with the owner.)
 - **Advanced difficulty menu:** "Advanced difficulty menu to customize game rules for testing purposes. (keep inventory, enemy health, loot rarities, etc)" (**Not placed.** Claude's note: sits beside GOD MODE and INSTAKILL on the pause screen, and may answer part of plan question 22 on what the difficulty settings mean.)
 - **Seeds:** "Seed picker for seeded runs." and "Run seeds" (**Not placed.** Claude's note: the game is already built on seeded randomness, so this is mostly showing the seed and letting the player type one.)
+
+## Said when giving the go for stage 2 (2026-12-18)
+
+### Monster blood potions (the first piece of the magic system)
+
+- "Potions can start off being dropped by bosses which can give reasons to go back and refight floors. Like you get \"Blood of the demon tier 1\" and drinking it give you the t1 powers. then the next boss drops t2 and so on. These are just floor buffs until you drink all of them in a row, then you get \"True [monster name]\" which is an ability and some stats (buffs and drawbacks), in the future you will be able to collect multiple of these but for now we limit it to one. However to get True monster T2 you have to combine each dropped potion with a piece of loot from the floor (some kind of material or consumable that's only available on that floor)"
+- (**Placed:** to be planned as part of V3 stage 2, since it needs the pack, the things only found on one floor, and crafting. Claude's notes on what is not said yet, to ask one at a time: is a "floor buff" gone when you leave the floor or the land; what "in a row" allows in between; what the ability, buffs and drawbacks are for each land; whether refighting a floor's guardian is possible mid-climb, which today it is not.)
+
+### The overworld will be massive, and it is the tutorial (partial idea; #6 and beyond, not V3's basic overworld)
+
+- "I do intend for the overwrold to be pretty massive by the end here. It would almost stand alone as it's own game I'm thinking. Maybe not one you could play for 1000 hours and win game awards but when you realize that it's just the tutorial you're going to be shocked. Like imagine you get to end of dark souls and THAT'S when the real game starts. (not necessarily as hard as dark souls but anyone who completes it on easy will be at a massive disadvantge to someone who completes it on the higher difficulties)"
+- "Then each theme floor will have it's own overworld as the first floor and then something to either do, climb, raid, solve, etc to get to the next floor. Most of the time death on a mid theme floor will send you back to the theme's overworld."
+- (Claude's note: the second line touches plan question 22, the way out of a land and what dying costs. Not decided.)
+
+### Which worlds count, and abandoned worlds (partial idea; V4 / V5 or later)
+
+- "for the future make it so that if a world isn't in someones radius of counting (maybe it's only their top 50 clears that count at all so anything beyond that is just to try and get something better in your top 50?) but a world outside of that that you leave untouched for a long time can cause a new player to get it as their starting world (maybe that \"locks\" the ascended person out of the world if they have bad alignment?)"
+- "ok feel free to write this down as a partial idea, i'm stopping before I keep getting distracted by it."
+- (Claude's note: sits beside D53 to D55, how incarnations add up, and C13. "Alignment" is new and not defined anywhere yet.)

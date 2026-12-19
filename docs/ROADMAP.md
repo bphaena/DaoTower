@@ -3,7 +3,7 @@
 What gets built next, and in what order. The order of the versions is the owner's (brief, section 4).
 **No version starts until the one before it is playable, pushed, live, and the owner has said go.** Everything lands on the beta link first.
 
-## Now: V3 stage 1 and the hidden market are done and on the beta. Next is the go for stage 2
+## Now: the owner said GO for V3 stage 2 (2026-12-18). Its questions 4, 5 and 6 are being asked one at a time before building
 
 - **Main game link:** V2.1. V1 and the first V2 are still playable at `/DaoTower/v1/` and `/DaoTower/v2/`.
 - **Beta link:** V2.1 plus V3 stage 1 and what the owner asked for after playing it (all 2026-12-18):
@@ -17,7 +17,7 @@ What gets built next, and in what order. The order of the versions is the owner'
 ### Next, in order
 
 1. ~~The hidden shop and blacksmith~~ **Built 2026-12-18** (details in `docs/HOW_IT_WORKS.md`, "The hidden market"; its numbers are `HIDEOUT` in `src/data/areas.ts`). Waiting for the owner to play it.
-2. **Ask for the go on stage 2** (things to gather on each floor, a pack, a belt on keys 1 to 3, crafting food and qi fruits). On go, ask questions 4, 5 and 6 of the plan **one at a time**, then build. Stage 2 starts by adding scrolling lists, tabs and wrapped text to `src/game/ui.ts`.
+2. **Stage 2 has its go** (owner, 2026-12-18: "Sure"): things to gather on each floor, a pack, a belt on keys 1 to 3, crafting food and qi fruits. Ask questions 4, 5 and 6 of the plan **one at a time**, then build. It starts by adding scrolling lists, tabs and wrapped text to `src/game/ui.ts`. **Also to plan into it:** the owner's monster blood potions dropped by guardians (`IDEAS_6.md`, "Monster blood potions"), which need the pack and the floor-only things; ask their open points one at a time too.
 3. Not designed yet, and wanted: **"A reason to be a floor other than clearing it"**, which is also a reason to go back to a floor (the owner's words for the missing 30% of the maps). Stage 2's things to gather and the hidden shop are part of it. Raise it when planning stage 2: for example things that grow back, so a cleared floor is worth another visit.
 4. Still to confirm with the owner: "enemies in different areas are different to fight" was read as each land having a twist and each kind of area its own mix of enemies.
 5. Still open: a way out of a land partway, or a new meaning for the difficulty settings? (Question 22 in the plan.)

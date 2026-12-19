@@ -1,6 +1,6 @@
 # V3 plan — The overworld and its people
 
-**Status: stage 1 is built, on the beta, and played by the owner (2026-12-18), who keeps both floor styles. The hidden shop and blacksmith the owner agreed to are built too (2026-12-18). Next: the go for stage 2. `docs/ROADMAP.md` has the order. Each later stage still waits for its own go.**
+**Status: stage 1 is built, on the beta, and played by the owner (2026-12-18), who keeps both floor styles. The hidden shop and blacksmith the owner agreed to are built too (2026-12-18). **Stage 2 has its go (2026-12-18)**; its questions come first. `docs/ROADMAP.md` has the order. Each later stage still waits for its own go.**
 Written 2026-12-18 by Claude. Reviewed the same day by the outside reviewer (AGY); the owner handed the review over and this version includes it. What the review changed is listed in section 8.
 
 Everything in "What V3 is" comes from `GAME_BRIEF.md` (D numbers) or from what the owner said on 2026-12-18. Everything in "How I propose to build it" is Claude's proposal and can be changed. Where the design does not say, the gap is listed under "Questions" and is **not** filled in here.
@@ -78,6 +78,7 @@ Code: `src/data/areas.ts` (the area templates and each land's set), `src/sim/are
 ### Stage 2 — Resources, an inventory, and crafting
 
 - **From the owner after playing stage 1 (2026-12-18):** the maps still lack "A reason to be a floor other than clearing it", which would also be a reason to go back to a floor. And: "when are we adding consumable like food (for healing) or qi fruits (for buffs and qi refills)?" Both belong here. Plan the things to gather with going back in mind.
+- **From the owner with the go (2026-12-18):** guardians drop monster blood potions ("Blood of the demon tier 1", then tier 2 from the next guardian...). Each is a floor buff; drink a land's whole set in a row and you become "True [monster name]": an ability and some stats, buffs and drawbacks. One at a time for now. The tier 2 form needs each potion combined with something found only on that floor. The owner's words are in `IDEAS_6.md`. This is the first piece of the magic system and a reason to refight floors.
 
 - **Menus first.** The game's menu toolkit (`src/game/ui.ts`) can draw text, bars, boxes and buttons, and nothing else: no scrolling lists, no text that wraps. Stages 2 to 7 add about eight menus that need those. So stage 2 starts by adding scrolling lists, tabs and wrapped text once, for every later menu to share.
 - **Decided (question 7): the game's own toolkit is extended; no web-page menus.** The owner: "Yeah you're probably right, just really think about this one before locking it in and make sure we can change it later without breaking things." So it is built to be swappable, by three rules:
