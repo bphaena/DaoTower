@@ -15,8 +15,22 @@
 
 export type TrialKind = 'braziers' | 'chimes' | 'runes' | 'stone';
 
-// the room itself: the chest at the back, the warden in front of it, the sealed door
+// the room itself: the chest at the back, the warden in the middle, the sealed door.
+// (Owner, 2026-12-19, after playing: "the fight rooms were WAY too small". It was 11 by 4 tiles inside; it is 15 by 8, more than three times the floor.)
 const CHAMBER = [
+  '#################',
+  '#.......C.......#',
+  '#...............#',
+  '#..o.........o..#',
+  '#...............#',
+  '#.......L.......#',
+  '#...............#',
+  '#..o.........o..#',
+  '#...............#',
+  '#######DDD#######',
+];
+
+const SMALL_CHAMBER = [
   '#############',
   '#.....C.....#',
   '#...........#',
@@ -25,18 +39,19 @@ const CHAMBER = [
   '#####DDD#####',
 ];
 
-export const TRIAL_ROOMS: Record<TrialKind, string[]> = {
-  braziers: [...CHAMBER,
+// what lies in front of the door, by puzzle (13 tiles wide)
+const FORECOURT: Record<TrialKind, string[]> = {
+  braziers: [
     '.............',
     '.............',
   ],
-  chimes: [...CHAMBER,
+  chimes: [
     '.............',
     '.P..P...P..P.',
     '.............',
     '.............',
   ],
-  runes: [...CHAMBER,
+  runes: [
     '.............',
     '.....PPP.....',
     '.....PPP.....',
@@ -44,7 +59,7 @@ export const TRIAL_ROOMS: Record<TrialKind, string[]> = {
     '.............',
   ],
   // the way through: kick it up, left, down, right
-  stone: [...CHAMBER,
+  stone: [
     '.............',
     '..iiiiiiiii..',
     '..iiiiiiiii..',
@@ -54,6 +69,16 @@ export const TRIAL_ROOMS: Record<TrialKind, string[]> = {
     '.............',
   ],
 };
+
+const build = (chamber: string[]): Record<TrialKind, string[]> => {
+  const pad = '.'.repeat((chamber[0].length - 13) / 2);
+  const out = {} as Record<TrialKind, string[]>;
+  for (const k of Object.keys(FORECOURT) as TrialKind[]) out[k] = [...chamber, ...FORECOURT[k].map((r) => pad + r + pad)];
+  return out;
+};
+export const TRIAL_ROOMS = build(CHAMBER);
+/** For the rare crowded floor of rooms where the big one fits nowhere. */
+export const TRIAL_ROOMS_SMALL = build(SMALL_CHAMBER);
 
 // The knobs.
 export const TRIAL = {

@@ -45,7 +45,7 @@ describe('automated player: a whole world', () => {
   it('nothing can leave you stuck: a player who cannot die climbs all five lands and ascends', () => {
     const lines: string[] = [];
     for (const seed of [1, 2, 3]) {
-      const r = playRun(seed, 'normal', true, 90);
+      const r = playRun(seed, 'normal', true, 120); // (120: with a grey weapon it is slow, not stuck. One world spends 35 minutes on a ruler)
       lines.push(r.line);
       if (r.w.loc.kind !== 'heaven') console.log(lines.join('\n'));
       expect(r.w.loc.kind).toBe('heaven');

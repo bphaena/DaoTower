@@ -2807,7 +2807,7 @@ describe('puzzle rooms: a puzzle, a warden and a better chest on some tower floo
   it('stone: a kick or a push sends it sliding until something stops it; resting on the mark breaks the seal', () => {
     const w = sealed('stone'), p = w.players[0], f = w.floor, a = trialOf(f)!, t = a.trial!;
     const stone = prop(w, t.stone), plate = prop(w, t.plate);
-    const tile = () => ({ x: Math.floor(stone.x / TILE) - (a.tx + 2), y: Math.floor(stone.y / TILE) - (a.ty + 7) }); // its place on the polished floor
+    const tile = () => ({ x: Math.floor(stone.x / TILE) - (a.tx + 4), y: Math.floor(stone.y / TILE) - (a.ty + 11) }); // its place on the polished floor
     const settle = () => run(w, {}, 60);
     /** stand on the far side of the stone and send it the other way */
     const send = (dx: number, dy: number, kick: boolean) => {

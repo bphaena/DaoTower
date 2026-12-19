@@ -119,12 +119,14 @@ export function botInput(w: World, bot: Bot): InputCmd {
   cmd.moveX = mx / l; cmd.moveY = my / l;
   cmd.dash = w.projectiles.some((q) => !q.fromPlayer && d(q) < 70) || w.shockwaves.some((s) => Math.abs(Math.hypot(s.x - p.x, s.y - p.y) - s.r) < 40);
   cmd.reload = !!p.weapon && !melee && p.weapon.mag === 0;
-  // grab a weapon lying right here if our hands are empty, or it is a better ranged one
+  // grab a weapon lying right here if our hands are empty, or it is a better ranged one, or ours is nearly worn out and this one is not
   const found = w.pickups.find((k) => d(k) < 44 && (
-    (k.kind === 'gear' && (!p.weapon || (!effectiveStats(k.gear!).melee && k.gear!.rarity > p.weapon.rarity)))
+    (k.kind === 'gear' && (!p.weapon || (!effectiveStats(k.gear!).melee && (k.gear!.rarity > p.weapon.rarity || (p.weapon.durability < 30 && k.gear!.durability >= 50)))))
     // robes and boots: put on anything better than what we have
     || (k.kind === 'armor' && (p[k.armor!.slot]?.rarity ?? -1) < k.armor!.rarity)));
   cmd.art = fighting && d(near) < 200;
+  // a broken weapon does half damage: change to the second one if that still works
+  cmd.switchWeapon = !!p.weapon && p.weapon.durability <= 0 && !!p.offhand && p.offhand.durability > 0;
   // it only ever climbs: never E at the pad that leads back down
   cmd.interact = (use || (!!found && !fighting)) && interactTarget(w, p)?.prop?.kind !== 'arrival';
   return cmd;

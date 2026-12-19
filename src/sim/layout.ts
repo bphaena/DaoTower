@@ -177,16 +177,19 @@ export function layoutHideout(g: Ground, seed: number, rooms: boolean): void {
 }
 
 /** A puzzle room is tucked away the same way (which room it is depends on its puzzle: src/data/trials.ts). */
-export function layoutTrial(g: Ground, seed: number, rooms: boolean, rows: string[]): void {
-  tuck(g, seed, rooms, 'trial', rows);
+export function layoutTrial(g: Ground, seed: number, rooms: boolean, rows: string[], small: string[]): void {
+  // a big room: it takes more looking to find a place for it, and on a rare crowded floor only the small one fits
+  if (!tuck(g, seed, rooms, 'trial', rows, 12000)) tuck(g, seed, rooms, 'trial', small);
 }
 
-function tuck(g: Ground, seed: number, rooms: boolean, kind: AreaKind, rows: string[]): void {
+function tuck(g: Ground, seed: number, rooms: boolean, kind: AreaKind, rows: string[], looks = 1500): boolean {
   const { w, h, tiles } = g, rng = new Rng(seed);
   const tw = rows[0].length, th = rows.length;
-  const m = rooms ? 2 : HIDEOUT.fromRoad;
+  let m = rooms ? 2 : HIDEOUT.fromRoad;
   let best: { x: number; y: number } | null = null, bestD = -1, found = 0;
-  for (let tries = 0; tries < 1500 && found < 12; tries++) {
+  // (a big room on a crowded floor of rooms: if nowhere has that much rock around it, settle for less rock)
+  for (let tries = 0; tries < looks * 3 && found < 12; tries++) {
+    if (tries > 0 && tries % looks === 0) { if (found || !rooms) break; m--; }
     const x = rng.int(3, w - 4 - tw), y = rng.int(3, h - 6 - th);
     const cx = x + tw / 2, cy = y + th / 2;
     if (Math.hypot(cx - g.spawn.tx, cy - g.spawn.ty) < AREAS.fromSpawn) continue;
@@ -203,6 +206,7 @@ function tuck(g: Ground, seed: number, rooms: boolean, kind: AreaKind, rows: str
     if (d > bestD) { bestD = d; best = { x, y }; }
   }
   if (best) stamp(g, kind, best.x, best.y, null, rows);
+  return !!best;
 }
 
 // ---------------------------------------------------------------- roads and corridors
