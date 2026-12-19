@@ -90,6 +90,7 @@ export interface Player {
   fireCd: number;
   kickCd: number;
   swingT: number; // counts down after a melee swing, punch or kick (for the screen)
+  riposteT: number; // counts down after a blade's swing: an enemy's melee blow that lands in this time is turned aside
   moving: boolean;
   hp: number; maxHp: number;
   gems: number;
@@ -176,7 +177,6 @@ export interface Projectile {
   effect: '' | 'slow' | 'weak'; // debuff applied to a player it hits
   effectTime: number; // how long that lasts (0 = the usual time)
   leave: number; // radius of the burning ground it leaves where it lands (0 = none)
-  tier: number; // the rarity a blade needs to cut it out of the air (0 = any blade)
   unblockable: boolean; // cannot be parried
   parried: boolean; // an enemy shot the player sent back
   hit: number[]; // enemy ids already hit (for piercing)
@@ -390,6 +390,7 @@ export type SimEvent =
   | { type: 'art'; x: number; y: number; art: string; r: number }
   | { type: 'chest'; x: number; y: number }
   | { type: 'cut'; x: number; y: number } // a blade cut a shot out of the air
+  | { type: 'riposte'; x: number; y: number }
   | { type: 'area'; id: number; what: 'entered' | 'cleared' | 'ambush' | 'key' | 'vault' }
   | { type: 'props' } // the furniture changed: redraw it
   | { type: 'imprint'; name: string }

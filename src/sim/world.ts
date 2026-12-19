@@ -75,7 +75,7 @@ export function makePlayer(w: World, id: number, look?: PlayerLook): Player {
     dashT: 0, dashCd: 0, dashN: 1, dashX: 0, dashY: 0, parryT: 0, parryCd: 0, parryMult: PARRY.chainStart, parryChainT: 0, parryCaught: false, parryNext: PARRY.chainStart, parryFlash: 0, slowT: 0, weakT: 0, tickT: 0,
     weapon: makeGear(newId(w), PLAYER.startWeapon, 0), offhand: null, switchT: 0, burstLeft: 0, burstT: 0, charge: 0, bloom: 0,
     robe: null, boots: null, artCd: 0, look: cleanLook(look),
-    reloadT: 0, drawing: false, fireCd: 0, kickCd: 0, swingT: 0,
+    reloadT: 0, drawing: false, fireCd: 0, kickCd: 0, swingT: 0, riposteT: 0,
     hp: PLAYER.maxHp, maxHp: PLAYER.maxHp, gems: PLAYER.startGems, level: 1, xp: 0, boon: w.run.boon,
     boostT: 0, boostStacks: 0, invuln: 0, hurtT: 0, dead: false, deathX: 0, deathY: 0, menu: null, kills: 0,
   };
@@ -152,7 +152,7 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): voi
 /** Forget everything short-lived about a player (when arriving somewhere, or coming back from a death). */
 export function clearMoment(p: Player): void {
   p.menu = null; p.dashT = 0; p.parryT = 0; p.parryMult = p.parryNext = PARRY.chainStart; p.parryChainT = 0; p.parryCaught = false; p.slowT = 0; p.weakT = 0; p.charge = 0; p.bloom = 0; p.burstLeft = 0;
-  p.reloadT = 0; p.drawing = false; p.parryCd = Math.min(p.parryCd, 0); p.swingT = 0;
+  p.reloadT = 0; p.drawing = false; p.parryCd = Math.min(p.parryCd, 0); p.swingT = 0; p.riposteT = 0;
 }
 
 /** D8 — back to the overworld. D25: time moves on one step for each segment cleared since the last visit. */

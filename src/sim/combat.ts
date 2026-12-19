@@ -105,22 +105,30 @@ export function meleeHit(w: World, p: Player, s: Swing): void {
   }
 }
 
-/** A blade in mid-swing cuts enemy shots out of the air. Each one costs the blade durability; a broken blade cuts nothing. */
+/** The chance that this blade cuts a shot of this damage out of the air (see SWORD_CUT in src/data/balance.ts). */
+export function cutChance(p: Player, g: Gear, st: EffectiveStats, shotDamage: number): number {
+  const c = SWORD_CUT;
+  if (g.durability <= 0 || !st.melee) return 0;
+  if (shotDamage <= 0) return c.max;
+  const strength = ((st.damage * levelDamageMult(p)) / shotDamage) * (1 + c.perRarity * g.rarity);
+  const k = Math.pow(strength, c.power);
+  return Math.max(c.min, Math.min(c.max, k / (k + c.even)));
+}
+
+/** A blade in mid-swing can cut enemy shots out of the air: one roll for each. Each shot cut costs the blade durability. */
 export function cutShots(w: World, p: Player, g: Gear, st: EffectiveStats): void {
-  let cut = 0, tooStrong = false;
+  const rng = rngOf(w);
   for (const pr of w.projectiles) {
     if (pr.dead || pr.fromPlayer || pr.unblockable || g.durability <= 0) continue;
     const dx = pr.x - p.x, dy = pr.y - p.y, d = Math.hypot(dx, dy);
     if (d > st.reach + SWORD_CUT.reach + pr.radius) continue;
     if (d > 22 && angleDiff(Math.atan2(dy, dx), p.aim) > st.arc / 2 + Math.atan2(pr.radius, d)) continue;
-    if (pr.tier > g.rarity) { tooStrong = true; continue; }
+    if (!rng.chance(cutChance(p, g, st, pr.damage))) continue;
     pr.dead = true; // (it simply ends: no burning ground, nothing sent back)
-    cut++;
     g.durability = Math.max(0, g.durability - SWORD_CUT.wear * st.wearMult);
     w.events.push({ type: 'cut', x: pr.x, y: pr.y });
     if (g.durability <= 0) w.events.push({ type: 'text', x: p.x, y: p.y - 50, text: 'WEAPON BROKEN!', color: 0xff5a5a });
   }
-  if (tooStrong && !cut) w.events.push({ type: 'text', x: p.x, y: p.y - 56, text: 'TOO STRONG FOR THIS BLADE', color: 0xc8c0e0 });
 }
 
 export function fireShot(w: World, p: Player, g: Gear, st: EffectiveStats, mult: number, full = false): void {

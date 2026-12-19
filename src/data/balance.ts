@@ -67,13 +67,25 @@ export const DASH = {
 };
 
 // Space: parry. Press it just before a hit lands.
-// A blade in mid-swing cuts enemy shots out of the air (owner, 2026-12-18: swords get almost no time to parry).
-// The shot is destroyed, not sent back: that stays the reward for a real parry. It costs the blade durability,
-// and a guardian's shots need a blade of high enough rarity ("a grey sword can't eat the final bosses attacks").
+// What a blade does besides hitting (owner, 2026-12-18: swords get almost no time to parry).
+//
+// CUTTING: a blade in mid-swing can cut enemy shots out of the air. The shot is destroyed, not sent back: that stays
+// the reward for a real parry. It is a roll of the dice, the blade's hit against the shot's:
+//   strength = (blade damage / shot damage) x (1 + perRarity x the blade's rarity)
+//   chance   = strength^power / (strength^power + even), kept between min and max
+// So a Grey sword cuts most of what the first floors throw, almost none of what the last ruler throws, and the
+// rarest blades cut ordinary enemies' shots 99 times in 100. Each shot cut costs the blade durability.
+//
+// RIPOSTE: swing just as an enemy's melee blow lands, with the enemy in front of you, and the blow is turned aside
+// and the enemy takes the swing again, harder.
 export const SWORD_CUT = {
   wear: 0.6, // durability lost for each shot cut (about ten swings' worth)
   reach: 12, // pixels past the blade's reach that still count
-  bossTierEvery: 5, // a guardian's shots need one rarity tier more for every this many floors climbed: any blade to floor 5, Blue from 6, Orange from 11, Red from 16, Gold from 21
+  power: 2, even: 2.5, perRarity: 0.2,
+  min: 0.03, max: 0.99,
+  riposteWindow: 0.2, // seconds after a swing starts in which it turns a melee blow aside
+  riposteDamage: 1.25, // times the blade's usual hit
+  riposteWear: 0.6,
 };
 
 export const PARRY = {

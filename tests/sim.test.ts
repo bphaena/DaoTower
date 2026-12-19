@@ -20,6 +20,7 @@ import { RARITIES } from '../src/data/rarities';
 import * as weaponsData from '../src/data/weapons';
 import { GEAR_TUNING, TRAITS, WEAPON_BASES } from '../src/data/weapons';
 import { blocked, damagePlayer, enemyDamageMult, gainXp, hurtEnemy, killEnemy, realmName, spawnPickup, xpToNext } from '../src/sim/core';
+import { cutChance } from '../src/sim/combat';
 import { spawnEnemy } from '../src/sim/enemies';
 import { applyArmorRefine, applyRefine, armorSeals, armorStats, effectiveStats, isArmor, makeArmor, makeGear, maxHpOf, rarityCap, refineCost, refineCostOf, rollArmorRefine, rollItem, rollRefine, toggleSeal, traitPool, wornStats } from '../src/sim/gear';
 import { inBossRoom, portalOf, tileAt, tileHeight } from '../src/sim/map';
@@ -78,7 +79,7 @@ function die(w: World) {
   const p = w.players[0];
   p.invuln = 0; p.hp = 1;
   const e = spawnEnemy(w, 'imp', p.x + 300, p.y, 1);
-  w.projectiles.push({ id: 99999, kind: 'bolt', look: 'fireball', spin: false, fromPlayer: false, ownerId: e.id, x: p.x, y: p.y, vx: 0, vy: 0, damage: 50, radius: 6, life: 1, pierce: 0, bounces: 0, charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', effectTime: 0, leave: 0, tier: 0, unblockable: true, parried: false, hit: [], dead: false });
+  w.projectiles.push({ id: 99999, kind: 'bolt', look: 'fireball', spin: false, fromPlayer: false, ownerId: e.id, x: p.x, y: p.y, vx: 0, vy: 0, damage: 50, radius: 6, life: 1, pierce: 0, bounces: 0, charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', effectTime: 0, leave: 0, unblockable: true, parried: false, hit: [], dead: false });
   run(w);
   expect(p.dead).toBe(true);
   run(w, {}, Math.ceil(balance.DEATH.delay * 60) + 2);
@@ -326,7 +327,7 @@ describe('4. combat', () => {
     const p = w.players[0];
     const e = spawnEnemy(w, 'imp', p.x, p.y - 300, 1);
     e.stunT = 99;
-    w.projectiles.push({ id: 5000, kind: 'bolt', look: 'fireball', spin: false, fromPlayer: false, ownerId: e.id, x: p.x, y: p.y - 30, vx: 0, vy: 300, damage: 10, radius: 6, life: 2, pierce: 0, bounces: 0, charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', effectTime: 0, leave: 0, tier: 0, unblockable: false, parried: false, hit: [], dead: false });
+    w.projectiles.push({ id: 5000, kind: 'bolt', look: 'fireball', spin: false, fromPlayer: false, ownerId: e.id, x: p.x, y: p.y - 30, vx: 0, vy: 300, damage: 10, radius: 6, life: 2, pierce: 0, bounces: 0, charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', effectTime: 0, leave: 0, unblockable: false, parried: false, hit: [], dead: false });
     run(w, { parry: true }, 3);
     expect(p.hp).toBe(p.maxHp);
     expect(w.projectiles[0].fromPlayer).toBe(true);
@@ -335,7 +336,7 @@ describe('4. combat', () => {
   it('a parry gives back x1 at first; each parry in a row builds the chain to x3; a miss, a wait or a new floor loses it', () => {
     const w = openArena();
     const p = w.players[0];
-    const shot = (damage: number) => w.projectiles.push({ id: 6000 + w.projectiles.length, kind: 'bolt', look: 'fireball', spin: false, fromPlayer: false, ownerId: 0, x: p.x, y: p.y - 30, vx: 0, vy: 300, damage, radius: 6, life: 2, pierce: 0, bounces: 0, charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', effectTime: 0, leave: 0, tier: 0, unblockable: false, parried: false, hit: [], dead: false });
+    const shot = (damage: number) => w.projectiles.push({ id: 6000 + w.projectiles.length, kind: 'bolt', look: 'fireball', spin: false, fromPlayer: false, ownerId: 0, x: p.x, y: p.y - 30, vx: 0, vy: 300, damage, radius: 6, life: 2, pierce: 0, bounces: 0, charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', effectTime: 0, leave: 0, unblockable: false, parried: false, hit: [], dead: false });
     const parryOne = () => { w.projectiles.length = 0; shot(1000); run(w, { parry: true }, 1); run(w, {}, 2); const d = w.projectiles[0].damage; run(w, {}, 20); return d; };
     expect(parryOne()).toBe(1000); // nothing extra right away
     expect(p.parryMult).toBe(1.5);
@@ -753,7 +754,7 @@ describe('V2: robes, boots and their arts', () => {
   const hitFor = (w: World, dmg: number) => {
     const p = w.players[0], before = p.hp;
     p.invuln = 0;
-    w.projectiles.push({ id: w.nextId++, kind: 'bolt', look: 'fireball', spin: false, fromPlayer: false, ownerId: -1, x: p.x, y: p.y, vx: 0, vy: 0, damage: dmg, radius: 6, life: 1, pierce: 0, bounces: 0, charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', effectTime: 0, leave: 0, tier: 0, unblockable: true, parried: false, hit: [], dead: false });
+    w.projectiles.push({ id: w.nextId++, kind: 'bolt', look: 'fireball', spin: false, fromPlayer: false, ownerId: -1, x: p.x, y: p.y, vx: 0, vy: 0, damage: dmg, radius: 6, life: 1, pierce: 0, bounces: 0, charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', effectTime: 0, leave: 0, unblockable: true, parried: false, hit: [], dead: false });
     run(w);
     return before - p.hp;
   };
@@ -1172,7 +1173,7 @@ describe('fixes from the code review (2026-12-18)', () => {
     const set = (dx: number, dy: number, t: number) => { f.tiles[(ty + dy) * f.w + tx + dx] = t; };
     return { w, p, f, tx, ty, set };
   }
-  const shotAt = (w: World, x: number, y: number, damage: number) => w.projectiles.push({ id: 7000 + w.projectiles.length, kind: 'bolt', look: 'fireball', spin: false, fromPlayer: false, ownerId: 0, x, y, vx: 0, vy: 300, damage, radius: 6, life: 2, pierce: 0, bounces: 0, charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', effectTime: 0, leave: 0, tier: 0, unblockable: false, parried: false, hit: [], dead: false });
+  const shotAt = (w: World, x: number, y: number, damage: number) => w.projectiles.push({ id: 7000 + w.projectiles.length, kind: 'bolt', look: 'fireball', spin: false, fromPlayer: false, ownerId: 0, x, y, vx: 0, vy: 300, damage, radius: 6, life: 2, pierce: 0, bounces: 0, charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', effectTime: 0, leave: 0, unblockable: false, parried: false, hit: [], dead: false });
 
   it('walking into a wall leaves you flush against it, and clipping the very corner of one slides you round it', () => {
     const a = yard();
@@ -1724,14 +1725,14 @@ describe('a blade in mid-swing cuts shots out of the air (owner, 2026-12-18)', (
   };
   const shotAt = (w: World, dx: number, dy: number, o: Partial<World['projectiles'][number]> = {}) => {
     const p = w.players[0];
-    const pr = { id: w.nextId++, kind: 'bolt' as const, look: 'fireball', spin: false, fromPlayer: false, ownerId: -1, x: p.x + dx, y: p.y + dy, vx: 0, vy: 0, damage: 5, radius: 6, life: 3, pierce: 0, bounces: 0, charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '' as const, effectTime: 0, leave: 0, tier: 0, unblockable: false, parried: false, hit: [], dead: false, ...o };
+    const pr = { id: w.nextId++, kind: 'bolt' as const, look: 'fireball', spin: false, fromPlayer: false, ownerId: -1, x: p.x + dx, y: p.y + dy, vx: 0, vy: 0, damage: 5, radius: 6, life: 3, pierce: 0, bounces: 0, charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '' as const, effectTime: 0, leave: 0, unblockable: false, parried: false, hit: [], dead: false, ...o };
     w.projectiles.push(pr);
     return pr;
   };
   // (run() aims straight up)
   it('shots in the swing are destroyed, not sent back, and each costs durability', () => {
     const { w, p, g } = setup(0);
-    const front = [shotAt(w, 0, -40), shotAt(w, 10, -45)], behind = shotAt(w, 0, 60), far = shotAt(w, 0, -400);
+    const front = [shotAt(w, 0, -40, { damage: 0.01 }), shotAt(w, 10, -45, { damage: 0.01 })], behind = shotAt(w, 0, 60), far = shotAt(w, 0, -400);
     const before = g.durability;
     run(w, { fire: true });
     expect(front.every((q) => q.dead)).toBe(true);
@@ -1743,36 +1744,78 @@ describe('a blade in mid-swing cuts shots out of the air (owner, 2026-12-18)', (
     expect(behind.dead).toBe(false);
     expect(p.weapon).toBe(g);
   });
-  it('a guardian\'s shots need a blade of high enough rarity; nothing cuts what cannot be parried; a broken blade cuts nothing', () => {
-    const grey = setup(0);
-    const strong = shotAt(grey.w, 0, -40, { tier: 3 });
-    run(grey.w, { fire: true });
-    expect(strong.dead).toBe(false);
-    expect(grey.w.events.some((e) => e.type === 'text' && /TOO STRONG/.test(e.text))).toBe(true);
-    const red = setup(3);
-    const s2 = shotAt(red.w, 0, -40, { tier: 3 }), un = shotAt(red.w, 0, -40, { unblockable: true, damage: 0 });
-    run(red.w, { fire: true });
-    expect(s2.dead).toBe(true);
-    expect(un.dead && red.w.events.some((e) => e.type === 'cut') && red.w.events.filter((e) => e.type === 'cut').length === 2).toBe(false);
-    const broke = setup(0);
-    broke.g.durability = 0;
-    const s3 = shotAt(broke.w, 0, -40, { damage: 0 });
-    run(broke.w, { fire: true });
-    expect(broke.w.events.some((e) => e.type === 'cut')).toBe(false);
-    expect(s3.id).toBeGreaterThan(0);
-  });
-  it('the tiers climb with the tower: any blade low down, Gold for the last ruler', () => {
-    const tierOn = (s: number, fl: number) => {
-      const w = createWorld(1, 'normal');
-      if (s < 0) { s = w.run.order.length - 1; fl = segmentAt(w.run, s).floors.length - 1; }
-      enterTower(w, s, fl);
-      const boss = w.enemies.find((e) => ENEMIES[e.type].boss)!, p = w.players[0], br = w.floor.bossRoom!;
-      w.cheats.god = true;
-      p.x = (br.tx + br.tw / 2) * TILE; p.y = (br.ty + br.th - 3) * TILE;
-      for (let i = 0; i < 60 * 60; i++) { run(w); const q = w.projectiles.find((x) => !x.fromPlayer && (x.tier > 0 || boss.level === 1)); if (q) return q.tier; }
-      return -1;
+  it('cutting is a roll of the dice: the blade\'s hit against the shot\'s, and rarer blades do better', () => {
+    const chance = (rarity: number, level: number, shot: number, base = 'sword') => {
+      const w = createWorld(3, 'normal'), p = w.players[0];
+      p.level = level;
+      const g = makeGear(w.nextId++, base, rarity);
+      return cutChance(p, g, effectiveStats(g), shot);
     };
-    expect(tierOn(0, 0)).toBe(0);
-    expect(tierOn(-1, -1)).toBe(4);
+    const mob1 = 10, mobTop = 10 * (1 + 21 * enemiesData.LEVEL_SCALING.damagePerLevel);
+    const top = RARITIES.length - 1;
+    // the rarest blade against an ordinary enemy's shot, anywhere in the tower: as good as certain
+    expect(chance(top, 20, mobTop)).toBeGreaterThanOrEqual(0.98);
+    expect(chance(top, 1, mob1)).toBe(balance.SWORD_CUT.max);
+    // a Grey sword: most of what the first floor throws, little of what the last ruler throws
+    expect(chance(0, 1, mob1)).toBeGreaterThan(0.6);
+    expect(chance(0, 1, mob1)).toBeLessThan(0.9);
+    expect(chance(0, 20, 22 * mobTop / 10 * balance.TUNING.bossDamage)).toBeLessThan(0.25);
+    // every tier is better than the one below, and never certain
+    for (let r = 1; r <= top; r++) expect(chance(r, 10, 40)).toBeGreaterThan(chance(r - 1, 10, 40));
+    expect(chance(top, 50, 1)).toBeLessThan(1);
+    expect(chance(0, 1, 100000)).toBe(balance.SWORD_CUT.min);
+    // a broken blade cuts nothing
+    const w = createWorld(3, 'normal'), g = makeGear(w.nextId++, 'sword', 3);
+    g.durability = 0;
+    expect(cutChance(w.players[0], g, effectiveStats(g), 5)).toBe(0);
+  });
+  it('the dice are really rolled, and nothing cuts what cannot be parried', () => {
+    const { w, g } = setup(0);
+    let cut = 0;
+    for (let i = 0; i < 200; i++) {
+      w.projectiles = []; w.events.length = 0; w.players[0].fireCd = 0; g.durability = 100;
+      shotAt(w, 0, -40, { damage: 16 });
+      run(w, { fire: true });
+      if (w.events.some((e) => e.type === 'cut')) cut++;
+    }
+    const want = cutChance(w.players[0], g, effectiveStats(g), 16);
+    expect(want).toBeGreaterThan(0.2);
+    expect(want).toBeLessThan(0.8);
+    expect(Math.abs(cut / 200 - want)).toBeLessThan(0.12);
+    w.projectiles = []; w.events.length = 0; w.players[0].fireCd = 0;
+    shotAt(w, 0, -40, { unblockable: true, damage: 0.001 });
+    run(w, { fire: true });
+    expect(w.events.some((e) => e.type === 'cut')).toBe(false);
+  });
+  it('a riposte: swing as a melee blow lands, facing the enemy, and it is turned aside and answered 1.25 times as hard', () => {
+    const lunge = (swing: boolean, behind = false) => {
+      const { w, p, g } = setup(2);
+      p.y -= 200; // (room behind you)
+      const e = spawnEnemy(w, THEMES[w.floor.def.theme].enemyPool.find((id) => ENEMIES[id].behavior === 'lunger')!, p.x, p.y + (behind ? 150 : -150), 1);
+      e.angry = true; e.maxHp = e.hp = 100000;
+      let hurt = false, rip = false;
+      for (let i = 0; i < 600 && !hurt && !rip; i++) {
+        // swing only when it is in mid-leap and about to arrive
+        const close = e.state === 'lunge' && Math.hypot(e.x - p.x, e.y - p.y) < 60;
+        run(w, { fire: swing && close });
+        hurt = p.hp < p.maxHp;
+        rip = w.events.some((ev) => ev.type === 'riposte');
+        w.events.length = 0;
+      }
+      return { hurt, rip, dealt: 100000 - e.hp, g, p };
+    };
+    const plain = lunge(false);
+    expect(plain.hurt).toBe(true);
+    const r = lunge(true);
+    expect(r.rip).toBe(true);
+    expect(r.hurt).toBe(false);
+    const st = effectiveStats(r.g), hit = st.damage * balance.SWORD_CUT.riposteDamage;
+    // (the swing itself also lands, and either may be a critical hit)
+    expect(r.dealt).toBeGreaterThanOrEqual(hit * 0.99);
+    expect(r.g.durability).toBeLessThan(100);
+    // an enemy behind you is not riposted
+    const back = lunge(true, true);
+    expect(back.rip).toBe(false);
+    expect(back.hurt).toBe(true);
   });
 });

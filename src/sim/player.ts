@@ -1,7 +1,7 @@
 // One player for one step of time: moving, dashing, parrying, switching weapons, attacking, kicking, using an art.
 
 import { ARMOR_TUNING } from '../data/armor';
-import { DASH, DEBUFFS, DROPS, KILL_REWARD, PARRY, PLAYER, UNARMED } from '../data/balance';
+import { DASH, DEBUFFS, DROPS, KILL_REWARD, PARRY, PLAYER, UNARMED, SWORD_CUT } from '../data/balance';
 import { WEAPON_BASES } from '../data/weapons';
 import { cutShots, fireShot, meleeHit, useArt, wearDown } from './combat';
 import { dist, levelDamageMult, moveBody, unarmedMult, wearArmor } from './core';
@@ -17,7 +17,7 @@ export function endParry(p: Player): void {
 }
 
 export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void {
-  p.invuln -= dt; p.hurtT -= dt; p.fireCd -= dt; p.kickCd -= dt; p.swingT -= dt;
+  p.invuln -= dt; p.hurtT -= dt; p.fireCd -= dt; p.kickCd -= dt; p.swingT -= dt; p.riposteT -= dt;
   p.artCd -= dt; p.parryCd -= dt; p.parryFlash -= dt; p.slowT -= dt; p.weakT -= dt; p.switchT -= dt; p.tickT -= dt;
   if (p.parryT > 0) {
     p.parryT -= dt;
@@ -103,6 +103,7 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
         wearDown(w, p, g, st);
         meleeHit(w, p, { range: st.reach, arc: st.arc, damage: st.damage * levelDamageMult(p), knockback: st.knockback, critBonus: st.critBonus, lifesteal: st.lifesteal, stun: 0, kind: 'weapon' });
         cutShots(w, p, g, st);
+        p.riposteT = st.broken ? 0 : SWORD_CUT.riposteWindow;
       }
     } else {
       if (g.mag > st.magSize) g.mag = st.magSize;

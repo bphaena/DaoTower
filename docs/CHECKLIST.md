@@ -3,7 +3,7 @@
 Every design item from `GAME_BRIEF.md`, with the version it belongs to and where it stands.
 Status is one of: **done**, **in progress**, **not started**. "Done (V1 part)" means the piece scheduled for V1 is built and more comes later.
 
-Last updated: 2026-12-18 (V2.1 on the main link; V3 stage 1 is on the beta; stages 2 to 7 not started).
+Last updated: 2026-12-18 (V2.1 on the main link; V3 stage 1 and the owner's follow-ups are on the beta; stages 2 to 7 not started).
 
 ## The ten V1 items (brief, section 4)
 
@@ -163,13 +163,15 @@ Last updated: 2026-12-18 (V2.1 on the main link; V3 stage 1 is on the beta; stag
 
 | Stage | What | Status |
 |---|---|---|
-| 1 | Floors worth exploring: key areas with something to do in each, roads, two floor styles to compare, map markers, harder guardians, lands that fight differently | done, on the beta. Waiting for the owner to play it and pick a floor style |
-| 2 | The pack, resources and crafting | not started (needs its own go) |
+| 1 | Floors worth exploring: key areas with something to do in each, roads, two floor styles (both kept), map markers, harder guardians, lands that fight differently | done, on the beta |
+| 1+ | Asked for after playing stage 1: robes and boots at the furnace; repair by refining with nothing sealed; swords cut shots and riposte | done, on the beta |
+| 1+ | A hidden shop and blacksmith on some floors | not started (the owner said yes; next thing to build) |
+| 2 | Things to gather, a pack, a belt, crafting | not started (needs its own go) |
 | 3 | The big overworld | not started |
-| 4 | People: hiring, companions, employees | not started |
-| 5 | Owning buildings, farming, the economy | not started |
-| 6 | Wild segments and the tribulation | not started |
-| 7 | Storylines | not started |
+| 4 | The economy, town growth, owning buildings | not started |
+| 5 | People you hire | not started |
+| 6 | Wild segments | not started |
+| 7 | Stories and the tribulation | not started |
 
 ## Technical promises (brief, section 1)
 

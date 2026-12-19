@@ -325,6 +325,7 @@ export class GameScene extends Phaser.Scene {
         playSound(this, 'counter'); this.float(ev.x, ev.y - 120, 'COUNTER!', '#ffd23e', 30); cam.shake(120, 0.006);
         this.burst(ev.x, ev.y - 40, 0xffd23e, 12, 260);
         break;
+      case 'riposte': playSound(this, 'parry'); this.burst(ev.x, ev.y - 10, 0xffe14a, 12, 260); this.float(ev.x, ev.y - 50, 'RIPOSTE!', '#ffe14a', 20, 900); cam.shake(120, 0.006); break;
       case 'cut': playSound(this, 'parry'); this.burst(ev.x, ev.y, 0xffffff, 5, 160); break;
       case 'text': this.float(ev.x, ev.y, ev.text, css(ev.color), 20, 1400); break;
       case 'sound': playSound(this, ev.name); break;

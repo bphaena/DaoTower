@@ -4,7 +4,8 @@
 import { PARRY, POPULATION, TUNING, SWORD_CUT } from '../data/balance';
 import { CHAMPION, ENEMIES, LEVEL_SCALING, type EnemyDef } from '../data/enemies';
 import { THEMES, type LandTwist } from '../data/floors';
-import { blocked, damagePlayer, dist, enemyDamageMult, enemyRadius, hitPower, hurtEnemy, moveBody, nearestPlayer, newId, openGround, parrySuccess, rngOf, spawnProjectile } from './core';
+import { blocked, damagePlayer, dist, enemyDamageMult, enemyRadius, hitPower, hurtEnemy, levelDamageMult, moveBody, nearestPlayer, newId, openGround, parrySuccess, rngOf, spawnProjectile } from './core';
+import { effectiveStats } from './gear';
 import { inBossRoom } from './map';
 import { clearLine, dirToPlayer } from './path';
 import type { Enemy, Player, Projectile, World, Zone } from './types';
@@ -105,6 +106,23 @@ function strike(w: World, e: Enemy, range: number, damage: number, unblockable =
       e.stunT = def.boss ? PARRY.bossStunTime : PARRY.stunTime;
       return true;
     }
+    // a riposte: a blade swung at just this moment, at this enemy, turns the blow aside and answers it
+    const g = p.weapon;
+    if (!unblockable && g && p.riposteT > 0 && g.durability > 0) {
+      const st = effectiveStats(g);
+      let da = Math.atan2(e.y - p.y, e.x - p.x) - p.aim;
+      while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+      if (st.melee && Math.abs(da) <= st.arc / 2 + 0.35) {
+        p.riposteT = 0;
+        p.invuln = Math.max(p.invuln, 0.25);
+        g.durability = Math.max(0, g.durability - SWORD_CUT.riposteWear * st.wearMult);
+        setState(e, 'chase');
+        e.cd = Math.max(e.cd, 0.6);
+        hurtEnemy(w, e, st.damage * levelDamageMult(p) * SWORD_CUT.riposteDamage, p, st.critBonus);
+        w.events.push({ type: 'riposte', x: e.x, y: e.y });
+        return true;
+      }
+    }
     if (damagePlayer(w, p, damage)) return true;
   }
   return false;
@@ -123,8 +141,7 @@ const twistOf = (w: World): LandTwist | undefined => THEMES[w.floor.def.theme]?.
 type Shot = Partial<Projectile>;
 function shoot(w: World, e: Enemy, angle: number, speed: number, damage: number, o: Shot = {}) {
   const def = ENEMIES[e.type], tw = twistOf(w);
-  // a guardian's shots take a better blade to cut, the higher you have climbed
-  const extra: Shot = { tier: def.boss ? Math.floor((e.level - 1) / SWORD_CUT.bossTierEvery) : 0 };
+  const extra: Shot = {};
   if (tw) {
     // every shot carries the land's twist: a guardian's by half, since it throws so many
     speed *= tw.shotSpeed ?? 1;

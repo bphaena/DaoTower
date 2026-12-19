@@ -3,20 +3,36 @@
 What gets built next, and in what order. The order of the versions is the owner's (brief, section 4).
 **No version starts until the one before it is playable, pushed, live, and the owner has said go.** Everything lands on the beta link first.
 
-## Now: V3 stage 1 is on the beta, waiting for the owner to play it
+## Now: V3 stage 1 is done and on the beta. Next is the hidden shop, then stage 2
 
 - **Main game link:** V2.1. V1 and the first V2 are still playable at `/DaoTower/v1/` and `/DaoTower/v2/`.
-- **Beta link:** V2.1 plus V3 stage 1 (the floor overhaul): key areas with something to do in each, roads, two floor styles, map markers, a new attack for every kind of guardian, guards that come back, and lands that fight differently.
+- **Beta link:** V2.1 plus V3 stage 1 and what the owner asked for after playing it (all 2026-12-18):
+  - the floor overhaul: key areas with something to do in each, roads, two floor styles (the owner keeps both), map markers, a new attack for every kind of guardian, guards that come back, lands that fight differently;
+  - the furnace takes robes and boots; a refining with nothing sealed repairs;
+  - swords: a swing can cut shots out of the air (a dice roll by blade strength, costs durability), and a well-timed swing ripostes a melee blow;
+  - solid rock is drawn near-black.
 - `docs/V3_PLAN.md` is the plan. Stages 2 to 7 are not started and **each needs its own go**.
 
-Next:
+### Next, in order
 
-1. (Answered: keep both floor styles.) Still to confirm: whether "enemies in different areas are different to fight" was read correctly (each land has a twist; each kind of area has its own mix of enemies).
-2. Fix what the owner finds.
-3. On "go" for stage 2 (the pack, resources and crafting), ask its questions from the plan one at a time, then build it.
-4. Still open and unanswered: should there be a way out of a land partway, or should the difficulty settings mean something else? (Question 22 in the plan.)
+1. **The hidden shop and blacksmith** (the owner: "Yeah you can add the hidden shop and blacksmith whenever"). No question needed. Claude's proposal, which the owner has seen: a new kind of key area on about one floor in three, off the roads, not marked on the map until found; a wandering smith who repairs for gems and a hidden merchant with a few items better than the town's. How to build it: a new template and a line per land in `src/data/areas.ts`, an activity with nothing to fight, and the existing smith and shop menus (the merchant needs its own small stock, not the town's `run.shop`). Test, browser check, push.
+2. **Ask for the go on stage 2** (things to gather on each floor, a pack, a belt on keys 1 to 3, crafting food and qi fruits). On go, ask questions 4, 5 and 6 of the plan **one at a time**, then build. Stage 2 starts by adding scrolling lists, tabs and wrapped text to `src/game/ui.ts`.
+3. Not designed yet, and wanted: **"A reason to be a floor other than clearing it"**, which is also a reason to go back to a floor (the owner's words for the missing 30% of the maps). Stage 2's things to gather and the hidden shop are part of it. Raise it when planning stage 2: for example things that grow back, so a cleared floor is worth another visit.
+4. Still to confirm with the owner: "enemies in different areas are different to fight" was read as each land having a twist and each kind of area its own mix of enemies.
+5. Still open: a way out of a land partway, or a new meaning for the difficulty settings? (Question 22 in the plan.)
 
-From the owner's first play of stage 1 (2026-12-18): maps "much bigger and more interesting... like 70% of the way there"; "Bosses felt way better!". Built since: robes and boots at the furnace, repair by refining with nothing sealed, deep rock drawn dark. Then: swords cut shots out of the air (costs durability; guardians' shots need a good enough blade). The owner keeps both floor styles. Waiting on the owner: whether to add a hidden shop or blacksmith to some floors (asked). **The missing 30% of the maps, in the owner's words: "A reason to be a floor other than clearing it", which would also be a reason to go back to a floor.** Stage 2 (things to gather) is part of the answer; the rest is not designed. Consumables (food, qi fruits) are stage 2.
+### The rest of V3 after that (each stage needs its own go; details and questions in `docs/V3_PLAN.md`)
+
+| Stage | What | Questions to ask first |
+|---|---|---|
+| 2 | Things to gather, a pack, a belt, crafting (food, qi fruits, buffs) | 4, 5, 6 |
+| 3 | The big overworld: a city with a castle, villages, plots | 8, 9 |
+| 4 | The economy, towns that grow, owning buildings | 10 to 13 |
+| 5 | People you hire: companions and employees | 14, 15, 16 |
+| 6 | Wild segments | 17, 18 |
+| 7 | Stories and the tribulation | 19, 20, 21 |
+
+The owner's words from playing stage 1: maps "much bigger and more interesting... like 70% of the way there"; "Bosses felt way better!".
 
 Rough edges in stage 1, known:
 

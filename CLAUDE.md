@@ -5,7 +5,8 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 ## Where things stand (2026-12-18)
 
 - **V2.1 is released** on the main game link: V2 ("the full incarnation": five lands in a random order, robes and boots with arts, choosing how you look, a house, the true form, the altar, returning to a world or being born into a new one) plus much bigger floors, the parry chain, double boss health, the fixes from an outside code review, and GOD MODE / INSTAKILL test switches on the pause screen.
-- **V3 stage 1 (the floor overhaul) is built and on the beta** (2026-12-18): key areas (`src/data/areas.ts`, `src/sim/layout.ts`, `src/sim/areas.ts`), roads, two floor styles (`FloorDef.shape`: `rooms` or a natural one), land twists (`ThemeDef.twist`), new guardian attacks, save version 3. The owner has played it and keeps both floor styles. Added since from their feedback: robes and boots at the furnace, repair by refining with nothing sealed, swords cutting shots (`SWORD_CUT`). Stages 2 to 7 are not started and each needs its own go. `docs/V3_PLAN.md` is the plan (seven stages). **Do not build the next stage until the owner says go.** When they do, ask that stage's questions from the plan **one at a time** before building.
+- **V3 stage 1 (the floor overhaul) is built, on the beta, and played by the owner** (2026-12-18): key areas (`src/data/areas.ts`, `src/sim/layout.ts`, `src/sim/areas.ts`), roads, two floor styles (`FloorDef.shape`; the owner keeps both), land twists (`ThemeDef.twist`), new guardian attacks, save version 3. Added from the owner's feedback: robes and boots at the furnace, repair by refining with nothing sealed, swords that cut shots and riposte (`SWORD_CUT` in `src/data/balance.ts`).
+- **What to do next is the numbered list at the top of `docs/ROADMAP.md`.** First: the hidden shop and blacksmith on some floors (the owner said yes; no question needed). Then ask for the go on stage 2. Stages 2 to 7 are not started and **each needs its own go**; when it comes, ask that stage's questions from `docs/V3_PLAN.md` **one at a time** before building.
 - The owner reviews code and plans with an outside reviewer and brings back a written brief. Treat a brief the owner hands over as their instructions, but check its claims against the code first.
 - Open questions Q2 to Q13 still use their defaults. They are logged in `docs/DECISIONS.md` and must be asked **one at a time**.
 - Section 7 of the brief lists contradictions in the design. **Never resolve those yourself.** Ask when one blocks you.
@@ -16,7 +17,7 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 - On this Windows machine a long shell command fails ("too long"). Write a patch script to a file and run it with a short command.
 - `gh` is not installed. To see whether a publish finished, read `https://api.github.com/repos/bphaena/DaoTower/actions/runs?per_page=1` (public, no sign-in). Publishing takes about 5 minutes because it builds every version.
 - After a push, confirm the beta is serving the new build (fetch the page, find the `assets/index-*.js` name, look for a string only the new build has). The live check passing does not prove the build is new.
-- `npm run check:browser` takes about 10 minutes: run it in the background.
+- `npm run check:browser` takes about 10 minutes: run it in the background. **Read the last lines of its output before pushing**: a wrapper that echoes its own exit code hides a failure (this happened once).
 - The automated player in `tests/bot.ts` is simple. When it fails after a balance change, find out whether the map or the player is at fault before loosening its test. So far it has always been the test player.
 
 ## Commands
