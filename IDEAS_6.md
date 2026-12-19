@@ -401,3 +401,9 @@ None of these are built. They are in my words.
 - The owner: "In the future each weapon path will have its own skills and abilities. Everything from the sword intent slash to being able to hypnotize NPCs (and some monsters) to being able to fly (flying swords!)"
 - The owner, on fast melee after playing: "I think we need to reword the idea of things that swing fast, frankly with how the game works im not sure they have a place." Then: committed swings "for big and medium swords", stamina "with the daggers" (built 2026-12-19).
 - (Claude's note: not placed in a version. Sword Intent is today a ranged weapon of its own (`intent`); folding it in would remove that weapon or change it. Hypnotizing NPCs needs the NPCs of V3 stage 3 and later.)
+
+## Controls that lean MOBA, and the "floor war" (2026-12-19)
+
+- The owner: "I think I've decided the control scheme is going to lean something moba adjacent."
+- The owner: "I intend for one of the PvP modes to be a moba that takes place on a 'floor' (this will be built on a future floor type perhaps called a 'floor war' where you have to pick a side and help them win in a moba style battle with minions, towers, side objectives for buffs/powerups/advantages, gear drops off defeated enemy cultivators (no respawns in a floor war?), the works."
+- (Claude's note: not placed in a version and nothing built. "no respawns in a floor war?" is the owner's own open question. What "moba adjacent" controls means for today's keys (WASD and mouse aim, or click to move; skills on keys) has not been asked yet. PvP needs the server work of the later V3 stages and beyond.)
