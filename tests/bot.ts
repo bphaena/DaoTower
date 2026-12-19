@@ -3,6 +3,7 @@ import { TILE } from '../src/data/balance';
 import { effectiveStats } from '../src/sim/gear';
 import { inBossRoom, tileAt, tileHeight } from '../src/sim/map';
 import { clearLine } from '../src/sim/path';
+import { interactTarget } from '../src/sim/sim';
 import { emptyInput, type InputCmd, type World } from '../src/sim/types';
 
 export interface Bot { field: Int32Array; goalKey: string; healed: boolean; mended: boolean; px: number; py: number; still: number; walkOn: number }
@@ -120,7 +121,8 @@ export function botInput(w: World, bot: Bot): InputCmd {
     // robes and boots: put on anything better than what we have
     || (k.kind === 'armor' && (p[k.armor!.slot]?.rarity ?? -1) < k.armor!.rarity)));
   cmd.art = fighting && d(near) < 200;
-  cmd.interact = use || (!!found && !fighting);
+  // it only ever climbs: never E at the pad that leads back down
+  cmd.interact = (use || (!!found && !fighting)) && interactTarget(w, p)?.prop?.kind !== 'arrival';
   return cmd;
 }
 

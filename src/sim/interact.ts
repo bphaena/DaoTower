@@ -7,6 +7,7 @@ import { FURNITURE, HOUSE } from '../data/house';
 import { GEAR_TUNING } from '../data/weapons';
 
 import { dist, dropGems, dropItem, healPlayer, newId, rngOf, spawnPickup } from './core';
+import { WAY_DOWN } from '../data/balance';
 import { craft, recipeOf } from './crafting';
 import { gatherNode } from './gather';
 import { keeperName, smithMarkup } from './hideout';
@@ -15,7 +16,7 @@ import { THINGS } from '../data/recipes';
 import { applyArmorRefine, applyRefine, armorName, effectiveStats, equip, gearName, giveGear, isArmor, levelLuck, rarityCap, refineCostOf, refreshMaxHp, rollArmorRefine, rollItem, rollRefine, toggleArmorSeal, toggleSeal, wear } from './gear';
 import { center, portalOf, tileAt, tileAtWorld, tileHeight } from './map';
 import { T_FLOOR, T_SOLID, type Action, type Gear, type Item, type Player, type Prop, type World } from './types';
-import { allSegmentsCleared, ascend, cleanLook, enterHouse, enterTower, enterTown, imprint, leaveHouse, rebirth, revisit, segmentAt, toHeaven } from './world';
+import { allSegmentsCleared, ascend, canGoDown, cleanLook, goDown, enterHouse, enterTower, enterTown, imprint, leaveHouse, rebirth, revisit, segmentAt, toHeaven } from './world';
 
 // ---------------------------------------------------------------- using things
 
@@ -63,6 +64,8 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
       label = q.open ? undefined : q.locked ? `sealed chest: ${chestHint(w, q)}` : 'open the CHEST';
     } else if (q.kind === 'shrine') {
       label = undefined;
+    } else if (q.kind === 'arrival') {
+      label = q.open && canGoDown(w) && w.loc.kind === 'tower' ? `go back DOWN to ${segmentAt(w.run, w.loc.segment).floors[w.loc.floor - 1].title}` : undefined;
     } else if (q.kind === 'workbench') {
       label = 'use the WORKBENCH';
     } else if (q.kind === 'node') {
@@ -115,6 +118,7 @@ export function interact(w: World, p: Player): void {
     case 'furnace': case 'healer': case 'shop': case 'smith': case 'storage': case 'stele': case 'altar': case 'mirror': case 'furniture':
       openMenu(w, p, prop.kind, prop); break;
     case 'workbench': openMenu(w, p, 'craft', prop); break;
+    case 'arrival': goDown(w); break;
     case 'node': gatherNode(w, p, prop); break;
     case 'towerSmith': openMenu(w, p, 'smith', prop); break;
     case 'towerShop': openMenu(w, p, 'merchant', prop); break;
@@ -393,6 +397,9 @@ export function doAction(w: World, p: Player, a: Action): void {
 
 export function stepProps(w: World, dt: number): void {
   for (const prop of w.floor.props) {
+    // the way back down only works once everyone has stepped off the pad they arrived on,
+    // so the E that brought you up can never take you straight back down
+    if (prop.kind === 'arrival' && !prop.open && w.players.every((q) => dist(q.x, q.y, prop.x, prop.y) > WAY_DOWN.stepAway)) prop.open = true;
     if (prop.kind !== 'furnace' || !prop.refineT || prop.refineT <= 0) continue;
     prop.refineT -= dt;
     if (prop.refineT <= 0) {

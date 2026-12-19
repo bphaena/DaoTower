@@ -123,6 +123,7 @@ export * from './world';
 export { areaAt, areaHint, questAreas } from './areas';
 export { hideoutOf, keeperName, smithMarkup } from './hideout';
 export { floorResource } from './gather';
+export { canGoDown, goDown } from './world';
 export { setBelt, useBelt, worthEating } from './belt';
 export { canCraft, craft } from './crafting';
 export { addToPack, packCount, packList, takeFromPack } from './inventory';

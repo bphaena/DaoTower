@@ -30,7 +30,7 @@ export function landOrder(seed: number): number[] {
 
 export function newRun(seed: number, difficulty: DifficultyId, boon = 0, incarnation = 1): Run {
   return {
-    seed, order: landOrder(seed), incarnation, boon, imprinted: false, house: [], champions: 0, chests: 0, areas: 0, gathered: 0,
+    seed, order: landOrder(seed), incarnation, boon, imprinted: false, house: [], champions: 0, chests: 0, areas: 0, gathered: 0, reach: null,
     difficulty, segmentsCleared: 0, year: TIME.startYear, storage: [], shop: [], ascended: false,
     kills: 0, deaths: 0, seconds: 0, refines: 0, breakthroughs: 0, parries: 0, gemsEarned: 0,
   };
@@ -132,6 +132,14 @@ export interface FloorDrop { x: number; y: number; item?: Item; pack?: Pack } //
 export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): void {
   const def = floorDefAt(w, loc);
   const rng = new Rng(floorSeed(w.run.seed, loc));
+  // how far this climb has got: a floor below that has been cleared before (owner, 2026-12-18: a way back down)
+  let again = false;
+  if (loc.kind === 'tower') {
+    const r = w.run.reach;
+    if (!r || r.segment !== loc.segment) w.run.reach = { segment: loc.segment, floor: loc.floor };
+    else if (loc.floor > r.floor) r.floor = loc.floor;
+    else again = loc.floor < r.floor;
+  } else if (loc.kind === 'town') w.run.reach = null;
   w.loc = loc;
   w.floor = buildFloor(def, rng, { next: () => newId(w) }, loc.kind === 'house' ? w.run.house : []);
   w.enemies = []; w.allies = []; w.projectiles = []; w.pickups = []; w.shockwaves = []; w.zones = []; w.beams = [];
@@ -144,6 +152,11 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): voi
   f.mercyT = DROPS.mercyQiEvery;
   if (def.kind === 'fight') populateFloor(w, rng);
   else f.objectiveDone = true;
+  if (again) {
+    // its guardian, its enemies and its things to gather are back; its chests were emptied the first time
+    f.again = true;
+    for (const q of f.props) if (q.kind === 'chest') { q.open = true; q.locked = false; }
+  }
   for (const d of drops) {
     if (d.pack) dropPack(w, d.x, d.y, d.pack);
     if (!d.item) continue;
@@ -173,6 +186,15 @@ export function enterTown(w: World): void {
     const p = w.players[0];
     w.events.push({ type: 'text', x: p.x, y: p.y - 80, text: passed === 1 ? 'A year has passed.' : `${passed} years have passed.`, color: 0xffd23e });
   }
+}
+
+/** Can you walk back down from here? Only inside a land, and not from its first floor. */
+export function canGoDown(w: World): boolean {
+  return w.loc.kind === 'tower' && w.loc.floor > 0;
+}
+/** The arrival pad of a floor leads back to the floor below, which you arrive at the start of. */
+export function goDown(w: World): void {
+  if (w.loc.kind === 'tower' && w.loc.floor > 0) loadFloor(w, { kind: 'tower', segment: w.loc.segment, floor: w.loc.floor - 1 });
 }
 
 export function enterTower(w: World, segment: number, floor: number): void {

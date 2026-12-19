@@ -273,6 +273,18 @@ try {
     }
     await page.evaluate('window.__dst.enterTower(0, 0)'); await sleep(900);
   }
+  {
+    // V3 stage 2: the way back down. Up a floor, step off the pad, come back, press E.
+    await page.evaluate('window.__dst.enterTower(0, 1)'); await sleep(900);
+    await key('e', 300);
+    check(await world((w) => w.loc.floor === 1), 'The pad you arrive on should do nothing until you step away from it');
+    await world((w) => { const p = w.players[0]; w.enemies = w.enemies.filter((e) => e.bossRoom); p.y -= 220; });
+    await sleep(300);
+    await world((w) => { const p = w.players[0], q = w.floor.props.find((x) => x.kind === 'arrival'); p.x = q.x; p.y = q.y - 40; });
+    await sleep(400); await shot('way-down-prompt'); await key('e', 900); await shot('way-down-arrived');
+    check(await world((w) => w.loc.floor === 0 && w.floor.again === true && w.floor.props.filter((q) => q.kind === 'chest').every((q) => q.open)), 'E at the pad should lead to the floor below, with its chests already empty');
+    await page.evaluate('window.__dst.enterTower(0, 0)'); await sleep(900);
+  }
 
   // ---------------------------------------------------------------- all five lands, every guardian
   const lands = await world((w) => w.run.order.length);

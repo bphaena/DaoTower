@@ -225,6 +225,13 @@ The mirror by the wall changes how you look. The house belongs to that world: a 
   - in the Demon Lands and the Black Spire, a **qi fruit** from the fourth floor: heals 15% and 30% less damage taken for 45 seconds.
 - Buffs that are on you are listed above the belt with their seconds left. The same buff does not stack: eating another only tops its time back up.
 
+**The way back down** (owner, 2026-12-18).
+
+- On every floor of a land but its first, the pad you arrive on is also **the way back down**. Walk a few steps away from it, come back, and press **E**. (It does nothing until you have stepped away, so the E that brought you up cannot bounce you back.)
+- You arrive at the start of the floor below. Its **guardian, its enemies and its things to gather are back**; its **chests are already empty**. The hidden market, if that floor has one, is there again with the same wares.
+- To climb again you must beat that floor's guardian again. Floors you had not reached yet are untouched.
+- There is still no way out of a land from its first floor: that is a separate question, not decided.
+
 **The hidden market** (owner, 2026-12-18: "a secrete shop or blacksmith to some floors").
 
 - About **one tower floor in three** hides one (never a throne room). Which floors is decided by the world's seed, so it is the same every time you come back to that floor of that world.

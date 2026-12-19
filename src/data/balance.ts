@@ -208,3 +208,6 @@ export const SAVE = {
   version: 4,
   maxRecords: 200,
 };
+
+// V3 stage 2 — the way back down: the arrival pad works once you have walked this far from it (pixels).
+export const WAY_DOWN = { stepAway: 130 };

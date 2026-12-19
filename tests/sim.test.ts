@@ -29,7 +29,7 @@ import { clampScroll, wrapText } from '../src/game/wrap';
 import { Rng } from '../src/sim/rng';
 import { emptySave, fromSave, migrate, toSave } from '../src/sim/save';
 import { BELT, BUFFS, MADE, RECIPES, THINGS, USES, useText } from '../src/data/recipes';
-import { addToPack, canCraft, floorResource, packCount, packList, setBelt, takeFromPack } from '../src/sim/sim';
+import { addToPack, canCraft, canGoDown, floorResource, packCount, packList, setBelt, takeFromPack } from '../src/sim/sim';
 import { allSegmentsCleared, areaHint, createWorld, enterTower, floorLevel, healCost, hideoutOf, interactTarget, keeperName, landOrder, questAreas, repairCost, repairPrice, segmentAt, step, totalFloors } from '../src/sim/sim';
 import { lifeValue, trueForm } from '../src/sim/trueform';
 import { emptyInput, T_FLOOR, T_PATH, T_POOL, T_SOLID, T_WALL, type Action, type InputCmd, type RunRecord, type World } from '../src/sim/types';
@@ -2263,5 +2263,77 @@ describe('V3 stage 2: food, qi fruits, the belt and the workbench', () => {
     expect(fromSave(migrate(data)!, 1)!.players[0].belt).toEqual([null, 'mooncake', null]);
     delete data.run.players[0].belt;
     expect(fromSave(migrate(data)!, 1)!.players[0].belt).toEqual([null, null, null]);
+  });
+});
+
+describe('V3 stage 2: the way back down', () => {
+  it('the arrival pad leads to the floor below: its guardian and gathering are back, its chests are not', () => {
+    const w = createWorld(3, 'normal'), p = w.players[0];
+    enterTower(w, 0, 0);
+    expect(w.run.reach).toEqual({ segment: 0, floor: 0 });
+    expect(canGoDown(w)).toBe(false);
+    const pad0 = w.floor.props.find((q) => q.kind === 'arrival')!;
+    p.x = pad0.x; p.y = pad0.y - 20;
+    expect(interactTarget(w, p)?.prop?.kind).not.toBe('arrival'); // no way out of a land from its first floor
+    const chests0 = w.floor.props.filter((q) => q.kind === 'chest').length;
+    expect(chests0).toBeGreaterThan(0);
+    expect(w.floor.props.filter((q) => q.kind === 'chest').every((q) => !q.open)).toBe(true);
+    enterTower(w, 0, 1);
+    expect(w.run.reach).toEqual({ segment: 0, floor: 1 });
+    expect(w.floor.again).toBeFalsy();
+    // the pad you arrive on does nothing until you have stepped away from it (so E at a portal cannot bounce you back)
+    const pad = w.floor.props.find((q) => q.kind === 'arrival')!;
+    run(w, { interact: true }, 3);
+    expect(w.loc).toEqual({ kind: 'tower', segment: 0, floor: 1 });
+    w.enemies = []; w.floor.areas = [];
+    const back = { x: p.x, y: p.y };
+    p.y -= 200; run(w, {}, 2); p.x = back.x; p.y = back.y;
+    expect(pad.open).toBe(true);
+    // then it offers the way down by name
+    const t = interactTarget(w, p)!;
+    expect(t.prop).toBe(pad);
+    expect(t.label).toContain(segmentAt(w.run, 0).floors[0].title);
+    addToPack(p, 'emberroot', 2);
+    run(w, { interact: true });
+    expect(w.loc).toEqual({ kind: 'tower', segment: 0, floor: 0 });
+    expect(w.run.reach).toEqual({ segment: 0, floor: 1 });
+    expect(w.floor.again).toBe(true);
+    expect(Math.hypot(p.x - w.floor.spawn.x, p.y - w.floor.spawn.y)).toBeLessThan(30);
+    expect(w.enemies.some((e) => e.bossRoom && ENEMIES[e.type].boss)).toBe(true);
+    expect(w.floor.props.filter((q) => q.kind === 'node').length).toBeGreaterThan(8);
+    expect(w.floor.props.filter((q) => q.kind === 'node').every((q) => !q.open)).toBe(true);
+    const chests = w.floor.props.filter((q) => q.kind === 'chest');
+    expect(chests.length).toBe(chests0);
+    expect(chests.every((q) => q.open && !q.locked)).toBe(true);
+    const c = chests[0], n = w.pickups.length;
+    p.x = c.x; p.y = c.y + 30;
+    run(w, { interact: true });
+    expect(w.pickups.length).toBe(n);
+    expect(p.pack).toEqual({ emberroot: 2 });
+    // saved and loaded part way: still a floor you have cleared before
+    const w2 = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 2)!;
+    expect(w2.floor.again).toBe(true);
+    expect(w2.run.reach).toEqual({ segment: 0, floor: 1 });
+    // climbing back up: the next floor is the one you had reached, so it is as it was (chests and all)
+    enterTower(w, 0, 1);
+    expect(w.floor.again).toBeFalsy();
+    expect(w.floor.props.filter((q) => q.kind === 'chest').some((q) => !q.open)).toBe(true);
+    // home again, and the next climb starts fresh
+    act(w, { type: 'closeMenu' });
+    enterTower(w, 0, 2); enterTower(w, 1, 0);
+    expect(w.run.reach).toEqual({ segment: 1, floor: 0 });
+    expect(w.floor.again).toBeFalsy();
+  });
+
+  it('a save from before the way down loads, and a broken note of how far you got is forgotten', () => {
+    const w = createWorld(3, 'normal');
+    enterTower(w, 0, 2);
+    const data = JSON.parse(JSON.stringify(toSave(w)));
+    delete data.run.run.reach;
+    const w2 = fromSave(migrate(data)!, 1)!;
+    expect(w2.run.reach).toEqual({ segment: 0, floor: 2 });
+    expect(w2.floor.again).toBeFalsy();
+    data.run.run.reach = { segment: 'x', floor: 99 };
+    expect(fromSave(migrate(data)!, 1)!.run.reach).toEqual({ segment: 0, floor: 2 });
   });
 });

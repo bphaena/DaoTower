@@ -99,6 +99,7 @@ function v3to4(d: any): void {
   if (!s || typeof s !== 'object') return;
   for (const p of Array.isArray(s.players) ? s.players : []) if (p && typeof p === 'object' && (!p.pack || typeof p.pack !== 'object')) p.pack = {};
   if (s.run && typeof s.run === 'object' && typeof s.run.gathered !== 'number') s.run.gathered = 0;
+  if (s.run && typeof s.run === 'object' && s.run.reach === undefined) s.run.reach = null;
 }
 
 /** Bring older save formats up to date. Returns null if the data cannot be used. */
@@ -162,6 +163,7 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
   const c = copy(s);
   const w = blankWorld(fightSeed, c.run.difficulty as DifficultyId, copy(data.records), copy(data.vault ?? []));
   w.run = c.run;
+  { const r = w.run.reach as unknown; if (!r || typeof r !== 'object' || !Number.isInteger((r as { segment: unknown }).segment) || !Number.isInteger((r as { floor: unknown }).floor)) w.run.reach = null; }
   w.nextId = Math.max(1, c.nextId | 0);
   c.players.forEach((sp, i) => {
     const p = makePlayer(w, i);

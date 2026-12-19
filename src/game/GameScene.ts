@@ -17,7 +17,7 @@ import { armorName, effectiveStats, gearName, itemName, makeArmor, wornStats } f
 import { T_PATH } from '../sim/map';
 import { fromSave } from '../sim/save';
 import { shade } from '../assets/draw';
-import { allSegmentsCleared, areaAt, areaHint, createWorld, deathRule, enterTower, floorLevel, hideoutOf, interactTarget, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors } from '../sim/sim';
+import { allSegmentsCleared, areaAt, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, hideoutOf, interactTarget, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors } from '../sim/sim';
 import { TEST_HOOKS } from './env';
 import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Action, type Ally, type Enemy, type Gear, type InputCmd, type Player, type PlayerLook, type Prop, type SimEvent, type World } from '../sim/types';
 import type { EndData } from './EndScene';
@@ -854,6 +854,7 @@ export class GameScene extends Phaser.Scene {
         case 'smith': this.wui.text(p.x, p.y - 118, 'BLACKSMITH', 14, '#c8c8d8', 0.5, 1); break;
         case 'storage': this.wui.text(p.x, p.y - 118, 'STORAGE', 14, '#e8c890', 0.5, 1); break;
         case 'node': v.spr.setAlpha(p.open ? 0.25 : 1); break;
+        case 'arrival': if (canGoDown(w) && p.open) this.wui.text(p.x, p.y + 26, '▼ THE WAY BACK DOWN ▼', 12, '#c8b8e0', 0.5, 0, pulse); break;
         case 'workbench': this.wui.text(p.x, p.y - 70, 'WORKBENCH', 14, '#e8c890', 0.5, 1); break;
         case 'towerSmith': this.wui.text(p.x, p.y - 100, keeperName(w, 'smith').toUpperCase(), 12, '#c8c8d8', 0.5, 1); break;
         case 'towerShop': this.wui.text(p.x, p.y - 100, keeperName(w, 'merchant').toUpperCase(), 12, '#ffd23e', 0.5, 1); break;
@@ -976,14 +977,14 @@ export class GameScene extends Phaser.Scene {
     pip(720, 'RIGHT CLICK  kick', p.kickCd, UNARMED.kick.cooldown, 0xffb42e);
     // the belt: what keys 1, 2 and 3 will eat, and how many are left
     p.belt.forEach((id, i) => {
-      const x = 1090 + i * 58, y = H - 64, n = id ? p.pack[id] ?? 0 : 0;
+      const x = 1090 + i * 58, y = H - 86, n = id ? p.pack[id] ?? 0 : 0;
       u.rect(x, y, 50, 50, 0x120a1c, 0.85); u.rect(x, y + 48, 50, 2, id && n ? THINGS[id].color : 0x4a3a5a);
       u.text(x + 4, y + 2, `${i + 1}`, 11, '#c8b8e0');
       if (!id) return;
       u.image(x + 25, y + 26, `res_${id}`, 2.5).setAlpha(n ? (p.beltCd > 0 ? 0.5 : 1) : 0.25);
       u.text(x + 46, y + 36, `${n}`, 12, n ? '#ffffff' : '#7a6a90', 1);
     });
-    (Object.keys(p.buffs) as BuffKind[]).filter((k) => p.buffs[k] > 0).forEach((k, i) => u.text(1262, H - 84 - i * 16, `${BUFFS[k].name}  ${Math.ceil(p.buffs[k])}s`, 12, css(BUFFS[k].color), 1));
+    (Object.keys(p.buffs) as BuffKind[]).filter((k) => p.buffs[k] > 0).forEach((k, i) => u.text(1262, H - 106 - i * 16, `${BUFFS[k].name}  ${Math.ceil(p.buffs[k])}s`, 12, css(BUFFS[k].color), 1));
 
     // guardian health
     const boss = f.bossAwake ? w.enemies.find((e) => e.bossRoom && ENEMIES[e.type].boss) : undefined;

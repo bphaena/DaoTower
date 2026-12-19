@@ -303,6 +303,7 @@ export interface AreaState {
 
 export interface Floor {
   def: FloorDef;
+  again?: boolean; // you have cleared this floor before in this climb and walked back down: its chests are already empty
   w: number; h: number;
   tiles: Uint8Array;
   props: Prop[];
@@ -364,6 +365,7 @@ export interface Run {
   champions: number; chests: number;
   areas: number; // key areas cleared in this life (V3)
   gathered: number; // things gathered in this life (V3 stage 2)
+  reach: { segment: number; floor: number } | null; // the highest floor reached in the land being climbed (null in town): floors below it have been cleared before
   difficulty: DifficultyId;
   segmentsCleared: number;
   year: number;
