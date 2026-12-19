@@ -221,6 +221,7 @@ The owner had the code reviewed outside this project and approved the findings. 
 - Call: the automated test player got wedged on a chest corner on one floor once the layouts shifted. The map was fine (a person steps round); the test player now walks on if it has not moved for three seconds. Its tests were not loosened.
 - Owner, 2026-12-18: **GO for V3 stage 2** ("Sure"). With it: monster blood potions dropped by guardians, to be planned into stage 2.
 - Owner, 2026-12-18 (plan question 4): "The simple pack is fine for now." Stacks of gathered things and consumables only; weapons and armour keep their four slots and storage. The full inventory waits.
+- Owner, 2026-12-18 (plan question 5): crafting happens at one workbench in the town ("A"). No craft spots inside the tower for now.
 - Call (stage 1): a floor you are on is still not saved, so closing the browser mid-floor resets its areas. Only the count of areas cleared is kept, per life.
 
 ## Project

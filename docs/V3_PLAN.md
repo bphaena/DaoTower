@@ -197,7 +197,7 @@ Asked **one at a time**, each when its stage is reached. Defaults are what Claud
 **Stage 2**
 
 4. **How much inventory?** Default: a simple pack for resources and consumables only; weapons and armour keep their four slots and storage. The full inventory the owner described waits. **Answered 2026-12-18: "The simple pack is fine for now."**
-5. **Where does crafting happen?** Default: one workbench in the city, more recipes as the city grows.
+5. **Where does crafting happen?** Default: one workbench in the city, more recipes as the city grows. **Answered 2026-12-18: one workbench in the town ("A").** Craft spots inside the tower can be added later.
 6. **What happens to your pack when you die,** on Normal, Hard and Hardcore? (New, from the review.) No default: the brief only speaks of gear.
 7. **How the new menus are built.** *Answered 2026-12-18: the game's own toolkit, built so it can be swapped later* (the three rules in stage 2).
 
