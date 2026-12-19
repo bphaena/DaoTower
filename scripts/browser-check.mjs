@@ -171,7 +171,8 @@ try {
   await page.mouse.down(); await sleep(250); await shot('fists'); await sleep(900); await page.mouse.up();
   await page.mouse.down({ button: 'right' }); await sleep(120); await shot('kick'); await sleep(500); await page.mouse.up({ button: 'right' });
   // a sword on the ground: look at it, pick it up, swing it
-  await world((w) => { const p = w.players[0]; w.pickups.push({ id: 99001, kind: 'gear', x: p.x, y: p.y, vx: 0, vy: 0, value: 0, age: 1, dead: false, gear: { id: 99002, baseId: 'saber', rarity: 5, slots: ['lifesteal', 'reach', null], rolls: { damage: 1.2, fireRate: 1, magSize: 1, reloadTime: 1.1 }, breakthroughs: 1, durability: 80, mag: 6, reserve: 0, lockSlots: [false, false, false], lockLines: [] } }); });
+  // (on clear ground: where you arrive, with nothing else lying about, so E can only mean the sword)
+  await world((w) => { const p = w.players[0]; p.x = w.floor.spawn.x; p.y = w.floor.spawn.y; w.pickups.length = 0; w.pickups.push({ id: 99001, kind: 'gear', x: p.x, y: p.y, vx: 0, vy: 0, value: 0, age: 1, dead: false, gear: { id: 99002, baseId: 'saber', rarity: 5, slots: ['lifesteal', 'reach', null], rolls: { damage: 1.2, fireRate: 1, magSize: 1, reloadTime: 1.1 }, breakthroughs: 1, durability: 80, mag: 6, reserve: 0, lockSlots: [false, false, false], lockLines: [] } }); });
   await sleep(300); await shot('weapon-on-ground');
   await key('e');
   check(await world((w) => w.players[0].weapon?.baseId === 'saber' && w.players[0].offhand?.baseId === 'dart'), 'Picking up a weapon with an empty hand should keep both');
