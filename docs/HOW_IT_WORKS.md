@@ -252,11 +252,13 @@ The mirror by the wall changes how you look. The house belongs to that world: a 
 
 | Land | You become | Always | Drawback | V: the form |
 |---|---|---|---|---|
-| Demon Lands | True Demon | +15% damage | healing works 25% less on you | hits set enemies on fire (60% of the hit again over 3 seconds) |
-| Lands of the Dead | True Undead | +15% health | 10% slower | every hit heals 2% of your health; you cannot drop below 1 health |
-| Sunken Mire | True Orc | +15% melee and kick damage | ranged weapons waste 15% of their qi | you grow; blows and kicks hit twice as hard and throw enemies back |
-| Silk Deeps | True Spider | +10% speed | 10% less health | 50% faster, leaving webs that slow enemies to under half speed |
-| Black Spire | True Arcane | +20% qi (one shot in six is free) | you take 10% more damage | shots cost no qi and pass through 2 more enemies |
+| Demon Lands | True Demon | +15% damage | healing works 25% less on you | hits set enemies on fire (the whole hit again over 3 seconds) |
+| Lands of the Dead | True Undead | +15% health | 10% slower | every hit heals 4% of your health; you cannot drop below 1 health |
+| Sunken Mire | True Orc | +15% melee and kick damage | ranged weapons waste 15% of their qi | you grow by half; blows and kicks hit 2.5 times as hard and throw enemies twice as far |
+| Silk Deeps | True Spider | +10% speed | 10% less health | 70% faster, leaving wide webs that slow enemies to under a third of their speed |
+| Black Spire | True Arcane | +20% qi (one shot in six is free) | you take 10% more damage | shots cost no qi and pass through 4 more enemies |
+
+The forms were made stronger and louder on 2026-12-19 (owner, after playing the orc: "didn't really notice what it did"; "not everything needs to be a big transformation but it should be obvious"). Pressing V flashes the screen in the form's colour and says in the middle of the screen what the form does; while it lasts a ring of that colour pulses at your feet and its name and seconds left are over your head.
 
 - **To make up for it, enemies are stronger** (owner: "C"): everything in the tower has 10% more health and hits 10% harder than before. And a floor you **walk back down to** is *awakened*: 60% more health and 30% harder hits on everything, and its guardian's weapon is twice as lucky and may be one tier better than that floor normally allows.
 - The game can still be finished without drinking anything: the automated player does it.

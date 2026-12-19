@@ -46,18 +46,19 @@ export interface FormDef {
 export const FORMS: Record<string, FormDef> = {
   demons: { theme: 'demons', blood: 'Blood of the Demon', kind: 'demons', name: 'True Demon', form: 'DEMON FORM', color: 0xff3b1e, damage: 0.15, healing: -0.25, stats: '+15% damage', drawback: 'healing works 25% less on you', power: 'your hits set enemies on fire' },
   undead: { theme: 'undead', blood: 'Blood of the Dead', kind: 'the dead', name: 'True Undead', form: 'UNDEAD FORM', color: 0x3aff7a, health: 0.15, speed: -0.1, stats: '+15% health', drawback: 'you move 10% slower', power: 'your hits heal you, and you cannot drop below 1 health' },
-  swamp: { theme: 'swamp', blood: 'Blood of the Orc', kind: 'orcs and goblins', name: 'True Orc', form: 'ORC FORM', color: 0xa8c83a, melee: 0.15, qi: -0.15, stats: '+15% melee and kick damage', drawback: 'ranged weapons waste 15% of their qi', power: 'you grow, and your blows and kicks hit twice as hard and throw enemies back' },
+  swamp: { theme: 'swamp', blood: 'Blood of the Orc', kind: 'orcs and goblins', name: 'True Orc', form: 'ORC FORM', color: 0xa8c83a, melee: 0.15, qi: -0.15, stats: '+15% melee and kick damage', drawback: 'ranged weapons waste 15% of their qi', power: 'you grow, and your blows and kicks hit far harder and throw enemies back' },
   spiders: { theme: 'spiders', blood: 'Blood of the Spider', kind: 'spiders', name: 'True Spider', form: 'SPIDER FORM', color: 0xc84dff, speed: 0.1, health: -0.1, stats: '+10% speed', drawback: '10% less health', power: 'you move much faster and leave webs that slow enemies' },
   spire: { theme: 'spire', blood: 'Blood of the Arcane', kind: 'the Spire\'s creatures', name: 'True Arcane', form: 'MAGICAL FORM', color: 0x5ac8ff, qi: 0.2, taken: 0.1, stats: '+20% qi', drawback: 'you take 10% more damage', power: 'ranged weapons use no qi and their shots pierce' },
 };
 
-// What the transformation does, while it lasts.
+// What the transformation does, while it lasts. (Owner, 2026-12-19, after playing the orc: "didn't really notice what
+// it did"; "not everything needs to be a big transformation but it should be obvious". All made stronger that day.)
 export const FORM_POWER = {
-  burnFraction: 0.6, burnTime: 3, burnTick: 0.5, // demon: this much of each hit again, as fire, over this long
-  stealOfMax: 0.02, // undead: each hit heals this much of your full health
-  melee: 2, knockback: 1.6, scale: 1.3, // orc
-  speed: 0.5, webEvery: 0.25, webRadius: 44, webLife: 3, webSlow: 0.45, // spider: enemies in a web move at this much of their speed
-  pierce: 2, // magical: this many more enemies a shot goes through
+  burnFraction: 1, burnTime: 3, burnTick: 0.5, // demon: this much of each hit again, as fire, over this long
+  stealOfMax: 0.04, // undead: each hit heals this much of your full health
+  melee: 2.5, knockback: 2, scale: 1.5, // orc
+  speed: 0.7, webEvery: 0.2, webRadius: 60, webLife: 4, webSlow: 0.3, // spider: enemies in a web move at this much of their speed
+  pierce: 4, // magical: this many more enemies a shot goes through
 };
 
 // The owner: "we will need to buff the enemies to compensate" and "C": a little everywhere (TUNING in

@@ -17,7 +17,7 @@ import { armorName, effectiveStats, gearName, itemName, makeArmor, wornStats } f
 import { T_PATH } from '../sim/map';
 import { fromSave } from '../sim/save';
 import { shade } from '../assets/draw';
-import { allSegmentsCleared, areaAt, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, hideoutOf, interactTarget, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
+import { formTimeOf, allSegmentsCleared, areaAt, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, hideoutOf, interactTarget, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
 import { CHIME_COLORS } from '../data/trials';
 import { TEST_HOOKS } from './env';
 import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Action, type Ally, type Enemy, type Gear, type InputCmd, type Player, type PlayerLook, type Prop, type SimEvent, type World } from '../sim/types';
@@ -337,7 +337,7 @@ export class GameScene extends Phaser.Scene {
         if (ev.kind === 'robe' || ev.kind === 'boots') { const a = this.me[ev.kind]; if (a) this.say(armorName(a), a.art ? `you put it on  ·  it carries ${ARTS[a.art].name}${a.slot === 'robe' ? ': press G' : ''}` : 'you put it on', css(rarCol(ev.value)), 2.5); }
         break;
       case 'trueMonster': { const d = FORMS[ev.theme]; playSound(this, 'ascend'); if (ev.tier === 2) { this.say(`ELDER ${d.name.toUpperCase()}`, `Every drop of its elder blood is yours: your ${d.form} is at its strongest`, css(d.color), 6); break; } this.say(`YOU ARE A ${d.name.toUpperCase()}`, `${d.stats}  ·  ${d.drawback}  ·  press V for ${d.form}`, css(d.color), 6); break; }
-      case 'form': { const d = FORMS[ev.theme]; playSound(this, 'shockwave'); this.burst(ev.x, ev.y - 20, d.color, 26, 320); this.float(ev.x, ev.y - 70, d.form, css(d.color), 24, 1400); break; }
+      case 'form': { const d = FORMS[ev.theme]; playSound(this, 'shockwave'); this.burst(ev.x, ev.y - 20, d.color, 26, 320); this.cameras.main.flash(260, (d.color >> 16) & 255, (d.color >> 8) & 255, d.color & 255); this.say(d.form, `For ${Math.round(formTimeOf(this.world.players.find((q) => q.id === ev.playerId) ?? this.world.players[0]))} seconds: ${d.power}`, css(d.color), 3.5); break; }
       case 'bloodAsk': { const d = THINGS[ev.id], old = ev.lost.map((t) => FORMS[t].blood).join(' and '); playSound(this, 'deny'); this.say(`GIVE UP YOUR ${old.toUpperCase()}?`, `${d?.name ?? 'This'} ends all of it. Press the same key again to drink.`, '#ff8a8a', BLOOD.askTime); break; }
       case 'bloodLost': this.float(ev.x, ev.y - 84, `${ev.lost.map((t) => FORMS[t].blood).join(' and ')} leaves you`, '#ff8a8a', 18, 2200); break;
       case 'eat': { const d = THINGS[ev.id], use = USES[ev.id]; playSound(this, 'heal'); if (d) this.float(ev.x, ev.y - 50, use?.buff ? `${d.name}: ${BUFFS[use.buff].name}` : d.name, css(d.color), 18, 1300); this.burst(ev.x, ev.y - 20, d?.color ?? 0x7fe0a0, 8, 160); break; }
@@ -655,6 +655,13 @@ export class GameScene extends Phaser.Scene {
       // transformed: the land's colour, and the orc form is bigger
       const formed = p.form && p.formT > 0 ? FORMS[p.form] : null;
       v.spr.setScale(HERO_SCALE * (formed?.theme === 'swamp' ? FORM_POWER.scale : 1));
+      if (formed && !p.dead) {
+        // obvious while it lasts: a pulsing ring of the form's colour at your feet, its name and seconds over your head
+        const pulse = 0.5 + 0.5 * Math.sin(time / 110);
+        this.wui.image(p.x, p.y - 6, 'fx_glow', 3.2 + pulse * 0.8, formed.color).setAlpha(0.45 + pulse * 0.25);
+        this.wui.g.lineStyle(4, formed.color, 0.5 + pulse * 0.4).strokeEllipse(p.x, p.y + 6, 74 + pulse * 10, 30 + pulse * 4);
+        this.wui.text(p.x, p.y - 108, `${formed.form}  ${Math.ceil(p.formT)}s`, 14, css(formed.color), 0.5, 1);
+      }
       this.flash(v.spr, p.hurtT > 0.12, formed ? formed.color : p.slowT > 0 ? 0x9ab4ff : p.weakT > 0 ? 0xd0a0ff : 0xffffff);
       v.spr.setRotation(p.dashT > 0 ? (p.dashX >= 0 ? 0.35 : -0.35) : 0);
       if (p.dashT > 0 && !p.dead) {
