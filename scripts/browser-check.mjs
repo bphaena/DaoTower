@@ -299,6 +299,62 @@ try {
     await key('v', 500); await shot('transformed');
     check(await world((w) => w.players[0].formT > 0), 'V should transform a true monster');
     await world((w) => { const p = w.players[0]; p.blood = {}; p.form = null; p.formT = 0; p.formCd = 0; p.maxHp = 100000; p.hp = 100000; });
+    // Puzzle rooms (owner, 2026-12-19): find one of each puzzle in this world, look at it, and solve it.
+    await god();
+    const trial = (fn) => world(`(w) => { const f = w.floor, a = f.areas.find((x) => x.activity === 'trial'), t = a.trial, p = w.players[0]; const q = (id) => f.props.find((x) => x.id === id); return (${fn})(w, f, a, t, p, q); }`);
+    const atDoor = () => trial((w, f, a, t, p) => { const i = a.door[1]; p.x = ((i % f.w) + 0.5) * 48; p.y = (Math.floor(i / f.w) + 2.5) * 48; });
+    let puzzles = 0;
+    for (const kind of ['braziers', 'chimes', 'runes', 'stone']) {
+      // (if this world has none of this kind, borrow another world's floors for a moment: only the seed changes)
+      const seed = await world((w) => w.run.seed);
+      let have = await page.evaluate(`window.__dst.findTrial('${kind}')`);
+      for (let s = 1; s < 40 && !have; s++) { await world(`(w) => { w.run.seed = ${s}; }`); have = await page.evaluate(`window.__dst.findTrial('${kind}')`); }
+      check(have, `No ${kind} chamber could be found`);
+      puzzles++;
+      await sleep(900);
+      await world((w) => { w.enemies = w.enemies.filter((e) => e.bossRoom); });
+      check(await trial((w, f, a, t) => !t.solved && !a.doorOpen && a.door.every((i) => f.tiles[i] === 5)), `The ${kind} chamber should start sealed`);
+      await atDoor(); await page.mouse.move(640, 200); await sleep(kind === 'chimes' ? 1500 : 600); await shot(`sealed-${kind}`);
+      if (kind === 'braziers') {
+        const n = await trial((w, f, a, t) => t.pieces.length);
+        for (let i = 0; i < n; i++) {
+          await trial(`(w, f, a, t, p, q) => { const b = q(t.pieces[${i}]); p.x = b.x; p.y = b.y + 48; }`);
+          await sleep(250); if (i === 0) await shot('brazier-unlit'); await key('e', 350); if (i === 0) await shot('brazier-lit');
+        }
+      } else if (kind === 'chimes') {
+        await sleep(2500);
+        const seq = await trial((w, f, a, t) => t.seq);
+        for (const s of seq) { await trial(`(w, f, a, t, p, q) => { const b = q(t.pieces[${s}]); p.x = b.x; p.y = b.y + 48; }`); await sleep(250); await key('e', 350); }
+      } else if (kind === 'runes') {
+        // (step off the tiles first: walking up to the door crossed them)
+        await trial((w, f, a, t, p, q) => { const b = q(t.pieces[7]); p.x = b.x; p.y = b.y + 72; }); await sleep(250);
+        const presses = await trial((w, f, a, t, p, q) => {
+          const mask = (i) => { const r = Math.floor(i / 3), c = i % 3; let m = 1 << i; if (r > 0) m |= 1 << (i - 3); if (r < 2) m |= 1 << (i + 3); if (c > 0) m |= 1 << (i - 1); if (c < 2) m |= 1 << (i + 1); return m; };
+          const start = t.pieces.reduce((m, id, i) => m | ((q(id).open ? 1 : 0) << i), 0);
+          for (let set = 0; set < 512; set++) { let s = start; for (let i = 0; i < 9; i++) if (set & (1 << i)) s ^= mask(i); if (s === 511) return [...Array(9).keys()].filter((i) => set & (1 << i)); }
+          return [];
+        });
+        for (const i of presses) {
+          await trial(`(w, f, a, t, p, q) => { const b = q(t.pieces[${i}]); p.x = b.x; p.y = b.y; }`); await sleep(250);
+          await trial((w, f, a, t, p, q) => { const b = q(t.pieces[7]); p.x = b.x; p.y = b.y + 72; }); await sleep(250);
+        }
+      } else {
+        for (const [dx, dy] of [[0, -1], [-1, 0], [0, 1], [1, 0]]) {
+          await trial(`(w, f, a, t, p, q) => { const b = q(t.stone); p.x = b.x - ${dx} * 48; p.y = b.y - ${dy} * 48; }`);
+          await sleep(250); await key('e', 900);
+          if (dy === -1) await shot('stone-sliding');
+        }
+      }
+      await sleep(400);
+      check(await trial((w, f, a, t) => t.solved && a.doorOpen && w.enemies.filter((e) => e.area === a.id && e.champion).length === 1), `Solving the ${kind} puzzle should open the chamber and wake its warden`);
+      await atDoor(); await sleep(700); await shot(`sealed-${kind}-open`);
+      await world((w) => { w.enemies = w.enemies.filter((e) => e.bossRoom); });
+      await sleep(400);
+      check(await trial((w, f, a, t, p, q) => a.state === 'cleared' && !q(a.chests[0]).locked), 'With the warden gone the chamber should be cleared and its chest unsealed');
+      await world(`(w) => { w.run.seed = ${seed}; }`);
+    }
+    check(puzzles === 4, 'All four kinds of puzzle room should have been checked');
+    await world((w) => { w.run.reach = { segment: 0, floor: 1 }; });
     await page.evaluate('window.__dst.enterTower(0, 0)'); await sleep(900);
   }
 

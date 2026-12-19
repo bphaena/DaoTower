@@ -11,6 +11,7 @@ import { ENEMIES } from '../data/enemies';
 import { THEMES, TILESETS } from '../data/floors';
 import { FURNITURE_IDS } from '../data/house';
 import { THINGS } from '../data/recipes';
+import { CHIME_COLORS } from '../data/trials';
 import { FLOOR_RESOURCE, RESOURCES } from '../data/resources';
 import { WEAPON_BASES } from '../data/weapons';
 import * as D from './draw';
@@ -162,6 +163,11 @@ function build(): Record<string, ImageAsset> {
   for (const id of Object.keys(ARMOR_BASES)) m[`arm_${id}`] = gen(16, 16, T.armorIcon(id));
   // things to gather: each one's small picture, the spot it is gathered from, and a pack left on the ground
   m.prop_workbench = gen(26, 22, T.workbench);
+  // the pieces of a puzzle room's puzzle
+  m.prop_brazier_off = gen(16, 24, T.brazier(false)); m.prop_brazier_on = gen(16, 24, T.brazier(true));
+  CHIME_COLORS.forEach((col, i) => { m[`prop_chime_${i}`] = gen(14, 28, T.chime(col)); });
+  m.prop_rune_off = gen(16, 16, T.rune(false)); m.prop_rune_on = gen(16, 16, T.rune(true));
+  m.prop_plate = gen(16, 16, T.plate); m.prop_stone = gen(18, 20, T.stone);
   for (const d of Object.values(THINGS)) m[`res_${d.id}`] = gen(12, 12, T.resIcon(d.kind, d.color));
   for (const id of Object.values(FLOOR_RESOURCE)) m[`prop_node_${id}`] = gen(18, 18, T.nodeProp(RESOURCES[id].kind, RESOURCES[id].color));
   m.pick_pack = gen(14, 14, T.bundle);
@@ -217,6 +223,14 @@ export const SOUNDS: Record<string, SoundAsset> = {
   beamCharge: synth(n('sine', 300, 1800, 0.9, 0.1), n('sawtooth', 150, 900, 0.9, 0.05)),
   pause: synth(n('sine', 520, 390, 0.1, 0.1)),
   menu: synth(n('sine', 660, 880, 0.08, 0.1)),
+  // a puzzle room's puzzle: four chimes, a brazier catching, a stone sliding and stopping
+  chime0: synth(n('sine', 523, 523, 0.45, 0.16), n('sine', 1046, 1046, 0.2, 0.05)),
+  chime1: synth(n('sine', 659, 659, 0.45, 0.16), n('sine', 1318, 1318, 0.2, 0.05)),
+  chime2: synth(n('sine', 784, 784, 0.45, 0.16), n('sine', 1568, 1568, 0.2, 0.05)),
+  chime3: synth(n('sine', 1047, 1047, 0.45, 0.16), n('sine', 2094, 2094, 0.2, 0.05)),
+  ignite: synth(n('noise', 0, 0, 0.3, 0.14), n('sine', 220, 520, 0.25, 0.1)),
+  slide: synth(n('noise', 0, 0, 0.35, 0.08), n('sine', 90, 70, 0.35, 0.12)),
+  thud: synth(n('sine', 120, 50, 0.16, 0.3), n('noise', 0, 0, 0.08, 0.12)),
   buy: synth(n('sine', 880, 880, 0.06, 0.12), n('sine', 1320, 1320, 0.12, 0.12, 0.07)),
   repair: synth(n('square', 1400, 1400, 0.04, 0.12), n('square', 1100, 1100, 0.04, 0.12, 0.14), n('square', 1400, 1400, 0.06, 0.12, 0.28)),
   deny: synth(n('square', 160, 120, 0.15, 0.1)),

@@ -44,15 +44,15 @@ export function roomCells(w: number, h: number): Cells {
 
 // ---------------------------------------------------------------- stamping an area
 
-function stamp(g: Ground, kind: AreaKind, ox: number, oy: number, room: Rect | null): AreaState {
-  const t = AREA_TEMPLATES[kind], spec = LAND_AREAS[g.def.theme]?.[kind];
+function stamp(g: Ground, kind: AreaKind, ox: number, oy: number, room: Rect | null, rows = AREA_TEMPLATES[kind].rows): AreaState {
+  const t = { ...AREA_TEMPLATES[kind], rows }, spec = LAND_AREAS[g.def.theme]?.[kind];
   const tw = t.rows[0].length, th = t.rows.length;
   const set = (x: number, y: number, v: number) => { g.tiles[y * g.w + x] = v; };
   const rect = room ?? { tx: ox, ty: oy, w: tw, h: th };
   const a: AreaState = {
     id: g.floor.areas.length, kind, name: spec?.name ?? kind, activity: t.activity, hidden: !!t.hidden,
     tx: rect.tx, ty: rect.ty, w: rect.w, h: rect.h, x: (rect.tx + rect.w / 2) * TILE, y: (rect.ty + rect.h / 2) * TILE,
-    state: 'untouched', spots: [], nodes: [], chests: [], shrine: -1, door: [], doorOpen: false, wave: 0, waveT: 0,
+    state: 'untouched', spots: [], nodes: [], chests: [], shrine: -1, door: [], marks: [], doorOpen: false, wave: 0, waveT: 0,
   };
   g.floor.areas.push(a);
   if (room) for (let y = room.ty; y < room.ty + room.h; y++) for (let x = room.tx; x < room.tx + room.w; x++) set(x, y, T_FLOOR);
@@ -64,11 +64,13 @@ function stamp(g: Ground, kind: AreaKind, ox: number, oy: number, room: Rect | n
     else if (ch === 'e' || ch === 'L') a.spots.push({ x: center(x), y: center(y), leader: ch === 'L' });
     else if (ch === 'r') a.nodes.push({ x: center(x), y: center(y) });
     else if (ch === 'D') a.door.push(y * g.w + x);
+    else if (ch === 'P' || ch === 'K' || ch === 'G' || ch === 'i') a.marks.push({ c: ch, tx: x, ty: y });
     else if (ch === 'C') {
       const p = g.addProp('chest', x, y);
       p.area = a.id;
-      p.locked = t.activity === 'clear' || t.activity === 'seal' || t.activity === 'ambush';
+      p.locked = t.activity === 'clear' || t.activity === 'seal' || t.activity === 'ambush' || t.activity === 'trial';
       if (t.activity === 'vault') p.rich = true;
+      if (t.activity === 'trial') p.grand = true;
       a.chests.push(p.id);
     } else if (ch === 'S') {
       const p = g.addProp('shrine', x, y);
@@ -171,8 +173,17 @@ export function layoutRooms(g: Ground, doorTile: { tx: number; ty: number } | nu
  * without one is laid out exactly as it was before there were any.
  */
 export function layoutHideout(g: Ground, seed: number, rooms: boolean): void {
+  tuck(g, seed, rooms, 'hideout', AREA_TEMPLATES.hideout.rows);
+}
+
+/** A puzzle room is tucked away the same way (which room it is depends on its puzzle: src/data/trials.ts). */
+export function layoutTrial(g: Ground, seed: number, rooms: boolean, rows: string[]): void {
+  tuck(g, seed, rooms, 'trial', rows);
+}
+
+function tuck(g: Ground, seed: number, rooms: boolean, kind: AreaKind, rows: string[]): void {
   const { w, h, tiles } = g, rng = new Rng(seed);
-  const t = AREA_TEMPLATES.hideout, tw = t.rows[0].length, th = t.rows.length;
+  const tw = rows[0].length, th = rows.length;
   const m = rooms ? 2 : HIDEOUT.fromRoad;
   let best: { x: number; y: number } | null = null, bestD = -1, found = 0;
   for (let tries = 0; tries < 1500 && found < 12; tries++) {
@@ -191,7 +202,7 @@ export function layoutHideout(g: Ground, seed: number, rooms: boolean): void {
     const d = Math.min(Math.hypot(cx - g.spawn.tx, cy - g.spawn.ty), ...g.floor.areas.map((a) => Math.hypot(a.tx + a.w / 2 - cx, a.ty + a.h / 2 - cy)));
     if (d > bestD) { bestD = d; best = { x, y }; }
   }
-  if (best) stamp(g, 'hideout', best.x, best.y, null);
+  if (best) stamp(g, kind, best.x, best.y, null, rows);
 }
 
 // ---------------------------------------------------------------- roads and corridors

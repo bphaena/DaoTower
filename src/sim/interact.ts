@@ -11,6 +11,9 @@ import { WAY_DOWN } from '../data/balance';
 import { craft, recipeOf } from './crafting';
 import { gatherNode } from './gather';
 import { keeperName, smithMarkup } from './hideout';
+import { TRIAL } from '../data/trials';
+import { RARITY_MAX } from '../data/rarities';
+import { trialLabel, useTrialProp } from './trials';
 import { addToPack, takeBundle } from './inventory';
 import { THINGS } from '../data/recipes';
 import { applyArmorRefine, applyRefine, armorName, effectiveStats, equip, gearName, giveGear, isArmor, levelLuck, rarityCap, refineCostOf, refreshMaxHp, rollArmorRefine, rollItem, rollRefine, toggleArmorSeal, toggleSeal, wear } from './gear';
@@ -70,6 +73,8 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
       label = 'use the WORKBENCH';
     } else if (q.kind === 'node') {
       label = q.open ? undefined : `gather ${(THINGS[q.look ?? '']?.name ?? 'what grows here').toUpperCase()}`;
+    } else if (q.kind === 'brazier' || q.kind === 'chime' || q.kind === 'stone') {
+      label = trialLabel(w, q);
     } else if (q.kind === 'towerSmith') {
       label = `see the ${keeperName(w, 'smith').toUpperCase()}`;
     } else if (q.kind === 'towerShop') {
@@ -120,6 +125,7 @@ export function interact(w: World, p: Player): void {
     case 'workbench': openMenu(w, p, 'craft', prop); break;
     case 'arrival': goDown(w); break;
     case 'node': gatherNode(w, p, prop); break;
+    case 'brazier': case 'chime': case 'stone': useTrialProp(w, p, prop); break;
     case 'towerSmith': openMenu(w, p, 'smith', prop); break;
     case 'towerShop': openMenu(w, p, 'merchant', prop); break;
     case 'worldGate': openMenu(w, p, 'rebirth', prop); break;
@@ -139,7 +145,7 @@ export function interact(w: World, p: Player): void {
 /** Why a sealed chest will not open yet. */
 function chestHint(w: World, q: Prop): string {
   const a = w.floor.areas[q.area ?? -1];
-  return !a ? 'it will not open' : a.activity === 'seal' ? 'defeat the keepers of the shrine' : a.activity === 'ambush' ? 'survive the ambush' : `clear the ${a.name}`;
+  return !a ? 'it will not open' : a.activity === 'seal' ? 'defeat the keepers of the shrine' : a.activity === 'ambush' ? 'survive the ambush' : a.activity === 'trial' ? 'defeat the warden' : `clear the ${a.name}`;
 }
 
 /** A treasure chest: gems, and often a weapon, a robe or boots. A vault's chest always holds one, and a luckier one. */
@@ -148,11 +154,12 @@ export function openChest(w: World, prop: Prop): void {
   if (prop.locked) { w.events.push({ type: 'sound', name: 'deny' }); return; }
   prop.open = true;
   const rng = rngOf(w), level = w.floor.def.level ?? 1;
-  const luck = DROPS.chestLuck * (prop.rich ? AREAS.vaultLuck : 1);
+  const luck = DROPS.chestLuck * (prop.rich ? AREAS.vaultLuck : prop.grand ? TRIAL.chestLuck : 1);
+  const cap = Math.min(RARITY_MAX, rarityCap(level) + (prop.grand ? TRIAL.chestCap : 0));
   w.run.chests++;
-  dropGems(w, prop.x, prop.y + 30, DROPS.chestGems * (1 + (level - 1) * DROPS.chestGemsPerLevel) * rng.range(0.7, 1.4), 90);
-  if (prop.rich || rng.chance(DROPS.chestGearChance)) {
-    const pk = dropItem(w, prop.x, prop.y + 40, rollItem(newId(w), rng, levelLuck(level, luck), rarityCap(level)), 0);
+  dropGems(w, prop.x, prop.y + 30, DROPS.chestGems * (1 + (level - 1) * DROPS.chestGemsPerLevel) * rng.range(0.7, 1.4) * (prop.grand ? TRIAL.chestGems : 1), 90);
+  if (prop.rich || prop.grand || rng.chance(DROPS.chestGearChance)) {
+    const pk = dropItem(w, prop.x, prop.y + 40, rollItem(newId(w), rng, levelLuck(level, luck), cap), 0);
     pk.vx = 0; pk.vy = 0;
   } else spawnPickup(w, 'qi', prop.x, prop.y + 30, 1, undefined, 60);
   w.events.push({ type: 'chest', x: prop.x, y: prop.y });

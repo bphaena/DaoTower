@@ -13,10 +13,13 @@
 //   C        a chest                         S   the shrine (a seal)
 //   D        a vault door (locked)           r   a resource will be here (stage 2)
 //   B        a blacksmith stands here        M   a merchant stands here (the hidden market)
+//   P K G i  the pieces of a puzzle room's puzzle (src/data/trials.ts)
+
+import { TRIAL_ROOMS } from './trials';
 
 // what there is to do in an area
-export type AreaActivity = 'clear' | 'ambush' | 'seal' | 'vault' | 'elite' | 'haven';
-export type AreaKind = 'camp' | 'shrine' | 'nest' | 'hall' | 'arena' | 'vault' | 'hideout';
+export type AreaActivity = 'clear' | 'ambush' | 'seal' | 'vault' | 'elite' | 'haven' | 'trial';
+export type AreaKind = 'camp' | 'shrine' | 'nest' | 'hall' | 'arena' | 'vault' | 'hideout' | 'trial';
 export type Side = 'N' | 'S' | 'E' | 'W';
 
 export interface AreaTemplate {
@@ -141,6 +144,8 @@ export const AREA_TEMPLATES: Record<AreaKind, AreaTemplate> = {
       '####...####',
     ],
   },
+  // a puzzle room: a puzzle opens it, a warden waits inside (owner, 2026-12-19). Its room depends on the puzzle: src/data/trials.ts
+  trial: { activity: 'trial', gates: ['S'], hidden: true, rows: TRIAL_ROOMS.braziers },
 };
 
 /** What a player is told on walking into an area, by what there is to do there. */
@@ -151,6 +156,7 @@ export const ACTIVITY_HINT: Record<AreaActivity, string> = {
   vault: 'Locked. A champion on this floor holds the key',
   elite: 'A champion waits here. Beat it, or walk on by',
   haven: 'A smith and a merchant, hiding from the tower. Walk up and press E',
+  trial: 'Sealed. Something on this floor opens it',
 };
 
 /** One land's version of a kind of area: its name there, and who lives in it. */
@@ -183,6 +189,8 @@ function standard(r: Roles, names: Record<Exclude<AreaKind, 'hideout'>, string>,
     vault: { name: names.vault, enemies: [r.lunger, r.bomber] },
     // nobody to fight: the two who keep it
     hideout: { ...hide, enemies: [] },
+    // a puzzle room holds one warden, alone: the land's biggest, and a champion
+    trial: { name: names.trial, enemies: [r.ringer], leader: r.ringer, champion: true },
   };
   for (const k of Object.keys(over) as AreaKind[]) base[k] = { ...base[k], ...over[k] };
   return base;
@@ -191,31 +199,31 @@ function standard(r: Roles, names: Record<Exclude<AreaKind, 'hideout'>, string>,
 export const LAND_AREAS: Record<string, Record<AreaKind, AreaSpec>> = {
   demons: standard(
     { lobber: 'imp', lunger: 'hellhound', fanner: 'cultist', bomber: 'witch', ringer: 'brute', swarmer: 'fiendling' },
-    { camp: 'Raider Camp', shrine: 'Blood Shrine', nest: 'Hound Pit', hall: 'Ruined Hall', arena: 'Fighting Pit', vault: 'Brimstone Vault' },
+    { camp: 'Raider Camp', shrine: 'Blood Shrine', nest: 'Hound Pit', hall: 'Ruined Hall', arena: 'Fighting Pit', vault: 'Brimstone Vault', trial: 'Chained Gate' },
     { name: 'Cinder Market', smith: 'Demon Blacksmith', merchant: 'Horned Pedlar' },
     { nest: { enemies: ['hellhound', 'fiendling', 'hellhound', 'fiendling', 'hellhound', 'fiendling'] } },
   ),
   undead: standard(
     { lobber: 'bonearcher', lunger: 'ghoul', fanner: 'wraith', bomber: 'plaguebearer', ringer: 'deathknight', swarmer: 'skeleton' },
-    { camp: 'Grave Camp', shrine: 'Soul Shrine', nest: 'Open Graves', hall: 'Fallen Chapel', arena: 'Duelling Ground', vault: 'Sealed Crypt' },
+    { camp: 'Grave Camp', shrine: 'Soul Shrine', nest: 'Open Graves', hall: 'Fallen Chapel', arena: 'Duelling Ground', vault: 'Sealed Crypt', trial: 'Bricked Tomb' },
     { name: 'Grave Market', smith: 'Bone Smith', merchant: 'Skeleton Trader' },
     { camp: { enemies: ['bonehound', 'bonearcher', 'ghoul', 'bonearcher'], leader: 'ghoul' }, hall: { enemies: ['wraith', 'bonearcher', 'wraith', 'plaguebearer'] } },
   ),
   swamp: standard(
     { lobber: 'slinger', lunger: 'warg', fanner: 'shaman', bomber: 'sapper', ringer: 'crusher', swarmer: 'runt' },
-    { camp: 'Goblin Camp', shrine: 'Bog Totem', nest: 'Warg Den', hall: 'Drum Hall', arena: 'Orc Ring', vault: 'Loot Hoard' },
+    { camp: 'Goblin Camp', shrine: 'Bog Totem', nest: 'Warg Den', hall: 'Drum Hall', arena: 'Orc Ring', vault: 'Loot Hoard', trial: 'Drowned Door' },
     { name: 'Bog Market', smith: 'Orc Tinker', merchant: 'Goblin Fence' },
     { nest: { enemies: ['warg', 'runt', 'warg', 'runt', 'warg', 'runt'] }, vault: { enemies: ['sapper', 'sapper'] } },
   ),
   spiders: standard(
     { lobber: 'spitter', lunger: 'cavespider', fanner: 'weaver', bomber: 'venomsac', ringer: 'silkguard', swarmer: 'spiderling' },
-    { camp: "Hunters' Camp", shrine: 'Silk Altar', nest: 'Egg Nest', hall: 'Woven Hall', arena: 'Web Arena', vault: 'Cocoon Vault' },
+    { camp: "Hunters' Camp", shrine: 'Silk Altar', nest: 'Egg Nest', hall: 'Woven Hall', arena: 'Web Arena', vault: 'Cocoon Vault', trial: 'Silk-Bound Hollow' },
     { name: 'Silk Market', smith: 'Chitin Smith', merchant: 'Silk Trader' },
     { camp: { enemies: ['cavespider', 'spitter', 'cavespider', 'spitter'], leader: 'cavespider' }, nest: { enemies: ['spiderling', 'spiderling', 'spiderling', 'spiderling', 'spiderling', 'cavespider'], speed: 1.25 } },
   ),
   spire: standard(
     { lobber: 'apprentice', lunger: 'armor', fanner: 'hexer', bomber: 'alchemist', ringer: 'golem', swarmer: 'homunculus' },
-    { camp: 'Guard Post', shrine: 'Rune Shrine', nest: 'Vat Room', hall: 'Lecture Hall', arena: 'Proving Circle', vault: 'Locked Study' },
+    { camp: 'Guard Post', shrine: 'Rune Shrine', nest: 'Vat Room', hall: 'Lecture Hall', arena: 'Proving Circle', vault: 'Locked Study', trial: 'Warded Chamber' },
     { name: 'Back Room', smith: 'Rune Smith', merchant: 'Runaway Apprentice' },
     { camp: { enemies: ['armor', 'apprentice', 'armor', 'apprentice'], leader: 'armor' }, hall: { enemies: ['hexer', 'apprentice', 'hexer', 'apprentice'] } },
   ),

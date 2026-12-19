@@ -84,6 +84,41 @@ export const nodeProp = (kind: string, color: number): Painter => outlined(18, 1
   }
 });
 
+/** A brazier of a puzzle room's puzzle (16 x 24): a bronze bowl on a stand, cold or burning. */
+export const brazier = (lit: boolean): Painter => outlined(16, 24, (c) => {
+  r(c, 6, 14, 4, 7, '#5a4a3a'); r(c, 3, 21, 10, 2, '#3a2e24'); r(c, 4, 20, 8, 1, '#6a5a48');
+  r(c, 1, 10, 14, 4, '#8a6a2c'); r(c, 1, 10, 14, 1, '#c9a23a'); r(c, 3, 14, 10, 1, '#5a4218');
+  if (lit) { r(c, 3, 5, 10, 5, '#ff7a2e'); r(c, 5, 2, 6, 4, '#ffb42e'); r(c, 7, 0, 2, 3, '#ffe89a'); r(c, 6, 6, 4, 3, '#ffe89a'); r(c, 2, 7, 1, 2, '#ff5a1e'); r(c, 13, 6, 1, 2, '#ff5a1e'); }
+  else { r(c, 3, 8, 10, 2, '#2a2430'); r(c, 5, 7, 3, 1, '#3a3444'); r(c, 9, 7, 2, 1, '#3a3444'); }
+});
+
+/** A chime of a puzzle room's puzzle (14 x 28): a bell hung in a wooden frame, in its own colour. */
+export const chime = (color: number): Painter => outlined(14, 28, (c) => {
+  const lite = shade(color, 1.35), dark = shade(color, 0.6);
+  r(c, 1, 2, 2, 25, '#6a4218'); r(c, 11, 2, 2, 25, '#6a4218'); r(c, 0, 1, 14, 2, '#8a5a24'); r(c, 0, 26, 4, 2, '#4a2e10'); r(c, 10, 26, 4, 2, '#4a2e10');
+  r(c, 6, 3, 2, 3, '#c8c8d8');
+  r(c, 4, 6, 6, 3, color); r(c, 3, 9, 8, 8, color); r(c, 4, 7, 2, 8, lite); r(c, 3, 16, 8, 1, dark); r(c, 6, 17, 2, 3, '#c9a23a');
+});
+
+/** A rune tile of a puzzle room's puzzle (16 x 16, lies flat): dark, or lit. */
+export const rune = (lit: boolean): Painter => (c) => {
+  r(c, 0, 0, 16, 16, lit ? '#2a3a5c' : '#1a1622'); r(c, 1, 1, 14, 14, lit ? '#3a5a8c' : '#241e30');
+  const k = lit ? '#bfe8ff' : '#4a4260';
+  r(c, 7, 3, 2, 10, k); r(c, 4, 5, 8, 2, k); r(c, 4, 10, 3, 2, k); r(c, 10, 9, 2, 3, k);
+  if (lit) { r(c, 7, 5, 2, 2, '#ffffff'); r(c, 1, 1, 14, 1, '#5a8acc'); }
+};
+
+/** The mark a puzzle's stone must rest on (16 x 16, lies flat). */
+export const plate: Painter = (c) => {
+  r(c, 1, 1, 14, 14, '#3a2e10'); r(c, 2, 2, 12, 12, '#c9a23a'); r(c, 4, 4, 8, 8, '#3a2e10'); r(c, 6, 6, 4, 4, '#ffe89a');
+};
+
+/** The stone of a sliding puzzle (18 x 20): a squared block, carved. */
+export const stone: Painter = outlined(18, 20, (c) => {
+  r(c, 1, 3, 16, 16, '#6a6a7a'); r(c, 1, 3, 16, 3, '#9a9aac'); r(c, 1, 16, 16, 3, '#44444f'); r(c, 1, 3, 2, 16, '#82828f');
+  r(c, 6, 8, 6, 1, '#c9a23a'); r(c, 6, 13, 6, 1, '#c9a23a'); r(c, 6, 8, 1, 6, '#c9a23a'); r(c, 11, 8, 1, 6, '#c9a23a'); r(c, 8, 10, 2, 2, '#ffe89a');
+});
+
 /** The workbench in town (26 x 22): a table with a pot, a board and a knife. */
 export const workbench: Painter = outlined(26, 22, (c) => {
   r(c, 1, 9, 24, 4, '#a87234'); r(c, 1, 9, 24, 1, '#c89a54'); r(c, 2, 13, 3, 8, '#6a4218'); r(c, 21, 13, 3, 8, '#6a4218'); r(c, 5, 15, 16, 2, '#6a4218');

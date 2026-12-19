@@ -10,6 +10,7 @@
 //   gather.ts    things to gather on a floor; inventory.ts  the pack they go into
 //   belt.ts      eating from keys 1 to 3; crafting.ts  the workbench
 //   blood.ts     what monster blood is worth (sums only); forms.ts  drinking it, the true monster, transforming
+//   trials.ts    the puzzle rooms some tower floors have: which floors, which puzzle, and running it
 //   hideout.ts   the hidden market some tower floors have: which floors, its wares, its smith's prices
 
 import { DIFFICULTIES, PLAYER } from '../data/balance';
@@ -20,6 +21,7 @@ import { resetEnemy, separateEnemies, stepEnemy } from './enemies';
 import { refreshMaxHp } from './gear';
 import { stepPickups, stepProps } from './interact';
 import { stepBlood } from './forms';
+import { stepTrials } from './trials';
 import { dropPack } from './inventory';
 import { tileAtWorld, tileHeight } from './map';
 import { stepPlayer } from './player';
@@ -43,6 +45,7 @@ export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): voi
     for (const e of w.enemies) if (!e.dead) stepEnemy(w, e, dt);
     separateEnemies(w);
     stepAllies(w, dt);
+    stepTrials(w, dt);
     stepAreas(w, dt);
   }
   stepProjectiles(w, dt);
@@ -125,6 +128,7 @@ function resolveDeath(w: World): void {
 export * from './world';
 export { areaAt, areaHint, questAreas } from './areas';
 export { hideoutOf, keeperName, smithMarkup } from './hideout';
+export { braziersLit, trialOf } from './trials';
 export { floorResource } from './gather';
 export { canGoDown, goDown } from './world';
 export { setBelt, useBelt, worthEating } from './belt';

@@ -2,6 +2,7 @@
 // this folder (src/sim) is pure game rules so it can later run on a server, or under a 3D screen.
 
 import type { AreaActivity } from '../data/areas';
+import type { TrialKind } from '../data/trials';
 import type { DifficultyId } from '../data/balance';
 import type { FloorDef } from '../data/floors';
 import type { StatLine } from '../data/weapons';
@@ -265,6 +266,7 @@ export type PropKind =
   | 'shrine' // the sealed shrine of a key area
   | 'workbench' // in town: turns what you gathered into food and qi fruits
   | 'node' // a gathering spot in a key area (look = the resource; open = gathered)
+  | 'brazier' | 'chime' | 'rune' | 'stone' | 'plate' // the pieces of a puzzle room's puzzle (open = lit / the stone rests on the plate)
   | 'towerSmith' | 'towerShop' // the hidden market: a blacksmith and a merchant inside the tower
   | 'home' | 'door' | 'mirror' | 'furniture' // your house
   | 'stele' | 'worldGate' | 'altar'; // the Heavenly Realm
@@ -277,6 +279,7 @@ export interface Prop {
   locked?: boolean; // a chest that will not open until its area is cleared
   area?: number; // the key area this belongs to
   rich?: boolean; // a vault's chest: luckier
+  grand?: boolean; // the chest behind a puzzle room's warden: luckier still, and it may hold a tier the floor cannot drop
   look?: string; // npc: which character picture. furniture: which piece. node: which resource
   // refining furnace state
   refineT?: number;
@@ -286,13 +289,29 @@ export interface Prop {
   lastBreakthrough?: boolean;
 }
 
+// The puzzle of a puzzle room (src/sim/trials.ts). Plain numbers, like everything on a floor.
+export interface TrialState {
+  kind: TrialKind;
+  solved: boolean;
+  pieces: number[]; // prop ids, in order: the braziers, the chimes, or the rune tiles
+  seq: number[]; // chimes: the tune (which chime, by its place in `pieces`)
+  at: number; // chimes: how many notes have been struck right so far
+  showI: number; // chimes: the next note of the tune to play (-1 = it is not playing)
+  showT: number; // chimes: time until that note
+  heard: boolean; // chimes: the tune has played for whoever is standing there
+  stood: boolean[]; // runes: is someone standing on each tile (so a step counts once)
+  stone: number; plate: number; // stone: prop ids of the stone and of the mark (-1 = none)
+  stoneAt: number; // stone: the tile it rests on, or is sliding to
+  ice: number[]; // stone: the tiles it can slide over
+}
+
 // A key area of a tower floor: a hand-designed place with something to do in it (V3 stage 1).
 export interface AreaState {
   id: number; // its place in floor.areas
   kind: string; // which entry of the land's set (src/data/areas.ts)
   name: string;
   activity: AreaActivity;
-  hidden: boolean; // the hidden market: not on the map until someone walks in
+  hidden: boolean; // the hidden market, a puzzle room: not on the map until someone walks in
   tx: number; ty: number; w: number; h: number; // in tiles
   x: number; y: number; // its middle, in world pixels
   state: 'untouched' | 'entered' | 'cleared'; // stories attach to this (stage 7)
@@ -300,7 +319,9 @@ export interface AreaState {
   nodes: { x: number; y: number }[]; // where resources will be (stage 2)
   chests: number[]; // prop ids
   shrine: number; // prop id, or -1
-  door: number[]; // tile indexes of a vault's door
+  door: number[]; // tile indexes of a vault's door, or a puzzle room's
+  marks: { c: string; tx: number; ty: number }[]; // the lettered spots of a puzzle room's puzzle
+  trial?: TrialState; // a puzzle room: its puzzle
   doorOpen: boolean;
   wave: number; // ambush: waves sent so far
   waveT: number; // ambush: time until the next wave
@@ -411,7 +432,8 @@ export type SimEvent =
   | { type: 'chest'; x: number; y: number }
   | { type: 'cut'; x: number; y: number } // a blade cut a shot out of the air
   | { type: 'riposte'; x: number; y: number }
-  | { type: 'area'; id: number; what: 'entered' | 'cleared' | 'ambush' | 'key' | 'vault' }
+  | { type: 'area'; id: number; what: 'entered' | 'cleared' | 'ambush' | 'key' | 'vault' | 'warden' }
+  | { type: 'puzzle'; what: 'brazier' | 'chime' | 'wrong' | 'rune' | 'stone' | 'thud' | 'solved'; x: number; y: number; n?: number; of?: number } // a puzzle room's puzzle
   | { type: 'gather'; id: string; n: number; x: number; y: number; playerId: number } // something went into a pack
   | { type: 'trueMonster'; theme: string; playerId: number }
   | { type: 'form'; theme: string; x: number; y: number; playerId: number }

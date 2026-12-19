@@ -7,6 +7,7 @@
 //   elite  - one champion and its seconds. Optional. It holds the key to the floor's vault
 //   vault  - locked until the key comes near; emptied, it is cleared
 //   haven  - the hidden market: nothing to fight and nothing to clear (src/sim/hideout.ts)
+//   trial  - a puzzle room: a puzzle opens it (src/sim/trials.ts), then its warden wakes. Optional
 
 import { ACTIVITY_HINT, AREAS, LAND_AREAS, type AreaKind } from '../data/areas';
 import { CULTIVATION, POPULATION, TILE } from '../data/balance';
@@ -16,6 +17,8 @@ import { blocked, dist, gainXp, openGround, rngOf, spawnPickup } from './core';
 import { makeChampion, spawnEnemy } from './enemies';
 import { placeNodes } from './gather';
 import { stockHideout } from './hideout';
+import { TRIAL } from '../data/trials';
+import { placeTrial, trialHint } from './trials';
 import { inArea } from './layout';
 import { randomOpenSpot } from './map';
 import type { Rng } from './rng';
@@ -45,7 +48,7 @@ export function populateFloor(w: World, rng: Rng): void {
   }
 
   // The key areas. An ambush shows nothing until it is sprung.
-  for (const a of f.areas) if (a.activity !== 'ambush' && a.activity !== 'haven') fillArea(w, a, 1, rng);
+  for (const a of f.areas) if (a.activity !== 'ambush' && a.activity !== 'haven' && a.activity !== 'trial') fillArea(w, a, 1, rng);
   // a vault with no champion on the floor to hold its key simply stands open
   if (!f.areas.some((a) => a.activity === 'elite')) for (const a of f.areas) if (a.activity === 'vault') openVault(w, a);
 
@@ -73,6 +76,8 @@ export function populateFloor(w: World, rng: Rng): void {
   stockHideout(w);
   // things to gather, on the spots the areas keep for them
   placeNodes(w);
+  // and the puzzle of the puzzle room, if this floor has one
+  placeTrial(w);
 }
 
 /** Put an area's enemies on their spots. `share` = how much of the area comes (an ambush sends it in waves). */
@@ -105,7 +110,7 @@ function fillArea(w: World, a: AreaState, share: number, rng: Rng): Enemy[] {
   }
   const lead = a.spots.find((s) => s.leader);
   if (lead && share >= 1) {
-    const e = add(pick(spec.leader ?? spec.enemies[0]), lead.x, lead.y, level + (a.activity === 'elite' ? AREAS.eliteLevels : 0));
+    const e = add(pick(spec.leader ?? spec.enemies[0]), lead.x, lead.y, level + (a.activity === 'elite' ? AREAS.eliteLevels : a.activity === 'trial' ? TRIAL.warden.levels : 0));
     if (spec.champion) makeChampion(e);
   }
   return out;
@@ -189,6 +194,20 @@ export function stepAreas(w: World, dt: number): void {
         }
         break;
       }
+      case 'trial': {
+        if (!a.trial?.solved) break;
+        if (a.wave === 0) {
+          // the seal breaks: the door opens and the warden wakes
+          a.wave = 1;
+          openVault(w, a);
+          for (const e of fillArea(w, a, 1, rngOf(w))) {
+            e.maxHp = Math.round(e.maxHp * TRIAL.warden.hp); e.hp = e.maxHp;
+            e.mods.damage *= TRIAL.warden.damage;
+          }
+          w.events.push({ type: 'area', id: a.id, what: 'warden' });
+        } else if (alive[a.id] === 0) clearArea(w, a);
+        break;
+      }
       case 'vault': {
         if (!a.doorOpen) {
           if (f.keys <= 0 || !a.door.length) break;
@@ -209,9 +228,9 @@ function inArea1(a: AreaState, x: number, y: number): boolean {
   return tx >= a.tx && tx < a.tx + a.w && ty >= a.ty && ty < a.ty + a.h;
 }
 
-/** The areas of a floor that have something to do in them (so: not the hidden market). */
+/** The areas of a floor that are on its list of things to do (so: not the hidden market, nor a puzzle room). */
 export function questAreas(f: Floor): AreaState[] {
-  return f.areas.filter((a) => a.activity !== 'haven');
+  return f.areas.filter((a) => a.activity !== 'haven' && a.activity !== 'trial');
 }
 
 /** The area a player is standing in, if any (for the screen). */
@@ -222,6 +241,7 @@ export function areaAt(w: World, x: number, y: number): AreaState | null {
 /** What a player is told about an area: what there is to do there, or how it stands. */
 export function areaHint(w: World, a: AreaState): string {
   if (a.state === 'cleared') return 'Cleared';
+  if (a.activity === 'trial') return trialHint(w, a);
   if (a.activity === 'vault') return a.doorOpen ? 'The vault stands open. Take what is inside' : w.floor.keys > 0 ? 'You hold the key. Walk up to the door' : ACTIVITY_HINT.vault;
   if (a.activity === 'ambush' && a.wave > 0) return `AMBUSH! Wave ${a.wave} of ${AREAS.ambushWaves.length}`;
   if (a.activity === 'elite' && w.floor.areas.some((v) => v.activity === 'vault' && !v.doorOpen)) return 'A champion waits here. It holds the key to the vault';

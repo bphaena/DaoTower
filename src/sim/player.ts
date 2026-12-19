@@ -11,6 +11,7 @@ import { buffAmount, stepBuffs, useBelt } from './belt';
 import { bloodSpeed } from './blood';
 import { stepForm, transform } from './forms';
 import { shakeScenery } from './gather';
+import { kickStone } from './trials';
 import { center } from './map';
 import { type InputCmd, type Player, type World } from './types';
 
@@ -163,6 +164,7 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
     if (iron) wearArmor(w, p, 'boots', ARMOR_TUNING.wearPerIronKick);
     meleeHit(w, p, { range: k.range * (iron ? ARMOR_TUNING.ironlegRange : 1), arc: k.arc, damage: k.damage * unarmedMult(p) * (iron ? ARMOR_TUNING.ironlegDamage : 1), knockback: k.knockback, critBonus: 0, lifesteal: 0, stun: k.stun, kind: 'kick' });
     shakeScenery(w, p, k.range, k.arc); // a kick at tall scenery may shake its fruit loose
+    kickStone(w, p, k.range, k.arc); // and a kick at a puzzle's stone sends it sliding
   }
 
   // --- the art woven into your robe

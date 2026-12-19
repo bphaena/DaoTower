@@ -31,6 +31,8 @@ import { emptySave, fromSave, migrate, toSave } from '../src/sim/save';
 import { BELT, BUFFS, MADE, RECIPES, THINGS, USES, useText } from '../src/data/recipes';
 import { AWAKENED, BLOOD, BLOODS, FORMS, FORM_POWER, bloodCount, bloodId, bloodShare } from '../src/data/blood';
 import { bloodDamage, drinkBlood, goDown, hasAllBlood, inForm } from '../src/sim/sim';
+import { TRIAL } from '../src/data/trials';
+import { braziersLit, trialOf } from '../src/sim/sim';
 import { addToPack, canCraft, canGoDown, floorResource, packCount, packList, setBelt, takeFromPack } from '../src/sim/sim';
 import { allSegmentsCleared, areaHint, createWorld, enterTower, floorLevel, healCost, hideoutOf, interactTarget, keeperName, landOrder, questAreas, repairCost, repairPrice, segmentAt, step, totalFloors } from '../src/sim/sim';
 import { lifeValue, trueForm } from '../src/sim/trueform';
@@ -1399,7 +1401,7 @@ describe('V3 stage 1: key areas and roads', () => {
       // you can walk to the middle of every area but a shut vault, and to every enemy
       const at = reach(w);
       for (const a of f.areas) if (a.activity !== 'vault') expect(f.props.some((q) => q.area === a.id) || a.spots.length > 0, tag).toBe(true);
-      for (const a of f.areas) for (const sp of a.spots) expect(at(sp.x, sp.y), `${tag} ${a.kind} spot`).toBe(true);
+      for (const a of f.areas) if (a.activity !== 'trial') for (const sp of a.spots) expect(at(sp.x, sp.y), `${tag} ${a.kind} spot`).toBe(true); // (a puzzle room's warden waits behind its door)
       for (const e of w.enemies) expect(at(e.x, e.y), `${tag} ${e.type}`).toBe(true);
       // a vault is shut tight until its key comes
       for (const a of f.areas) if (a.activity === 'vault') {
@@ -2526,5 +2528,286 @@ describe('V3 stage 2: monster blood and the true monster', () => {
     const s = fromSave(migrate(data)!, 1)!.players[0];
     expect(s.blood).toEqual({});
     expect(s.form).toBe(null);
+  });
+});
+
+describe('puzzle rooms: a puzzle, a warden and a better chest on some tower floors (owner, 2026-12-19)', () => {
+  /** a world standing on a floor whose puzzle room has this puzzle */
+  const sealed = (kind: string, from = 1): World => {
+    for (let seed = from; seed < from + 60; seed++) {
+      const w = createWorld(seed, 'normal');
+      for (let s = 0; s < w.run.order.length; s++) for (let fl = 0; fl < segmentAt(w.run, s).floors.length; fl++) {
+        enterTower(w, s, fl);
+        if (trialOf(w.floor)?.trial?.kind === kind) { w.enemies = w.enemies.filter((e) => e.bossRoom); return w; }
+      }
+    }
+    throw new Error(`no ${kind} chamber found`);
+  };
+  const reach = (w: World) => {
+    const f = w.floor, seen = new Uint8Array(f.w * f.h);
+    let q = [Math.floor(f.spawn.x / TILE) + Math.floor(f.spawn.y / TILE) * f.w];
+    seen[q[0]] = 1;
+    while (q.length) {
+      const next: number[] = [];
+      for (const i of q) for (const d of [1, -1, f.w, -f.w]) { const n = i + d; if (!seen[n] && tileHeight(tileAt(f, n % f.w, Math.floor(n / f.w))) === 0) { seen[n] = 1; next.push(n); } }
+      q = next;
+    }
+    return (x: number, y: number) => seen[Math.floor(x / TILE) + Math.floor(y / TILE) * f.w] === 1;
+  };
+  const prop = (w: World, id: number) => w.floor.props.find((q) => q.id === id)!;
+  /** stand just below a prop and press E */
+  const use = (w: World, id: number) => { const p = w.players[0], q = prop(w, id); p.x = q.x; p.y = q.y + TILE; run(w, { interact: true }); };
+
+  it('about one floor in three hides one, with all four puzzles turning up; it is shut, off the roads, and its pieces can be walked to', () => {
+    let floors = 0, found = 0;
+    const kinds = new Set<string>(), styles = new Set<string>(), lands = new Set<string>();
+    for (let seed = 1; seed <= 14; seed++) {
+      const w = createWorld(seed, 'normal');
+      for (let s = 0; s < w.run.order.length; s++) for (let fl = 0; fl < segmentAt(w.run, s).floors.length; fl++) {
+        enterTower(w, s, fl);
+        const f = w.floor, a = trialOf(f), tag = `seed ${seed} ${s}/${fl} ${f.def.title}`;
+        if (f.def.final) { expect(a, tag).toBeUndefined(); expect(f.def.trial, tag).toBe(0); continue; }
+        floors++;
+        if (!f.def.trial) { expect(a, tag).toBeUndefined(); continue; }
+        // a floor that is meant to have one always finds somewhere to put it
+        expect(a, tag).toBeTruthy();
+        found++;
+        const t = a!.trial!;
+        kinds.add(t.kind); styles.add(f.def.shape === 'rooms' ? 'rooms' : 'natural'); lands.add(f.def.theme);
+        expect(a!.hidden, tag).toBe(true);
+        expect(t.solved, tag).toBe(false);
+        expect(questAreas(f), tag).not.toContain(a);
+        for (const b of f.areas) if (b !== a) expect(a!.tx + a!.w <= b.tx || b.tx + b.w <= a!.tx || a!.ty + a!.h <= b.ty || b.ty + b.h <= a!.ty, tag).toBe(true);
+        // the door is shut, nobody is inside yet, and its chest is sealed
+        expect(a!.door.length, tag).toBe(3);
+        for (const i of a!.door) expect(f.tiles[i], tag).toBe(T_SOLID);
+        expect(w.enemies.some((e) => e.area === a!.id), tag).toBe(false);
+        const chest = prop(w, a!.chests[0]);
+        expect(chest.locked && chest.grand, tag).toBe(true);
+        const at = reach(w);
+        expect(at(chest.x, chest.y + TILE), `${tag} the chest is behind the door`).toBe(false);
+        // you can walk up to the door, and to every piece of the puzzle
+        const d = a!.door[1];
+        expect(at(((d % f.w) + 0.5) * TILE, (Math.floor(d / f.w) + 1.5) * TILE), `${tag} door`).toBe(true);
+        const beside = (q: { x: number; y: number }) => [[TILE, 0], [-TILE, 0], [0, TILE], [0, -TILE]].some(([dx, dy]) => at(q.x + dx, q.y + dy));
+        if (t.kind === 'braziers') {
+          expect(t.pieces.length, tag).toBe(TRIAL.braziers);
+          for (const id of t.pieces) { const q = prop(w, id); expect(q.kind, tag).toBe('brazier'); expect(q.open, tag).toBe(false); expect(beside(q), `${tag} brazier`).toBe(true); expect(tileAt(f, Math.floor(q.x / TILE), Math.floor(q.y / TILE)), tag).toBe(T_SOLID); }
+        } else if (t.kind === 'chimes') {
+          expect(t.pieces.length, tag).toBe(4);
+          expect(t.seq.length, tag).toBe(TRIAL.chimeNotes);
+          for (let i = 1; i < t.seq.length; i++) expect(t.seq[i], tag).not.toBe(t.seq[i - 1]);
+          for (const id of t.pieces) expect(beside(prop(w, id)), `${tag} chime`).toBe(true);
+        } else if (t.kind === 'runes') {
+          expect(t.pieces.length, tag).toBe(9);
+          expect(t.pieces.every((id) => prop(w, id).open), `${tag} runes start scrambled`).toBe(false);
+          for (const id of t.pieces) expect(at(prop(w, id).x, prop(w, id).y), `${tag} rune`).toBe(true);
+        } else {
+          expect(prop(w, t.stone).kind, tag).toBe('stone');
+          expect(prop(w, t.plate).kind, tag).toBe('plate');
+          expect(t.ice.length, tag).toBe(43); // 45 polished tiles less the two pillars
+          for (const i of t.ice) if (i !== t.stoneAt) expect(at(((i % f.w) + 0.5) * TILE, (Math.floor(i / f.w) + 0.5) * TILE), `${tag} polished floor`).toBe(true);
+        }
+      }
+    }
+    expect(found / floors).toBeGreaterThan(0.2);
+    expect(found / floors).toBeLessThan(0.47);
+    expect([...kinds].sort()).toEqual(['braziers', 'chimes', 'runes', 'stone']);
+    expect([...styles].sort()).toEqual(['natural', 'rooms']);
+    expect(lands.size).toBe(5);
+    for (const land of lands) expect(LAND_AREAS[land].trial.name, land).toBeTruthy();
+  });
+
+  it('braziers: light them all and the seal breaks; the warden wakes, and when it falls the chest opens with something the floor cannot drop', () => {
+    const w = sealed('braziers'), p = w.players[0], f = w.floor, a = trialOf(f)!, t = a.trial!;
+    expect(areaHint(w, a)).toContain('braziers');
+    const q0 = prop(w, t.pieces[0]);
+    p.x = q0.x; p.y = q0.y + TILE;
+    expect(interactTarget(w, p)?.label).toBe('light the BRAZIER');
+    w.events.length = 0;
+    for (const id of t.pieces.slice(0, -1)) use(w, id);
+    expect(braziersLit(f)).toEqual({ lit: TRIAL.braziers - 1, of: TRIAL.braziers });
+    expect(t.solved).toBe(false);
+    expect(a.state).toBe('untouched'); // (nobody has found the room yet)
+    expect(w.events.filter((e) => e.type === 'puzzle' && e.what === 'brazier').length).toBe(TRIAL.braziers - 1);
+    // a lit brazier offers nothing more
+    p.x = q0.x; p.y = q0.y + TILE;
+    expect(interactTarget(w, p)?.prop).not.toBe(q0);
+    use(w, t.pieces[t.pieces.length - 1]);
+    expect(t.solved).toBe(true);
+    expect(w.events.some((e) => e.type === 'puzzle' && e.what === 'solved')).toBe(true);
+    expect(a.state).toBe('entered'); // it goes on the map
+    run(w, {}, 2);
+    // the door stands open and the warden is there: one champion, far stronger than the floor's own
+    expect(a.doorOpen).toBe(true);
+    for (const i of a.door) expect(f.tiles[i]).toBe(T_FLOOR);
+    const wardens = w.enemies.filter((e) => e.area === a.id);
+    expect(wardens.length).toBe(1);
+    const warden = wardens[0], level = f.def.level ?? 1;
+    expect(warden.champion).toBe(true);
+    expect(warden.level).toBe(level + TRIAL.warden.levels + CHAMPION.levels);
+    const plain = spawnEnemy(w, warden.type, 100, 100, level);
+    w.enemies = w.enemies.filter((e) => e !== plain);
+    expect(warden.maxHp).toBeGreaterThan(plain.maxHp * TRIAL.warden.hp * CHAMPION.hp);
+    expect(warden.mods.damage).toBeCloseTo(TRIAL.warden.damage);
+    expect(areaHint(w, a)).toContain('warden');
+    // the chest stays sealed until the warden falls
+    const chest = prop(w, a.chests[0]);
+    expect(chest.locked).toBe(true);
+    const before = w.run.areas;
+    killEnemy(w, warden, p);
+    run(w, {}, 2);
+    expect(a.state).toBe('cleared');
+    expect(w.run.areas).toBe(before + 1);
+    expect(chest.locked).toBe(false);
+    // and what is inside may be a tier above anything this floor drops; never below a plain chest's luck
+    let best = 0;
+    for (let k = 0; k < 200; k++) {
+      chest.open = false; w.pickups = [];
+      p.x = chest.x; p.y = chest.y + TILE; run(w, { interact: true });
+      const got = w.pickups.filter((q) => q.kind === 'gear' || q.kind === 'armor');
+      expect(got.length).toBe(1);
+      const r = (got[0].gear ?? got[0].armor)!.rarity;
+      expect(r).toBeLessThanOrEqual(rarityCap(level) + TRIAL.chestCap);
+      best = Math.max(best, r);
+    }
+    expect(best).toBe(Math.min(RARITIES.length - 1, rarityCap(level) + TRIAL.chestCap));
+  });
+
+  it('chimes: the tune plays when you come near; strike them in its order. A wrong note starts you again', () => {
+    const w = sealed('chimes'), p = w.players[0], f = w.floor, a = trialOf(f)!, t = a.trial!;
+    const first = prop(w, t.pieces[0]), last = prop(w, t.pieces[3]);
+    // far away: silence
+    p.x = f.spawn.x; p.y = f.spawn.y;
+    w.events.length = 0;
+    run(w, {}, 200);
+    expect(w.events.some((e) => e.type === 'puzzle')).toBe(false);
+    // walk up: it plays, note by note
+    p.x = (first.x + last.x) / 2; p.y = first.y + TILE;
+    run(w, {}, Math.ceil(TRIAL.chimeBeat * 60 * (TRIAL.chimeNotes + 2)));
+    const played = w.events.filter((e) => e.type === 'puzzle' && e.what === 'chime').map((e) => (e as { n?: number }).n);
+    expect(played).toEqual(t.seq);
+    expect(t.showI).toBe(-1);
+    p.x = first.x; p.y = first.y + TILE;
+    expect(interactTarget(w, p)?.label).toBe('strike the CHIME');
+    // two right, then a wrong one: back to the start, and the tune plays again
+    use(w, t.pieces[t.seq[0]]); use(w, t.pieces[t.seq[1]]);
+    expect(t.at).toBe(2);
+    const wrong = [0, 1, 2, 3].find((i) => i !== t.seq[2])!;
+    w.events.length = 0;
+    use(w, t.pieces[wrong]);
+    expect(t.at).toBe(0);
+    expect(w.events.some((e) => e.type === 'puzzle' && e.what === 'wrong')).toBe(true);
+    expect(t.showI).toBe(0);
+    // the whole tune, right: the seal breaks
+    for (const n of t.seq) { expect(t.solved).toBe(false); use(w, t.pieces[n]); }
+    expect(t.solved).toBe(true);
+    run(w, {}, 2);
+    expect(a.doorOpen).toBe(true);
+    expect(w.enemies.filter((e) => e.area === a.id).length).toBe(1);
+    // nothing more to strike
+    p.x = first.x; p.y = first.y + TILE;
+    expect(interactTarget(w, p)?.prop).not.toBe(first);
+  });
+
+  it('runes: stepping on one flips it and its neighbours, once a step; light all nine and the seal breaks', () => {
+    const w = sealed('runes'), p = w.players[0], f = w.floor, a = trialOf(f)!, t = a.trial!;
+    const lit = () => t.pieces.map((id) => (prop(w, id).open ? 1 : 0));
+    const off = { x: prop(w, t.pieces[7]).x, y: prop(w, t.pieces[7]).y + TILE * 1.5 }; // the open ground just south of the square
+    const stepOn = (i: number) => { const q = prop(w, t.pieces[i]); p.x = q.x; p.y = q.y; run(w, {}, 3); p.x = off.x; p.y = off.y; run(w); };
+    p.x = off.x; p.y = off.y; run(w);
+    // the corner flips itself and its two neighbours, and standing on it longer changes nothing more
+    const before = lit();
+    stepOn(0);
+    const after = lit();
+    expect(after.map((v, i) => v !== before[i])).toEqual([true, true, false, true, false, false, false, false, false]);
+    stepOn(0);
+    expect(lit()).toEqual(before);
+    // the middle flips five
+    stepOn(4);
+    expect(lit().filter((v, i) => v !== before[i]).length).toBe(5);
+    stepOn(4);
+    // an enemy walking over them does nothing
+    const e = spawnEnemy(w, 'imp', prop(w, t.pieces[2]).x, prop(w, t.pieces[2]).y, 1);
+    e.state = 'idle';
+    run(w, {}, 3);
+    expect(lit()).toEqual(before);
+    w.enemies = w.enemies.filter((x) => x !== e);
+    // find which tiles to press (there is always a way) and press them
+    const mask = (i: number) => { const r = Math.floor(i / 3), c = i % 3; let m = 1 << i; if (r > 0) m |= 1 << (i - 3); if (r < 2) m |= 1 << (i + 3); if (c > 0) m |= 1 << (i - 1); if (c < 2) m |= 1 << (i + 1); return m; };
+    const start = before.reduce<number>((m, v, i) => m | (v << i), 0);
+    let presses = -1;
+    for (let set = 0; set < 512 && presses < 0; set++) { let s = start; for (let i = 0; i < 9; i++) if (set & (1 << i)) s ^= mask(i); if (s === 511) presses = set; }
+    expect(presses).toBeGreaterThanOrEqual(0);
+    for (let i = 0; i < 9; i++) if (presses & (1 << i)) { expect(t.solved).toBe(false); stepOn(i); }
+    expect(lit()).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1]);
+    expect(t.solved).toBe(true);
+    // once solved they stay lit, whoever walks on them
+    stepOn(4);
+    expect(lit()).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1]);
+    expect(a.doorOpen).toBe(true);
+  });
+
+  it('stone: a kick or a push sends it sliding until something stops it; resting on the mark breaks the seal', () => {
+    const w = sealed('stone'), p = w.players[0], f = w.floor, a = trialOf(f)!, t = a.trial!;
+    const stone = prop(w, t.stone), plate = prop(w, t.plate);
+    const tile = () => ({ x: Math.floor(stone.x / TILE) - (a.tx + 2), y: Math.floor(stone.y / TILE) - (a.ty + 7) }); // its place on the polished floor
+    const settle = () => run(w, {}, 60);
+    /** stand on the far side of the stone and send it the other way */
+    const send = (dx: number, dy: number, kick: boolean) => {
+      p.x = stone.x - dx * TILE; p.y = stone.y - dy * TILE; p.kickCd = 0;
+      run(w, kick ? { kick: true, aimX: stone.x, aimY: stone.y } : { interact: true });
+      settle();
+    };
+    expect(tile()).toEqual({ x: 2, y: 4 });
+    expect(tileAt(f, Math.floor(stone.x / TILE), Math.floor(stone.y / TILE))).toBe(T_SOLID);
+    p.x = stone.x; p.y = stone.y + TILE;
+    expect(interactTarget(w, p)?.label).toContain('STONE');
+    // a kick from the side it cannot move away from does nothing (the polished floor ends there)
+    send(0, 1, true);
+    expect(tile()).toEqual({ x: 2, y: 4 });
+    // up: all the way to the far edge. The ground it left is open again, and where it stops is solid
+    const from = { x: Math.floor(stone.x / TILE), y: Math.floor(stone.y / TILE) };
+    w.events.length = 0;
+    send(0, -1, true);
+    expect(tile()).toEqual({ x: 2, y: 0 });
+    expect(tileAt(f, from.x, from.y)).toBe(T_FLOOR);
+    expect(tileAt(f, Math.floor(stone.x / TILE), Math.floor(stone.y / TILE))).toBe(T_SOLID);
+    expect(w.events.some((e) => e.type === 'puzzle' && e.what === 'stone')).toBe(true);
+    expect(w.events.some((e) => e.type === 'puzzle' && e.what === 'thud')).toBe(true);
+    // left (a push with E this time), down until the pillar stops it, then right until the other pillar does: on the mark
+    send(-1, 0, false);
+    expect(tile()).toEqual({ x: 0, y: 0 });
+    send(0, 1, true);
+    expect(tile()).toEqual({ x: 0, y: 2 });
+    expect(t.solved).toBe(false);
+    send(1, 0, false);
+    expect(tile()).toEqual({ x: 5, y: 2 });
+    expect(plate.open).toBe(true);
+    expect(t.solved).toBe(true);
+    expect(a.doorOpen).toBe(true);
+    // it does not move again
+    send(1, 0, true);
+    expect(tile()).toEqual({ x: 5, y: 2 });
+  });
+
+  it('on a floor you walk back down to, the chamber stands open and empty: no warden, no second chest', () => {
+    let w: World | null = null;
+    for (let seed = 1; seed < 40 && !w; seed++) {
+      const x = createWorld(seed, 'normal');
+      for (let fl = 0; fl < segmentAt(x.run, 0).floors.length - 1 && !w; fl++) { enterTower(x, 0, fl); if (trialOf(x.floor)) { enterTower(x, 0, fl + 1); goDown(x); w = x; } }
+    }
+    expect(w).toBeTruthy();
+    const f = w!.floor, a = trialOf(f)!;
+    expect(f.again).toBe(true);
+    expect(a.trial!.solved).toBe(true);
+    expect(a.state).toBe('cleared');
+    expect(a.doorOpen).toBe(true);
+    for (const i of a.door) expect(f.tiles[i]).toBe(T_FLOOR);
+    expect(f.props.find((q) => q.id === a.chests[0])!.open).toBe(true);
+    const before = w!.run.areas;
+    run(w!, {}, 5);
+    expect(w!.enemies.some((e) => e.area === a.id)).toBe(false);
+    expect(w!.run.areas).toBe(before);
   });
 });

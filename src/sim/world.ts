@@ -9,6 +9,7 @@ import { populateFloor } from './areas';
 import { dropItem, newId, restockShop, rngOf } from './core';
 import { echoOf, gearName, isArmor, itemName, makeGear, refreshMaxHp, wear } from './gear';
 import { hideoutSeed } from './hideout';
+import { trialSeed } from './trials';
 import { dropPack, type Pack } from './inventory';
 
 import { buildFloor } from './map';
@@ -122,7 +123,7 @@ export function floorDefAt(w: World, loc: Location): FloorDef {
   if (loc.kind === 'heaven') return HEAVEN_FLOOR;
   const level = floorLevel(w.run, loc.segment, loc.floor);
   const def = segmentAt(w.run, loc.segment).floors[loc.floor];
-  return { ...def, level, bossLevel: level, hideout: hideoutSeed(w.run.seed, loc, def) };
+  return { ...def, level, bossLevel: level, hideout: hideoutSeed(w.run.seed, loc, def), trial: trialSeed(w.run.seed, loc, def) };
 }
 
 /** Something a death left lying on this floor (Hard), so a loaded save can put it back. */
