@@ -3,17 +3,17 @@
 What gets built next, and in what order. The order of the versions is the owner's (brief, section 4).
 **No version starts until the one before it is playable, pushed, live, and the owner has said go.** Everything lands on the beta link first.
 
-## Now: waiting for the V3 plan to be reviewed (2026-12-18)
+## Now: the V3 plan is reviewed, waiting for the owner's go (2026-12-18)
 
 - **Main game link:** V2.1 (V2 plus the code review fixes, the parry chain, bigger floors, double boss health and the pause-screen test switches). V1 and the first V2 are still playable at `/DaoTower/v1/` and `/DaoTower/v2/`.
 - **Beta link:** the same as main until new work lands.
-- **`docs/V3_PLAN.md` is the proposed plan for V3.** The owner is having it reviewed outside this project. **Nothing in V3 is built, and nothing starts until the owner says go.**
+- **`docs/V3_PLAN.md` is the plan for V3.** The outside review came back and is worked into it (its section 8 says what changed). **Nothing in V3 is built, and nothing starts until the owner says go.**
 
 Next:
 
-1. The owner comes back with the review of the V3 plan. Change the plan as asked.
-2. On "go", start stage 1 of the plan, asking its questions **one at a time** first.
-3. Still open and unanswered: should there be a way out of a land partway, or should the difficulty settings mean something else? (Question 17 in the plan.)
+1. Ask the questions before stage 1 **one at a time** (questions 2 and 3 in the plan; question 1 was settled by the review).
+2. On "go", start stage 1 of the plan.
+3. Still open and unanswered: should there be a way out of a land partway, or should the difficulty settings mean something else? (Question 22 in the plan.)
 
 Small things the owner said to come back to: parry is "still a bit broken" (not game-breaking); bosses "could be a bit harder"; nobody has tried a run that leans on a robe art to see how fast the robe wears.
 

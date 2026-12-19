@@ -314,3 +314,14 @@ None of this has a version. It is #6. (V3's overworld stays the basic one in D11
 - "I also see in the future people visiting other people's worlds either as incarnations or invaders to learn/steal rare skills, items, or materials (like maybe one world produces a craft ingredient once every IRL month and it's very rare and valuable.)"
 - (Claude's note: this sits beside invasions, D69 and D70, which are V5, and the bigger overworld, D22. It adds two things those do not have: visiting as an incarnation and not only as an invader, and a world having something rare of its own that arrives on a real-world calendar.)
 
+
+## From the review of the V3 plan (2026-12-18)
+
+These came to Claude written up in the review, so they are a summary of what I said, not my words one for one. **None of it is built in V3.**
+
+- **Who it is for, and the road to a release (adds to D75, D76):** built for me and my friends, 20 to 30 players at most. If it gets genuinely fun, I may pitch it to a publisher later for a full release and console / iPad versions. **3D is put off to "Dao Tower 2"**: stay 2D to learn and perfect the game first.
+- **Stories that grow from wants ("X wants Y, so X does Z") (grows D35):** small, simple wants for people and factions, driving simple actions, whose crossings make the epic stories. Examples: the king wants peace so he invades the demon realm; bandits want resources so they raid a node; a baker wants money so he lets bandits into the city; a squire wants respect so he joins the bandits; a knight wants purpose so he follows the player.
+- **Dialog (grows D34):** start with a large library of premade, written options for NPCs. When an AI comes in later, use it mainly to read the situation and help the NPC choose how to respond or act, not to make up the state of the game.
+- **Long respawn timers (clears up D68):** the super-long timers are for ultra-strong, old accounts, to give them a real reason to wipe and start fresh. High-tier cultivators should be very hard to kill unless they overextend against a serious boss or in a Heavenly War. No unceremonious deaths.
+- (Claude's note: V3 only shapes its story and NPC data so the first two can plug in later. See `docs/V3_PLAN.md`, stages 5 and 7.)
+- **Floors (from the review, not yet confirmed by me in my own words):** I liked the Enter the Gungeon / Hades style of hand-designed room layouts stitched together. (Question 2 in `docs/V3_PLAN.md`.)

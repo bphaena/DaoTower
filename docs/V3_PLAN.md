@@ -1,7 +1,7 @@
 # V3 plan — The overworld and its people
 
-**Status: a proposal for review. Nothing here is built. Do not start until the owner says go.**
-Written 2026-12-18 by Claude, for the owner and the outside reviewer (AGY).
+**Status: reviewed, waiting for the owner's "go". Nothing here is built. Do not start until the owner says go.**
+Written 2026-12-18 by Claude. Reviewed the same day by the outside reviewer (AGY); the owner handed the review over and this version includes it. What the review changed is listed in section 8.
 
 Everything in "What V3 is" comes from `GAME_BRIEF.md` (D numbers) or from what the owner said on 2026-12-18. Everything in "How I propose to build it" is Claude's proposal and can be changed. Where the design does not say, the gap is listed under "Questions" and is **not** filled in here.
 
@@ -31,8 +31,9 @@ Added by the owner on 2026-12-18:
 |---|---|
 | Floor overhaul | Enemies "aren't just randomly around a floor but clustered in a few key areas", and floors need "a bit more to do aside from get stuck on walls and run around blowing up small groups on enemies for little to no reason". Deferred to V3 as a full overhaul, so floors can host more complex activities. |
 | Carried feedback | Bosses "could be a bit harder". Parry is "still a bit broken", to revisit later. House furniture "feels useless". The difficulty settings make less sense with no way out of a land. |
+| Stories, long term (through the review) | Stories should one day grow out of small rules of the form "X wants Y, so X does Z". Dialog starts as a large set of options written ahead of time. Neither is built in V3; V3 only shapes its story data so they can plug in later (stages 5 and 7). Logged in `IDEAS_6.md`. |
 
-**Not in V3** (said by the owner): families, marriage, bloodlines, aging and heirs (the social simulation); AI dialog; the bigger dynamic overworld; mystery floors; everything marked #6. Also not in V3 unless the owner moves them: a full inventory system, loot made of parts, going back to cleared floors mid-climb, people inside the tower.
+**Not in V3** (said by the owner): families, marriage, bloodlines, aging and heirs (the social simulation); AI dialog; the bigger dynamic overworld; mystery floors; everything marked #6; stories that write themselves. Also not in V3 unless the owner moves them: a full inventory system, loot made of parts, going back to cleared floors mid-climb, people inside the tower.
 
 ---
 
@@ -50,48 +51,66 @@ So I propose building it in **seven stages**. Each stage ends playable, tested, 
 
 First because it is the owner's loudest complaint, it touches the part of the game played most, and resources (stage 2) need somewhere to be found.
 
-- **Places, not scatter.** A floor is built from a few **key areas** joined by paths: for example a camp, a shrine, a nest, a ruined hall, a treasure vault, plus the guardian's chamber. Each land has its own set. Enemies live in those areas, not spread evenly. Between them the land is quiet, with a few wanderers.
+- **Places, not scatter.** A floor is built from a few **key areas** joined by roads: for example a camp, a shrine, a nest, a ruined hall, a locked vault, an arena, plus the guardian's chamber. Each land has its own set. Enemies live in those areas, not spread evenly. Between them the land is quiet, with a few wanderers.
+- **Each area is a hand-designed layout, not a circle of enemies** (from the review). An area template is a small grid written as data: its walls, cover, props, where its enemies stand, where its chest goes. The floor builder stamps a handful of them onto the floor. This is what makes a camp look like a camp.
+- **Wide, visible roads** (3 to 4 tiles) join the areas and the guardian's chamber, so you follow the land and do not wander blind. The road tile already exists (the town uses it).
+- **Spots for resources are in the templates from the start**, even though resources arrive in stage 2, so stage 2 does not have to redo the floor builder.
+- **The minimap shows the areas** with a simple icon each: not yet found, found, cleared.
 - **Something to do in each area.** A small menu of activity kinds, data-driven so lands can mix them: clear a camp to open its chest; survive an ambush; break a seal by defeating its keepers; a locked vault whose key is held by a champion; an optional elite.
 - **A reason to do them.** Clearing areas is what gives resources, chests and champions. The guardian's chamber stays the way up.
 - **The hook for stories.** Each area has an id and a state (untouched, entered, cleared). Stories in stage 7 attach to those.
-- **Bosses "a bit harder".** A tuning pass on guardians and rulers, decided with the owner (see Q-list).
+- **Bosses "a bit harder".** A tuning pass on guardians and rulers, decided with the owner (see the questions).
 
-Code: `src/data/areas.ts` (area kinds and each land's set), `src/sim/areas.ts` (area state and activities), a rewrite of the layout part of `src/sim/map.ts`. Enemy placement moves out of `world.ts` into `areas.ts`.
+How the areas sit in the land is the owner's call (question 2): stamped onto the natural shapes the floors have now (caves, pools, open ground), or floors made only of rooms and corridors.
+
+Code: `src/data/areas.ts` (the area templates and each land's set), `src/sim/areas.ts` (area state and activities), a rewrite of the layout part of `src/sim/map.ts`. Enemy placement moves out of `world.ts` into `areas.ts`.
 
 ### Stage 2 — Resources, an inventory, and crafting
 
+- **Menus first.** The game's menu toolkit (`src/game/ui.ts`) can draw text, bars, boxes and buttons, and nothing else: no scrolling lists, no text that wraps. Stages 2 to 7 add about eight menus that need those. So stage 2 starts by adding scrolling lists, tabs and wrapped text once, for every later menu to share. See question 7.
 - **Resources.** Each land has its own (the owner: "every floor should have unique resoruces"). They come from areas, chests, and things you can hit ("kicking demon trees should drop demon fruits").
-- **A pack.** Resources need somewhere to go, so V3 needs a first inventory: stacks of resources and consumables. This is smaller than the "better inventory system" the owner described, and is a step toward it. See Q3.
+- **A pack.** Resources need somewhere to go, so V3 needs a first inventory: stacks of resources and consumables. This is smaller than the "better inventory system" the owner described, and is a step toward it. See question 4.
+- **A belt for fights** (from the review). Number keys only work inside menus today, so there is no way to drink something mid-fight. Two or three belt slots on keys 1, 2 and 3 while playing, shown on the screen beside the dash, parry and kick markers.
 - **Crafting.** A workbench in the overworld: recipes turn resources into consumables (healing, qi, short buffs) and into materials. Recipes are data.
+- **What a death does to the pack** is question 6.
 - **The furnace is not replaced.** Loot made of parts stays where the owner put it ("eventually").
 
-Code: `src/data/resources.ts`, `src/data/recipes.ts`, `src/sim/inventory.ts`, `src/sim/crafting.ts`, `src/game/menus/packMenu.ts`, `craftMenu.ts`.
+Code: `src/data/resources.ts`, `src/data/recipes.ts`, `src/sim/inventory.ts`, `src/sim/crafting.ts`, `src/game/menus/packMenu.ts`, `craftMenu.ts`, and the additions to `src/game/ui.ts`. `InputCmd` gains the belt keys.
 
 ### Stage 3 — The overworld (D11, D19, D25)
 
 - **Several areas you walk between:** the city (with a castle you can enter), two or three small villages, and resource plots (field, mine, wood). The current one-screen town becomes the city's market square, with the tower gate beside it.
 - **Travel** is on foot between neighbouring areas, through gates at the edges, the same way you enter your house now.
+- **A signpost at each gate** (from the review) lets you jump straight to any area you have already walked to, so the fifth visit to town is not a long walk.
+- **Nothing is forgotten when you leave an area.** Today a place is rebuilt from scratch each time you enter it. Buildings, plots, crops and people are kept on the run, not on the place.
 - **It changes between crawls (D19, basic):** each year, a few things differ: a building finished, a plot opened, a stall with new stock, a villager with something new to say.
 - **Time stays simple (D25):** one year per land cleared.
 
-Code: `src/data/overworld.ts` (areas, links, what stands where), `src/sim/overworld.ts`. `Location` gains an overworld area id. Save migration `v2to3`.
+Code: `src/data/overworld.ts` (areas, links, what stands where), `src/sim/overworld.ts`. `Location` gains an overworld area id.
 
 ### Stage 4 — The economy, town growth and buildings (D12, D13, D14)
 
-- **A small economy that runs by itself, once per year.** Villages produce raw resources. The city refines them. Stock and prices follow supply and demand. The castle buys up the surplus (the "final resource sink").
+- **A small economy that runs by itself.** Villages produce raw resources. The city refines them. Stock and prices follow supply and demand. The castle buys up the surplus (the "final resource sink").
+- **How often it runs is question 10.** The review found a real problem: a year passes only when a land is cleared, so a whole life has four or five years in it. If crops and workers only pay out once a year, that is four or five harvests in a life.
 - **Growth (D13).** Each year a few plots open. What gets built is decided half by what the player bought and used (Q12's default) and half by what the market is short of.
 - **Owning buildings (D14).** Buy one, use it, redecorate it with the furniture system that exists, or knock it down and build something else on the plot. A building you own gives you its output or its service.
-- **Farming (D15).** A plot you own: plant, wait a year (or part of one), harvest. The "Stardew loop" at its simplest.
-- This is also where **furniture gets a use** (the owner: it "feels useless"): pieces placed in a building you own give that building small bonuses. See Q-list.
+- **Farming (D15).** A plot you own: plant, wait, harvest. The "Stardew loop" at its simplest.
+- This is also where **furniture gets a use** (the owner: it "feels useless"), **starting with your own house**: for example a bed that leaves you rested, an incense burner, a weapon rack that makes repairs cheaper. Pieces in other buildings you own give those buildings small bonuses. See question 13.
 
-Code: `src/data/buildings.ts`, `src/data/economy.ts`, `src/sim/economy.ts`, `src/sim/buildings.ts`, `src/sim/farming.ts`. The year tick is a pure function of the run's state and seed, so it can run on a server later.
+Code: `src/data/buildings.ts`, `src/data/economy.ts`, `src/sim/economy.ts`, `src/sim/buildings.ts`, `src/sim/farming.ts`. The tick is a pure function of the run's state and seed, so it can run on a server later.
 
 ### Stage 5 — People you hire (D26, D27, D28)
 
 - **NPCs are simple:** a look, a name, a level, a role, a wage.
-- **Employees** work a plot or a building you own: they mine, gather, or refine. Their output arrives with the yearly tick.
-- **Companions** climb with you. They use the ally code that Bone Call already has, with gear slots and a level. They can never be stronger than you (a hard cap tied to your level), and they grow when you give them gear and training.
-- **If a companion falls** in the tower: see Q-list.
+- **Named people carry four extra facts from the start** (from the review): which side they belong to, what they want, how they feel about you, and a few yes/no flags. In V3 only the stories read these. They are there so that later "X wants Y, so X does Z" rules have something to work on.
+- **Employees** work a plot or a building you own: they mine, gather, or refine. Their output arrives with the tick from stage 4.
+- **Companions** climb with you. They start from the ally code that Bone Call has, with gear slots and a level. They can never be stronger than you (a hard cap tied to your level), and they grow when you give them gear and training.
+- **What the Bone Call code lacks, and stage 5 must add** (the review found these; all checked in the code):
+  - **Finding their way.** Skeletons walk in a straight line and get stuck on walls until they are far enough away to be teleported. Companions use the same path-finding the enemies use.
+  - **Getting into the guardian's chamber.** When the door seals, players left outside are pulled in. Allies are not. Companions must be.
+  - **Health.** Skeletons have only a timer. Enemies never attack them. Companions need health, enemies that will fight them, and a "down" state.
+  - **Coming with you.** Allies are wiped whenever a new floor loads. Companions must come along, and be saved.
+- **If a companion falls** in the tower: see the questions.
 
 Code: `src/data/npcs.ts`, `src/sim/npcs.ts`, `src/sim/companions.ts`.
 
@@ -100,14 +119,17 @@ Code: `src/data/npcs.ts`, `src/sim/npcs.ts`, `src/sim/companions.ts`.
 - **The starting wild segment** is in the overworld from year 1: a small, sealed area with weak enemies and basic resources, for farming.
 - **Each land you clear** adds a wild segment modelled on it: a small floor built with stage 1's areas, at that land's level, with its resources.
 - **They refresh every overworld year.**
-- **You can bring companions** to train them, and **send employees** to gather there (results with the yearly tick).
+- **You can bring companions** to train them, and **send employees** to gather there.
+- **A wild segment is its own kind of place** (from the review), separate from the tower. Clearing one never counts as clearing a land and never opens ascension.
+- **Dying there is question 18.** You can walk out of a wild segment, which you cannot do in a land, so the tower's death rules do not carry over cleanly. One thing to solve whatever the answer: on Hard, gear dropped at a death is only remembered for the floor you are standing on. In a wild segment it has to be remembered after you leave.
 
-Code: `src/sim/wild.ts`, reusing the floor builder.
+Code: `src/sim/wild.ts`, reusing the floor builder. `Location` gains a `wild` kind.
 
 ### Stage 7 — Stories and the tribulation (D23, D20)
 
-- **A handful of handmade stories:** proposed three to five, each a short chain of steps (talk to someone, bring something, clear an area, make a choice) with a reward: exclusive gear, a companion, a building, or a position. The owner's example of helping the king is the model.
+- **A handful of handmade stories:** three to five, each a short chain of steps (talk to someone, bring something, clear an area, make a choice) with a reward: exclusive gear, a companion, a building, or a position. The owner's example of helping the king is the model.
 - **Written as data**, with all dialog written ahead of time (no AI dialog; that is #6 and needs a server).
+- **One shape for every conversation** (from the review): when it can happen, what is said, the choices offered, and what each choice changes in the world. The stories run on that and on the four facts from stage 5. No story writes itself in V3. The shape is chosen so that later, wants that turn into actions, and an AI that picks among written options, can use it without stage 7 being rebuilt.
 - **The tribulation (D20):** after the fifth ruler, a final trial opens the way to ascension. What it is, and whether it replaces or adds to what opens ascension now, is **C14** and must be asked, not assumed.
 - **The life record** gains room for Influence deeds beside Combat Power deeds (the owner's two pillars), so stories and buildings can count toward the true form later. V3 only records them; what they are worth is a later decision.
 
@@ -122,18 +144,22 @@ Carried from the code review and the brief:
 - Four layers stay apart: numbers and content in `src/data/`, rules in `src/sim/`, pictures and sounds in `src/assets/`, drawing and input in `src/game/`.
 - **Every new system is its own file.** Nothing new goes into `sim.ts`, `world.ts` or `GameScene.ts` beyond a call to the new file.
 - No new `w.players[0]` shortcuts. Who owns what is explicit: buildings, hired people and the pack belong to the **world's run** or to a **player**, and the code says which.
-- All new state is plain JSON on `Run` (or `Player`), with a `v2to3` migration so every V2 save still loads.
-- The yearly tick and every random choice use the world's seed. No clocks, no `Math.random` in the rules.
+- All new state is plain JSON on `Run` (or `Player`).
+- **Saves never break, from stage 1 on** (from the review; the first plan only mentioned this at stage 3). Every stage that adds saved state raises the save's version number by one and adds one upgrade step. A test loads a saved game from every earlier version, V2.1 and each earlier V3 stage, and checks it carries on.
+- The tick and every random choice use the world's seed. No clocks, no `Math.random` in the rules.
 - New lands, areas, resources, recipes, buildings, NPC roles and stories are **data**. Adding one must not need new rules code.
 - Each stage adds rules tests, extends the automated player enough to prove nothing can leave you stuck, and extends the browser check.
+- **The browser check is split into parts** (from the review) before it grows: it takes about ten minutes already. Each part can run alone while building; all of them run before anything is called done.
 - `docs/CHECKLIST.md`, `DECISIONS.md`, `ROADMAP.md` and `HOW_IT_WORKS.md` are updated at the end of every stage.
 
 ## 5. What could go wrong
 
 - **Size.** The stages are the answer. Each is useful alone.
-- **The economy feeling like a spreadsheet.** The brief says the player should only see it "if the player even cares to look deep enough". So it stays small, runs once a year, and shows itself through prices, stock and what gets built.
+- **Floors turning back into boxes.** The owner's first complaint about floors was "a box that I was hunting for inside another box". Hand-designed areas are rooms. If the whole floor becomes rooms and corridors, that complaint can come back. Question 2.
+- **The economy feeling like a spreadsheet.** The brief says the player should only see it "if the player even cares to look deep enough". So it stays small and shows itself through prices, stock and what gets built.
+- **Too few years in a life** for farming and workers to matter. Question 10.
 - **Companions trivializing fights,** as the arts nearly did. The hard cap and a small party size are the guard. Expect a tuning round.
-- **Bigger worlds, longer runs.** A climb is already long. The overworld adds time between lands. Worth watching from stage 3 on.
+- **Bigger worlds, longer runs.** A climb is already long. The overworld adds time between lands. The signposts in stage 3 are the first guard. Worth watching from stage 3 on.
 - **Balance has never been tuned by a person end to end.** V3 adds more to balance. A tuning pass after stage 5 is planned.
 - **Art volume.** Every new place, building, resource and person needs a picture, all drawn in code. They will be simple.
 
@@ -141,57 +167,88 @@ Carried from the code review and the brief:
 
 ## 6. Questions for the owner
 
-Asked **one at a time**, each when its stage is reached. Listed here so the reviewer can see what is undecided. Defaults are what Claude would do if told "use your judgment"; none is decided.
+Asked **one at a time**, each when its stage is reached. Defaults are what Claude would do if told "use your judgment"; none is decided.
 
 **Before stage 1**
 
-1. **Stage order.** Is the floor overhaul first, as proposed, or the overworld first?
-2. **"A bit harder" bosses:** more health again, more damage, new attack patterns, or more guards? Default: one new attack per guardian kind, no more health.
+1. **Stage order.** *Settled by the review, which says to keep it:* floors, resources and crafting, overworld, economy and buildings, hired people, wild segments, stories and the tribulation. The owner can still change it.
+2. **How are the hand-designed areas set into a floor?** (a) Stamped onto the natural land the floors have now, with roads between them; or (b) floors made only of rooms joined by corridors, in the style of Enter the Gungeon and Hades, which the review says the owner liked. Default: (a).
+3. **"A bit harder" bosses:** more health again, more damage, new attack patterns, or more guards? Default: one new attack per guardian kind, no more health.
 
 **Stage 2**
 
-3. **How much inventory?** Default: a simple pack for resources and consumables only; weapons and armour keep their four slots and storage. The full inventory the owner described waits.
-4. **Where does crafting happen?** Default: one workbench in the city, more recipes as the city grows.
+4. **How much inventory?** Default: a simple pack for resources and consumables only; weapons and armour keep their four slots and storage. The full inventory the owner described waits.
+5. **Where does crafting happen?** Default: one workbench in the city, more recipes as the city grows.
+6. **What happens to your pack when you die,** on Normal, Hard and Hardcore? (New, from the review.) No default: the brief only speaks of gear.
+7. **How the new menus are built.** (New, from the review.) Add scrolling, tabs and wrapped text to the game's own menu toolkit, or lay web-page menus over the game? Default: the game's own toolkit.
 
 **Stage 3**
 
-5. **C1 / D8:** is the overworld one place you return to between lands, as now? (Older notes say a safe floor every ten floors.) Default: as now.
-6. **Does the house move** into the city, or stay where it is? Default: it becomes the first building you own.
+8. **C1 / D8:** is the overworld one place you return to between lands, as now? (Older notes say a safe floor every ten floors.) Default: as now.
+9. **Does the house move** into the city, or stay where it is? Default: it becomes the first building you own.
 
 **Stage 4**
 
-7. **Q12:** "player demand" means what you buy and use most, not a menu where you ask for buildings. Confirm?
-8. **What does the castle give back** for what it takes in? The brief only says it is the final sink.
-9. **Should furniture do something?** Default: yes, small bonuses to a building you own.
+10. **How often do crops and workers pay out?** (New, from the review.) Only when a year passes, which is four or five times in a life, or also on something smaller, such as a season that passes each time you clear a wild segment or a tower floor? It must be tied to something you do, so that resting cannot print money. No default: this changes D25.
+11. **Q12:** "player demand" means what you buy and use most, not a menu where you ask for buildings. Confirm?
+12. **What does the castle give back** for what it takes in? The brief only says it is the final sink.
+13. **What should furniture do?** Default: small bonuses, in your own house first, then in other buildings you own.
 
 **Stage 5**
 
-10. **What happens to a companion who falls** in the tower? Does the difficulty box apply to them?
-11. **How many companions at once?** Default: one, a second later.
-12. **Paid how?** Default: a wage in gems each year.
+14. **What happens to a companion who falls** in the tower? Does the difficulty box apply to them?
+15. **How many companions at once?** Default: one, a second later.
+16. **Paid how?** Default: a wage in gems each year.
 
 **Stage 6**
 
-13. **The starting wild segment:** what is in it? The brief says only "for farming".
+17. **The starting wild segment:** what is in it? The brief says only "for farming".
+18. **Dying in a wild segment:** the same rules as the tower, Hardcore's permadeath included? (New, from the review.)
 
 **Stage 7**
 
-14. **C14:** what opens ascension: the tribulation alone, or the tribulation plus something else?
-15. **What is the tribulation?** A fight, a trial, a choice?
-16. **Which stories?** The owner's example is helping the king. Three to five are needed.
+19. **C14:** what opens ascension: the tribulation alone, or the tribulation plus something else?
+20. **What is the tribulation?** A fight, a trial, a choice?
+21. **Which stories?** The owner's example is helping the king. Three to five are needed.
 
 **Any time**
 
-17. **The difficulty settings** "make less sense with no way out". A way to leave a land partway, or a different meaning for the settings? (Asked on 2026-12-18, not yet answered.)
-18. **C13** (do later lives count by order or by quality?) is still open. V3 does not depend on it.
-19. **Where does the first piece of the social simulation go?** The owner: "whenever we add families and generations". Not V3 unless the owner says so.
+22. **The difficulty settings** "make less sense with no way out". A way to leave a land partway, or a different meaning for the settings? (Asked on 2026-12-18, not yet answered.)
+23. **C13** (do later lives count by order or by quality?) is still open. V3 does not depend on it.
+24. **Where does the first piece of the social simulation go?** The owner: "whenever we add families and generations". Not V3 unless the owner says so.
 
 ---
 
 ## 7. What "done" means for V3
 
 - Every row in the first table of section 1 is playable.
-- A V2 save loads and carries on.
+- A V2.1 save loads and carries on, and so does a save from every earlier V3 stage.
 - The automated player can still finish a world, and one that plays carelessly still cannot get stuck.
 - Tests, the build and the browser check pass, and the beta has been checked live.
 - The owner has played it and said so.
+
+---
+
+## 8. What the review changed (2026-12-18)
+
+Every claim in the review was checked against the code at `e6b7da0` before it went in.
+
+| Review point | In the plan as | Checked |
+|---|---|---|
+| A. Hand-designed areas, wide roads, resource spots, minimap icons | Stage 1 | The road tile exists and only the town uses it. |
+| B. A belt for consumables; the pack on death | Stage 2, question 6 | True: number keys only act inside menus. |
+| C. Save upgrades from stage 1 | Section 4 | True: the save is at version 2 with one upgrade step. |
+| D. Menus need scrolling, tabs, wrapping | Stage 2, question 7 | True: the toolkit is 80 lines with none of them. |
+| E. Signposts; town state kept | Stage 3 | True: a place is rebuilt each time you enter. |
+| F. Too few years; furniture in your own house | Stage 4, questions 10 and 13 | True: a year passes only when a land is cleared. Four or five in a life, not exactly four. |
+| G. Companion path-finding, guardian's chamber, health | Stage 5 | All three true. Added a fourth: allies are wiped on every new floor. |
+| H. Wild segments as their own kind of place; death there | Stage 6, question 18 | True. Added: Hard's dropped gear is only remembered on the current floor. |
+| I. Story data shaped for "X wants Y, so X does Z" | Stages 5 and 7 | Fits the brief's rule that code decides and AI only chooses words. |
+| J. Split the browser check | Section 4 | True, and it takes about ten minutes, not five. |
+
+Where Claude differs from the review:
+
+- **A, replacing the floor shapes.** The review suggests replacing the natural shapes with rooms and roads. The plan keeps the shapes as a default and asks (question 2), because the owner called the shaped floors "much better" and had complained about boxes inside boxes. The Gungeon / Hades preference is not in the brief or `IDEAS_6.md`; it is taken from the review.
+- **A, faster floor building.** Not adopted as a goal. Only the cave and pool floors use the slow method, the repair step usually finishes in a few passes, and building floors is not what makes the tests slow.
+- **D, web-page menus.** Not the default. They would sit outside the game's picture (which scales as one piece), the browser check's screenshots, and any later controller or console version. The review's other option, extending the game's own toolkit, is the default.
+- **D, "hardcoded 1280 x 720".** Not a fault: the game is drawn in 1280 x 720 units on purpose and scaled to fit.
