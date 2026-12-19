@@ -223,6 +223,7 @@ The owner had the code reviewed outside this project and approved the findings. 
 - Owner, 2026-12-18 (plan question 4): "The simple pack is fine for now." Stacks of gathered things and consumables only; weapons and armour keep their four slots and storage. The full inventory waits.
 - Owner, 2026-12-18 (plan question 5): crafting happens at one workbench in the town ("A"). No craft spots inside the tower for now.
 - Owner, 2026-12-18 (plan question 6): on death the pack follows the gear rule ("B"). Normal: you keep it. Hard: it is left where you died with your gear. Hardcore: the journey is over, so it is gone.
+- Owner, 2026-12-18: **you can walk back down to a floor you already cleared, mid-climb** ("A"). As proposed by Claude: from a floor's arrival pad you return to the floor below; a floor you come back to has its guardian and its gatherable things again, but not its chests. Accepted risk: a guardian can be farmed (the owner: breaking a world is allowed).
 - Call (stage 1): a floor you are on is still not saved, so closing the browser mid-floor resets its areas. Only the count of areas cleared is kept, per life.
 
 ## Project
