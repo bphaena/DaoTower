@@ -247,6 +247,7 @@ export const AREAS = {
 
 // The hidden market (owner, 2026-12-18: "a secrete shop or blacksmith to some floors").
 export const HIDEOUT = {
+  smellNear: 18, // within this many tiles the hint says the market is close
   chance: 1 / 3, // how many tower floors hide one (never a throne room)
   fromRoad: 4, // on a natural floor: no road within this many tiles of it
   stock: 3, // things the merchant has for sale

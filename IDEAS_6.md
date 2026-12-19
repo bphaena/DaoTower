@@ -407,3 +407,14 @@ None of these are built. They are in my words.
 - The owner: "I think I've decided the control scheme is going to lean something moba adjacent."
 - The owner: "I intend for one of the PvP modes to be a moba that takes place on a 'floor' (this will be built on a future floor type perhaps called a 'floor war' where you have to pick a side and help them win in a moba style battle with minions, towers, side objectives for buffs/powerups/advantages, gear drops off defeated enemy cultivators (no respawns in a floor war?), the works."
 - (Claude's note: not placed in a version and nothing built. "no respawns in a floor war?" is the owner's own open question. What "moba adjacent" controls means for today's keys (WASD and mouse aim, or click to move; skills on keys) has not been asked yet. PvP needs the server work of the later V3 stages and beyond.)
+
+## Weapons and skills that level as you use them (2026-12-19)
+
+- The owner: "I just had an idea to do weapons/skills like blox fruit where each one you pick up levels as you use it and hitting level milestones unlocks new abilities."
+- The owner: "Also when are the borderlands style loots coming? And I think it shouldn't be too hard to make these two systems work together."
+- (Claude's note: not placed in a version. The Borderlands-style loot is already written above under the furnace ("parts get stats and traits", craftable and re-rollable) and is also unplaced. One way the two fit: the parts decide a weapon's numbers and traits; using a kind of weapon levels your skill with that kind, and the milestones unlock its abilities, which is also where "each weapon path will have its own skills" and Sword Intent as a sword ability would live. To be asked, not decided.)
+
+## The altars as a slot machine (2026-12-19)
+
+- The owner: "I want the altars to get some new visual effects to more reminiscent of a slot machine, like they can take up the whole screen and show some really cool stuff. I want it to be obvious that the parts are reels on the slot machine, I'm imagining something like those buffalo ones I see in Vegas but cultivation themed."
+- (Claude's reading, to be confirmed: "the altars" here is where parts are re-rolled, which today is the Refining Furnace, not the Altar of the True Form. It must be this game's own machine: its own art, symbols and sounds in a cultivation theme, not a copy of any real one.)

@@ -12,6 +12,7 @@ import { FURNITURE, FURNITURE_IDS } from '../data/house';
 import { LOOK_SIZES } from '../data/looks';
 import { RARITIES } from '../data/rarities';
 import { GEAR_TUNING, WEAPON_BASES } from '../data/weapons';
+import { HIDEOUT } from '../data/areas';
 import { damagePlayer, gemIdxForValue, killEnemy, realmName, unarmedMult, xpToNext } from '../sim/core';
 import { armorName, effectiveStats, gearName, itemName, makeArmor, wornStats } from '../sim/gear';
 import { T_PATH } from '../sim/map';
@@ -68,6 +69,7 @@ export class GameScene extends Phaser.Scene {
   hud!: Ui;
   private wui!: Ui;
   private banner = { text: '', sub: '', t: 0, color: '#ffffff' };
+  private hidden: { text: string; color: string }[] = []; // what this floor hides, told under the map
   private snapCamera = true;
   tickT = 0;
   ended = false;
@@ -486,6 +488,7 @@ export class GameScene extends Phaser.Scene {
   // ------------------------------------------------------------------ floor
 
   private buildFloor() {
+    this.hidden = [];
     const f = this.world.floor, ts = TILESETS[f.def.tileset];
     for (const m of [this.enemyV, this.projV, this.pickV, this.propV, this.allyV]) { for (const v of m.values()) this.kill(v); m.clear(); }
     this.floorImg?.destroy();
@@ -1010,18 +1013,21 @@ export class GameScene extends Phaser.Scene {
       // the area you are standing in and what to do there; otherwise how the floor stands
       const here = areaAt(w, p.x, p.y), cleared = questAreas(f).filter((a) => a.state === 'cleared').length;
       // a floor that hides a market says so, but not where
-      const hide = hideoutOf(f), smoke = !hide ? '' : hide.state === 'untouched' ? '  ·  Forge smoke on the air: someone is hiding on this floor' : `  ·  The ${hide.name} is on your map`;
+      // (Owner, 2026-12-19: never saw one. The hint used to sit at the end of a line that was often showing something else; now it has a line of its own under the map, and says when you are close.)
+      const hide = hideoutOf(f), nearHide = !!hide && Math.hypot(hide.x - p.x, hide.y - p.y) < HIDEOUT.smellNear * TILE;
+      const smoke = !hide ? '' : hide.state === 'untouched' ? (nearHide ? 'The forge smoke is strong here: the hidden market is close' : 'Forge smoke on the air: a market is hidden on this floor') : `The ${hide.name} is on your map`;
       // and so does a floor with a puzzle room
       const room = trialOf(f), lit = braziersLit(f);
       const seal = !room || room.state === 'cleared' ? ''
-        : room.state === 'untouched' ? (lit && lit.lit > 0 ? `  ·  Braziers lit: ${lit.lit} of ${lit.of}` : '  ·  A cold draught: something on this floor is sealed away')
-        : room.trial?.solved ? `  ·  The ${room.name} stands open` : lit ? `  ·  Braziers lit: ${lit.lit} of ${lit.of}` : `  ·  The ${room.name} is still sealed`;
+        : room.state === 'untouched' ? (lit && lit.lit > 0 ? `Braziers lit: ${lit.lit} of ${lit.of}` : 'A cold draught: something on this floor is sealed away')
+        : room.trial?.solved ? `The ${room.name} stands open` : lit ? `Braziers lit: ${lit.lit} of ${lit.of}` : `The ${room.name} is still sealed`;
+      this.hidden = [smoke ? { text: smoke, color: nearHide && hide!.state === 'untouched' ? '#ffffff' : '#ffd23e' } : null, seal ? { text: seal, color: '#b48cff' } : null].filter((q): q is { text: string; color: string } => !!q);
       const twist = THEMES[f.def.theme].twistLine;
       if (this.keyNote > 0) this.keyNote -= dt;
       const line = here ? `${here.name}: ${areaHint(w, here)}`
         : f.keys > 0 ? 'You hold the VAULT KEY. The vault is marked on your map'
         : f.time < 14 && twist ? twist
-        : `Areas cleared: ${cleared} of ${questAreas(f).length}${smoke}${seal}`;
+        : `Areas cleared: ${cleared} of ${questAreas(f).length}`;
       u.text(W - 24, 74, line, 12, here?.state === 'cleared' ? '#35d455' : f.keys > 0 && !here ? '#ffffff' : light ? '#3a3a5a' : '#c8c0e0', 1, 0);
     }
     if (this.savedT > 0) { this.savedT -= dt; u.text(W - 24, H - 20, 'saved', 12, '#35d455', 1, 0.5, Math.min(1, this.savedT)); }
@@ -1183,6 +1189,7 @@ export class GameScene extends Phaser.Scene {
     for (const kp of w.pickups) if (kp.keep) dot(kp.x, kp.y, 5, 0xffa23e);
     for (const e of w.enemies) if (seen(e.x, e.y)) dot(e.x, e.y, (e.bossRoom && ENEMIES[e.type].boss) || e.champion ? 6 : 3, e.champion ? 0xff9a2e : 0xff3b3b);
     u.text(x0 + (f.w * mk) / 2, y0 + f.h * mk + 26, 'squares are areas: hollow = not found, green = cleared', 10, '#a8a0c0', 0.5, 0);
+    this.hidden.forEach((h, i) => u.text(W - 24, y0 + f.h * mk + 44 + i * 17, h.text, 12, h.color, 1, 0));
     if (Math.floor(time / 250) % 2) dot(p.x, p.y, 5, 0xffffff); else dot(p.x, p.y, 5, 0x5af0ff);
     const left = w.enemies.length;
     u.text(x0 + (f.w * mk) / 2, y0 + f.h * mk + 8, `Enemies left on this floor: ${left}`, 12, left ? '#ff8a8a' : '#35d455', 0.5, 0);
