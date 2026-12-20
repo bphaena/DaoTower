@@ -40,8 +40,8 @@ export function stockHideout(w: World): void {
   // nothing shabby: never the lowest tier, and never far below the best this floor can drop
   const least = Math.min(cap, Math.max(1, rarityCap(level) - HIDEOUT.floorBelowCap));
   for (let i = 0; i < HIDEOUT.stock; i++) {
-    let item = rollItem(newId(w), rng, levelLuck(level, HIDEOUT.luck), cap);
-    for (let tries = 0; tries < 40 && item.rarity < least; tries++) item = rollItem(item.id, rng, levelLuck(level, HIDEOUT.luck), cap);
+    let item = rollItem(newId(w), rng, levelLuck(level, HIDEOUT.luck), cap, w.floor.def.theme);
+    for (let tries = 0; tries < 40 && item.rarity < least; tries++) item = rollItem(item.id, rng, levelLuck(level, HIDEOUT.luck), cap, w.floor.def.theme);
     f.stock.push({ item, price: Math.round(itemValue(item) * HIDEOUT.priceMult) });
   }
 }

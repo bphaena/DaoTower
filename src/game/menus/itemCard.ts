@@ -4,12 +4,17 @@ import { ARMOR_BASES, ARTS, ROBE_STATS } from '../../data/armor';
 import { UNARMED } from '../../data/balance';
 import { TRAITS, WEAPON_BASES } from '../../data/weapons';
 import { unarmedMult } from '../../sim/core';
-import { armorName, armorStats, effectiveStats, gearName, isArmor } from '../../sim/gear';
+import { armorName, armorStats, effectiveStats, gearName, isArmor, partsOf } from '../../sim/gear';
 import { type Armor, type Gear, type Item } from '../../sim/types';
 import { css } from '../ui';
 import { rarCol, type MenuHost } from './host';
 
 /** A card listing everything about one weapon: how it plays, its numbers and its inscriptions. */
+/** A weapon's parts as small bars of each part's rarity colour, in the order blade, hilt, handle (or core, channel, grip). */
+export function partPips(m: MenuHost, x: number, y: number, g: Gear, w = 14, h = 6): void {
+  partsOf(g).forEach((q, i) => { m.hud.rect(x + i * (w + 4) - 1, y - 1, w + 2, h + 2, 0x0b0710); m.hud.rect(x + i * (w + 4), y, w, h, rarCol(q.rarity)); });
+}
+
 export function gearCard(m: MenuHost, x: number, y: number, wd: number, g: Gear, title: string) {
   const u = m.hud, st = effectiveStats(g), base = WEAPON_BASES[g.baseId];
   const col = rarCol(g.rarity);
@@ -18,6 +23,7 @@ export function gearCard(m: MenuHost, x: number, y: number, wd: number, g: Gear,
   const h = 236 + (traits.length + (empty ? 1 : 0)) * 18;
   u.panel(x, y, wd, h, col);
   u.text(x + 14, y + 10, title, 12, '#c8b8e0');
+  partPips(m, x + wd - 14 - partsOf(g).length * 18, y + 7, g); // top right corner, above the picture
   const look = m.gearLook(g);
   u.image(x + wd - 50, y + 34, look.key, 4, look.tint);
   u.text(x + 14, y + 28, gearName(g), 18, css(col));

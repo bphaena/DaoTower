@@ -62,9 +62,20 @@ export function rollRarity(rng: Rng, luck = 1, cap = RARITY_MAX): number {
   return rng.weighted(idx, (i) => RARITIES[i].dropWeight * Math.pow(luck, i / 3));
 }
 
-export function rollGear(id: number, rng: Rng, luck = 1, cap = RARITY_MAX): Gear {
+/**
+ * What a weapon of mixed parts is called and coloured by: the average of its parts (owner, 2026-12-19: "B").
+ * A half rounds up.
+ */
+export const overallRarity = (parts: Part[]): number => (parts.length ? Math.round(parts.reduce((s, q) => s + q.rarity, 0) / parts.length) : 0);
+
+/** A found weapon: every part rolls its own rarity ("a grey handle blue hilt and red blade"). `land` = where it was found. */
+export function rollGear(id: number, rng: Rng, luck = 1, cap = RARITY_MAX, land: string | null = null): Gear {
   const base = rng.weighted(Object.values(WEAPON_BASES), (b) => b.dropWeight);
-  return makeGear(id, base.id, rollRarity(rng, luck, cap), rng);
+  const parts: Part[] = partSlots(base.id).map((s) => ({ slot: s.slot, rarity: rollRarity(rng, luck, cap), land, pulls: 0 }));
+  const g = makeGear(id, base.id, overallRarity(parts), rng);
+  g.parts = parts;
+  g.mag = effectiveStats(g).magSize;
+  return g;
 }
 
 export function gearName(g: Gear | null): string {
@@ -92,8 +103,8 @@ export function rollArmor(id: number, rng: Rng, luck = 1, cap = RARITY_MAX, slot
   return makeArmor(id, base.id, rollRarity(rng, luck, cap), rng);
 }
 /** A weapon, or now and then a robe or a pair of boots. */
-export function rollItem(id: number, rng: Rng, luck = 1, cap = RARITY_MAX): Item {
-  return rng.chance(DROPS.armorShare) ? rollArmor(id, rng, luck, cap) : rollGear(id, rng, luck, cap);
+export function rollItem(id: number, rng: Rng, luck = 1, cap = RARITY_MAX, land: string | null = null): Item {
+  return rng.chance(DROPS.armorShare) ? rollArmor(id, rng, luck, cap) : rollGear(id, rng, luck, cap, land);
 }
 
 export function armorName(a: Armor): string {
@@ -321,7 +332,7 @@ export function applyRefine(g: Gear, r: RefineResult): void {
   if (r.breakthrough) {
     g.breakthroughs += 1;
     for (const q of g.parts ?? []) q.rarity = Math.min(RARITY_MAX, q.rarity + (r.newRarity - g.rarity)); // every part rises with the weapon
-    g.rarity = r.newRarity;
+    g.rarity = g.parts ? Math.max(r.newRarity, overallRarity(g.parts)) : r.newRarity;
   }
   // a breakthrough, or a refining with nothing sealed, makes it whole again
   if (r.breakthrough || r.repair) g.durability = GEAR_TUNING.maxDurability;

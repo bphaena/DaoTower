@@ -20,7 +20,7 @@ import * as raritiesData from '../src/data/rarities';
 import { RARITIES } from '../src/data/rarities';
 import * as weaponsData from '../src/data/weapons';
 import { GEAR_TUNING, MELEE, PART_SLOTS, STAT_LINES, TRAITS, WEAPON_BASES } from '../src/data/weapons';
-import { partsOf } from '../src/sim/gear';
+import { overallRarity, partsOf, rollGear } from '../src/sim/gear';
 import { blocked, damagePlayer, enemyDamageMult, gainXp, healPlayer, hurtEnemy, killEnemy, realmName, spawnPickup, xpToNext } from '../src/sim/core';
 import { cutChance } from '../src/sim/combat';
 import { spawnEnemy } from '../src/sim/enemies';
@@ -2791,6 +2791,29 @@ describe('weapons are made of a list of parts (owner, 2026-12-19); step 1: nothi
     expect(effectiveStats(g).damage).toBe(strong.damage);
     g.parts = [g.parts![2]];
     expect(effectiveStats(g).damage).toBeCloseTo(base.damage, 6);
+  });
+
+  it('a found weapon rolls each part\'s rarity on its own; it is named by the average; it remembers its land', () => {
+    const rng = new Rng(11);
+    let mixed = 0;
+    for (let i = 0; i < 300; i++) {
+      const g = rollGear(i + 1, rng, 2, 4, 'swamp');
+      const rs = g.parts!.map((q) => q.rarity);
+      expect(rs.every((r) => r >= 0 && r <= 4)).toBe(true); // the floor's cap holds for every part
+      expect(g.rarity).toBe(Math.round(rs.reduce((s, r) => s + r, 0) / rs.length));
+      expect(g.parts!.every((q) => q.land === 'swamp')).toBe(true);
+      expect(g.slots.length).toBe(RARITIES[g.rarity].slots);
+      expect(g.mag).toBe(effectiveStats(g).magSize);
+      if (new Set(rs).size > 1) mixed++;
+    }
+    expect(mixed).toBeGreaterThan(100);
+    expect(overallRarity([{ slot: 'a', rarity: 0, land: null, pulls: 0 }, { slot: 'b', rarity: 2, land: null, pulls: 0 }, { slot: 'c', rarity: 6, land: null, pulls: 0 }])).toBe(3);
+    // a breakthrough at the furnace still raises the weapon a tier, parts and all
+    const g = makeGear(1, 'sword', 2);
+    g.parts = [{ slot: 'blade', rarity: 4, land: null, pulls: 0 }, { slot: 'hilt', rarity: 2, land: null, pulls: 0 }, { slot: 'handle', rarity: 0, land: null, pulls: 0 }];
+    applyRefine(g, { ...rollRefine(g, new Rng(1)), breakthrough: true, newRarity: 3 });
+    expect(g.parts.map((q) => q.rarity)).toEqual([5, 3, 1]);
+    expect(g.rarity).toBe(3);
   });
 
   it('parts are saved; a weapon saved before there were parts loads and fights as it did; nonsense is dropped', () => {

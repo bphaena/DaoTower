@@ -322,7 +322,7 @@ export function killEnemy(w: World, e: Enemy, by: Player | null): void {
   }
   // what can drop depends on how far up the climb this floor is
   const cap = lootCap(w, rarityCap(e.level));
-  const drop = (luck: number, burst = 60) => dropItem(w, e.x, e.y, rollItem(newId(w), rng, levelLuck(e.level, lootLuck(w, luck)), cap), burst);
+  const drop = (luck: number, burst = 60) => dropItem(w, e.x, e.y, rollItem(newId(w), rng, levelLuck(e.level, lootLuck(w, luck)), cap, w.floor.def.theme), burst);
   if (big) {
     // a champion always leaves something behind
     w.run.champions++;
@@ -340,7 +340,7 @@ export function killEnemy(w: World, e: Enemy, by: Player | null): void {
     // (on a floor you walked back down to, it is luckier and may be a tier better: the reward for the harder fight)
     const again = !!w.floor.again;
     const plain = (def.ruler ? DROPS.rulerLuck : DROPS.guardianLuck) * (again ? AWAKENED.luck : 1), luck = lootLuck(w, plain);
-    dropItem(w, e.x, e.y, rollGear(newId(w), rng, levelLuck(e.level, luck), Math.min(RARITY_MAX, cap + (again ? AWAKENED.capBonus : 0))), 60);
+    dropItem(w, e.x, e.y, rollGear(newId(w), rng, levelLuck(e.level, luck), Math.min(RARITY_MAX, cap + (again ? AWAKENED.capBonus : 0)), w.floor.def.theme), 60);
     dropBlood(w, e);
     if (def.ruler) { for (let i = 0; i < DROPS.rulerExtraGear; i++) drop(plain, 110); dropItem(w, e.x, e.y, rollArmor(newId(w), rng, levelLuck(e.level, luck), cap), 110); }
     for (let i = 0; i < 3; i++) spawnPickup(w, 'health', e.x, e.y, DROPS.healthAmount, undefined, 200);

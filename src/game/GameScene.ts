@@ -32,7 +32,7 @@ import { drawFurnaceMenu } from './menus/furnaceMenu';
 import { drawAltarMenu, drawAscendMenu, drawRebirthMenu, drawSteleMenu } from './menus/heavenMenus';
 import { H, rarCol, S, W, type Img } from './menus/host';
 import { drawDecorateMenu, drawFurnitureMenu, drawMirrorMenu } from './menus/houseMenus';
-import { itemCard } from './menus/itemCard';
+import { itemCard, partPips } from './menus/itemCard';
 import { drawPause, PAUSE_TABS } from './menus/pauseMenu';
 import { RESOURCES } from '../data/resources';
 import { BELT, BUFFS, THINGS, USES, type BuffKind } from '../data/recipes';
@@ -1044,6 +1044,7 @@ export class GameScene extends Phaser.Scene {
     const charge = p.weapon ? WEAPON_BASES[p.weapon.baseId].charge : undefined;
     u.image(60, H - 92, look.key, p.weapon ? 5 : 3, look.tint);
     u.text(110, H - 122, gearName(p.weapon), 18, p.weapon ? css(rarCol(p.weapon.rarity)) : '#f0c8a0');
+    if (p.weapon) partPips(this, 112, H - 130, p.weapon);
     if (!p.weapon) u.text(110, H - 98, `bare hands  ·  ${Math.round(UNARMED.fists.damage * unarmedMult(p))} a punch`, 16, '#ffffff');
     else if (st!.melee) {
       const m = WEAPON_BASES[p.weapon.baseId].melee!;

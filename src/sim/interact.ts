@@ -160,7 +160,7 @@ export function openChest(w: World, prop: Prop): void {
   w.run.chests++;
   dropGems(w, prop.x, prop.y + 30, DROPS.chestGems * (1 + (level - 1) * DROPS.chestGemsPerLevel) * rng.range(0.7, 1.4) * (prop.grand ? TRIAL.chestGems : 1), 90);
   if (prop.rich || prop.grand || rng.chance(DROPS.chestGearChance)) {
-    const pk = dropItem(w, prop.x, prop.y + 40, rollItem(newId(w), rng, levelLuck(level, luck), cap), 0);
+    const pk = dropItem(w, prop.x, prop.y + 40, rollItem(newId(w), rng, levelLuck(level, luck), cap, w.floor.def.theme), 0);
     pk.vx = 0; pk.vy = 0;
   } else spawnPickup(w, 'qi', prop.x, prop.y + 30, 1, undefined, 60);
   w.events.push({ type: 'chest', x: prop.x, y: prop.y });
