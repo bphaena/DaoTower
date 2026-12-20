@@ -29,6 +29,7 @@ import { RES } from './main';
 import { loadLook, loadSave, saveLook, writeSave } from './storage';
 import { css, fitCamera, FONT, Ui } from './ui';
 import { drawFurnaceMenu } from './menus/furnaceMenu';
+import { machineKey } from './menus/machineMenu';
 import { drawAltarMenu, drawAscendMenu, drawRebirthMenu, drawSteleMenu } from './menus/heavenMenus';
 import { H, rarCol, S, W, type Img } from './menus/host';
 import { drawDecorateMenu, drawFurnitureMenu, drawMirrorMenu } from './menus/houseMenus';
@@ -180,7 +181,8 @@ export class GameScene extends Phaser.Scene {
     const p = this.me, kind = p.menu?.kind;
     if (!kind || this.paused) return null;
     switch (kind) {
-      case 'furnace': return n === 0 ? { type: 'refine' } : n <= 6 ? { type: 'seal', what: 'slot', index: n - 1 } : { type: 'seal', what: 'line', index: n - 7 };
+      case 'furnace': if ((p.menu!.item ?? 'weapon') === 'weapon' && p.weapon) return machineKey(this, n);
+        return n === 0 ? { type: 'refine' } : n <= 6 ? { type: 'seal', what: 'slot', index: n - 1 } : { type: 'seal', what: 'line', index: n - 7 };
       case 'healer': return n <= 1 ? { type: 'heal' } : null;
       case 'smith': return n <= 1 ? { type: 'repair' } : null;
       case 'shop': return n === 0 ? { type: 'buyQi' } : n <= this.world.run.shop.length ? { type: 'buy', index: n - 1 } : null;
@@ -958,6 +960,8 @@ export class GameScene extends Phaser.Scene {
     const dim = light ? '#4a4a6a' : '#c8b8e0';
     u.begin();
     if (this.paused) { this.drawMinimap(time, dt); drawPause(this); u.end(); return; }
+    // the slot machine takes the whole screen: nothing of the HUD shows through it
+    if (p.menu?.kind === 'furnace' && (p.menu.item ?? 'weapon') === 'weapon' && p.weapon) { drawFurnaceMenu(this, time, dt); u.end(); return; }
 
     if (p.hp < 30 && !p.dead) u.frame(4, 4, W - 8, H - 8, 0xff3b3b, 8, 0.25 + Math.sin(time / 150) * 0.2);
 

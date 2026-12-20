@@ -1,0 +1,158 @@
+// THE FURNACE OF NINE FORTUNES: the refining furnace, for weapons, as a slot machine (owner, 2026-12-19: "take up
+// the whole screen", "obvious that the parts are reels", "cultivation themed"). Each part of the weapon is a reel.
+// Lock the ones to keep, spin the rest. The rules are src/sim/machine.ts; this only draws, and asks for a spin.
+// It is this game's own machine: every picture here is drawn from the game's own shapes and colours.
+
+import { playSound } from '../../assets/loader';
+import { RARITIES } from '../../data/rarities';
+import { PART_SLOTS, TRAITS, WEAPON_BASES, type StatLine } from '../../data/weapons';
+import { effectiveStats, gearName, partsOf } from '../../sim/gear';
+import { downChance, spinCost, upChance, type Landing } from '../../sim/machine';
+import type { Action, Gear } from '../../sim/types';
+import { css } from '../ui';
+import { partPips } from './itemCard';
+import { H, W, rarCol, type MenuHost } from './host';
+
+// what the screen remembers between frames (the rules know nothing of it)
+const locks: Record<number, boolean[]> = {}; // which reels are locked, for each weapon
+let pending: { gearId: number; pulls: number[]; rar: number[]; brk: number; t: number } | null = null; // a spin was asked for
+let fx: { gearId: number; t: number; landings: Landing[]; jackpot: boolean; told: number } | null = null; // the reels are turning
+
+const FIRST_STOP = 0.9, STOP_GAP = 0.5, LINGER = 1.6;
+const locksOf = (g: Gear): boolean[] => { const n = partsOf(g).length; const l = (locks[g.id] ??= []); while (l.length < n) l.push(false); l.length = n; return l; };
+const busy = () => !!pending || !!fx;
+
+/** The number keys lock and free the reels; F pulls. (Returns what the rules must do, if anything.) */
+export function machineKey(m: MenuHost, n: number): Action | null {
+  const g = m.me.weapon;
+  if (!g || busy()) return null;
+  const l = locksOf(g);
+  if (n >= 1 && n <= l.length) { l[n - 1] = !l[n - 1]; playSound(m, 'menu'); return null; }
+  return n === 0 ? pull(m, g) : null;
+}
+
+function pull(m: MenuHost, g: Gear): Action | null {
+  const l = locksOf(g);
+  if (l.every(Boolean) || m.me.gems < spinCost(g, l)) { playSound(m, 'deny'); return null; }
+  const parts = partsOf(g);
+  pending = { gearId: g.id, pulls: parts.map((q) => q.pulls), rar: parts.map((q) => q.rarity), brk: g.breakthroughs, t: 0 };
+  return { type: 'spin', locked: [...l] };
+}
+
+export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number) {
+  const u = m.hud, p = m.me, parts = partsOf(g), l = locksOf(g);
+  const kinds = PART_SLOTS[WEAPON_BASES[g.baseId].melee ? 'melee' : 'ranged'];
+  const st = effectiveStats(g);
+  const labels: Record<StatLine, string> = st.melee ? { damage: 'DAMAGE', fireRate: 'SPEED', magSize: 'REACH', reloadTime: 'FORCE' } : { damage: 'DAMAGE', fireRate: 'SPEED', magSize: 'QI CHARGE', reloadTime: 'RECHARGE' };
+  const values: Record<StatLine, string> = { damage: st.damage.toFixed(1), fireRate: `${st.fireRate.toFixed(1)} / s`, magSize: st.melee ? `${Math.round(st.reach)}` : `${st.magSize}`, reloadTime: st.melee ? `${Math.round(st.knockback)}` : `${st.reloadTime.toFixed(2)} s` };
+
+  // a spin that was asked for: has it happened? (the rules settle it at once; here the reels turn first)
+  if (pending && pending.gearId === g.id) {
+    pending.t += dt;
+    if (parts.some((q, i) => q.pulls > pending!.pulls[i])) {
+      const landings: Landing[] = parts.map((q, i) => (q.pulls <= pending!.pulls[i] ? 'locked' : q.rarity > pending!.rar[i] ? 'up' : q.rarity < pending!.rar[i] ? 'down' : 'same'));
+      fx = { gearId: g.id, t: 0, landings, jackpot: g.breakthroughs > pending.brk, told: 0 };
+      pending = null;
+      playSound(m, 'portal');
+    } else if (pending.t > 0.6) pending = null; // it was refused
+  } else if (pending) pending = null;
+  if (fx && fx.gearId !== g.id) fx = null;
+  const spun = fx ? fx.landings.map((x, i) => (x === 'locked' ? -1 : fx!.landings.slice(0, i).filter((y) => y !== 'locked').length)) : [];
+  const stopAt = (i: number) => FIRST_STOP + STOP_GAP * spun[i];
+  const lastStop = fx ? FIRST_STOP + STOP_GAP * (fx.landings.filter((x) => x !== 'locked').length - 1) : 0;
+  if (fx) {
+    fx.t += dt;
+    // a sound as each reel stops
+    const stopped = fx.landings.filter((x, i) => x !== 'locked' && fx!.t >= stopAt(i)).length;
+    if (stopped > fx.told) {
+      const i = fx.landings.findIndex((x, k) => x !== 'locked' && spun[k] === stopped - 1);
+      playSound(m, fx.landings[i] === 'up' ? 'levelUp' : fx.landings[i] === 'down' ? 'deny' : 'menu');
+      fx.told = stopped;
+      if (fx.jackpot && stopped === fx.landings.length) { playSound(m, 'ascend'); m.cameras.main.flash(500, 255, 210, 62); }
+    }
+    if (fx.t > lastStop + LINGER) fx = null;
+  }
+  const allDone = !fx || fx.t >= lastStop;
+  const turning = (i: number) => !!fx && fx.landings[i] !== 'locked' && fx.t < stopAt(i);
+
+  // ---- the hall and the cabinet
+  u.rect(0, 0, W, H, 0x06030a, 0.96);
+  u.text(640, 24, 'FURNACE OF NINE FORTUNES', 30, '#ffd23e', 0.5, 0.5);
+  const CX = 150, CY = 92, CW = 980, CH = 470;
+  const jack = !!fx && fx.jackpot && fx.t >= lastStop;
+  u.rect(CX, CY, CW, CH, 0x1a0d08);
+  u.frame(CX, CY, CW, CH, jack ? [0xffd23e, 0xffffff, 0xff7a2e][Math.floor(time / 80) % 3] : 0xc8922e, 4);
+  u.frame(CX + 8, CY + 8, CW - 16, CH - 16, 0x5a3410, 2);
+  // lanterns along the top and bottom: they chase each other, faster while the reels turn
+  const beat = Math.floor(time / (fx && !allDone ? 70 : jack ? 50 : 260));
+  for (let i = 0; i < 24; i++) for (const y of [CY + 22, CY + CH - 22]) {
+    const on = (i + beat) % 3 === 0;
+    u.rect(CX + 30 + i * 40 - 5, y - 5, 10, 10, on ? 0xffd23e : 0x4a2f10);
+    if (on) u.rect(CX + 30 + i * 40 - 8, y - 8, 16, 16, 0xffd23e, 0.18);
+  }
+
+  // ---- the reels: one for each part
+  const n = parts.length, RW = Math.min(250, Math.floor((CW - 80 - (n - 1) * 30) / n)), GAP = 30, x0 = 640 - (n * RW + (n - 1) * GAP) / 2;
+  const RY = CY + 92, TH = 72; // three tiles show in each window: one tier better above, what it is in the middle, one tier worse below
+  parts.forEach((q, i) => {
+    const x = x0 + i * (RW + GAP), kind = kinds.find((k) => k.slot === q.slot), name = (kind?.name ?? q.slot).toUpperCase();
+    const col = rarCol(q.rarity), spin = turning(i), hot = u.mx >= x && u.mx <= x + RW && u.my >= RY - 34 && u.my <= RY + TH * 3 + 108;
+    u.text(x + RW / 2, RY - 20, `${i + 1}   ${name}`, 18, spin ? '#ffffff' : css(col), 0.5, 0.5);
+    u.rect(x, RY, RW, TH * 3, 0x05030a);
+    for (let row = 0; row < 3; row++) {
+      // turning: the tiers fly past. Still: better, this, worse
+      const tier = spin ? (Math.floor(time / 55) + row * 2 + i * 3) % RARITIES.length : q.rarity + 1 - row;
+      const ty = RY + row * TH;
+      if (tier < 0 || tier >= RARITIES.length) { u.text(x + RW / 2, ty + TH / 2, row === 0 ? 'the highest there is' : 'the lowest there is', 11, '#5a4a6a', 0.5, 0.5); continue; }
+      const mid = row === 1 && !spin, c = rarCol(tier);
+      u.rect(x + 8, ty + 6, RW - 16, TH - 12, c, mid ? 0.9 : spin ? 0.55 : 0.16);
+      u.frame(x + 8, ty + 6, RW - 16, TH - 12, c, 2, mid ? 1 : 0.5);
+      u.text(x + RW / 2, ty + TH / 2, RARITIES[tier].name.toUpperCase(), mid ? 24 : 16, mid || spin ? '#ffffff' : css(c), 0.5, 0.5, mid || spin ? 1 : 0.6);
+    }
+    // the win line across the middle
+    u.rect(x - 6, RY + TH - 1, RW + 12, 3, 0xffd23e, 0.8); u.rect(x - 6, RY + TH * 2 - 2, RW + 12, 3, 0xffd23e, 0.8);
+    u.frame(x, RY, RW, TH * 3, l[i] ? 0x8a8a9a : col, 3);
+    // what this part gives the weapon
+    const done = !fx || fx.landings[i] === 'locked' || fx.t >= stopAt(i);
+    const by = RY + TH * 3 + 10;
+    (kind?.lines ?? []).forEach((line, k) => u.text(x + RW / 2, by + 8 + k * 17, done ? `${labels[line]}  ${values[line]}` : `${labels[line]}  ...`, 13, '#ffffff', 0.5, 0.5));
+    const mine = g.slots.filter((_, s) => s % n === i);
+    u.text(x + RW / 2, by + 46, !done ? '...' : mine.length ? mine.map((t) => (t ? TRAITS[t].name : 'empty slot')).join('  ·  ') : 'no inscription slot', 11, done && mine.some(Boolean) ? '#ffd23e' : '#8a7aa0', 0.5, 0.5);
+    u.text(x + RW / 2, by + 63, `better ${Math.round(upChance(q) * 100)}%   ·   worse ${Math.round(downChance(q) * 100)}%`, 11, downChance(q) > 0.1 ? '#ff8a8a' : '#c8b8e0', 0.5, 0.5);
+    // locked: chained shut
+    if (l[i]) {
+      u.rect(x, RY, RW, TH * 3, 0x05030a, 0.55);
+      u.rect(x, RY + TH * 1.5 - 16, RW, 32, 0x2a2a34, 0.95); u.frame(x, RY + TH * 1.5 - 16, RW, 32, 0xc8c8d0, 2);
+      u.text(x + RW / 2, RY + TH * 1.5, 'LOCKED', 20, '#ffffff', 0.5, 0.5);
+    }
+    // how it landed
+    if (fx && fx.landings[i] !== 'locked' && fx.t >= stopAt(i)) {
+      const how = fx.landings[i], since = fx.t - stopAt(i), pop = Math.max(0, 1 - since * 2);
+      const text = how === 'up' ? '▲  BETTER!' : how === 'down' ? '▼  WORSE' : 'the same tier';
+      if (how !== 'same') u.rect(x, RY, RW, TH * 3, how === 'up' ? 0xffd23e : 0xff3b3b, 0.35 * pop);
+      // (over the top tile, on a dark plate so it reads whatever lies behind)
+      u.rect(x + 3, RY + 3, RW - 6, TH - 6, 0x05030a, 0.9);
+      u.text(x + RW / 2, RY + TH / 2, text, how === 'same' ? 16 : 22 + pop * 8, how === 'up' ? '#ffd23e' : how === 'down' ? '#ff5a5a' : '#c8b8e0', 0.5, 0.5);
+    }
+    const lb = u.button(x, by + 78, RW, 30, l[i] ? `[${i + 1}]  FREE THIS REEL` : `[${i + 1}]  LOCK THIS REEL`, !busy(), l[i] ? 0xc8c8d0 : col);
+    if (lb || (hot && u.click && !busy() && u.my < RY + TH * 3)) { l[i] = !l[i]; playSound(m, 'menu'); }
+  });
+  if (jack) u.text(640, CY + 44, 'BREAKTHROUGH!   EVERY PART ROSE AT ONCE', 26, ['#ffd23e', '#ffffff', '#ff7a2e'][Math.floor(time / 80) % 3], 0.5, 0.5);
+  else u.text(640, CY + 44, fx && !allDone ? 'the reels turn...' : 'Each part of your weapon is a reel. Lock the ones you want to keep, then spin the rest.', fx && !allDone ? 18 : 14, '#f0d8a0', 0.5, 0.5);
+
+  // ---- below the cabinet: the weapon, the pull, your gems
+  const by = CY + CH + 14, cost = spinCost(g, l), none = l.every(Boolean), poor = p.gems < cost;
+  const look = m.gearLook(g);
+  u.image(190, by + 40, look.key, 5, look.tint);
+  u.text(240, by + 12, allDone ? gearName(g) : '...', 20, allDone ? css(rarCol(g.rarity)) : '#c8b8e0');
+  if (allDone) partPips(m, 242, by + 40, g, 22, 8);
+  u.text(240, by + 56, `Breakthroughs ${g.breakthroughs} · Durability ${Math.round(g.durability)}%`, 12, g.durability < 25 ? '#ff5a5a' : '#c8b8e0');
+  const can = !busy() && !none && !poor;
+  if (u.button(500, by + 8, 280, 58, none ? 'EVERY REEL IS LOCKED' : `[F]  SPIN   ·   ${cost} gems`, can, 0xffd23e)) { const a = pull(m, g); if (a) m.actions.push(a); }
+  u.text(640, by + 80, none ? 'free a reel to spin it' : poor ? 'not enough gems' : l.some(Boolean) ? 'locked reels are not touched' : 'nothing locked: it also comes out mended', 12, poor && !none ? '#ff5a5a' : '#c8b8e0', 0.5, 0.5);
+  u.text(1090, by + 14, `${p.gems} gems`, 20, '#ffd23e', 1, 0);
+  u.text(1090, by + 44, 'all reels better at once: BREAKTHROUGH', 11, '#c8b8e0', 1, 0);
+  u.text(1090, by + 60, 'often-pulled parts come up worse more;', 11, '#c8b8e0', 1, 0);
+  u.text(1090, by + 74, 'fighting with the weapon settles them', 11, '#c8b8e0', 1, 0);
+  u.text(640, H - 12, '[T] robe or boots     [Q] switch weapon     [E] close', 12, '#8a7aa0', 0.5, 0.5);
+}

@@ -8,6 +8,7 @@ import { ARMOR_LINES, armorLines, armorName, armorSeals, armorStats, breakthroug
 import type { Armor, FurnaceItem, Prop } from '../../sim/types';
 import { css } from '../ui';
 import { rarCol, type MenuHost } from './host';
+import { drawMachine } from './machineMenu';
 
 /** Q4 — the refining furnace: pay gems to re-roll the weapon in your hands. */
 export function drawFurnaceMenu(m: MenuHost, time: number, dt: number) {
@@ -28,6 +29,8 @@ export function drawFurnaceMenu(m: MenuHost, time: number, dt: number) {
       if (hot && u.click && !on && !busy0) m.actions.push({ type: 'furnaceItem', item: id });
     });
   };
+  // a weapon in the furnace: the slot machine, the whole screen (robes and boots keep the furnace as it was)
+  if (which === 'weapon' && p.weapon) { drawMachine(m, p.weapon, time, dt); tabs(); return; }
   tabs();
   if (which !== 'weapon') { drawArmorFurnace(m, prop, which === 'robe' ? p.robe : p.boots, which, time, dt); return; }
   const g = p.weapon;
