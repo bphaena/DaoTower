@@ -18,7 +18,8 @@ const locks: Record<number, boolean[]> = {}; // which reels are locked, for each
 let pending: { gearId: number; pulls: number[]; rar: number[]; brk: number; t: number } | null = null; // a spin was asked for
 let fx: { gearId: number; t: number; landings: Landing[]; jackpot: boolean; told: number } | null = null; // the reels are turning
 
-const FIRST_STOP = 0.9, STOP_GAP = 0.5, LINGER = 1.6;
+const FIRST_STOP = 1.3, STOP_GAP = 0.7, LINGER = 1.6;
+const ROLL_SPEED = 16, SLOW = 0.6, SLOW_TILES = 3; // tiles a second at full roll; the last seconds, and the tiles rolled in them, slowing
 const locksOf = (g: Gear): boolean[] => { const n = partsOf(g).length; const l = (locks[g.id] ??= []); while (l.length < n) l.push(false); l.length = n; return l; };
 const busy = () => !!pending || !!fx;
 
@@ -99,16 +100,29 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number) {
     const col = rarCol(q.rarity), spin = turning(i), hot = u.mx >= x && u.mx <= x + RW && u.my >= RY - 34 && u.my <= RY + TH * 3 + 108;
     u.text(x + RW / 2, RY - 20, `${i + 1}   ${name}`, 18, spin ? '#ffffff' : css(col), 0.5, 0.5);
     u.rect(x, RY, RW, TH * 3, 0x05030a);
-    for (let row = 0; row < 3; row++) {
-      // turning: the tiers fly past. Still: better, this, worse
-      const tier = spin ? (Math.floor(time / 55) + row * 2 + i * 3) % RARITIES.length : q.rarity + 1 - row;
-      const ty = RY + row * TH;
-      if (tier < 0 || tier >= RARITIES.length) { u.text(x + RW / 2, ty + TH / 2, row === 0 ? 'the highest there is' : 'the lowest there is', 11, '#5a4a6a', 0.5, 0.5); continue; }
-      const mid = row === 1 && !spin, c = rarCol(tier);
-      u.rect(x + 8, ty + 6, RW - 16, TH - 12, c, mid ? 0.9 : spin ? 0.55 : 0.16);
-      u.frame(x + 8, ty + 6, RW - 16, TH - 12, c, 2, mid ? 1 : 0.5);
-      u.text(x + RW / 2, ty + TH / 2, RARITIES[tier].name.toUpperCase(), mid ? 24 : 16, mid || spin ? '#ffffff' : css(c), 0.5, 0.5, mid || spin ? 1 : 0.6);
+    // The reel is a strip of tiles rolling downward. Tile 0 is what the part IS and comes to rest in the middle;
+    // the tile above it is one tier better, the one below one tier worse. Farther tiles are only there to roll past.
+    // It rolls fast, then slows over the last moment and settles with a small bounce.
+    let left = 0, fast = false; // how many tiles are still to roll by
+    if (spin) {
+      const until = stopAt(i) - fx!.t;
+      if (until > SLOW) { left = SLOW_TILES + (until - SLOW) * ROLL_SPEED; fast = true; }
+      else { const k = 1 - until / SLOW, back = 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2); left = SLOW_TILES * (1 - back); }
     }
+    const top = RY, bottom = RY + TH * 3;
+    for (let k = Math.ceil(left - 2); k <= Math.floor(left + 2); k++) {
+      const ty = RY + TH + (k - left) * TH;
+      const tier = k >= -1 && k <= 1 ? q.rarity - k : (((k * 7 + i * 3) % RARITIES.length) + RARITIES.length) % RARITIES.length;
+      const y1 = Math.max(top, ty + 6), y2 = Math.min(bottom, ty + TH - 6), whole = ty + 6 >= top && ty + TH - 6 <= bottom;
+      if (y2 <= y1) continue;
+      if (tier < 0 || tier >= RARITIES.length) { if (whole && !fast) u.text(x + RW / 2, ty + TH / 2, k < 0 ? 'the highest there is' : 'the lowest there is', 11, '#5a4a6a', 0.5, 0.5); continue; }
+      const mid = k === 0 && !spin, c = rarCol(tier);
+      u.rect(x + 8, y1, RW - 16, y2 - y1, c, mid ? 0.9 : spin ? 0.6 : 0.16);
+      if (whole) u.frame(x + 8, ty + 6, RW - 16, TH - 12, c, 2, mid ? 1 : 0.5);
+      // (rolling fast the names are a blur: only the colours show)
+      if (whole && !fast) u.text(x + RW / 2, ty + TH / 2, RARITIES[tier].name.toUpperCase(), mid ? 24 : 16, mid || spin ? '#ffffff' : css(c), 0.5, 0.5, mid || spin ? 1 : 0.6);
+    }
+    if (fast) for (let b = 0; b < 4; b++) u.rect(x + 8, RY + ((time / 3 + b * 54 + i * 17) % (TH * 3 - 6)), RW - 16, 3, 0xffffff, 0.12); // streaks
     // the win line across the middle
     u.rect(x - 6, RY + TH - 1, RW + 12, 3, 0xffd23e, 0.8); u.rect(x - 6, RY + TH * 2 - 2, RW + 12, 3, 0xffd23e, 0.8);
     u.frame(x, RY, RW, TH * 3, l[i] ? 0x8a8a9a : col, 3);

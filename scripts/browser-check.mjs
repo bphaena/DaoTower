@@ -124,7 +124,7 @@ try {
   // the furnace is a slot machine for weapons: lock a reel, spin the rest, watch them land
   await goTo('furnace'); await sleep(200); await key('e'); await shot('machine'); await key('2'); await shot('machine-locked');
   const partsBefore = await world((w) => (w.players[0].weapon.parts ?? []).map((q) => q.pulls));
-  await key('f', 500); await shot('machine-spinning'); await sleep(2200); await shot('machine-landed'); await sleep(1800); await shot('machine-after');
+  await key('f', 500); await shot('machine-spinning'); await sleep(550); await shot('machine-slowing'); await sleep(1500); await shot('machine-landed'); await sleep(1800); await shot('machine-after');
   check(await world((w) => w.run.refines === 1), 'The machine did not spin');
   check(await world(`(w) => { const q = w.players[0].weapon.parts, b = ${JSON.stringify(partsBefore)}; return q.length === 3 && q[0].pulls > (b[0] ?? 0) && q[1].pulls === (b[1] ?? 0) && q[2].pulls > (b[2] ?? 0); }`), 'A spin should turn the free reels and leave the locked one alone');
   await key('t'); await shot('furnace-robe'); await key('e');
