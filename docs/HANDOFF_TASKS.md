@@ -57,7 +57,7 @@ What is decided:
 
 What is NOT decided (ask the owner, one at a time, before building the bit that needs it):
 
-- What the three parts of a ranged weapon are called.
+- ~~What the three parts of a ranged weapon are called.~~ Answered 2026-12-19: core, channel, grip "for now"; names per kind of weapon come "later ... with content updates". Do not build per-weapon names yet.
 - What happens to today's furnace features that are not re-rolling: sealing a line, breakthroughs, repairing by refining, and robes and boots. (Read "The Refining Furnace" in `docs/HOW_IT_WORKS.md` first so the question is specific.)
 - Whether parts can be taken off one weapon and put on another ("craftable and modifyable"), and if so where.
 - What a pull costs.

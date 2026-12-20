@@ -26,6 +26,8 @@ What gets built next, and in what order. The order of the versions is the owner'
 5. Still open: a way out of a land partway, or a new meaning for the difficulty settings? (Question 22 in the plan.)
 6. **New ideas from the owner (2026-12-18), written in `IDEAS_6.md` under "New ideas before stage 2", none placed yet.** Small ones that can be built between stages once the owner says which: weapon alt fires (swords: a lunging slash; "can come in limited form throughout"), swords lengthening the dash and a held dash that charges, an advanced difficulty menu for testing (keep inventory, enemy health, loot rarities), a seed picker and showing the run seed. Big one that needs placing in a stage: the ancient chaotic magic system (potions, rituals, going too deep and becoming a monster). A rule to confirm: balance belongs to the heavenly realm, so breaking one world with a strong build is allowed. **Ask the owner about these one at a time; do not build them unasked.** **Built 2026-12-19 (the owner: "Kinda B"): the test rules menu (lose nothing on death, enemy health, loot) and seeds (shown on the pause screen, typed on the title screen).** Still waiting for a word from the owner: alt fires, the sword dash and held dash, the magic system's place, and the balance rule.
 
+- Later, with content updates (owner, 2026-12-19): each kind of ranged weapon gets its own part names instead of the shared core, channel, grip.
+
 ### The rest of V3 after that (each stage needs its own go; details and questions in `docs/V3_PLAN.md`)
 
 | Stage | What | Questions to ask first |

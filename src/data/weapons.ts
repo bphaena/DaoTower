@@ -166,7 +166,8 @@ export type StatLine = (typeof STAT_LINES)[number];
 // WEAPONS ARE MADE OF PARTS (owner, 2026-12-19: three for every weapon "for now, in the future it should vary";
 // "a grey handle blue hilt and red blade make a decent beginer sword, each part contributes stats and traits").
 // Each part has its own rarity, and that rarity is what its stat lines are multiplied by. A weapon holds a LIST
-// of parts: nothing may assume there are three. The names for ranged weapons are placeholders (not yet asked).
+// of parts: nothing may assume there are three. Ranged weapons share core, channel, grip "for now" (owner,
+// 2026-12-19): each kind of weapon is to get its own part names (a bow's limb, string, grip...) with later content.
 export interface PartSlot { slot: string; name: string; lines: StatLine[] }
 export const PART_SLOTS: Record<'melee' | 'ranged', PartSlot[]> = {
   melee: [{ slot: 'blade', name: 'Blade', lines: ['damage'] }, { slot: 'hilt', name: 'Hilt', lines: ['fireRate'] }, { slot: 'handle', name: 'Handle', lines: ['magSize', 'reloadTime'] }],
