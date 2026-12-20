@@ -19,7 +19,8 @@ import { FLOOR_RESOURCE, GATHER, LAND_FRUIT, RESOURCES } from '../src/data/resou
 import * as raritiesData from '../src/data/rarities';
 import { RARITIES } from '../src/data/rarities';
 import * as weaponsData from '../src/data/weapons';
-import { GEAR_TUNING, MELEE, TRAITS, WEAPON_BASES } from '../src/data/weapons';
+import { GEAR_TUNING, MELEE, PART_SLOTS, STAT_LINES, TRAITS, WEAPON_BASES } from '../src/data/weapons';
+import { partsOf } from '../src/sim/gear';
 import { blocked, damagePlayer, enemyDamageMult, gainXp, healPlayer, hurtEnemy, killEnemy, realmName, spawnPickup, xpToNext } from '../src/sim/core';
 import { cutChance } from '../src/sim/combat';
 import { spawnEnemy } from '../src/sim/enemies';
@@ -2759,6 +2760,51 @@ describe('proficiency with a kind of weapon, affinity with one weapon, and the k
     expect(fromSave(migrate(data)!, 1)!.players[0].prof).toEqual({ bow: 4 });
     delete data.run.players[0].prof; data.version = 5;
     expect(fromSave(migrate(data)!, 1)!.players[0].prof).toEqual({});
+  });
+});
+
+describe('weapons are made of a list of parts (owner, 2026-12-19); step 1: nothing a player can see changes', () => {
+  it('a new weapon has its kind\'s parts, all of the weapon\'s rarity, and fights exactly as one without parts', () => {
+    for (const id of Object.keys(WEAPON_BASES)) for (const rarity of [0, 2, 5]) {
+      const g = makeGear(1, id, rarity, new Rng(7 + rarity));
+      expect(partsOf(g).map((q) => q.slot), id).toEqual(PART_SLOTS[WEAPON_BASES[id].melee ? 'melee' : 'ranged'].map((s) => s.slot));
+      expect(g.parts!.every((q) => q.rarity === rarity && q.pulls === 0), id).toBe(true);
+      const old = JSON.parse(JSON.stringify(g)); delete old.parts;
+      expect(effectiveStats(old), id).toEqual(effectiveStats(g));
+      expect(partsOf(old), id).toEqual(g.parts);
+    }
+    // every stat line is carried by exactly one part
+    for (const kind of ['melee', 'ranged'] as const) expect(PART_SLOTS[kind].flatMap((s) => s.lines).sort()).toEqual([...STAT_LINES].sort());
+  });
+
+  it('a part\'s own rarity is what multiplies the lines it carries, and only those', () => {
+    const g = makeGear(1, 'dart', 1), base = effectiveStats(g);
+    g.parts![0].rarity = 5;
+    const strong = effectiveStats(g);
+    expect(strong.damage).toBeCloseTo(base.damage * RARITIES[5].statMult / RARITIES[1].statMult, 6);
+    expect(strong.fireRate).toBe(base.fireRate);
+    expect(strong.magSize).toBe(base.magSize);
+    g.parts![1].rarity = 5;
+    expect(effectiveStats(g).fireRate).toBeGreaterThan(base.fireRate);
+    // a list of any length is fine: a part nobody knows changes nothing, a missing one falls back to the weapon's rarity
+    g.parts!.push({ slot: 'tassel', rarity: 6, land: null, pulls: 0 });
+    expect(effectiveStats(g).damage).toBe(strong.damage);
+    g.parts = [g.parts![2]];
+    expect(effectiveStats(g).damage).toBeCloseTo(base.damage, 6);
+  });
+
+  it('parts are saved; a weapon saved before there were parts loads and fights as it did; nonsense is dropped', () => {
+    const w = createWorld(3, 'normal'), p = w.players[0];
+    p.weapon = makeGear(9001, 'sword', 3, new Rng(2)); p.weapon.parts![0].rarity = 5;
+    const want = effectiveStats(p.weapon);
+    const data = JSON.parse(JSON.stringify(toSave(w)));
+    expect(effectiveStats(fromSave(migrate(data)!, 1)!.players[0].weapon!)).toEqual(want);
+    delete data.run.players[0].weapon.parts;
+    const old = fromSave(migrate(data)!, 1)!.players[0].weapon!;
+    expect(old.parts).toBeUndefined();
+    expect(effectiveStats(old).damage).toBeCloseTo(want.damage * RARITIES[3].statMult / RARITIES[5].statMult, 6);
+    data.run.players[0].weapon.parts = [{ slot: 'blade', rarity: 99, land: null, pulls: 0 }];
+    expect(fromSave(migrate(data)!, 1)!.players[0].weapon!.parts).toBeUndefined();
   });
 });
 

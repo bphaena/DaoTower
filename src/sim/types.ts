@@ -15,6 +15,14 @@ export const T_BOSS = 6; // guardian room floor
 export const T_PATH = 7; // a road: walkable, and kept clear of obstacles
 export const T_POOL = 8; // water, lava or bog: blocks walking, shots fly over it
 
+/** One part of a weapon (src/data/weapons.ts, PART_SLOTS). */
+export interface Part {
+  slot: string; // 'blade', 'hilt', 'handle'...
+  rarity: number; // its own: this is what multiplies the stat lines the part carries
+  land: string | null; // the land it was found in (an element, one day)
+  pulls: number; // how often it has been re-rolled lately (for the chance of a downgrade, one day)
+}
+
 export interface Gear {
   id: number;
   baseId: string;
@@ -23,6 +31,7 @@ export interface Gear {
   rolls: Record<StatLine, number>; // the "lines": multiplier per stat
   breakthroughs: number;
   durability: number;
+  parts?: Part[]; // any number. A weapon from before there were parts has none, and reads as every part being of the weapon's own rarity
   aff?: number; // affinity: how much this one weapon has been used (src/data/mastery.ts)
   // qi travels with the weapon (so a weapon in your second slot, in storage or on the floor keeps what it had)
   mag: number;

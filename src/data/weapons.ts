@@ -162,3 +162,13 @@ export const GEAR_TUNING = {
 // The four stat lines shown at the refining furnace. For melee weapons the last two read as REACH and FORCE.
 export const STAT_LINES = ['damage', 'fireRate', 'magSize', 'reloadTime'] as const;
 export type StatLine = (typeof STAT_LINES)[number];
+
+// WEAPONS ARE MADE OF PARTS (owner, 2026-12-19: three for every weapon "for now, in the future it should vary";
+// "a grey handle blue hilt and red blade make a decent beginer sword, each part contributes stats and traits").
+// Each part has its own rarity, and that rarity is what its stat lines are multiplied by. A weapon holds a LIST
+// of parts: nothing may assume there are three. The names for ranged weapons are placeholders (not yet asked).
+export interface PartSlot { slot: string; name: string; lines: StatLine[] }
+export const PART_SLOTS: Record<'melee' | 'ranged', PartSlot[]> = {
+  melee: [{ slot: 'blade', name: 'Blade', lines: ['damage'] }, { slot: 'hilt', name: 'Hilt', lines: ['fireRate'] }, { slot: 'handle', name: 'Handle', lines: ['magSize', 'reloadTime'] }],
+  ranged: [{ slot: 'core', name: 'Core', lines: ['damage'] }, { slot: 'channel', name: 'Channel', lines: ['fireRate'] }, { slot: 'grip', name: 'Grip', lines: ['magSize', 'reloadTime'] }],
+};

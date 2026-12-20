@@ -150,6 +150,8 @@ function validGear(g: Gear | null): boolean {
   if (g === null) return true;
   if (typeof g !== 'object' || !(g.baseId in WEAPON_BASES) || !Array.isArray(g.slots) || !g.rolls || typeof g.rolls !== 'object') return false;
   if (!validRarity(g.rarity) || !validNumber(g.durability) || !validNumber(g.id)) return false;
+  // parts: a weapon from before there were parts has none (it reads as all of its own rarity); nonsense is dropped the same way
+  if (g.parts !== undefined && !(Array.isArray(g.parts) && g.parts.length > 0 && g.parts.every((q) => q && typeof q === 'object' && typeof q.slot === 'string' && validRarity(q.rarity) && validNumber(q.pulls) && (q.land === null || typeof q.land === 'string')))) delete g.parts;
   if (!g.slots.every((t) => t === null || typeof t === 'string')) return false;
   return STAT_LINES.every((k) => validNumber((g.rolls as Record<string, unknown>)[k]));
 }
