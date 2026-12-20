@@ -71,6 +71,7 @@ export class GameScene extends Phaser.Scene {
   hud!: Ui;
   private wui!: Ui;
   private banner = { text: '', sub: '', t: 0, color: '#ffffff' };
+  private skillTags: Record<number, { text: string; at: number }> = {}; // a weapon skill's name, rising over whoever used it
   private hidden: { text: string; color: string }[] = []; // what this floor hides, told under the map
   private snapCamera = true;
   tickT = 0;
@@ -349,7 +350,7 @@ export class GameScene extends Phaser.Scene {
         if (ev.what === 'aff') { this.float(this.me.x, this.me.y - 96, `${b.name}: bond ${ev.level}`, '#ffd23e', 18, 2200); break; }
         const sub = ev.level === MASTERY.skillAt && s ? `New skill on [C]: ${s.name}  ·  ${s.desc}` : ev.level === MASTERY.quickAt && s ? `${s.name} is ready sooner` : ev.level === MASTERY.mightAt && s ? `${s.name} hits half again as hard` : `+${Math.round(MASTERY.profDamage * 100 * (ev.level - 1))}% damage with every ${b.name}`;
         this.say(`${b.name.toUpperCase()} PROFICIENCY ${ev.level}`, sub, '#ffd23e', ev.level === MASTERY.skillAt ? 6 : 3.5); break; }
-      case 'skill': { const s = SKILLS[ev.baseId]; playSound(this, 'shockwave'); this.float(ev.x, ev.y - 84, s.name, '#ffd23e', 20, 1100); this.burst(ev.x, ev.y - 20, 0xffd23e, 14, 260); break; }
+      case 'skill': { const s = SKILLS[ev.baseId]; playSound(this, 'shockwave'); this.skillTags[ev.playerId] = { text: s.name, at: this.game.loop.time }; /* drawn by the player each frame, so it follows a lunge */ this.burst(ev.x, ev.y - 20, 0xffd23e, 14, 260); break; }
       case 'eat': { const d = THINGS[ev.id], use = USES[ev.id]; playSound(this, 'heal'); if (d) this.float(ev.x, ev.y - 50, use?.buff ? `${d.name}: ${BUFFS[use.buff].name}` : d.name, css(d.color), 18, 1300); this.burst(ev.x, ev.y - 20, d?.color ?? 0x7fe0a0, 8, 160); break; }
       case 'gather': { const d = THINGS[ev.id]; playSound(this, 'pickup'); if (d) this.float(ev.x, ev.y - 40, `+${ev.n} ${d.name}`, css(d.color), 18, 1300); break; }
       case 'shake': this.burst(ev.x, ev.y - 50, 0x8ad86a, 6, 140); break;
@@ -673,6 +674,10 @@ export class GameScene extends Phaser.Scene {
         this.wui.g.lineStyle(4, formed.color, 0.5 + pulse * 0.4).strokeEllipse(p.x, p.y + 6, 74 + pulse * 10, 30 + pulse * 4);
         this.wui.text(p.x, p.y - 108, `${formed.form}  ${Math.ceil(p.formT)}s`, 14, css(formed.color), 0.5, 1);
       }
+      // a weapon skill's name: it moves with the player (a lunge would otherwise carry them into it), sinking from just
+      // under their feet. (Above the head it met the form label, and higher still the banner a transformation puts up.)
+      const tag = this.skillTags[p.id], age = tag ? (time - tag.at) / 1100 : 1;
+      if (tag && age < 1 && !p.dead) this.wui.text(p.x, p.y + 26 + age * 30, tag.text, 20, '#ffd23e', 0.5, 0, 1 - age * age);
       this.flash(v.spr, p.hurtT > 0.12, formed ? formed.color : p.slowT > 0 ? 0x9ab4ff : p.weakT > 0 ? 0xd0a0ff : 0xffffff);
       v.spr.setRotation(p.dashT > 0 ? (p.dashX >= 0 ? 0.35 : -0.35) : 0);
       if (p.dashT > 0 && !p.dead) {

@@ -20,8 +20,6 @@ done and pushed.
 
 Each one is independent. Each ends with tests, build, browser check, a look at the screenshot, commit, push.
 
-1. **The skill name floats on top of the form label.** When C is pressed while transformed, the floating skill name (`case 'skill'` in `src/game/GameScene.ts`, drawn at `ev.y - 84`) overlaps the "ORC FORM 9s" label over the player's head (drawn at `p.y - 108`). Move the floating name so the two never touch. Check: `scripts/shots/*weapon-skill.png`.
-
 2. **Show all proficiencies on the pause screen.** The HUD only shows the kind of weapon in your hands. On the pause screen's YOUR GEAR tab (`src/game/menus/pauseMenu.ts`), add a compact list: every kind of weapon the player has practised (`p.prof`), its proficiency level (`profLevel`), a small progress bar (`profAlong`), and its skill's name, greyed out below proficiency 3 (`MASTERY.skillAt`, `SKILLS` in `src/data/mastery.ts`). Also show the bond level of each held weapon (`affinityLevel`). Nothing may overlap what is already on that tab: take a screenshot with at least six kinds practised (set `p.prof` in the browser check, as the existing steps do) and look at it.
 
 3. **The pause screen's true monster line shows the base numbers.** A true monster who has drunk elder blood has stronger always-on bonuses (`tier2` and `stat()` in `src/sim/blood.ts`), but the pause screen's form line prints the plain text from `FORMS[...].stats`. Make it show the real, boosted numbers. Check: `scripts/shots/*pause-elder-blood.png`.
