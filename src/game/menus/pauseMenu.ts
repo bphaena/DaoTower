@@ -8,7 +8,8 @@ import { wornStats } from '../../sim/gear';
 import { packList, setBelt, setCheat, turnDial } from '../../sim/sim';
 import { BELT, USES, useText } from '../../data/recipes';
 import { FORMS, bloodCount } from '../../data/blood';
-import { drunk, drunk2, formOf } from '../../sim/sim';
+import { drunk, drunk2, formNow, formOf } from '../../sim/sim';
+import type { Player } from '../../sim/types';
 import { feedbackOpen, feedbackReady, openFeedback } from '../feedback';
 import { CONTROLS } from '../TitleScene';
 import { css, type ListState } from '../ui';
@@ -52,12 +53,13 @@ export function drawPause(m: MenuHost) {
       // monster blood: what you have drunk, and the true monster you are
       const lands = Object.values(FORMS).filter((d) => drunk(p, d.theme).length);
       const form = formOf(p);
-      if (form) u.wrapped(px + 14, 492, 672, `${form.name.toUpperCase()}:  ${form.stats}  ·  ${form.drawback}  ·  V: ${form.power}  ·  elder blood ${drunk2(p, form.theme).length}/${bloodCount(form.theme)}`, 12, css(form.color));
+      // (three lines at most: it starts a little higher than the line below, and the list above stops a little sooner)
+      if (form) u.wrapped(px + 14, 484, 672, `${form.name.toUpperCase()} (elder blood ${drunk2(p, form.theme).length}/${bloodCount(form.theme)}):  ${formLine(p)}  ·  ${form.drawback}`, 12, css(form.color));
       else if (lands.length) u.wrapped(px + 14, 492, 672, 'Blood drunk:  ' + lands.map((d) => `${d.blood} ${drunk(p, d.theme).length}/${bloodCount(d.theme)}`).join('   ·   ') + '   (drink a whole land\'s to become its true monster)', 12, '#ff9a8a');
     }
     if (!rows.length) u.wrapped(px + 60, 250, 580, 'Empty. Every floor of the tower has one thing found only there: look for its gathering spots in the key areas and press E. A kick at tall scenery sometimes shakes a fruit loose. Fruit can be eaten; the rest is cooked into food and qi fruits at the WORKBENCH in town.', 14, '#9a8ab0');
     if (rows.some((q) => USES[q.def.id])) u.text(px + 686, 114, 'click food or drink to move it along your belt', 11, '#ffd23e', 1);
-    const hit = u.list(px + 14, 140, 672, 342, 39, rows.length, packRows, (i, x, y, w2, over) => {
+    const hit = u.list(px + 14, 140, 672, 334, 39, rows.length, packRows, (i, x, y, w2, over) => {
       const { def, n } = rows[i], slot = p.belt.indexOf(def.id);
       u.rect(x, y, w2, 36, over && USES[def.id] ? 0x3a2a4a : 0x1c1420);
       if (slot >= 0) u.text(x + 310, y + 18, `BELT [${slot + 1}]`, 12, '#ffd23e', 0, 0.5);
@@ -128,4 +130,13 @@ function drawProficiency(m: MenuHost, x: number, top: number, wd: number, bottom
     u.bar(cx, cy + 16, cw - 16, 4, top10 ? 1 : profAlong(p, id), 0xffd23e);
     if (rh >= 34 && skill) u.text(cx, cy + 23, open ? skill.name : `${skill.name} (at ${MASTERY.skillAt})`, 10, open ? '#7fe0a0' : '#6a5a80');
   });
+}
+
+/** A true monster's always-on bonuses and its transformation, with the numbers as they are now: elder blood makes
+ *  them bigger, so the fixed words in FORMS (src/data/blood.ts) would understate them (handoff task 3, 2026-12-20). */
+function formLine(p: Player): string {
+  const d = formOf(p)!, n = formNow(p)!, pct = (v: number) => `+${Math.round(v * 100)}%`;
+  const bonus = ([['damage', n.damage], ['health', n.health], ['melee and kick damage', n.melee], ['speed', n.speed], ['qi', n.qi]] as const)
+    .filter(([, v]) => v > 0).map(([what, v]) => `${pct(v)} ${what}`);
+  return `${bonus.join(', ')}, ${pct(n.kind)} more against ${d.kind}  ·  V: ${d.form} for ${Math.round(n.time)}s, every ${Math.round(n.cooldown)}s: ${d.power}`;
 }

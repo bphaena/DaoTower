@@ -1,0 +1,77 @@
+# Review log: what was changed, why, and how it was checked
+
+Started 2026-12-20 at the owner's request ("make sure to document everything for later review by other models").
+One entry per finished task, newest last. Each entry says what was wrong, what changed (files and functions),
+what was tried and dropped, how it was checked, and **what was not checked**, so a reviewer knows where to look.
+Add an entry for every task you finish. Keep the "not checked" part honest: it is the most useful part.
+
+The tasks come from `docs/HANDOFF_TASKS.md` (Part 1). Finished tasks are deleted from that file; their record is here.
+
+---
+
+## Before this log: the slot machine (Fable, 2026-12-19)
+
+Not reviewed in this format; summarized so a reviewer has the whole picture.
+
+- `7ba64ca`: the machine's rules, no screen (`src/sim/machine.ts`, `src/data/machine.ts`, tests "the slot machine's rules").
+- `00ad242`: the full-screen machine (`src/game/menus/machineMenu.ts`). Shown by `drawFurnaceMenu` when a weapon is in the furnace; `GameScene.drawHud` returns early so the HUD does not show through; keys go through `machineKey` (from `menuKey` in `GameScene.ts`). The screen keeps its own state at module level (`locks` per gear id, `pending`, `fx`); it learns how a spin landed by comparing the parts' `pulls` and `rarity` before and after, not from the `spin` event.
+- `0b32769`: the reels roll as strips with a slow-down and a bounce (the owner chose "A", motion, over pictures or a bigger win).
+- **Worth a reviewer's look:** the screen-side `pending`/`fx` state (a refused spin is forgotten after 0.6 s; switching weapons mid-spin drops the animation); only the "same tier" landing has been seen in a screenshot, never "BETTER", "WORSE" or the jackpot; the borrowed sounds.
+
+---
+
+## Task 1: the skill name over the form label (`e44f7e9`, 2026-12-20, Opus)
+
+**Wrong:** pressing C (weapon skill) while transformed floated the skill's name over the "ORC FORM 9s" label above the player's head; the two were drawn on top of each other.
+
+**Changed:** `src/game/GameScene.ts`.
+- `case 'skill'` in the event handler no longer calls `this.float(...)`. It stores `this.skillTags[ev.playerId] = { text, at: this.game.loop.time }`.
+- New field `skillTags`. In the player drawing (next to the form label), the name is drawn every frame at `p.y + 26 + age * 30` (under the feet, sinking, fading over 1.1 s), so it **moves with the player**.
+
+**Tried and dropped (each seen in a screenshot):**
+1. Same floating text, started higher (`ev.y - 140`). Not enough: a float stays where it started while the form label follows the player, and a sword or spear lunge (the skill moves you about 100 px) carries the label into it.
+2. Drawn over the head, following the player (`p.y - 128`). It then sat in the big banner a transformation puts in the middle of the screen for several seconds.
+
+**Checked:** 167 tests, build, browser check passed; `80-weapon-skill.png` looked at (transformed, skill used: the name sits under the player, clear of the label and the banner).
+
+**Not checked:** several players at once (the tag is per player id, so it should be fine); a skill used at the very bottom edge of the screen (the name could be cut off by the HUD panel at the bottom); fists have no skill so no case there.
+
+---
+
+## Task 2: all proficiencies on the pause screen (`f077fab`, 2026-12-20, Opus)
+
+**Wrong:** only the kind of weapon in your hands showed its proficiency (on the HUD). Nothing showed the others, nor the bond of the second weapon.
+
+**Changed:**
+- `src/game/menus/itemCard.ts`: `gearCard(..., bond = false)` now **returns its height**, and with `bond` adds a row "Bond N of 5 (+X% damage)" from `affinityLevel(m.me, g)`. Only the pause screen passes `bond`; shops, storage and the smith are unchanged (their layouts were not re-checked, so they were left alone).
+- `src/game/menus/pauseMenu.ts`: the YOUR GEAR tab measures both weapon cards and calls the new `drawProficiency(m, x, top, wd, bottom)` under the taller one. Four columns; per kind: name (gold if in your hands), level on the right, a bar to the next level under them, and the skill's name (green when open, grey "(at 3)" before). Row height shrinks to fit; below 34 px the skill line is dropped.
+- `scripts/browser-check.mjs`: before the `pause-gear` screenshot, sets seven kinds' proficiency (from 3 to 1400 xp), and puts the old values back after it.
+- `docs/HOW_IT_WORKS.md`: one line on what the tab shows.
+
+**Tried and dropped:** the bar beside the name: it ran into long names and the level number (seen in the first screenshot).
+
+**Checked:** 167 tests, build, browser check passed; `63-pause-gear.png` looked at (seven kinds, two rows, nothing overlapping; both cards show Bond).
+
+**Not checked:** all twelve kinds at once with two tall weapon cards (many inscriptions). The rows then shrink and lose the skill line; if the cards are very tall the list could reach the line at y 572 (difficulty, level, year). Long names ("Dragon's Breath Gourd") fit at the 11 px size by arithmetic, not by screenshot.
+
+---
+
+## Task 3: the true monster's numbers on the pause screen (2026-12-20, Opus)
+
+**Wrong:** a true monster who has drunk elder blood has bigger always-on bonuses, a longer transformation and a shorter wait (`tier2`, `stat`, `formTimeOf`, `formCooldownOf` in `src/sim/blood.ts`), but the pause screen printed the fixed tier-1 words from `FORMS[...].stats` (for example "+15% damage" when it was really +30%).
+
+**Changed:**
+- `src/sim/blood.ts`: new `formNow(p)` returns the numbers as they are now: the always-on bonuses (drawbacks reported as 0, because they are told in words and never grow), the bonus against the land's own kind (`BLOOD.trueKind + BLOOD2.kind * tier2`), the transformation's seconds and its wait. Exported through `src/sim/sim.ts`.
+- `src/game/menus/pauseMenu.ts`: new `formLine(p)` builds the text from `formNow`; the YOUR PACK tab's monster line uses it. It now also says the bonus against the kind and the transformation's length and wait, which were not shown before.
+- `tests/sim.test.ts`: a test in the elder blood block: no elder blood gives the tier-1 numbers, all of it gives the grown ones, a drawback stays 0 and does not grow.
+- `scripts/browser-check.mjs`: after `pause-elder-blood`, a second screenshot `pause-elder-blood-full` with all five elder bloods.
+
+**Left as it was:** the banner when you first become a true monster (`case 'trueMonster'` in `GameScene.ts`) still uses `FORMS[...].stats`: at that moment there is no elder blood yet, so the words are right.
+
+**Found in the screenshots and fixed:** the True Undead line wrapped to three lines and its last line touched the panel's bottom edge, with "elder / blood 0/4" split across two lines. The line now starts 8 px higher (y 484), the pack list above it is 8 px shorter (334), and the elder blood count moved next to the name ("TRUE UNDEAD (elder blood 0/4): ...") so it can't be split.
+
+**Worth knowing when reading the screenshots:** with one elder blood of five the damage still reads +15%, while the bonus against demons reads +11%. That is right: potions are not equal shares (`bloodShare` in `src/data/blood.ts`), and the first one is small, so +15% grows to about +15.5%, which rounds to 15.
+
+**Checked:** 168 tests (one new), build, browser check passed. Looked at `13-pause-elder-blood.png` (1 of 5: +15% damage, +11% against demons, 10 s, every 60 s), `14-pause-elder-blood-full.png` (5 of 5: +30% damage, +40% against demons, 20 s, every 40 s), and `79-pause-true-monster.png` (True Undead, the three-line case). After the layout fix the browser check was run twice more: the first failed at an unrelated step (see "A flaky step in the browser check" below), the second passed, and `79-pause-true-monster.png` (this time a True Orc, also three lines) sits inside the panel with room to spare; `14-pause-elder-blood-full.png` shows the count next to the name.
+
+**Not checked:** the True Arcane line (the longest: "the Spire's creatures", "ranged weapons use no qi and their shots pierce") has not been seen in a screenshot; by length it should be three lines like the undead's. The shops' and workbench's texts about elder blood still use their own wording (`useText` in `src/data/blood.ts` lines 100 to 107) and were not touched.

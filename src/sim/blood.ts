@@ -22,6 +22,14 @@ export const tier2 = (p: Player): number => (p.form ? Math.min(1, drunk2(p, p.fo
 const stat = (p: Player, v: number | undefined): number => ((v ?? 0) > 0 ? v! * (1 + BLOOD2.stats * tier2(p)) : v ?? 0);
 export const formTimeOf = (p: Player): number => BLOOD.formTime + BLOOD2.formTime * tier2(p);
 export const formCooldownOf = (p: Player): number => BLOOD.formCooldown - BLOOD2.formCooldown * tier2(p);
+/** The true monster's numbers as they are now, elder blood included, for showing to the player (the pause screen).
+ *  Fractions (0.3 = +30%); the always-on bonuses are 0 when the form has none; seconds for the transformation. */
+export function formNow(p: Player): { damage: number; health: number; melee: number; speed: number; qi: number; kind: number; time: number; cooldown: number } | undefined {
+  const d = formOf(p);
+  if (!d) return undefined;
+  const up = (v: number | undefined) => Math.max(0, stat(p, v)); // only bonuses: a drawback is told in words and does not grow
+  return { damage: up(d.damage), health: up(d.health), melee: up(d.melee), speed: up(d.speed), qi: up(d.qi), kind: BLOOD.trueKind + BLOOD2.kind * tier2(p), time: formTimeOf(p), cooldown: formCooldownOf(p) };
+}
 
 /** How much harder you hit, from blood: a little against everything, a lot against the kind whose land you stand in. */
 export function bloodDamage(p: Player, floorTheme: string): number {

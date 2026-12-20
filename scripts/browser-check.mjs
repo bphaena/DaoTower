@@ -95,7 +95,11 @@ try {
     check(slot > 0, 'Elder blood should go onto the belt');
     await key(String(slot), 500);
     check(await world((w) => (w.players[0].blood2.demons ?? []).join() === '0'), 'Drinking elder blood from the belt should count');
-    await key('Tab'); await key('c'); await shot('pause-elder-blood'); await key('Tab');
+    await key('Tab'); await key('c'); await shot('pause-elder-blood');
+    // all of it: the pause screen's numbers should be the grown ones (+30% damage, 20 s, every 40 s), not the words of tier 1
+    await world((w) => { w.players[0].blood2 = { demons: [0, 1, 2, 3, 4] }; }); await sleep(150); await shot('pause-elder-blood-full');
+    // (the numbers themselves are checked by a rule test: 'the numbers shown for a true monster grow with its elder blood')
+    await key('Tab');
     await world(`(w) => { const p = w.players[0], k = ${JSON.stringify(keep)}; p.blood = {}; p.blood2 = {}; p.form = null; p.formT = 0; p.formCd = 0; p.pack = k.pack; p.belt = k.belt; p.beltCd = 0; }`);
   }
   await goTo('healer'); await sleep(200); await shot('healer-prompt'); await key('e'); await shot('healer'); await key('1');

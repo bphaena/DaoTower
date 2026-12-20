@@ -15,12 +15,11 @@ done and pushed.
 - If the automated player (`tests/bot.ts`) fails after a change, find out whether the game or the test player is at fault before touching the test. Every time so far it was the test player (last time: it kept fighting with a broken weapon).
 - **Do not retune balance numbers on your own.** The owner has someone researching how to balance generated loot and enemies automatically. Until that report is in, leave damage, health and drop numbers as they are unless the owner asks for a specific change.
 - Do the tasks in order. If a task turns out bigger or less clear than written, stop and tell the owner instead of guessing.
+- **Write an entry in `docs/REVIEW_LOG.md` for every task you finish** (owner, 2026-12-20: "document everything for later review by other models"): what was wrong, what changed, what you tried and dropped, how it was checked, and what was not checked.
 
 ## Part 1: small, safe tasks (do these first)
 
 Each one is independent. Each ends with tests, build, browser check, a look at the screenshot, commit, push.
-
-3. **The pause screen's true monster line shows the base numbers.** A true monster who has drunk elder blood has stronger always-on bonuses (`tier2` and `stat()` in `src/sim/blood.ts`), but the pause screen's form line prints the plain text from `FORMS[...].stats`. Make it show the real, boosted numbers. Check: `scripts/shots/*pause-elder-blood.png`.
 
 4. **Screenshots nobody has looked at yet.** Add browser-check screenshots for, and then look at: (a) the big warden room after a puzzle is solved (one per puzzle kind already exists: check the room is drawn whole and the warden and chest are inside it); (b) Twin Daggers in hand while holding attack, showing the yellow stamina bar and the WINDED state; (c) the "GIVE UP YOUR BLOOD" banner (`*blood-ask.png`): its second line was shortened after the last screenshot. Fix anything that overlaps or runs off screen.
 

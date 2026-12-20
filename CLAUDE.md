@@ -12,7 +12,7 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 - Section 7 of the brief lists contradictions in the design. **Never resolve those yourself.** Ask when one blocks you.
 - Unanswered: a way out of a land partway, or a new meaning for the difficulty settings? Small things to come back to are at the top of `docs/ROADMAP.md`.
 
-**If you are picking this project up from another session, read `docs/HANDOFF_TASKS.md` next: it is the owner-requested list of what to do, in order, and how.**
+**If you are picking this project up from another session, read `docs/HANDOFF_TASKS.md` next: it is the owner-requested list of what to do, in order, and how.** Every finished task gets an entry in `docs/REVIEW_LOG.md` (what changed, how it was checked, what was not), so other models can review the work later.
 
 ## Working notes (things that cost time before)
 

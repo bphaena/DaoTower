@@ -31,7 +31,7 @@ import { Rng } from '../src/sim/rng';
 import { emptySave, fromSave, migrate, toSave } from '../src/sim/save';
 import { BELT, BUFFS, MADE, RECIPES, THINGS, USES, useText } from '../src/data/recipes';
 import { AWAKENED, BLOOD, BLOODS, FORMS, FORM_POWER, bloodCount, bloodId, bloodShare } from '../src/data/blood';
-import { bloodDamage, drinkBlood, goDown, hasAllBlood, inForm } from '../src/sim/sim';
+import { bloodDamage, drinkBlood, formNow, goDown, hasAllBlood, inForm } from '../src/sim/sim';
 import { TRIAL } from '../src/data/trials';
 import { cheatsOn, setCheat, turnDial } from '../src/sim/sim';
 import { BLOOD2, blood2Id } from '../src/data/blood';
@@ -3320,6 +3320,27 @@ describe('V3 stage 2: tier 2 (elder) blood, made at the workbench by a true mons
     const m = migrate(data)!;
     expect(m.version).toBe(balance.SAVE.version);
     expect(fromSave(m, 1)!.players[0].blood2).toEqual({});
+  });
+
+  it('the numbers shown for a true monster grow with its elder blood; a drawback does not (handoff task 3, 2026-12-20)', () => {
+    const { w, p } = lone();
+    expect(formNow(p)).toBeUndefined(); // not a monster: nothing to show
+    become(w, p, 'demons');
+    const d = FORMS.demons, before = formNow(p)!;
+    expect(before.damage).toBeCloseTo(d.damage!); // no elder blood: what the words in FORMS say
+    expect(before.kind).toBeCloseTo(BLOOD.trueKind);
+    expect(before.time).toBe(BLOOD.formTime);
+    expect(before.health).toBe(0);
+    for (let i = 0; i < bloodCount('demons'); i++) { addToPack(p, blood2Id('demons', i)); drinkBlood(w, p, blood2Id('demons', i)); }
+    const after = formNow(p)!;
+    expect(after.damage).toBeCloseTo(d.damage! * (1 + BLOOD2.stats)); // all of it: the bonus has grown by BLOOD2.stats of itself
+    expect(after.kind).toBeCloseTo(BLOOD.trueKind + BLOOD2.kind);
+    expect(after.time).toBe(BLOOD.formTime + BLOOD2.formTime);
+    expect(after.cooldown).toBe(BLOOD.formCooldown - BLOOD2.formCooldown);
+    // the undead's drawback (slower) is not shown as a number and never grows; its health bonus does
+    const q = lone(); become(q.w, q.p, 'undead');
+    expect(formNow(q.p)!.speed).toBe(0);
+    expect(formNow(q.p)!.health).toBeCloseTo(FORMS.undead.health!);
   });
 });
 

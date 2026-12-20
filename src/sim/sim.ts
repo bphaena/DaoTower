@@ -134,7 +134,7 @@ export { braziersLit, trialOf } from './trials';
 export { floorResource } from './gather';
 export { canGoDown, goDown } from './world';
 export { setBelt, useBelt, worthEating } from './belt';
-export { bloodDamage, drunk, drunk2, tier2, formCooldownOf, formTimeOf, formOf, hasAllBlood, inForm } from './blood';
+export { bloodDamage, drunk, drunk2, tier2, formCooldownOf, formTimeOf, formOf, formNow, hasAllBlood, inForm } from './blood';
 export { affAlong, affinityLevel, masteryDamage, ownAffinity, practise, profAlong, profLevel, skillCooldown, skillOf } from './mastery';
 export { useSkill } from './skills';
 export { applySpin, downChance, ensureParts, rollSpin, spinCost, upChance, type Landing, type SpinResult } from './machine';
