@@ -119,6 +119,7 @@ You carry two slots. You start with a Grey Spirit Dart and one empty slot.
 | Sword Intent | Instant Intent: a full blade of qi with no gathering | 8 s |
 
 - The weapon panel (bottom left) shows your proficiency, your bond, and the skill (or the level it opens at). Levelling is announced on screen.
+- The pause screen's YOUR GEAR tab shows the bond on each weapon card, and under the cards every kind of weapon you have practised: its level, a bar to the next level, and its skill (green when open, grey until proficiency 3). The kind in your hands is gold.
 - Saved with you (proficiency) and with the weapon (bond). Save version 6. The numbers are `MASTERY` and `SKILLS` in `src/data/mastery.ts`; the sums are `src/sim/mastery.ts`, the skills `src/sim/skills.ts`. All first guesses.
 - Not built yet: a weapon refusing someone whose proficiency is too low (the owner: "a wayyy off content thing"); more than one skill a kind; proficiency carrying over between lives.
 

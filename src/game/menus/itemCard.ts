@@ -3,7 +3,9 @@
 import { ARMOR_BASES, ARTS, ROBE_STATS } from '../../data/armor';
 import { UNARMED } from '../../data/balance';
 import { TRAITS, WEAPON_BASES } from '../../data/weapons';
+import { MASTERY } from '../../data/mastery';
 import { unarmedMult } from '../../sim/core';
+import { affinityLevel } from '../../sim/mastery';
 import { armorName, armorStats, effectiveStats, gearName, isArmor, partsOf } from '../../sim/gear';
 import { type Armor, type Gear, type Item } from '../../sim/types';
 import { css } from '../ui';
@@ -15,12 +17,13 @@ export function partPips(m: MenuHost, x: number, y: number, g: Gear, w = 14, h =
   partsOf(g).forEach((q, i) => { m.hud.rect(x + i * (w + 4) - 1, y - 1, w + 2, h + 2, 0x0b0710); m.hud.rect(x + i * (w + 4), y, w, h, rarCol(q.rarity)); });
 }
 
-export function gearCard(m: MenuHost, x: number, y: number, wd: number, g: Gear, title: string) {
+/** Returns how tall it was drawn. With bond, it also shows the holder's bond with this weapon (the pause screen). */
+export function gearCard(m: MenuHost, x: number, y: number, wd: number, g: Gear, title: string, bond = false): number {
   const u = m.hud, st = effectiveStats(g), base = WEAPON_BASES[g.baseId];
   const col = rarCol(g.rarity);
   const traits = g.slots.filter((t): t is string => t !== null);
   const empty = g.slots.length - traits.length;
-  const h = 236 + (traits.length + (empty ? 1 : 0)) * 18;
+  const h = 236 + (bond ? 17 : 0) + (traits.length + (empty ? 1 : 0)) * 18;
   u.panel(x, y, wd, h, col);
   u.text(x + 14, y + 10, title, 12, '#c8b8e0');
   partPips(m, x + wd - 14 - partsOf(g).length * 18, y + 7, g); // top right corner, above the picture
@@ -48,11 +51,13 @@ export function gearCard(m: MenuHost, x: number, y: number, wd: number, g: Gear,
     ['Durability', `${Math.round(g.durability)}%`],
     ['Breakthroughs', `${g.breakthroughs}`],
   ];
+  if (bond) { const b = affinityLevel(m.me, g); rows.push(['Bond', `${b} of ${MASTERY.affLevels.length}  (+${Math.round((b - 1) * MASTERY.affDamage * 100)}% damage)`]); }
   let ry = y + 106;
   for (const [k, val] of rows) { u.text(x + 14, ry, k, 13, '#c8b8e0'); u.text(x + 136, ry, val, 13, '#ffffff'); ry += 17; }
   ry += 4;
   for (const t of traits) { const d = TRAITS[t]; u.text(x + 14, ry, `${d.name}: ${d.desc}`, 12, css(d.color === 0xffffff ? 0xe8e8f0 : d.color)); ry += 18; }
   if (empty) u.text(x + 14, ry, `${empty} empty inscription slot${empty > 1 ? 's' : ''}`, 12, '#7a6a90');
+  return h;
 }
 
 /** Words wrapped to a width. Returns the y under the last line. */

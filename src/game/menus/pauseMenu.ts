@@ -14,6 +14,9 @@ import { CONTROLS } from '../TitleScene';
 import { css, type ListState } from '../ui';
 import { W, H, type MenuHost } from './host';
 import { gearCard, armorCard, fistsCard } from './itemCard';
+import { MASTERY, SKILLS } from '../../data/mastery';
+import { WEAPON_BASES } from '../../data/weapons';
+import { profAlong, profLevel } from '../../sim/mastery';
 
 // what this menu remembers (the tab itself is kept by the scene, because the C key changes it too)
 export const PAUSE_TABS = ['gear', 'pack', 'controls'] as const;
@@ -70,10 +73,12 @@ export function drawPause(m: MenuHost) {
       if (at + 1 < BELT.slots) setBelt(p, at + 1, id);
     }
   } else {
-    if (p.weapon) gearCard(m, 30, 104, 350, p.weapon, 'IN YOUR HANDS'); else fistsCard(m, 30, 104, 350, 'IN YOUR HANDS');
-    if (p.offhand) gearCard(m, 390, 104, 350, p.offhand, 'SECOND SLOT — press Q to switch');
-    else if (p.weapon) fistsCard(m, 390, 104, 350, 'SECOND SLOT: EMPTY — press Q for fists');
+    let h1 = 150, h2 = 90;
+    if (p.weapon) h1 = gearCard(m, 30, 104, 350, p.weapon, 'IN YOUR HANDS', true); else fistsCard(m, 30, 104, 350, 'IN YOUR HANDS');
+    if (p.offhand) h2 = gearCard(m, 390, 104, 350, p.offhand, 'SECOND SLOT — press Q to switch', true);
+    else if (p.weapon) { fistsCard(m, 390, 104, 350, 'SECOND SLOT: EMPTY — press Q for fists'); h2 = 150; }
     else { u.panel(390, 104, 350, 90, 0x4a4a5a); u.text(565, 149, 'SECOND SLOT: EMPTY\nThe next weapon you pick up goes in your hands.', 12, '#9a8ab0', 0.5, 0.5); }
+    drawProficiency(m, 30, 104 + Math.max(h1, h2) + 8, 710, 556);
     // what you wear
     const none = (y: number, what: string) => { u.panel(750, y, 500, 90, 0x4a4a5a); u.text(1000, y + 45, `${what}: NONE\nLook in chests, on champions and rulers, and in the shop.`, 12, '#9a8ab0', 0.5, 0.5); };
     if (p.robe) armorCard(m, 750, 104, 500, p.robe, 'ROBE'); else none(104, 'ROBE');
@@ -103,4 +108,24 @@ export function drawPause(m: MenuHost) {
   }
   if (feedbackReady() && !feedbackOpen() && u.button(650, 596, 300, 44, 'SEND FEEDBACK', true, 0x2ee6d6)) openFeedback(m.game);
   u.text(640, 662, w.loc.kind === 'tower' ? 'Your journey was saved when you entered this floor. If you leave now, you carry on from the start of this floor.' : 'Your journey is saved.', 12, '#c8b8e0', 0.5, 0.5);
+}
+
+/** Every kind of weapon you have practised: its proficiency, how far to the next level, and its skill (grey until
+ *  proficiency 3). Four to a row, between the weapon cards and the bottom of the screen. */
+function drawProficiency(m: MenuHost, x: number, top: number, wd: number, bottom: number) {
+  const u = m.hud, p = m.me;
+  const kinds = Object.keys(WEAPON_BASES).filter((id) => (p.prof[id] ?? 0) > 0);
+  const cols = 4, rows = Math.ceil(kinds.length / cols), cw = Math.floor(wd / cols);
+  const rh = rows ? Math.min(38, Math.floor((bottom - top - 18) / rows)) : 0;
+  u.text(x, top, kinds.length ? `PROFICIENCY   ·   your skill with each kind of weapon (the skill opens at ${MASTERY.skillAt}, on [C])` : 'PROFICIENCY   ·   none yet: land hits with a weapon to practise its kind', 11, '#c8b8e0');
+  kinds.forEach((id, i) => {
+    const cx = x + (i % cols) * cw, cy = top + 18 + Math.floor(i / cols) * rh;
+    const lv = profLevel(p, id), top10 = lv >= MASTERY.profLevels.length, skill = SKILLS[id], open = lv >= MASTERY.skillAt;
+    const here = p.weapon?.baseId === id;
+    // the name and level on one line, the bar to the next level under them, the skill under that
+    u.text(cx, cy, WEAPON_BASES[id].name, 11, here ? '#ffd23e' : '#ffffff');
+    u.text(cx + cw - 16, cy, `${lv}`, 12, '#ffd23e', 1, 0);
+    u.bar(cx, cy + 16, cw - 16, 4, top10 ? 1 : profAlong(p, id), 0xffd23e);
+    if (rh >= 34 && skill) u.text(cx, cy + 23, open ? skill.name : `${skill.name} (at ${MASTERY.skillAt})`, 10, open ? '#7fe0a0' : '#6a5a80');
+  });
 }

@@ -256,7 +256,11 @@ try {
   await sleep(2500);
   await page.keyboard.down('d'); await key('Shift', 260); await key('Shift', 120); await page.keyboard.up('d');
   check(await world((w) => w.players[0].dashN === 0), 'Wind Step should give two dashes in a row');
+  // seven kinds practised, from a beginner to a master, to see the proficiency list under the weapon cards
+  // (put back afterwards, so the rest of the check plays as before)
+  await world((w) => { const p = w.players[0]; window.__profBefore = { ...p.prof }; Object.assign(p.prof, { saber: 1400, sword: 400, spear: 160, daggers: 85, dart: 40, bow: 12, intent: 3 }); });
   await key('Tab'); await shot('pause-gear'); await key('c'); await key('c'); await shot('pause-controls'); await key('Tab');
+  await world((w) => { w.players[0].prof = window.__profBefore; })
 
   // ---------------------------------------------------------------- chests and champions
   await page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0], f = w.floor; const c = f.props.find((x) => x.kind === 'chest' && x.area === undefined);

@@ -20,8 +20,6 @@ done and pushed.
 
 Each one is independent. Each ends with tests, build, browser check, a look at the screenshot, commit, push.
 
-2. **Show all proficiencies on the pause screen.** The HUD only shows the kind of weapon in your hands. On the pause screen's YOUR GEAR tab (`src/game/menus/pauseMenu.ts`), add a compact list: every kind of weapon the player has practised (`p.prof`), its proficiency level (`profLevel`), a small progress bar (`profAlong`), and its skill's name, greyed out below proficiency 3 (`MASTERY.skillAt`, `SKILLS` in `src/data/mastery.ts`). Also show the bond level of each held weapon (`affinityLevel`). Nothing may overlap what is already on that tab: take a screenshot with at least six kinds practised (set `p.prof` in the browser check, as the existing steps do) and look at it.
-
 3. **The pause screen's true monster line shows the base numbers.** A true monster who has drunk elder blood has stronger always-on bonuses (`tier2` and `stat()` in `src/sim/blood.ts`), but the pause screen's form line prints the plain text from `FORMS[...].stats`. Make it show the real, boosted numbers. Check: `scripts/shots/*pause-elder-blood.png`.
 
 4. **Screenshots nobody has looked at yet.** Add browser-check screenshots for, and then look at: (a) the big warden room after a puzzle is solved (one per puzzle kind already exists: check the room is drawn whole and the warden and chest are inside it); (b) Twin Daggers in hand while holding attack, showing the yellow stamina bar and the WINDED state; (c) the "GIVE UP YOUR BLOOD" banner (`*blood-ask.png`): its second line was shortened after the last screenshot. Fix anything that overlaps or runs off screen.
