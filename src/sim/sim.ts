@@ -135,6 +135,8 @@ export { floorResource } from './gather';
 export { canGoDown, goDown } from './world';
 export { setBelt, useBelt, worthEating } from './belt';
 export { bloodDamage, drunk, drunk2, tier2, formCooldownOf, formTimeOf, formOf, hasAllBlood, inForm } from './blood';
+export { affAlong, affinityLevel, masteryDamage, ownAffinity, practise, profAlong, profLevel, skillCooldown, skillOf } from './mastery';
+export { useSkill } from './skills';
 export { askBeforeBlood, bloodLost, drinkBlood, transform, wantsBlood } from './forms';
 export { canCraft, craft } from './crafting';
 export { addToPack, packCount, packList, takeFromPack } from './inventory';

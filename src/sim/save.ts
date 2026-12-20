@@ -26,6 +26,7 @@ export interface SavedPlayer {
   pack: Pack; // what you have gathered
   belt: (string | null)[];
   blood: Record<string, number[]>; blood2: Record<string, number[]>; form: string | null;
+  prof?: Record<string, number>;
 }
 export interface SavedRun {
   run: Run;
@@ -59,7 +60,7 @@ export function toSave(w: World): SaveData {
       loc: w.loc,
       players: w.players.map((p) => ({
         weapon: p.weapon, offhand: p.offhand, robe: p.robe, boots: p.boots, look: p.look, boon: p.boon,
-        hp: p.dead ? p.maxHp : p.hp, maxHp: p.maxHp, gems: p.gems, level: p.level, xp: p.xp, kills: p.kills, pack: p.pack, belt: p.belt, blood: p.blood, blood2: p.blood2, form: p.form,
+        hp: p.dead ? p.maxHp : p.hp, maxHp: p.maxHp, gems: p.gems, level: p.level, xp: p.xp, kills: p.kills, pack: p.pack, belt: p.belt, blood: p.blood, blood2: p.blood2, form: p.form, prof: p.prof,
       })),
       drops: w.pickups.filter((k) => k.keep && (k.gear || k.armor || k.pack) && !k.dead).map((k) => (k.pack ? { x: k.x, y: k.y, pack: k.pack } : { x: k.x, y: k.y, item: (k.armor ?? k.gear)! })),
       nextId: w.nextId,
@@ -134,6 +135,7 @@ export function migrate(raw: unknown): SaveData | null {
   if (d.version < 3) v2to3(d);
   if (d.version < 4) v3to4(d);
   if (d.version < 5) v4to5(d);
+  // (version 6, proficiency: nothing to change. A save without any reads as no practice, below)
   const records: RunRecord[] = Array.isArray(d.records) ? d.records.filter((r: any) => r && typeof r === 'object' && r.difficulty in DIFFICULTIES) : [];
   const vault: Item[] = Array.isArray(d.vault) ? d.vault.filter((it: any) => validItem(it) && it !== null) : [];
   let run: SavedRun | null = d.run ?? null;
@@ -201,6 +203,10 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
     const elder = cleanBlood(sp.blood2);
     p.blood2 = p.form && elder[p.form] ? { [p.form]: elder[p.form] } : {};
     p.formT = 0; p.formCd = 0; p.webT = 0; p.bloodAsk = null;
+    // practice: only whole numbers for kinds of weapon that exist
+    p.prof = {};
+    if (sp.prof && typeof sp.prof === 'object') for (const [id, xp] of Object.entries(sp.prof)) if (WEAPON_BASES[id] && typeof xp === 'number' && Number.isFinite(xp) && xp > 0) p.prof[id] = Math.floor(xp);
+    p.skillCd = 0; p.flurryT = 0;
     refreshMaxHp(p);
     p.hp = Math.max(1, Math.min(p.maxHp, sp.hp));
     w.players.push(p);

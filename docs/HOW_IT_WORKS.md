@@ -18,7 +18,7 @@ Every number below lives in `src/data/` and can be changed without touching the 
 |---|---|
 | W A S D | move |
 | Mouse | aim |
-| Left click | attack (hold to keep attacking; hold and release for Sword Intent) |
+| Left click | attack (ranged and daggers: hold to keep attacking; sword, saber, spear: one press a swing; hold and release for Sword Intent) |
 | Right click or F | kick |
 | R | recharge qi |
 | Shift | dash: you cannot be hurt mid-dash |
@@ -26,6 +26,7 @@ Every number below lives in `src/data/` and can be changed without touching the 
 | Q | switch weapon (an empty slot is your fists) |
 | 1, 2, 3 | eat or drink what is in that place on your belt |
 | V | transform, once you are a true monster |
+| C | the skill of the weapon in your hands, once your proficiency with that kind is 3 |
 | E | use, talk, pick up, open a chest, close a menu. In your house: put furniture on the spot you face |
 | G | use your robe's art, if it has one |
 | Esc, P or Tab | pause (there is a RESUME button too), and see everything about your weapons, robe and boots (C there shows the controls) |
@@ -84,6 +85,32 @@ You carry two slots. You start with a Grey Spirit Dart and one empty slot.
 - **Iron Sword, Great Saber, Spear: one press, one swing.** Holding the button does nothing more. Each swing holds you still for a moment (sword 0.18 s, spear 0.22 s, saber 0.32 s); a dash still gets you out. A press up to 0.2 s too early still swings. To match, each hit is a little bigger and swings a little slower: sword 30 damage at 2 a second (was 24 at 2.6), saber 70 at 1 (was 62 at 1.05), spear 34 at 1.7 (was 30 at 2).
 - **Twin Daggers: hold to keep cutting, on stamina.** Each cut costs a tenth of the bar (shown by the weapon, bottom left). It starts to come back half a second after the last cut, at 70% of the bar a second. Cut until it is empty and you are **WINDED**: no cuts until half is back.
 - Fists and the kick are unchanged. The numbers are `MELEE` and each weapon's `melee` entry in `src/data/weapons.ts`. All first guesses.
+
+**Proficiency, affinity and weapon skills** (owner, 2026-12-19: weapons "level as you use it and hitting level milestones unlocks new abilities"; "your sword proficiency (general skill with a sword) and your sword affinity (skill with a particular sword)"). This is the first of three pieces the owner ordered: this, then weapons made of parts and the slot machine, then elements.
+
+- **Proficiency** is your skill with a *kind* of weapon (all Iron Swords, all Spirit Bows...). Levels 1 to 10. It stays with you for the life, whatever you hold. Each level above the first: +1.5% damage with that kind.
+- **Affinity** (shown as "bond") is with *one* weapon. Levels 1 to 5. It stays with that weapon. Each level above the first: +2% damage with it. A master knows any weapon of the kind at once: every 3 proficiency levels count as one bond level on a weapon you have never used.
+- Both grow by 1 for every hit that lands with the weapon and 3 more for a kill. Fists, kicks, arts and allies grow nothing. Proficiency needs 30, 80, 150, 250, 380, 540, 740, 980, 1260 in all for levels 2 to 10; a bond needs 50, 130, 260, 450 for levels 2 to 5.
+- **Milestones of proficiency:** at **3** the kind's **skill** opens on **C**; at **6** the skill is ready in 70% of the time; at **10** it hits half again as hard. A skill costs no qi.
+
+| Weapon | Skill (C) | Rest |
+|---|---|---|
+| Iron Sword | Lunging Slash: leap forward and cut wide, twice as hard | 6 s |
+| Great Saber | Mountain-Splitting Spin: one cut all the way around you that stuns | 9 s |
+| Spear | Dragon Thrust: a charging thrust twice as long and twice as hard | 7 s |
+| Twin Daggers | Shadow Flurry: full stamina, and for 3 seconds cuts cost none | 12 s |
+| Spirit Dart | Needle Fan: seven darts in a fan | 6 s |
+| Thunder Seal | Heavenly Thunder: one bolt three times as strong, through everything | 9 s |
+| Needle Storm | Needle Ring: twenty needles in every direction | 7 s |
+| Dragon's Breath Gourd | Dragon Roar: a wide blast of twenty embers | 8 s |
+| Spirit Bow | Arrow Rain: nine arrows in a tight fan | 7 s |
+| Fire Lotus | Triple Lotus: three lotuses at once | 9 s |
+| Flying Talismans | Talisman Ring: ten talismans in every direction | 8 s |
+| Sword Intent | Instant Intent: a full blade of qi with no gathering | 8 s |
+
+- The weapon panel (bottom left) shows your proficiency, your bond, and the skill (or the level it opens at). Levelling is announced on screen.
+- Saved with you (proficiency) and with the weapon (bond). Save version 6. The numbers are `MASTERY` and `SKILLS` in `src/data/mastery.ts`; the sums are `src/sim/mastery.ts`, the skills `src/sim/skills.ts`. All first guesses.
+- Not built yet: a weapon refusing someone whose proficiency is too low (the owner: "a wayyy off content thing"); more than one skill a kind; proficiency carrying over between lives.
 
 **Riposte.** Swing a blade just as an enemy's melee blow lands (within 0.2 s of starting the swing, with the enemy in front of you) and the blow is turned aside: you take nothing, and the enemy takes 1.25 times the blade's hit on top of the swing itself. It costs the blade 0.6 durability. It does not stun and does not build the parry chain: a real parry is still better. Blows that cannot be parried (a tyrant's charge) cannot be riposted.
 

@@ -325,6 +325,10 @@ try {
     await key('Tab'); await key('c'); await shot('pause-true-monster'); await key('Tab');
     await key('v', 500); await shot('transformed');
     check(await world((w) => w.players[0].formT > 0), 'V should transform a true monster');
+    // Proficiency and the weapon's skill (owner, 2026-12-19): practise enough and C uses the skill of what you hold
+    await world((w) => { const p = w.players[0]; p.prof[p.weapon.baseId] = 80; p.skillCd = 0; });
+    await sleep(200); await key('c', 250); await shot('weapon-skill');
+    check(await world((w) => w.players[0].skillCd > 0), 'C should use the skill of the weapon in your hands at proficiency 3');
     // One kind of blood at a time (owner, 2026-12-19): another land's potion asks first, the same key again drinks it
     const other = land === 'undead' ? 'swamp' : 'undead';
     await world(`(w) => { const p = w.players[0], id = 'blood_${other}_0'; p.pack = { ...p.pack, [id]: 1 }; p.belt = [id, null, null]; p.beltCd = 0; }`);

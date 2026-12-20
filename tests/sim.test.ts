@@ -36,6 +36,8 @@ import { cheatsOn, setCheat, turnDial } from '../src/sim/sim';
 import { BLOOD2, blood2Id } from '../src/data/blood';
 import { bloodHealing, bloodTaken, formCooldownOf, formTimeOf, tier2 } from '../src/sim/blood';
 import { useBelt, wantsBlood } from '../src/sim/sim';
+import { affinityLevel, masteryDamage, ownAffinity, practise, profLevel, skillCooldown, skillOf } from '../src/sim/sim';
+import { MASTERY, SKILLS } from '../src/data/mastery';
 import { braziersLit, trialOf } from '../src/sim/sim';
 import { addToPack, canCraft, canGoDown, floorResource, packCount, packList, setBelt, takeFromPack } from '../src/sim/sim';
 import { allSegmentsCleared, areaHint, createWorld, enterTower, floorLevel, healCost, hideoutOf, interactTarget, keeperName, landOrder, questAreas, repairCost, repairPrice, segmentAt, step, totalFloors } from '../src/sim/sim';
@@ -2648,6 +2650,118 @@ describe('how melee is swung: committed swings for swords, stamina for daggers (
   });
 });
 
+describe('proficiency with a kind of weapon, affinity with one weapon, and the kind\'s skill (owner, 2026-12-19)', () => {
+  const armed = (baseId: string) => {
+    const w = createWorld(5, 'normal'), p = w.players[0];
+    w.enemies = [];
+    p.weapon = makeGear(9001, baseId, 0); p.fireCd = 0; w.events.length = 0;
+    const dummy = () => { const e = spawnEnemy(w, 'brute', p.x, p.y - 60, 1); e.hp = e.maxHp = 1e7; return e; };
+    return { w, p, g: p.weapon, dummy };
+  };
+
+  it('hits that land with a weapon grow both; a kill is worth more; fists and kicks grow neither', () => {
+    const { w, p, g, dummy } = armed('sword');
+    dummy();
+    run(w, { fire: true });
+    expect(p.prof.sword).toBe(MASTERY.xpHit);
+    expect(g.aff).toBe(MASTERY.xpHit);
+    run(w, { kick: true });
+    expect(p.prof.sword).toBe(MASTERY.xpHit);
+    // a kill
+    const weak = spawnEnemy(w, 'brute', p.x, p.y - 60, 1); weak.hp = 1;
+    p.fireCd = 0; run(w, {}); run(w, { fire: true });
+    expect(p.prof.sword).toBe(MASTERY.xpHit * 3 + MASTERY.xpKill);
+    // a shot counts when it lands, for the weapon it came from
+    const b = armed('dart');
+    b.dummy();
+    run(b.w, { fire: true }); run(b.w, {}, 30);
+    expect(b.p.prof.dart).toBeGreaterThanOrEqual(MASTERY.xpHit);
+    expect(b.g.aff).toBe(b.p.prof.dart);
+    expect(b.p.prof.sword).toBeUndefined();
+  });
+
+  it('levels: more damage with the kind and with the weapon, and they are told', () => {
+    const { w, p, g } = armed('sword');
+    expect(profLevel(p, 'sword')).toBe(1);
+    expect(masteryDamage(p, g)).toBe(1);
+    p.prof.sword = MASTERY.profLevels[1] - 1; g.aff = MASTERY.affLevels[1] - 1;
+    practise(w, p, g, false);
+    expect(profLevel(p, 'sword')).toBe(2);
+    expect(ownAffinity(g)).toBe(2);
+    expect(w.events.filter((e) => e.type === 'mastery').map((e) => (e.type === 'mastery' ? e.what + e.level : ''))).toEqual(['prof2', 'aff2']);
+    expect(masteryDamage(p, g)).toBeCloseTo((1 + MASTERY.profDamage) * (1 + MASTERY.affDamage), 6);
+    // the top
+    p.prof.sword = 1e9; g.aff = 1e9;
+    expect(profLevel(p, 'sword')).toBe(MASTERY.profLevels.length);
+    expect(ownAffinity(g)).toBe(MASTERY.affLevels.length);
+    // the real thing: the swing is that much bigger
+    const plain = armed('sword'), strong = armed('sword');
+    strong.p.prof.sword = 1e9;
+    const hit = (a: ReturnType<typeof armed>) => { const e = a.dummy(); let min = 1e9; for (let i = 0; i < 30; i++) { a.p.fireCd = 0; run(a.w, {}); e.x = a.p.x; e.y = a.p.y - 60; e.kx = 0; e.ky = 0; const hp = e.hp; run(a.w, { fire: true }); min = Math.min(min, hp - e.hp); } return min; };
+    expect(hit(strong) / hit(plain)).toBeCloseTo(masteryDamage(strong.p, strong.g), 1);
+  });
+
+  it('a master knows any weapon of the kind at once; proficiency belongs to you, affinity to the weapon', () => {
+    const { p, g } = armed('sword');
+    p.prof.sword = MASTERY.profLevels[MASTERY.affPerProf * 2 - 1];
+    expect(ownAffinity(g)).toBe(1);
+    expect(affinityLevel(p, g)).toBe(2);
+    const other = makeGear(9002, 'saber', 0);
+    expect(affinityLevel(p, other)).toBe(1); // a different kind
+    g.aff = 1e9;
+    expect(affinityLevel(p, g)).toBe(MASTERY.affLevels.length);
+    expect(affinityLevel(p, makeGear(9003, 'sword', 0))).toBe(2);
+  });
+
+  it('every kind of weapon has a skill: locked until proficiency 3, then on its key, with a rest', () => {
+    for (const id of Object.keys(WEAPON_BASES)) {
+      expect(SKILLS[id], id).toBeTruthy();
+      const { w, p, g, dummy } = armed(id);
+      const e = dummy();
+      run(w, { skill: true });
+      expect(w.events.some((q) => q.type === 'skill'), id).toBe(false);
+      p.prof[id] = MASTERY.profLevels[MASTERY.skillAt - 1];
+      expect(skillOf(p), id).toBe(SKILLS[id]);
+      const mag = g.mag;
+      run(w, { skill: true });
+      expect(w.events.some((q) => q.type === 'skill' && q.baseId === id), id).toBe(true);
+      expect(p.skillCd, id).toBeCloseTo(SKILLS[id].cooldown, 1);
+      expect(g.mag, id).toBe(mag); // it costs no qi
+      if (SKILLS[id].volley) expect(w.projectiles.filter((q) => q.fromPlayer).length, id).toBe(SKILLS[id].volley!.count);
+      if (SKILLS[id].strike) expect(e.hp, id).toBeLessThan(e.maxHp);
+      if (SKILLS[id].flurry) expect(p.flurryT, id).toBeGreaterThan(0);
+      // not again until it has rested
+      w.events.length = 0; run(w, { skill: true });
+      expect(w.events.some((q) => q.type === 'skill'), id).toBe(false);
+      // proficiency 6: ready sooner
+      p.prof[id] = MASTERY.profLevels[MASTERY.quickAt - 1];
+      expect(skillCooldown(p, g), id).toBeCloseTo(SKILLS[id].cooldown * MASTERY.quick, 6);
+    }
+  });
+
+  it('the dagger skill: cuts cost no stamina while it lasts', () => {
+    const { w, p } = armed('daggers');
+    p.prof.daggers = MASTERY.profLevels[MASTERY.skillAt - 1]; p.stamina = 0; p.winded = true;
+    run(w, { skill: true });
+    expect(p.winded).toBe(false);
+    run(w, { fire: true }, 60);
+    expect(p.stamina).toBe(1);
+  });
+
+  it('practice is saved with you and with the weapon; nonsense in a save is dropped', () => {
+    const { w, p, g } = armed('sword');
+    p.prof = { sword: 200, dart: 7 }; g.aff = 99;
+    const data = JSON.parse(JSON.stringify(toSave(w)));
+    const q = fromSave(migrate(data)!, 1)!.players[0];
+    expect(q.prof).toEqual({ sword: 200, dart: 7 });
+    expect(q.weapon!.aff).toBe(99);
+    data.run.players[0].prof = { sword: 'x', nothing: 5, dart: -3, bow: 4.9 };
+    expect(fromSave(migrate(data)!, 1)!.players[0].prof).toEqual({ bow: 4 });
+    delete data.run.players[0].prof; data.version = 5;
+    expect(fromSave(migrate(data)!, 1)!.players[0].prof).toEqual({});
+  });
+});
+
 describe('puzzle rooms: a puzzle, a warden and a better chest on some tower floors (owner, 2026-12-19)', () => {
   /** a world standing on a floor whose puzzle room has this puzzle */
   const sealed = (kind: string, from = 1): World => {
@@ -3045,14 +3159,14 @@ describe('V3 stage 2: tier 2 (elder) blood, made at the workbench by a true mons
     become(w, p, 'spiders');
     drinkBlood(w, p, blood2Id('spiders', 2));
     const data = JSON.parse(JSON.stringify(toSave(w)));
-    expect(data.version).toBe(5);
+    expect(data.version).toBe(balance.SAVE.version);
     expect(fromSave(migrate(data)!, 1)!.players[0].blood2).toEqual({ spiders: [2] });
     // nonsense is dropped, and so is elder blood of a form you do not hold
     data.run.players[0].blood2 = { spiders: [2, 2, 99, -1], demons: [0], junk: [1] };
     expect(fromSave(migrate(data)!, 1)!.players[0].blood2).toEqual({ spiders: [2] });
     data.version = 4; delete data.run.players[0].blood2;
     const m = migrate(data)!;
-    expect(m.version).toBe(5);
+    expect(m.version).toBe(balance.SAVE.version);
     expect(fromSave(m, 1)!.players[0].blood2).toEqual({});
   });
 });

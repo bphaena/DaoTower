@@ -23,6 +23,7 @@ export interface Gear {
   rolls: Record<StatLine, number>; // the "lines": multiplier per stat
   breakthroughs: number;
   durability: number;
+  aff?: number; // affinity: how much this one weapon has been used (src/data/mastery.ts)
   // qi travels with the weapon (so a weapon in your second slot, in storage or on the floor keeps what it had)
   mag: number;
   reserve: number;
@@ -90,6 +91,8 @@ export interface Player {
   drawing: boolean; // recharging with no spare qi (slow, free)
   fireCd: number;
   kickCd: number;
+  prof: Record<string, number>; // proficiency: practice with each kind of weapon (src/data/mastery.ts)
+  skillCd: number; flurryT: number; // the weapon skill's rest; daggers cutting for free
   fireHeld: boolean; swingBuf: number; rootT: number; // melee: was the button down last step; a press waiting to swing; held still by a swing
   stamina: number; staminaT: number; winded: boolean; // daggers: 0 to 1; the wait before it comes back; swung until it ran out
   swingT: number; // counts down after a melee swing, punch or kick (for the screen)
@@ -175,6 +178,7 @@ export interface Projectile {
   spin: boolean; // tumbles as it flies (otherwise it points the way it is going)
   fromPlayer: boolean;
   ownerId: number;
+  gearId?: number; // the weapon a player's shot came from (for practice with it)
   x: number; y: number;
   vx: number; vy: number;
   damage: number;
@@ -443,6 +447,8 @@ export type SimEvent =
   | { type: 'form'; theme: string; x: number; y: number; playerId: number }
   | { type: 'bloodAsk'; id: string; lost: string[]; playerId: number } // drinking this ends the blood of these lands: asked once, before it is drunk
   | { type: 'bloodLost'; lost: string[]; x: number; y: number; playerId: number }
+  | { type: 'mastery'; what: 'prof' | 'aff'; baseId: string; level: number; playerId: number }
+  | { type: 'skill'; baseId: string; x: number; y: number; playerId: number }
   | { type: 'eat'; id: string; x: number; y: number; playerId: number }
   | { type: 'shake'; x: number; y: number } // a kick shook a piece of scenery
   | { type: 'props' } // the furniture changed: redraw it
@@ -485,6 +491,7 @@ export interface InputCmd {
   parry: boolean;
   switchWeapon: boolean;
   form: boolean; // transform into your true monster
+  skill: boolean; // the skill of the weapon in your hands
   belt: number; // 1, 2 or 3 = eat what is in that place on your belt; 0 = nothing
   reload: boolean;
   interact: boolean;
@@ -492,7 +499,7 @@ export interface InputCmd {
 }
 
 export function emptyInput(): InputCmd {
-  return { moveX: 0, moveY: 0, aimX: 0, aimY: 0, fire: false, kick: false, art: false, dash: false, parry: false, switchWeapon: false, form: false, belt: 0, reload: false, interact: false, actions: [] };
+  return { moveX: 0, moveY: 0, aimX: 0, aimY: 0, fire: false, kick: false, art: false, dash: false, parry: false, switchWeapon: false, form: false, skill: false, belt: 0, reload: false, interact: false, actions: [] };
 }
 
 export interface World {

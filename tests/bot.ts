@@ -127,6 +127,7 @@ export function botInput(w: World, bot: Bot): InputCmd {
     // robes and boots: put on anything better than what we have
     || (k.kind === 'armor' && (p[k.armor!.slot]?.rarity ?? -1) < k.armor!.rarity)));
   cmd.art = fighting && d(near) < 200;
+  cmd.skill = fighting && d(near) < 160;
   // a broken weapon does half damage: change to the second one if that still works
   cmd.switchWeapon = !!p.weapon && p.weapon.durability <= 0 && !!p.offhand && p.offhand.durability > 0;
   // it only ever climbs: never E at the pad that leads back down

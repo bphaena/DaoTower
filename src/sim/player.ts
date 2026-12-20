@@ -3,6 +3,8 @@
 import { ARMOR_TUNING } from '../data/armor';
 import { DASH, DEBUFFS, DROPS, KILL_REWARD, PARRY, PLAYER, UNARMED, SWORD_CUT } from '../data/balance';
 import { MELEE, WEAPON_BASES } from '../data/weapons';
+import { masteryDamage } from './mastery';
+import { useSkill } from './skills';
 import { cutShots, fireShot, meleeHit, useArt, wearDown } from './combat';
 import { dist, levelDamageMult, moveBody, unarmedMult, wearArmor } from './core';
 import { effectiveStats, equip, wornStats } from './gear';
@@ -22,7 +24,7 @@ export function endParry(p: Player): void {
 }
 
 export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void {
-  p.invuln -= dt; p.hurtT -= dt; p.fireCd -= dt; p.kickCd -= dt; p.swingT -= dt; p.riposteT -= dt; p.rootT -= dt; p.swingBuf -= dt;
+  p.invuln -= dt; p.hurtT -= dt; p.fireCd -= dt; p.kickCd -= dt; p.swingT -= dt; p.riposteT -= dt; p.rootT -= dt; p.swingBuf -= dt; p.skillCd -= dt; p.flurryT -= dt;
   // stamina comes back when the daggers rest
   if (p.staminaT > 0) p.staminaT -= dt;
   else if (p.stamina < 1) { p.stamina = Math.min(1, p.stamina + MELEE.staminaRegen * dt); if (p.stamina >= MELEE.windedUntil) p.winded = false; }
@@ -116,9 +118,9 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
         p.fireCd = 1 / (st.fireRate * rate);
         p.swingBuf = 0;
         if (m.root) p.rootT = m.root;
-        if (m.stamina) { p.stamina = Math.max(0, p.stamina - m.stamina); p.staminaT = MELEE.staminaDelay; if (p.stamina < 1e-6) { p.stamina = 0; p.winded = true; w.events.push({ type: 'text', x: p.x, y: p.y - 50, text: 'WINDED', color: 0xffd23e }); } }
+        if (m.stamina && p.flurryT <= 0) { p.stamina = Math.max(0, p.stamina - m.stamina); p.staminaT = MELEE.staminaDelay; if (p.stamina < 1e-6) { p.stamina = 0; p.winded = true; w.events.push({ type: 'text', x: p.x, y: p.y - 50, text: 'WINDED', color: 0xffd23e }); } }
         wearDown(w, p, g, st);
-        meleeHit(w, p, { range: st.reach, arc: st.arc, damage: st.damage * levelDamageMult(p), knockback: st.knockback, critBonus: st.critBonus, lifesteal: st.lifesteal, stun: 0, kind: 'weapon' });
+        meleeHit(w, p, { range: st.reach, arc: st.arc, damage: st.damage * levelDamageMult(p) * masteryDamage(p, g), knockback: st.knockback, critBonus: st.critBonus, lifesteal: st.lifesteal, stun: 0, kind: 'weapon' });
         cutShots(w, p, g, st);
         p.riposteT = st.broken ? 0 : SWORD_CUT.riposteWindow;
       }
@@ -162,6 +164,9 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
   }
 
   p.fireHeld = cmd.fire;
+
+  // --- the skill of the weapon in your hands
+  if (cmd.skill && !p.menu) useSkill(w, p);
 
   // --- your true monster: a quick transformation
   if (cmd.form && !p.menu) transform(w, p);

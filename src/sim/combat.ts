@@ -84,6 +84,8 @@ export function angleDiff(a: number, b: number): number {
 
 export interface Swing { range: number; arc: number; damage: number; knockback: number; critBonus: number; lifesteal: number; stun: number; kind: 'weapon' | 'punch' | 'kick' }
 
+import { gearOf, masteryDamage, practise } from './mastery';
+
 /** A melee swing, punch or kick: hits every enemy inside an arc in front of the player. */
 export function meleeHit(w: World, p: Player, s: Swing): void {
   s = { ...s, damage: s.damage * bloodMelee(p), knockback: s.knockback * bloodKnockback(p) };
@@ -99,6 +101,7 @@ export function meleeHit(w: World, p: Player, s: Swing): void {
     if (tryCounter(w, e, p, false)) continue;
     const def = ENEMIES[e.type];
     const dealt = hurtEnemy(w, e, s.damage, p, s.critBonus);
+    if (dealt > 0 && s.kind === 'weapon' && p.weapon) practise(w, p, p.weapon, e.dead);
     if (dealt > 0 && s.lifesteal > 0) healPlayer(p, s.lifesteal);
     if (!def.boss && dealt > 0) {
       if (s.knockback > 0 && d > 1) { e.kx += (dx / d) * s.knockback; e.ky += (dy / d) * s.knockback; }
@@ -146,9 +149,9 @@ export function fireShot(w: World, p: Player, g: Gear, st: EffectiveStats, mult:
     const a = p.aim + rng.range(-spread, spread);
     const speed = st.bulletSpeed * (st.pellets > 1 ? rng.range(0.85, 1.1) : 1);
     spawnProjectile(w, {
-      kind, look: base.shot, spin: !!base.explode || !!base.bounces, fromPlayer: true, ownerId: p.id, x: mx, y: my,
+      kind, look: base.shot, spin: !!base.explode || !!base.bounces, fromPlayer: true, ownerId: p.id, gearId: g.id, x: mx, y: my,
       vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
-      damage: st.damage * mult * levelDamageMult(p), radius: st.bulletRadius, life: st.range, pierce: st.pierce + bloodPierce(p), bounces: st.bounces,
+      damage: st.damage * mult * levelDamageMult(p) * masteryDamage(p, g), radius: st.bulletRadius, life: st.range, pierce: st.pierce + bloodPierce(p), bounces: st.bounces,
       knockback: st.knockback, explode: st.explodeRadius, charged: full, critBonus: st.critBonus, lifesteal: st.lifesteal,
     });
   }
@@ -224,6 +227,8 @@ export function stepProjectiles(w: World, dt: number): void {
         if (tryCounter(w, e, owner, pr.charged)) { pr.dead = true; break; }
         if (pr.explode > 0) { endProjectile(w, pr, pr.x, pr.y); break; }
         const dealt = hurtEnemy(w, e, pr.damage, owner, pr.parried ? 0 : pr.critBonus);
+        const from = owner && dealt > 0 ? gearOf(owner, pr.gearId) : undefined;
+        if (from) practise(w, owner!, from, e.dead);
         if (owner && dealt > 0 && pr.lifesteal > 0 && !pr.parried) healPlayer(owner, pr.lifesteal);
         if (pr.knockback > 0 && !def.boss) {
           const sp = Math.hypot(pr.vx, pr.vy) || 1;

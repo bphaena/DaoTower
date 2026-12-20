@@ -13,12 +13,13 @@ import { LOOK_SIZES } from '../data/looks';
 import { RARITIES } from '../data/rarities';
 import { GEAR_TUNING, WEAPON_BASES } from '../data/weapons';
 import { HIDEOUT } from '../data/areas';
+import { MASTERY, SKILLS } from '../data/mastery';
 import { damagePlayer, gemIdxForValue, killEnemy, realmName, unarmedMult, xpToNext } from '../sim/core';
 import { armorName, effectiveStats, gearName, itemName, makeArmor, wornStats } from '../sim/gear';
 import { T_PATH } from '../sim/map';
 import { fromSave } from '../sim/save';
 import { shade } from '../assets/draw';
-import { formTimeOf, allSegmentsCleared, areaAt, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, hideoutOf, interactTarget, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
+import { affinityLevel, profAlong, profLevel, skillOf, formTimeOf, allSegmentsCleared, areaAt, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, hideoutOf, interactTarget, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
 import { CHIME_COLORS } from '../data/trials';
 import { TEST_HOOKS } from './env';
 import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Action, type Ally, type Enemy, type Gear, type InputCmd, type Player, type PlayerLook, type Prop, type SimEvent, type World } from '../sim/types';
@@ -40,8 +41,8 @@ import { BLOOD, FORMS, FORM_POWER } from '../data/blood';
 import { drawHealerMenu, drawShopMenu, drawSmithMenu, drawStorageMenu, drawTowerMenu } from './menus/townMenus';
 
 interface View { spr: Img; shadow?: Img; glow?: Img; gun?: Img }
-type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean; art: boolean; belt: number; form: boolean };
-const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, reload: false, interact: false, art: false, belt: 0, form: false });
+type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean; art: boolean; belt: number; form: boolean; skill: boolean };
+const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, reload: false, interact: false, art: false, belt: 0, form: false, skill: false });
 
 export interface StartData { mode?: 'new' | 'continue'; difficulty?: DifficultyId; look?: PlayerLook; seed?: number } // seed: a world chosen on the title screen
 
@@ -122,7 +123,7 @@ export class GameScene extends Phaser.Scene {
     press('G', () => { if (this.paused) setCheat(this.world, 'god', !this.world.cheats.god); else this.edges.art = true; });
     press('K', () => { if (this.paused) setCheat(this.world, 'kill', !this.world.cheats.kill); });
     this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => { this.wheelTurned += Math.sign(dy); });
-    press('C', () => { if (this.paused) this.pauseTab = PAUSE_TABS[(PAUSE_TABS.indexOf(this.pauseTab) + 1) % PAUSE_TABS.length]; });
+    press('C', () => { if (this.paused) this.pauseTab = PAUSE_TABS[(PAUSE_TABS.indexOf(this.pauseTab) + 1) % PAUSE_TABS.length]; else this.edges.skill = true; });
     // number keys and F do different things depending on which menu is open
     const num = (n: number) => () => { const a = this.menuKey(n); if (a) this.actions.push(a); else if (!this.me.menu && !this.paused && n >= 1 && n <= BELT.slots) this.edges.belt = n; };
     ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'ZERO'].forEach((k, i) => press(k, num(i + 1)));
@@ -342,6 +343,11 @@ export class GameScene extends Phaser.Scene {
       case 'form': { const d = FORMS[ev.theme]; playSound(this, 'shockwave'); this.burst(ev.x, ev.y - 20, d.color, 26, 320); this.cameras.main.flash(260, (d.color >> 16) & 255, (d.color >> 8) & 255, d.color & 255); this.say(d.form, `For ${Math.round(formTimeOf(this.world.players.find((q) => q.id === ev.playerId) ?? this.world.players[0]))} seconds: ${d.power}`, css(d.color), 3.5); break; }
       case 'bloodAsk': { const d = THINGS[ev.id], old = ev.lost.map((t) => FORMS[t].blood).join(' and '); playSound(this, 'deny'); this.say(`GIVE UP YOUR ${old.toUpperCase()}?`, `${d?.name ?? 'This'} ends all of it. Press the same key again to drink.`, '#ff8a8a', BLOOD.askTime); break; }
       case 'bloodLost': this.float(ev.x, ev.y - 84, `${ev.lost.map((t) => FORMS[t].blood).join(' and ')} leaves you`, '#ff8a8a', 18, 2200); break;
+      case 'mastery': { const b = WEAPON_BASES[ev.baseId], s = SKILLS[ev.baseId]; if (ev.playerId !== this.me.id) break; playSound(this, 'levelUp');
+        if (ev.what === 'aff') { this.float(this.me.x, this.me.y - 96, `${b.name}: bond ${ev.level}`, '#ffd23e', 18, 2200); break; }
+        const sub = ev.level === MASTERY.skillAt && s ? `New skill on [C]: ${s.name}  ·  ${s.desc}` : ev.level === MASTERY.quickAt && s ? `${s.name} is ready sooner` : ev.level === MASTERY.mightAt && s ? `${s.name} hits half again as hard` : `+${Math.round(MASTERY.profDamage * 100 * (ev.level - 1))}% damage with every ${b.name}`;
+        this.say(`${b.name.toUpperCase()} PROFICIENCY ${ev.level}`, sub, '#ffd23e', ev.level === MASTERY.skillAt ? 6 : 3.5); break; }
+      case 'skill': { const s = SKILLS[ev.baseId]; playSound(this, 'shockwave'); this.float(ev.x, ev.y - 84, s.name, '#ffd23e', 20, 1100); this.burst(ev.x, ev.y - 20, 0xffd23e, 14, 260); break; }
       case 'eat': { const d = THINGS[ev.id], use = USES[ev.id]; playSound(this, 'heal'); if (d) this.float(ev.x, ev.y - 50, use?.buff ? `${d.name}: ${BUFFS[use.buff].name}` : d.name, css(d.color), 18, 1300); this.burst(ev.x, ev.y - 20, d?.color ?? 0x7fe0a0, 8, 160); break; }
       case 'gather': { const d = THINGS[ev.id]; playSound(this, 'pickup'); if (d) this.float(ev.x, ev.y - 40, `+${ev.n} ${d.name}`, css(d.color), 18, 1300); break; }
       case 'shake': this.burst(ev.x, ev.y - 50, 0x8ad86a, 6, 140); break;
@@ -1047,6 +1053,11 @@ export class GameScene extends Phaser.Scene {
     else u.text(110, H - 98, p.reloadT > 0 ? (p.drawing ? 'DRAWING QI FROM THE AIR...' : 'RECHARGING...') : `${p.weapon.mag} / ${p.weapon.reserve} qi`, p.reloadT > 0 ? 18 : 26, p.weapon.mag === 0 ? '#ff5a5a' : '#ffffff');
     if (charge && p.reloadT <= 0) u.text(270, H - 92, p.charge > 0 ? (p.charge >= charge.time ? 'FULL — RELEASE!' : 'CHARGING...') : 'hold to charge', 12, p.charge >= charge.time ? '#ffffff' : '#a8c8ff');
     if (p.weapon) {
+      // practice with this kind of weapon, the bond with this one, and the kind's skill
+      const sk = SKILLS[p.weapon.baseId], pl = profLevel(p, p.weapon.baseId), has = skillOf(p);
+      u.text(450, H - 88, `proficiency ${pl}  ·  bond ${affinityLevel(p, p.weapon)}`, 12, '#ffd23e');
+      u.bar(620, H - 84, 60, 4, profAlong(p, p.weapon.baseId), 0xffd23e);
+      if (sk) u.text(450, H - 72, has ? (p.skillCd > 0 ? `[C] ${sk.name}  ${Math.ceil(p.skillCd)}s` : `[C] ${sk.name}  READY`) : `${sk.name} at proficiency ${MASTERY.skillAt}`, 12, has ? (p.skillCd > 0 ? '#7a6a90' : '#ffffff') : dim);
       u.text(24, H - 62, st!.broken ? 'BROKEN! half damage' : 'DURABILITY', 12, st!.broken ? '#ff5a5a' : dim);
       u.bar(170, H - 58, 150, 6, p.weapon.durability / GEAR_TUNING.maxDurability, p.weapon.durability < 25 ? 0xff3b3b : 0xc8c8d0);
     }
