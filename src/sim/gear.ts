@@ -44,7 +44,7 @@ export function makeGear(id: number, baseId: string, rarity: number, rng?: Rng):
   return g;
 }
 
-function rollLine(rng: Rng): number {
+export function rollLine(rng: Rng): number {
   const g = GEAR_TUNING;
   return Math.round((g.rollMin + (g.rollMax - g.rollMin) * Math.pow(rng.next(), g.rollSkew)) * 100) / 100;
 }

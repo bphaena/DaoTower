@@ -39,6 +39,8 @@ import { bloodHealing, bloodTaken, formCooldownOf, formTimeOf, tier2 } from '../
 import { useBelt, wantsBlood } from '../src/sim/sim';
 import { affinityLevel, masteryDamage, ownAffinity, practise, profLevel, skillCooldown, skillOf } from '../src/sim/sim';
 import { MASTERY, SKILLS } from '../src/data/mastery';
+import { MACHINE } from '../src/data/machine';
+import { applySpin, downChance, rollSpin, spinCost, upChance } from '../src/sim/sim';
 import { braziersLit, trialOf } from '../src/sim/sim';
 import { addToPack, canCraft, canGoDown, floorResource, packCount, packList, setBelt, takeFromPack } from '../src/sim/sim';
 import { allSegmentsCleared, areaHint, createWorld, enterTower, floorLevel, healCost, hideoutOf, interactTarget, keeperName, landOrder, questAreas, repairCost, repairPrice, segmentAt, step, totalFloors } from '../src/sim/sim';
@@ -2828,6 +2830,87 @@ describe('weapons are made of a list of parts (owner, 2026-12-19); step 1: nothi
     expect(effectiveStats(old).damage).toBeCloseTo(want.damage * RARITIES[3].statMult / RARITIES[5].statMult, 6);
     data.run.players[0].weapon.parts = [{ slot: 'blade', rarity: 99, land: null, pulls: 0 }];
     expect(fromSave(migrate(data)!, 1)!.players[0].weapon!.parts).toBeUndefined();
+  });
+});
+
+describe('the slot machine\'s rules: lock reels, spin the rest (owner, 2026-12-19)', () => {
+  const mixed = () => { const g = makeGear(1, 'sword', 2, new Rng(4)); g.parts = [{ slot: 'blade', rarity: 3, land: null, pulls: 0 }, { slot: 'hilt', rarity: 2, land: null, pulls: 0 }, { slot: 'handle', rarity: 1, land: null, pulls: 0 }]; return g; };
+
+  it('the price goes by the reels that spin; a locked part is never touched', () => {
+    const g = mixed();
+    const all = spinCost(g, [false, false, false]);
+    expect(spinCost(g, [true, false, false]) + spinCost(g, [false, true, true])).toBeCloseTo(all, -1);
+    expect(spinCost(g, [true, true, true])).toBe(0);
+    expect(spinCost(g, [false, true, true])).toBeGreaterThan(spinCost(g, [true, true, false])); // a rarer part costs more to spin
+    const rng = new Rng(9);
+    for (let i = 0; i < 200; i++) {
+      const before = JSON.parse(JSON.stringify(g));
+      const r = rollSpin(g, [true, false, true], rng);
+      expect(r.landings[0]).toBe('locked'); expect(r.landings[2]).toBe('locked');
+      expect(r.jackpot).toBe(false); expect(r.repair).toBe(false);
+      applySpin(g, r);
+      expect(g.parts![0]).toEqual(before.parts[0]);
+      expect(g.parts![2]).toEqual(before.parts[2]);
+      expect(g.rolls.damage).toBe(before.rolls.damage); // the blade's line
+      expect(g.rolls.magSize).toBe(before.rolls.magSize); // the handle's lines
+      expect(g.parts![1].pulls).toBe(before.parts[1].pulls + 1);
+      expect(Math.abs(g.parts![1].rarity - before.parts[1].rarity)).toBeLessThanOrEqual(1);
+      expect(g.rarity).toBe(overallRarity(g.parts!));
+      expect(g.slots.length).toBeGreaterThanOrEqual(before.slots.length);
+    }
+  });
+
+  it('a part can come up better or worse; worse is rare at first, grows with pulls, and falls again with use', () => {
+    const q = { slot: 'blade', rarity: 3, land: null, pulls: 0 };
+    expect(downChance(q)).toBe(MACHINE.downBase);
+    expect(downChance({ ...q, pulls: 5 })).toBeCloseTo(MACHINE.downBase + 5 * MACHINE.downPerPull, 6);
+    expect(downChance({ ...q, pulls: 999 })).toBe(MACHINE.downMax);
+    expect(downChance({ ...q, rarity: 0, pulls: 9 })).toBe(0); // nothing below grey
+    expect(upChance({ ...q, rarity: RARITIES.length - 1 })).toBe(0); // nothing above the top
+    expect(upChance({ ...q, rarity: 0 })).toBeGreaterThan(upChance(q));
+    // the dice really are those chances
+    const rng = new Rng(21); let up = 0, down = 0; const n = 4000;
+    for (let i = 0; i < n; i++) { const g = mixed(); g.parts![0].pulls = 5; const l = rollSpin(g, [false, true, true], rng).landings[0]; if (l === 'up') up++; if (l === 'down') down++; }
+    expect(up / n).toBeCloseTo(upChance({ ...q, pulls: 5 }), 1);
+    expect(down / n).toBeCloseTo(downChance({ ...q, pulls: 5 }), 1);
+    // use: landed hits forget pulls
+    const w = createWorld(5, 'normal'), p = w.players[0];
+    p.weapon = mixed(); p.weapon.parts![0].pulls = 2;
+    for (let i = 0; i < MACHINE.restHits; i++) practise(w, p, p.weapon, false);
+    expect(p.weapon.parts![0].pulls).toBeCloseTo(1, 6);
+    for (let i = 0; i < MACHINE.restHits * 3; i++) practise(w, p, p.weapon, false);
+    expect(p.weapon.parts![0].pulls).toBe(0);
+  });
+
+  it('every reel spinning and every one coming up better is the jackpot: a breakthrough; nothing locked also mends', () => {
+    const g = mixed(); g.durability = 10;
+    const slots = g.slots.length;
+    applySpin(g, { landings: ['up', 'up', 'up'], rolls: { ...g.rolls }, slots: [...g.slots, 'might'], jackpot: true, repair: true });
+    expect(g.parts!.map((x) => x.rarity)).toEqual([4, 3, 2]);
+    expect(g.rarity).toBe(3);
+    expect(g.breakthroughs).toBe(1);
+    expect(g.slots.length).toBeGreaterThan(slots);
+    expect(g.durability).toBe(GEAR_TUNING.maxDurability);
+    // found by the dice too, and only when nothing is locked
+    const rng = new Rng(3); let jack = 0;
+    for (let i = 0; i < 6000; i++) { const h = makeGear(1, 'dart', 0); const r = rollSpin(h, [false, false, false], rng); expect(r.repair).toBe(true); if (r.jackpot) { jack++; expect(r.landings).toEqual(['up', 'up', 'up']); expect(r.slots.every((s) => s !== null)).toBe(true); } }
+    expect(jack).toBeGreaterThan(0);
+  });
+
+  it('at the furnace: the spin is paid for, counted, and refused with every reel locked or too few gems', () => {
+    const w = createWorld(3, 'normal'), p = w.players[0];
+    p.weapon = mixed(); p.gems = 100000;
+    open(w, 'furnace');
+    const gems = p.gems, refines = w.run.refines, cost = spinCost(p.weapon, [false, true, false]);
+    w.events.length = 0;
+    act(w, { type: 'spin', locked: [false, true, false] });
+    expect(p.gems).toBe(gems - cost);
+    expect(w.run.refines).toBe(refines + 1);
+    expect(w.events.some((e) => e.type === 'spin' && e.landings[1] === 'locked')).toBe(true);
+    act(w, { type: 'spin', locked: [true, true, true] });
+    expect(p.gems).toBe(gems - cost);
+    p.gems = 0; act(w, { type: 'spin', locked: [false, false, false] });
+    expect(w.run.refines).toBe(refines + 1);
   });
 });
 

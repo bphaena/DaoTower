@@ -21,6 +21,7 @@ import { applyArmorRefine, applyRefine, armorName, effectiveStats, equip, gearNa
 import { center, portalOf, tileAt, tileAtWorld, tileHeight } from './map';
 import { T_FLOOR, T_SOLID, type Action, type Gear, type Item, type Player, type Prop, type World } from './types';
 import { allSegmentsCleared, ascend, canGoDown, cleanLook, goDown, enterHouse, enterTower, enterTown, imprint, leaveHouse, rebirth, revisit, segmentAt, toHeaven } from './world';
+import { applySpin, ensureParts, rollSpin, spinCost } from './machine';
 
 // ---------------------------------------------------------------- using things
 
@@ -243,6 +244,22 @@ export function doAction(w: World, p: Player, a: Action): void {
       prop.refineT = GEAR_TUNING.refineTime;
       prop.refinePlayer = p.id;
       w.events.push({ type: 'refineStart', propId: prop.id });
+      return;
+    }
+    case 'spin': {
+      // the slot machine: the weapon in the furnace, its unlocked parts. Paid and settled at once (the screen shows the reels turning)
+      const it = inFurnace(p);
+      if (menu !== 'furnace' || !it || isArmor(it) || (prop.refineT ?? 0) > 0) return;
+      const locked = ensureParts(it).map((_, i) => !!a.locked[i]);
+      if (locked.every(Boolean)) return deny();
+      const cost = spinCost(it, locked);
+      if (p.gems < cost) return deny();
+      p.gems -= cost;
+      run.refines++;
+      const r = rollSpin(it, locked, rngOf(w));
+      applySpin(it, r);
+      if (r.jackpot) run.breakthroughs++;
+      w.events.push({ type: 'spin', gearId: it.id, landings: r.landings, jackpot: r.jackpot, playerId: p.id });
       return;
     }
     case 'heal': {

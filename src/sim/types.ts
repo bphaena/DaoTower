@@ -427,6 +427,7 @@ export type SimEvent =
   | { type: 'kill'; x: number; y: number; enemy: string }
   | { type: 'pickup'; kind: string; value: number; playerId: number }
   | { type: 'refineStart'; propId: number }
+  | { type: 'spin'; gearId: number; landings: ('locked' | 'down' | 'same' | 'up')[]; jackpot: boolean; playerId: number }
   | { type: 'refineEnd'; propId: number; breakthrough: boolean }
   | { type: 'counter'; x: number; y: number }
   | { type: 'counterStance'; x: number; y: number }
@@ -466,6 +467,7 @@ export type SimEvent =
 
 export type Action =
   | { type: 'refine' }
+  | { type: 'spin'; locked: boolean[] } // the slot machine: spin every part of the weapon in the furnace that is not locked
   | { type: 'furnaceItem'; item: FurnaceItem }
   | { type: 'seal'; what: 'slot' | 'line'; index: number }
   | { type: 'heal' }
