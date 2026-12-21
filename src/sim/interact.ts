@@ -260,6 +260,8 @@ export function doAction(w: World, p: Player, a: Action): void {
       applySpin(it, r);
       if (r.jackpot) run.breakthroughs++;
       w.events.push({ type: 'spin', gearId: it.id, landings: r.landings, jackpot: r.jackpot, playerId: p.id });
+      // saved at once in town, like every other paid action there (a closed tab must not undo a spin)
+      if (w.floor.def.kind !== 'fight') w.events.push({ type: 'save' });
       return;
     }
     case 'heal': {

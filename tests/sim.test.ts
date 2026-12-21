@@ -2938,6 +2938,23 @@ describe('the slot machine\'s rules: lock reels, spin the rest (owner, 2026-12-1
     p.gems = 0; act(w, { type: 'spin', locked: [false, false, false] });
     expect(w.run.refines).toBe(refines + 1);
   });
+
+  it('a spin in town is saved at once; a refused spin saves nothing (outside review, 2026-12-20, bug 4)', () => {
+    const w = createWorld(3, 'normal'), p = w.players[0];
+    p.weapon = mixed(); p.gems = 100000;
+    open(w, 'furnace');
+    expect(w.floor.def.kind).not.toBe('fight');
+    w.events.length = 0;
+    act(w, { type: 'spin', locked: [false, true, false] });
+    expect(w.events.some((e) => e.type === 'spin')).toBe(true);
+    expect(w.events.some((e) => e.type === 'save')).toBe(true);
+    // refused: every reel locked, then too few gems
+    w.events.length = 0;
+    act(w, { type: 'spin', locked: [true, true, true] });
+    p.gems = 0; act(w, { type: 'spin', locked: [false, false, false] });
+    expect(w.events.some((e) => e.type === 'spin')).toBe(false);
+    expect(w.events.some((e) => e.type === 'save')).toBe(false);
+  });
 });
 
 describe('puzzle rooms: a puzzle, a warden and a better chest on some tower floors (owner, 2026-12-19)', () => {

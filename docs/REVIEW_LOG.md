@@ -318,3 +318,17 @@ Tests 3 and 4 are the ones the task asked for; they guard against a later change
 **Checked:** the four new tests were run against the old clearing (moved unchanged into `spendPresses` first): 2 failed, 2 passed, as above; then with the fix, all 4 pass. Full tests: 175 passed. Build passed. Browser check passed (world 161259123: undead, spire, demons, spiders, swamp); it presses 1 on the belt, V and C through the real keys, so the scene's use of `spendPresses` was exercised.
 
 **Not checked:** a real long frame in a browser (the browser check does not force several steps a frame); a gamepad (there is none). Nothing on screen changed, so no screenshot was looked at for this task.
+
+---
+
+## Task 15: spins in town are saved (outside review bug 4; 2026-12-20, Opus)
+
+**Wrong:** `case 'spin'` in `src/sim/interact.ts` took the gems and changed the parts but never asked for a save, unlike every other paid action in town (`done()` there). Closing the tab after a spin lost a jackpot, or gave back the gems of a bad spin.
+
+**Changed:** after the `spin` event, the same line `done()` uses: `if (w.floor.def.kind !== 'fight') w.events.push({ type: 'save' })`. A refused spin returns earlier (`deny()`), so it saves nothing. The hidden market's furnace, if a floor in the tower ever has one, is on a fight floor and does not save, as with its other actions.
+
+**Test (in "the slot machine's rules"):** in the overworld, a spin leaves a `spin` and a `save` event; a spin with every reel locked and one with too few gems leave neither. **Seen failing before the fix** (no `save` event), passing after.
+
+**Checked:** 176 tests, build, browser check passed (world 214186123: swamp, spire, spiders, undead, demons; its machine step spins in town and passed). On screen: the HUD, which shows the word "saved", is hidden behind the machine (`drawHud` returns early), so nothing new shows on the machine; the word shows for a moment after leaving it.
+
+**Not checked:** a real tab closed straight after a spin and reopened (the browser check reloads the page only before entering the tower, after the furnace step; it does not reload right after a spin).
