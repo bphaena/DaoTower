@@ -157,6 +157,11 @@ export const GEAR_TUNING = {
   sealCostMult: 1.5, // each sealed inscription or line multiplies the refining price by this
   refineTime: 1.8, // seconds a refining takes
   meleeReachPerLine: 0.5, // how much of the third line's bonus goes into a melee weapon's reach
+  // A part's rarity and the lines its Handle or Grip carries (outside review, 2026-12-20, bug 2). Fable's first guesses,
+  // for the owner to tune. Each is the share of the part's rarity bonus (statMult - 1) that goes into the number.
+  handleReach: 0.15, // melee Handle: reach x (1 + bonus x this). Gold +11%, Dark Matter +32%
+  handleForce: 0.25, // melee Handle: knockback x (1 + bonus x this). Gold +19%, Dark Matter +53%
+  gripRecharge: 0.25, // ranged Grip: recharge time / (1 + bonus x this). Gold 16% quicker, Dark Matter 34% quicker
 };
 
 // The four stat lines shown at the refining furnace. For melee weapons the last two read as REACH and FORCE.

@@ -3706,3 +3706,56 @@ describe('Fire Lotus: a blast is a hit of the weapon it came from (outside revie
     expect(crits(['insight', 'insight', 'insight'], true)).toBeLessThan(0.15);
   });
 });
+
+describe('a better Handle or Grip does something (outside review, 2026-12-20, bug 2)', () => {
+  /** the numbers a weapon fights with, each turned so that bigger is better */
+  const fighting = (g: ReturnType<typeof makeGear>): Record<string, number> => {
+    const st = effectiveStats(g);
+    return st.melee
+      ? { damage: st.damage, fireRate: st.fireRate, reach: st.reach, knockback: st.knockback, arc: st.arc }
+      : { damage: st.damage, fireRate: st.fireRate, magSize: st.magSize, recharge: 1 / st.reloadTime, knockback: st.knockback };
+  };
+  const plain = (baseId: string, rarities: number[]) => {
+    const g = makeGear(1, baseId, 0);
+    g.slots = g.slots.map(() => null); g.rolls = { damage: 1, fireRate: 1, magSize: 1, reloadTime: 1 };
+    g.parts = partsOf(g).map((q, i) => ({ ...q, rarity: rarities[i] }));
+    return g;
+  };
+
+  it('for every kind of weapon, raising any one part from Grey to Gold makes something better and nothing worse', () => {
+    for (const baseId of Object.keys(WEAPON_BASES)) {
+      const n = partsOf(makeGear(1, baseId, 0)).length;
+      const grey = fighting(plain(baseId, Array(n).fill(0)));
+      for (let i = 0; i < n; i++) {
+        const up = fighting(plain(baseId, Array.from({ length: n }, (_, j) => (j === i ? 4 : 0))));
+        let better = 0;
+        for (const [k, v] of Object.entries(up)) {
+          const was = grey[k];
+          expect(v, `${baseId} part ${i}: ${k}`).toBeGreaterThanOrEqual(was - 1e-9);
+          if (v > was + 1e-9) better++;
+        }
+        expect(better, `${baseId} part ${i} should make something better`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('a weapon with all Grey parts fights exactly as before', () => {
+    for (const [baseId, b] of Object.entries(WEAPON_BASES)) {
+      const n = partsOf(makeGear(1, baseId, 0)).length;
+      const st = effectiveStats(plain(baseId, Array(n).fill(0)));
+      expect(st.reach, baseId).toBe(b.melee?.range ?? 0);
+      expect(st.knockback, baseId).toBe(b.knockback ?? 0);
+      expect(st.reloadTime, baseId).toBe(b.reloadTime);
+    }
+  });
+
+  it('the Handle and the Grip, by the numbers', () => {
+    const t = GEAR_TUNING, gold = RARITIES[4].statMult - 1;
+    const sword = effectiveStats(plain('sword', [0, 0, 4])), sword0 = effectiveStats(plain('sword', [0, 0, 0]));
+    expect(sword.reach / sword0.reach).toBeCloseTo(1 + gold * t.handleReach, 9);
+    expect(sword.knockback / sword0.knockback).toBeCloseTo(1 + gold * t.handleForce, 9);
+    const bow = effectiveStats(plain('bow', [0, 0, 4])), bow0 = effectiveStats(plain('bow', [0, 0, 0]));
+    expect(bow0.reloadTime / bow.reloadTime).toBeCloseTo(1 + gold * t.gripRecharge, 9);
+    expect(bow.knockback).toBe(bow0.knockback); // a ranged weapon's shove is not the Grip's
+  });
+});

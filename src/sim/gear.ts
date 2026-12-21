@@ -214,14 +214,14 @@ export function effectiveStats(g: Gear): EffectiveStats {
     damage,
     fireRate: b.fireRate * (1 + (mult('fireRate') - 1) * 0.25) * (1 + (brk - 1) * 0.5) * g.rolls.fireRate * (1 + t.swiftFireRate * countTrait(g, 'swift')),
     magSize: Math.max(1, Math.round(b.magSize * (1 + (mult('magSize') - 1) * 0.4) * brk * g.rolls.magSize * (1 + t.deepwellMag * countTrait(g, 'deepwell')))),
-    // for recharge a HIGHER line is better, so it divides the time
-    reloadTime: (b.reloadTime / (g.rolls.reloadTime * (1 + (brk - 1) * 0.5))) * Math.pow(1 - t.flowReload, countTrait(g, 'flow')),
+    // for recharge a HIGHER line is better, so it divides the time (and so does a better Grip on a ranged weapon)
+    reloadTime: (b.reloadTime / (g.rolls.reloadTime * (1 + (brk - 1) * 0.5) * (melee ? 1 : 1 + (mult('reloadTime') - 1) * GEAR_TUNING.gripRecharge))) * Math.pow(1 - t.flowReload, countTrait(g, 'flow')),
     pellets: b.pellets,
     spread: b.spread,
     bulletSpeed: b.bulletSpeed,
     range: b.range,
-    // melee: the fourth line is FORCE (knockback)
-    knockback: (b.knockback ?? 0) * (melee ? g.rolls.reloadTime * (1 + t.forceKnockback * countTrait(g, 'force')) : 1),
+    // melee: the fourth line is FORCE (knockback), and a better Handle throws harder
+    knockback: (b.knockback ?? 0) * (melee ? g.rolls.reloadTime * (1 + t.forceKnockback * countTrait(g, 'force')) * (1 + (mult('reloadTime') - 1) * GEAR_TUNING.handleForce) : 1),
     bulletRadius: b.bulletRadius ?? 4,
     explodeRadius: b.explode?.radius ?? 0,
     critBonus: (b.critBonus ?? 0) + t.insightCrit * countTrait(g, 'insight'),
@@ -230,8 +230,8 @@ export function effectiveStats(g: Gear): EffectiveStats {
     lifesteal: t.lifestealHeal * countTrait(g, 'lifesteal'),
     gemBonus: t.fortuneBonus * countTrait(g, 'fortune'),
     wearMult: Math.pow(t.temperedWear, countTrait(g, 'tempered')),
-    // melee: the third line is REACH
-    reach: (b.melee?.range ?? 0) * (1 + (g.rolls.magSize - 1) * GEAR_TUNING.meleeReachPerLine) * (1 + t.reachBonus * countTrait(g, 'reach')),
+    // melee: the third line is REACH, and a better Handle reaches further
+    reach: (b.melee?.range ?? 0) * (1 + (g.rolls.magSize - 1) * GEAR_TUNING.meleeReachPerLine) * (1 + t.reachBonus * countTrait(g, 'reach')) * (1 + (mult('magSize') - 1) * GEAR_TUNING.handleReach),
     arc: b.melee?.arc ?? 0,
     broken,
   };

@@ -351,7 +351,7 @@ Tests 3 and 4 are the ones the task asked for; they guard against a later change
 3. Life Drain: one blast over three enemies heals exactly `lifestealHeal` (0.4) once.
 4. Insight: 300 blasts over one enemy: crit share under 15% with no Insight, over 35% with three Insight (5% + 45%). Measured before the fix: 6% with three Insight. A parried shot with the same crit bonus stays under 15%.
 
-**Checked:** 180 tests, build. Browser check: the first run (world 741059123) failed on a step older than this task (written up just below); with that step fixed, the same world passed. Nothing on screen changed.
+**Checked:** 180 tests, build. Browser check: the first run (world 741059123) failed on a step older than this task (written up just below); with that step fixed, the same world passed. Nothing on screen changed. Published (`3a27062`, run succeeded); the beta's script (`index-Xw0ti-LO.js`) has the new `explodeAt`.
 
 **Not checked:** the lotus's skill (Triple Lotus) in play: its shots carry `gearId` and the same crit and drain, so they go the same way, but no test fires it. A blast by a weapon in the second slot (a lotus fired, then the weapons switched before it bursts): `gearOf` looks in both slots, so it should still count; not tried. If the weapon is dropped before its lotus bursts, the blast hurts with crit bonus and drain but practises nothing (no weapon to find).
 
@@ -366,3 +366,24 @@ Tests 3 and 4 are the ones the task asked for; they guard against a later change
 **Checked:** the same world replayed with `DST_SEED=741059123`: see the task 16 entry.
 
 **Not checked:** other steps of the check that count areas ("Areas cleared" lines, `w.run.areas === 1` after the first camp) were not changed; they passed in the replay.
+
+---
+
+## Task 17: a better Handle or Grip does something (outside review bug 2; 2026-12-21, Opus)
+
+**Wrong:** in `effectiveStats` (`src/sim/gear.ts`) a part's rarity multiplied damage, speed and qi charges, but never **reach** or **knockback** (the two things a melee weapon's Handle carries, and nothing else) nor **recharge time** (a ranged weapon's Grip). A Dark Matter Handle was worth exactly a Grey one.
+
+**Changed:**
+- `src/data/weapons.ts`, `GEAR_TUNING`: three new numbers with comments, exactly the task's (Fable's first guesses): `handleReach: 0.15`, `handleForce: 0.25`, `gripRecharge: 0.25`. (The task says `GEAR_TUNING` is in `src/data/balance.ts`; it is in `src/data/weapons.ts`, so they went there.)
+- `src/sim/gear.ts`, `effectiveStats`: reach times `1 + (mult('magSize') - 1) * handleReach` (melee: ranged reach is 0 anyway); knockback times `1 + (mult('reloadTime') - 1) * handleForce`, melee only, inside the melee branch where the roll already was; recharge time divided by `1 + (mult('reloadTime') - 1) * gripRecharge`, ranged only. Grey (`statMult` 1) gives exactly 1, so a weapon of Grey parts is unchanged.
+- A weapon from before there were parts (no `parts`) reads every line at its own rarity (`lineRarity`), so **old weapons above Grey get the same help**: a Gold sword from before parts now reaches 11% further and hits 19% harder in knockback; a Gold bow from before parts recharges 16% quicker. Shop weapons (all one rarity) likewise.
+- `docs/DECISIONS.md` (a line saying call (a) is built, with the numbers), `docs/HOW_IT_WORKS.md` (the parts paragraph).
+
+**Tests (new describe at the end of `tests/sim.test.ts`, three tests):**
+1. For every weapon base, raising each one of its parts from Grey to Gold, alone, makes at least one fighting number better and none worse (melee: damage, speed, reach, knockback, arc; ranged: damage, speed, qi charges, recharge, knockback). **Failed before the fix** on the first melee Handle ("sword part 2 should make something better"). The ranged Grip passed before too, because it already raised qi charges.
+2. A weapon with all Grey parts, plain rolls and no inscriptions has exactly its base reach, knockback and recharge time, for every base. (Passed before and after: it guards the "unchanged at Grey" promise.)
+3. By the numbers: a Gold Handle on a sword gives reach x1.1125 and knockback x1.1875; a Gold Grip on a bow gives recharge x1/1.1875 and leaves its knockback alone. **Failed before the fix** (the numbers did not exist).
+
+**Checked:** 183 tests (the automated player's climb among them: it passed), build (the build type-checks the tests too: a first version of test 1 failed it, fixed by typing its helper), browser check passed (world 854722123: swamp, spire, spiders, demons, undead). Nothing on screen changed (the item card and the furnace show the lines and rolls, not these numbers).
+
+**Not checked:** how it feels in play: a better Handle now reaches further, so melee weapons above Grey are a little stronger than before across the board (and old weapons too). No other number was touched. The weapon card does not show reach or knockback, so a player cannot see the gain; that is for the machine's second version or the Book of the Dao.
