@@ -21,8 +21,6 @@ done and pushed.
 
 Each one is independent. Each ends with tests, build, browser check, a look at the screenshot, commit, push.
 
-5. **`docs/CHECKLIST.md` is behind.** Bring it up to date with what was built on 2026-12-19 (everything listed in `CLAUDE.md` under "Changed 2026-12-19" and the proficiency piece). Do not invent design item numbers: add the new things under a clearly labelled "Added from the owner's play, 2026-12-19" heading.
-
 6. **A test that a typed seed really gives the same world.** In `tests/sim.test.ts` there is a describe for the test rules and seeds. Add: two worlds made with the same seed have the same land order and, for three floors, identical tiles, the same hidden market position and the same puzzle kind; a different seed differs.
 
 ## Part 2: questions still owed to the owner (ask, one at a time, in this order; build nothing unasked)

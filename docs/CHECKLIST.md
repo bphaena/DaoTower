@@ -3,7 +3,7 @@
 Every design item from `GAME_BRIEF.md`, with the version it belongs to and where it stands.
 Status is one of: **done**, **in progress**, **not started**. "Done (V1 part)" means the piece scheduled for V1 is built and more comes later.
 
-Last updated: 2026-12-18 (V2.1 on the main link; V3 stage 1 and the owner's follow-ups are on the beta; stages 2 to 7 not started).
+Last updated: 2026-12-20 (V2.1 on the main link; V3 stages 1 and 2, the owner's follow-ups and the first pieces of the weapon parts are on the beta; stages 3 to 7 not started).
 
 ## The ten V1 items (brief, section 4)
 
@@ -28,7 +28,7 @@ Last updated: 2026-12-18 (V2.1 on the main link; V3 stage 1 and the owner's foll
 | A house you can decorate (D10) | done |
 | From the Heavenly Realm: revisit the world you left, or enter a new one (D48, D50) | done |
 | True form and incarnation (D46) | done |
-| Copy one skill or item per successful incarnation (D51) | done (items only: there are no skills yet) |
+| Copy one skill or item per successful incarnation (D51) | done (items only: weapon skills exist since 2026-12-19, but copying one is not built) |
 | The power model (D52 to D56) | done (first numbers; not tuned by a real player) |
 | Owner, 2026-12-18: small character customizations (hair, headband colour and so on) | done |
 | Owner, 2026-12-18: inventory slots for armour and gear; robes and boots; arts on some of them | done |
@@ -112,7 +112,7 @@ Last updated: 2026-12-18 (V2.1 on the main link; V3 stage 1 and the owner's foll
 | D48 | Incarnation worlds | V2 simple. #6 full | done (V2 part: the same five lands in a new order) |
 | D49 | Harder starting worlds | #6 | not started |
 | D50 | The "haven't ascended yet" ruleset | V2 | done (V2 part: you begin again at level 1, with your true form's boon and an optional weakened echo) |
-| D51 | Copy one thing per successful incarnation | V2 | done (one item per ascended life, at the Altar of the True Form; no skills exist yet) |
+| D51 | Copy one thing per successful incarnation | V2 | done (one item per ascended life, at the Altar of the True Form; weapon skills exist since 2026-12-19, but copying one is not built) |
 | D52 | Incarnations are how the true form levels up | V2 | done |
 | D53 | Quality beats count | V2 | done |
 | D54 | The curve | V2 | done (first numbers) |
@@ -166,12 +166,38 @@ Last updated: 2026-12-18 (V2.1 on the main link; V3 stage 1 and the owner's foll
 | 1 | Floors worth exploring: key areas with something to do in each, roads, two floor styles (both kept), map markers, harder guardians, lands that fight differently | done, on the beta |
 | 1+ | Asked for after playing stage 1: robes and boots at the furnace; repair by refining with nothing sealed; swords cut shots and riposte | done, on the beta |
 | 1+ | A hidden shop and blacksmith on some floors | done, on the beta (about one floor in three; not on the map until found) |
-| 2 | Things to gather, a pack, a belt, crafting | built, on the beta: the menu pieces, one thing to gather on every floor, fruit from kicked scenery, the pack, the belt, the workbench with food and qi fruits, the way back down, monster blood tier 1 with the five true-monster forms, stronger enemies, puzzle rooms (a puzzle, a warden, a better chest). tier 2 (elder) blood made at the workbench. Complete; not yet played by the owner |
+| 2 | Things to gather, a pack, a belt, crafting | built, on the beta: the menu pieces, one thing to gather on every floor, fruit from kicked scenery, the pack, the belt, the workbench with food and qi fruits, the way back down, monster blood tier 1 with the five true-monster forms, stronger enemies, puzzle rooms (a puzzle, a warden, a better chest). tier 2 (elder) blood made at the workbench. Complete. Played by the owner on 2026-12-19 (two lands); what changed from that play is in the next section |
 | 3 | The big overworld | not started |
 | 4 | The economy, town growth, owning buildings | not started |
 | 5 | People you hire | not started |
 | 6 | Wild segments | not started |
 | 7 | Stories and the tribulation | not started |
+
+## Added from the owner's play, 2026-12-19
+
+These have no design item number: they came from the owner playing stage 2 and from the order the owner set
+for the next pieces ("Parts loot" in `docs/DECISIONS.md`). All on the beta, none on the main link.
+
+| What | Status |
+|---|---|
+| Test rules on the pause screen (no death cost, enemy health, loot) and seeds (shown on the pause screen, typed on the title screen) | done (`src/sim/testrules.ts`; never saved) |
+| One kind of monster blood at a time: a new land's potion ends the old blood, and asks first | done |
+| Bigger warden rooms behind the puzzles (more than three times the old size) | done |
+| Committed melee: swords, sabers and spears swing once per press and hold you still; Twin Daggers cut while held, on stamina, and run out ("WINDED") | done (`MELEE` in `src/data/weapons.ts`) |
+| Forms you can't miss: a flash, a banner, a ring and a label when you transform, and every form's power is stronger | done |
+| Hints for the hidden market and the puzzle room on their own lines under the map; the market's says when you are close | done |
+| Proficiency with a kind of weapon, affinity ("bond") with one weapon, and a skill for every kind on C (opens at proficiency 3) | done (`src/data/mastery.ts`, `src/sim/mastery.ts`, `src/sim/skills.ts`; save version 6; numbers are first guesses) |
+| Weapons made of parts, step 1: every weapon holds a list of parts (three for now), each with its own rarity that drives its stat lines | done (`Gear.parts`, `PART_SLOTS`; built so the number of parts can vary later) |
+| Weapons made of parts, step 2: found weapons roll each part on its own, are named by the average, show a coloured bar per part, and remember the land they came from | done (the bars have no labels yet; the furnace screen does not show them) |
+| The slot machine, its rules: lock reels and spin the rest; a part can come up better or, rarely, worse | done (`src/sim/machine.ts`, `src/data/machine.ts`; the price is a first guess the owner has not seen) |
+| The slot machine, full screen: "The Furnace of Nine Fortunes" opens when a weapon is in the furnace; the reels roll as strips, slow down and settle one after another | first version done (robes and boots keep the old furnace screen; own sounds, pictures on the tiles and a bigger jackpot moment are waiting for the owner's opinion) |
+| Elements with matchups and resistances (the owner's piece C) | not started (decided so far: one element per land, made of one or two classic elements) |
+| Swapping parts between weapons | not started (not decided: ask the owner) |
+
+Small follow-ups on 2026-12-20 (the handoff tasks in `docs/HANDOFF_TASKS.md`; each is written up in
+`docs/REVIEW_LOG.md`): a weapon skill's name shows under the player and moves with them; the pause screen shows
+every kind of weapon you have practised, each weapon's bond, and a true monster's real numbers with elder blood;
+long messages across the screen no longer run into the map.
 
 ## Technical promises (brief, section 1)
 

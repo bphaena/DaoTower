@@ -113,3 +113,21 @@ Not reviewed in this format; summarized so a reviewer has the whole picture.
 - A weapon skill's name under the player's feet (task 1) can land on a pickup or a wall edge (seen in `82-blood-ask.png`: "Dragon Roar" over a health pickup, faded). Readable; left.
 
 **Not checked:** the split banner with a title over 30 letters *and* a two-line sub-line while transformed (the three things stacked); a banner whose sub-line has no space near its middle (it is then split at the nearest space anywhere, which could leave one long line); Twin Daggers' WINDED while in the Shadow Flurry skill (stamina is not spent then, by the rules, so it should never show).
+
+---
+
+## Task 5: `docs/CHECKLIST.md` brought up to date (2026-12-20, Opus)
+
+**Asked:** add what was built on 2026-12-19 (the "Changed 2026-12-19" list in `CLAUDE.md` and the proficiency piece) under a heading "Added from the owner's play, 2026-12-19", without inventing design item numbers.
+
+**Changed (documents only, no code):**
+- New section "Added from the owner's play, 2026-12-19", before "Technical promises": test rules and seeds; one kind of blood at a time; bigger warden rooms; committed melee and dagger stamina; louder forms; hidden-room hints under the map; proficiency, affinity and skills; weapon parts steps 1 and 2; the slot machine's rules and its full-screen first version. Two rows say **not started**: elements (piece C) and swapping parts between weapons (undecided). A short paragraph after the table lists the 2026-12-20 handoff follow-ups and points here.
+- "Last updated" line moved to 2026-12-20.
+- D51 (in both places it appears) said "no skills exist yet". That is no longer true, so it now says weapon skills exist since 2026-12-19 but copying one is not built. Whether a weapon skill is the kind of "skill" D51 means is **not decided** and was not answered here.
+- The stage 2 row said "not yet played by the owner". The owner played two lands on 2026-12-19 (their feedback is what the new section lists), so it now says so.
+
+**Where the facts came from:** `git log` for 2026-12-19 (commit messages), `CLAUDE.md`, `docs/HANDOFF_TASKS.md` Part 3, `docs/HOW_IT_WORKS.md`. Not taken from memory.
+
+**Checked:** tests, build and browser check run as the owner asked for every task, although no game file changed.
+
+**Not checked:** every older row of the checklist against the code (only the rows above were looked at). Seeds and test rules were built on 2026-12-19 from ideas the owner gave on 2026-12-18; they are listed in the new section because `CLAUDE.md` lists them as built on the 19th.
