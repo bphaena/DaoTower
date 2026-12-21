@@ -563,3 +563,20 @@ Read every change to the game's code from `48a4bea` to `049a70c` (the whole diff
 **Checked:** 193 tests (191 and the two new ones), build, browser check passed (world 723871123: swamp, spiders, demons, undead, spire). The game's code did not change in this review: tests and documents only.
 
 **Not checked, left for the owner's eyes or a later pass:** how the stronger Handles and Grips feel; a real long frame in a browser (task 14); a tab closed straight after a spin in town (task 15); a part of the browser check on other worlds than 729646123.
+
+---
+
+## Prompts that say what things are for (2026-12-21, Fable, at the owner's request before a play test)
+
+**Why:** the owner expected to miss most of the optional content: the game is easy without it, nothing pushes you toward it, and it gives nothing you need right now; "without just adding a fetch quest to each floor". They asked for the quick changes to be made. Only words were changed: no number, no rule.
+
+**Changed:**
+- `src/sim/interact.ts`: an `InteractTarget` can carry a `note`, a second line under the prompt. At a gathering spot: what the workbench makes of the thing and what that does (`goesInto`, new in `src/sim/crafting.ts`; elder blood is left out). At the workbench: how many things you have the makings of right now (`craftable`). At the open way up: what the floor still holds (`floorLeft`, new in `src/sim/areas.ts`): areas not cleared, a sealed chamber **only if it has been found**, gathering spots not yet gathered. A hidden market is never named.
+- `src/game/GameScene.ts`: draws the note in a smaller yellow line under the [E] prompt. (First built as more words on the prompt itself; a prompt of 95 letters at that size would have run across the whole screen, so it became a second line before anything was pushed.)
+- `src/data/areas.ts`: a shrine's hint now ends "the shrine gives back health and qi"; an arena's says "Beat it for what it carries, or walk on by".
+
+**Tests:** two new blocks (`tests/stage2.test.ts`, `tests/floors.test.ts`, four tests): the note at a gathering spot in all five lands names the thing made and its effect; the workbench's note counts one and two things and is absent with nothing to make; the way up lists areas and spots, names a found sealed chamber and not an unfound one, gets its plurals right, and says nothing more when all is done or outside the tower.
+
+**Checked:** 197 tests, build, the whole browser check (world 880415123: demons, spire, spiders, swamp, undead), which has one new screenshot, `way-up-prompt` (208 in all), and a check that the first floor still has gathering spots when you stand at the way up. Looked at `gather-spot` ("Makes Silk-wrapped Figs: heals 45% of your health"), `workbench-prompt` ("You can make 2 things right now") and `way-up-prompt` ("Still on this floor: 3 areas not cleared, 21 gathering spots"): each fits under its prompt and touches nothing else. A ruler's floor has no areas and shows no second line. (A first version of the new step emptied the floor of enemies for a clean picture, which cleared its areas; taken out before the push.)
+
+**Not checked:** whether it changes what a player does (that is the owner's play test). Fruit from a tree is picked up by walking over it, so it has no prompt and no note.

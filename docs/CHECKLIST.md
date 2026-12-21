@@ -225,7 +225,8 @@ done by Opus, reviewed by Fable the same day, both in `docs/REVIEW_LOG.md`; on t
 | Iron Leg's longer kick reaches fruit trees and the puzzle stone | done |
 | A save holding an inscription the game does not know still loads: that slot is emptied | done |
 | The rules tests are split into seven files; the browser check can play one part alone (`DST_ONLY`) | done (no change to the game) |
-| The review's bug 5, the machine's screen leaving the scene's objects behind | not started (it is the first step of the machine's second version) |
+| The review's bug 5, the machine's screen keeping its locks from one game to the next | not started (`docs/HANDOFF_TASKS.md` Part 1, task 26) |
+| Prompts that say what things are for: what a gathered thing makes, when the workbench can make something, what a floor still holds at the way up (owner, 2026-12-21) | done (`goesInto`, `craftable` in `src/sim/crafting.ts`; `floorLeft` in `src/sim/areas.ts`) |
 
 ## Technical promises (brief, section 1)
 

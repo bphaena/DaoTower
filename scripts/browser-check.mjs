@@ -624,6 +624,9 @@ try {
       await page.evaluate('window.__dst.clearRoom()'); await sleep(900);
       if (s === 0 && f === 0) await shot('chamber-cleared');
       await toPortal(); await sleep(300);
+      // the way up says what the floor still holds (owner, 2026-12-21): areas not cleared, gathering spots
+      // (after the "CHAMBER CLEARED" banner has gone; the floor's enemies are left alone, or its areas would clear themselves)
+      if (s === 0 && f === 0) { await sleep(4200); await shot('way-up-prompt'); check(await world((w) => w.floor.props.some((q) => q.kind === 'node' && !q.open)) , 'The first floor should still have gathering spots at the way up'); }
       if (t.final) { await shot(`${t.theme}-ruler-beaten`); await key('e', s === lands - 1 ? 500 : 1500); break; }
       await key('e', 1500);
     }

@@ -1,7 +1,7 @@
 // CRAFTING (V3 stage 2): the workbench in town turns what you gathered into food and qi fruits.
 // The recipes are data (RECIPES in src/data/recipes.ts). Owner, 2026-12-18: one workbench, in the town.
 
-import { RECIPES, type RecipeDef } from '../data/recipes';
+import { RECIPES, THINGS, useText, type RecipeDef } from '../data/recipes';
 import { addToPack, packCount, takeFromPack } from './inventory';
 import type { Player } from './types';
 
@@ -19,4 +19,18 @@ export function craft(p: Player, id: string): boolean {
   for (const [need, n] of Object.entries(r.needs)) takeFromPack(p, need, n);
   addToPack(p, r.id, r.makes);
   return true;
+}
+
+/** Everything this player has the makings of right now (for the workbench's prompt: a reason to walk over to it). */
+export const craftable = (p: Player): RecipeDef[] => RECIPES.filter((r) => canCraft(p, r));
+
+/**
+ * What a gathered thing is for, in a few words: what the workbench makes of it and what that does. Shown where the
+ * thing is gathered, so nobody has to wonder (owner, 2026-12-21: "They don't seem to do anything I need right now").
+ * Elder blood is left out: only a true monster makes it, and its recipe is told at the workbench.
+ */
+export function goesInto(id: string): string {
+  const made = RECIPES.filter((r) => !r.form && r.needs[id]);
+  if (!made.length) return '';
+  return made.map((r) => `${THINGS[r.id]?.name ?? r.id}: ${useText(r.id)}`).join('; ');
 }

@@ -167,9 +167,9 @@ export const AREA_TEMPLATES: Record<AreaKind, AreaTemplate> = {
 export const ACTIVITY_HINT: Record<AreaActivity, string> = {
   clear: 'Clear it out to open its chest',
   ambush: 'A chest, left out in the open...',
-  seal: 'Defeat its keepers to break the seal',
+  seal: 'Defeat its keepers to break the seal: the shrine gives back health and qi',
   vault: 'Locked. A champion on this floor holds the key',
-  elite: 'A champion waits here. Beat it, or walk on by',
+  elite: 'A champion waits here. Beat it for what it carries, or walk on by',
   haven: 'A smith and a merchant, hiding from the tower. Walk up and press E',
   trial: 'Sealed. Something on this floor opens it',
   grove: 'Rich ground: six gathering spots, and strong guards. Clear them to gather in peace',

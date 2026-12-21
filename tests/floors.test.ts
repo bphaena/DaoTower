@@ -15,7 +15,7 @@ import { isArmor, makeArmor, makeGear, rarityCap, rollItem } from '../src/sim/ge
 import { inBossRoom, portalOf, tileAt, tileHeight } from '../src/sim/map';
 import { Rng } from '../src/sim/rng';
 import { fromSave, migrate, toSave } from '../src/sim/save';
-import { floorResource } from '../src/sim/sim';
+import { floorLeft, floorResource } from '../src/sim/sim';
 import { groveOf } from '../src/sim/sim';
 import { areaHint, createWorld, enterTower, floorLevel, hideoutOf, interactTarget, keeperName, landOrder, questAreas, repairCost, repairPrice, segmentAt, totalFloors } from '../src/sim/sim';
 import { T_FLOOR, T_PATH, T_SOLID, T_WALL, type World } from '../src/sim/types';
@@ -813,5 +813,39 @@ describe('an emptied vault does not pay again on a floor you walk back down to (
     expect(v.state).toBe('cleared');
     for (const i of v.door) expect(q.floor.tiles[i]).toBe(T_FLOOR);
     expect(q.floor.props.filter((x) => x.kind === 'chest').every((x) => x.open)).toBe(true);
+  });
+});
+
+describe('the way up says what the floor still holds (owner, 2026-12-21: "There\'s no game systems that push you towards it")', () => {
+  it('lists what is known and not done; says nothing more once it is all done; never gives away what is hidden', () => {
+    const w = createWorld(5, 'normal'), p = w.players[0];
+    enterTower(w, 0, 0);
+    p.invuln = 99;
+    clearFloor(w);
+    const portal = portalOf(w.floor)!;
+    const at = () => { p.menu = null; p.x = portal.x; p.y = portal.y + TILE; return interactTarget(w, p)!; };
+    const areas = questAreas(w.floor).filter((a) => a.state !== 'cleared').length, spots = w.floor.props.filter((q) => q.kind === 'node' && !q.open).length;
+    expect(areas).toBeGreaterThan(1);
+    expect(spots).toBeGreaterThan(1);
+    expect(at().label).toBe('climb to the NEXT FLOOR');
+    expect(at().note).toBe(`Still on this floor: ${areas} areas not cleared, ${spots} gathering spots`);
+    expect(floorLeft(w.floor)).not.toMatch(/chamber|market/);
+    // a puzzle room that has been found and not opened is named
+    const room = w.floor.areas.find((a) => a.activity === 'trial');
+    if (room) { room.state = 'entered'; expect(floorLeft(w.floor)).toContain('a sealed chamber'); room.state = 'untouched'; }
+    // one area and one spot left: no plural
+    const open = questAreas(w.floor).filter((a) => a.state !== 'cleared');
+    for (const a of open.slice(1)) a.state = 'cleared';
+    const nodes = w.floor.props.filter((q) => q.kind === 'node' && !q.open);
+    for (const q of nodes.slice(1)) q.open = true;
+    expect(floorLeft(w.floor)).toBe('1 area not cleared, 1 gathering spot');
+    // everything done: the plain prompt
+    open[0].state = 'cleared'; nodes[0].open = true;
+    expect(at().label).toBe('climb to the NEXT FLOOR');
+    expect(at().note).toBeUndefined();
+  });
+
+  it('says nothing outside the tower', () => {
+    expect(floorLeft(createWorld(5, 'normal').floor)).toBe('');
   });
 });

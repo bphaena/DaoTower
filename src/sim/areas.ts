@@ -237,6 +237,22 @@ export function questAreas(f: Floor): AreaState[] {
   return f.areas.filter((a) => a.activity !== 'haven' && a.activity !== 'trial');
 }
 
+/**
+ * What is still to do on this floor, in a few words, for the prompt at the way up (owner, 2026-12-21: nothing in the
+ * game pushed you toward a floor's optional things). Only what the players already know is there: a hidden market or
+ * a puzzle room nobody has found is not given away.
+ */
+export function floorLeft(f: Floor): string {
+  if (f.def.kind !== 'fight') return '';
+  const parts: string[] = [];
+  const open = questAreas(f).filter((a) => a.state !== 'cleared').length;
+  if (open) parts.push(`${open} area${open > 1 ? 's' : ''} not cleared`);
+  if (f.areas.some((a) => a.activity === 'trial' && a.state === 'entered' && !a.trial?.solved)) parts.push('a sealed chamber');
+  const spots = f.props.filter((q) => q.kind === 'node' && !q.open).length;
+  if (spots) parts.push(`${spots} gathering spot${spots > 1 ? 's' : ''}`);
+  return parts.join(', ');
+}
+
 /** The area a player is standing in, if any (for the screen). */
 export function areaAt(w: World, x: number, y: number): AreaState | null {
   return w.floor.areas.find((a) => inArea1(a, x, y)) ?? null;

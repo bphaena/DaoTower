@@ -8,7 +8,8 @@ import { GEAR_TUNING } from '../data/weapons';
 
 import { dist, dropGems, dropItem, healPlayer, newId, rngOf, spawnPickup } from './core';
 import { WAY_DOWN } from '../data/balance';
-import { craft, recipeOf } from './crafting';
+import { floorLeft } from './areas';
+import { craft, craftable, goesInto, recipeOf } from './crafting';
 import { gatherNode } from './gather';
 import { keeperName, smithMarkup } from './hideout';
 import { TRIAL } from '../data/trials';
@@ -25,7 +26,8 @@ import { applySpin, ensureParts, rollSpin, spinCost } from './machine';
 
 // ---------------------------------------------------------------- using things
 
-export interface InteractTarget { prop?: Prop; pickupId?: number; spot?: { tx: number; ty: number }; label: string }
+/** `note` is a second, smaller line under the prompt: what the thing is for, or what you would be leaving (owner, 2026-12-21). */
+export interface InteractTarget { prop?: Prop; pickupId?: number; spot?: { tx: number; ty: number }; label: string; note?: string }
 
 /** What is the player standing next to that E would use? Also used by the screen to show the prompt. */
 export function interactTarget(w: World, p: Player): InteractTarget | null {
@@ -60,9 +62,12 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
       const qx = Math.floor(q.x / TILE), qy = Math.floor(q.y / TILE);
       if (!(qx === faceX && qy === faceY) && !(qx === Math.floor(p.x / TILE) && qy === Math.floor(p.y / TILE))) continue;
     }
-    let label = labels[q.kind];
+    let label = labels[q.kind], note: string | undefined;
     if (q.kind === 'portal' && q.open) {
       label = !w.floor.def.final ? 'climb to the NEXT FLOOR' : allSegmentsCleared(w) && !done ? 'step into the LIGHT' : 'return to the OVERWORLD';
+      // the moment of leaving: what this floor still holds, so that walking on is a choice and not an oversight
+      const left = floorLeft(w.floor);
+      if (left) note = `Still on this floor: ${left}`;
     } else if (q.kind === 'towerGate') {
       label = done ? 'step up to the TOWER' : allSegmentsCleared(w) ? 'the tower is conquered: ASCEND' : `enter the TOWER: ${segmentAt(w.run, w.run.segmentsCleared).name}`;
     } else if (q.kind === 'chest') {
@@ -72,9 +77,13 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
     } else if (q.kind === 'arrival') {
       label = q.open && canGoDown(w) && w.loc.kind === 'tower' ? `go back DOWN to ${segmentAt(w.run, w.loc.segment).floors[w.loc.floor - 1].title}` : undefined;
     } else if (q.kind === 'workbench') {
+      const n = craftable(p).length;
       label = 'use the WORKBENCH';
+      if (n) note = `You can make ${n} thing${n > 1 ? 's' : ''} right now`;
     } else if (q.kind === 'node') {
+      const use = goesInto(q.look ?? '');
       label = q.open ? undefined : `gather ${(THINGS[q.look ?? '']?.name ?? 'what grows here').toUpperCase()}`;
+      if (use) note = `Makes ${use}`;
     } else if (q.kind === 'brazier' || q.kind === 'chime' || q.kind === 'stone') {
       label = trialLabel(w, q);
     } else if (q.kind === 'towerSmith') {
@@ -84,7 +93,7 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
     } else if (q.kind === 'furniture') {
       label = `${FURNITURE[q.look ?? '']?.name ?? 'furniture'}: use or take away`;
     }
-    if (label) { bd = d; best = { prop: q, label }; }
+    if (label) { bd = d; best = { prop: q, label, note }; }
   }
   if (!best && w.loc.kind === 'house') {
     // D10: an empty spot in front of you is somewhere to put furniture

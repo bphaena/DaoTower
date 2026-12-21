@@ -16,6 +16,8 @@ What gets built next, and in what order. The order of the versions is the owner'
   2. **The machine's second version** (`docs/HANDOFF_TASKS.md` Part 3): spins re-roll stats only and cost durability, spare weapons in the pack, a heat bar fed by weapons, the feature on its own screen, traits with tiers on their own reels.
   3. **The Book of the Dao**: an in-game book on the pause screen with linked pages, a page for every weapon, robe and boots (skill, unlocks, parts, traits), tablets beside things in the tower and townsfolk who teach.
   4. Elements (the owner's piece C), then V3 stage 3, which needs its own go.
+- **Before the owner's next play test (owner, 2026-12-21: "I have a feeling that I'm going to miss most of the optional content"):** built the same day, words only: prompts that say what a gathered thing makes, when the workbench can make something, and what a floor still holds at the way up. A round of polish for Opus is written up as `docs/HANDOFF_TASKS.md` Part 1, tasks 26 to 29 (the machine's screen, the echo's words, the weapon card, the HUD and camera out of `GameScene.ts`). The larger answers (a guardian that grows with its floor, a mending stone) are questions 10 and 11 of Part 2: not built.
+- **The owner's ideas of 2026-12-21**, all in `IDEAS_6.md`, none placed yet: machines of different rarities with full feature screens and little games; a story put at stake when you die or reset; the overworld teaches and the climb tests; the path of ascension, each ascension harder.
 - Still owed to the owner: the questions in `docs/HANDOFF_TASKS.md` Part 2.
 
 ## Built before 2026-12-20 (the record)

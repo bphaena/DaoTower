@@ -1199,6 +1199,8 @@ export class GameScene extends Phaser.Scene {
         if (!p.dead) {
           const t = interactTarget(w, p);
           if (t) u.text(640, H - 150, `[E] ${t.label}`, t.pickupId !== undefined ? 16 : 22, '#ffffff', 0.5, 0.5);
+          // what it is for, or what you would be leaving behind, in a smaller line under the prompt
+          if (t?.note) u.text(640, H - 124, t.note, 15, '#ffe89a', 0.5, 0.5);
           // standing on a weapon, a robe or boots: show what it is, so you can compare before swapping
           const pk = t?.pickupId !== undefined ? w.pickups.find((k) => k.id === t.pickupId) : undefined;
           const found = pk?.armor ?? pk?.gear;

@@ -129,7 +129,7 @@ function resolveDeath(w: World): void {
 
 // One front door: the screen, the save code and the tests import all of this from here.
 export * from './world';
-export { areaAt, areaHint, questAreas } from './areas';
+export { areaAt, areaHint, floorLeft, questAreas } from './areas';
 export { hideoutOf, keeperName, smithMarkup } from './hideout';
 export { groveOf, groveSeed } from './grove';
 export { braziersLit, trialOf } from './trials';
@@ -142,7 +142,7 @@ export { useSkill } from './skills';
 export { applySpin, downChance, ensureParts, rollSpin, spinCost, upChance, type Landing, type SpinResult } from './machine';
 export { overallRarity, partSlots, partsOf } from './gear';
 export { askBeforeBlood, bloodLost, drinkBlood, transform, wantsBlood } from './forms';
-export { canCraft, craft } from './crafting';
+export { canCraft, craft, craftable, goesInto } from './crafting';
 export { addToPack, packCount, packList, takeFromPack } from './inventory';
 export { healCost, inFurnace, interactTarget, repairCost, repairCostOf, repairPrice, type InteractTarget } from './interact';
 export { cheatsOn, setCheat, turnDial } from './testrules';

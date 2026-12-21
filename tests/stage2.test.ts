@@ -1127,3 +1127,31 @@ describe("Demon Form's fire counts as yours (outside review, 2026-12-20, bug 6)"
     expect(e.burnDps ?? 0).toBe(0);
   });
 });
+
+describe('prompts that say what things are for (owner, 2026-12-21: "They don\'t seem to do anything I need right now")', () => {
+  it('a gathering spot says what the workbench makes of it, and what that does', () => {
+    for (let s = 0; s < 5; s++) {
+      const w = createWorld(5, 'normal'), p = w.players[0];
+      enterTower(w, s, 0);
+      const n = w.floor.props.find((q) => q.kind === 'node')!;
+      w.enemies = []; p.x = n.x; p.y = n.y + 20;
+      const made = RECIPES.find((r) => !r.form && r.needs[n.look!])!;
+      expect(made).toBeTruthy();
+      const t = interactTarget(w, p)!;
+      expect(t.label).toBe(`gather ${THINGS[n.look!].name.toUpperCase()}`);
+      expect(t.note).toBe(`Makes ${THINGS[made.id].name}: ${useText(made.id)}`);
+    }
+  });
+
+  it('the workbench says when you have the makings of something, and how many', () => {
+    const w = createWorld(5, 'normal'), p = w.players[0];
+    const bench = w.floor.props.find((q) => q.kind === 'workbench')!;
+    p.x = bench.x; p.y = bench.y + TILE;
+    expect(interactTarget(w, p)!.note).toBeUndefined();
+    p.pack = { demonfruit: 1, brimstone: 2 };
+    expect(interactTarget(w, p)!.note).toBe('You can make 1 thing right now');
+    p.pack = { demonfruit: 3, emberroot: 1, brimstone: 2 };
+    expect(interactTarget(w, p)!.label).toBe('use the WORKBENCH');
+    expect(interactTarget(w, p)!.note).toBe('You can make 2 things right now');
+  });
+});
