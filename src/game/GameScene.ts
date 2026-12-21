@@ -1222,7 +1222,8 @@ export class GameScene extends Phaser.Scene {
     }
     for (const kp of w.pickups) if (kp.keep) dot(kp.x, kp.y, 5, 0xffa23e);
     for (const e of w.enemies) if (seen(e.x, e.y)) dot(e.x, e.y, (e.bossRoom && ENEMIES[e.type].boss) || e.champion ? 6 : 3, e.champion ? 0xff9a2e : 0xff3b3b);
-    u.text(x0 + (f.w * mk) / 2, y0 + f.h * mk + 26, 'squares are areas: hollow = not found, green = cleared', 10, '#a8a0c0', 0.5, 0);
+    // ends at the map's right edge, like the hint lines under it (centred, it ran off the screen: handoff task 7, 2026-12-20)
+    u.text(x0 + f.w * mk, y0 + f.h * mk + 26, 'squares are areas: hollow = not found, green = cleared', 10, '#a8a0c0', 1, 0);
     this.hidden.forEach((h, i) => u.text(W - 24, y0 + f.h * mk + 44 + i * 17, h.text, 12, h.color, 1, 0));
     if (Math.floor(time / 250) % 2) dot(p.x, p.y, 5, 0xffffff); else dot(p.x, p.y, 5, 0x5af0ff);
     const left = w.enemies.length;

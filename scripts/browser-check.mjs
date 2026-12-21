@@ -365,6 +365,18 @@ try {
     await god();
     const trial = (fn) => world(`(w) => { const f = w.floor, a = f.areas.find((x) => x.activity === 'trial'), t = a.trial, p = w.players[0]; const q = (id) => f.props.find((x) => x.id === id); return (${fn})(w, f, a, t, p, q); }`);
     const atDoor = () => trial((w, f, a, t, p) => { const i = a.door[1]; p.x = ((i % f.w) + 0.5) * 48; p.y = (Math.floor(i / f.w) + 2.5) * 48; });
+    // the lines under the map (handoff task 7, 2026-12-20): a floor with both a hidden market and a puzzle room shows
+    // the legend and two hint lines; none of them may run off the screen or into each other
+    {
+      const seed = await world((w) => w.run.seed);
+      const both = `(() => { const w = window.__dst.world(); for (let s = 0; s < w.run.order.length; s++) for (let fl = 0; fl < 3; fl++) { w.run.reach = null; window.__dst.enterTower(s, fl); if (w.floor.def.kind === 'fight' && w.floor.areas.some((a) => a.activity === 'haven') && w.floor.areas.some((a) => a.activity === 'trial')) return true; } return false; })()`;
+      let have = await page.evaluate(both);
+      for (let s = 1; s < 40 && !have; s++) { await world(`(w) => { w.run.seed = ${s}; }`); have = await page.evaluate(both); }
+      check(have, 'No floor with both a hidden market and a puzzle room could be found');
+      await sleep(900); await world((w) => { w.enemies = w.enemies.filter((e) => e.bossRoom); }); await sleep(400);
+      await shot('map-hints');
+      await world(`(w) => { w.run.seed = ${seed}; }`);
+    }
     let puzzles = 0;
     for (const kind of ['braziers', 'chimes', 'runes', 'stone']) {
       // (if this world has none of this kind, borrow another world's floors for a moment: only the seed changes)

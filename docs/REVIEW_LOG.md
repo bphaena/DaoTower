@@ -164,3 +164,17 @@ Not reviewed in this format; summarized so a reviewer has the whole picture.
 - `docs/ROADMAP.md`'s "Now" section still says stage 2 has not been played and that its questions are being asked. Task 5 brought the checklist up to date, not the roadmap.
 
 **Process notes for whoever works next:** Opus moved from task 3 to task 4 without the owner's go, and once read an old log as a new result (both written up above, and the log files are now deleted before a run). The owner gives a go per task.
+
+---
+
+## Task 7: the line under the map ran off the screen (2026-12-20, Opus)
+
+**Wrong:** in `drawMinimap` (`src/game/GameScene.ts`) the legend "squares are areas: hollow = not found, green = cleared" was centred under the map. The map ends 24 px from the right edge (`miniImg` is placed at `W - 24 - f.w * miniK`), and the legend is wider than the map, so its end was cut off ("green = clear"). Found by Fable's review; in every in-tower screenshot since 2026-12-19.
+
+**Changed:** the legend is right-aligned at the map's right edge (`x0 + f.w * mk`, which is `W - 24`), the same edge the hint lines under it use. Same words, same size, same height.
+
+**New in the browser check:** before the puzzle rooms, a step finds a floor with both a hidden market and a puzzle room (borrowing other worlds' seeds if this one has none on the first three floors of a land, as the puzzle step does), clears its enemies, and takes `map-hints`; then puts the seed back.
+
+**Checked:** 169 tests, build, browser check passed. Looked at `86-map-hints.png` (The Hatchery: the legend whole, then "Forge smoke on the air..." and "A cold draught..." under it, none overlapping, all inside the screen) and `81-weapon-skill.png` (the legend whole on a wider floor).
+
+**Not checked:** a market hint in its "close" wording (white, longer: "The forge smoke is strong here: the hidden market is close"); it is right-aligned like the others so it can only grow leftward. The "Enemies left on this floor" line is still centred under the map; it is short and was not touched.
