@@ -54,7 +54,7 @@ export function drawRebirthMenu(m: MenuHost) {
   u.text(640, Y + 184, 'OR BE BORN INTO A NEW WORLD', 20, '#6ab0ff', 0.5, 0.5);
   u.text(640, Y + 222, `The same five lands, in a new order. You begin again as a mortal: level 1, a Grey Spirit Dart, nothing else.\nBut your true form (level ${tf.level}) goes with you: +${Math.round(tf.boon * 100)}% health and damage${tf.startGems ? `, ${tf.startGems} extra gems` : ''}. You must ascend again.`, 13, '#ffffff', 0.5, 0.5);
   // the echo
-  u.text(X + 40, Y + 262, vault.length ? `Bring an ECHO of one thing your true form holds (${ARMOR_TUNING.echoTiers} rarity tiers weaker).  [5] next` : 'Your true form holds nothing yet. Kneel at the altar here to give it one thing from the life you just lived.', 12, '#ffe89a');
+  u.text(X + 40, Y + 262, vault.length ? `Bring an ECHO of one thing your true form holds (${ARMOR_TUNING.echoTiers} rarity tiers weaker; a weapon: each part).  [5] next` : 'Your true form holds nothing yet. Kneel at the altar here to give it one thing from the life you just lived.', 12, '#ffe89a');
   if (vault.length) {
     const pickBtn = (i: number, label: string, col: number, bx: number, by: number) => {
       const on = m.echoPick === i;

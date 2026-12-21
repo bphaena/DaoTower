@@ -596,4 +596,18 @@ Read every change to the game's code from `48a4bea` to `049a70c` (the whole diff
 
 **Checked:** 197 tests, build, whole browser check passed with the fix (world 296960123: spiders, demons, swamp, undead, spire). The six machine screenshots were put side by side with the ones from before the change: the same, but for how far the reels had rolled at the moment of the picture and what they landed on.
 
-**Not checked:** a BETTER, WORSE or BREAKTHROUGH landing on screen (every picture so far is "the same tier"; the words now come straight from the rules' own result). Switching weapon (Q) or leaving the furnace while the reels turn: by reading, as before (a switch drops the picture, coming back to the same weapon goes on with it).
+**Not checked:** a BETTER, WORSE or BREAKTHROUGH landing on screen (every picture so far is "the same tier"; the words now come straight from the rules' own result). Switching weapon (Q) or leaving the furnace while the reels turn: by reading, as before (a switch drops the picture, coming back to the same weapon goes on with it). Published (`618c18b`, run succeeded); the beta's script (`index-DRRF4o3_.js`) has the new `machine` hook.
+
+---
+
+## Task 27: the world gate's words about an echo (2026-12-21, Opus)
+
+**Wrong:** the world gate said an echo is "2 rarity tiers weaker". Since task 19 each **part** of a weapon goes two tiers down (never below Grey), and the weapon is as rare as those average, so it can end only one tier down.
+
+**Changed:** `src/game/menus/heavenMenus.ts`, one line of words: "Bring an ECHO of one thing your true form holds (2 rarity tiers weaker; a weapon: each part).  [5] next". The task's example ("a weapon: each of its parts") together with the "[5] next" that must stay is 111 letters, about 800 px, and the room above the buttons is 780; "each part" makes it 103. No rule changed.
+
+**Checked:** 197 tests, build, whole browser check passed (world 860169123: spire, swamp, undead, spiders, demons). `198-world-gate-echo.png`: the line ends at x 994, inside the buttons' right edge (1030), touching nothing. No rule test: only words changed.
+
+**Seen, not changed (outside the task):** the ascension choice (`drawAscendMenu`, same file) says "you can come back to **m** world": it should be "this world". A leftover of the day the menus were split into files and `this` became `m`. One word, on a screen the player sees once a life.
+
+**Not checked:** the line when the true form holds a robe or boots only (the same words; "a weapon: each part" then simply does not apply).
