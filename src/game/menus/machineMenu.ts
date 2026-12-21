@@ -1,13 +1,14 @@
 // THE FURNACE OF NINE FORTUNES: the refining furnace, for weapons, as a slot machine (owner, 2026-12-19: "take up
 // the whole screen", "obvious that the parts are reels", "cultivation themed"). Each part of the weapon is a reel.
-// Lock the ones to keep, spin the rest. The rules are src/sim/machine.ts; this only draws, and asks for a spin.
+// Lock the ones to keep, spin the rest. A pull re-rolls the numbers of the spinning parts and costs gems and
+// durability; a weapon's first pull is free. The rules are src/sim/machine.ts; this only draws, and asks for a spin.
 // It is this game's own machine: every picture here is drawn from the game's own shapes and colours.
 
 import { playSound } from '../../assets/loader';
 import { RARITIES } from '../../data/rarities';
 import { PART_SLOTS, TRAITS, WEAPON_BASES, type StatLine } from '../../data/weapons';
 import { effectiveStats, gearName, partsOf } from '../../sim/gear';
-import { downChance, spinCost, upChance, type Landing } from '../../sim/machine';
+import { canSpin, dropChance, freeSpin, spinBreaks, spinCost, spinWear, upChance, type Landing } from '../../sim/machine';
 import type { Action, Gear, SimEvent } from '../../sim/types';
 import { css } from '../ui';
 import { partPips } from './itemCard';
@@ -16,7 +17,7 @@ import { H, W, rarCol, type MenuHost } from './host';
 // what the screen remembers between frames (the rules know nothing of it). It outlives a journey, so a new one empties it: resetMachine
 const locks: Record<number, boolean[]> = {}; // which reels are locked, for each weapon
 let pending: { gearId: number; t: number } | null = null; // a spin was asked for: no second pull until the rules answer (or 0.6 s pass)
-let fx: { gearId: number; t: number; landings: Landing[]; jackpot: boolean; told: number } | null = null; // the reels are turning
+let fx: { gearId: number; t: number; landings: Landing[]; jackpot: boolean; free: boolean; broke: boolean; told: number } | null = null; // the reels are turning
 
 const FIRST_STOP = 1.3, STOP_GAP = 0.7, LINGER = 1.6;
 const ROLL_SPEED = 16, SLOW = 0.6, SLOW_TILES = 3; // tiles a second at full roll; the last seconds, and the tiles rolled in them, slowing
@@ -26,7 +27,7 @@ const busy = () => !!pending || !!fx;
 export function resetMachine() { for (const id of Object.keys(locks)) delete locks[Number(id)]; pending = null; fx = null; }
 /** The rules say a spin of the local player's happened (settled at once): start the reels turning. */
 export function machineSpun(ev: Extract<SimEvent, { type: 'spin' }>) {
-  fx = { gearId: ev.gearId, t: 0, landings: [...ev.landings], jackpot: ev.jackpot, told: 0 };
+  fx = { gearId: ev.gearId, t: 0, landings: [...ev.landings], jackpot: ev.jackpot, free: ev.free, broke: ev.broke, told: 0 };
   pending = null;
 }
 /** What the screen remembers now, for the automated browser check (a copy: nothing can be changed through it). */
@@ -43,7 +44,7 @@ export function machineKey(m: MenuHost, n: number): Action | null {
 
 function pull(m: MenuHost, g: Gear): Action | null {
   const l = locksOf(g);
-  if (l.every(Boolean) || m.me.gems < spinCost(g, l)) { playSound(m, 'deny'); return null; }
+  if (l.every(Boolean) || !canSpin(g) || m.me.gems < spinCost(g, l)) { playSound(m, 'deny'); return null; }
   pending = { gearId: g.id, t: 0 };
   return { type: 'spin', locked: [...l] };
 }
@@ -71,6 +72,7 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number) {
       playSound(m, fx.landings[i] === 'up' ? 'levelUp' : fx.landings[i] === 'down' ? 'deny' : 'menu');
       fx.told = stopped;
       if (fx.jackpot && stopped === fx.landings.length) { playSound(m, 'ascend'); m.cameras.main.flash(500, 255, 210, 62); }
+      else if (fx.broke && stopped === fx.landings.filter((x) => x !== 'locked').length) { playSound(m, 'deny'); m.cameras.main.flash(300, 255, 60, 60); }
     }
     if (fx.t > lastStop + LINGER) fx = null;
   }
@@ -133,7 +135,8 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number) {
     (kind?.lines ?? []).forEach((line, k) => u.text(x + RW / 2, by + 8 + k * 17, done ? `${labels[line]}  ${values[line]}` : `${labels[line]}  ...`, 13, '#ffffff', 0.5, 0.5));
     const mine = g.slots.filter((_, s) => s % n === i);
     u.text(x + RW / 2, by + 46, !done ? '...' : mine.length ? mine.map((t) => (t ? TRAITS[t].name : 'empty slot')).join('  ·  ') : 'no inscription slot', 11, done && mine.some(Boolean) ? '#ffd23e' : '#8a7aa0', 0.5, 0.5);
-    u.text(x + RW / 2, by + 63, `better ${Math.round(upChance(q) * 100)}%   ·   worse ${Math.round(downChance(q) * 100)}%`, 11, downChance(q) > 0.1 ? '#ff8a8a' : '#c8b8e0', 0.5, 0.5);
+    const risk = !l[i] && canSpin(g) && spinBreaks(g, l) && dropChance(q) > 0;
+    u.text(x + RW / 2, by + 63, `good fortune ${Math.round(upChance(q) * 100)}%${risk ? `   ·   may drop a tier ${Math.round(dropChance(q) * 100)}%` : ''}`, 11, risk ? '#ff8a8a' : '#c8b8e0', 0.5, 0.5);
     // locked: chained shut
     if (l[i]) {
       u.rect(x, RY, RW, TH * 3, 0x05030a, 0.55);
@@ -143,7 +146,7 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number) {
     // how it landed
     if (fx && fx.landings[i] !== 'locked' && fx.t >= stopAt(i)) {
       const how = fx.landings[i], since = fx.t - stopAt(i), pop = Math.max(0, 1 - since * 2);
-      const text = how === 'up' ? '▲  BETTER!' : how === 'down' ? '▼  WORSE' : 'the same tier';
+      const text = how === 'up' ? '▲  BETTER!' : how === 'down' ? '▼  DROPPED' : 'new numbers';
       if (how !== 'same') u.rect(x, RY, RW, TH * 3, how === 'up' ? 0xffd23e : 0xff3b3b, 0.35 * pop);
       // (over the top tile, on a dark plate so it reads whatever lies behind)
       u.rect(x + 3, RY + 3, RW - 6, TH - 6, 0x05030a, 0.9);
@@ -153,21 +156,32 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number) {
     if (lb || (hot && u.click && !busy() && u.my < RY + TH * 3)) { l[i] = !l[i]; playSound(m, 'menu'); }
   });
   if (jack) u.text(640, CY + 44, 'BREAKTHROUGH!   EVERY PART ROSE AT ONCE', 26, ['#ffd23e', '#ffffff', '#ff7a2e'][Math.floor(time / 80) % 3], 0.5, 0.5);
-  else u.text(640, CY + 44, fx && !allDone ? 'the reels turn...' : 'Each part of your weapon is a reel. Lock the ones you want to keep, then spin the rest.', fx && !allDone ? 18 : 14, '#f0d8a0', 0.5, 0.5);
+  else if (fx && allDone && fx.broke) u.text(640, CY + 44, 'IT BROKE!   The blacksmith must mend it before it is pulled again.', 20, '#ff5a5a', 0.5, 0.5);
+  else if (fx && allDone && fx.free) u.text(640, CY + 44, 'That pull was free. From here a pull costs gems and durability.', 16, '#9af0a0', 0.5, 0.5);
+  else u.text(640, CY + 44, fx && !allDone ? 'the reels turn...' : 'Each part of your weapon is a reel. Lock the ones you want to keep, then spin the rest for new numbers.', fx && !allDone ? 18 : 14, '#f0d8a0', 0.5, 0.5);
 
   // ---- below the cabinet: the weapon, the pull, your gems
   const by = CY + CH + 14, cost = spinCost(g, l), none = l.every(Boolean), poor = p.gems < cost;
+  const free = freeSpin(g), broken = !canSpin(g), wear = spinWear(g, l), breaks = spinBreaks(g, l);
   const look = m.gearLook(g);
   u.image(190, by + 40, look.key, 5, look.tint);
   u.text(240, by + 12, allDone ? gearName(g) : '...', 20, allDone ? css(rarCol(g.rarity)) : '#c8b8e0');
   if (allDone) partPips(m, 242, by + 40, g, 22, 8);
   u.text(240, by + 56, `Breakthroughs ${g.breakthroughs} · Durability ${Math.round(g.durability)}%`, 12, g.durability < 25 ? '#ff5a5a' : '#c8b8e0');
-  const can = !busy() && !none && !poor;
-  if (u.button(500, by + 8, 280, 58, none ? 'EVERY REEL IS LOCKED' : `[F]  SPIN   ·   ${cost} gems`, can, 0xffd23e)) { const a = pull(m, g); if (a) m.actions.push(a); }
-  u.text(640, by + 80, none ? 'free a reel to spin it' : poor ? 'not enough gems' : l.some(Boolean) ? 'locked reels are not touched' : 'nothing locked: it also comes out mended', 12, poor && !none ? '#ff5a5a' : '#c8b8e0', 0.5, 0.5);
+  const can = !busy() && !none && !poor && !broken;
+  const label = none ? 'EVERY REEL IS LOCKED' : broken ? 'BROKEN' : free ? '[F]  SPIN   ·   FREE' : `[F]  SPIN   ·   ${cost} gems`;
+  if (u.button(500, by + 8, 280, 58, label, can, free && !none ? 0x9af0a0 : 0xffd23e)) { const a = pull(m, g); if (a) m.actions.push(a); }
+  const bad = !none && (broken || poor || breaks);
+  const hint = none ? 'free a reel to spin it'
+    : broken ? 'the blacksmith must mend it before another pull'
+    : free ? 'first pull: free, no wear, no risk'
+    : poor ? 'not enough gems'
+    : breaks ? 'this pull BREAKS it: parts may drop a tier'
+    : `this pull wears it by ${wear} durability`;
+  u.text(640, by + 80, hint, 12, bad ? '#ff5a5a' : free && !none ? '#9af0a0' : '#c8b8e0', 0.5, 0.5);
   u.text(1090, by + 14, `${p.gems} gems`, 20, '#ffd23e', 1, 0);
   u.text(1090, by + 44, 'all reels better at once: BREAKTHROUGH', 11, '#c8b8e0', 1, 0);
-  u.text(1090, by + 60, 'often-pulled parts come up worse more;', 11, '#c8b8e0', 1, 0);
-  u.text(1090, by + 74, 'fighting with the weapon settles them', 11, '#c8b8e0', 1, 0);
+  u.text(1090, by + 60, 'a pull wears the weapon; at 0 it breaks', 11, '#c8b8e0', 1, 0);
+  u.text(1090, by + 74, 'and its spinning parts may drop a tier', 11, '#c8b8e0', 1, 0);
   u.text(640, H - 12, '[T] robe or boots     [Q] switch weapon     [E] close', 12, '#8a7aa0', 0.5, 0.5);
 }

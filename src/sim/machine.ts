@@ -1,5 +1,10 @@
-// THE SLOT MACHINE, the rules (owner, 2026-12-19). A weapon's parts are its reels. What a pull can do, what it
-// costs and what it did. No screen code: the menu that shows it is in src/game/menus/. Numbers: src/data/machine.ts.
+// THE SLOT MACHINE, the rules, second version (owner, 2026-12-20 and 2026-12-21). A weapon's parts are its reels.
+// What a pull can do, what it costs and what it did. No screen code: the menu that shows it is in src/game/menus/.
+// Numbers: src/data/machine.ts.
+//
+// A pull re-rolls the numbers (and the inscriptions) of every part that is not locked. It costs gems and
+// durability. The pull that takes the weapon to 0 durability BREAKS it: each spinning part may drop a tier, and
+// no more pulls until it is mended. A weapon's first pull is free and safe. A part rises by good fortune.
 
 import { MACHINE } from '../data/machine';
 import { RARITIES, RARITY_MAX } from '../data/rarities';
@@ -14,31 +19,48 @@ export interface SpinResult {
   rolls: Record<StatLine, number>; // the weapon's stat lines afterwards
   slots: (string | null)[]; // its inscriptions afterwards
   jackpot: boolean; // every reel spun and every one came up better: a breakthrough
-  repair: boolean; // nothing was locked: it comes out whole
+  free: boolean; // the weapon's first pull: nothing paid, nothing worn, nothing risked
+  wear: number; // the durability this pull costs
+  broke: boolean; // this pull took the weapon to 0 durability
 }
+
+const GOLD = RARITIES.findIndex((r) => r.id === 'gold');
+const spinning = (g: Gear, locked: boolean[]): number => partsOf(g).filter((_, i) => !locked[i]).length;
 
 /** A weapon with no parts yet (from before there were any) gets them the first time it meets the machine. */
 export function ensureParts(g: Gear): Part[] { if (!g.parts) g.parts = partsOf(g); return g.parts; }
 
-export const upChance = (q: Part): number => (q.rarity >= RARITY_MAX ? 0 : MACHINE.up * Math.pow(MACHINE.upDecay, q.rarity));
-export const downChance = (q: Part): number => (q.rarity <= 0 ? 0 : Math.min(MACHINE.downMax, MACHINE.downBase + MACHINE.downPerPull * q.pulls));
+/** "The first roll should always be free and have no chance of regression": a weapon that has never been pulled. */
+export const freeSpin = (g: Gear): boolean => MACHINE.firstFree && !(g.spun ?? 0);
+/** A broken weapon cannot be pulled again until it is mended (a first, free pull always can). */
+export const canSpin = (g: Gear): boolean => freeSpin(g) || g.durability > 0;
 
-/** What a pull costs: each spinning reel, by its part's rarity. */
+export const upChance = (q: Part): number => (q.rarity >= RARITY_MAX ? 0 : MACHINE.up * Math.pow(MACHINE.upDecay, q.rarity));
+/** The chance a spinning part drops a tier when a pull breaks the weapon: clearly higher above gold. */
+export const dropChance = (q: Part): number => (q.rarity <= 0 ? 0 : q.rarity > GOLD ? MACHINE.dropAboveGold : MACHINE.drop);
+
+/** What a pull costs in gems: each spinning reel, by its part's rarity. */
 export function spinCost(g: Gear, locked: boolean[]): number {
+  if (freeSpin(g)) return 0;
   return Math.round(partsOf(g).reduce((s, q, i) => s + (locked[i] ? 0 : GEAR_TUNING.baseRefineCost * RARITIES[q.rarity].refineCostMult * MACHINE.costPerReel), 0));
 }
+/** What a pull costs in durability: each spinning reel. */
+export const spinWear = (g: Gear, locked: boolean[]): number => (freeSpin(g) ? 0 : spinning(g, locked) * MACHINE.wearPerReel);
+/** Would this pull take the weapon to 0 durability? */
+export const spinBreaks = (g: Gear, locked: boolean[]): boolean => { const wear = spinWear(g, locked); return wear > 0 && g.durability - wear <= 0; };
 
 /** Roll a pull. Nothing is changed until it is applied (so the screen can show the reels turning first). */
 export function rollSpin(g: Gear, locked: boolean[], rng: Rng): SpinResult {
   const parts = partsOf(g), kinds = partSlots(g.baseId), pool = traitPool(g.baseId);
   const rolls = { ...g.rolls }, slots = [...g.slots];
+  const free = freeSpin(g), wear = spinWear(g, locked), broke = spinBreaks(g, locked);
   const landings: Landing[] = parts.map((q, i) => {
     if (locked[i]) return 'locked';
-    const r = rng.next(), up = upChance(q), down = downChance(q);
     // a spinning part's stat lines and inscriptions are rolled afresh
     for (const line of kinds.find((k) => k.slot === q.slot)?.lines ?? []) rolls[line] = rollLine(rng);
     for (let s = 0; s < slots.length; s++) if (s % parts.length === i) slots[s] = rng.chance(GEAR_TUNING.traitChance) ? rng.pick(pool) : null;
-    return r < up ? 'up' : r < up + down ? 'down' : 'same';
+    if (broke && rng.chance(dropChance(q))) return 'down';
+    return rng.chance(upChance(q)) ? 'up' : 'same';
   });
   const spun = landings.filter((l) => l !== 'locked');
   const jackpot = spun.length === parts.length && parts.length > 0 && spun.every((l) => l === 'up');
@@ -48,7 +70,7 @@ export function rollSpin(g: Gear, locked: boolean[], rng: Rng): SpinResult {
     for (let s = 0; s < slots.length; s++) if (slots[s] === null) slots[s] = g.slots[s] ?? rng.pick(pool);
     if (slots.length < GEAR_TUNING.maxSlots) slots.push(rng.pick(pool));
   }
-  return { landings, rolls, slots, jackpot, repair: spun.length === parts.length };
+  return { landings, rolls, slots, jackpot, free, wear, broke };
 }
 
 export function applySpin(g: Gear, r: SpinResult): void {
@@ -57,15 +79,16 @@ export function applySpin(g: Gear, r: SpinResult): void {
     const q = parts[i];
     if (!q || l === 'locked') return;
     q.rarity = Math.max(0, Math.min(RARITY_MAX, q.rarity + (l === 'up' ? 1 : l === 'down' ? -1 : 0)));
-    q.pulls += 1;
   });
+  g.spun = (g.spun ?? 0) + 1;
   g.rolls = { ...r.rolls };
   g.slots = [...r.slots];
   g.rarity = overallRarity(parts);
   // a better weapon has room for more inscriptions (it never loses a slot it has)
   while (g.slots.length < RARITIES[g.rarity].slots) g.slots.push(null);
   g.lockSlots = g.slots.map(() => false); g.lockLines = [];
-  if (r.jackpot) g.breakthroughs += 1;
-  if (r.jackpot || r.repair) g.durability = GEAR_TUNING.maxDurability;
+  // a pull wears the weapon and never mends it (mending is the blacksmith's); only a breakthrough comes out whole
+  g.durability = Math.max(0, g.durability - r.wear);
+  if (r.jackpot) { g.breakthroughs += 1; g.durability = GEAR_TUNING.maxDurability; }
   g.mag = Math.min(g.mag, effectiveStats(g).magSize);
 }

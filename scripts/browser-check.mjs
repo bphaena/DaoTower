@@ -182,10 +182,22 @@ try {
   // the furnace is a slot machine for weapons: lock a reel, spin the rest, watch them land
   await goTo('furnace'); await sleep(200); await key('e'); await shot('machine'); await key('2'); await shot('machine-locked');
   check(await page.evaluate('(() => { const m = window.__dst.machine(), l = m.locks[window.__dst.world().players[0].weapon.id]; return !m.busy && !!l && l.join() === "false,true,false"; })()'), 'Key 2 at the machine should lock the second reel, and only that one');
-  const partsBefore = await world((w) => (w.players[0].weapon.parts ?? []).map((q) => q.pulls));
+  const before = await world((w) => { const p = w.players[0], g = p.weapon; return { gems: p.gems, dur: g.durability, spun: g.spun ?? 0, speed: g.rolls.fireRate }; });
   await key('f', 500); await shot('machine-spinning'); await sleep(550); await shot('machine-slowing'); await sleep(1500); await shot('machine-landed'); await sleep(1800); await shot('machine-after');
   check(await world((w) => w.run.refines === 1), 'The machine did not spin');
-  check(await world(`(w) => { const q = w.players[0].weapon.parts, b = ${JSON.stringify(partsBefore)}; return q.length === 3 && q[0].pulls > (b[0] ?? 0) && q[1].pulls === (b[1] ?? 0) && q[2].pulls > (b[2] ?? 0); }`), 'A spin should turn the free reels and leave the locked one alone');
+  check(await world(`(w) => { const g = w.players[0].weapon, b = ${JSON.stringify(before)}; return g.parts.length === 3 && g.spun === b.spun + 1 && g.rolls.fireRate === b.speed; }`), 'A spin should turn the free reels and leave the locked one alone');
+  // a weapon's first pull is free and wears nothing (owner, 2026-12-21); the next is paid for in gems and in durability
+  check(await world(`(w) => { const p = w.players[0], b = ${JSON.stringify(before)}; return b.spun > 0 || (p.gems === b.gems && p.weapon.durability === b.dur); }`), "A weapon's first pull should cost no gems and no durability");
+  await key('f', 500); await sleep(4000); await shot('machine-second-pull');
+  check(await world(`(w) => { const p = w.players[0], b = ${JSON.stringify(before)}; return w.run.refines === 2 && p.gems < b.gems && p.weapon.durability < b.dur; }`), 'A second pull should cost gems and durability');
+  // the pull that takes it to 0 breaks it, and a broken weapon is refused
+  await world((w) => { w.players[0].weapon.durability = 4; });
+  await sleep(200); await shot('machine-about-to-break');
+  await key('f', 500); await sleep(4000); await shot('machine-broken');
+  check(await world((w) => w.run.refines === 3 && w.players[0].weapon.durability === 0), 'A pull that wears the weapon past 0 should break it');
+  await key('f', 500); await sleep(300);
+  check(await world((w) => w.run.refines === 3), 'A broken weapon should not be pulled again');
+  await world((w) => { w.players[0].weapon.durability = 100; });
   await key('t'); await shot('furnace-robe'); await key('e');
   } // (end of part "machine")
   if (part('title')) { // ======================================== part "title", its end

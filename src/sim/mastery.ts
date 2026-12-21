@@ -2,7 +2,6 @@
 // bond with one weapon are worth, and how they grow. The numbers are in src/data/mastery.ts; using a kind's
 // skill is in skills.ts (kept apart so the fighting code can read these sums without a circle of imports).
 
-import { MACHINE } from '../data/machine';
 import { MASTERY, SKILLS, type SkillDef } from '../data/mastery';
 import type { Gear, Player, World } from './types';
 
@@ -39,7 +38,6 @@ export function practise(w: World, p: Player, g: Gear, killed: boolean): void {
   const prof = profLevel(p, g.baseId), aff = ownAffinity(g);
   p.prof[g.baseId] = (p.prof[g.baseId] ?? 0) + xp;
   g.aff = (g.aff ?? 0) + xp;
-  for (const q of g.parts ?? []) if (q.pulls > 0) q.pulls = Math.max(0, q.pulls - 1 / MACHINE.restHits); // the slot machine: use lets a part forget its pulls
   const now = profLevel(p, g.baseId);
   if (now > prof) w.events.push({ type: 'mastery', what: 'prof', baseId: g.baseId, level: now, playerId: p.id });
   if (ownAffinity(g) > aff) w.events.push({ type: 'mastery', what: 'aff', baseId: g.baseId, level: ownAffinity(g), playerId: p.id });

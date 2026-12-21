@@ -38,7 +38,7 @@ Tasks 1 to 29 are done or closed (2026-12-20 and 2026-12-21); each is written up
 
 ## Part 2: questions still owed to the owner (ask, one at a time, in this order; build nothing unasked)
 
-**Stop before Part 2 and Part 3 (2026-12-21).** The owner played the beta and said it "still feels mostly the same as it has felt since the "5 themes" update", and that the way the bloods work does not sit right with them (`IDEAS_6.md`, last section). What comes next is being decided again, with the owner, from ideas they are bringing. Do not ask these questions in this order, and do not start the machine's second version, until `CLAUDE.md` says the owner has chosen. Both parts are kept as they were: the owner may keep them, change them or drop them.
+**The owner has chosen (2026-12-21, later the same day; `docs/IDEAS_ARCHIVE.md`, N57): Part 3 comes first.** Their order: 1, loot and the machines; 2, the overworld's build-out; 3, the overworld's people and living economy. So Part 3 goes on, one step at a time. The questions below are no longer asked in this order: ask one when the work reaches it, one at a time. Questions about the bloods wait: the owner has said what is wrong with them (N55) and did not put them in the order.
 
 (2026-12-20: the owner's play feedback of that day touched question 1: a rich guarded gathering place is decided, task 13. What gathered things are *for* is still not answered.)
 
@@ -80,7 +80,7 @@ What is decided:
 
 A safe order, each step tested, pushed and shown to the owner before the next:
 
-1. The new spin: stats only, the durability cost, the drop at 0, no mending. The machine screen says what a pull costs in both.
+1. ~~The new spin: stats only, the durability cost, the drop at 0, no mending. The machine screen says what a pull costs in both.~~ **Done 2026-12-21 (Fable; `docs/REVIEW_LOG.md`), with the owner's new rule of that day: a weapon's first pull is free and safe.** Until steps 3 and 4 exist, a spinning part can still rise a tier by the old chance, so the machine can still improve a weapon; the heat bar and the feature take that over. Machines are rows in `MACHINES` (`src/data/machine.ts`): the owner wants "like 10 different machines", basic ones in the overworld, "super specific and advanced ones" in the dungeons, with "better more interesting games". Build every later step so a second machine is a new row and, at most, a new feature screen.
 2. Spare weapons in the pack: picking up, swapping, the pause screen, the rule on death, a save migration.
 3. The heat bar, feeding, and the preference (tier only), with the bar on the machine screen.
 4. The feature and its screen.

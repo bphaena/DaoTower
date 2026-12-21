@@ -139,7 +139,7 @@ export { setBelt, useBelt, worthEating } from './belt';
 export { bloodDamage, drunk, drunk2, tier2, formCooldownOf, formTimeOf, formOf, formNow, hasAllBlood, inForm } from './blood';
 export { affAlong, affinityLevel, masteryDamage, ownAffinity, practise, profAlong, profLevel, skillCooldown, skillOf } from './mastery';
 export { useSkill } from './skills';
-export { applySpin, downChance, ensureParts, rollSpin, spinCost, upChance, type Landing, type SpinResult } from './machine';
+export { applySpin, canSpin, dropChance, ensureParts, freeSpin, rollSpin, spinBreaks, spinCost, spinWear, upChance, type Landing, type SpinResult } from './machine';
 export { overallRarity, partSlots, partsOf } from './gear';
 export { askBeforeBlood, bloodLost, drinkBlood, transform, wantsBlood } from './forms';
 export { canCraft, craft, craftable, goesInto } from './crafting';

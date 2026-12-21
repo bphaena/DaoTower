@@ -756,3 +756,22 @@ Read every change to the game's code and to the browser check from `9c92eb2` to 
 - With the tallest card, the parry chain's words lie on the card's top edge and its bar is hidden under the card: as task 30's entry says, and the owner chose "A" knowing the lines could touch.
 
 **Not checked:** the other pointers (WAY UP, SEALED CHAMBER, TOWER, WORLD GATE) on the left with a card showing: they go through the same code as YOUR GEAR, only that one was seen. A pointer just above or below the card's band (it is moved only when its arrow or label would touch the card). A title longer than 36 letters, which at 32 px would again be wider than 700 px: none is known.
+
+## The machine's second version, step 1: the new spin (2026-12-21, Fable)
+
+**Why:** the owner set the order of work that day (loot and the machines first; `docs/IDEAS_ARCHIVE.md`, N57) and added a rule: "the first roll should always be free and have no chance of regression". The rest of the step was decided on 2026-12-20 (`docs/HANDOFF_TASKS.md` Part 3).
+
+**What changed:**
+- `src/data/machine.ts`: `MACHINES`, a table with one row for each machine (one so far, the Furnace of Nine Fortunes), because the owner wants about ten. The numbers for coming up worse with every pull are gone; new ones: `wearPerReel` 5, `drop` 0.25, `dropAboveGold` 0.5, `firstFree`.
+- `src/sim/machine.ts`: a pull re-rolls the spinning parts' numbers and inscriptions, costs gems (`spinCost`) and durability (`spinWear`), and never mends. `spinBreaks`: the pull that takes the weapon to 0; then each spinning part may drop (`dropChance`). `canSpin`: a broken weapon is refused. `freeSpin`: a weapon never pulled before pays nothing, wears nothing and cannot drop. A spinning part can still come up a tier better by the old chance (`upChance`): a stand-in until the heat bar and the feature are built. A breakthrough is as before and still mends.
+- `Part.pulls` is gone; a weapon counts its pulls in `Gear.spun`. `src/sim/save.ts` drops `pulls` from a loaded part and marks a weapon that had any as already pulled. No new save version: the field is optional.
+- The `spin` event also says `free` and `broke`. `src/sim/interact.ts` refuses a broken weapon. `src/sim/mastery.ts` no longer makes hits "forget" pulls.
+- `src/game/menus/machineMenu.ts`: the button says FREE on a first pull and BROKEN on a broken weapon; the line under it says what the pull wears, and in red when it will break the weapon; each reel shows "good fortune N%", and the chance to drop when the next pull would break it; a banner when it broke and after the free pull. A reel that only got new numbers now says "new numbers", not "the same tier".
+
+**Checked:** 200 tests, build, whole browser check passed twice (the final code: `DST_SEED=449773123`: demons, spiders, swamp, spire, undead; 212 pictures). Looked at `machine` (the button says FREE), `machine-landed` (the banner after the free pull, "new numbers" on the reels, the next pull's price in gems and durability), `machine-about-to-break` (the red warning) and `machine-broken` (the button says BROKEN). Found in the first pictures and fixed before the push: the line under the button ran into the notes on the right, and a broken weapon's reel still warned of a drop. New tests in `tests/gear-machine.test.ts`: the price in both; a locked part untouched; no drop while the weapon holds; the dice for good fortune and for a drop; breaking, and refusal at the furnace until mended; the free first pull with no gems; a save from the first version. The browser check's machine part now makes a free pull, a paid one, a breaking one, and tries a fourth that must be refused.
+
+**Not checked, or left for later:**
+- Nobody has played it. Every number is a first guess. With 5 durability a reel, a whole weapon gives six full pulls and breaks on the seventh.
+- The reels still show tiers (one better above, one worse below) although a plain pull now changes numbers, not tiers. That is left until the feature screen (step 4) decides what the reels show.
+- Robes and boots keep the old furnace screen, where refining with nothing sealed still mends.
+- Whether "the first roll" means each weapon's first pull or each machine's is asked of the owner; changing it is a few lines in `freeSpin`.

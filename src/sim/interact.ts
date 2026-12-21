@@ -22,7 +22,7 @@ import { applyArmorRefine, applyRefine, armorName, effectiveStats, equip, gearNa
 import { center, portalOf, tileAt, tileAtWorld, tileHeight } from './map';
 import { T_FLOOR, T_SOLID, type Action, type Gear, type Item, type Player, type Prop, type World } from './types';
 import { allSegmentsCleared, ascend, canGoDown, cleanLook, goDown, enterHouse, enterTower, enterTown, imprint, leaveHouse, rebirth, revisit, segmentAt, toHeaven } from './world';
-import { applySpin, ensureParts, rollSpin, spinCost } from './machine';
+import { applySpin, canSpin, ensureParts, rollSpin, spinCost } from './machine';
 
 // ---------------------------------------------------------------- using things
 
@@ -260,7 +260,7 @@ export function doAction(w: World, p: Player, a: Action): void {
       const it = inFurnace(p);
       if (menu !== 'furnace' || !it || isArmor(it) || (prop.refineT ?? 0) > 0) return;
       const locked = ensureParts(it).map((_, i) => !!a.locked[i]);
-      if (locked.every(Boolean)) return deny();
+      if (locked.every(Boolean) || !canSpin(it)) return deny(); // (a broken weapon is mended before it is pulled again)
       const cost = spinCost(it, locked);
       if (p.gems < cost) return deny();
       p.gems -= cost;
@@ -268,7 +268,7 @@ export function doAction(w: World, p: Player, a: Action): void {
       const r = rollSpin(it, locked, rngOf(w));
       applySpin(it, r);
       if (r.jackpot) run.breakthroughs++;
-      w.events.push({ type: 'spin', gearId: it.id, landings: r.landings, jackpot: r.jackpot, playerId: p.id });
+      w.events.push({ type: 'spin', gearId: it.id, landings: r.landings, jackpot: r.jackpot, free: r.free, broke: r.broke, playerId: p.id });
       // saved at once in town, like every other paid action there (a closed tab must not undo a spin)
       if (w.floor.def.kind !== 'fight') w.events.push({ type: 'save' });
       return;

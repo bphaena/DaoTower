@@ -17,7 +17,7 @@ import { hasAllBlood } from './blood';
 import { cleanPack, type Pack } from './inventory';
 import { blankWorld, cleanLook, landOrder, loadFloor, makePlayer, type FloorDrop } from './world';
 import { lifeValue } from './trueform';
-import type { Armor, Gear, Item, Location, PlayerLook, Run, RunRecord, World } from './types';
+import type { Armor, Gear, Item, Location, Part, PlayerLook, Run, RunRecord, World } from './types';
 
 export interface SavedPlayer {
   weapon: Gear | null; offhand: Gear | null;
@@ -151,7 +151,10 @@ function validGear(g: Gear | null): boolean {
   if (typeof g !== 'object' || !(g.baseId in WEAPON_BASES) || !Array.isArray(g.slots) || !g.rolls || typeof g.rolls !== 'object') return false;
   if (!validRarity(g.rarity) || !validNumber(g.durability) || !validNumber(g.id)) return false;
   // parts: a weapon from before there were parts has none (it reads as all of its own rarity); nonsense is dropped the same way
-  if (g.parts !== undefined && !(Array.isArray(g.parts) && g.parts.length > 0 && g.parts.every((q) => q && typeof q === 'object' && typeof q.slot === 'string' && validRarity(q.rarity) && validNumber(q.pulls) && (q.land === null || typeof q.land === 'string')))) delete g.parts;
+  if (g.parts !== undefined && !(Array.isArray(g.parts) && g.parts.length > 0 && g.parts.every((q) => q && typeof q === 'object' && typeof q.slot === 'string' && validRarity(q.rarity) && (q.land === null || typeof q.land === 'string')))) delete g.parts;
+  // the machine's first version counted pulls on each part; the second counts them on the weapon (its first is free)
+  for (const q of (g.parts ?? []) as (Part & { pulls?: number })[]) { if ((q.pulls ?? 0) > 0) g.spun = Math.max(g.spun ?? 0, 1); delete q.pulls; }
+  if (g.spun !== undefined && !(validNumber(g.spun) && g.spun >= 0)) delete g.spun;
   if (!g.slots.every((t) => t === null || typeof t === 'string')) return false;
   // a trait this game does not know (renamed, or from a newer game) becomes an empty slot: the weapon and the slot are
   // kept, never the save refused (outside review, 2026-12-20, bug 10)

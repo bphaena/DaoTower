@@ -13,9 +13,8 @@ import { spawnEnemy } from '../src/sim/enemies';
 import { applyArmorRefine, applyRefine, armorSeals, armorStats, effectiveStats, isArmor, makeArmor, makeGear, refineCost, refineCostOf, rollArmorRefine, rollRefine, toggleSeal, traitPool, wornStats } from '../src/sim/gear';
 import { Rng } from '../src/sim/rng';
 import { fromSave, migrate, toSave } from '../src/sim/save';
-import { practise } from '../src/sim/sim';
 import { MACHINE } from '../src/data/machine';
-import { applySpin, downChance, rollSpin, spinCost, upChance } from '../src/sim/sim';
+import { applySpin, canSpin, dropChance, freeSpin, rollSpin, spinBreaks, spinCost, spinWear, upChance } from '../src/sim/sim';
 import { createWorld, enterTower, repairCost } from '../src/sim/sim';
 import { type World } from '../src/sim/types';
 import { run, act, open, dummy, openArena, die } from './helpers';
@@ -290,7 +289,7 @@ describe('weapons are made of a list of parts (owner, 2026-12-19); step 1: nothi
     for (const id of Object.keys(WEAPON_BASES)) for (const rarity of [0, 2, 5]) {
       const g = makeGear(1, id, rarity, new Rng(7 + rarity));
       expect(partsOf(g).map((q) => q.slot), id).toEqual(PART_SLOTS[WEAPON_BASES[id].melee ? 'melee' : 'ranged'].map((s) => s.slot));
-      expect(g.parts!.every((q) => q.rarity === rarity && q.pulls === 0), id).toBe(true);
+      expect(g.parts!.every((q) => q.rarity === rarity), id).toBe(true);
       const old = JSON.parse(JSON.stringify(g)); delete old.parts;
       expect(effectiveStats(old), id).toEqual(effectiveStats(g));
       expect(partsOf(old), id).toEqual(g.parts);
@@ -309,7 +308,7 @@ describe('weapons are made of a list of parts (owner, 2026-12-19); step 1: nothi
     g.parts![1].rarity = 5;
     expect(effectiveStats(g).fireRate).toBeGreaterThan(base.fireRate);
     // a list of any length is fine: a part nobody knows changes nothing, a missing one falls back to the weapon's rarity
-    g.parts!.push({ slot: 'tassel', rarity: 6, land: null, pulls: 0 });
+    g.parts!.push({ slot: 'tassel', rarity: 6, land: null });
     expect(effectiveStats(g).damage).toBe(strong.damage);
     g.parts = [g.parts![2]];
     expect(effectiveStats(g).damage).toBeCloseTo(base.damage, 6);
@@ -329,10 +328,10 @@ describe('weapons are made of a list of parts (owner, 2026-12-19); step 1: nothi
       if (new Set(rs).size > 1) mixed++;
     }
     expect(mixed).toBeGreaterThan(100);
-    expect(overallRarity([{ slot: 'a', rarity: 0, land: null, pulls: 0 }, { slot: 'b', rarity: 2, land: null, pulls: 0 }, { slot: 'c', rarity: 6, land: null, pulls: 0 }])).toBe(3);
+    expect(overallRarity([{ slot: 'a', rarity: 0, land: null }, { slot: 'b', rarity: 2, land: null }, { slot: 'c', rarity: 6, land: null }])).toBe(3);
     // a breakthrough at the furnace still raises the weapon a tier, parts and all
     const g = makeGear(1, 'sword', 2);
-    g.parts = [{ slot: 'blade', rarity: 4, land: null, pulls: 0 }, { slot: 'hilt', rarity: 2, land: null, pulls: 0 }, { slot: 'handle', rarity: 0, land: null, pulls: 0 }];
+    g.parts = [{ slot: 'blade', rarity: 4, land: null }, { slot: 'hilt', rarity: 2, land: null }, { slot: 'handle', rarity: 0, land: null }];
     applyRefine(g, { ...rollRefine(g, new Rng(1)), breakthrough: true, newRarity: 3 });
     expect(g.parts.map((q) => q.rarity)).toEqual([5, 3, 1]);
     expect(g.rarity).toBe(3);
@@ -348,72 +347,148 @@ describe('weapons are made of a list of parts (owner, 2026-12-19); step 1: nothi
     const old = fromSave(migrate(data)!, 1)!.players[0].weapon!;
     expect(old.parts).toBeUndefined();
     expect(effectiveStats(old).damage).toBeCloseTo(want.damage * RARITIES[3].statMult / RARITIES[5].statMult, 6);
-    data.run.players[0].weapon.parts = [{ slot: 'blade', rarity: 99, land: null, pulls: 0 }];
+    data.run.players[0].weapon.parts = [{ slot: 'blade', rarity: 99, land: null }];
     expect(fromSave(migrate(data)!, 1)!.players[0].weapon!.parts).toBeUndefined();
+  });
+  it('a save from the machine\'s first version: the pulls counted on each part are dropped, and a weapon that was pulled is not given a free pull', () => {
+    const w = createWorld(3, 'normal'), p = w.players[0];
+    p.weapon = makeGear(9001, 'sword', 3, new Rng(2)); p.offhand = makeGear(9002, 'dart', 1, new Rng(3));
+    const data = JSON.parse(JSON.stringify(toSave(w)));
+    for (const q of data.run.players[0].weapon.parts) q.pulls = 0;
+    data.run.players[0].weapon.parts[1].pulls = 2.4;
+    for (const q of data.run.players[0].offhand.parts) q.pulls = 0;
+    const back = fromSave(migrate(data)!, 1)!.players[0];
+    expect(back.weapon!.parts!.length).toBe(3);
+    expect(back.weapon!.parts!.some((q) => 'pulls' in q)).toBe(false);
+    expect(freeSpin(back.weapon!)).toBe(false);
+    expect(back.offhand!.parts!.some((q) => 'pulls' in q)).toBe(false);
+    expect(freeSpin(back.offhand!)).toBe(true);
   });
 });
 
-describe('the slot machine\'s rules: lock reels, spin the rest (owner, 2026-12-19)', () => {
-  const mixed = () => { const g = makeGear(1, 'sword', 2, new Rng(4)); g.parts = [{ slot: 'blade', rarity: 3, land: null, pulls: 0 }, { slot: 'hilt', rarity: 2, land: null, pulls: 0 }, { slot: 'handle', rarity: 1, land: null, pulls: 0 }]; return g; };
+describe('the slot machine\'s rules, second version: lock reels, spin the rest for new numbers, paid in gems and durability (owner, 2026-12-20)', () => {
+  const mixed = () => { const g = makeGear(1, 'sword', 2, new Rng(4)); g.parts = [{ slot: 'blade', rarity: 3, land: null }, { slot: 'hilt', rarity: 2, land: null }, { slot: 'handle', rarity: 1, land: null }]; g.spun = 1; return g; }; // (already pulled once: its free pull is spent)
 
-  it('the price goes by the reels that spin; a locked part is never touched', () => {
+  it('the price goes by the reels that spin, in gems and in durability; a locked part is never touched; a pull never drops a tier while the weapon holds', () => {
     const g = mixed();
     const all = spinCost(g, [false, false, false]);
     expect(spinCost(g, [true, false, false]) + spinCost(g, [false, true, true])).toBeCloseTo(all, -1);
     expect(spinCost(g, [true, true, true])).toBe(0);
     expect(spinCost(g, [false, true, true])).toBeGreaterThan(spinCost(g, [true, true, false])); // a rarer part costs more to spin
+    expect(spinWear(g, [false, false, false])).toBe(3 * MACHINE.wearPerReel);
+    expect(spinWear(g, [true, false, true])).toBe(MACHINE.wearPerReel);
+    expect(spinWear(g, [true, true, true])).toBe(0);
     const rng = new Rng(9);
     for (let i = 0; i < 200; i++) {
+      g.durability = GEAR_TUNING.maxDurability;
       const before = JSON.parse(JSON.stringify(g));
       const r = rollSpin(g, [true, false, true], rng);
       expect(r.landings[0]).toBe('locked'); expect(r.landings[2]).toBe('locked');
-      expect(r.jackpot).toBe(false); expect(r.repair).toBe(false);
+      expect(r.landings[1]).not.toBe('down');
+      expect(r.jackpot).toBe(false); expect(r.broke).toBe(false); expect(r.free).toBe(false);
       applySpin(g, r);
       expect(g.parts![0]).toEqual(before.parts[0]);
       expect(g.parts![2]).toEqual(before.parts[2]);
       expect(g.rolls.damage).toBe(before.rolls.damage); // the blade's line
       expect(g.rolls.magSize).toBe(before.rolls.magSize); // the handle's lines
-      expect(g.parts![1].pulls).toBe(before.parts[1].pulls + 1);
-      expect(Math.abs(g.parts![1].rarity - before.parts[1].rarity)).toBeLessThanOrEqual(1);
+      expect(g.spun).toBe(before.spun + 1);
+      expect(g.durability).toBe(GEAR_TUNING.maxDurability - MACHINE.wearPerReel); // worn, and never mended by a pull
+      expect([0, 1]).toContain(g.parts![1].rarity - before.parts[1].rarity);
       expect(g.rarity).toBe(overallRarity(g.parts!));
       expect(g.slots.length).toBeGreaterThanOrEqual(before.slots.length);
     }
   });
 
-  it('a part can come up better or worse; worse is rare at first, grows with pulls, and falls again with use', () => {
-    const q = { slot: 'blade', rarity: 3, land: null, pulls: 0 };
-    expect(downChance(q)).toBe(MACHINE.downBase);
-    expect(downChance({ ...q, pulls: 5 })).toBeCloseTo(MACHINE.downBase + 5 * MACHINE.downPerPull, 6);
-    expect(downChance({ ...q, pulls: 999 })).toBe(MACHINE.downMax);
-    expect(downChance({ ...q, rarity: 0, pulls: 9 })).toBe(0); // nothing below grey
+  it('a part rises by good fortune, less often the better it already is', () => {
+    const q = { slot: 'blade', rarity: 3, land: null };
     expect(upChance({ ...q, rarity: RARITIES.length - 1 })).toBe(0); // nothing above the top
     expect(upChance({ ...q, rarity: 0 })).toBeGreaterThan(upChance(q));
-    // the dice really are those chances
+    // the dice really are those chances, and nothing comes up worse
     const rng = new Rng(21); let up = 0, down = 0; const n = 4000;
-    for (let i = 0; i < n; i++) { const g = mixed(); g.parts![0].pulls = 5; const l = rollSpin(g, [false, true, true], rng).landings[0]; if (l === 'up') up++; if (l === 'down') down++; }
-    expect(up / n).toBeCloseTo(upChance({ ...q, pulls: 5 }), 1);
-    expect(down / n).toBeCloseTo(downChance({ ...q, pulls: 5 }), 1);
-    // use: landed hits forget pulls
-    const w = createWorld(5, 'normal'), p = w.players[0];
-    p.weapon = mixed(); p.weapon.parts![0].pulls = 2;
-    for (let i = 0; i < MACHINE.restHits; i++) practise(w, p, p.weapon, false);
-    expect(p.weapon.parts![0].pulls).toBeCloseTo(1, 6);
-    for (let i = 0; i < MACHINE.restHits * 3; i++) practise(w, p, p.weapon, false);
-    expect(p.weapon.parts![0].pulls).toBe(0);
+    for (let i = 0; i < n; i++) { const l = rollSpin(mixed(), [false, true, true], rng).landings[0]; if (l === 'up') up++; if (l === 'down') down++; }
+    expect(up / n).toBeCloseTo(upChance(q), 1);
+    expect(down).toBe(0);
   });
 
-  it('every reel spinning and every one coming up better is the jackpot: a breakthrough; nothing locked also mends', () => {
+  it('the pull that takes the weapon to 0 durability breaks it: spinning parts may drop a tier, more often above gold; broken, it is not pulled again until mended (owner, 2026-12-20)', () => {
+    const GOLD = RARITIES.findIndex((r) => r.id === 'gold'), q = { slot: 'blade', land: null };
+    expect(dropChance({ ...q, rarity: 0 })).toBe(0); // nothing below grey
+    expect(dropChance({ ...q, rarity: GOLD })).toBe(MACHINE.drop);
+    expect(dropChance({ ...q, rarity: GOLD + 1 })).toBe(MACHINE.dropAboveGold);
+    expect(MACHINE.dropAboveGold).toBeGreaterThan(MACHINE.drop);
+    const g = mixed();
+    g.durability = MACHINE.wearPerReel * 3 + 1; expect(spinBreaks(g, [false, false, false])).toBe(false);
+    g.durability = MACHINE.wearPerReel * 3; expect(spinBreaks(g, [false, false, false])).toBe(true);
+    expect(spinBreaks(g, [true, true, false])).toBe(false); // fewer reels wear it less
+    // the dice: only the spinning part is at risk
+    const rng = new Rng(33); let down = 0; const n = 4000;
+    for (let i = 0; i < n; i++) {
+      const h = mixed(); h.durability = 3;
+      const r = rollSpin(h, [false, true, true], rng);
+      expect(r.broke).toBe(true); expect(r.landings[1]).toBe('locked'); expect(r.landings[2]).toBe('locked');
+      if (r.landings[0] === 'down') down++;
+    }
+    expect(down / n).toBeCloseTo(MACHINE.drop, 1); // (the blade is red: not above gold)
+    // applied: the part is a tier lower, the weapon is at 0
+    const h = mixed(); h.durability = 3;
+    applySpin(h, { landings: ['down', 'locked', 'locked'], rolls: { ...h.rolls }, slots: [...h.slots], jackpot: false, free: false, wear: MACHINE.wearPerReel, broke: true });
+    expect(h.parts!.map((x) => x.rarity)).toEqual([2, 2, 1]);
+    expect(h.durability).toBe(0);
+    expect(canSpin(h)).toBe(false);
+    // at the furnace a broken weapon is refused, and costs nothing; mended, it spins again
+    const w = createWorld(3, 'normal'), p = w.players[0];
+    p.weapon = h; p.gems = 100000;
+    open(w, 'furnace'); w.events.length = 0;
+    act(w, { type: 'spin', locked: [false, false, false] });
+    expect(w.events.some((e) => e.type === 'spin')).toBe(false);
+    expect(p.gems).toBe(100000);
+    h.durability = GEAR_TUNING.maxDurability;
+    act(w, { type: 'spin', locked: [false, false, false] });
+    expect(w.events.some((e) => e.type === 'spin' && !e.broke && !e.free)).toBe(true);
+  });
+
+  it('a weapon\'s first pull is free and safe: no gems, no wear, nothing can drop (owner, 2026-12-21)', () => {
+    const fresh = () => { const g = makeGear(1, 'sword', 2, new Rng(4)); g.durability = 1; return g; }; // never pulled, and nearly broken
+    const g = fresh(), all = [false, false, false];
+    expect(freeSpin(g)).toBe(true);
+    expect(spinCost(g, all)).toBe(0); expect(spinWear(g, all)).toBe(0); expect(spinBreaks(g, all)).toBe(false);
+    const rng = new Rng(5);
+    for (let i = 0; i < 500; i++) { const r = rollSpin(fresh(), all, rng); expect(r.free).toBe(true); expect(r.broke).toBe(false); expect(r.landings).not.toContain('down'); }
+    // at the furnace, with no gems at all
+    const w = createWorld(3, 'normal'), p = w.players[0];
+    p.weapon = g; p.gems = 0;
+    open(w, 'furnace'); w.events.length = 0;
+    act(w, { type: 'spin', locked: all });
+    expect(w.events.some((e) => e.type === 'spin' && e.free)).toBe(true);
+    expect(p.gems).toBe(0);
+    expect(g.durability).toBe(1);
+    expect(g.spun).toBe(1);
+    // only the first: the second is paid for, so with no gems it is refused
+    expect(freeSpin(g)).toBe(false);
+    expect(spinCost(g, all)).toBeGreaterThan(0);
+    w.events.length = 0;
+    act(w, { type: 'spin', locked: all });
+    expect(w.events.some((e) => e.type === 'spin')).toBe(false);
+    // a broken weapon that was never pulled can still take its free pull
+    const b = fresh(); b.durability = 0;
+    expect(canSpin(b)).toBe(true);
+  });
+
+  it('every reel spinning and every one coming up better is the jackpot: a breakthrough, which comes out whole; no other pull mends', () => {
     const g = mixed(); g.durability = 10;
     const slots = g.slots.length;
-    applySpin(g, { landings: ['up', 'up', 'up'], rolls: { ...g.rolls }, slots: [...g.slots, 'might'], jackpot: true, repair: true });
+    applySpin(g, { landings: ['up', 'up', 'up'], rolls: { ...g.rolls }, slots: [...g.slots, 'might'], jackpot: true, free: false, wear: 15, broke: true });
     expect(g.parts!.map((x) => x.rarity)).toEqual([4, 3, 2]);
     expect(g.rarity).toBe(3);
     expect(g.breakthroughs).toBe(1);
     expect(g.slots.length).toBeGreaterThan(slots);
     expect(g.durability).toBe(GEAR_TUNING.maxDurability);
+    const h = mixed(); h.durability = 60;
+    applySpin(h, { landings: ['same', 'same', 'same'], rolls: { ...h.rolls }, slots: [...h.slots], jackpot: false, free: false, wear: 15, broke: false });
+    expect(h.durability).toBe(45);
     // found by the dice too, and only when nothing is locked
     const rng = new Rng(3); let jack = 0;
-    for (let i = 0; i < 6000; i++) { const h = makeGear(1, 'dart', 0); const r = rollSpin(h, [false, false, false], rng); expect(r.repair).toBe(true); if (r.jackpot) { jack++; expect(r.landings).toEqual(['up', 'up', 'up']); expect(r.slots.every((s) => s !== null)).toBe(true); } }
+    for (let i = 0; i < 6000; i++) { const d = makeGear(1, 'dart', 0); const r = rollSpin(d, [false, false, false], rng); if (r.jackpot) { jack++; expect(r.landings).toEqual(['up', 'up', 'up']); expect(r.slots.every((s) => s !== null)).toBe(true); } }
     expect(jack).toBeGreaterThan(0);
   });
 
@@ -425,6 +500,8 @@ describe('the slot machine\'s rules: lock reels, spin the rest (owner, 2026-12-1
     w.events.length = 0;
     act(w, { type: 'spin', locked: [false, true, false] });
     expect(p.gems).toBe(gems - cost);
+    expect(cost).toBeGreaterThan(0);
+    expect(p.weapon.durability).toBe(GEAR_TUNING.maxDurability - 2 * MACHINE.wearPerReel);
     expect(w.run.refines).toBe(refines + 1);
     expect(w.events.some((e) => e.type === 'spin' && e.landings[1] === 'locked')).toBe(true);
     act(w, { type: 'spin', locked: [true, true, true] });
@@ -509,14 +586,14 @@ describe("an echo's rarity matches its parts (outside review, 2026-12-20, bug 7)
     // the review's example: Grey, Red, Gold says Orange overall (2.33 rounds to 2); its echo's parts are Grey, Blue, Orange, which average Blue
     const g = makeGear(1, 'sword', 2);
     g.parts = partsOf(g).map((q, i) => ({ ...q, rarity: [0, 3, 4][i] }));
-    g.rarity = overallRarity(g.parts); g.aff = 120; g.parts[1].pulls = 3;
+    g.rarity = overallRarity(g.parts); g.aff = 120; g.spun = 3;
     const c = echoOf(g, 2) as typeof g;
     expect(c.parts!.map((q) => q.rarity)).toEqual([0, 1, 2]);
     expect(c.rarity).toBe(overallRarity(c.parts!));
     expect(c.slots.length).toBe(Math.max(1, RARITIES[c.rarity].slots));
     // its bond and its pulls are left as they were (a question for the owner)
     expect(c.aff).toBe(120);
-    expect(c.parts![1].pulls).toBe(3);
+    expect(c.spun).toBe(3);
     // and many more
     const rng = new Rng(11);
     for (let i = 0; i < 300; i++) {

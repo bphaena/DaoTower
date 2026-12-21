@@ -1,14 +1,38 @@
-// THE SLOT MACHINE'S RULES (owner, 2026-12-19). Parts "can be re rolled with a chance to upgrade or downgrade
-// the part (down grade is a super low chance that grows as you roll it and goes back down as you use it)".
-// You lock the reels you want to keep and spin the rest; the price goes by how many spin. A breakthrough is the
-// jackpot: every reel of the weapon spinning, and every one landing an upgrade. Every number is a first guess.
+// THE SLOT MACHINES' NUMBERS, second version (owner, 2026-12-20 and 2026-12-21). You lock the reels you want to
+// keep and spin the rest. A pull re-rolls the numbers of each spinning part ("regular spins should just give you
+// stats"), and is paid for in gems and in durability ("part of what you pay with is durability and if you hit 0
+// durability there's a chance for each part to downgrade"). A weapon's first pull is free and safe ("the first
+// roll should always be free and have no chance of regression").
+//
+// The owner wants about ten machines, "from the basic ones you can find in the overworld to super specific and
+// advanced ones you can find in the dungeons": EACH MACHINE IS ONE ROW HERE. A new machine is a new row, not new
+// code. There is one so far. Every number is a first guess.
 
-export const MACHINE = {
-  costPerReel: 1 / 3, // of the furnace's old price for a weapon of that part's rarity (so three reels cost what a refining did)
-  up: 0.16, // the chance a spinning part comes up one tier better...
-  upDecay: 0.8, // ...times this for every tier it already has
-  downBase: 0.01, // the chance it comes up one tier worse...
-  downPerPull: 0.03, // ...plus this for every recent pull of that part...
-  downMax: 0.35, // ...never more than this
-  restHits: 15, // "goes back down as you use it": this many landed hits with the weapon forget one pull on every part
-};
+export interface MachineDef {
+  id: string;
+  name: string;
+  costPerReel: number; // gems: this much of the furnace's old price for a weapon of that part's rarity, for each spinning reel
+  wearPerReel: number; // durability each spinning reel costs
+  firstFree: boolean; // a weapon's first pull costs nothing, wears nothing and risks nothing
+  // good fortune: a spinning part can come up one tier better. (Until the heat bar and the feature screen are
+  // built, this is how a part rises. They will take its place.)
+  up: number; // the chance, for a grey part...
+  upDecay: number; // ...times this for every tier it already has
+  // the pull that takes the weapon to 0 durability breaks it: each spinning part may drop one tier
+  drop: number; // the chance, up to gold
+  dropAboveGold: number; // "roll a part above gold should have a higher chance of regressing"
+}
+
+export const MACHINES = {
+  furnace: {
+    id: 'furnace', name: 'Furnace of Nine Fortunes',
+    costPerReel: 1 / 3, // (so three reels cost what a refining did)
+    wearPerReel: 5, // a pull of all three reels: 15 of a weapon's 100
+    firstFree: true,
+    up: 0.16, upDecay: 0.8,
+    drop: 0.25, dropAboveGold: 0.5,
+  },
+} satisfies Record<string, MachineDef>;
+
+/** The machine in use. (There is one. When there are more, the place you spin at says which.) */
+export const MACHINE: MachineDef = MACHINES.furnace;

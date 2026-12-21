@@ -4,7 +4,7 @@
 
 Rules:
 
-- Nothing here is built until the owner says so. **No order is implied: the owner chooses what comes next.**
+- Nothing here is built until the owner says so. **The owner's order of work is the first entry of section 0.** For anything outside it, and for every choice inside it, ask.
 - **Before designing or building an entry, read its N sections in the archive.** This list is a summary; the archive is what the owner said.
 - A new idea goes first into the archive, word for word, with the date, as the next N. Then a short entry goes here under its topic, with the owner's sharpest words in quotes.
 - When an idea is built, take it off this list (it stays in the archive and in `docs/CHECKLIST.md`). When it gets a version, move it into `GAME_BRIEF.md` and `docs/ROADMAP.md` and leave a one-line pointer.
@@ -14,7 +14,10 @@ Rules:
 
 ## 0. What the owner has said about how the game plays (read this first)
 
-- **After playing the beta, 2026-12-21:** "it still feels mostly the same as it has felt since the "5 themes" update. Nothing feels much deeper or more interesting, and the way the racial "bloods" work doesn't jive with me idk." What is wrong with the bloods has not been asked yet. (N44)
+- **The order of work (2026-12-21).** "right now the priorities are": **1.** "Loot + full slots systems and better more interesting games". **2.** "Over world build out (basics expansion)". **3.** "Over world social system and living economy (The theme overworlds and the heavenly realm will both eventually use both these systems so it's imperative that we NAIL them.)" Why the overworld comes right after loot: it "will be what first gives you a taste and makes you want loot", and it "needs to be the deepest part because future floors will use that template". (N57)
+- **After playing the beta, 2026-12-21:** "it still feels mostly the same as it has felt since the "5 themes" update. Nothing feels much deeper or more interesting, and the way the racial "bloods" work doesn't jive with me idk." (N44)
+- **The bloods:** "If there's no reason NOT to drink it, and every reason to drink it, it feels like an extra button you have to press after beating a boss!" And: "underwhelming and forgettable mixed with slightly pointless aside from knowing that I get stat boost." (N55)
+- **Information:** "EVERYTHING needs more info, hovering over words/names/weapons/items/abilities should tell you about them." (N56)
 - **Optional content gets missed:** "1) The game is easy enough to beat without it 2) There's no game systems that push you towards it 3) They don't seem to do anything I need right now." No fetch quests: "I want it to feel fun and natural." It may need the overworld first, so that dungeon items "have obvious uses". (N39)
 - **Loot:** "the loot hasn't really been satisfying in the way borderlands is" (N36). "the weapon parts don't feel great... Right now it feels a bit hollow." (N35)
 - **Maps** are "like 70% of the way there". The rest is "A reason to be a floor other than clearing it", which is also a reason to go back to one. (N26)
@@ -29,6 +32,8 @@ Rules:
 ## 1. The shape of a world: the overworld, the lands, the climb
 
 - **A land's first floor is its overworld (2026-12-21).** "1st floor of a theme should be the "theme overworld" and the "other floors"/clear conditions are just places/things/events/quests that happen in the theme overworld." The "Climb" might mean defeating the demon king: "You MIGHT be able to walk straight there and kick his but", but more likely other bosses and a few floors first ("clear the capital and the castle"). Earlier: dying mid-land mostly sends you back to the land's overworld. (N53, N28; D3)
+- **Floors are other worlds (2026-12-21).** "I intend to make the floors more like alternative worlds/dimensions you need to clear, a "tower" might just be one form of this". Other forms, "in the future": gates, "paralleled worlds that share a sky", armies that take part of the overworld "that you have to take back". Floors use the overworld's social systems for their own people and quests. Some are "kill everything you find"; others have "a quest or clear condition that may require you to save a village". (N57)
+- **Caves past the edge (2026-12-21).** "some caves or rooms at the edge of the map that go OUTSIDE the rectangular boundary". (N56)
 - **The overworld teaches, the climb tests.** First levels and weapons come in the overworld ("sects, kingdoms, mystic mountains, caves, evil forests"). It teaches crafting, refining, even true monsters, through quests. A later incarnation flies through it "as an unmatched prodigy". (N41)
 - **The path of ascension.** Ascending stops being automatic after the last floor: "you also have to clear the "path of ascension"", and "each time you ascend should be a little more difficult". (N41; D20)
 - **The overworld is massive, and it is the tutorial.** "when you realize that it's just the tutorial you're going to be shocked". Finishing it on easy leaves you "at a massive disadvantge". (N28)
@@ -69,7 +74,7 @@ Rules:
 - **Values (2026-12-21).** "select which stats to prioritize on level up or spread evenly". Deep specializations need "specific criteria". (N47)
 - **Classes and promotion (2026-12-21).** Advance to "highly technical classes or master the basics and each can lead to being a god." In popular arts the plain title goes to the strongest of god rank; the rest get narrower ones: "God of blue water sword. God of earth sword". (N48)
 - **Normal stats:** "strength, dexterity, and magic for example". (N42)
-- **Monster blood as it stands "doesn't jive with me".** Ask before building more on it. Earlier wishes: several forms at once one day, resistances and weaknesses, potions perhaps earned through stories. (N44, N28)
+- **Monster blood as it stands "doesn't jive with me".** It is "an extra button you have to press after beating a boss", with no reason not to drink. "Maybe we do make it something you have to go out of your way for?" Not in the order of work: leave it as it is until asked. Earlier wishes: several forms at once one day, resistances and weaknesses, potions perhaps earned through stories. (N44, N55, N28)
 - **Monster level and a skill tree.** A true monster levels down a tree, with sub classes that change its elements or add a third. The end of the tree opens tier 2. (N34)
 - **Ancient chaotic magic.** "Take potions, level up, become a god, chant rituals, have rituals chanted in your name, go too deep, become a monster, beat that monster in your innerworld as your true form, return to your self, be sick asf". (N27)
 - **Weapon paths.** Sword Intent folded into swords ("each slash charges it up and then you can release it"). Each path has its own skills, from that "to being able to hypnotize NPCs (and some monsters) to being able to fly (flying swords!)". Far off: "a high level sword might not even swing" for a novice. (N30, N33)
@@ -83,14 +88,15 @@ Rules:
 
 ## 4. Loot, the machine and crafting
 
-- **The machine's second version.** Decided, not built: `docs/HANDOFF_TASKS.md` Part 3 and `docs/DECISIONS.md`, "Play feedback 2026-12-20". Spins re-roll stats and cost durability (at 0, parts may drop a tier); a bar that heats from cold to hot; a feature screen that upgrades parts; fed weapons give preferences; traits with rarities on their own reels (split shot, double shot, a beam through walls); only Radiant and above hold two or more traits; a full set above gold "becomes an achievement". (N35)
-- **Machines of different rarities.** Costlier, with a higher ceiling, up to a "final version"; full-screen features; maybe "a little game you can play that boost your results"; maybe one per element. (N38)
+- **The machine's second version: being built, step by step** (`docs/HANDOFF_TASKS.md` Part 3; `docs/DECISIONS.md`, "Play feedback 2026-12-20"). Built: spins re-roll stats and cost durability (at 0, parts may drop a tier), and "the first roll should always be free and have no chance of regression" (built as each weapon's first pull; asked). Still to build: spare weapons in the pack; a bar that heats from cold to hot; fed weapons that give preferences; a feature screen that upgrades parts; traits with rarities on their own reels (split shot, double shot, a beam through walls); only Radiant and above hold two or more traits; a full set above gold "becomes an achievement". (N35, N57)
+- **About ten machines (2026-12-21).** "like 10 different machines ranging from the basic ones you can find in the overworld to super specific and advanced ones you can find in the dungeons", with "better more interesting games". Earlier: machines of different rarities, costlier, with a higher ceiling, up to a "final version"; full-screen features; maybe "a little game you can play that boost your results"; maybe one per element. (Each machine is a row in `MACHINES`, `src/data/machine.ts`; there is one so far.) (N57, N38)
 - **Reasons to own more than two weapons**, and paying with weapons. (N35)
 - **A signature craftable for every land.** Bombs (demons), debuff potions (undead), buff potions (the Spire), string traps (spiders), food (orcs?). Bomb fruit that falls already lit "1%-5% of the time". Higher floors' finds make the upgraded versions. Maybe craftable weapons and armour. Robe and boot parts "soon". (N36)
 - **Resources and recipes.** "every floor should have unique resoruces". "the last receipe in the world should be a combo of every single resource". (N16)
 - **Enchantments**, in slots that open with a full set of one element. More kinds of gear. (N16)
 - **A real inventory.** See many drops at once, take without equipping, cook things down for materials or parts. The pause screen is redesigned with it. (N19)
-- **The Book of the Dao.** An "ingame hyper linked wiki"; skill trees and unlocks shown when you click gear; writings and NPCs who teach. (N35)
+- **The Book of the Dao, and information on everything.** An "ingame hyper linked wiki"; skill trees and unlocks shown when you click gear; writings and NPCs who teach. And pointing at any word, name, weapon, item or ability "should tell you about them". (N35, N56)
+- **Books to complete (2026-12-21).** "some kind of stardew like system with the "you have to complete books with 1 of each item" type quests. Like maybe that's how you open the path to ascension?" (N58)
 - **Heavenly gear.** Forged from materials chosen at each ascension; only for Heavenly Realm PvP and dives; sealed to its holder's level in a mortal world; an invader's dropped weapon is a boon; top local gear beats mid heavenly gear. (N12; D64 to D66)
 
 ## 5. The Heavenly Realm and the end game

@@ -653,3 +653,43 @@ The owner, handing over a draft plan written with an outside reviewer (Gemini):
 > Lastly, I've attached a doc from Gemini because I want to clean up the ideas doc so we don't waste as many tokens on read it each time.
 
 - (Fable's notes. Done the same day: the old `IDEAS_6.md` became this archive, whole, and a short working list took its name. The draft also proposed an order of work in four "waves", a "junk drawer" of ideas for later, and cuts. **None of those was approved by the owner in the draft: it ends with questions for them.** So no order was written into the working list, and nothing was cut. The proposed cuts, kept here so they can be asked one at a time: (1) marriage as a yearly "love" click (N6); (2) invaders being unable to play for real-world days while an invasion is prepared (N13), keeping the warning to the defender; (3) parkour and shooting mini games in the base Heavenly Realm (N11), left to players' outer worlds; (4) click-to-move controls, if "moba adjacent" (N31) meant that, which the owner has never said; (5) arcade mini games inside the machine's features (N38), cut or kept for later. It also proposed noting that time slow and qi overload (N9, N43) should slow movement and attacks with heavy effects rather than delay the keys. And it proposed archiving three superseded rules: one-floor blood buffs, "pulls raise the downgrade chance", and the V1 difficulty notes; those are in this archive already, and the working list does not repeat them.)
+
+---
+
+# The owner's reply of 2026-12-21 (the bloods, and what comes next)
+
+Asked what it is about the bloods that does not sit right (A a checklist, B a race should come from who you are, C the forms feel weak, D something else), the owner answered and went on to set the order of work. Word for word, in four parts.
+
+## N55. The bloods: "an extra button you have to press after beating a boss" (2026-12-21)
+
+> I wouldn't even say it feels like a check list. If there's no reason NOT to drink it, and every reason to drink it, it feels like an extra button you have to press after beating a boss! Maybe we do make it something you have to go out of your way for?
+
+And further down the same message:
+
+> But yeah for the potions, it just feels a combination of underwhelming and forgettable mixed with slightly pointless aside from knowing that I get stat boost.
+
+- (Fable's notes, nothing decided, nothing built. Two faults named: there is no choice in it (nothing is given up by drinking), and it is handed to you where you already stand. "something you have to go out of your way for" is a "Maybe". It is not in the order of work the owner set in N57, so the bloods stay as they are until asked about again. Thoughts to bring then, not decisions: a blood that costs something, so that there is a reason not to drink; a blood that is found off the path and not dropped by the ruler, for example in a cave past the edge of the map (N56); a form that is felt more, which the owner had asked for once before ("louder and stronger forms", 2026-12-19).)
+
+## N56. Caves past the edge of the map, and information on everything (2026-12-21)
+
+> Also I want to see some caves or rooms at the edge of the map that go OUTSIDE the rectangular boundary. Also EVERYTHING needs more info, hovering over words/names/weapons/items/abilities should tell you about them.
+
+- (Fable's notes, nothing built. Caves: today every floor is drawn inside one rectangle and nothing lies beyond it; this goes with "the worlds shouldn't all be boxes with other boxes inside" (N16) and "A reason to be a floor other than clearing it" (N26). Hovering: this is the same wish as point 3 of N35 ("more menus/expainer/ingame hyper linked wiki"), now asked of everything on screen. Today a card appears for a thing on the ground and in the menus; words, names and abilities explain nothing when pointed at.)
+
+## N57. What comes next: loot and the machines, then the overworld, then its people and economy; floors as other worlds (2026-12-21)
+
+> Is there more questions coming? Or what's next? I feel like we finish perfecting the loot and slot machine system and then move on to the overworld build out since the overworld will be what first gives you a taste and makes you want loot. The overworld needs to be the deepest part because future floors will use that template to create the "theme overworlds" inside the climbs. I intend to make the floors more like alternative worlds/dimensions you need to clear, a "tower" might just be one form of this and in the future other worlds could have them manifest as gates, paralleled worlds that share a sky, or even as armies coming over and taking a part of the over world that you have to take back. Also the floors will use the social systems that we develop for the overworld to mange their internal social systems and quests. Some floors will just be a "kill everything you find" floor/theme. others will have a quest or clear condition that may require you to save a village or something idk.
+>
+> So yeah right now the priorities are
+>
+> * Loot + full slots systems and better more interesting games (we should have like 10 different machines ranging from the basic ones you can find in the overworld to super specific and advanced ones you can find in the dungeons. Also the first roll should always be free and have no chance of regression.
+> * Over world build out (basics expansion)
+> * Over world social system and living economy (The theme overworlds and the heavenly realm will both eventually use both these systems so it's imperative that we NAIL them.)
+
+- (Fable's notes. **This is the owner's order of work, and it replaces the open order of earlier that day:** 1, loot and the machines; 2, the overworld's build-out; 3, the overworld's people and its living economy. The first is the machine's second version (`docs/HANDOFF_TASKS.md` Part 3) with three things added: about ten machines, from basic ones in the overworld to "super specific and advanced ones" in the dungeons (this is N38, now with a number); "better more interesting games" (N38's little games); and "the first roll should always be free and have no chance of regression". What "the first roll" is counted against, each machine or each weapon, is not said: asked. The rest is design to keep: the overworld is built deepest because the lands' own overworlds (N53) and the Heavenly Realm (N37) will be made from the same pieces; floors are other worlds to clear, of which a tower is one form (gates, worlds that share a sky, and armies that take part of the overworld are others, "in the future"); floors use the overworld's social systems for their own people and quests; and a floor's goal may be "kill everything you find" or a quest such as saving a village.)
+
+## N58. Books to complete with one of each item (2026-12-21)
+
+> Maybe we can add some kind of stardew like system with the "you have to complete books with 1 of each item" type quests. Like maybe that's how you open the path to ascension?
+
+- (Fable's notes, a "Maybe", nothing built. A collection to fill, one of each thing, with something opened when a book is complete; perhaps the path of ascension (N41). It would give gathered and crafted things a use that pulls you across every land, which answers part of N39 ("They don't seem to do anything I need right now"). It must be this game's own form of the idea.)

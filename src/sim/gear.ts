@@ -20,7 +20,7 @@ export function traitPool(baseId: string): string[] {
 /** The kinds of part a weapon of this kind is made of. */
 export const partSlots = (baseId: string) => PART_SLOTS[isMelee(baseId) ? 'melee' : 'ranged'];
 /** A fresh set of parts, all of one rarity. */
-export const makeParts = (baseId: string, rarity: number, land: string | null = null): Part[] => partSlots(baseId).map((s) => ({ slot: s.slot, rarity, land, pulls: 0 }));
+export const makeParts = (baseId: string, rarity: number, land: string | null = null): Part[] => partSlots(baseId).map((s) => ({ slot: s.slot, rarity, land }));
 /** A weapon's parts (one from before there were parts reads as all of its own rarity). */
 export const partsOf = (g: Gear): Part[] => g.parts ?? makeParts(g.baseId, g.rarity);
 /** The rarity that multiplies this stat line: that of the part which carries the line. */
@@ -71,7 +71,7 @@ export const overallRarity = (parts: Part[]): number => (parts.length ? Math.rou
 /** A found weapon: every part rolls its own rarity ("a grey handle blue hilt and red blade"). `land` = where it was found. */
 export function rollGear(id: number, rng: Rng, luck = 1, cap = RARITY_MAX, land: string | null = null): Gear {
   const base = rng.weighted(Object.values(WEAPON_BASES), (b) => b.dropWeight);
-  const parts: Part[] = partSlots(base.id).map((s) => ({ slot: s.slot, rarity: rollRarity(rng, luck, cap), land, pulls: 0 }));
+  const parts: Part[] = partSlots(base.id).map((s) => ({ slot: s.slot, rarity: rollRarity(rng, luck, cap), land }));
   const g = makeGear(id, base.id, overallRarity(parts), rng);
   g.parts = parts;
   g.mag = effectiveStats(g).magSize;
@@ -157,7 +157,7 @@ export function echoOf(it: Item, id: number): Item {
   c.rarity = Math.max(0, c.rarity - ARMOR_TUNING.echoTiers);
   for (const q of (c as Gear).parts ?? []) q.rarity = Math.max(0, q.rarity - ARMOR_TUNING.echoTiers); // every part of a weapon is weaker too
   // and the weapon is what its lowered parts average, as a found one is (lowering each by two apart can disagree:
-  // outside review, 2026-12-20, bug 7). Its bond and its parts' pulls are left alone: questions for the owner
+  // outside review, 2026-12-20, bug 7). Its bond and its pulls at the machine are left alone: questions for the owner
   if (!isArmor(c) && c.parts?.length) c.rarity = overallRarity(c.parts);
   c.durability = GEAR_TUNING.maxDurability;
   if (!isArmor(c)) {

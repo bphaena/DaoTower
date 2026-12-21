@@ -20,7 +20,6 @@ export interface Part {
   slot: string; // 'blade', 'hilt', 'handle'...
   rarity: number; // its own: this is what multiplies the stat lines the part carries
   land: string | null; // the land it was found in (an element, one day)
-  pulls: number; // how often it has been re-rolled lately (for the chance of a downgrade, one day)
 }
 
 export interface Gear {
@@ -33,6 +32,7 @@ export interface Gear {
   durability: number;
   parts?: Part[]; // any number. A weapon from before there were parts has none, and reads as every part being of the weapon's own rarity
   aff?: number; // affinity: how much this one weapon has been used (src/data/mastery.ts)
+  spun?: number; // how many pulls it has had at a slot machine (its first is free: src/sim/machine.ts)
   // qi travels with the weapon (so a weapon in your second slot, in storage or on the floor keeps what it had)
   mag: number;
   reserve: number;
@@ -429,7 +429,7 @@ export type SimEvent =
   | { type: 'kill'; x: number; y: number; enemy: string }
   | { type: 'pickup'; kind: string; value: number; playerId: number }
   | { type: 'refineStart'; propId: number }
-  | { type: 'spin'; gearId: number; landings: ('locked' | 'down' | 'same' | 'up')[]; jackpot: boolean; playerId: number }
+  | { type: 'spin'; gearId: number; landings: ('locked' | 'down' | 'same' | 'up')[]; jackpot: boolean; free: boolean; broke: boolean; playerId: number }
   | { type: 'refineEnd'; propId: number; breakthrough: boolean }
   | { type: 'counter'; x: number; y: number }
   | { type: 'counterStance'; x: number; y: number }
