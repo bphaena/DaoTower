@@ -5,7 +5,7 @@ import Phaser from 'phaser';
 import { heroLook, HERO_SCALE } from '../assets/hero';
 import { assetImage, createAssets, heroTextures, playSound, toggleMute } from '../assets/loader';
 import { ARMOR_BASES, ARMOR_TUNING, ARTS } from '../data/armor';
-import { DASH, DIFFICULTIES, KILL_REWARD, PARRY, TILE, UNARMED, type DifficultyId } from '../data/balance';
+import { AWARENESS, DASH, DIFFICULTIES, KILL_REWARD, PARRY, TILE, UNARMED, type DifficultyId } from '../data/balance';
 import { CHAMPION, ENEMIES } from '../data/enemies';
 import { THEMES, TILESETS } from '../data/floors';
 import { FURNITURE, FURNITURE_IDS } from '../data/house';
@@ -75,6 +75,8 @@ export class GameScene extends Phaser.Scene {
   private banner = { text: '', sub: '', t: 0, color: '#ffffff' };
   private skillTags: Record<number, { text: string; at: number }> = {}; // a weapon skill's name, rising over whoever used it
   private hidden: { text: string; color: string }[] = []; // what this floor hides, told under the map
+  private hudCam?: Phaser.Cameras.Scene2D.Camera; // draws the HUD, the map and the menus (the main camera draws the world)
+  private aware = 1; // awareness: how much more of the world the view shows (1 = as normal)
   private snapCamera = true;
   tickT = 0;
   ended = false;
@@ -104,6 +106,20 @@ export class GameScene extends Phaser.Scene {
     this.edges = noEdges(); this.savedT = 0; this.saveFailed = false; this.banner.t = 0;
     this.floorG = this.add.graphics().setDepth(0.8);
     fitCamera(this, RES);
+    // The HUD, the map and the menus get a camera of their own, so the world's camera can pull out for awareness while
+    // all of that stays the size it is (handoff task 12, 2026-12-20). Each object is shown by one camera or the other:
+    // anything that does not scroll with the world is the HUD's (filterCameras). The world camera's shakes, flashes and
+    // fades are passed on to the HUD's camera too, so the whole screen still shakes and flashes together as before.
+    const main = this.cameras.main, hudCam = this.cameras.add(0, 0, undefined, undefined, false, 'hud').setOrigin(0, 0).setZoom(RES);
+    this.hudCam = hudCam;
+    const pass = (fx: 'shake' | 'flash' | 'fadeIn' | 'fadeOut' | 'fade', args: number) => {
+      const own = (main[fx] as (...a: unknown[]) => unknown).bind(main), other = (hudCam[fx] as (...a: unknown[]) => unknown).bind(hudCam);
+      // (only the plain numbers are passed on: a callback given to the world camera's effect must not run twice)
+      (main as unknown as Record<string, unknown>)[fx] = (...a: unknown[]) => { other(...a.slice(0, args)); return own(...a); };
+    };
+    pass('shake', 3); pass('flash', 5); pass('fadeIn', 4); pass('fadeOut', 4); pass('fade', 5);
+    // a new object is the world's until the next frame's sorting says otherwise (the HUD is drawn in update, and sorted there)
+    this.events.on(Phaser.Scenes.Events.ADDED_TO_SCENE, (o: Phaser.GameObjects.GameObject) => { o.cameraFilter = hudCam.id; });
     // D5: carry on from the save, or start a new journey (which keeps the record of finished lives)
     const save = loadSave();
     const fightSeed = (Math.random() * 2 ** 31) | 0;
@@ -113,7 +129,7 @@ export class GameScene extends Phaser.Scene {
     this.wui = new Ui(this, 90000, 1);
     this.miniImg = undefined; this.miniTex = undefined;
     this.miniG = this.add.graphics().setDepth(100000.7).setScrollFactor(0);
-    this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,F') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,F,Z') as Record<string, Phaser.Input.Keyboard.Key>;
     this.input.keyboard!.addCapture('TAB,SPACE');
     this.input.mouse?.disableContextMenu();
     // one-shot key presses (listening to the key event itself means even a very quick tap is never missed)
@@ -150,6 +166,7 @@ export class GameScene extends Phaser.Scene {
     hook.scene = () => 'game';
     hook.world = () => this.world;
     hook.paused = () => this.paused;
+    hook.aware = () => this.aware; // how far awareness has pulled the view out (1 = not at all)
     // these change the game, so only a development or check build has them
     if (TEST_HOOKS) {
       hook.act = (a: Action) => { this.actions.push(a); };
@@ -253,8 +270,10 @@ export class GameScene extends Phaser.Scene {
       this.wui.g.lineStyle(4, 0xffffff, 0.6 * a + 0.4).strokeCircle(s.x, s.y, s.r);
     }
     this.wui.end();
+    this.updateAwareness(cmd, dt);
     this.updateCamera(dt);
     this.drawHud(time, dt);
+    this.filterCameras();
 
     if (w.status === 'lost' && w.endT <= 0) {
       // a Hardcore death: the journey is over
@@ -283,13 +302,36 @@ export class GameScene extends Phaser.Scene {
     };
   }
 
+  /** Awareness (handoff task 12): holding Z while standing still and not attacking pulls the view out, further at higher
+   *  levels (AWARENESS in src/data/balance.ts). Moving, attacking, kicking, dashing, being hit, a menu or letting go
+   *  brings it back quickly. Only the view changes. */
+  private updateAwareness(cmd: InputCmd, dt: number) {
+    const p = this.me, A = AWARENESS;
+    const focus = !!this.keys.Z?.isDown && !this.paused && !p.menu && !p.dead && cmd.moveX === 0 && cmd.moveY === 0
+      && !cmd.fire && !cmd.kick && p.dashT <= 0 && p.hurtT <= 0;
+    const want = focus ? Math.min(A.max, A.base + A.perLevel * (p.level - 1)) : 1;
+    this.aware += (want - this.aware) * (1 - Math.exp(-dt / (want > this.aware ? A.pullOut : A.snapBack)));
+    if (Math.abs(want - this.aware) < 0.002) this.aware = want;
+  }
+
+  /** Each object is drawn by one camera: the HUD's if it does not scroll with the world, otherwise the world's. */
+  private filterCameras() {
+    const hudCam = this.hudCam, main = this.cameras.main;
+    if (!hudCam) return;
+    for (const o of this.children.list) o.cameraFilter = (o as unknown as { scrollFactorX: number }).scrollFactorX === 0 ? main.id : hudCam.id;
+  }
+
   private updateCamera(dt: number) {
-    const cam = this.cameras.main, p = this.me, ptr = this.input.activePointer;
-    const tx = p.x + (ptr.x / RES - W / 2) * 0.18 - W / 2, ty = p.y - 20 + (ptr.y / RES - H / 2) * 0.18 - H / 2;
+    const cam = this.cameras.main, p = this.me, ptr = this.input.activePointer, z = this.aware, was = RES / cam.zoom;
+    // the camera shows W * z by H * z of the world (awareness pulls it out). What follows you, easing, is the middle of
+    // the view, a little ahead toward the mouse; so the view pulls out around you, not around its top left corner
+    const cx = cam.scrollX + (W * was) / 2, cy = cam.scrollY + (H * was) / 2;
+    const tx = p.x + (ptr.x / RES - W / 2) * 0.18, ty = p.y - 20 + (ptr.y / RES - H / 2) * 0.18;
     const k = this.snapCamera ? 1 : 1 - Math.pow(0.0005, dt);
     this.snapCamera = false;
-    cam.scrollX += (tx - cam.scrollX) * k;
-    cam.scrollY += (ty - cam.scrollY) * k;
+    cam.setZoom(RES / z);
+    cam.scrollX = cx + (tx - cx) * k - (W * z) / 2;
+    cam.scrollY = cy + (ty - cy) * k - (H * z) / 2;
   }
 
   // ------------------------------------------------------------------ events from the simulation
@@ -752,8 +794,8 @@ export class GameScene extends Phaser.Scene {
         this.tweens.add({ targets: ghost, alpha: 0, duration: 200, onComplete: () => ghost.destroy() });
       }
       // labels only for enemies on (or just off) the screen
-      const cam = this.cameras.main;
-      if (e.x < cam.scrollX - 80 || e.x > cam.scrollX + W + 80 || e.y < cam.scrollY - 80 || e.y > cam.scrollY + H + 160) return;
+      const cam = this.cameras.main, z = this.aware;
+      if (e.x < cam.scrollX - 80 || e.x > cam.scrollX + W * z + 80 || e.y < cam.scrollY - 80 || e.y > cam.scrollY + H * z + 160) return;
       const top = e.y + 8 - v.spr.displayHeight;
       if (counter) {
         this.wui.g.lineStyle(5, 0xffd23e, 0.9).strokeCircle(e.x, e.y - 40, 62 + Math.sin(time / 50) * 5);
@@ -1184,7 +1226,7 @@ export class GameScene extends Phaser.Scene {
 
   private edgeArrow(wx: number, wy: number, label: string, color: number) {
     const cam = this.cameras.main, u = this.hud;
-    const sx = wx - cam.scrollX, sy = wy - cam.scrollY;
+    const sx = (wx - cam.scrollX) / this.aware, sy = (wy - cam.scrollY) / this.aware; // (where it is on the screen, awareness included)
     if (sx > 40 && sx < W - 40 && sy > 40 && sy < H - 40) return;
     const a = Math.atan2(sy - H / 2, sx - W / 2);
     const k = Math.min((W / 2 - 70) / Math.abs(Math.cos(a) || 1e-6), (H / 2 - 130) / Math.abs(Math.sin(a) || 1e-6));
@@ -1216,7 +1258,7 @@ export class GameScene extends Phaser.Scene {
       else if (q.kind === 'portal' && (q.open || seen(q.x, q.y + TILE))) dot(q.x, q.y + 30, 6, q.open ? 0x35d455 : 0x8a8a9a);
     }
     // the floor's key areas: a hollow mark where one has not been found, its colour once it has, green when it is cleared
-    const ACT: Record<string, number> = { clear: 0xff8a3e, ambush: 0xffd23e, seal: 0x5ac8ff, elite: 0xff3bd8, vault: 0xffffff, haven: 0x7fe0a0, trial: 0xb48cff };
+    const ACT: Record<string, number> = { clear: 0xff8a3e, ambush: 0xffd23e, seal: 0x5ac8ff, elite: 0xff3bd8, vault: 0xffffff, haven: 0x7fe0a0, trial: 0xb48cff, grove: 0x8ad86a };
     for (const a of f.areas) {
       if (a.hidden && a.state === 'untouched') continue; // the hidden market is not on the map until you have walked into it
       const ax = x0 + a.x * k, ay = y0 + a.y * k;

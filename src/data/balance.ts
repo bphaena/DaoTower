@@ -218,3 +218,14 @@ export const SAVE = {
 
 // V3 stage 2 — the way back down: the arrival pad works once you have walked this far from it (pixels).
 export const WAY_DOWN = { stepAway: 130 };
+
+// AWARENESS (owner, 2026-12-20: "an option to zoom out around you character (call it awareness or perception) that
+// scales with level and zooms you back in if you move"; a held key). Hold the key while standing still and not
+// attacking, and the view pulls out. Only what you see changes: enemies notice you from as far as ever.
+export const AWARENESS = {
+  base: 1.15, // how much more of the world you see at level 1 (1.15 = 15% wider and taller)...
+  perLevel: 0.03, // ...plus this for every level above the first...
+  max: 2, // ...never more than twice as far
+  pullOut: 0.15, // seconds: how quickly the view pulls out (it has nearly settled after about three times this)
+  snapBack: 0.04, // seconds: how quickly it comes back when you move, attack, dash, are hit or let go
+};

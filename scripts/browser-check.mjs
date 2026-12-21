@@ -397,6 +397,38 @@ try {
       check(await world(`(w) => { const t = w.floor.props.find((q) => q.id === ${tree}); return t.open && !t.fruit; }`), `A kick should knock the fruit off the ${theme} land's scenery`);
       check(await world(things) > before, `The ${theme} land's fruit should fall when kicked`);
     }
+    // awareness (handoff task 12, 2026-12-20): hold Z standing still and the view pulls out, further at a higher level;
+    // the HUD, the map and the words on screen stay the same size; moving brings the view back
+    {
+      const aware = () => page.evaluate('window.__dst.aware()');
+      const level = await world((w) => w.players[0].level);
+      const stand = async (seg, fl, mid) => {
+        await page.evaluate(`window.__dst.enterTower(${seg}, ${fl})`); await sleep(700);
+        await world(`(w) => { w.enemies = w.enemies.filter((e) => e.bossRoom); const p = w.players[0]; ${mid ? 'const a = w.floor.areas.find((x) => !x.hidden); p.x = a.x; p.y = a.y;' : ''} }`);
+        await page.mouse.move(640, 360); await sleep(600);
+      };
+      const hold = async (name) => { await page.keyboard.down('z'); await sleep(1200); await shot(name); const z = await aware(); await page.keyboard.up('z'); await sleep(400); return z; };
+      // in the open: the first land's first floor
+      await stand(0, 0, false);
+      await shot('awareness-off');
+      check(await aware() === 1, 'The view should not be pulled out before Z is held');
+      await world((w) => { w.players[0].level = 1; });
+      const z1 = await hold('awareness-level1');
+      await world((w) => { w.players[0].level = 30; });
+      const z30 = await hold('awareness-level30');
+      check(z1 > 1.1 && z1 < 1.2, `Awareness at level 1 should show about 15% more, not ${z1}`);
+      check(z30 > 1.95 && z30 <= 2, `Awareness at level 30 should show twice as far, not ${z30}`);
+      // in a room: a floor made of rooms, in the middle of one of its areas
+      const roomy = await world((w) => w.run.order.findIndex((i) => i === 0)); // (the Demon Lands' third floor is made of rooms)
+      await stand(roomy, 2, true);
+      const zr = await hold('awareness-room');
+      check(zr > 1.95, 'Awareness should work in a room too');
+      // moving brings it back at once, even with Z still held
+      await page.keyboard.down('z'); await sleep(1000); await page.keyboard.down('d'); await sleep(300);
+      const moving = await aware(); await page.keyboard.up('d'); await page.keyboard.up('z');
+      check(moving < 1.05, `Moving should bring the view back, not leave it at ${moving}`);
+      await world(`(w) => { w.players[0].level = ${level}; }`);
+    }
     // the lines under the map (handoff task 7, 2026-12-20): a floor with both a hidden market and a puzzle room shows
     // the legend and two hint lines; none of them may run off the screen or into each other
     {

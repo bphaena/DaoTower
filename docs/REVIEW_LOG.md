@@ -220,3 +220,24 @@ Not reviewed in this format; summarized so a reviewer has the whole picture.
 **Checked:** 169 tests, build, browser check (world 501441123) passed. Looked at all ten fruit shots, enlarged: before the kick each land's scenery carries fruit in that land's colour (red, pale green, yellow, purple on the spiders' spikes, blue); after, bare, with "+1 <fruit>" shown.
 
 **Not checked:** the mushroom, pillar, statue, lantern and shelf scenery with fruit on it in a screenshot (the five first floors use tree, tree, tree, spike, tree); they use spots chosen by reading the painter's code. Whether the undead fruit (pale green) is told apart from the undead trees' own green dots by a player at full speed: in the enlarged shots it is (bigger, outlined, stalked).
+
+---
+
+## Task 12: awareness, hold Z to see further (2026-12-20, Opus)
+
+**Asked (owner):** "an option to zoom out around you character (call it awareness or perception) that scales with level and zooms you back in if you move. That way a higher level person has more vision when they focus and use the ability (focus as in not moving or shooting)"; a held key (answer "A"). The key is **Z**, Fable's pick (F, R, C, V, G, Q, E, M, T and K were taken).
+
+**Changed:**
+- `AWARENESS` in `src/data/balance.ts`: 1.15 times the view at level 1, +0.03 a level, at most 2; pulls out with a 0.15 s time constant, snaps back with 0.04 s.
+- `src/game/GameScene.ts`:
+  - **A second camera for the HUD.** Before, the HUD, the map and the menus were drawn by the world's camera (objects with scroll factor 0), so zooming it would have shrunk them. Now `hudCam` (zoom `RES`, never moves) draws them; `filterCameras()` runs at the end of every `update` and gives each object to one camera by its scroll factor (`cameraFilter`), and a new object starts as the world's (`ADDED_TO_SCENE`) until that runs. The world camera's `shake`, `flash`, `fadeIn`, `fadeOut` and `fade` are wrapped so the HUD camera does the same (plain numbers only, never a callback twice), so the screen shakes and flashes as one, as before (including the slot machine's jackpot flash, called from `machineMenu.ts`).
+  - `updateAwareness`: Z held, not paused, no menu, alive, no move keys, not attacking or kicking, not dashing, not hurt → the view eases out toward the level's amount; anything else eases back fast.
+  - `updateCamera`: zoom `RES / aware`; what eases toward the player is now the **middle** of the view, so it pulls out around the player instead of around its top left corner. With awareness at 1 the camera moves exactly as before (same target, same easing).
+  - The two places that turned world positions into screen positions now allow for the zoom: enemy labels are drawn for enemies within the wider view, and the arrows at the screen's edge (TOWER, YOUR GEAR, WORLD GATE) are placed by the zoomed position.
+  - A read-only hook `window.__dst.aware()` for the browser check (it changes nothing).
+- `CONTROLS` (`src/game/TitleScene.ts`): "Z (hold) · awareness: stand still to see further" (the pause screen's controls list shows it).
+- `docs/HOW_IT_WORKS.md`: a line in the controls table.
+
+**Checked:** 169 tests, build, browser check passed (world 678722123). New check steps: the view is 1 before Z; holding Z at level 1 gives between 1.1 and 1.2; at level 30, between 1.95 and 2; also in a room (the Demon Capital, a floor of rooms); pressing D with Z still held brings it below 1.05 within 0.3 s. Looked at `96-awareness-off`, `97-awareness-level1`, `98-awareness-level30`, `99-awareness-room`: the HUD, the map, the weapon panel and the belt are the same size and place in all four, the world is drawn twice as far at level 30, scenery and walls are drawn out to the edges, and past the floor's edge is the plain background (the player stands on the floor's bottom row in the open shot, so the lower part of that picture is beyond the floor).
+
+**Not checked:** the shake and flash on both cameras by eye (no screenshot catches a 120 ms flash); performance with the view at 2 on a slow machine (four times the world drawn each frame); the floating damage numbers and other world words get smaller as the view pulls out (that is expected, but nobody has looked at them in a fight); a gamepad (there is none).

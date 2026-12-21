@@ -31,6 +31,7 @@ Every number below lives in `src/data/` and can be changed without touching the 
 | G | use your robe's art, if it has one |
 | Esc, P or Tab | pause (there is a RESUME button too), and see everything about your weapons, robe and boots (C there shows the controls) |
 | M | sound on / off |
+| Z (hold) | **awareness**: while you stand still and do not attack, the view pulls out so you see further around you, and further the higher your level (15% more at level 1, 3% more each level after, never more than twice as far). Moving, attacking, kicking, dashing, being hit or letting go brings it straight back. Only what you see changes: enemies notice you from as far as ever. (Owner, 2026-12-20. Numbers: `AWARENESS` in `src/data/balance.ts`.) |
 
 **Test switches.** On the pause screen, bottom left: GOD MODE (G) means nothing can hurt you, INSTAKILL (K) means everything you hit dies at once. Both turn off whenever the game is loaded.
 
