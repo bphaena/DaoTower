@@ -19,7 +19,7 @@ done and pushed.
 
 ## Part 1: small, safe tasks (do these first)
 
-Tasks 1 to 29 are done or closed (2026-12-20 and 2026-12-21); each is written up in `docs/REVIEW_LOG.md`, and Fable reviewed them. Task 31 is done and written up there, **not yet reviewed**. (Task 28 was closed with nothing built: the weapon card already showed what it asked for.)
+Tasks 1 to 29 are done or closed (2026-12-20 and 2026-12-21); each is written up in `docs/REVIEW_LOG.md`, and Fable reviewed them. Tasks 30 and 31 are done and written up there, **not yet reviewed**. (Task 28 was closed with nothing built: the weapon card already showed what it asked for.)
 
 **This set (tasks 30 and 31) is two overlaps on screen** that Fable found on 2026-12-21 while reviewing tasks 26 to 29. Neither is new; both are in pictures that had been looked at before.
 
@@ -32,7 +32,7 @@ Tasks 1 to 29 are done or closed (2026-12-20 and 2026-12-21); each is written up
 - Do not start Part 2 or Part 3. Do not release to the main link.
 - When all are done or skipped, finish with one plain-language summary for the owner: what each task changed, what was skipped and why, and what you did not check.
 
-30. **(Stopped 2026-12-21 by Opus, as the task says to: measured, and neither (a) nor (b) fits. It now waits for the owner's answer; the measurements and the choices are in `docs/REVIEW_LOG.md`, task 30.)** **The card of a thing on the ground lies over the map.** Standing on a weapon, a robe or boots, `drawHud` (`src/game/hud.ts`, the `default:` of the menu switch) draws `itemCard(m, W - 364, 250, 340, found, 'ON THE GROUND')`. The map is above it (from y 92, up to 250 wide, as tall as the floor is), with three to five lines of words under it (`drawMinimap`: enemies left, the legend, `m.hidden`). Those lines, and on a tall floor the map itself, are where the card is; and every word of the HUD is drawn one layer above every panel (`Ui.text` against `Ui.rect` in `src/game/ui.ts`), so the lines show through the card (screenshot `weapon-on-ground`: "Enemies left on this f..." lies across "Radiant Great Saber"). **First measure and write down:** the tallest map any floor gives (`f.h * miniK`; `miniK` is set in `GameScene.buildFloor`), the lowest line under it (two `m.hidden` lines), and the tallest card (`gearCard` returns its height; a weapon with four inscriptions; `armorCard` with an art). **Then take the first of these that fits every case:** (a) the card starts 8 under the lowest line under the map, if the tallest card then still ends above the belt (y `H - 96`); (b) the card keeps its y and moves left, its right edge 12 short of the map's left edge. Do not shrink the card or the map and do not hide the lines. **If neither fits without covering the middle of the screen (x 540 to 740, where you stand) or the banner (y 150 to 250), stop,** put it back, and write down the measurements: it is then a question for the owner. Screenshots to look at: `weapon-on-ground`, `robe-on-ground`, and a new one on the tallest floor you found. No rule test (no rule changes); say so in the log.
+(No tasks in this set are left. The next set goes here.)
 
 (Not for this set, because each needs the owner's word first: anything in Part 2. In particular do not build a guardian that grows with its floor, or a mending stone: they are questions 10 and 11.)
 

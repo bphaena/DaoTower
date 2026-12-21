@@ -282,6 +282,13 @@ try {
   // (on clear ground: where you arrive, with nothing else lying about, so E can only mean the sword)
   await world((w) => { const p = w.players[0]; p.x = w.floor.spawn.x; p.y = w.floor.spawn.y; w.pickups.length = 0; w.pickups.push({ id: 99001, kind: 'gear', x: p.x, y: p.y, vx: 0, vy: 0, value: 0, age: 1, dead: false, gear: { id: 99002, baseId: 'saber', rarity: 5, slots: ['lifesteal', 'reach', null], rolls: { damage: 1.2, fireRate: 1, magSize: 1, reloadTime: 1.1 }, breakthroughs: 1, durability: 80, mag: 6, reserve: 0, lockSlots: [false, false, false], lockLines: [] } }); });
   await sleep(300); await shot('weapon-on-ground');
+  // the tallest card there is (six inscriptions) with momentum and a parry chain running: it stands on the left, between
+  // the lines under your health and the prompt (with both of those running, the last line may touch its top: the owner's
+  // choice, knowing it) (handoff task 30, 2026-12-21). Then all put back.
+  await world((w) => { const p = w.players[0], g = w.pickups.find((k) => k.id === 99001).gear; window.__groundBefore = { slots: g.slots, stacks: p.boostStacks, t: p.boostT, mult: p.parryMult, chain: p.parryChainT };
+    g.slots = ['lifesteal', 'reach', 'might', 'swift', 'insight', 'tempered']; p.boostStacks = 2; p.boostT = 4; p.parryMult = 2; p.parryChainT = 4; });
+  await sleep(200); await shot('weapon-on-ground-tallest');
+  await world((w) => { const p = w.players[0], b = window.__groundBefore; w.pickups.find((k) => k.id === 99001).gear.slots = b.slots; p.boostStacks = b.stacks; p.boostT = b.t; p.parryMult = b.mult; p.parryChainT = b.chain; });
   await key('e');
   check(await world((w) => w.players[0].weapon?.baseId === 'saber' && w.players[0].offhand?.baseId === 'dart'), 'Picking up a weapon with an empty hand should keep both');
   await page.mouse.down(); await sleep(140); await shot('saber-swing'); await sleep(900); await page.mouse.up();

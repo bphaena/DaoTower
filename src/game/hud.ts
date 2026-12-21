@@ -22,7 +22,7 @@ import { drawFurnaceMenu } from './menus/furnaceMenu';
 import { drawAltarMenu, drawAscendMenu, drawRebirthMenu, drawSteleMenu } from './menus/heavenMenus';
 import { H, rarCol, W, type Img, type MenuHost } from './menus/host';
 import { drawDecorateMenu, drawFurnitureMenu, drawMirrorMenu } from './menus/houseMenus';
-import { itemCard, partPips } from './menus/itemCard';
+import { cardHeight, itemCard, partPips } from './menus/itemCard';
 import { drawPause } from './menus/pauseMenu';
 import { RESOURCES } from '../data/resources';
 import { BUFFS, THINGS, type BuffKind } from '../data/recipes';
@@ -235,7 +235,9 @@ export function drawHud(m: HudHost, time: number, dt: number) {
         // standing on a weapon, a robe or boots: show what it is, so you can compare before swapping
         const pk = t?.pickupId !== undefined ? w.pickups.find((k) => k.id === t.pickupId) : undefined;
         const found = pk?.armor ?? pk?.gear;
-        if (found && !m.paused) itemCard(m, W - 364, 250, 340, found, 'ON THE GROUND');
+        // on the left (owner, 2026-12-21), clear of the map: it stands just above the prompt (a long "swap your ... for the ..."
+        // reaches under it), so a shorter card leaves more room for the lines under your health
+        if (found && !m.paused) itemCard(m, 24, H - 166 - cardHeight(found), 340, found, 'ON THE GROUND');
       }
   }
 

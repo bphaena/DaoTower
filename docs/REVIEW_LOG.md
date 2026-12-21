@@ -711,3 +711,24 @@ Read every change to the game's code and to the browser check from `9c92eb2` to 
 **Seen, not changed (outside the task):** the banner "THE SILK DEEPS — CONQUERED" (26 letters). A title of 22 to 26 letters is drawn at 54 px and is then up to about 840 px wide, so it runs past x 990, where the note beside it says every banner ends (`drawHud`, `tl > 26 ? 38 : 54`). On the spider ruler's floor it reaches about x 1060: it already lay over the start of the legend, and now for its six seconds it also touches the first letter of this line, which starts further left than before. The other four rulers' banners are clear of it. A smaller size from 22 letters would cure it; that changes other banners too, so it needs a task of its own.
 
 **Not checked:** a floor with a three-figure number of enemies (one letter longer, and it can only grow to the left).
+
+---
+
+## Task 30, built after the owner's answer: the card stands on the left (2026-12-21, Opus)
+
+**The owner chose A** (the left side of the screen, under your health and above your weapon; `docs/DECISIONS.md`), knowing that with several effects running their lines could touch the top of the card.
+
+**Changed:**
+- `src/game/hud.ts`: the card is drawn at x 24 with its **bottom** at y 554 (`H - 166 - cardHeight(found)`), so a shorter card leaves more room above it.
+- `src/game/menus/itemCard.ts`: `cardHeight(it)` says how tall a card will be. The two cards now take their height from the same place, so the number is written once; every other card in the game is drawn as before.
+- `scripts/browser-check.mjs`: a new picture, `weapon-on-ground-tallest` (six inscriptions, with momentum and a parry chain running; all put back after it).
+
+**Tried and dropped:** the bottom at y 582, just above the weapon in the corner. The prompt when you would swap ("[E] swap your Blue Spirit Silk Robe for the Prismatic Battle Robe", y 570) starts left of the card's right edge and ran into it (seen in `robe-on-ground`). So the card ends above the prompt.
+
+**Where it can still touch something:** a weapon with five or six inscriptions starts at y 228 or 210, and with a robe or boots on, momentum **and** a parry chain together reach about y 226. In `weapon-on-ground-tallest` the parry chain's words lie on the card's top edge, still readable. With four inscriptions or fewer (top at y 246 or lower) they are clear. The rarer lines (the true form's, testing, slowed, weakened) add 20 each and could reach a card with fewer inscriptions.
+
+**Instead of the task's picture on the tallest floor:** the card is no longer near the map, so the floor's size does not matter to it; the tallest card is the case that does.
+
+**Checked:** 197 tests, build, whole browser check passed (world 209960123: swamp, spiders, spire, demons, undead). Looked at `weapon-on-ground`, `weapon-on-ground-tallest` and `robe-on-ground`: the map and every line under it are whole. No rule test: no rule changed.
+
+**Not checked:** a pointer at the left edge of the screen ("WAY UP" and the like) passing over the card; it is drawn at the edge wherever it points, and could do the same to the card on the right before.

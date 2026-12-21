@@ -17,13 +17,19 @@ export function partPips(m: MenuHost, x: number, y: number, g: Gear, w = 14, h =
   partsOf(g).forEach((q, i) => { m.hud.rect(x + i * (w + 4) - 1, y - 1, w + 2, h + 2, 0x0b0710); m.hud.rect(x + i * (w + 4), y, w, h, rarCol(q.rarity)); });
 }
 
+/** How tall a weapon's card is: its numbers, a line for each inscription, and one line for all the empty slots. */
+const gearCardHeight = (g: Gear, bond = false): number => { const n = g.slots.filter((t) => t !== null).length; return 236 + (bond ? 17 : 0) + (n + (n < g.slots.length ? 1 : 0)) * 18; };
+const armorCardHeight = (a: Armor): number => (a.art ? 218 : 166);
+/** How tall itemCard will draw this (so it can be stood on a line). */
+export const cardHeight = (it: Item): number => (isArmor(it) ? armorCardHeight(it) : gearCardHeight(it));
+
 /** Returns how tall it was drawn. With bond, it also shows the holder's bond with this weapon (the pause screen). */
 export function gearCard(m: MenuHost, x: number, y: number, wd: number, g: Gear, title: string, bond = false): number {
   const u = m.hud, st = effectiveStats(g), base = WEAPON_BASES[g.baseId];
   const col = rarCol(g.rarity);
   const traits = g.slots.filter((t): t is string => t !== null);
   const empty = g.slots.length - traits.length;
-  const h = 236 + (bond ? 17 : 0) + (traits.length + (empty ? 1 : 0)) * 18;
+  const h = gearCardHeight(g, bond);
   u.panel(x, y, wd, h, col);
   u.text(x + 14, y + 10, title, 12, '#c8b8e0');
   partPips(m, x + wd - 14 - partsOf(g).length * 18, y + 7, g); // top right corner, above the picture
@@ -75,7 +81,7 @@ export function wrap(m: MenuHost, x: number, y: number, wd: number, text: string
 export function armorCard(m: MenuHost, x: number, y: number, wd: number, a: Armor, title: string) {
   const u = m.hud, st = armorStats(a), base = ARMOR_BASES[a.baseId], col = rarCol(a.rarity);
   const art = a.art ? ARTS[a.art] : null;
-  u.panel(x, y, wd, art ? 218 : 166, col);
+  u.panel(x, y, wd, armorCardHeight(a), col);
   u.text(x + 14, y + 10, title, 12, '#c8b8e0');
   u.image(x + wd - 36, y + 34, `arm_${a.baseId}`, 3, col);
   u.text(x + 14, y + 28, armorName(a), 18, css(col));

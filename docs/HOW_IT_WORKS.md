@@ -214,6 +214,7 @@ Hair style (5), hair colour (8), headband colour (7, or none), skin (6) and clot
 - **Rarity is capped by how far you have climbed:** floors 1 to 3 give Orange at most, and one tier more opens every 3 floors. Deeper floors are also luckier. The furnace can break through the cap.
 - **Chests:** 8 are hidden on the big floors and 6 on the others (none in a throne room). Each holds gems (60, more on deeper floors) and, 6 times in 10, a piece of gear rolled with extra luck.
 - Things on the ground vanish after 40 s, except gear you dropped by dying on Hard.
+- Stand on a weapon, a robe or boots and its card shows on the left side of the screen, so you can compare before you take it.
 
 ## The Overworld
 
