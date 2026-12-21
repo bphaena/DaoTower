@@ -21,7 +21,15 @@ done and pushed.
 
 Each one is independent. Each ends with tests, build, browser check, a look at the screenshot, commit, push.
 
-All six are done (2026-12-20); each is written up in `docs/REVIEW_LOG.md`.
+The first six are done (2026-12-20); each is written up in `docs/REVIEW_LOG.md`. A second set, from Fable's review of them (2026-12-20). **The owner gives a go for each task: report one, then wait.**
+
+7. **The line under the map runs off the screen.** In `src/game/GameScene.ts`, `drawMinimap`, the line `'squares are areas: hollow = not found, green = cleared'` is centred under the map and its end is cut off at the right edge (see any in-tower screenshot, for example `81-weapon-skill.png`: it reads "green = clear"). Make it end at the map's right edge like the lines above it, or shorten it. Check the hint lines under it still do not overlap it, on a floor with both a market and a puzzle room.
+
+8. **`docs/ROADMAP.md` is behind.** Its "Now" section still says stage 2 has not been played and that its questions are being asked. Bring it in line with `CLAUDE.md` and `docs/CHECKLIST.md`: stage 2 is built and was played on 2026-12-19; proficiency is built; parts steps 1 to 4 are built; what is left is in Part 2 and Part 3 below. Change no plans, only what is out of date.
+
+9. **Let the browser check play a chosen world.** It plays a new random world every run, so a failure cannot be repeated (see "the flaky check" in `docs/REVIEW_LOG.md`). Let it take a seed (an environment variable, say `DST_SEED`), print the seed it used at the start of every run, and say in `CLAUDE.md`'s working notes how to repeat a run. Then run it once on a world that starts in the undead land and write down whether it passes.
+
+10. **Screenshots of the slot machine's other landings.** Only "the same tier" has been seen. In the browser check, make a part land **up**, **down** and the **jackpot** (the rules are `rollSpin` and `applySpin` in `src/sim/machine.ts`; add a test hook if one is needed, behind the same switch as the other hooks, never in the real game), take a screenshot of each, look at them, and fix words that overlap or run off. Do not change what the machine does or costs.
 
 ## Part 2: questions still owed to the owner (ask, one at a time, in this order; build nothing unasked)
 
@@ -29,6 +37,7 @@ All six are done (2026-12-20); each is written up in `docs/REVIEW_LOG.md`.
 2. The owner said the control scheme will "lean something moba adjacent". Ask what that means for today's keys before changing any: still WASD and mouse aim with skills on keys, or click to move?
 3. Balance of the top rarity ("I find a red sword roll perfects and I just cut through everything"; "Idk about how to balance it"). Wait for the research report, then bring its recommendation to the owner as one question.
 4. The older open questions listed in `docs/ROADMAP.md` (items 4 and 5) and the unanswered ideas in roadmap item 6 (alt fires beyond the sword's, the held dash, where the magic system fits).
+5. A warden can walk out of its room through the open door to chase you (seen in a screenshot, 2026-12-20). Ask whether wardens should stay in their room.
 
 ## Part 3: the next big piece, weapons made of parts and the slot machine
 

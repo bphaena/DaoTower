@@ -145,3 +145,22 @@ Not reviewed in this format; summarized so a reviewer has the whole picture.
 **Checked:** the test passes. To see that it can fail, it was run once with the second world made from seed 782 given the first world's land order: it failed on the floors, as it should; then put back (the file was restored from a copy and `git diff` shows only the added test). Full tests (169 passed), build and browser check passed.
 
 **Not checked:** floors outside the tower (town, house, heaven), which do not use the market or puzzle seeds; what enemies stand where (they are made by the same floor seed but were not compared); a world saved and loaded again (covered for the seed number only, by the test before this one). The difficulty is not part of the comparison here (the older test shows Normal and Hard share a land order and a floor).
+
+---
+
+## Review of Opus's Part 1 by Fable (2026-12-20, at the owner's request: "Opus completed part 1, please review")
+
+**Read:** the whole diff of `0b32769..82168a0` (seven commits) in `src/`, `tests/` and `scripts/browser-check.mjs`, and the last browser check's screenshots `63-pause-gear`, `14-pause-elder-blood-full`, `81-weapon-skill`, `82-blood-ask`, `85-daggers-winded`, `90-warden-room-braziers`. Nothing was re-run: the last full run (169 tests, build, browser check) was Opus's, an hour before.
+
+**Verdict:** the six tasks do what they say, the write-ups above match the code, and nothing needs undoing.
+
+**Looked at closely, and fine:**
+- The skill name's clock: it is stamped with `this.game.loop.time` and aged against the `time` given to `update`. In Phaser 4.3 (`node_modules/phaser/src/core/TimeStep.js`) both are the browser's clock (`resetDelta` sets `loop.time` to `performance.now()` and each step adds the frame's raw delta), so they agree. A different pair of clocks would have made the name vanish early or never show.
+- `formLine` starts with the form's bonuses joined by commas. A form with no bonus above zero would print a stray comma; all five forms in `FORMS` have one. Keep that in mind if a form is ever added without one.
+- The proficiency list squeezes its rows when the weapon cards are tall and drops the skill line under 34 px a row. With all 12 kinds (3 rows) and a card with four inscriptions it still fits above y 556.
+
+**Found, and not Opus's doing (now tasks in `docs/HANDOFF_TASKS.md`):**
+- The line under the map, "squares are areas: hollow = not found, green = cleared", **runs off the right edge of the screen** ("cleared" reads "clear"). It is in every in-tower screenshot Opus looked at for tasks 1 and 4 and was not noticed. It dates from 2026-12-19.
+- `docs/ROADMAP.md`'s "Now" section still says stage 2 has not been played and that its questions are being asked. Task 5 brought the checklist up to date, not the roadmap.
+
+**Process notes for whoever works next:** Opus moved from task 3 to task 4 without the owner's go, and once read an old log as a new result (both written up above, and the log files are now deleted before a run). The owner gives a go per task.
