@@ -283,8 +283,9 @@ export function enemyDamageMult(e: Enemy): number {
 /**
  * A player's attack lands on an enemy: works out the critical hit, applies the damage, handles the kill.
  * baseDamage must already include the attacker's level bonus.
+ * `killer` is who is owed the kill if it dies (who lit a burn, outside review bug 6); it is `by` unless given.
  */
-export function hurtEnemy(w: World, e: Enemy, baseDamage: number, by: Player | null, critBonus = 0): number {
+export function hurtEnemy(w: World, e: Enemy, baseDamage: number, by: Player | null, critBonus = 0, killer: Player | null = by): number {
   if (e.dead) return 0;
   // guardian room enemies cannot be picked off from the doorway: the fight starts when you step inside
   if (e.bossRoom && !w.floor.bossAwake) return 0;
@@ -301,7 +302,7 @@ export function hurtEnemy(w: World, e: Enemy, baseDamage: number, by: Player | n
   e.hurtT = 0.12;
   e.angry = true;
   w.events.push({ type: 'damage', x: e.x, y: e.y - 30, amount, crit, toPlayer: false });
-  if (e.hp <= 0) killEnemy(w, e, by);
+  if (e.hp <= 0) killEnemy(w, e, killer);
   return amount;
 }
 

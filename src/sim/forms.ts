@@ -109,7 +109,7 @@ export function stepForm(w: World, p: Player, dt: number): void {
 /** One of your hits has landed (dealt > 0): what the form you are in adds to it. */
 export function formHit(w: World, p: Player, e: Enemy, dealt: number): void {
   if (!inForm(p) || dealt <= 0) return;
-  if (p.form === 'demons' && !e.dead) { e.burnT = FORM_POWER.burnTime; e.burnDps = Math.max(e.burnDps ?? 0, (dealt * FORM_POWER.burnFraction) / FORM_POWER.burnTime); e.burnTick = e.burnTick ?? FORM_POWER.burnTick; }
+  if (p.form === 'demons' && !e.dead) { e.burnBy = p.id; e.burnT = FORM_POWER.burnTime; e.burnDps = Math.max(e.burnDps ?? 0, (dealt * FORM_POWER.burnFraction) / FORM_POWER.burnTime); e.burnTick = e.burnTick ?? FORM_POWER.burnTick; }
   if (p.form === 'undead') healPlayer(p, p.maxHp * FORM_POWER.stealOfMax);
 }
 
@@ -119,7 +119,13 @@ export function stepBlood(w: World, dt: number): void {
     e.webbed = false;
     if (e.dead || !e.burnT || e.burnT <= 0) continue;
     e.burnT -= dt; e.burnTick = (e.burnTick ?? 0) - dt;
-    if (e.burnTick <= 0) { e.burnTick += FORM_POWER.burnTick; hurtEnemy(w, e, (e.burnDps ?? 0) * FORM_POWER.burnTick, null); }
+    if (e.burnTick <= 0) {
+      e.burnTick += FORM_POWER.burnTick;
+      // the fire hurts as it always has (no attacker: no bonuses, and its ticks do not light it again), but a kill is
+      // owed to whoever lit it, if they are still in the world (outside review, 2026-12-20, bug 6)
+      const lit = w.players.find((q) => q.id === e.burnBy) ?? null;
+      hurtEnemy(w, e, (e.burnDps ?? 0) * FORM_POWER.burnTick, null, 0, lit);
+    }
     if (e.burnT <= 0) e.burnDps = 0;
   }
   const webs = w.floor.webs;

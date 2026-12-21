@@ -384,6 +384,27 @@ Tests 3 and 4 are the ones the task asked for; they guard against a later change
 2. A weapon with all Grey parts, plain rolls and no inscriptions has exactly its base reach, knockback and recharge time, for every base. (Passed before and after: it guards the "unchanged at Grey" promise.)
 3. By the numbers: a Gold Handle on a sword gives reach x1.1125 and knockback x1.1875; a Gold Grip on a bow gives recharge x1/1.1875 and leaves its knockback alone. **Failed before the fix** (the numbers did not exist).
 
-**Checked:** 183 tests (the automated player's climb among them: it passed), build (the build type-checks the tests too: a first version of test 1 failed it, fixed by typing its helper), browser check passed (world 854722123: swamp, spire, spiders, demons, undead). Nothing on screen changed (the item card and the furnace show the lines and rolls, not these numbers).
+**Checked:** 183 tests (the automated player's climb among them: it passed), build (the build type-checks the tests too: a first version of test 1 failed it, fixed by typing its helper), browser check passed (world 854722123: swamp, spire, spiders, demons, undead). Published (`4f3a77e`, run succeeded); the beta's script (`index-B04kbQQt.js`) holds `handleReach:.15,handleForce:.25,gripRecharge:.25`. Nothing on screen changed (the item card and the furnace show the lines and rolls, not these numbers).
 
 **Not checked:** how it feels in play: a better Handle now reaches further, so melee weapons above Grey are a little stronger than before across the board (and old weapons too). No other number was touched. The weapon card does not show reach or knockback, so a player cannot see the gain; that is for the machine's second version or the Book of the Dao.
+
+---
+
+## Task 18: Demon Form's fire counts as yours (outside review bug 6; 2026-12-21, Opus)
+
+**Wrong:** `stepBlood` (`src/sim/forms.ts`) hurt a burning enemy with `null` as the attacker, so an enemy that died of the burn gave no kill (`p.kills`), no Battle Momentum and no Fortune bonus.
+
+**Done differently from the letter of the task, and why.** The task says `stepBlood` should hurt "with that player". Tried that first (as an experiment, thrown away): with the player as the attacker, every burn tick goes through `formHit`, which **lights the burn again** while the player is still transformed, so a burn never ended during the 10 s form (measured: 2.5 s of burn left after 3.5 s, where it should be over). It would also have given every tick the player's damage bonuses (blood against that kind, Might buff, weakness, crit from a robe). Those are balance changes the task does not ask for. So the fire still **hurts** as it always has (no attacker), and only **the kill** is owed to whoever lit it.
+
+**Changed:**
+- `src/sim/types.ts`: `Enemy.burnBy?: number`, the id of the player who lit it (enemies are never saved, so no save change).
+- `src/sim/forms.ts`: `formHit` sets `e.burnBy = p.id` when it lights a demon burn; `stepBlood` finds that player (if still in `w.players`) and passes them as the new `killer` argument.
+- `src/sim/core.ts`: `hurtEnemy` takes an optional last argument `killer` (defaults to `by`), the one `killEnemy` is called with. Every other caller is unchanged.
+
+**Tests (new describe at the end of `tests/sim.test.ts`):**
+1. A True Demon, transformed, lights an enemy; it is left at 1 health; after one burn tick it is dead and the player's `kills` went up by one. **Failed before the fix** (kills 0).
+2. The burn still ends on time while the player stays transformed (after 3.5 s, `burnT <= 0` and `burnDps` 0). Passed before the fix; **failed with the literal fix** described above, which is why that was not kept.
+
+**Checked:** 185 tests, build, browser check passed (world 322740123: spiders, undead, swamp, demons, spire). Nothing on screen changed.
+
+**Not checked:** two players lighting the same enemy (the last to light it gets the kill); a player who has died when their fire kills (they get the kill and Momentum's speed, but `healPlayer` does nothing to the dead). Fortune's gems from a burn kill were not tested directly: they come from the same `killEnemy` with the same player.

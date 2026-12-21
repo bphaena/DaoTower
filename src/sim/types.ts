@@ -146,6 +146,7 @@ export interface Ally {
 export interface Enemy {
   id: number;
   burnT?: number; burnDps?: number; burnTick?: number; // set alight by a demon form
+  burnBy?: number; // the id of the player who lit it: a kill by the fire is theirs (enemies are never saved)
   webbed?: boolean; // standing in a web this step
   type: string;
   level: number;

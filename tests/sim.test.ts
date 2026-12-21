@@ -3759,3 +3759,33 @@ describe('a better Handle or Grip does something (outside review, 2026-12-20, bu
     expect(bow.knockback).toBe(bow0.knockback); // a ranged weapon's shove is not the Grip's
   });
 });
+
+describe("Demon Form's fire counts as yours (outside review, 2026-12-20, bug 6)", () => {
+  const burning = () => {
+    const w = openArena(5), p = w.players[0];
+    for (let i = 0; i < bloodCount('demons'); i++) drinkBlood(w, p, bloodId('demons', i));
+    run(w, { form: true });
+    expect(inForm(p, 'demons')).toBe(true);
+    const e = spawnEnemy(w, 'brute', p.x, p.y - 220, 1); e.hp = e.maxHp = 1e6; e.stunT = 99;
+    hurtEnemy(w, e, 100, p);
+    expect(e.burnT ?? 0).toBeGreaterThan(0);
+    return { w, p, e };
+  };
+
+  it('an enemy finished by the burn is your kill', () => {
+    const { w, p, e } = burning();
+    e.hp = 1;
+    const kills = p.kills;
+    run(w, {}, Math.ceil(FORM_POWER.burnTick * 60) + 2);
+    expect(e.dead).toBe(true);
+    expect(p.kills).toBe(kills + 1);
+  });
+
+  it('the burn still ends on time while you stay transformed (its ticks do not light it again)', () => {
+    const { w, p, e } = burning();
+    run(w, {}, Math.ceil((FORM_POWER.burnTime + 0.5) * 60));
+    expect(inForm(p, 'demons')).toBe(true);
+    expect(e.burnT ?? 0).toBeLessThanOrEqual(0);
+    expect(e.burnDps ?? 0).toBe(0);
+  });
+});
