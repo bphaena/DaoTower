@@ -128,6 +128,20 @@ Not reviewed in this format; summarized so a reviewer has the whole picture.
 
 **Where the facts came from:** `git log` for 2026-12-19 (commit messages), `CLAUDE.md`, `docs/HANDOFF_TASKS.md` Part 3, `docs/HOW_IT_WORKS.md`. Not taken from memory.
 
-**Checked:** tests, build and browser check run as the owner asked for every task, although no game file changed.
+**Checked:** tests, build and browser check run as the owner asked for every task, although no game file changed. After the push the publish succeeded and the beta ran with no errors; its script file has a new name (`index-bFEmRcRC.js`) though no game code changed, so the name alone says nothing here. A first reading of the browser check's result was a leftover line from task 4's run (the background run had not started yet); the log files are now deleted before each run.
 
 **Not checked:** every older row of the checklist against the code (only the rows above were looked at). Seeds and test rules were built on 2026-12-19 from ideas the owner gave on 2026-12-18; they are listed in the new section because `CLAUDE.md` lists them as built on the 19th.
+
+---
+
+## Task 6: a test that a typed seed gives the same world (2026-12-20, Opus)
+
+**Asked:** in the "test rules and seeds" describe of `tests/sim.test.ts`: two worlds with the same seed have the same land order and, for three floors, identical tiles, the same hidden market position and the same puzzle kind; a different seed differs.
+
+**Already there:** the test "test rules are never saved, and the same seed is the same world" compared one floor (land 1, floor 2): tiles and props, plus that another seed changes the tiles. It did not look at markets or puzzles, or at more than one floor.
+
+**Added:** the test "a typed seed gives the same world: land order, and three floors with the same tiles, market and puzzle". Seed 777. The three floors are found in the world itself, so the test cannot pass by comparing "none" with "none": the first floor with a hidden market, the first floor with a puzzle room and no market, and land 1 floor 1. For each: the tiles, every prop's kind and place, the market's place (`hideoutOf`) and the puzzle's kind and place (`trialOf`). The second world visits the three floors **in the opposite order**, so a floor that depended on where you had been before would fail it. A world with seed 778 must differ in the tiles of all three floors, and among seeds 778 to 781 at least one land order must differ (a single other seed can share the order by chance: there are only 120 orders).
+
+**Checked:** the test passes. To see that it can fail, it was run once with the second world made from seed 782 given the first world's land order: it failed on the floors, as it should; then put back (the file was restored from a copy and `git diff` shows only the added test). Full tests (169 passed), build and browser check passed.
+
+**Not checked:** floors outside the tower (town, house, heaven), which do not use the market or puzzle seeds; what enemies stand where (they are made by the same floor seed but were not compared); a world saved and loaded again (covered for the seed number only, by the test before this one). The difficulty is not part of the comparison here (the older test shows Normal and Hard share a land order and a floor).

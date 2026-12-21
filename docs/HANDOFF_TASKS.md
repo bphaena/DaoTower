@@ -21,7 +21,7 @@ done and pushed.
 
 Each one is independent. Each ends with tests, build, browser check, a look at the screenshot, commit, push.
 
-6. **A test that a typed seed really gives the same world.** In `tests/sim.test.ts` there is a describe for the test rules and seeds. Add: two worlds made with the same seed have the same land order and, for three floors, identical tiles, the same hidden market position and the same puzzle kind; a different seed differs.
+All six are done (2026-12-20); each is written up in `docs/REVIEW_LOG.md`.
 
 ## Part 2: questions still owed to the owner (ask, one at a time, in this order; build nothing unasked)
 
