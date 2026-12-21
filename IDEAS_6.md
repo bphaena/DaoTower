@@ -443,3 +443,4 @@ The owner's six points, in their words:
 - (Claude's note: the "feature" must be this game's own, like the rest of the machine: its own name, look and sounds, not a copy of any real machine's bonus.)
 - The owner, 2026-12-20, on the feature: "The feature should give you the chance to upgrade the part, regular spins should just give you stats, each time you spin it re rolls the stats for that part and when a feature triggers we see a more traditional slot machine screen where a certain reel causes one or all of the parts to upgrade. I'm trying to build a system so fun it's addictive!"
 - The owner, 2026-12-20, on parts dropping a tier: "Maybe part of what you pay with is durability and if you hit 0 durability there's a chance for each part to downgrade"
+- The owner, 2026-12-20, on feeding weapons to the machine: "The fed weapon can give affinities and preferences. If you feed it a red ice element weapon you're more like to get red ice element part."
