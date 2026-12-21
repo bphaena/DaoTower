@@ -53,7 +53,7 @@ Before telling the owner something works: run the tests, the build and the brows
 - `src/sim/` — all rules. No screen, keyboard or sound code. `createWorld()` + `step(world, inputs)`; it must stay able to run on a server and never assume exactly one player. `sim.ts` is the conductor (and the one file the rest of the game imports from); `world.ts` (lives, floors, travel), `player.ts`, `combat.ts`, `interact.ts` (E, menus' actions) sit beside it. **Every new system gets its own file** (V3: `economy.ts`, `npcs.ts`, `stories.ts`, `wild.ts`). No new `w.players[0]` shortcuts. New `Run` state stays plain JSON, with a migration in `save.ts`. `save.ts` turns a world into a versioned save and back.
 - `src/assets/` — the asset manifest and the painters that draw every picture and make every sound in code.
 - `src/game/` — Phaser scenes that draw the sim and read the keyboard and mouse. No rules. Every menu is its own function in `src/game/menus/`, given the scene as a `MenuHost`; `GameScene.ts` keeps the scene's life, drawing, camera, map, input and HUD. `storage.ts` is the only place that touches the browser's storage.
-- `tests/` — `sim.test.ts` (the V1 and V2 items as rules), `bot.ts` + `bot.test.ts` (the automated player).
+- `tests/` — the rules, one file per subject (`core`, `save`, `heaven`, `floors`, `gear-machine`, `stage2`, `mastery`, each `.test.ts`; split out of the old `sim.test.ts` 2026-12-21) with what they share in `helpers.ts`; `bot.ts` + `bot.test.ts` (the automated player). A new block goes in the file of its subject.
 
 ## Documents to keep current
 

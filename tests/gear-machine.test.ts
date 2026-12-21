@@ -1,0 +1,566 @@
+// Tests for the game rules: gear: the furnace, robes and boots, weapon parts and the slot machine.
+// (Split out of tests/sim.test.ts, handoff task 23, 2026-12-21: the blocks are as they were, in the same order.)
+import { describe, expect, it } from 'vitest';
+import * as armorData from '../src/data/armor';
+import { ARMOR_TUNING, ARTS } from '../src/data/armor';
+import { DIFFICULTIES, UNARMED } from '../src/data/balance';
+import * as raritiesData from '../src/data/rarities';
+import { RARITIES } from '../src/data/rarities';
+import * as weaponsData from '../src/data/weapons';
+import { GEAR_TUNING, PART_SLOTS, STAT_LINES, TRAITS, WEAPON_BASES } from '../src/data/weapons';
+import { echoOf, overallRarity, partsOf, rollGear } from '../src/sim/gear';
+import { spawnEnemy } from '../src/sim/enemies';
+import { applyArmorRefine, applyRefine, armorSeals, armorStats, effectiveStats, isArmor, makeArmor, makeGear, refineCost, refineCostOf, rollArmorRefine, rollRefine, toggleSeal, traitPool, wornStats } from '../src/sim/gear';
+import { Rng } from '../src/sim/rng';
+import { fromSave, migrate, toSave } from '../src/sim/save';
+import { practise } from '../src/sim/sim';
+import { MACHINE } from '../src/data/machine';
+import { applySpin, downChance, rollSpin, spinCost, upChance } from '../src/sim/sim';
+import { createWorld, enterTower, repairCost, step } from '../src/sim/sim';
+import { type World } from '../src/sim/types';
+import { run, act, open, dummy, openArena, die } from './helpers';
+
+describe('4b. gear and the refining furnace', () => {
+  it('rarer weapons are stronger, and melee weapons only get inscriptions that make sense for them', () => {
+    expect(effectiveStats(makeGear(1, 'dart', 4)).damage).toBeGreaterThan(effectiveStats(makeGear(1, 'dart', 0)).damage);
+    for (const id of traitPool('sword')) expect(TRAITS[id].only).not.toBe('ranged');
+    for (const id of traitPool('dart')) expect(TRAITS[id].only).not.toBe('melee');
+  });
+  it('refining costs gems and re-rolls the weapon; seals keep what you sealed and cost more', () => {
+    const w = createWorld(3, 'normal');
+    const p = w.players[0];
+    p.weapon = makeGear(w.nextId++, 'bow', 3, new Rng(9));
+    p.gems = 100000;
+    const g = p.weapon;
+    const plain = refineCost(g);
+    open(w, 'furnace');
+    act(w, { type: 'seal', what: 'line', index: 0 });
+    expect(refineCost(g)).toBeGreaterThan(plain);
+    const kept = g.rolls.damage, cost = refineCost(g);
+    act(w, { type: 'refine' });
+    expect(p.gems).toBe(100000 - cost);
+    run(w, {}, Math.ceil(GEAR_TUNING.refineTime * 60) + 2);
+    expect(g.rolls.damage).toBe(kept);
+    expect(w.run.refines).toBe(1);
+  });
+  it('a breakthrough raises the rarity, never makes a line worse, and restores the weapon', () => {
+    const g = makeGear(1, 'sword', 1, new Rng(2));
+    g.durability = 5;
+    const before = { ...g.rolls };
+    applyRefine(g, rollRefine(g, new Rng(3), true));
+    expect(g.rarity).toBe(2);
+    expect(g.breakthroughs).toBe(1);
+    expect(g.durability).toBe(GEAR_TUNING.maxDurability);
+    for (const k of weaponsData.STAT_LINES) expect(g.rolls[k]).toBeGreaterThanOrEqual(before[k]);
+    toggleSeal(g, 'slot', 0);
+    expect(g.lockSlots[0]).toBe(true);
+  });
+});
+
+describe('V2: robes, boots and their arts', () => {
+  const arena = () => { const w = openArena(); const p = w.players[0]; p.invuln = 0; return { w, p }; };
+  const hitFor = (w: World, dmg: number) => {
+    const p = w.players[0], before = p.hp;
+    p.invuln = 0;
+    w.projectiles.push({ id: w.nextId++, kind: 'bolt', look: 'fireball', spin: false, fromPlayer: false, ownerId: -1, x: p.x, y: p.y, vx: 0, vy: 0, damage: dmg, radius: 6, life: 1, pierce: 0, bounces: 0, charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', effectTime: 0, leave: 0, unblockable: true, parried: false, hit: [], dead: false });
+    run(w);
+    return before - p.hp;
+  };
+  it('armour takes a share off every hit; rarer is better; broken is half as good', () => {
+    const { w, p } = arena();
+    const bare = hitFor(w, 40);
+    p.robe = makeArmor(w.nextId++, 'battle', 0);
+    const grey = hitFor(w, 40);
+    expect(grey).toBeLessThan(bare);
+    p.hp = p.maxHp;
+    p.robe = makeArmor(w.nextId++, 'battle', 5);
+    const rare = hitFor(w, 40);
+    expect(rare).toBeLessThan(grey);
+    expect(armorStats(p.robe).armor).toBeGreaterThan(armorStats(makeArmor(1, 'battle', 0)).armor);
+    const whole = armorStats(p.robe).armor;
+    p.robe.durability = 0;
+    expect(armorStats(p.robe).armor).toBeCloseTo(whole * ARMOR_TUNING.brokenMult);
+    // never more than the cap
+    p.robe = makeArmor(w.nextId++, 'battle', RARITIES.length - 1); p.robe.roll = 50;
+    expect(wornStats(p).armor).toBe(ARMOR_TUNING.cap);
+  });
+  it('a robe carries one extra stat; boots carry speed', () => {
+    const { w, p } = arena();
+    const baseHp = p.maxHp;
+    const robe = makeArmor(w.nextId++, 'daoist', 3); robe.stat = 'health';
+    p.x = w.floor.spawn.x; p.y = w.floor.spawn.y;
+    w.pickups.push({ id: w.nextId++, kind: 'armor', x: p.x, y: p.y, vx: 0, vy: 0, value: 0, armor: robe, age: 0, dead: false });
+    run(w, { interact: true });
+    expect(p.robe).toBe(robe);
+    expect(p.maxHp).toBeGreaterThan(baseHp);
+    for (const stat of ['speed', 'damage', 'crit', 'regen'] as const) { robe.stat = stat; expect(wornStats(p)[stat]).toBeGreaterThan(0); }
+    // boots: walk further in the same time
+    const walk = () => { const x0 = p.x; run(w, { moveX: 1 }, 30); const d = p.x - x0; p.x = x0; return d; };
+    robe.stat = 'health';
+    const slow = walk();
+    p.boots = makeArmor(w.nextId++, 'sandals', 4);
+    expect(walk()).toBeGreaterThan(slow * 1.05);
+    // picking up another robe drops the one you had on
+    const other = makeArmor(w.nextId++, 'silk', 1);
+    w.pickups.push({ id: w.nextId++, kind: 'armor', x: p.x, y: p.y, vx: 0, vy: 0, value: 0, armor: other, age: 0, dead: false });
+    run(w, { interact: true });
+    expect(p.robe).toBe(other);
+    expect(w.pickups.some((k) => k.armor === robe && !k.dead)).toBe(true);
+  });
+  it('Frost Seal freezes everything near you for 2.5 seconds, but not guardians', () => {
+    const { w, p } = arena();
+    p.robe = makeArmor(w.nextId++, 'daoist', 2); p.robe.art = 'frost';
+    const near = spawnEnemy(w, 'imp', p.x + 100, p.y, 1), far = spawnEnemy(w, 'imp', p.x + 900, p.y, 1);
+    const boss = spawnEnemy(w, 'chieftain', p.x - 120, p.y, 1);
+    run(w, { art: true });
+    expect(ARTS.frost.time).toBe(2.5);
+    expect(near.frozenT).toBeGreaterThan(2.4);
+    expect(far.frozenT).toBe(0);
+    expect(boss.frozenT).toBe(0);
+    const at = { x: near.x, y: near.y };
+    run(w, {}, 120);
+    expect(near.x).toBe(at.x); expect(near.y).toBe(at.y);
+    run(w, {}, 40);
+    expect(near.frozenT).toBeLessThanOrEqual(0);
+    // it needs time to gather again
+    expect(p.artCd).toBeGreaterThan(0);
+    near.frozenT = 0;
+    run(w, { art: true });
+    expect(near.frozenT).toBeLessThanOrEqual(0);
+  });
+  it('Fire Blast burns everything near you', () => {
+    const { w, p } = arena();
+    p.robe = makeArmor(w.nextId++, 'daoist', 2); p.robe.art = 'fire';
+    const near = dummy(w, 'brute', 100, 0), far = dummy(w, 'brute', 900, 0);
+    run(w, { art: true });
+    expect(near.hp).toBeLessThan(near.maxHp);
+    expect(far.hp).toBe(far.maxHp);
+  });
+  it('Bone Call raises friendly skeletons that fight for you, grow with your level, and fade', () => {
+    const { w, p } = arena();
+    p.robe = makeArmor(w.nextId++, 'daoist', 2); p.robe.art = 'summon';
+    const foe = dummy(w, 'brute', 120, 0);
+    run(w, { art: true });
+    expect(w.allies.length).toBe(ARTS.summon.count);
+    const weak = w.allies[0].damage;
+    run(w, {}, 60 * 4);
+    expect(foe.hp).toBeLessThan(foe.maxHp);
+    expect(p.hp).toBe(p.maxHp); // they never hurt you
+    run(w, {}, 60 * (ARTS.summon.time! + 1));
+    expect(w.allies.length).toBe(0);
+    p.level = 20; p.artCd = 0;
+    run(w, { art: true });
+    expect(w.allies[0].damage).toBeGreaterThan(weak * 2);
+  });
+  it('boots: Wind Step gives a second dash, Iron Leg a much harder kick', () => {
+    const { w, p } = arena();
+    const dashes = () => { let n = 0; for (let i = 0; i < 3; i++) { const t = p.dashT; run(w, { dash: true, moveX: 1 }); if (p.dashT > t) n++; run(w, {}, 14); } return n; };
+    expect(dashes()).toBe(1);
+    run(w, {}, 300);
+    p.boots = makeArmor(w.nextId++, 'leather', 2); p.boots.art = 'windstep';
+    run(w, {}, 300);
+    expect(dashes()).toBe(2);
+    const kick = (iron: boolean) => {
+      p.boots = makeArmor(w.nextId++, 'leather', 2); p.boots.art = iron ? 'ironleg' : null;
+      p.kickCd = 0; w.enemies = [];
+      const e = dummy(w, 'brute', 0, -40);
+      run(w, { kick: true });
+      return e.maxHp - e.hp;
+    };
+    const plain = kick(false);
+    expect(plain).toBeGreaterThan(0);
+    expect(kick(true)).toBeGreaterThanOrEqual(plain * 1.9);
+  });
+  it('the smith mends robes and boots, storage holds them, and Hard leaves them where you fell', () => {
+    const w = createWorld(6, 'hard');
+    const p = w.players[0];
+    p.robe = makeArmor(w.nextId++, 'silk', 2); p.boots = makeArmor(w.nextId++, 'iron', 2);
+    const robe = p.robe, boots = p.boots;
+    open(w, 'storage'); act(w, { type: 'store', slot: 'robe' });
+    expect(p.robe).toBeNull();
+    expect(w.run.storage).toContain(robe);
+    act(w, { type: 'take', index: 0 });
+    expect(p.robe).toBe(robe);
+    enterTower(w, 0, 1); p.x += 200; p.y -= 100;
+    die(w);
+    expect(p.robe).toBeNull(); expect(p.boots).toBeNull();
+    expect(w.pickups.filter((k) => k.keep && k.armor).map((k) => k.armor)).toEqual(expect.arrayContaining([robe, boots]));
+    expect(robe.durability).toBe(GEAR_TUNING.maxDurability - DIFFICULTIES.hard.durabilityLoss);
+    const w2 = fromSave(toSave(w), 2)!;
+    expect(w2.pickups.filter((k) => k.keep && k.armor).length).toBe(2);
+    // back in town with them on: the smith charges for them too
+    p.robe = robe;
+    w.loc = { kind: 'town' }; enterTower(w, 0, 0);
+    expect(repairCost(p)).toBeGreaterThan(0);
+  });
+  it('the shop sells a robe and boots; buying one puts it on', () => {
+    const w = createWorld(1, 'normal');
+    const p = w.players[0];
+    p.gems = 100000;
+    const i = w.run.shop.findIndex((e) => isArmor(e.item) && e.item.slot === 'robe');
+    expect(i).toBeGreaterThanOrEqual(0);
+    expect(w.run.shop.some((e) => isArmor(e.item) && e.item.slot === 'boots')).toBe(true);
+    const robe = w.run.shop[i].item;
+    open(w, 'shop'); act(w, { type: 'buy', index: i });
+    expect(p.robe).toBe(robe);
+  });
+  it('arts are occasional, and more likely on rarer pieces', () => {
+    const rng = new Rng(5);
+    const share = (rarity: number) => { let n = 0; for (let i = 0; i < 2000; i++) if (makeArmor(i, i % 2 ? 'daoist' : 'leather', rarity, rng).art) n++; return n / 2000; };
+    const low = share(0), high = share(6);
+    expect(low).toBeGreaterThan(0.05); expect(low).toBeLessThan(0.25);
+    expect(high).toBeGreaterThan(low * 2);
+    for (let i = 0; i < 200; i++) {
+      const robe = makeArmor(i, 'silk', 5, rng), boots = makeArmor(i, 'iron', 5, rng);
+      if (robe.art) expect(ARTS[robe.art].slot).toBe('robe');
+      if (boots.art) expect(ARTS[boots.art].slot).toBe('boots');
+      expect(robe.stat).not.toBeNull();
+    }
+  });
+});
+
+describe('the furnace: robes and boots, and repairs (owner, 2026-12-18)', () => {
+  const burn = (w: World) => run(w, {}, Math.ceil(GEAR_TUNING.refineTime * 60) + 2);
+  it('a refining with nothing sealed makes a weapon whole again; with a seal it does not', () => {
+    const w = createWorld(3, 'normal'), p = w.players[0];
+    p.weapon = makeGear(w.nextId++, 'bow', 3, new Rng(9));
+    p.gems = 100000;
+    const g = p.weapon;
+    g.durability = 12;
+    open(w, 'furnace');
+    act(w, { type: 'seal', what: 'line', index: 0 });
+    act(w, { type: 'refine' }); burn(w);
+    if (g.breakthroughs === 0) expect(g.durability).toBe(12);
+    g.durability = 12;
+    act(w, { type: 'seal', what: 'line', index: 0 });
+    act(w, { type: 'refine' }); burn(w);
+    expect(g.durability).toBe(GEAR_TUNING.maxDurability);
+  });
+  it('a robe or boots can go in the furnace: re-rolled, repaired, and seals keep what you sealed', () => {
+    const w = createWorld(3, 'normal'), p = w.players[0];
+    p.gems = 1000000;
+    p.robe = makeArmor(w.nextId++, 'battle', 3, new Rng(2));
+    p.boots = makeArmor(w.nextId++, Object.values(armorData.ARMOR_BASES).find((b) => b.slot === 'boots')!.id, 2, new Rng(3));
+    const robe = p.robe, boots = p.boots, weapon = JSON.stringify(p.weapon);
+    robe.durability = 0; boots.durability = 30;
+    open(w, 'furnace');
+    act(w, { type: 'furnaceItem', item: 'robe' });
+    const cost = refineCostOf(robe), gems = p.gems;
+    const seen = new Set<string>();
+    for (let i = 0; i < 12; i++) { act(w, { type: 'refine' }); burn(w); seen.add(`${robe.roll}/${robe.stat}/${robe.statRoll}/${robe.art}`); }
+    expect(seen.size).toBeGreaterThan(6);
+    expect(p.gems).toBeLessThanOrEqual(gems - cost * 12);
+    expect(robe.durability).toBe(GEAR_TUNING.maxDurability);
+    expect(JSON.stringify(p.weapon)).toBe(weapon);
+    expect(w.run.refines).toBe(12);
+    // seal the stat: it stays, it costs more, and there is no repair
+    act(w, { type: 'seal', what: 'line', index: 1 });
+    expect(armorSeals(robe)).toBe(1);
+    expect(refineCostOf(robe)).toBeGreaterThan(refineCostOf({ ...robe, locks: [] }));
+    const kept = [robe.stat, robe.statRoll], rarity = robe.rarity;
+    robe.durability = 40;
+    for (let i = 0; i < 6; i++) { act(w, { type: 'refine' }); burn(w); if (robe.rarity === rarity) expect([robe.stat, robe.statRoll]).toEqual(kept); }
+    if (robe.rarity === rarity) expect(robe.durability).toBe(40);
+    // boots have no stat to seal
+    act(w, { type: 'furnaceItem', item: 'boots' });
+    act(w, { type: 'seal', what: 'line', index: 1 });
+    expect(armorSeals(boots)).toBe(0);
+    act(w, { type: 'refine' }); burn(w);
+    expect(boots.durability).toBe(GEAR_TUNING.maxDurability);
+    expect(boots.stat).toBeNull();
+    // a wrecked robe that survives a save keeps its seals
+    const w2 = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 1)!;
+    expect(w2.players[0].robe!.locks).toEqual(['stat']);
+  });
+  it('a breakthrough on a robe raises its rarity and never makes it worse', () => {
+    for (let seed = 1; seed < 30; seed++) {
+      const a = makeArmor(1, 'battle', 2, new Rng(seed));
+      const before = { ...a };
+      applyArmorRefine(a, rollArmorRefine(a, new Rng(seed * 7), true));
+      expect(a.rarity).toBe(3);
+      expect(a.roll).toBeGreaterThanOrEqual(before.roll);
+      if (before.art) expect(a.art).toBeTruthy();
+      expect(a.breakthroughs).toBe(1);
+    }
+  });
+});
+
+describe('weapons are made of a list of parts (owner, 2026-12-19); step 1: nothing a player can see changes', () => {
+  it('a new weapon has its kind\'s parts, all of the weapon\'s rarity, and fights exactly as one without parts', () => {
+    for (const id of Object.keys(WEAPON_BASES)) for (const rarity of [0, 2, 5]) {
+      const g = makeGear(1, id, rarity, new Rng(7 + rarity));
+      expect(partsOf(g).map((q) => q.slot), id).toEqual(PART_SLOTS[WEAPON_BASES[id].melee ? 'melee' : 'ranged'].map((s) => s.slot));
+      expect(g.parts!.every((q) => q.rarity === rarity && q.pulls === 0), id).toBe(true);
+      const old = JSON.parse(JSON.stringify(g)); delete old.parts;
+      expect(effectiveStats(old), id).toEqual(effectiveStats(g));
+      expect(partsOf(old), id).toEqual(g.parts);
+    }
+    // every stat line is carried by exactly one part
+    for (const kind of ['melee', 'ranged'] as const) expect(PART_SLOTS[kind].flatMap((s) => s.lines).sort()).toEqual([...STAT_LINES].sort());
+  });
+
+  it('a part\'s own rarity is what multiplies the lines it carries, and only those', () => {
+    const g = makeGear(1, 'dart', 1), base = effectiveStats(g);
+    g.parts![0].rarity = 5;
+    const strong = effectiveStats(g);
+    expect(strong.damage).toBeCloseTo(base.damage * RARITIES[5].statMult / RARITIES[1].statMult, 6);
+    expect(strong.fireRate).toBe(base.fireRate);
+    expect(strong.magSize).toBe(base.magSize);
+    g.parts![1].rarity = 5;
+    expect(effectiveStats(g).fireRate).toBeGreaterThan(base.fireRate);
+    // a list of any length is fine: a part nobody knows changes nothing, a missing one falls back to the weapon's rarity
+    g.parts!.push({ slot: 'tassel', rarity: 6, land: null, pulls: 0 });
+    expect(effectiveStats(g).damage).toBe(strong.damage);
+    g.parts = [g.parts![2]];
+    expect(effectiveStats(g).damage).toBeCloseTo(base.damage, 6);
+  });
+
+  it('a found weapon rolls each part\'s rarity on its own; it is named by the average; it remembers its land', () => {
+    const rng = new Rng(11);
+    let mixed = 0;
+    for (let i = 0; i < 300; i++) {
+      const g = rollGear(i + 1, rng, 2, 4, 'swamp');
+      const rs = g.parts!.map((q) => q.rarity);
+      expect(rs.every((r) => r >= 0 && r <= 4)).toBe(true); // the floor's cap holds for every part
+      expect(g.rarity).toBe(Math.round(rs.reduce((s, r) => s + r, 0) / rs.length));
+      expect(g.parts!.every((q) => q.land === 'swamp')).toBe(true);
+      expect(g.slots.length).toBe(RARITIES[g.rarity].slots);
+      expect(g.mag).toBe(effectiveStats(g).magSize);
+      if (new Set(rs).size > 1) mixed++;
+    }
+    expect(mixed).toBeGreaterThan(100);
+    expect(overallRarity([{ slot: 'a', rarity: 0, land: null, pulls: 0 }, { slot: 'b', rarity: 2, land: null, pulls: 0 }, { slot: 'c', rarity: 6, land: null, pulls: 0 }])).toBe(3);
+    // a breakthrough at the furnace still raises the weapon a tier, parts and all
+    const g = makeGear(1, 'sword', 2);
+    g.parts = [{ slot: 'blade', rarity: 4, land: null, pulls: 0 }, { slot: 'hilt', rarity: 2, land: null, pulls: 0 }, { slot: 'handle', rarity: 0, land: null, pulls: 0 }];
+    applyRefine(g, { ...rollRefine(g, new Rng(1)), breakthrough: true, newRarity: 3 });
+    expect(g.parts.map((q) => q.rarity)).toEqual([5, 3, 1]);
+    expect(g.rarity).toBe(3);
+  });
+
+  it('parts are saved; a weapon saved before there were parts loads and fights as it did; nonsense is dropped', () => {
+    const w = createWorld(3, 'normal'), p = w.players[0];
+    p.weapon = makeGear(9001, 'sword', 3, new Rng(2)); p.weapon.parts![0].rarity = 5;
+    const want = effectiveStats(p.weapon);
+    const data = JSON.parse(JSON.stringify(toSave(w)));
+    expect(effectiveStats(fromSave(migrate(data)!, 1)!.players[0].weapon!)).toEqual(want);
+    delete data.run.players[0].weapon.parts;
+    const old = fromSave(migrate(data)!, 1)!.players[0].weapon!;
+    expect(old.parts).toBeUndefined();
+    expect(effectiveStats(old).damage).toBeCloseTo(want.damage * RARITIES[3].statMult / RARITIES[5].statMult, 6);
+    data.run.players[0].weapon.parts = [{ slot: 'blade', rarity: 99, land: null, pulls: 0 }];
+    expect(fromSave(migrate(data)!, 1)!.players[0].weapon!.parts).toBeUndefined();
+  });
+});
+
+describe('the slot machine\'s rules: lock reels, spin the rest (owner, 2026-12-19)', () => {
+  const mixed = () => { const g = makeGear(1, 'sword', 2, new Rng(4)); g.parts = [{ slot: 'blade', rarity: 3, land: null, pulls: 0 }, { slot: 'hilt', rarity: 2, land: null, pulls: 0 }, { slot: 'handle', rarity: 1, land: null, pulls: 0 }]; return g; };
+
+  it('the price goes by the reels that spin; a locked part is never touched', () => {
+    const g = mixed();
+    const all = spinCost(g, [false, false, false]);
+    expect(spinCost(g, [true, false, false]) + spinCost(g, [false, true, true])).toBeCloseTo(all, -1);
+    expect(spinCost(g, [true, true, true])).toBe(0);
+    expect(spinCost(g, [false, true, true])).toBeGreaterThan(spinCost(g, [true, true, false])); // a rarer part costs more to spin
+    const rng = new Rng(9);
+    for (let i = 0; i < 200; i++) {
+      const before = JSON.parse(JSON.stringify(g));
+      const r = rollSpin(g, [true, false, true], rng);
+      expect(r.landings[0]).toBe('locked'); expect(r.landings[2]).toBe('locked');
+      expect(r.jackpot).toBe(false); expect(r.repair).toBe(false);
+      applySpin(g, r);
+      expect(g.parts![0]).toEqual(before.parts[0]);
+      expect(g.parts![2]).toEqual(before.parts[2]);
+      expect(g.rolls.damage).toBe(before.rolls.damage); // the blade's line
+      expect(g.rolls.magSize).toBe(before.rolls.magSize); // the handle's lines
+      expect(g.parts![1].pulls).toBe(before.parts[1].pulls + 1);
+      expect(Math.abs(g.parts![1].rarity - before.parts[1].rarity)).toBeLessThanOrEqual(1);
+      expect(g.rarity).toBe(overallRarity(g.parts!));
+      expect(g.slots.length).toBeGreaterThanOrEqual(before.slots.length);
+    }
+  });
+
+  it('a part can come up better or worse; worse is rare at first, grows with pulls, and falls again with use', () => {
+    const q = { slot: 'blade', rarity: 3, land: null, pulls: 0 };
+    expect(downChance(q)).toBe(MACHINE.downBase);
+    expect(downChance({ ...q, pulls: 5 })).toBeCloseTo(MACHINE.downBase + 5 * MACHINE.downPerPull, 6);
+    expect(downChance({ ...q, pulls: 999 })).toBe(MACHINE.downMax);
+    expect(downChance({ ...q, rarity: 0, pulls: 9 })).toBe(0); // nothing below grey
+    expect(upChance({ ...q, rarity: RARITIES.length - 1 })).toBe(0); // nothing above the top
+    expect(upChance({ ...q, rarity: 0 })).toBeGreaterThan(upChance(q));
+    // the dice really are those chances
+    const rng = new Rng(21); let up = 0, down = 0; const n = 4000;
+    for (let i = 0; i < n; i++) { const g = mixed(); g.parts![0].pulls = 5; const l = rollSpin(g, [false, true, true], rng).landings[0]; if (l === 'up') up++; if (l === 'down') down++; }
+    expect(up / n).toBeCloseTo(upChance({ ...q, pulls: 5 }), 1);
+    expect(down / n).toBeCloseTo(downChance({ ...q, pulls: 5 }), 1);
+    // use: landed hits forget pulls
+    const w = createWorld(5, 'normal'), p = w.players[0];
+    p.weapon = mixed(); p.weapon.parts![0].pulls = 2;
+    for (let i = 0; i < MACHINE.restHits; i++) practise(w, p, p.weapon, false);
+    expect(p.weapon.parts![0].pulls).toBeCloseTo(1, 6);
+    for (let i = 0; i < MACHINE.restHits * 3; i++) practise(w, p, p.weapon, false);
+    expect(p.weapon.parts![0].pulls).toBe(0);
+  });
+
+  it('every reel spinning and every one coming up better is the jackpot: a breakthrough; nothing locked also mends', () => {
+    const g = mixed(); g.durability = 10;
+    const slots = g.slots.length;
+    applySpin(g, { landings: ['up', 'up', 'up'], rolls: { ...g.rolls }, slots: [...g.slots, 'might'], jackpot: true, repair: true });
+    expect(g.parts!.map((x) => x.rarity)).toEqual([4, 3, 2]);
+    expect(g.rarity).toBe(3);
+    expect(g.breakthroughs).toBe(1);
+    expect(g.slots.length).toBeGreaterThan(slots);
+    expect(g.durability).toBe(GEAR_TUNING.maxDurability);
+    // found by the dice too, and only when nothing is locked
+    const rng = new Rng(3); let jack = 0;
+    for (let i = 0; i < 6000; i++) { const h = makeGear(1, 'dart', 0); const r = rollSpin(h, [false, false, false], rng); expect(r.repair).toBe(true); if (r.jackpot) { jack++; expect(r.landings).toEqual(['up', 'up', 'up']); expect(r.slots.every((s) => s !== null)).toBe(true); } }
+    expect(jack).toBeGreaterThan(0);
+  });
+
+  it('at the furnace: the spin is paid for, counted, and refused with every reel locked or too few gems', () => {
+    const w = createWorld(3, 'normal'), p = w.players[0];
+    p.weapon = mixed(); p.gems = 100000;
+    open(w, 'furnace');
+    const gems = p.gems, refines = w.run.refines, cost = spinCost(p.weapon, [false, true, false]);
+    w.events.length = 0;
+    act(w, { type: 'spin', locked: [false, true, false] });
+    expect(p.gems).toBe(gems - cost);
+    expect(w.run.refines).toBe(refines + 1);
+    expect(w.events.some((e) => e.type === 'spin' && e.landings[1] === 'locked')).toBe(true);
+    act(w, { type: 'spin', locked: [true, true, true] });
+    expect(p.gems).toBe(gems - cost);
+    p.gems = 0; act(w, { type: 'spin', locked: [false, false, false] });
+    expect(w.run.refines).toBe(refines + 1);
+  });
+
+  it('a spin in town is saved at once; a refused spin saves nothing (outside review, 2026-12-20, bug 4)', () => {
+    const w = createWorld(3, 'normal'), p = w.players[0];
+    p.weapon = mixed(); p.gems = 100000;
+    open(w, 'furnace');
+    expect(w.floor.def.kind).not.toBe('fight');
+    w.events.length = 0;
+    act(w, { type: 'spin', locked: [false, true, false] });
+    expect(w.events.some((e) => e.type === 'spin')).toBe(true);
+    expect(w.events.some((e) => e.type === 'save')).toBe(true);
+    // refused: every reel locked, then too few gems
+    w.events.length = 0;
+    act(w, { type: 'spin', locked: [true, true, true] });
+    p.gems = 0; act(w, { type: 'spin', locked: [false, false, false] });
+    expect(w.events.some((e) => e.type === 'spin')).toBe(false);
+    expect(w.events.some((e) => e.type === 'save')).toBe(false);
+  });
+});
+
+describe('a better Handle or Grip does something (outside review, 2026-12-20, bug 2)', () => {
+  /** the numbers a weapon fights with, each turned so that bigger is better */
+  const fighting = (g: ReturnType<typeof makeGear>): Record<string, number> => {
+    const st = effectiveStats(g);
+    return st.melee
+      ? { damage: st.damage, fireRate: st.fireRate, reach: st.reach, knockback: st.knockback, arc: st.arc }
+      : { damage: st.damage, fireRate: st.fireRate, magSize: st.magSize, recharge: 1 / st.reloadTime, knockback: st.knockback };
+  };
+  const plain = (baseId: string, rarities: number[]) => {
+    const g = makeGear(1, baseId, 0);
+    g.slots = g.slots.map(() => null); g.rolls = { damage: 1, fireRate: 1, magSize: 1, reloadTime: 1 };
+    g.parts = partsOf(g).map((q, i) => ({ ...q, rarity: rarities[i] }));
+    return g;
+  };
+
+  it('for every kind of weapon, raising any one part from Grey to Gold makes something better and nothing worse', () => {
+    for (const baseId of Object.keys(WEAPON_BASES)) {
+      const n = partsOf(makeGear(1, baseId, 0)).length;
+      const grey = fighting(plain(baseId, Array(n).fill(0)));
+      for (let i = 0; i < n; i++) {
+        const up = fighting(plain(baseId, Array.from({ length: n }, (_, j) => (j === i ? 4 : 0))));
+        let better = 0;
+        for (const [k, v] of Object.entries(up)) {
+          const was = grey[k];
+          expect(v, `${baseId} part ${i}: ${k}`).toBeGreaterThanOrEqual(was - 1e-9);
+          if (v > was + 1e-9) better++;
+        }
+        expect(better, `${baseId} part ${i} should make something better`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('a weapon with all Grey parts fights exactly as before', () => {
+    for (const [baseId, b] of Object.entries(WEAPON_BASES)) {
+      const n = partsOf(makeGear(1, baseId, 0)).length;
+      const st = effectiveStats(plain(baseId, Array(n).fill(0)));
+      expect(st.reach, baseId).toBe(b.melee?.range ?? 0);
+      expect(st.knockback, baseId).toBe(b.knockback ?? 0);
+      expect(st.reloadTime, baseId).toBe(b.reloadTime);
+    }
+  });
+
+  it('the Handle and the Grip, by the numbers', () => {
+    const t = GEAR_TUNING, gold = RARITIES[4].statMult - 1;
+    const sword = effectiveStats(plain('sword', [0, 0, 4])), sword0 = effectiveStats(plain('sword', [0, 0, 0]));
+    expect(sword.reach / sword0.reach).toBeCloseTo(1 + gold * t.handleReach, 9);
+    expect(sword.knockback / sword0.knockback).toBeCloseTo(1 + gold * t.handleForce, 9);
+    const bow = effectiveStats(plain('bow', [0, 0, 4])), bow0 = effectiveStats(plain('bow', [0, 0, 0]));
+    expect(bow0.reloadTime / bow.reloadTime).toBeCloseTo(1 + gold * t.gripRecharge, 9);
+    expect(bow.knockback).toBe(bow0.knockback); // a ranged weapon's shove is not the Grip's
+  });
+});
+
+describe("an echo's rarity matches its parts (outside review, 2026-12-20, bug 7)", () => {
+  it('the echo of a weapon of mixed parts takes the average of its lowered parts', () => {
+    // the review's example: Grey, Red, Gold says Orange overall (2.33 rounds to 2); its echo's parts are Grey, Blue, Orange, which average Blue
+    const g = makeGear(1, 'sword', 2);
+    g.parts = partsOf(g).map((q, i) => ({ ...q, rarity: [0, 3, 4][i] }));
+    g.rarity = overallRarity(g.parts); g.aff = 120; g.parts[1].pulls = 3;
+    const c = echoOf(g, 2) as typeof g;
+    expect(c.parts!.map((q) => q.rarity)).toEqual([0, 1, 2]);
+    expect(c.rarity).toBe(overallRarity(c.parts!));
+    expect(c.slots.length).toBe(Math.max(1, RARITIES[c.rarity].slots));
+    // its bond and its pulls are left as they were (a question for the owner)
+    expect(c.aff).toBe(120);
+    expect(c.parts![1].pulls).toBe(3);
+    // and many more
+    const rng = new Rng(11);
+    for (let i = 0; i < 300; i++) {
+      const h = rollGear(i, rng);
+      h.parts = h.parts!.map((q) => ({ ...q, rarity: rng.int(0, raritiesData.RARITY_MAX) }));
+      h.rarity = overallRarity(h.parts);
+      const e = echoOf(h, 9999) as typeof h;
+      expect(e.rarity).toBe(overallRarity(e.parts!));
+      expect(e.slots.length).toBe(Math.min(h.slots.length, Math.max(1, RARITIES[e.rarity].slots))); // (an echo only ever cuts slots)
+    }
+  });
+
+  it('the echo of a weapon without parts is as before: two tiers down', () => {
+    const g = makeGear(1, 'bow', 5);
+    delete g.parts;
+    const c = echoOf(g, 2) as typeof g;
+    expect(c.parts).toBeUndefined();
+    expect(c.rarity).toBe(5 - ARMOR_TUNING.echoTiers);
+    expect(c.slots.length).toBe(Math.max(1, RARITIES[c.rarity].slots));
+  });
+});
+
+describe("Iron Leg's longer kick reaches trees and stones too (outside review, 2026-12-20, bug 9)", () => {
+  /** a tower floor, the player straight below a fruit tree that stands alone, between the plain kick's reach and Iron Leg's */
+  const atTree = (iron: boolean) => {
+    const w = openArena(5), p = w.players[0];
+    w.enemies = [];
+    const all = w.floor.props.filter((q) => q.kind === 'decor');
+    const t = all.find((q) => q.fruit && !all.some((o) => o !== q && Math.hypot(o.x - q.x, o.y - q.y) < 200))!;
+    expect(t).toBeTruthy();
+    const k = UNARMED.kick, plain = k.range + 24, longer = k.range * ARMOR_TUNING.ironlegRange + 24;
+    expect(longer).toBeGreaterThan(plain + 10);
+    p.x = t.x; p.y = t.y + (plain + longer) / 2; p.kickCd = 0; p.invuln = 99;
+    p.boots = makeArmor(w.nextId++, 'leather', 2); p.boots.art = iron ? 'ironleg' : null;
+    run(w, { kick: true }); // (the helper aims straight up, at the tree)
+    return t;
+  };
+
+  it('with Iron Leg boots a tree just past the plain kick is shaken; without them it is not', () => {
+    const shaken = atTree(true);
+    expect(shaken.open).toBe(true);
+    expect(shaken.fruit).toBeFalsy();
+    const missed = atTree(false);
+    expect(missed.open).toBeFalsy();
+    expect(missed.fruit).toBe(true);
+  });
+});

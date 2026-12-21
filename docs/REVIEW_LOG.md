@@ -473,4 +473,25 @@ To see the payment itself and not only the shut door, a throwaway probe (deleted
 
 **Checked:** 191 tests, build, browser check passed (world 940611123: demons, spire, undead, swamp, spiders; it saves, reloads and continues). Nothing on screen changed.
 
-**Not checked:** a trait that exists but does not fit the weapon (a melee-only trait on a ranged weapon); that is not new and was left alone. A menu opened on such a loaded weapon in the browser (the rules test shows the name can no longer reach a menu).
+**Not checked:** a trait that exists but does not fit the weapon (a melee-only trait on a ranged weapon); that is not new and was left alone. A menu opened on such a loaded weapon in the browser (the rules test shows the name can no longer reach a menu). Published (`66a58ff`, run succeeded); the beta's script (`index-DSJVnilL.js`) empties unknown traits when it loads a weapon.
+
+---
+
+## Task 23: the rules tests split into files by subject (2026-12-21, Opus)
+
+**Why:** `tests/sim.test.ts` had grown to 3,900 lines in one file, so its tests could not run side by side, and it had already timed out one publish.
+
+**Changed (tests only; no test changed, added or removed):**
+- `tests/helpers.ts`: what the blocks share, exactly as it was (`FLOOR_TEST_TIME`, `run`, `act`, `open`, `clearFloor`, `usePortal`, `clearSegment`, `dummy`, `openArena`, `die`), now exported.
+- Seven files, each holding whole `describe` blocks in their old order: `core.test.ts` (starting, the overworld, combat, death, the 2026-12-18 fixes, no casino, sword cuts, how melee swings, one press counts once; 9 blocks), `save.test.ts` (saving, old saves, test rules and seeds, unknown traits; 4), `heaven.test.ts` (ascension and the Heavenly Realm, the true form, your house and look; 3), `floors.test.ts` (the tower, chests and champions, key areas, lands and guardians, the hidden market, rich ground, the emptied vault; 7), `gear-machine.test.ts` (the furnace, robes and boots, parts, the slot machine, Handle and Grip, echoes, Iron Leg; 8), `stage2.test.ts` (the menu toolkit, gathering, the belt and workbench, the way back down, monster blood, one blood at a time, puzzle rooms, elder blood, Demon Form's fire; 9), `mastery.test.ts` (proficiency and skills, Fire Lotus; 2). `tests/sim.test.ts` is gone.
+- Done by a script (kept out of the repo), not by hand: it moved each top-level block with any comment lines right above it, and gave each file only the imports its blocks use. Its first run dropped two imports that were used only after `...` (`...emptyInput()`, `...STAT_LINES`), which the build's type check caught; the original file was put back from git and the split redone with that fixed.
+- `CLAUDE.md` (the `tests/` line), `docs/HOW_IT_WORKS.md` (the code table) and the Part 3 note in `docs/HANDOFF_TASKS.md` name the new files. Older entries in this log keep the old file name: they are a record of what was true then.
+
+**Shown to be the same:**
+- Tests: **191 before, 191 after** (`npm test`; 188 rules tests + the automated player's 3). 188 `it(` calls in the old file, 188 in the new ones.
+- Every line: the old file's blocks (from git) and the new files' bodies have the same 3,678 non-blank lines (compared as sorted lists), and the same 42 `describe` blocks.
+- Build (type-checks the tests) passed; browser check passed (world 729646123: demons, spire, spiders, undead, swamp; it does not run these files, so it only shows the game is untouched).
+
+**Running times (this machine):** the rules tests alone took **19.3 s** in one file and take **12.4 s** in seven. The whole `npm test` stays about **2 minutes** (123.6 s before, 120.9 s after), because the automated player's file alone takes that long, and it already ran beside the rules before. On GitHub's machine the gain should be similar for the rules; not measured there.
+
+**Not checked:** that every block sits in the file a reader would look in first (a judgment, written out above). The order of blocks *between* files no longer matters (each file starts from its own fresh worlds); nothing in the blocks depended on an earlier block, as all 191 pass.
