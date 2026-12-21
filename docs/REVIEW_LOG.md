@@ -492,6 +492,25 @@ To see the payment itself and not only the shut door, a throwaway probe (deleted
 - Every line: the old file's blocks (from git) and the new files' bodies have the same 3,678 non-blank lines (compared as sorted lists), and the same 42 `describe` blocks.
 - Build (type-checks the tests) passed; browser check passed (world 729646123: demons, spire, spiders, undead, swamp; it does not run these files, so it only shows the game is untouched).
 
-**Running times (this machine):** the rules tests alone took **19.3 s** in one file and take **12.4 s** in seven. The whole `npm test` stays about **2 minutes** (123.6 s before, 120.9 s after), because the automated player's file alone takes that long, and it already ran beside the rules before. On GitHub's machine the gain should be similar for the rules; not measured there.
+**Running times (this machine):** the rules tests alone took **19.3 s** in one file and take **12.4 s** in seven. The whole `npm test` stays about **2 minutes** (123.6 s before, 120.9 s after), because the automated player's file alone takes that long, and it already ran beside the rules before. On GitHub's machine, the publish's `npm test` step took **104 s** after the split (`2a68ca7`), against 134 to 160 s for the three publishes before it (`4eda845`, `48574be`, `66a58ff`). Published (`2a68ca7`, run succeeded, so the seven files also pass on GitHub's machine); the game itself did not change, so there is nothing new to find on the beta.
 
 **Not checked:** that every block sits in the file a reader would look in first (a judgment, written out above). The order of blocks *between* files no longer matters (each file starts from its own fresh worlds); nothing in the blocks depended on an earlier block, as all 191 pass.
+
+---
+
+## Task 24: the browser check in parts (2026-12-21, Opus)
+
+**Changed (`scripts/browser-check.mjs` only, and a working note in `CLAUDE.md`):**
+- `DST_ONLY=<part>` beside `DST_SEED`, read at the top. Five parts can be played alone: `title` (the overworld and its services, the machine, the house, saving and continuing), `machine` (the slot machine only), `floor` (the first land's first floor: key areas, gathering, the test rules, the fights, the arts, chests, the champion and the vault), `stage2` (the hidden market, the way back down, blood and forms, the weapon skill, dagger stamina, fruit trees, awareness, rich ground, the map hints, the four puzzle rooms) and `lands` (all five lands to the last ruler). Each part is one of the script's own sections, kept whole; the machine is a few lines inside the overworld section, so it is both its own part and part of `title`.
+- **Not alone yet:** `heaven` (ascension to the new life on Hard) and `death` (the three deaths). They lean on the whole climb: the ascension check wants the house's 9 pieces from the overworld part and an ascended life; the Hard death wants the echo the new life carries. Setting all of that up by hand would mean writing a second copy of those steps, which is the "large rewrite" the task says to leave. Asking for them prints that they cannot be played alone yet, with the list.
+- Every run still plays the title screen and the new game first (about 10 s). Then, when one part is played alone, it is given what the parts before it would have left, through the test hooks: `machine` gets 5,000 gems; `floor` a plain robe and plain boots (a robe found on the ground must have one to drop); `stage2` the "cannot die" switch; `lands` the switch and the first floor. No check was changed or loosened.
+- A part run prints first and last that it was one part only and that a part is not enough before a push; a failure names the part and gives the command to replay it (`DST_ONLY=... DST_SEED=...`). An unknown name stops before anything is built, with the list of names.
+- Seven small helpers (`face`, `areaOf`, `toArea`, `emptyArea`, `areaIs`, `click`, `nearPack`) moved up beside the others, word for word, so a part played alone has them. Each section is wrapped in an `if` for its part, left at its old indent so the change reads as a few added lines. A small script listed every name declared inside one part and used after it: none (the matches were comments, parameters and fresh locals of the same name).
+
+**Shown to be the same with no `DST_ONLY`:** the whole check on world 729646123 (task 23's world) passed, and gave the **same 207 screenshot names, in the same order**, as task 23's run before the change.
+
+**Each part alone (world 729646123), all passed:** `title` 51 s (38 screenshots), `machine` 18 s (13), `floor` 49 s (37), `stage2` 106 s (54), `lands` 190 s (76); each time includes building the check copy of the game. The whole check takes about 10 minutes. `DST_ONLY=nonsense` and `DST_ONLY=heaven` stopped with the list and exit code 1.
+
+**Also:** 191 tests and the build passed (no game change).
+
+**Not checked:** a part played alone on other worlds than 729646123 (the whole check has played many; the setups are small). That a part run *fails* when one of its checks fails (the same `check` as the whole run; not forced).

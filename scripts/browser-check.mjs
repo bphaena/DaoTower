@@ -10,6 +10,9 @@
 // to repeat a failure), give that seed:  DST_SEED=100007123 npm run check:browser  (Git Bash; up to 9 digits).
 // The same seed gives the same lands in the same order and the same floors; the play itself is timed by the clock, so
 // fights and drops can still go differently from one run to the next.
+// To play one part only (quicker, while working on it):  DST_ONLY=floor npm run check:browser  (the names are in PARTS
+// below). It starts a new game at the title screen, sets up what the earlier parts would have left behind, and plays
+// only that part. A part is not enough before a push: the whole check is.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
 import { chromium } from 'playwright-core';
@@ -20,7 +23,33 @@ const PORT = 4179;
 const SEED_ASKED = process.env.DST_SEED;
 if (SEED_ASKED !== undefined && !/^[1-9][0-9]{0,8}$/.test(SEED_ASKED)) { console.error(`DST_SEED must be a whole number from 1 to 999999999, not "${SEED_ASKED}"`); process.exit(1); }
 const typedSeed = SEED_ASKED ?? String(100000 + Math.floor(Math.random() * 899999)) + '123';
-console.log(`World seed: ${typedSeed}${SEED_ASKED ? ' (asked for)' : ''}.  To play this world again:  DST_SEED=${typedSeed} npm run check:browser`);
+// one part only (handoff task 24, 2026-12-21). With no DST_ONLY every part is played, exactly as before. The title
+// screen and the new game are played in every run; then each part, in this order:
+const PARTS = {
+  title: 'the overworld and every service in it, the slot machine, your house, and saving (close the browser, continue)',
+  machine: 'the slot machine at the furnace (lock a reel, spin)',
+  floor: "the first land's first floor: its key areas, gathering, the test rules, fights, dashing, parrying, fists, a sword, robes and boots and their arts, chests, the champion and the vault",
+  stage2: 'the hidden market, the way back down, monster blood and forms, the weapon skill, dagger stamina, fruit trees, awareness, rich ground, the hints under the map, all four puzzle rooms',
+  lands: 'all five lands and every guardian, to the last ruler',
+};
+// these need the whole climb before them (the house you furnished, the life you ascended, the echo you carry), so they
+// cannot be played alone yet
+const NOT_ALONE = {
+  heaven: 'ascension, the Heavenly Realm, the altar, going back to the world you left, a new life on Hard',
+  death: 'a death on Hard, Normal and Hardcore',
+};
+const ONLY = process.env.DST_ONLY;
+if (ONLY !== undefined && !Object.prototype.hasOwnProperty.call(PARTS, ONLY)) {
+  const list = Object.entries(PARTS).map(([k, v]) => `  ${k}: ${v}`).join('\n');
+  const later = Object.entries(NOT_ALONE).map(([k, v]) => `  ${k}: ${v}`).join('\n');
+  console.error(`${Object.prototype.hasOwnProperty.call(NOT_ALONE, ONLY) ? `The part "${ONLY}" cannot be played alone yet.` : `There is no part called "${ONLY}".`} The parts that can be played alone (DST_ONLY=<name>):\n${list}\nPlayed only in the whole check:\n${later}`);
+  process.exit(1);
+}
+/** should this part be played? (all of them when no part was asked for) */
+const part = (name) => ONLY === undefined || ONLY === name;
+const ALONE = ONLY !== undefined; // (playing one part only: set up what the parts before it would have left)
+if (ALONE) console.log(`PLAYING ONE PART ONLY: "${ONLY}" (${PARTS[ONLY]}). A part is not enough before a push: run the whole check.`);
+console.log(`World seed: ${typedSeed}${SEED_ASKED ? ' (asked for)' : ''}.  To play this world again:  ${ALONE ? `DST_ONLY=${ONLY} ` : ''}DST_SEED=${typedSeed} npm run check:browser`);
 const URL = `http://localhost:${PORT}/DaoTower/`;
 rmSync('scripts/shots', { recursive: true, force: true });
 mkdirSync('scripts/shots', { recursive: true });
@@ -52,6 +81,17 @@ try {
   const intoRoom = () => world((w) => { const b = w.floor.bossRoom; const p = w.players[0]; p.x = b.doorX; p.y = b.doorY - 150; });
   const toPortal = () => world((w) => { const q = w.floor.props.find((x) => x.kind === 'portal'); const p = w.players[0]; p.x = q.x; p.y = q.y + 48; });
   const reload = async () => { await page.reload(); await sleep(1800); };
+  // (the helpers below were written beside the step that first used them; they live here so a part played alone has
+  // them too. Handoff task 24, 2026-12-21)
+  const face = async (tx, ty) => { await page.evaluate(`(() => { const p = window.__dst.world().players[0]; p.menu = null; p.x = ${tx - 0.5} * 48; p.y = ${ty + 0.5} * 48; })()`); await page.mouse.move(1100, 345); await sleep(250); };
+  const areaOf = (act) => `w.floor.areas.find((a) => a.activity === '${act}')`;
+  const toArea = (act, dy = 70) => page.evaluate(`(() => { const w = window.__dst.world(), a = ${areaOf(act)}, p = w.players[0]; p.x = a.x; p.y = a.y + ${dy}; })()`);
+  // (the dead about to rise in the undead lands count as the area's enemies too: they go as well, or an arena in the
+  // Grave Wilds never counts as cleared. That failed the check once, 2026-12-20, on a world that began there)
+  const emptyArea = (act) => page.evaluate(`(() => { const w = window.__dst.world(), a = ${areaOf(act)}; for (const e of w.enemies) if (e.area === a.id) e.dead = true; w.floor.risers = w.floor.risers.filter((r) => r.area !== a.id); })()`);
+  const areaIs = (act, state) => page.evaluate(`(() => { const w = window.__dst.world(); return ${areaOf(act)}.state === '${state}'; })()`);
+  const click = async (x, y) => { await page.mouse.move(x, y); await sleep(80); await page.mouse.down(); await sleep(120); await page.mouse.up(); await sleep(200); };
+  const nearPack = (dy) => page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0]; const e = w.enemies.filter((x) => !x.bossRoom && !x.champion).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; p.x = e.x; p.y = e.y + ${dy}; })()`);
 
   await page.goto(URL);
   await page.evaluate('localStorage.clear()');
@@ -78,6 +118,7 @@ try {
   await shot('overworld');
   console.log(`Lands in this world, in order: ${await world((w) => w.run.order.map((i) => ['demons', 'undead', 'swamp', 'spiders', 'spire'][i]).join(', '))}`);
 
+  if (part('title')) { // ======================================== part "title" (DST_ONLY=title)
   // ---------------------------------------------------------------- 3. the overworld: walk about, every service
   await page.keyboard.down('s'); await sleep(900); await page.keyboard.up('s');
   await page.keyboard.down('a'); await sleep(700); await page.keyboard.up('a');
@@ -135,6 +176,9 @@ try {
   await goTo('smith'); await sleep(200); await key('e'); await shot('blacksmith-robe'); await key('1');
   check(await world((w) => w.players[0].robe.durability === 100), 'The blacksmith did not mend the robe');
   await key('e');
+  } // (part "title" goes on after the machine)
+  if (part('title') || part('machine')) { // =================== part "machine" (DST_ONLY=machine; also in "title")
+  if (ALONE && ONLY === 'machine') await world((w) => { w.players[0].gems = 5000; }); // (as the overworld part leaves you)
   // the furnace is a slot machine for weapons: lock a reel, spin the rest, watch them land
   await goTo('furnace'); await sleep(200); await key('e'); await shot('machine'); await key('2'); await shot('machine-locked');
   const partsBefore = await world((w) => (w.players[0].weapon.parts ?? []).map((q) => q.pulls));
@@ -142,10 +186,11 @@ try {
   check(await world((w) => w.run.refines === 1), 'The machine did not spin');
   check(await world(`(w) => { const q = w.players[0].weapon.parts, b = ${JSON.stringify(partsBefore)}; return q.length === 3 && q[0].pulls > (b[0] ?? 0) && q[1].pulls === (b[1] ?? 0) && q[2].pulls > (b[2] ?? 0); }`), 'A spin should turn the free reels and leave the locked one alone');
   await key('t'); await shot('furnace-robe'); await key('e');
+  } // (end of part "machine")
+  if (part('title')) { // ======================================== part "title", its end
 
   // ---------------------------------------------------------------- 2. saving: close the browser, come back, continue
   // ---------------------------------------------------------------- your house (D10): furniture, the bed, the mirror
-  const face = async (tx, ty) => { await page.evaluate(`(() => { const p = window.__dst.world().players[0]; p.menu = null; p.x = ${tx - 0.5} * 48; p.y = ${ty + 0.5} * 48; })()`); await page.mouse.move(1100, 345); await sleep(250); };
   await goTo('home'); await sleep(200); await shot('house-outside'); await key('e', 1200);
   check(await world((w) => w.loc.kind === 'house'), 'The door of your house did not let you in');
   await shot('house-empty');
@@ -175,7 +220,11 @@ try {
   const after = await world((w) => JSON.stringify({ g: w.players[0].gems, s: w.run.storage.map((x) => x.id), w: w.players[0].weapon.rolls, d: w.run.difficulty, r: w.players[0].robe.id, h: w.run.house.length, l: w.players[0].look }));
   check(before === after, `Continue did not bring the journey back: ${before} vs ${after}`);
   await shot('continued');
+  } // (end of part "title")
 
+  if (part('floor')) { // ======================================== part "floor" (DST_ONLY=floor)
+  // (the overworld part leaves you wearing a robe and boots from the shop; a robe found on the ground drops the old one)
+  if (ALONE) { await page.evaluate('window.__dst.giveArmor("silk", 1, null)'); await page.evaluate('window.__dst.giveArmor("leather", 1, null)'); }
   // ---------------------------------------------------------------- into the tower: the first land, combat
   await goTo('towerGate'); await sleep(200); await key('e'); await shot('tower-gate'); await key('1', 1500);
   check(await world((w) => w.loc.kind === 'tower' && w.loc.segment === 0 && w.loc.floor === 0 && w.floor.def.level === 1), 'The tower gate did not lead to the first floor of the first land');
@@ -186,12 +235,6 @@ try {
   check(await world((w) => w.floor.areas.length >= 6 && w.floor.areas.filter((a) => !a.hidden && a.activity !== 'grove').length === w.floor.def.areas.length), 'The floor should have every one of its key areas');
   check(await world((w) => w.floor.tiles.includes(7)), 'The floor should have roads');
   await god();
-  const areaOf = (act) => `w.floor.areas.find((a) => a.activity === '${act}')`;
-  const toArea = (act, dy = 70) => page.evaluate(`(() => { const w = window.__dst.world(), a = ${areaOf(act)}, p = w.players[0]; p.x = a.x; p.y = a.y + ${dy}; })()`);
-  // (the dead about to rise in the undead lands count as the area's enemies too: they go as well, or an arena in the
-  // Grave Wilds never counts as cleared. That failed the check once, 2026-12-20, on a world that began there)
-  const emptyArea = (act) => page.evaluate(`(() => { const w = window.__dst.world(), a = ${areaOf(act)}; for (const e of w.enemies) if (e.area === a.id) e.dead = true; w.floor.risers = w.floor.risers.filter((r) => r.area !== a.id); })()`);
-  const areaIs = (act, state) => page.evaluate(`(() => { const w = window.__dst.world(); return ${areaOf(act)}.state === '${state}'; })()`);
   await toArea('clear'); await sleep(700); await shot('area-camp');
   check(await areaIs('clear', 'entered'), 'Walking into a camp should count as finding it');
   check(await world((w) => { const a = w.floor.areas.find((q) => q.activity === 'clear'); return w.floor.props.find((q) => q.id === a.chests[0]).locked === true; }), 'A camp\'s chest should be sealed while its enemies live');
@@ -206,7 +249,6 @@ try {
   check(await world((w) => Object.values(w.players[0].pack).reduce((n, v) => n + v, 0) >= 1 && w.run.gathered >= 1), 'E at a gathering spot should put something in your pack');
   await key('Tab'); await key('c'); await shot('pause-pack');
   // the test rules on the pause screen: click one on, see it, click it off
-  const click = async (x, y) => { await page.mouse.move(x, y); await sleep(80); await page.mouse.down(); await sleep(120); await page.mouse.up(); await sleep(200); };
   await click(1158, 594); await click(1158, 620); await click(1158, 646); await shot('pause-test-rules');
   check(await world((w) => w.cheats.keep === true && w.cheats.enemyHp === 0.5 && w.cheats.loot === 1), 'The three test rule buttons should each change their rule');
   await click(1158, 594); await click(1158, 620); await click(1158, 620); await click(1158, 620); await click(1158, 646); await click(1158, 646);
@@ -228,7 +270,6 @@ try {
   await sleep(600);
   // a pack to fight: shoot, then switch to fists, punch and kick
   await god();
-  const nearPack = (dy) => page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0]; const e = w.enemies.filter((x) => !x.bossRoom && !x.champion).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; p.x = e.x; p.y = e.y + ${dy}; })()`);
   await nearPack(150);
   await page.mouse.move(640, 230); await page.mouse.down(); await sleep(2200); await shot('fight-ranged'); await page.mouse.up();
   await key('q', 400);
@@ -301,7 +342,10 @@ try {
   await world((w) => { const a = w.floor.areas.find((q) => q.activity === 'vault'), i = a.door[1], p = w.players[0]; p.x = (i % w.floor.w + 0.5) * 48; p.y = (Math.floor(i / w.floor.w) + 1.6) * 48; });
   await sleep(600); await shot('area-vault');
   check(await world((w) => w.floor.areas.find((q) => q.activity === 'vault').doorOpen && w.floor.keys === 0), 'Bringing the key to the vault should open it');
+  } // (end of part "floor")
 
+  if (part('stage2')) { // ======================================= part "stage2" (DST_ONLY=stage2)
+  if (ALONE) await god(); // (the floor part leaves you unable to die)
   // ---------------------------------------------------------------- the hidden market: a smith and a merchant on about one floor in three
   {
     let found = false;
@@ -549,7 +593,11 @@ try {
     await world((w) => { w.run.reach = { segment: 0, floor: 1 }; });
     await page.evaluate('window.__dst.enterTower(0, 0)'); await sleep(900);
   }
+  } // (end of part "stage2")
 
+  if (part('lands')) { // ======================================== part "lands" (DST_ONLY=lands)
+  // (the stage 2 part leaves you on the first land's first floor, unable to die)
+  if (ALONE) { await god(); await page.evaluate('window.__dst.enterTower(0, 0)'); await sleep(900); }
   // ---------------------------------------------------------------- all five lands, every guardian
   const lands = await world((w) => w.run.order.length);
   check(lands === 5, 'A world should have five lands');
@@ -581,6 +629,9 @@ try {
     }
   }
   check(new Set(themes).size === 5 && floorsClimbed === 22, `Five different lands and 22 floors were expected: ${themes} ${floorsClimbed}`);
+  } // (end of part "lands")
+
+  if (!ALONE) { // ================================================ "heaven" and "death": only in the whole check
   // ---------------------------------------------------------------- ascension, the Heavenly Realm
   check(await world((w) => w.players[0].menu?.kind === 'ascend'), 'Beating the last ruler should offer ascension');
   await shot('ascend-choice');
@@ -652,6 +703,7 @@ try {
   // and there is nothing to continue
   await key('Enter'); await shot('new-game-only');
   check((await scene()) === 'title', 'With no journey saved, Enter should open the difficulty box, not continue');
+  } // (end of "heaven" and "death")
 
   // ---------------------------------------------------------------- 10. no casino words on any menu the player can open (spot check of the data shown)
   const words = await page.evaluate('document.title');
@@ -660,5 +712,6 @@ try {
   await browser?.close();
   server.kill();
 }
-if (errors.length) { console.error('BROWSER ERRORS:\n' + errors.join('\n') + `\n(world seed ${typedSeed}: DST_SEED=${typedSeed} npm run check:browser plays it again)`); process.exit(1); }
-console.log('Browser check passed: everything in V1 and V2 worked and there were no console errors. Screenshots are in scripts/shots');
+if (errors.length) { console.error('BROWSER ERRORS:\n' + errors.join('\n') + `\n(world seed ${typedSeed}: ${ALONE ? `DST_ONLY=${ONLY} ` : ''}DST_SEED=${typedSeed} npm run check:browser plays it again)`); if (ALONE) console.error(`(That was one part only: "${ONLY}".)`); process.exit(1); }
+if (ALONE) console.log(`Part "${ONLY}" passed, with no console errors. Screenshots are in scripts/shots. THAT WAS ONE PART ONLY: a part is not enough before a push; run the whole check (npm run check:browser).`);
+else console.log('Browser check passed: everything in V1 and V2 worked and there were no console errors. Screenshots are in scripts/shots');
