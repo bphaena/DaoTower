@@ -457,6 +457,20 @@ To see the payment itself and not only the shut door, a throwaway probe (deleted
 
 **Test (new describe at the end of `tests/sim.test.ts`):** a fruit tree standing alone on a tower floor; the player straight below it, halfway between the plain kick's reach and Iron Leg's (`shakeScenery` allows 24 px more than the range: 84 plain, 102 with Iron Leg, so the tree is 93 away); one kick. With Iron Leg boots the tree is shaken and its fruit falls; with plain boots it is untouched. **Failed before the fix** (the tree was not shaken with Iron Leg).
 
-**Checked:** 190 tests, build, browser check passed (world 637752123: spire, demons, swamp, spiders, undead; its fruit step kicks a tree in every land, with plain boots). Nothing on screen changed.
+**Checked:** 190 tests, build, browser check passed (world 637752123: spire, demons, swamp, spiders, undead; its fruit step kicks a tree in every land, with plain boots). Nothing on screen changed. Published (`48574be`, run succeeded); the beta's script (`index-C8PUCXs8.js`) works the kick's range out once.
 
 **Not checked:** the stone puzzle with Iron Leg (same `range` passed to `kickStone`, by reading; no test kicks a stone from beyond the plain reach).
+
+---
+
+## Task 22: a save with an unknown trait loads (outside review bug 10; 2026-12-21, Opus)
+
+**Wrong:** `validGear` (`src/sim/save.ts`) accepted any string as a trait. A trait name the game does not know (renamed or added by a later version: the machine's second version will do both) would be loaded and then crash a menu where its name is looked up (`TRAITS[t].name`).
+
+**Changed:** in `validGear`, after the check that every slot is a string or empty, each slot whose trait is not one of `TRAITS` (checked with `hasOwnProperty`, so a name like `toString` does not slip through) becomes `null`. The slot is kept (so `lockSlots` still lines up), the weapon is kept, the save is not refused, exactly as the task says (the review suggested failing validation, which would have lost the weapon or the whole save). `validGear` already tidied bad parts the same way; it runs on every weapon in a save: the hands, storage, the shop, Hard's dropped gear and the true form's vault.
+
+**Test (new describe at the end of `tests/sim.test.ts`):** a world whose weapon has `['might', 'splitShotOfOldTimes', 'reach']` (the middle slot locked), a bow in storage with `['nonsense', 'insight']`, and a dart in the true form's vault with `['toString']`; saved, turned into JSON and back, migrated and loaded. The sword is there with `['might', null, 'reach']` and its locks unchanged; the bow has `[null, 'insight']`; the dart `[null]`. **Failed before the fix** (the made-up name was loaded as it was).
+
+**Checked:** 191 tests, build, browser check passed (world 940611123: demons, spire, undead, swamp, spiders; it saves, reloads and continues). Nothing on screen changed.
+
+**Not checked:** a trait that exists but does not fit the weapon (a melee-only trait on a ranged weapon); that is not new and was left alone. A menu opened on such a loaded weapon in the browser (the rules test shows the name can no longer reach a menu).

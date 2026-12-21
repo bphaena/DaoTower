@@ -9,7 +9,7 @@ import { ARMOR_BASES, ARTS, ROBE_STATS } from '../data/armor';
 import { DIFFICULTIES, SAVE, type DifficultyId } from '../data/balance';
 import { SEGMENTS } from '../data/floors';
 import { RARITY_MAX } from '../data/rarities';
-import { STAT_LINES, WEAPON_BASES } from '../data/weapons';
+import { STAT_LINES, TRAITS, WEAPON_BASES } from '../data/weapons';
 import { isArmor, refreshMaxHp } from './gear';
 import { FORMS, bloodCount } from '../data/blood';
 import { cleanBelt } from './belt';
@@ -153,6 +153,9 @@ function validGear(g: Gear | null): boolean {
   // parts: a weapon from before there were parts has none (it reads as all of its own rarity); nonsense is dropped the same way
   if (g.parts !== undefined && !(Array.isArray(g.parts) && g.parts.length > 0 && g.parts.every((q) => q && typeof q === 'object' && typeof q.slot === 'string' && validRarity(q.rarity) && validNumber(q.pulls) && (q.land === null || typeof q.land === 'string')))) delete g.parts;
   if (!g.slots.every((t) => t === null || typeof t === 'string')) return false;
+  // a trait this game does not know (renamed, or from a newer game) becomes an empty slot: the weapon and the slot are
+  // kept, never the save refused (outside review, 2026-12-20, bug 10)
+  g.slots = g.slots.map((t) => (t !== null && !Object.prototype.hasOwnProperty.call(TRAITS, t) ? null : t));
   return STAT_LINES.every((k) => validNumber((g.rolls as Record<string, unknown>)[k]));
 }
 function validArmor(a: Armor | null | undefined, slot?: string): boolean {

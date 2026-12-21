@@ -34,8 +34,6 @@ The first thirteen are done (2026-12-20); each is written up in `docs/REVIEW_LOG
 
 ### The bugs
 
-22. **A save with an unknown trait must not crash a menu** (review bug 10). `validGear` in `src/sim/save.ts` accepts any string as a trait; a trait name the game does not know then crashes where its name is looked up (`TRAITS[t].name`). The machine's second version will rename and add traits, so this will happen. Fix: **do not reject the save and do not drop the weapon** (the review suggests failing validation: that would lose the player's weapon or their whole save). Instead, where a loaded weapon is cleaned up, turn a trait the game does not know into an empty slot (`null`), keeping the slot. Test: a save holding a weapon with a made-up trait loads, the weapon is there, that slot is empty and its other traits are kept.
-
 ### Housekeeping (no change to the game at all)
 
 23. **Split `tests/sim.test.ts`** (3,566 lines, one file, so nothing runs side by side; it already timed out one publish). Move its `describe` blocks into files by subject, for example `tests/core.test.ts`, `tests/floors.test.ts`, `tests/gear-machine.test.ts`, `tests/stage2.test.ts` (gathering, belt, crafting, blood, forms, puzzle rooms), `tests/mastery.test.ts`, `tests/save.test.ts`, with the shared helpers (`run`, `reach`, `FLOOR_TEST_TIME` and the like) in one `tests/helpers.ts`. **No test is changed, added or removed**: write down the number of tests before (`npm test` prints it) and show it is the same after. Update the `tests/` line in `CLAUDE.md` and anything in the docs that names `tests/sim.test.ts`. Put the before and after running times in the review log.

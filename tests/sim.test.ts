@@ -3899,3 +3899,26 @@ describe("Iron Leg's longer kick reaches trees and stones too (outside review, 2
     expect(missed.fruit).toBe(true);
   });
 });
+
+describe('a save with a trait the game does not know (outside review, 2026-12-20, bug 10)', () => {
+  it('loads: the weapon is kept, that slot is empty, its other traits stay; the same in storage and the true form', () => {
+    const w = createWorld(4, 'normal'), p = w.players[0];
+    p.weapon = makeGear(w.nextId++, 'sword', 4);
+    p.weapon.slots = ['might', 'splitShotOfOldTimes', 'reach'];
+    p.weapon.lockSlots = [false, true, false];
+    const stored = makeGear(w.nextId++, 'bow', 3); stored.slots = ['nonsense', 'insight'];
+    w.run.storage.push(stored);
+    const held = makeGear(w.nextId++, 'dart', 2); held.slots = ['toString'];
+    w.vault.push(held);
+    const data = migrate(JSON.parse(JSON.stringify(toSave(w))))!;
+    expect(data.run).not.toBe(null);
+    const q = fromSave(data, 1)!;
+    expect(q).toBeTruthy();
+    const g = q.players[0].weapon!;
+    expect(g.baseId).toBe('sword');
+    expect(g.slots).toEqual(['might', null, 'reach']);
+    expect(g.lockSlots).toEqual([false, true, false]); // (the slot itself is kept)
+    expect((q.run.storage[0] as typeof stored).slots).toEqual([null, 'insight']);
+    expect((q.vault[0] as typeof held).slots).toEqual([null]);
+  });
+});
