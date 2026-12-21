@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
  *  past vitest's 5 s limit (the publish of 2026-12-20, commit 197b03d, failed so): they get longer. */
 const FLOOR_TEST_TIME = 30_000;
 import { missingAssets } from '../src/assets/manifest';
-import { AREAS, AREA_TEMPLATES, HIDEOUT, LAND_AREAS } from '../src/data/areas';
+import { AREAS, AREA_TEMPLATES, GROVE, HIDEOUT, LAND_AREAS } from '../src/data/areas';
 import * as armorData from '../src/data/armor';
 import { ARMOR_TUNING, ARTS } from '../src/data/armor';
 import * as balance from '../src/data/balance';
@@ -47,6 +47,7 @@ import { MACHINE } from '../src/data/machine';
 import { applySpin, downChance, rollSpin, spinCost, upChance } from '../src/sim/sim';
 import { braziersLit, trialOf } from '../src/sim/sim';
 import { addToPack, canCraft, canGoDown, floorResource, packCount, packList, setBelt, takeFromPack } from '../src/sim/sim';
+import { groveOf } from '../src/sim/sim';
 import { allSegmentsCleared, areaHint, createWorld, enterTower, floorLevel, healCost, hideoutOf, interactTarget, keeperName, landOrder, questAreas, repairCost, repairPrice, segmentAt, step, totalFloors } from '../src/sim/sim';
 import { lifeValue, trueForm } from '../src/sim/trueform';
 import { emptyInput, T_FLOOR, T_PATH, T_POOL, T_SOLID, T_WALL, type Action, type InputCmd, type RunRecord, type World } from '../src/sim/types';
@@ -1400,8 +1401,8 @@ describe('V3 stage 1: key areas and roads', () => {
     const styles: Record<string, Set<string>> = {};
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) floors(seed, (w, s, fl) => {
       const f = w.floor, tag = `seed ${seed} ${s}/${fl} ${f.def.title}`;
-      // (a floor may also hide a market, which is never one of its listed areas: it has its own tests below)
-      expect(f.areas.filter((a) => !a.hidden).map((a) => a.kind), tag).toEqual(f.def.areas);
+      // (a floor may also hide a market, and may have rich ground: neither is one of its listed areas, and each has its own tests)
+      expect(f.areas.filter((a) => !a.hidden && a.kind !== 'grove').map((a) => a.kind), tag).toEqual(f.def.areas);
       (styles[f.def.theme] ??= new Set()).add(f.def.shape === 'rooms' ? 'rooms' : 'natural');
       let roads = 0;
       for (const t of f.tiles) if (t === T_PATH) roads++;
@@ -3485,5 +3486,81 @@ describe('test rules and seeds (owner, 2026-12-18: "keep inventory, enemy health
     const c = createWorld(seed + 1, 'normal');
     three.forEach(([s, fl], i) => { enterTower(c, s, fl); expect(look(c).tiles, `floor ${s}/${fl}`).not.toBe(seenA[i].tiles); });
     expect([seed + 1, seed + 2, seed + 3, seed + 4].some((n) => createWorld(n, 'normal').run.order.join() !== a.run.order.join())).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Rich ground (owner, 2026-12-20: "spots in floors that are resource nodes guarded by harder enemies"; answer "A")
+// ---------------------------------------------------------------------------------------------
+describe('rich ground, guarded (handoff task 13, 2026-12-20)', () => {
+  const reach = (w: World) => {
+    const f = w.floor, seen = new Uint8Array(f.w * f.h);
+    let q = [Math.floor(f.spawn.x / TILE) + Math.floor(f.spawn.y / TILE) * f.w];
+    seen[q[0]] = 1;
+    while (q.length) {
+      const next: number[] = [];
+      for (const i of q) for (const d of [1, -1, f.w, -f.w]) { const n = i + d; if (!seen[n] && tileHeight(tileAt(f, n % f.w, Math.floor(n / f.w))) === 0) { seen[n] = 1; next.push(n); } }
+      q = next;
+    }
+    return (x: number, y: number) => seen[Math.floor(x / TILE) + Math.floor(y / TILE) * f.w] === 1;
+  };
+
+  it('about one floor in two has some, on both styles of floor, never a throne room; it keeps clear of everything and can be walked to', { timeout: FLOOR_TEST_TIME }, () => {
+    let floors = 0, meant = 0, found = 0;
+    const styles = new Set<string>(), lands = new Set<string>();
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+      const w = createWorld(seed, 'normal');
+      for (let s = 0; s < w.run.order.length; s++) for (let fl = 0; fl < segmentAt(w.run, s).floors.length; fl++) {
+        enterTower(w, s, fl);
+        const f = w.floor, g = groveOf(f), tag = `seed ${seed} ${s}/${fl} ${f.def.title}`;
+        if (f.def.final) { expect(g, tag).toBeUndefined(); expect(f.def.grove, tag).toBe(0); continue; }
+        floors++;
+        if (!f.def.grove) { expect(g, tag).toBeUndefined(); continue; }
+        meant++;
+        expect(g, `${tag}: meant to have rich ground, and there was no room for it`).toBeTruthy(); // (12 worlds, 2026-12-20: 88 of 88)
+        if (!g) continue;
+        found++;
+        styles.add(f.def.shape === 'rooms' ? 'rooms' : 'natural'); lands.add(f.def.theme);
+        expect(g.hidden, tag).toBe(false); // on the map from the start, as a square still to find
+        expect(g.name, tag).toBe(LAND_AREAS[f.def.theme].grove.name);
+        for (const b of f.areas) if (b !== g) expect(g.tx + g.w <= b.tx || b.tx + b.w <= g.tx || g.ty + g.h <= b.ty || b.ty + b.h <= g.ty, tag).toBe(true);
+        expect(inBossRoom(f, g.x, g.y), tag).toBe(false);
+        // six spots of the floor's own find, every one of them reachable
+        const at = reach(w), spots = f.props.filter((q) => q.kind === 'node' && q.area === g.id);
+        expect(spots.length, tag).toBe(6);
+        for (const q of spots) { expect(q.look, tag).toBe(floorResource(w)); expect(at(q.x, q.y), `${tag} spot`).toBe(true); }
+        // its guards: a band and a champion, stronger than the floor, and you can walk up to them
+        const guards = w.enemies.filter((e) => e.area === g.id);
+        expect(guards.length, tag).toBeGreaterThanOrEqual(5);
+        expect(guards.filter((e) => e.champion).length, tag).toBe(1);
+        for (const e of guards) { expect(e.level, tag).toBeGreaterThanOrEqual((f.def.level ?? 1) + GROVE.levels); expect(at(e.x, e.y), `${tag} ${e.type}`).toBe(true); }
+      }
+    }
+    expect(meant / floors).toBeGreaterThan(0.35);
+    expect(meant / floors).toBeLessThan(0.65);
+    expect(found).toBe(meant);
+    expect([...styles].sort()).toEqual(['natural', 'rooms']);
+    expect(lands.size).toBe(5);
+  });
+
+  it('it clears like any area once its guards fall, and its spots fill again when you walk back down', () => {
+    let w: World | null = null, at: [number, number] = [0, 0];
+    for (let seed = 1; seed < 40 && !w; seed++) {
+      const v = createWorld(seed, 'normal');
+      for (let fl = 1; fl < segmentAt(v.run, 0).floors.length - 1 && !w; fl++) { enterTower(v, 0, fl); if (groveOf(v.floor)) { w = v; at = [0, fl]; } }
+    }
+    expect(w).toBeTruthy();
+    const g = groveOf(w!.floor)!, p = w!.players[0];
+    expect(areaHint(w!, g)).toMatch(/six gathering spots/);
+    for (const e of w!.enemies.filter((q) => q.area === g.id)) killEnemy(w!, e, p);
+    w!.enemies = w!.enemies.filter((e) => !e.dead);
+    run(w!, {}, 2);
+    expect(g.state).toBe('cleared');
+    // gather them all, walk down a floor and back: full again
+    for (const q of w!.floor.props.filter((x) => x.kind === 'node' && x.area === g.id)) q.open = true;
+    enterTower(w!, at[0], at[1] - 1); enterTower(w!, at[0], at[1]);
+    const g2 = groveOf(w!.floor)!;
+    expect(w!.floor.props.filter((x) => x.kind === 'node' && x.area === g2.id).every((x) => !x.open)).toBe(true);
+    expect(w!.enemies.some((e) => e.area === g2.id)).toBe(true);
   });
 });

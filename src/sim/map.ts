@@ -5,7 +5,7 @@ import { ENEMIES } from '../data/enemies';
 import { BOSS_ROOM, BOSS_ROOMS, type FloorDef } from '../data/floors';
 import type { Rng } from './rng';
 import { TRIAL_ROOMS, TRIAL_ROOMS_SMALL } from '../data/trials';
-import { inArea, layoutHideout, layoutNatural, layoutRooms, layoutTrial, roomCells } from './layout';
+import { inArea, layoutGrove, layoutHideout, layoutNatural, layoutRooms, layoutTrial, roomCells } from './layout';
 import { trialKind } from './trials';
 import { T_BOSS, T_FLOOR, T_LOW, T_PATH, T_POOL, T_SOLID, T_WALL, type Floor, type Furniture, type Prop, type PropKind } from './types';
 
@@ -167,6 +167,8 @@ export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number },
     if (def.hideout) layoutHideout(ground, def.hideout, roomy);
     // and some a puzzle room (src/sim/trials.ts says which, and which puzzle opens it)
     if (def.trial) layoutTrial(ground, def.trial, roomy, TRIAL_ROOMS[trialKind(def.trial)], TRIAL_ROOMS_SMALL[trialKind(def.trial)]);
+    // and about one in two some rich ground, guarded (src/sim/grove.ts)
+    if (def.grove) layoutGrove(ground, def.grove, roomy);
 
     // Whatever the shape, every piece of open ground must be reachable from where you arrive:
     // small cut-off pockets are filled in, bigger ones get a passage dug through to them.

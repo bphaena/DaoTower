@@ -182,6 +182,12 @@ export function layoutTrial(g: Ground, seed: number, rooms: boolean, rows: strin
   if (!tuck(g, seed, rooms, 'trial', rows, 12000)) tuck(g, seed, rooms, 'trial', small);
 }
 
+/** Rich ground is tucked away the same way too, after the market and the puzzle room, so neither moves (src/sim/grove.ts).
+ *  If no place far enough from everything is found, the floor simply has none. */
+export function layoutGrove(g: Ground, seed: number, rooms: boolean): void {
+  tuck(g, seed, rooms, 'grove', AREA_TEMPLATES.grove.rows);
+}
+
 function tuck(g: Ground, seed: number, rooms: boolean, kind: AreaKind, rows: string[], looks = 1500): boolean {
   const { w, h, tiles } = g, rng = new Rng(seed);
   const tw = rows[0].length, th = rows.length;

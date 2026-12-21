@@ -130,6 +130,7 @@ function resolveDeath(w: World): void {
 export * from './world';
 export { areaAt, areaHint, questAreas } from './areas';
 export { hideoutOf, keeperName, smithMarkup } from './hideout';
+export { groveOf, groveSeed } from './grove';
 export { braziersLit, trialOf } from './trials';
 export { floorResource } from './gather';
 export { canGoDown, goDown } from './world';

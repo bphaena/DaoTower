@@ -429,6 +429,26 @@ try {
       check(moving < 1.05, `Moving should bring the view back, not leave it at ${moving}`);
       await world(`(w) => { w.players[0].level = ${level}; }`);
     }
+    // rich ground (handoff task 13, 2026-12-20): about one floor in two; stand at its edge to see its guards and its six
+    // spots, then clear it and gather one
+    {
+      const seed = await world((w) => w.run.seed);
+      const find = `(() => { const w = window.__dst.world(); for (let s = 0; s < w.run.order.length; s++) for (let fl = 0; fl < 3; fl++) { w.run.reach = null; window.__dst.enterTower(s, fl); if (w.floor.areas.some((a) => a.activity === 'grove')) return true; } return false; })()`;
+      let have = await page.evaluate(find);
+      for (let s = 1; s < 40 && !have; s++) { await world(`(w) => { w.run.seed = ${s}; }`); have = await page.evaluate(find); }
+      check(have, 'No floor with rich ground could be found');
+      await sleep(700);
+      await world((w) => { const g = w.floor.areas.find((a) => a.activity === 'grove'); const p = w.players[0]; p.x = g.x; p.y = (g.ty + g.h + 2) * 48; p.invuln = 8; w.enemies = w.enemies.filter((e) => e.bossRoom || e.area === g.id); for (const e of w.enemies) e.angry = false; });
+      await page.mouse.move(640, 200); await sleep(500); await shot('grove');
+      check(await world((w) => { const g = w.floor.areas.find((a) => a.activity === 'grove'); return w.enemies.filter((e) => e.area === g.id).length >= 5 && w.floor.props.filter((q) => q.kind === 'node' && q.area === g.id).length === 6; }), 'Rich ground should have its guards and six gathering spots');
+      await world((w) => { const g = w.floor.areas.find((a) => a.activity === 'grove'); for (const e of w.enemies) if (e.area === g.id) e.dead = true; const n = w.floor.props.find((q) => q.kind === 'node' && q.area === g.id); const p = w.players[0]; p.x = n.x; p.y = n.y + 40; });
+      await sleep(5000); // (after the "CLEARED" banner)
+      const before = await world((w) => Object.values(w.players[0].pack).reduce((a, b) => a + b, 0));
+      await key('e', 600); await shot('grove-cleared');
+      check(await world((w) => w.floor.areas.find((a) => a.activity === 'grove').state === 'cleared'), 'Rich ground should count as cleared once its guards fall');
+      check(await world((w) => Object.values(w.players[0].pack).reduce((a, b) => a + b, 0)) > before, 'A gathering spot in rich ground should give the floor\'s find');
+      await world(`(w) => { w.run.seed = ${seed}; }`);
+    }
     // the lines under the map (handoff task 7, 2026-12-20): a floor with both a hidden market and a puzzle room shows
     // the legend and two hint lines; none of them may run off the screen or into each other
     {

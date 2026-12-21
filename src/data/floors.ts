@@ -267,6 +267,7 @@ export interface FloorDef {
   clutter?: number; // 0..1: how much of the floor is scattered with low obstacles and scenery
   final?: boolean; // the last floor of its segment: its guardian is the segment's ruler
   trial?: number; // not written here: the world sets it (src/sim/trials.ts). Not 0 = this floor hides a puzzle room, and the number decides where and which puzzle
+  grove?: number; // not written here: the world sets it (src/sim/grove.ts). Not 0 = this floor has rich ground, and the number decides where
   hideout?: number; // not written here: the world sets it (src/sim/hideout.ts). Not 0 = this floor hides a market, and the number decides where
 }
 

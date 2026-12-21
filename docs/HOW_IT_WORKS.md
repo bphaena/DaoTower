@@ -318,6 +318,14 @@ The forms were made stronger and louder on 2026-12-19 (owner, after playing the 
 - To climb again you must beat that floor's guardian again. Floors you had not reached yet are untouched.
 - There is still no way out of a land from its first floor: that is a separate question, not decided.
 
+**Rich ground** (owner, 2026-12-20: "spots in floors that are resource nodes guarded by harder enemies"; answer A).
+
+- About **one tower floor in two** has some (never a throne room): the Ember Field, the Barrow Garden, the Fat Bog, the Glowing Hollow or the Walled Garden, by land. The world's seed decides which floors.
+- **Six gathering spots** of that floor's own find, close together, among a few trees. The floor's usual gathering spots in its other areas are still there.
+- **Guarded** by four of the land's enemies round a champion, all **2 levels above the floor**. Clear them and it counts as a cleared area, like a camp. You can also slip in and gather while they live.
+- It is tucked away off the roads, as far from the other areas as it will go (on a floor of rooms, cut into the rock with a narrow way in), but it is **on your map from the start** as a hollow square, so you can go looking for it.
+- Walk back down to the floor and its spots, and its guards, are back. Numbers: `GROVE` in `src/data/areas.ts`; rules: `src/sim/grove.ts`.
+
 **The hidden market** (owner, 2026-12-18: "a secrete shop or blacksmith to some floors").
 
 - About **one tower floor in three** hides one (never a throne room). Which floors is decided by the world's seed, so it is the same every time you come back to that floor of that world.

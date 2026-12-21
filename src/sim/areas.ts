@@ -8,8 +8,9 @@
 //   vault  - locked until the key comes near; emptied, it is cleared
 //   haven  - the hidden market: nothing to fight and nothing to clear (src/sim/hideout.ts)
 //   trial  - a puzzle room: a puzzle opens it (src/sim/trials.ts), then its warden wakes. Optional
+//   grove  - rich ground: six gathering spots held by strong guards (src/sim/grove.ts). Clear it like a camp
 
-import { ACTIVITY_HINT, AREAS, LAND_AREAS, type AreaKind } from '../data/areas';
+import { ACTIVITY_HINT, AREAS, GROVE, LAND_AREAS, type AreaKind } from '../data/areas';
 import { CULTIVATION, POPULATION, TILE } from '../data/balance';
 import { ENEMIES } from '../data/enemies';
 import { THEMES } from '../data/floors';
@@ -103,16 +104,17 @@ function fillArea(w: World, a: AreaState, share: number, rng: Rng): Enemy[] {
   };
   const spots = a.spots.filter((s) => !s.leader);
   const n = Math.max(1, Math.ceil(spots.length * share));
-  for (let i = 0; i < n && i < spots.length; i++) add(pick(spec.enemies[i % spec.enemies.length]), spots[i].x, spots[i].y, level + (rng.chance(POPULATION.eliteChance) ? 1 : 0));
+  const up = a.activity === 'grove' ? GROVE.levels : 0; // rich ground is held by stronger guards
+  for (let i = 0; i < n && i < spots.length; i++) add(pick(spec.enemies[i % spec.enemies.length]), spots[i].x, spots[i].y, level + up + (rng.chance(POPULATION.eliteChance) ? 1 : 0));
   // a land of mobs brings more of them
   const extra = Math.round(n * (theme.twist?.horde?.extra ?? 0));
   for (let i = 0; i < extra && spots.length > 0; i++) {
     const s = spots[i % spots.length], p = openGround(f, s.x + (i % 2 ? 34 : -34), s.y + 30);
-    add(pick(spec.enemies[(i + 1) % spec.enemies.length]), p.x, p.y, level);
+    add(pick(spec.enemies[(i + 1) % spec.enemies.length]), p.x, p.y, level + up);
   }
   const lead = a.spots.find((s) => s.leader);
   if (lead && share >= 1) {
-    const e = add(pick(spec.leader ?? spec.enemies[0]), lead.x, lead.y, level + (a.activity === 'elite' ? AREAS.eliteLevels : a.activity === 'trial' ? TRIAL.warden.levels : 0));
+    const e = add(pick(spec.leader ?? spec.enemies[0]), lead.x, lead.y, level + up + (a.activity === 'elite' ? AREAS.eliteLevels : a.activity === 'trial' ? TRIAL.warden.levels : 0));
     if (spec.champion) makeChampion(e);
   }
   return out;
@@ -175,7 +177,7 @@ export function stepAreas(w: World, dt: number): void {
       w.events.push({ type: 'area', id: a.id, what: 'entered' });
     }
     switch (a.activity) {
-      case 'clear': case 'seal': case 'elite':
+      case 'clear': case 'seal': case 'elite': case 'grove':
         if (alive[a.id] === 0) clearArea(w, a);
         break;
       case 'ambush': {

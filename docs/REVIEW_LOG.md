@@ -241,3 +241,28 @@ Not reviewed in this format; summarized so a reviewer has the whole picture.
 **Checked:** 169 tests, build, browser check passed (world 678722123). New check steps: the view is 1 before Z; holding Z at level 1 gives between 1.1 and 1.2; at level 30, between 1.95 and 2; also in a room (the Demon Capital, a floor of rooms); pressing D with Z still held brings it below 1.05 within 0.3 s. Looked at `96-awareness-off`, `97-awareness-level1`, `98-awareness-level30`, `99-awareness-room`: the HUD, the map, the weapon panel and the belt are the same size and place in all four, the world is drawn twice as far at level 30, scenery and walls are drawn out to the edges, and past the floor's edge is the plain background (the player stands on the floor's bottom row in the open shot, so the lower part of that picture is beyond the floor).
 
 **Not checked:** the shake and flash on both cameras by eye (no screenshot catches a 120 ms flash); performance with the view at 2 on a slow machine (four times the world drawn each frame); the floating damage numbers and other world words get smaller as the view pulls out (that is expected, but nobody has looked at them in a fight); a gamepad (there is none).
+
+---
+
+## Task 13: rich ground, a guarded gathering place (2026-12-20, Opus)
+
+**Asked (owner):** "Maybe we can have spots in floors that are resource nodes guarded by harder enemies?"; answer "A": about one floor in two, and the scattered spots stay.
+
+**Changed:**
+- `src/data/areas.ts`: a new area kind and activity, `grove`. Its template is 13 by 7: six gathering spots (`r`), four trees (`T`), four guard spots and a leader spot, open on all four sides. A name per land (Ember Field, Barrow Garden, Fat Bog, Glowing Hollow, Walled Garden), a hint ("Rich ground: six gathering spots, and strong guards. Clear them to gather in peace"), and its band in `standard()`: two lungers, a fanner and a lobber round the land's biggest enemy as a champion. New numbers `GROVE = { chance: 0.5, levels: 2 }`.
+- `src/sim/grove.ts` (new): `groveSeed` decides, with dice of its own (like `hideoutSeed` and `trialSeed`), whether a tower floor has rich ground; never a throne room nor the overworld. `groveOf(f)` finds it.
+- `src/sim/layout.ts`: `layoutGrove` tucks it in with the same `tuck` as the market and the puzzle room, **after** them, so neither of those moves on any floor. `src/sim/map.ts` calls it; `src/sim/world.ts` sets `def.grove`; `FloorDef.grove` in `src/data/floors.ts`.
+- `src/sim/areas.ts`: a grove clears like a camp (when its last guard falls); every guard in it, including a horde land's extras and the champion, is `GROVE.levels` above the floor. It is not hidden, so the map shows its hollow square from the start, and it counts in "areas cleared" (it is a key area like the others; this was my call, the owner did not say).
+- The gathering spots are made by the existing code for `r` in templates (`placeNodes`), so they give the floor's own find and fill again on coming back, as every gathering spot does. Map colour: a leaf green (`0x8ad86a`) in `GameScene.ts`.
+- Tests (`tests/sim.test.ts`, now 171): the old "every floor gets every one of its areas" test ignores the grove when it compares a floor's areas with its list (as it does the market). New: over 12 worlds, between 35% and 65% of tower floors are meant to have one (measured: 88 of 204, 43%), **every** one of those finds room (88 of 88), on both floor styles and in all five lands, never on a throne room; it keeps clear of the other areas and the guardian room; it has six spots of the floor's find, each reachable; at least five guards, one champion, all at least 2 levels up, all reachable. A second test: killing the guards clears it, and walking down and back brings its spots and guards back.
+- Browser check: finds a floor with rich ground, shot `grove` from its edge with its guards, then kills them, gathers a spot, shot `grove-cleared`, and checks it is cleared and the pack grew.
+- `docs/HOW_IT_WORKS.md`: a "Rich ground" paragraph before the hidden market.
+
+**Found on the way:** the first run of the new test failed: a horde land's extra enemies (the goblins) were placed at the floor's level, not 2 above. Fixed by giving them the same `up` as the rest of the band.
+
+**Checked:** 171 tests, build, browser check passed (world 283505123; lands demons, swamp, spiders, undead, spire); the automated player's test run three times in all (the normal run plus two more; results in the report to the owner). Looked at `100-grove` and `101-grove-cleared` (the Drowned Marsh's Fat Bog: guards Lv 8 on a level 6 floor among fruit trees; after: six bushes, "+2 Bog Reed", "Fat Bog: Cleared", its square on the map).
+
+**Not checked / for the reviewer:**
+- On a floor that has rich ground, the clutter (rocks, bushes) and the wanderers between areas are placed a little differently than before, because the clutter loop's dice depend on what ground is open. Floors without one are exactly as before. Nothing saved depends on clutter, but the browser check's fixed-world numbers could move on those floors.
+- How hard a grove's band is in play. On a floor of rooms it is cut into the rock with narrow ways in, so a band of five plus a champion may be a hard fight early in a land. That is the owner's to judge (no number was tuned).
+- Whether it should count in "areas cleared" and in the floor's list of things to do, or be optional like the market and the puzzle room.
