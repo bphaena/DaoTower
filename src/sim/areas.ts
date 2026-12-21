@@ -15,7 +15,7 @@ import { ENEMIES } from '../data/enemies';
 import { THEMES } from '../data/floors';
 import { blocked, dist, gainXp, openGround, rngOf, spawnPickup } from './core';
 import { makeChampion, spawnEnemy } from './enemies';
-import { placeNodes } from './gather';
+import { placeFruit, placeNodes } from './gather';
 import { stockHideout } from './hideout';
 import { TRIAL } from '../data/trials';
 import { placeTrial, trialHint } from './trials';
@@ -76,6 +76,8 @@ export function populateFloor(w: World, rng: Rng): void {
   stockHideout(w);
   // things to gather, on the spots the areas keep for them
   placeNodes(w);
+  // and which of the tall scenery holds fruit
+  placeFruit(w);
   // and the puzzle of the puzzle room, if this floor has one
   placeTrial(w);
 }

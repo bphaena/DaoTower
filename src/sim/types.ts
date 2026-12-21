@@ -293,6 +293,7 @@ export interface Prop {
   kind: PropKind;
   x: number; y: number;
   open?: boolean; // portal, chest, shrine. node: gathered. decor: already shaken by a kick
+  fruit?: boolean; // decor: holds its land's fruit (shown on it) until a kick knocks it down
   locked?: boolean; // a chest that will not open until its area is cleared
   area?: number; // the key area this belongs to
   rich?: boolean; // a vault's chest: luckier

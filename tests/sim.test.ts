@@ -1,5 +1,9 @@
 // Tests for the game rules. One block per V1 item from the brief, then the V2 items.
 import { describe, expect, it } from 'vitest';
+
+/** Tests that build every floor of many worlds take about 2.5 s here and twice that on GitHub's machine, which is
+ *  past vitest's 5 s limit (the publish of 2026-12-20, commit 197b03d, failed so): they get longer. */
+const FLOOR_TEST_TIME = 30_000;
 import { missingAssets } from '../src/assets/manifest';
 import { AREAS, AREA_TEMPLATES, HIDEOUT, LAND_AREAS } from '../src/data/areas';
 import * as armorData from '../src/data/armor';
@@ -478,7 +482,7 @@ describe('5–7. the tower', () => {
       expect(level).toBe(22);
     }
   });
-  it('every floor of every world can be finished: the guardian room and the way up can be walked to', () => {
+  it('every floor of every world can be finished: the guardian room and the way up can be walked to', { timeout: FLOOR_TEST_TIME }, () => {
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
       const w = createWorld(seed, 'normal');
       for (let s = 0; s < w.run.order.length; s++) for (let fl = 0; fl < segmentAt(w.run, s).floors.length; fl++) {
@@ -1392,7 +1396,7 @@ describe('V3 stage 1: key areas and roads', () => {
     }
   });
 
-  it('every floor gets every one of its areas, joined by roads, in every world; every land has both floor styles', () => {
+  it('every floor gets every one of its areas, joined by roads, in every world; every land has both floor styles', { timeout: FLOOR_TEST_TIME }, () => {
     const styles: Record<string, Set<string>> = {};
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) floors(seed, (w, s, fl) => {
       const f = w.floor, tag = `seed ${seed} ${s}/${fl} ${f.def.title}`;
@@ -1857,7 +1861,7 @@ describe('the hidden market: a smith and a merchant on some tower floors (owner,
     return (x: number, y: number) => seen[Math.floor(x / TILE) + Math.floor(y / TILE) * f.w] === 1;
   };
 
-  it('about one floor in three hides one, on both styles of floor, never a throne room; it is off the roads and can be walked to', () => {
+  it('about one floor in three hides one, on both styles of floor, never a throne room; it is off the roads and can be walked to', { timeout: FLOOR_TEST_TIME }, () => {
     let floors = 0, hidden = 0;
     const styles = new Set<string>(), lands = new Set<string>();
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
@@ -2057,20 +2061,37 @@ describe('V3 stage 2: things to gather, and the pack', () => {
     expect(w.floor.props.some((q) => q.kind === 'node')).toBe(false);
   });
 
-  it('a kick at tall scenery sometimes shakes the land\'s fruit loose; each piece only once', () => {
+  it('some tall scenery holds fruit and shows it; a kick always knocks it down, and only once (owner, 2026-12-20)', () => {
     const w = onFloor(), p = w.players[0], fruit = LAND_FRUIT[w.floor.def.theme];
     const trees = w.floor.props.filter((q) => q.kind === 'decor');
     expect(trees.length).toBeGreaterThan(20);
-    let shaken = 0;
+    // not every tree: about GATHER.treeChance of them
+    const laden = trees.filter((q) => q.fruit);
+    expect(laden.length).toBeGreaterThan(trees.length * GATHER.treeChance * 0.5);
+    expect(laden.length).toBeLessThan(trees.length * Math.min(1, GATHER.treeChance * 1.6));
+    // the same trees every time you come to this floor of this world, and a different world has its own
+    const marks = (q: World) => q.floor.props.filter((x) => x.kind === 'decor').map((x) => !!x.fruit).join();
+    expect(marks(onFloor())).toBe(marks(w));
+    expect(marks(onFloor(4))).not.toBe(marks(w));
+    let shaken = 0, hadFruit = 0;
+    const fruits = () => w.pickups.filter((k) => k.kind === 'res' && k.res === fruit).length + packCount(p, fruit);
     for (const t of trees.slice(0, 40)) {
+      if (t.open) continue; // (shaken already by a kick at its neighbour)
+      const state = new Map(trees.map((q) => [q.id, { open: !!q.open, fruit: !!q.fruit }])), before = fruits();
       p.x = t.x; p.y = t.y + 44; p.kickCd = 0;
       run(w, { kick: true, aimX: t.x, aimY: t.y });
-      if (t.open) shaken++;
+      // one kick can reach two trees standing side by side: every tree it shook drops its fruit, if it had some, and
+      // is bare afterwards; a bare tree drops nothing
+      const hit = trees.filter((q) => q.open && !state.get(q.id)!.open);
+      if (!hit.length) continue;
+      shaken += hit.length;
+      const laden2 = hit.filter((q) => state.get(q.id)!.fruit).length;
+      expect(fruits() - before, `kick at tree ${t.id}`).toBe(laden2);
+      for (const q of hit) expect(q.fruit).toBeFalsy();
+      hadFruit += laden2;
     }
     expect(shaken).toBeGreaterThanOrEqual(30);
-    const dropped = w.pickups.filter((k) => k.kind === 'res' && k.res === fruit).length + packCount(p, fruit);
-    expect(dropped).toBeGreaterThan(shaken * GATHER.treeChance * 0.4);
-    expect(dropped).toBeLessThan(shaken);
+    expect(hadFruit).toBeGreaterThan(0);
     // walking over a fruit puts it in your pack
     const k = spawnPickup(w, 'res', p.x, p.y, 1); k.res = fruit; k.vx = 0; k.vy = 0;
     const had = packCount(p, fruit);
@@ -2080,6 +2101,9 @@ describe('V3 stage 2: things to gather, and the pack', () => {
     const t = trees.find((q) => q.open)!, n = w.pickups.length;
     for (let i = 0; i < 6; i++) { p.x = t.x; p.y = t.y + 44; p.kickCd = 0; run(w, { kick: true, aimX: t.x, aimY: t.y }); }
     expect(w.pickups.filter((q) => !q.dead).length).toBeLessThanOrEqual(n);
+    // walk back down to the floor and its fruit is back
+    enterTower(w, 0, 1); enterTower(w, 0, 0);
+    expect(marks(w)).toBe(marks(onFloor()));
   });
 
   it('the pack counts stacks, never goes below nothing, and only holds real things', () => {
@@ -2941,7 +2965,7 @@ describe('puzzle rooms: a puzzle, a warden and a better chest on some tower floo
   /** stand just below a prop and press E */
   const use = (w: World, id: number) => { const p = w.players[0], q = prop(w, id); p.x = q.x; p.y = q.y + TILE; run(w, { interact: true }); };
 
-  it('about one floor in three hides one, with all four puzzles turning up; it is shut, off the roads, and its pieces can be walked to', () => {
+  it('about one floor in three hides one, with all four puzzles turning up; it is shut, off the roads, and its pieces can be walked to', { timeout: FLOOR_TEST_TIME }, () => {
     let floors = 0, found = 0;
     const kinds = new Set<string>(), styles = new Set<string>(), lands = new Set<string>();
     for (let seed = 1; seed <= 14; seed++) {

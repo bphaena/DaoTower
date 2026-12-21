@@ -12,7 +12,7 @@ import { THEMES, TILESETS } from '../data/floors';
 import { FURNITURE_IDS } from '../data/house';
 import { THINGS } from '../data/recipes';
 import { CHIME_COLORS } from '../data/trials';
-import { FLOOR_RESOURCE, RESOURCES } from '../data/resources';
+import { FLOOR_RESOURCE, LAND_FRUIT, RESOURCES } from '../data/resources';
 import { WEAPON_BASES } from '../data/weapons';
 import * as D from './draw';
 import * as T from './things';
@@ -147,6 +147,10 @@ function build(): Record<string, ImageAsset> {
     m[`tile_${t.id}_low`] = gen(16, 16, D.tileLow(t.low));
     if (t.pool) m[`tile_${t.id}_pool`] = gen(16, 16, D.tilePool(t.pool));
     m[`prop_${t.id}_decor`] = gen(18, 34, D.decor(t.decor));
+  }
+  // fruit hanging on tall scenery (owner, 2026-12-20): one picture for each kind of scenery and each land's fruit
+  for (const kind of new Set(Object.values(TILESETS).map((t) => t.decor.kind))) for (const id of Object.values(LAND_FRUIT)) {
+    if (RESOURCES[id]) m[`prop_fruit_${kind}_${id}`] = gen(18, 34, D.fruitOn(kind, RESOURCES[id].color));
   }
   for (const th of Object.values(THEMES)) {
     m[`prop_portal_${th.id}_closed`] = gen(20, 30, D.portal(false, th.color));

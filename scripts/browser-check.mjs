@@ -375,6 +375,28 @@ try {
     await god();
     const trial = (fn) => world(`(w) => { const f = w.floor, a = f.areas.find((x) => x.activity === 'trial'), t = a.trial, p = w.players[0]; const q = (id) => f.props.find((x) => x.id === id); return (${fn})(w, f, a, t, p, q); }`);
     const atDoor = () => trial((w, f, a, t, p) => { const i = a.door[1]; p.x = ((i % f.w) + 0.5) * 48; p.y = (Math.floor(i / f.w) + 2.5) * 48; });
+    // fruit on the scenery (handoff task 11, 2026-12-20): in every land, a piece holding fruit shows it, and a kick
+    // knocks it down and leaves it bare
+    for (const theme of ['demons', 'undead', 'swamp', 'spiders', 'spire']) {
+      const seg = await world(`(w) => w.run.order.findIndex((i) => ['demons', 'undead', 'swamp', 'spiders', 'spire'][i] === '${theme}')`);
+      await page.evaluate(`window.__dst.enterTower(${seg}, 0)`); await sleep(700);
+      const tree = await world((w) => {
+        const all = w.floor.props.filter((q) => q.kind === 'decor');
+        const t = all.find((q) => q.fruit && !all.some((o) => o !== q && Math.hypot(o.x - q.x, o.y - q.y) < 100));
+        if (!t) return null;
+        w.enemies = w.enemies.filter((e) => e.bossRoom);
+        // (beside it, not in front: standing in front, the player hides the tree in the picture)
+        const p = w.players[0]; p.x = t.x + 56; p.y = t.y + 4; p.kickCd = 0;
+        return t.id;
+      });
+      check(tree !== null, `No piece of scenery with fruit on it in the ${theme} land's first floor`);
+      const things = (w) => w.pickups.filter((k) => k.kind === 'res').length + Object.values(w.players[0].pack).reduce((a, b) => a + b, 0);
+      const before = await world(things);
+      await page.mouse.move(520, 350); await sleep(500); await shot(`fruit-${theme}`);
+      await page.keyboard.down('f'); await sleep(150); await page.keyboard.up('f'); await sleep(600); await shot(`fruit-${theme}-kicked`);
+      check(await world(`(w) => { const t = w.floor.props.find((q) => q.id === ${tree}); return t.open && !t.fruit; }`), `A kick should knock the fruit off the ${theme} land's scenery`);
+      check(await world(things) > before, `The ${theme} land's fruit should fall when kicked`);
+    }
     // the lines under the map (handoff task 7, 2026-12-20): a floor with both a hidden market and a puzzle room shows
     // the legend and two hint lines; none of them may run off the screen or into each other
     {

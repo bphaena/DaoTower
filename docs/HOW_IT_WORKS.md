@@ -265,7 +265,7 @@ The mirror by the wall changes how you look. The house belongs to that world: a 
 **Things to gather, and your pack** (V3 stage 2, first part).
 
 - Every tower floor but a throne room has **one thing found only on that floor** (Ember Root in the Demon Wilds, Soul Wax in the City of the Dead, and so on: 17 in all). Its **gathering spots** are in the floor's key areas, two or so in each. Stand at one and press **E**: 1 or 2 go into your pack and the spot is bare.
-- Every land has a **fruit** (Demon Fruit, Grave Pear, Bog Berries, Silk Fig, Star Plum). **Kick tall scenery** and 4 times in 10 a fruit drops; walk over it to take it. Each piece of scenery can be shaken once a visit.
+- Every land has a **fruit** (Demon Fruit, Grave Pear, Bog Berries, Silk Fig, Star Plum). About **4 pieces of tall scenery in 10 hold that fruit, and you can see it hanging on them** in the fruit's colour (owner, 2026-12-20: "change how its looks so you know it doesn't have fruit and not every tree should have fruit"). **Kick one** and its fruit always drops; walk over it to take it. Bare scenery, and scenery already kicked, shows no fruit and drops nothing. Which pieces hold fruit is decided by the world's seed, so a floor has the same fruit trees each time, and they are full again when you come back to it. (`placeFruit` and `shakeScenery` in `src/sim/gather.ts`; the share is `GATHER.treeChance`.)
 - A floor is built again whenever you come to it, so its spots and scenery are full again.
 - The map shows gathering spots you have seen as small coloured dots.
 - **Your pack** is the middle tab of the pause screen (Tab, then C): every kind you carry, how many, and where it comes from. It has no size limit yet. Weapons, robes and boots are not kept in it.

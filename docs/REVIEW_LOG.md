@@ -195,3 +195,28 @@ Not reviewed in this format; summarized so a reviewer has the whole picture.
 **Checked:** 169 tests, build. Two browser checks, both passed: a random one (seed 564043123, which also happened to start in the undead land: undead, spiders, swamp, demons, spire) and `DST_SEED=100007123`. So the risers fix of 2026-12-20 ("the flaky check" above) has now passed twice on worlds that begin in the Grave Wilds, which it had not before.
 
 **Not checked:** that two runs of the same seed give identical screenshots (they are not expected to: see above). A seed typed with fewer digits than nine (the title screen takes up to nine).
+
+---
+
+## Task 11: trees show whether they hold fruit (2026-12-20, Opus)
+
+**Asked (owner):** "kicking the tree should change how its looks so you know it doesn't have fruit and not every tree should have fruit".
+
+**Before:** `shakeScenery` (`src/sim/gather.ts`) rolled `GATHER.treeChance` (0.4) with the world's running random stream at the moment of a kick; every piece of tall scenery looked the same before and after.
+
+**Changed:**
+- `Prop.fruit` (`src/sim/types.ts`): a decor prop holds its land's fruit or not.
+- `placeFruit` (`src/sim/gather.ts`), called from `populateFloor` after `placeNodes`: marks `GATHER.treeChance` of a floor's decor as holding fruit, with **its own** `Rng` made from the world's seed and the floor (constants of its own, the way `hideoutSeed` does it). Nothing else about a floor draws from it, so no layout changed (the task 6 seed test passed untouched). Only tower fight floors of a land with a fruit.
+- `shakeScenery`: a kick still shakes any piece once (the `shake` event and its leaves are kept for every piece), but fruit drops only from a piece with `fruit`, always, and the piece is bare after. It no longer draws from `rngOf(w)` at all, so later randomness in a fight differs from before (no balance number changed).
+- Pictures: `fruitOn(kind, color)` in `src/assets/draw.ts` paints round outlined fruit with a stalk and a shine at spots that suit each kind of scenery (tree, mushroom, pillar, statue, spike, lantern, shelf); `manifest.ts` makes one for each kind and each land's fruit (`prop_fruit_<kind>_<fruit>`). `GameScene.makeProp` lays it over the scenery (`View.extra`, destroyed with the view) and `syncProps` hides it once `fruit` is gone.
+- `docs/HOW_IT_WORKS.md`: the fruit line rewritten.
+- Test rewritten: "some tall scenery holds fruit and shows it; a kick always knocks it down, and only once". About 40% hold fruit; the same trees for the same floor and world, different for another world; every kick drops exactly as many fruit as the pieces it shook held (one kick can shake two pieces standing side by side: the first version of the test assumed one and failed on that, which is how it was found); walking back down restores them.
+- Browser check: in each of the five lands, a piece with fruit and no other piece within 100 px, the player beside it (not in front: in front, the player hid the tree), shots `fruit-<land>` and `fruit-<land>-kicked`, checks that the piece is bare and that a fruit fell.
+
+**Also in this commit, not part of the task: the floor tests get 30 s.** The publish of task 9 (commit 197b03d) failed: on GitHub's machine the test "every floor gets every one of its areas..." passed 5 s, vitest's default limit (here it takes about 2.5 s). The four tests that build every floor of many worlds now run with `{ timeout: FLOOR_TEST_TIME }` (30 s). Task 9's own change (the browser check script) never reached the site because of this, but it changes nothing in the game, and this push publishes it.
+
+**A mistake on the way:** a background command was started with `&` inside it, so its "finished" notice came at once while the browser check went on running; a second browser check was then started over it. Both were stopped (by their process ids, both started in this session) and one clean run was made. Their screenshots were not used.
+
+**Checked:** 169 tests, build, browser check (world 501441123) passed. Looked at all ten fruit shots, enlarged: before the kick each land's scenery carries fruit in that land's colour (red, pale green, yellow, purple on the spiders' spikes, blue); after, bare, with "+1 <fruit>" shown.
+
+**Not checked:** the mushroom, pillar, statue, lantern and shelf scenery with fruit on it in a screenshot (the five first floors use tree, tree, tree, spike, tree); they use spots chosen by reading the painter's code. Whether the undead fruit (pale green) is told apart from the undead trees' own green dots by a player at full speed: in the enlarged shots it is (bigger, outlined, stalked).

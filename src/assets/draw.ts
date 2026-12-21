@@ -285,6 +285,28 @@ export function decor(t: TilesetDef['decor']): Painter {
   });
 }
 
+/** Fruit hanging on a piece of tall scenery (18 x 34, laid over it): a few round fruits in the land's fruit colour,
+ *  each with a stalk and a shine, outlined so they read against dark leaves. Where they hang depends on the scenery. */
+const FRUIT_SPOTS: Record<TilesetDef['decor']['kind'], [number, number][]> = {
+  tree: [[3, 7], [11, 4], [13, 10], [6, 11]],
+  mushroom: [[3, 14], [12, 14], [7, 5]],
+  pillar: [[2, 9], [13, 15], [2, 21]],
+  statue: [[3, 20], [13, 20], [8, 3]],
+  spike: [[3, 14], [11, 19], [3, 25]],
+  lantern: [[2, 13], [13, 13]],
+  shelf: [[4, 8], [12, 15], [6, 22]],
+};
+export function fruitOn(kind: TilesetDef['decor']['kind'], color: number): Painter {
+  return outlined(18, 34, (c) => {
+    for (const [x, y] of FRUIT_SPOTS[kind]) {
+      r(c, x + 1, y - 1, 1, 1, '#3a5a1c'); // stalk
+      r(c, x, y, 4, 4, color);
+      r(c, x, y + 3, 4, 1, shade(color, 0.6)); r(c, x + 3, y, 1, 4, shade(color, 0.7));
+      r(c, x + 1, y + 1, 1, 1, shade(color, 1.8));
+    }
+  });
+}
+
 // ------------------------------------------------------------------ props
 
 /** D40/Q4 — the refining furnace: a bronze cauldron on three legs with spirit fire inside. */

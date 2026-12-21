@@ -35,13 +35,13 @@ import { H, rarCol, S, W, type Img } from './menus/host';
 import { drawDecorateMenu, drawFurnitureMenu, drawMirrorMenu } from './menus/houseMenus';
 import { itemCard, partPips } from './menus/itemCard';
 import { drawPause, PAUSE_TABS } from './menus/pauseMenu';
-import { RESOURCES } from '../data/resources';
+import { LAND_FRUIT, RESOURCES } from '../data/resources';
 import { BELT, BUFFS, THINGS, USES, type BuffKind } from '../data/recipes';
 import { drawCraftMenu } from './menus/craftMenu';
 import { BLOOD, FORMS, FORM_POWER } from '../data/blood';
 import { drawHealerMenu, drawShopMenu, drawSmithMenu, drawStorageMenu, drawTowerMenu } from './menus/townMenus';
 
-interface View { spr: Img; shadow?: Img; glow?: Img; gun?: Img }
+interface View { spr: Img; shadow?: Img; glow?: Img; gun?: Img; extra?: Img }
 type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean; art: boolean; belt: number; form: boolean; skill: boolean };
 const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, reload: false, interact: false, art: false, belt: 0, form: false, skill: false });
 
@@ -600,7 +600,11 @@ export class GameScene extends Phaser.Scene {
       case 'sealSign': return { spr: this.add.image(p.x, p.y, `prop_seal_${theme}`).setScale(S).setDepth(2) };
       case 'portal': return { spr: standing(`prop_portal_${theme}_closed`, 2), glow: this.add.image(p.x, p.y, 'fx_glow').setScale(2.4).setTint(THEMES[theme].color).setBlendMode(Phaser.BlendModes.ADD).setDepth(2.5).setVisible(false) };
       case 'towerGate': case 'worldGate': return { spr: standing(`prop_${p.kind}`, 2), glow: this.add.image(p.x, p.y - 10, 'fx_glow').setScale(2.6).setTint(p.kind === 'towerGate' ? 0x7d6cff : 0xffe89a).setBlendMode(Phaser.BlendModes.ADD).setDepth(2.5) };
-      case 'decor': return { spr: standing(`prop_${f.def.tileset}_decor`) };
+      case 'decor': {
+        // fruit on it, if it holds some (it is hidden once a kick knocks it down)
+        const fruit = LAND_FRUIT[theme], kind = TILESETS[f.def.tileset]?.decor.kind, key = `prop_fruit_${kind}_${fruit}`;
+        return { spr: standing(`prop_${f.def.tileset}_decor`), extra: p.fruit && this.textures.exists(key) ? standing(key, base - 1.5) : undefined };
+      }
       case 'house': return { spr: standing(`prop_house_${p.id % 2}`) };
       case 'npc': return { spr: standing(`char_${p.look ?? 'villager'}_0`, base), shadow: this.add.image(p.x, base - 1, 'fx_shadow').setDepth(1).setScale(S) };
       case 'furnace': return { spr: standing('prop_furnace'), glow: this.add.image(p.x, p.y - 12, 'fx_glow').setScale(2.2).setTint(0xff7a2e).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
@@ -624,7 +628,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private kill(v: View) { v.spr.destroy(); v.shadow?.destroy(); v.glow?.destroy(); v.gun?.destroy(); }
+  private kill(v: View) { v.spr.destroy(); v.shadow?.destroy(); v.glow?.destroy(); v.gun?.destroy(); v.extra?.destroy(); }
 
   private sync<T extends { id: number }>(map: Map<number, View>, items: T[], make: (t: T) => View, update: (t: T, v: View) => void) {
     const seen = new Set<number>();
@@ -940,6 +944,7 @@ export class GameScene extends Phaser.Scene {
         case 'smith': this.wui.text(p.x, p.y - 118, 'BLACKSMITH', 14, '#c8c8d8', 0.5, 1); break;
         case 'storage': this.wui.text(p.x, p.y - 118, 'STORAGE', 14, '#e8c890', 0.5, 1); break;
         case 'node': v.spr.setAlpha(p.open ? 0.25 : 1); break;
+        case 'decor': v.extra?.setVisible(!!p.fruit); break;
         case 'brazier':
           v.spr.setTexture(p.open ? 'prop_brazier_on' : 'prop_brazier_off');
           v.glow!.setVisible(!!p.open).setAlpha(0.55 + Math.sin(time / 110 + p.id) * 0.2);

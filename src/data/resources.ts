@@ -63,5 +63,5 @@ export const LAND_FRUIT: Record<string, string> = { demons: 'demonfruit', undead
 // The knobs.
 export const GATHER = {
   nodeMin: 1, nodeMax: 2, // what one gathering spot gives
-  treeChance: 0.4, // a kicked piece of tall scenery drops a fruit this often (each piece can be shaken once a visit)
+  treeChance: 0.4, // this share of a floor's tall scenery holds its land's fruit, shown on it; a kick always knocks it down (owner, 2026-12-20)
 };
