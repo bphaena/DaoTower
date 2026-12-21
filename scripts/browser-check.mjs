@@ -286,9 +286,13 @@ try {
   // the lines under your health and the prompt (with both of those running, the last line may touch its top: the owner's
   // choice, knowing it) (handoff task 30, 2026-12-21). Then all put back.
   await world((w) => { const p = w.players[0], g = w.pickups.find((k) => k.id === 99001).gear; window.__groundBefore = { slots: g.slots, stacks: p.boostStacks, t: p.boostT, mult: p.parryMult, chain: p.parryChainT };
-    g.slots = ['lifesteal', 'reach', 'might', 'swift', 'insight', 'tempered']; p.boostStacks = 2; p.boostT = 4; p.parryMult = 2; p.parryChainT = 4; });
+    g.slots = ['lifesteal', 'reach', 'might', 'swift', 'insight', 'tempered']; p.boostStacks = 2; p.boostT = 4; p.parryMult = 2; p.parryChainT = 4;
+    // and something to point at, straight to the left and off the screen: its pointer stands at the card's right edge,
+    // not under the card (Fable's review of task 30)
+    w.pickups.push({ id: 99005, kind: 'gear', x: p.x - 1200, y: p.y, vx: 0, vy: 0, value: 0, age: 1, dead: false, keep: true, gear: { ...g, id: 99006 } }); });
   await sleep(200); await shot('weapon-on-ground-tallest');
-  await world((w) => { const p = w.players[0], b = window.__groundBefore; w.pickups.find((k) => k.id === 99001).gear.slots = b.slots; p.boostStacks = b.stacks; p.boostT = b.t; p.parryMult = b.mult; p.parryChainT = b.chain; });
+  await world((w) => { const p = w.players[0], b = window.__groundBefore; w.pickups.find((k) => k.id === 99001).gear.slots = b.slots; p.boostStacks = b.stacks; p.boostT = b.t; p.parryMult = b.mult; p.parryChainT = b.chain;
+    w.pickups.splice(w.pickups.findIndex((k) => k.id === 99005), 1); });
   await key('e');
   check(await world((w) => w.players[0].weapon?.baseId === 'saber' && w.players[0].offhand?.baseId === 'dart'), 'Picking up a weapon with an empty hand should keep both');
   await page.mouse.down(); await sleep(140); await shot('saber-swing'); await sleep(900); await page.mouse.up();

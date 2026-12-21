@@ -19,7 +19,7 @@ done and pushed.
 
 ## Part 1: small, safe tasks (do these first)
 
-Tasks 1 to 29 are done or closed (2026-12-20 and 2026-12-21); each is written up in `docs/REVIEW_LOG.md`, and Fable reviewed them. Tasks 30 and 31 are done and written up there, **not yet reviewed**. (Task 28 was closed with nothing built: the weapon card already showed what it asked for.)
+Tasks 1 to 29 are done or closed (2026-12-20 and 2026-12-21); each is written up in `docs/REVIEW_LOG.md`, and Fable reviewed them. Tasks 30 and 31 are done and written up there, and Fable reviewed them too (2026-12-21). (Task 28 was closed with nothing built: the weapon card already showed what it asked for.)
 
 **This set (tasks 30 and 31) is two overlaps on screen** that Fable found on 2026-12-21 while reviewing tasks 26 to 29. Neither is new; both are in pictures that had been looked at before.
 
@@ -37,6 +37,8 @@ Tasks 1 to 29 are done or closed (2026-12-20 and 2026-12-21); each is written up
 (Not for this set, because each needs the owner's word first: anything in Part 2. In particular do not build a guardian that grows with its floor, or a mending stone: they are questions 10 and 11.)
 
 ## Part 2: questions still owed to the owner (ask, one at a time, in this order; build nothing unasked)
+
+**Stop before Part 2 and Part 3 (2026-12-21).** The owner played the beta and said it "still feels mostly the same as it has felt since the "5 themes" update", and that the way the bloods work does not sit right with them (`IDEAS_6.md`, last section). What comes next is being decided again, with the owner, from ideas they are bringing. Do not ask these questions in this order, and do not start the machine's second version, until `CLAUDE.md` says the owner has chosen. Both parts are kept as they were: the owner may keep them, change them or drop them.
 
 (2026-12-20: the owner's play feedback of that day touched question 1: a rich guarded gathering place is decided, task 13. What gathered things are *for* is still not answered.)
 

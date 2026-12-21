@@ -207,8 +207,16 @@ export function drawHud(m: HudHost, time: number, dt: number) {
     u.text(640, 102, def.name + (boss.stunT > 0 ? '  — STUNNED' : boss.phase === 2 ? '  — ENRAGED' : ''), 16, boss.stunT > 0 ? '#8ad8ff' : '#ffffff', 0.5, 0);
   }
 
-  // pointers to things off screen
-  if (!p.menu) drawArrows(m);
+  // what E would do here, and the card of a weapon, a robe or boots you are standing on (drawn with the prompt, below)
+  const target = !p.menu && !p.dead ? interactTarget(w, p) : null;
+  const onGround = target?.pickupId !== undefined ? w.pickups.find((k) => k.id === target.pickupId) : undefined;
+  const found = onGround?.armor ?? onGround?.gear;
+  // on the left (owner, 2026-12-21), clear of the map: it stands just above the prompt (a long "swap your ... for the ..."
+  // reaches under it), so a shorter card leaves more room for the lines under your health
+  const card = found ? { x: 24, y: H - 166 - cardHeight(found), w: 340, h: cardHeight(found) } : null;
+
+  // pointers to things off screen (one that would stand on the card stands at its right edge)
+  if (!p.menu) drawArrows(m, card);
 
   // prompt / menus
   switch (p.menu?.kind) {
@@ -227,17 +235,12 @@ export function drawHud(m: HudHost, time: number, dt: number) {
     case 'mirror': drawMirrorMenu(m); break;
     case 'altar': drawAltarMenu(m); break;
     default:
-      if (!p.dead) {
-        const t = interactTarget(w, p);
-        if (t) u.text(640, H - 150, `[E] ${t.label}`, t.pickupId !== undefined ? 16 : 22, '#ffffff', 0.5, 0.5);
+      if (target) {
+        u.text(640, H - 150, `[E] ${target.label}`, target.pickupId !== undefined ? 16 : 22, '#ffffff', 0.5, 0.5);
         // what it is for, or what you would be leaving behind, in a smaller line under the prompt
-        if (t?.note) u.text(640, H - 124, t.note, 15, '#ffe89a', 0.5, 0.5);
+        if (target.note) u.text(640, H - 124, target.note, 15, '#ffe89a', 0.5, 0.5);
         // standing on a weapon, a robe or boots: show what it is, so you can compare before swapping
-        const pk = t?.pickupId !== undefined ? w.pickups.find((k) => k.id === t.pickupId) : undefined;
-        const found = pk?.armor ?? pk?.gear;
-        // on the left (owner, 2026-12-21), clear of the map: it stands just above the prompt (a long "swap your ... for the ..."
-        // reaches under it), so a shorter card leaves more room for the lines under your health
-        if (found && !m.paused) itemCard(m, 24, H - 166 - cardHeight(found), 340, found, 'ON THE GROUND');
+        if (found && card) itemCard(m, card.x, card.y, card.w, found, 'ON THE GROUND');
       }
   }
 
@@ -245,10 +248,11 @@ export function drawHud(m: HudHost, time: number, dt: number) {
     m.banner.t -= dt;
     const a = p.menu || m.paused ? 0 : Math.min(1, m.banner.t * 2);
     // kept between x 290 and 990, clear of the map in the top right corner (handoff task 4, 2026-12-20): a long
-    // title gets smaller letters, and a long line under it is split in two at the space nearest its middle. All of it
+    // title gets smaller letters (a letter is 0.6 of its size wide: 21 fit at 54, 30 at 38, 36 at 32; until Fable's review
+    // of task 31 the big letters went on to 26, and ran over the map), and a long line under it is split in two at the space nearest its middle. All of it
     // sits a little higher than it used to, so a second line still ends above the label over a transformed player's head
     const tl = m.banner.text.length;
-    u.text(640, 174, m.banner.text, tl > 30 ? 32 : tl > 26 ? 38 : 54, m.banner.color, 0.5, 0.5, a);
+    u.text(640, 174, m.banner.text, tl > 30 ? 32 : tl > 21 ? 38 : 54, m.banner.color, 0.5, 0.5, a);
     const sub = m.banner.sub;
     if (sub.length > BANNER_LINE) {
       const mid = sub.length / 2; let cut = -1;
@@ -266,24 +270,31 @@ export function drawHud(m: HudHost, time: number, dt: number) {
 }
 
 /** Pointers at the edge of the screen to important things that are off it. */
-function drawArrows(m: HudHost) {
+function drawArrows(m: HudHost, card: Box | null) {
+  const edgeArrow = (wx: number, wy: number, label: string, color: number) => pointer(m, wx, wy, label, color, card);
   const w = m.world, f = w.floor, p = m.me;
   const br = f.bossRoom;
-  if (br && (m.bossFound || f.def.final) && !f.objectiveDone && !f.bossAwake) edgeArrow(m, br.doorX, br.doorY, f.def.final ? 'THRONE ROOM' : 'SEALED CHAMBER', THEMES[f.def.theme].color);
+  if (br && (m.bossFound || f.def.final) && !f.objectiveDone && !f.bossAwake) edgeArrow(br.doorX, br.doorY, f.def.final ? 'THRONE ROOM' : 'SEALED CHAMBER', THEMES[f.def.theme].color);
   const portal = f.props.find((q) => q.kind === 'portal');
-  if (portal?.open) edgeArrow(m, portal.x, portal.y, f.def.final ? 'PORTAL' : 'WAY UP', 0x35d455);
-  if (f.def.kind === 'town') { const gate = f.props.find((q) => q.kind === 'towerGate'); if (gate) edgeArrow(m, gate.x, gate.y, 'TOWER', 0xc0b4ff); }
-  for (const k of w.pickups) if (k.keep && !p.weapon) edgeArrow(m, k.x, k.y, 'YOUR GEAR', 0xffa23e);
-  if (f.def.kind === 'heaven') { const gate = f.props.find((q) => q.kind === 'worldGate'); if (gate) edgeArrow(m, gate.x, gate.y, 'WORLD GATE', 0x6ab0ff); }
+  if (portal?.open) edgeArrow(portal.x, portal.y, f.def.final ? 'PORTAL' : 'WAY UP', 0x35d455);
+  if (f.def.kind === 'town') { const gate = f.props.find((q) => q.kind === 'towerGate'); if (gate) edgeArrow(gate.x, gate.y, 'TOWER', 0xc0b4ff); }
+  for (const k of w.pickups) if (k.keep && !p.weapon) edgeArrow(k.x, k.y, 'YOUR GEAR', 0xffa23e);
+  if (f.def.kind === 'heaven') { const gate = f.props.find((q) => q.kind === 'worldGate'); if (gate) edgeArrow(gate.x, gate.y, 'WORLD GATE', 0x6ab0ff); }
 }
 
-function edgeArrow(m: HudHost, wx: number, wy: number, label: string, color: number) {
+type Box = { x: number; y: number; w: number; h: number };
+
+/** One pointer. `keepOff` is a panel on the left of the screen that it must not stand on. */
+function pointer(m: HudHost, wx: number, wy: number, label: string, color: number, keepOff: Box | null) {
   const cam = m.cameras.main, u = m.hud;
   const sx = (wx - cam.scrollX) / m.aware, sy = (wy - cam.scrollY) / m.aware; // (where it is on the screen, awareness included)
   if (sx > 40 && sx < W - 40 && sy > 40 && sy < H - 40) return;
   const a = Math.atan2(sy - H / 2, sx - W / 2);
   const k = Math.min((W / 2 - 70) / Math.abs(Math.cos(a) || 1e-6), (H / 2 - 130) / Math.abs(Math.sin(a) || 1e-6));
-  const x = W / 2 + Math.cos(a) * k, y = H / 2 + Math.sin(a) * k;
+  let x = W / 2 + Math.cos(a) * k;
+  const y = H / 2 + Math.sin(a) * k;
+  // (its label is drawn up to 30 above it, and the point reaches 16 below)
+  if (keepOff && x < keepOff.x + keepOff.w + 60 && y > keepOff.y - 16 && y < keepOff.y + keepOff.h + 30) x = keepOff.x + keepOff.w + 60;
   u.g.fillStyle(color, 0.95).fillTriangle(
     x + Math.cos(a) * 16, y + Math.sin(a) * 16,
     x + Math.cos(a + 2.5) * 12, y + Math.sin(a + 2.5) * 12,

@@ -732,3 +732,27 @@ Read every change to the game's code and to the browser check from `9c92eb2` to 
 **Checked:** 197 tests, build, whole browser check passed (world 209960123: swamp, spiders, spire, demons, undead). Looked at `weapon-on-ground`, `weapon-on-ground-tallest` and `robe-on-ground`: the map and every line under it are whole. No rule test: no rule changed.
 
 **Not checked:** a pointer at the left edge of the screen ("WAY UP" and the like) passing over the card; it is drawn at the edge wherever it points, and could do the same to the card on the right before.
+
+---
+
+## Fable's review of tasks 30 and 31 (2026-12-21, at the owner's request: "Check Opus' work")
+
+**How:** each entry read against its commit (`57718ba`, `254bafd`); 197 tests on the code as it stood; then the one thing task 30's entry said it had not checked was tried in the browser, and the thing task 31's entry had seen and left was worked out from the letters' width.
+
+**Task 31: right as built, nothing to change.** The map's picture is always placed with its right edge at x 1256, so `x0 + f.w * mk` is that edge on every floor, and the line ends where the legend and the hints end.
+
+**Task 30: right as built; the thing it had not checked was wrong, and is fixed.**
+- `cardHeight` is the same sum the two cards used before (read side by side), and both cards now take their height from it, so the HUD and the card cannot disagree.
+- **A pointer at the left edge of the screen stood on the card.** `edgeArrow` puts a pointer that points left at x 70, between y 130 and 590: inside the card (x 24 to 364). The arrow is drawn before the card's panel, so the panel hid it; its label is words, and words are drawn over every panel. Seen before the fix (`DST_ONLY=floor`, world 214755123, with something to point at put straight to the left): "YOUR GEAR" lying across the card's Reach and Force rows, with no arrow. Task 30 did not cause this, it moved it: with the card on the right, a pointer at x 1210 stood on it the same way.
+- **Fixed** (`src/game/hud.ts`): a pointer that would stand on the card stands 60 px to the right of the card's right edge instead (`pointer`, its `keepOff`). For that the HUD has to know where the card is before it draws the pointers, so what E would do here is worked out once, above them, and the prompt and the card use it (it was worked out inside the prompt's branch; `interactTarget` is still called once a frame). Nothing else is drawn differently.
+- `scripts/browser-check.mjs`: the `weapon-on-ground-tallest` step now also has something to point at, straight to the left, and takes it away again.
+
+**The banner task 31's entry saw and left** ("THE SILK DEEPS — CONQUERED"): the note in `drawHud` says every banner stays between x 290 and 990, and the font is fixed-width (a letter is 0.6 of its size wide), so at 54 px only 21 letters fit; the big letters were used up to 26, which is 842 px, x 219 to 1061. That is not only the lines under a small map: on any floor with a full-size map (it starts at x 1006) a title of 23 to 26 letters lay over the map itself, and over the lines under your health on the left. **Fixed:** the big letters stop at 21; 22 to 30 letters get 38 px, more than 30 get 32 px as before. So every title of 22 to 26 letters is now smaller than it was ("YOU WAKE WITH EMPTY HANDS", a long weapon's name "in your hands", a kind of weapon's "PROFICIENCY" line, this land's "CONQUERED").
+
+**Checked:** 197 tests, build, whole browser check passed (`DST_SEED=291499123`: spiders, undead, demons, swamp, spire; 210 pictures). Looked at `weapon-on-ground-tallest` (the pointer and its arrow stand just right of the card, clear of it), `weapon-on-ground`, `robe-on-ground` (as before), `spiders-ruler-beaten` (the banner now runs from about x 345 to 935, clear of the map's lines), `blood-ask` and `death-hard` (banners as before).
+
+**Seen, not changed:**
+- A long title and the lines under your health can still touch. A 26-letter title at 38 px starts at about x 345, and "BATTLE MOMENTUM x1  +speed +attack rate" ends at about x 352 at the same height: in `spiders-ruler-beaten` the banner's first letter lies on the last letter of that line. Before this review it lay over half the line. The parry chain's line is longer still (to about x 410). Both are there for seconds only. A cure would be to move the banner or those lines, which is a choice about the screen: the owner's.
+- With the tallest card, the parry chain's words lie on the card's top edge and its bar is hidden under the card: as task 30's entry says, and the owner chose "A" knowing the lines could touch.
+
+**Not checked:** the other pointers (WAY UP, SEALED CHAMBER, TOWER, WORLD GATE) on the left with a card showing: they go through the same code as YOUR GEAR, only that one was seen. A pointer just above or below the card's band (it is moved only when its arrow or label would touch the card). A title longer than 36 letters, which at 32 px would again be wider than 700 px: none is known.
