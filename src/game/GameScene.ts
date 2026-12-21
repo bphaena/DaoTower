@@ -1,45 +1,40 @@
 // Shows the simulation on screen and feeds it the local player's input.
-// All game RULES live in src/sim — this file only draws and listens.
+// All game RULES live in src/sim — this file only draws and listens. The HUD is drawn in hud.ts, the view is moved in camera.ts.
 
 import Phaser from 'phaser';
 import { heroLook, HERO_SCALE } from '../assets/hero';
 import { assetImage, createAssets, heroTextures, playSound, toggleMute } from '../assets/loader';
-import { ARMOR_BASES, ARMOR_TUNING, ARTS } from '../data/armor';
-import { AWARENESS, DASH, DIFFICULTIES, KILL_REWARD, PARRY, TILE, UNARMED, type DifficultyId } from '../data/balance';
+import { ARMOR_TUNING, ARTS } from '../data/armor';
+import { DIFFICULTIES, PARRY, TILE, type DifficultyId } from '../data/balance';
 import { CHAMPION, ENEMIES } from '../data/enemies';
 import { THEMES, TILESETS } from '../data/floors';
 import { FURNITURE, FURNITURE_IDS } from '../data/house';
 import { LOOK_SIZES } from '../data/looks';
 import { RARITIES } from '../data/rarities';
-import { GEAR_TUNING, WEAPON_BASES } from '../data/weapons';
-import { HIDEOUT } from '../data/areas';
+import { WEAPON_BASES } from '../data/weapons';
 import { MASTERY, SKILLS } from '../data/mastery';
-import { damagePlayer, gemIdxForValue, killEnemy, realmName, unarmedMult, xpToNext } from '../sim/core';
-import { armorName, effectiveStats, gearName, itemName, makeArmor, wornStats } from '../sim/gear';
+import { damagePlayer, gemIdxForValue, killEnemy, realmName } from '../sim/core';
+import { armorName, effectiveStats, gearName, itemName, makeArmor } from '../sim/gear';
 import { T_PATH } from '../sim/map';
 import { fromSave } from '../sim/save';
 import { shade } from '../assets/draw';
-import { affinityLevel, profAlong, profLevel, skillOf, formTimeOf, allSegmentsCleared, areaAt, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, hideoutOf, interactTarget, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, braziersLit, trialOf, formCooldownOf, cheatsOn, spendPresses } from '../sim/sim';
+import { formTimeOf, allSegmentsCleared, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, trialOf, spendPresses } from '../sim/sim';
 import { CHIME_COLORS } from '../data/trials';
 import { TEST_HOOKS } from './env';
-import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Action, type Ally, type Enemy, type Gear, type InputCmd, type Player, type PlayerLook, type Prop, type SimEvent, type World } from '../sim/types';
+import { T_BOSS, T_LOW, T_POOL, T_WALL, type Action, type Ally, type Enemy, type Gear, type InputCmd, type Player, type PlayerLook, type Prop, type SimEvent, type World } from '../sim/types';
 import type { EndData } from './EndScene';
 import { setFeedbackInfo } from './feedback';
 import { RES } from './main';
 import { loadLook, loadSave, saveLook, writeSave } from './storage';
 import { css, fitCamera, FONT, Ui } from './ui';
-import { drawFurnaceMenu } from './menus/furnaceMenu';
+import { filterCameras, updateAwareness, updateCamera } from './camera';
+import { drawHud } from './hud';
 import { machineKey, machineSpun, machineState, resetMachine } from './menus/machineMenu';
-import { drawAltarMenu, drawAscendMenu, drawRebirthMenu, drawSteleMenu } from './menus/heavenMenus';
 import { H, rarCol, S, W, type Img } from './menus/host';
-import { drawDecorateMenu, drawFurnitureMenu, drawMirrorMenu } from './menus/houseMenus';
-import { itemCard, partPips } from './menus/itemCard';
-import { drawPause, PAUSE_TABS } from './menus/pauseMenu';
-import { LAND_FRUIT, RESOURCES } from '../data/resources';
-import { BELT, BUFFS, THINGS, USES, type BuffKind } from '../data/recipes';
-import { drawCraftMenu } from './menus/craftMenu';
+import { PAUSE_TABS } from './menus/pauseMenu';
+import { LAND_FRUIT } from '../data/resources';
+import { BELT, BUFFS, THINGS, USES } from '../data/recipes';
 import { BLOOD, FORMS, FORM_POWER } from '../data/blood';
-import { drawHealerMenu, drawShopMenu, drawSmithMenu, drawStorageMenu, drawTowerMenu } from './menus/townMenus';
 
 interface View { spr: Img; shadow?: Img; glow?: Img; gun?: Img; extra?: Img }
 type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean; art: boolean; belt: number; form: boolean; skill: boolean };
@@ -47,13 +42,11 @@ const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, 
 
 export interface StartData { mode?: 'new' | 'continue'; difficulty?: DifficultyId; look?: PlayerLook; seed?: number } // seed: a world chosen on the title screen
 
-/** The longest line under a banner, in letters, before it is split in two (about 12 px a letter at 20 px: 58 fit between x 290 and 990). */
-const BANNER_LINE = 58;
 export class GameScene extends Phaser.Scene {
   world!: World;
   private localId = 0;
   private acc = 0;
-  private keys!: Record<string, Phaser.Input.Keyboard.Key>;
+  keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private edges = noEdges();
   paused = false;
   private hitstop = 0;
@@ -72,26 +65,26 @@ export class GameScene extends Phaser.Scene {
   private floorImg?: Img;
   hud!: Ui;
   private wui!: Ui;
-  private banner = { text: '', sub: '', t: 0, color: '#ffffff' };
+  banner = { text: '', sub: '', t: 0, color: '#ffffff' };
   private skillTags: Record<number, { text: string; at: number }> = {}; // a weapon skill's name, rising over whoever used it
-  private hidden: { text: string; color: string }[] = []; // what this floor hides, told under the map
-  private hudCam?: Phaser.Cameras.Scene2D.Camera; // draws the HUD, the map and the menus (the main camera draws the world)
-  private aware = 1; // awareness: how much more of the world the view shows (1 = as normal)
-  private snapCamera = true;
+  hidden: { text: string; color: string }[] = []; // what this floor hides, told under the map
+  hudCam?: Phaser.Cameras.Scene2D.Camera; // draws the HUD, the map and the menus (the main camera draws the world)
+  aware = 1; // awareness: how much more of the world the view shows (1 = as normal)
+  snapCamera = true;
   tickT = 0;
   ended = false;
-  private savedT = 0; // shows "saved" for a moment
-  private saveFailed = false;
+  savedT = 0; // shows "saved" for a moment
+  saveFailed = false;
   // minimap: fills in as the local player explores
-  private miniTex?: Phaser.Textures.CanvasTexture;
-  private miniImg?: Img;
-  private miniK = 2; // screen pixels per tile on the minimap
-  private miniG!: Phaser.GameObjects.Graphics;
-  private explored = new Uint8Array(0);
-  private keyNote = 0; // seconds left of the 'you have the vault key' note
-  private bossFound = false;
+  miniTex?: Phaser.Textures.CanvasTexture;
+  miniImg?: Img;
+  miniK = 2; // screen pixels per tile on the minimap
+  miniG!: Phaser.GameObjects.Graphics;
+  explored = new Uint8Array(0);
+  keyNote = 0; // seconds left of the 'you have the vault key' note
+  bossFound = false;
   private chimeLit = new Map<number, number>(); // a puzzle's chimes: which are ringing, and until when
-  private exploreT = 0;
+  exploreT = 0;
   private startData: StartData = {};
 
   constructor() { super('Game'); }
@@ -283,10 +276,10 @@ export class GameScene extends Phaser.Scene {
       this.wui.g.lineStyle(4, 0xffffff, 0.6 * a + 0.4).strokeCircle(s.x, s.y, s.r);
     }
     this.wui.end();
-    this.updateAwareness(cmd, dt);
-    this.updateCamera(dt);
-    this.drawHud(time, dt);
-    this.filterCameras();
+    updateAwareness(this, cmd, dt);
+    updateCamera(this, dt);
+    drawHud(this, time, dt);
+    filterCameras(this);
 
     if (w.status === 'lost' && w.endT <= 0) {
       // a Hardcore death: the journey is over
@@ -313,44 +306,6 @@ export class GameScene extends Phaser.Scene {
       kick: !menu && (ptr.rightButtonDown() || k.F.isDown),
       ...this.edges, actions: this.actions,
     };
-  }
-
-  /** Awareness (handoff task 12): holding Z while standing still and not attacking pulls the view out, further at higher
-   *  levels (AWARENESS in src/data/balance.ts). Moving, attacking, kicking, dashing, being hit, a menu or letting go
-   *  brings it back quickly. Only the view changes. */
-  private updateAwareness(cmd: InputCmd, dt: number) {
-    const p = this.me, A = AWARENESS;
-    const focus = !!this.keys.Z?.isDown && !this.paused && !p.menu && !p.dead && cmd.moveX === 0 && cmd.moveY === 0
-      && !cmd.fire && !cmd.kick && p.dashT <= 0 && p.hurtT <= 0;
-    const want = focus ? Math.min(A.max, A.base + A.perLevel * (p.level - 1)) : 1;
-    this.aware += (want - this.aware) * (1 - Math.exp(-dt / (want > this.aware ? A.pullOut : A.snapBack)));
-    if (Math.abs(want - this.aware) < 0.002) this.aware = want;
-  }
-
-  /** Each object is drawn by one camera: the HUD's if it does not scroll with the world, otherwise the world's. */
-  private filterCameras() {
-    const hudCam = this.hudCam, main = this.cameras.main;
-    if (!hudCam) return;
-    for (const o of this.children.list) o.cameraFilter = (o as unknown as { scrollFactorX: number }).scrollFactorX === 0 ? main.id : hudCam.id;
-    // one shake for the whole screen: the HUD's camera takes the world camera's jolt for this frame. (The engine keeps a
-    // jolt in the camera's own units, and it lands on the screen times the camera's zoom: hence the ratio. These two
-    // fields are the engine's own, not part of what it promises; the browser check proves they still do this.)
-    type Jolt = { isRunning: boolean; _offsetX: number; _offsetY: number };
-    const a = main.shakeEffect as unknown as Jolt, b = hudCam.shakeEffect as unknown as Jolt;
-    if (a.isRunning && b.isRunning) { const k = main.zoom / hudCam.zoom; b._offsetX = a._offsetX * k; b._offsetY = a._offsetY * k; }
-  }
-
-  private updateCamera(dt: number) {
-    const cam = this.cameras.main, p = this.me, ptr = this.input.activePointer, z = this.aware, was = RES / cam.zoom;
-    // the camera shows W * z by H * z of the world (awareness pulls it out). What follows you, easing, is the middle of
-    // the view, a little ahead toward the mouse; so the view pulls out around you, not around its top left corner
-    const cx = cam.scrollX + (W * was) / 2, cy = cam.scrollY + (H * was) / 2;
-    const tx = p.x + (ptr.x / RES - W / 2) * 0.18, ty = p.y - 20 + (ptr.y / RES - H / 2) * 0.18;
-    const k = this.snapCamera ? 1 : 1 - Math.pow(0.0005, dt);
-    this.snapCamera = false;
-    cam.setZoom(RES / z);
-    cam.scrollX = cx + (tx - cx) * k - (W * z) / 2;
-    cam.scrollY = cy + (ty - cy) * k - (H * z) / 2;
   }
 
   // ------------------------------------------------------------------ events from the simulation
@@ -544,7 +499,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** A big message across the screen for a few seconds, and a line under it. */
-  private say(text: string, sub: string, color: string, seconds: number) { this.banner = { text, sub, t: seconds, color }; }
+  say(text: string, sub: string, color: string, seconds: number) { this.banner = { text, sub, t: seconds, color }; }
 
   private float(x: number, y: number, text: string, color: string, size: number, ms = 700) {
     const t = this.add.text(x + Phaser.Math.Between(-8, 8), y, text, { fontFamily: FONT, fontSize: `${size}px`, fontStyle: 'bold', color, stroke: '#0b0710', strokeThickness: 4 }).setOrigin(0.5).setDepth(95000);
@@ -628,30 +583,6 @@ export class GameScene extends Phaser.Scene {
       this.miniK = Math.min(2, 250 / f.w);
       this.miniImg = this.add.image(W - 24 - f.w * this.miniK, 92, 'minimap').setOrigin(0).setScale(this.miniK).setScrollFactor(0).setDepth(100000.5).setAlpha(0.92);
     }
-  }
-
-  /** Mark the tiles around the local player as seen and paint them onto the minimap. */
-  private explore() {
-    const f = this.world.floor, p = this.me, tex = this.miniTex;
-    if (!tex) return;
-    const ts = TILESETS[f.def.tileset], mm = ts.minimap;
-    const poolCol = ts.pool ? css(ts.pool.a) : mm.low;
-    const roadCol = shade(ts.floor.base, 1.9); // roads stand out, so you can follow them
-    const c = tex.getContext();
-    const px = Math.floor(p.x / TILE), py = Math.floor(p.y / TILE), R = 15;
-    let changed = false;
-    for (let ty = Math.max(0, py - R); ty <= Math.min(f.h - 1, py + R); ty++) for (let tx = Math.max(0, px - R); tx <= Math.min(f.w - 1, px + R); tx++) {
-      const i = ty * f.w + tx;
-      if (this.explored[i] || (tx - px) * (tx - px) + (ty - py) * (ty - py) > R * R) continue;
-      this.explored[i] = 1; changed = true;
-      const t = f.tiles[i];
-      if (t === T_BOSS && !this.bossFound && !f.def.final) { this.bossFound = true; this.say('SEALED CHAMBER FOUND', 'It is marked on your map', css(THEMES[f.def.theme].color), 3); playSound(this, 'menu'); }
-      c.fillStyle = t === T_WALL ? mm.wall : t === T_BOSS ? mm.boss : t === T_POOL ? poolCol : t === T_LOW || t === T_SOLID ? mm.low : t === T_PATH ? roadCol : mm.floor;
-      c.globalAlpha = t === T_BOSS ? 0.55 : 1;
-      c.fillRect(tx, ty, 1, 1);
-    }
-    c.globalAlpha = 1;
-    if (changed) tex.refresh();
   }
 
   private makeProp(p: Prop): View {
@@ -1025,278 +956,4 @@ export class GameScene extends Phaser.Scene {
       }
     }
   }
-
-  // ------------------------------------------------------------------ HUD + menus
-
-  private drawHud(time: number, dt: number) {
-    const u = this.hud, w = this.world, p = this.me, f = w.floor;
-    const st = p.weapon ? effectiveStats(p.weapon) : null;
-    const light = f.def.kind === 'heaven'; // pale background: use darker words
-    const dim = light ? '#4a4a6a' : '#c8b8e0';
-    u.begin();
-    if (this.paused) { this.drawMinimap(time, dt); drawPause(this); u.end(); return; }
-    // the slot machine takes the whole screen: nothing of the HUD shows through it
-    if (p.menu?.kind === 'furnace' && (p.menu.item ?? 'weapon') === 'weapon' && p.weapon) { drawFurnaceMenu(this, time, dt); u.end(); return; }
-
-    if (p.hp < 30 && !p.dead) u.frame(4, 4, W - 8, H - 8, 0xff3b3b, 8, 0.25 + Math.sin(time / 150) * 0.2);
-
-    // health, cultivation, gems, momentum
-    u.bar(24, 24, 280, 22, p.hp / p.maxHp, p.hp < 30 ? 0xff3b3b : 0x35d455);
-    u.text(164, 35, `HP ${Math.ceil(p.hp)} / ${p.maxHp}`, 16, '#ffffff', 0.5, 0.5);
-    u.bar(24, 54, 280, 8, p.xp / xpToNext(p.level), 0xffe89a);
-    u.text(24, 68, `${realmName(p.level)}  ·  level ${p.level}`, 14, '#ffe89a');
-    u.image(36, 106, 'gem_3', 3);
-    u.text(56, 106, `${p.gems}`, 26, '#ffd23e', 0, 0.5);
-    u.text(56 + String(p.gems).length * 16 + 10, 108, 'gems', 14, dim, 0, 0.5);
-    let ly = 130;
-    // what you are wearing
-    const worn = wornStats(p);
-    if (p.robe || p.boots) {
-      let wx = 24;
-      for (const a of [p.robe, p.boots]) {
-        if (!a) continue;
-        u.image(wx + 12, ly + 10, `arm_${a.baseId}`, 1.5, rarCol(a.rarity));
-        const name = ARMOR_BASES[a.baseId].name + (a.durability <= 0 ? ' (BROKEN)' : '');
-        u.text(wx + 30, ly + 3, name, 12, a.durability <= 0 ? '#ff5a5a' : css(rarCol(a.rarity)));
-        wx += 40 + name.length * 7.3;
-      }
-      u.text(wx, ly + 3, `armour ${Math.round(worn.armor)}`, 12, dim);
-      ly += 26;
-    }
-    if (p.boon > 0) { u.text(24, ly, `True form: +${Math.round(p.boon * 100)}% health and damage`, 12, '#ffe89a'); ly += 20; }
-    if (p.boostStacks > 0) {
-      u.text(24, ly, `BATTLE MOMENTUM x${p.boostStacks}  +speed +attack rate`, 14, '#5af0ff');
-      u.bar(24, ly + 22, 200, 4, p.boostT / KILL_REWARD.boostTime, 0x5af0ff);
-      ly += 44;
-    }
-    if (p.parryMult > PARRY.chainStart) {
-      u.text(24, ly, `PARRY CHAIN x${p.parryMult.toFixed(1)}  your parries hit back harder`, 14, '#ffffff');
-      u.bar(24, ly + 22, 200, 4, p.parryChainT / PARRY.chainTime, 0xffffff);
-      ly += 44;
-    }
-    const testing = cheatsOn(w);
-    if (testing.length) { u.text(24, ly, `TESTING: ${testing.join(' + ')}`, 12, '#ff5ad8'); ly += 20; }
-    if (p.slowT > 0) { u.text(24, ly, `SLOWED ${p.slowT.toFixed(1)}s`, 14, '#9ab4ff'); ly += 20; }
-    if (p.weakT > 0) { u.text(24, ly, `WEAKENED ${p.weakT.toFixed(1)}s — your hits do less`, 14, '#d0a0ff'); ly += 20; }
-    if (this.saveFailed) u.text(24, ly, 'This browser will not let the game save (private window?)', 12, '#ff8a8a');
-
-    // where you are, and what to do
-    const diff = DIFFICULTIES[w.run.difficulty];
-    u.text(W - 24, 16, f.def.title, 16, light ? '#3a3a5a' : '#ffffff', 1, 0);
-    u.text(W - 24, 38, `Year ${w.run.year}  ·  ${diff.name}`, 12, css(diff.color), 1, 0);
-    const isFight = f.def.kind === 'fight';
-    const done = f.objectiveDone && isFight;
-    const roomLeft = w.enemies.filter((e) => e.bossRoom).length;
-    const goal = !isFight ? f.def.objective
-      : done ? (f.def.final ? (allSegmentsCleared(w) ? 'The tower is conquered. Step into the light at the far wall' : 'The ruler has fallen. The way home is at the far wall') : 'Chamber cleared! The way up is at its far wall ▲')
-      : f.bossAwake ? `Clear the SEALED CHAMBER — ${roomLeft} left in there`
-      : f.def.final ? f.def.objective
-      : this.bossFound ? 'Clear the SEALED CHAMBER (marked on the map) to open the way up'
-      : f.def.objective;
-    u.text(W - 24, 56, goal, 13, done ? '#35d455' : light ? '#6a5a1c' : '#ffd23e', 1, 0);
-    if (isFight && f.areas.length) {
-      // the area you are standing in and what to do there; otherwise how the floor stands
-      const here = areaAt(w, p.x, p.y), cleared = questAreas(f).filter((a) => a.state === 'cleared').length;
-      // a floor that hides a market says so, but not where
-      // (Owner, 2026-12-19: never saw one. The hint used to sit at the end of a line that was often showing something else; now it has a line of its own under the map, and says when you are close.)
-      const hide = hideoutOf(f), nearHide = !!hide && Math.hypot(hide.x - p.x, hide.y - p.y) < HIDEOUT.smellNear * TILE;
-      const smoke = !hide ? '' : hide.state === 'untouched' ? (nearHide ? 'The forge smoke is strong here: the hidden market is close' : 'Forge smoke on the air: a market is hidden on this floor') : `The ${hide.name} is on your map`;
-      // and so does a floor with a puzzle room
-      const room = trialOf(f), lit = braziersLit(f);
-      const seal = !room || room.state === 'cleared' ? ''
-        : room.state === 'untouched' ? (lit && lit.lit > 0 ? `Braziers lit: ${lit.lit} of ${lit.of}` : 'A cold draught: something on this floor is sealed away')
-        : room.trial?.solved ? `The ${room.name} stands open` : lit ? `Braziers lit: ${lit.lit} of ${lit.of}` : `The ${room.name} is still sealed`;
-      this.hidden = [smoke ? { text: smoke, color: nearHide && hide!.state === 'untouched' ? '#ffffff' : '#ffd23e' } : null, seal ? { text: seal, color: '#b48cff' } : null].filter((q): q is { text: string; color: string } => !!q);
-      const twist = THEMES[f.def.theme].twistLine;
-      if (this.keyNote > 0) this.keyNote -= dt;
-      const line = here ? `${here.name}: ${areaHint(w, here)}`
-        : f.keys > 0 ? 'You hold the VAULT KEY. The vault is marked on your map'
-        : f.time < 14 && twist ? twist
-        : `Areas cleared: ${cleared} of ${questAreas(f).length}`;
-      u.text(W - 24, 74, line, 12, here?.state === 'cleared' ? '#35d455' : f.keys > 0 && !here ? '#ffffff' : light ? '#3a3a5a' : '#c8c0e0', 1, 0);
-    }
-    if (this.savedT > 0) { this.savedT -= dt; u.text(W - 24, H - 20, 'saved', 12, '#35d455', 1, 0.5, Math.min(1, this.savedT)); }
-    this.drawMinimap(time, dt);
-
-    // weapons: the one in your hands, and the one in your other slot
-    const look = this.gearLook(p.weapon);
-    const charge = p.weapon ? WEAPON_BASES[p.weapon.baseId].charge : undefined;
-    u.image(60, H - 92, look.key, p.weapon ? 5 : 3, look.tint);
-    u.text(110, H - 122, gearName(p.weapon), 18, p.weapon ? css(rarCol(p.weapon.rarity)) : '#f0c8a0');
-    if (p.weapon) partPips(this, 112, H - 130, p.weapon);
-    if (!p.weapon) u.text(110, H - 98, `bare hands  ·  ${Math.round(UNARMED.fists.damage * unarmedMult(p))} a punch`, 16, '#ffffff');
-    else if (st!.melee) {
-      const m = WEAPON_BASES[p.weapon.baseId].melee!;
-      if (m.stamina) { u.text(110, H - 98, p.winded ? 'WINDED' : 'hold to cut', 14, p.winded ? '#ff5a5a' : '#ffffff'); u.bar(222, H - 91, 100, 6, p.stamina, p.winded ? 0xff5a5a : 0xffd23e); } // (the bar starts after the longer of the two words)
-      else u.text(110, H - 98, 'one press, one swing', 16, '#ffffff');
-    }
-    else u.text(110, H - 98, p.reloadT > 0 ? (p.drawing ? 'DRAWING QI FROM THE AIR...' : 'RECHARGING...') : `${p.weapon.mag} / ${p.weapon.reserve} qi`, p.reloadT > 0 ? 18 : 26, p.weapon.mag === 0 ? '#ff5a5a' : '#ffffff');
-    if (charge && p.reloadT <= 0) u.text(270, H - 92, p.charge > 0 ? (p.charge >= charge.time ? 'FULL — RELEASE!' : 'CHARGING...') : 'hold to charge', 12, p.charge >= charge.time ? '#ffffff' : '#a8c8ff');
-    if (p.weapon) {
-      // practice with this kind of weapon, the bond with this one, and the kind's skill
-      const sk = SKILLS[p.weapon.baseId], pl = profLevel(p, p.weapon.baseId), has = skillOf(p);
-      u.text(450, H - 88, `proficiency ${pl}  ·  bond ${affinityLevel(p, p.weapon)}`, 12, '#ffd23e');
-      u.bar(620, H - 84, 60, 4, profAlong(p, p.weapon.baseId), 0xffd23e);
-      if (sk) u.text(450, H - 72, has ? (p.skillCd > 0 ? `[C] ${sk.name}  ${Math.ceil(p.skillCd)}s` : `[C] ${sk.name}  READY`) : `${sk.name} at proficiency ${MASTERY.skillAt}`, 12, has ? (p.skillCd > 0 ? '#7a6a90' : '#ffffff') : dim);
-      u.text(24, H - 62, st!.broken ? 'BROKEN! half damage' : 'DURABILITY', 12, st!.broken ? '#ff5a5a' : dim);
-      u.bar(170, H - 58, 150, 6, p.weapon.durability / GEAR_TUNING.maxDurability, p.weapon.durability < 25 ? 0xff3b3b : 0xc8c8d0);
-    }
-    if (p.offhand) {
-      const sl = this.gearLook(p.offhand);
-      u.image(42, H - 28, sl.key, 3, sl.tint);
-      u.text(74, H - 36, `[Q] ${gearName(p.offhand)}${effectiveStats(p.offhand).melee ? '' : `  ${p.offhand.mag}/${p.offhand.reserve}`}`, 13, css(rarCol(p.offhand.rarity)));
-    } else u.text(24, H - 36, p.weapon ? '[Q] second slot: empty (your fists)' : '[Q] second slot: empty', 12, light ? '#6a6a8a' : '#9a8ab0');
-
-    // dash, parry, kick
-    const pip = (x: number, label: string, cd: number, max: number, color: number) => {
-      const readyNow = cd <= 0;
-      u.bar(x, H - 30, 110, 8, readyNow ? 1 : 1 - cd / max, readyNow ? color : 0x6a6a7a);
-      u.text(x + 55, H - 46, label, 12, readyNow ? css(color) : '#7a6a90', 0.5, 0.5);
-    };
-    const twoDash = worn.bootsArt === 'windstep';
-    pip(450, twoDash ? `SHIFT  dash x${p.dashN}` : 'SHIFT  dash', p.dashN > 0 ? 0 : p.dashCd, DASH.cooldown * (twoDash ? ARMOR_TUNING.windstepRecharge : 1), 0x5af0ff);
-    if (worn.robeArt) { const art = ARTS[worn.robeArt]; pip(855, `G  ${art.name}`, p.artCd, art.cooldown ?? 10, art.color); }
-    pip(585, 'SPACE  parry', p.parryCd, PARRY.window + PARRY.cooldown, 0xffffff);
-    pip(720, 'RIGHT CLICK  kick', p.kickCd, UNARMED.kick.cooldown, 0xffb42e);
-    if (p.form) { const d = FORMS[p.form]; pip(975, p.formT > 0 ? `${d.form}  ${Math.ceil(p.formT)}s` : `V  ${d.form}`, p.formT > 0 ? 0 : p.formCd, formCooldownOf(p), d.color); }
-    // the belt: what keys 1, 2 and 3 will eat, and how many are left
-    p.belt.forEach((id, i) => {
-      const x = 1090 + i * 58, y = H - 86, n = id ? p.pack[id] ?? 0 : 0;
-      u.rect(x, y, 50, 50, 0x120a1c, 0.85); u.rect(x, y + 48, 50, 2, id && n ? THINGS[id].color : 0x4a3a5a);
-      u.text(x + 4, y + 2, `${i + 1}`, 11, '#c8b8e0');
-      if (!id) return;
-      u.image(x + 25, y + 26, `res_${id}`, 2.5).setAlpha(n ? (p.beltCd > 0 ? 0.5 : 1) : 0.25);
-      u.text(x + 46, y + 36, `${n}`, 12, n ? '#ffffff' : '#7a6a90', 1);
-    });
-    (Object.keys(p.buffs) as BuffKind[]).filter((k) => p.buffs[k] > 0).forEach((k, i) => u.text(1262, H - 106 - i * 16, `${BUFFS[k].name}  ${Math.ceil(p.buffs[k])}s`, 12, css(BUFFS[k].color), 1));
-
-    // guardian health
-    const boss = f.bossAwake ? w.enemies.find((e) => e.bossRoom && ENEMIES[e.type].boss) : undefined;
-    if (boss) {
-      const def = ENEMIES[boss.type];
-      u.bar(340, 84, 600, 14, boss.hp / boss.maxHp, def.color);
-      u.text(640, 102, def.name + (boss.stunT > 0 ? '  — STUNNED' : boss.phase === 2 ? '  — ENRAGED' : ''), 16, boss.stunT > 0 ? '#8ad8ff' : '#ffffff', 0.5, 0);
-    }
-
-    // pointers to things off screen
-    if (!p.menu) this.drawArrows();
-
-    // prompt / menus
-    switch (p.menu?.kind) {
-      case 'furnace': drawFurnaceMenu(this, time, dt); break;
-      case 'healer': drawHealerMenu(this); break;
-      case 'shop': case 'merchant': drawShopMenu(this); break;
-      case 'smith': drawSmithMenu(this); break;
-      case 'craft': drawCraftMenu(this); break;
-      case 'storage': drawStorageMenu(this); break;
-      case 'tower': drawTowerMenu(this); break;
-      case 'ascend': drawAscendMenu(this); break;
-      case 'stele': drawSteleMenu(this); break;
-      case 'rebirth': drawRebirthMenu(this); break;
-      case 'decorate': drawDecorateMenu(this); break;
-      case 'furniture': drawFurnitureMenu(this); break;
-      case 'mirror': drawMirrorMenu(this); break;
-      case 'altar': drawAltarMenu(this); break;
-      default:
-        if (!p.dead) {
-          const t = interactTarget(w, p);
-          if (t) u.text(640, H - 150, `[E] ${t.label}`, t.pickupId !== undefined ? 16 : 22, '#ffffff', 0.5, 0.5);
-          // what it is for, or what you would be leaving behind, in a smaller line under the prompt
-          if (t?.note) u.text(640, H - 124, t.note, 15, '#ffe89a', 0.5, 0.5);
-          // standing on a weapon, a robe or boots: show what it is, so you can compare before swapping
-          const pk = t?.pickupId !== undefined ? w.pickups.find((k) => k.id === t.pickupId) : undefined;
-          const found = pk?.armor ?? pk?.gear;
-          if (found && !this.paused) itemCard(this, W - 364, 250, 340, found, 'ON THE GROUND');
-        }
-    }
-
-    if (this.banner.t > 0) {
-      this.banner.t -= dt;
-      const a = p.menu || this.paused ? 0 : Math.min(1, this.banner.t * 2);
-      // kept between x 290 and 990, clear of the map in the top right corner (handoff task 4, 2026-12-20): a long
-      // title gets smaller letters, and a long line under it is split in two at the space nearest its middle. All of it
-      // sits a little higher than it used to, so a second line still ends above the label over a transformed player's head
-      const tl = this.banner.text.length;
-      u.text(640, 174, this.banner.text, tl > 30 ? 32 : tl > 26 ? 38 : 54, this.banner.color, 0.5, 0.5, a);
-      const sub = this.banner.sub;
-      if (sub.length > BANNER_LINE) {
-        const mid = sub.length / 2; let cut = -1;
-        for (let i = 0; i < sub.length; i++) if (sub[i] === ' ' && (cut < 0 || Math.abs(i - mid) < Math.abs(cut - mid))) cut = i;
-        u.text(640, 216, cut < 0 ? sub : sub.slice(0, cut), 20, '#ffffff', 0.5, 0.5, a);
-        if (cut >= 0) u.text(640, 240, sub.slice(cut + 1), 20, '#ffffff', 0.5, 0.5, a);
-      } else if (sub) u.text(640, 216, sub, 20, '#ffffff', 0.5, 0.5, a);
-    }
-    if (p.dead) {
-      u.text(640, 310, 'YOU HAVE FALLEN', 72, '#ff3b3b', 0.5, 0.5);
-      const rule = deathRule(w).onDeath;
-      u.text(640, 370, rule === 'permadeath' ? 'Hardcore: this journey is over.' : rule === 'drop' ? 'Hard: your gear stays where you fell.' : w.run.ascended ? 'This life is already won: your gear is only worn.' : 'Normal: your gear is badly worn.', 20, '#ffffff', 0.5, 0.5);
-    }
-    u.end();
-  }
-
-  /** Pointers at the edge of the screen to important things that are off it. */
-  private drawArrows() {
-    const w = this.world, f = w.floor, p = this.me;
-    const br = f.bossRoom;
-    if (br && (this.bossFound || f.def.final) && !f.objectiveDone && !f.bossAwake) this.edgeArrow(br.doorX, br.doorY, f.def.final ? 'THRONE ROOM' : 'SEALED CHAMBER', THEMES[f.def.theme].color);
-    const portal = f.props.find((q) => q.kind === 'portal');
-    if (portal?.open) this.edgeArrow(portal.x, portal.y, f.def.final ? 'PORTAL' : 'WAY UP', 0x35d455);
-    if (f.def.kind === 'town') { const gate = f.props.find((q) => q.kind === 'towerGate'); if (gate) this.edgeArrow(gate.x, gate.y, 'TOWER', 0xc0b4ff); }
-    for (const k of w.pickups) if (k.keep && !p.weapon) this.edgeArrow(k.x, k.y, 'YOUR GEAR', 0xffa23e);
-    if (f.def.kind === 'heaven') { const gate = f.props.find((q) => q.kind === 'worldGate'); if (gate) this.edgeArrow(gate.x, gate.y, 'WORLD GATE', 0x6ab0ff); }
-  }
-
-  private edgeArrow(wx: number, wy: number, label: string, color: number) {
-    const cam = this.cameras.main, u = this.hud;
-    const sx = (wx - cam.scrollX) / this.aware, sy = (wy - cam.scrollY) / this.aware; // (where it is on the screen, awareness included)
-    if (sx > 40 && sx < W - 40 && sy > 40 && sy < H - 40) return;
-    const a = Math.atan2(sy - H / 2, sx - W / 2);
-    const k = Math.min((W / 2 - 70) / Math.abs(Math.cos(a) || 1e-6), (H / 2 - 130) / Math.abs(Math.sin(a) || 1e-6));
-    const x = W / 2 + Math.cos(a) * k, y = H / 2 + Math.sin(a) * k;
-    u.g.fillStyle(color, 0.95).fillTriangle(
-      x + Math.cos(a) * 16, y + Math.sin(a) * 16,
-      x + Math.cos(a + 2.5) * 12, y + Math.sin(a + 2.5) * 12,
-      x + Math.cos(a - 2.5) * 12, y + Math.sin(a - 2.5) * 12);
-    u.text(x - Math.cos(a) * 14, y - Math.sin(a) * 14 - 16, label, 12, css(color), 0.5, 0.5);
-  }
-
-  private drawMinimap(time: number, dt: number) {
-    const g = this.miniG, w = this.world, f = w.floor, p = this.me, u = this.hud;
-    g.clear();
-    this.miniImg?.setVisible(!this.paused);
-    if (!this.miniImg || this.paused) return;
-    this.exploreT -= dt;
-    if (this.exploreT <= 0) { this.exploreT = 0.15; this.explore(); }
-    const x0 = this.miniImg.x, y0 = this.miniImg.y, mk = this.miniK, k = mk / TILE;
-    u.rect(x0 - 3, y0 - 3, f.w * mk + 6, f.h * mk + 6, 0x05030a, 0.7);
-    u.frame(x0 - 3, y0 - 3, f.w * mk + 6, f.h * mk + 6, 0x4a2f66, 2);
-    const seen = (x: number, y: number) => this.explored[Math.floor(y / TILE) * f.w + Math.floor(x / TILE)] === 1;
-    const dot = (x: number, y: number, size: number, color: number) => g.fillStyle(color, 1).fillRect(x0 + x * k - size / 2, y0 + y * k - size / 2, size, size);
-    for (const q of f.props) {
-      if (q.kind === 'furnace' && seen(q.x, q.y)) dot(q.x, q.y, 4, 0xffb42e);
-      else if (q.kind === 'brazier' && seen(q.x, q.y)) dot(q.x, q.y, 4, q.open ? 0xff7a2e : 0xc8c0e0);
-      else if (q.kind === 'node' && !q.open && seen(q.x, q.y)) dot(q.x, q.y, 3, RESOURCES[q.look ?? '']?.color ?? 0x8ad86a);
-      else if (q.kind === 'chest' && !q.open && seen(q.x, q.y)) dot(q.x, q.y, 4, 0xffd23e);
-      else if (q.kind === 'portal' && (q.open || seen(q.x, q.y + TILE))) dot(q.x, q.y + 30, 6, q.open ? 0x35d455 : 0x8a8a9a);
-    }
-    // the floor's key areas: a hollow mark where one has not been found, its colour once it has, green when it is cleared
-    const ACT: Record<string, number> = { clear: 0xff8a3e, ambush: 0xffd23e, seal: 0x5ac8ff, elite: 0xff3bd8, vault: 0xffffff, haven: 0x7fe0a0, trial: 0xb48cff, grove: 0x8ad86a };
-    for (const a of f.areas) {
-      if (a.hidden && a.state === 'untouched') continue; // the hidden market is not on the map until you have walked into it
-      const ax = x0 + a.x * k, ay = y0 + a.y * k;
-      const found = a.state !== 'untouched' || seen(a.x, a.y);
-      if (a.state === 'cleared') g.fillStyle(0x0b0710, 1).fillRect(ax - 5, ay - 5, 10, 10).fillStyle(0x35d455, 1).fillRect(ax - 4, ay - 4, 8, 8).fillStyle(0x0b0710, 1).fillRect(ax - 2, ay - 1, 4, 2);
-      else if (found) g.fillStyle(0x0b0710, 1).fillRect(ax - 5, ay - 5, 10, 10).fillStyle(a.activity === 'ambush' && a.wave === 0 ? ACT.clear : ACT[a.activity], Math.floor(time / 400) % 2 ? 1 : 0.75).fillRect(ax - 4, ay - 4, 8, 8);
-      else g.lineStyle(1, 0xa8a0c0, 0.7).strokeRect(ax - 4, ay - 4, 8, 8);
-    }
-    for (const kp of w.pickups) if (kp.keep) dot(kp.x, kp.y, 5, 0xffa23e);
-    for (const e of w.enemies) if (seen(e.x, e.y)) dot(e.x, e.y, (e.bossRoom && ENEMIES[e.type].boss) || e.champion ? 6 : 3, e.champion ? 0xff9a2e : 0xff3b3b);
-    // ends at the map's right edge, like the hint lines under it (centred, it ran off the screen: handoff task 7, 2026-12-20)
-    u.text(x0 + f.w * mk, y0 + f.h * mk + 26, 'squares are areas: hollow = not found, green = cleared', 10, '#a8a0c0', 1, 0);
-    this.hidden.forEach((h, i) => u.text(W - 24, y0 + f.h * mk + 44 + i * 17, h.text, 12, h.color, 1, 0));
-    if (Math.floor(time / 250) % 2) dot(p.x, p.y, 5, 0xffffff); else dot(p.x, p.y, 5, 0x5af0ff);
-    const left = w.enemies.length;
-    u.text(x0 + (f.w * mk) / 2, y0 + f.h * mk + 8, `Enemies left on this floor: ${left}`, 12, left ? '#ff8a8a' : '#35d455', 0.5, 0);
-  }
 }
-

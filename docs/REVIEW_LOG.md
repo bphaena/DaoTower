@@ -610,6 +610,8 @@ Read every change to the game's code from `48a4bea` to `049a70c` (the whole diff
 
 **Seen, not changed (outside the task):** the ascension choice (`drawAscendMenu`, same file) says "you can come back to **m** world": it should be "this world". A leftover of the day the menus were split into files and `this` became `m`. One word, on a screen the player sees once a life.
 
+Published (`fb37399`, run succeeded, with task 28's note in it); the beta's script (`index-CxkoeIG0.js`) has the new words.
+
 **Not checked:** the line when the true form holds a robe or boots only (the same words; "a weapon: each part" then simply does not apply).
 
 ---
@@ -623,3 +625,27 @@ Read every change to the game's code from `48a4bea` to `049a70c` (the whole diff
 **So nothing was changed**, and the task stays on the list with a note. What the card does **not** say is how much of a number comes from the part (for example "+11% from the Handle"), nor which bar at its top is which part. If that was meant, it is a different task and needs its own words and room on the card.
 
 **Seen while looking, not changed:** in `weapon-on-ground` the card lies over the lower part of the map, and the lines under the map ("Enemies left...", "squares are areas...") show through behind the weapon's name.
+
+---
+
+## Task 29: the HUD and the camera moved out of `GameScene.ts` (2026-12-21, Opus)
+
+**No change to the game.** `src/game/GameScene.ts` was 1,302 lines and is 959.
+
+**Changed:**
+- `src/game/hud.ts` (353 lines): `drawHud`, `drawArrows`, `edgeArrow`, `drawMinimap`, `explore` (what fills the map in) and the banner's `BANNER_LINE`. They are functions given the scene as a `HudHost`: a `MenuHost` and the 14 things the HUD also needs (the banner and `say`, the hidden-room lines, awareness, the "saved" and vault key timers, the map's own fields).
+- `src/game/camera.ts` (59 lines): `updateAwareness`, `updateCamera`, `filterCameras`, given a `CameraHost` (you, paused, the keys, `aware`, `snapCamera`, the HUD's camera).
+- `GameScene.ts`: calls the four from `update`; 16 fields and `say` are no longer `private`; imports it no longer uses are gone. The two cameras are still **made** in `create`, the map's picture is still made in `buildFloor`, and every test hook is where it was.
+
+**How it was done:** by a script (kept out of the repo) that cut the methods out whole and changed only `this` to `m`, `private name(` to `function name(m: ...`, and one step of indent. In `drawHud`'s melee branch there is an older local also called `m` (`const m = WEAPON_BASES[...].melee`), which hides the scene for those three lines; nothing in them needs the scene. Left as it was, but mind it when editing there.
+
+**Shown to be the same:**
+- Every line: with those renames undone, the old file and the three new ones hold the same lines, counted, but for the field and call changes above, one section heading, the new files' headers and the two interfaces.
+- The whole browser check passed on task 27's world (`DST_SEED=860169123`: spire, swamp, undead, spiders, demons), including its measurements of awareness, the shake and the flash, and gave the **same 208 screenshot names in the same order** as task 27's run just before the move. (The same world matters: which floors get a "pack" picture depends on which land comes first.)
+- `overworld`, `tower-arrive`, `fight-ranged`, `pause-gear`, `map-hints`, `awareness-level30`, `grove`, `heavenly-realm` put side by side with task 27's: the same, but for where enemies stood and what they dropped.
+
+**A judgment to check:** the task was to be done "only if tasks 26 to 28 went cleanly". Task 28 was skipped because there was nothing to build, not because something went wrong, so this went ahead.
+
+**Checked:** 197 tests, build (type-checks), browser check as above.
+
+**Not checked:** the other 200 pictures by eye; the speed of a frame (the same work is done in the same order).
