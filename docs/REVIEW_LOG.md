@@ -611,3 +611,15 @@ Read every change to the game's code from `48a4bea` to `049a70c` (the whole diff
 **Seen, not changed (outside the task):** the ascension choice (`drawAscendMenu`, same file) says "you can come back to **m** world": it should be "this world". A leftover of the day the menus were split into files and `this` became `m`. One word, on a screen the player sees once a life.
 
 **Not checked:** the line when the true form holds a robe or boots only (the same words; "a weapon: each part" then simply does not apply).
+
+---
+
+## Task 28: a weapon's card shows what its Handle or Grip gives: SKIPPED, nothing to build (2026-12-21, Opus)
+
+**The task says** nothing on screen shows what a better Handle or Grip gives, and asks for the reach and force (melee) or the recharge time (ranged) from `effectiveStats(g)` on the card.
+
+**What the code does:** `gearCard` (`src/game/menus/itemCard.ts`) already has those rows, "Reach" (`st.reach`), "Force" (`st.knockback`) and "Recharge" (`st.reloadTime`), all from `effectiveStats`, and has had them since the first version of the game's screens (`d65a1c9`). So since task 17 they have shown the part's share by themselves. The machine shows the same numbers under its third reel (`values` in `machineMenu.ts`). Seen in the screenshots `weapon-on-ground` (Radiant Great Saber: Reach 128, Force 361), `shop` (Grey Thunder Seal: Recharge 1.45 s), `machine` (Recharge 1.00 s) and `pause-gear` (both kinds).
+
+**So nothing was changed**, and the task stays on the list with a note. What the card does **not** say is how much of a number comes from the part (for example "+11% from the Handle"), nor which bar at its top is which part. If that was meant, it is a different task and needs its own words and room on the card.
+
+**Seen while looking, not changed:** in `weapon-on-ground` the card lies over the lower part of the map, and the lines under the map ("Enemies left...", "squares are areas...") show through behind the weapon's name.
