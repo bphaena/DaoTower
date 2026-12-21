@@ -181,7 +181,9 @@ try {
   check(await world((w) => w.loc.kind === 'tower' && w.loc.segment === 0 && w.loc.floor === 0 && w.floor.def.level === 1), 'The tower gate did not lead to the first floor of the first land');
   // ---------------------------------------------------------------- V3 stage 1: the floor's key areas
   await shot('tower-arrive');
-  check(await world((w) => w.floor.areas.length >= 6 && w.floor.areas.filter((a) => !a.hidden).length === w.floor.def.areas.length), 'The floor should have every one of its key areas');
+  // (rich ground is not hidden but is not in the floor's list either: it is added on about one floor in two, as the rule
+  // test "every floor gets every one of its areas" also allows. World 741059123 failed here, 2026-12-21)
+  check(await world((w) => w.floor.areas.length >= 6 && w.floor.areas.filter((a) => !a.hidden && a.activity !== 'grove').length === w.floor.def.areas.length), 'The floor should have every one of its key areas');
   check(await world((w) => w.floor.tiles.includes(7)), 'The floor should have roads');
   await god();
   const areaOf = (act) => `w.floor.areas.find((a) => a.activity === '${act}')`;
