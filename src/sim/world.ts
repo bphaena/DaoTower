@@ -17,7 +17,7 @@ import { dropPack, type Pack } from './inventory';
 import { buildFloor } from './map';
 import { Rng } from './rng';
 import { lifeValue, trueForm } from './trueform';
-import { type Item, type Location, type Player, type PlayerLook, type Run, type RunRecord, type World } from './types';
+import { T_FLOOR, type Item, type Location, type Player, type PlayerLook, type Run, type RunRecord, type World } from './types';
 
 export const STEP = 1 / 60;
 
@@ -160,6 +160,12 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): voi
   else f.objectiveDone = true;
   if (again) {
     for (const q of f.props) if (q.kind === 'chest') { q.open = true; q.locked = false; }
+    // its vault was emptied the first time too: it stands open and cleared, with no XP, no count and no event (outside
+    // review, 2026-12-20, bug 8), the way a puzzle room does here (trials.ts). Its champion then carries no key.
+    for (const a of f.areas) if (a.activity === 'vault') {
+      a.doorOpen = true; a.state = 'cleared';
+      for (const i of a.door) f.tiles[i] = T_FLOOR;
+    }
   }
   for (const d of drops) {
     if (d.pack) dropPack(w, d.x, d.y, d.pack);

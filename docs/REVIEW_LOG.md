@@ -423,6 +423,26 @@ Tests 3 and 4 are the ones the task asked for; they guard against a later change
 
 **A mistake on the way:** my first version of test 1 expected every random echo to have exactly its rarity's slot count. The random weapons had their parts raised after they were made, so some had fewer slots than their new rarity allows, and an echo never adds slots. The test now expects exactly the cut (`min(slots it had, the rarity's count)`), which is what the code promises.
 
-**Checked:** 187 tests, build, browser check passed (world 281365123: demons, swamp, spire, undead, spiders). Nothing on screen changed.
+**Checked:** 187 tests, build, browser check passed (world 281365123: demons, swamp, spire, undead, spiders). Nothing on screen changed. Published (`d3f37a5`, run succeeded); the beta's script (`index-CDqiP5b3.js`) sets the rarity from the parts before cutting the slots.
 
 **Not checked:** an echo actually carried into a new life in play (the altar and a new incarnation in the browser check do copy one; it passed, but its weapon's parts there are not mixed).
+
+---
+
+## Task 20: an emptied vault does not pay again (outside review bug 8; 2026-12-21, Opus)
+
+**Wrong:** on a floor walked back down to (`f.again`), `loadFloor` (`src/sim/world.ts`) opened every chest but left the vault area shut and untouched. So the arena's champion left a key again, and walking the key to the door opened a vault whose chests were already open, which `stepAreas` counted as cleared at once: clear XP and `w.run.areas++` for nothing.
+
+**Changed:** `src/sim/world.ts`, `loadFloor`, in the `again` block beside the chests: every vault area starts with `doorOpen = true`, `state = 'cleared'` and its door tiles opened (`T_FLOOR`), with no XP, no `run.areas` and no event, as `src/sim/trials.ts` treats a puzzle room there. The champion then gives no key (the code already gives one only while a vault is shut). **Not changed (as the task says):** what champions on such floors count for (`w.run.champions`; Part 2's question 8), nor the arena's own clear XP, which a floor entered again still pays as before, like every other area there.
+
+**Tests (new describe at the end of `tests/sim.test.ts`, two tests):**
+1. First visit: the vault is shut (`doorOpen` false, untouched, door tiles solid); the champion falling leaves one key. Passed before and after (it guards the first visit).
+2. A floor entered again (up one floor, then back down): the vault is open and cleared from the start with its door tiles open and no event about it; the champion falling leaves no key; standing in the vault for half a second changes neither `run.areas` nor XP. **Failed before the fix** (at the first check: the vault was shut).
+
+To see the payment itself and not only the shut door, a throwaway probe (deleted after) walked the key to the door and into the vault without the fix: the champion left a key, and the empty vault paid one area and 24 XP (`areas 1 -> 2`, XP `+24`). With the fix: no key, nothing paid.
+
+**A mistake on the way:** the first version of test 2 removed every enemy before walking into the vault, so every other area of the floor cleared itself and paid (areas 1 -> 6). The other areas now keep their enemies (the player cannot be hurt).
+
+**Checked:** 189 tests, build, browser check passed (world 750881123: undead, spire, spiders, swamp, demons; its "way back down" step walks to a floor entered again and checks the chests).
+
+**Not checked:** the map's drawing of an open, cleared vault on a floor entered again (a square shown as cleared; drawn by the same code as any cleared area). A saved game loaded on a floor entered again: `again` is worked out from `run.reach` when the floor is built, so it should come back the same; not tried.

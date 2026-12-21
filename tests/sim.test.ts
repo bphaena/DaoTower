@@ -3824,3 +3824,52 @@ describe("an echo's rarity matches its parts (outside review, 2026-12-20, bug 7)
     expect(c.slots.length).toBe(Math.max(1, RARITIES[c.rarity].slots));
   });
 });
+
+describe('an emptied vault does not pay again on a floor you walk back down to (outside review, 2026-12-20, bug 8)', () => {
+  const vaultOf = (w: World) => w.floor.areas.find((a) => a.activity === 'vault')!;
+  const eliteOf = (w: World) => w.floor.areas.find((a) => a.activity === 'elite')!;
+  const world = () => {
+    for (let seed = 1; seed < 60; seed++) {
+      const w = createWorld(seed, 'normal');
+      enterTower(w, 0, 0);
+      if (w.floor.areas.some((a) => a.activity === 'vault') && w.floor.areas.some((a) => a.activity === 'elite')) return w;
+    }
+    throw new Error('no first floor with a vault and an arena');
+  };
+  const paid = (w: World) => ({ areas: w.run.areas, xp: w.players[0].xp + w.players[0].level * 1e6 });
+
+  it('on a first visit the vault is shut, and the champion leaves its key', () => {
+    const w = world(), v = vaultOf(w);
+    expect(w.floor.again).toBe(false);
+    expect(v.doorOpen).toBe(false);
+    expect(v.state).toBe('untouched');
+    for (const i of v.door) expect(w.floor.tiles[i]).toBe(T_SOLID);
+    w.players[0].invuln = 99;
+    for (const e of w.enemies) if (e.area === eliteOf(w).id) e.dead = true;
+    run(w);
+    expect(w.floor.keys).toBe(1);
+  });
+
+  it('on a floor entered again, the vault is open and cleared from the start, and walking through it pays nothing', () => {
+    const w = world(), p = w.players[0];
+    enterTower(w, 0, 1); enterTower(w, 0, 0);
+    expect(w.floor.again).toBe(true);
+    const v = vaultOf(w);
+    expect(v.doorOpen).toBe(true);
+    expect(v.state).toBe('cleared');
+    for (const i of v.door) expect(w.floor.tiles[i]).toBe(T_FLOOR);
+    expect(w.events.some((e) => e.type === 'area' && e.id === v.id)).toBe(false);
+    // the champion falls: no key (the vault is not shut)
+    p.invuln = 99;
+    for (const e of w.enemies) if (e.area === eliteOf(w).id) e.dead = true;
+    run(w);
+    expect(w.floor.keys).toBe(0);
+    // and walking into the vault changes nothing
+    const before = paid(w);
+    w.events.length = 0; // (the other areas keep their enemies, or they would clear themselves and pay)
+    p.x = v.x; p.y = v.y;
+    run(w, {}, 30);
+    expect(paid(w)).toEqual(before);
+    expect(w.events.some((e) => e.type === 'area' && e.id === v.id)).toBe(false);
+  });
+});
