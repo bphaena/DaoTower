@@ -47,6 +47,8 @@ const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, 
 
 export interface StartData { mode?: 'new' | 'continue'; difficulty?: DifficultyId; look?: PlayerLook; seed?: number } // seed: a world chosen on the title screen
 
+/** The longest line under a banner, in letters, before it is split in two (about 12 px a letter at 20 px: 58 fit between x 290 and 990). */
+const BANNER_LINE = 58;
 export class GameScene extends Phaser.Scene {
   world!: World;
   private localId = 0;
@@ -479,6 +481,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  /** A big message across the screen for a few seconds, and a line under it. */
   private say(text: string, sub: string, color: string, seconds: number) { this.banner = { text, sub, t: seconds, color }; }
 
   private float(x: number, y: number, text: string, color: string, size: number, ms = 700) {
@@ -1057,7 +1060,7 @@ export class GameScene extends Phaser.Scene {
     if (!p.weapon) u.text(110, H - 98, `bare hands  ·  ${Math.round(UNARMED.fists.damage * unarmedMult(p))} a punch`, 16, '#ffffff');
     else if (st!.melee) {
       const m = WEAPON_BASES[p.weapon.baseId].melee!;
-      if (m.stamina) { u.text(110, H - 98, p.winded ? 'WINDED' : 'hold to cut', 14, p.winded ? '#ff5a5a' : '#ffffff'); u.bar(200, H - 91, 120, 6, p.stamina, p.winded ? 0xff5a5a : 0xffd23e); }
+      if (m.stamina) { u.text(110, H - 98, p.winded ? 'WINDED' : 'hold to cut', 14, p.winded ? '#ff5a5a' : '#ffffff'); u.bar(222, H - 91, 100, 6, p.stamina, p.winded ? 0xff5a5a : 0xffd23e); } // (the bar starts after the longer of the two words)
       else u.text(110, H - 98, 'one press, one swing', 16, '#ffffff');
     }
     else u.text(110, H - 98, p.reloadT > 0 ? (p.drawing ? 'DRAWING QI FROM THE AIR...' : 'RECHARGING...') : `${p.weapon.mag} / ${p.weapon.reserve} qi`, p.reloadT > 0 ? 18 : 26, p.weapon.mag === 0 ? '#ff5a5a' : '#ffffff');
@@ -1141,8 +1144,18 @@ export class GameScene extends Phaser.Scene {
     if (this.banner.t > 0) {
       this.banner.t -= dt;
       const a = p.menu || this.paused ? 0 : Math.min(1, this.banner.t * 2);
-      u.text(640, 190, this.banner.text, this.banner.text.length > 26 ? 38 : 54, this.banner.color, 0.5, 0.5, a);
-      if (this.banner.sub) u.text(640, 236, this.banner.sub, 20, '#ffffff', 0.5, 0.5, a);
+      // kept between x 290 and 990, clear of the map in the top right corner (handoff task 4, 2026-12-20): a long
+      // title gets smaller letters, and a long line under it is split in two at the space nearest its middle. All of it
+      // sits a little higher than it used to, so a second line still ends above the label over a transformed player's head
+      const tl = this.banner.text.length;
+      u.text(640, 174, this.banner.text, tl > 30 ? 32 : tl > 26 ? 38 : 54, this.banner.color, 0.5, 0.5, a);
+      const sub = this.banner.sub;
+      if (sub.length > BANNER_LINE) {
+        const mid = sub.length / 2; let cut = -1;
+        for (let i = 0; i < sub.length; i++) if (sub[i] === ' ' && (cut < 0 || Math.abs(i - mid) < Math.abs(cut - mid))) cut = i;
+        u.text(640, 216, cut < 0 ? sub : sub.slice(0, cut), 20, '#ffffff', 0.5, 0.5, a);
+        if (cut >= 0) u.text(640, 240, sub.slice(cut + 1), 20, '#ffffff', 0.5, 0.5, a);
+      } else if (sub) u.text(640, 216, sub, 20, '#ffffff', 0.5, 0.5, a);
     }
     if (p.dead) {
       u.text(640, 310, 'YOU HAVE FALLEN', 72, '#ff3b3b', 0.5, 0.5);

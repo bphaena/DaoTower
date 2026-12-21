@@ -87,3 +87,29 @@ Not reviewed in this format; summarized so a reviewer has the whole picture.
 **Checked:** the browser check passed with the fix (on a world that did not start in the undead land, so it shows the change breaks nothing, not that it cures the failure).
 
 **Not checked:** a run on a world known to start in the Grave Wilds (the check takes no seed). Other steps that kill enemies by setting `e.dead` directly (search for `dead = true` in the check) could have the same blind spot in the undead lands; only `emptyArea` was changed.
+
+---
+
+## Task 4: screenshots nobody had looked at (2026-12-20, Opus)
+
+**Asked:** add browser-check screenshots for (a) the big warden room after its puzzle is solved, (b) Twin Daggers held down (the stamina bar and WINDED), (c) the "GIVE UP YOUR BLOOD" banner; look at them and fix what is wrong.
+
+**New in `scripts/browser-check.mjs`:**
+- (a) after each puzzle room opens, a check that its warden and chest stand inside the area's bounds (`a.tx`, `a.ty`, `a.w`, `a.h`), then the player is put at the room's middle (`a.x`, `a.y`) and `warden-room-<kind>` is taken. The old `sealed-<kind>-open` shots stand at the door, where the warden is half off the top of the screen and the chest is not in view: they never showed the room whole.
+- (b) the weapon in hand is copied with `baseId: 'daggers'` (and a new id), attack is held, `daggers-stamina` is taken at 0.45 s, then the check **waits for** `p.winded` (up to 5 s) and takes `daggers-winded`; the real weapon is put back after. A first try waited a fixed 2.6 s and failed: winded lasts only about a second (until stamina is back to `MELEE.windedUntil`), after which the daggers cut again, so a fixed wait can land outside it.
+- (c) `blood-ask` existed already; looked at again.
+
+**Found and fixed:**
+- **Banners ran into the map** (top right, x from about 1003). Any long banner did: the blood warning's second line, and the forms' lines ("For 10 seconds: you grow, and your blows and kicks hit far harder and throw enemies back" ran from x 112 to 1168). `src/game/GameScene.ts`, the banner drawing in `drawHud`: a title over 30 letters gets 32 px letters (was 38); a line under it longer than `BANNER_LINE` (58 letters, about 700 px) is split into two at the space nearest its middle; the whole banner moved up (title y 190 to 174, line 236 to 216, second line 240) so the second line still ends above the form label over a transformed player's head (about y 265). This changes **every** banner in the game, not only the blood warning.
+- **The dagger stamina bar was drawn over the words "hold to cut"** (the bar started at x 200; the words end about x 205). It now starts at x 222 and is 100 px wide (was 120).
+
+**Checked:** looked at `82-blood-ask.png` (two lines, clear of the map and of "UNDEAD FORM 9s"), `80-transformed.png` (the undead form's banner, now two lines), `84-daggers-stamina.png` (yellow bar half drained). The rest: see below.
+- The second run passed. `85-daggers-winded.png`: WINDED in red, the bar empty and clear of the word. The `warden-room-*` shots of that run were not usable: in one the warden had just hit the player and the hurt flash (`cam.flash(120, 255, 40, 40)` on the `damage` event, normal game behaviour) filled the picture red; in others "THE SEAL BREAKS" (4.5 s) hid the chest. So before each warden-room shot the check now sets `p.invuln = 6` and waits 4.2 s.
+- The third run passed. `90-warden-room-braziers.png`, `93-warden-room-chimes.png`, `96-warden-room-runes.png`, `100-warden-room-stone.png`: each room is on screen whole (17 by 10 tiles, walls, the door gap, its chest at the top middle), and the check confirmed each warden and chest stand inside the room's bounds.
+
+**Seen, not changed (for the owner or a reviewer to judge):**
+- In the braziers shot the warden (an Apprentice) has walked **out of its room** through the open door, toward where the player stood at the door a moment before. Wardens chase; nothing keeps them in their room. Whether they should stay inside is a design question; not asked yet.
+- A banner is drawn over the world, so while it shows it can cover a warden's name label or the chest (seen with "THE SEAL BREAKS" in the second run). That is how every banner works; left as it is.
+- A weapon skill's name under the player's feet (task 1) can land on a pickup or a wall edge (seen in `82-blood-ask.png`: "Dragon Roar" over a health pickup, faded). Readable; left.
+
+**Not checked:** the split banner with a title over 30 letters *and* a two-line sub-line while transformed (the three things stacked); a banner whose sub-line has no space near its middle (it is then split at the nearest space anywhere, which could leave one long line); Twin Daggers' WINDED while in the Shadow Flurry skill (stamina is not spent then, by the rules, so it should never show).

@@ -352,6 +352,15 @@ try {
     await world((w) => { w.players[0].beltCd = 0; }); await key('1', 700); await shot('blood-switched');
     check(await world(`(w) => { const p = w.players[0]; return p.form === null && Object.keys(p.blood).join() === '${other}'; }`), 'Pressing again should drink it and end the old blood');
     await world((w) => { const p = w.players[0]; p.blood = {}; p.form = null; p.formT = 0; p.formCd = 0; p.maxHp = 100000; p.hp = 100000; });
+    // Twin Daggers held down (handoff task 4b, 2026-12-20): the stamina bar drains (yellow), then WINDED (red)
+    await world((w) => { const p = w.players[0]; window.__weaponBefore = p.weapon; p.weapon = { ...p.weapon, id: p.weapon.id + 100000, baseId: 'daggers' }; p.stamina = 1; p.winded = false; });
+    await page.mouse.move(900, 360); await sleep(300); await page.mouse.down(); await sleep(450); await shot('daggers-stamina');
+    // (winded lasts only about a second before the daggers cut again, so wait for it rather than for a fixed time)
+    let winded = false;
+    for (let i = 0; i < 50 && !winded; i++) { await sleep(100); winded = await world((w) => w.players[0].winded === true); }
+    await shot('daggers-winded');
+    check(winded, 'Holding attack with Twin Daggers should leave you winded');
+    await page.mouse.up(); await world((w) => { const p = w.players[0]; p.weapon = window.__weaponBefore; p.stamina = 1; p.winded = false; });
     // Puzzle rooms (owner, 2026-12-19): find one of each puzzle in this world, look at it, and solve it.
     await god();
     const trial = (fn) => world(`(w) => { const f = w.floor, a = f.areas.find((x) => x.activity === 'trial'), t = a.trial, p = w.players[0]; const q = (id) => f.props.find((x) => x.id === id); return (${fn})(w, f, a, t, p, q); }`);
@@ -401,6 +410,10 @@ try {
       await sleep(400);
       check(await trial((w, f, a, t) => t.solved && a.doorOpen && w.enemies.filter((e) => e.area === a.id && e.champion).length === 1), `Solving the ${kind} puzzle should open the chamber and wake its warden`);
       await atDoor(); await sleep(700); await shot(`sealed-${kind}-open`);
+      // the whole warden room (handoff task 4a, 2026-12-20): stand in its middle, so the camera shows all of it, with its warden and chest inside
+      check(await trial((w, f, a, t, p, q) => { const inside = (o) => o.x >= a.tx * 48 && o.x <= (a.tx + a.w) * 48 && o.y >= a.ty * 48 && o.y <= (a.ty + a.h) * 48; const e = w.enemies.find((x) => x.area === a.id && x.champion); return !!e && inside(e) && inside(q(a.chests[0])); }), `The ${kind} chamber's warden and chest should be inside the room`);
+      // (untouchable for the moment, or a hit's red flash can fill the picture; and after the 4.5 s banner has gone, so it hides nothing)
+      await trial((w, f, a, t, p) => { p.x = a.x; p.y = a.y; p.invuln = 6; }); await sleep(4200); await shot(`warden-room-${kind}`);
       await world((w) => { w.enemies = w.enemies.filter((e) => e.bossRoom); });
       await sleep(400);
       check(await trial((w, f, a, t, p, q) => a.state === 'cleared' && !q(a.chests[0]).locked), 'With the warden gone the chamber should be cleared and its chest unsealed');

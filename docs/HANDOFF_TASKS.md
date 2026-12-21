@@ -21,8 +21,6 @@ done and pushed.
 
 Each one is independent. Each ends with tests, build, browser check, a look at the screenshot, commit, push.
 
-4. **Screenshots nobody has looked at yet.** Add browser-check screenshots for, and then look at: (a) the big warden room after a puzzle is solved (one per puzzle kind already exists: check the room is drawn whole and the warden and chest are inside it); (b) Twin Daggers in hand while holding attack, showing the yellow stamina bar and the WINDED state; (c) the "GIVE UP YOUR BLOOD" banner (`*blood-ask.png`): its second line was shortened after the last screenshot. Fix anything that overlaps or runs off screen.
-
 5. **`docs/CHECKLIST.md` is behind.** Bring it up to date with what was built on 2026-12-19 (everything listed in `CLAUDE.md` under "Changed 2026-12-19" and the proficiency piece). Do not invent design item numbers: add the new things under a clearly labelled "Added from the owner's play, 2026-12-19" heading.
 
 6. **A test that a typed seed really gives the same world.** In `tests/sim.test.ts` there is a describe for the test rules and seeds. Add: two worlds made with the same seed have the same land order and, for three floors, identical tiles, the same hidden market position and the same puzzle kind; a different seed differs.
