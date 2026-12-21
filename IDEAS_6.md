@@ -425,3 +425,17 @@ None of these are built. They are in my words.
 - The owner: "We should also make it so when you become a true monster you can level up your 'monster level' to move down a skill tree and even get sub classes that might change your elements or even add a third. At the end of the skills tree you then get the ability to collect the level two potions and go into the level two skill tree with further sub classes and specializations and abilities and upgrades."
 - The owner: "This might be a #6 idea but I also can see players having more abilities than they know what to do with and going back to old favorites when a relevant situation arises to use that specific skill"
 - (Claude's note: not placed in a version, nothing built. It would change how tier 2 is reached: today a true monster can make elder blood at the workbench straight away; in this idea the level two potions open only at the end of the first skill tree. It also means a true monster has elements of its own, which ties into the weapon elements being decided now. With many abilities and few keys, how abilities are chosen and bound is an open question, and it touches the MOBA-leaning controls.)
+
+## After playing the proficiency, parts and slot machine build (2026-12-20)
+
+The owner's six points, in their words:
+
+1. "kicking the tree should change how its looks so you know it doesn't have fruit and not every tree should have fruit. Maybe we can have spots in floors that are resource nodes guarded by harder enemies?"
+2. "the reels feel better but I want sub options to spin traits and have different rarities of traits so that there are more reels on screen. Only heavenly and above parts can have 2 or more trait slots and roll a part above gold should have a higher chance of regressing. With gold being the standard and anything above being rare and getting a full set becomes an achievement. I also want to see elements on parts though that can come later."
+3. "more menus/expainer/ingame hyper linked wiki. Skills trees and un lockables should be clearly viewable if I click on a weapon or equipment."
+4. "there should be some writings on how to do things or NPCs to talk to for learning about things like true forms, proficiencies, etc."
+5. "there should be an option to zoom out around you character (call it awareness or perception) that scales with level and zooms you back in if you move. That way a higher level person has more vision when they focus and use the ability (focus as in not moving or shooting)"
+6. "truthfully the weapon parts don't feel great, we need to make it so you can pay with weapons too and give reasons to own more than two weapons. Right now it feels a bit hollow."
+
+- The owner: "After this section is resolved I will run the rest of the opus work along with any additional opus work we come up with".
+- (Claude's notes, nothing decided by them. "heavenly" is read as the tier now called Radiant, the one above Gold: it was renamed on 2026-12-17. Today a kicked tree drops fruit 40% of the time and looks the same before and after. Today traits ("inscriptions") belong to the whole weapon, 1 to 5 slots by its overall rarity, and have no rarity of their own; the machine spins parts only and takes gems only. Today you hold two weapons, and more only in the storage chest in town. The questions each point raises are asked one at a time and the answers go in `docs/DECISIONS.md` under "Play feedback 2026-12-20".)
