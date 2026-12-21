@@ -75,3 +75,15 @@ Not reviewed in this format; summarized so a reviewer has the whole picture.
 **Checked:** 168 tests (one new), build, browser check passed. Looked at `13-pause-elder-blood.png` (1 of 5: +15% damage, +11% against demons, 10 s, every 60 s), `14-pause-elder-blood-full.png` (5 of 5: +30% damage, +40% against demons, 20 s, every 40 s), and `79-pause-true-monster.png` (True Undead, the three-line case). After the layout fix the browser check was run twice more: the first failed at an unrelated step (see "A flaky step in the browser check" below), the second passed, and `79-pause-true-monster.png` (this time a True Orc, also three lines) sits inside the panel with room to spare; `14-pause-elder-blood-full.png` shows the count next to the name.
 
 **Not checked:** the True Arcane line (the longest: "the Spire's creatures", "ranged weapons use no qi and their shots pierce") has not been seen in a screenshot; by length it should be three lines like the undead's. The shops' and workbench's texts about elder blood still use their own wording (`useText` in `src/data/blood.ts` lines 100 to 107) and were not touched.
+
+---
+
+## A flaky step in the browser check: the arena in the undead land (2026-12-20, Opus)
+
+**Wrong:** the browser check failed once with "The arena's champion should leave the vault key", on a world whose first land was the Grave Wilds. Not a game bug. The check skips fights with `emptyArea`, which marked the area's enemies dead but left `w.floor.risers` alone. In the undead lands slain enemies rise again a moment later, and `stepAreas` (`src/sim/areas.ts`) rightly counts those risers as enemies still in the area, so the arena never counted as cleared in the 0.4 s the check waits. Every run of the check plays a new random world, so it only shows when the undead land comes first.
+
+**Changed:** `scripts/browser-check.mjs`, `emptyArea` also removes the area's risers. Nothing in the game changed.
+
+**Checked:** the browser check passed with the fix (on a world that did not start in the undead land, so it shows the change breaks nothing, not that it cures the failure).
+
+**Not checked:** a run on a world known to start in the Grave Wilds (the check takes no seed). Other steps that kill enemies by setting `e.dead` directly (search for `dead = true` in the check) could have the same blind spot in the undead lands; only `emptyArea` was changed.

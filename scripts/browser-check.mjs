@@ -176,7 +176,9 @@ try {
   await god();
   const areaOf = (act) => `w.floor.areas.find((a) => a.activity === '${act}')`;
   const toArea = (act, dy = 70) => page.evaluate(`(() => { const w = window.__dst.world(), a = ${areaOf(act)}, p = w.players[0]; p.x = a.x; p.y = a.y + ${dy}; })()`);
-  const emptyArea = (act) => page.evaluate(`(() => { const w = window.__dst.world(), a = ${areaOf(act)}; for (const e of w.enemies) if (e.area === a.id) e.dead = true; })()`);
+  // (the dead about to rise in the undead lands count as the area's enemies too: they go as well, or an arena in the
+  // Grave Wilds never counts as cleared. That failed the check once, 2026-12-20, on a world that began there)
+  const emptyArea = (act) => page.evaluate(`(() => { const w = window.__dst.world(), a = ${areaOf(act)}; for (const e of w.enemies) if (e.area === a.id) e.dead = true; w.floor.risers = w.floor.risers.filter((r) => r.area !== a.id); })()`);
   const areaIs = (act, state) => page.evaluate(`(() => { const w = window.__dst.world(); return ${areaOf(act)}.state === '${state}'; })()`);
   await toArea('clear'); await sleep(700); await shot('area-camp');
   check(await areaIs('clear', 'entered'), 'Walking into a camp should count as finding it');
