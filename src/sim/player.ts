@@ -177,11 +177,12 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
   // --- legs: a kick that is always there, whatever you are holding (D39)
   if (cmd.kick && !p.menu && p.kickCd <= 0) {
     const k = UNARMED.kick, iron = worn.bootsArt === 'ironleg';
+    const range = k.range * (iron ? ARMOR_TUNING.ironlegRange : 1); // (Iron Leg reaches further at everything a kick touches)
     p.kickCd = k.cooldown;
     if (iron) wearArmor(w, p, 'boots', ARMOR_TUNING.wearPerIronKick);
-    meleeHit(w, p, { range: k.range * (iron ? ARMOR_TUNING.ironlegRange : 1), arc: k.arc, damage: k.damage * unarmedMult(p) * (iron ? ARMOR_TUNING.ironlegDamage : 1), knockback: k.knockback, critBonus: 0, lifesteal: 0, stun: k.stun, kind: 'kick' });
-    shakeScenery(w, p, k.range, k.arc); // a kick at tall scenery may shake its fruit loose
-    kickStone(w, p, k.range, k.arc); // and a kick at a puzzle's stone sends it sliding
+    meleeHit(w, p, { range, arc: k.arc, damage: k.damage * unarmedMult(p) * (iron ? ARMOR_TUNING.ironlegDamage : 1), knockback: k.knockback, critBonus: 0, lifesteal: 0, stun: k.stun, kind: 'kick' });
+    shakeScenery(w, p, range, k.arc); // a kick at tall scenery may shake its fruit loose
+    kickStone(w, p, range, k.arc); // and a kick at a puzzle's stone sends it sliding
   }
 
   // --- the art woven into your robe

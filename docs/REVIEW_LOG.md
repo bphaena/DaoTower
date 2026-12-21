@@ -443,6 +443,20 @@ To see the payment itself and not only the shut door, a throwaway probe (deleted
 
 **A mistake on the way:** the first version of test 2 removed every enemy before walking into the vault, so every other area of the floor cleared itself and paid (areas 1 -> 6). The other areas now keep their enemies (the player cannot be hurt).
 
-**Checked:** 189 tests, build, browser check passed (world 750881123: undead, spire, spiders, swamp, demons; its "way back down" step walks to a floor entered again and checks the chests).
+**Checked:** 189 tests, build, browser check passed (world 750881123: undead, spire, spiders, swamp, demons; its "way back down" step walks to a floor entered again and checks the chests). Published (`4eda845`, run succeeded); the beta's script (`index-CpHlZHex.js`) opens and clears the vault beside the chests.
 
 **Not checked:** the map's drawing of an open, cleared vault on a floor entered again (a square shown as cleared; drawn by the same code as any cleared area). A saved game loaded on a floor entered again: `again` is worked out from `run.reach` when the floor is built, so it should come back the same; not tried.
+
+---
+
+## Task 21: Iron Leg's longer kick reaches trees and stones too (outside review bug 9; 2026-12-21, Opus)
+
+**Wrong:** in the kick code of `stepPlayer` (`src/sim/player.ts`), `meleeHit` got `k.range * ironlegRange` with Iron Leg boots, but `shakeScenery` (fruit trees) and `kickStone` (the sliding-stone puzzle) got the bare `k.range`. So Iron Leg's longer kick hit enemies further away but not trees or stones.
+
+**Changed:** the range is worked out once (`const range = k.range * (iron ? ironlegRange : 1)`) and given to all three. No number changed.
+
+**Test (new describe at the end of `tests/sim.test.ts`):** a fruit tree standing alone on a tower floor; the player straight below it, halfway between the plain kick's reach and Iron Leg's (`shakeScenery` allows 24 px more than the range: 84 plain, 102 with Iron Leg, so the tree is 93 away); one kick. With Iron Leg boots the tree is shaken and its fruit falls; with plain boots it is untouched. **Failed before the fix** (the tree was not shaken with Iron Leg).
+
+**Checked:** 190 tests, build, browser check passed (world 637752123: spire, demons, swamp, spiders, undead; its fruit step kicks a tree in every land, with plain boots). Nothing on screen changed.
+
+**Not checked:** the stone puzzle with Iron Leg (same `range` passed to `kickStone`, by reading; no test kicks a stone from beyond the plain reach).

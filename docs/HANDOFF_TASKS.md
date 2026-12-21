@@ -34,8 +34,6 @@ The first thirteen are done (2026-12-20); each is written up in `docs/REVIEW_LOG
 
 ### The bugs
 
-21. **Iron Leg's longer kick must reach trees and stones too** (review bug 9). In the kick code of `src/sim/player.ts`, `meleeHit` gets `k.range * ironlegRange` but `shakeScenery` and `kickStone` get the bare `k.range`. Fix: work the range out once and give it to all three. Test: with Iron Leg boots, a fruit tree standing between the plain range and the longer one is shaken; without them it is not.
-
 22. **A save with an unknown trait must not crash a menu** (review bug 10). `validGear` in `src/sim/save.ts` accepts any string as a trait; a trait name the game does not know then crashes where its name is looked up (`TRAITS[t].name`). The machine's second version will rename and add traits, so this will happen. Fix: **do not reject the save and do not drop the weapon** (the review suggests failing validation: that would lose the player's weapon or their whole save). Instead, where a loaded weapon is cleaned up, turn a trait the game does not know into an empty slot (`null`), keeping the slot. Test: a save holding a weapon with a made-up trait loads, the weapon is there, that slot is empty and its other traits are kept.
 
 ### Housekeeping (no change to the game at all)

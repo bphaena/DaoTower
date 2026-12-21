@@ -3873,3 +3873,29 @@ describe('an emptied vault does not pay again on a floor you walk back down to (
     expect(w.events.some((e) => e.type === 'area' && e.id === v.id)).toBe(false);
   });
 });
+
+describe("Iron Leg's longer kick reaches trees and stones too (outside review, 2026-12-20, bug 9)", () => {
+  /** a tower floor, the player straight below a fruit tree that stands alone, between the plain kick's reach and Iron Leg's */
+  const atTree = (iron: boolean) => {
+    const w = openArena(5), p = w.players[0];
+    w.enemies = [];
+    const all = w.floor.props.filter((q) => q.kind === 'decor');
+    const t = all.find((q) => q.fruit && !all.some((o) => o !== q && Math.hypot(o.x - q.x, o.y - q.y) < 200))!;
+    expect(t).toBeTruthy();
+    const k = UNARMED.kick, plain = k.range + 24, longer = k.range * ARMOR_TUNING.ironlegRange + 24;
+    expect(longer).toBeGreaterThan(plain + 10);
+    p.x = t.x; p.y = t.y + (plain + longer) / 2; p.kickCd = 0; p.invuln = 99;
+    p.boots = makeArmor(w.nextId++, 'leather', 2); p.boots.art = iron ? 'ironleg' : null;
+    run(w, { kick: true }); // (the helper aims straight up, at the tree)
+    return t;
+  };
+
+  it('with Iron Leg boots a tree just past the plain kick is shaken; without them it is not', () => {
+    const shaken = atTree(true);
+    expect(shaken.open).toBe(true);
+    expect(shaken.fruit).toBeFalsy();
+    const missed = atTree(false);
+    expect(missed.open).toBeFalsy();
+    expect(missed.fruit).toBe(true);
+  });
+});
