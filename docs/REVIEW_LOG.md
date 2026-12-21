@@ -580,3 +580,20 @@ Read every change to the game's code from `48a4bea` to `049a70c` (the whole diff
 **Checked:** 197 tests, build, the whole browser check (world 880415123: demons, spire, spiders, swamp, undead), which has one new screenshot, `way-up-prompt` (208 in all), and a check that the first floor still has gathering spots when you stand at the way up. Looked at `gather-spot` ("Makes Silk-wrapped Figs: heals 45% of your health"), `workbench-prompt` ("You can make 2 things right now") and `way-up-prompt` ("Still on this floor: 3 areas not cleared, 21 gathering spots"): each fits under its prompt and touches nothing else. A ruler's floor has no areas and shows no second line. (A first version of the new step emptied the floor of enemies for a clean picture, which cleared its areas; taken out before the push.)
 
 **Not checked:** whether it changes what a player does (that is the owner's play test). Fruit from a tree is picked up by walking over it, so it has no prompt and no note.
+
+---
+
+## Task 26: the machine's screen forgets between journeys, and is told of a spin (outside review bug 5; 2026-12-21, Opus)
+
+**Wrong:** in `src/game/menus/machineMenu.ts`, `locks`, `pending` and `fx` are variables of the file, so they outlived a new journey: a reel locked in one was still locked in the next, on the weapon with the same id. And the screen worked out that a spin had happened by watching the parts' `pulls` and `rarity`, which the machine's second version will remove.
+
+**Changed:**
+- `machineMenu.ts`: `resetMachine()` empties all three; `machineSpun(ev)` starts the reels from the rules' `spin` event (its landing words are the four the screen draws, so nothing is translated); `pending` keeps only the weapon's id and its timer (a refused pull still gives up after 0.6 s); `machineState()` gives a copy of the locks and whether the screen is busy.
+- `src/game/GameScene.ts`: `create` calls `resetMachine()`; `onEvent` passes a `spin` event of the local player to `machineSpun`; new read-only hook `window.__dst.machine()`.
+- The sound as the reels start is still played by the screen when it first draws them (`fx.t === 0`), so it is heard exactly when it was before.
+
+**Test, and one difference from the task as written:** the task asked for the "no locks" check right after the deaths' `start("new", "normal")`. By then the browser has been reloaded several times since the machine was used, and a reload empties the file's variables by itself, so that check would have passed without the fix. So `scripts/browser-check.mjs` now starts a Normal journey, locks a reel at the furnace in town, checks the hook shows it, starts another Normal journey without a reload, and checks nothing is locked. The machine part also checks that key 2 locks the second reel and only that one. **Seen failing first:** the whole check with the hook and the steps but without the fix (world 737712123) failed at "A new journey should start with no reel locked at the machine".
+
+**Checked:** 197 tests, build, whole browser check passed with the fix (world 296960123: spiders, demons, swamp, undead, spire). The six machine screenshots were put side by side with the ones from before the change: the same, but for how far the reels had rolled at the moment of the picture and what they landed on.
+
+**Not checked:** a BETTER, WORSE or BREAKTHROUGH landing on screen (every picture so far is "the same tier"; the words now come straight from the rules' own result). Switching weapon (Q) or leaving the furnace while the reels turn: by reading, as before (a switch drops the picture, coming back to the same weapon goes on with it).

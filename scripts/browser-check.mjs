@@ -181,6 +181,7 @@ try {
   if (ALONE && ONLY === 'machine') await world((w) => { w.players[0].gems = 5000; }); // (as the overworld part leaves you)
   // the furnace is a slot machine for weapons: lock a reel, spin the rest, watch them land
   await goTo('furnace'); await sleep(200); await key('e'); await shot('machine'); await key('2'); await shot('machine-locked');
+  check(await page.evaluate('(() => { const m = window.__dst.machine(), l = m.locks[window.__dst.world().players[0].weapon.id]; return !m.busy && !!l && l.join() === "false,true,false"; })()'), 'Key 2 at the machine should lock the second reel, and only that one');
   const partsBefore = await world((w) => (w.players[0].weapon.parts ?? []).map((q) => q.pulls));
   await key('f', 500); await shot('machine-spinning'); await sleep(550); await shot('machine-slowing'); await sleep(1500); await shot('machine-landed'); await sleep(1800); await shot('machine-after');
   check(await world((w) => w.run.refines === 1), 'The machine did not spin');
@@ -686,7 +687,14 @@ try {
   check(await world((w) => !!w.players[0].weapon), 'Hard: you should be able to pick your gear back up');
 
   // ---------------------------------------------------------------- 9. death on NORMAL
+  // (first: a reel locked in one journey must not still be locked in the next. The browser has been closed and opened
+  // since the machine was used, which empties the screen's memory by itself, so a reel is locked again here, in a journey
+  // that is then left for a new one without closing anything. Handoff task 26, 2026-12-21)
   await page.evaluate('window.__dst.start("new", "normal")'); await sleep(1500);
+  await goTo('furnace'); await sleep(200); await key('e'); await key('2');
+  check(await page.evaluate('Object.values(window.__dst.machine().locks).some((l) => l.includes(true))'), 'A reel should be locked before the new journey starts');
+  await page.evaluate('window.__dst.start("new", "normal")'); await sleep(1500);
+  check(await page.evaluate('(() => { const m = window.__dst.machine(); return Object.keys(m.locks).length === 0 && !m.busy; })()'), 'A new journey should start with no reel locked at the machine');
   await page.evaluate('window.__dst.enterTower(0, 0)'); await sleep(900);
   await page.evaluate('window.__dst.killMe()'); await sleep(2600);
   check(await world((w) => !w.players[0].dead && w.players[0].weapon?.durability === 60 && w.loc.kind === 'tower'), 'Normal: gear should take heavy durability damage and you wake on the same floor');

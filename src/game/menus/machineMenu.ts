@@ -8,20 +8,29 @@ import { RARITIES } from '../../data/rarities';
 import { PART_SLOTS, TRAITS, WEAPON_BASES, type StatLine } from '../../data/weapons';
 import { effectiveStats, gearName, partsOf } from '../../sim/gear';
 import { downChance, spinCost, upChance, type Landing } from '../../sim/machine';
-import type { Action, Gear } from '../../sim/types';
+import type { Action, Gear, SimEvent } from '../../sim/types';
 import { css } from '../ui';
 import { partPips } from './itemCard';
 import { H, W, rarCol, type MenuHost } from './host';
 
-// what the screen remembers between frames (the rules know nothing of it)
+// what the screen remembers between frames (the rules know nothing of it). It outlives a journey, so a new one empties it: resetMachine
 const locks: Record<number, boolean[]> = {}; // which reels are locked, for each weapon
-let pending: { gearId: number; pulls: number[]; rar: number[]; brk: number; t: number } | null = null; // a spin was asked for
+let pending: { gearId: number; t: number } | null = null; // a spin was asked for: no second pull until the rules answer (or 0.6 s pass)
 let fx: { gearId: number; t: number; landings: Landing[]; jackpot: boolean; told: number } | null = null; // the reels are turning
 
 const FIRST_STOP = 1.3, STOP_GAP = 0.7, LINGER = 1.6;
 const ROLL_SPEED = 16, SLOW = 0.6, SLOW_TILES = 3; // tiles a second at full roll; the last seconds, and the tiles rolled in them, slowing
 const locksOf = (g: Gear): boolean[] => { const n = partsOf(g).length; const l = (locks[g.id] ??= []); while (l.length < n) l.push(false); l.length = n; return l; };
 const busy = () => !!pending || !!fx;
+/** Forget everything: no reel locked, nothing turning (a new journey, or one continued). */
+export function resetMachine() { for (const id of Object.keys(locks)) delete locks[Number(id)]; pending = null; fx = null; }
+/** The rules say a spin of the local player's happened (settled at once): start the reels turning. */
+export function machineSpun(ev: Extract<SimEvent, { type: 'spin' }>) {
+  fx = { gearId: ev.gearId, t: 0, landings: [...ev.landings], jackpot: ev.jackpot, told: 0 };
+  pending = null;
+}
+/** What the screen remembers now, for the automated browser check (a copy: nothing can be changed through it). */
+export const machineState = () => ({ locks: JSON.parse(JSON.stringify(locks)) as Record<number, boolean[]>, busy: busy() });
 
 /** The number keys lock and free the reels; F pulls. (Returns what the rules must do, if anything.) */
 export function machineKey(m: MenuHost, n: number): Action | null {
@@ -35,8 +44,7 @@ export function machineKey(m: MenuHost, n: number): Action | null {
 function pull(m: MenuHost, g: Gear): Action | null {
   const l = locksOf(g);
   if (l.every(Boolean) || m.me.gems < spinCost(g, l)) { playSound(m, 'deny'); return null; }
-  const parts = partsOf(g);
-  pending = { gearId: g.id, pulls: parts.map((q) => q.pulls), rar: parts.map((q) => q.rarity), brk: g.breakthroughs, t: 0 };
+  pending = { gearId: g.id, t: 0 };
   return { type: 'spin', locked: [...l] };
 }
 
@@ -47,21 +55,14 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number) {
   const labels: Record<StatLine, string> = st.melee ? { damage: 'DAMAGE', fireRate: 'SPEED', magSize: 'REACH', reloadTime: 'FORCE' } : { damage: 'DAMAGE', fireRate: 'SPEED', magSize: 'QI CHARGE', reloadTime: 'RECHARGE' };
   const values: Record<StatLine, string> = { damage: st.damage.toFixed(1), fireRate: `${st.fireRate.toFixed(1)} / s`, magSize: st.melee ? `${Math.round(st.reach)}` : `${st.magSize}`, reloadTime: st.melee ? `${Math.round(st.knockback)}` : `${st.reloadTime.toFixed(2)} s` };
 
-  // a spin that was asked for: has it happened? (the rules settle it at once; here the reels turn first)
-  if (pending && pending.gearId === g.id) {
-    pending.t += dt;
-    if (parts.some((q, i) => q.pulls > pending!.pulls[i])) {
-      const landings: Landing[] = parts.map((q, i) => (q.pulls <= pending!.pulls[i] ? 'locked' : q.rarity > pending!.rar[i] ? 'up' : q.rarity < pending!.rar[i] ? 'down' : 'same'));
-      fx = { gearId: g.id, t: 0, landings, jackpot: g.breakthroughs > pending.brk, told: 0 };
-      pending = null;
-      playSound(m, 'portal');
-    } else if (pending.t > 0.6) pending = null; // it was refused
-  } else if (pending) pending = null;
+  // a spin that was asked for and has not happened (machineSpun ends the wait when it does): after a moment, it was refused
+  if (pending) { pending.t += dt; if (pending.gearId !== g.id || pending.t > 0.6) pending = null; }
   if (fx && fx.gearId !== g.id) fx = null;
   const spun = fx ? fx.landings.map((x, i) => (x === 'locked' ? -1 : fx!.landings.slice(0, i).filter((y) => y !== 'locked').length)) : [];
   const stopAt = (i: number) => FIRST_STOP + STOP_GAP * spun[i];
   const lastStop = fx ? FIRST_STOP + STOP_GAP * (fx.landings.filter((x) => x !== 'locked').length - 1) : 0;
   if (fx) {
+    if (fx.t === 0) playSound(m, 'portal'); // the reels start to turn
     fx.t += dt;
     // a sound as each reel stops
     const stopped = fx.landings.filter((x, i) => x !== 'locked' && fx!.t >= stopAt(i)).length;

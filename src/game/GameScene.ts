@@ -29,7 +29,7 @@ import { RES } from './main';
 import { loadLook, loadSave, saveLook, writeSave } from './storage';
 import { css, fitCamera, FONT, Ui } from './ui';
 import { drawFurnaceMenu } from './menus/furnaceMenu';
-import { machineKey } from './menus/machineMenu';
+import { machineKey, machineSpun, machineState, resetMachine } from './menus/machineMenu';
 import { drawAltarMenu, drawAscendMenu, drawRebirthMenu, drawSteleMenu } from './menus/heavenMenus';
 import { H, rarCol, S, W, type Img } from './menus/host';
 import { drawDecorateMenu, drawFurnitureMenu, drawMirrorMenu } from './menus/houseMenus';
@@ -101,7 +101,7 @@ export class GameScene extends Phaser.Scene {
   create() {
     createAssets(this);
     this.enemyV = new Map(); this.playerV = new Map(); this.projV = new Map(); this.pickV = new Map(); this.propV = new Map(); this.allyV = new Map();
-    this.pauseTab = 'gear'; this.echoPick = -1;
+    this.pauseTab = 'gear'; this.echoPick = -1; resetMachine();
     this.floorImg = undefined; this.acc = 0; this.ended = false; this.actions = []; this.snapCamera = true; this.paused = false; this.hitstop = 0;
     this.edges = noEdges(); this.savedT = 0; this.saveFailed = false; this.banner.t = 0;
     this.floorG = this.add.graphics().setDepth(0.8);
@@ -174,6 +174,7 @@ export class GameScene extends Phaser.Scene {
     hook.world = () => this.world;
     hook.paused = () => this.paused;
     hook.aware = () => this.aware; // how far awareness has pulled the view out (1 = not at all)
+    hook.machine = () => machineState(); // the slot machine's screen: which reels are locked, for each weapon, and whether it is spinning
     // what the two cameras are doing (read only): [world, HUD] for each
     hook.cams = () => {
       const m = this.cameras.main, h = this.hudCam!, j = (c: Phaser.Cameras.Scene2D.Camera) => c.shakeEffect as unknown as { isRunning: boolean; _offsetX: number; _offsetY: number };
@@ -436,6 +437,7 @@ export class GameScene extends Phaser.Scene {
         }
         break;
       }
+      case 'spin': if (ev.playerId === this.me.id) machineSpun(ev); break; // the slot machine's screen turns its reels
       case 'refineStart': playSound(this, 'menu'); break;
       case 'refineEnd':
         playSound(this, ev.breakthrough ? 'breakthrough' : 'refineEnd');
