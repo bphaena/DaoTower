@@ -266,3 +266,32 @@ Not reviewed in this format; summarized so a reviewer has the whole picture.
 - On a floor that has rich ground, the clutter (rocks, bushes) and the wanderers between areas are placed a little differently than before, because the clutter loop's dice depend on what ground is open. Floors without one are exactly as before. Nothing saved depends on clutter, but the browser check's fixed-world numbers could move on those floors.
 - How hard a grove's band is in play. On a floor of rooms it is cut into the rock with narrow ways in, so a band of five plus a champion may be a hard fight early in a land. That is the owner's to judge (no number was tuned).
 - Whether it should count in "areas cleared" and in the floor's list of things to do, or be optional like the market and the puzzle room.
+
+---
+
+## Fable's review of tasks 7, 9, 11, 12 and 13 (2026-12-20)
+
+Read each commit against the code (5c4a174, 197b03d, 2801cc2, 4f38f72, 2349dd1), not against its write-up.
+
+**Sound as written, nothing changed:**
+- **Task 7** (line under the map): one line, right-aligned to the map's edge. Correct.
+- **Task 9** (`DST_SEED`): the seed is checked before anything runs, printed first, and printed again on any failure (every failed `check` throws into the one `catch`, which ends at the line that names the seed). The land names are in the same order as `SEGMENTS`.
+- **Task 11** (fruit on trees): `placeFruit` has dice of its own, so no floor's layout moved. The picture is made when the tree is first drawn and hidden when the fruit falls; fruit never comes back within a visit, so that is enough.
+- **Task 13** (rich ground): nothing in the game needs every area cleared, so counting it in "areas cleared" only changes two lines of text. Its champion gives no vault key (the key comes from the `elite` activity, not from being a champion). Its banner and hint read correctly. A loaded game starts at the floor's arrival point, so a floor that is laid out differently now cannot trap a saved player.
+
+**Found and fixed (task 12, the two cameras):**
+1. **Flashes and fades were drawn twice over the world.** Both cameras ran them, and the HUD's camera is drawn over the world's, so the world got two washes and the HUD one: brighter, longer flashes and a slower fade-in than before the change. Now a flash or fade asked of the world's camera is done by the HUD's camera alone, which covers the whole screen: one wash over everything, exactly as with one camera.
+2. **The HUD and the world shook against each other.** Each camera's shake rolls its own dice every frame, so the two jolted in different directions. Now `filterCameras` gives the HUD's camera the world camera's jolt each frame (times the ratio of their zooms, since a jolt lands on the screen times the camera's zoom). This writes two of the engine's own fields (`shakeEffect._offsetX/_offsetY`), which the engine does not promise to keep; the browser check below fails if a new engine version changes them.
+3. **A listener was left behind by every journey.** `this.events.on(ADDED_TO_SCENE, ...)` was never removed, and a scene's own listeners outlive a restart, so each new journey left one more holding a dead camera. Harmless so far (the cameras get the same ids each time) but a leak. It is removed on shutdown now.
+
+**Found and fixed (the browser check, older than these tasks):** the Frost Seal step failed in world 109394123, every time. In the spire's land a caster steps through the air as soon as you come within 170 of it (the land's twist), which took the nearest enemies out of the seal's ring before G was pressed. The game is right; the test player was wrong. The step now makes the casters' step not ready for that moment, stands closer and presses at once. Any world that starts in the spire with a caster nearest could fail this way; earlier spire-first runs were lucky.
+
+**Docs:** `docs/ROADMAP.md`, `docs/CHECKLIST.md` and `CLAUDE.md` still listed the five tasks as to do. Brought up to date.
+
+**Checked:** 171 tests, build. Browser check: the first run failed on Frost Seal (above; nothing to do with these changes); with the step fixed, `DST_SEED=109394123` passed. New check steps: with the view as normal and with it pulled out by awareness, a shake and a flash are started (`window.__dst.jolt`, check builds only) and over five frames the HUD's and the world's jolts on screen are equal, at least two are not zero, and only the HUD's camera is flashing (`window.__dst.cams`, read only).
+
+**Not checked, left for the owner's eyes or a later pass:**
+- The flash and the shake by eye. The numbers say they are as one; nobody has watched a boss die on the beta since the change.
+- Awareness at twice the view on a slow machine, and how the pixel art looks at an in-between zoom (level 1 gives 1.15 times, which is not a whole number of screen pixels per art pixel, so it may shimmer a little while held).
+- Rich ground in a real fight (how hard five guards and a champion are early in a land), and whether it should count as an area to clear. Both are the owner's calls.
+- A save made before today with dropped gear lying on a floor that now has rich ground: the scenery around it has moved. Pickups are taken from a little way off, so it should still be reachable; not tried.

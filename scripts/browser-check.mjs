@@ -248,7 +248,11 @@ try {
   await key('e');
   check(await world((w) => w.players[0].robe?.baseId === 'battle' && w.pickups.some((x) => x.armor && !x.dead)), 'Picking up a robe should put it on and drop the old one');
   await sleep(1200); await shot('battle-robe-on');
-  await nearPack(110); await sleep(500); await key('g', 250); await shot('art-frost-seal');
+  // (in the spire's land a caster steps through the air as soon as you come near, out of the seal's ring: world
+  // 109394123 failed here every time. So for this step their step is not ready, and the press comes at once.
+  // Fable's review, 2026-12-20)
+  await world((w) => { if (w.floor.def.theme === 'spire') for (const e of w.enemies) if (!e.bossRoom) e.buffT = Math.max(e.buffT, 4); });
+  await nearPack(70); await sleep(100); await key('g', 250); await shot('art-frost-seal');
   check(await world((w) => w.enemies.some((e) => e.frozenT > 0) && w.players[0].artCd > 0), 'Frost Seal did not freeze anything');
   await sleep(600); await shot('frozen');
   await page.evaluate('window.__dst.giveArmor("silk", 4, "fire")'); await world((w) => { w.players[0].artCd = 0; });
@@ -427,6 +431,30 @@ try {
       await page.keyboard.down('z'); await sleep(1000); await page.keyboard.down('d'); await sleep(300);
       const moving = await aware(); await page.keyboard.up('d'); await page.keyboard.up('z');
       check(moving < 1.05, `Moving should bring the view back, not leave it at ${moving}`);
+      // the screen still shakes and flashes as one (Fable's review, 2026-12-20): the HUD's camera takes the world
+      // camera's jolt every frame, with the view as normal and with it pulled out; and a flash is one wash over
+      // everything (the HUD camera's), not one from each camera
+      const asOne = async (what) => {
+        await page.evaluate('window.__dst.jolt()');
+        let seen = 0;
+        for (let i = 0; i < 5; i++) {
+          await sleep(70);
+          const c = await page.evaluate('window.__dst.cams()');
+          if (!c.shaking[0]) continue;
+          check(c.shaking[1], `${what}: the HUD should shake while the world does`);
+          check(Math.abs(c.jolt[0][0] - c.jolt[1][0]) < 0.01 && Math.abs(c.jolt[0][1] - c.jolt[1][1]) < 0.01, `${what}: the HUD and the world should shake together, not ${JSON.stringify(c.jolt)}`);
+          check(!c.flashing[0] && c.flashing[1], `${what}: a flash should be drawn once, by the HUD's camera`);
+          if (c.jolt[0][0] !== 0 || c.jolt[0][1] !== 0) seen++;
+        }
+        check(seen >= 2, `${what}: the screen should have been seen shaking`);
+        await sleep(500);
+      };
+      await sleep(400);
+      await asOne('View as normal');
+      await page.keyboard.down('z'); await sleep(1200);
+      check(await aware() > 1.9, 'The view should be pulled out for the shake check');
+      await asOne('View pulled out');
+      await page.keyboard.up('z'); await sleep(400);
       await world(`(w) => { w.players[0].level = ${level}; }`);
     }
     // rich ground (handoff task 13, 2026-12-20): about one floor in two; stand at its edge to see its guards and its six

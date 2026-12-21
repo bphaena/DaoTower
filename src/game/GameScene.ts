@@ -108,18 +108,25 @@ export class GameScene extends Phaser.Scene {
     fitCamera(this, RES);
     // The HUD, the map and the menus get a camera of their own, so the world's camera can pull out for awareness while
     // all of that stays the size it is (handoff task 12, 2026-12-20). Each object is shown by one camera or the other:
-    // anything that does not scroll with the world is the HUD's (filterCameras). The world camera's shakes, flashes and
-    // fades are passed on to the HUD's camera too, so the whole screen still shakes and flashes together as before.
+    // anything that does not scroll with the world is the HUD's (filterCameras). So that the whole screen still shakes,
+    // flashes and fades as one, as it did with a single camera (Fable's review, 2026-12-20):
+    //   - a flash or a fade asked of the world's camera is done by the HUD's camera alone. It is drawn last and covers
+    //     the whole screen, so that is one wash over everything. (Done by both, the world was washed twice: brighter
+    //     flashes and slower fade-ins than before.)
+    //   - a shake is started on both, and filterCameras gives the HUD's camera the world camera's jolt every frame
+    //     (each camera rolls its own dice, so left alone the HUD and the world shook against each other).
     const main = this.cameras.main, hudCam = this.cameras.add(0, 0, undefined, undefined, false, 'hud').setOrigin(0, 0).setZoom(RES);
     this.hudCam = hudCam;
-    const pass = (fx: 'shake' | 'flash' | 'fadeIn' | 'fadeOut' | 'fade', args: number) => {
-      const own = (main[fx] as (...a: unknown[]) => unknown).bind(main), other = (hudCam[fx] as (...a: unknown[]) => unknown).bind(hudCam);
-      // (only the plain numbers are passed on: a callback given to the world camera's effect must not run twice)
-      (main as unknown as Record<string, unknown>)[fx] = (...a: unknown[]) => { other(...a.slice(0, args)); return own(...a); };
-    };
-    pass('shake', 3); pass('flash', 5); pass('fadeIn', 4); pass('fadeOut', 4); pass('fade', 5);
+    const fx = main as unknown as Record<string, (...a: unknown[]) => unknown>, hudFx = hudCam as unknown as Record<string, (...a: unknown[]) => unknown>;
+    for (const name of ['flash', 'fadeIn', 'fadeOut', 'fade']) fx[name] = (...a: unknown[]) => { hudFx[name](...a); return main; };
+    const shake = main.shake.bind(main) as (...a: unknown[]) => unknown;
+    // (only the plain numbers are passed on: a callback given to the world camera's shake must not run twice)
+    fx.shake = (...a: unknown[]) => { hudFx.shake(...a.slice(0, 3)); return shake(...a); };
     // a new object is the world's until the next frame's sorting says otherwise (the HUD is drawn in update, and sorted there)
-    this.events.on(Phaser.Scenes.Events.ADDED_TO_SCENE, (o: Phaser.GameObjects.GameObject) => { o.cameraFilter = hudCam.id; });
+    const asWorld = (o: Phaser.GameObjects.GameObject) => { o.cameraFilter = hudCam.id; };
+    this.events.on(Phaser.Scenes.Events.ADDED_TO_SCENE, asWorld);
+    // (a scene's own listeners outlive it: without this every new journey left one more behind, holding a dead camera)
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.ADDED_TO_SCENE, asWorld));
     // D5: carry on from the save, or start a new journey (which keeps the record of finished lives)
     const save = loadSave();
     const fightSeed = (Math.random() * 2 ** 31) | 0;
@@ -167,9 +174,15 @@ export class GameScene extends Phaser.Scene {
     hook.world = () => this.world;
     hook.paused = () => this.paused;
     hook.aware = () => this.aware; // how far awareness has pulled the view out (1 = not at all)
+    // what the two cameras are doing (read only): [world, HUD] for each
+    hook.cams = () => {
+      const m = this.cameras.main, h = this.hudCam!, j = (c: Phaser.Cameras.Scene2D.Camera) => c.shakeEffect as unknown as { isRunning: boolean; _offsetX: number; _offsetY: number };
+      return { shaking: [j(m).isRunning, j(h).isRunning], jolt: [[j(m)._offsetX * m.zoom, j(m)._offsetY * m.zoom], [j(h)._offsetX * h.zoom, j(h)._offsetY * h.zoom]], flashing: [m.flashEffect.isRunning, h.flashEffect.isRunning], fading: [m.fadeEffect.isRunning, h.fadeEffect.isRunning] };
+    };
     // these change the game, so only a development or check build has them
     if (TEST_HOOKS) {
       hook.act = (a: Action) => { this.actions.push(a); };
+      hook.jolt = () => { this.cameras.main.shake(600, 0.01); this.cameras.main.flash(600, 255, 255, 255); }; // a shake and a flash, as a hit gives
       hook.enterTower = (segment: number, floor: number) => enterTower(this.world, segment, floor);
       hook.findTrial = (kind: string) => {
         // go to the first floor of this world whose puzzle room has this puzzle
@@ -319,6 +332,12 @@ export class GameScene extends Phaser.Scene {
     const hudCam = this.hudCam, main = this.cameras.main;
     if (!hudCam) return;
     for (const o of this.children.list) o.cameraFilter = (o as unknown as { scrollFactorX: number }).scrollFactorX === 0 ? main.id : hudCam.id;
+    // one shake for the whole screen: the HUD's camera takes the world camera's jolt for this frame. (The engine keeps a
+    // jolt in the camera's own units, and it lands on the screen times the camera's zoom: hence the ratio. These two
+    // fields are the engine's own, not part of what it promises; the browser check proves they still do this.)
+    type Jolt = { isRunning: boolean; _offsetX: number; _offsetY: number };
+    const a = main.shakeEffect as unknown as Jolt, b = hudCam.shakeEffect as unknown as Jolt;
+    if (a.isRunning && b.isRunning) { const k = main.zoom / hudCam.zoom; b._offsetX = a._offsetX * k; b._offsetY = a._offsetY * k; }
   }
 
   private updateCamera(dt: number) {

@@ -199,6 +199,17 @@ Small follow-ups on 2026-12-20 (the handoff tasks in `docs/HANDOFF_TASKS.md`; ea
 every kind of weapon you have practised, each weapon's bond, and a true monster's real numbers with elder blood;
 long messages across the screen no longer run into the map.
 
+A second set on 2026-12-20, from the owner's play of the parts and the machine (also in `docs/REVIEW_LOG.md`; on the
+beta, not yet played by the owner):
+
+| What | Status |
+|---|---|
+| The line under the map ends at the map's edge | done |
+| The browser check prints its world's seed and can play a chosen world again (`DST_SEED`) | done |
+| Trees show their fruit: about 4 in 10 hold some, a kick always knocks it down and the tree is then bare | done (`placeFruit` in `src/sim/gather.ts`) |
+| Awareness: hold Z standing still and the view pulls out, further at higher levels | done (`AWARENESS` in `src/data/balance.ts`; the HUD has a camera of its own) |
+| Rich ground: about one floor in two has six gathering spots held by guards 2 levels up and a champion | done (`src/sim/grove.ts`, `GROVE` in `src/data/areas.ts`; how hard it is, and whether it counts as an area to clear, are the owner's to judge) |
+
 ## Technical promises (brief, section 1)
 
 | Promise | Status |
