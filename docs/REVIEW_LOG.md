@@ -178,3 +178,20 @@ Not reviewed in this format; summarized so a reviewer has the whole picture.
 **Checked:** 169 tests, build, browser check passed. Looked at `86-map-hints.png` (The Hatchery: the legend whole, then "Forge smoke on the air..." and "A cold draught..." under it, none overlapping, all inside the screen) and `81-weapon-skill.png` (the legend whole on a wider floor).
 
 **Not checked:** a market hint in its "close" wording (white, longer: "The forge smoke is strong here: the hidden market is close"); it is right-aligned like the others so it can only grow leftward. The "Enemies left on this floor" line is still centred under the map; it is short and was not touched.
+
+---
+
+## Task 9: the browser check can play a chosen world (2026-12-20, Opus)
+
+**Wrong:** the browser check played a new random world every run and never said which, so a failure could not be repeated ("the flaky check" above failed once in the Grave Wilds and was never seen again).
+
+**Changed (`scripts/browser-check.mjs`, `CLAUDE.md`):**
+- `DST_SEED=<number> npm run check:browser` plays that world. Without it, a new random seed is made as before (nine digits ending in 123, so typing it still proves the digits 1 to 3 do not pick a difficulty while a seed is typed). A chosen seed may lack those digits; that part of the check is then weaker for that run.
+- The seed is printed first ("World seed: ... To play this world again: DST_SEED=..."), and again at the end if the check fails. The lands of the world, in order, are printed once the game has started.
+- A seed that is not a whole number from 1 to 999999999 is refused at once (exit 1). Tried with `DST_SEED=abc`.
+- `CLAUDE.md` working notes say how to repeat a run, that only the world (lands, order, floors) repeats while fights and drops can differ (the play is timed by the clock), and give `DST_SEED=100007123` as a world that starts in the land of the dead.
+- How that seed was found: `landOrder` and `Rng` (`src/sim/world.ts`, `src/sim/rng.ts`) were copied into a one-off node script that tried nine-digit seeds ending in 123 until the first land was index 1 (undead in `SEGMENTS`). The browser check then confirmed it from the game itself: "Lands in this world, in order: undead, spiders, spire, swamp, demons".
+
+**Checked:** 169 tests, build. Two browser checks, both passed: a random one (seed 564043123, which also happened to start in the undead land: undead, spiders, swamp, demons, spire) and `DST_SEED=100007123`. So the risers fix of 2026-12-20 ("the flaky check" above) has now passed twice on worlds that begin in the Grave Wilds, which it had not before.
+
+**Not checked:** that two runs of the same seed give identical screenshots (they are not expected to: see above). A seed typed with fewer digits than nine (the title screen takes up to nine).

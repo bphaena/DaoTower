@@ -20,6 +20,7 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 - `gh` is not installed. To see whether a publish finished, read `https://api.github.com/repos/bphaena/DaoTower/actions/runs?per_page=1` (public, no sign-in). Publishing takes about 5 minutes because it builds every version.
 - After a push, confirm the beta is serving the new build (fetch the page, find the `assets/index-*.js` name, look for a string only the new build has). The live check passing does not prove the build is new.
 - `npm run check:browser` takes about 10 minutes: run it in the background. **Read the last lines of its output before pushing**: a wrapper that echoes its own exit code hides a failure (this happened once).
+- The browser check plays a new random world each run and prints its seed first ("World seed: ...") and again if it fails. To play the same world again: `DST_SEED=<that number> npm run check:browser`. Same lands, same order, same floors; fights and drops can still differ, because the play is timed by the clock. A world that starts in the land of the dead: `DST_SEED=100007123`.
 - The automated player in `tests/bot.ts` is simple. When it fails after a balance change, find out whether the map or the player is at fault before loosening its test. So far it has always been the test player.
 
 ## Commands

@@ -6,11 +6,21 @@
 // Saves screenshots to scripts/shots and fails if anything is wrong or the browser logs any error.
 // It builds its own copy of the game (in dist-check) with the test hooks switched on; the published game has none.
 // Run with:  npm run check:browser
+// It plays a new random world each run and prints the world's seed first. To play the same world again (for example
+// to repeat a failure), give that seed:  DST_SEED=100007123 npm run check:browser  (Git Bash; up to 9 digits).
+// The same seed gives the same lands in the same order and the same floors; the play itself is timed by the clock, so
+// fights and drops can still go differently from one run to the next.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 
 const PORT = 4179;
+// the world to play: DST_SEED if given, otherwise a new one (ending in 123, so typing it also proves the digits 1 to 3
+// do not choose a difficulty while a seed is being typed)
+const SEED_ASKED = process.env.DST_SEED;
+if (SEED_ASKED !== undefined && !/^[1-9][0-9]{0,8}$/.test(SEED_ASKED)) { console.error(`DST_SEED must be a whole number from 1 to 999999999, not "${SEED_ASKED}"`); process.exit(1); }
+const typedSeed = SEED_ASKED ?? String(100000 + Math.floor(Math.random() * 899999)) + '123';
+console.log(`World seed: ${typedSeed}${SEED_ASKED ? ' (asked for)' : ''}.  To play this world again:  DST_SEED=${typedSeed} npm run check:browser`);
 const URL = `http://localhost:${PORT}/DaoTower/`;
 rmSync('scripts/shots', { recursive: true, force: true });
 mkdirSync('scripts/shots', { recursive: true });
@@ -52,7 +62,6 @@ try {
   check((await scene()) === 'title', 'The game did not start on the title screen');
   await key('Enter'); await shot('difficulty-box');
   // a seed typed here is the world you get (the digits 1 to 3 must not pick a difficulty while typing)
-  const typedSeed = String(100000 + Math.floor(Math.random() * 899999)) + '123';
   await key('s', 150); for (const ch of typedSeed) await key(ch, 60);
   await shot('seed-typing'); await key('Enter', 200);
   check((await scene()) === 'title', 'Typing a seed should not leave the title screen');
@@ -67,6 +76,7 @@ try {
   check(await world((w) => w.run.seed) === Number(typedSeed), 'The world should have the seed typed on the title screen');
   check(await world((w) => JSON.stringify(w.players[0].look) === JSON.stringify({ hair: 2, hairColor: 4, band: 1, skin: 1, robe: 1 })), 'The look chosen on the title screen was not the one you got');
   await shot('overworld');
+  console.log(`Lands in this world, in order: ${await world((w) => w.run.order.map((i) => ['demons', 'undead', 'swamp', 'spiders', 'spire'][i]).join(', '))}`);
 
   // ---------------------------------------------------------------- 3. the overworld: walk about, every service
   await page.keyboard.down('s'); await sleep(900); await page.keyboard.up('s');
@@ -546,5 +556,5 @@ try {
   await browser?.close();
   server.kill();
 }
-if (errors.length) { console.error('BROWSER ERRORS:\n' + errors.join('\n')); process.exit(1); }
+if (errors.length) { console.error('BROWSER ERRORS:\n' + errors.join('\n') + `\n(world seed ${typedSeed}: DST_SEED=${typedSeed} npm run check:browser plays it again)`); process.exit(1); }
 console.log('Browser check passed: everything in V1 and V2 worked and there were no console errors. Screenshots are in scripts/shots');
