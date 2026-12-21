@@ -295,3 +295,26 @@ Read each commit against the code (5c4a174, 197b03d, 2801cc2, 4f38f72, 2349dd1),
 - Awareness at twice the view on a slow machine, and how the pixel art looks at an in-between zoom (level 1 gives 1.15 times, which is not a whole number of screen pixels per art pixel, so it may shimmer a little while held).
 - Rich ground in a real fight (how hard five guards and a champion are early in a land), and whether it should count as an area to clear. Both are the owner's calls.
 - A save made before today with dropped gear lying on a floor that now has rich ground: the scenery around it has moved. Pickups are taken from a little way off, so it should still be reachable; not tried.
+
+---
+
+## Task 14: one key press counts once (outside review bug 1; 2026-12-20, Opus)
+
+**Wrong:** `GameScene.update` runs the rules several times in one frame when the frame is long, giving every step the same `InputCmd`. After the first step it cleared six presses (`dash`, `parry`, `switchWeapon`, `reload`, `interact`, `art`) and the actions, but not `belt`, `form` or `skill`, so those three presses were seen by every step of the frame.
+
+**What that really did today (checked against the code, and it is less than the review says):** each of the three is guarded by its own rest: `useBelt` sets `p.beltCd` (1.2 s) both when it eats and when a potion of another land **asks** (`src/sim/belt.ts` line 40); `transform` sets `formCd`/`formT`; `useSkill` sets `skillCd`. So the second step of the same frame was refused in all three, and **one press could not eat two things, nor confirm the blood question and wipe the player's blood**, as the review feared. What did happen: a refused belt press (food at full health, nothing left) played the "no" sound once per step, so twice or more. The bug was real but latent: anything later added to the belt, the form key or the skill key without a rest of its own would have fired twice.
+
+**Changed:**
+- `src/sim/input.ts` (new): `spendPresses(cmd)` uses up every one-shot press (`dash`, `parry`, `switchWeapon`, `reload`, `interact`, `art`, `form`, `skill`, `belt` to 0, and a new empty `actions` list). What is held (`moveX`, `moveY`, `aimX`, `aimY`, `fire`, `kick`) stays. Exported through `src/sim/sim.ts`; the conductor's file list there names it.
+- `src/game/GameScene.ts`: the inline clearing is replaced by `spendPresses(cmd)`. `actions` is replaced by a new list, as before (not emptied in place: `readInput` hands the scene's own `this.actions` list to the command).
+
+**Tests (new describe at the end of `tests/sim.test.ts`, four tests):** a helper steps twice with the same command and calls `spendPresses` between, as the screen does.
+1. Every field of a command with everything pressed: after `spendPresses` it equals `emptyInput()` except the held fields. **Failed before the fix** (`belt`, `form`, `skill` still set).
+2. A belt key eats one fruit, not two; at full health the refused fruit says "no" once. **Failed before the fix** (two `deny` sounds).
+3. A potion of another land on the belt: one `bloodAsk` event, `p.bloodAsk` set, nothing drunk, the old form kept. **Passed before the fix too**, because of the belt's rest (above).
+4. The form key and the skill key (an Iron Sword at proficiency 3) each give one event. **Passed before the fix too**, because of their rests.
+Tests 3 and 4 are the ones the task asked for; they guard against a later change, not this one. Tests 1 and 2 are the ones that fail without the fix.
+
+**Checked:** the four new tests were run against the old clearing (moved unchanged into `spendPresses` first): 2 failed, 2 passed, as above; then with the fix, all 4 pass. Full tests: 175 passed. Build passed. Browser check passed (world 161259123: undead, spire, demons, spiders, swamp); it presses 1 on the belt, V and C through the real keys, so the scene's use of `spendPresses` was exercised.
+
+**Not checked:** a real long frame in a browser (the browser check does not force several steps a frame); a gamepad (there is none). Nothing on screen changed, so no screenshot was looked at for this task.

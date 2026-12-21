@@ -48,6 +48,7 @@ import { applySpin, downChance, rollSpin, spinCost, upChance } from '../src/sim/
 import { braziersLit, trialOf } from '../src/sim/sim';
 import { addToPack, canCraft, canGoDown, floorResource, packCount, packList, setBelt, takeFromPack } from '../src/sim/sim';
 import { groveOf } from '../src/sim/sim';
+import { spendPresses } from '../src/sim/sim';
 import { allSegmentsCleared, areaHint, createWorld, enterTower, floorLevel, healCost, hideoutOf, interactTarget, keeperName, landOrder, questAreas, repairCost, repairPrice, segmentAt, step, totalFloors } from '../src/sim/sim';
 import { lifeValue, trueForm } from '../src/sim/trueform';
 import { emptyInput, T_FLOOR, T_PATH, T_POOL, T_SOLID, T_WALL, type Action, type InputCmd, type RunRecord, type World } from '../src/sim/types';
@@ -3562,5 +3563,59 @@ describe('rich ground, guarded (handoff task 13, 2026-12-20)', () => {
     const g2 = groveOf(w!.floor)!;
     expect(w!.floor.props.filter((x) => x.kind === 'node' && x.area === g2.id).every((x) => !x.open)).toBe(true);
     expect(w!.enemies.some((e) => e.area === g2.id)).toBe(true);
+  });
+});
+
+describe('one key press counts once, however many steps run in a frame (outside review, 2026-12-20, bug 1)', () => {
+  // The screen gives every step of a frame the same command, and spends its presses after the first step.
+  const twice = (w: World, cmd: Partial<InputCmd>) => {
+    const c: InputCmd = { ...emptyInput(), aimX: w.players[0].x, aimY: w.players[0].y - 100, ...cmd };
+    step(w, { 0: c }); spendPresses(c); step(w, { 0: c });
+  };
+
+  it('every press is used up by the first step; what is held stays held', () => {
+    const c: InputCmd = { moveX: 1, moveY: -1, aimX: 5, aimY: 6, fire: true, kick: true, art: true, dash: true, parry: true, switchWeapon: true, form: true, skill: true, belt: 2, reload: true, interact: true, actions: [{ type: 'closeMenu' }] };
+    spendPresses(c);
+    expect(c).toEqual({ ...emptyInput(), moveX: 1, moveY: -1, aimX: 5, aimY: 6, fire: true, kick: true });
+  });
+
+  it('a belt key eats one thing, not two; a refused one says no once', () => {
+    const w = createWorld(2, 'normal'), p = w.players[0];
+    addToPack(p, 'demonfruit', 3); p.hp = 1;
+    twice(w, { belt: 1 });
+    expect(packCount(p, 'demonfruit')).toBe(2);
+    // at full health the fruit is refused: one "no", not two
+    run(w, {}, Math.ceil(BELT.cooldown * 60) + 2);
+    p.hp = p.maxHp; w.events.length = 0;
+    twice(w, { belt: 1 });
+    expect(packCount(p, 'demonfruit')).toBe(2);
+    expect(w.events.filter((e) => e.type === 'sound' && e.name === 'deny').length).toBe(1);
+  });
+
+  it('a potion of another land asks, and the same press does not drink it', () => {
+    const w = createWorld(31, 'normal'), p = w.players[0];
+    for (let i = 0; i < bloodCount('demons'); i++) drinkBlood(w, p, bloodId('demons', i));
+    expect(p.form).toBe('demons');
+    const id = bloodId('undead', 0);
+    addToPack(p, id); p.belt = [id, null, null]; p.beltCd = 0; w.events.length = 0;
+    twice(w, { belt: 1 });
+    expect(p.bloodAsk?.id).toBe(id);
+    expect(w.events.filter((e) => e.type === 'bloodAsk').length).toBe(1);
+    expect(packCount(p, id)).toBe(1);
+    expect(p.form).toBe('demons');
+    expect(p.blood.undead).toBeUndefined();
+  });
+
+  it('the form key and the skill key each happen once', () => {
+    const w = createWorld(31, 'normal'), p = w.players[0];
+    for (let i = 0; i < bloodCount('spire'); i++) drinkBlood(w, p, bloodId('spire', i));
+    w.events.length = 0;
+    twice(w, { form: true });
+    expect(w.events.filter((e) => e.type === 'form').length).toBe(1);
+    p.weapon = makeGear(9001, 'sword', 0); p.fireCd = 0;
+    p.prof.sword = MASTERY.profLevels[MASTERY.skillAt - 1];
+    w.events.length = 0;
+    twice(w, { skill: true });
+    expect(w.events.filter((e) => e.type === 'skill').length).toBe(1);
   });
 });

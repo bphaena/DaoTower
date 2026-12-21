@@ -19,7 +19,7 @@ import { armorName, effectiveStats, gearName, itemName, makeArmor, wornStats } f
 import { T_PATH } from '../sim/map';
 import { fromSave } from '../sim/save';
 import { shade } from '../assets/draw';
-import { affinityLevel, profAlong, profLevel, skillOf, formTimeOf, allSegmentsCleared, areaAt, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, hideoutOf, interactTarget, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
+import { affinityLevel, profAlong, profLevel, skillOf, formTimeOf, allSegmentsCleared, areaAt, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, hideoutOf, interactTarget, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, braziersLit, trialOf, formCooldownOf, cheatsOn, spendPresses } from '../sim/sim';
 import { CHIME_COLORS } from '../data/trials';
 import { TEST_HOOKS } from './env';
 import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Action, type Ally, type Enemy, type Gear, type InputCmd, type Player, type PlayerLook, type Prop, type SimEvent, type World } from '../sim/types';
@@ -260,8 +260,7 @@ export class GameScene extends Phaser.Scene {
       stepped = true;
       step(w, { [this.localId]: cmd });
       // one-shot presses are used up by the first step that sees them
-      cmd.dash = cmd.parry = cmd.switchWeapon = cmd.reload = cmd.interact = cmd.art = false;
-      cmd.actions = [];
+      spendPresses(cmd);
       this.acc -= STEP;
       for (const ev of w.events) this.onEvent(ev);
       w.events.length = 0;

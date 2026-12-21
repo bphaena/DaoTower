@@ -12,6 +12,7 @@
 //   blood.ts     what monster blood is worth (sums only); forms.ts  drinking it, the true monster, transforming
 //   trials.ts    the puzzle rooms some tower floors have: which floors, which puzzle, and running it
 //   hideout.ts   the hidden market some tower floors have: which floors, its wares, its smith's prices
+//   input.ts     what a key press means across steps (a press counts for one step only)
 
 import { DIFFICULTIES, PLAYER } from '../data/balance';
 import { stepAreas } from './areas';
@@ -145,3 +146,4 @@ export { canCraft, craft } from './crafting';
 export { addToPack, packCount, packList, takeFromPack } from './inventory';
 export { healCost, inFurnace, interactTarget, repairCost, repairCostOf, repairPrice, type InteractTarget } from './interact';
 export { cheatsOn, setCheat, turnDial } from './testrules';
+export { spendPresses } from './input';
