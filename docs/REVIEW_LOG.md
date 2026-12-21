@@ -674,3 +674,40 @@ Read every change to the game's code and to the browser check from `9c92eb2` to 
 **Checked:** 197 tests, build, whole browser check, twice (world 772194123 with the first wording, world 291499123: spiders, undead, demons, swamp, spire, with the second). `ascend-choice` looked at after each: with the second wording the two lines sit inside the panel with room on both sides. `daggers-stamina` looked at for the renamed local: the bar and "hold to cut" as before. To confirm this on the beta, look in its script for the words `you can return to this world`: only a build with this review in it, and so with task 29, has them.
 
 **Not checked, still:** a BETTER, WORSE or BREAKTHROUGH landing on screen (never yet in a picture; the machine's second version changes what a landing is, so it is left for that build). Switching weapon or leaving the furnace while the reels turn.
+
+---
+
+## Task 30: the card of a thing on the ground lies over the map: STOPPED, a question for the owner (2026-12-21, Opus)
+
+**Nothing was changed.** The task gives two places for the card and says to stop if neither fits. Neither does.
+
+**Measured** (a script, kept out of the repo, that built every tower floor of 12 worlds with the game's own `enterTower`; card heights from `gearCard` and `armorCard`; the widths of the lines from their number of letters, about 7.2 px each at size 12):
+
+| What | Size |
+|---|---|
+| Tallest map | 250 x 168 (every 128 x 86 floor: the third floor of each land, and the fourth of the Demon Lands and the Spire). It ends at y 260. The first and second floors: 250 x 167. A ruler's floor: 84 x 72 |
+| Lines under the tallest map | they start at y 268 (enemies left), 286 (the legend), 304 and 321 (the two hints), so the last ends at about 335. Six of the seven tallest floors were seen with both hints |
+| How far left those lines reach | the legend to about x 930, the longest hint to about x 840: well past the map's left edge (1006) |
+| The card | 340 wide; a weapon 236 high plus 18 for each inscription slot: 308 with four, 344 with six (the most a weapon can have). A robe or boots 166, or 218 with an art |
+
+- **(a) under the lines:** the card would start at about y 343. With four inscriptions it ends at about 651, and even if the last line had no height at all it would end at 637. The limit is 624 (`H - 96`). It fits only up to two inscriptions.
+- **(b) left of the map:** the card would lie from x 654 to 994, over the middle of the screen the task keeps clear (540 to 740). And it would still lie over the lines under the map, which reach left to about 840.
+
+**For the owner (one question, not asked by building anything):** where should the card go? Choices with room, by the numbers above:
+- **the left side of the screen**, under your health and robe and above the weapon in the corner (x 24, from about y 236 to 580 for the tallest card). The short lines about momentum, a parry chain or a slow start at about y 156 and go down 20 to 44 each, so with several at once the lowest could meet the card's top;
+- **stay where it is, and the lines under the map go away while the card shows.** On the tallest maps the card would still cover the map's bottom 10 px;
+- **stay where it is, and the whole map goes away while the card shows.**
+
+---
+
+## Task 31: "Enemies left on this floor" ran off the screen under a small map (2026-12-21, Opus)
+
+**Wrong:** in `drawMinimap` (`src/game/hud.ts`) the line was centred under the map. A ruler's floor has a map 84 px wide, 24 from the right edge, and the line is about 210 px long, so it read "Enemies left on this flo".
+
+**Changed:** the line ends at the map's right edge (`x0 + f.w * mk`, origin 1, 0), like the legend and the hints under it. Same words, size, colour and height. The comment above the legend now speaks for all the lines.
+
+**Checked:** 197 tests, build, whole browser check passed on the world of the run before the change (`DST_SEED=291499123`: spiders, undead, demons, swamp, spire), so the pictures could be put side by side. All five `*-ruler-beaten`: the line reads whole ("Enemies left on this floor: 0"). `tower-arrive` and `map-hints`: it moved about 16 to 18 px to the right and lines up with the lines under it. No rule test, as the task says: no rule changed, only where a line is drawn.
+
+**Seen, not changed (outside the task):** the banner "THE SILK DEEPS — CONQUERED" (26 letters). A title of 22 to 26 letters is drawn at 54 px and is then up to about 840 px wide, so it runs past x 990, where the note beside it says every banner ends (`drawHud`, `tl > 26 ? 38 : 54`). On the spider ruler's floor it reaches about x 1060: it already lay over the start of the legend, and now for its six seconds it also touches the first letter of this line, which starts further left than before. The other four rulers' banners are clear of it. A smaller size from 22 letters would cure it; that changes other banners too, so it needs a task of its own.
+
+**Not checked:** a floor with a three-figure number of enemies (one letter longer, and it can only grow to the left).

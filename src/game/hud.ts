@@ -344,10 +344,10 @@ function drawMinimap(m: HudHost, time: number, dt: number) {
   }
   for (const kp of w.pickups) if (kp.keep) dot(kp.x, kp.y, 5, 0xffa23e);
   for (const e of w.enemies) if (seen(e.x, e.y)) dot(e.x, e.y, (e.bossRoom && ENEMIES[e.type].boss) || e.champion ? 6 : 3, e.champion ? 0xff9a2e : 0xff3b3b);
-  // ends at the map's right edge, like the hint lines under it (centred, it ran off the screen: handoff task 7, 2026-12-20)
+  // every line under the map ends at its right edge (centred, they ran off the screen: handoff tasks 7 and 31)
   u.text(x0 + f.w * mk, y0 + f.h * mk + 26, 'squares are areas: hollow = not found, green = cleared', 10, '#a8a0c0', 1, 0);
   m.hidden.forEach((h, i) => u.text(W - 24, y0 + f.h * mk + 44 + i * 17, h.text, 12, h.color, 1, 0));
   if (Math.floor(time / 250) % 2) dot(p.x, p.y, 5, 0xffffff); else dot(p.x, p.y, 5, 0x5af0ff);
   const left = w.enemies.length;
-  u.text(x0 + (f.w * mk) / 2, y0 + f.h * mk + 8, `Enemies left on this floor: ${left}`, 12, left ? '#ff8a8a' : '#35d455', 0.5, 0);
+  u.text(x0 + f.w * mk, y0 + f.h * mk + 8, `Enemies left on this floor: ${left}`, 12, left ? '#ff8a8a' : '#35d455', 1, 0);
 }
