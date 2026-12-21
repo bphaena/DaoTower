@@ -25,13 +25,19 @@ The first six are done (2026-12-20); each is written up in `docs/REVIEW_LOG.md`.
 
 7. **The line under the map runs off the screen.** In `src/game/GameScene.ts`, `drawMinimap`, the line `'squares are areas: hollow = not found, green = cleared'` is centred under the map and its end is cut off at the right edge (see any in-tower screenshot, for example `81-weapon-skill.png`: it reads "green = clear"). Make it end at the map's right edge like the lines above it, or shorten it. Check the hint lines under it still do not overlap it, on a floor with both a market and a puzzle room.
 
-8. **`docs/ROADMAP.md` is behind.** Its "Now" section still says stage 2 has not been played and that its questions are being asked. Bring it in line with `CLAUDE.md` and `docs/CHECKLIST.md`: stage 2 is built and was played on 2026-12-19; proficiency is built; parts steps 1 to 4 are built; what is left is in Part 2 and Part 3 below. Change no plans, only what is out of date.
-
 9. **Let the browser check play a chosen world.** It plays a new random world every run, so a failure cannot be repeated (see "the flaky check" in `docs/REVIEW_LOG.md`). Let it take a seed (an environment variable, say `DST_SEED`), print the seed it used at the start of every run, and say in `CLAUDE.md`'s working notes how to repeat a run. Then run it once on a world that starts in the undead land and write down whether it passes.
 
-10. **Screenshots of the slot machine's other landings.** Only "the same tier" has been seen. In the browser check, make a part land **up**, **down** and the **jackpot** (the rules are `rollSpin` and `applySpin` in `src/sim/machine.ts`; add a test hook if one is needed, behind the same switch as the other hooks, never in the real game), take a screenshot of each, look at them, and fix words that overlap or run off. Do not change what the machine does or costs.
+11. **Trees show whether they hold fruit** (owner, 2026-12-20: "kicking the tree should change how its looks so you know it doesn't have fruit and not every tree should have fruit"). Today `shakeScenery` in `src/sim/gather.ts` rolls `GATHER.treeChance` at the moment of the kick and nothing looks different before or after. Change it so that: (a) when a floor is built, each piece of tall scenery is marked as holding fruit or not, `GATHER.treeChance` of them (keep 0.4), **from its own random stream** made from the floor's seed the way `hideoutSeed` does it, so no existing floor's layout changes (the test "a typed seed gives the same world" must still pass untouched); (b) a piece that holds fruit is drawn with fruit on it in the colour of that land's fruit, and a kick always knocks it down; (c) after the kick, and on pieces that never had any, no fruit is drawn. A floor you walk back down to gets its fruit back, as its gathering spots do. Update the tests that count on the old chance, `docs/HOW_IT_WORKS.md`, and take a screenshot before and after a kick in every land (the scenery differs by land: check the fruit can be seen on each).
+
+12. **Awareness** (owner, 2026-12-20: "an option to zoom out around you character (call it awareness or perception) that scales with level and zooms you back in if you move. That way a higher level person has more vision when they focus and use the ability (focus as in not moving or shooting)"; held key, answer "A"). Hold **Z** while standing still and not attacking: the view pulls out smoothly over about half a second; letting go, moving, attacking, dashing or being hit brings it back quickly. How far it pulls out grows with the player's level: put the numbers in `src/data/balance.ts` as `AWARENESS` (a first guess: 1.15 times the normal view at level 1, 0.03 more per level, never more than 2 times). **Only the world zooms: the HUD, the map and the menus must stay the size they are** (find out how the world and the HUD are drawn before choosing how; they may share a camera). Nothing in the rules changes: enemies notice you from as far as before. Add the key to `CONTROLS` in `src/game/TitleScene.ts` and a line in `docs/HOW_IT_WORKS.md`. Screenshots at level 1 and at a high level, zoomed out, in a room and in the open; look for things that are not drawn near the edges of the wider view (enemies, scenery, the dark outside the floor) and fix what is missing.
+
+13. **A rich, guarded gathering place** (owner, 2026-12-20: "spots in floors that are resource nodes guarded by harder enemies"; answer "A": about one floor in two, and the scattered spots stay). A new kind of key area, built the way the hidden market and the puzzle room were (`src/data/areas.ts`: a letter grid and a line per land; `hideoutSeed` in `src/sim/hideout.ts` is the pattern for "which floors, by the world's seed"). In it: six gathering spots of that floor's resource close together, and a pack of that land's enemies two levels above the floor led by a champion. It is never on a throne floor, it is shown on the map like any other key area once seen, and it comes back with the floor's other gathering spots when you walk back down. Its own file in `src/sim/`. Numbers in `src/data/areas.ts`, all first guesses. Tests: it appears on about half the floors over many seeds, it never overlaps another area, you can walk to it, its spots give the floor's resource. **Run the automated player's test several times**: a new area on the floors is the kind of change that has broken it before, and so far the fault was always the test player's. If this turns out bigger than it reads, stop and tell the owner.
+
+(There is no task 8 or 10: the roadmap was brought up to date by Fable on 2026-12-20, and the screenshots of the machine's other landings were dropped because regular spins will no longer change a part's tier: see Part 3.)
 
 ## Part 2: questions still owed to the owner (ask, one at a time, in this order; build nothing unasked)
+
+(2026-12-20: the owner's play feedback of that day touched question 1: a rich guarded gathering place is decided, task 13. What gathered things are *for* is still not answered.)
 
 1. Gathering: the owner "gathered and didn't use anything", and went to the overworld only to repair. Ask what would make gathered things worth using. Offer two or three concrete options with a recommendation (for example: recipes that fix a problem you have right now, such as a durability stone; a hint on screen when you can craft something; ingredients needed by the slot machine).
 2. The owner said the control scheme will "lean something moba adjacent". Ask what that means for today's keys before changing any: still WASD and mouse aim with skills on keys, or click to move?
@@ -40,6 +46,33 @@ The first six are done (2026-12-20); each is written up in `docs/REVIEW_LOG.md`.
 5. A warden can walk out of its room through the open door to chase you (seen in a screenshot, 2026-12-20). Ask whether wardens should stay in their room.
 
 ## Part 3: the next big piece, weapons made of parts and the slot machine
+
+### Read this first: the machine's second version (the owner, after playing, 2026-12-20)
+
+The owner played the machine and changed its rules. Their words are in `IDEAS_6.md` ("After playing the proficiency, parts and slot machine build") and the answers are in `docs/DECISIONS.md` ("Play feedback 2026-12-20, question 1" to "question 8"). **Where this section and the older notes below disagree, this section wins.** This is a big, design-heavy build: it is meant for Fable. If you are another model, do Part 1 instead and leave this alone unless the owner tells you otherwise.
+
+What is decided:
+
+- **A regular spin only re-rolls the stats of the parts that spin.** It never changes a tier. (Today's `rollSpin` moves a part up or down: that goes.)
+- **A spin costs gems and durability.** If a spin takes the weapon to 0 durability, each part has a chance to drop a tier, a clearly higher chance above Gold. Only at the machine: a weapon broken by fighting or dying is as today. The old "down chance grows with pulls, shrinks with hits" rule goes. A spin no longer mends the weapon; mending is the blacksmith's.
+- **A bar that heats from cold to hot.** Each pull heats it a little. "It should also be harder to build for higher tier weapons." A full bar gives "a much higher chance of a feature".
+- **Spare weapons live in the pack** (a first guess of six; not for fighting with; swapped into the hands or fed to a machine; the pack's rule on death).
+- **Feeding a spare weapon** heats the bar, more for a valuable one, and leaves a **preference**: the machine leans toward that weapon's exact tier, and its element once elements exist. "It ups the odds of red parts but not just generally better rolls that includes for when your weapon is already higher than red."
+- **The feature** is its own screen, "a more traditional slot machine screen where a certain reel causes one or all of the parts to upgrade". Claude's reading, to show the owner: its reels land on tiers; a part takes the tier landed if it is higher than its own (so it can rise more than one tier), and is unchanged otherwise. It must be this game's own: its own name, symbols, art and sounds.
+- **Gold is the standard**; above it is rare, and "getting a full set becomes an achievement".
+- **Traits get their own reels and their own tiers** ("sub options to spin traits ... so that there are more reels on screen"). A trait's tier changes how strong it is, and some traits exist only at high tiers; a stronger version of a plain trait can carry its own name. "Only heavenly and above parts can have 2 or more trait slots" (heavenly is the tier now called Radiant). New traits wanted: split shot, double shot, a shot that pierces everything including walls (on a sword: a small beam with every swing).
+- Later, not now: elements shown on parts; skills and spells built like traits, with time slow and reversal as legendary effects.
+
+A safe order, each step tested, pushed and shown to the owner before the next:
+
+1. The new spin: stats only, the durability cost, the drop at 0, no mending. The machine screen says what a pull costs in both.
+2. Spare weapons in the pack: picking up, swapping, the pause screen, the rule on death, a save migration.
+3. The heat bar, feeding, and the preference (tier only), with the bar on the machine screen.
+4. The feature and its screen.
+5. Traits on parts, with tiers, their reels, and the three new traits.
+6. With piece C: elements on parts and in preferences.
+
+### The older notes (2026-12-19), kept for what they say about the code
 
 **The owner's order: (B) proficiency and skills, done; (A) this; (C) elements.** Their answers so far are in
 `docs/DECISIONS.md` under "Parts loot, question 1" to "question 6", and their own words are in `IDEAS_6.md`
