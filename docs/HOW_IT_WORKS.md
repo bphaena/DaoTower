@@ -101,7 +101,7 @@ You carry two slots. You start with a Grey Spirit Dart and one empty slot.
 
 - **Proficiency** is your skill with a *kind* of weapon (all Iron Swords, all Spirit Bows...). Levels 1 to 10. It stays with you for the life, whatever you hold. Each level above the first: +1.5% damage with that kind.
 - **Affinity** (shown as "bond") is with *one* weapon. Levels 1 to 5. It stays with that weapon. Each level above the first: +2% damage with it. A master knows any weapon of the kind at once: every 3 proficiency levels count as one bond level on a weapon you have never used.
-- Both grow by 1 for every hit that lands with the weapon and 3 more for a kill. Fists, kicks, arts and allies grow nothing. Proficiency needs 30, 80, 150, 250, 380, 540, 740, 980, 1260 in all for levels 2 to 10; a bond needs 50, 130, 260, 450 for levels 2 to 5.
+- Both grow by 1 for every hit that lands with the weapon and 3 more for a kill. A Fire Lotus blast counts as one hit however many enemies it catches (3 more if any of them dies); its Insight and Life Drain work the same way, Life Drain healing once a blast. Fists, kicks, arts and allies grow nothing. Proficiency needs 30, 80, 150, 250, 380, 540, 740, 980, 1260 in all for levels 2 to 10; a bond needs 50, 130, 260, 450 for levels 2 to 5.
 - **Milestones of proficiency:** at **3** the kind's **skill** opens on **C**; at **6** the skill is ready in 70% of the time; at **10** it hits half again as hard. A skill costs no qi.
 
 | Weapon | Skill (C) | Rest |

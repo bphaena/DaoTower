@@ -25,8 +25,9 @@ import { RARITIES } from '../src/data/rarities';
 import * as weaponsData from '../src/data/weapons';
 import { GEAR_TUNING, MELEE, PART_SLOTS, STAT_LINES, TRAITS, WEAPON_BASES } from '../src/data/weapons';
 import { overallRarity, partsOf, rollGear } from '../src/sim/gear';
+import { spawnProjectile } from '../src/sim/core';
 import { blocked, damagePlayer, enemyDamageMult, gainXp, healPlayer, hurtEnemy, killEnemy, realmName, spawnPickup, xpToNext } from '../src/sim/core';
-import { cutChance } from '../src/sim/combat';
+import { cutChance, endProjectile } from '../src/sim/combat';
 import { spawnEnemy } from '../src/sim/enemies';
 import { applyArmorRefine, applyRefine, armorSeals, armorStats, effectiveStats, isArmor, makeArmor, makeGear, maxHpOf, rarityCap, refineCost, refineCostOf, rollArmorRefine, rollItem, rollRefine, toggleSeal, traitPool, wornStats } from '../src/sim/gear';
 import { inBossRoom, portalOf, tileAt, tileHeight } from '../src/sim/map';
@@ -51,7 +52,7 @@ import { groveOf } from '../src/sim/sim';
 import { spendPresses } from '../src/sim/sim';
 import { allSegmentsCleared, areaHint, createWorld, enterTower, floorLevel, healCost, hideoutOf, interactTarget, keeperName, landOrder, questAreas, repairCost, repairPrice, segmentAt, step, totalFloors } from '../src/sim/sim';
 import { lifeValue, trueForm } from '../src/sim/trueform';
-import { emptyInput, T_FLOOR, T_PATH, T_POOL, T_SOLID, T_WALL, type Action, type InputCmd, type RunRecord, type World } from '../src/sim/types';
+import { emptyInput, T_FLOOR, T_PATH, T_POOL, T_SOLID, T_WALL, type Action, type InputCmd, type Projectile, type RunRecord, type World } from '../src/sim/types';
 
 const run = (w: World, cmd: Partial<InputCmd> = {}, steps = 1) => {
   for (let i = 0; i < steps; i++) step(w, { 0: { ...emptyInput(), aimX: w.players[0].x, aimY: w.players[0].y - 100, ...cmd } });
@@ -3634,5 +3635,74 @@ describe('one key press counts once, however many steps run in a frame (outside 
     w.events.length = 0;
     twice(w, { skill: true });
     expect(w.events.filter((e) => e.type === 'skill').length).toBe(1);
+  });
+});
+
+describe('Fire Lotus: a blast is a hit of the weapon it came from (outside review, 2026-12-20, bug 3)', () => {
+  const lotusArena = (slots: (string | null)[] = [null]) => {
+    const w = openArena(5), p = w.players[0];
+    p.weapon = makeGear(9001, 'lotus', 0); p.weapon.slots = slots; p.weapon.lockSlots = slots.map(() => false);
+    p.fireCd = 0; w.events.length = 0;
+    return { w, p, g: p.weapon };
+  };
+  const foe = (w: World, x: number, y: number, hp = 1e7) => { const e = spawnEnemy(w, 'brute', x, y, 1); e.hp = e.maxHp = hp; return e; };
+  /** one of the player's lotuses bursts at (x, y) */
+  const blast = (w: World, x: number, y: number, o: Partial<Projectile> = {}) => {
+    const p = w.players[0], g = p.weapon!, st = effectiveStats(g);
+    const pr = spawnProjectile(w, { kind: 'shell', look: 'lotus', fromPlayer: true, ownerId: p.id, gearId: g.id, x, y, vx: 0, vy: 0, damage: 10, explode: st.explodeRadius, critBonus: st.critBonus, lifesteal: st.lifesteal, ...o });
+    endProjectile(w, pr, x, y);
+  };
+
+  it('a lotus thrown at an enemy gains proficiency and bond', () => {
+    const { w, p, g } = lotusArena();
+    foe(w, p.x, p.y - 90);
+    let burst = false;
+    for (let i = 0; i < 120 && !burst; i++) { run(w, { fire: true }); burst = w.events.some((e) => e.type === 'explosion'); }
+    expect(burst).toBe(true);
+    expect(p.prof.lotus ?? 0).toBeGreaterThan(0);
+    expect(g.aff ?? 0).toBeGreaterThan(0);
+  });
+
+  it('a blast over three enemies practises once; a kill in it counts as a kill', () => {
+    const { w, p, g } = lotusArena();
+    const x = p.x, y = p.y - 200;
+    foe(w, x - 30, y); foe(w, x + 30, y); foe(w, x, y + 30);
+    blast(w, x, y);
+    expect(w.events.filter((e) => e.type === 'damage').length).toBe(3);
+    expect(p.prof.lotus).toBe(MASTERY.xpHit);
+    expect(g.aff).toBe(MASTERY.xpHit);
+    foe(w, x + 10, y - 10, 1);
+    blast(w, x, y);
+    expect(p.prof.lotus).toBe(MASTERY.xpHit * 2 + MASTERY.xpKill);
+    // a blast that hurts nobody is no practice
+    w.enemies = [];
+    blast(w, x, y);
+    expect(p.prof.lotus).toBe(MASTERY.xpHit * 2 + MASTERY.xpKill);
+  });
+
+  it('Life Drain on it heals once a blast', () => {
+    const { w, p } = lotusArena(['lifesteal']);
+    const x = p.x, y = p.y - 200;
+    foe(w, x - 30, y); foe(w, x + 30, y); foe(w, x, y + 30);
+    p.hp = 10;
+    blast(w, x, y);
+    expect(p.hp).toBeCloseTo(10 + weaponsData.TRAIT_TUNING.lifestealHeal, 6);
+  });
+
+  it('Insight on it raises its crit chance; a parried shot still has none of it', () => {
+    const crits = (slots: (string | null)[], parried = false) => {
+      const { w, p } = lotusArena(slots);
+      const x = p.x, y = p.y - 200;
+      foe(w, x, y);
+      w.events.length = 0;
+      for (let i = 0; i < 300; i++) blast(w, x, y, parried ? { parried: true, gearId: undefined } : {});
+      const hits = w.events.filter((e) => e.type === 'damage' && !e.toPlayer);
+      expect(hits.length).toBe(300);
+      return hits.filter((e) => e.type === 'damage' && e.crit).length / hits.length;
+    };
+    const plain = crits([null, null, null]), sharp = crits(['insight', 'insight', 'insight']);
+    expect(plain).toBeLessThan(0.15);
+    expect(sharp).toBeGreaterThan(0.35);
+    expect(crits(['insight', 'insight', 'insight'], true)).toBeLessThan(0.15);
   });
 });

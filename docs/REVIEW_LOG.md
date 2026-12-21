@@ -315,7 +315,7 @@ Read each commit against the code (5c4a174, 197b03d, 2801cc2, 4f38f72, 2349dd1),
 4. The form key and the skill key (an Iron Sword at proficiency 3) each give one event. **Passed before the fix too**, because of their rests.
 Tests 3 and 4 are the ones the task asked for; they guard against a later change, not this one. Tests 1 and 2 are the ones that fail without the fix.
 
-**Checked:** the four new tests were run against the old clearing (moved unchanged into `spendPresses` first): 2 failed, 2 passed, as above; then with the fix, all 4 pass. Full tests: 175 passed. Build passed. Browser check passed (world 161259123: undead, spire, demons, spiders, swamp); it presses 1 on the belt, V and C through the real keys, so the scene's use of `spendPresses` was exercised.
+**Checked:** the four new tests were run against the old clearing (moved unchanged into `spendPresses` first): 2 failed, 2 passed, as above; then with the fix, all 4 pass. Full tests: 175 passed. Build passed. Browser check passed (world 161259123: undead, spire, demons, spiders, swamp); it presses 1 on the belt, V and C through the real keys, so the scene's use of `spendPresses` was exercised. Published (`fbcbbc6`, run succeeded); the beta's script (`index-5dPhv_hJ.js`) holds the new clearing (`e.form=e.skill=!1,e.belt=0`).
 
 **Not checked:** a real long frame in a browser (the browser check does not force several steps a frame); a gamepad (there is none). Nothing on screen changed, so no screenshot was looked at for this task.
 
@@ -329,6 +329,40 @@ Tests 3 and 4 are the ones the task asked for; they guard against a later change
 
 **Test (in "the slot machine's rules"):** in the overworld, a spin leaves a `spin` and a `save` event; a spin with every reel locked and one with too few gems leave neither. **Seen failing before the fix** (no `save` event), passing after.
 
-**Checked:** 176 tests, build, browser check passed (world 214186123: swamp, spire, spiders, undead, demons; its machine step spins in town and passed). On screen: the HUD, which shows the word "saved", is hidden behind the machine (`drawHud` returns early), so nothing new shows on the machine; the word shows for a moment after leaving it.
+**Checked:** 176 tests, build, browser check passed (world 214186123: swamp, spire, spiders, undead, demons; its machine step spins in town and passed). Published (`fbc4a5b`, run succeeded); the beta's script (`index-CaB06GYv.js`) pushes the save after the spin. On screen: the HUD, which shows the word "saved", is hidden behind the machine (`drawHud` returns early), so nothing new shows on the machine; the word shows for a moment after leaving it.
 
 **Not checked:** a real tab closed straight after a spin and reopened (the browser check reloads the page only before entering the tower, after the furnace step; it does not reload right after a spin).
+
+---
+
+## Task 16: Fire Lotus can grow (outside review bug 3; 2026-12-21, Opus)
+
+**Wrong:** a shot that explodes (`pr.explode > 0`) went straight to `endProjectile` in `stepProjectiles` (`src/sim/combat.ts`), before `practise`, the crit bonus and life drain; and `explodeAt` (`src/sim/core.ts`) hurt enemies with none of them. So Fire Lotus never gained proficiency or bond (its skill, Triple Lotus, could never open), and Insight and Life Drain on it did nothing. A lotus that missed and burst against a wall or at the end of its flight was the same.
+
+**Changed:**
+- `src/sim/core.ts`: `explodeAt` takes an optional last argument `shot: BlastShot` (`critBonus`, `lifesteal`, `gear`). With it, every enemy is hurt with the crit bonus; once per blast that hurt at least one enemy, `practise(w, by, gear, anyDied)` runs and life drain heals once. Without it (every other caller; today there is no other), nothing changes. `core.ts` now imports `practise` from `mastery.ts` (which imports only data and types, so no circle).
+- `src/sim/combat.ts`, `endProjectile`: passes `shot` only for a player's own shot that was not parried, with the weapon found by `gearOf(owner, pr.gearId)` (the weapon in hand or in the other slot). A parried shot keeps today's rule (no crit bonus, no life drain, and no weapon: an enemy's shot has no `gearId`).
+- `docs/DECISIONS.md`: a line saying Fable's call (b) is built ("once per blast" is for the owner to see). `docs/HOW_IT_WORKS.md`: one sentence in the proficiency paragraph.
+- `practise` also lets the parts forget their machine pulls a little (`MACHINE.restHits`); that now happens for the lotus too, as for every other weapon.
+
+**Tests (new describe at the end of `tests/sim.test.ts`, four tests), all four seen failing before the fix:**
+1. A real lotus thrown (fire held) at an enemy 90 px away: after the burst, proficiency and bond are above 0. (Before: 0.)
+2. A blast over three enemies: three damage numbers, proficiency and bond go up by exactly `xpHit` (once). A second blast with an enemy of 1 health among them adds `xpHit + xpKill`. A blast over nobody adds nothing.
+3. Life Drain: one blast over three enemies heals exactly `lifestealHeal` (0.4) once.
+4. Insight: 300 blasts over one enemy: crit share under 15% with no Insight, over 35% with three Insight (5% + 45%). Measured before the fix: 6% with three Insight. A parried shot with the same crit bonus stays under 15%.
+
+**Checked:** 180 tests, build. Browser check: the first run (world 741059123) failed on a step older than this task (written up just below); with that step fixed, the same world passed. Nothing on screen changed.
+
+**Not checked:** the lotus's skill (Triple Lotus) in play: its shots carry `gearId` and the same crit and drain, so they go the same way, but no test fires it. A blast by a weapon in the second slot (a lotus fired, then the weapons switched before it bursts): `gearOf` looks in both slots, so it should still count; not tried. If the weapon is dropped before its lotus bursts, the blast hurts with crit bonus and drain but practises nothing (no weapon to find).
+
+---
+
+## The browser check and rich ground: a step older than rich ground (2026-12-21, Opus, found during task 16)
+
+**Wrong:** the browser check failed on world 741059123 at "The floor should have every one of its key areas", on arrival at the first floor of the first land, before anything task 16 touches. Not a game bug. That step compares the floor's areas that are not hidden with the floor's list (`def.areas`). Rich ground (task 13) is not hidden but is not in the list (it is added on about one floor in two), so on a first floor that has rich ground the count is one too many. Seen in the rules: that world's first floor (the spire) has 10 areas, 9 not hidden (`clear, ambush, seal, elite, vault, clear, clear, ambush, grove`) against a list of 8. Earlier runs were lucky: their first floor had no rich ground.
+
+**Changed:** `scripts/browser-check.mjs`, that one step leaves rich ground out of the count, as the rule test "every floor gets every one of its areas" already does (task 13's write-up). The check is as strict as before about the listed areas. Nothing in the game changed.
+
+**Checked:** the same world replayed with `DST_SEED=741059123`: see the task 16 entry.
+
+**Not checked:** other steps of the check that count areas ("Areas cleared" lines, `w.run.areas === 1` after the first camp) were not changed; they passed in the replay.

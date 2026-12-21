@@ -11,6 +11,7 @@ import { CHAMPION, ENEMIES, LEVEL_SCALING } from '../data/enemies';
 import { SEGMENTS, THEMES } from '../data/floors';
 import { effectiveStats, isArmor, itemValue, levelLuck, rarityCap, refreshMaxHp, rollArmor, rollGear, rollItem, wornStats } from './gear';
 import { portalOf, tileAt, tileAtWorld, tileHeight } from './map';
+import { practise } from './mastery';
 import { Rng } from './rng';
 import { lootCap, lootLuck } from './testrules';
 import { T_BOSS, type Enemy, type Floor, type Gear, type Item, type Pickup, type Player, type Projectile, type World } from './types';
@@ -140,16 +141,28 @@ export function parrySuccess(w: World, p: Player, melee: boolean): void {
   w.events.push({ type: 'parry', x: p.x, y: p.y, melee });
 }
 
-/** A blast: hurts every enemy within r. `damage` already includes the attacker's level bonus. */
-export function explodeAt(w: World, x: number, y: number, r: number, damage: number, by: Player | null): void {
+/** What a player's own exploding shot carries into its blast (Fire Lotus): its crit bonus, its life drain and its weapon. */
+export interface BlastShot { critBonus: number; lifesteal: number; gear?: Gear }
+
+/**
+ * A blast: hurts every enemy within r. `damage` already includes the attacker's level bonus.
+ * `shot` comes only from a player's own exploding shot (outside review, 2026-12-20, bug 3): every enemy is hurt with its
+ * crit bonus, and ONCE per blast that hurt anyone the weapon is practised and life drain heals (Fable's call: once a
+ * blast, not once an enemy, so a blast weapon does not level or heal several times faster than the others).
+ */
+export function explodeAt(w: World, x: number, y: number, r: number, damage: number, by: Player | null, shot?: BlastShot): void {
   w.events.push({ type: 'explosion', x, y, r });
+  let hurt = false, killed = false;
   for (const e of w.enemies) {
     if (e.dead) continue;
     const d = dist(x, y, e.x, e.y);
     if (d > r + enemyRadius(e)) continue;
-    hurtEnemy(w, e, damage, by);
+    if (hurtEnemy(w, e, damage, by, shot?.critBonus ?? 0) > 0) { hurt = true; if (e.dead) killed = true; }
     if (!ENEMIES[e.type].boss && d > 1) { e.kx += ((e.x - x) / d) * 120; e.ky += ((e.y - y) / d) * 120; }
   }
+  if (!by || !shot || !hurt) return;
+  if (shot.gear) practise(w, by, shot.gear, killed);
+  if (shot.lifesteal > 0) healPlayer(by, shot.lifesteal);
 }
 
 export function nearestPlayer(w: World, x: number, y: number): Player | null {

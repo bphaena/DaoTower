@@ -265,7 +265,12 @@ export function stepProjectiles(w: World, dt: number): void {
 
 export function endProjectile(w: World, pr: Projectile, x: number, y: number): void {
   pr.dead = true;
-  if (pr.explode > 0 && pr.fromPlayer) explodeAt(w, x, y, pr.explode, pr.damage, w.players.find((p) => p.id === pr.ownerId) ?? null);
+  if (pr.explode > 0 && pr.fromPlayer) {
+    const owner = w.players.find((p) => p.id === pr.ownerId) ?? null;
+    // a player's own lotus carries its crit bonus, life drain and weapon into the blast; a parried shot keeps none of them
+    const shot = owner && !pr.parried ? { critBonus: pr.critBonus, lifesteal: pr.lifesteal, gear: gearOf(owner, pr.gearId) } : undefined;
+    explodeAt(w, x, y, pr.explode, pr.damage, owner, shot);
+  }
   // the demon lands: a shot that misses keeps burning where it landed
   const burn = THEMES[w.floor.def.theme]?.twist?.burn;
   if (burn && pr.leave > 0 && !pr.fromPlayer) {
