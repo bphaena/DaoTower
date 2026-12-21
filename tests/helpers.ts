@@ -1,6 +1,6 @@
 // What the rules tests share: stepping a world, standing at things, clearing floors, dummies to hit.
 // (Split out of tests/sim.test.ts, handoff task 23, 2026-12-21. Nothing in here changed.)
-import { expect, it } from 'vitest';
+import { expect } from 'vitest';
 import * as balance from '../src/data/balance';
 import { TILE } from '../src/data/balance';
 import { killEnemy } from '../src/sim/core';

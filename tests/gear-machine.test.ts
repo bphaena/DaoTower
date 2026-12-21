@@ -16,7 +16,7 @@ import { fromSave, migrate, toSave } from '../src/sim/save';
 import { practise } from '../src/sim/sim';
 import { MACHINE } from '../src/data/machine';
 import { applySpin, downChance, rollSpin, spinCost, upChance } from '../src/sim/sim';
-import { createWorld, enterTower, repairCost, step } from '../src/sim/sim';
+import { createWorld, enterTower, repairCost } from '../src/sim/sim';
 import { type World } from '../src/sim/types';
 import { run, act, open, dummy, openArena, die } from './helpers';
 

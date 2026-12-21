@@ -529,3 +529,37 @@ To see the payment itself and not only the shut door, a throwaway probe (deleted
 **Checked:** 191 tests, build, browser check passed (world 241827123: spiders, swamp, demons, undead, spire); no game change.
 
 **Not checked:** that the owner reads the new record the same way (a judgment). `CLAUDE.md` says the small things to come back to are "at the top" of the roadmap; they are in the section after "Now", as before.
+
+---
+
+## Fable's review of tasks 14 to 25 (2026-12-21, at the owner's request: "Review opus work")
+
+Read every change to the game's code from `48a4bea` to `049a70c` (the whole diff of `src/`, 14 files) against the code around it, not against its write-up; then each write-up against what the code does.
+
+**Sound as built, nothing changed in the game:**
+- **Task 14** (a press counts once): `spendPresses` clears every field of `InputCmd` that is not held; I went through the type, there is no other. The write-up's claim that the bug was less than the outside review feared is right: `useBelt` sets its rest both when it eats and when it asks (`src/sim/belt.ts`), and the form and skill keys have rests of their own. A press made on a frame with no step still waits for the next step (`this.edges` is kept until a step runs): that was so before and is so now.
+- **Task 15** (spins saved): the same condition `done()` uses; a refused spin returns before it.
+- **Task 16** (Fire Lotus): a lotus that touches an enemy goes to `endProjectile` and stops there (`break`), so a blast is practised once, never once for the touch and again for the blast. The skill's three lotuses (`src/sim/skills.ts`) carry the weapon's id, its crit bonus and its life drain, so each of them goes the same way: Opus had not tried that, and by reading it holds.
+- **Task 17** (Handles and Grips): the three numbers are the ones I gave, and they sit beside the other part numbers in `src/data/weapons.ts` (my task said `balance.ts`; that was my mistake, Opus put them in the right place). Grey gives exactly 1.
+- **Task 18** (Demon Form's fire): Opus did **not** do what my task said, and was right not to. `hurtEnemy` calls `formHit` whenever it is given an attacker, and `formHit` lights the burn; so a burn that hurt "with the player" would have lit itself again on every tick for as long as the form lasted. Giving only the kill to whoever lit it is the smaller and correct fix. My task was wrong here.
+- **Task 19** (echoes): the rarity is set before the slots are cut, so the cut uses the right count.
+- **Task 20** (the emptied vault): right. The key is only given while a vault is shut (`clearArea`), the cleared vault is skipped by `stepAreas`, and the screen draws the floor after `loadFloor` has opened the door. The three lines that open the door repeat `openVault` in `src/sim/areas.ts` (which is not exported); left as it is.
+- **Task 21** (Iron Leg) and **task 22** (unknown inscriptions): right. Every inscription a weapon can be given comes from `TRAITS` (`traitPool`), so nothing real can be emptied; every weapon in a save passes through `validGear` (hands, storage, shop, dropped gear, the true form's vault).
+- **Task 24** (the browser check in parts): with no `DST_ONLY` every guard is true, and the helpers moved up are definitions only. The unknown-name stop comes before the screenshots folder is emptied. Worth knowing: a part run empties `scripts/shots` like any run, so it replaces the last whole run's screenshots.
+- **Task 25** (documents): the record keeps every quote; the facts I spot-checked are in `docs/DECISIONS.md` where the write-up says.
+
+**Found and fixed (small):**
+1. **Six unused imports** left in the split test files (`step` twice, `dummy` twice, `open`, `it`). The split's script decided an import was used if its name appeared anywhere in the file, and those names appear as ordinary words in comments. Harmless (the build does not check for them), removed.
+2. **Two cases Opus listed as not checked, now tested:**
+   - A game **saved on a floor walked back down to, and loaded again**, finds the vault open and cleared still (`tests/floors.test.ts`). It passed at once: the floor knows it was entered again from `run.reach`, which is saved.
+   - **Iron Leg and the puzzle stone**: from 99 away (plain boots reach a stone from 90, Iron Leg from 108) a kick moves the stone only with Iron Leg (`tests/stage2.test.ts`). Seen failing with the old line put back for one run, then passing.
+3. **Documents that had not caught up with the fixes:** `docs/HOW_IT_WORKS.md` now says what a floor walked back down to does with its vault and its other areas, that a death by Demon Form's fire is your kill, how an echo of a weapon made of parts is worked out, and what happens to an unknown inscription in a save. `docs/DECISIONS.md` has one line for the calls made in tasks 18 to 22. `docs/CHECKLIST.md` lists the set. The "where things stand" paragraph of `CLAUDE.md` still opened with "Stage 2 has its go" and "the owner has not played any of stage 2 yet"; it is rewritten as five short points. `docs/ROADMAP.md` says the review is done.
+
+**For the owner to know (no bug, but they follow from the fixes):**
+- **Weapons above Grey are a little stronger than before**: every melee weapon reaches further and throws harder with a better Handle (Gold: 11% and 19%), every ranged weapon recharges quicker with a better Grip (Gold: 16%), and weapons from before parts get the same. These are my first guesses (`GEAR_TUNING`); they have not been felt in play.
+- **An echo can be one tier weaker instead of two** when some of the weapon's parts were already Grey or Blue (a part cannot go below Grey). The words on the world gate still say "2 rarity tiers weaker".
+- **On a floor walked back down to, every area but the vault pays its clear XP again** (its enemies are back, and stronger). That was so before; it belongs with question 8 of Part 2 (what such a floor's champions count for).
+
+**Checked:** 193 tests (191 and the two new ones), build, browser check passed (world 723871123: swamp, spiders, demons, undead, spire). The game's code did not change in this review: tests and documents only.
+
+**Not checked, left for the owner's eyes or a later pass:** how the stronger Handles and Grips feel; a real long frame in a browser (task 14); a tab closed straight after a spin in town (task 15); a part of the browser check on other worlds than 729646123.

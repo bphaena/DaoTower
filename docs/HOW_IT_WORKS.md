@@ -292,7 +292,7 @@ The mirror by the wall changes how you look. The house belongs to that world: a 
 
 | Land | You become | Always | Drawback | V: the form |
 |---|---|---|---|---|
-| Demon Lands | True Demon | +15% damage | healing works 25% less on you | hits set enemies on fire (the whole hit again over 3 seconds) |
+| Demon Lands | True Demon | +15% damage | healing works 25% less on you | hits set enemies on fire (the whole hit again over 3 seconds). The fire itself gets none of your bonuses, but an enemy that dies of it is your kill: it counts, and gives Battle Momentum and Fortune's gems |
 | Lands of the Dead | True Undead | +15% health | 10% slower | every hit heals 4% of your health; you cannot drop below 1 health |
 | Sunken Mire | True Orc | +15% melee and kick damage | ranged weapons waste 15% of their qi | you grow by half; blows and kicks hit 2.5 times as hard and throw enemies twice as far |
 | Silk Deeps | True Spider | +10% speed | 10% less health | 70% faster, leaving wide webs that slow enemies to under a third of their speed |
@@ -314,7 +314,7 @@ The forms were made stronger and louder on 2026-12-19 (owner, after playing the 
 **The way back down** (owner, 2026-12-18).
 
 - On every floor of a land but its first, the pad you arrive on is also **the way back down**. Walk a few steps away from it, come back, and press **E**. (It does nothing until you have stepped away, so the E that brought you up cannot bounce you back.)
-- You arrive at the start of the floor below. Its **guardian, its enemies and its things to gather are back**; its **chests are already empty**. The hidden market, if that floor has one, is there again with the same wares.
+- You arrive at the start of the floor below. Its **guardian, its enemies and its things to gather are back**; its **chests are already empty**, and its **vault stands open and counts as cleared** (so its champion carries no key, and walking in pays nothing; fixed 2026-12-21). Its other areas can be cleared again, and pay their XP again, since their enemies are back. The hidden market, if that floor has one, is there again with the same wares.
 - To climb again you must beat that floor's guardian again. Floors you had not reached yet are untouched.
 - There is still no way out of a land from its first floor: that is a separate question, not decided.
 
@@ -431,14 +431,14 @@ After the fifth ruler, the portal asks whether to ascend. Ascending writes the l
 **The World Gate** has two ways down.
 
 - **Return** to the world you left. Everything is as it was. From its tower gate you may climb any land again, or press F to come back up.
-- **Be born into a new world:** the same five lands in a new order, at a difficulty you pick. You start as a level 1 mortal with a Grey dart, as you did the first time, but with your true form's boon. You may also bring an **echo** of one thing on the altar: the same item, two rarity tiers weaker. The old world, its house and its storage are let go.
+- **Be born into a new world:** the same five lands in a new order, at a difficulty you pick. You start as a level 1 mortal with a Grey dart, as you did the first time, but with your true form's boon. You may also bring an **echo** of one thing on the altar: the same item, two rarity tiers weaker (a weapon made of parts: each part two tiers weaker, never below Grey, and the weapon's rarity is the average of those, as for any weapon). The old world, its house and its storage are let go.
 
 ## Saving
 
 - Saved in this browser, automatically: on arriving at any floor, after coming back from a death, and after anything done in the overworld.
 - Continue puts you where you were: the overworld, the Heavenly Realm, or the start of the tower floor you were on.
 - Each copy of the game (beta, main, each old version) has its own save.
-- The save has a version number so updates can upgrade old saves, one step per version: V1 saves gain the three new lands, V2 saves gain the count of areas cleared, V3 stage 1 saves gain an empty pack. Nothing is lost.
+- The save has a version number so updates can upgrade old saves, one step per version: V1 saves gain the three new lands, V2 saves gain the count of areas cleared, V3 stage 1 saves gain an empty pack. Nothing is lost. A weapon in a save that carries an inscription this version of the game does not know (renamed or removed by an update) is kept, with that one slot empty (2026-12-21).
 - Your true form (the record of lives, and the altar) is kept apart from the journey, so a Hardcore death or a new game does not erase it.
 - Clearing the browser's site data deletes the save.
 

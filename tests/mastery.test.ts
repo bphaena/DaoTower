@@ -12,7 +12,7 @@ import { affinityLevel, masteryDamage, ownAffinity, practise, profLevel, skillCo
 import { MASTERY, SKILLS } from '../src/data/mastery';
 import { createWorld } from '../src/sim/sim';
 import { type Projectile, type World } from '../src/sim/types';
-import { run, dummy, openArena } from './helpers';
+import { run, openArena } from './helpers';
 
 describe('proficiency with a kind of weapon, affinity with one weapon, and the kind\'s skill (owner, 2026-12-19)', () => {
   const armed = (baseId: string) => {

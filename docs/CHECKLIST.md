@@ -3,7 +3,7 @@
 Every design item from `GAME_BRIEF.md`, with the version it belongs to and where it stands.
 Status is one of: **done**, **in progress**, **not started**. "Done (V1 part)" means the piece scheduled for V1 is built and more comes later.
 
-Last updated: 2026-12-20 (V2.1 on the main link; V3 stages 1 and 2, the owner's follow-ups and the first pieces of the weapon parts are on the beta; stages 3 to 7 not started).
+Last updated: 2026-12-21 (V2.1 on the main link; V3 stages 1 and 2, the owner's follow-ups, the first pieces of the weapon parts and the fixes from the outside code review are on the beta; stages 3 to 7 not started).
 
 ## The ten V1 items (brief, section 4)
 
@@ -209,6 +209,23 @@ beta, not yet played by the owner):
 | Trees show their fruit: about 4 in 10 hold some, a kick always knocks it down and the tree is then bare | done (`placeFruit` in `src/sim/gather.ts`) |
 | Awareness: hold Z standing still and the view pulls out, further at higher levels | done (`AWARENESS` in `src/data/balance.ts`; the HUD has a camera of its own) |
 | Rich ground: about one floor in two has six gathering spots held by guards 2 levels up and a champion | done (`src/sim/grove.ts`, `GROVE` in `src/data/areas.ts`; how hard it is, and whether it counts as an area to clear, are the owner's to judge) |
+
+A third set on 2026-12-21, from the outside code review of 2026-12-20 (`docs/reviews/2026-12-20-outside-review.md`;
+done by Opus, reviewed by Fable the same day, both in `docs/REVIEW_LOG.md`; on the beta, not yet played by the owner):
+
+| What | Status |
+|---|---|
+| One key press counts once, however long the frame (belt, form and skill keys too) | done (`src/sim/input.ts`) |
+| A spin at the machine in town is saved at once | done |
+| A Fire Lotus blast is a hit of its weapon: it grows proficiency and bond once a blast, and carries Insight and Life Drain | done |
+| A better Handle reaches further and throws harder; a better Grip recharges quicker | done (`handleReach`, `handleForce`, `gripRecharge` in `GEAR_TUNING`, `src/data/weapons.ts`; first guesses for the owner to tune) |
+| An enemy that dies of Demon Form's fire is your kill | done |
+| An echo's rarity is the average of its weakened parts | done |
+| On a floor you walk back down to, the vault stands open and cleared and pays nothing | done |
+| Iron Leg's longer kick reaches fruit trees and the puzzle stone | done |
+| A save holding an inscription the game does not know still loads: that slot is emptied | done |
+| The rules tests are split into seven files; the browser check can play one part alone (`DST_ONLY`) | done (no change to the game) |
+| The review's bug 5, the machine's screen leaving the scene's objects behind | not started (it is the first step of the machine's second version) |
 
 ## Technical promises (brief, section 1)
 

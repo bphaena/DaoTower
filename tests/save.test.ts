@@ -12,7 +12,7 @@ import { trialOf } from '../src/sim/sim';
 import { addToPack, packCount } from '../src/sim/sim';
 import { allSegmentsCleared, createWorld, enterTower, hideoutOf, segmentAt } from '../src/sim/sim';
 import { type World } from '../src/sim/types';
-import { run, open, die } from './helpers';
+import { run, die } from './helpers';
 
 describe('2. saving', () => {
   it('a journey survives being saved and loaded: who you are, what you carry, storage, shop, where you are', () => {

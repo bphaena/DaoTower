@@ -11,7 +11,7 @@ import { FLOOR_RESOURCE, GATHER, LAND_FRUIT, RESOURCES } from '../src/data/resou
 import { RARITIES } from '../src/data/rarities';
 import { damagePlayer, enemyDamageMult, healPlayer, hurtEnemy, killEnemy, spawnPickup } from '../src/sim/core';
 import { spawnEnemy } from '../src/sim/enemies';
-import { effectiveStats, makeGear, maxHpOf, rarityCap, wornStats } from '../src/sim/gear';
+import { effectiveStats, makeArmor, makeGear, maxHpOf, rarityCap, wornStats } from '../src/sim/gear';
 import { tileAt, tileHeight } from '../src/sim/map';
 import { clampScroll, wrapText } from '../src/game/wrap';
 import { Rng } from '../src/sim/rng';
@@ -25,9 +25,9 @@ import { bloodHealing, bloodTaken, formCooldownOf, formTimeOf, tier2 } from '../
 import { useBelt, wantsBlood } from '../src/sim/sim';
 import { braziersLit, trialOf } from '../src/sim/sim';
 import { addToPack, canCraft, canGoDown, floorResource, packCount, packList, setBelt, takeFromPack } from '../src/sim/sim';
-import { areaHint, createWorld, enterTower, interactTarget, questAreas, segmentAt, step } from '../src/sim/sim';
+import { areaHint, createWorld, enterTower, interactTarget, questAreas, segmentAt } from '../src/sim/sim';
 import { T_FLOOR, T_SOLID, type World } from '../src/sim/types';
-import { FLOOR_TEST_TIME, run, act, open, clearFloor, dummy, openArena, die } from './helpers';
+import { FLOOR_TEST_TIME, run, act, open, clearFloor, openArena, die } from './helpers';
 
 describe('V3 stage 2: the menu toolkit (wrapped text and scrolling lists)', () => {
   it('text wraps at spaces, keeps its own line breaks, and cuts a word too long for a line', () => {
@@ -911,6 +911,21 @@ describe('puzzle rooms: a puzzle, a warden and a better chest on some tower floo
     // it does not move again
     send(1, 0, true);
     expect(tile()).toEqual({ x: 5, y: 2 });
+  });
+
+  it("stone: Iron Leg's longer kick moves it from further away (Fable's review of task 21, 2026-12-21)", () => {
+    // a kick reaches a stone from its range + 30: 90 with plain boots, 108 with Iron Leg. So from 99 away:
+    const from99 = (iron: boolean) => {
+      const w = sealed('stone'), p = w.players[0], t = trialOf(w.floor)!.trial!, stone = prop(w, t.stone);
+      const y0 = stone.y;
+      p.boots = makeArmor(w.nextId++, 'leather', 2); p.boots.art = iron ? 'ironleg' : null;
+      p.x = stone.x; p.y = stone.y + 99; p.kickCd = 0;
+      run(w, { kick: true, aimX: stone.x, aimY: stone.y });
+      run(w, {}, 60);
+      return y0 - stone.y; // how far up it went
+    };
+    expect(from99(false)).toBe(0);
+    expect(from99(true)).toBeGreaterThan(TILE);
   });
 
   it('on a floor you walk back down to, the chamber stands open and empty: no warden, no second chest', () => {

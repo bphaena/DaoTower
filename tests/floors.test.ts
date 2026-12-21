@@ -802,4 +802,16 @@ describe('an emptied vault does not pay again on a floor you walk back down to (
     expect(paid(w)).toEqual(before);
     expect(w.events.some((e) => e.type === 'area' && e.id === v.id)).toBe(false);
   });
+
+  it('a game saved on such a floor and loaded again finds the vault open and cleared still (Fable\'s review, 2026-12-21)', () => {
+    const w = world();
+    enterTower(w, 0, 1); enterTower(w, 0, 0);
+    const q = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 7)!;
+    expect(q.floor.again).toBe(true);
+    const v = vaultOf(q);
+    expect(v.doorOpen).toBe(true);
+    expect(v.state).toBe('cleared');
+    for (const i of v.door) expect(q.floor.tiles[i]).toBe(T_FLOOR);
+    expect(q.floor.props.filter((x) => x.kind === 'chest').every((x) => x.open)).toBe(true);
+  });
 });
