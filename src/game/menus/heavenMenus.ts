@@ -18,11 +18,11 @@ export function drawAscendMenu(m: MenuHost) {
   const inTower = w.loc.kind === 'tower';
   const { X, Y } = menuPanel(m, '✦ ASCENSION ✦', 0xffe89a, 640, inTower ? 320 : 260, 'Every land in the tower has fallen. The heavens are open to you.');
   if (u.button(X + 60, Y + 88, 520, 54, '[1] ASCEND to the Heavenly Realm', true, 0xffe89a)) m.actions.push({ type: 'ascend' });
-  u.text(640, Y + 164, 'This life is written on the Stele of Incarnations and added to your true form.\nFrom the Heavenly Realm you can come back to m world, or be born into a new one.', 13, '#c8b8e0', 0.5, 0.5);
+  u.text(640, Y + 164, 'This life is written on the Stele of Incarnations and added to your true form.\nFrom the Heavenly Realm you can return to this world, or be born into a new one.', 13, '#c8b8e0', 0.5, 0.5);
   if (inTower && u.button(X + 60, Y + 204, 520, 46, '[2] Not yet — return to the overworld first', true, 0x35d455)) m.actions.push({ type: 'returnTown' });
 }
 
-/** D47, D52-D56 — the record of every finished life on m save, and the true form they add up to. */
+/** D47, D52-D56 — the record of every finished life on this save, and the true form they add up to. */
 export function drawSteleMenu(m: MenuHost) {
   const u = m.hud, recs = m.world.records, tf = trueForm(recs);
   const shown = recs.slice(-10).reverse();

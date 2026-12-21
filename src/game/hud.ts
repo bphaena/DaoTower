@@ -155,8 +155,8 @@ export function drawHud(m: HudHost, time: number, dt: number) {
   if (p.weapon) partPips(m, 112, H - 130, p.weapon);
   if (!p.weapon) u.text(110, H - 98, `bare hands  ·  ${Math.round(UNARMED.fists.damage * unarmedMult(p))} a punch`, 16, '#ffffff');
   else if (st!.melee) {
-    const m = WEAPON_BASES[p.weapon.baseId].melee!;
-    if (m.stamina) { u.text(110, H - 98, p.winded ? 'WINDED' : 'hold to cut', 14, p.winded ? '#ff5a5a' : '#ffffff'); u.bar(222, H - 91, 100, 6, p.stamina, p.winded ? 0xff5a5a : 0xffd23e); } // (the bar starts after the longer of the two words)
+    const swing = WEAPON_BASES[p.weapon.baseId].melee!; // (not called m: here that is the scene)
+    if (swing.stamina) { u.text(110, H - 98, p.winded ? 'WINDED' : 'hold to cut', 14, p.winded ? '#ff5a5a' : '#ffffff'); u.bar(222, H - 91, 100, 6, p.stamina, p.winded ? 0xff5a5a : 0xffd23e); } // (the bar starts after the longer of the two words)
     else u.text(110, H - 98, 'one press, one swing', 16, '#ffffff');
   }
   else u.text(110, H - 98, p.reloadT > 0 ? (p.drawing ? 'DRAWING QI FROM THE AIR...' : 'RECHARGING...') : `${p.weapon.mag} / ${p.weapon.reserve} qi`, p.reloadT > 0 ? 18 : 26, p.weapon.mag === 0 ? '#ff5a5a' : '#ffffff');

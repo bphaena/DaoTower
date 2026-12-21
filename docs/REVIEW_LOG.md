@@ -649,3 +649,28 @@ Published (`fb37399`, run succeeded, with task 28's note in it); the beta's scri
 **Checked:** 197 tests, build (type-checks), browser check as above.
 
 **Not checked:** the other 200 pictures by eye; the speed of a frame (the same work is done in the same order).
+
+---
+
+## Fable's review of tasks 26 to 29 (2026-12-21, at the owner's request: "Check Opus' work")
+
+Read every change to the game's code and to the browser check from `9c92eb2` to `2d5a685`, against the code around it and not against its write-up; then each write-up against what the code does.
+
+**Sound as built:**
+- **Task 26** (the machine's screen). The screen is emptied wherever the scene is made, which is every way a journey starts from the title or the end screen. The one way a new life starts **without** the scene being made again is a new incarnation at the world gate (`rebirth`, `src/sim/world.ts`); Opus did not mention it. I looked: `beginLife` does not start the ids again (`w.nextId` only goes up), so no weapon of the new life can have the id of one that was locked before. Going back to the world you left keeps the same weapons, and rightly their locks. The rules' landing words are the screen's own four (`Landing` in `src/sim/machine.ts`), and the event is read in the same frame the HUD is drawn, so the reels start on the frame they did before. The sound of the reels starting is played when the screen first draws them (`fx.t === 0`); a frame of no length at all would play it twice, which does no harm. **Opus was right to change the test I wrote:** by the deaths the browser has been closed and opened again, which empties the screen's memory by itself, so my check would have passed without the fix. My mistake.
+- **Task 27** (the echo's words): true to `echoOf` (`src/sim/gear.ts`): a robe or boots two tiers down, a weapon each part two tiers down and as rare as those average.
+- **Task 28** (the weapon card): Opus was right to build nothing. I wrote that nothing on screen showed what a Handle or Grip gives; the card's Reach, Force and Recharge rows read `effectiveStats`, so they have shown it since task 17. **The task is deleted.** (Which part a number comes from is still not said anywhere; that belongs with the Book of the Dao's pages on parts, not here.)
+- **Task 29** (the HUD and the camera moved). Checked with a script of my own, by another road than Opus's: each of the eight moved functions must be found in the old file as **one unbroken run of lines in the same order**, once `this` and the scene's `m` are read as the same word. All eight are (`drawHud` 205 lines, `drawMinimap` 38, `explore` 23, `edgeArrow` 13, `drawArrows` 11, `updateAwareness` 11, `filterCameras` 12, `updateCamera` 12). What `GameScene.ts` gained is its header's note, sixteen fields and `say` without `private`, and four calls; nothing else. No import is left unused (`tsc --noUnusedLocals`). Going ahead although task 28 was skipped was the right reading: nothing had gone wrong.
+
+**Found and fixed (small):**
+1. **A wrong word on the ascension screen:** "you can come back to **m** world". It was "this world" until the day the menus were split into files (`181171e`), when every `this` in that file became `m`, this one in a sentence. Opus saw it and rightly left it outside its task. Put right (`src/game/menus/heavenMenus.ts`) as "you can **return to this world**", and the same slip in a comment under it. (My first try, "come back to this world", was three letters longer than the line with the slip in it, and the screenshot showed it reaching both edges of the panel; "return to" makes the line exactly as long as it was.) No other sentence in `src/` has it (searched).
+2. **A trap in `drawHud`:** three lines of it had a local called `m` (a melee weapon's numbers) hiding the scene, which the move had also named `m`. Opus noted it and left it. The local is now `swing`.
+3. **Task 29's publish was not confirmed the way the write-up of the set says.** The words Opus looked for in the beta's script (`filterCameras(`) cannot be there: a published build shortens every name. It found none, and went by the publish having succeeded and the script's name having changed. That was true but is not the check `CLAUDE.md` asks for. This review's push is confirmed by words only it has (below), and that build holds task 29.
+
+**Found, not Opus's doing, now tasks 30 and 31 in `docs/HANDOFF_TASKS.md`:**
+- The card of a thing on the ground lies over the map, and the lines under the map show through its name (`weapon-on-ground`; Opus noticed it too).
+- "Enemies left on this floor" runs off the right edge under a small map: every ruler's floor (`ascend-choice`, `*-ruler-beaten`). Task 7 moved the legend and left this line centred because "it is short"; under an 84 px map it is not.
+
+**Checked:** 197 tests, build, whole browser check, twice (world 772194123 with the first wording, world 291499123: spiders, undead, demons, swamp, spire, with the second). `ascend-choice` looked at after each: with the second wording the two lines sit inside the panel with room on both sides. `daggers-stamina` looked at for the renamed local: the bar and "hold to cut" as before. To confirm this on the beta, look in its script for the words `you can return to this world`: only a build with this review in it, and so with task 29, has them.
+
+**Not checked, still:** a BETTER, WORSE or BREAKTHROUGH landing on screen (never yet in a picture; the machine's second version changes what a landing is, so it is left for that build). Switching weapon or leaving the furnace while the reels turn.
