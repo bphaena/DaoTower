@@ -405,6 +405,24 @@ Tests 3 and 4 are the ones the task asked for; they guard against a later change
 1. A True Demon, transformed, lights an enemy; it is left at 1 health; after one burn tick it is dead and the player's `kills` went up by one. **Failed before the fix** (kills 0).
 2. The burn still ends on time while the player stays transformed (after 3.5 s, `burnT <= 0` and `burnDps` 0). Passed before the fix; **failed with the literal fix** described above, which is why that was not kept.
 
-**Checked:** 185 tests, build, browser check passed (world 322740123: spiders, undead, swamp, demons, spire). Nothing on screen changed.
+**Checked:** 185 tests, build, browser check passed (world 322740123: spiders, undead, swamp, demons, spire). Nothing on screen changed. Published (`8ad4af4`, run succeeded); the beta's script (`index-Cm6gA0wS.js`) uses `burnBy`.
 
 **Not checked:** two players lighting the same enemy (the last to light it gets the kill); a player who has died when their fire kills (they get the kill and Momentum's speed, but `healPlayer` does nothing to the dead). Fortune's gems from a burn kill were not tested directly: they come from the same `killEnemy` with the same player.
+
+---
+
+## Task 19: an echo's rarity matches its parts (outside review bug 7, the rarity part only; 2026-12-21, Opus)
+
+**Wrong:** `echoOf` (`src/sim/gear.ts`, D50: the weaker copy of a vault item carried into a new life) lowered the weapon's rarity by two and each part by two separately. On a weapon of mixed parts the two disagree: Grey, Red, Gold says Orange (2.33 rounds to 2), its echo said Grey (2 - 2), while the echo's parts (Grey, Blue, Orange) average Blue.
+
+**Changed:** after the parts are lowered, a weapon with parts takes `c.rarity = overallRarity(c.parts)`, **before** the line that cuts its inscription slots to the rarity's count, so the cut uses the right rarity. A weapon without parts, and armour, are as before (two tiers down). **Not changed (as the task says):** its bond (`aff`) and its parts' `pulls` are kept; whether an echo keeps its bond is Part 2's question 7, and `pulls` goes away with the machine's second version.
+
+**Tests (new describe at the end of `tests/sim.test.ts`, two tests):**
+1. The review's example (Grey, Red, Gold): the echo's parts are Grey, Blue, Orange, its rarity is their average (Blue), its slots are Blue's count, its bond (120) and a part's pulls (3) are kept. Then 300 found weapons with parts of random rarities: every echo's rarity is its parts' average, and its slots are cut to that rarity's count (never added: an echo only cuts). **Failed before the fix** (rarity 0, parts average 1); confirmed again after the test was corrected (below) by taking the fix out for one run.
+2. A weapon without parts: no parts on the echo, two tiers down, slots cut to match. Passed before and after.
+
+**A mistake on the way:** my first version of test 1 expected every random echo to have exactly its rarity's slot count. The random weapons had their parts raised after they were made, so some had fewer slots than their new rarity allows, and an echo never adds slots. The test now expects exactly the cut (`min(slots it had, the rarity's count)`), which is what the code promises.
+
+**Checked:** 187 tests, build, browser check passed (world 281365123: demons, swamp, spire, undead, spiders). Nothing on screen changed.
+
+**Not checked:** an echo actually carried into a new life in play (the altar and a new incarnation in the browser check do copy one; it passed, but its weapon's parts there are not mixed).

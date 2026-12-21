@@ -156,6 +156,9 @@ export function echoOf(it: Item, id: number): Item {
   c.id = id;
   c.rarity = Math.max(0, c.rarity - ARMOR_TUNING.echoTiers);
   for (const q of (c as Gear).parts ?? []) q.rarity = Math.max(0, q.rarity - ARMOR_TUNING.echoTiers); // every part of a weapon is weaker too
+  // and the weapon is what its lowered parts average, as a found one is (lowering each by two apart can disagree:
+  // outside review, 2026-12-20, bug 7). Its bond and its parts' pulls are left alone: questions for the owner
+  if (!isArmor(c) && c.parts?.length) c.rarity = overallRarity(c.parts);
   c.durability = GEAR_TUNING.maxDurability;
   if (!isArmor(c)) {
     c.breakthroughs = 0;

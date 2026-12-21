@@ -24,7 +24,7 @@ import * as raritiesData from '../src/data/rarities';
 import { RARITIES } from '../src/data/rarities';
 import * as weaponsData from '../src/data/weapons';
 import { GEAR_TUNING, MELEE, PART_SLOTS, STAT_LINES, TRAITS, WEAPON_BASES } from '../src/data/weapons';
-import { overallRarity, partsOf, rollGear } from '../src/sim/gear';
+import { echoOf, overallRarity, partsOf, rollGear } from '../src/sim/gear';
 import { spawnProjectile } from '../src/sim/core';
 import { blocked, damagePlayer, enemyDamageMult, gainXp, healPlayer, hurtEnemy, killEnemy, realmName, spawnPickup, xpToNext } from '../src/sim/core';
 import { cutChance, endProjectile } from '../src/sim/combat';
@@ -3787,5 +3787,40 @@ describe("Demon Form's fire counts as yours (outside review, 2026-12-20, bug 6)"
     expect(inForm(p, 'demons')).toBe(true);
     expect(e.burnT ?? 0).toBeLessThanOrEqual(0);
     expect(e.burnDps ?? 0).toBe(0);
+  });
+});
+
+describe("an echo's rarity matches its parts (outside review, 2026-12-20, bug 7)", () => {
+  it('the echo of a weapon of mixed parts takes the average of its lowered parts', () => {
+    // the review's example: Grey, Red, Gold says Orange overall (2.33 rounds to 2); its echo's parts are Grey, Blue, Orange, which average Blue
+    const g = makeGear(1, 'sword', 2);
+    g.parts = partsOf(g).map((q, i) => ({ ...q, rarity: [0, 3, 4][i] }));
+    g.rarity = overallRarity(g.parts); g.aff = 120; g.parts[1].pulls = 3;
+    const c = echoOf(g, 2) as typeof g;
+    expect(c.parts!.map((q) => q.rarity)).toEqual([0, 1, 2]);
+    expect(c.rarity).toBe(overallRarity(c.parts!));
+    expect(c.slots.length).toBe(Math.max(1, RARITIES[c.rarity].slots));
+    // its bond and its pulls are left as they were (a question for the owner)
+    expect(c.aff).toBe(120);
+    expect(c.parts![1].pulls).toBe(3);
+    // and many more
+    const rng = new Rng(11);
+    for (let i = 0; i < 300; i++) {
+      const h = rollGear(i, rng);
+      h.parts = h.parts!.map((q) => ({ ...q, rarity: rng.int(0, raritiesData.RARITY_MAX) }));
+      h.rarity = overallRarity(h.parts);
+      const e = echoOf(h, 9999) as typeof h;
+      expect(e.rarity).toBe(overallRarity(e.parts!));
+      expect(e.slots.length).toBe(Math.min(h.slots.length, Math.max(1, RARITIES[e.rarity].slots))); // (an echo only ever cuts slots)
+    }
+  });
+
+  it('the echo of a weapon without parts is as before: two tiers down', () => {
+    const g = makeGear(1, 'bow', 5);
+    delete g.parts;
+    const c = echoOf(g, 2) as typeof g;
+    expect(c.parts).toBeUndefined();
+    expect(c.rarity).toBe(5 - ARMOR_TUNING.echoTiers);
+    expect(c.slots.length).toBe(Math.max(1, RARITIES[c.rarity].slots));
   });
 });
