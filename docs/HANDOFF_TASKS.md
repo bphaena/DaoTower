@@ -7,7 +7,7 @@ done and pushed.
 ## How to work here (the short version; `CLAUDE.md` and `GAME_BRIEF.md` section 0 are the full one)
 
 - The owner designs and cannot code. Plain language, exact steps, **one question at a time**, never ask them to edit a file.
-- Never decide a design question yourself when the owner has not answered it. Ask. Record their answer in their own words in `docs/DECISIONS.md` (and ideas in `IDEAS_6.md`).
+- Never decide a design question yourself when the owner has not answered it. Ask. Record their answer in their own words in `docs/DECISIONS.md` (and ideas, word for word, at the bottom of `docs/IDEAS_ARCHIVE.md`, with a short entry in `IDEAS_6.md`). Where this file names a section of `IDEAS_6.md` in quotes, that section is now in the archive under the same name.
 - Before saying anything works: `npm test`, `npm run build`, `npm run check:browser` (about 10 minutes, run it in the background). **Read the last lines of the browser check's output yourself.** Then look at the screenshots in `scripts/shots/` for anything you changed on screen: text that overlaps or runs off the screen has been the most common mistake, and only a screenshot shows it.
 - Small commits, plain-English messages, push after each. After a push wait about 5 minutes, then confirm the publish finished and the beta serves the new build (the commands are in `CLAUDE.md`).
 - The main game link changes only when the owner says "release it". Everything goes to the beta.

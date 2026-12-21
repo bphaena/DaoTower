@@ -30,7 +30,7 @@ How to read the labels in this file:
 - `docs/DECISIONS.md`: every default or judgment call you make, one line each, so I can review and change them.
 - `docs/ROADMAP.md`: what gets built next and in what order, with the open questions for each update.
 - `docs/HOW_IT_WORKS.md`: a plain-language write-up of every mechanic and number in the current game, plus how the code is organized.
-- `IDEAS_6.md`: already in this folder. Whenever I mention an idea with no clear place in the plan, add it there in my words with the date.
+- `IDEAS_6.md`: already in this folder. Whenever I mention an idea with no clear place in the plan, add it there in my words with the date. (Since 2026-12-21, at my wish, it is two files: my words in full go into `docs/IDEAS_ARCHIVE.md`, and `IDEAS_6.md` is the short list that points into it. Read the short list at the start, and the archive's sections before building an idea.)
 
 ### GitHub and first-time setup
 

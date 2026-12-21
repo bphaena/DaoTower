@@ -1,0 +1,655 @@
+# DAO! SPIRIT! TOWER! — the ideas archive (the owner's words, in full)
+
+**Not read at the start of a session. Read the sections you need, when you need them.**
+
+This file holds every idea the owner has given, in their own words, oldest first, with Claude's notes from the time. Nothing in it is ever deleted or reworded. The short working list is `IDEAS_6.md`: each entry there ends with N numbers that name sections here (to find N31, search this file for `## N31.`).
+
+Rules for this file:
+
+- **Before designing or building any idea from `IDEAS_6.md`, read its N sections here first**, so none of the owner's nuance is lost.
+- A new idea from the owner goes at the bottom, word for word, with the date, as the next N number. Then a short entry goes into `IDEAS_6.md` under its topic.
+- N1 to N44 are the old `IDEAS_6.md` exactly as it stood on 2026-12-21; only the N numbers were added to the headings. N1 to N14 were written on 2026-12-17 as a summary by topic. From N16 on, things are in the order they were said.
+- Notes in here that say "built", "placed" or "not placed" are from the day they were written. For what is built today, trust `docs/CHECKLIST.md`.
+- Other documents that name a section of `IDEAS_6.md` in quotes (for example "New ideas before stage 2") mean the section of that name here.
+
+---
+
+### How the old file opened (kept as it was)
+
+"#6" is my code word for anything that is an idea without a clear place in the plan: general content updates and maybe some new systems here and there. In my words: "I think the secrete #6 in the order is PUMP OUT CONTENT." We add #6 content as we see fit.
+
+This file is the companion to `GAME_BRIEF.md`. The brief holds the whole design and the V1 to V5 plan. This file lists every idea that is not firmly inside V1 to V5, so none of them gets lost.
+
+Rules for this file:
+
+- Nothing here is built until I say so.
+- Whenever I mention a new idea with no clear place, add it here in my words with the date.
+- When an idea gets a version, move it into `GAME_BRIEF.md` and `docs/ROADMAP.md` and leave a one-line pointer here.
+- D numbers point to the matching item in `GAME_BRIEF.md`. C numbers point to the contradictions table in its section 7.
+- Everything was said on 2026-12-17 unless it says "notes", which means my notes from the couple of days before.
+
+---
+
+## N1. Content (the main point of #6)
+
+- **Pump out content.** This game will need a lot of content. I will try to keep it subdued in the testing phase. Once we have people playing regularly, content is naturally the next focus after the systems are done. (D73)
+- **How it gets made.** I will use my Claude subscription to the fullest to generate content for this game. I will upgrade it only if what we make warrants making that much more content. I am not upgrading if the systems don't work. (D73)
+- **More themes.** V2's five themes are "full for now". More themes, each with its own floors, enemies, bosses, loot and colors. (D2)
+- **Themes can be any length.** "could be 5 could be 3 how ever many the theme and tempo calls for". (notes, D2)
+- **Different worlds.** Incarnation worlds that are truly different from each other, not the same world in a different order. My oldest note: "proc gen worlds with realms and legendary treasures". (notes, D48, C2)
+- **Legendary treasures, legendary incarnations and crazy feats.** The things that still move your power when numbers stop mattering. (D54)
+
+## N2. Mystery floors
+
+- Mystery themes where you have to solve stuff. A "floor" might just be a symbolic scene you stumble into that says you followed the clues correctly. (notes, D6)
+- Plan: we build one together, then make a system for making them.
+- It would be cool if they are callbacks to famous literary or anime works and mysteries.
+
+## N3. A bigger, more dynamic overworld
+
+V3's overworld is deliberately basic (D11). "More dynamic overworlds than this are saved for #6 I think." (C8, C17)
+
+- A few villages, maybe a kingdom or two at most, some caves, valleys, oceans and mountains to explore and get levels and loot in. (D22)
+- More mystical zones, and things that change in the overworld between crawls. Example: an earthquake opening up a hole in the ground to an ancient temple with suspiciously level-perfect loot. (D19)
+- The overworld changing in lots of ways from theme 1 to theme 5. (D19)
+- "The top floor over world is the final form and what you get and what children are automatically born into." (notes, D21)
+- Wild segments beyond their first V3 versions: lootables, puzzles and traps inside them, refreshing every overworld year, bringing NPCs in to train, sending NPCs to collect resources from the actual floors or the overworld section. (notes, D17)
+- NPCs with dynamic civilizations. (D36)
+
+## N4. Stories
+
+- V3 has a handful of handmade stories. Everything beyond that is here. (D23)
+- Storylines for exclusive loot and NPC rewards, companions, affiliations and positions. As king you can collect taxes. If you help the king you can marry his daughter and take over when he dies. (D23)
+- Stories tied into the floors, like a dungeon break or a demon invasion. (D24)
+- Maybe part of an incarnation is that the kingdom of the overworld is at war with the final floor where the demons live, and you have to go up there and help the kingdom defeat the demons. "this last little bit is likely more for the secrete #6 item than V3". (D24, C16)
+- A story generation system made out of the economic and social simulations. Ideally we borrow for both of those, ideally something that already does both. (D35)
+
+## N5. AI dialog and NPC depth
+
+- At some point, full AI dialog for important NPCs. Not shops or background NPCs. (D34)
+- Background NPCs can have awakenings into full NPCs if something crazy happens. (D34)
+- "can we 'borrow' something here?" for the full NPC system. (D35)
+- Merging the economic simulation with a social one, for AI dialog and story purposes. (D35)
+- I am not worried about the Shadow of Mordor Nemesis patent: it will just be for me and my friends until I am ready to show it to a lawyer and a publisher. (D75)
+
+## N6. The social simulation (families, time and heirs)
+
+I said these come "when we do all the social stuff", and that time and aging are more social elements than anything else. No version number yet. (C9, C12)
+
+- Marriage: hire an NPC to marry you and have kids. Attention can be a factor, like coming back and clicking the "love" dialog option once a year to progress a relationship. A chore, basically, until we add NPC dialog. (D29)
+- NPCs can dual cultivate and even bear offspring, but none will have "talent" to ascend. Your bloodlines continue and you can keep marrying. (notes, D30)
+- Raising descendants is part of the player's own quest, next to ascending. (D12)
+- The talented child: a random prompt that a descendant has given birth to the first "talented" child since yourself, only if you consistently raise your bloodline to be more and more powerful and talented. Cripple the child by crushing their dantian, or it becomes a player on a new character who needs to clear your world. More disasters and world events come with it, and you could lose the world or be killed in it. You might get an in-game friend to mentor, or a respawning player who wants a boost. Not guaranteed, chosen randomly, not a bannable offense. Great stories should come out of this. (notes, D31. The real-player part needs V5.)
+- A lifetime: you have to complete the world in a lifetime, so time progresses naturally and you cannot wait too long in the overworld. (D33)
+- Old-age debuffs. If you do not succeed before they knock you down too hard, you take up the controls as your descendant. The run only ends if you die heirless. An apprentice or student could also work. (D33, C10)
+
+## N7. Ascension, faith and sects
+
+- "gain enough supporters or infamy, ascend". (notes, D1, C14)
+- Eventually part of ascending will be gathering faith and forming a sect of followers that can be anything from a doomsday cult to free-love hippies, using assistance from AI for interpreting and executing it in the world. (D37)
+- Fame: incarnating to gain more power, loot and fame in a new world. (notes, D47)
+
+## N8. Crafting and the blacksmith
+
+- The blacksmith mini game: you bring materials and do the repair yourself. It levels up your blacksmithing skill and your affinity with the blacksmith training you. (D16)
+- Different trainers give different buffs. Finding a legendary trainer is the best way to level late-game craftsmanship. (D16)
+- "If you're a blacksmith type": player types that shape what you can make. (notes, D64)
+- Crafting arriving in small pieces throughout various versions. (D15)
+
+## N9. Abilities
+
+- Time slow: players without compensating abilities (increased cognition, specific resistances, items) have input lag based on their speed stats. (notes, D45)
+- Super speed could work a similar way. (notes, D45)
+- It is important these are expensive to use in the Heavenly Realm and in dives. (notes, D45)
+- Temporarily summoning additional "true" powers, not only friends. (notes, D44. Friend summons are V4.)
+
+## N10. Incarnations and worlds
+
+- Choosing harder starting worlds, which may make you come across other cultivators (players?), for a higher true-form ceiling. (notes, D49)
+- One day difficulty is baked into the incarnation world you choose, replacing the difficulty box. (D42, C15)
+- Incarnating with a team member to clear a world co-op, scaled for two people. (D57)
+- Going back to an incarnation world once cleared, with the upper hand in a 1v1 there. (notes, D32, C6)
+- Getting back into a world after you die, to retake it from a hostile child player or a world event you were not strong enough to handle. (notes, D58)
+- Free travel through cleared floors once you ascend. You cannot take other cultivators until they clear the floor on their own. It looks like time travel to someone who has cleared it but not ascended. Maybe the first clear can only be with other non-ascended players. Once you clear it start to finish, an ascended player who has cleared it can move you freely. (notes, D7)
+- Whether later incarnations count by order or by quality. (C13)
+
+## N11. The Heavenly Realm and the inner world
+
+- The inner world as player housing, limited while you are in an incarnation. (notes, D60, D63)
+- Opening the inner world from inside your other worlds where you completed the natural ascension, even taking NPCs or small parts of the world into it. "That last part can come later." (notes, D63)
+- Mini games like parkour or shooting. (notes, D62)
+- "Stat leveled pvp and non". (notes, D62, C7)
+- Logging out after ascending puts you in the Heavenly Realm. Before ascending you sleep wherever you are. (notes, D61)
+- Whether the Heavenly Realm has any way to get resources, which decides whether materials brought in become heavenly materials. (D65)
+
+## N12. Heavenly gear (comes with PvP and dives, listed here so the rules are not lost)
+
+- An inner-world forge: each time you succeed an incarnation you copy one skill or item to the true body. Blacksmith types who choose materials each time can craft unique heavenly gear, the only way to really get to endgame+ in the dives. (notes, D51, D64, C4, C5)
+- Heavenly gear is only for Heavenly Realm PvP and dungeon dives. (D64)
+- Weapons always stay based in the realm they came from. A heavenly weapon used in an incarnation world is sealed to the power level of the one holding it. (D66)
+- If an invader brings one, loses and drops it, the player who gets it has a big boon and unlocks its full power once back in the Heavenly Realm with it. (D66)
+- Top-tier incarnation gear in its own world should beat invading heavenly gear, at least up to mid-tier heavenly gear. (D66)
+
+## N13. Dives, invasions and other players (V4 and V5 details, listed here so they are not lost)
+
+- Dao dives: procedurally generated dungeon caves, PvPvE, one theme, unlocked with the true form, balanced for heavenly abilities and loot, the only PvPvE with full heavenly stats. (notes, D67)
+- Dying in a dive: a chance of full death, or a respawn timer like 90 days. When it is up, take the character back nerfed a bit and abandon your new run, or lose it forever and keep going. (notes, D68)
+- Invading takes real-world days and gives the owner a heads-up plus info on you. The invader cannot do much in the meantime. (notes, D69)
+- Invaders get weaker the longer they stay. Stay too long and they may have to secretly train back up and clear the world to escape, or face heavy punishment for invading and failing and running. So they come in and fight quickly or get out, and nobody hides for three months. (notes, D70)
+- Player-driven economy. (D71)
+- A rivalry between the highest-level players and the strongest, via legendary incarnations and starting incarnations. (D56)
+
+## N14. Far future
+
+- Expand into 3D one day, once I know the full game I want to build. (D76)
+- Showing it to a lawyer and a publisher. (D75)
+
+---
+
+## N15. Ideas that have a version but no detail yet
+
+Ask me about these when their version starts.
+
+- **The house you can decorate.** V2, "if not in V1". (D10, C18)
+- **What the other three themes are.** V2 has five themes. Only Demons and Undead are named.
+- **The first wild segments.** V3. (D17, D18)
+- **What the handful of handmade stories are.** V3. (D23)
+- **The tribulation.** V3. (D20)
+- **Tinkering with invades.** V4. (D69)
+- **Where the social simulation goes.** After V3. (section 6 above)
+
+---
+
+## N16. Said after my first playthrough of V1 (2026-12-17)
+
+None of these has a version yet unless it says so. Ask me before building any of them.
+
+### Resources, consumables and recipes
+
+- "kicking demon trees should drop demon fruits, just a random thing, for when we have consumables and craftables"
+- "every floor should have unique resoruces"
+- "the last receipe in the world should be a combo of every single resource and be ultra rare and powerful."
+
+### Loot made of parts (replaces the Refining Furnace one day)
+
+- "For the furnace, eventually we're going to move to borderlands style loot system but craftable and modifyable where parts get stats and traits on them can be re rolled with a chance to upgrade or downgrade the part (down grade is a super low chance that grows as you roll it and goes back down as you use it)"
+- "So a grey handle blue hilt and red blade make a decent beginer sword, each part contributes stats and traits"
+- "then there are enchantments if you have enchantment slots which typically only will open up with "Full set" (ie all red parts of the same element) bonuses."
+- (This also means parts have an **element**. I have not said what the elements are.)
+
+### Gear
+
+- "I also want to introduce gear at some point." (V1 only has weapons.)
+- **Placed 2026-12-18:** robes and boots are built in V2. My words are in `GAME_BRIEF.md`, appendix A7. More kinds of gear have no version yet.
+
+### Floors and what is on them
+
+- "the worlds shouldn't all be boxes with other boxes inside"
+- "maybe add some mini bosses, chests, and other loot to be found"
+- **Placed 2026-12-18:** floor shapes, chests and champions (a first take on mini bosses) are built in V2. See `docs/ROADMAP.md`.
+
+### Art
+
+- "I want the art to be a little nice at some point"
+- 2026-12-18: "If possible, I'd like the player character to look a bit higher quality and more detailed, and at some point I'd like the same for the weapons and eventually the rest of the game."
+- (The player character was redrawn in V2. **Weapons, then the rest of the game, have no version yet.**)
+
+### Balance
+
+- "Balence wasn't really tested, got a prismatic bow early on and it carried me hard. Had great stats too"
+
+### Themes
+
+"I got so many more of these tbh"
+
+- "An orc and goblin swamp world"
+- "A cave full of spiders and half spider people"
+- "A dark wizard tower"
+
+(**Placed 2026-12-18:** these three are V2's three new lands: the Sunken Mire, the Silk Deeps, the Black Spire. I had not confirmed them; they can be swapped. My other themes are still to come.)
+
+### Segment order
+
+- Asked whether Demons should stay first and Undead second: "It should be random ig? Idk we're gonna build more."
+- **Placed 2026-12-18:** V2 puts the five lands in a random order in every world.
+
+## N17. Said when I asked for V2 (2026-12-18)
+
+My words are in `GAME_BRIEF.md`, appendix A7. All of it is built in V2 except:
+
+- Nicer, more detailed art for "the weapons and eventually the rest of the game". No version yet.
+- "We don't need to go too crazy here, just a natural progression of the loot system." (So robes and boots stayed small: no sets, no enchantments, not refinable. Those wait for the loot-made-of-parts idea above.)
+
+## N18. Said after trying V2 (2026-12-18, after beating the demon floors)
+
+- "It still felt like a box that I was hunting for inside another box, the maps did not feel interesting, dynamic, rewarding, or unique."
+- (Claude's note: V2 changed the shape of the walls, but every floor is still one big area where you look for one sealed chamber. That goal is what has to change. No version yet.)
+
+## N19. Said after playing the undead floors in V2 (2026-12-18)
+
+### Done on the beta the same day
+
+- "Played the undead zones, much better map, but I want them all a LOT bigger, especially the first and second floors of each theme."
+- "Also parry should not return extra damage right away. Each parry should build up a return damage multiplier starting at 1x building to 3x. I can beat the reskinned speed dealers with about 3 parries currently. A missed parry or too much time between them should reset the multiplier. Also reset it between floors. I can also beat the reskinned big pharma in two cycles of it's burst shots."
+- "The abilities all feel good though they are a bit busted and OP." / "Robe art felt good but a bit op" (They were turned down a little.)
+- "Boots, the extra speed wasn't noticeable nor was the armor but the double dash was cool, all be it a bit OP" (Speed and armour on boots were about doubled; the double dash comes back slower.)
+- "Pause screen looks good but needs a resume button."
+
+### Not placed in a version yet
+
+- **Difficulty:** "the more I play the less the difficulty settings make sense with no way out, it's really just "how much do you get punished for failing?""
+- **The house:** "The house works find but all the stuff feels useless which kinda sucks"
+- **Inventory:** "We will at some point need a better inventory system for viewing lots of drops on the ground at once as well as taking things without equipping them so they can be cooked down for mats or upgrades or eventually specific parts or materials."
+- **Pause screen:** "will likely need a full redesign when we have the full inventory system"
+
+## N20. Said when releasing V2 (2026-12-18)
+
+### Done the same day
+
+- "Parry is still broken and all bosses could use about 2x the health."
+
+### Not placed in a version yet
+
+- **More to do on a floor:** "The bigger maps are better and are now just needing a bit more to do aside from get stuck on walls and run around blowing up small groups on enemies for little to no reason."
+- (Claude's note: "get stuck on walls" may also be a movement problem to fix, not only a design one. Not yet looked at.)
+- **Where enemies are:** "At some point we should make it so enemies aren't just randomly around a floor but clustered in a few key areas, this will also be important for future stories/quests inside of floors."
+- **Going back to cleared floors:** "We may also in the future need the ability to go back to floors you already cleared mid climb as we add in things like demon blacksmiths or skeleton traders." (Related to D7, free travel through cleared floors, which is #6 and only after ascending.)
+- **People inside the tower:** "demon blacksmiths or skeleton traders".
+- **The overworld:** "When do we get the full stardew x KC3 overworlds?" (Claude reads "KC3" as Crusader Kings 3. To be confirmed.)
+
+## N21. Said after the V2 release (2026-12-18)
+
+- **Social simulation:** "The first little bit of social simulation can be added in whenever we add families and generations."
+- **Done the same day:** "Can we add a cheat button that lets me instakill and have god mode so I can speed run stuff where needed?"
+
+## N22. From the code review and brainstorm (2026-12-18)
+
+These came to Claude written up in the review brief, so they are a summary of what I said, not my words one for one. **None of it is placed in a version** unless it says so. Nothing in the long-term dream is cut, only put in order.
+
+### Decided
+
+- The floor overhaul (enemies gathered in a few key areas, floors that can host more complex activities and landmarks) is part of **V3**. No partial version before then.
+
+### Life skills (#6)
+
+- Fishing, hunting, butchering, hide tanning and other RPG / MMO systems, over time, in bite-sized updates.
+
+### Different starts and different base stories (#6, future incarnation worlds)
+
+- Starting a life in wildly different circumstances. Examples: cut down as a martial god and waking up as an herb slave in an overworld, until you escape to the tower and rebuild your strength. Or starting as the most talented son of a king, and choosing between fighting your siblings for the throne or giving up the claim to cultivate (which makes the base story weaker).
+
+### Faction stories on floors (#6, grows D24)
+
+- For example Demon Wars on the demon floors: support a faction, help crown a new Demon King, or become the Demon King yourself. This changes the story of the climb and the stats, gear and legend you ascend with.
+
+### The two pillars of the Heavenly Realm
+
+- Everything in the end feeds **Combat Power** or **Influence** (economic, religious / faith, social, political), next to plain currency for trading and hiring.
+- (Note for the code: from V3, leave room on the record of each life for both Combat Power deeds and Influence deeds.)
+
+### Heavenly Court ranks (V4 / V5 or #6)
+
+- Top players and guild leaders who reach a Combat Power or Influence / Faith threshold can claim a seat on the Heavenly Court.
+
+### Black market and NPC market makers (V5, economy)
+
+- Albion-style: a special vendor buys player-crafted heavenly gear and puts it into dungeon dives as loot.
+- NPC craftsmen and vendors scale opposite to how many players are online, acting as market makers when few are. An empty Heavenly Realm should only lack social and PvP chances. It must **never** block progress because there are no player blacksmiths or traders.
+
+### Inner worlds and outer worlds (V4 / V5, grows D63)
+
+- **Inner worlds:** personal spaces in the Heavenly Realm that you customize. How many guests fit scales with the host's stats and strength. Nobody can enter while the owner is not inside.
+- **Outer worlds:** guild leaders can use special items or powers to summon one: a lasting space anyone with permission (or high enough stats) can enter. Player-run casinos, dojos, guild halls. The base Heavenly Realm stays lean, and the players and I grow it over time.
+
+### Incarnation armies and the Heavenly War (#6, V5 endgame)
+
+- A future mode: your army of past incarnations against another player's.
+- No forced server wipes. Instead a **Heavenly War** makes everywhere full-death PvP until most players are reset to un-ascended incarnations. The next era starts with a few ultra-powerful surviving elders and a wave of fresh cultivators carving out their piece of the Heavenly Realm.
+
+## N23. Said after testing the review fixes (2026-12-18)
+
+- Walls: "Walls feel good"
+- Parry: "Parry is fine though still a bit broken? We can revist later, it's not longer game breaking" (**To revisit. No version yet.**)
+- Bosses: "Bosses felt better, but they could be a bit harder" (Listed in `docs/V3_PLAN.md`, stage 1, as a question.)
+- Armour wear: "Armor is wearing but not too fast. Though I didn't try a "robe art only" run so idk what that feels like in practice."
+
+## N24. More #6: what the overworld is made of, and visiting other worlds (2026-12-18)
+
+None of this has a version. It is #6. (V3's overworld stays the basic one in D11.)
+
+### The overworld will be made up of many things
+
+- "Ascetic mountains where you can meditate to gather qi and make a break through"
+- "Evil valleys where ninja villages are"
+- "a forest with monsters lurking if you go too deep and a temple to be explored if you make it through the monsters."
+- "Maybe some of them will even have "floating cities", mage/cultivator towers and sects"
+- "bandit camps and hideouts (A camp gets dispatched from a hideout to consistently steal resources from a node until the camp gets cleared)"
+
+### Visiting other people's worlds
+
+- "I also see in the future people visiting other people's worlds either as incarnations or invaders to learn/steal rare skills, items, or materials (like maybe one world produces a craft ingredient once every IRL month and it's very rare and valuable.)"
+- (Claude's note: this sits beside invasions, D69 and D70, which are V5, and the bigger overworld, D22. It adds two things those do not have: visiting as an incarnation and not only as an invader, and a world having something rare of its own that arrives on a real-world calendar.)
+
+
+## N25. From the review of the V3 plan (2026-12-18)
+
+These came to Claude written up in the review, so they are a summary of what I said, not my words one for one. **None of it is built in V3.**
+
+- **Who it is for, and the road to a release (adds to D75, D76):** built for me and my friends, 20 to 30 players at most. If it gets genuinely fun, I may pitch it to a publisher later for a full release and console / iPad versions. **3D is put off to "Dao Tower 2"**: stay 2D to learn and perfect the game first.
+- **Stories that grow from wants ("X wants Y, so X does Z") (grows D35):** small, simple wants for people and factions, driving simple actions, whose crossings make the epic stories. Examples: the king wants peace so he invades the demon realm; bandits want resources so they raid a node; a baker wants money so he lets bandits into the city; a squire wants respect so he joins the bandits; a knight wants purpose so he follows the player.
+- **Dialog (grows D34):** start with a large library of premade, written options for NPCs. When an AI comes in later, use it mainly to read the situation and help the NPC choose how to respond or act, not to make up the state of the game.
+- **Long respawn timers (clears up D68):** the super-long timers are for ultra-strong, old accounts, to give them a real reason to wipe and start fresh. High-tier cultivators should be very hard to kill unless they overextend against a serious boss or in a Heavenly War. No unceremonious deaths.
+- (Claude's note: V3 only shapes its story and NPC data so the first two can plug in later. See `docs/V3_PLAN.md`, stages 5 and 7.)
+- **Floors:** the review says I liked the Enter the Gungeon / Hades style of hand-designed room layouts stitched together. Asked whether to do that or keep the natural floors: "Can we do some in this style and some not and take the feed back on them to tell us which is correct?" (**Placed:** V3 stage 1 builds both.)
+- **Harder bosses (placed: V3 stage 1):** "A and C, add respawns of guards at 50% hp or something, I clear them super fast and then forget they were ever there. Throw in some more interesting patterns and make it so bosses and enemies in different areas are different to fight." (A was a new attack for each kind of guardian, C was more damage per hit.)
+- **Menus:** on extending the game's own menus and not using web-page menus: "Yeah you're probably right, just really think about this one before locking it in and make sure we can change it later without breaking things." (**Placed:** V3 stage 2.)
+
+## N26. After playing V3 stage 1 (2026-12-18)
+
+- "I want a way to roll gear" (**Built:** the furnace takes robes and boots.)
+- "rolling with no seals should restore durabillity allowing you to fix stuff mid climb,  broke 3/4 of my equipment on the second of 5 floors, it was brutal!" (**Built.**)
+- "The maps feel much bigger and more interesting! We're like 70% of the way there on them! I only played the black spire this time and there was only one surface type I couldn't clearly tell was a wall and not a walk way." (Claude's guess at the surface: solid rock on room floors. Now drawn near-black. The other 30% is not yet said.)
+- "Bosses felt way better!"
+- "Swords need something to make up for the fact that you have almost zero time to time parries" (**Not placed.** Claude asked which way to go.)
+- "Maybe add something like a secrete shop or blacksmith to some floors?" (**Built 2026-12-18** as the hidden market: a new kind of key area.)
+- "when are we adding consumable like food (for healing) or qi fruits (for buffs and qi refills)?" (**Placed:** V3 stage 2, with the pack and the belt.)
+- On the two floor styles: "I've played both floors, and I want to keep both, it's def better with variety" (**Decided.**)
+- The missing 30% of the maps: "I'm not quiet sure, i guess the answer would be \"A reason to be a floor other than clearing it\" which would also be a reason to go BACK and revisit a floor." (**Not placed.** Things to gather in stage 2 are part of it. Hidden shops, stories and wild segments may be more of it.)
+- On swords cutting shots: "yes I like A as well but make sure it uses durability to do so otherwise I think it would become op. And maybe we give attacks tiers so a grey sword can't eat the final bosses attacks?" (**Built.**)
+- On swords, after the first version with hard tiers: "Make the chance of a sword eating a bullet based on the rarity, not a hard yes or no, higher tiers can do better. Like maybe we take the damage of the projectile against the damage of the sword and basically roll a dice. However a Heavenly sword against a regular mob attack should be like a 99% success rate. And make it so if you time your sword swing at the moment of a melee attack it does a \"riposte\" which blocks the melee attack and does back 1.25x the regular sword damage." (**Built.**)
+- On the hidden shop and blacksmith: "Yeah you can add the hidden shop and blacksmith whenever." (**Built 2026-12-18.**)
+
+## N27. New ideas before stage 2 (2026-12-18)
+
+None of these are built. They are in my words.
+
+- **An ancient chaotic magic system:** "a lord of mysteries style ancient chaotic magic system. Take potions, level up, become a god, chant rituals, have rituals chanted in your name, go too deep, become a monster, beat that monster in your innerworld as your true form, return to your self, be sick asf" (**Not placed.** Claude's note: it touches the true form, D-items on the inner world, and stage 2's crafting if potions come from there. Ask where it belongs before building any of it.)
+- **Weapon alt fires:** "Can we add weapon alt fires with swords being and ability that's like a lunging slash? I'd rather people have too many abilities to use than have any piece of gear be boring. (this one can come in limited form throughout.)" (**Not placed.** Allowed to arrive a little at a time.)
+- **Swords and the dash:** "Give swords buffs to your dash distance (and maybe you can hold the dash button to charge up a longer one?)" (**Not placed.**)
+- **Where balance lives:** "Balance happens in the heavenly realm, find a way to break ur world and you can breeze on through and sometimes get great stories." (A design rule, not a feature. Claude's reading: inside one world, overpowered builds are welcome and are not to be balanced away; real balance is for the heavenly realm. Confirm this reading with the owner.)
+- **Advanced difficulty menu:** "Advanced difficulty menu to customize game rules for testing purposes. (keep inventory, enemy health, loot rarities, etc)" (**Not placed.** Claude's note: sits beside GOD MODE and INSTAKILL on the pause screen, and may answer part of plan question 22 on what the difficulty settings mean.)
+- **Seeds:** "Seed picker for seeded runs." and "Run seeds" (**Not placed.** Claude's note: the game is already built on seeded randomness, so this is mostly showing the seed and letting the player type one.)
+
+## N28. Said when giving the go for stage 2 (2026-12-18)
+
+### Monster blood potions (the first piece of the magic system)
+
+- "Potions can start off being dropped by bosses which can give reasons to go back and refight floors. Like you get \"Blood of the demon tier 1\" and drinking it give you the t1 powers. then the next boss drops t2 and so on. These are just floor buffs until you drink all of them in a row, then you get \"True [monster name]\" which is an ability and some stats (buffs and drawbacks), in the future you will be able to collect multiple of these but for now we limit it to one. However to get True monster T2 you have to combine each dropped potion with a piece of loot from the floor (some kind of material or consumable that's only available on that floor)"
+- (**Placed:** to be planned as part of V3 stage 2, since it needs the pack, the things only found on one floor, and crafting. Claude's notes on what is not said yet, to ask one at a time: is a "floor buff" gone when you leave the floor or the land; what "in a row" allows in between; what the ability, buffs and drawbacks are for each land; whether refighting a floor's guardian is possible mid-climb, which today it is not.)
+- On how long a potion's buff lasts (2026-12-18): "Well since a boss drops it it has to be until after the next floor which imo doesn't make sense so call it a theme buff and well say it never goes away, and we'll gate t2 potion behind something you can't do until you have the true monster ability. that way you can't drink the T2 lvl1 potion before fully doing the T1 lvl1-x potions"
+- On where the buff works (2026-12-18; "A" = everywhere, for the rest of that life): "A but make it so demon blood gives a little stats (until you go true monster) and a big buff against demon kind, then after becoming a true monster you get better stats and a worse buff. and that applies for all enemy types, eventually it will also change your resistances and weaknesses."
+- On what "in a row" allows (2026-12-18; "A" = drink every one of that land's potions, in any order, at any time): "A yes, tier 2 will be wither easter egg and/or crafting gated."
+- On what the True Monster ability is (2026-12-18; "A" = a power you trigger with a key): "A yeah I like the idea of like a quick transformation, like an alt form. Demon form, undead form, magical form, etc etc"
+- Claude proposed five forms: Demon form (hits set enemies on fire; +15% damage; healing 25% weaker), Undead form (hits heal, cannot drop below 1 health; +15% health; 10% slower), Orc form (bigger, kicks and melee hit much harder; +15% melee damage; 15% less qi), Spider form (much faster, leaves slowing webs; +10% speed; 10% less health), Magical form (ranged uses no qi, shots pierce; +20% qi; takes 10% more damage). Each lasts 10 seconds on a 60 second cooldown.
+- The owner (2026-12-18): "Yes that looks good, we will need to buff the enemies to compensate. Lock the really good loot behind fights that need the buff, and the T1 lvl1 potion should give far less than the last T1 potion. Make sure it can still be cleared without potions, maybe we make the potions story gated at some point so that becomes the reward for the RP is that the combat gets significantly easier?"
+- On where the stronger enemies live (2026-12-18; "C" = a small boost everywhere, and much stronger enemies on floors you walk back down to): "Stronger enemies: C the ones on the first run are hidden behind puzzles or similar."
+- (Claude's reading: on a first climb the extra-hard fights with the good loot are not in your way: they sit behind a puzzle or something like one.)
+- On what hides them (2026-12-19; "A" = a sealed side room opened by lighting braziers around the floor): "A) but throw in extra stuff too maybe pull some classic puzzles out of older games"
+- (**Built 2026-12-19** as puzzle rooms: braziers, plus chimes to repeat, rune tiles that flip their neighbours, and a stone that slides until something stops it. More kinds can be added.)
+- (Claude's reading: the table is approved as a starting point. Enemies get stronger to make up for the potions. The best loot sits behind fights that are balanced for someone who has the buff. A land's first potion gives far less than its last. The game must still be clearable with no potions at all. A maybe for later, not decided: potions are earned through stories, so easier combat is the reward for role-play.)
+- (Claude's reading: the ability is a short transformation into that land's alt form, on a key, with a cooldown. One form per land. What each form does is still to be proposed and approved.)
+- (Claude's reading: tier 2 potions are reached through a hidden secret, through crafting, or both. Not decided which; not built with tier 1.)
+- On how tier 2 is made (2026-12-19; "A" = crafting: as a true monster, a land's tier 1 potion and the thing found only on that floor, at the workbench): "A"
+- (**Built 2026-12-19** as elder blood. What it gives is Claude's first guess: it strengthens the form you already have.)
+- (Claude's reading: each blood potion gives small stats that work everywhere, plus a big bonus against that land's own kind of enemy. On becoming the True Monster the stats get better and the bonus against that kind gets smaller. The same for every land. Later, not now: it also changes your resistances and weaknesses.)
+- (Claude's reading: a potion's buff is permanent, not for one floor. Tier 2 potions cannot be got at all until you hold the land's True Monster ability, so the tiers are always done in order. Still to ask: does a "theme buff" work everywhere or only in its own land; and what the thing is that only the True Monster ability lets you do.)
+
+### The overworld will be massive, and it is the tutorial (partial idea; #6 and beyond, not V3's basic overworld)
+
+- "I do intend for the overwrold to be pretty massive by the end here. It would almost stand alone as it's own game I'm thinking. Maybe not one you could play for 1000 hours and win game awards but when you realize that it's just the tutorial you're going to be shocked. Like imagine you get to end of dark souls and THAT'S when the real game starts. (not necessarily as hard as dark souls but anyone who completes it on easy will be at a massive disadvantge to someone who completes it on the higher difficulties)"
+- "Then each theme floor will have it's own overworld as the first floor and then something to either do, climb, raid, solve, etc to get to the next floor. Most of the time death on a mid theme floor will send you back to the theme's overworld."
+- (Claude's note: the second line touches plan question 22, the way out of a land and what dying costs. Not decided.)
+
+### Which worlds count, and abandoned worlds (partial idea; V4 / V5 or later)
+
+- "for the future make it so that if a world isn't in someones radius of counting (maybe it's only their top 50 clears that count at all so anything beyond that is just to try and get something better in your top 50?) but a world outside of that that you leave untouched for a long time can cause a new player to get it as their starting world (maybe that \"locks\" the ascended person out of the world if they have bad alignment?)"
+- "ok feel free to write this down as a partial idea, i'm stopping before I keep getting distracted by it."
+- (Claude's note: sits beside D53 to D55, how incarnations add up, and C13. "Alignment" is new and not defined anywhere yet.)
+
+## N29. Where the feeling of being cool comes from (2026-12-18)
+
+- The owner: "Because unlike 3d high skill expression combat possible with wacky ideas, 2d just doesn't give that feeling of being a badass or cool. We will get that other ways and make the stories a big driving factor and then at the end game it's stories with other players and sometimes a heavenly war or Dunegon war (a heavenly war but in the duengon and without perma death wipes)"
+- (Claude's reading, not a decision: the game should not lean on combat skill alone to feel great. Stories are the main driver; in the end game the stories are with other players, with now and then a heavenly war, or a dungeon war, which is a heavenly war fought inside the dungeon with no permanent-death wipes. **Not placed:** stories are V3 stage 5; other players and wars need the server, #6.)
+
+## N30. Weapon paths, their skills, and Sword Intent as a sword's ability (2026-12-19)
+
+- The owner: "I want to eventually fold the sword intent into the swords as an ability. Where each slash charges it up and then you can release it with a button press."
+- The owner: "In the future each weapon path will have its own skills and abilities. Everything from the sword intent slash to being able to hypnotize NPCs (and some monsters) to being able to fly (flying swords!)"
+- The owner, on fast melee after playing: "I think we need to reword the idea of things that swing fast, frankly with how the game works im not sure they have a place." Then: committed swings "for big and medium swords", stamina "with the daggers" (built 2026-12-19).
+- (Claude's note: not placed in a version. Sword Intent is today a ranged weapon of its own (`intent`); folding it in would remove that weapon or change it. Hypnotizing NPCs needs the NPCs of V3 stage 3 and later.)
+
+## N31. Controls that lean MOBA, and the "floor war" (2026-12-19)
+
+- The owner: "I think I've decided the control scheme is going to lean something moba adjacent."
+- The owner: "I intend for one of the PvP modes to be a moba that takes place on a 'floor' (this will be built on a future floor type perhaps called a 'floor war' where you have to pick a side and help them win in a moba style battle with minions, towers, side objectives for buffs/powerups/advantages, gear drops off defeated enemy cultivators (no respawns in a floor war?), the works."
+- (Claude's note: not placed in a version and nothing built. "no respawns in a floor war?" is the owner's own open question. What "moba adjacent" controls means for today's keys (WASD and mouse aim, or click to move; skills on keys) has not been asked yet. PvP needs the server work of the later V3 stages and beyond.)
+
+## N32. Weapons and skills that level as you use them (2026-12-19)
+
+- The owner: "I just had an idea to do weapons/skills like blox fruit where each one you pick up levels as you use it and hitting level milestones unlocks new abilities."
+- The owner: "Also when are the borderlands style loots coming? And I think it shouldn't be too hard to make these two systems work together."
+- (Claude's note: not placed in a version. The Borderlands-style loot is already written above under the furnace ("parts get stats and traits", craftable and re-rollable) and is also unplaced. One way the two fit: the parts decide a weapon's numbers and traits; using a kind of weapon levels your skill with that kind, and the milestones unlock its abilities, which is also where "each weapon path will have its own skills" and Sword Intent as a sword ability would live. To be asked, not decided.)
+
+## N33. The altars as a slot machine (2026-12-19)
+
+- The owner: "I want the altars to get some new visual effects to more reminiscent of a slot machine, like they can take up the whole screen and show some really cool stuff. I want it to be obvious that the parts are reels on the slot machine, I'm imagining something like those buffalo ones I see in Vegas but cultivation themed."
+- (Claude's reading, to be confirmed: "the altars" here is where parts are re-rolled, which today is the Refining Furnace, not the Altar of the True Form. It must be this game's own machine: its own art, symbols and sounds in a cultivation theme, not a copy of any real one.)
+- The owner, 2026-12-19, on levelling: "you have your sword proficiency (general skill with a sword) and your sword affinity (skill with a particular sword). A low level sword to a master is instantly unlocked and a high level sword might not even swing for someone with too low a sword level (but that is a wayyy off content thing)".
+
+## N34. Monster level, a skill tree and sub classes for true monsters (2026-12-19)
+
+- The owner: "We should also make it so when you become a true monster you can level up your 'monster level' to move down a skill tree and even get sub classes that might change your elements or even add a third. At the end of the skills tree you then get the ability to collect the level two potions and go into the level two skill tree with further sub classes and specializations and abilities and upgrades."
+- The owner: "This might be a #6 idea but I also can see players having more abilities than they know what to do with and going back to old favorites when a relevant situation arises to use that specific skill"
+- (Claude's note: not placed in a version, nothing built. It would change how tier 2 is reached: today a true monster can make elder blood at the workbench straight away; in this idea the level two potions open only at the end of the first skill tree. It also means a true monster has elements of its own, which ties into the weapon elements being decided now. With many abilities and few keys, how abilities are chosen and bound is an open question, and it touches the MOBA-leaning controls.)
+
+## N35. After playing the proficiency, parts and slot machine build (2026-12-20)
+
+The owner's six points, in their words:
+
+1. "kicking the tree should change how its looks so you know it doesn't have fruit and not every tree should have fruit. Maybe we can have spots in floors that are resource nodes guarded by harder enemies?"
+2. "the reels feel better but I want sub options to spin traits and have different rarities of traits so that there are more reels on screen. Only heavenly and above parts can have 2 or more trait slots and roll a part above gold should have a higher chance of regressing. With gold being the standard and anything above being rare and getting a full set becomes an achievement. I also want to see elements on parts though that can come later."
+3. "more menus/expainer/ingame hyper linked wiki. Skills trees and un lockables should be clearly viewable if I click on a weapon or equipment."
+4. "there should be some writings on how to do things or NPCs to talk to for learning about things like true forms, proficiencies, etc."
+5. "there should be an option to zoom out around you character (call it awareness or perception) that scales with level and zooms you back in if you move. That way a higher level person has more vision when they focus and use the ability (focus as in not moving or shooting)"
+6. "truthfully the weapon parts don't feel great, we need to make it so you can pay with weapons too and give reasons to own more than two weapons. Right now it feels a bit hollow."
+
+- The owner: "After this section is resolved I will run the rest of the opus work along with any additional opus work we come up with".
+- (Claude's notes, nothing decided by them. "heavenly" is read as the tier now called Radiant, the one above Gold: it was renamed on 2026-12-17. Today a kicked tree drops fruit 40% of the time and looks the same before and after. Today traits ("inscriptions") belong to the whole weapon, 1 to 5 slots by its overall rarity, and have no rarity of their own; the machine spins parts only and takes gems only. Today you hold two weapons, and more only in the storage chest in town. The questions each point raises are asked one at a time and the answers go in `docs/DECISIONS.md` under "Play feedback 2026-12-20".)
+- The owner, 2026-12-20, on the machine: "We need a more 'slot' like feature where you have a bar that charges from cold to hot and each pull heats it up a little, at full it gives a much higher chance of a 'feature' like in real slots, and paying in with a valuable weapon should boost that meter. It should also be harder to build for higher tier weapons."
+- (Claude's note: the "feature" must be this game's own, like the rest of the machine: its own name, look and sounds, not a copy of any real machine's bonus.)
+- The owner, 2026-12-20, on the feature: "The feature should give you the chance to upgrade the part, regular spins should just give you stats, each time you spin it re rolls the stats for that part and when a feature triggers we see a more traditional slot machine screen where a certain reel causes one or all of the parts to upgrade. I'm trying to build a system so fun it's addictive!"
+- The owner, 2026-12-20, on parts dropping a tier: "Maybe part of what you pay with is durability and if you hit 0 durability there's a chance for each part to downgrade"
+- The owner, 2026-12-20, on feeding weapons to the machine: "The fed weapon can give affinities and preferences. If you feed it a red ice element weapon you're more like to get red ice element part."
+- The owner, 2026-12-20, on what a preference does: "It ups the odds of red parts but not just generally better rolls that includes for when your weapon is already higher than red"
+- The owner, 2026-12-20, on traits having rarities: "C both, I want to add split shot, double shot, a shot that pierces everything including walls (makes swords fire a small beam on every swing), etc. in the future skills / spells will be built the same way and will have things like time slow and reversal as legendary spell effects/traits. Some things might as well just be upgraded versions of existing traits but we can rename them for impact and give them a higher rarity"
+
+## N36. A signature craftable for every land, and loot that satisfies (2026-12-20)
+
+- The owner, while Opus worked through the small tasks: "Each floor should have a signature craftsble like bombs(demons), debuff potions(undead), buff potions(wizard tower), string traps(spiders), food(orc)? And the ingredients / collectibles could sometimes be related like demon trees drop bomb fruits you can throw but that also will drop lit 1%-5% of the time, then you use higher floor ingredients to craft upgraded versions. So there's a base thing, and upgrade ingredients. Alongside maybe some craft able weapons and armors? We'll also have to add robe and shoe parts soon to go with that. Also the loot hasn't really been satisfying in the way borderlands is."
+- (Opus's note, nothing decided, nothing built: this is also an answer to the owed question "what would make gathered things worth using" (`docs/HANDOFF_TASKS.md` Part 2, question 1). Pieces in it: one signature craftable per land (bombs: demons; debuff potions: undead; buff potions: the Spire; string traps: spiders; food: orcs, with a question mark); land fruit that is itself the base of it (demon trees drop bomb fruit you can throw, and 1% to 5% of the time it falls already lit); higher floors' finds as the upgrade ingredients; maybe craftable weapons and armour; robes and boots made of parts "soon"; and the owner's verdict that the loot is not yet satisfying "in the way borderlands is". Fable should take this up with the owner, one question at a time.)
+
+## N37. Farming, NPCs who farm cleared floors, clans, and the Heavenly Realm as a shared overworld (2026-12-20)
+
+- The owner: "farming in the over world, you can grow duengon/wild land plants in your garden / farm with access to the soil/growing material needed and collected, like soul sand to nether wart in Minecraft. There will eventually be other things to collect, grow, and craft on each floor. One day we'll make it so once a floor is cleared npcs might get brave and decide to go in and try and farm it. And once we have whole blood lines and such there maybe even be clans where doing certain floors is a coming of age/power ceremony thing. And that could be one way NPC market makers get supplies on the market. I plan to save dev costs by reusing a lot of systems and ideas. The heavenly realm is like one big overworld everyone shares and where end game stuff happens, otherwise they will have a lot of similar stuff including a market that can be influenced by players or just be entirely NPC"
+- (Opus's note, nothing decided, nothing built. Where it touches the plan: farming in the overworld belongs with V3 stage 3 (the big overworld, resource plots: D11, D15) and stage 4 (economy, owning buildings); a plant from a floor needs that floor's soil or growing material, which is also gathered there. NPCs who farm a cleared floor go with stage 5 (people you hire) and D36 (dynamic civilizations); clans with coming-of-age floors go with the social simulation (D30 bloodlines, D33). The NPC market makers' supply ties into D12 and D35. The Heavenly Realm as one big shared overworld with end-game content and a market that players can move or that is all NPC is the V4 hub (D60) and D71. The owner's aim to "save dev costs by reusing a lot of systems" suggests building the overworld's farm, market and NPC pieces so the Heavenly Realm can use the same code. The analogy to another game is the owner's way of explaining the idea, not something to copy.)
+
+## N38. Slot machines of different rarities, with full feature screens and little games (2026-12-21)
+
+- The owner ("Write this down, not sure what I'm going to do with it yet"): "there should be different rarity slot machines/refinement tables or what ever we're calling them. Higher rarities cost more to spin but give better results and have a higher celling. Higher rarities culminate in the "final version" which lets you get the best loot in the game, have really cool full developed slot "feature" screens with cool themed graphics that can take up the whole screen. And maybe some of the features even have a little game you can play that boost your results. Like imagine one have a little osu! Minigame or a little temple run style game, or a little cut the rope style game, etc. Each element maybe would have a slot machine or something? Idk."
+- (Fable's note, nothing decided, nothing built. Where it touches the plan: the machine's second version (`docs/HANDOFF_TASKS.md` Part 3) already has one machine, a heat bar and one feature screen; this makes the machine itself come in tiers, each with a higher ceiling and its own feature. So the second version should keep the machine's numbers in a table with one row per machine, not as single numbers, so more machines are new rows and not new code. A machine per element belongs with piece C. The little games must be this game's own, in the spirit of those named, not copies of them.)
+
+## N39. Optional content gets missed, and why (2026-12-21)
+
+- The owner, before playing the build of 2026-12-21: "I'm going to do the test, however I have a feeling that I'm going to miss most of the optional content for a few reasons 1) The game is easy enough to beat without it 2) There's no game systems that push you towards it 3) They don't seem to do anything I need right now."
+- "I can see in the future people resetting a character because they realize after ascending that their base could have been so much better if they saw more of the world and systems."
+- "Is there anything we can do pre my play test that will fix some of the above problems without just adding a fetch quest to each floor? I want it to feel fun and natural. Though that may require building out the overworld first so that the extra items in the dungeons have obvious uses that build on the crafting you learned in the overworld"
+- (Fable's note: what was done about it the same day, and what was only proposed, is in `docs/DECISIONS.md`, "Optional content, 2026-12-21".)
+
+## N40. A story of yours is put at stake when you die or reset (2026-12-21)
+
+- The owner: "I think maybe we do a thing where when you die or are rest a character one of the top 5 stories randomly gets selected and you have a chance to "win" it back after you ascend on the next character you make. Then if you fail to win it, it will trigger a dungeons event or something where others can go and try and claim it for themselves. If you can't tell, I really enjoyed Omniscient Reader's Viewpoint!"
+- (Fable's note, nothing decided, nothing built. It needs stories that belong to a character and can be ranked (V3 stage 7, and the brief's stories), and other players (V4, online) for the event where others claim it. Kept with the true form's record of lives until then.)
+
+## N41. The overworld teaches, the climb tests, and the path of ascension (2026-12-21)
+
+- The owner: "I think we will make it so that you get your first couple levels and weapons in the overworld (either in sects, kingdoms, mystic mountains, caves, evil forests, etc classic murim overworld settings and trials). The overworld will teach out about crafting, weapon refining, maybe even "true monsters" through quests where you help an org track down and subdue a true monster or something. Then the "climb" will be a test of everything you learned in the overworld. And if you are an incarnation you can just fly through the overworld stuff as an unmatched prodigy and get right into the climb, powering up, finishing world/climb quests, and preparing to ascend. Also each time you ascend should be a little more difficult. And we change ascending so rather than happening automatically after clearing the last floor you also have to clear the "path of ascension"."
+- (Fable's note, nothing decided, nothing built. This changes where a new life starts, so it belongs at the top of V3 stage 3 (the big overworld) and should be asked about before that stage is planned. "Each time you ascend should be a little more difficult" and "the path of ascension" touch D20 (the tribulation before ascension, stage 7) and the power model (D52 to D56). Today ascension is offered at once when the last ruler falls.)
+
+## N42. Flash step, and normal stats (2026-12-21)
+
+- The owner ("Write this down as an idea"): "an ability called flash step that replaces your dash and lets you teleport where ever your mouse is based on some kind of stamina/mana/qi bar (I also think we need to build out some more normal stats like strength, dexterity, and magic for example). This would also work with the system that lets you focus to see more around you AND higher level characters could have bigger default viewing ranges."
+- (Fable's note, nothing decided, nothing built. Three ideas in one: (1) flash step, a dash that goes to the mouse and is paid for from a bar; with awareness (hold Z) pulled out you can see, and so step, further. (2) Normal stats: strength, dexterity, magic "for example"; today a character has a level, health, and what gear and blood add. (3) A wider view by default at higher levels; today only awareness widens the view, and it grows with level (`AWARENESS` in `src/data/balance.ts`). Flash step would be a boots art or a skill today; which bar pays for it (daggers already have stamina, ranged weapons have qi) is the owner's to choose.)
+
+## N43. Qi density of a place, and aura (2026-12-21)
+
+- The owner: "a big idea I had was having spaces carry certain levels of qi density. If where you are doesn't have high enough density (low level areas) then you will recharge slower, so that way if a high level player goes to a low level area they will have a nerf. And on the flip side if you go somewhere that's too qi dense you might recharge faster and hit a bit harder but it can drain your health slowly and even cause your character to respond sluggishly to inputs. Lastly characters should be able to emit qi/aura to create a temporary local zone of higher qi that impacts those around them (rather than making so THEY recharge faster, it just causes an overload in lower level characters and starts draining health as well as making them sluggish. The lower lever person WILL be able to absorb that qi though for a temporary slight buff (or maybe even a permanent one) though that doesn't necessarily mean they will be able to have a fighting chance, just a chance to try and over power the temporary qi field. However if the temporary qi field has an element they are weak to, they will take extra effects and have a hard time absorbing it!"
+- (Fable's note, nothing decided, nothing built. Where it touches the plan: every floor already has a level, so a floor's qi density could simply follow it, and the way back down to cleared floors would then carry this nerf, which also bears on farming lower floors (`docs/HANDOFF_TASKS.md` Part 2, question 8). Aura that overloads weaker characters is a way for a strong player or a guardian to press on a weak one without a hit, and belongs with elements (piece C: "an element they are weak to") and with other players (V4). "Respond sluggishly to inputs" would be new: today nothing delays a player's keys, only slows their movement.)
+
+## N44. After playing the beta of 2026-12-21: it feels the same, and the bloods do not sit right (2026-12-21)
+
+- The owner, after playing "a decent bit" that day: "it still feels mostly the same as it has felt since the "5 themes" update. Nothing feels much deeper or more interesting, and the way the racial "bloods" work doesn't jive with me idk."
+- (Fable's note, nothing decided, nothing built. "The 5 themes update" is V2: so by the owner's own measure the floor overhaul, gathering, crafting, puzzle rooms, blood and forms, proficiency, weapon parts and the machine have not changed how the game feels to play. It agrees with what they said before: gathered things went unused, optional content gets skipped because nothing needs it, "the weapon parts don't feel great", "the loot hasn't really been satisfying in the way borderlands is". What it is about monster blood that does not sit right has not been asked yet: ask, one question at a time, before changing it. The owner wants to talk through new ideas first and then decide what comes next, so the order in `docs/ROADMAP.md` is open again.)
+
+---
+
+# The owner's notes of 2026-12-21 (given after the play test, before choosing what comes next)
+
+The owner sent these as one numbered list of eight notes and a closing paragraph. Each is word for word, spelling and all. Fable's notes follow each one. **Nothing here is decided or built.**
+
+## N45. The Heavenly Realm starts with NPCs: the court, the two true kings, the goddess's tears, gods (2026-12-21)
+
+The owner's note 1:
+
+> Start the heavenly realm off with NPCs (wu Kong, gojo, minato. Powerful people who can show off endgame skills and act as an end goal for the heavenly realm to encourage powering up beyond the first incarnation even if there’s no other players). Have a few sects and premade outter worlds with NPCs, a stocked heavenly court, a system for churning out new NPC disciples and letting them grow and either die or alter the heavenly realm with their presence. Q
+>
+> The heavenly court will be made up of 6 heavenly martial kings and 6 heavenly scholar kings
+>
+> Story templates that if they get the right elements can become legendary stories, an incarnation becomes legendary either by winning a legendary story or collecting tons of epics over their incarnation)
+>
+> For story purposes we make it so there’s an option at the start to “take the tears of an ancient goddess” which prevents perma death for that person, that way my friends who insult wu Kong on their first ascension can be squished instantly and just laugh about it
+>
+> At the very top a the two true kings in charge of balancing the dao (killing off strong true forms and assisting weak ones to maintain a bell curve of power (between players and orgs, prevents monopolies in economics) and this is also one of the ways how we manage to never have a full server wipe but still get people wiping and starting over frequently. Maybe the two kings can start some heavenly wars and some can be natural feuds between top orgs)
+>
+> Maybe when people ascend 5 times they become a god of something (which gives them the power to rival the NPC kings and shit) and they get to pick and reroll and rng moniker based on their stories, and stats, however this locks in certain things limiting skill paths requiring specialization that non god hero’s don’t have to worry about. And a full 50 story legendary non god COULD kill a fresh 5 story weak god
+
+- (Fable's notes. The lone "Q" after the first paragraph is as the owner sent it; it may be the start of a question that was not finished. Where it touches what is already written: the Heavenly Court of players and guild leaders (N22) now starts filled with NPC kings, twelve seats in two kinds, which match the two pillars, Combat Power and Influence (N22). The two true kings are a second answer, beside the Heavenly War (N22), to "no forced server wipes". The goddess's tears are a new answer to permanent death (D41, D56, C10): an opt-out chosen at the start; what it costs, if anything, is not said. "Epics" and "legendary" make stories come in ranks, which the story at stake (N40) and the top 50 clears (N28) also need. A god at five ascensions adds a step to the power model (D52 to D56) and ties to classes (N48). Of the three names: Sun Wukong comes from a sixteenth-century novel and is free for anyone to use; Gojo and Minato belong to the makers of two modern series, so they are read here as the owner's examples of the kind of figure meant, and the game's own kings would be its own characters in that spirit.)
+
+## N46. Kingdom and social development, in order, and two factions (2026-12-21)
+
+The owner's note 2:
+
+> Kingdom/social development
+>
+> Start with basics just economy, numbers, systems, and balancing. Then introduce a flavor layer over that sim and finally make the flavor layer more complex and able to override certain “logical decisions” in the simulation thus simulating the complexity of people. Then we create traits and actions taken define the NPC and their futures with only big events able to make big changes in people. And once a kingdom works we add the ability for there to be multiple kingdoms and an empire system (one empire ruling over multiple kingdoms) then we add separate continents
+>
+> Two factions (good and evil) with village - town - capital - kingdom - empire distinctions, the npcs on both sides at the top have the goal to make their people thrive and thus will fight over the limited resources. At first evil is just bandits
+
+- (Fable's notes. This is a build order for V3 stages 3 to 5 and the social simulation: the economy first (D12, D13), then people. It grows the overworld past D11 toward D22 and D36. "At first evil is just bandits" fits the bandit camps sent out from hideouts (N24).)
+
+## N47. A values system for stats (2026-12-21)
+
+The owner's note 3:
+
+> Values system where you can select which stats to prioritize on level up or spread evenly. To get into specific deep specializations you will need to meet specific criteria
+
+- (Fable's note. It builds on normal stats (N42): strength, dexterity, magic "for example". Today a level gives fixed gains.)
+
+## N48. Classes, class promotion, and gods of a thing (2026-12-21)
+
+The owner's note 4:
+
+> Classes and class promotion where you can advance to highly technical classes or master the basics and each can lead to being a god. In popular things (like sword and blacksmithing) the god of sword for example is the strongest sword user of god rank. All others have to get more specific God of blue water sword. God of earth sword etc etc God of the sword which pierces the shadow etc etc
+
+- (Fable's note. Goes with gods at five ascensions (N45), weapon paths (N30), proficiency and affinity (built), and the open question Q7, player types. A title held by the single strongest holder is a ranking among players and NPCs, so it needs the Heavenly Realm's records.)
+
+## N49. NPCs who talk about each other, stories that reuse NPCs, and a custom GOAP (2026-12-21)
+
+The owner's note 5:
+
+> NPCs talk about each other using pre built and observable facts
+>
+> Make sure stories re use NPCs  with purpose, reasons, and history
+>
+> Can we build a custom GOAP? What’s the best you can think of and how can I improve it?
+>    * what do I want
+>    * what do I need to have to that
+>    * how do I get those things?
+>    * who can help me?
+>    * what can happen?
+>    * how can it go wrong?
+>    * who can know?
+>    * who can’t know?
+>    * who would help
+>    * who would report/block?
+>    * do I have authority?
+>    * is this what the majority wants?
+>    * who does this impact?
+>    * how can I justify it? (Needs moral framework? Maybe have an alignment system determining who considers what justice and crime?
+
+- (Fable's notes. GOAP is "goal-oriented action planning": a character has a goal and a list of actions, each with what it needs and what it gives, and works out a chain of actions that reaches the goal. This grows "X wants Y, so X does Z" (N25) and the premade dialog library (N25). "Alignment" was first named with abandoned worlds (N28) and is still not defined.)
+- (Fable's answer to the question, 2026-12-21. **A proposal only: not approved, nothing built.**
+  1. **Build the record of facts first.** Everything that happens is written down as a small fact (who did what to whom, where, when) with the list of who knows it. Facts spread by gossip along who knows whom. That one record answers "who can know" and "who can't know", lets NPCs talk about each other, turns grudges and debts into motives, supplies the justification, lets stories reuse the same people, and is the player's legend. The planner sits on top of it.
+  2. **Sort the fourteen questions into four steps.** WANT: what do I want. WAYS: what do I need, how do I get it, who can help; the answer is a short chain of two to four written "moves", each with what it needs, what it gives, how long it takes, its risk and who sees it. WEIGH: what can happen, how can it go wrong, who can know, who can't, who would help, who would report or block, do I have authority, does the majority want it, who does it touch; these are not steps of the plan but a score put on each candidate plan (chance, exposure, opposition, support, legitimacy), and the NPC's traits decide how much each score counts. That weighing is the "flavor layer" of N46 overriding the logical choice: a bold NPC ignores risk, a loyal one will not betray even when it pays. WORDS: how can I justify it; the reason is picked from the facts ("he wronged me first", "I was ordered to", "my people were starving"), and an honourable NPC with no reason to give drops the plan.
+  3. **Morals in two parts.** A law for each faction (what counts as a crime here) and three or four values for each NPC (for example loyalty, honour, mercy, ambition). The same act is duty in one kingdom and murder in the next; "justice" is the law, "justified" is the NPC's own values.
+  4. **Questions to add to the list:** what is it worth to me against what it costs (so that sometimes they do nothing); what do I do if it fails or I am caught; by when; who do I owe and who has wronged me; and what do I believe that is not true (an NPC acts on what it knows, and a wrong belief is where the best drama comes from).
+  5. **Keep it small and explainable.** Only named NPCs plan (rulers, rivals, the people around the player); everyone else follows a job, and can be promoted when something big happens to them (the "awakening" of N5). Planning runs when the world's clock moves, not every moment. Every choice stores its reasons, so the NPC can say them aloud and a test can check them.
+  6. **The director (N50) never moves people by hand.** It raises or lowers how urgent a want is and opens opportunities, following the six beats of N52.
+  7. **A first slice to prove it is fun before growing it:** one village, one bandit hideout, six named NPCs, about eight moves, and a rumour board the player can read to see why things happened.)
+
+## N50. The director (2026-12-21)
+
+The owner's note 6:
+
+> add this we can have a NPC director (the NPC heavenly kings to start) act as “directors” and in incarnation worlds it will be just more literally an ai director making NPCs take up the right jobs and keep the economy going. Make wars happen and inject bits of drama around the player. A subtle hand that stirs the pot and might sometimes lean in to give a player just what they need in the interest of the story.
+
+- (Fable's note. The brief's default "No AI inside the rules" (section 1) still stands until the owner changes it: a director can be plain rules, with no language model, and "ai director" is read that way unless the owner says otherwise. To ask.)
+
+## N51. A crowned king changes the dives; and the macro-structure, "Changing Maps" (2026-12-21)
+
+The owner's note 7:
+
+> Whenever a heavenly king is crowned the dao dives fundamentally change to be counter to them and just slightly stronger, meaning if you defeated it you can likely defeat them with prep. This plays on classic tropes of the genere.
+>
+> The Macro-Structure: "Changing Maps" (Huàn Dìtú)
+> To keep stakes alive across hundreds or thousands of chapters without breaking power scaling, classic xianxia uses a tiered world ladder:
+>    1. The Novice Village / Clan: Local bullies, family politics, and learning the basics of Qi.
+>    2. The Mortal Sect / Kingdom: First exposure to formal cultivation hierarchies, sect exams, and regional wars.
+>    3. The Wider Continent / Mortal Realm: Grand alliances, ancient ruins, demonic invasions, and reaching the peak of mortal power.
+>    4. The Upper / Immortal Realm: Ascending through heavenly lightning only to discover that peak masters from below are mere foot soldiers here.
+>    5. The Chaos / Dao Endgame: Confronting the origin of the universe, breaking the cycle of reincarnation, or becoming the supreme Dao itself.
+> Each time the protagonist outgrows a setting, an ascension, teleportation accident, or war pushes them onto a new "map," resetting them to the bottom of the food chain while keeping their accumulated skills and personality intact.
+
+- (Fable's notes. The first paragraph is about dives (D67) and the court (N45). The "Macro-Structure" part reads like a reference on the genre that the owner pasted in under the same number; it is kept as sent. How it maps onto this game is not said by the owner. One reading, not a decision: the overworld is steps 1 to 3, the Heavenly Realm is step 4, and gods and the two true kings are step 5.)
+
+## N52. "Here's how the game/worlds will run": the micro-structure, the cultivation loop (2026-12-21)
+
+The owner's note 8:
+
+> Here’s how the game/worlds will run
+>
+> The Micro-Structure: The Cultivation Loop
+> Almost every major arc runs on a six-beat engine that ties plot advancement directly to power growth:
+>    1. The Bottleneck: The protagonist hits a ceiling—they lack a specific pill, rare spirit herb, higher-tier technique, or comprehension to advance to the next realm.
+>    2. The Opportunity: Word spreads of a time-limited chance to acquire what they need (a secret realm opening, a grand auction, or a sect tournament).
+>    3. Provocation & Escalation: An arrogant young master, rival sect, or greedy elder tries to bully the protagonist out of their claim.
+>    4. Climax & Plunder: The protagonist punches above their weight class using trump cards, wits, or concealed cultivation, surviving the crisis and seizing the loot.
+>    5. Seclusion & Breakthrough: The protagonist goes into closed-door meditation (bìguān), refines their gains, survives a lightning tribulation if advancing a major realm, and emerges stronger.
+>    6. Settlement & Ripple Effect: They return to settle old debts—often killing a rival whose powerful uncle or parent then becomes the hook for the next loop.
+
+- (Fable's notes. "Here's how the game/worlds will run" is the owner's own line; the six beats read like the same pasted reference as in N51. Whether that line covers only these six beats or the "Changing Maps" ladder as well is not certain. The loop gives the director (N50) and story templates (N45) a shape to aim for: a wall the player cannot pass yet, a time-limited chance, a rival, a win, a breakthrough, and a consequence that starts the next one. "Bottleneck" would be new: today nothing stops a level from rising.)
+
+## N53. A land's first floor is its overworld, and the other floors happen inside it (2026-12-21)
+
+The owner's closing paragraph, after note 8:
+
+> 1st floor of a theme should be the "theme overworld" and the "other floors"/clear conditions are just places/things/events/quests that happen in the theme overworld. For example, the "Climb" might mean defeating the demon king. You MIGHT be able to walk straight there and kick his but, but more likely you'll need to do some other stuff, beat some other bosses, "Climb" a few floors (clear the capital and the castle)
+
+- (Fable's notes. This sharpens D3 and the second line of N28 ("each theme floor will have it's own overworld as the first floor"). It changes what a floor is: today a land is four or five floors in a fixed order, each with one way up. In this idea a land is one open place, and its "floors" are places and events inside it that can be met out of order, or some of them skipped. It bears on the unanswered question of a way out of a land partway (plan question 22) and on "A reason to be a floor other than clearing it" (N26).)
+
+## N54. Cleaning up this file, and an outside reviewer's proposed cuts (2026-12-21)
+
+The owner, handing over a draft plan written with an outside reviewer (Gemini):
+
+> Lastly, I've attached a doc from Gemini because I want to clean up the ideas doc so we don't waste as many tokens on read it each time.
+
+- (Fable's notes. Done the same day: the old `IDEAS_6.md` became this archive, whole, and a short working list took its name. The draft also proposed an order of work in four "waves", a "junk drawer" of ideas for later, and cuts. **None of those was approved by the owner in the draft: it ends with questions for them.** So no order was written into the working list, and nothing was cut. The proposed cuts, kept here so they can be asked one at a time: (1) marriage as a yearly "love" click (N6); (2) invaders being unable to play for real-world days while an invasion is prepared (N13), keeping the warning to the defender; (3) parkour and shooting mini games in the base Heavenly Realm (N11), left to players' outer worlds; (4) click-to-move controls, if "moba adjacent" (N31) meant that, which the owner has never said; (5) arcade mini games inside the machine's features (N38), cut or kept for later. It also proposed noting that time slow and qi overload (N9, N43) should slow movement and attacks with heavy effects rather than delay the keys. And it proposed archiving three superseded rules: one-floor blood buffs, "pulls raise the downgrade chance", and the V1 difficulty notes; those are in this archive already, and the working list does not repeat them.)
