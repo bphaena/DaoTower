@@ -1,6 +1,6 @@
 # V3 plan — The overworld and its people
 
-**Status: stage 1 is built, on the beta, and played by the owner (2026-12-18), who keeps both floor styles. The hidden shop and blacksmith the owner agreed to are built too (2026-12-18). **Stage 2 has its go (2026-12-18)**; its questions come first. `docs/ROADMAP.md` has the order. Each later stage still waits for its own go.**
+**Status (2026-12-21): stages 1 and 2 are built and on the beta, and the owner has played both.** Stage 1 (2026-12-18; the owner keeps both floor styles) and the hidden market the owner agreed to; stage 2 (2026-12-18 to 19: gathering, the pack, the belt, the workbench, the way back down, monster blood and the five forms, puzzle rooms, elder blood), played by the owner on 2026-12-19. Before stage 3 the owner asked for three pieces, in this order: proficiency, affinity and weapon skills (built), weapons made of parts with the first slot machine (built; its second version is next), then elements (not started). **Stages 3 to 7 are not started, and each still waits for its own go.** `docs/ROADMAP.md` has the order.
 Written 2026-12-18 by Claude. Reviewed the same day by the outside reviewer (AGY); the owner handed the review over and this version includes it. What the review changed is listed in section 8.
 
 Everything in "What V3 is" comes from `GAME_BRIEF.md` (D numbers) or from what the owner said on 2026-12-18. Everything in "How I propose to build it" is Claude's proposal and can be changed. Where the design does not say, the gap is listed under "Questions" and is **not** filled in here.

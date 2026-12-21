@@ -511,6 +511,21 @@ To see the payment itself and not only the shut door, a throwaway probe (deleted
 
 **Each part alone (world 729646123), all passed:** `title` 51 s (38 screenshots), `machine` 18 s (13), `floor` 49 s (37), `stage2` 106 s (54), `lands` 190 s (76); each time includes building the check copy of the game. The whole check takes about 10 minutes. `DST_ONLY=nonsense` and `DST_ONLY=heaven` stopped with the list and exit code 1.
 
-**Also:** 191 tests and the build passed (no game change).
+**Also:** 191 tests and the build passed (no game change). Published (`5e50439`, run succeeded); the browser check is not part of the published game, so there is nothing new to find on the beta.
 
 **Not checked:** a part played alone on other worlds than 729646123 (the whole check has played many; the setups are small). That a part run *fails* when one of its checks fails (the same `check` as the whole run; not forced).
+
+---
+
+## Task 25: two out-of-date documents tidied (2026-12-21, Opus)
+
+**Changed (documents only):**
+- `docs/V3_PLAN.md`: the status line said stage 2 had its go and its questions came first. It now says stages 1 and 2 are built and played by the owner (2026-12-18 and 2026-12-19), the three pieces the owner put before stage 3 and where each stands (proficiency built, parts and the first machine built with the second version next, elements not started), and that stages 3 to 7 each wait for their own go.
+- `docs/ROADMAP.md`: the long "Earlier" section (46 lines, saying among other things that the owner had not played stage 2) became "Built before 2026-12-20 (the record)", three dated lines with the owner's quotes in them, and "Still open from earlier", five numbered points. The stage table, the rough edges of stage 1 and the small things to come back to are kept as they were, with stage 2's row marked built. "Now" is dated 2026-12-21 and says tasks 14 to 25 are done and wait for Fable's review.
+- Also: `docs/HANDOFF_TASKS.md` Part 1 says the set is done; the "where things stand" line in `CLAUDE.md` says the same.
+
+**How nothing was lost:** before cutting, every quote and fact of the old section was searched for in `docs/DECISIONS.md`, `docs/CHECKLIST.md`, `IDEAS_6.md`, `docs/V3_PLAN.md` and `docs/HOW_IT_WORKS.md`. Every owner quote ("Sure", "Kinda B", "A ... we do it sooner than later", "borderlands style", the puzzle rooms' "A) but throw in extra stuff...", "A" for elder blood, "much bigger and more interesting... like 70% of the way there", "Bosses felt way better!", "A reason to be a floor other than clearing it", "can come in limited form throughout", "still a bit broken", "could be a bit harder") is still in the roadmap, and every open question is in "Still open from earlier". What was found **only** in the roadmap is kept there word for word: the held dash that charges, the balance rule to confirm, the ranged weapons' own part names, the areas of a floor not being saved, and the automated player heading only for the sealed chamber. What was cut is the step-by-step status of stage 2 while it was being built (which questions were being asked, what was built so far): the answers are in `docs/DECISIONS.md` (the blood potions' answers at lines 229 to 251, stage 2's questions 4 to 6, the test rules' "Kinda B") and what was built is in `docs/CHECKLIST.md`.
+
+**Checked:** 191 tests, build, browser check passed (world 241827123: spiders, swamp, demons, undead, spire); no game change.
+
+**Not checked:** that the owner reads the new record the same way (a judgment). `CLAUDE.md` says the small things to come back to are "at the top" of the roadmap; they are in the section after "Now", as before.

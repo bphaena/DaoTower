@@ -32,11 +32,7 @@ The first thirteen are done (2026-12-20); each is written up in `docs/REVIEW_LOG
 - Do not start Part 2 or Part 3. Do not release to the main link.
 - When all are done or skipped, finish with one plain-language summary for the owner: what each task changed, what was skipped and why, and what you did not check.
 
-### The bugs
-
-### Housekeeping (no change to the game at all)
-
-25. **Tidy two out-of-date documents.** `docs/V3_PLAN.md` still opens by saying stage 2 has its go and its questions come first: stage 2 is built and played. `docs/ROADMAP.md` carries a long "Earlier" section that says the owner has not played stage 2. Bring both status lines up to date and cut the "Earlier" section down to a short record of what was built when (keep every owner quote and every open question; lose nothing that is not written elsewhere: check `docs/CHECKLIST.md` and `docs/DECISIONS.md` before deleting a line).
+**All twelve were done on 2026-12-21 (Opus), each committed and pushed on its own, and are on the beta.** Each is written up in `docs/REVIEW_LOG.md` (what was wrong, what changed, the test seen failing first, what was not checked), ready for Fable's review.
 
 (Kept back from this set, for Fable: the review's bug 5, the machine's screen, is the first step of Part 3. Moving the HUD and camera drawing out of `GameScene.ts` is on the roadmap after this set.)
 
