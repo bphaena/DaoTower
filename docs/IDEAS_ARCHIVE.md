@@ -915,3 +915,11 @@ Shown the reading of N68 with three first guesses (what the timed press is; a mi
 - (Fable's note. Not built. What this changes in N68's reading: a missed press stuns you and does not use up a push; the two pushes come back only when strain has fully recovered, not merely fallen under max; at 1 health the next push kills; each stun shows a warning. Parries cost strain. Rest times stay, and shrink with skill proficiency until a skill has none and only the strain bar limits it.)
 - (Fable's note, a sentence read with doubt: "a SUPER powerful attack and require 2 QTEs and still stun you for the first 2 seconds" is read as: a super powerful attack pushed past max needs both timed presses, one after the other, and stuns you for 2 seconds even when both are passed. To be shown to the owner as the reading.)
 - (Fable's note, not resolved: "skill proficiency" for each skill was parked by the brief of N67 until the overworld has started. Proficiency today is by kind of weapon, and robe and boot arts have none. Which one shrinks rest times in this push is asked next.)
+
+## N70. Which proficiency shrinks rest times in this push: "A" (2026-12-21)
+
+Asked which proficiency shrinks rest times now (A each skill gets its own practice level now, used only for its rest time, with lowering strain, boosting stats and carrying over between lives all still parked; B today's proficiency by kind of weapon does it, and arts keep fixed rest times; C rest times stay fixed in this push), the owner:
+
+> A
+
+- (Fable's note. Not built. So one part of the parked "per-skill proficiency" comes into step 1: a practice level for every skill and art, which shortens that skill's rest time and does nothing else yet. The owner was also shown the doubtful reading of N69's sentence about a super powerful attack, and did not correct it; that is not the same as confirming it.)
