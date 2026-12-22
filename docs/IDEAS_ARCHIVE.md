@@ -753,3 +753,11 @@ The owner, after being shown TO PACK and DROP on the pause screen:
 > * Sooner than later need wiki and guides for testers
 
 - (Fable's note. Nothing built from this. "That looks fine" was read as: dropping and packing from the pause screen is enough for now, with no key for it during play. Whether the wiki is a page outside the game, the in-game Book of the Dao (N35), or both has not been asked. The updated plan had not arrived when this was written: the order of work in N57 stands until it does.)
+
+## N66. The testers' guide: "make A for now" (2026-12-21)
+
+Asked what to do while the plan is updated (A a testers' guide for what is on the beta now, B start step 6, C wait), the owner:
+
+> Yeah make A for now. Make it easily navigable and pretty to look at (or at least cool!) but not an eye strain or too much.
+
+- (Fable's note. Built the same day: `public/guide/index.html`, served beside each build of the game, the beta's at `/DaoTower/beta/guide/`. The wiki of N65 is not built, and whether it is this page grown larger or the in-game Book of the Dao has still not been asked.)

@@ -88,6 +88,7 @@ const betaCard = card('beta', `${SITE}beta/`, `built ${stamp}`, 'Beta', 'The new
 const html = page('DAO! SPIRIT! TOWER! - versions', `<p class="sub">Pick a version to play.</p>
 ${released ? card('main', SITE, `currently ${released.id}`, 'Main game', 'The link to share. It only changes when a new update is released.') : '<p class="sub">No version has been released yet.</p>'}
 ${betaCard}
+${existsSync(join(out, 'beta', 'guide', 'index.html')) ? card('', `${SITE}beta/guide/`, 'for testers', "Testers' guide", 'How to play the beta, what is new in it, and what to look for.') : ''}
 ${versions.length ? '<h2>OLD VERSIONS (these never change)</h2>' : ''}
 ${versions.map((v) => card('', `${SITE}${v.id}/`, `${v.id} - ${v.date}`, v.name, v.notes)).join('\n')}`);
 // nothing released yet: the main link explains that and points at the beta

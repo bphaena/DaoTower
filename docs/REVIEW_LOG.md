@@ -900,3 +900,26 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - Robes and boots cannot be taken off or dropped, and there is no pack for them. The owner spoke of weapons.
 - On Hard, a weapon you drop yourself is an ordinary thing on the ground: it is not marked as yours, as gear left by a death is.
 - Not tested with two players.
+
+## A testers' guide beside the game (2026-12-21, Fable)
+
+**Asked for by the owner** (archive N65, N66): "Sooner than later need wiki and guides for testers", then "Yeah make A for now. Make it easily navigable and pretty to look at (or at least cool!) but not an eye strain or too much."
+
+**What changed.** No rule and no screen of the game.
+
+- `public/guide/index.html` (new): one page, no outside fonts, scripts or requests. Eighteen sections: start here, new on the beta, controls and the screen, fighting, weapons, the slot machine, pack and spares, robes and boots, monster blood, the town, a tower floor, the five lands, death, ascension, tester's tools, things to try, sending feedback, known rough edges. Every key and number was taken from `docs/HOW_IT_WORKS.md` and `CONTROLS` in `src/game/TitleScene.ts`.
+- `public/guide/img/` (new): six pictures copied from `scripts/shots/` after the whole browser check of the same day (world seed 114441123).
+- Vite copies `public/` into every build, so the guide is served at `<the game>/guide/`: the beta's at `/DaoTower/beta/guide/`. Its link to the game is `../`, so it works beside any build.
+- `scripts/build-site.mjs`: the versions page gets a "Testers' guide" card when the beta has one.
+- `scripts/guide-check.mjs` and `npm run check:guide` (new): opens the guide in a browser and checks its links, pictures, side list, ticks, light/dark switch and a phone-wide screen; pictures in `scripts/shots/guide-*.png`.
+
+**How it was checked.** `npm run check:guide` passed against the file, and against the built game served by `vite preview` (the guide at `/DaoTower/guide/`, its pictures and its link back to the game all answered). The pictures of the page were looked at, dark and light, at 1280 and at 390 wide; two flaws seen there were fixed (number markers lying on the words they point at; a glow with a hard edge). `npm run build` and `npm test` passed.
+
+**What was not checked, and what is rough.**
+
+- The whole browser check of the game was not run again: nothing in `src/` changed.
+- Only one browser (Edge) looked at the page. No real phone.
+- **The guide goes out of date by itself.** Nothing ties its words to the game's numbers. It says "beta of 21 December 2026" in two places. Whoever changes what a tester sees must change the guide too (`CLAUDE.md`, "Documents to keep current").
+- The pictures are copies. The first one of the screen shows a test character with 100000 health, which the caption says.
+- The feedback box in the game is still off, so the guide can only say "tell the person who gave you the link".
+- The main game's link has no guide until a version with `public/guide/` is released.

@@ -1,0 +1,926 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testers' guide - DAO! SPIRIT! TOWER!</title>
+<meta name="description" content="How to play and test the beta of DAO! SPIRIT! TOWER!">
+<link rel="icon" href="data:,">
+<script>
+// pick the theme before the page is drawn, so it never flashes the wrong one
+(function () {
+  var t = null;
+  try { t = localStorage.getItem('dst-guide-theme'); } catch (e) { /* no storage: fine */ }
+  if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+<style>
+:root {
+  --bg: #13111a; --bg2: #191622; --panel: #1d1a28; --line: #2f2a40;
+  --text: #dcd6e8; --soft: #a8a0bb; --faint: #7d7591;
+  --gold: #e3bf68; --teal: #74d2c6; --rose: #e796c8; --red: #ec8479; --green: #8fd18a;
+  --kbd: #272334; --kbd-edge: #0c0a12; --glow: rgba(227, 191, 104, .10);
+  --roof: #9a4640; --tower: #262231; --shot-edge: #3a3350;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+}
+[data-theme="light"] {
+  --bg: #f3eee2; --bg2: #ebe4d4; --panel: #faf7f0; --line: #d8cdb7;
+  --text: #2a2632; --soft: #5a5368; --faint: #7f778c;
+  --gold: #87590a; --teal: #0c6a62; --rose: #9c2d70; --red: #ad362c; --green: #2c7433;
+  --kbd: #fffdf8; --kbd-edge: #c9bea8; --glow: rgba(135, 89, 10, .08);
+  --roof: #a8483f; --tower: #e2d9c6; --shot-edge: #b9ad94;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 24px; -webkit-text-size-adjust: 100%; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16.5px/1.65 var(--sans); }
+a { color: var(--teal); text-underline-offset: 3px; }
+a:hover { color: var(--gold); }
+:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 3px; }
+.skip { position: absolute; left: -999px; top: 0; background: var(--panel); padding: 8px 12px; z-index: 30; }
+.skip:focus { left: 8px; top: 8px; }
+
+/* ---------- the side list ---------- */
+.side {
+  position: fixed; inset: 0 auto 0 0; width: 272px; overflow-y: auto; z-index: 20;
+  background: var(--bg2); border-right: 1px solid var(--line); padding: 22px 18px 28px;
+}
+.brand { font: 700 15px/1.25 var(--serif); letter-spacing: 1.5px; color: var(--gold); text-decoration: none; display: block; }
+.brand small { display: block; font: 12.5px var(--sans); letter-spacing: .3px; color: var(--soft); margin-top: 4px; }
+.play {
+  display: block; margin: 16px 0 6px; padding: 9px 12px; text-align: center; text-decoration: none; font-weight: 600;
+  color: var(--bg); background: var(--gold); border-radius: 6px;
+}
+.play:hover { color: var(--bg); filter: brightness(1.08); }
+.side h2 { font: 600 11px var(--sans); letter-spacing: 1.6px; text-transform: uppercase; color: var(--faint); margin: 20px 0 6px 10px; }
+.side ol { list-style: none; margin: 0; padding: 0; }
+.side li a {
+  display: flex; gap: 10px; align-items: baseline; padding: 5px 10px; border-radius: 6px; border-left: 2px solid transparent;
+  color: var(--soft); text-decoration: none; font-size: 14.5px; line-height: 1.35;
+}
+.side li a .n { font: 11px var(--mono); color: var(--faint); min-width: 16px; }
+.side li a:hover { color: var(--text); background: var(--panel); }
+.side li a.on { color: var(--text); background: var(--panel); border-left-color: var(--gold); }
+.side li a.on .n { color: var(--gold); }
+.tag { font: 700 10px var(--sans); letter-spacing: 1px; color: var(--rose); border: 1px solid currentColor; border-radius: 3px; padding: 0 4px; margin-left: 6px; vertical-align: 2px; }
+.theme {
+  margin: 22px 0 0 10px; padding: 6px 12px; font: 13px var(--sans); cursor: pointer;
+  color: var(--soft); background: transparent; border: 1px solid var(--line); border-radius: 6px;
+}
+.theme:hover { color: var(--text); border-color: var(--faint); }
+
+/* ---------- the small-screen bar ---------- */
+.bar { display: none; }
+.shade { display: none; }
+
+/* ---------- the page ---------- */
+main { margin-left: 272px; padding: 0 28px 90px; }
+.col { max-width: 780px; margin: 0 auto; }
+.hero { position: relative; padding: 54px 0 30px; display: flex; gap: 24px; align-items: flex-end; justify-content: space-between; }
+.hero::before { content: ""; position: absolute; inset: 0 0 auto; height: 300px; pointer-events: none; background: radial-gradient(closest-side, var(--glow), transparent) 70% -130px / 560px 400px no-repeat; }
+.hero > * { position: relative; }
+.eyebrow { font: 600 12px var(--sans); letter-spacing: 1.8px; text-transform: uppercase; color: var(--faint); margin: 0 0 10px; }
+h1 { font: 700 clamp(30px, 5vw, 46px)/1.08 var(--serif); letter-spacing: 1px; margin: 0 0 14px; color: var(--gold); }
+h1 span { display: block; }
+.lede { font-size: 18px; color: var(--soft); margin: 0 0 20px; max-width: 34em; }
+.btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn { display: inline-block; padding: 9px 18px; border-radius: 6px; text-decoration: none; font-weight: 600; border: 1px solid var(--line); color: var(--text); }
+.btn:hover { border-color: var(--gold); color: var(--text); }
+.btn.go { background: var(--gold); border-color: var(--gold); color: var(--bg); }
+.btn.go:hover { filter: brightness(1.08); color: var(--bg); }
+.pagoda { width: 118px; flex: none; margin-bottom: 4px; }
+
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 10px 0 8px; }
+.card { display: block; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; text-decoration: none; color: var(--text); }
+.card b { display: block; font: 700 16.5px var(--serif); color: var(--gold); margin-bottom: 2px; }
+.card span { font-size: 14px; color: var(--soft); line-height: 1.4; display: block; }
+.card:hover { border-color: var(--gold); color: var(--text); }
+
+section { padding-top: 46px; scroll-margin-top: 8px; }
+h2.t { font: 700 28px/1.2 var(--serif); margin: 0 0 6px; padding-bottom: 12px; border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 14px; }
+h2.t .n { font: 13px var(--mono); color: var(--gold); letter-spacing: 1px; }
+h3 { font: 700 19px/1.3 var(--serif); margin: 30px 0 6px; color: var(--text); }
+p { margin: 12px 0; }
+ul, ol { padding-left: 22px; margin: 12px 0; }
+li { margin: 5px 0; }
+li::marker { color: var(--faint); }
+strong { color: var(--text); font-weight: 650; }
+.soft { color: var(--soft); }
+
+kbd {
+  display: inline-block; min-width: 1.7em; padding: 1px 7px; text-align: center; white-space: nowrap;
+  font: 600 13px/1.5 var(--mono); color: var(--text);
+  background: var(--kbd); border: 1px solid var(--line); border-bottom: 3px solid var(--kbd-edge); border-radius: 5px;
+}
+.ui { font: 600 13px var(--mono); letter-spacing: .4px; color: var(--gold); white-space: nowrap; }
+
+.wrap { overflow-x: auto; margin: 14px 0; border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 13px; border-bottom: 1px solid var(--line); }
+th { font: 600 11.5px var(--sans); letter-spacing: 1.2px; text-transform: uppercase; color: var(--faint); background: var(--bg2); }
+tr:last-child td { border-bottom: 0; }
+td:first-child { white-space: nowrap; }
+td.w { white-space: normal; }
+tr.grp td { background: var(--bg2); font: 600 11.5px var(--sans); letter-spacing: 1.2px; text-transform: uppercase; color: var(--gold); padding: 7px 13px; }
+
+.note { margin: 18px 0; padding: 12px 16px; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--teal); border-radius: 0 8px 8px 0; }
+.note.warn { border-left-color: var(--red); }
+.note.tip { border-left-color: var(--gold); }
+.note > :first-child { margin-top: 0; } .note > :last-child { margin-bottom: 0; }
+.note b.h { display: block; font: 600 11.5px var(--sans); letter-spacing: 1.4px; text-transform: uppercase; color: var(--teal); margin-bottom: 2px; }
+.note.warn b.h { color: var(--red); } .note.tip b.h { color: var(--gold); }
+
+details { margin: 14px 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+summary { cursor: pointer; padding: 10px 14px; font-weight: 600; color: var(--soft); }
+summary:hover { color: var(--text); }
+details[open] summary { border-bottom: 1px solid var(--line); color: var(--text); }
+details > .in { padding: 4px 14px 10px; }
+details .wrap { border: 0; margin: 0; }
+
+figure { margin: 20px 0; }
+.shot { position: relative; display: block; border: 1px solid var(--shot-edge); border-radius: 8px; overflow: hidden; background: #0b0710; line-height: 0; }
+.shot img { width: 100%; height: auto; display: block; }
+.crop { aspect-ratio: 16 / 10; background-repeat: no-repeat; background-size: 222% auto; background-position: 100% 0; }
+figcaption { font-size: 14px; color: var(--soft); margin-top: 8px; line-height: 1.5; }
+.pin {
+  position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; line-height: 24px; text-align: center;
+  font: 700 13px/24px var(--sans); color: #13111a; background: #e3bf68; border: 1px solid #13111a; box-shadow: 0 0 0 3px rgba(19, 17, 26, .55);
+}
+.legend { list-style: none; padding: 0; counter-reset: pin; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; }
+.legend li { counter-increment: pin; padding-left: 34px; position: relative; margin: 0; font-size: 15px; }
+.legend li::before {
+  content: counter(pin); position: absolute; left: 0; top: 2px; width: 22px; height: 22px; border-radius: 50%; text-align: center;
+  font: 700 12px/22px var(--sans); color: var(--bg); background: var(--gold);
+}
+
+.steps { counter-reset: step; list-style: none; padding: 0; }
+.steps > li { counter-increment: step; position: relative; padding: 2px 0 2px 46px; margin: 12px 0; }
+.steps > li::before {
+  content: counter(step); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; text-align: center;
+  font: 700 15px/28px var(--serif); color: var(--gold); border: 1px solid var(--gold);
+}
+
+.ladder { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; padding: 0; list-style: none; }
+.ladder li { margin: 0; padding: 5px 11px; border-radius: 5px; font: 700 13.5px var(--sans); border: 1px solid transparent; }
+.ladder li small { font-weight: 500; opacity: .8; margin-left: 5px; }
+.r0 { background: #9a9a9a; color: #141414; } .r1 { background: #4a8cff; color: #04132e; }
+.r2 { background: #ff9a2e; color: #2a1400; } .r3 { background: #ff5a55; color: #2a0504; }
+.r4 { background: #ffd23e; color: #2a2000; } .r5 { background: #ffffff; color: #2a2410; border-color: #e8d48c !important; box-shadow: 0 0 9px rgba(255, 232, 150, .55); }
+.r6 { background: #2ee6d6; color: #04302c; box-shadow: 0 0 9px rgba(46, 230, 214, .4); }
+.r7 { background: #1a1022; color: #d2b6ff; border-color: #8a4dff !important; box-shadow: 0 0 9px rgba(138, 77, 255, .5); }
+
+.try { list-style: none; padding: 0; }
+.try li { margin: 0; border-bottom: 1px solid var(--line); }
+.try label { display: flex; gap: 12px; padding: 10px 4px; cursor: pointer; align-items: flex-start; }
+.try input { width: 18px; height: 18px; margin: 4px 0 0; accent-color: var(--gold); flex: none; }
+.try input:checked + span { color: var(--faint); text-decoration: line-through; }
+.count { font: 13px var(--mono); color: var(--soft); }
+
+footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 14px; color: var(--faint); }
+
+/* ---------- small screens ---------- */
+@media (max-width: 980px) {
+  .bar {
+    display: flex; position: sticky; top: 0; z-index: 15; align-items: center; gap: 10px; padding: 9px 14px;
+    background: var(--bg2); border-bottom: 1px solid var(--line);
+  }
+  .bar b { font: 700 14px var(--serif); letter-spacing: 1px; color: var(--gold); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar button, .bar a { font: 600 13.5px var(--sans); padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--text); text-decoration: none; cursor: pointer; }
+  .side { transform: translateX(-100%); transition: transform .18s ease; width: min(300px, 86vw); }
+  body.open .side { transform: none; box-shadow: 0 0 40px rgba(0, 0, 0, .5); }
+  body.open .shade { display: block; position: fixed; inset: 0; z-index: 18; background: rgba(0, 0, 0, .45); }
+  main { margin-left: 0; padding: 0 18px 80px; }
+  html { scroll-padding-top: 64px; }
+  section { scroll-margin-top: 56px; }
+  .hero { padding-top: 34px; }
+  .hero::before { inset: 0 -18px auto; background-position: 60% -150px; background-size: 440px 380px; }
+  .cards { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) {
+  body { font-size: 16px; }
+  .pagoda { display: none; }
+  .cards, .legend { grid-template-columns: 1fr; }
+  h2.t { font-size: 24px; }
+  .pin { width: 20px; height: 20px; margin: -10px 0 0 -10px; font-size: 11px; line-height: 18px; }
+  th, td { padding: 8px 10px; }
+  td:first-child { white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) { .side { transition: none; } }
+@media print { .side, .bar, .theme { display: none; } main { margin: 0; } details { border: 0; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#top">Skip to the guide</a>
+
+<div class="bar">
+  <button type="button" id="menu" aria-controls="side" aria-expanded="false">Contents</button>
+  <b>DAO! SPIRIT! TOWER!</b>
+  <a href="../">Play</a>
+</div>
+<div class="shade" id="shade"></div>
+
+<nav class="side" id="side" aria-label="Contents">
+  <a class="brand" href="#top">DAO! SPIRIT! TOWER!<small>Testers' guide for the beta</small></a>
+  <a class="play" href="../">Play the beta</a>
+
+  <h2>Begin</h2>
+  <ol>
+    <li><a href="#start"><span class="n">1</span>Start here</a></li>
+    <li><a href="#new"><span class="n">2</span>New on the beta</a></li>
+    <li><a href="#controls"><span class="n">3</span>Controls and the screen</a></li>
+  </ol>
+  <h2>Playing</h2>
+  <ol>
+    <li><a href="#fighting"><span class="n">4</span>Fighting</a></li>
+    <li><a href="#weapons"><span class="n">5</span>Weapons</a></li>
+    <li><a href="#machine"><span class="n">6</span><span>The slot machine<span class="tag">NEW</span></span></a></li>
+    <li><a href="#pack"><span class="n">7</span>Pack, spares and belt</a></li>
+    <li><a href="#armour"><span class="n">8</span>Robes and boots</a></li>
+    <li><a href="#blood"><span class="n">9</span>Monster blood</a></li>
+  </ol>
+  <h2>The world</h2>
+  <ol>
+    <li><a href="#town"><span class="n">10</span>The town</a></li>
+    <li><a href="#floor"><span class="n">11</span>A tower floor</a></li>
+    <li><a href="#lands"><span class="n">12</span>The five lands</a></li>
+    <li><a href="#death"><span class="n">13</span>Death</a></li>
+    <li><a href="#ascend"><span class="n">14</span>Ascension</a></li>
+  </ol>
+  <h2>Testing</h2>
+  <ol>
+    <li><a href="#tools"><span class="n">15</span>Tester's tools</a></li>
+    <li><a href="#try"><span class="n">16</span>Things to try</a></li>
+    <li><a href="#report"><span class="n">17</span>Sending feedback</a></li>
+    <li><a href="#known"><span class="n">18</span>Known rough edges</a></li>
+  </ol>
+  <button type="button" class="theme" id="theme">Light page</button>
+</nav>
+
+<main id="top">
+<div class="col">
+
+<header class="hero">
+  <div>
+    <p class="eyebrow">Testers' guide &middot; beta of 21 December 2026</p>
+    <h1><span>DAO!</span><span>SPIRIT!</span><span>TOWER!</span></h1>
+    <p class="lede">Climb a tower of five lands, forge your weapons at a slot machine, and ascend. This guide shows how to play the beta, what is new in it, and what to look for while you test.</p>
+    <div class="btns">
+      <a class="btn go" href="../">Play the beta</a>
+      <a class="btn" href="#try">Things to try</a>
+      <a class="btn" href="/DaoTower/versions/">All versions</a>
+    </div>
+  </div>
+  <svg class="pagoda" viewBox="0 0 120 196" aria-hidden="true">
+    <line x1="60" y1="4" x2="60" y2="30" stroke="var(--gold)" stroke-width="2"/>
+    <circle cx="60" cy="6" r="3" fill="var(--gold)"/>
+    <g fill="var(--tower)" stroke="var(--line)">
+      <rect x="45" y="38" width="30" height="20"/><rect x="38" y="70" width="44" height="20"/>
+      <rect x="31" y="102" width="58" height="20"/><rect x="24" y="134" width="72" height="20"/>
+      <rect x="17" y="166" width="86" height="24"/>
+    </g>
+    <g fill="var(--roof)">
+      <path d="M30 39 Q41 36 44 28 H76 Q79 36 90 39 Z"/><path d="M23 71 Q34 68 37 60 H83 Q86 68 97 71 Z"/>
+      <path d="M16 103 Q27 100 30 92 H90 Q93 100 104 103 Z"/><path d="M9 135 Q20 132 23 124 H97 Q100 132 111 135 Z"/>
+      <path d="M2 167 Q13 164 16 156 H104 Q107 164 118 167 Z"/>
+    </g>
+    <g fill="var(--gold)">
+      <rect x="57" y="44" width="6" height="8"/>
+      <rect x="47" y="76" width="6" height="8"/><rect x="67" y="76" width="6" height="8"/>
+      <rect x="41" y="108" width="6" height="8"/><rect x="57" y="108" width="6" height="8"/><rect x="73" y="108" width="6" height="8"/>
+      <rect x="34" y="140" width="6" height="8"/><rect x="80" y="140" width="6" height="8"/>
+      <rect x="27" y="173" width="6" height="8"/><rect x="87" y="173" width="6" height="8"/>
+    </g>
+    <rect x="51" y="140" width="18" height="14" fill="var(--bg)"/>
+    <rect x="51" y="170" width="18" height="20" fill="var(--teal)" opacity=".75"/>
+    <line x1="4" y1="191" x2="116" y2="191" stroke="var(--line)" stroke-width="2"/>
+  </svg>
+</header>
+
+<div class="cards">
+  <a class="card" href="#start"><b>First ten minutes</b><span>From the title screen to your first floor.</span></a>
+  <a class="card" href="#controls"><b>Controls</b><span>Every key, and how to read the screen.</span></a>
+  <a class="card" href="#machine"><b>The slot machine</b><span>The newest part, and the one to test most.</span></a>
+  <a class="card" href="#pack"><b>Pack and spares</b><span>Carrying, dropping and swapping weapons.</span></a>
+  <a class="card" href="#tools"><b>Tester's tools</b><span>God mode, loot switches and world seeds.</span></a>
+  <a class="card" href="#report"><b>Sending feedback</b><span>What to write down when something is off.</span></a>
+</div>
+
+<!-- ================================================================ -->
+<section id="start">
+<h2 class="t"><span class="n">01</span>Start here</h2>
+<p>You are a cultivator. Each life you climb a tower of five lands, one floor at a time, and kill the ruler at the top of each land. After the fifth ruler you ascend, and your next life starts a little stronger.</p>
+
+<h3>Your first ten minutes</h3>
+<ol class="steps">
+  <li><strong>Open the beta.</strong> The top right of the title screen says <span class="ui">BETA test build</span> and the time it was built. That time is how you know which build you are on.</li>
+  <li><strong>Click <span class="ui">NEW GAME</span>.</strong> Choose what death costs (pick <span class="ui">NORMAL</span> the first time), then choose how you look.</li>
+  <li><strong>You wake in the town.</strong> It is safe. Walk north to the tower gate and press <kbd>E</kbd>.</li>
+  <li><strong>On each floor, find the sealed chamber.</strong> Step in, beat its guardian, and take the portal up. The top right of the screen always says what the goal is, with the map under it.</li>
+  <li><strong>The last floor of a land is its ruler.</strong> Beat the ruler and you are back in town, one year later, with better things in the shop.</li>
+</ol>
+
+<figure>
+  <span class="shot"><img src="img/town.png" width="1280" height="720" alt="The town: the healer on the left, the workbench, the tower gate at the top, the shop on the right." loading="lazy"></span>
+  <figcaption>The town, where every life begins. The tower gate is at the top.</figcaption>
+</figure>
+
+<div class="note">
+  <b class="h">Good to know</b>
+  <ul>
+    <li>The game saves by itself, in this browser. The beta has a save of its own, apart from the main game.</li>
+    <li>Refresh the page to get the newest build.</li>
+    <li>Clearing the browser's site data deletes your save.</li>
+    <li>Once you enter a land you cannot go back to town until its ruler is dead. Heal, repair and shop first.</li>
+  </ul>
+</div>
+</section>
+
+<!-- ================================================================ -->
+<section id="new">
+<h2 class="t"><span class="n">02</span>New on the beta</h2>
+<p>The main game is version 2.1. The beta has everything below on top of it, newest first. The first four are what most needs playing.</p>
+<ul>
+  <li><strong>Dropping and packing weapons.</strong> Buttons over each weapon on the pause screen. See <a href="#pack">Pack, spares and belt</a>.</li>
+  <li><strong>The slot machine, second version.</strong> Free first pulls, pulls that wear the weapon, a heat bar, the True Fire, and small reels for traits. See <a href="#machine">The slot machine</a>.</li>
+  <li><strong>Spare weapons.</strong> Six fit in your pack. You can feed them to the machine.</li>
+  <li><strong>Loot spreads out</strong> on the ground, so you can pick up the one thing you want.</li>
+  <li><strong>Weapons made of three parts</strong>, each with a rarity of its own.</li>
+  <li><strong>Practice.</strong> Using a kind of weapon opens its skill on <kbd>C</kbd>.</li>
+  <li><strong>Awareness</strong> (hold <kbd>Z</kbd>), fruit you can see on trees, and rich guarded ground.</li>
+  <li><strong>Much bigger floors</strong> with areas to clear, vaults, hidden markets, puzzle rooms, things to gather, a workbench, a belt, monster blood, and a way back down.</li>
+</ul>
+</section>
+
+<!-- ================================================================ -->
+<section id="controls">
+<h2 class="t"><span class="n">03</span>Controls and the screen</h2>
+<p>Keyboard and mouse. The same list is in the game: pause, then the <span class="ui">CONTROLS</span> tab.</p>
+<div class="wrap"><table>
+  <tr class="grp"><td colspan="2">Moving and fighting</td></tr>
+  <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td><td class="w">Move</td></tr>
+  <tr><td>Mouse</td><td class="w">Aim</td></tr>
+  <tr><td>Left click</td><td class="w">Attack. Hold to keep shooting or to keep cutting with daggers. A sword, saber or spear swings once for each press.</td></tr>
+  <tr><td>Right click or <kbd>F</kbd></td><td class="w">Kick</td></tr>
+  <tr><td><kbd>Shift</kbd></td><td class="w">Dash. You cannot be hurt in the middle of a dash.</td></tr>
+  <tr><td><kbd>Space</kbd></td><td class="w">Parry. Press just before a hit lands.</td></tr>
+  <tr><td><kbd>R</kbd></td><td class="w">Recharge qi (ranged weapons)</td></tr>
+  <tr><td><kbd>Q</kbd></td><td class="w">Switch to your other weapon. An empty slot is your fists.</td></tr>
+  <tr><td><kbd>C</kbd></td><td class="w">Your weapon's skill, once your proficiency with its kind is 3</td></tr>
+  <tr><td><kbd>G</kbd></td><td class="w">Your robe's art, if it has one</td></tr>
+  <tr><td><kbd>V</kbd></td><td class="w">Transform, once you are a true monster</td></tr>
+  <tr class="grp"><td colspan="2">Things and places</td></tr>
+  <tr><td><kbd>E</kbd></td><td class="w">Use, talk, pick up, open a chest, close a menu</td></tr>
+  <tr><td><kbd>E</kbd> with both hands full</td><td class="w">On a weapon on the ground: a tap puts it in your pack, holding <kbd>E</kbd> swaps it into your hand</td></tr>
+  <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td class="w">Eat or drink what is in that place on your belt</td></tr>
+  <tr><td><kbd>Z</kbd> (hold)</td><td class="w">Awareness: stand still and the view pulls out so you see further. It grows with your level.</td></tr>
+  <tr class="grp"><td colspan="2">Screens</td></tr>
+  <tr><td><kbd>Esc</kbd>, <kbd>P</kbd> or <kbd>Tab</kbd></td><td class="w">Pause, and see everything you carry and wear. <kbd>C</kbd> there switches tabs.</td></tr>
+  <tr><td><kbd>M</kbd></td><td class="w">Sound on or off</td></tr>
+</table></div>
+<p class="soft">In menus, the number keys and <kbd>F</kbd> pick the options shown in [brackets]. The mouse works too.</p>
+
+<h3>Reading the screen</h3>
+<figure>
+  <span class="shot">
+    <img src="img/screen.png" width="1280" height="720" alt="The game during a fight, with the six parts of the screen numbered." loading="lazy">
+    <span class="pin" style="left:27%;top:6.5%">1</span>
+    <span class="pin" style="left:80%;top:5%">2</span>
+    <span class="pin" style="left:76%;top:30%">3</span>
+    <span class="pin" style="left:5%;top:80%">4</span>
+    <span class="pin" style="left:31%;top:95%">5</span>
+    <span class="pin" style="left:83%;top:90%">6</span>
+  </span>
+  <figcaption>A fight on the first floor of the Silk Deeps. (This picture is from a test character, which is why the health is so high.)</figcaption>
+</figure>
+<ol class="legend">
+  <li><strong>You.</strong> Health, experience, realm and level, gems, robe and boots.</li>
+  <li><strong>The floor.</strong> Its name, the year, the goal, and what this land's enemies do.</li>
+  <li><strong>The map</strong>, with hints under it.</li>
+  <li><strong>The weapon in your hands.</strong> The three small bars are its parts. Then qi, durability, and your second slot.</li>
+  <li><strong>What is ready.</strong> Your practice with this weapon, its skill, and bars for dash, parry, kick and your robe's art.</li>
+  <li><strong>The belt.</strong> Keys 1, 2 and 3.</li>
+</ol>
+</section>
+
+<!-- ================================================================ -->
+<section id="fighting">
+<h2 class="t"><span class="n">04</span>Fighting</h2>
+<ul>
+  <li><strong>Dash</strong> (<kbd>Shift</kbd>) through danger. It is ready again in under a second.</li>
+  <li><strong>Parry</strong> (<kbd>Space</kbd>) just before a hit lands. A caught shot flies back at whoever fired it. A parried melee attacker is hurt, stunned, and takes half again as much damage while stunned.</li>
+  <li><strong>The parry chain.</strong> Each parry in a row makes the next one hit harder, from x1 up to x3. Missing a parry, or going 6 seconds without one, puts it back to x1.</li>
+  <li><strong>Purple attacks cannot be parried.</strong> Dash out of them.</li>
+  <li><strong>Kick</strong> (right click or <kbd>F</kbd>) to shove and briefly stun. A kick also shakes fruit out of trees and pushes puzzle stones.</li>
+  <li><strong>Ranged weapons use qi.</strong> Press <kbd>R</kbd> to recharge. With no spare qi left you can still recharge, three times slower.</li>
+  <li><strong>Blades use no qi.</strong> A sword, saber or spear swings once for each press and holds you still for a moment. Daggers cut for as long as you hold the button, on a stamina bar: empty it and you are <span class="ui">WINDED</span> until half is back.</li>
+  <li><strong>A swing can cut enemy shots out of the air.</strong> Heavier and rarer blades cut more.</li>
+  <li><strong>Riposte.</strong> Start a swing just as an enemy's melee blow lands and the blow is turned aside.</li>
+  <li><strong>Momentum.</strong> Every kill heals you a little and makes you faster for a few seconds. It stacks three times.</li>
+  <li><strong>Levelling up heals you fully.</strong></li>
+</ul>
+</section>
+
+<!-- ================================================================ -->
+<section id="weapons">
+<h2 class="t"><span class="n">05</span>Weapons</h2>
+<p>You hold two weapons and switch with <kbd>Q</kbd>. You start with a Grey Spirit Dart and one empty slot, which is your fists.</p>
+
+<div class="wrap"><table>
+  <tr class="grp"><td colspan="2">Ranged (use qi)</td></tr>
+  <tr><td>Spirit Dart</td><td class="w">Steady and accurate, with extra critical hits</td></tr>
+  <tr><td>Thunder Seal</td><td class="w">A slow, heavy bolt that passes through one enemy and shoves</td></tr>
+  <tr><td>Needle Storm</td><td class="w">A stream at short range that gets wilder</td></tr>
+  <tr><td>Dragon's Breath Gourd</td><td class="w">Seven embers in a cone, close up</td></tr>
+  <tr><td>Spirit Bow</td><td class="w">Three arrows a pull, long range</td></tr>
+  <tr><td>Fire Lotus</td><td class="w">Slow, and bursts where it lands</td></tr>
+  <tr><td>Flying Talismans</td><td class="w">Bounce off walls twice and pass through one enemy</td></tr>
+  <tr><td>Sword Intent</td><td class="w">Hold to charge, release a blade that goes through everything</td></tr>
+  <tr class="grp"><td colspan="2">Melee (no qi)</td></tr>
+  <tr><td>Iron Sword</td><td class="w">Quick and wide, with extra critical hits</td></tr>
+  <tr><td>Great Saber</td><td class="w">Slow and huge, and throws enemies back</td></tr>
+  <tr><td>Spear</td><td class="w">A long, narrow thrust</td></tr>
+  <tr><td>Twin Daggers</td><td class="w">Very fast and very short</td></tr>
+</table></div>
+
+<h3>Three parts</h3>
+<p>Every weapon is made of three parts, and each part has a rarity of its own. The three small bars beside a weapon's name show them, in this order:</p>
+<div class="wrap"><table>
+  <tr><th>Blade weapon</th><th>Ranged weapon</th><th>What its rarity sets</th></tr>
+  <tr><td>Blade</td><td>Core</td><td class="w">Damage</td></tr>
+  <tr><td>Hilt</td><td>Channel</td><td class="w">Speed</td></tr>
+  <tr><td>Handle</td><td>Grip</td><td class="w">Reach and knockback for a blade. Qi charge and recharge for a ranged weapon.</td></tr>
+</table></div>
+<p>The weapon's name and colour go by the average of its three parts.</p>
+
+<h3>Rarity</h3>
+<p>Lowest to highest. The number is how strong a part of that tier is beside a Grey one.</p>
+<ul class="ladder">
+  <li class="r0">Grey<small>x1</small></li><li class="r1">Blue<small>x1.15</small></li><li class="r2">Orange<small>x1.3</small></li><li class="r3">Red<small>x1.5</small></li>
+  <li class="r4">Gold<small>x1.75</small></li><li class="r5">Radiant<small>x2.05</small></li><li class="r6">Prismatic<small>x2.5</small></li><li class="r7">Dark Matter<small>x3.1</small></li>
+</ul>
+<p>Gold is the standard to aim for. Anything above it is meant to be rare. The first three floors of a world drop Orange at most, and one more tier opens every three floors.</p>
+
+<h3>Traits</h3>
+<p>A trait is a bonus that sits in a slot on one part. A part has one slot. A Radiant or Prismatic part has two, and a Dark Matter part has three. A trait has a tier of its own, which says how strong it is, and it is never a higher tier than its part.</p>
+<details>
+  <summary>All the traits</summary>
+  <div class="in"><div class="wrap"><table>
+    <tr><th>Trait</th><th>At Gold tier</th></tr>
+    <tr><td>Might</td><td class="w">+20% damage</td></tr>
+    <tr><td>Swiftness</td><td class="w">+20% attack speed</td></tr>
+    <tr><td>Insight</td><td class="w">+15% critical chance</td></tr>
+    <tr><td>Life Drain</td><td class="w">Heals a little with every hit</td></tr>
+    <tr><td>Fortune</td><td class="w">+25% gems</td></tr>
+    <tr><td>Tempered</td><td class="w">Wears out half as fast</td></tr>
+    <tr><td>Deep Well</td><td class="w">Ranged: +40% qi charge</td></tr>
+    <tr><td>Flowing Qi</td><td class="w">Ranged: recharges a quarter faster</td></tr>
+    <tr><td>Piercing</td><td class="w">Ranged: shots pass through more enemies</td></tr>
+    <tr><td>Rebound</td><td class="w">Ranged: shots bounce off walls more times</td></tr>
+    <tr><td>Long Reach</td><td class="w">Melee: +20% reach</td></tr>
+    <tr><td>Mountain Force</td><td class="w">Melee: +60% knockback</td></tr>
+    <tr><td>Split Shot</td><td class="w">Ranged, Orange and up: two more shots fly out to the sides, each at half damage</td></tr>
+    <tr><td>Double Shot</td><td class="w">Ranged, Red and up: every shot has a twin beside it, at half damage</td></tr>
+    <tr><td>Sky Piercer</td><td class="w">Gold and up: shots fly through every enemy and every wall. On a blade, every swing also fires a small beam.</td></tr>
+  </table></div>
+  <p class="soft">A lower tier gives less (a Grey trait is 40% of the Gold number) and a higher tier gives more (Dark Matter is double). From Radiant up a trait carries a grander name: Might becomes Titan Might, Sky Piercer becomes World Piercer, and so on.</p></div>
+</details>
+
+<h3>Durability</h3>
+<p>Every weapon has 100 durability and loses a little with each attack. At 0 it is broken: it still works, at half damage. The blacksmith in town repairs it.</p>
+
+<h3>Practice and skills</h3>
+<ul>
+  <li><strong>Proficiency</strong> is your skill with a kind of weapon, such as all Iron Swords. It goes from 1 to 10 and stays with you for the life.</li>
+  <li><strong>Bond</strong> is your skill with one weapon. It goes from 1 to 5 and stays with that weapon.</li>
+  <li>Both grow with every hit you land, and more with a kill. Both add a little damage.</li>
+  <li><strong>At proficiency 3 the kind's skill opens on <kbd>C</kbd>.</strong> At 6 it is ready sooner. At 10 it hits harder. A skill costs no qi.</li>
+</ul>
+<details>
+  <summary>Every weapon's skill</summary>
+  <div class="in"><div class="wrap"><table>
+    <tr><th>Weapon</th><th>Skill on C</th></tr>
+    <tr><td>Iron Sword</td><td class="w">Lunging Slash: leap forward and cut wide, twice as hard</td></tr>
+    <tr><td>Great Saber</td><td class="w">Mountain-Splitting Spin: one cut all the way around you that stuns</td></tr>
+    <tr><td>Spear</td><td class="w">Dragon Thrust: a charging thrust, twice as long and twice as hard</td></tr>
+    <tr><td>Twin Daggers</td><td class="w">Shadow Flurry: full stamina, and for 3 seconds cuts cost none</td></tr>
+    <tr><td>Spirit Dart</td><td class="w">Needle Fan: seven darts in a fan</td></tr>
+    <tr><td>Thunder Seal</td><td class="w">Heavenly Thunder: one bolt three times as strong, through everything</td></tr>
+    <tr><td>Needle Storm</td><td class="w">Needle Ring: twenty needles in every direction</td></tr>
+    <tr><td>Dragon's Breath Gourd</td><td class="w">Dragon Roar: a wide blast of twenty embers</td></tr>
+    <tr><td>Spirit Bow</td><td class="w">Arrow Rain: nine arrows in a tight fan</td></tr>
+    <tr><td>Fire Lotus</td><td class="w">Triple Lotus: three lotuses at once</td></tr>
+    <tr><td>Flying Talismans</td><td class="w">Talisman Ring: ten talismans in every direction</td></tr>
+    <tr><td>Sword Intent</td><td class="w">Instant Intent: a full blade of qi with no charging</td></tr>
+  </table></div></div>
+</details>
+</section>
+
+<!-- ================================================================ -->
+<section id="machine">
+<h2 class="t"><span class="n">06</span>The slot machine <span class="tag">NEW</span></h2>
+<p>The Furnace of Nine Fortunes is where a weapon gets better. There is a Refining Furnace in town and two or three on most tower floors. Stand at one with the weapon in your hands and press <kbd>E</kbd>.</p>
+
+<figure>
+  <a class="shot" href="img/machine.png"><img src="img/machine.png" width="1280" height="720" alt="The slot machine's screen: a heat bar on the left, three big reels for the parts with small trait reels beside each, and the feed button on the right." loading="lazy"></a>
+  <figcaption>The heat bar is on the left. Each part is a big reel with its trait reels beside it. FEED is on the right. The two pull buttons are at the bottom.</figcaption>
+</figure>
+
+<h3>A pull of the parts</h3>
+<ol class="steps">
+  <li><strong>Lock the reels you want to keep.</strong> Click a reel, or press <kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd>.</li>
+  <li><strong>Pull the rest</strong> with the big button or <kbd>F</kbd>. Each spinning part gets new numbers. A normal pull never changes a part's tier, and while the weapon holds it never makes a part worse.</li>
+  <li><strong>Each spinning reel costs gems and 5 durability.</strong> The screen says both before you pull.</li>
+</ol>
+<div class="note tip">
+  <b class="h">Free pulls</b>
+  <p>Every weapon's first pull ever is free, and so is your first pull at each machine in a life. A free pull costs no gems, wears nothing, and nothing can drop. The button says <span class="ui">FREE</span>.</p>
+</div>
+<div class="note warn">
+  <b class="h">Do not pull to zero</b>
+  <p>The pull that takes the weapon to 0 durability breaks it. Each part that was spinning may then drop a tier: 1 time in 4, or 1 time in 2 above Gold. Locked reels are safe. The screen warns you in red first. A broken weapon cannot be pulled again until the blacksmith mends it, and a pull never mends.</p>
+</div>
+
+<h3>Heat and the True Fire</h3>
+<p>Every pull heats the bar on the left. A better weapon needs more heat to fill it. The heat stays where you left it for your whole life.</p>
+<p>The hotter the furnace, the likelier a pull of the parts wakes <strong>the True Fire</strong>. The chance is written under the bar: 2% when cold, 15% just under full, and 60% at a full bar.</p>
+<figure>
+  <a class="shot" href="img/true-fire.png"><img src="img/true-fire.png" width="1280" height="720" alt="The True Fire's screen: a fate reel at the top has landed on CORE, and a tier reel is turning for the core." loading="lazy"></a>
+  <figcaption>The True Fire. The fate reel at the top picked the core. Its tier reel is still turning.</figcaption>
+</figure>
+<ul>
+  <li><strong>The fate reel</strong> says which spinning part the fire takes: one of them, or 1 time in 4 all of them.</li>
+  <li><strong>A tier reel</strong> then turns for each part taken. The part takes the tier it lands on if that is better than its own. It can rise several tiers at once, and it never falls.</li>
+  <li><strong>This is the only place parts rise.</strong> The lower the part, the likelier: Grey 90%, Blue 68%, Orange 41%, Red 21%, Gold 8%, Radiant under 3%.</li>
+  <li>Afterwards the furnace is cold again.</li>
+  <li>Lock every reel but one to aim the fire at that part.</li>
+</ul>
+<p>If every reel was spinning, the fire took them all and every part rose, it is a <strong>BREAKTHROUGH</strong>: +10% to all the weapon's numbers, and it is fully mended.</p>
+
+<h3>Feeding and leaning</h3>
+<ul>
+  <li><strong>FEED</strong> lists the spare weapons in your pack. Click one, then click it again to be sure. <strong>A fed weapon is gone for good.</strong></li>
+  <li>It heats the bar, and a better weapon heats it more.</li>
+  <li>The furnace then <strong>leans</strong> toward the tier of the weapon you fed it, until the True Fire next wakes. The tier reels land on that tier four times as often. That helps a part below that tier and hurts a part already at it or above.</li>
+</ul>
+
+<h3>A pull of the traits</h3>
+<ul>
+  <li>Every trait slot is a small reel beside its part. Click one to lock it, or use the keys from <kbd>4</kbd> up.</li>
+  <li>Pull with the second button or <kbd>G</kbd>. Each reel that is not locked comes up with a new trait, or sometimes empty.</li>
+  <li>The new trait's tier is never higher than its part.</li>
+  <li>Each spinning trait reel costs gems and 3 durability, and warms the furnace a little. The True Fire never wakes on a pull of the traits.</li>
+</ul>
+
+<h3>Robes and boots</h3>
+<p>Press <kbd>T</kbd> at a furnace for the robe or boots you are wearing. They use an older, simpler screen: pay, and the piece comes out re-rolled. You can seal the lines you want to keep, which costs more. A refining with nothing sealed also mends the piece fully.</p>
+</section>
+
+<!-- ================================================================ -->
+<section id="pack">
+<h2 class="t"><span class="n">07</span>Pack, spares and belt</h2>
+<p>Pause with <kbd>Tab</kbd>, <kbd>Esc</kbd> or <kbd>P</kbd>. The tabs are at the top right, and <kbd>C</kbd> switches between them: <span class="ui">YOUR GEAR</span>, <span class="ui">YOUR PACK</span>, <span class="ui">SPARES</span>, <span class="ui">CONTROLS</span>.</p>
+
+<figure>
+  <a class="shot" href="img/pause-gear.png"><img src="img/pause-gear.png" width="1280" height="720" alt="The pause screen on the YOUR GEAR tab, with TO PACK and DROP buttons over each of the two weapons." loading="lazy"></a>
+  <figcaption>YOUR GEAR. The buttons over each weapon are new. The world's seed is at the top left, and the test switches are in the bottom corners.</figcaption>
+</figure>
+
+<h3>Spare weapons</h3>
+<ul>
+  <li>Six spare weapons fit in your pack. You do not fight with them. They are for swapping in, and for feeding the slot machine.</li>
+  <li><strong>Picking up with both hands full:</strong> a tap of <kbd>E</kbd> puts the weapon in your pack. Holding <kbd>E</kbd> swaps it into your hand and leaves the old one on the ground.</li>
+  <li><strong>On YOUR GEAR:</strong> <span class="ui">TO PACK</span> puts a weapon you hold among the spares. <span class="ui">DROP</span> leaves it at your feet.</li>
+  <li><strong>On SPARES:</strong> <span class="ui">TO HANDS</span> puts a spare in your hands. <span class="ui">DROP</span> leaves it at your feet. Point at a spare to compare it with the weapon you hold.</li>
+</ul>
+
+<h3>Gathering</h3>
+<ul>
+  <li>Every tower floor has one thing found only there. Its gathering spots are in the floor's areas: stand at one and press <kbd>E</kbd>.</li>
+  <li>Every land has a fruit. You can see it hanging on some of the trees. Kick a tree and its fruit drops.</li>
+  <li>A second line under the <kbd>E</kbd> prompt says what the thing is for.</li>
+</ul>
+
+<h3>The belt</h3>
+<ul>
+  <li>Three places at the bottom right, on keys <kbd>1</kbd>, <kbd>2</kbd> and <kbd>3</kbd>. Something you can eat goes onto an empty place by itself.</li>
+  <li>To move it, open <span class="ui">YOUR PACK</span> and click it.</li>
+  <li>Fruit can be eaten as it is, for a tenth of your health. Food is not eaten at full health.</li>
+</ul>
+
+<h3>The workbench</h3>
+<p>It stands in town by the healer. Each land has a <strong>food</strong> that heals nearly half your health, and <strong>qi fruits</strong> that give a boost for 45 seconds: more damage, more speed, or less damage taken. Recipes you can make right now are listed first.</p>
+</section>
+
+<!-- ================================================================ -->
+<section id="armour">
+<h2 class="t"><span class="n">08</span>Robes and boots</h2>
+<p>You wear one robe and one pair of boots. They have a rarity and durability, as weapons do.</p>
+<ul>
+  <li><strong>Armour:</strong> each point makes every hit hurt 1% less, up to 60.</li>
+  <li><strong>Robes</strong> give armour and one extra: speed, health, damage, critical chance or healing over time.</li>
+  <li><strong>Boots</strong> give a little armour and some speed.</li>
+  <li><strong>Arts.</strong> Now and then a piece carries an art, and rarer pieces carry one more often.</li>
+</ul>
+<div class="wrap"><table>
+  <tr><th>Art</th><th>On</th><th>What it does</th></tr>
+  <tr><td>Iron Leg</td><td>Boots</td><td class="w">Always on: your kick hits twice as hard and reaches further</td></tr>
+  <tr><td>Wind Step</td><td>Boots</td><td class="w">Always on: you can dash twice in a row, but dashes come back slower</td></tr>
+  <tr><td>Frost Seal</td><td>Robe</td><td class="w"><kbd>G</kbd>: freezes every enemy near you for a moment. Not guardians.</td></tr>
+  <tr><td>Fire Blast</td><td>Robe</td><td class="w"><kbd>G</kbd>: burns every enemy near you</td></tr>
+  <tr><td>Bone Call</td><td>Robe</td><td class="w"><kbd>G</kbd>: three friendly skeletons fight beside you for a while</td></tr>
+</table></div>
+<p>At 0 durability a piece gives half, and its art sleeps until the blacksmith mends it.</p>
+</section>
+
+<!-- ================================================================ -->
+<section id="blood">
+<h2 class="t"><span class="n">09</span>Monster blood</h2>
+<ul>
+  <li>Every guardian leaves a blood potion where it falls. Walk over it and it goes onto your belt. Press its key to drink.</li>
+  <li>Drinking lasts for the whole life: a little more damage against everything, and a lot more against that land's own creatures.</li>
+  <li><strong>Drink a land's whole set and you become its TRUE MONSTER.</strong> Then <kbd>V</kbd> transforms you for 10 seconds, with a minute of rest after.</li>
+  <li><strong>One kind of blood at a time.</strong> Drinking another land's blood ends everything you had from the old one. The first press only asks. Press the key again to go through with it.</li>
+</ul>
+<div class="wrap"><table>
+  <tr><th>Land</th><th>You become</th><th>Always on</th><th>The form on V</th></tr>
+  <tr><td>Demon Lands</td><td>True Demon</td><td class="w">More damage. Healing works less on you.</td><td class="w">Your hits set enemies on fire</td></tr>
+  <tr><td>Lands of the Dead</td><td>True Undead</td><td class="w">More health. A little slower.</td><td class="w">Every hit heals you, and you cannot drop below 1 health</td></tr>
+  <tr><td>Sunken Mire</td><td>True Orc</td><td class="w">Stronger blows and kicks. Ranged weapons waste some qi.</td><td class="w">You grow by half and hit far harder</td></tr>
+  <tr><td>Silk Deeps</td><td>True Spider</td><td class="w">Faster. A little less health.</td><td class="w">Much faster, leaving webs that slow enemies</td></tr>
+  <tr><td>Black Spire</td><td>True Arcane</td><td class="w">Some shots are free. You take a little more damage.</td><td class="w">Shots cost no qi and pass through more enemies</td></tr>
+</table></div>
+<details>
+  <summary>Elder blood, the second tier</summary>
+  <div class="in"><p>Once you are a land's true monster, its guardians leave their blood again. At the workbench, that potion plus three of the thing found on its floor makes that floor's Elder Blood. The whole set doubles your true monster's bonus and makes the form last twice as long. To get the potions again you walk back down the land, where everything is stronger.</p></div>
+</details>
+</section>
+
+<!-- ================================================================ -->
+<section id="town">
+<h2 class="t"><span class="n">10</span>The town</h2>
+<p>The town is safe. You come back to it after each ruler, one year later each time.</p>
+<div class="wrap"><table>
+  <tr><th>Place</th><th>What it does</th></tr>
+  <tr><td>Healer</td><td class="w">Fills your health, for gems</td></tr>
+  <tr><td>Shop</td><td class="w">Sells weapons, robes, boots and spare qi. Its stock gets better after every land you clear.</td></tr>
+  <tr><td>Blacksmith</td><td class="w">Repairs your weapons and what you wear</td></tr>
+  <tr><td>Storage</td><td class="w">Keeps up to 12 weapons, robes or boots safe, free</td></tr>
+  <tr><td>Workbench</td><td class="w">Makes food and qi fruits from what you gathered</td></tr>
+  <tr><td>Refining Furnace</td><td class="w">The slot machine</td></tr>
+  <tr><td>Your house</td><td class="w">One room to furnish. The bed heals for free. The mirror changes how you look.</td></tr>
+  <tr><td>Tower gate</td><td class="w">Enters the next land</td></tr>
+</table></div>
+</section>
+
+<!-- ================================================================ -->
+<section id="floor">
+<h2 class="t"><span class="n">11</span>A tower floor</h2>
+<p>A floor is a big land of <strong>areas</strong> joined by roads. Somewhere on it is the <strong>sealed chamber</strong>. Step in and it seals behind you. Beat the guardian inside and the portal opens: that is the way up.</p>
+<p>You do not have to clear anything else. The rest of the floor is where the loot is.</p>
+
+<div class="wrap"><table>
+  <tr><th>Area</th><th>What to do</th><th>What you get</th></tr>
+  <tr><td>Camp</td><td class="w">Clear it out. A champion leads it.</td><td class="w">Its sealed chest opens</td></tr>
+  <tr><td>Ruined hall</td><td class="w">Clear it out. They shoot from behind cover.</td><td class="w">Two sealed chests open</td></tr>
+  <tr><td>Shrine</td><td class="w">Defeat its keepers</td><td class="w">Health, qi, and its chest</td></tr>
+  <tr><td>Nest</td><td class="w">It looks empty. Walk up to the chest and three waves come.</td><td class="w">The chest, after the last wave</td></tr>
+  <tr><td>Arena</td><td class="w">A strong champion and its seconds</td><td class="w">The champion's gear, and the key to the vault</td></tr>
+  <tr><td>Vault</td><td class="w">Bring the key to its door</td><td class="w">Three chests that always hold gear</td></tr>
+</table></div>
+
+<h3>The map</h3>
+<figure>
+  <span class="shot crop" role="img" aria-label="The top right corner of the screen: the floor's goal, the map with squares for areas, and two hint lines under it." style="background-image:url(img/map.png)"></span>
+  <figcaption>The top right of the screen. A hollow square is an area you have not been to. A green one is cleared.</figcaption>
+</figure>
+<ul>
+  <li><strong>Squares are areas:</strong> hollow where you have not been, coloured once found, green once cleared.</li>
+  <li><strong>Small dots</strong> are gathering spots you have seen. Chests and champions show too.</li>
+  <li><strong>The lines under the map are hints.</strong> "Forge smoke on the air" means a hidden market is on this floor. "A cold draught" means a puzzle room is.</li>
+</ul>
+
+<h3>Hidden things</h3>
+<ul>
+  <li><strong>A hidden market</strong> is on about one floor in three. No road leads to it, and it is not on the map until you walk in. Its smith repairs for more than the town's price. Its merchant sells three good things.</li>
+  <li><strong>A puzzle room</strong> is on about one floor in three. Solve its puzzle and a warden wakes: one very strong enemy. Beat it for a chest that always holds gear. You never need it to climb.</li>
+  <li><strong>Rich ground</strong> is on about one floor in two, and on your map from the start. It has six gathering spots close together, and guards two levels above the floor.</li>
+</ul>
+<details>
+  <summary>The four puzzles</summary>
+  <div class="in"><ul>
+    <li><strong>Braziers.</strong> Four unlit braziers stand around the floor, off the roads. Press <kbd>E</kbd> at each.</li>
+    <li><strong>Chimes.</strong> Four chimes play a tune of four notes. Press <kbd>E</kbd> on them in the same order.</li>
+    <li><strong>Runes.</strong> Nine tiles in a square. Stepping on one flips it and the ones beside it. Light all nine.</li>
+    <li><strong>Stone.</strong> Kick the stone and it slides until something stops it. Bring it to rest on the glowing mark.</li>
+  </ul></div>
+</details>
+
+<h3>The way back down</h3>
+<p>On every floor but a land's first, the pad you arrive on is also the way back down. Walk a few steps away, come back, and press <kbd>E</kbd>. The floor below has its enemies, guardian and gathering spots back, and all of them are much stronger. Its chests stay empty.</p>
+</section>
+
+<!-- ================================================================ -->
+<section id="lands">
+<h2 class="t"><span class="n">12</span>The five lands</h2>
+<p>Five lands, 22 floors. Every world climbs them in an order of its own. Enemies get stronger with every floor you climb, whichever land you are in.</p>
+<div class="wrap"><table>
+  <tr><th>Land</th><th>Floors</th><th>Ruler</th><th>How it fights</th></tr>
+  <tr><td>The Demon Lands</td><td>5</td><td>The Demon King</td><td class="w">Their fire keeps burning where it lands</td></tr>
+  <tr><td>The Lands of the Dead</td><td>4</td><td>The Lich King</td><td class="w">About a third of the fallen get up again, once</td></tr>
+  <tr><td>The Sunken Mire</td><td>4</td><td>The Orc Warlord</td><td class="w">They come in mobs: more of them, each a little weaker</td></tr>
+  <tr><td>The Silk Deeps</td><td>4</td><td>The Broodmother</td><td class="w">Every shot slows you, and the leapers leap from further away</td></tr>
+  <tr><td>The Black Spire</td><td>5</td><td>The Archmage</td><td class="w">Their spells follow you, and casters step away when you get close</td></tr>
+</table></div>
+<details>
+  <summary>The four kinds of guardian</summary>
+  <div class="in"><div class="wrap"><table>
+    <tr><th>Guardian</th><th>What it does, and what to do</th></tr>
+    <tr><td>Warlord</td><td class="w">Leads a warband. Sends a line of blasts walking toward you: step aside, not back. At half health its guards come back, once.</td></tr>
+    <tr><td>Duelist</td><td class="w">Darts about and slashes. Parry it.</td></tr>
+    <tr><td>Sorcerer</td><td class="w">Spells, then beams: pillars block them. A ring of cloud closes round you with one gap: leave through the gap.</td></tr>
+    <tr><td>Tyrant</td><td class="w">A charge that cannot be parried: make it hit a wall. A great leap: a circle shows where it lands.</td></tr>
+  </table></div></div>
+</details>
+</section>
+
+<!-- ================================================================ -->
+<section id="death">
+<h2 class="t"><span class="n">13</span>Death</h2>
+<p>You choose what death costs when you start a journey, and it cannot be changed later.</p>
+<div class="wrap"><table>
+  <tr><th>Setting</th><th>When you die</th></tr>
+  <tr><td>Normal</td><td class="w">You wake at the start of the floor with full health. Your weapons, robe and boots each lose 40 durability. You keep your pack.</td></tr>
+  <tr><td>Hard</td><td class="w">You wake at the start of the floor with empty hands. Your weapons, robe, boots, spares and pack lie where you died, and wait there for as long as it takes.</td></tr>
+  <tr><td>Hardcore</td><td class="w">The journey is over and its save is deleted.</td></tr>
+</table></div>
+<p>On Normal and Hard, enemies keep the wounds you gave them.</p>
+</section>
+
+<!-- ================================================================ -->
+<section id="ascend">
+<h2 class="t"><span class="n">14</span>Ascension</h2>
+<p>After the fifth ruler, the portal asks whether to ascend. Ascending takes you to the Heavenly Realm, where three things stand.</p>
+<ul>
+  <li><strong>The Stele of Incarnations</strong> lists every life and shows your true form. Better lives make it stronger, and it makes your next life stronger: more health, more damage, and more gems to start with.</li>
+  <li><strong>The Altar of the True Form</strong> takes a copy of one thing you carry, once for each life that ascended. You keep the original.</li>
+  <li><strong>The World Gate</strong> goes back down to the world you left, or into a new world: the same five lands in a new order. You start again at level 1, and may bring an echo of one thing from the altar, two tiers weaker.</li>
+</ul>
+</section>
+
+<!-- ================================================================ -->
+<section id="tools">
+<h2 class="t"><span class="n">15</span>Tester's tools</h2>
+<p>These are on the pause screen. None of them is saved: they are off again whenever the game is loaded. Anything switched on is named in pink at the left of the screen while you play.</p>
+<div class="wrap"><table>
+  <tr><th>Switch</th><th>Where</th><th>What it does</th></tr>
+  <tr><td>GOD MODE</td><td>Bottom left, or <kbd>G</kbd></td><td class="w">Nothing can hurt you</td></tr>
+  <tr><td>INSTAKILL</td><td>Bottom left, or <kbd>K</kbd></td><td class="w">Everything you hit dies at once</td></tr>
+  <tr><td>NO DEATH COST</td><td>Bottom right</td><td class="w">A death costs nothing and does not end a Hardcore life</td></tr>
+  <tr><td>ENEMY HEALTH</td><td>Bottom right</td><td class="w">Each click: x0.5, x2, x4, then back to x1</td></tr>
+  <tr><td>LOOT</td><td>Bottom right</td><td class="w">Each click: +1 tier, +2 tiers, then back to normal. Drops are also much luckier.</td></tr>
+</table></div>
+<div class="note tip">
+  <b class="h">To test the slot machine quickly</b>
+  <p>Turn on <span class="ui">INSTAKILL</span> and set <span class="ui">LOOT</span> to +2 tiers. Clear a floor or two for weapons and gems, then use the furnaces on the floor.</p>
+</div>
+
+<h3>World seeds</h3>
+<p>A world is built from one number, its seed: the order of the lands, every floor's map, and where the hidden things are. The pause screen shows it at the top left.</p>
+<p>To play the same world again: on the screen where you choose what death costs, press <kbd>S</kbd>, type the number, and press <kbd>Enter</kbd>. Fights and drops still play out differently each time.</p>
+</section>
+
+<!-- ================================================================ -->
+<section id="try">
+<h2 class="t"><span class="n">16</span>Things to try</h2>
+<p>Tick these off as you go. The ticks are kept in this browser. <span class="count" id="count"></span></p>
+<ul class="try" id="trylist">
+  <li><label><input type="checkbox" data-id="free"><span>Use a weapon's free first pull at the slot machine. Was it clear that it was free?</span></label></li>
+  <li><label><input type="checkbox" data-id="lock"><span>Lock one reel and pull the rest. Did the price shown match what you paid?</span></label></li>
+  <li><label><input type="checkbox" data-id="traits"><span>Pull the traits with <kbd>G</kbd>, with one trait reel locked.</span></label></li>
+  <li><label><input type="checkbox" data-id="feed"><span>Feed a spare weapon to the machine. Watch the heat bar and what the machine leans toward.</span></label></li>
+  <li><label><input type="checkbox" data-id="fire"><span>Wake the True Fire. Could you tell what it did to your weapon?</span></label></li>
+  <li><label><input type="checkbox" data-id="break"><span>Break a weapon at the machine on purpose. Was the warning clear enough?</span></label></li>
+  <li><label><input type="checkbox" data-id="tap"><span>With both hands full, tap <kbd>E</kbd> on a weapon, then hold <kbd>E</kbd> on another.</span></label></li>
+  <li><label><input type="checkbox" data-id="buttons"><span>On the pause screen, use TO PACK, DROP and TO HANDS.</span></label></li>
+  <li><label><input type="checkbox" data-id="spread"><span>Kill a guardian or a ruler. Can you pick up each thing it drops by itself?</span></label></li>
+  <li><label><input type="checkbox" data-id="vault"><span>Win an arena and take its key to the vault.</span></label></li>
+  <li><label><input type="checkbox" data-id="market"><span>Find a hidden market from the hint under the map.</span></label></li>
+  <li><label><input type="checkbox" data-id="puzzle"><span>Open a puzzle room and fight its warden.</span></label></li>
+  <li><label><input type="checkbox" data-id="craft"><span>Kick a fruit tree, gather something, and make food at the workbench. Eat it from the belt.</span></label></li>
+  <li><label><input type="checkbox" data-id="skill"><span>Reach proficiency 3 with a weapon and use its skill on <kbd>C</kbd>.</span></label></li>
+  <li><label><input type="checkbox" data-id="aware"><span>Stand still and hold <kbd>Z</kbd>.</span></label></li>
+  <li><label><input type="checkbox" data-id="blood"><span>Drink a land's whole set of blood and transform with <kbd>V</kbd>.</span></label></li>
+  <li><label><input type="checkbox" data-id="down"><span>Walk back down to a floor you have cleared.</span></label></li>
+  <li><label><input type="checkbox" data-id="hard"><span>Die on Hard and get your gear back.</span></label></li>
+  <li><label><input type="checkbox" data-id="land"><span>Finish a whole land.</span></label></li>
+</ul>
+<h3>And the questions that matter most</h3>
+<ul>
+  <li>Is pulling the machine fun? Do you want to go back to it?</li>
+  <li>Does a new weapon feel exciting to find?</li>
+  <li>What did you skip, and why?</li>
+  <li>What confused you? What did you have to guess?</li>
+  <li>Where were you bored?</li>
+</ul>
+</section>
+
+<!-- ================================================================ -->
+<section id="report">
+<h2 class="t"><span class="n">17</span>Sending feedback</h2>
+<p>Send what you find to the person who gave you the link. Anything helps: what is fun, what is broken, what is confusing.</p>
+<p>For a bug, these make it much easier to find:</p>
+<ol>
+  <li><strong>What you did</strong>, step by step, just before it happened.</li>
+  <li><strong>What you expected</strong>, and what happened instead.</li>
+  <li><strong>The world seed</strong>, from the top left of the pause screen.</li>
+  <li><strong>The build time</strong>, from the top right of the title screen.</li>
+  <li><strong>Where you were:</strong> the floor's name is at the top right of the screen.</li>
+  <li><strong>A picture</strong>, if you can. On Windows press <kbd>Win</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd>. On a Mac press <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>4</kbd>.</li>
+</ol>
+</section>
+
+<!-- ================================================================ -->
+<section id="known">
+<h2 class="t"><span class="n">18</span>Known rough edges</h2>
+<p>These are known. You do not need to report them.</p>
+<ul>
+  <li><strong>Every number is a first guess.</strong> Prices, chances and damage have not been balanced yet. Say so when something feels far off.</li>
+  <li><strong>A floor is not saved partway.</strong> Close the browser in the middle of a floor and you start that floor again.</li>
+  <li><strong>There is no way out of a land</strong> until its ruler is dead.</li>
+  <li><strong>The card of a weapon on the ground</strong> can run under the PARRY CHAIN line when the weapon has many traits.</li>
+  <li><strong>There is one slot machine so far.</strong> More are planned, with different games.</li>
+  <li><strong>Elements</strong> (fire, ice and so on) are not in the game yet.</li>
+  <li><strong>Robes and boots</strong> cannot be dropped or put in the pack, and still use the old furnace screen.</li>
+  <li><strong>The pack has no size limit</strong> for gathered things.</li>
+</ul>
+<footer>
+  <p>DAO! SPIRIT! TOWER! &middot; Testers' guide for the beta of 21 December 2026 &middot; <a href="../">Play the beta</a> &middot; <a href="/DaoTower/versions/">All versions</a></p>
+</footer>
+</section>
+
+</div>
+</main>
+
+<script>
+(function () {
+  var root = document.documentElement, body = document.body;
+  var store = {
+    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* no storage: the page still works */ } }
+  };
+
+  // light or dark
+  var themeBtn = document.getElementById('theme');
+  function label() { themeBtn.textContent = root.getAttribute('data-theme') === 'light' ? 'Dark page' : 'Light page'; }
+  themeBtn.addEventListener('click', function () {
+    var t = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    root.setAttribute('data-theme', t); store.set('dst-guide-theme', t); label();
+  });
+  label();
+
+  // the contents list on a small screen
+  var menu = document.getElementById('menu'), side = document.getElementById('side');
+  function open(on) { body.classList.toggle('open', on); menu.setAttribute('aria-expanded', on ? 'true' : 'false'); }
+  menu.addEventListener('click', function () { open(!body.classList.contains('open')); });
+  document.getElementById('shade').addEventListener('click', function () { open(false); });
+  side.addEventListener('click', function (e) { if (e.target.closest('a')) open(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') open(false); });
+
+  // mark the section being read
+  var links = {}, current = null;
+  Array.prototype.forEach.call(side.querySelectorAll('ol a'), function (a) { links[a.getAttribute('href').slice(1)] = a; });
+  var sections = Array.prototype.slice.call(document.querySelectorAll('main section'));
+  function mark() {
+    var line = window.innerHeight * 0.3, id = null;
+    for (var i = 0; i < sections.length; i++) if (sections[i].getBoundingClientRect().top <= line) id = sections[i].id;
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) id = sections[sections.length - 1].id;
+    if (id === current) return;
+    if (current && links[current]) { links[current].classList.remove('on'); links[current].removeAttribute('aria-current'); }
+    current = id;
+    if (id && links[id]) {
+      links[id].classList.add('on'); links[id].setAttribute('aria-current', 'true');
+      if (window.innerWidth > 980 && links[id].scrollIntoView) links[id].scrollIntoView({ block: 'nearest' });
+    }
+  }
+  var waiting = false;
+  window.addEventListener('scroll', function () { if (waiting) return; waiting = true; requestAnimationFrame(function () { waiting = false; mark(); }); }, { passive: true });
+  window.addEventListener('resize', mark);
+  mark();
+
+  // the list of things to try
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('#trylist input')), count = document.getElementById('count');
+  var done = {};
+  try { done = JSON.parse(store.get('dst-guide-tried') || '{}') || {}; } catch (e) { done = {}; }
+  function tally() { var n = boxes.filter(function (b) { return b.checked; }).length; count.textContent = n + ' of ' + boxes.length + ' done'; }
+  boxes.forEach(function (b) {
+    b.checked = !!done[b.getAttribute('data-id')];
+    b.addEventListener('change', function () { done[b.getAttribute('data-id')] = b.checked; store.set('dst-guide-tried', JSON.stringify(done)); tally(); });
+  });
+  tally();
+})();
+</script>
+</body>
+</html>

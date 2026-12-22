@@ -9,7 +9,8 @@
     "build:site": "node scripts/build-site.mjs",
     "preview": "vite preview",
     "test": "vitest run",
-    "check:browser": "node scripts/browser-check.mjs"
+    "check:browser": "node scripts/browser-check.mjs",
+    "check:guide": "node scripts/guide-check.mjs"
   },
   "dependencies": {
     "phaser": "^4.3.0"
