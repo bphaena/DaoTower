@@ -35,7 +35,7 @@ Every number below lives in `src/data/` and can be changed without touching the 
 
 **Test switches.** On the pause screen, bottom left: GOD MODE (G) means nothing can hurt you, INSTAKILL (K) means everything you hit dies at once, NO STRAIN means nothing you do costs strain. All turn off whenever the game is loaded.
 
-**The test room** (owner's brief of 2026-12-22; built first: "A", archive N77). On the pause screen, bottom right: TEST ROOM opens a list of scenarios, and GO drops a set-up cultivator into one room with a few enemies, to try one thing. What to try is written at the left of the screen. It is a world of its own: nothing in it is saved, your journey is not touched, the enemies come back 3 seconds after the last one falls, and a death starts the room over. Leave through the pause screen (RETURN TO THE TITLE); CONTINUE on the title screen brings your journey back as it was last saved. Two scenarios so far. STRAIN: level 1, an Iron Sword, Twin Daggers, a robe with Fire Blast. PASSIVES: level 5, a dart and a sword with every trait slot filled, and Wind Step boots. Scenarios are rows in `SCENARIOS` (`src/data/testroom.ts`); the rules are `src/sim/testroom.ts`.
+**The test room** (owner's brief of 2026-12-22; built first: "A", archive N77). On the pause screen, bottom right: TEST ROOM opens a list of scenarios, and GO drops a set-up cultivator into one room with a few enemies, to try one thing. What to try is written at the left of the screen. It is a world of its own: nothing in it is saved, your journey is not touched, the enemies come back 3 seconds after the last one falls, and a death starts the room over. Leave through the pause screen (RETURN TO THE TITLE); CONTINUE on the title screen brings your journey back as it was last saved. Three scenarios so far. STRAIN: level 1, an Iron Sword, Twin Daggers, a robe with Fire Blast. PASSIVES: level 5, a dart and a sword with every trait slot filled, and Wind Step boots. SKILLS ON PARTS: level 3, a sword whose parts carry two whole skills (one of them well practised), and a dart with two of three pieces. Scenarios are rows in `SCENARIOS` (`src/data/testroom.ts`); the rules are `src/sim/testroom.ts`.
 
 **Test rules** (owner, 2026-12-18: "keep inventory, enemy health, loot rarities"). On the pause screen, bottom right. Click a button to change it. Like the test switches they are never saved: they are off again whenever the game is loaded. Anything switched on is named in pink at the left of the screen while you play.
 
@@ -165,9 +165,30 @@ You carry two slots. You start with a Grey Spirit Dart and one empty slot.
 - **Proficiency** is your skill with a *kind* of weapon (all Iron Swords, all Spirit Bows...). Levels 1 to 10. It stays with you for the life, whatever you hold. Each level above the first: +1.5% damage with that kind.
 - **Affinity** (shown as "bond") is with *one* weapon. Levels 1 to 5. It stays with that weapon. Each level above the first: +2% damage with it. A master knows any weapon of the kind at once: every 3 proficiency levels count as one bond level on a weapon you have never used.
 - Both grow by 1 for every hit that lands with the weapon and 3 more for a kill. A Fire Lotus blast counts as one hit however many enemies it catches (3 more if any of them dies); its Insight and Life Drain work the same way, Life Drain healing once a blast. Fists, kicks, arts and allies grow nothing. Proficiency needs 30, 80, 150, 250, 380, 540, 740, 980, 1260 in all for levels 2 to 10; a bond needs 50, 130, 260, 450 for levels 2 to 5.
-- **Milestones of proficiency:** at **3** the kind's **skill** opens on **C**; at **6** the skill is ready in 70% of the time; at **10** it hits half again as hard. A skill costs no qi.
+- **Milestone of proficiency:** at **10** the kind's own skill hits half again as hard. (Until 2026-12-22 the skill opened at 3 and was ready sooner at 6. Now a weapon's parts carry its skills, and a skill's own practice shortens its rest: see "Skills on parts" and "Practice" below.) A skill costs no qi.
 
-| Weapon | Skill (C) | Rest |
+**Skills on parts** (the owner's brief of 2026-12-22: "Abilities sit on parts. A part can carry a whole ability or a piece of one"; archive N73: no proficiency needed, "really make sure the odds are good on rolling complete skills and occasionally weapons with multiple!"; N74: a place of its own on each part).
+
+- Every part of a weapon has one **skill place**, beside its trait slots. It holds a **piece** of a skill, a **whole** skill, or nothing.
+- **Three matching pieces are the skill. A whole one on a part is a skill by itself.** Two matching pieces are a **weaker version** of some skills (the strikes: 60% of the damage and no stun; Needle Fan, Needle Ring, Dragon Roar, Arrow Rain, Talisman Ring: half the shots) and nothing for the rest. One piece is nothing.
+- **No proficiency is needed.** The weapon's first skill is on **C**, its second on **X**. (A third has no key until bind slots are built.) Each skill rests by itself.
+- **A weapon can carry a skill of another kind, if it fits**: any blade can carry any of the three strikes, any ranged weapon any volley. Shadow Flurry belongs to daggers and Instant Intent to weapons that gather qi. A volley on another kind of weapon is worth the same seconds of shooting (a slow weapon looses fewer shots, a fast one more, never more than 24).
+- **A found weapon:** 1 in 10 carries two whole skills; 5 in 10 carry one skill in three matching pieces; the rest carry loose pieces (each part: a piece 7 times in 10). About 6 found weapons in 10 have a complete skill. A piece is of the weapon's own kind 6 times in 10.
+- **A made weapon** (the dart you start with) carries its kind's own skill, whole. So does every weapon from a save made before this.
+- **At the slot machine** each part's skill place is a small reel above its trait reels. The pull of the traits (G) turns every one that is not locked: it comes up empty 1 time in 10, else with a piece, or 6 times in 100 a whole skill. It costs gems and durability like a trait reel. **A skill reel that is part of a skill the weapon has starts locked**; click it to free it.
+- A weapon's card says what its parts carry: the skill's name in gold, "(weaker)", or how many pieces of three.
+- The numbers are `PART_SKILLS` and `SKILLS` in `src/data/mastery.ts`; the rules are `src/sim/partskills.ts` and `src/sim/skills.ts`. All first guesses.
+
+**Practice** (owner, 2026-12-21: "Rest times go down faster with skill proficiency until it becomes spammable with your strain bar as the limit"; each skill has its own level, and dash and kick too).
+
+- Every skill with a rest time has a **practice level**, 1 to 10: each weapon skill, each robe art, the dash, the kick, the parry. For this life.
+- **Each use is practice**: 1, and 0.25 more for each second of the skill's own rest (a slow art is used less often). The levels need 8, 20, 40, 70, 110, 165, 240, 340 and 480 in all.
+- **Each level takes some of the rest away.** What is left: 90% at level 2, then 80, 70, 60, 50, 40, 30, 15, and **none at level 10**: then only your strain holds it back.
+- "None" still leaves a move its own time: a kick 0.2 s, a parry 0.2 s, a weapon skill 0.3 s, a robe art 0.6 s. A dash is ready as soon as the last one is over.
+- The pause screen's **SKILLS** tab lists everything you can do right now: its key, what it costs in strain, its rest now (and what it was), and your practice. A new level is announced on screen.
+- Saved with you. Save version 7. The numbers are `PRACTICE` in `src/data/skilltable.ts`; the rules are `src/sim/practice.ts`.
+
+| Skill of | Skill | Rest |
 |---|---|---|
 | Iron Sword | Lunging Slash: leap forward and cut wide, twice as hard | 6 s |
 | Great Saber | Mountain-Splitting Spin: one cut all the way around you that stuns | 9 s |
@@ -182,11 +203,11 @@ You carry two slots. You start with a Grey Spirit Dart and one empty slot.
 | Flying Talismans | Talisman Ring: ten talismans in every direction | 8 s |
 | Sword Intent | Instant Intent: a full blade of qi with no gathering | 8 s |
 
-- The weapon panel (bottom left) shows your proficiency, your bond, and the skill (or the level it opens at). Levelling is announced on screen.
+- The weapon panel (bottom left) shows your proficiency, your bond, and the weapon's skills on their keys (or the pieces it holds). Levelling is announced on screen.
 - The pause screen's YOUR PACK tab shows a true monster's numbers as they are now, elder blood included (its bonuses, how much more it hits its own land's kind, and how long and how often its transformation is), from `formNow` in `src/sim/blood.ts`.
-- The pause screen's YOUR GEAR tab shows the bond on each weapon card, and under the cards every kind of weapon you have practised: its level, a bar to the next level, and its skill (green when open, grey until proficiency 3). The kind in your hands is gold.
-- Saved with you (proficiency) and with the weapon (bond). Save version 6. The numbers are `MASTERY` and `SKILLS` in `src/data/mastery.ts`; the sums are `src/sim/mastery.ts`, the skills `src/sim/skills.ts`. All first guesses.
-- Not built yet: a weapon refusing someone whose proficiency is too low (the owner: "a wayyy off content thing"); more than one skill a kind; proficiency carrying over between lives.
+- The pause screen's YOUR GEAR tab shows the bond on each weapon card, and under the cards every kind of weapon you have practised: its level and a bar to the next level. The kind in your hands is gold.
+- Saved with you (proficiency) and with the weapon (bond). Save version 6 (7 since practice and skills on parts). The numbers are `MASTERY` and `SKILLS` in `src/data/mastery.ts`; the sums are `src/sim/mastery.ts`, the skills `src/sim/skills.ts`. All first guesses.
+- Not built yet: a weapon refusing someone whose proficiency is too low (the owner: "a wayyy off content thing"); proficiency carrying over between lives.
 
 **Riposte.** Swing a blade just as an enemy's melee blow lands (within 0.2 s of starting the swing, with the enemy in front of you) and the blow is turned aside: you take nothing, and the enemy takes 1.25 times the blade's hit on top of the swing itself. It costs the blade 0.6 durability. It does not stun and does not build the parry chain: a real parry is still better. Blows that cannot be parried (a tyrant's charge) cannot be riposted.
 

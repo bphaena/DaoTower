@@ -17,6 +17,8 @@ import { cleanBelt } from './belt';
 import { hasAllBlood } from './blood';
 import { cleanPack, type Pack } from './inventory';
 import { cleanSpares } from './spares';
+import { cleanPartSkill, ownSkill } from './partskills';
+import { practised } from './practice';
 import { blankWorld, cleanLook, landOrder, loadFloor, makePlayer, type FloorDrop } from './world';
 import { lifeValue } from './trueform';
 import type { Armor, Gear, Item, Location, Part, PlayerLook, Run, RunRecord, Trait, World } from './types';
@@ -29,6 +31,7 @@ export interface SavedPlayer {
   belt: (string | null)[];
   blood: Record<string, number[]>; blood2: Record<string, number[]>; form: string | null;
   prof?: Record<string, number>;
+  practice?: Record<string, number>;
   machines?: string[];
   heat?: Record<string, number>;
   leans?: Record<string, number>;
@@ -66,7 +69,7 @@ export function toSave(w: World): SaveData {
       loc: w.loc,
       players: w.players.map((p) => ({
         weapon: p.weapon, offhand: p.offhand, robe: p.robe, boots: p.boots, look: p.look, boon: p.boon,
-        hp: p.dead ? p.maxHp : p.hp, maxHp: p.maxHp, gems: p.gems, level: p.level, xp: p.xp, kills: p.kills, pack: p.pack, belt: p.belt, blood: p.blood, blood2: p.blood2, form: p.form, prof: p.prof, machines: p.machines, heat: p.heat, leans: p.leans, spares: p.spares,
+        hp: p.dead ? p.maxHp : p.hp, maxHp: p.maxHp, gems: p.gems, level: p.level, xp: p.xp, kills: p.kills, pack: p.pack, belt: p.belt, blood: p.blood, blood2: p.blood2, form: p.form, prof: p.prof, practice: p.practice, machines: p.machines, heat: p.heat, leans: p.leans, spares: p.spares,
       })),
       drops: w.pickups.filter((k) => k.keep && (k.gear || k.armor || k.pack) && !k.dead).map((k) => (k.pack ? { x: k.x, y: k.y, pack: k.pack } : { x: k.x, y: k.y, item: (k.armor ?? k.gear)! })),
       nextId: w.nextId,
@@ -142,16 +145,21 @@ export function migrate(raw: unknown): SaveData | null {
   if (d.version < 4) v3to4(d);
   if (d.version < 5) v4to5(d);
   // (version 6, proficiency: nothing to change. A save without any reads as no practice, below)
+  // version 7 (skills sit on parts; each skill has a practice level): a weapon from before carries its kind's own
+  // skill, whole, so nobody loses the skill they had (validGear, below). Nobody has practised anything yet.
+  oldSkills = d.version < 7;
   const records: RunRecord[] = Array.isArray(d.records) ? d.records.filter((r: any) => r && typeof r === 'object' && r.difficulty in DIFFICULTIES) : [];
   const vault: Item[] = Array.isArray(d.vault) ? d.vault.filter((it: any) => validItem(it) && it !== null) : [];
   let run: SavedRun | null = d.run ?? null;
   if (run && !validRun(run)) run = null;
+  oldSkills = false;
   return { version: SAVE.version, records, vault, run };
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 const validRarity = (r: unknown) => Number.isInteger(r) && (r as number) >= 0 && (r as number) <= RARITY_MAX;
 const validNumber = (n: unknown) => typeof n === 'number' && Number.isFinite(n);
+let oldSkills = false; // migrate() is bringing up a save from before skills sat on parts
 function validGear(g: Gear | null): boolean {
   if (g === null) return true;
   if (typeof g !== 'object' || !(g.baseId in WEAPON_BASES) || !g.rolls || typeof g.rolls !== 'object') return false;
@@ -162,6 +170,10 @@ function validGear(g: Gear | null): boolean {
   for (const q of (g.parts ?? []) as (Part & { pulls?: number })[]) { if ((q.pulls ?? 0) > 0) g.spun = Math.max(g.spun ?? 0, 1); delete q.pulls; }
   if (g.spun !== undefined && !(validNumber(g.spun) && g.spun >= 0)) delete g.spun;
   oldTraits(g);
+  // its skill places: a weapon from before version 7 gets its kind's own skill in three pieces; after that, a place
+  // holds a skill this game knows that fits the weapon, or nothing (the weapon is kept either way)
+  if (oldSkills) ownSkill((g.parts ??= makeParts(g.baseId, g.rarity)), g.baseId);
+  else for (const q of g.parts ?? []) q.skill = cleanPartSkill(q.skill, g.baseId);
   // a part's traits: a trait this game does not know (renamed, or from a newer game), or one that is not a trait at all,
   // becomes an empty slot: the weapon is kept, never the save refused (outside review, 2026-12-20, bug 10). Then
   // traitsOf holds each part to its rules (the number of slots, no trait above its part)
@@ -259,7 +271,10 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
       if (typeof h === 'number' && Number.isFinite(h) && h > 0) p.heat[id] = h;
       if (typeof l === 'number' && Number.isInteger(l) && l >= 0 && l <= RARITY_MAX) p.leans[id] = l;
     }
-    p.skillCd = 0; p.flurryT = 0;
+    p.skillRest = {}; p.flurryT = 0;
+    // practice with each skill: only rows of the table that practice shortens, only sensible numbers (a save from before has none)
+    p.practice = {};
+    if (sp.practice && typeof sp.practice === 'object') for (const [id, xp] of Object.entries(sp.practice)) if (practised(id) && typeof xp === 'number' && Number.isFinite(xp) && xp > 0) p.practice[id] = xp;
     refreshMaxHp(p);
     p.hp = Math.max(1, Math.min(p.maxHp, sp.hp));
     w.players.push(p);

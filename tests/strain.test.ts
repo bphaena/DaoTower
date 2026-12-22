@@ -82,8 +82,8 @@ describe('strain: what a body can bear', () => {
     expect(p.strain).toBeCloseTo(STRAIN.art.fire, 6);
     // a weapon's skill
     run(w, {}, 300);
-    p.weapon = makeGear(9003, 'sword', 0); p.prof.sword = MASTERY.profLevels[MASTERY.skillAt - 1];
-    run(w, { skill: true });
+    p.weapon = makeGear(9003, 'sword', 0);
+    run(w, { skill: 1 });
     expect(count('skill')).toBe(1);
     expect(p.strain).toBeCloseTo(SKILL_TABLE['skill:sword'].strain, 6);
   });
@@ -255,10 +255,9 @@ describe('past your tolerance (owner, 2026-12-21, N68 and N69)', () => {
     expect(p.push).toMatchObject({ row: 'kick' });
   });
   it('every key can push: dash, parry, kick, a weapon\'s skill, a robe\'s art', () => {
-    const cases: [Partial<InputCmd>, string, string][] = [[{ dash: true }, 'dash', 'dash'], [{ parry: true }, 'parry', 'parrySwing'], [{ kick: true }, 'kick', 'kick'], [{ skill: true }, 'skill:sword', 'skill'], [{ art: true }, 'art:fire', 'art']];
+    const cases: [Partial<InputCmd>, string, string][] = [[{ dash: true }, 'dash', 'dash'], [{ parry: true }, 'parry', 'parrySwing'], [{ kick: true }, 'kick', 'kick'], [{ skill: 1 }, 'skill:sword', 'skill'], [{ art: true }, 'art:fire', 'art']];
     for (const [cmd, row, event] of cases) {
       const { w, p, count, strained } = armed('sword');
-      p.prof.sword = MASTERY.profLevels[MASTERY.skillAt - 1];
       p.robe = { ...makeArmor(9002, 'daoist', 2), art: 'fire' };
       p.strain = tolerance(p);
       run(w, cmd);
@@ -273,7 +272,7 @@ describe('past your tolerance (owner, 2026-12-21, N68 and N69)', () => {
       if (row === 'dash') expect(p.dashT, row).toBeGreaterThan(0);
       if (row === 'parry') expect(p.parryT, row).toBeGreaterThan(0);
       if (row === 'kick') expect(p.kickCd, row).toBeGreaterThan(0);
-      if (row === 'skill:sword') expect(p.skillCd, row).toBeGreaterThan(0);
+      if (row === 'skill:sword') expect(p.skillRest.sword, row).toBeGreaterThan(0);
       if (row === 'art:fire') expect(p.artCd, row).toBeGreaterThan(0);
     }
   });

@@ -10,13 +10,14 @@ import { GEAR_TUNING, TRAIT_TUNING, WEAPON_BASES } from '../data/weapons';
 import { blocked, critLanded, damagePlayer, dist, enemyRadius, explodeAt, healPlayer, hitPower, hurtEnemy, levelDamageMult, moveBody, newId, parrySuccess, rngOf, spawnPickup, spawnProjectile, unarmedMult, wallBetween, wearArmor } from './core';
 import { bloodKnockback, bloodMelee, bloodPierce, shotCost } from './blood';
 import { tryCounter } from './enemies';
+import { restOf } from './practice';
 import { effectiveStats, type EffectiveStats } from './gear';
 import { inBossRoom, tileAtWorld, tileHeight } from './map';
 import { T_SOLID, type Gear, type Player, type Projectile, type World } from './types';
 
 export function useArt(w: World, p: Player, id: string): void {
   const art = ARTS[id];
-  p.artCd = art.cooldown ?? 10;
+  p.artCd = restOf(p, `art:${id}`, art.cooldown ?? 10);
   const robeRarity = p.robe?.rarity ?? 0;
   wearArmor(w, p, 'robe', ARMOR_TUNING.wearPerArt); // using the art wears the robe
   const r = art.radius ?? 0;

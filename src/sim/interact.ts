@@ -311,20 +311,22 @@ export function doAction(w: World, p: Player, a: Action): void {
       return;
     }
     case 'spinTraits': {
-      // the slot machine: the weapon's trait reels that are not locked. Paid and settled at once, like a pull of the parts
+      // the slot machine: the weapon's trait reels that are not locked, and its skill reels (all locked unless the
+      // action says otherwise). Paid and settled at once, like a pull of the parts
       const it = inFurnace(p);
       if (menu !== 'furnace' || !it || isArmor(it) || (prop.refineT ?? 0) > 0) return;
       ensureParts(it);
       const locked = traitReels(it).map((_, k) => !!a.locked[k]);
-      if (locked.every(Boolean) || !canSpin(it, p)) return deny();
-      const cost = traitCost(it, locked, p);
+      const skills = a.skills ? it.parts!.map((_, i) => !!a.skills![i]) : it.parts!.map(() => true);
+      if ((locked.every(Boolean) && skills.every(Boolean)) || !canSpin(it, p)) return deny();
+      const cost = traitCost(it, locked, p, skills);
       if (p.gems < cost) return deny();
       p.gems -= cost;
       run.refines++;
       const before = it.parts!.map((q) => q.rarity);
-      const r = rollTraitSpin(it, locked, rngOf(w), p);
+      const r = rollTraitSpin(it, locked, rngOf(w), p, skills);
       applyTraitSpin(it, r, p);
-      w.events.push({ type: 'spinTraits', gearId: it.id, spun: r.spun, dropped: before.map((t, i) => (r.tiers[i] ?? t) < t), free: r.free, broke: r.broke, playerId: p.id });
+      w.events.push({ type: 'spinTraits', gearId: it.id, spun: r.spun, skillSpun: r.skillSpun, dropped: before.map((t, i) => (r.tiers[i] ?? t) < t), free: r.free, broke: r.broke, playerId: p.id });
       if (w.floor.def.kind !== 'fight') w.events.push({ type: 'save' });
       return;
     }

@@ -3,7 +3,8 @@
 import { ARMOR_BASES, ARTS, ROBE_STATS } from '../../data/armor';
 import { UNARMED } from '../../data/balance';
 import { WEAPON_BASES } from '../../data/weapons';
-import { MASTERY } from '../../data/mastery';
+import { MASTERY, SKILLS } from '../../data/mastery';
+import { skillsHeld } from '../../sim/partskills';
 import { unarmedMult } from '../../sim/core';
 import { affinityLevel } from '../../sim/mastery';
 import { armorName, armorStats, effectiveStats, gearName, gearTraitSlots, gearTraits, isArmor, partsOf, traitLabel, traitName, traitText } from '../../sim/gear';
@@ -24,7 +25,7 @@ export function partPips(m: MenuHost, x: number, y: number, g: Gear, w = 14, h =
 const traitLine = (g: Gear, t: Trait): string => `${traitLabel(t)}: ${traitText(t, g.baseId)}`;
 const traitRows = (g: Gear, wd: number): number => gearTraits(g).reduce((s, t) => s + wrapText(traitLine(g, t), (wd - 28) / 6.6).length, 0);
 /** How tall a weapon's card is: its numbers, its traits, and one line for all the empty slots. */
-const gearCardHeight = (g: Gear, bond = false, wd = 320): number => { const n = gearTraits(g).length; return 253 + (bond ? 17 : 0) + (bond ? n : traitRows(g, wd)) * 15 + (n ? 6 : 0) + (n < gearTraitSlots(g) ? 18 : 0); }; // (yours: one row a trait)
+const gearCardHeight = (g: Gear, bond = false, wd = 320): number => { const n = gearTraits(g).length; return 236 + (g.breakthroughs > 0 ? 17 : 0) + Math.max(1, skillsHeld(g).length) * 17 + (bond ? 17 : 0) + (bond ? n : traitRows(g, wd)) * 15 + (n ? 6 : 0) + (n < gearTraitSlots(g) ? 18 : 0); }; // (yours: one row a trait)
 const armorCardHeight = (a: Armor): number => (a.art ? 218 : 166);
 /** How tall itemCard will draw this (so it can be stood on a line). */
 export const cardHeight = (it: Item, wd = 320): number => (isArmor(it) ? armorCardHeight(it) : gearCardHeight(it, false, wd));
@@ -50,7 +51,6 @@ export function gearCard(m: MenuHost, x: number, y: number, wd: number, g: Gear,
     ['Force', `${Math.round(st.knockback)}`],
     ['Qi', 'none needed'],
     ['Durability', `${Math.round(g.durability)}%`],
-    ['Breakthroughs', `${g.breakthroughs}`],
   ] : [
     ['Damage', `${st.damage.toFixed(1)}${st.pellets > 1 ? ' x' + st.pellets : ''}${base.burst ? ' x' + base.burst.count + ' volley' : ''}`],
     ['Speed', `${st.fireRate.toFixed(1)} / s`],
@@ -58,11 +58,19 @@ export function gearCard(m: MenuHost, x: number, y: number, wd: number, g: Gear,
     ['Recharge', `${st.reloadTime.toFixed(2)} s`],
     ['Range', `${Math.round(st.bulletSpeed * st.range)}`],
     ['Durability', `${Math.round(g.durability)}%`],
-    ['Breakthroughs', `${g.breakthroughs}`],
   ];
+  if (g.breakthroughs > 0) rows.push(['Breakthroughs', `${g.breakthroughs}`]); // (only a weapon from before the slot machine has any)
   // what it costs to use, and what its passives hold your strain at (src/sim/passives.ts)
   const hold = gearBase(g), cost = strainCost(m.me, `basic:${g.baseId}`, g);
   rows.push(['Strain', `${cost.toFixed(1)} a ${st.melee ? 'swing' : 'shot'}${hold > 0 ? `  ·  ${hold.toFixed(1)} held` : ''}`]);
+  // the skills its parts carry: whole, weaker (two of three pieces), or only pieces so far (src/sim/partskills.ts)
+  const held = skillsHeld(g), tints: Record<number, string> = {};
+  held.forEach((s, i) => {
+    const d = SKILLS[s.id], name = d.name.length > 16 ? d.short ?? d.name : d.name;
+    tints[rows.length] = s.state === 'whole' ? '#ffd23e' : s.state === 'weak' ? '#c8e8d0' : '#8a7aa0';
+    rows.push([i ? '' : held.length > 1 ? 'Skills' : 'Skill', s.state === 'whole' ? name : s.state === 'weak' ? `${name} (weaker)` : `${name}  ${s.have} of ${s.need}`]);
+  });
+  if (!held.length) { tints[rows.length] = '#8a7aa0'; rows.push(['Skill', 'none']); }
   if (bond) { const b = affinityLevel(m.me, g); rows.push(['Bond', `${b} of ${MASTERY.affLevels.length}  (+${Math.round((b - 1) * MASTERY.affDamage * 100)}% damage)`]); }
   let ry = y + 106;
   // yours (the pause screen): each trait is one short row, and the one you point at is told in full where the blurb stands
@@ -75,7 +83,7 @@ export function gearCard(m: MenuHost, x: number, y: number, wd: number, g: Gear,
     for (const wd2 of words) { if ((line + ' ' + wd2).length > Math.floor((wd - 28) / 7.3)) { u.text(x + 14, ty, line, 12, '#ffffff'); ty += 15; line = wd2; } else line = line ? line + ' ' + wd2 : wd2; }
     u.text(x + 14, ty, line, 12, '#ffffff');
   }
-  for (const [k, val] of rows) { u.text(x + 14, ry, k, 13, '#c8b8e0'); u.text(x + 136, ry, val, 13, '#ffffff'); ry += 17; }
+  rows.forEach(([k, val], i) => { u.text(x + 14, ry, k, 13, '#c8b8e0'); u.text(x + 136, ry, val, tints[i] ? 12 : 13, tints[i] ?? '#ffffff'); ry += 17; });
   ry += 4;
   // each trait in the colour of its own tier
   for (const t of traits) {

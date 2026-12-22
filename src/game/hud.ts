@@ -15,7 +15,7 @@ import { realmName, unarmedMult, xpToNext } from '../sim/core';
 import { effectiveStats, gearName, wornStats } from '../sim/gear';
 import { T_PATH } from '../sim/map';
 import { shade } from '../assets/draw';
-import { affinityLevel, profAlong, profLevel, skillOf, allSegmentsCleared, areaAt, areaHint, deathRule, hideoutOf, interactTarget, questAreas, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
+import { affinityLevel, profAlong, profLevel, practiceLevel, restOf, skillsHeld, weaponSkills, allSegmentsCleared, areaAt, areaHint, deathRule, hideoutOf, interactTarget, questAreas, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
 import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL } from '../sim/types';
 import { css } from './ui';
 import { drawFurnaceMenu } from './menus/furnaceMenu';
@@ -62,6 +62,8 @@ const BANNER_LINE = 58;
 
 /** What the screen calls the key of each kind of press. */
 const KEY_NAMES: Record<string, string> = { fire: 'ATTACK', kick: 'KICK', dash: 'SHIFT', parry: 'SPACE', skill: 'C', art: 'G' };
+/** The keys of a weapon's skills, in the order weaponSkills gives them. */
+export const SKILL_KEYS = ['C', 'X'];
 
 export function drawHud(m: HudHost, time: number, dt: number) {
   const u = m.hud, w = m.world, p = m.me, f = w.floor;
@@ -183,11 +185,20 @@ export function drawHud(m: HudHost, time: number, dt: number) {
   else u.text(110, H - 98, p.reloadT > 0 ? (p.drawing ? 'DRAWING QI FROM THE AIR...' : 'RECHARGING...') : `${p.weapon.mag} / ${p.weapon.reserve} qi`, p.reloadT > 0 ? 18 : 26, p.weapon.mag === 0 ? '#ff5a5a' : '#ffffff');
   if (charge && p.reloadT <= 0) u.text(270, H - 92, p.charge > 0 ? (p.charge >= charge.time ? 'FULL — RELEASE!' : 'CHARGING...') : 'hold to charge', 12, p.charge >= charge.time ? '#ffffff' : '#a8c8ff');
   if (p.weapon) {
-    // practice with this kind of weapon, the bond with this one, and the kind's skill
-    const sk = SKILLS[p.weapon.baseId], pl = profLevel(p, p.weapon.baseId), has = skillOf(p);
+    // practice with this kind of weapon, the bond with this one, and the skills its parts carry
+    const pl = profLevel(p, p.weapon.baseId);
     u.text(450, H - 88, `proficiency ${pl}  ·  bond ${affinityLevel(p, p.weapon)}`, 12, '#ffd23e');
     u.bar(620, H - 84, 60, 4, profAlong(p, p.weapon.baseId), 0xffd23e);
-    if (sk) u.text(450, H - 72, has ? (p.skillCd > 0 ? `[C] ${sk.name}  ${Math.ceil(p.skillCd)}s` : `[C] ${sk.name}  READY`) : `${sk.name} at proficiency ${MASTERY.skillAt}`, 12, has ? (p.skillCd > 0 ? '#7a6a90' : '#ffffff') : dim);
+    // (each on its key, with its rest; a weapon with none says what pieces it holds)
+    const have = weaponSkills(p.weapon);
+    let sx = 450;
+    have.slice(0, SKILL_KEYS.length).forEach((s, i) => {
+      const d = SKILLS[s.id], rest = p.skillRest[s.id] ?? 0, name = (have.length > 1 ? d.short ?? d.name : d.name) + (s.weak ? ' (weaker)' : '');
+      const text = `[${SKILL_KEYS[i]}] ${name}  ${rest > 0 ? (rest < 1 ? rest.toFixed(1) : Math.ceil(rest)) + 's' : 'READY'}`;
+      u.text(sx, H - 72, text, 12, rest > 0 ? '#7a6a90' : s.weak ? '#c8e8d0' : '#ffffff');
+      sx += text.length * 7.3 + 18;
+    });
+    if (!have.length) { const bits = skillsHeld(p.weapon); u.text(450, H - 72, bits.length ? `no skill yet:  ${bits.map((b) => `${SKILLS[b.id].name} ${b.have}/${b.need}`).join('  ·  ')}` : 'no skill on this weapon', 12, dim); }
     u.text(24, H - 62, st!.broken ? 'BROKEN! half damage' : 'DURABILITY', 12, st!.broken ? '#ff5a5a' : dim);
     u.bar(170, H - 58, 150, 6, p.weapon.durability / GEAR_TUNING.maxDurability, p.weapon.durability < 25 ? 0xff3b3b : 0xc8c8d0);
   }
@@ -200,14 +211,14 @@ export function drawHud(m: HudHost, time: number, dt: number) {
   // dash, parry, kick
   const pip = (x: number, label: string, cd: number, max: number, color: number) => {
     const readyNow = cd <= 0;
-    u.bar(x, H - 30, 110, 8, readyNow ? 1 : 1 - cd / max, readyNow ? color : 0x6a6a7a);
+    u.bar(x, H - 30, 110, 8, readyNow || max <= 0 ? 1 : Math.max(0, 1 - cd / max), readyNow ? color : 0x6a6a7a);
     u.text(x + 55, H - 46, label, 12, readyNow ? css(color) : '#7a6a90', 0.5, 0.5);
   };
   const twoDash = worn.bootsArt === 'windstep';
-  pip(450, twoDash ? `SHIFT  dash x${p.dashN}` : 'SHIFT  dash', p.dashN > 0 ? 0 : p.dashCd, DASH.cooldown * (twoDash ? ARMOR_TUNING.windstepRecharge : 1), 0x5af0ff);
-  if (worn.robeArt) { const art = ARTS[worn.robeArt]; pip(855, `G  ${art.name}`, p.artCd, art.cooldown ?? 10, art.color); }
-  pip(585, 'SPACE  parry', p.parryCd, PARRY.window + PARRY.cooldown, 0xffffff);
-  pip(720, 'RIGHT CLICK  kick', p.kickCd, UNARMED.kick.cooldown, 0xffb42e);
+  pip(450, twoDash ? `SHIFT  dash x${p.dashN}` : 'SHIFT  dash', p.dashN > 0 ? 0 : p.dashCd, restOf(p, 'dash') * (twoDash ? ARMOR_TUNING.windstepRecharge : 1), 0x5af0ff);
+  if (worn.robeArt) { const art = ARTS[worn.robeArt]; pip(855, `G  ${art.name}`, p.artCd, restOf(p, `art:${art.id}`, art.cooldown ?? 10), art.color); }
+  pip(585, 'SPACE  parry', p.parryCd, restOf(p, 'parry'), 0xffffff);
+  pip(720, 'RIGHT CLICK  kick', p.kickCd, restOf(p, 'kick'), 0xffb42e);
   if (p.form) { const d = FORMS[p.form]; pip(975, p.formT > 0 ? `${d.form}  ${Math.ceil(p.formT)}s` : `V  ${d.form}`, p.formT > 0 ? 0 : p.formCd, formCooldownOf(p), d.color); }
   // the belt: what keys 1, 2 and 3 will eat, and how many are left
   p.belt.forEach((id, i) => {
@@ -278,7 +289,8 @@ export function drawHud(m: HudHost, time: number, dt: number) {
   } else if (p.push) {
     const row = SKILL_TABLE[p.push.row];
     u.text(640, 250, 'PUSH BEYOND', 30, '#ffd23e', 0.5, 0.5);
-    u.text(640, 280, `press ${KEY_NAMES[row.key]} again as the ring closes${p.push.rings > 1 ? `  ·  ${p.push.ring} of ${p.push.rings}` : ''}`, 15, '#ffffff', 0.5, 0.5);
+    const skillKey = row.key === 'skill' ? SKILL_KEYS[weaponSkills(p.weapon).findIndex((s) => `skill:${s.id}` === p.push!.row)] : undefined;
+    u.text(640, 280, `press ${skillKey ?? KEY_NAMES[row.key]} again as the ring closes${p.push.rings > 1 ? `  ·  ${p.push.ring} of ${p.push.rings}` : ''}`, 15, '#ffffff', 0.5, 0.5);
   } else if (p.maxedT > 0 && !w.cheats.calm) {
     const next = nextPush(p);
     u.text(640, 448, next === 'ring' ? 'AT YOUR LIMIT  ·  let go and press again to PUSH BEYOND' : next === 'faint' ? 'AT YOUR LIMIT  ·  no pushes left: press again and you FAINT' : next === 'health' ? 'AT YOUR LIMIT  ·  press again and it takes HALF YOUR HEALTH' : 'AT YOUR LIMIT  ·  press again and you DIE', 14, next === 'ring' ? '#ffd23e' : '#ff5a5a', 0.5, 0.5);

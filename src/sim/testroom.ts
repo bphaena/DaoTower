@@ -2,6 +2,7 @@
 
 import { TILE, type DifficultyId } from '../data/balance';
 import { MASTERY } from '../data/mastery';
+import { PRACTICE } from '../data/skilltable';
 import { SCENARIOS, type ScenarioDef } from '../data/testroom';
 import { newId, rngOf } from './core';
 import { spawnEnemy } from './enemies';
@@ -30,6 +31,8 @@ function dress(w: World, p: Player, sc: ScenarioDef): void {
     // its traits: one for each slot, part by part, each at its part's tier
     let i = 0;
     for (const q of g.parts ?? []) { const ts = traitsOf(q); for (let s = 0; s < ts.length; s++) { const id = d.traits?.[i++]; ts[s] = id ? { id, tier: q.rarity } : null; } traitsOf(q); }
+    // what its skill places hold, if the scenario says ("sword" a piece, "sword!" the whole skill)
+    if (d.skills) (g.parts ?? []).forEach((q, k) => { const s = d.skills![k]; q.skill = s ? (s.endsWith('!') ? { id: s.slice(0, -1), whole: true } : { id: s }) : null; });
     return g;
   };
   p.weapon = arm(sc.weapon);
@@ -38,8 +41,10 @@ function dress(w: World, p: Player, sc: ScenarioDef): void {
   p.boots = sc.boots ? { ...makeArmor(newId(w), sc.boots.base, sc.boots.rarity), art: sc.boots.art } : null;
   p.prof = {};
   for (const g of [p.weapon, p.offhand]) if (g) p.prof[g.baseId] = MASTERY.profLevels[Math.min(MASTERY.profLevels.length, sc.prof) - 1] ?? 0;
+  p.practice = {};
+  for (const [row, level] of Object.entries(sc.practice ?? {})) p.practice[row] = PRACTICE.levels[Math.min(PRACTICE.levels.length, level) - 1] ?? 0;
   p.spares = []; p.pack = {}; p.gems = 0;
-  p.skillCd = 0; p.artCd = 0; p.kickCd = 0; p.dashCd = 0; p.dashN = 1; p.fireCd = 0; p.switchT = 0;
+  p.skillRest = {}; p.artCd = 0; p.kickCd = 0; p.dashCd = 0; p.dashN = 1; p.fireCd = 0; p.switchT = 0;
   p.dead = false;
   refreshMaxHp(p);
   p.hp = p.maxHp;

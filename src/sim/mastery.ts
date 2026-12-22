@@ -3,6 +3,7 @@
 // skill is in skills.ts (kept apart so the fighting code can read these sums without a circle of imports).
 
 import { MASTERY, SKILLS, type SkillDef } from '../data/mastery';
+import { weaponSkills } from './partskills';
 import type { Gear, Player, World } from './types';
 
 const levelOf = (xp: number, table: number[]): number => { let l = 1; while (l < table.length && xp >= table[l]) l++; return l; };
@@ -24,13 +25,13 @@ export const affAlong = (g: Gear): number => along(g.aff ?? 0, MASTERY.affLevels
 export const masteryDamage = (p: Player, g: Gear): number =>
   (1 + MASTERY.profDamage * (profLevel(p, g.baseId) - 1)) * (1 + MASTERY.affDamage * (affinityLevel(p, g) - 1));
 
-/** The skill of the weapon in your hands, if you have practised enough to use it. */
+/** The first skill of the weapon in your hands, if its parts carry one (no proficiency is needed: owner, 2026-12-21, archive N73). */
 export function skillOf(p: Player): SkillDef | undefined {
-  const g = p.weapon;
-  return g && profLevel(p, g.baseId) >= MASTERY.skillAt ? SKILLS[g.baseId] : undefined;
+  const s = weaponSkills(p.weapon)[0];
+  return s ? SKILLS[s.id] : undefined;
 }
-export const skillCooldown = (p: Player, g: Gear): number => (SKILLS[g.baseId]?.cooldown ?? 0) * (profLevel(p, g.baseId) >= MASTERY.quickAt ? MASTERY.quick : 1);
-export const skillMight = (p: Player, g: Gear): number => (profLevel(p, g.baseId) >= MASTERY.mightAt ? MASTERY.might : 1);
+/** A master of a kind (proficiency 10) hits harder with that kind's own skill. */
+export const skillMight = (p: Player, g: Gear, skillId: string = g.baseId): number => (skillId === g.baseId && profLevel(p, g.baseId) >= MASTERY.mightAt ? MASTERY.might : 1);
 
 /** A hit with this weapon landed (and perhaps killed): both kinds of practice grow. */
 export function practise(w: World, p: Player, g: Gear, killed: boolean): void {

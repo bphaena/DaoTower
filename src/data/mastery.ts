@@ -4,7 +4,8 @@
 // instantly unlocked".
 //
 //   proficiency  your skill with a KIND of weapon (every Iron Sword, every Spirit Bow...). It stays with you
-//                for the life, whatever you are holding. Its milestones unlock that kind's skill.
+//                for the life, whatever you are holding. More damage with each level. (Since 2026-12-22 it no
+//                longer opens the kind's skill: a weapon's PARTS carry its skills, see PART_SKILLS below.)
 //   affinity     your bond with ONE weapon. It stays with that weapon.
 //
 // Both grow from hits that land and from kills made with the weapon. Every number here is a first guess.
@@ -18,39 +19,63 @@ export const MASTERY = {
   affLevels: [0, 50, 130, 260, 450],
   affDamage: 0.02, // more damage with that weapon, for each level above the first
   affPerProf: 3, // a master knows any weapon of the kind at once: every this many proficiency levels counts as one affinity level
-  // the milestones of proficiency
-  skillAt: 3, // the kind's skill, on its own key
-  quickAt: 6, quick: 0.7, // the skill is ready again in this much of the time
-  mightAt: 10, might: 1.5, // the skill hits this much harder
+  // the milestone of proficiency (its old ones at 3 and 6 are gone: the parts are the gate now, and a skill's
+  // own practice shortens its rest: owner, 2026-12-21, archive N70 and N73)
+  mightAt: 10, might: 1.5, // the kind's own skill hits this much harder
   flurryTime: 3, // daggers: how long cuts cost no strain
 };
 
 /**
- * A kind of weapon's skill. Three shapes cover all twelve:
+ * A weapon skill, named for the kind of weapon it comes from (its id is that kind's). Three shapes cover all twelve:
  *   strike  one big melee blow (and perhaps a lunge forward)
  *   volley  a spread of the weapon's own shots, costing no qi
  *   flurry  the daggers: for a few seconds cuts cost no strain
  */
 export interface SkillDef {
   name: string;
+  short?: string; // a name that fits a small reel, where the whole one does not
   desc: string; // told to the player
   cooldown: number; // seconds
+  /** With two of its three pieces it is this much of itself (a strike's damage, a volley's shots); without this, two pieces are nothing (the brief: "some will be nothing, others will be weaker versions") */
+  weak?: number;
   strike?: { damage: number; range: number; arc?: number; knockback: number; stun: number; lunge: number }; // damage, range and knockback multiply the weapon's own; arc (radians) replaces it; lunge = seconds of a dash forward
   volley?: { count: number; spread: number; damage: number; pierce?: number; full?: boolean }; // spread = the whole fan in radians (6.283 = all around)
   flurry?: true;
 }
 
 export const SKILLS: Record<string, SkillDef> = {
-  sword: { name: 'Lunging Slash', desc: 'leap forward and cut wide, twice as hard', cooldown: 6, strike: { damage: 2, range: 1.7, knockback: 1.5, stun: 0.3, lunge: 0.12 } },
-  saber: { name: 'Mountain-Splitting Spin', desc: 'one cut all the way around you that stuns', cooldown: 9, strike: { damage: 1.6, range: 1.15, arc: 6.283, knockback: 1.6, stun: 0.8, lunge: 0 } },
-  spear: { name: 'Dragon Thrust', desc: 'a charging thrust twice as long and twice as hard', cooldown: 7, strike: { damage: 2, range: 2, knockback: 2, stun: 0.5, lunge: 0.16 } },
+  sword: { name: 'Lunging Slash', desc: 'leap forward and cut wide, twice as hard', cooldown: 6, weak: 0.6, strike: { damage: 2, range: 1.7, knockback: 1.5, stun: 0.3, lunge: 0.12 } },
+  saber: { name: 'Mountain-Splitting Spin', short: 'Mountain Spin', desc: 'one cut all the way around you that stuns', cooldown: 9, weak: 0.6, strike: { damage: 1.6, range: 1.15, arc: 6.283, knockback: 1.6, stun: 0.8, lunge: 0 } },
+  spear: { name: 'Dragon Thrust', desc: 'a charging thrust twice as long and twice as hard', cooldown: 7, weak: 0.6, strike: { damage: 2, range: 2, knockback: 2, stun: 0.5, lunge: 0.16 } },
   daggers: { name: 'Shadow Flurry', desc: 'for 3 seconds your cuts cost no strain', cooldown: 12, flurry: true },
-  dart: { name: 'Needle Fan', desc: 'seven darts in a fan, for no qi', cooldown: 6, volley: { count: 7, spread: 0.7, damage: 1 } },
-  seal: { name: 'Heavenly Thunder', desc: 'one bolt three times as strong that goes through everything', cooldown: 9, volley: { count: 1, spread: 0, damage: 3, pierce: 99 } },
-  needles: { name: 'Needle Ring', desc: 'twenty needles in every direction, for no qi', cooldown: 7, volley: { count: 20, spread: 6.283, damage: 1 } },
-  breath: { name: 'Dragon Roar', desc: 'a wide blast of twenty embers, for no qi', cooldown: 8, volley: { count: 20, spread: 1.6, damage: 1 } },
-  bow: { name: 'Arrow Rain', desc: 'nine arrows in a tight fan, for no qi', cooldown: 7, volley: { count: 9, spread: 0.5, damage: 1 } },
+  dart: { name: 'Needle Fan', desc: 'seven darts in a fan, for no qi', cooldown: 6, weak: 0.5, volley: { count: 7, spread: 0.7, damage: 1 } },
+  seal: { name: 'Heavenly Thunder', short: 'Thunder', desc: 'one bolt three times as strong that goes through everything', cooldown: 9, volley: { count: 1, spread: 0, damage: 3, pierce: 99 } },
+  needles: { name: 'Needle Ring', desc: 'twenty needles in every direction, for no qi', cooldown: 7, weak: 0.5, volley: { count: 20, spread: 6.283, damage: 1 } },
+  breath: { name: 'Dragon Roar', desc: 'a wide blast of twenty embers, for no qi', cooldown: 8, weak: 0.5, volley: { count: 20, spread: 1.6, damage: 1 } },
+  bow: { name: 'Arrow Rain', desc: 'nine arrows in a tight fan, for no qi', cooldown: 7, weak: 0.5, volley: { count: 9, spread: 0.5, damage: 1 } },
   lotus: { name: 'Triple Lotus', desc: 'three lotuses at once, for no qi', cooldown: 9, volley: { count: 3, spread: 0.6, damage: 1 } },
-  talisman: { name: 'Talisman Ring', desc: 'ten talismans in every direction, for no qi', cooldown: 8, volley: { count: 10, spread: 6.283, damage: 1 } },
+  talisman: { name: 'Talisman Ring', desc: 'ten talismans in every direction, for no qi', cooldown: 8, weak: 0.5, volley: { count: 10, spread: 6.283, damage: 1 } },
   intent: { name: 'Instant Intent', desc: 'a full blade of qi at once, with no gathering', cooldown: 8, volley: { count: 1, spread: 0, damage: 1, full: true } },
+};
+
+// SKILLS SIT ON PARTS (the owner's brief of 2026-12-22: "Abilities sit on parts. A part can carry a whole ability
+// or a piece of one (for example each sword part holding a third of a sword skill)"; archive N73: "we need to
+// really make sure the odds are good on rolling complete skills and occasionally weapons with multiple!"; N74:
+// a place of its own on each part, beside the trait slots). Every part has ONE skill place. It holds a piece of a
+// skill (a third), or more rarely a whole skill, or nothing. Three matching pieces are the skill; a whole one on a
+// part is a skill by itself. Two matching pieces are a weaker version where the skill has one (`weak` above).
+// A weapon can carry a skill of another kind, if it fits: any blade can strike, any ranged weapon can loose a
+// volley. Every number here is a first guess (Fable).
+export const PART_SKILLS = {
+  pieces: 3, // matching pieces that make a skill
+  // --- a found weapon: about 6 in 10 carry a complete skill, about 1 in 10 carry two
+  foundTwo: 0.1, // two whole skills, on two of its parts
+  foundWhole: 0.5, // ...or one skill in three matching pieces
+  pieceChance: 0.7, // ...or each part by itself: this often a piece, else the place is empty
+  ownChance: 0.6, // a piece or a whole skill is of the weapon's own kind this often; else of another kind that fits
+  // --- the slot machine: a part's skill place is a small reel, turned by the pull of the traits
+  reelEmpty: 0.1, // it comes up empty
+  reelWhole: 0.06, // ...or with a whole skill (else a piece)
+  // a volley borrowed from another kind of weapon is worth the same seconds of shooting, never more shots than this
+  volleyMost: 24,
 };

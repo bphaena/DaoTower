@@ -14,6 +14,7 @@ import { SKILL_TABLE, STRAIN, type SkillRow } from '../data/skilltable';
 import { killPlayer } from './core';
 import { affinityLevel } from './mastery';
 import { gearMore, gearSpike, kickMore, passiveBase } from './passives';
+import { gainPractice } from './practice';
 import type { Gear, InputCmd, Player, World } from './types';
 
 /** What a player's strain looks like when rested (also: the fields a new player starts with). */
@@ -59,6 +60,11 @@ const say = (w: World, p: Player, text: string, color: number): void => { w.even
  * starts a push). False means not now: you are at your limit and holding back, or a ring has just started.
  */
 export function payStrain(w: World, p: Player, rowId: string, fresh: boolean, g?: Gear | null): boolean {
+  const ok = pay(w, p, rowId, fresh, g);
+  if (ok) gainPractice(w, p, rowId); // (it happens: that is a use, and a use is practice)
+  return ok;
+}
+function pay(w: World, p: Player, rowId: string, fresh: boolean, g?: Gear | null): boolean {
   const row = SKILL_TABLE[rowId];
   if (!row || w.cheats.calm) return true;
   const cost = strainCost(p, rowId, g), tol = tolerance(p);

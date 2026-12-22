@@ -90,6 +90,18 @@ export const PASSIVES: Record<string, PassiveDef> = {
   ironleg: { kind: 'toggle', kick: 5 },
 };
 
+// PRACTICE (owner, 2026-12-21, archive N69: "Rest times go down faster with skill proficiency until it becomes
+// spammable with your strain bar as the limit"; N70: each skill gets its own practice level now, for its rest time
+// only; N71: dash and kick too, "with the ability to level them"). Every row with a rest time has a practice level
+// of its own, for this life. Each use is practice; a level takes a share off the rest time, down to none. A move
+// still takes its own time (`floor`), so "none" is never every tick. First guesses (Fable).
+export const PRACTICE = {
+  levels: [0, 8, 20, 40, 70, 110, 165, 240, 340, 480], // the practice needed to BE each level (level 1 is where you start)
+  perUse: 1, perRest: 0.25, // one use is worth this, and this more for each second of the skill's own rest (a slow art is used less often)
+  rest: [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.15, 0], // the share of its rest time left at each level
+  floor: { fire: 0, kick: 0.2, dash: 0, parry: PARRY.window, skill: 0.3, art: 0.6 } as Record<string, number>, // by key: the least time between two uses, whatever the level
+};
+
 export interface SkillRow {
   id: string;
   name: string;

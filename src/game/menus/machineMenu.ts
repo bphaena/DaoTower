@@ -2,7 +2,10 @@
 // the whole screen", "obvious that the parts are reels", "cultivation themed"). Each part of the weapon is a reel,
 // and beside it stand its traits, each a small reel of its own (owner, 2026-12-20: "sub options to spin traits ...
 // so that there are more reels on screen"). Lock what you want to keep, then pull the parts (new numbers) or pull
-// the traits (new traits, never of a higher tier than their part). A pull costs gems and durability; a weapon's
+// the traits (new traits, never of a higher tier than their part). Above each part's traits stands its SKILL reel,
+// turned by the same pull: a piece of a skill, a whole skill, or nothing (the owner's brief of 2026-12-22; the rules
+// are src/sim/partskills.ts). A skill reel that is part of a skill the weapon has starts locked, so a pull of the
+// traits does not take a skill away by accident. A pull costs gems and durability; a weapon's
 // first pull is free. Pulls and fed spare weapons heat the furnace (the bar on the left), and a hot furnace wakes
 // the True Fire on a pull of the parts, in which parts rise. The rules are src/sim/machine.ts; this only draws, and
 // asks for a spin or a feeding.
@@ -14,14 +17,16 @@ import { RARITIES } from '../../data/rarities';
 import { PART_SLOTS, TRAITS, WEAPON_BASES, type StatLine } from '../../data/weapons';
 import { effectiveStats, gearName, partsOf, traitLabel, traitName, traitPool, traitText, traitsOf } from '../../sim/gear';
 import { canSpin, dropChance, featureChance, feedHeat, freeSpin, heatAfterPull, heatOf, heatShare, leanOf, riseChance, spinBreaks, spinCost, spinWear, traitBreaks, traitCost, traitReels, traitWear, type Landing } from '../../sim/machine';
-import type { Action, Gear, SimEvent, Trait } from '../../sim/types';
+import { SKILLS } from '../../data/mastery';
+import { skillPool, skillsHeld, weaponSkills } from '../../sim/partskills';
+import type { Action, Gear, PartSkill, SimEvent, Trait } from '../../sim/types';
 import { css, wrapText } from '../ui';
 import { partPips } from './itemCard';
 import { H, W, rarCol, type MenuHost } from './host';
 
 // what the screen remembers between frames (the rules know nothing of it). It outlives a journey, so a new one empties it: resetMachine
 const locks: Record<number, boolean[]> = {}; // which part reels are locked, for each weapon
-const tlocks: Record<number, Record<string, boolean>> = {}; // which trait reels are locked, for each weapon, by "part:slot"
+const tlocks: Record<number, Record<string, boolean>> = {}; // which small reels are locked, for each weapon: a trait reel by "part:slot", a part's skill reel by "part:k" (one never clicked is not in here: see slocksOf)
 let pending: { gearId: number; t: number; keys: string[] } | null = null; // a spin was asked for: no second pull until the rules answer (or 0.6 s pass). keys: the trait reels as they stood
 // the reels are turning. kind: which pull it was. keys: the trait reels that turn, in the order they stop
 let fx: { gearId: number; t: number; kind: 'parts' | 'traits'; keys: string[]; landings: Landing[]; jackpot: boolean; free: boolean; broke: boolean; feature: boolean; all: boolean; landed: (number | null)[]; from: number[]; told: number; over: boolean } | null = null;
@@ -44,6 +49,11 @@ const locksOf = (g: Gear): boolean[] => { const n = partsOf(g).length; const l =
 const reelKey = (r: { part: number; slot: number }) => `${r.part}:${r.slot}`;
 /** Which of the weapon's trait reels are locked, in the rules' order. */
 const tlocksOf = (g: Gear): boolean[] => { const l = (tlocks[g.id] ??= {}); return traitReels(g).map((r) => !!l[reelKey(r)]); };
+const skillKey = (part: number) => `${part}:k`;
+/** Is this part's skill place a piece of a skill the weapon has (or a whole one)? Such a reel starts locked. */
+const working = (g: Gear, part: number): boolean => { const s = partsOf(g)[part]?.skill; return !!s && weaponSkills(g).some((o) => o.id === s.id); };
+/** Which of the weapon's skill reels are locked, part by part: as you set them, else locked if they are part of a skill it has. */
+const slocksOf = (g: Gear): boolean[] => { const l = (tlocks[g.id] ??= {}); return partsOf(g).map((_, i) => l[skillKey(i)] ?? working(g, i)); };
 const busy = () => !!pending || !!fx;
 /** Forget everything: no reel locked, nothing turning (a new journey, or one continued). */
 export function resetMachine() { for (const id of Object.keys(locks)) delete locks[Number(id)]; for (const id of Object.keys(tlocks)) delete tlocks[Number(id)]; pending = null; fx = null; after = null; feeding = false; sure = -1; shown = 0; }
@@ -57,14 +67,15 @@ export function machineSpun(ev: Extract<SimEvent, { type: 'spin' }>) {
 export function machineTraitsSpun(ev: Extract<SimEvent, { type: 'spinTraits' }>, g: Gear | null) {
   // (the reels as they stood when the pull was asked for; without that, as they stand now)
   const keys = pending && pending.gearId === ev.gearId && pending.keys.length === ev.spun.length ? pending.keys : g ? traitReels(g).map(reelKey) : [];
-  fx = { gearId: ev.gearId, t: 0, kind: 'traits', keys: keys.filter((_, k) => ev.spun[k]), landings: ev.dropped.map((d) => (d ? 'down' : 'locked')), jackpot: false, free: ev.free, broke: ev.broke, feature: false, all: false, landed: [], from: [], told: 0, over: false };
+  // (the trait reels stop first, in order; then the skill reels, part by part)
+  fx = { gearId: ev.gearId, t: 0, kind: 'traits', keys: [...keys.filter((_, k) => ev.spun[k]), ...ev.skillSpun.map((on, i) => (on ? skillKey(i) : '')).filter(Boolean)], landings: ev.dropped.map((d) => (d ? 'down' : 'locked')), jackpot: false, free: ev.free, broke: ev.broke, feature: false, all: false, landed: [], from: [], told: 0, over: false };
   after = null;
   pending = null;
 }
 /** What the screen remembers now, for the automated browser check (a copy: nothing can be changed through it). */
 export const machineState = () => ({ locks: JSON.parse(JSON.stringify(locks)) as Record<number, boolean[]>, tlocks: JSON.parse(JSON.stringify(tlocks)) as Record<number, Record<string, boolean>>, busy: busy(), traits: !!fx && fx.kind === 'traits', feeding, sure, fire: !!fx && fx.feature, fireOver: !!fx && fx.over });
 
-/** The number keys lock and free the reels (the parts first, then the trait reels); F pulls the parts, G (n = -1) the traits. (Returns what the rules must do, if anything.) */
+/** The number keys lock and free the reels (the parts first, then the trait reels, then the skill reels); F pulls the parts, G (n = -1) the traits and skills. (Returns what the rules must do, if anything.) */
 export function machineKey(m: MenuHost, n: number): Action | null {
   const g = m.me.weapon;
   if (fx && fx.feature && fx.over) { if (n === 0) endFire(m); return null; } // F leaves the True Fire's screen
@@ -72,6 +83,7 @@ export function machineKey(m: MenuHost, n: number): Action | null {
   const l = locksOf(g), reels = traitReels(g);
   if (n >= 1 && n <= l.length) { l[n - 1] = !l[n - 1]; playSound(m, 'menu'); return null; }
   if (n > l.length && n - l.length <= reels.length) { const tl = (tlocks[g.id] ??= {}), k = reelKey(reels[n - l.length - 1]); tl[k] = !tl[k]; playSound(m, 'menu'); return null; }
+  if (n > l.length + reels.length && n - l.length - reels.length <= l.length) { const i = n - l.length - reels.length - 1, sl = slocksOf(g); tlocks[g.id][skillKey(i)] = !sl[i]; playSound(m, 'menu'); return null; }
   return n === 0 ? pull(m, g) : n === -1 ? pullTraits(m, g) : null;
 }
 
@@ -82,10 +94,10 @@ function pull(m: MenuHost, g: Gear): Action | null {
   return { type: 'spin', locked: [...l] };
 }
 function pullTraits(m: MenuHost, g: Gear): Action | null {
-  const l = tlocksOf(g);
-  if (l.every(Boolean) || !canSpin(g, m.me) || m.me.gems < traitCost(g, l, m.me)) { playSound(m, 'deny'); return null; }
+  const l = tlocksOf(g), sl = slocksOf(g);
+  if ((l.every(Boolean) && sl.every(Boolean)) || !canSpin(g, m.me) || m.me.gems < traitCost(g, l, m.me, sl)) { playSound(m, 'deny'); return null; }
   pending = { gearId: g.id, t: 0, keys: traitReels(g).map(reelKey) };
-  return { type: 'spinTraits', locked: l };
+  return { type: 'spinTraits', locked: l, skills: sl };
 }
 
 /** Draws the machine. True when the True Fire's own screen is up in its place. */
@@ -95,7 +107,7 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boo
   const st = effectiveStats(g);
   const labels: Record<StatLine, string> = st.melee ? { damage: 'DAMAGE', fireRate: 'SPEED', magSize: 'REACH', reloadTime: 'FORCE' } : { damage: 'DAMAGE', fireRate: 'SPEED', magSize: 'QI CHARGE', reloadTime: 'RECHARGE' };
   const values: Record<StatLine, string> = { damage: st.damage.toFixed(1), fireRate: `${st.fireRate.toFixed(1)} / s`, magSize: st.melee ? `${Math.round(st.reach)}` : `${st.magSize}`, reloadTime: st.melee ? `${Math.round(st.knockback)}` : `${st.reloadTime.toFixed(2)} s` };
-  const tl = (tlocks[g.id] ??= {}), tlist = tlocksOf(g), reels = traitReels(g);
+  const tl = (tlocks[g.id] ??= {}), tlist = tlocksOf(g), reels = traitReels(g), slist = slocksOf(g), spool = skillPool(g.baseId);
 
   // a spin that was asked for and has not happened (machineSpun ends the wait when it does): after a moment, it was refused
   if (pending) { pending.t += dt; if (pending.gearId !== g.id || pending.t > 0.6) pending = null; }
@@ -124,7 +136,9 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boo
       } else {
         // a trait as good as its part allows rings out
         const key = fx.keys[tStopped - 1], r = reels.find((x) => reelKey(x) === key), t = r ? traitsOf(parts[r.part])[r.slot] : null;
-        playSound(m, t && r && t.tier >= parts[r.part].rarity && t.tier >= 2 ? 'levelUp' : 'menu');
+        // (...and so does a skill reel that lands on a whole skill, or on a piece of a skill the weapon now has)
+        const sp = key.endsWith(':k') ? Number(key.split(':')[0]) : -1;
+        playSound(m, (sp >= 0 && working(g, sp)) || (t && r && t.tier >= parts[r.part].rarity && t.tier >= 2) ? 'levelUp' : 'menu');
       }
       fx.told = tStopped + pStopped;
       if (fx.jackpot && pStopped === fx.landings.length) { playSound(m, 'ascend'); m.cameras.main.flash(500, 255, 210, 62); }
@@ -194,12 +208,31 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boo
     u.frame(x, RY, PW2, HH, l[i] ? 0x8a8a9a : col, 3);
 
     // ---- this part's trait reels, stacked beside it: each lands on a trait (its tile is the colour of the trait's tier) or comes up empty
-    const ts = traitsOf(q), wh = HH / ts.length, th = wh / 3, big = th >= 60;
+    // (on top of them stands the part's skill reel: a piece of a skill in jade, a whole skill in gold and capitals)
+    const SH = traitsOf(q).length >= 3 ? 54 : 72, sth = SH / 3;
+    {
+      const key = skillKey(i), wx = x + TX, wy = RY, order = traitsFx && fx ? fx.keys.indexOf(key) : -1, sk = q.skill ?? null;
+      const roll = order >= 0 ? rolling(traitStop(order) - fx!.t) : rolling(0), lockedS = slist[i];
+      const sface = (s: PartSkill | null) => { const d = s ? SKILLS[s.id] : null, nm = d ? d.short ?? d.name : ''; return !s || !d ? { text: 'no skill', color: 0x4a4458 } : s.whole ? { text: nm.toUpperCase(), color: 0xd8a020 } : { text: nm, color: 0x2f9a78 }; };
+      const sdecoy = (k: number) => { const h = Math.abs(k * 5 + i * 3 + 1); return sface(h % 7 === 0 ? null : { id: spool[h % spool.length], whole: h % 11 === 0 }); };
+      strip(m, wx, wy, TW, sth, roll, time, (k) => (k === 0 ? sface(sk) : lockedS ? { text: '', color: 0x14121c } : sdecoy(k)), 10, 4, 3);
+      u.frame(wx, wy, TW, SH, lockedS ? 0x8a8a9a : roll.on ? flick : sk ? (sk.whole ? 0xffd23e : 0x7fe0a0) : 0x5a3410, 2);
+      if (order >= 0 && !roll.on) { const pop = Math.max(0, 1 - (fx!.t - traitStop(order)) * 2); if (pop > 0) u.rect(wx, wy, TW, SH, sk ? 0xffd23e : 0x8a8a9a, 0.4 * pop); }
+      if (lockedS) { u.rect(wx + 4, wy + 2, TW - 8, sth - 4, 0x2a2a34, 0.95); u.frame(wx + 4, wy + 2, TW - 8, sth - 4, 0xc8c8d0, 1); u.text(wx + TW / 2, wy + sth / 2, 'LOCKED', 10, '#ffffff', 0.5, 0.5); }
+      if (u.mx >= wx && u.mx <= wx + TW && u.my >= wy && u.my < wy + SH && !busy()) {
+        const d = sk ? SKILLS[sk.id] : null, got = sk ? skillsHeld(g).find((o) => o.id === sk.id) : null;
+        tip = !sk || !d ? 'An empty skill place. A pull of the traits may fill it with a piece of a skill, or a whole one.'
+          : sk.whole ? `The whole of ${d.name}: ${d.desc}. This part alone gives the weapon that skill.`
+          : `A piece of ${d.name}: ${d.desc}. Three matching pieces make the skill${got ? ` (this weapon has ${got.have})` : ''}${d.weak ? '; two make a weaker one.' : '.'}`;
+        if (u.click) { tl[key] = !lockedS; playSound(m, 'menu'); }
+      }
+    }
+    const ts = traitsOf(q), TY = RY + SH, wh = (HH - SH) / ts.length, th = wh / 3, big = th >= 48;
     const face = (t: Trait | null) => (t ? { text: big ? TRAITS[t.id].symbol : traitName(t), sub: big ? traitName(t) : undefined, color: rarCol(t.tier) } : { text: big ? '—' : 'empty', sub: big ? 'empty' : undefined, color: 0x4a4458 });
     const first = reels.findIndex((r) => r.part === i), can = pool.filter((id) => (TRAITS[id].min ?? 0) <= q.rarity);
-    u.text(x + TX + TW / 2, RY - 20, ts.length > 1 ? 'TRAITS' : 'TRAIT', 13, '#f0d8a0', 0.5, 0.5);
+    u.text(x + TX + TW / 2, RY - 20, ts.length > 1 ? 'SKILL · TRAITS' : 'SKILL · TRAIT', 11, '#f0d8a0', 0.5, 0.5);
     ts.forEach((t, s) => {
-      const key = `${i}:${s}`, wx = x + TX, wy = RY + s * wh, order = traitsFx && fx ? fx.keys.indexOf(key) : -1;
+      const key = `${i}:${s}`, wx = x + TX, wy = TY + s * wh, order = traitsFx && fx ? fx.keys.indexOf(key) : -1;
       const roll = order >= 0 ? rolling(traitStop(order) - fx!.t) : rolling(0), lockedT = !!tl[key];
       // (the tiles that roll past, and the dim ones above and below at rest: other traits this reel could land on)
       const decoy = (k: number) => { const h = Math.abs(k * 7 + (first + s) * 5 + 3), id = can[h % can.length], lo = TRAITS[id].min ?? 0; return face({ id, tier: lo + (h % (q.rarity - lo + 1)) }); };
@@ -223,8 +256,8 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boo
     const tdone = !traitsFx || !fx || fx.t >= traitsEnd;
     const by = RY + HH + 10;
     (kind?.lines ?? []).forEach((line, k) => u.text(x + PW2 / 2, by + 6 + k * 15, done ? `${labels[line]}  ${values[line]}` : `${labels[line]}  ...`, 12, '#ffffff', 0.5, 0.5));
-    u.text(x + TX + TW / 2, by + 6, ts.every((_, s) => tl[`${i}:${s}`]) ? 'locked' : 'click to lock', 10, '#8a7aa0', 0.5, 0.5);
-    u.text(x + TX + TW / 2, by + 20, ts.map((_, s) => n + 1 + first + s).filter((k) => k <= 9).map((k) => `[${k}]`).join(' '), 10, '#8a7aa0', 0.5, 0.5);
+    u.text(x + TX + TW / 2, by + 6, slist[i] && ts.every((_, s) => tl[`${i}:${s}`]) ? 'locked' : 'click to lock', 10, '#8a7aa0', 0.5, 0.5);
+    u.text(x + TX + TW / 2, by + 20, [n + reels.length + 1 + i, ...ts.map((_, s) => n + 1 + first + s)].filter((k) => k <= 9).map((k) => `[${k}]`).join(' '), 10, '#8a7aa0', 0.5, 0.5);
     const risk = !l[i] && canSpin(g, p) && spinBreaks(g, l, p) && dropChance(q) > 0;
     u.text(x + RW / 2, by + 38, !done ? '...' : risk ? `may drop a tier ${Math.round(dropChance(q) * 100)}%` : l[i] ? 'locked: the fire leaves it be' : `if the fire takes it: ${Math.round(riseChance(q, leanOf(p)) * 100)}% to rise`, 11, risk ? '#ff8a8a' : '#c8b8e0', 0.5, 0.5);
     // its traits, in words (one: what it does; more: their names, and the mouse says the rest)
@@ -289,18 +322,24 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boo
   else if (after) u.text(640, CY + 44, after.rose ? `The ${MACHINE.feature} woke:   ${after.rose} part${after.rose > 1 ? 's' : ''} rose.   The furnace is cold again.` : `The ${MACHINE.feature} woke, and nothing rose.   The furnace is cold again.`, 17, '#ffb060', 0.5, 0.5);
   else if (fx && allDone && fx.free) u.text(640, CY + 44, 'That pull was free. From here a pull costs gems and durability.', 16, '#9af0a0', 0.5, 0.5);
   else if (fx && !allDone) u.text(640, CY + 44, traitsFx ? 'the traits turn...' : 'the reels turn...', 18, '#f0d8a0', 0.5, 0.5);
-  else u.text(640, CY + 44, 'Parts are reels, and so are their traits. Lock what you want to keep, then spin the rest.', 14, '#f0d8a0', 0.5, 0.5);
+  else u.text(640, CY + 44, 'Parts are reels, and so are their traits and their skill. Lock what you want to keep, then spin the rest.', 14, '#f0d8a0', 0.5, 0.5);
 
   // ---- below the cabinet: the weapon, the two pulls, your gems
   const by = CY + CH + 14, cost = spinCost(g, l, p), none = l.every(Boolean), poor = p.gems < cost;
   const free = freeSpin(g, p), broken = !canSpin(g, p), wear = spinWear(g, l, p), breaks = spinBreaks(g, l, p);
-  const tcost = traitCost(g, tlist, p), tnone = tlist.every(Boolean), tpoor = p.gems < tcost, twear = traitWear(g, tlist, p), tbreaks = traitBreaks(g, tlist, p);
+  const tcost = traitCost(g, tlist, p, slist), tnone = tlist.every(Boolean) && slist.every(Boolean), tpoor = p.gems < tcost, twear = traitWear(g, tlist, p, slist), tbreaks = traitBreaks(g, tlist, p, slist);
   const newHere = !p.machines.includes(MACHINE.id);
   const look = m.gearLook(g), gname = gearName(g);
   u.image(190, by + 40, look.key, 5, look.tint);
   u.text(240, by + 12, allDone ? gname : '...', Math.max(11, Math.min(20, Math.floor(370 / gname.length))), allDone ? css(rarCol(g.rarity)) : '#c8b8e0');
   if (allDone) partPips(m, 242, by + 40, g, 22, 8);
-  u.text(240, by + 56, `Breakthroughs ${g.breakthroughs} · Durability ${Math.round(g.durability)}%`, 11, g.durability < 25 ? '#ff5a5a' : '#c8b8e0');
+  u.text(240, by + 54, `Durability ${Math.round(g.durability)}%`, 11, g.durability < 25 ? '#ff5a5a' : '#c8b8e0');
+  // the skills its parts give it now (or how far along it is)
+  if (allDone) {
+    const held = skillsHeld(g), nm = (id: string) => SKILLS[id].short ?? SKILLS[id].name, has = held.filter((o) => o.state !== 'pieces');
+    const line = has.length ? `Skill${has.length > 1 ? 's' : ''}: ${has.map((o) => nm(o.id) + (o.state === 'weak' ? ' (weaker)' : '')).join(', ')}` : held.length ? `No skill yet: ${held.map((o) => `${nm(o.id)} ${o.have}/${o.need}`).join(', ')}` : 'No skill yet';
+    u.text(240, by + 67, line.length > 36 ? line.slice(0, 35) + '…' : line, 11, has.length ? '#ffd23e' : '#8a7aa0');
+  }
   const can = !busy() && !none && !poor && !broken && !feeding;
   const label = none ? 'PARTS: ALL LOCKED' : broken ? 'BROKEN' : free ? '[F] PARTS · FREE' : `[F] PARTS · ${cost} gems`;
   if (u.button(480, by + 4, 250, 46, label, can, free && !none ? 0x9af0a0 : 0xffd23e)) { const a = pull(m, g); if (a) m.actions.push(a); }
@@ -315,9 +354,9 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boo
     : `${gives} · wears it by ${wear2}`;
   const bad = (none2: boolean, poor2: boolean, breaks2: boolean) => !none2 && (broken || poor2 || breaks2);
   u.text(605, by + 60, why(none, poor, breaks, wear, 'part', 'new numbers'), 10, bad(none, poor, breaks) ? '#ff5a5a' : free && !none ? '#9af0a0' : '#c8b8e0', 0.5, 0.5);
-  u.text(865, by + 60, why(tnone, tpoor, tbreaks, twear, 'trait', "new traits, up to the part's tier"), 10, bad(tnone, tpoor, tbreaks) ? '#ff5a5a' : free && !tnone ? '#9af0a0' : '#c8b8e0', 0.5, 0.5);
+  u.text(865, by + 60, why(tnone, tpoor, tbreaks, twear, 'trait or a skill', 'new traits and skill pieces'), 10, bad(tnone, tpoor, tbreaks) ? '#ff5a5a' : free && !tnone ? '#9af0a0' : '#c8b8e0', 0.5, 0.5);
   u.text(1100, by + 10, `${p.gems} gems`, 18, '#ffd23e', 1, 0);
-  u.text(735, by + 80, `Heat wakes the ${MACHINE.feature}, on a pull of the parts: there parts may rise.   A pull wears the weapon; at 0 it breaks, and what was spinning may drop a tier.`, 10, '#8a7aa0', 0.5, 0.5);
+  u.text(735, by + 92, `Heat wakes the ${MACHINE.feature}, on a pull of the parts: there parts may rise.   A pull wears the weapon; at 0 it breaks, and what was spinning may drop a tier.`, 10, '#8a7aa0', 0.5, 0.5);
   u.text(640, H - 12, '[T] robe or boots     [Q] switch weapon     [E] close', 12, '#8a7aa0', 0.5, 0.5);
 
   // ---- feeding: the spare weapons in your pack, over the cabinet. One click chooses, a second click feeds

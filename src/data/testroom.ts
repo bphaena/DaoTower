@@ -10,6 +10,9 @@ export const TEST_FLOOR: FloorDef = {
   objective: 'Nothing here is saved  ·  ESC to leave, or to change the rules', width: 24, height: 14, // (the whole room fits on the screen)
 };
 
+/** traits: one for each trait slot, part by part. skills: what each part's skill place holds: a skill's id for a piece of it, the id with "!" for the whole skill, null for nothing (said nothing: the kind's own skill, in three pieces). */
+export interface ScenarioWeapon { base: string; rarity: number; traits?: string[]; skills?: (string | null)[] }
+
 export interface ScenarioDef {
   id: string;
   name: string;
@@ -17,8 +20,9 @@ export interface ScenarioDef {
   lines: string[]; // what to try, shown on the screen while you are in it: at most six lines of at most 46 letters (they stand beside the warnings in the middle of the screen)
   level: number; // your cultivation level
   boon?: number; // a true form's gift, as if you had ascended before (0.16 = +16% strain tolerance)
-  weapon: { base: string; rarity: number; traits?: string[] } | null; // traits: one for each trait slot, part by part
-  offhand: { base: string; rarity: number; traits?: string[] } | null;
+  weapon: ScenarioWeapon | null;
+  offhand: ScenarioWeapon | null;
+  practice?: Record<string, number>; // practice LEVELS you start with, by row of the table of skills ('dash', 'skill:saber'...)
   robe: { base: string; rarity: number; art: string | null } | null;
   boots: { base: string; rarity: number; art: string | null } | null;
   prof: number; // proficiency level with the weapons you are given
@@ -62,6 +66,25 @@ export const SCENARIOS: ScenarioDef[] = [
     offhand: { base: 'sword', rarity: 5, traits: ['might', 'insight', 'beam', 'lifesteal', 'reach', 'force'] },
     robe: null, boots: { base: 'leather', rarity: 3, art: 'windstep' },
     prof: 3,
+    enemies: [{ type: 'hellhound', n: 3 }, { type: 'cultist', n: 1 }],
+    enemyLevel: 1, again: 3,
+  },
+  {
+    id: 'skills', name: 'SKILLS ON PARTS',
+    blurb: 'A sword whose parts carry two whole skills, and a dart with two of three pieces. No proficiency is needed. Every use is practice, and practice shortens the rest.',
+    lines: [
+      'C and X: this sword carries two whole skills',
+      'X is well practised: it barely rests',
+      'Q: a dart with 2 of 3 pieces: a weaker fan',
+      'Dash 7 times: practice grows, the rest shrinks',
+      'ESC, then SKILLS: every skill, strain and rest',
+      'No proficiency needed: the parts are the gate',
+    ],
+    level: 3,
+    weapon: { base: 'sword', rarity: 3, skills: ['sword!', 'saber!', 'spear'] },
+    offhand: { base: 'dart', rarity: 3, skills: ['dart', 'dart', 'bow'] },
+    robe: { base: 'daoist', rarity: 2, art: 'fire' }, boots: null,
+    prof: 1, practice: { 'skill:saber': 9 },
     enemies: [{ type: 'hellhound', n: 3 }, { type: 'cultist', n: 1 }],
     enemyLevel: 1, again: 3,
   },

@@ -8,11 +8,22 @@ import { endProjectile } from '../src/sim/combat';
 import { spawnEnemy } from '../src/sim/enemies';
 import { effectiveStats, makeGear } from '../src/sim/gear';
 import { fromSave, migrate, toSave } from '../src/sim/save';
-import { affinityLevel, masteryDamage, ownAffinity, practise, profLevel, skillCooldown, skillOf } from '../src/sim/sim';
+import { affinityLevel, masteryDamage, ownAffinity, practise, profLevel, skillOf } from '../src/sim/sim';
 import { MASTERY, SKILLS } from '../src/data/mastery';
 import { createWorld } from '../src/sim/sim';
 import { type Projectile, type World } from '../src/sim/types';
 import { run, openArena, setTraits } from './helpers';
+import { PART_SKILLS } from '../src/data/mastery';
+import { PRACTICE, SKILL_TABLE } from '../src/data/skilltable';
+import { rollGear } from '../src/sim/gear';
+import { rollFoundSkills, skillFits, skillPool, skillsHeld, volleyCount, weaponSkills } from '../src/sim/partskills';
+import { gainPractice, practiceLevel, restOf } from '../src/sim/practice';
+import { Rng } from '../src/sim/rng';
+import { createTestWorld } from '../src/sim/sim';
+import { makeArmor } from '../src/sim/gear';
+import { DASH, PARRY, UNARMED } from '../src/data/balance';
+import { ARTS } from '../src/data/armor';
+import type { Gear, PartSkill } from '../src/sim/types';
 
 describe('proficiency with a kind of weapon, affinity with one weapon, and the kind\'s skill (owner, 2026-12-19)', () => {
   const armed = (baseId: string) => {
@@ -77,36 +88,37 @@ describe('proficiency with a kind of weapon, affinity with one weapon, and the k
     expect(affinityLevel(p, makeGear(9003, 'sword', 0))).toBe(2);
   });
 
-  it('every kind of weapon has a skill: locked until proficiency 3, then on its key, with a rest', () => {
+  it('every kind of weapon has a skill, carried by its parts: no proficiency needed, on its key, with a rest', () => {
     for (const id of Object.keys(WEAPON_BASES)) {
       expect(SKILLS[id], id).toBeTruthy();
       const { w, p, g, dummy } = armed(id);
       const e = dummy();
-      run(w, { skill: true });
-      expect(w.events.some((q) => q.type === 'skill'), id).toBe(false);
-      p.prof[id] = MASTERY.profLevels[MASTERY.skillAt - 1];
+      // a made weapon carries its kind's own skill, and a beginner can use it at once (owner, 2026-12-21, archive N73)
+      expect(profLevel(p, id), id).toBe(1);
       expect(skillOf(p), id).toBe(SKILLS[id]);
       const mag = g.mag;
-      run(w, { skill: true });
-      expect(w.events.some((q) => q.type === 'skill' && q.baseId === id), id).toBe(true);
-      expect(p.skillCd, id).toBeCloseTo(SKILLS[id].cooldown, 1);
+      run(w, { skill: 1 });
+      expect(w.events.some((q) => q.type === 'skill' && q.baseId === id && q.skill === id && !q.weak), id).toBe(true);
+      expect(p.skillRest[id], id).toBeCloseTo(SKILLS[id].cooldown, 1);
       expect(g.mag, id).toBe(mag); // it costs no qi
       if (SKILLS[id].volley) expect(w.projectiles.filter((q) => q.fromPlayer).length, id).toBe(SKILLS[id].volley!.count);
       if (SKILLS[id].strike) expect(e.hp, id).toBeLessThan(e.maxHp);
       if (SKILLS[id].flurry) expect(p.flurryT, id).toBeGreaterThan(0);
       // not again until it has rested
-      w.events.length = 0; run(w, { skill: true });
+      w.events.length = 0; run(w, { skill: 1 });
       expect(w.events.some((q) => q.type === 'skill'), id).toBe(false);
-      // proficiency 6: ready sooner
-      p.prof[id] = MASTERY.profLevels[MASTERY.quickAt - 1];
-      expect(skillCooldown(p, g), id).toBeCloseTo(SKILLS[id].cooldown * MASTERY.quick, 6);
+      // a weapon whose parts carry nothing has no skill, however practised you are with its kind
+      for (const q of g.parts!) q.skill = null;
+      p.skillRest = {}; p.prof[id] = MASTERY.profLevels[MASTERY.profLevels.length - 1];
+      expect(skillOf(p), id).toBeUndefined();
+      run(w, { skill: 1 });
+      expect(w.events.some((q) => q.type === 'skill'), id).toBe(false);
     }
   });
 
   it('the dagger skill: cuts cost no strain while it lasts', () => {
     const { w, p } = armed('daggers');
-    p.prof.daggers = MASTERY.profLevels[MASTERY.skillAt - 1];
-    run(w, { skill: true });
+    run(w, { skill: 1 });
     expect(p.flurryT).toBeGreaterThan(0);
     const after = p.strain; // what the skill itself cost
     expect(after).toBeGreaterThan(0);
@@ -197,5 +209,237 @@ describe('Fire Lotus: a blast is a hit of the weapon it came from (outside revie
     expect(plain).toBeLessThan(0.15);
     expect(sharp).toBeGreaterThan(0.35);
     expect(crits(['insight', 'insight', 'insight'], true)).toBeLessThan(0.15);
+  });
+});
+
+describe('skills sit on a weapon\'s parts, and every skill has a practice level (the brief of 2026-12-22, step 1 piece 3; archive N70, N73, N74)', () => {
+  const armed = (baseId: string, skills?: (PartSkill | null)[]) => {
+    const w = createWorld(5, 'normal'), p = w.players[0];
+    w.enemies = []; w.cheats.calm = true; // (strain is not what these are about)
+    const g = makeGear(9001, baseId, 0);
+    if (skills) g.parts!.forEach((q, i) => { q.skill = skills[i] ?? null; });
+    p.weapon = g; p.fireCd = 0; w.events.length = 0;
+    const dummy = () => { const e = spawnEnemy(w, 'brute', p.x, p.y - 60, 1); e.hp = e.maxHp = 1e7; return e; };
+    const used = () => w.events.filter((q) => q.type === 'skill').map((q) => (q.type === 'skill' ? q.skill + (q.weak ? '?' : '') : ''));
+    return { w, p, g, dummy, used };
+  };
+  const set = (g: Gear, skills: (PartSkill | null)[]) => { g.parts!.forEach((q, i) => { q.skill = skills[i] ?? null; }); return g; };
+  const piece = (id: string): PartSkill => ({ id }), whole = (id: string): PartSkill => ({ id, whole: true });
+
+  it('which skills fit which weapon: any blade strikes, any ranged weapon looses a volley; two belong to their own kind', () => {
+    for (const id of Object.keys(WEAPON_BASES)) {
+      const pool = skillPool(id);
+      expect(pool[0], id).toBe(id); // its own, first
+      for (const s of pool) expect(!!SKILLS[s].volley, `${s} on ${id}`).toBe(!WEAPON_BASES[id].melee);
+    }
+    expect(skillPool('sword').sort()).toEqual(['saber', 'spear', 'sword']);
+    expect(skillPool('daggers').sort()).toEqual(['daggers', 'saber', 'spear', 'sword']);
+    expect(skillFits('daggers', 'sword')).toBe(false); // the flurry is the daggers' own
+    expect(skillFits('intent', 'bow')).toBe(false); // a full blade of qi needs a weapon that gathers
+    expect(skillFits('intent', 'intent')).toBe(true);
+    expect(skillFits('bow', 'intent')).toBe(true);
+    expect(skillFits('sword', 'bow')).toBe(false);
+    expect(skillFits('nonsense', 'bow')).toBe(false);
+  });
+
+  it('three matching pieces are the skill; two are a weaker one where the skill has such a version; one is nothing; a whole one on a part is a skill by itself', () => {
+    const g = makeGear(9002, 'sword', 0);
+    expect(weaponSkills(g)).toEqual([{ id: 'sword', weak: false }]);
+    expect(weaponSkills(set(g, [piece('sword'), piece('sword'), null]))).toEqual([{ id: 'sword', weak: true }]);
+    expect(weaponSkills(set(g, [piece('sword'), null, null]))).toEqual([]);
+    expect(weaponSkills(set(g, [piece('sword'), piece('saber'), piece('spear')]))).toEqual([]);
+    expect(skillsHeld(g)).toEqual([{ id: 'sword', state: 'pieces', have: 1, need: 3 }, { id: 'saber', state: 'pieces', have: 1, need: 3 }, { id: 'spear', state: 'pieces', have: 1, need: 3 }]);
+    expect(weaponSkills(set(g, [null, whole('saber'), null]))).toEqual([{ id: 'saber', weak: false }]);
+    // whole ones first, then weaker ones; two wholes of one skill are still one skill
+    expect(weaponSkills(set(g, [piece('sword'), piece('sword'), whole('spear')]))).toEqual([{ id: 'spear', weak: false }, { id: 'sword', weak: true }]);
+    expect(weaponSkills(set(g, [whole('saber'), whole('saber'), whole('sword')]))).toEqual([{ id: 'saber', weak: false }, { id: 'sword', weak: false }]);
+    // a skill with no weaker version: two pieces are nothing
+    const d = makeGear(9003, 'daggers', 0);
+    expect(SKILLS.daggers.weak).toBeUndefined();
+    expect(weaponSkills(set(d, [piece('daggers'), piece('daggers'), null]))).toEqual([]);
+    // what does not fit the weapon counts for nothing
+    expect(weaponSkills(set(g, [whole('bow'), piece('daggers'), piece('daggers')]))).toEqual([]);
+    expect(weaponSkills(null)).toEqual([]);
+  });
+
+  it('a found weapon: about 6 in 10 carry a complete skill and about 1 in 10 carry two (the owner: "really make sure the odds are good")', () => {
+    const rng = new Rng(2026);
+    const n = 6000; let one = 0, two = 0, weakOnly = 0;
+    for (let i = 0; i < n; i++) {
+      const g = rollGear(i + 1, rng);
+      for (const q of g.parts!) { expect(q.skill === null || skillFits(q.skill!.id, g.baseId), g.baseId).toBe(true); }
+      const full = weaponSkills(g).filter((s) => !s.weak).length;
+      if (full >= 1) one++;
+      if (full >= 2) two++;
+      if (!full && weaponSkills(g).length) weakOnly++;
+    }
+    expect(one / n).toBeGreaterThan(0.57); expect(one / n).toBeLessThan(0.7);
+    expect(two / n).toBeGreaterThan(0.07); expect(two / n).toBeLessThan(0.14);
+    expect(weakOnly).toBeGreaterThan(0);
+    // rolled by itself: the three ways, at the odds the table says
+    let wholes = 0, sets = 0;
+    for (let i = 0; i < n; i++) {
+      const parts = makeGear(1, 'bow', 0).parts!;
+      for (const q of parts) delete q.skill;
+      rollFoundSkills(rng, 'bow', parts);
+      if (parts.filter((q) => q.skill?.whole).length === 2) wholes++;
+      else if (parts.every((q) => q.skill && !q.skill.whole && q.skill.id === parts[0].skill!.id)) sets++;
+    }
+    expect(wholes / n).toBeCloseTo(PART_SKILLS.foundTwo, 1);
+    expect(sets / n).toBeGreaterThan(PART_SKILLS.foundWhole - 0.03);
+  });
+
+  it('a weapon with two skills: C uses the first and X the second, each with a rest of its own', () => {
+    const { w, p, dummy, used } = armed('sword', [whole('sword'), whole('saber'), piece('spear')]);
+    const e = dummy();
+    run(w, { skill: 2 });
+    expect(used()).toEqual(['saber']);
+    expect(p.skillRest.saber).toBeCloseTo(SKILLS.saber.cooldown, 1);
+    expect(p.skillRest.sword).toBeUndefined();
+    expect(e.hp).toBeLessThan(e.maxHp);
+    run(w, { skill: 1 }, 1); run(w, {}, 30); // (a swing must end before the next)
+    expect(used()).toEqual(['saber', 'sword']);
+    w.events.length = 0;
+    run(w, { skill: 3 }); run(w, { skill: 2 }); run(w, { skill: 1 });
+    expect(used()).toEqual([]); // no third skill, and the two are resting
+    // practice with one says nothing of the other
+    expect(p.practice['skill:saber']).toBeGreaterThan(0);
+    expect(p.practice['skill:sword']).toBeGreaterThan(0);
+    expect(p.practice['skill:spear']).toBeUndefined();
+  });
+
+  it('the weaker version: a strike at a share of its damage with no stun, a volley of fewer shots', () => {
+    const hit = (skills: (PartSkill | null)[]) => {
+      const { w, dummy, used } = armed('sword', skills);
+      const e = dummy();
+      w.cheats.kill = false;
+      const lands: number[] = [];
+      for (let i = 0; i < 40; i++) { e.hp = e.maxHp; w.events.length = 0; w.players[0].skillRest = {}; w.players[0].fireCd = 0; run(w, { skill: 1 }); const d = w.events.find((q) => q.type === 'damage' && !q.toPlayer); if (d && d.type === 'damage' && !d.crit) lands.push(d.amount); run(w, {}, 40); }
+      return { amount: Math.max(...lands), tag: used() };
+    };
+    const full = hit([piece('sword'), piece('sword'), piece('sword')]), weak = hit([piece('sword'), piece('sword'), null]);
+    expect(weak.amount / full.amount).toBeCloseTo(SKILLS.sword.weak!, 1);
+    // fewer shots
+    const a = armed('dart', [piece('dart'), piece('dart'), piece('bow')]);
+    run(a.w, { skill: 1 });
+    expect(a.used()).toEqual(['dart?']);
+    expect(a.w.projectiles.filter((q) => q.fromPlayer).length).toBe(Math.ceil(SKILLS.dart.volley!.count * SKILLS.dart.weak!));
+  });
+
+  it('a volley on another kind of weapon is worth the same seconds of shooting', () => {
+    for (const id of Object.keys(SKILLS)) if (SKILLS[id].volley) expect(volleyCount(id, id), id).toBe(SKILLS[id].volley!.count);
+    expect(volleyCount('seal', 'dart')).toBe(1); // one bolt is one bolt
+    const rate = (id: string) => WEAPON_BASES[id].fireRate * Math.max(1, WEAPON_BASES[id].pellets) * (WEAPON_BASES[id].burst?.count ?? 1);
+    expect(volleyCount('dart', 'lotus')).toBe(Math.max(1, Math.round((SKILLS.dart.volley!.count * rate('lotus')) / rate('dart'))));
+    expect(volleyCount('dart', 'lotus')).toBeLessThan(SKILLS.dart.volley!.count); // a slow weapon looses fewer
+    expect(volleyCount('lotus', 'needles')).toBe(PART_SKILLS.volleyMost); // never more than this
+    // in play: a bow that carries the darts' fan
+    const { w, used } = armed('bow', [whole('dart'), null, null]);
+    run(w, { skill: 1 });
+    expect(used()).toEqual(['dart']);
+    expect(w.projectiles.filter((q) => q.fromPlayer).length).toBe(volleyCount('dart', 'bow'));
+  });
+
+  it('practice: every use of a skill with a rest time is practice, and each level takes a share off its rest, down to none', () => {
+    const { w, p } = armed('sword');
+    p.robe = { ...makeArmor(9004, 'daoist', 2), art: 'fire' };
+    const rests: Record<string, number> = { dash: DASH.cooldown, kick: UNARMED.kick.cooldown, parry: PARRY.window + PARRY.cooldown, 'skill:sword': SKILLS.sword.cooldown, 'art:fire': ARTS.fire.cooldown! };
+    for (const [row, base] of Object.entries(rests)) {
+      expect(SKILL_TABLE[row].rest, row).toBeCloseTo(base, 6);
+      expect(practiceLevel(p, row), row).toBe(1);
+      expect(restOf(p, row), row).toBeCloseTo(base, 6);
+      // each level, as the table says; never less than the move's own time
+      PRACTICE.levels.forEach((xp, l) => {
+        p.practice[row] = xp;
+        expect(practiceLevel(p, row), row).toBe(l + 1);
+        expect(restOf(p, row), `${row} at ${l + 1}`).toBeCloseTo(Math.max(Math.min(base, PRACTICE.floor[SKILL_TABLE[row].key]), base * PRACTICE.rest[l]), 6);
+      });
+      expect(restOf(p, row), row).toBeLessThan(base * 0.5);
+      delete p.practice[row];
+    }
+    expect(PRACTICE.rest[PRACTICE.rest.length - 1]).toBe(0);
+    expect(PRACTICE.rest.length).toBe(PRACTICE.levels.length);
+    // a use is worth more for a skill that rests longer; a basic attack has no rest and no practice
+    gainPractice(w, p, 'dash'); gainPractice(w, p, 'art:fire'); gainPractice(w, p, 'basic:sword'); gainPractice(w, p, 'fists');
+    expect(p.practice.dash).toBeCloseTo(PRACTICE.perUse + PRACTICE.perRest * DASH.cooldown, 6);
+    expect(p.practice['art:fire']).toBeGreaterThan(p.practice.dash);
+    expect(p.practice['basic:sword']).toBeUndefined();
+    expect(p.practice.fists).toBeUndefined();
+  });
+
+  it('practice in play: it grows as you dash, kick, parry and use skills and arts, says so at each level, and the rests really shrink', () => {
+    const { w, p } = armed('sword');
+    p.robe = { ...makeArmor(9004, 'daoist', 2), art: 'fire' };
+    const levels = () => w.events.filter((q) => q.type === 'practice').map((q) => (q.type === 'practice' ? `${q.row}:${q.level}` : ''));
+    // dashes: each is practice, and the first level comes after a handful
+    let n = 0;
+    while (practiceLevel(p, 'dash') < 2) { run(w, { dash: true }); run(w, {}, 80); n++; expect(n).toBeLessThan(50); }
+    expect(n).toBe(Math.ceil(PRACTICE.levels[1] / (PRACTICE.perUse + PRACTICE.perRest * DASH.cooldown)));
+    expect(levels()).toEqual(['dash:2']);
+    // the next dash rests less
+    run(w, { dash: true });
+    expect(p.dashCd).toBeCloseTo(DASH.cooldown * PRACTICE.rest[1], 1);
+    run(w, {}, 80);
+    // at the top a dash needs no rest: it is back as soon as the dash is over
+    p.practice.dash = PRACTICE.levels[PRACTICE.levels.length - 1];
+    run(w, { dash: true }); run(w, {}, 12);
+    expect(p.dashT).toBeLessThanOrEqual(0); expect(p.dashN).toBe(1);
+    // the others
+    run(w, { kick: true }); expect(p.kickCd).toBeCloseTo(UNARMED.kick.cooldown, 1); expect(p.practice.kick).toBeGreaterThan(0);
+    run(w, { parry: true }); expect(p.parryCd).toBeCloseTo(PARRY.window + PARRY.cooldown, 1); expect(p.practice.parry).toBeGreaterThan(0);
+    run(w, { art: true }); expect(p.artCd).toBeCloseTo(ARTS.fire.cooldown!, 1); expect(p.practice['art:fire']).toBeGreaterThan(0);
+    run(w, {}, 60); run(w, { skill: 1 }); expect(p.practice['skill:sword']).toBeGreaterThan(0);
+    // practised: the same moves rest less, and never less than their own time
+    for (const row of ['kick', 'parry', 'art:fire', 'skill:sword']) p.practice[row] = PRACTICE.levels[PRACTICE.levels.length - 1];
+    run(w, {}, 60 * 60); p.kickCd = 0; p.parryCd = 0; p.artCd = 0; p.skillRest = {}; p.parryT = 0;
+    run(w, { kick: true }); expect(p.kickCd).toBeCloseTo(PRACTICE.floor.kick, 1);
+    run(w, {}, 30);
+    run(w, { parry: true }); expect(p.parryCd).toBeCloseTo(PARRY.window, 1);
+    run(w, { art: true }); expect(p.artCd).toBeCloseTo(PRACTICE.floor.art, 1);
+    run(w, {}, 60); run(w, { skill: 1 }); expect(p.skillRest.sword).toBeCloseTo(PRACTICE.floor.skill, 1);
+  });
+
+  it('practice is kept in a save, with nothing but rows that exist; a weapon from before version 7 gets its kind\'s own skill, whole', () => {
+    const w = createWorld(31, 'normal'), p = w.players[0];
+    p.practice = { dash: 41.5, 'skill:dart': 12 };
+    p.weapon = set(makeGear(9001, 'bow', 2), [whole('dart'), piece('bow'), null]);
+    const data = JSON.parse(JSON.stringify(toSave(w)));
+    const back = fromSave(migrate(JSON.parse(JSON.stringify(data)))!, 1)!;
+    expect(back.players[0].practice).toEqual({ dash: 41.5, 'skill:dart': 12 });
+    expect(back.players[0].weapon!.parts!.map((q) => q.skill)).toEqual([{ id: 'dart', whole: true }, { id: 'bow' }, null]);
+    expect(back.players[0].skillRest).toEqual({});
+    // nonsense in a save is dropped, never refused
+    const bad = JSON.parse(JSON.stringify(data));
+    bad.run.players[0].practice = { dash: 'lots', nonsense: 5, 'basic:dart': 9, kick: -3, parry: 7 };
+    bad.run.players[0].weapon.parts[0].skill = { id: 'sword', whole: true }; // a blade's skill on a bow
+    bad.run.players[0].weapon.parts[1].skill = 'bow';
+    bad.run.players[0].weapon.parts[2].skill = { id: 'needles', whole: 'yes' };
+    const cleaned = fromSave(migrate(bad)!, 1)!;
+    expect(cleaned.players[0].practice).toEqual({ parry: 7 });
+    expect(cleaned.players[0].weapon!.parts!.map((q) => q.skill)).toEqual([null, null, { id: 'needles' }]);
+    // a save from before skills sat on parts: every weapon keeps the skill its kind had
+    const old = JSON.parse(JSON.stringify(data));
+    old.version = 6;
+    for (const q of old.run.players[0].weapon.parts) delete q.skill;
+    delete old.run.players[0].practice;
+    old.vault = [JSON.parse(JSON.stringify(old.run.players[0].weapon))];
+    const m = migrate(old)!;
+    const up = fromSave(m, 1)!;
+    expect(weaponSkills(up.players[0].weapon)).toEqual([{ id: 'bow', weak: false }]);
+    expect(weaponSkills(m.vault[0] as Gear)).toEqual([{ id: 'bow', weak: false }]);
+    expect(up.players[0].practice).toEqual({});
+  });
+
+  it('the test room has a scenario for this piece: a sword with two whole skills, a dart with two pieces, a practised skill', () => {
+    const w = createTestWorld(4, 'skills'), p = w.players[0];
+    expect(w.test).toBe('skills');
+    expect(weaponSkills(p.weapon)).toEqual([{ id: 'sword', weak: false }, { id: 'saber', weak: false }]);
+    expect(weaponSkills(p.offhand)).toEqual([{ id: 'dart', weak: true }]);
+    expect(profLevel(p, 'sword')).toBe(1);
+    expect(practiceLevel(p, 'skill:saber')).toBe(9);
+    expect(restOf(p, 'skill:saber')).toBeCloseTo(SKILLS.saber.cooldown * PRACTICE.rest[8], 6);
+    w.events.length = 0;
+    run(w, { skill: 2 });
+    expect(w.events.some((q) => q.type === 'skill' && q.skill === 'saber')).toBe(true);
   });
 });

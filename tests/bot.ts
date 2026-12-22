@@ -4,6 +4,7 @@ import { effectiveStats } from '../src/sim/gear';
 import { inBossRoom, tileAt, tileHeight } from '../src/sim/map';
 import { clearLine } from '../src/sim/path';
 import { interactTarget } from '../src/sim/sim';
+import { weaponSkills } from '../src/sim/partskills';
 import { wouldStrain } from '../src/sim/strain';
 import { emptyInput, type InputCmd, type World } from '../src/sim/types';
 
@@ -138,7 +139,8 @@ export function botInput(w: World, bot: Bot): InputCmd {
     // robes and boots: put on anything better than what we have
     || (k.kind === 'armor' && (p[k.armor!.slot]?.rarity ?? -1) < k.armor!.rarity)));
   cmd.art = fighting && d(near) < 200 && !!p.robe?.art && light(`art:${p.robe.art}`);
-  cmd.skill = fighting && d(near) < 160 && !!p.weapon && light(`skill:${p.weapon.baseId}`, true);
+  const first = weaponSkills(p.weapon)[0]; // the first skill its weapon's parts carry, if any
+  cmd.skill = fighting && d(near) < 160 && !!first && light(`skill:${first.id}`, true) ? 1 : 0;
   // a broken weapon does half damage: change to the second one if that still works
   cmd.switchWeapon = !!p.weapon && p.weapon.durability <= 0 && !!p.offhand && p.offhand.durability > 0;
   // it only ever climbs: never E at the pad that leads back down

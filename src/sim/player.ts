@@ -5,6 +5,7 @@ import { DASH, DEBUFFS, DROPS, KILL_REWARD, PARRY, PLAYER, UNARMED, SWORD_CUT } 
 import { MELEE, WEAPON_BASES } from '../data/weapons';
 import { masteryDamage } from './mastery';
 import { useSkill } from './skills';
+import { restOf } from './practice';
 import { cutShots, fireShot, meleeHit, swordBeam, useArt, wearDown } from './combat';
 import { dist, levelDamageMult, moveBody, unarmedMult, wearArmor } from './core';
 import { effectiveStats, equip, wornStats } from './gear';
@@ -25,7 +26,8 @@ export function endParry(p: Player): void {
 }
 
 export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void {
-  p.invuln -= dt; p.hurtT -= dt; p.fireCd -= dt; p.kickCd -= dt; p.swingT -= dt; p.riposteT -= dt; p.rootT -= dt; p.swingBuf -= dt; p.skillCd -= dt; p.flurryT -= dt;
+  p.invuln -= dt; p.hurtT -= dt; p.fireCd -= dt; p.kickCd -= dt; p.swingT -= dt; p.riposteT -= dt; p.rootT -= dt; p.swingBuf -= dt; p.flurryT -= dt;
+  for (const id in p.skillRest) { p.skillRest[id] -= dt; if (p.skillRest[id] <= 0) delete p.skillRest[id]; }
   stepBuffs(p, dt);
   stepForm(w, p, dt);
   p.artCd -= dt; p.parryCd -= dt; p.parryFlash -= dt; p.slowT -= dt; p.weakT -= dt; p.switchT -= dt; p.tickT -= dt;
@@ -48,7 +50,7 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
   // dashes come back one at a time (boots with Wind Step hold two)
   const maxDash = worn.bootsArt === 'windstep' ? ARMOR_TUNING.windstepDashes : 1;
   if (p.dashN > maxDash) p.dashN = maxDash;
-  if (p.dashN < maxDash) { p.dashCd -= dt; if (p.dashCd <= 0) { p.dashN++; p.dashCd = p.dashN < maxDash ? DASH.cooldown * (maxDash > 1 ? ARMOR_TUNING.windstepRecharge : 1) : 0; } }
+  if (p.dashN < maxDash) { p.dashCd -= dt; if (p.dashCd <= 0) { p.dashN++; p.dashCd = p.dashN < maxDash ? restOf(p, 'dash') * (maxDash > 1 ? ARMOR_TUNING.windstepRecharge : 1) : 0; } }
 
   // --- move, dash
   let mx = cmd.moveX, my = cmd.moveY;
@@ -60,7 +62,7 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
     // dash the way you are moving, or the way you are aiming if standing still
     p.dashX = p.moving ? mx : Math.cos(p.aim); p.dashY = p.moving ? my : Math.sin(p.aim);
     if (p.dashN < maxDash) wearArmor(w, p, 'boots', ARMOR_TUNING.wearPerSecondDash); // the extra dash
-    p.dashT = DASH.time; p.dashN--; if (p.dashCd <= 0) p.dashCd = DASH.cooldown * (maxDash > 1 ? ARMOR_TUNING.windstepRecharge : 1);
+    p.dashT = DASH.time; p.dashN--; if (p.dashCd <= 0) p.dashCd = restOf(p, 'dash') * (maxDash > 1 ? ARMOR_TUNING.windstepRecharge : 1);
     p.invuln = Math.max(p.invuln, DASH.invuln);
     w.events.push({ type: 'dash', x: p.x, y: p.y });
   }
@@ -76,7 +78,7 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
   if (cmd.parry && p.parryCd <= 0 && !p.menu && payStrain(w, p, 'parry', true)) {
     if (p.parryT > 0) endParry(p); // pressed again before the last one was over
     p.parryT = PARRY.window;
-    p.parryCd = PARRY.window + PARRY.cooldown;
+    p.parryCd = restOf(p, 'parry');
     w.events.push({ type: 'sound', name: 'parrySwing' });
   }
 
@@ -171,7 +173,7 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
   p.fireHeld = cmd.fire;
 
   // --- the skill of the weapon in your hands
-  if (cmd.skill && !p.menu) useSkill(w, p);
+  if (cmd.skill && !p.menu) useSkill(w, p, cmd.skill);
 
   // --- your true monster: a quick transformation
   if (cmd.form && !p.menu) transform(w, p);
@@ -183,7 +185,7 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
   if (cmd.kick && !p.menu && p.kickCd <= 0 && payStrain(w, p, 'kick', freshKick)) {
     const k = UNARMED.kick, iron = worn.bootsArt === 'ironleg';
     const range = k.range * (iron ? ARMOR_TUNING.ironlegRange : 1); // (Iron Leg reaches further at everything a kick touches)
-    p.kickCd = k.cooldown;
+    p.kickCd = restOf(p, 'kick', k.cooldown);
     if (iron) wearArmor(w, p, 'boots', ARMOR_TUNING.wearPerIronKick);
     meleeHit(w, p, { range, arc: k.arc, damage: k.damage * unarmedMult(p) * (iron ? ARMOR_TUNING.ironlegDamage : 1), knockback: k.knockback, critBonus: 0, lifesteal: 0, stun: k.stun, kind: 'kick' });
     shakeScenery(w, p, range, k.arc); // a kick at tall scenery may shake its fruit loose

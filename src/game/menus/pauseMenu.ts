@@ -19,13 +19,54 @@ import { gearCard, armorCard, fistsCard, partPips } from './itemCard';
 import { MASTERY, SKILLS } from '../../data/mastery';
 import { WEAPON_BASES } from '../../data/weapons';
 import { profAlong, profLevel } from '../../sim/mastery';
+import { PRACTICE, SKILL_TABLE, STRAIN } from '../../data/skilltable';
+import { weaponSkills } from '../../sim/partskills';
+import { practiceAlong, practiceLevel, practised, restOf } from '../../sim/practice';
+import { strainCost, tolerance } from '../../sim/strain';
+import { SKILL_KEYS } from '../hud';
 import { SCENARIOS } from '../../data/testroom';
 
 // what this menu remembers (the tab itself is kept by the scene, because the C key changes it too)
-export const PAUSE_TABS = ['gear', 'pack', 'spares', 'controls'] as const;
+export const PAUSE_TABS = ['gear', 'pack', 'spares', 'controls', 'skills'] as const;
 const TABS = PAUSE_TABS;
 const controlsList: ListState = { scroll: 0 };
 const packRows: ListState = { scroll: 0 };
+
+/**
+ * The SKILLS tab: everything you can do right now, as rows of the one table of skills (src/data/skilltable.ts):
+ * its key, what it costs in strain, how long it rests, and your practice with it.
+ */
+function drawSkills(m: MenuHost) {
+  const u = m.hud, p = m.me, g = p.weapon, worn = wornStats(p);
+  const X = 240, Y = 104, PW = 800, cols = [X + 18, X + 150, X + 420, X + 520, X + 640];
+  const rows: { key: string; id: string; name: string; note?: string; g?: typeof g }[] = [];
+  rows.push({ key: 'LEFT CLICK', id: g ? `basic:${g.baseId}` : 'fists', name: g ? `${WEAPON_BASES[g.baseId].name}: ${WEAPON_BASES[g.baseId].melee ? 'a swing' : 'a shot'}` : 'Fists', g });
+  weaponSkills(g).forEach((s, i) => rows.push({ key: SKILL_KEYS[i] ?? 'no key yet', id: `skill:${s.id}`, name: SKILLS[s.id].name + (s.weak ? ' (weaker)' : ''), note: SKILLS[s.id].desc, g }));
+  if (worn.robeArt) rows.push({ key: 'G', id: `art:${worn.robeArt}`, name: SKILL_TABLE[`art:${worn.robeArt}`]?.name ?? worn.robeArt });
+  rows.push({ key: 'RIGHT CLICK', id: 'kick', name: 'Kick' }, { key: 'SHIFT', id: 'dash', name: 'Dash' }, { key: 'SPACE', id: 'parry', name: 'Parry' });
+  u.panel(X, Y, PW, 440, 0x7fe0a0);
+  u.text(X + 18, Y + 12, 'YOUR SKILLS   ·   everything you can do right now, with the weapon in your hands', 12, '#c8b8e0');
+  ['KEY', 'SKILL', 'STRAIN', 'REST', 'PRACTICE'].forEach((h, i) => u.text(cols[i], Y + 40, h, 11, '#8a7aa0'));
+  let hot: (typeof rows)[number] | null = null;
+  rows.forEach((r, i) => {
+    const y = Y + 62 + i * 34, row = SKILL_TABLE[r.id];
+    if (!row) return;
+    const over = u.mx >= X + 8 && u.mx <= X + PW - 8 && u.my >= y - 6 && u.my < y + 28;
+    if (over) { u.rect(X + 8, y - 6, PW - 16, 34, 0x2b1d3a); hot = r; }
+    u.text(cols[0], y, r.key, 13, '#5af0ff');
+    u.text(cols[1], y, r.name, 13, '#ffffff');
+    u.text(cols[2], y, strainCost(p, r.id, r.g).toFixed(1), 13, '#ff9a9a');
+    if (!practised(r.id)) { u.text(cols[3], y, row.kind === 'basic' ? 'none' : '-', 13, '#8a7aa0'); u.text(cols[4], y, 'as fast as the weapon goes', 11, '#8a7aa0'); return; }
+    const lv = practiceLevel(p, r.id), rest = restOf(p, r.id), top = lv >= PRACTICE.levels.length;
+    u.text(cols[3], y, rest > 0.05 ? `${rest.toFixed(1)} s` : 'none', 13, lv > 1 ? '#7fe0a0' : '#ffffff');
+    if (lv > 1) u.text(cols[3] + 56, y + 2, `was ${row.rest.toFixed(1)}`, 10, '#8a7aa0');
+    u.text(cols[4], y, `${lv}`, 13, '#7fe0a0');
+    u.bar(cols[4] + 26, y + 5, 100, 5, top ? 1 : practiceAlong(p, r.id), 0x7fe0a0);
+  });
+  const told = hot as (typeof rows)[number] | null, by = Y + 62 + rows.length * 34 + 8;
+  u.wrapped(X + 18, by, PW - 36, told?.note ? `${told.name}: ${told.note}.` : 'Each use is practice. Every level takes some of the rest time away; at level 10 a skill needs no rest, and only your strain holds it back. Practice lasts for this life.', 12, told?.note ? '#ffd23e' : '#c8b8e0');
+  u.text(X + 18, Y + 412, `Strain  ${Math.round(p.strain)} of ${Math.round(tolerance(p))}   ·   ${STRAIN.recover} comes back each second   ·   a weapon's skills sit on its parts: three matching pieces, or one whole`, 11, '#8a7aa0');
+}
 
 /** The pause screen: everything you carry and wear, in full. [C] shows the controls instead. */
 export function drawPause(m: MenuHost) {
@@ -35,7 +76,7 @@ export function drawPause(m: MenuHost) {
   if (m.testList) { drawTestList(m); return; }
   u.text(640, 40, 'PAUSED', 44, '#ffd23e', 0.5, 0.5);
   u.text(640, 78, 'Esc, P or Tab to carry on', 14, '#c8b8e0', 0.5, 0.5);
-  const tab = u.tabs(812, 28, ['YOUR GEAR', 'YOUR PACK', `SPARES ${p.spares.length}/${SPARES.max}`, 'CONTROLS'], TABS.indexOf(m.pauseTab), 0x5af0ff, 110);
+  const tab = u.tabs(752, 28, ['YOUR GEAR', 'YOUR PACK', `SPARES ${p.spares.length}/${SPARES.max}`, 'CONTROLS', 'SKILLS'], TABS.indexOf(m.pauseTab), 0x5af0ff, 100);
   if (tab >= 0) m.pauseTab = TABS[tab];
   u.text(1252, 74, '[C] switches', 11, '#9a8ab0', 1, 0.5);
   if (m.pauseTab === 'controls') {
@@ -48,6 +89,8 @@ export function drawPause(m: MenuHost) {
       u.text(x + 10, y + 4, CONTROLS[i][0], 13, '#5af0ff'); u.text(x + 166, y + 4, CONTROLS[i][1], 12, '#ffffff');
     });
     u.wrapped(cx + 24, 458, 472, 'PARRY sends shots back much harder and stuns anyone who swings at you. Purple attacks cannot be parried: dash instead.', 12, '#ffd23e');
+  } else if (m.pauseTab === 'skills') {
+    drawSkills(m);
   } else if (m.pauseTab === 'spares') {
     drawSpares(m);
   } else if (m.pauseTab === 'pack') {
@@ -180,23 +223,21 @@ function drawSpares(m: MenuHost) {
   (then as (() => void) | null)?.();
 }
 
-/** Every kind of weapon you have practised: its proficiency, how far to the next level, and its skill (grey until
- *  proficiency 3). Four to a row, between the weapon cards and the bottom of the screen. */
+/** Every kind of weapon you have practised: its proficiency and how far to the next level. Four to a row, between the weapon cards and the bottom of the screen. */
 function drawProficiency(m: MenuHost, x: number, top: number, wd: number, bottom: number) {
   const u = m.hud, p = m.me;
   const kinds = Object.keys(WEAPON_BASES).filter((id) => (p.prof[id] ?? 0) > 0);
   const cols = 4, rows = Math.ceil(kinds.length / cols), cw = Math.floor(wd / cols);
   const rh = rows ? Math.min(38, Math.floor((bottom - top - 18) / rows)) : 0;
-  u.text(x, top, kinds.length ? `PROFICIENCY   ·   your skill with each kind of weapon (the skill opens at ${MASTERY.skillAt}, on [C])` : 'PROFICIENCY   ·   none yet: land hits with a weapon to practise its kind', 11, '#c8b8e0');
+  u.text(x, top, kinds.length ? 'PROFICIENCY   ·   your skill with each kind of weapon: more damage with each level' : 'PROFICIENCY   ·   none yet: land hits with a weapon to practise its kind', 11, '#c8b8e0');
   kinds.forEach((id, i) => {
     const cx = x + (i % cols) * cw, cy = top + 18 + Math.floor(i / cols) * rh;
-    const lv = profLevel(p, id), top10 = lv >= MASTERY.profLevels.length, skill = SKILLS[id], open = lv >= MASTERY.skillAt;
+    const lv = profLevel(p, id), top10 = lv >= MASTERY.profLevels.length;
     const here = p.weapon?.baseId === id;
     // the name and level on one line, the bar to the next level under them, the skill under that
     u.text(cx, cy, WEAPON_BASES[id].name, 11, here ? '#ffd23e' : '#ffffff');
     u.text(cx + cw - 16, cy, `${lv}`, 12, '#ffd23e', 1, 0);
     u.bar(cx, cy + 16, cw - 16, 4, top10 ? 1 : profAlong(p, id), 0xffd23e);
-    if (rh >= 34 && skill) u.text(cx, cy + 23, open ? skill.name : `${skill.name} (at ${MASTERY.skillAt})`, 10, open ? '#7fe0a0' : '#6a5a80');
   });
 }
 

@@ -23,8 +23,12 @@ export interface Trait {
 }
 
 /** One part of a weapon (src/data/weapons.ts, PART_SLOTS). */
+/** What a part's skill place holds: a piece of a weapon skill (three matching ones make it), or the whole of one (src/data/mastery.ts, PART_SKILLS). */
+export interface PartSkill { id: string; whole?: boolean }
+
 export interface Part {
   slot: string; // 'blade', 'hilt', 'handle'...
+  skill?: PartSkill | null; // its skill place, beside its trait slots (null or absent: empty). A weapon's skills are read through weaponSkills (src/sim/partskills.ts)
   rarity: number; // its own: this is what multiplies the stat lines the part carries
   land: string | null; // the land it was found in (an element, one day)
   traits?: (Trait | null)[]; // its trait slots, null = empty. Always read through traitsOf (src/sim/gear.ts), which keeps it the right size for the part's tier
@@ -111,7 +115,8 @@ export interface Player {
   leans: Record<string, number>; // the tier each machine leans toward: the last weapon fed to it, until its feature next wakes
   spares: Gear[]; // spare weapons, carried in the pack and not fought with (src/sim/spares.ts)
   holdE: { id: number; t: number } | null; // E is down on a weapon on the ground while both hands are full: let go to pack it, keep holding to swap (not saved)
-  skillCd: number; flurryT: number; // the weapon skill's rest; daggers cutting for free
+  skillRest: Record<string, number>; flurryT: number; // each weapon skill's rest, by the skill's id (never saved); daggers cutting for free
+  practice: Record<string, number>; // practice with each row of the table of skills that has a rest time, for this life (src/sim/practice.ts)
   fireHeld: boolean; swingBuf: number; rootT: number; // melee: was the button down last step; a press waiting to swing; held still by a swing
   // STRAIN (src/sim/strain.ts; none of it is saved). `strain` rises with everything you do and falls by itself.
   strain: number;
@@ -451,7 +456,7 @@ export type SimEvent =
   | { type: 'pickup'; kind: string; value: number; playerId: number }
   | { type: 'refineStart'; propId: number }
   | { type: 'spin'; gearId: number; landings: ('locked' | 'down' | 'same' | 'up')[]; jackpot: boolean; free: boolean; broke: boolean; feature: boolean; all: boolean; landed: (number | null)[]; from: number[]; playerId: number }
-  | { type: 'spinTraits'; gearId: number; spun: boolean[]; dropped: boolean[]; free: boolean; broke: boolean; playerId: number } // the slot machine's trait reels turned: which of them (in order, part by part), and which parts dropped a tier
+  | { type: 'spinTraits'; gearId: number; spun: boolean[]; skillSpun: boolean[]; dropped: boolean[]; free: boolean; broke: boolean; playerId: number } // the slot machine's trait reels turned: which of them (in order, part by part), and which parts dropped a tier
   | { type: 'feed'; tier: number; playerId: number } // a spare weapon was fed to the slot machine
   | { type: 'refineEnd'; propId: number; breakthrough: boolean }
   | { type: 'counter'; x: number; y: number }
@@ -484,7 +489,8 @@ export type SimEvent =
   | { type: 'bloodAsk'; id: string; lost: string[]; playerId: number } // drinking this ends the blood of these lands: asked once, before it is drunk
   | { type: 'bloodLost'; lost: string[]; x: number; y: number; playerId: number }
   | { type: 'mastery'; what: 'prof' | 'aff'; baseId: string; level: number; playerId: number }
-  | { type: 'skill'; baseId: string; x: number; y: number; playerId: number }
+  | { type: 'skill'; baseId: string; skill: string; weak: boolean; x: number; y: number; playerId: number } // a weapon skill was used: the weapon's kind, the skill, and whether it was the weaker version
+  | { type: 'practice'; row: string; level: number; playerId: number } // a skill's practice reached a new level: it rests less
   | { type: 'eat'; id: string; x: number; y: number; playerId: number }
   | { type: 'shake'; x: number; y: number } // a kick shook a piece of scenery
   | { type: 'props' } // the furniture changed: redraw it
@@ -495,7 +501,7 @@ export type Action =
   | { type: 'refine' }
   | { type: 'feed'; spare: number } // the slot machine: feed it spare weapon number `spare`
   | { type: 'spin'; locked: boolean[] } // the slot machine: spin every part of the weapon in the furnace that is not locked
-  | { type: 'spinTraits'; locked: boolean[] } // the slot machine: spin every trait reel of that weapon that is not locked (one for each trait slot, part by part)
+  | { type: 'spinTraits'; locked: boolean[]; skills?: boolean[] } // the slot machine: spin every trait reel of that weapon that is not locked (one for each trait slot, part by part)
   | { type: 'furnaceItem'; item: FurnaceItem }
   | { type: 'seal'; what: 'line'; index: number }
   | { type: 'heal' }
@@ -530,7 +536,7 @@ export interface InputCmd {
   parry: boolean;
   switchWeapon: boolean;
   form: boolean; // transform into your true monster
-  skill: boolean; // the skill of the weapon in your hands
+  skill: number; // 1, 2 or 3 = use that skill of the weapon in your hands (in the order weaponSkills gives); 0 = nothing
   belt: number; // 1, 2 or 3 = eat what is in that place on your belt; 0 = nothing
   reload: boolean;
   interact: boolean; // E was pressed this turn
@@ -539,7 +545,7 @@ export interface InputCmd {
 }
 
 export function emptyInput(): InputCmd {
-  return { moveX: 0, moveY: 0, aimX: 0, aimY: 0, fire: false, kick: false, art: false, dash: false, parry: false, switchWeapon: false, form: false, skill: false, belt: 0, reload: false, interact: false, interactHeld: false, actions: [] };
+  return { moveX: 0, moveY: 0, aimX: 0, aimY: 0, fire: false, kick: false, art: false, dash: false, parry: false, switchWeapon: false, form: false, skill: 0, belt: 0, reload: false, interact: false, interactHeld: false, actions: [] };
 }
 
 export interface World {

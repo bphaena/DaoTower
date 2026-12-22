@@ -31,7 +31,7 @@ const PARTS = {
   floor: "the first land's first floor: its key areas, gathering, the test rules, fights, dashing, parrying, fists, a sword, robes and boots and their arts, chests, the champion and the vault",
   stage2: 'the hidden market, the way back down, monster blood and forms, the weapon skill, daggers held to the limit of your strain, fruit trees, awareness, rich ground, the hints under the map, all four puzzle rooms',
   lands: 'all five lands and every guardian, to the last ruler',
-  strain: 'the test room, played last: the strain bar, the limit, the ring and a push beyond, a miss, a faint, the price in health, passives and switching them, and leaving with the journey untouched',
+  strain: 'the test room, played last: the strain bar, the limit, the ring and a push beyond, a miss, a faint, the price in health, passives and switching them, skills on parts and practice, and leaving with the journey untouched',
 };
 // these need the whole climb before them (the house you furnished, the life you ascended, the echo you carry), so they
 // cannot be played alone yet
@@ -249,7 +249,7 @@ try {
     g.parts[0].rarity = 5; g.parts[0].traits = [{ id: 'might', tier: 5 }, { id: 'insight', tier: 3 }];
     g.parts[1].rarity = 4; g.parts[1].traits = [{ id: 'beam', tier: 4 }];
     g.parts[2].rarity = 1; g.parts[2].traits = [null]; });
-  await page.mouse.move(434, 240); await sleep(300); await shot('machine-traits');
+  await page.mouse.move(434, 292); await sleep(300); await shot('machine-traits');
   await key('4'); await sleep(150);
   check(await page.evaluate('(() => { const m = window.__dst.machine(), l = m.tlocks[window.__dst.world().players[0].weapon.id]; return !!l && l["0:0"] === true && !l["0:1"]; })()'), 'Key 4 at the machine should lock the first trait reel, and only that one');
   const tb = await world((w) => { const p = w.players[0]; return { gems: p.gems, dur: p.weapon.durability, refines: w.run.refines, heat: p.heat.furnace ?? 0 }; });
@@ -259,9 +259,20 @@ try {
   check(await world(`(w) => { const p = w.players[0], g = p.weapon, b = ${JSON.stringify(tb)}; const t0 = g.parts[0].traits[0];
     return w.run.refines === b.refines + 1 && p.gems < b.gems && g.durability === b.dur - 9 && p.heat.furnace > b.heat
       && t0 && t0.id === 'might' && t0.tier === 5 && g.parts.map((q) => q.rarity).join() === '5,4,1'
-      && g.parts.every((q) => q.traits.every((t) => !t || t.tier <= q.rarity)); }`), 'A pull of the traits should cost gems and durability, warm the furnace, leave the locked trait and the parts alone, and give no trait above its part');
-  await click(434, 240); await sleep(150);
+      && g.parts.every((q) => q.traits.every((t) => !t || t.tier <= q.rarity))
+      && g.parts.every((q) => q.skill && q.skill.id === g.baseId && !q.skill.whole); }`), 'A pull of the traits should cost gems and durability, warm the furnace, leave the locked trait and the parts alone, give no trait above its part, and leave the skill reels of a skill the weapon has alone');
+  await click(434, 292); await sleep(150);
   check(await page.evaluate('(() => { const l = window.__dst.machine().tlocks[window.__dst.world().players[0].weapon.id]; return !l["0:0"]; })()'), 'A click on a locked trait reel should free it');
+  // each part has a skill reel above its traits (the brief of 2026-12-22): one that is part of a skill the weapon has
+  // starts locked; a click frees it, and then the pull of the traits turns it too
+  await page.mouse.move(434, 220); await sleep(250); await shot('machine-skill-reel');
+  await click(434, 220); await sleep(150);
+  check(await page.evaluate('(() => { const l = window.__dst.machine().tlocks[window.__dst.world().players[0].weapon.id]; return l["0:k"] === false && l["1:k"] === undefined; })()'), 'A click on a locked skill reel should free it, and only that one');
+  const sb = await world((w) => ({ dur: w.players[0].weapon.durability }));
+  await page.mouse.move(640, 60); await key('g', 450);
+  await sleep(4400); await page.mouse.move(434, 220); await sleep(200); await shot('machine-skill-landed');
+  check(await world(`(w) => { const g = w.players[0].weapon, s = g.parts[0].skill;
+    return g.durability === ${sb.dur} - 15 && (s === null || typeof s.id === 'string') && g.parts[1].skill.id === g.baseId && g.parts[2].skill.id === g.baseId; }`), 'A pull with one skill reel free should turn it with the four trait reels (15 durability), and leave the locked skill reels alone');
   // (as it was: later steps expect the weapon you came with)
   await page.evaluate(`(() => { const p = window.__dst.world().players[0]; p.weapon = JSON.parse(window.__mine); p.weapon.durability = 100; p.spares = []; p.heat = {}; p.leans = {}; })()`);
   await key('t'); await shot('furnace-robe'); await key('e');
@@ -279,7 +290,8 @@ try {
   check(await world((w) => { const p = w.players[0]; return p.weapon.rarity === 3 && p.spares.length === 1 && p.spares[0].rarity !== 3; }), 'TO HANDS on the pause screen should swap the spare with the weapon in your hands');
   await shot('pause-spares-swapped');
   // the weapons you hold, on YOUR GEAR (owner, 2026-12-21: "No way to drop weapons, or move them to or from inventory"): TO PACK and DROP stand over each card
-  await key('c'); await key('c'); await sleep(150); await shot('pause-gear-buttons');
+  await key('c'); await key('c'); await key('c'); await sleep(150); await shot('pause-gear-buttons');
+  check(await page.evaluate("window.__dst.pauseTab() === 'gear'"), 'C on the pause screen should go round its five tabs and come back to YOUR GEAR');
   const hb = await world((w) => { const p = w.players[0]; return { weapon: p.weapon.id, offhand: p.offhand.id, spares: p.spares.length }; });
   await click(475, 117); // TO PACK, over the second slot
   check(await world(`(w) => { const p = w.players[0], b = ${JSON.stringify(hb)}; return !p.offhand && p.weapon.id === b.weapon && p.spares.length === b.spares + 1 && p.spares[p.spares.length - 1].id === b.offhand; }`), 'TO PACK over the second slot should move that weapon into the pack');
@@ -526,10 +538,10 @@ try {
     await key('Tab'); await key('c'); await shot('pause-true-monster'); await key('Tab');
     await key('v', 500); await shot('transformed');
     check(await world((w) => w.players[0].formT > 0), 'V should transform a true monster');
-    // Proficiency and the weapon's skill (owner, 2026-12-19): practise enough and C uses the skill of what you hold
-    await world((w) => { const p = w.players[0]; p.prof[p.weapon.baseId] = 80; p.skillCd = 0; });
+    // The weapon's skill (owner, 2026-12-21, archive N73): its parts carry it, and C uses it with no proficiency at all
+    await world((w) => { const p = w.players[0]; delete p.prof[p.weapon.baseId]; p.skillRest = {}; for (const q of p.weapon.parts) q.skill = { id: p.weapon.baseId }; });
     await sleep(200); await key('c', 250); await shot('weapon-skill');
-    check(await world((w) => w.players[0].skillCd > 0), 'C should use the skill of the weapon in your hands at proficiency 3');
+    check(await world((w) => { const p = w.players[0]; return p.skillRest[p.weapon.baseId] > 0 && (p.practice['skill:' + p.weapon.baseId] ?? 0) > 0; }), 'C should use the skill the parts of the weapon in your hands carry, with no proficiency, and that should be practice');
     // One kind of blood at a time (owner, 2026-12-19): another land's potion asks first, the same key again drinks it
     const other = land === 'undead' ? 'swamp' : 'undead';
     await world(`(w) => { const p = w.players[0], id = 'blood_${other}_0'; p.pack = { ...p.pack, [id]: 1 }; p.belt = [id, null, null]; p.beltCd = 0; }`);
@@ -910,6 +922,23 @@ try {
     await click(spot('windstep').x, spot('windstep').y);
     check(await world(`(w) => ${split}.off === true && !w.players[0].boots.artOff`), 'A second click should switch it back on');
     await key('Tab', 300);
+    // the third scenario, SKILLS ON PARTS: two whole skills on C and X, a weaker one on the other weapon, practice, and the SKILLS tab
+    await page.evaluate("window.__dst.testRoom('skills')"); await sleep(1500);
+    check(await world((w) => { const p = w.players[0]; return w.test === 'skills' && p.weapon.baseId === 'sword' && p.weapon.parts[0].skill.whole && p.weapon.parts[1].skill.id === 'saber' && (p.prof.sword ?? 0) === 0; }), 'The skills scenario should start with a sword whose parts carry two whole skills, and no proficiency');
+    await god(); await shot('skills-room');
+    await key('x', 350); await shot('skills-second-skill');
+    check(await world((w) => { const p = w.players[0]; return p.skillRest.saber > 0 && !p.skillRest.sword; }), 'X should use the second skill of the weapon in your hands, and only that one');
+    await key('c', 500);
+    check(await world((w) => w.players[0].skillRest.sword > 0), 'C should use its first skill');
+    const dashes = await world((w) => w.players[0].practice.dash ?? 0);
+    for (let i = 0; i < 3; i++) await key('Shift', 1100);
+    check(await world(`(w) => (w.players[0].practice.dash ?? 0) > ${dashes} + 2`), 'Each dash should be practice');
+    await key('Tab', 300); for (let i = 0; i < 4; i++) await key('c', 120);
+    await page.mouse.move(600, 210); await sleep(200); await shot('pause-skills');
+    check(await page.evaluate("window.__dst.pauseTab() === 'skills'"), 'The pause screen should have a SKILLS tab, the fifth');
+    await key('Tab', 300);
+    await key('q', 700); await world((w) => { w.players[0].strain = 0; }); await key('c', 300); await shot('skills-weaker');
+    check(await world((w) => { const p = w.players[0]; return p.weapon.baseId === 'dart' && p.skillRest.dart > 0; }), 'Two of three pieces should give the dart a weaker skill on C');
     // out through the pause screen: the title, and the journey as it was left
     await world((w) => { const p = w.players[0]; p.stunT = 0; p.stunKind = null; p.strain = 0; });
     await key('Tab'); await shot('test-room-pause');

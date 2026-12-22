@@ -344,12 +344,13 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <p>The main game is version 2.1. The beta has everything below on top of it, newest first. The first five are what most needs playing.</p>
 <ul>
   <li><strong>Strain.</strong> Everything you do now fills a strain bar beside your health, and you can push past its end, at a price. The daggers' stamina bar is gone. Traits are passives now, and each costs strain. There is a test room to try it in. See <a href="#strain">Strain</a>, <a href="#passives">Passives</a> and <a href="#tools">Tester's tools</a>.</li>
+  <li><strong>Skills on parts, and practice.</strong> A weapon's parts carry its skills, with no proficiency needed, and some weapons carry two. Every skill rests less the more you use it. See <a href="#skills">Skills on parts</a> and <a href="#practice">Practice</a>.</li>
   <li><strong>Dropping and packing weapons.</strong> Buttons over each weapon on the pause screen. See <a href="#pack">Pack, spares and belt</a>.</li>
   <li><strong>The slot machine, second version.</strong> Free first pulls, pulls that wear the weapon, a heat bar, the True Fire, and small reels for traits. See <a href="#machine">The slot machine</a>.</li>
   <li><strong>Spare weapons.</strong> Six fit in your pack. You can feed them to the machine.</li>
   <li><strong>Loot spreads out</strong> on the ground, so you can pick up the one thing you want.</li>
   <li><strong>Weapons made of three parts</strong>, each with a rarity of its own.</li>
-  <li><strong>Practice.</strong> Using a kind of weapon opens its skill on <kbd>C</kbd>.</li>
+  <li><strong>Practice.</strong> Using a kind of weapon makes you better with it.</li>
   <li><strong>Awareness</strong> (hold <kbd>Z</kbd>), fruit you can see on trees, and rich guarded ground.</li>
   <li><strong>Much bigger floors</strong> with areas to clear, vaults, hidden markets, puzzle rooms, things to gather, a workbench, a belt, monster blood, and a way back down.</li>
 </ul>
@@ -369,7 +370,8 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <tr><td><kbd>Space</kbd></td><td class="w">Parry. Press just before a hit lands.</td></tr>
   <tr><td><kbd>R</kbd></td><td class="w">Recharge qi (ranged weapons)</td></tr>
   <tr><td><kbd>Q</kbd></td><td class="w">Switch to your other weapon. An empty slot is your fists.</td></tr>
-  <tr><td><kbd>C</kbd></td><td class="w">Your weapon's skill, once your proficiency with its kind is 3</td></tr>
+  <tr><td><kbd>C</kbd></td><td class="w">Your weapon's skill, if its parts carry one</td></tr>
+  <tr><td><kbd>X</kbd></td><td class="w">Its second skill, if its parts carry two</td></tr>
   <tr><td><kbd>G</kbd></td><td class="w">Your robe's art, if it has one</td></tr>
   <tr><td><kbd>V</kbd></td><td class="w">Transform, once you are a true monster</td></tr>
   <tr class="grp"><td colspan="2">Things and places</td></tr>
@@ -531,7 +533,33 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Proficiency</strong> is your skill with a kind of weapon, such as all Iron Swords. It goes from 1 to 10 and stays with you for the life.</li>
   <li><strong>Bond</strong> is your skill with one weapon. It goes from 1 to 5 and stays with that weapon.</li>
   <li>Both grow with every hit you land, and more with a kill. Both add a little damage.</li>
-  <li><strong>At proficiency 3 the kind's skill opens on <kbd>C</kbd>.</strong> At 6 it is ready sooner. At 10 it hits harder. A skill costs no qi.</li>
+  <li>At proficiency 10 the kind's own skill hits harder.</li>
+</ul>
+
+<h3 id="skills">Skills on parts <span class="tag">NEW</span></h3>
+<p>New on 22 December. A weapon's skill no longer waits for proficiency 3. Its parts carry it.</p>
+<ul>
+  <li><strong>Every part has one skill place.</strong> It holds a piece of a skill, a whole skill, or nothing.</li>
+  <li><strong>Three matching pieces make the skill.</strong> A whole skill on one part is a skill by itself.</li>
+  <li><strong>Two matching pieces</strong> give a weaker version of some skills, and nothing for others. One piece is nothing.</li>
+  <li><strong>The first skill is on <kbd>C</kbd>, the second on <kbd>X</kbd>.</strong> Each rests by itself. A skill costs no qi.</li>
+  <li><strong>A weapon can carry another kind's skill</strong> if it fits: a sword can carry the saber's spin, a bow the darts' fan.</li>
+  <li><strong>About 6 found weapons in 10</strong> carry a complete skill, and about 1 in 10 carries two.</li>
+  <li><strong>The weapon's card</strong> names the skill in gold, or says "(weaker)", or how many pieces of three it has.</li>
+  <li><strong>Old weapons</strong>, and the dart you start with, carry their kind's own skill, whole.</li>
+</ul>
+<figure>
+  <span class="shot"><img src="img/skills.png" width="1280" height="720" alt="The pause screen's SKILLS tab: a list of seven skills with their key, strain, rest and practice level." loading="lazy"></span>
+  <figcaption>The SKILLS tab on the pause screen, in the test room. Mountain-Splitting Spin is at practice 9, so it rests 1.3 seconds where it used to rest 9.</figcaption>
+</figure>
+
+<h3 id="practice">Practice <span class="tag">NEW</span></h3>
+<ul>
+  <li><strong>Every skill with a rest time has a practice level</strong>, from 1 to 10: weapon skills, robe arts, the dash, the kick and the parry.</li>
+  <li><strong>Each use is practice.</strong> Each level takes some of the rest time away.</li>
+  <li><strong>At level 10 a skill needs no rest.</strong> Only your strain holds it back.</li>
+  <li><strong>The <span class="ui">SKILLS</span> tab</strong> on the pause screen lists everything you can do, with its strain, its rest and your practice.</li>
+  <li>Practice lasts for the life you are living.</li>
 </ul>
 <details>
   <summary>Every weapon's skill</summary>
@@ -601,10 +629,12 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li>The furnace then <strong>leans</strong> toward the tier of the weapon you fed it, until the True Fire next wakes. The tier reels land on that tier four times as often. That helps a part below that tier and hurts a part already at it or above.</li>
 </ul>
 
-<h3>A pull of the traits</h3>
+<h3>A pull of the traits and skills</h3>
 <ul>
   <li>Every trait slot is a small reel beside its part. Click one to lock it, or use the keys from <kbd>4</kbd> up.</li>
-  <li>Pull with the second button or <kbd>G</kbd>. Each reel that is not locked comes up with a new trait, or sometimes empty.</li>
+  <li><strong>Above them is the part's skill reel.</strong> Green is a piece of a skill. Gold, in capitals, is a whole skill.</li>
+  <li><strong>A skill reel starts locked</strong> if it is part of a skill the weapon has, so you cannot lose a skill by accident. Click it to free it.</li>
+  <li>Pull with the second button or <kbd>G</kbd>. Each reel that is not locked comes up with a new trait or a new skill piece, or sometimes empty.</li>
   <li>The new trait's tier is never higher than its part.</li>
   <li>Each spinning trait reel costs gems and 3 durability, and warms the furnace a little. The True Fire never wakes on a pull of the traits.</li>
 </ul>
@@ -616,7 +646,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <!-- ================================================================ -->
 <section id="pack">
 <h2 class="t"><span class="n">07</span>Pack, spares and belt</h2>
-<p>Pause with <kbd>Tab</kbd>, <kbd>Esc</kbd> or <kbd>P</kbd>. The tabs are at the top right, and <kbd>C</kbd> switches between them: <span class="ui">YOUR GEAR</span>, <span class="ui">YOUR PACK</span>, <span class="ui">SPARES</span>, <span class="ui">CONTROLS</span>.</p>
+<p>Pause with <kbd>Tab</kbd>, <kbd>Esc</kbd> or <kbd>P</kbd>. The tabs are at the top right, and <kbd>C</kbd> switches between them: <span class="ui">YOUR GEAR</span>, <span class="ui">YOUR PACK</span>, <span class="ui">SPARES</span>, <span class="ui">CONTROLS</span>, <span class="ui">SKILLS</span>.</p>
 
 <figure>
   <a class="shot" href="img/pause-gear.png"><img src="img/pause-gear.png" width="1280" height="720" alt="The pause screen on the YOUR GEAR tab, with TO PACK and DROP buttons over each of the two weapons." loading="lazy"></a>
@@ -830,7 +860,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Nothing in it is saved</strong>, and your journey is not touched. If you were partway up a floor, you will carry on from the start of that floor, as when you return to the title.</li>
   <li><strong>To leave:</strong> pause, <span class="ui">RETURN TO THE TITLE</span>, then <span class="ui">CONTINUE</span>.</li>
   <li><strong>Dying there</strong> starts the room over.</li>
-  <li><strong>Two scenes so far.</strong> STRAIN: a sword, daggers and a robe with Fire Blast, at level 1. PASSIVES: a dart and a sword full of traits, and boots with a second dash.</li>
+  <li><strong>Three scenes so far.</strong> STRAIN: a sword, daggers and a robe with Fire Blast, at level 1. PASSIVES: a dart and a sword full of traits, and boots with a second dash. SKILLS ON PARTS: a sword with two whole skills, and a dart with two of three pieces.</li>
 </ul>
 
 <h3>World seeds</h3>
@@ -860,7 +890,10 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><label><input type="checkbox" data-id="market"><span>Find a hidden market from the hint under the map.</span></label></li>
   <li><label><input type="checkbox" data-id="puzzle"><span>Open a puzzle room and fight its warden.</span></label></li>
   <li><label><input type="checkbox" data-id="craft"><span>Kick a fruit tree, gather something, and make food at the workbench. Eat it from the belt.</span></label></li>
-  <li><label><input type="checkbox" data-id="skill"><span>Reach proficiency 3 with a weapon and use its skill on <kbd>C</kbd>.</span></label></li>
+  <li><label><input type="checkbox" data-id="skill"><span>Use your weapon's skill on <kbd>C</kbd> from the start. Then find a weapon whose card shows no skill, or a weaker one.</span></label></li>
+  <li><label><input type="checkbox" data-id="skillparts"><span>In the test room's SKILLS ON PARTS scene, use both skills of the sword (<kbd>C</kbd> and <kbd>X</kbd>), then look at the SKILLS tab.</span></label></li>
+  <li><label><input type="checkbox" data-id="skillreel"><span>At the slot machine, free a skill reel and pull with <kbd>G</kbd>. Did you understand what came up?</span></label></li>
+  <li><label><input type="checkbox" data-id="practice"><span>Dash until the game says DASH: PRACTICE 2. Is a practice level a thing you would chase?</span></label></li>
   <li><label><input type="checkbox" data-id="aware"><span>Stand still and hold <kbd>Z</kbd>.</span></label></li>
   <li><label><input type="checkbox" data-id="blood"><span>Drink a land's whole set of blood and transform with <kbd>V</kbd>.</span></label></li>
   <li><label><input type="checkbox" data-id="down"><span>Walk back down to a floor you have cleared.</span></label></li>

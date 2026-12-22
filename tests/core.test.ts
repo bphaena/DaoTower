@@ -708,7 +708,7 @@ describe('one key press counts once, however many steps run in a frame (outside 
   };
 
   it('every press is used up by the first step; what is held stays held', () => {
-    const c: InputCmd = { moveX: 1, moveY: -1, aimX: 5, aimY: 6, fire: true, kick: true, art: true, dash: true, parry: true, switchWeapon: true, form: true, skill: true, belt: 2, reload: true, interact: true, interactHeld: true, actions: [{ type: 'closeMenu' }] };
+    const c: InputCmd = { moveX: 1, moveY: -1, aimX: 5, aimY: 6, fire: true, kick: true, art: true, dash: true, parry: true, switchWeapon: true, form: true, skill: 1, belt: 2, reload: true, interact: true, interactHeld: true, actions: [{ type: 'closeMenu' }] };
     spendPresses(c);
     expect(c).toEqual({ ...emptyInput(), moveX: 1, moveY: -1, aimX: 5, aimY: 6, fire: true, kick: true, interactHeld: true });
   });
@@ -747,9 +747,8 @@ describe('one key press counts once, however many steps run in a frame (outside 
     twice(w, { form: true });
     expect(w.events.filter((e) => e.type === 'form').length).toBe(1);
     p.weapon = makeGear(9001, 'sword', 0); p.fireCd = 0;
-    p.prof.sword = MASTERY.profLevels[MASTERY.skillAt - 1];
     w.events.length = 0;
-    twice(w, { skill: true });
+    twice(w, { skill: 1 });
     expect(w.events.filter((e) => e.type === 'skill').length).toBe(1);
   });
 });

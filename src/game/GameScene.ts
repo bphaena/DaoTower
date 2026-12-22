@@ -32,14 +32,16 @@ import { drawHud } from './hud';
 import { machineKey, machineSpun, machineState, machineTraitsSpun, resetMachine } from './menus/machineMenu';
 import { H, rarCol, S, W, type Img } from './menus/host';
 import { PAUSE_TABS } from './menus/pauseMenu';
+import { PRACTICE, SKILL_TABLE } from '../data/skilltable';
+import { restOf } from '../sim/practice';
 import { LAND_FRUIT } from '../data/resources';
 import { BELT, BUFFS, THINGS, USES } from '../data/recipes';
 import { BLOOD, FORMS, FORM_POWER } from '../data/blood';
 import { STRAIN } from '../data/skilltable';
 
 interface View { spr: Img; shadow?: Img; glow?: Img; gun?: Img; extra?: Img }
-type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean; art: boolean; belt: number; form: boolean; skill: boolean };
-const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, reload: false, interact: false, art: false, belt: 0, form: false, skill: false });
+type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean; art: boolean; belt: number; form: boolean; skill: number };
+const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, reload: false, interact: false, art: false, belt: 0, form: false, skill: 0 });
 
 export interface StartData { mode?: 'new' | 'continue' | 'test'; difficulty?: DifficultyId; look?: PlayerLook; seed?: number; scenario?: string } // test + scenario: the test room // seed: a world chosen on the title screen
 
@@ -61,7 +63,7 @@ export class GameScene extends Phaser.Scene {
   private pickV = new Map<number, View>();
   private propV = new Map<number, View>();
   private allyV = new Map<number, View>();
-  pauseTab: 'gear' | 'pack' | 'spares' | 'controls' = 'gear';
+  pauseTab: 'gear' | 'pack' | 'spares' | 'controls' | 'skills' = 'gear';
   testList = false;
   spots: { x: number; y: number; what: string }[] = [];
   echoPick = -1; // which of the true form's things to bring into a new life
@@ -153,7 +155,8 @@ export class GameScene extends Phaser.Scene {
     });
     press('K', () => { if (this.paused) setCheat(this.world, 'kill', !this.world.cheats.kill); });
     this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => { this.wheelTurned += Math.sign(dy); });
-    press('C', () => { if (this.paused) this.pauseTab = PAUSE_TABS[(PAUSE_TABS.indexOf(this.pauseTab) + 1) % PAUSE_TABS.length]; else this.edges.skill = true; });
+    press('C', () => { if (this.paused) this.pauseTab = PAUSE_TABS[(PAUSE_TABS.indexOf(this.pauseTab) + 1) % PAUSE_TABS.length]; else this.edges.skill = 1; });
+    press('X', () => { if (!this.paused) this.edges.skill = 2; }); // a weapon that carries a second skill
     // number keys and F do different things depending on which menu is open
     const num = (n: number) => () => { const a = this.menuKey(n); if (a) this.actions.push(a); else if (!this.me.menu && !this.paused && n >= 1 && n <= BELT.slots) this.edges.belt = n; };
     ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'ZERO'].forEach((k, i) => press(k, num(i + 1)));
@@ -177,6 +180,7 @@ export class GameScene extends Phaser.Scene {
     hook.world = () => this.world;
     hook.paused = () => this.paused;
     hook.testList = () => this.testList; // the pause screen is showing the test room's scenarios
+    hook.pauseTab = () => this.pauseTab; // which tab of the pause screen is up
     hook.spots = () => this.spots; // where the pause screen drew each passive that a click switches
     hook.aware = () => this.aware; // how far awareness has pulled the view out (1 = not at all)
     hook.machine = () => machineState(); // the slot machine's screen: which reels are locked, for each weapon, and whether it is spinning
@@ -381,9 +385,12 @@ export class GameScene extends Phaser.Scene {
       case 'bloodLost': this.float(ev.x, ev.y - 84, `${ev.lost.map((t) => FORMS[t].blood).join(' and ')} leaves you`, '#ff8a8a', 18, 2200); break;
       case 'mastery': { const b = WEAPON_BASES[ev.baseId], s = SKILLS[ev.baseId]; if (ev.playerId !== this.me.id) break; playSound(this, 'levelUp');
         if (ev.what === 'aff') { this.float(this.me.x, this.me.y - 96, `${b.name}: bond ${ev.level}`, '#ffd23e', 18, 2200); break; }
-        const sub = ev.level === MASTERY.skillAt && s ? `New skill on [C]: ${s.name}  ·  ${s.desc}` : ev.level === MASTERY.quickAt && s ? `${s.name} is ready sooner` : ev.level === MASTERY.mightAt && s ? `${s.name} hits half again as hard` : `+${Math.round(MASTERY.profDamage * 100 * (ev.level - 1))}% damage with every ${b.name}`;
-        this.say(`${b.name.toUpperCase()} PROFICIENCY ${ev.level}`, sub, '#ffd23e', ev.level === MASTERY.skillAt ? 6 : 3.5); break; }
-      case 'skill': { const s = SKILLS[ev.baseId]; playSound(this, 'shockwave'); this.skillTags[ev.playerId] = { text: s.name, at: this.game.loop.time }; /* drawn by the player each frame, so it follows a lunge */ this.burst(ev.x, ev.y - 20, 0xffd23e, 14, 260); break; }
+        const sub = ev.level === MASTERY.mightAt && s ? `${s.name} hits half again as hard` : `+${Math.round(MASTERY.profDamage * 100 * (ev.level - 1))}% damage with every ${b.name}`;
+        this.say(`${b.name.toUpperCase()} PROFICIENCY ${ev.level}`, sub, '#ffd23e', 3.5); break; }
+      case 'practice': { const row = SKILL_TABLE[ev.row]; if (ev.playerId !== this.me.id || !row) break; playSound(this, 'levelUp');
+        const rest = restOf(this.me, ev.row), top = ev.level >= PRACTICE.levels.length;
+        this.say(`${row.name.toUpperCase()}: PRACTICE ${ev.level}`, top ? 'It needs no rest now: only your strain holds it back' : `It rests ${rest.toFixed(1)} s now, down from ${row.rest.toFixed(1)}`, '#7fe0a0', 3); break; }
+      case 'skill': { const s = SKILLS[ev.skill]; playSound(this, 'shockwave'); this.skillTags[ev.playerId] = { text: ev.weak ? `${s.name} (weaker)` : s.name, at: this.game.loop.time }; /* drawn by the player each frame, so it follows a lunge */ this.burst(ev.x, ev.y - 20, 0xffd23e, 14, 260); break; }
       case 'eat': { const d = THINGS[ev.id], use = USES[ev.id]; playSound(this, 'heal'); if (d) this.float(ev.x, ev.y - 50, use?.buff ? `${d.name}: ${BUFFS[use.buff].name}` : d.name, css(d.color), 18, 1300); this.burst(ev.x, ev.y - 20, d?.color ?? 0x7fe0a0, 8, 160); break; }
       case 'gather': { const d = THINGS[ev.id]; playSound(this, 'pickup'); if (d) this.float(ev.x, ev.y - 40, `+${ev.n} ${d.name}`, css(d.color), 18, 1300); break; }
       case 'shake': this.burst(ev.x, ev.y - 50, 0x8ad86a, 6, 140); break;

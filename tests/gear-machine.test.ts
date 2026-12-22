@@ -15,6 +15,8 @@ import { Rng } from '../src/sim/rng';
 import { fromSave, migrate, toSave } from '../src/sim/save';
 import { MACHINE } from '../src/data/machine';
 import { applyTraitSpin, heatAfterTraits, rollTraitSpin, traitBreaks, traitCost, traitReels, traitWear } from '../src/sim/sim';
+import { skillFits } from '../src/sim/partskills';
+import { PART_SKILLS } from '../src/data/mastery';
 import { stepProjectiles } from '../src/sim/combat';
 import { levelDamageMult } from '../src/sim/core';
 import { TRAIT_TUNING } from '../src/data/weapons';
@@ -268,7 +270,7 @@ describe('weapons are made of a list of parts (owner, 2026-12-19); step 1: nothi
       const g = makeGear(1, id, rarity, new Rng(7 + rarity));
       expect(partsOf(g).map((q) => q.slot), id).toEqual(PART_SLOTS[WEAPON_BASES[id].melee ? 'melee' : 'ranged'].map((s) => s.slot));
       expect(g.parts!.every((q) => q.rarity === rarity), id).toBe(true);
-      for (const q of g.parts!) q.traits = q.traits!.map(() => null); // (traits live on parts: a weapon without parts has none)
+      for (const q of g.parts!) { q.traits = q.traits!.map(() => null); delete q.skill; } // (traits and skills live on parts: a weapon without parts has none)
       const old = JSON.parse(JSON.stringify(g)); delete old.parts;
       expect(effectiveStats(old), id).toEqual(effectiveStats(g));
       expect(partsOf(old), id).toEqual(g.parts);
@@ -1181,7 +1183,7 @@ describe('traits sit on parts, each with a tier of its own (owner, 2026-12-20; n
     }
     expect(drops / n).toBeCloseTo(MACHINE.drop, 1);
     setTraits(g, ['might', 'insight', 'reach']);
-    applyTraitSpin(g, { spun: [true, false, false], traits: [{ id: 'swift', tier: 3 }, { id: 'insight', tier: 4 }, { id: 'reach', tier: 4 }], tiers: [3, 4, 4], heat: 0, free: false, wear: 9, broke: true }, p);
+    applyTraitSpin(g, { spun: [true, false, false], traits: [{ id: 'swift', tier: 3 }, { id: 'insight', tier: 4 }, { id: 'reach', tier: 4 }], skillSpun: [false, false, false], skills: [null, null, null], tiers: [3, 4, 4], heat: 0, free: false, wear: 9, broke: true }, p);
     expect(g.parts!.map((q) => q.rarity)).toEqual([3, 4, 4]);
     expect(g.durability).toBe(0);
     expect(canSpin(g, p)).toBe(false);
@@ -1217,5 +1219,83 @@ describe('traits sit on parts, each with a tier of its own (owner, 2026-12-20; n
     // and they are saved
     const back = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 1)!.players[0].weapon!;
     expect(back.parts).toEqual(g.parts);
+  });
+});
+
+describe('the slot machine: each part has a skill reel, turned by the pull of the traits (the brief of 2026-12-22, step 1 piece 3)', () => {
+  const setup = () => {
+    const w = createWorld(77, 'normal'), p = w.players[0];
+    const g = makeGear(9001, 'bow', 3); g.spun = 1; p.machines = [MACHINE.id];
+    p.weapon = g; p.gems = 1e6;
+    return { w, p, g };
+  };
+  const per = (tier: number) => GEAR_TUNING.baseRefineCost * RARITIES[tier].refineCostMult * MACHINE.traitCostPerReel;
+
+  it('a pull that says nothing of the skill reels leaves them alone, and costs what it did', () => {
+    const { p, g } = setup(), rng = new Rng(5), none = [false, false, false];
+    expect(traitCost(g, none, p)).toBe(Math.round(3 * per(3)));
+    for (let i = 0; i < 40; i++) {
+      const r = rollTraitSpin(g, none, rng, p);
+      expect(r.skillSpun).toEqual([false, false, false]);
+      applyTraitSpin(g, r, p); g.durability = 100;
+      expect(g.parts!.map((q) => q.skill)).toEqual([{ id: 'bow' }, { id: 'bow' }, { id: 'bow' }]);
+    }
+  });
+
+  it('a free skill reel is paid for and worn like a trait reel, and lands on a piece, a whole skill or nothing: always one that fits', () => {
+    const { p, g } = setup(), rng = new Rng(9), all = [true, true, true];
+    const free = [false, true, false]; // the middle part's skill is locked
+    expect(traitCost(g, all, p, free)).toBe(Math.round(2 * per(3)));
+    expect(traitWear(g, all, p, free)).toBe(2 * MACHINE.traitWearPerReel);
+    expect(traitCost(g, [false, false, false], p, free)).toBe(Math.round(5 * per(3)));
+    let whole = 0, empty = 0, own = 0, piece = 0;
+    const n = 3000;
+    for (let i = 0; i < n; i++) {
+      const r = rollTraitSpin(g, all, rng, p, free);
+      expect(r.skillSpun).toEqual([true, false, true]);
+      expect(r.skills[1]).toEqual({ id: 'bow' }); // locked: kept
+      expect(r.spun).toEqual([false, false, false]);
+      for (const k of [0, 2]) {
+        const s = r.skills[k];
+        if (!s) { empty++; continue; }
+        expect(skillFits(s.id, 'bow'), s.id).toBe(true);
+        if (s.whole) whole++; else piece++;
+        if (s.id === 'bow') own++;
+      }
+    }
+    const rolls = n * 2;
+    expect(empty / rolls).toBeCloseTo(PART_SKILLS.reelEmpty, 1);
+    expect(whole / (rolls - empty)).toBeCloseTo(PART_SKILLS.reelWhole, 1);
+    expect(own / (rolls - empty)).toBeCloseTo(PART_SKILLS.ownChance, 1);
+    expect(piece).toBeGreaterThan(whole * 5);
+    // applied: only the reels that turned change
+    const before = g.durability, r = rollTraitSpin(g, all, rng, p, free);
+    applyTraitSpin(g, r, p);
+    expect(g.parts![1].skill).toEqual({ id: 'bow' });
+    expect(g.parts![0].skill ?? null).toEqual(r.skills[0]);
+    expect(g.parts![2].skill ?? null).toEqual(r.skills[2]);
+    expect(g.durability).toBe(before - 2 * MACHINE.traitWearPerReel);
+  });
+
+  it('at the furnace: the action can free skill reels; with everything locked it is refused', () => {
+    const { w, p, g } = setup();
+    open(w, 'furnace');
+    w.events.length = 0;
+    act(w, { type: 'spinTraits', locked: [true, true, true], skills: [true, true, true] });
+    expect(w.events.some((e) => e.type === 'spinTraits')).toBe(false);
+    const cost = traitCost(g, [true, true, true], p, [false, true, true]);
+    expect(cost).toBeGreaterThan(0);
+    act(w, { type: 'spinTraits', locked: [true, true, true], skills: [false, true, true] });
+    const ev = w.events.find((e) => e.type === 'spinTraits');
+    expect(ev && ev.type === 'spinTraits' && ev.skillSpun).toEqual([true, false, false]);
+    expect(ev && ev.type === 'spinTraits' && ev.spun).toEqual([false, false, false]);
+    expect(p.gems).toBe(1e6 - cost);
+    expect(g.parts![1].skill).toEqual({ id: 'bow' });
+    // (an old action, with no word of the skill reels, still turns only the traits)
+    w.events.length = 0; g.durability = 100;
+    const had = JSON.stringify(g.parts!.map((q) => q.skill ?? null));
+    act(w, { type: 'spinTraits', locked: [false, false, false] });
+    expect(w.events.some((e) => e.type === 'spinTraits')).toBe(true);
+    expect(JSON.stringify(g.parts!.map((q) => q.skill ?? null))).toBe(had);
   });
 });

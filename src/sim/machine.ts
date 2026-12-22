@@ -24,14 +24,20 @@
 // never higher (owner, 2026-12-21: "A"). It costs gems and durability, can break the weapon like any pull, and
 // warms the machine; the feature wakes only on a pull of the parts.
 //
+// SKILLS HAVE REELS TOO (the owner's brief of 2026-12-22; archive N74: a skill place on each part, "beside the trait
+// slots"). Each part's skill place is one more small reel, turned by the same pull as the traits: it comes up with a
+// piece of a skill that fits the weapon, more rarely a whole skill, or empty (src/sim/partskills.ts). It is locked
+// and paid for like a trait reel. A caller that says nothing about the skill reels leaves them all locked.
+//
 // Every question here can be asked with the player who is pulling. Without one, only the weapon is looked at.
 
 import { MACHINE } from '../data/machine';
 import { RARITIES, RARITY_MAX } from '../data/rarities';
 import { GEAR_TUNING, type StatLine } from '../data/weapons';
 import { effectiveStats, overallRarity, partSlots, partsOf, rollLine, rollTrait, traitSlots, traitsOf } from './gear';
+import { rollReelSkill } from './partskills';
 import type { Rng } from './rng';
-import type { Gear, Part, Player, Trait } from './types';
+import type { Gear, Part, PartSkill, Player, Trait } from './types';
 
 export type Landing = 'locked' | 'down' | 'same' | 'up';
 export interface SpinResult {
@@ -171,23 +177,29 @@ export function applySpin(g: Gear, r: SpinResult, p?: Player): void {
 export interface TraitReel { part: number; slot: number }
 export const traitReels = (g: Gear): TraitReel[] => partsOf(g).flatMap((q, i) => traitsOf(q).map((_, s) => ({ part: i, slot: s })));
 const traitsSpinning = (g: Gear, locked: boolean[]): TraitReel[] => traitReels(g).filter((_, k) => !locked[k]);
+/** Which parts' skill reels turn: `skills[i]` true = part i's is locked. Said nothing: all of them are locked. */
+const skillsSpinning = (g: Gear, skills?: boolean[]): number[] => (skills ? partsOf(g).map((_, i) => i).filter((i) => !skills[i]) : []);
+/** How many small reels a pull of the traits turns: trait reels and skill reels together. */
+const smallSpinning = (g: Gear, locked: boolean[], skills?: boolean[]): number => traitsSpinning(g, locked).length + skillsSpinning(g, skills).length;
 
-/** What a pull of the traits costs in gems: each spinning trait reel, by its part's rarity. */
-export function traitCost(g: Gear, locked: boolean[], p?: Player): number {
+/** What a pull of the traits costs in gems: each spinning trait reel and each spinning skill reel, by its part's rarity. */
+export function traitCost(g: Gear, locked: boolean[], p?: Player, skills?: boolean[]): number {
   if (freeSpin(g, p)) return 0;
-  const parts = partsOf(g);
-  return Math.round(traitsSpinning(g, locked).reduce((s, r) => s + GEAR_TUNING.baseRefineCost * RARITIES[parts[r.part].rarity].refineCostMult * MACHINE.traitCostPerReel, 0));
+  const parts = partsOf(g), one = (part: number) => GEAR_TUNING.baseRefineCost * RARITIES[parts[part].rarity].refineCostMult * MACHINE.traitCostPerReel;
+  return Math.round(traitsSpinning(g, locked).reduce((s, r) => s + one(r.part), 0) + skillsSpinning(g, skills).reduce((s, i) => s + one(i), 0));
 }
 /** What it costs in durability. */
-export const traitWear = (g: Gear, locked: boolean[], p?: Player): number => (freeSpin(g, p) ? 0 : traitsSpinning(g, locked).length * MACHINE.traitWearPerReel);
+export const traitWear = (g: Gear, locked: boolean[], p?: Player, skills?: boolean[]): number => (freeSpin(g, p) ? 0 : smallSpinning(g, locked, skills) * MACHINE.traitWearPerReel);
 /** Would it take the weapon to 0 durability? */
-export const traitBreaks = (g: Gear, locked: boolean[], p?: Player): boolean => { const wear = traitWear(g, locked, p); return wear > 0 && g.durability - wear <= 0; };
+export const traitBreaks = (g: Gear, locked: boolean[], p?: Player, skills?: boolean[]): boolean => { const wear = traitWear(g, locked, p, skills); return wear > 0 && g.durability - wear <= 0; };
 /** The machine's heat after it. */
-export const heatAfterTraits = (g: Gear, locked: boolean[], p?: Player): number => (p ? warmed(g, heatOf(p), traitsSpinning(g, locked).length * MACHINE.heatPerTraitReel) : 0);
+export const heatAfterTraits = (g: Gear, locked: boolean[], p?: Player, skills?: boolean[]): number => (p ? warmed(g, heatOf(p), smallSpinning(g, locked, skills) * MACHINE.heatPerTraitReel) : 0);
 
 export interface TraitSpinResult {
   spun: boolean[]; // one for each trait reel, in order: did it turn
   traits: (Trait | null)[]; // what each reel holds afterwards (null: empty)
+  skillSpun: boolean[]; // one for each part: did its skill reel turn
+  skills: (PartSkill | null)[]; // what each part's skill place holds afterwards (null: empty)
   tiers: number[]; // each part's tier afterwards: the pull that breaks the weapon may drop a part whose trait reels turned
   heat: number; // the machine's heat afterwards
   free: boolean; // the weapon's first pull, or your first at this machine: nothing paid, nothing worn, nothing risked
@@ -195,20 +207,22 @@ export interface TraitSpinResult {
   broke: boolean;
 }
 
-/** Roll a pull of the traits. Nothing is changed until it is applied. */
-export function rollTraitSpin(g: Gear, locked: boolean[], rng: Rng, p?: Player): TraitSpinResult {
-  const parts = partsOf(g), reels = traitReels(g);
-  const free = freeSpin(g, p), wear = traitWear(g, locked, p), broke = traitBreaks(g, locked, p);
+/** Roll a pull of the traits (and of the skill reels that are not locked: `skills`). Nothing is changed until it is applied. */
+export function rollTraitSpin(g: Gear, locked: boolean[], rng: Rng, p?: Player, skills?: boolean[]): TraitSpinResult {
+  const parts = partsOf(g), reels = traitReels(g), turning = skillsSpinning(g, skills);
+  const free = freeSpin(g, p), wear = traitWear(g, locked, p, skills), broke = traitBreaks(g, locked, p, skills);
   const tiers = parts.map((q) => q.rarity);
-  // broken: each part with a turning trait reel may drop a tier, as on a pull of the parts
-  if (broke) parts.forEach((q, i) => { if (reels.some((r, k) => r.part === i && !locked[k]) && rng.chance(dropChance(q))) tiers[i] = q.rarity - 1; });
+  // broken: each part with a turning small reel may drop a tier, as on a pull of the parts
+  if (broke) parts.forEach((q, i) => { if ((turning.includes(i) || reels.some((r, k) => r.part === i && !locked[k])) && rng.chance(dropChance(q))) tiers[i] = q.rarity - 1; });
   const traits = reels.map((r, k): Trait | null => {
     const cur = traitsOf(parts[r.part])[r.slot];
     if (locked[k]) return cur ? { ...cur } : null;
     if (r.slot >= traitSlots(tiers[r.part])) return null; // (its part dropped below Radiant: the slot is gone)
     return rng.chance(GEAR_TUNING.blankSlotChance) ? null : rollTrait(rng, g.baseId, tiers[r.part]);
   });
-  return { spun: reels.map((_, k) => !locked[k]), traits, tiers, heat: heatAfterTraits(g, locked, p), free, wear, broke };
+  // (the skill reels are rolled after the traits, so a pull that turns none of them rolls exactly what it always did)
+  const held = parts.map((q, i): PartSkill | null => (turning.includes(i) ? rollReelSkill(rng, g.baseId) : q.skill ? { ...q.skill } : null));
+  return { spun: reels.map((_, k) => !locked[k]), traits, skillSpun: parts.map((_, i) => turning.includes(i)), skills: held, tiers, heat: heatAfterTraits(g, locked, p, skills), free, wear, broke };
 }
 
 export function applyTraitSpin(g: Gear, r: TraitSpinResult, p?: Player): void {
@@ -216,7 +230,7 @@ export function applyTraitSpin(g: Gear, r: TraitSpinResult, p?: Player): void {
   if (p && !p.machines.includes(MACHINE.id)) p.machines.push(MACHINE.id);
   if (p) p.heat[MACHINE.id] = r.heat;
   reels.forEach((reel, k) => { const t = r.traits[k]; traitsOf(parts[reel.part])[reel.slot] = t ? { ...t } : null; });
-  parts.forEach((q, i) => { q.rarity = Math.max(0, Math.min(RARITY_MAX, r.tiers[i] ?? q.rarity)); traitsOf(q); });
+  parts.forEach((q, i) => { q.rarity = Math.max(0, Math.min(RARITY_MAX, r.tiers[i] ?? q.rarity)); traitsOf(q); if (r.skillSpun[i]) q.skill = r.skills[i] ? { ...r.skills[i]! } : null; });
   g.spun = (g.spun ?? 0) + 1;
   g.rarity = overallRarity(parts);
   g.durability = Math.max(0, g.durability - r.wear);

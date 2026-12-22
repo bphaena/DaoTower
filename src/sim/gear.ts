@@ -6,6 +6,7 @@ import { bloodHealth } from './blood';
 import { PASSIVES } from '../data/skilltable';
 import { GEAR_TUNING, STAT_LINES, TRAITS, TRAIT_IDS, TRAIT_TUNING, WEAPON_BASES, type StatLine } from '../data/weapons';
 import type { Rng } from './rng';
+import { ownSkill, rollFoundSkills } from './partskills';
 import { ARMOR_BASES, ARMOR_TUNING, ARTS, ROBE_STATS } from '../data/armor';
 import { CULTIVATION, DROPS, PLAYER, WEAPON_SLOTS } from '../data/balance';
 import { PART_SLOTS } from '../data/weapons';
@@ -76,12 +77,14 @@ export function lineRarity(g: Gear, line: StatLine): number {
   return g.parts.find((q) => q.slot === slot)?.rarity ?? g.rarity;
 }
 
-/** A weapon. With an rng it is a found one: its lines are rolled and some trait slots are filled. `parts`: its parts, if they are not all of one rarity. */
+/** A weapon. With an rng it is a found one: its lines are rolled, some trait slots are filled, and its skill places are rolled. Without, it is a made one, and carries its kind's own skill, whole. `parts`: its parts, if they are not all of one rarity. */
 export function makeGear(id: number, baseId: string, rarity: number, rng?: Rng, parts: Part[] = makeParts(baseId, rarity)): Gear {
   // found gear comes with some traits already; the starting weapon has none
   if (rng) for (const q of parts) { const ts = traitsOf(q); for (let i = 0; i < ts.length; i++) ts[i] = rng.chance(GEAR_TUNING.traitChance) ? rollTrait(rng, baseId, q.rarity) : null; }
   const rolls = { damage: 1, fireRate: 1, magSize: 1, reloadTime: 1 } as Record<StatLine, number>;
   if (rng) for (const s of STAT_LINES) rolls[s] = rollLine(rng);
+  // its skills sit on its parts (src/sim/partskills.ts). Parts that already say what they hold are left as they are
+  if (parts.every((q) => q.skill === undefined)) { if (rng) rollFoundSkills(rng, baseId, parts); else ownSkill(parts, baseId); }
   const g: Gear = { id, baseId, rarity, rolls, breakthroughs: 0, durability: GEAR_TUNING.maxDurability, parts, mag: 0, reserve: WEAPON_BASES[baseId].startReserve };
   g.mag = effectiveStats(g).magSize;
   return g;
