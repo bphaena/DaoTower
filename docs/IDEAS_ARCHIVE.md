@@ -939,3 +939,11 @@ Asked whether the daggers' stamina bar becomes strain (A the stamina bar goes an
 > A
 
 - (Fable's note. Not built. The owner was told that running out gets harsher this way: today a short wait, under strain the timed press and then the faint.)
+
+## N73. A weapon's skill needs no proficiency; good odds of complete skills, and sometimes several (2026-12-21)
+
+Asked whether a weapon's skill still needs proficiency 3 once it sits on the parts (A no, the parts are the gate; B both; C something else), the owner:
+
+> A and I think we need to really make sure the odds are good on rolling complete skills and occasionally weapons with multiple!
+
+- (Fable's note. Not built. Proficiency with a kind of weapon keeps its damage bonus and no longer opens the skill. The second half answers part of question 5: a found weapon should usually carry a complete skill, and now and then more than one. The numbers will be first guesses for the owner to change.)
