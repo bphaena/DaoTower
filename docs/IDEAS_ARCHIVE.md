@@ -741,3 +741,15 @@ The owner, after playing the beta with steps 1 to 5 of the machine's second vers
 > just played and No way to drop weapons, or move them to or from inventory.
 
 - (Fable's note. What existed: the SPARES tab of the pause screen, where a spare could be put in your hands or dropped. What did not: any way to put a weapon you hold into the pack, or to drop one. Built the same day: TO PACK and DROP over each weapon on the pause screen's YOUR GEAR tab. The owner gave no other notes from this play.)
+
+## N65. A wiki and guides for testers; the plans are about to be updated (2026-12-21)
+
+The owner, after being shown TO PACK and DROP on the pause screen:
+
+> Ok that looks fine? what do I need to still do? and what's next? I have another agent I've been chatting with that's about to update the plans slightly but I want a refresher on what the old plan is.
+>
+> Note
+>
+> * Sooner than later need wiki and guides for testers
+
+- (Fable's note. Nothing built from this. "That looks fine" was read as: dropping and packing from the pause screen is enough for now, with no key for it during play. Whether the wiki is a page outside the game, the in-game Book of the Dao (N35), or both has not been asked. The updated plan had not arrived when this was written: the order of work in N57 stands until it does.)
