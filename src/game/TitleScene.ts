@@ -34,8 +34,9 @@ export class TitleScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#0b0710');
     setFeedbackInfo(() => 'title screen');
     addFeedbackButton(this, 16, 14);
-    // the beta link says so, so nobody mistakes it for the main game
+    // the beta and alpha links say so, so nobody mistakes them for the main game
     if (CHANNEL === 'beta') this.add.text(1264, 14, `BETA  test build\n${BUILT}`, { fontFamily: FONT, fontSize: '15px', color: '#ff5ad1', align: 'right' }).setOrigin(1, 0).setDepth(1000);
+    if (CHANNEL === 'alpha') this.add.text(1264, 14, `ALPHA  unfinished work\n${BUILT}`, { fontFamily: FONT, fontSize: '15px', color: '#ff8a3d', align: 'right' }).setOrigin(1, 0).setDepth(1000);
     // gems drifting up, like sparks
     for (let i = 0; i < 36; i++) {
       const im = this.add.image(Phaser.Math.Between(0, 1280), Phaser.Math.Between(720, 1440), `gem_${i % GEM_DENOMS.length}`).setScale(Phaser.Math.Between(2, 5)).setAlpha(0.28);
