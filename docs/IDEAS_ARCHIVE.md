@@ -1014,3 +1014,19 @@ Shown their sentence of N69 again with two readings (A, a very strong skill of y
 - (Fable's note on the release. "main" is read as the main game link, the one for open testing, since everything is already on the code's main branch. "everything before last night" is the game as it stood before step 1 of the brief was built: commit `baa49aa`, whose last change to the game itself is the TO PACK and DROP buttons of 2026-12-21. Released the same day as `v2-5`; the name is Fable's pick.)
 - (Fable's note on alpha. Three places now, in the owner's words: alpha is "where pure dev testing lives", "beta is friend testing, main is open testing". Built the same day: a branch `alpha` with a link of its own, `/DaoTower/alpha/`, and a save of its own. Fable's reading of what follows from it: the beta no longer moves with every change; new work goes to alpha, and the beta changes only when the owner says to move alpha to it.)
 - (Fable's note on the go. "start building the next step on alpha" is the go for step 2 of the brief of N67 (materials, the blacksmith and elements), with its questions asked along the way, one at a time. Step 3 has no go yet.)
+
+## N81. Elements as stats: a thing of two elements rolls a number for each (2026-12-22)
+
+Shown the first piece of step 2 (elements in fights, built with one element to a part and one to an enemy) and asked whether a land of two should be one element each (A), both at once (B) or something else, the owner first asked:
+
+> What do you mean? Why would silk be strong nowhere?
+
+Told why (wood beats only earth; earth is only in the Lands of the Dead, beside metal, which beats wood; so against a thing that is both at once the bonus and the penalty cancel), the owner:
+
+> Combo elements then will have their own resistances and such. An element is just another stats, weapons and enemies roll elemental stats based on the underlying elements. So a sword with two elements rolls (with half the potency of a single element sword) two different elemental stats (for example wood 20 fire 35 for something with wood/fire underlying elements.
+>
+> What do you think, does this solve it?
+
+- (Fable's note. Not built. This is a different model from the one built that morning, and closer to the owner's rule of 2026-12-19 ("effects that only trigger if the elemental damage exceeds the elemental resistance of the target"). **An element is a stat with a number.** A weapon has an elemental number for each of its underlying elements; an enemy has elemental numbers too (resistances). They are rolled, so two swords of the same elements differ ("wood 20 fire 35"). A thing of two elements rolls two numbers, each at about half the potency of a thing of one.)
+- (Fable's note, two readings of "Combo elements then will have their own resistances and such", not resolved: (1) a thing of a combined element gets resistances of its own by rolling a number for each element under it; (2) a combined element, such as the Dead's earth and metal, is an element in its own right with a table of resistances written for it. The next sentence speaks for (1).)
+- (Fable's answer, given to the owner: it solves it on one condition. The cancelling came from every enemy of a land of two being the same even mix. If the numbers are rolled, or lean by the kind of enemy, one ghoul is mostly earth and one death knight mostly metal, and a wood weapon has something to be strong against. If every enemy rolled an even half and half, it would cancel again. Not said, asked next: whether a weapon's elemental number is added on top of its damage or is a part of it.)
