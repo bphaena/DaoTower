@@ -923,3 +923,11 @@ Asked which proficiency shrinks rest times now (A each skill gets its own practi
 > A
 
 - (Fable's note. Not built. So one part of the parked "per-skill proficiency" comes into step 1: a practice level for every skill and art, which shortens that skill's rest time and does nothing else yet. The owner was also shown the doubtful reading of N69's sentence about a super powerful attack, and did not correct it; that is not the same as confirming it.)
+
+## N71. Dash and kick cost strain and can be levelled; kicks using boots like weapons (2026-12-21)
+
+Asked whether dash and kick cost strain too (A both cost strain; B kick costs strain, dash is free; C neither), the owner:
+
+> A with the ability to level them. Maybe kicks can use boots like weapons sort of in a way? (That can be an idea)
+
+- (Fable's note. Not built. Dash and kick are rows in the table with a strain cost, and each has a practice level like every other skill (N70). The second sentence is an idea, the owner says so: boots as the kick's weapon. Today the boots' art Iron Leg already doubles the kick. Written in `IDEAS_6.md`; not placed.)

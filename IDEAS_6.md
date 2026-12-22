@@ -84,6 +84,7 @@ Rules:
 - **Monster level and a skill tree.** A true monster levels down a tree, with sub classes that change its elements or add a third. The end of the tree opens tier 2. (N34)
 - **Ancient chaotic magic.** "Take potions, level up, become a god, chant rituals, have rituals chanted in your name, go too deep, become a monster, beat that monster in your innerworld as your true form, return to your self, be sick asf". (N27)
 - **Weapon paths.** Sword Intent folded into swords ("each slash charges it up and then you can release it"). Each path has its own skills, from that "to being able to hypnotize NPCs (and some monsters) to being able to fly (flying swords!)". Far off: "a high level sword might not even swing" for a novice. (N30, N33)
+- **Boots as the kick's weapon (2026-12-21; an idea, not placed).** "Maybe kicks can use boots like weapons sort of in a way?" (Dash and kick cost strain and can be levelled: that part is in step 1.) (N71)
 - **Alt fires and the dash.** A lunging slash for swords; swords lengthen the dash; hold the dash to charge it. May arrive a little at a time. (N27)
 - **Flash step.** Replaces the dash: teleport to the mouse, paid from a bar. It pairs with awareness. A wider view by default at higher levels. (N42)
 - **Aura.** Emit qi to overload weaker characters nearby (drain, sluggishness). They may try to absorb it for a buff, which is harder if they are weak to its element. (N43)
