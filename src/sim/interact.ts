@@ -22,7 +22,7 @@ import { applyArmorRefine, armorName, effectiveStats, equip, gearName, giveGear,
 import { center, portalOf, tileAt, tileAtWorld, tileHeight } from './map';
 import { T_FLOOR, T_SOLID, type Action, type Gear, type Item, type Pickup, type Player, type Prop, type World } from './types';
 import { allSegmentsCleared, ascend, canGoDown, cleanLook, goDown, enterHouse, enterTower, enterTown, imprint, leaveHouse, rebirth, revisit, segmentAt, toHeaven } from './world';
-import { applySpin, applyTraitSpin, canSpin, ensureParts, feedSpare, rollSpin, rollTraitSpin, spinCost, traitCost, traitReels } from './machine';
+import { applySpin, canSpin, ensureParts, feedSpare, rollSpin, spinCost } from './machine';
 import { addSpare, sparesFull } from './spares';
 
 // ---------------------------------------------------------------- using things
@@ -268,7 +268,7 @@ export function doAction(w: World, p: Player, a: Action): void {
     }
     case 'refine': {
       // a robe or boots in the furnace is refined: pay gems, and it is re-rolled. With nothing sealed it also comes out whole.
-      // (A weapon is pulled at the slot machine: 'spin' and 'spinTraits' below.)
+      // (A weapon is pulled at the slot machine: 'spin' below.)
       const it = inFurnace(p);
       if (menu !== 'furnace' || !it || !isArmor(it) || (prop.refineT ?? 0) > 0) return;
       const cost = refineCostOf(it);
@@ -288,7 +288,7 @@ export function doAction(w: World, p: Player, a: Action): void {
       if (menu !== 'furnace' || !it || isArmor(it) || (prop.refineT ?? 0) > 0) return;
       const fed = feedSpare(p, a.spare);
       if (!fed) return deny();
-      w.events.push({ type: 'feed', tier: fed.tier, playerId: p.id });
+      w.events.push({ type: 'feed', tier: fed.tier, mats: fed.mats, playerId: p.id });
       if (w.floor.def.kind !== 'fight') w.events.push({ type: 'save' });
       return;
     }
@@ -302,31 +302,11 @@ export function doAction(w: World, p: Player, a: Action): void {
       if (p.gems < cost) return deny();
       p.gems -= cost;
       run.refines++;
-      const r = rollSpin(it, locked, rngOf(w), p);
+      const r = rollSpin(it, locked, rngOf(w), p, w.floor.def.theme); // (the land the machine stands in decides what a new part is made of)
       applySpin(it, r, p);
       if (r.jackpot) run.breakthroughs++;
       w.events.push({ type: 'spin', gearId: it.id, landings: r.landings, jackpot: r.jackpot, free: r.free, broke: r.broke, feature: r.feature, all: r.all, landed: r.landed, from: r.from, playerId: p.id });
       // saved at once in town, like every other paid action there (a closed tab must not undo a spin)
-      if (w.floor.def.kind !== 'fight') w.events.push({ type: 'save' });
-      return;
-    }
-    case 'spinTraits': {
-      // the slot machine: the weapon's trait reels that are not locked, and its skill reels (all locked unless the
-      // action says otherwise). Paid and settled at once, like a pull of the parts
-      const it = inFurnace(p);
-      if (menu !== 'furnace' || !it || isArmor(it) || (prop.refineT ?? 0) > 0) return;
-      ensureParts(it);
-      const locked = traitReels(it).map((_, k) => !!a.locked[k]);
-      const skills = a.skills ? it.parts!.map((_, i) => !!a.skills![i]) : it.parts!.map(() => true);
-      if ((locked.every(Boolean) && skills.every(Boolean)) || !canSpin(it, p)) return deny();
-      const cost = traitCost(it, locked, p, skills);
-      if (p.gems < cost) return deny();
-      p.gems -= cost;
-      run.refines++;
-      const before = it.parts!.map((q) => q.rarity);
-      const r = rollTraitSpin(it, locked, rngOf(w), p, skills);
-      applyTraitSpin(it, r, p);
-      w.events.push({ type: 'spinTraits', gearId: it.id, spun: r.spun, skillSpun: r.skillSpun, dropped: before.map((t, i) => (r.tiers[i] ?? t) < t), free: r.free, broke: r.broke, playerId: p.id });
       if (w.floor.def.kind !== 'fight') w.events.push({ type: 'save' });
       return;
     }

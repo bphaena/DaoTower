@@ -15,20 +15,24 @@
 // than its own. A fed weapon also makes the machine LEAN toward its tier ("It ups the odds of red parts but not
 // just generally better rolls").
 //
-// TRAITS HAVE REELS OF THEIR OWN (owner, 2026-12-20: "sub options to spin traits and have different rarities of
-// traits so that there are more reels on screen"). Every trait slot of every part is a small reel beside its part.
-// A pull of the traits is its own pull, with its own price: it rolls each unlocked trait reel afresh, never to a
-// higher tier than its part (owner, 2026-12-21: "A"). It warms the machine, but the feature wakes only on a pull
-// of the parts.
+// EACH REEL LANDS ON A WHOLE NAMED PART (owner, 2026-12-22, archive N84, "I agree with A": "Three reels. Each lands
+// on a whole part, for example "Gold Demon Core · Split Shot · Fireball piece". You lock the parts you like and spin
+// the rest."). So a pull gives each spinning reel a new part of the same tier: what it is made of, its numbers, its
+// passives, its ability or a piece of one. The small trait and skill reels of 2026-12-20 and 2026-12-22 are gone.
+// WHAT A NEW PART IS MADE OF (owner, 2026-12-22, archive N88, "A agree, though feeding the machine the right items can
+// skew that to roll other things"): the place the machine stands in, placeChance of the time; otherwise the part
+// keeps its material. A machine in no land (the overworld) leaves the material alone. Every part of a fed weapon
+// adds fedPerPart to the chance that a reel of the NEXT pull lands on one of the fed materials instead ("when
+// multiple things are feed in at once they each contribute to the next roll").
 
 export interface MachineDef {
   id: string;
   name: string;
   costPerReel: number; // gems: this much of the furnace's old price for a weapon of that part's rarity, for each spinning reel
   wearPerReel: number; // durability each spinning reel costs
-  traitCostPerReel: number; // gems: the same, for each spinning trait reel
-  traitWearPerReel: number; // durability each spinning trait reel costs
-  heatPerTraitReel: number; // each spinning trait reel warms the machine this much
+  placeChance: number; // a spinning reel lands on a part made of the material of the land the machine stands in, this often (else the part keeps its material)
+  fedPerPart: number; // each part of a fed weapon adds this to the chance that a reel of the next pull lands on a fed material...
+  fedMost: number; // ...up to this
   firstFree: boolean; // a weapon's first pull, and your first pull at this machine in a life, cost nothing, wear nothing and risk nothing (owner: "C both")
   // heat
   heatPerReel: number; // each spinning reel warms the machine this much
@@ -54,7 +58,7 @@ export const MACHINES = {
     id: 'furnace', name: 'Furnace of Nine Fortunes',
     costPerReel: 1 / 3, // (so three reels cost what a refining did)
     wearPerReel: 5, // a pull of all three reels: 15 of a weapon's 100
-    traitCostPerReel: 0.2, traitWearPerReel: 3, heatPerTraitReel: 0.03,
+    placeChance: 2 / 3, fedPerPart: 0.15, fedMost: 0.9, // (one fed weapon of three parts: 45%)
     firstFree: true,
     heatPerReel: 0.05, heatFull: 1, heatHarder: 0.25, // a grey weapon: 7 pulls of all three reels fill it; a gold one: 14
     feedHeat: 0.2, feedHeatPerTier: 0.15, // grey 0.2, red 0.65, gold 0.8

@@ -10,6 +10,7 @@ import { ARMOR_BASES, ARTS, ROBE_STATS } from '../data/armor';
 import { DIFFICULTIES, SAVE, type DifficultyId } from '../data/balance';
 import { SEGMENTS } from '../data/floors';
 import { MACHINES } from '../data/machine';
+import { MATERIALS } from '../data/materials';
 import { RARITY_MAX } from '../data/rarities';
 import { STAT_LINES, TRAITS, WEAPON_BASES } from '../data/weapons';
 import { isArmor, makeParts, refreshMaxHp, traitsOf } from './gear';
@@ -38,6 +39,7 @@ export interface SavedPlayer {
   machines?: string[];
   heat?: Record<string, number>;
   leans?: Record<string, number>;
+  fed?: Record<string, string[]>;
   spares?: Gear[];
 }
 export interface SavedRun {
@@ -72,7 +74,7 @@ export function toSave(w: World): SaveData {
       loc: w.loc,
       players: w.players.map((p) => ({
         weapon: p.weapon, offhand: p.offhand, robe: p.robe, boots: p.boots, look: p.look, boon: p.boon,
-        hp: p.dead ? p.maxHp : p.hp, maxHp: p.maxHp, gems: p.gems, level: p.level, xp: p.xp, kills: p.kills, pack: p.pack, belt: p.belt, blood: p.blood, blood2: p.blood2, form: p.form, prof: p.prof, practice: p.practice, binds: p.binds, machines: p.machines, heat: p.heat, leans: p.leans, spares: p.spares,
+        hp: p.dead ? p.maxHp : p.hp, maxHp: p.maxHp, gems: p.gems, level: p.level, xp: p.xp, kills: p.kills, pack: p.pack, belt: p.belt, blood: p.blood, blood2: p.blood2, form: p.form, prof: p.prof, practice: p.practice, binds: p.binds, machines: p.machines, heat: p.heat, leans: p.leans, fed: p.fed, spares: p.spares,
       })),
       drops: w.pickups.filter((k) => k.keep && (k.gear || k.armor || k.pack) && !k.dead).map((k) => (k.pack ? { x: k.x, y: k.y, pack: k.pack } : { x: k.x, y: k.y, item: (k.armor ?? k.gear)! })),
       nextId: w.nextId,
@@ -151,6 +153,9 @@ export function migrate(raw: unknown): SaveData | null {
   // version 7 (skills sit on parts; each skill has a practice level): a weapon from before carries its kind's own
   // skill, whole, so nobody loses the skill they had (validGear, below). Nobody has practised anything yet.
   oldSkills = d.version < 7;
+  // version 8 (each reel of the slot machine lands on a whole named part; what was fed to a machine skews its next
+  // pull): nothing to change. A part's material is the land it was found in, which was always saved; a save from
+  // before has fed nothing (below).
   const records: RunRecord[] = Array.isArray(d.records) ? d.records.filter((r: any) => r && typeof r === 'object' && r.difficulty in DIFFICULTIES) : [];
   const vault: Item[] = Array.isArray(d.vault) ? d.vault.filter((it: any) => validItem(it) && it !== null) : [];
   let run: SavedRun | null = d.run ?? null;
@@ -281,11 +286,14 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
     // spare weapons: only real weapons, no more than fit (a save from before has none)
     p.spares = cleanSpares(sp.spares, validGear); p.holdE = null;
     // each machine's heat and what it leans toward: only machines that exist, only sensible numbers (a save from before has neither)
-    p.heat = {}; p.leans = {};
+    p.heat = {}; p.leans = {}; p.fed = {};
     for (const id of Object.keys(MACHINES)) {
       const h = sp.heat?.[id], l = sp.leans?.[id];
       if (typeof h === 'number' && Number.isFinite(h) && h > 0) p.heat[id] = h;
       if (typeof l === 'number' && Number.isInteger(l) && l >= 0 && l <= RARITY_MAX) p.leans[id] = l;
+      // (what was fed since the last pull: only materials this game knows, and no endless list. A save from before version 8 has none)
+      const f = sp.fed?.[id];
+      if (Array.isArray(f)) { const ok = f.filter((x): x is string => typeof x === 'string' && x in MATERIALS).slice(0, 30); if (ok.length) p.fed[id] = ok; }
     }
     p.skillRest = {}; p.flurryT = 0;
     p.binds = cleanBinds(sp.binds); // your bind slots (a save from before has none: the defaults)

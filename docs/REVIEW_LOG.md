@@ -1227,7 +1227,7 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - The test room: `ScenarioWeapon.mats`, `ScenarioDef.bond`; SKILLS ON PARTS and BIND SETS start at bond 2 and proficiency 2; an eighth scene, NAMED PARTS.
 - Tests: five in `tests/elements.test.ts` (washing out), five in `tests/mastery.test.ts` (skills by practice, abilities' needs, the card, part names), and the older ones that used a borrowed skill at once now give the hero the bond and proficiency for it. `scripts/browser-check.mjs`: the new scene.
 
-**How it was checked.** See the end of this entry (filled in when the checks had run).
+**How it was checked.** `npx tsc --noEmit` clean. `npm test`: 323 passed, the automated player's climb among them (no change to it). `npm run build` clean. The whole `npm run check:browser` passed with no console errors (world seed 278523123), with the new scene in it; `npm run check:guide` passed. Looked at: the card of the mixed sword (`Made of  Demon, Demon, Mire`, `Fire 15`, `Wood 5`, `Mixed  -5 fire, -5 water (they clash)`, `Lunging Slash: at prof 3`, `Mountain Spin: bond 2, prof 2`) and of the all Silk dart. Pushed to `alpha` as `d42d409`.
 
 **What was not checked, and what is rough.**
 
@@ -1237,3 +1237,25 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - The automated player was not changed and still climbs; it was not looked at whether it uses skills less.
 - No special abilities exist yet (a fireball on a sword): the grades above 2 have nothing in them.
 - A part's name is shown nowhere on the screen yet except through "Made of" and the skills' lines; `partName` is ready for the machine's reels.
+
+## Step 2, piece 2, second half: each reel lands on a whole named part (2026-12-22, Fable; on the branch `alpha`)
+
+**Why.** The owner, 2026-12-22 (archive N84): "I agree with A", which was: "Three reels. Each lands on a whole part, for example "Gold Demon Core · Split Shot · Fireball piece". You lock the parts you like and spin the rest." And on what a new part is made of (N88): "A agree, though feeding the machine the right items can skew that to roll other things ... when multiple things are feed in at once they each contribute to the next roll."
+
+**What changed.**
+
+- `src/sim/machine.ts`: `rollSpin(g, locked, rng, p, place)` makes a whole new part for every spinning reel (`SpinResult.parts`), at the tier the pull left it; `applySpin` puts them in. `materialOdds`, `fedOf`, `fedChance`, `placeMaterial`; `feedSpare` records the fed parts' materials in `Player.fed`, and any pull uses them up. **Removed:** the pull of the traits (`rollTraitSpin`, `applyTraitSpin`, `traitCost`, `traitWear`, `traitBreaks`, `heatAfterTraits`, `traitReels`), the action and the event `spinTraits`, and `traitCostPerReel`, `traitWearPerReel`, `heatPerTraitReel` in `src/data/machine.ts` (which gains `placeChance`, `fedPerPart`, `fedMost`).
+- `src/sim/elements.ts`: `rollPartElements` (one new part's rolls for a material). `src/sim/interact.ts`: the floor's land is the place. `src/sim/save.ts`, `src/data/balance.ts`: `Player.fed` is saved and cleaned; save version 8.
+- `src/game/menus/machineMenu.ts`: three reels, each drawing the whole part (tier, material and its elements, passives, ability); turning, a strip of materials rolls by; under each reel the chances of each material; a FED list on the right; one SPIN button. The small reels, their locks and the G key at the machine are gone (`src/game/GameScene.ts`). The True Fire's own screen is unchanged.
+- Tests (`tests/gear-machine.test.ts`): the six tests of the trait and skill reels are gone; four new ones (a pull makes whole new parts and leaves a locked one alone; the place decides the material; feeding skews and is used up; at the furnace, and the save). `scripts/browser-check.mjs`: the machine's part pulls with one reel locked and checks the others are new parts of their tier.
+
+**How it was checked.** `npx tsc --noEmit` clean. `npm test`: 321 passed, the automated player's climb among them (no change to it). `npm run build` clean. The whole `npm run check:browser` passed with no console errors (world seed 278523123). `npm run check:guide` passed. Looked at: the machine at rest with a Radiant Demon core, a locked Gold Mire channel and a Blue plain grip; the reels turning; the parts landed; the feeding list. Two things were changed after the first look: a LOCKED plate that covered the part's tier is now a word beside the reel's name, and the line that tells what the mouse is on was cut to fit the cabinet.
+
+**What was not checked, and what is rough.**
+
+- **Nobody has played it.** A pull now changes a part's passives and ability together with its numbers: to keep a passive you must lock its whole part.
+- **Only the overworld's furnace is played by the browser check**, where a part keeps its material. The place deciding the material is checked by the rules' tests only.
+- **The price of a pull was not changed**, though one pull now does what the two pulls did.
+- **The tier a fed weapon leans the True Fire to is unchanged**; only materials were added to feeding. Feeding things that are not weapons is not built.
+- The testers' guide describes the alpha's machine in one box at the top of its section; the pictures and the rest of that section still show the beta's machine.
+- A part with three passives (Dark Matter) and a long ability name was not looked at on the reel.

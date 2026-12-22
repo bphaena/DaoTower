@@ -14,7 +14,11 @@ import { applyArmorRefine, armorSeals, armorStats, effectiveStats, gearTraits, i
 import { Rng } from '../src/sim/rng';
 import { fromSave, migrate, toSave } from '../src/sim/save';
 import { MACHINE } from '../src/data/machine';
-import { applyTraitSpin, heatAfterTraits, rollTraitSpin, traitBreaks, traitCost, traitReels, traitWear } from '../src/sim/sim';
+import { feedSpare, fedChance, fedOf, materialOdds } from '../src/sim/machine';
+import { makeParts } from '../src/sim/gear';
+import { LAND_ELEMENTS } from '../src/data/elements';
+import { MATERIALS } from '../src/data/materials';
+import { partName } from '../src/sim/partnames';
 import { skillFits } from '../src/sim/partskills';
 import { PART_SKILLS } from '../src/data/mastery';
 import { stepProjectiles } from '../src/sim/combat';
@@ -399,7 +403,7 @@ describe('the slot machine\'s rules, second version: lock reels, spin the rest f
     expect(down / n).toBeCloseTo(MACHINE.drop, 1); // (the blade is red: not above gold)
     // applied: the part is a tier lower, the weapon is at 0
     const h = mixed(); h.durability = 3;
-    applySpin(h, { landings: ['down', 'locked', 'locked'], tiers: [2, 2, 1], feature: false, heat: 0, all: false, landed: [], from: [], rolls: { ...h.rolls }, jackpot: false, free: false, wear: MACHINE.wearPerReel, broke: true });
+    applySpin(h, { landings: ['down', 'locked', 'locked'], tiers: [2, 2, 1], parts: [], feature: false, heat: 0, all: false, landed: [], from: [], rolls: { ...h.rolls }, jackpot: false, free: false, wear: MACHINE.wearPerReel, broke: true });
     expect(h.parts!.map((x) => x.rarity)).toEqual([2, 2, 1]);
     expect(h.durability).toBe(0);
     expect(canSpin(h)).toBe(false);
@@ -471,13 +475,13 @@ describe('the slot machine\'s rules, second version: lock reels, spin the rest f
 
   it('every reel spinning and every part rising is a breakthrough, which comes out whole; no other pull mends', () => {
     const g = mixed(); g.durability = 10;
-    applySpin(g, { landings: ['up', 'up', 'up'], tiers: [4, 3, 2], feature: true, heat: 0, all: false, landed: [], from: [], rolls: { ...g.rolls }, jackpot: true, free: false, wear: 15, broke: true });
+    applySpin(g, { landings: ['up', 'up', 'up'], tiers: [4, 3, 2], parts: [], feature: true, heat: 0, all: false, landed: [], from: [], rolls: { ...g.rolls }, jackpot: true, free: false, wear: 15, broke: true });
     expect(g.parts!.map((x) => x.rarity)).toEqual([4, 3, 2]);
     expect(g.rarity).toBe(3);
     expect(g.breakthroughs).toBe(1);
     expect(g.durability).toBe(GEAR_TUNING.maxDurability);
     const h = mixed(); h.durability = 60;
-    applySpin(h, { landings: ['same', 'same', 'same'], tiers: [3, 2, 1], feature: false, heat: 0, all: false, landed: [], from: [], rolls: { ...h.rolls }, jackpot: false, free: false, wear: 15, broke: false });
+    applySpin(h, { landings: ['same', 'same', 'same'], tiers: [3, 2, 1], parts: [], feature: false, heat: 0, all: false, landed: [], from: [], rolls: { ...h.rolls }, jackpot: false, free: false, wear: 15, broke: false });
     expect(h.durability).toBe(45);
   });
 
@@ -895,7 +899,7 @@ describe('the machine heats, and a hot machine wakes the True Fire (owner, 2026-
     for (let i = 0; i < 300; i++) { const r = rollSpin(g, [true, true, false], rng, p); if (r.feature) { expect(r.all).toBe(false); expect(r.landed[2]).not.toBeNull(); expect(r.landed[0]).toBeNull(); } }
     // applied: the parts are what they landed on, the machine is cold, and what it leaned toward is used up
     p.leans.furnace = 3;
-    applySpin(g, { landings: ['up', 'locked', 'same'], tiers: [5, 2, 1], feature: true, heat: 0, all: false, landed: [], from: [], rolls: { ...g.rolls }, jackpot: false, free: false, wear: 10, broke: false }, p);
+    applySpin(g, { landings: ['up', 'locked', 'same'], tiers: [5, 2, 1], parts: [], feature: true, heat: 0, all: false, landed: [], from: [], rolls: { ...g.rolls }, jackpot: false, free: false, wear: 10, broke: false }, p);
     expect(g.parts!.map((q) => q.rarity)).toEqual([5, 2, 1]);
     expect(g.rarity).toBe(overallRarity(g.parts!));
     expect(heatOf(p)).toBe(0);
@@ -1130,177 +1134,143 @@ describe('traits sit on parts, each with a tier of its own (owner, 2026-12-20; n
     run(n, { fire: true });
     expect(n.projectiles.filter((x) => x.fromPlayer).length).toBe(0);
   });
-
-  it('a pull of the traits: each unlocked trait reel comes up afresh, never above its part; locked ones stay; it costs gems and durability and warms the machine', () => {
-    const w = createWorld(3, 'normal'), p = w.players[0];
-    p.machines = ['furnace']; p.gems = 1e6;
-    const g = all(makeGear(1, 'dart', 0), 0); g.parts![0].rarity = RADIANT; g.parts![1].rarity = 3; g.parts![2].rarity = 0; g.spun = 1;
-    setTraits(g, ['might', 'insight', 'flow']);
-    const reels = traitReels(g);
-    expect(reels).toEqual([{ part: 0, slot: 0 }, { part: 0, slot: 1 }, { part: 1, slot: 0 }, { part: 2, slot: 0 }]);
-    const none = [false, false, false, false], keep = [true, false, true, false];
-    // the price: each spinning reel, by its part's rarity
-    const per = (tier: number) => GEAR_TUNING.baseRefineCost * RARITIES[tier].refineCostMult * MACHINE.traitCostPerReel;
-    expect(traitCost(g, none, p)).toBe(Math.round(2 * per(RADIANT) + per(3) + per(0)));
-    expect(traitCost(g, keep, p)).toBe(Math.round(per(RADIANT) + per(0)));
-    expect(traitWear(g, none, p)).toBe(4 * MACHINE.traitWearPerReel);
-    expect(heatAfterTraits(g, none, p)).toBeCloseTo(4 * MACHINE.heatPerTraitReel, 6);
-    const rng = new Rng(5); let blank = 0, rolled = 0; const ids = new Set<string>();
-    for (let i = 0; i < 400; i++) {
-      const r = rollTraitSpin(g, keep, rng, p);
-      expect(r.spun).toEqual([false, true, false, true]);
-      expect(r.traits[0]).toEqual({ id: 'might', tier: RADIANT }); expect(r.traits[2]).toEqual({ id: 'insight', tier: 3 });
-      expect(r.tiers).toEqual([RADIANT, 3, 0]); expect(r.broke).toBe(false);
-      for (const k of [1, 3]) { const t = r.traits[k]; rolled++; if (!t) { blank++; continue; } ids.add(t.id); expect(t.tier).toBeLessThanOrEqual(g.parts![reels[k].part].rarity); expect(traitPool('dart')).toContain(t.id); }
-      expect(r.traits[3]?.tier ?? 0).toBe(0); // the grey grip: grey traits only
-    }
-    expect(blank / rolled).toBeCloseTo(GEAR_TUNING.blankSlotChance, 1);
-    expect(ids.size).toBeGreaterThan(6);
-    // applied: the traits are those rolled, the weapon is worn, the machine is warmer; the parts are as they were
-    const before = JSON.parse(JSON.stringify(g)), r = rollTraitSpin(g, keep, rng, p);
-    applyTraitSpin(g, r, p);
-    expect(traitsOf(g.parts![0])[0]).toEqual({ id: 'might', tier: RADIANT });
-    expect(traitsOf(g.parts![0])[1]).toEqual(r.traits[1]);
-    expect(traitsOf(g.parts![2])[0]).toEqual(r.traits[3]);
-    expect(g.parts!.map((q) => q.rarity)).toEqual([RADIANT, 3, 0]);
-    expect(g.rolls).toEqual(before.rolls);
-    expect(g.durability).toBe(before.durability - 2 * MACHINE.traitWearPerReel);
-    expect(g.spun).toBe(2);
-    expect(heatOf(p)).toBeCloseTo(2 * MACHINE.heatPerTraitReel, 6);
-  });
-
-  it('a first pull of the traits is free and safe too; the pull that breaks the weapon may drop the parts whose traits spun, and a dropped part keeps no trait above it', () => {
-    const w = createWorld(3, 'normal'), p = w.players[0];
-    const g = makeGear(1, 'sword', GOLD); // never pulled, and the player is new to the machine
-    const none = [false, false, false];
-    expect(traitCost(g, none, p)).toBe(0); expect(traitWear(g, none, p)).toBe(0); expect(traitBreaks(g, none, p)).toBe(false);
-    g.spun = 1; p.machines = ['furnace'];
-    g.durability = 3 * MACHINE.traitWearPerReel;
-    expect(traitBreaks(g, none, p)).toBe(true);
-    expect(traitBreaks(g, [true, true, false], p)).toBe(false);
-    g.durability = MACHINE.traitWearPerReel; // one reel's wear is all it has left
-    const rng = new Rng(8); let drops = 0; const n = 3000;
-    for (let i = 0; i < n; i++) {
-      const r = rollTraitSpin(g, [false, true, true], rng, p);
-      expect(r.broke).toBe(true);
-      expect(r.tiers[1]).toBe(GOLD); expect(r.tiers[2]).toBe(GOLD); // only the part whose trait reel spun is at risk
-      if (r.tiers[0] < GOLD) { drops++; expect(r.traits[0]?.tier ?? 0).toBeLessThanOrEqual(GOLD - 1); }
-    }
-    expect(drops / n).toBeCloseTo(MACHINE.drop, 1);
-    setTraits(g, ['might', 'insight', 'reach']);
-    applyTraitSpin(g, { spun: [true, false, false], traits: [{ id: 'swift', tier: 3 }, { id: 'insight', tier: 4 }, { id: 'reach', tier: 4 }], skillSpun: [false, false, false], skills: [null, null, null], tiers: [3, 4, 4], heat: 0, free: false, wear: 9, broke: true }, p);
-    expect(g.parts!.map((q) => q.rarity)).toEqual([3, 4, 4]);
-    expect(g.durability).toBe(0);
-    expect(canSpin(g, p)).toBe(false);
-    expect(traitsOf(g.parts![0])).toEqual([{ id: 'swift', tier: 3 }]);
-  });
-
-  it('at the furnace: a pull of the traits is paid for and told to the screen; a pull of the parts leaves the traits alone, and the True Fire never wakes on a pull of the traits', () => {
-    const w = createWorld(3, 'normal'), p = w.players[0];
-    p.weapon = makeGear(w.nextId++, 'sword', GOLD); p.weapon.spun = 1; p.machines = ['furnace']; p.gems = 1e6;
-    setTraits(p.weapon, ['might', 'insight', 'reach']);
-    const g = p.weapon;
-    open(w, 'furnace');
-    w.events.length = 0;
-    const cost = traitCost(g, [true, false, false], p);
-    act(w, { type: 'spinTraits', locked: [true, false, false] });
-    expect(p.gems).toBe(1e6 - cost);
-    const ev = w.events.find((e) => e.type === 'spinTraits');
-    expect(ev && ev.type === 'spinTraits' && ev.spun).toEqual([false, true, true]);
-    expect(traitsOf(g.parts![0])).toEqual([{ id: 'might', tier: GOLD }]);
-    expect(g.durability).toBe(GEAR_TUNING.maxDurability - 2 * MACHINE.traitWearPerReel);
-    // every reel locked: refused, nothing paid
-    const gems = p.gems;
-    act(w, { type: 'spinTraits', locked: [true, true, true] });
-    expect(p.gems).toBe(gems);
-    // a pull of the parts: new numbers, the same traits
-    const traits = JSON.stringify(g.parts!.map((q) => q.traits));
-    for (let i = 0; i < 5; i++) { g.durability = 100; act(w, { type: 'spin', locked: [false, false, false] }); }
-    expect(JSON.stringify(g.parts!.map((q) => q.traits))).toBe(traits);
-    // a full bar, and many pulls of the traits: the parts never rise
-    const tiers = g.parts!.map((q) => q.rarity);
-    for (let i = 0; i < 60; i++) { p.heat.furnace = heatFull(g); g.durability = 100; act(w, { type: 'spinTraits', locked: [false, false, false] }); expect(p.heat.furnace).toBeGreaterThan(0); }
-    expect(g.parts!.map((q) => q.rarity)).toEqual(tiers);
-    // and they are saved
-    const back = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 1)!.players[0].weapon!;
-    expect(back.parts).toEqual(g.parts);
-  });
 });
 
-describe('the slot machine: each part has a skill reel, turned by the pull of the traits (the brief of 2026-12-22, step 1 piece 3)', () => {
-  const setup = () => {
+describe('the slot machine: each reel lands on a whole named part (owner, 2026-12-22, archive N84 "I agree with A", and N88)', () => {
+  const setup = (base = 'bow', tier = 3) => {
     const w = createWorld(77, 'normal'), p = w.players[0];
-    const g = makeGear(9001, 'bow', 3); g.spun = 1; p.machines = [MACHINE.id];
+    const g = makeGear(9001, base, tier); g.spun = 1; p.machines = [MACHINE.id];
     p.weapon = g; p.gems = 1e6;
     return { w, p, g };
   };
-  const per = (tier: number) => GEAR_TUNING.baseRefineCost * RARITIES[tier].refineCostMult * MACHINE.traitCostPerReel;
 
-  it('a pull that says nothing of the skill reels leaves them alone, and costs what it did', () => {
-    const { p, g } = setup(), rng = new Rng(5), none = [false, false, false];
-    expect(traitCost(g, none, p)).toBe(Math.round(3 * per(3)));
-    for (let i = 0; i < 40; i++) {
-      const r = rollTraitSpin(g, none, rng, p);
-      expect(r.skillSpun).toEqual([false, false, false]);
-      applyTraitSpin(g, r, p); g.durability = 100;
-      expect(g.parts!.map((q) => q.skill)).toEqual([{ id: 'bow' }, { id: 'bow' }, { id: 'bow' }]);
+  it('a pull gives every free reel a new part of the same tier: passives, an ability or a piece, a material; a locked part stays exactly as it is', () => {
+    const { g } = setup();
+    g.parts![0].land = 'demons'; g.parts![0].els = { fire: 1.1 }; g.parts![0].traits = [{ id: 'might', tier: 3 }]; g.parts![0].skill = { id: 'bow', whole: true };
+    const kept = JSON.stringify(g.parts![0]);
+    const rng = new Rng(3);
+    let traits = 0, abilities = 0, wholes = 0, n = 0;
+    const names = new Set<string>();
+    for (let i = 0; i < 300; i++) {
+      g.durability = 100;
+      const r = rollSpin(g, [true, false, false], rng); // (nobody pulling: no fire, so no part rises)
+      expect(r.parts[0]).toBe(null);
+      for (const k of [1, 2]) {
+        const q = r.parts[k]!;
+        expect(q.slot).toBe(g.parts![k].slot);
+        expect(q.rarity).toBe(3); // the same tier: parts rise only in the fire
+        expect(q.traits!.length).toBe(traitSlots(3));
+        for (const t of q.traits!) if (t) { expect(traitPool('bow')).toContain(t.id); expect(t.tier).toBeLessThanOrEqual(3); traits++; }
+        if (q.skill) { expect(skillFits(q.skill.id, 'bow')).toBe(true); abilities++; if (q.skill.whole) wholes++; }
+        n++;
+      }
+      applySpin(g, r);
+      expect(JSON.stringify(g.parts![0])).toBe(kept); // the locked part: not a thing about it changes
+      expect(g.parts![1]).toEqual(r.parts[1]); expect(g.parts![2]).toEqual(r.parts[2]);
+      expect(g.parts![1]).not.toBe(r.parts[1]); // (a copy: the result can be kept by whoever asked)
+      names.add(partName(g.parts![1], 'bow'));
     }
+    expect(traits / n).toBeCloseTo(1 - GEAR_TUNING.blankSlotChance, 1);
+    expect(abilities / n).toBeCloseTo(1 - PART_SKILLS.reelEmpty, 1);
+    expect(wholes).toBeGreaterThan(0); expect(wholes).toBeLessThan(abilities / 4);
+    expect(names.size).toBeGreaterThan(30); // many different parts turn up on one reel
+    expect(g.rarity).toBe(3);
   });
 
-  it('a free skill reel is paid for and worn like a trait reel, and lands on a piece, a whole skill or nothing: always one that fits', () => {
-    const { p, g } = setup(), rng = new Rng(9), all = [true, true, true];
-    const free = [false, true, false]; // the middle part's skill is locked
-    expect(traitCost(g, all, p, free)).toBe(Math.round(2 * per(3)));
-    expect(traitWear(g, all, p, free)).toBe(2 * MACHINE.traitWearPerReel);
-    expect(traitCost(g, [false, false, false], p, free)).toBe(Math.round(5 * per(3)));
-    let whole = 0, empty = 0, own = 0, piece = 0;
-    const n = 3000;
-    for (let i = 0; i < n; i++) {
-      const r = rollTraitSpin(g, all, rng, p, free);
-      expect(r.skillSpun).toEqual([true, false, true]);
-      expect(r.skills[1]).toEqual({ id: 'bow' }); // locked: kept
-      expect(r.spun).toEqual([false, false, false]);
-      for (const k of [0, 2]) {
-        const s = r.skills[k];
-        if (!s) { empty++; continue; }
-        expect(skillFits(s.id, 'bow'), s.id).toBe(true);
-        if (s.whole) whole++; else piece++;
-        if (s.id === 'bow') own++;
+  it('"A": what a new part is made of is the land the machine stands in, two times in three; otherwise what it was; in no land it keeps its material', () => {
+    const plain = makeParts('bow', 3)[0], mire = makeParts('bow', 3, 'swamp')[0], demon = makeParts('bow', 3, 'demons')[0];
+    expect(materialOdds(plain, null)).toEqual([{ mat: null, chance: 1 }]);
+    expect(materialOdds(mire, null)).toEqual([{ mat: 'swamp', chance: 1 }]);
+    expect(materialOdds(mire, 'town')).toEqual([{ mat: 'swamp', chance: 1 }]); // (a place that is no land)
+    const inDemons = materialOdds(mire, 'demons');
+    expect(inDemons.map((o) => o.mat)).toEqual(['demons', 'swamp']);
+    expect(inDemons[0].chance).toBeCloseTo(MACHINE.placeChance, 6); expect(inDemons[1].chance).toBeCloseTo(1 - MACHINE.placeChance, 6);
+    expect(materialOdds(demon, 'demons')).toEqual([{ mat: 'demons', chance: 1 }]);
+    // rolled: in the Silk Deeps a plain bow's reels come up Silk about two times in three, and the part's rolls are its material's
+    const { g } = setup();
+    const rng = new Rng(11); let silk = 0, n = 0;
+    for (let i = 0; i < 400; i++) {
+      const r = rollSpin(g, [false, false, false], rng, undefined, 'spiders');
+      for (const q of r.parts) {
+        expect([null, 'spiders']).toContain(q!.land);
+        if (q!.land === 'spiders') { silk++; expect(Object.keys(q!.els!)).toEqual(LAND_ELEMENTS.spiders); expect(q!.els!.wood).toBeGreaterThan(0); }
+        else expect(q!.els).toBeUndefined();
+        n++;
       }
     }
-    const rolls = n * 2;
-    expect(empty / rolls).toBeCloseTo(PART_SKILLS.reelEmpty, 1);
-    expect(whole / (rolls - empty)).toBeCloseTo(PART_SKILLS.reelWhole, 1);
-    expect(own / (rolls - empty)).toBeCloseTo(PART_SKILLS.ownChance, 1);
-    expect(piece).toBeGreaterThan(whole * 5);
-    // applied: only the reels that turned change
-    const before = g.durability, r = rollTraitSpin(g, all, rng, p, free);
-    applyTraitSpin(g, r, p);
-    expect(g.parts![1].skill).toEqual({ id: 'bow' });
-    expect(g.parts![0].skill ?? null).toEqual(r.skills[0]);
-    expect(g.parts![2].skill ?? null).toEqual(r.skills[2]);
-    expect(g.durability).toBe(before - 2 * MACHINE.traitWearPerReel);
+    expect(silk / n).toBeCloseTo(MACHINE.placeChance, 1);
+    // a land of two elements: both, and they add up to about one part's worth
+    const two = rollSpin(setup().g, [false, false, false], new Rng(2), undefined, 'undead').parts.find((q) => q!.land === 'undead')!;
+    expect(Object.keys(two.els!).sort()).toEqual([...LAND_ELEMENTS.undead].sort());
+    // in the overworld a pull never changes what a part is made of
+    const m = setup().g; for (const q of m.parts!) q.land = 'swamp';
+    for (let i = 0; i < 30; i++) for (const q of rollSpin(m, [false, false, false], rng, undefined, null).parts) expect(q!.land).toBe('swamp');
   });
 
-  it('at the furnace: the action can free skill reels; with everything locked it is refused', () => {
+  it('"feeding the machine the right items can skew that": each part of a fed weapon adds to the chance of its material on the next pull, several fed things each contribute, and the pull uses them up', () => {
+    const { p, g } = setup();
+    const spare = (land: string | null, id: number) => makeGear(id, 'sword', 1, undefined, makeParts('sword', 1, land));
+    p.spares = [spare('undead', 9101), spare('swamp', 9102), spare(null, 9103), spare('demons', 9104)];
+    expect(fedOf(p)).toEqual([]); expect(fedChance(p)).toBe(0);
+    expect(feedSpare(p, 0)!.mats).toEqual(['undead', 'undead', 'undead']);
+    expect(fedOf(p)).toEqual(['undead', 'undead', 'undead']);
+    expect(fedChance(p)).toBeCloseTo(3 * MACHINE.fedPerPart, 6);
+    const q = g.parts![0];
+    expect(materialOdds(q, null, p)).toEqual([{ mat: null, chance: 1 - 3 * MACHINE.fedPerPart }, { mat: 'undead', chance: 3 * MACHINE.fedPerPart }]);
+    // a second weapon, of another material: each contributes
+    feedSpare(p, 0);
+    expect(fedOf(p).length).toBe(6);
+    expect(fedChance(p)).toBeCloseTo(MACHINE.fedMost, 6);
+    const odds = materialOdds(q, null, p);
+    expect(odds.find((o) => o.mat === 'undead')!.chance).toBeCloseTo(MACHINE.fedMost / 2, 6);
+    expect(odds.find((o) => o.mat === 'swamp')!.chance).toBeCloseTo(MACHINE.fedMost / 2, 6);
+    expect(odds.reduce((s2, o) => s2 + o.chance, 0)).toBeCloseTo(1, 6);
+    // a plain weapon adds no material (it still warms the machine and leans it to its tier)
+    expect(feedSpare(p, 0)!.mats).toEqual([]);
+    expect(fedOf(p).length).toBe(6);
+    // more of it, and never past the most
+    feedSpare(p, 0);
+    expect(fedOf(p).length).toBe(9); expect(fedChance(p)).toBe(MACHINE.fedMost);
+    // it skews the place too: in the Silk Deeps, what is fed comes first
+    const there = materialOdds(q, 'spiders', p);
+    expect(there.find((o) => o.mat === 'spiders')!.chance).toBeCloseTo((1 - MACHINE.fedMost) * MACHINE.placeChance, 6);
+    // rolled: about that share of the new parts are of a fed material
+    const rng = new Rng(21); let fed = 0, n = 0;
+    for (let i = 0; i < 300; i++) for (const x of rollSpin(g, [false, false, false], rng, p, null).parts) { if (x!.land) fed++; n++; }
+    expect(fed / n).toBeCloseTo(MACHINE.fedMost, 1);
+    // the next pull uses it up
+    g.durability = 100;
+    applySpin(g, rollSpin(g, [false, false, false], rng, p, null), p);
+    expect(fedOf(p)).toEqual([]); expect(p.fed).toEqual({});
+    expect(materialOdds(g.parts![0], null, p).length).toBe(1);
+  });
+
+  it('at the furnace: the floor\'s land is the place, the feed is told with its materials, and what was fed is saved (save version 8)', () => {
     const { w, p, g } = setup();
     open(w, 'furnace');
+    expect(MATERIALS[w.floor.def.theme]).toBeUndefined(); // the overworld is no land
+    for (const q of g.parts!) q.land = 'swamp';
+    p.spares = [makeGear(9101, 'sword', 2, undefined, makeParts('sword', 2, 'demons'))];
     w.events.length = 0;
-    act(w, { type: 'spinTraits', locked: [true, true, true], skills: [true, true, true] });
-    expect(w.events.some((e) => e.type === 'spinTraits')).toBe(false);
-    const cost = traitCost(g, [true, true, true], p, [false, true, true]);
-    expect(cost).toBeGreaterThan(0);
-    act(w, { type: 'spinTraits', locked: [true, true, true], skills: [false, true, true] });
-    const ev = w.events.find((e) => e.type === 'spinTraits');
-    expect(ev && ev.type === 'spinTraits' && ev.skillSpun).toEqual([true, false, false]);
-    expect(ev && ev.type === 'spinTraits' && ev.spun).toEqual([false, false, false]);
-    expect(p.gems).toBe(1e6 - cost);
-    expect(g.parts![1].skill).toEqual({ id: 'bow' });
-    // (an old action, with no word of the skill reels, still turns only the traits)
-    w.events.length = 0; g.durability = 100;
-    const had = JSON.stringify(g.parts!.map((q) => q.skill ?? null));
-    act(w, { type: 'spinTraits', locked: [false, false, false] });
-    expect(w.events.some((e) => e.type === 'spinTraits')).toBe(true);
-    expect(JSON.stringify(g.parts!.map((q) => q.skill ?? null))).toBe(had);
+    act(w, { type: 'feed', spare: 0 });
+    expect(w.events.find((e) => e.type === 'feed')).toMatchObject({ tier: 2, mats: ['demons', 'demons', 'demons'] });
+    expect(p.fed).toEqual({ furnace: ['demons', 'demons', 'demons'] });
+    // saved, and nonsense dropped
+    const data = JSON.parse(JSON.stringify(toSave(w)));
+    expect(data.version).toBe(8);
+    const load = (d: unknown) => fromSave(migrate(JSON.parse(JSON.stringify(d)))!, 1)!.players[0];
+    expect(load(data).fed).toEqual({ furnace: ['demons', 'demons', 'demons'] });
+    const old = JSON.parse(JSON.stringify(data)); delete old.run.players[0].fed; old.version = 7;
+    expect(load(old).fed).toEqual({});
+    const bad = JSON.parse(JSON.stringify(data)); bad.run.players[0].fed = { furnace: ['demons', 'nowhere', 7, null], elsewhere: ['demons'] };
+    expect(load(bad).fed).toEqual({ furnace: ['demons'] });
+    expect(createWorld(4, 'normal').players[0].fed).toEqual({});
+    // the pull: in the overworld the parts keep Mire unless the fed Demon comes up, and the fed is used up
+    act(w, { type: 'spin', locked: [false, false, false] });
+    expect(w.events.some((e) => e.type === 'spin')).toBe(true);
+    for (const q of g.parts!) expect(['swamp', 'demons']).toContain(q.land);
+    expect(p.fed).toEqual({});
+    // there is no pull of the traits any more
+    expect(JSON.stringify(w.events)).not.toContain('spinTraits');
   });
 });

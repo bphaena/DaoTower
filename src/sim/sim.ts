@@ -158,7 +158,7 @@ export { baseStrain, nextPush, restStrain, strainCost, strainWarning, tolerance,
 export { addSpare, dropHand, dropSpare, handToSpare, spareToHand, sparesFull } from './spares';
 export type { Hand } from './spares';
 export { applySpin, canSpin, dropChance, ensureParts, featureChance, featureWeights, feedHeat, feedSpare, freeSpin, heatAfterPull, heatFull, heatOf, heatShare, leanOf, riseChance, rollSpin, spinBreaks, spinCost, spinWear, type Landing, type SpinResult } from './machine';
-export { applyTraitSpin, heatAfterTraits, rollTraitSpin, traitBreaks, traitCost, traitReels, traitWear, type TraitReel, type TraitSpinResult } from './machine';
+export { fedChance, fedOf, materialOdds, placeMaterial } from './machine';
 export { overallRarity, partSlots, partsOf } from './gear';
 export { askBeforeBlood, bloodLost, drinkBlood, transform, wantsBlood } from './forms';
 export { canCraft, craft, craftable, goesInto } from './crafting';

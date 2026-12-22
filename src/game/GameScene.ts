@@ -29,7 +29,7 @@ import { loadLook, loadSave, saveLook, writeSave } from './storage';
 import { css, fitCamera, FONT, Ui } from './ui';
 import { filterCameras, updateAwareness, updateCamera } from './camera';
 import { drawHud } from './hud';
-import { machineKey, machineSpun, machineState, machineTraitsSpun, resetMachine } from './menus/machineMenu';
+import { machineKey, machineSpun, machineState, resetMachine } from './menus/machineMenu';
 import { H, rarCol, S, W, type Img } from './menus/host';
 import { PAUSE_TABS } from './menus/pauseMenu';
 import { BINDS, PRACTICE, SKILL_TABLE } from '../data/skilltable';
@@ -151,10 +151,7 @@ export class GameScene extends Phaser.Scene {
     press('V', () => { if (!this.paused) this.edges.slot = 3; });
     press('G', () => {
       if (this.paused) { setCheat(this.world, 'god', !this.world.cheats.god); return; }
-      // at the slot machine G pulls the traits (as F pulls the parts)
-      const mn = this.me.menu;
-      if (mn?.kind === 'furnace' && (mn.item ?? 'weapon') === 'weapon' && this.me.weapon) { const a = machineKey(this, -1); if (a) this.actions.push(a); }
-      else this.edges.slot = 4;
+      this.edges.slot = 4;
     });
     press('K', () => { if (this.paused) setCheat(this.world, 'kill', !this.world.cheats.kill); });
     this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => { this.wheelTurned += Math.sign(dy); });
@@ -429,7 +426,6 @@ export class GameScene extends Phaser.Scene {
       }
       case 'feed': if (ev.playerId === this.me.id) playSound(this, 'levelUp'); break; // a spare weapon went into the slot machine
       case 'spin': if (ev.playerId === this.me.id) machineSpun(ev); break; // the slot machine's screen turns its reels
-      case 'spinTraits': if (ev.playerId === this.me.id) machineTraitsSpun(ev, this.me.weapon); break; // ...or its trait reels
       case 'refineStart': playSound(this, 'menu'); break;
       case 'refineEnd':
         playSound(this, ev.breakthrough ? 'breakthrough' : 'refineEnd');

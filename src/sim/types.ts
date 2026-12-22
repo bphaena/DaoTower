@@ -120,6 +120,7 @@ export interface Player {
   machines: string[]; // the slot machines pulled at in this life (the first pull at each is free: src/sim/machine.ts)
   heat: Record<string, number>; // how warm each slot machine is, for this player, in this life (src/sim/machine.ts)
   leans: Record<string, number>; // the tier each machine leans toward: the last weapon fed to it, until its feature next wakes
+  fed: Record<string, string[]>; // what was fed to each machine since its last pull: the material of each fed part (a land's id). They skew what the NEXT pull's parts are made of, then are used up (src/sim/machine.ts)
   spares: Gear[]; // spare weapons, carried in the pack and not fought with (src/sim/spares.ts)
   holdE: { id: number; t: number } | null; // E is down on a weapon on the ground while both hands are full: let go to pack it, keep holding to swap (not saved)
   skillRest: Record<string, number>; flurryT: number; // each weapon skill's rest, by the skill's id (never saved); daggers cutting for free
@@ -474,8 +475,7 @@ export type SimEvent =
   | { type: 'pickup'; kind: string; value: number; playerId: number }
   | { type: 'refineStart'; propId: number }
   | { type: 'spin'; gearId: number; landings: ('locked' | 'down' | 'same' | 'up')[]; jackpot: boolean; free: boolean; broke: boolean; feature: boolean; all: boolean; landed: (number | null)[]; from: number[]; playerId: number }
-  | { type: 'spinTraits'; gearId: number; spun: boolean[]; skillSpun: boolean[]; dropped: boolean[]; free: boolean; broke: boolean; playerId: number } // the slot machine's trait reels turned: which of them (in order, part by part), and which parts dropped a tier
-  | { type: 'feed'; tier: number; playerId: number } // a spare weapon was fed to the slot machine
+  | { type: 'feed'; tier: number; mats: string[]; playerId: number } // a spare weapon was fed to the slot machine: its tier, and what its parts were made of
   | { type: 'refineEnd'; propId: number; breakthrough: boolean }
   | { type: 'counter'; x: number; y: number }
   | { type: 'counterStance'; x: number; y: number }
@@ -520,7 +520,6 @@ export type Action =
   | { type: 'refine' }
   | { type: 'feed'; spare: number } // the slot machine: feed it spare weapon number `spare`
   | { type: 'spin'; locked: boolean[] } // the slot machine: spin every part of the weapon in the furnace that is not locked
-  | { type: 'spinTraits'; locked: boolean[]; skills?: boolean[] } // the slot machine: spin every trait reel of that weapon that is not locked (one for each trait slot, part by part)
   | { type: 'furnaceItem'; item: FurnaceItem }
   | { type: 'seal'; what: 'line'; index: number }
   | { type: 'heal' }

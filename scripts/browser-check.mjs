@@ -244,36 +244,25 @@ try {
   }
   check(woke, 'Nine pulls at a full bar should wake the True Fire at least once');
   check(await world((w) => w.players[0].leans.furnace === undefined), 'The True Fire should use up what the furnace leaned toward');
-  // traits have reels of their own (owner, 2026-12-20): one beside its part for each trait slot. A Radiant part has two.
-  // Key 4 locks the first of them, G pulls the rest, and no trait comes up of a higher tier than its part (owner, 2026-12-21: "A")
+  // each reel lands on a whole named part (owner, 2026-12-22, "I agree with A"): what it is made of, its passives, its
+  // ability. Lock the first, pull the rest: the locked part stays as it is, the others are new parts of the same tier
   await world((w) => { const p = w.players[0], g = p.weapon; p.gems = Math.max(p.gems, 5000); g.durability = 100; p.heat = {};
-    g.parts[0].rarity = 5; g.parts[0].traits = [{ id: 'might', tier: 5 }, { id: 'insight', tier: 3 }];
-    g.parts[1].rarity = 4; g.parts[1].traits = [{ id: 'beam', tier: 4 }];
+    g.parts[0].rarity = 5; g.parts[0].land = 'demons'; g.parts[0].els = { fire: 1 }; g.parts[0].traits = [{ id: 'might', tier: 5 }, { id: 'insight', tier: 3 }]; g.parts[0].skill = { id: g.baseId, whole: true };
+    g.parts[1].rarity = 4; g.parts[1].land = 'swamp'; g.parts[1].els = { water: 0.5, wood: 0.5 }; g.parts[1].traits = [{ id: 'beam', tier: 4 }];
     g.parts[2].rarity = 1; g.parts[2].traits = [null]; });
-  await page.mouse.move(434, 292); await sleep(300); await shot('machine-traits');
-  await key('4'); await sleep(150);
-  check(await page.evaluate('(() => { const m = window.__dst.machine(), l = m.tlocks[window.__dst.world().players[0].weapon.id]; return !!l && l["0:0"] === true && !l["0:1"]; })()'), 'Key 4 at the machine should lock the first trait reel, and only that one');
-  const tb = await world((w) => { const p = w.players[0]; return { gems: p.gems, dur: p.weapon.durability, refines: w.run.refines, heat: p.heat.furnace ?? 0 }; });
-  await page.mouse.move(640, 60); await key('g', 450); await shot('machine-traits-spinning');
-  check(await page.evaluate('window.__dst.machine().traits'), 'G at the machine should turn the trait reels');
-  await sleep(3600); await page.mouse.move(540, 300); await sleep(200); await shot('machine-traits-landed');
-  check(await world(`(w) => { const p = w.players[0], g = p.weapon, b = ${JSON.stringify(tb)}; const t0 = g.parts[0].traits[0];
-    return w.run.refines === b.refines + 1 && p.gems < b.gems && g.durability === b.dur - 9 && p.heat.furnace > b.heat
-      && t0 && t0.id === 'might' && t0.tier === 5 && g.parts.map((q) => q.rarity).join() === '5,4,1'
-      && g.parts.every((q) => q.traits.every((t) => !t || t.tier <= q.rarity))
-      && g.parts.every((q) => q.skill && q.skill.id === g.baseId && !q.skill.whole); }`), 'A pull of the traits should cost gems and durability, warm the furnace, leave the locked trait and the parts alone, give no trait above its part, and leave the skill reels of a skill the weapon has alone');
-  await click(434, 292); await sleep(150);
-  check(await page.evaluate('(() => { const l = window.__dst.machine().tlocks[window.__dst.world().players[0].weapon.id]; return !l["0:0"]; })()'), 'A click on a locked trait reel should free it');
-  // each part has a skill reel above its traits (the brief of 2026-12-22): one that is part of a skill the weapon has
-  // starts locked; a click frees it, and then the pull of the traits turns it too
-  await page.mouse.move(434, 220); await sleep(250); await shot('machine-skill-reel');
-  await click(434, 220); await sleep(150);
-  check(await page.evaluate('(() => { const l = window.__dst.machine().tlocks[window.__dst.world().players[0].weapon.id]; return l["0:k"] === false && l["1:k"] === undefined; })()'), 'A click on a locked skill reel should free it, and only that one');
-  const sb = await world((w) => ({ dur: w.players[0].weapon.durability }));
-  await page.mouse.move(640, 60); await key('g', 450);
-  await sleep(4400); await page.mouse.move(434, 220); await sleep(200); await shot('machine-skill-landed');
-  check(await world(`(w) => { const g = w.players[0].weapon, s = g.parts[0].skill;
-    return g.durability === ${sb.dur} - 15 && (s === null || typeof s.id === 'string') && g.parts[1].skill.id === g.baseId && g.parts[2].skill.id === g.baseId; }`), 'A pull with one skill reel free should turn it with the four trait reels (15 durability), and leave the locked skill reels alone');
+  await page.mouse.move(360, 292); await sleep(300); await shot('machine-named-parts');
+  await key('2'); await key('1'); await sleep(150);
+  check(await page.evaluate('(() => { const m = window.__dst.machine(), l = m.locks[window.__dst.world().players[0].weapon.id]; return !!l && l.join() === "true,false,false"; })()'), 'Key 1 at the machine should lock the first reel, and key 2 free the second');
+  const tb = await world((w) => { const p = w.players[0]; return { gems: p.gems, dur: p.weapon.durability, refines: w.run.refines }; });
+  await page.mouse.move(640, 60); await key('f', 500); await shot('machine-parts-spinning');
+  await sleep(3400); await pastFire(); await page.mouse.move(620, 292); await sleep(200); await shot('machine-parts-landed');
+  check(await world(`(w) => { const p = w.players[0], g = p.weapon, b = ${JSON.stringify(tb)}; const q0 = g.parts[0], t0 = q0.traits[0];
+    return w.run.refines === b.refines + 1 && p.gems < b.gems && g.durability === b.dur - 10
+      && t0 && t0.id === 'might' && t0.tier === 5 && q0.rarity === 5 && q0.land === 'demons' && q0.skill && q0.skill.whole
+      && g.parts[1].rarity >= 4 && g.parts[2].rarity >= 1 && g.parts.length === 3
+      && g.parts.every((q) => Array.isArray(q.traits) && q.traits.every((t) => !t || t.tier <= q.rarity))
+      && g.parts.slice(1).every((q) => q.land === null || q.land === 'swamp'); }`), 'A pull should cost gems and durability, leave the locked part as it is, and land each free reel on a whole new part of its tier (in the overworld, of the material it had)');
+  await key('1'); await sleep(100);
   // (as it was: later steps expect the weapon you came with)
   await page.evaluate(`(() => { const p = window.__dst.world().players[0]; p.weapon = JSON.parse(window.__mine); p.weapon.durability = 100; p.spares = []; p.heat = {}; p.leans = {}; })()`);
   await key('t'); await shot('furnace-robe'); await key('e');

@@ -54,6 +54,16 @@ export function rollElements(g: Gear, land: string | null | undefined, rng: Rng 
   }
 }
 
+/** The rolls of ONE new part made of this land's material (the slot machine's reels): as rollElements gives each part of a found weapon, with a lean of its own in a land of two. Nothing for a plain part. */
+export function rollPartElements(land: string | null | undefined, rng: Rng): ElemStats | undefined {
+  const els = land ? LAND_ELEMENTS[land] : undefined;
+  if (!els?.length) return undefined;
+  const t = ELEMENT_TUNING, roll = () => rng.range(t.rollMin, t.rollMax), r2 = (v: number) => Math.round(v * 100) / 100;
+  if (els.length === 1) return { [els[0]]: r2(roll()) };
+  const lean = rng.range(-t.twoSplit, t.twoSplit);
+  return { [els[0]]: r2((t.twoShare + lean) * roll()), [els[1]]: r2((t.twoShare - lean) * roll()) };
+}
+
 /** Do two elements conflict? They do when one overcomes the other (owner, 2026-12-22, archive N87: "A is good"). */
 export const conflicts = (a: Element, b: Element): boolean => ELEMENTS[a].beats === b || ELEMENTS[b].beats === a;
 /**
