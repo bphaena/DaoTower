@@ -23,6 +23,11 @@ export interface Trait {
 }
 
 /** One part of a weapon (src/data/weapons.ts, PART_SLOTS). */
+/** What a bind slot can hold: one of the skills of the weapon in your hands (by its place among them), your robe's art, or your transformation. */
+export type Bind = 'skill1' | 'skill2' | 'skill3' | 'art' | 'form';
+/** One set of binds. slots: one for each key of BINDS.keys (null: nothing on that key). passives: which toggled passives are on in this set, by a key of the item and the place (src/sim/binds.ts). */
+export interface BindSet { slots: (Bind | null)[]; passives: Record<string, boolean> }
+
 /** What a part's skill place holds: a piece of a weapon skill (three matching ones make it), or the whole of one (src/data/mastery.ts, PART_SKILLS). */
 export interface PartSkill { id: string; whole?: boolean }
 
@@ -116,6 +121,7 @@ export interface Player {
   spares: Gear[]; // spare weapons, carried in the pack and not fought with (src/sim/spares.ts)
   holdE: { id: number; t: number } | null; // E is down on a weapon on the ground while both hands are full: let go to pack it, keep holding to swap (not saved)
   skillRest: Record<string, number>; flurryT: number; // each weapon skill's rest, by the skill's id (never saved); daggers cutting for free
+  binds: { set: number; sets: BindSet[] }; // your bind slots: which set is up, and what each set holds (src/sim/binds.ts)
   practice: Record<string, number>; // practice with each row of the table of skills that has a rest time, for this life (src/sim/practice.ts)
   fireHeld: boolean; swingBuf: number; rootT: number; // melee: was the button down last step; a press waiting to swing; held still by a swing
   // STRAIN (src/sim/strain.ts; none of it is saved). `strain` rises with everything you do and falls by itself.
@@ -490,6 +496,7 @@ export type SimEvent =
   | { type: 'bloodLost'; lost: string[]; x: number; y: number; playerId: number }
   | { type: 'mastery'; what: 'prof' | 'aff'; baseId: string; level: number; playerId: number }
   | { type: 'skill'; baseId: string; skill: string; weak: boolean; x: number; y: number; playerId: number } // a weapon skill was used: the weapon's kind, the skill, and whether it was the weaker version
+  | { type: 'bindSet'; set: number; on: number; off: number; playerId: number } // you went to your other set of binds: how many of your toggled passives it has on and off
   | { type: 'practice'; row: string; level: number; playerId: number } // a skill's practice reached a new level: it rests less
   | { type: 'eat'; id: string; x: number; y: number; playerId: number }
   | { type: 'shake'; x: number; y: number } // a kick shook a piece of scenery
@@ -537,6 +544,8 @@ export interface InputCmd {
   switchWeapon: boolean;
   form: boolean; // transform into your true monster
   skill: number; // 1, 2 or 3 = use that skill of the weapon in your hands (in the order weaponSkills gives); 0 = nothing
+  slot: number; // 1 to 4 = the key of that bind slot was pressed: it does whatever your set has bound to it (src/sim/binds.ts); 0 = none
+  swapSet: boolean; // go to your other set of binds
   belt: number; // 1, 2 or 3 = eat what is in that place on your belt; 0 = nothing
   reload: boolean;
   interact: boolean; // E was pressed this turn
@@ -545,7 +554,7 @@ export interface InputCmd {
 }
 
 export function emptyInput(): InputCmd {
-  return { moveX: 0, moveY: 0, aimX: 0, aimY: 0, fire: false, kick: false, art: false, dash: false, parry: false, switchWeapon: false, form: false, skill: 0, belt: 0, reload: false, interact: false, interactHeld: false, actions: [] };
+  return { moveX: 0, moveY: 0, aimX: 0, aimY: 0, fire: false, kick: false, art: false, dash: false, parry: false, switchWeapon: false, form: false, skill: 0, slot: 0, swapSet: false, belt: 0, reload: false, interact: false, interactHeld: false, actions: [] };
 }
 
 export interface World {

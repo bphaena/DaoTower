@@ -35,7 +35,7 @@ Every number below lives in `src/data/` and can be changed without touching the 
 
 **Test switches.** On the pause screen, bottom left: GOD MODE (G) means nothing can hurt you, INSTAKILL (K) means everything you hit dies at once, NO STRAIN means nothing you do costs strain. All turn off whenever the game is loaded.
 
-**The test room** (owner's brief of 2026-12-22; built first: "A", archive N77). On the pause screen, bottom right: TEST ROOM opens a list of scenarios, and GO drops a set-up cultivator into one room with a few enemies, to try one thing. What to try is written at the left of the screen. It is a world of its own: nothing in it is saved, your journey is not touched, the enemies come back 3 seconds after the last one falls, and a death starts the room over. Leave through the pause screen (RETURN TO THE TITLE); CONTINUE on the title screen brings your journey back as it was last saved. Three scenarios so far. STRAIN: level 1, an Iron Sword, Twin Daggers, a robe with Fire Blast. PASSIVES: level 5, a dart and a sword with every trait slot filled, and Wind Step boots. SKILLS ON PARTS: level 3, a sword whose parts carry two whole skills (one of them well practised), and a dart with two of three pieces. Scenarios are rows in `SCENARIOS` (`src/data/testroom.ts`); the rules are `src/sim/testroom.ts`.
+**The test room** (owner's brief of 2026-12-22; built first: "A", archive N77). On the pause screen, bottom right: TEST ROOM opens a list of scenarios, and GO drops a set-up cultivator into one room with a few enemies, to try one thing. What to try is written at the left of the screen. It is a world of its own: nothing in it is saved, your journey is not touched, the enemies come back 3 seconds after the last one falls, and a death starts the room over. Leave through the pause screen (RETURN TO THE TITLE); CONTINUE on the title screen brings your journey back as it was last saved. Four scenarios so far. STRAIN: level 1, an Iron Sword, Twin Daggers, a robe with Fire Blast. PASSIVES: level 5, a dart and a sword with every trait slot filled, and Wind Step boots. SKILLS ON PARTS: level 3, a sword whose parts carry two whole skills (one of them well practised), and a dart with two of three pieces. BIND SETS: level 5, a dart with passives to switch, a sword with three skills, a robe with Fire Blast and Wind Step boots. Scenarios are rows in `SCENARIOS` (`src/data/testroom.ts`); the rules are `src/sim/testroom.ts`.
 
 **Test rules** (owner, 2026-12-18: "keep inventory, enemy health, loot rarities"). On the pause screen, bottom right. Click a button to change it. Like the test switches they are never saved: they are off again whenever the game is loaded. Anything switched on is named in pink at the left of the screen while you play.
 
@@ -187,6 +187,18 @@ You carry two slots. You start with a Grey Spirit Dart and one empty slot.
 - "None" still leaves a move its own time: a kick 0.2 s, a parry 0.2 s, a weapon skill 0.3 s, a robe art 0.6 s. A dash is ready as soon as the last one is over.
 - The pause screen's **SKILLS** tab lists everything you can do right now: its key, what it costs in strain, its rest now (and what it was), and your practice. A new level is announced on screen.
 - Saved with you. Save version 7. The numbers are `PRACTICE` in `src/data/skilltable.ts`; the rules are `src/sim/practice.ts`.
+
+**Bind slots** (the owner's brief of 2026-12-22: "a few bind slots, two bind sets to swap between (a high strain set and a low strain set), and toggles for passives". How many and on which keys was not chosen by the owner: this is a first guess).
+
+- **Four keys are yours to fill: X, C, V and G.** Each holds one thing: the first, second or third skill of the weapon in your hands, your robe's art, or your transformation.
+- Until you change anything: **C** the first skill, **X** the second, **V** the transformation, **G** the art.
+- **To change them:** pause, SKILLS. Each skill that can be bound has four small boxes, X C V G, and the one it is on is lit. Click a box to put the skill there; click the lit one to take it off. A thing is on one key at most; if you put it on a key that is taken, the two change places (or, if it had no key, the other loses its key).
+- **There are two sets, and T swaps them.** Each set has its own keys.
+- **A set also remembers which of your toggled passives are on** (Split Shot, Double Shot, Sky Piercer, and the boots' Wind Step and Iron Leg). Swapping sets switches them. **Set 2 starts with all of them off**: it is the low strain set. What you switch on or off while a set is up, that set remembers.
+- A set remembers only what you are holding when you leave it: your two weapons and your boots.
+- The HUD says which set is up, beside the strain bar. You cannot swap inside a menu or while stunned.
+- Attack, kick, dash and parry keep their keys.
+- Saved with you. The keys are `BINDS` in `src/data/skilltable.ts`; the rules are `src/sim/binds.ts`.
 
 | Skill of | Skill | Rest |
 |---|---|---|

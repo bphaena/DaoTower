@@ -102,6 +102,19 @@ export const PRACTICE = {
   floor: { fire: 0, kick: 0.2, dash: 0, parry: PARRY.window, skill: 0.3, art: 0.6 } as Record<string, number>, // by key: the least time between two uses, whatever the level
 };
 
+// BIND SLOTS (the owner's brief of 2026-12-22: "Controls stay small in this push: a few bind slots, two bind sets to
+// swap between (a high strain set and a low strain set), and toggles for passives"). How many slots and on which
+// keys was not chosen by the owner (archive N75): this is Fable's first guess. Four slots, each holding one of the
+// weapon's skills, the robe's art or the transformation; two sets, swapped with T; a set also remembers which
+// toggled passives are on in it. The rules are src/sim/binds.ts.
+export const BINDS = {
+  keys: ['X', 'C', 'V', 'G'], // the four slots, in order (slot 1 is X)
+  defaults: ['skill2', 'skill1', 'form', 'art'], // what each holds until you say otherwise: where those things were before there were slots
+  swapKey: 'T',
+  sets: ['SET 1', 'SET 2'],
+  fresh: [true, false], // a toggled passive a set has never seen: on in the first set, off in the second (the low strain set)
+};
+
 export interface SkillRow {
   id: string;
   name: string;

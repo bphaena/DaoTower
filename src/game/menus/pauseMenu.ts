@@ -19,11 +19,13 @@ import { gearCard, armorCard, fistsCard, partPips } from './itemCard';
 import { MASTERY, SKILLS } from '../../data/mastery';
 import { WEAPON_BASES } from '../../data/weapons';
 import { profAlong, profLevel } from '../../sim/mastery';
-import { PRACTICE, SKILL_TABLE, STRAIN } from '../../data/skilltable';
+import { BINDS, PRACTICE, SKILL_TABLE, STRAIN } from '../../data/skilltable';
+import { keyOf, slotOf, swapSet, toggleBind, toggles } from '../../sim/binds';
+import { formCooldownOf } from '../../sim/blood';
+import type { Bind } from '../../sim/types';
 import { weaponSkills } from '../../sim/partskills';
 import { practiceAlong, practiceLevel, practised, restOf } from '../../sim/practice';
 import { strainCost, tolerance } from '../../sim/strain';
-import { SKILL_KEYS } from '../hud';
 import { SCENARIOS } from '../../data/testroom';
 
 // what this menu remembers (the tab itself is kept by the scene, because the C key changes it too)
@@ -39,22 +41,44 @@ const packRows: ListState = { scroll: 0 };
 function drawSkills(m: MenuHost) {
   const u = m.hud, p = m.me, g = p.weapon, worn = wornStats(p);
   const X = 240, Y = 104, PW = 800, cols = [X + 18, X + 150, X + 420, X + 520, X + 640];
-  const rows: { key: string; id: string; name: string; note?: string; g?: typeof g }[] = [];
+  // (bind: the thing a bind slot can hold, for the rows whose key is yours to choose)
+  const rows: { key: string; id: string; name: string; note?: string; g?: typeof g; bind?: Bind }[] = [];
+  const keyFor = (b: Bind) => keyOf(p, b) ?? '--';
   rows.push({ key: 'LEFT CLICK', id: g ? `basic:${g.baseId}` : 'fists', name: g ? `${WEAPON_BASES[g.baseId].name}: ${WEAPON_BASES[g.baseId].melee ? 'a swing' : 'a shot'}` : 'Fists', g });
-  weaponSkills(g).forEach((s, i) => rows.push({ key: SKILL_KEYS[i] ?? 'no key yet', id: `skill:${s.id}`, name: SKILLS[s.id].name + (s.weak ? ' (weaker)' : ''), note: SKILLS[s.id].desc, g }));
-  if (worn.robeArt) rows.push({ key: 'G', id: `art:${worn.robeArt}`, name: SKILL_TABLE[`art:${worn.robeArt}`]?.name ?? worn.robeArt });
+  weaponSkills(g).slice(0, 3).forEach((s, i) => { const b = `skill${i + 1}` as Bind; rows.push({ key: keyFor(b), bind: b, id: `skill:${s.id}`, name: SKILLS[s.id].name + (s.weak ? ' (weaker)' : ''), note: SKILLS[s.id].desc, g }); });
+  if (worn.robeArt) rows.push({ key: keyFor('art'), bind: 'art', id: `art:${worn.robeArt}`, name: SKILL_TABLE[`art:${worn.robeArt}`]?.name ?? worn.robeArt });
+  if (p.form) rows.push({ key: keyFor('form'), bind: 'form', id: 'form', name: FORMS[p.form].form, note: FORMS[p.form].power });
   rows.push({ key: 'RIGHT CLICK', id: 'kick', name: 'Kick' }, { key: 'SHIFT', id: 'dash', name: 'Dash' }, { key: 'SPACE', id: 'parry', name: 'Parry' });
   u.panel(X, Y, PW, 440, 0x7fe0a0);
-  u.text(X + 18, Y + 12, 'YOUR SKILLS   ·   everything you can do right now, with the weapon in your hands', 12, '#c8b8e0');
-  ['KEY', 'SKILL', 'STRAIN', 'REST', 'PRACTICE'].forEach((h, i) => u.text(cols[i], Y + 40, h, 11, '#8a7aa0'));
+  u.text(X + 18, Y + 12, 'YOUR SKILLS   ·   everything you can do right now', 12, '#c8b8e0');
+  // the two sets of binds: the one that is up, and a click for the other (T does the same in play)
+  BINDS.sets.forEach((name, i) => {
+    const bx = X + PW - 250 + i * 118, on = p.binds.set === i;
+    m.spots.push({ x: bx + 55, y: Y + 20, what: `set:${i}` });
+    if (u.button(bx, Y + 8, 110, 24, on ? `${name} · UP` : name, !on, i ? 0x8ad8ff : 0xffb060)) { swapSet(m.world, p); playSound(m, 'menu'); }
+  });
+  ['KEY', 'SKILL', 'STRAIN', 'REST', 'PRACTICE'].forEach((h, i) => u.text(cols[i], Y + 44, h, 11, '#8a7aa0'));
   let hot: (typeof rows)[number] | null = null;
   rows.forEach((r, i) => {
-    const y = Y + 62 + i * 34, row = SKILL_TABLE[r.id];
-    if (!row) return;
-    const over = u.mx >= X + 8 && u.mx <= X + PW - 8 && u.my >= y - 6 && u.my < y + 28;
-    if (over) { u.rect(X + 8, y - 6, PW - 16, 34, 0x2b1d3a); hot = r; }
-    u.text(cols[0], y, r.key, 13, '#5af0ff');
+    const y = Y + 66 + i * 32, row = SKILL_TABLE[r.id];
+    const over = u.mx >= X + 8 && u.mx <= X + PW - 8 && u.my >= y - 6 && u.my < y + 26;
+    if (over) { u.rect(X + 8, y - 6, PW - 16, 32, 0x2b1d3a); hot = r; }
+    if (r.bind) {
+      // a key of yours to choose: four small boxes, the one it is on lit. A click puts it there (or takes it off)
+      const b = r.bind;
+      BINDS.keys.forEach((k, n) => {
+        const bx = cols[0] - 4 + n * 28, lit = slotOf(p, b) === n + 1, onBox = u.mx >= bx && u.mx < bx + 24 && u.my >= y - 4 && u.my < y + 18;
+        u.rect(bx, y - 4, 24, 22, lit ? 0x1f5a66 : onBox ? 0x3a2a4a : 0x1c1420); u.frame(bx, y - 4, 24, 22, lit ? 0x5af0ff : 0x4a4a5a, 1);
+        u.text(bx + 12, y + 7, k, 13, lit ? '#ffffff' : '#6a5a80', 0.5, 0.5);
+        m.spots.push({ x: bx + 12, y: y + 7, what: `bind:${b}:${k}` });
+        if (onBox && u.click) { toggleBind(p, n + 1, b); playSound(m, 'menu'); }
+      });
+    } else u.text(cols[0], y, r.key, 13, '#5af0ff');
     u.text(cols[1], y, r.name, 13, '#ffffff');
+    if (!row) { // (the transformation: no strain yet, and a rest of its own)
+      u.text(cols[2], y, '-', 13, '#8a7aa0'); u.text(cols[3], y, `${Math.round(formCooldownOf(p))} s`, 13, '#ffffff'); u.text(cols[4], y, 'no practice', 11, '#8a7aa0');
+      return;
+    }
     u.text(cols[2], y, strainCost(p, r.id, r.g).toFixed(1), 13, '#ff9a9a');
     if (!practised(r.id)) { u.text(cols[3], y, row.kind === 'basic' ? 'none' : '-', 13, '#8a7aa0'); u.text(cols[4], y, 'as fast as the weapon goes', 11, '#8a7aa0'); return; }
     const lv = practiceLevel(p, r.id), rest = restOf(p, r.id), top = lv >= PRACTICE.levels.length;
@@ -63,9 +87,11 @@ function drawSkills(m: MenuHost) {
     u.text(cols[4], y, `${lv}`, 13, '#7fe0a0');
     u.bar(cols[4] + 26, y + 5, 100, 5, top ? 1 : practiceAlong(p, r.id), 0x7fe0a0);
   });
-  const told = hot as (typeof rows)[number] | null, by = Y + 62 + rows.length * 34 + 8;
-  u.wrapped(X + 18, by, PW - 36, told?.note ? `${told.name}: ${told.note}.` : 'Each use is practice. Every level takes some of the rest time away; at level 10 a skill needs no rest, and only your strain holds it back. Practice lasts for this life.', 12, told?.note ? '#ffd23e' : '#c8b8e0');
-  u.text(X + 18, Y + 412, `Strain  ${Math.round(p.strain)} of ${Math.round(tolerance(p))}   ·   ${STRAIN.recover} comes back each second   ·   a weapon's skills sit on its parts: three matching pieces, or one whole`, 11, '#8a7aa0');
+  const told = hot as (typeof rows)[number] | null, by = Y + 66 + rows.length * 32 + 6;
+  const ts = toggles(p), lit = ts.filter((t) => t.on).length;
+  u.wrapped(X + 18, by, PW - 36, told?.note ? `${told.name}: ${told.note}.` : `Click a key's box to put that skill on it (a second click takes it off). [${BINDS.swapKey}] swaps your two sets in play. Each set keeps its own keys, and remembers which switched passives are on${ts.length ? ` (now: ${lit} on, ${ts.length - lit} off)` : ''}.`, 12, told?.note ? '#ffd23e' : '#c8b8e0');
+  u.text(X + 18, Y + 396, 'Each use is practice. Every level takes some of the rest time away; at level 10 only your strain holds a skill back.', 11, '#8a7aa0');
+  u.text(X + 18, Y + 414, `Strain  ${Math.round(p.strain)} of ${Math.round(tolerance(p))}   ·   ${STRAIN.recover} comes back each second   ·   a weapon's skills sit on its parts: three matching pieces, or one whole`, 11, '#8a7aa0');
 }
 
 /** The pause screen: everything you carry and wear, in full. [C] shows the controls instead. */

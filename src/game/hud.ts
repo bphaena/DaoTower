@@ -15,8 +15,8 @@ import { realmName, unarmedMult, xpToNext } from '../sim/core';
 import { effectiveStats, gearName, wornStats } from '../sim/gear';
 import { T_PATH } from '../sim/map';
 import { shade } from '../assets/draw';
-import { affinityLevel, profAlong, profLevel, practiceLevel, restOf, skillsHeld, weaponSkills, allSegmentsCleared, areaAt, areaHint, deathRule, hideoutOf, interactTarget, questAreas, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
-import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL } from '../sim/types';
+import { affinityLevel, profAlong, profLevel, keyOf, restOf, skillsHeld, weaponSkills, allSegmentsCleared, areaAt, areaHint, deathRule, hideoutOf, interactTarget, questAreas, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
+import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Bind, type Player } from '../sim/types';
 import { css } from './ui';
 import { drawFurnaceMenu } from './menus/furnaceMenu';
 import { drawAltarMenu, drawAscendMenu, drawRebirthMenu, drawSteleMenu } from './menus/heavenMenus';
@@ -28,7 +28,7 @@ import { RESOURCES } from '../data/resources';
 import { BUFFS, THINGS, type BuffKind } from '../data/recipes';
 import { drawCraftMenu } from './menus/craftMenu';
 import { FORMS } from '../data/blood';
-import { SKILL_TABLE, STRAIN } from '../data/skilltable';
+import { BINDS, SKILL_TABLE, STRAIN } from '../data/skilltable';
 import { baseStrain, nextPush, strainWarning, tolerance } from '../sim/strain';
 import { scenarioOf } from '../sim/testroom';
 import { drawHealerMenu, drawShopMenu, drawSmithMenu, drawStorageMenu, drawTowerMenu } from './menus/townMenus';
@@ -62,8 +62,8 @@ const BANNER_LINE = 58;
 
 /** What the screen calls the key of each kind of press. */
 const KEY_NAMES: Record<string, string> = { fire: 'ATTACK', kick: 'KICK', dash: 'SHIFT', parry: 'SPACE', skill: 'C', art: 'G' };
-/** The keys of a weapon's skills, in the order weaponSkills gives them. */
-export const SKILL_KEYS = ['C', 'X'];
+/** The key a weapon's nth skill is on in the set that is up ('-' if on none). */
+export const skillKeyOf = (p: Player, n: number): string => keyOf(p, `skill${n + 1}` as Bind) ?? '-';
 
 export function drawHud(m: HudHost, time: number, dt: number) {
   const u = m.hud, w = m.world, p = m.me, f = w.floor;
@@ -90,6 +90,8 @@ export function drawHud(m: HudHost, time: number, dt: number) {
     if (held > 0) { u.rect(320, 24, Math.min(200, (200 * held) / tol), 14, 0x3a2a5a, 0.85); u.rect(320 + Math.min(199, (200 * held) / tol), 24, 1, 14, 0xffffff, 0.7); }
     u.text(420, 31, `STRAIN ${Math.round(p.strain)} / ${tol}`, 11, '#ffffff', 0.5, 0.5);
     for (let i = 0; i < STRAIN.pushes; i++) u.rect(528 + i * 14, 24, 10, 14, i < p.pushes ? 0xffd23e : 0x3a2a4a);
+    // which set of binds is up (T swaps: the second is the low strain set)
+    u.text(564, 31, `[${BINDS.swapKey}] ${BINDS.sets[p.binds.set] ?? ''}`, 11, p.binds.set ? '#8ad8ff' : '#ffb060', 0, 0.5);
     const next = nextPush(p);
     if (next !== 'ring') u.text(320, 42, next === 'faint' ? 'next push: you FAINT' : next === 'health' ? 'next push: HALF YOUR HEALTH' : 'next push: DEATH', 11, '#ff5a5a');
     else if (p.pushes < STRAIN.pushes) u.text(320, 42, 'pushes return when strain is back to nothing', 11, dim);
@@ -192,9 +194,9 @@ export function drawHud(m: HudHost, time: number, dt: number) {
     // (each on its key, with its rest; a weapon with none says what pieces it holds)
     const have = weaponSkills(p.weapon);
     let sx = 450;
-    have.slice(0, SKILL_KEYS.length).forEach((s, i) => {
+    have.slice(0, 3).forEach((s, i) => {
       const d = SKILLS[s.id], rest = p.skillRest[s.id] ?? 0, name = (have.length > 1 ? d.short ?? d.name : d.name) + (s.weak ? ' (weaker)' : '');
-      const text = `[${SKILL_KEYS[i]}] ${name}  ${rest > 0 ? (rest < 1 ? rest.toFixed(1) : Math.ceil(rest)) + 's' : 'READY'}`;
+      const text = `[${skillKeyOf(p, i)}] ${name}  ${rest > 0 ? (rest < 1 ? rest.toFixed(1) : Math.ceil(rest)) + 's' : 'READY'}`;
       u.text(sx, H - 72, text, 12, rest > 0 ? '#7a6a90' : s.weak ? '#c8e8d0' : '#ffffff');
       sx += text.length * 7.3 + 18;
     });
@@ -216,10 +218,10 @@ export function drawHud(m: HudHost, time: number, dt: number) {
   };
   const twoDash = worn.bootsArt === 'windstep';
   pip(450, twoDash ? `SHIFT  dash x${p.dashN}` : 'SHIFT  dash', p.dashN > 0 ? 0 : p.dashCd, restOf(p, 'dash') * (twoDash ? ARMOR_TUNING.windstepRecharge : 1), 0x5af0ff);
-  if (worn.robeArt) { const art = ARTS[worn.robeArt]; pip(855, `G  ${art.name}`, p.artCd, restOf(p, `art:${art.id}`, art.cooldown ?? 10), art.color); }
+  if (worn.robeArt) { const art = ARTS[worn.robeArt]; pip(855, `${keyOf(p, 'art') ?? '-'}  ${art.name}`, p.artCd, restOf(p, `art:${art.id}`, art.cooldown ?? 10), art.color); }
   pip(585, 'SPACE  parry', p.parryCd, restOf(p, 'parry'), 0xffffff);
   pip(720, 'RIGHT CLICK  kick', p.kickCd, restOf(p, 'kick'), 0xffb42e);
-  if (p.form) { const d = FORMS[p.form]; pip(975, p.formT > 0 ? `${d.form}  ${Math.ceil(p.formT)}s` : `V  ${d.form}`, p.formT > 0 ? 0 : p.formCd, formCooldownOf(p), d.color); }
+  if (p.form) { const d = FORMS[p.form]; pip(975, p.formT > 0 ? `${d.form}  ${Math.ceil(p.formT)}s` : `${keyOf(p, 'form') ?? '-'}  ${d.form}`, p.formT > 0 ? 0 : p.formCd, formCooldownOf(p), d.color); }
   // the belt: what keys 1, 2 and 3 will eat, and how many are left
   p.belt.forEach((id, i) => {
     const x = 1090 + i * 58, y = H - 86, n = id ? p.pack[id] ?? 0 : 0;
@@ -289,7 +291,7 @@ export function drawHud(m: HudHost, time: number, dt: number) {
   } else if (p.push) {
     const row = SKILL_TABLE[p.push.row];
     u.text(640, 250, 'PUSH BEYOND', 30, '#ffd23e', 0.5, 0.5);
-    const skillKey = row.key === 'skill' ? SKILL_KEYS[weaponSkills(p.weapon).findIndex((s) => `skill:${s.id}` === p.push!.row)] : undefined;
+    const skillKey = row.key === 'skill' ? skillKeyOf(p, weaponSkills(p.weapon).findIndex((s) => `skill:${s.id}` === p.push!.row)) : row.key === 'art' ? keyOf(p, 'art') ?? undefined : undefined;
     u.text(640, 280, `press ${skillKey ?? KEY_NAMES[row.key]} again as the ring closes${p.push.rings > 1 ? `  ·  ${p.push.ring} of ${p.push.rings}` : ''}`, 15, '#ffffff', 0.5, 0.5);
   } else if (p.maxedT > 0 && !w.cheats.calm) {
     const next = nextPush(p);

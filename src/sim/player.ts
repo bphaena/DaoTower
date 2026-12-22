@@ -6,6 +6,7 @@ import { MELEE, WEAPON_BASES } from '../data/weapons';
 import { masteryDamage } from './mastery';
 import { useSkill } from './skills';
 import { restOf } from './practice';
+import { applyBinds, swapSet } from './binds';
 import { cutShots, fireShot, meleeHit, swordBeam, useArt, wearDown } from './combat';
 import { dist, levelDamageMult, moveBody, unarmedMult, wearArmor } from './core';
 import { effectiveStats, equip, wornStats } from './gear';
@@ -26,6 +27,9 @@ export function endParry(p: Player): void {
 }
 
 export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void {
+  // your bind slots: T goes to your other set, and a slot's key is whatever that set has on it (src/sim/binds.ts)
+  if (cmd.swapSet && !p.dead && !p.menu && p.stunT <= 0) swapSet(w, p);
+  cmd = applyBinds(p, cmd);
   p.invuln -= dt; p.hurtT -= dt; p.fireCd -= dt; p.kickCd -= dt; p.swingT -= dt; p.riposteT -= dt; p.rootT -= dt; p.swingBuf -= dt; p.flurryT -= dt;
   for (const id in p.skillRest) { p.skillRest[id] -= dt; if (p.skillRest[id] <= 0) delete p.skillRest[id]; }
   stepBuffs(p, dt);

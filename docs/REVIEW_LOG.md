@@ -1026,3 +1026,32 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - A found weapon's skills change what drops in a given seed compared with before (more dice are rolled for each weapon).
 - The automated player presses only the first skill, and never X.
 - Old saves: a weapon whose kind has no skill of its own would get none (every kind has one today).
+
+## Step 1, piece 4: four bind slots in two sets (2026-12-22, Fable)
+
+**Asked for by the owner.** The brief of 2026-12-22 (archive N67: "a few bind slots, two bind sets to swap between (a high strain set and a low strain set), and toggles for passives") and the go (N78). **How many slots and on which keys the owner did not choose** (question 6; their answer was "Isn't keybinds on the list?", archive N75), so the keys here are the first guess that was put to them: four slots on X, C, V and G, T to swap. Not reviewed by another model yet.
+
+**What changed.**
+
+- `src/data/skilltable.ts`: `BINDS` (the keys, what is on them at first, the swap key, the sets' names, whether a set starts with toggled passives on).
+- `src/sim/types.ts`: `Bind` ('skill1', 'skill2', 'skill3', 'art', 'form'), `BindSet` (four slots, and which passives it remembers as on), `Player.binds`; `InputCmd.slot` (1 to 4) and `InputCmd.swapSet`; the event `bindSet`.
+- `src/sim/binds.ts` (new): `freshBinds`, `bindSet`, `boundTo`, `slotOf`, `keyOf`, `setBind` (a thing is on one key at most; onto a taken key from a key of its own, the two change places), `toggleBind` (the pause screen's click), `toggles` (every passive of yours that can be switched: both weapons and the boots), `swapSet`, `applyBinds`, `cleanBinds`.
+- `src/sim/player.ts`: `stepPlayer` swaps the set first (not in a menu, not while stunned or dead), then turns a slot's press into `skill`, `art` or `form` on a copy of the command. Everything below is unchanged, and a command that says `skill`, `art` or `form` directly still works (the automated player and the old tests do).
+- `src/sim/strain.ts`: a ring started by a weapon's skill is answered only by that skill's key (before, any skill key answered it).
+- `src/sim/input.ts`: `spendPresses` clears `slot` and `swapSet`. `src/sim/save.ts`: binds are saved with the player and cleaned on load (two sets, four slots, nothing twice, only known things; a save without them gets the defaults). The save version stays 7: nothing old needs changing.
+- The screen: X, C, V and G send their slot; T swaps the set outside the furnace (where it still changes robe, boots, weapon) (`GameScene.ts`). The HUD says which set is up beside the strain bar, and shows each skill, the art and the transformation with the key it is on (`hud.ts`). The pause screen's SKILLS tab has a button for each set, four key boxes on each skill that can be bound, a row for the transformation, and words on what a set remembers (`pauseMenu.ts`). The title screen's controls name T.
+- The test room: a fourth scenario, BIND SETS.
+- Tests: 7 new, in `tests/strain.test.ts` (the defaults and each key; binding, swapping places, taking off; T, a set's own keys, the passives it remembers, the second set starting with them off, something picked up later, no swap in a menu or a stun; presses spent; the ring's key; the save, with nonsense; the scenario). `tests/core.test.ts`: the two new presses are spent.
+- `scripts/browser-check.mjs`: the part `strain` also plays the BIND SETS scenario: T twice and what it switches, V doing nothing while empty-handed of a form, the SKILLS tab's key boxes, a click that puts the sword's third skill on V, and V using it.
+- Documents: `docs/DECISIONS.md` (three lines), `docs/HOW_IT_WORKS.md` ("Bind slots"), `docs/CHECKLIST.md`, `docs/ROADMAP.md`, `CLAUDE.md`, `IDEAS_6.md`, the testers' guide (a new part with a picture, T among the keys, a thing to try).
+
+**How it was checked.** `npx tsc --noEmit` clean. `npm test`: 271 passed (264 before). `npm run build` clean. The whole `npm run check:browser` passed with no console errors (world seed 589315123: swamp, demons, spire, spiders, undead), on its second run: **the first run failed at an old step, "Bone Call did not raise three skeletons", and the check was at fault, not the game.** That step pressed G for Fire Blast up to three times and then for Bone Call with no rest between, which in that world passed the strain limit, so the last G started a ring instead of the art (it has been possible since piece 1; it needs all three tries of Fire Blast). The check now starts each of those presses rested, and says the strain and the ring if it ever fails again. The part `floor` was replayed alone in the same world, then the whole check. `npm run check:guide` passed. The pictures of the scenario, the swap to set 2 and the SKILLS tab with its key boxes were looked at.
+
+**What was not checked, and what is rough.**
+
+- **Nobody has played it, and the owner has not chosen the keys.** Ask when they are back: are four slots on X, C, V and G, with T to swap, what they meant?
+- A slot holds a weapon's skill by its place (first, second, third), so switching weapons keeps the keys meaningful but a set cannot say "this key is always Needle Fan".
+- A set remembers passives only for what you hold when you leave it. Put a weapon in the pack, swap sets twice, take it out again: it is as you left it, not as either set had it.
+- The basic attack, the kick, the dash and the parry cannot be moved. Nor can the belt, awareness or any other key: this is not a general key-binding screen.
+- With the transformation moved off V, or the art off G, nothing else tells you which key it is on but the HUD and the SKILLS tab. The title screen and the pause screen's CONTROLS tab name the defaults.
+- T does nothing in a menu other than the furnace; on the pause screen the two buttons do the same.

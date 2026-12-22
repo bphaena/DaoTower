@@ -31,7 +31,7 @@ const PARTS = {
   floor: "the first land's first floor: its key areas, gathering, the test rules, fights, dashing, parrying, fists, a sword, robes and boots and their arts, chests, the champion and the vault",
   stage2: 'the hidden market, the way back down, monster blood and forms, the weapon skill, daggers held to the limit of your strain, fruit trees, awareness, rich ground, the hints under the map, all four puzzle rooms',
   lands: 'all five lands and every guardian, to the last ruler',
-  strain: 'the test room, played last: the strain bar, the limit, the ring and a push beyond, a miss, a faint, the price in health, passives and switching them, skills on parts and practice, and leaving with the journey untouched',
+  strain: 'the test room, played last: the strain bar, the limit, the ring and a push beyond, a miss, a faint, the price in health, passives and switching them, skills on parts and practice, bind sets, and leaving with the journey untouched',
 };
 // these need the whole climb before them (the house you furnished, the life you ascended, the echo you carry), so they
 // cannot be played alone yet
@@ -441,7 +441,7 @@ try {
   let burned = false;
   // stand beside the nearest pack (trying each side, in case a wall is in the way) and let it go
   for (const dy of [70, -70, 40]) {
-    await world((w) => { w.players[0].artCd = 0; });
+    await world((w) => { w.players[0].artCd = 0; w.players[0].strain = 0; }); // (rested each try: G at the strain limit starts a ring, not the art)
     await nearPack(dy); await sleep(150);
     const hp0 = await hpSum();
     await key('g', 120);
@@ -449,9 +449,9 @@ try {
     if ((await hpSum()) < hp0) { burned = true; break; }
   }
   check(burned, 'Fire Blast did not burn anything');
-  await page.evaluate('window.__dst.giveArmor("daoist", 2, "summon")'); await world((w) => { w.players[0].artCd = 0; });
+  await page.evaluate('window.__dst.giveArmor("daoist", 2, "summon")'); await world((w) => { w.players[0].artCd = 0; w.players[0].strain = 0; });
   await nearPack(160); await sleep(300); await key('g', 900); await shot('art-bone-call');
-  check(await world((w) => w.allies.length === 3), 'Bone Call did not raise three skeletons');
+  check(await world((w) => w.allies.length === 3), 'Bone Call did not raise three skeletons: ' + JSON.stringify(await world((w) => { const p = w.players[0]; return { allies: w.allies.length, strain: Math.round(p.strain), ring: !!p.push, stun: p.stunT, artCd: p.artCd, art: p.robe && p.robe.art, menu: p.menu && p.menu.kind }; })));
   await sleep(2500); await shot('skeletons-fighting');
   await page.evaluate('window.__dst.giveArmor("sandals", 3, "windstep")');
   await sleep(2500);
@@ -939,6 +939,28 @@ try {
     await key('Tab', 300);
     await key('q', 700); await world((w) => { w.players[0].strain = 0; }); await key('c', 300); await shot('skills-weaker');
     check(await world((w) => { const p = w.players[0]; return p.weapon.baseId === 'dart' && p.skillRest.dart > 0; }), 'Two of three pieces should give the dart a weaker skill on C');
+    // the fourth scenario, BIND SETS: T swaps the two sets and their passives, and a key box on the SKILLS tab gives the sword's third skill a key
+    await page.evaluate("window.__dst.testRoom('binds')"); await sleep(1500);
+    const offs = "(() => { const p = window.__dst.world().players[0]; return [p.binds.set, p.weapon.parts.flatMap((q) => q.traits).filter((t) => t && t.off).length, !!p.boots.artOff]; })()";
+    check(JSON.stringify(await page.evaluate(offs)) === '[0,0,false]', 'The binds scenario should start in set 1 with every passive on');
+    await god(); await shot('binds-room');
+    await key('t', 700); await shot('binds-set-2');
+    check(JSON.stringify(await page.evaluate(offs)) === '[1,2,true]', 'T should go to set 2, which starts with Split Shot, Double Shot and Wind Step switched off: ' + JSON.stringify(await page.evaluate(offs)));
+    await key('t', 700);
+    check(JSON.stringify(await page.evaluate(offs)) === '[0,0,false]', 'T again should come back to set 1 with them on again');
+    await key('q', 700);
+    await key('v', 400);
+    check(await world((w) => Object.keys(w.players[0].skillRest).length === 0), 'V should do nothing while nothing is bound to it that you have');
+    await key('Tab', 300); for (let i = 0; i < 4; i++) await key('c', 120);
+    await sleep(200); await shot('pause-binds');
+    const boxes = await page.evaluate('window.__dst.spots()');
+    const box = boxes.find((q) => q.what === 'bind:skill3:V');
+    check(box && boxes.some((q) => q.what === 'set:1'), 'The SKILLS tab should offer a V box for the third skill, and a button for each set: ' + JSON.stringify(boxes.map((q) => q.what)));
+    await click(box.x, box.y); await shot('pause-binds-third-on-v');
+    check(await world((w) => w.players[0].binds.sets[0].slots[2] === 'skill3'), 'A click on the V box of the third skill should put it on V');
+    await key('Tab', 300);
+    await world((w) => { w.players[0].strain = 0; }); await key('v', 400); await shot('binds-third-skill');
+    check(await world((w) => w.players[0].skillRest.spear > 0), 'V should now use the third skill of the sword');
     // out through the pause screen: the title, and the journey as it was left
     await world((w) => { const p = w.players[0]; p.stunT = 0; p.stunKind = null; p.strain = 0; });
     await key('Tab'); await shot('test-room-pause');

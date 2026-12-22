@@ -145,6 +145,7 @@ export { bloodDamage, drunk, drunk2, tier2, formCooldownOf, formTimeOf, formOf, 
 export { affAlong, affinityLevel, masteryDamage, ownAffinity, practise, profAlong, profLevel, skillMight, skillOf } from './mastery';
 export { cleanPartSkill, ownSkill, rollFoundSkills, rollReelSkill, skillFits, skillPieces, skillPool, skillsHeld, volleyCount, weaponSkills, type WeaponSkill } from './partskills';
 export { gainPractice, practiceAlong, practiceLevel, practised, restOf } from './practice';
+export { applyBinds, bindSet, boundTo, cleanBinds, freshBinds, toggleBind, keyOf, setBind, slotOf, swapSet, toggles } from './binds';
 export { useSkill } from './skills';
 export { baseStrain, nextPush, restStrain, strainCost, strainWarning, tolerance, wouldStrain } from './strain';
 export { addSpare, dropHand, dropSpare, handToSpare, spareToHand, sparesFull } from './spares';

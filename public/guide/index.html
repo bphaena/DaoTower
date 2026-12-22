@@ -345,6 +345,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <ul>
   <li><strong>Strain.</strong> Everything you do now fills a strain bar beside your health, and you can push past its end, at a price. The daggers' stamina bar is gone. Traits are passives now, and each costs strain. There is a test room to try it in. See <a href="#strain">Strain</a>, <a href="#passives">Passives</a> and <a href="#tools">Tester's tools</a>.</li>
   <li><strong>Skills on parts, and practice.</strong> A weapon's parts carry its skills, with no proficiency needed, and some weapons carry two. Every skill rests less the more you use it. See <a href="#skills">Skills on parts</a> and <a href="#practice">Practice</a>.</li>
+  <li><strong>Bind slots.</strong> <kbd>X</kbd>, <kbd>C</kbd>, <kbd>V</kbd> and <kbd>G</kbd> hold what you choose, in two sets swapped with <kbd>T</kbd>. See <a href="#binds">Bind slots</a>.</li>
   <li><strong>Dropping and packing weapons.</strong> Buttons over each weapon on the pause screen. See <a href="#pack">Pack, spares and belt</a>.</li>
   <li><strong>The slot machine, second version.</strong> Free first pulls, pulls that wear the weapon, a heat bar, the True Fire, and small reels for traits. See <a href="#machine">The slot machine</a>.</li>
   <li><strong>Spare weapons.</strong> Six fit in your pack. You can feed them to the machine.</li>
@@ -372,6 +373,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <tr><td><kbd>Q</kbd></td><td class="w">Switch to your other weapon. An empty slot is your fists.</td></tr>
   <tr><td><kbd>C</kbd></td><td class="w">Your weapon's skill, if its parts carry one</td></tr>
   <tr><td><kbd>X</kbd></td><td class="w">Its second skill, if its parts carry two</td></tr>
+  <tr><td><kbd>T</kbd></td><td class="w">Swap between your two sets of <kbd>X</kbd> <kbd>C</kbd> <kbd>V</kbd> <kbd>G</kbd>. See <a href="#binds">Bind slots</a></td></tr>
   <tr><td><kbd>G</kbd></td><td class="w">Your robe's art, if it has one</td></tr>
   <tr><td><kbd>V</kbd></td><td class="w">Transform, once you are a true monster</td></tr>
   <tr class="grp"><td colspan="2">Things and places</td></tr>
@@ -551,6 +553,21 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <figure>
   <span class="shot"><img src="img/skills.png" width="1280" height="720" alt="The pause screen's SKILLS tab: a list of seven skills with their key, strain, rest and practice level." loading="lazy"></span>
   <figcaption>The SKILLS tab on the pause screen, in the test room. Mountain-Splitting Spin is at practice 9, so it rests 1.3 seconds where it used to rest 9.</figcaption>
+</figure>
+
+<h3 id="binds">Bind slots <span class="tag">NEW</span></h3>
+<p>New on 22 December. Four keys are yours to fill: <kbd>X</kbd>, <kbd>C</kbd>, <kbd>V</kbd> and <kbd>G</kbd>.</p>
+<ul>
+  <li><strong>Each key holds one thing:</strong> a skill of the weapon in your hands, your robe's art, or your transformation.</li>
+  <li><strong>They start where they always were:</strong> <kbd>C</kbd> the first skill, <kbd>X</kbd> the second, <kbd>V</kbd> the transformation, <kbd>G</kbd> the art.</li>
+  <li><strong>To change them:</strong> pause, <span class="ui">SKILLS</span>. Each skill has four small boxes. Click one to put the skill on that key. Click the lit one to take it off.</li>
+  <li><strong>There are two sets, and <kbd>T</kbd> swaps them.</strong> Each has its own keys.</li>
+  <li><strong>A set remembers which switched passives are on.</strong> Set 2 starts with all of them off, so it is the low strain set. Switch what you like in each: it is remembered.</li>
+  <li>The set that is up is named beside the strain bar.</li>
+</ul>
+<figure>
+  <span class="shot"><img src="img/binds.png" width="1280" height="720" alt="The pause screen's SKILLS tab with four small key boxes on each skill, and two set buttons at the top." loading="lazy"></span>
+  <figcaption>The SKILLS tab in the test room's BIND SETS scene. The sword's third skill has just been put on V.</figcaption>
 </figure>
 
 <h3 id="practice">Practice <span class="tag">NEW</span></h3>
@@ -860,7 +877,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Nothing in it is saved</strong>, and your journey is not touched. If you were partway up a floor, you will carry on from the start of that floor, as when you return to the title.</li>
   <li><strong>To leave:</strong> pause, <span class="ui">RETURN TO THE TITLE</span>, then <span class="ui">CONTINUE</span>.</li>
   <li><strong>Dying there</strong> starts the room over.</li>
-  <li><strong>Three scenes so far.</strong> STRAIN: a sword, daggers and a robe with Fire Blast, at level 1. PASSIVES: a dart and a sword full of traits, and boots with a second dash. SKILLS ON PARTS: a sword with two whole skills, and a dart with two of three pieces.</li>
+  <li><strong>Four scenes so far.</strong> STRAIN: a sword, daggers and a robe with Fire Blast, at level 1. PASSIVES: a dart and a sword full of traits, and boots with a second dash. SKILLS ON PARTS: a sword with two whole skills, and a dart with two of three pieces. BIND SETS: passives to swap with <kbd>T</kbd>, and a sword with three skills.</li>
 </ul>
 
 <h3>World seeds</h3>
@@ -893,6 +910,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><label><input type="checkbox" data-id="skill"><span>Use your weapon's skill on <kbd>C</kbd> from the start. Then find a weapon whose card shows no skill, or a weaker one.</span></label></li>
   <li><label><input type="checkbox" data-id="skillparts"><span>In the test room's SKILLS ON PARTS scene, use both skills of the sword (<kbd>C</kbd> and <kbd>X</kbd>), then look at the SKILLS tab.</span></label></li>
   <li><label><input type="checkbox" data-id="skillreel"><span>At the slot machine, free a skill reel and pull with <kbd>G</kbd>. Did you understand what came up?</span></label></li>
+  <li><label><input type="checkbox" data-id="binds"><span>In the test room's BIND SETS scene, press <kbd>T</kbd> a few times and watch the strain bar. Then give the sword's third skill a key on the SKILLS tab. Was it clear?</span></label></li>
   <li><label><input type="checkbox" data-id="practice"><span>Dash until the game says DASH: PRACTICE 2. Is a practice level a thing you would chase?</span></label></li>
   <li><label><input type="checkbox" data-id="aware"><span>Stand still and hold <kbd>Z</kbd>.</span></label></li>
   <li><label><input type="checkbox" data-id="blood"><span>Drink a land's whole set of blood and transform with <kbd>V</kbd>.</span></label></li>

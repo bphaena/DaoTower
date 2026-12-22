@@ -6,6 +6,7 @@ import { PRACTICE } from '../data/skilltable';
 import { SCENARIOS, type ScenarioDef } from '../data/testroom';
 import { newId, rngOf } from './core';
 import { spawnEnemy } from './enemies';
+import { freshBinds } from './binds';
 import { makeArmor, makeGear, refreshMaxHp, traitsOf } from './gear';
 import type { Player, PlayerLook, World } from './types';
 import { blankWorld, clearMoment, loadFloor, makePlayer } from './world';
@@ -41,7 +42,7 @@ function dress(w: World, p: Player, sc: ScenarioDef): void {
   p.boots = sc.boots ? { ...makeArmor(newId(w), sc.boots.base, sc.boots.rarity), art: sc.boots.art } : null;
   p.prof = {};
   for (const g of [p.weapon, p.offhand]) if (g) p.prof[g.baseId] = MASTERY.profLevels[Math.min(MASTERY.profLevels.length, sc.prof) - 1] ?? 0;
-  p.practice = {};
+  p.practice = {}; p.binds = freshBinds();
   for (const [row, level] of Object.entries(sc.practice ?? {})) p.practice[row] = PRACTICE.levels[Math.min(PRACTICE.levels.length, level) - 1] ?? 0;
   p.spares = []; p.pack = {}; p.gems = 0;
   p.skillRest = {}; p.artCd = 0; p.kickCd = 0; p.dashCd = 0; p.dashN = 1; p.fireCd = 0; p.switchT = 0;

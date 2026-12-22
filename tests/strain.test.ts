@@ -1,14 +1,19 @@
 // STRAIN, the one table of skills, and the test room (the owner's brief of 2026-12-22, step 1, piece 1).
 import { describe, expect, it } from 'vitest';
+import { bloodCount, bloodId } from '../src/data/blood';
+import { drinkBlood } from '../src/sim/forms';
+import { spendPresses } from '../src/sim/input';
+import { applyBinds, bindSet, boundTo, cleanBinds, freshBinds, keyOf, setBind, slotOf, swapSet, toggleBind, toggles } from '../src/sim/binds';
+import { weaponSkills } from '../src/sim/partskills';
 import { ARTS } from '../src/data/armor';
 import { PLAYER } from '../src/data/balance';
 import { MASTERY, SKILLS } from '../src/data/mastery';
-import { PASSIVES, SKILL_TABLE, STRAIN } from '../src/data/skilltable';
+import { BINDS, PASSIVES, SKILL_TABLE, STRAIN } from '../src/data/skilltable';
 import { SCENARIOS } from '../src/data/testroom';
 import { TRAIT_IDS, WEAPON_BASES } from '../src/data/weapons';
 import { effectiveStats, gearTraits, makeArmor, makeGear, traitOn, traitsOf, wornStats } from '../src/sim/gear';
 import { bootsArtText, canToggle, gearBase, gearSpike, passiveText, toggleBootsArt, toggleTrait } from '../src/sim/passives';
-import { fromSave, toSave } from '../src/sim/save';
+import { fromSave, migrate, toSave } from '../src/sim/save';
 import { createTestWorld, createWorld, setCheat, step } from '../src/sim/sim';
 import { baseStrain, nextPush, spike, strainCost, strainWarning, tolerance, wouldStrain } from '../src/sim/strain';
 import { emptyInput, type InputCmd, type World } from '../src/sim/types';
@@ -535,5 +540,158 @@ describe('passives: a weapon\'s traits and the arts of boots (brief of 2026-12-2
     run(w);
     expect(p.strain).toBeGreaterThan(PASSIVES.windstep.base!);
     expect(p.strain).toBe(baseStrain(p));
+  });
+});
+
+describe('bind slots: four keys in two sets, and a set remembers which passives are on (the brief of 2026-12-22, step 1 piece 4)', () => {
+  const start = () => {
+    const w = createWorld(5, 'normal'), p = w.players[0];
+    w.enemies = [];
+    const g = makeGear(9001, 'sword', 0);
+    g.parts!.forEach((q, i) => { q.skill = { id: ['sword', 'saber', 'spear'][i], whole: true }; });
+    p.weapon = g; p.fireCd = 0;
+    p.robe = { ...makeArmor(9002, 'daoist', 2), art: 'fire' };
+    w.events.length = 0;
+    const used = () => w.events.filter((q) => q.type === 'skill').map((q) => (q.type === 'skill' ? q.skill : ''));
+    const count = (type: string) => w.events.filter((q) => q.type === type).length;
+    return { w, p, g, used, count };
+  };
+
+  it('X, C, V and G each do what the set has on them: at first, where those things always were', () => {
+    const { w, p, used, count } = start();
+    expect(p.binds).toEqual(freshBinds());
+    expect(BINDS.keys).toEqual(['X', 'C', 'V', 'G']);
+    expect(BINDS.keys.map((_, i) => boundTo(p, i + 1))).toEqual(['skill2', 'skill1', 'form', 'art']);
+    expect([keyOf(p, 'skill1'), keyOf(p, 'skill2'), keyOf(p, 'skill3'), keyOf(p, 'art'), keyOf(p, 'form')]).toEqual(['C', 'X', null, 'G', 'V']);
+    run(w, { slot: 2 }); expect(used()).toEqual(['sword']);
+    run(w, {}, 40); run(w, { slot: 1 }); expect(used()).toEqual(['sword', 'saber']);
+    run(w, { slot: 4 }); expect(count('art')).toBe(1);
+    run(w, { slot: 3 }); expect(count('form')).toBe(0); // (no true monster: nothing to transform into)
+    run(w, { slot: 9 }); run(w, { slot: -1 }); expect(used().length).toBe(2);
+    // the command itself is not changed by the binds
+    const cmd = { ...emptyInput(), slot: 2 };
+    expect(applyBinds(p, cmd)).toMatchObject({ skill: 1, slot: 2 });
+    expect(cmd.skill).toBe(0);
+    // a true monster's transformation is on V
+    for (let i = 0; i < bloodCount('spire'); i++) drinkBlood(w, p, bloodId('spire', i));
+    w.events.length = 0;
+    run(w, { slot: 3 }); expect(count('form')).toBe(1);
+  });
+
+  it('a key can be given to anything you can do: a weapon\'s third skill; a thing is on one key at most', () => {
+    const { w, p, used } = start();
+    setBind(p, 3, 'skill3');
+    expect(boundTo(p, 3)).toBe('skill3'); expect(slotOf(p, 'form')).toBe(0);
+    run(w, { slot: 3 }); expect(used()).toEqual(['spear']);
+    // onto a key that is taken, from a key of its own: the two change places
+    setBind(p, 1, 'skill1');
+    expect(bindSet(p).slots).toEqual(['skill1', 'skill2', 'skill3', 'art']);
+    // from no key onto a taken one: what was there has no key now
+    setBind(p, 4, 'form');
+    expect(bindSet(p).slots).toEqual(['skill1', 'skill2', 'skill3', 'form']);
+    expect(keyOf(p, 'art')).toBeNull();
+    run(w, { slot: 4 }); expect(w.events.some((q) => q.type === 'art')).toBe(false);
+    // the pause screen's click: on its own key it comes off; on another it goes there
+    toggleBind(p, 4, 'form'); expect(bindSet(p).slots).toEqual(['skill1', 'skill2', 'skill3', null]);
+    toggleBind(p, 4, 'art'); expect(bindSet(p).slots).toEqual(['skill1', 'skill2', 'skill3', 'art']);
+    setBind(p, 0, 'art'); setBind(p, 5, 'art'); expect(bindSet(p).slots).toEqual(['skill1', 'skill2', 'skill3', 'art']);
+    setBind(p, 2, null); expect(bindSet(p).slots).toEqual(['skill1', null, 'skill3', 'art']);
+  });
+
+  it('T goes to the other set: it has its own keys, and switches your toggled passives as it remembers them (the second starts with them off)', () => {
+    const { w, p } = start();
+    const dart = makeGear(9003, 'dart', 5);
+    setTraits(dart, ['might', 'split', 'double']);
+    p.weapon = dart;
+    p.boots = { ...makeArmor(9004, 'leather', 3), art: 'windstep' };
+    const trait = (id: string) => gearTraits(dart).find((t) => t.id === id)!;
+    const high = { base: baseStrain(p), shot: strainCost(p, 'basic:dart', dart) };
+    expect(toggles(p).map((t) => t.on)).toEqual([true, true, true]);
+    w.events.length = 0;
+    run(w, { swapSet: true });
+    expect(p.binds.set).toBe(1);
+    expect(w.events.find((q) => q.type === 'bindSet')).toMatchObject({ set: 1, on: 0, off: 3 });
+    expect([trait('split').off, trait('double').off, p.boots!.artOff, trait('might').off]).toEqual([true, true, true, undefined]);
+    expect(strainCost(p, 'basic:dart', dart)).toBeLessThan(high.shot);
+    expect(baseStrain(p)).toBeLessThan(high.base);
+    expect(wornStats(p).bootsArt).toBeNull();
+    // what you switch in a set, it remembers; and its keys are its own
+    toggleTrait(trait('split'));
+    setBind(p, 3, 'skill3');
+    run(w, { swapSet: true });
+    expect(p.binds.set).toBe(0);
+    expect(toggles(p).map((t) => t.on)).toEqual([true, true, true]);
+    expect(baseStrain(p)).toBeCloseTo(high.base, 6);
+    expect(boundTo(p, 3)).toBe('form');
+    w.events.length = 0;
+    run(w, { swapSet: true });
+    expect(w.events.find((q) => q.type === 'bindSet')).toMatchObject({ set: 1, on: 1, off: 2 });
+    expect([trait('split').off, trait('double').off, p.boots!.artOff]).toEqual([undefined, true, true]);
+    expect(boundTo(p, 3)).toBe('skill3');
+    // something picked up later: the set that is up leaves it on, and the second set, which has never seen it, switches it off
+    run(w, { swapSet: true });
+    const sword = makeGear(9005, 'sword', 5);
+    setTraits(sword, ['beam']);
+    p.offhand = sword;
+    run(w, { swapSet: true }); expect(p.binds.set).toBe(1); expect(gearTraits(sword)[0].off).toBe(true);
+    run(w, { swapSet: true }); expect(gearTraits(sword)[0].off).toBeUndefined();
+    // not from inside a menu, and not while you are down
+    p.menu = { kind: 'shop' } as never; run(w, { swapSet: true }); expect(p.binds.set).toBe(0);
+    p.menu = null; p.stunT = 1; run(w, { swapSet: true }); expect(p.binds.set).toBe(0);
+  });
+
+  it('every press is spent: a held T or a held key does not swap or fire twice', () => {
+    const { w, p, used } = start();
+    const c = { ...emptyInput(), aimX: p.x, aimY: p.y - 100, slot: 2, swapSet: true };
+    step(w, { 0: c }); spendPresses(c); step(w, { 0: c }); step(w, { 0: c });
+    expect(p.binds.set).toBe(1);
+    expect(used()).toEqual(['sword']);
+    expect(c.slot).toBe(0); expect(c.swapSet).toBe(false);
+  });
+
+  it('a ring wants the key of the skill that started it', () => {
+    const tryKey = (answer: number) => {
+      const { w, p } = start();
+      p.strain = tolerance(p);
+      run(w, { skill: 2 });
+      expect(p.push).toMatchObject({ row: 'skill:saber' });
+      run(w, {}, Math.round(STRAIN.pushTime * 60) - 1);
+      w.events.length = 0;
+      run(w, { skill: answer });
+      return w.events.some((q) => q.type === 'strain' && q.what === 'pass');
+    };
+    expect(tryKey(2)).toBe(true);
+    expect(tryKey(1)).toBe(false);
+  });
+
+  it('your binds are saved; a save without any, or with nonsense, gets the defaults', () => {
+    const w = createWorld(31, 'normal'), p = w.players[0];
+    setBind(p, 3, 'skill3');
+    run(w, { swapSet: true });
+    setBind(p, 1, null);
+    const data = JSON.parse(JSON.stringify(toSave(w)));
+    const back = fromSave(migrate(JSON.parse(JSON.stringify(data)))!, 1)!.players[0];
+    expect(back.binds.set).toBe(1);
+    expect(back.binds.sets[0].slots).toEqual(['skill2', 'skill1', 'skill3', 'art']);
+    expect(back.binds.sets[1].slots).toEqual([null, 'skill1', 'form', 'art']);
+    const none = JSON.parse(JSON.stringify(data)); delete none.run.players[0].binds;
+    expect(fromSave(migrate(none)!, 1)!.players[0].binds).toEqual(freshBinds());
+    const bad = JSON.parse(JSON.stringify(data));
+    bad.run.players[0].binds = { set: 7, sets: [{ slots: ['art', 'art', 'fly', 5, 'form', 'skill1'], passives: { a: true, b: 'yes' } }, 'nonsense'] };
+    const cleaned = fromSave(migrate(bad)!, 1)!.players[0].binds;
+    expect(cleaned.set).toBe(0);
+    expect(cleaned.sets[0]).toEqual({ slots: ['art', null, null, null], passives: { a: true } });
+    expect(cleaned.sets[1]).toEqual(freshBinds().sets[1]);
+    expect(cleanBinds('x')).toEqual(freshBinds());
+  });
+
+  it('the test room has a scenario for this piece: passives to swap, and a sword with a third skill that has no key yet', () => {
+    const w = createTestWorld(4, 'binds'), p = w.players[0];
+    expect(w.test).toBe('binds');
+    expect(p.binds).toEqual(freshBinds());
+    expect(toggles(p).length).toBe(3); // Split Shot, Double Shot, Wind Step
+    expect(weaponSkills(p.offhand).map((s) => s.id)).toEqual(['sword', 'saber', 'spear']);
+    run(w, { swapSet: true });
+    expect(toggles(p).every((t) => !t.on)).toBe(true);
   });
 });

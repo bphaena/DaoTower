@@ -32,7 +32,7 @@ import { drawHud } from './hud';
 import { machineKey, machineSpun, machineState, machineTraitsSpun, resetMachine } from './menus/machineMenu';
 import { H, rarCol, S, W, type Img } from './menus/host';
 import { PAUSE_TABS } from './menus/pauseMenu';
-import { PRACTICE, SKILL_TABLE } from '../data/skilltable';
+import { BINDS, PRACTICE, SKILL_TABLE } from '../data/skilltable';
 import { restOf } from '../sim/practice';
 import { LAND_FRUIT } from '../data/resources';
 import { BELT, BUFFS, THINGS, USES } from '../data/recipes';
@@ -40,8 +40,8 @@ import { BLOOD, FORMS, FORM_POWER } from '../data/blood';
 import { STRAIN } from '../data/skilltable';
 
 interface View { spr: Img; shadow?: Img; glow?: Img; gun?: Img; extra?: Img }
-type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean; art: boolean; belt: number; form: boolean; skill: number };
-const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, reload: false, interact: false, art: false, belt: 0, form: false, skill: 0 });
+type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean; art: boolean; belt: number; form: boolean; skill: number; slot: number; swapSet: boolean };
+const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, reload: false, interact: false, art: false, belt: 0, form: false, skill: 0, slot: 0, swapSet: false });
 
 export interface StartData { mode?: 'new' | 'continue' | 'test'; difficulty?: DifficultyId; look?: PlayerLook; seed?: number; scenario?: string } // test + scenario: the test room // seed: a world chosen on the title screen
 
@@ -145,24 +145,25 @@ export class GameScene extends Phaser.Scene {
     press('R', () => { this.edges.reload = true; });
     press('E', () => { this.edges.interact = true; });
     press('Q', () => { this.edges.switchWeapon = true; });
-    press('V', () => { this.edges.form = true; });
+    // X, C, V and G are the four bind slots (BINDS.keys, in that order): what each does is up to the player's set (src/sim/binds.ts)
+    press('V', () => { if (!this.paused) this.edges.slot = 3; });
     press('G', () => {
       if (this.paused) { setCheat(this.world, 'god', !this.world.cheats.god); return; }
       // at the slot machine G pulls the traits (as F pulls the parts)
       const mn = this.me.menu;
       if (mn?.kind === 'furnace' && (mn.item ?? 'weapon') === 'weapon' && this.me.weapon) { const a = machineKey(this, -1); if (a) this.actions.push(a); }
-      else this.edges.art = true;
+      else this.edges.slot = 4;
     });
     press('K', () => { if (this.paused) setCheat(this.world, 'kill', !this.world.cheats.kill); });
     this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => { this.wheelTurned += Math.sign(dy); });
-    press('C', () => { if (this.paused) this.pauseTab = PAUSE_TABS[(PAUSE_TABS.indexOf(this.pauseTab) + 1) % PAUSE_TABS.length]; else this.edges.skill = 1; });
-    press('X', () => { if (!this.paused) this.edges.skill = 2; }); // a weapon that carries a second skill
+    press('C', () => { if (this.paused) this.pauseTab = PAUSE_TABS[(PAUSE_TABS.indexOf(this.pauseTab) + 1) % PAUSE_TABS.length]; else this.edges.slot = 2; });
+    press('X', () => { if (!this.paused) this.edges.slot = 1; });
     // number keys and F do different things depending on which menu is open
     const num = (n: number) => () => { const a = this.menuKey(n); if (a) this.actions.push(a); else if (!this.me.menu && !this.paused && n >= 1 && n <= BELT.slots) this.edges.belt = n; };
     ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'ZERO'].forEach((k, i) => press(k, num(i + 1)));
     press('F', num(0));
     // at the furnace: T puts the next thing in (weapon, robe, boots)
-    press('T', () => { const mn = this.me.menu; if (mn?.kind === 'furnace' && !this.paused) this.actions.push({ type: 'furnaceItem', item: (['robe', 'boots', 'weapon'] as const)[['weapon', 'robe', 'boots'].indexOf(mn.item ?? 'weapon')] }); });
+    press('T', () => { const mn = this.me.menu; if (mn?.kind === 'furnace' && !this.paused) this.actions.push({ type: 'furnaceItem', item: (['robe', 'boots', 'weapon'] as const)[['weapon', 'robe', 'boots'].indexOf(mn.item ?? 'weapon')] }); else if (!mn && !this.paused) this.edges.swapSet = true; }); // ...and anywhere else: your other set of binds
     const togglePause = () => { if (this.world.status !== 'playing') return; this.paused = !this.paused; this.pauseTab = 'gear'; this.testList = false; playSound(this, 'pause'); };
     // Esc closes a menu if one is open, otherwise pauses
     press('ESC', () => { if (this.me.menu && !this.paused) this.actions.push({ type: 'closeMenu' }); else togglePause(); });
@@ -387,6 +388,8 @@ export class GameScene extends Phaser.Scene {
         if (ev.what === 'aff') { this.float(this.me.x, this.me.y - 96, `${b.name}: bond ${ev.level}`, '#ffd23e', 18, 2200); break; }
         const sub = ev.level === MASTERY.mightAt && s ? `${s.name} hits half again as hard` : `+${Math.round(MASTERY.profDamage * 100 * (ev.level - 1))}% damage with every ${b.name}`;
         this.say(`${b.name.toUpperCase()} PROFICIENCY ${ev.level}`, sub, '#ffd23e', 3.5); break; }
+      case 'bindSet': { if (ev.playerId !== this.me.id) break; playSound(this, 'menu');
+        this.say(BINDS.sets[ev.set] ?? 'SET', ev.on + ev.off ? `passives you can switch: ${ev.on} on, ${ev.off} off` : 'your other set of keys  ·  change them on the pause screen, SKILLS', ev.set ? '#8ad8ff' : '#ffb060', 1.6); break; }
       case 'practice': { const row = SKILL_TABLE[ev.row]; if (ev.playerId !== this.me.id || !row) break; playSound(this, 'levelUp');
         const rest = restOf(this.me, ev.row), top = ev.level >= PRACTICE.levels.length;
         this.say(`${row.name.toUpperCase()}: PRACTICE ${ev.level}`, top ? 'It needs no rest now: only your strain holds it back' : `It rests ${rest.toFixed(1)} s now, down from ${row.rest.toFixed(1)}`, '#7fe0a0', 3); break; }

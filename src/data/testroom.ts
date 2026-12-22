@@ -88,4 +88,23 @@ export const SCENARIOS: ScenarioDef[] = [
     enemies: [{ type: 'hellhound', n: 3 }, { type: 'cultist', n: 1 }],
     enemyLevel: 1, again: 3,
   },
+  {
+    id: 'binds', name: 'BIND SETS',
+    blurb: 'Four keys (X, C, V, G) in two sets, swapped with T. A dart with passives to switch, and a sword with three skills for the keys.',
+    lines: [
+      'T: your other set. Watch the strain bar',
+      'Set 2 starts with every switched passive off',
+      'Each set remembers what you switch on or off',
+      'Q: a sword with three skills, and two keys',
+      'ESC, SKILLS: click a key box to give it one',
+      'X, C, V and G can hold any skill or art',
+    ],
+    level: 5,
+    weapon: { base: 'dart', rarity: 5, traits: ['might', 'piercing', 'split', 'lifesteal', 'double', 'rebound'] },
+    offhand: { base: 'sword', rarity: 3, skills: ['sword!', 'saber!', 'spear!'] },
+    robe: { base: 'daoist', rarity: 2, art: 'fire' }, boots: { base: 'leather', rarity: 3, art: 'windstep' },
+    prof: 1,
+    enemies: [{ type: 'hellhound', n: 3 }, { type: 'cultist', n: 1 }],
+    enemyLevel: 1, again: 3,
+  },
 ];

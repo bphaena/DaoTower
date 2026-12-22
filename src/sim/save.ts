@@ -19,6 +19,7 @@ import { cleanPack, type Pack } from './inventory';
 import { cleanSpares } from './spares';
 import { cleanPartSkill, ownSkill } from './partskills';
 import { practised } from './practice';
+import { cleanBinds } from './binds';
 import { blankWorld, cleanLook, landOrder, loadFloor, makePlayer, type FloorDrop } from './world';
 import { lifeValue } from './trueform';
 import type { Armor, Gear, Item, Location, Part, PlayerLook, Run, RunRecord, Trait, World } from './types';
@@ -32,6 +33,7 @@ export interface SavedPlayer {
   blood: Record<string, number[]>; blood2: Record<string, number[]>; form: string | null;
   prof?: Record<string, number>;
   practice?: Record<string, number>;
+  binds?: unknown;
   machines?: string[];
   heat?: Record<string, number>;
   leans?: Record<string, number>;
@@ -69,7 +71,7 @@ export function toSave(w: World): SaveData {
       loc: w.loc,
       players: w.players.map((p) => ({
         weapon: p.weapon, offhand: p.offhand, robe: p.robe, boots: p.boots, look: p.look, boon: p.boon,
-        hp: p.dead ? p.maxHp : p.hp, maxHp: p.maxHp, gems: p.gems, level: p.level, xp: p.xp, kills: p.kills, pack: p.pack, belt: p.belt, blood: p.blood, blood2: p.blood2, form: p.form, prof: p.prof, practice: p.practice, machines: p.machines, heat: p.heat, leans: p.leans, spares: p.spares,
+        hp: p.dead ? p.maxHp : p.hp, maxHp: p.maxHp, gems: p.gems, level: p.level, xp: p.xp, kills: p.kills, pack: p.pack, belt: p.belt, blood: p.blood, blood2: p.blood2, form: p.form, prof: p.prof, practice: p.practice, binds: p.binds, machines: p.machines, heat: p.heat, leans: p.leans, spares: p.spares,
       })),
       drops: w.pickups.filter((k) => k.keep && (k.gear || k.armor || k.pack) && !k.dead).map((k) => (k.pack ? { x: k.x, y: k.y, pack: k.pack } : { x: k.x, y: k.y, item: (k.armor ?? k.gear)! })),
       nextId: w.nextId,
@@ -272,6 +274,7 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
       if (typeof l === 'number' && Number.isInteger(l) && l >= 0 && l <= RARITY_MAX) p.leans[id] = l;
     }
     p.skillRest = {}; p.flurryT = 0;
+    p.binds = cleanBinds(sp.binds); // your bind slots (a save from before has none: the defaults)
     // practice with each skill: only rows of the table that practice shortens, only sensible numbers (a save from before has none)
     p.practice = {};
     if (sp.practice && typeof sp.practice === 'object') for (const [id, xp] of Object.entries(sp.practice)) if (practised(id) && typeof xp === 'number' && Number.isFinite(xp) && xp > 0) p.practice[id] = xp;
