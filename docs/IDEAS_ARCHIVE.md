@@ -963,3 +963,11 @@ Asked how many bind slots there are and on which keys (A four slots on X, C, V a
 > Isn't keybinds on the list?
 
 - (Fable's note. It is: the brief of N67, step 1, "a few bind slots, two bind sets to swap between (a high strain set and a low strain set), and toggles for passives", which is piece 4 of the proposed split. The brief does not say how many slots or which keys, so that was the question. The owner did not choose; A is taken as Fable's first guess, to change in play. Choosing which key on the keyboard fires a slot, a settings screen for the keys themselves, is on no list.)
+
+## N76. What a true form's level gives: "A", tolerance in place of health and damage (2026-12-21)
+
+Asked what a true form's level gives (A strain tolerance replaces the +3% health and damage, and the starting gems stay; B tolerance on top of them; C something else), the owner:
+
+> A
+
+- (Fable's note. Not built.)
