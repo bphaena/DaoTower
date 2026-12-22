@@ -947,3 +947,11 @@ Asked whether a weapon's skill still needs proficiency 3 once it sits on the par
 > A and I think we need to really make sure the odds are good on rolling complete skills and occasionally weapons with multiple!
 
 - (Fable's note. Not built. Proficiency with a kind of weapon keeps its damage bonus and no longer opens the skill. The second half answers part of question 5: a found weapon should usually carry a complete skill, and now and then more than one. The numbers will be first guesses for the owner to change.)
+
+## N74. A skill has a place of its own on a part: "A, so I guess traits are more like passives?" (2026-12-21)
+
+Asked where a skill sits on a part (A a place of its own beside the trait slots, holding a third of a skill or more rarely a whole one; B in the same slots as traits; C something else), the owner:
+
+> A, so I guess traits are more like passives?
+
+- (Fable's note. Not built. Answered yes: under the brief of N67 the traits are the passives of the one table, each toggled, or raising the base strain, or spiking it when it triggers.)
