@@ -1201,3 +1201,15 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - **The bar shows the two kinds by shade only.** There are no words for them on the screen during play.
 - The pass over the numbers of step 1 assumed strain fell by 16 a second. Skills and arts were not re-priced: with weariness leaving by 12 a second and the sudden kind draining fast, a skill's cost matters mostly in a burst.
 - Both weapons still share the four bind keys.
+
+## The map showed through the slot machine on a tower floor (2026-12-22, Fable; on `alpha`, and the same change on `main` for the beta)
+
+**Why.** The owner, playing the beta: "The map isn't disappearing when I open the furnace. Make this change and push it to beta as well."
+
+**The cause.** The map is a picture of its own (`miniImg`) with its marks drawn over it (`miniG`), both shown and hidden by `drawMinimap` in `src/game/hud.ts`. When the slot machine takes the whole screen, `drawHud` returns before `drawMinimap` is called, so both stayed as they were: on the screen. The pause screen did not have the fault (it calls `drawMinimap`, which hides the picture). The browser check never saw it because it plays the machine in the overworld, which has no map.
+
+**What changed.** `src/game/hud.ts`: the picture is hidden and the marks are cleared on the line that hands the screen to the machine; they come back by themselves when the machine closes. (The first version hid the picture only; the check's own picture showed the marks still there, and the hook now counts them too.) `src/game/GameScene.ts`: a read-only test hook, `mapShown` (the picture, or any mark). `scripts/browser-check.mjs` (part `floor`): on the first tower floor it opens a furnace, checks the map is gone, closes it, checks the map is back (picture `machine-on-a-floor`). On `main` the same three changes were made by themselves, with nothing else from the alpha.
+
+**How it was checked.** On `alpha`: `npx tsc --noEmit` clean; `npm run build` clean; the whole `npm run check:browser` passed with no console errors (world seed 278523123), with the new step in it; the picture `machine-on-a-floor` was looked at (no map, no marks). `npm test` was not run again on `alpha` (313 passed on the commit before; this change touches no rule). On `main`, in a separate copy of the branch: `npm test` 279 passed, `npm run build` clean, the whole `npm run check:browser` passed with no console errors (world seed 915831123: spiders, spire, undead, swamp, demons). Pushed to `main` as `f6762d6`; `main` was then merged into `alpha`.
+
+**What was not checked.** The furnace's smaller screens (a robe or boots in it) and the other menus are panels with the map beside them, as before: not changed, and not looked at for overlap.

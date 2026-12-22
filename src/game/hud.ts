@@ -73,8 +73,10 @@ export function drawHud(m: HudHost, time: number, dt: number) {
   const dim = light ? '#4a4a6a' : '#c8b8e0';
   u.begin();
   if (m.paused) { drawMinimap(m, time, dt); drawPause(m); u.end(); return; }
-  // the slot machine takes the whole screen: nothing of the HUD shows through it
-  if (p.menu?.kind === 'furnace' && (p.menu.item ?? 'weapon') === 'weapon' && p.weapon) { drawFurnaceMenu(m, time, dt); u.end(); return; }
+  // the slot machine takes the whole screen: nothing of the HUD shows through it (the map is a picture of its own with
+  // its marks drawn over it, both shown and hidden by drawMinimap; it is not called here, so they are hidden here. Owner, 2026-12-22:
+  // "The map isn't disappearing when I open the furnace")
+  if (p.menu?.kind === 'furnace' && (p.menu.item ?? 'weapon') === 'weapon' && p.weapon) { m.miniG.clear(); m.miniImg?.setVisible(false); drawFurnaceMenu(m, time, dt); u.end(); return; }
 
   if (p.hp < 30 && !p.dead) u.frame(4, 4, W - 8, H - 8, 0xff3b3b, 8, 0.25 + Math.sin(time / 150) * 0.2);
 

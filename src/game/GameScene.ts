@@ -186,6 +186,7 @@ export class GameScene extends Phaser.Scene {
     hook.pauseTab = () => this.pauseTab; // which tab of the pause screen is up
     hook.spots = () => this.spots; // where the pause screen drew each passive that a click switches
     hook.aware = () => this.aware; // how far awareness has pulled the view out (1 = not at all)
+    hook.mapShown = () => !!this.miniImg?.visible || this.miniG.commandBuffer.length > 0; // is the map on the screen: its picture, or any of the marks drawn over it
     hook.machine = () => machineState(); // the slot machine's screen: which reels are locked, for each weapon, and whether it is spinning
     // what the two cameras are doing (read only): [world, HUD] for each
     hook.cams = () => {
