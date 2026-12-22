@@ -60,6 +60,8 @@ Tasks 1 to 29 are done or closed (2026-12-20 and 2026-12-21); each is written up
 
 ## Part 3: the next big piece, weapons made of parts and the slot machine
 
+**2026-12-22: the owner's brief replaces what was left of this part** (`docs/IDEAS_ARCHIVE.md`, N67; the new order and its questions are at the top of `docs/ROADMAP.md`). Steps 1 to 5 below are built and stay. Step 6 is not built as written: elements come with the brief's step 2 (materials and the blacksmith), after its step 1 (skills and strain). The other machines are parked. It is design-heavy work for Fable; build nothing until the owner says go.
+
 ### Read this first: the machine's second version (the owner, after playing, 2026-12-20)
 
 **Step zero is done (task 26, 2026-12-21):** `GameScene.onEvent` hands the rules' `spin` event to the machine's screen (`machineSpun` in `src/game/menus/machineMenu.ts`), the screen no longer watches the weapon's parts, and it forgets everything when a journey starts (`resetMachine`). So `pulls` can be removed without breaking the reels.
@@ -85,7 +87,7 @@ A safe order, each step tested, pushed and shown to the owner before the next:
 3. **Done 2026-12-21 (Fable; `docs/REVIEW_LOG.md`).** The heat bar, feeding, and the preference (tier only; "leaning" in the code and on screen), with the bar on the machine screen. Heat is kept for the whole life (the owner: "A"). The feature's RULES were built here too, as the True Fire, because a bar that led to nothing was no use: a pull may wake it, each spinning part lands on a tier and takes it if better, and a regular pull no longer raises a tier.
 4. **Done 2026-12-21 (Fable; `docs/REVIEW_LOG.md`): `drawFire` in `src/game/menus/machineMenu.ts`; a fate reel takes one part or all (the owner: "A is good for now").** The feature's own screen (its rules exist: `rollSpin` in `src/sim/machine.ts` settles it; today it plays on the machine's reels). The owner: "a more traditional slot machine screen where a certain reel causes one or all of the parts to upgrade". Asked and answered (archive N62).
 5. **Done 2026-12-21 (Fable; `docs/REVIEW_LOG.md`).** Traits on parts, with tiers, their reels, and the three new traits (`TRAITS` in `src/data/weapons.ts`; `traitsOf` and `rollTrait` in `src/sim/gear.ts`; `rollTraitSpin` in `src/sim/machine.ts`). A trait is never a higher tier than its part (the owner: "A", archive N63). The weapon's old `slots`, its seals and its old refining are gone; a save from before moves its traits onto its parts (`oldTraits` in `src/sim/save.ts`).
-6. With piece C: elements on parts and in preferences.
+6. ~~With piece C: elements on parts and in preferences.~~ **Replaced 2026-12-22 by the owner's brief (N67): elements are its step 2.** Whether a machine leans toward an element is a question for then.
 
 ### The older notes (2026-12-19), kept for what they say about the code
 

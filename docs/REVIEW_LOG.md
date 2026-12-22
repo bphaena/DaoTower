@@ -923,3 +923,13 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - The pictures are copies. The first one of the screen shows a test character with 100000 health, which the caption says.
 - The feedback box in the game is still off, so the guide can only say "tell the person who gave you the link".
 - The main game's link has no guide until a version with `public/guide/` is released.
+
+## The owner's brief of 2026-12-22 written down (2026-12-21, Fable)
+
+**Asked for by the owner** (archive N67): "Write this down before building anything".
+
+**What changed.** Documents only: the brief, whole, in `docs/IDEAS_ARCHIVE.md` (N67, copied out of the session's record by a script and compared letter for letter); entries in `IDEAS_6.md`; the decisions in `docs/DECISIONS.md` ("Brief 2026-12-22"); the new order, a proposed split of step 1 and thirteen questions to ask one at a time at the top of `docs/ROADMAP.md`; `CLAUDE.md`, `docs/HANDOFF_TASKS.md` Part 3 and the top of `docs/V3_PLAN.md`.
+
+**How it was checked.** The brief's claims were checked first: the elements table and the resistance rule are in `docs/DECISIONS.md`; the project was clean and level with GitHub, so the other session changed nothing; the balance report is not in the project. Nothing in `src/` changed, so no test was run.
+
+**What was not done.** Nothing is built. `docs/V3_PLAN.md` was not rewritten for the two-kingdom overworld (it touches C8: to ask). `docs/CHECKLIST.md` and `docs/HOW_IT_WORKS.md` are unchanged, as nothing in the game changed.

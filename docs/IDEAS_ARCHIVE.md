@@ -761,3 +761,135 @@ Asked what to do while the plan is updated (A a testers' guide for what is on th
 > Yeah make A for now. Make it easily navigable and pretty to look at (or at least cool!) but not an eye strain or too much.
 
 - (Fable's note. Built the same day: `public/guide/index.html`, served beside each build of the game, the beta's at `/DaoTower/beta/guide/`. The wiki of N65 is not built, and whether it is this page grown larger or the in-game Book of the Dao has still not been asked.)
+
+## N67. The owner's brief: one last push on loot and crafting, in three steps (dated 2026-12-22)
+
+Handed over late on 2026-12-21; its own first line dates it 2026-12-22. The whole brief, as the owner sent it. Words in quotes inside it are the owner's own, marked so by the owner.
+
+> A BRIEF FROM ME (the owner), worked out with another Claude session on 2026-12-22.
+> Treat it as my instructions, but check its claims against the code first.
+>
+> WHAT TO DO FIRST
+> 1. Write this down before building anything: my words into docs/IDEAS_ARCHIVE.md,
+>    short entries in IDEAS_6.md, the decisions into docs/DECISIONS.md, and the new
+>    order into docs/ROADMAP.md and CLAUDE.md.
+> 2. Then tell me, in plain language, what each step below changes in things that are
+>    already built (the one skill per weapon kind, robe and boot arts, traits on
+>    parts, forms and bloods, saved games on the beta), and propose how you would
+>    split step 1 into small playable pieces.
+> 3. Ask me your questions one at a time. Build nothing until I say go.
+>
+> THE NEW ORDER OF WORK
+> This replaces what was left of "Loot + full slots systems". It is one last push on
+> loot and crafting, in three steps. When all three are playable, the overworld
+> starts, whatever else has come up by then.
+>
+> STEP 1: SKILLS AND STRAIN
+> - Everything that happens is a skill. Basic attacks, the existing weapon skills,
+>   traits, and the robe and boot arts all go into one table. My words: "I think
+>   it's fine to have skills be just kinda, everything that happens, it makes the
+>   most sense to keep it simple."
+> - Two names, one system. Gear gives "abilities"; learned ones are "skills". My
+>   words: "functionally they are the same with difference being in the
+>   calculation." An ability draws mainly from the item's stats. A skill draws
+>   mainly from the body's innate stats. Either can pull a limited share from other
+>   sources: "a body should always have a slight impact on how a sword is swung, and
+>   the weapon acting as the focus, or the body wearing a robe, should contribute to
+>   those skills, even if they aren't the base of those skills."
+> - Strain. Every skill has a strain cost and I have a strain tolerance. "A sword
+>   with a lot of skills puts a lot of strain to swing." Bond with a weapon lowers
+>   its strain. Strain tolerance is "what will make up the true difference between
+>   the potential of different true forms". More tolerance lets you spam offensive
+>   and defensive skills.
+> - Passives come in three kinds: "Some can be toggled, others just lower your
+>   strain tolerance by raising your base line current strain, some are conditional
+>   and only spike your strain when they are triggered." No passive is free of
+>   strain.
+> - Abilities sit on parts. A part can carry a whole ability or a piece of one
+>   (for example each sword part holding a third of a sword skill). For partial
+>   ones: "some will be nothing, others will be weaker versions" until complete.
+> - Controls stay small in this push: a few bind slots, two bind sets to swap
+>   between (a high strain set and a low strain set), and toggles for passives.
+> - Ammo stays as it is for now. Write the future system into the plan so it is not
+>   lost: most ranged things become energy based, with bars that charge up like heat
+>   and a bar that counts down like a soul charge; "there will still be ammo based
+>   projectiles but most things will be energy based."
+>
+> STEP 2: MATERIALS, THE BLACKSMITH AND ELEMENTS
+> - Materials. About 10 to 20 material forms for weapons and gear, and about 10
+>   more for everything else. First forms: ingot (any metal), logs (any wood),
+>   clumps (any soft material), sheets (cloth or paper), buckets (liquid). "All the
+>   specific materials you find in floors are skins of the different things like
+>   ingots and maybe rarely a single material that can fit in two slots."
+>   "Materials determine the base of the part and ultimately the base of the weapon
+>   after luck and crafting skill go into it."
+> - The blacksmith. A forging screen: a recipe for the form, 1 to 3 ingredients, an
+>   add-in under each for luck or to sway the roll. Each ingredient shows how many
+>   are used per craft. "This spins then BOOM pops up what you crafted and one of
+>   each ingredient is gone. You can use really expensive add ins to get good
+>   stuff." Luck comes from craft skill levels and maybe the forge. Forging makes
+>   parts from materials; assembly makes parts into finished gear.
+> - Elements, built now. Use the table already in docs/DECISIONS.md, which I am
+>   confirming: Demon = fire; Silk = wood; Death = earth + metal; Arcane = metal +
+>   water; Mire = water + wood. Elements go on weapons, enemies, monster forms and
+>   gear. Matchups follow the classic cycle. Effects only trigger when the elemental
+>   damage is above the target's resistance, as already decided. A piece of gear's
+>   element decides its extra resistances and weaknesses and what kind of art it
+>   can hold.
+> - Two rules proposed by the other session, which I agree with unless you find a
+>   problem: the material carries the element (a demon-land ingot makes a fire
+>   part), and matchups move damage around without adding any overall (a weakness
+>   is paired with a resistance so the average stays about even).
+>
+> STEP 3: BLOODS, AND THE CHECKS
+> - Bloods and forms stay. Change: I have to drink each blood in a land's set, and
+>   the land's last boss no longer drops a blood. It drops the last ingredient for
+>   a potion I make, and that potion gives the true form. Forms take their land's
+>   element.
+> - The checks. A printed list of the strongest thing that can be made on each
+>   floor, and a test room: a screen behind the same test switch as GOD MODE where
+>   I pick a scenario and am dropped straight into it, with one scenario for each
+>   step above. Also write focused tests for each feature so not everything has to
+>   be tested through a whole climb.
+>
+> PARKED UNTIL AFTER THE OVERWORLD HAS STARTED
+> Write each down in my words; build none of it.
+> - Combo keys: "One key, multiple things happen. Like a macro", some with timers,
+>   and radial menus to hold all the options.
+> - Per-skill proficiency and levels that bring a skill's strain down and boost its
+>   stats. Strain may reach zero after huge amounts of use across incarnations:
+>   "the heavenly kings SHOULD be able to spam (or nearly spam) the ultimate attacks
+>   of the middle ranked heavenly realm players." Stronger skills start with more
+>   strain.
+> - Re-forging old loot: overworld or other-floor items plus add-ins from deep
+>   floors should reach "nearly the powerlevel of the things from that floor", so
+>   first-land loot can stay relevant at the last floor, more so if the last
+>   floor's element is weak to it.
+> - Stats: strength/damage, dexterity/stamina, spirit/qi. Innate stats decide how
+>   much I can pull out of equipment and so out of skills.
+> - Soul (account) buffs earned at the 1st, 5th, 10th, 25th, 50th, 100th, 1,000th
+>   and 10,000th ascensions, and by feats such as being a former heavenly king.
+> - Body innates: innate, racial and job stats, skills and skill trees; hybrid
+>   races; the true form's race mostly locked from ascension.
+> - Knowledge: materials with known and unknown properties, and a personal wiki.
+> - The remaining slot machines with better little games, and the Book of the Dao.
+>
+> THE OVERWORLD THIS IS HEADING TOWARD (not part of this push; write it down)
+> "Villages farm (all materials) -> cities craft -> kings fight." Two kingdoms with
+> a big space between them, a few border villages that can change hands, a few
+> other villages that are always farming, resource nodes on the outskirts, a few
+> wild forest areas and a mountain or two with caves. I am caught up in two
+> stories: my ascension, and the struggle of the two kingdoms. Crafting is built
+> first so the world can revolve around it.
+>
+> ALSO KNOW
+> - A balance research report exists from 2026-12-20. Its numbers describe the old
+>   weapon system and are out of date; do not build from them. Its main idea still
+>   applies and strain is my version of it: every source of power should be paid
+>   for from one shared budget. I will hand the report over separately if I want
+>   it used.
+> - The other session only read the repo. It changed nothing.
+
+- (Fable's note, the claims checked against the project the same night. **All hold.** The table of elements is in `docs/DECISIONS.md` ("Parts loot, question 4"), where it was Claude's first guess: the owner now confirms it. The rule that an effect only triggers above the target's resistance is there too ("Parts loot, question 5"). The other session changed nothing: the project was clean and level with GitHub. The balance report of 2026-12-20 is not in the project. Nothing built from this brief yet.)
+- (Fable's note, what the brief replaces. Of the order in N57, item 1's remaining work, step 6 of the machine's second version "elements on parts and in preferences" and "like 10 different machines", is replaced: elements come with the brief's step 2, and the other machines are parked. Items 2 and 3 of N57, the overworld, start when the three steps are playable.)
+- (Fable's note, not resolved, to ask when the overworld starts: the overworld described here has two kingdoms. The brief's contradiction C8 last stood at one city with a castle and a few villages, with the bigger one in #6.)
