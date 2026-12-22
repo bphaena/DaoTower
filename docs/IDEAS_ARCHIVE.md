@@ -901,3 +901,17 @@ Asked what happens when strain passes tolerance (A a wall: nothing more happens 
 > When you reach max strain you can PUSH BEYOND by passing a quick QTE, this happens twice then you faint which means you go still and lose controls for 2 seconds, and then if you keep going it takes half your remaining health and stuns you for 2 seconds again. And that keeps happening until you have 1 hp left.
 
 - (Fable's note. Not built. The reading: at max strain an action needs a quick timed press, and passing it lets the action through; that works twice; the next time you faint, still and without control for 2 seconds; every time after that costs half the health you have left and another 2 seconds stunned, and it never takes you below 1 health. What the owner did not say, filled in as first guesses for them to change, in `docs/DECISIONS.md`: what the timed press looks like, what a missed one does, and when the count starts again.)
+
+## N69. More on pushing past max strain; parries; and rest times that shrink with skill proficiency (2026-12-21)
+
+Shown the reading of N68 with three first guesses (what the timed press is; a missed press does nothing; the count starts again under max), and asked whether rest times stay (A strain only; B both; C something else), the owner:
+
+> Parries also use strain and a SUPER powerful attack and require 2 QTEs and still stun you for the first 2 seconds. Then at 1 hp the next one kills you. There should be a warrning during each stun too.
+>
+> If you miss the QTE you get the stun but still have 2 QTEs to use. They recharge when your strain has fully recovered.
+>
+> Rest times go down faster with skill proficiency until it becomes spammable with your strain bar as the limit.
+
+- (Fable's note. Not built. What this changes in N68's reading: a missed press stuns you and does not use up a push; the two pushes come back only when strain has fully recovered, not merely fallen under max; at 1 health the next push kills; each stun shows a warning. Parries cost strain. Rest times stay, and shrink with skill proficiency until a skill has none and only the strain bar limits it.)
+- (Fable's note, a sentence read with doubt: "a SUPER powerful attack and require 2 QTEs and still stun you for the first 2 seconds" is read as: a super powerful attack pushed past max needs both timed presses, one after the other, and stuns you for 2 seconds even when both are passed. To be shown to the owner as the reading.)
+- (Fable's note, not resolved: "skill proficiency" for each skill was parked by the brief of N67 until the overworld has started. Proficiency today is by kind of weapon, and robe and boot arts have none. Which one shrinks rest times in this push is asked next.)
