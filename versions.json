@@ -1,7 +1,14 @@
 {
-  "note": "The MAIN GAME link serves the version named by \"main\". The BETA link (/beta/) always serves the newest code. Every version listed here also keeps its own frozen link (/v1/, /v2/ ...). To release an update: add a new entry at the top pointing at the commit to release, and set \"main\" to its id. While \"main\" is null nothing has been released yet, and the main link shows a page pointing at the beta.",
-  "main": "v2-1",
+  "note": "The MAIN GAME link serves the version named by \"main\". The BETA link (/beta/) serves the newest code of the main branch, and the ALPHA link (/alpha/) the newest code of the alpha branch. Every version listed here also keeps its own frozen link (/v1/, /v2/ ...). To release an update: add a new entry at the top pointing at the commit to release, and set \"main\" to its id. While \"main\" is null nothing has been released yet, and the main link shows a page pointing at the beta.",
+  "main": "v2-5",
   "versions": [
+    {
+      "id": "v2-5",
+      "name": "V2.5 - Bigger floors, crafting and the slot machine",
+      "date": "2026-12-22",
+      "commit": "baa49aa428e1012819c7ef55740f3df81e0e93c0",
+      "notes": "Floors with key areas, roads and hidden rooms, and guardians with new attacks. Things to gather, a pack, a belt and a workbench. Monster blood and five forms. Puzzle rooms. Proficiency and weapon skills. Weapons made of three parts, re-rolled at a full-screen slot machine with a heat bar and the True Fire. Spare weapons in the pack."
+    },
     {
       "id": "v2-1",
       "name": "V2.1 - Fixes and test switches",

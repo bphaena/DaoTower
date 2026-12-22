@@ -1,6 +1,7 @@
 // Puts together everything that gets published, in the folder site/:
-//   site/          the MAIN GAME: the version named by "main" in versions.json (what friends play)
-//   site/beta/     the BETA: the newest work, straight from the current code
+//   site/          the MAIN GAME: the version named by "main" in versions.json (open testing)
+//   site/beta/     the BETA: the current code, which is the main branch (friends' testing)
+//   site/alpha/    the ALPHA: the newest work, from the branch called alpha (the developer's testing)
 //   site/v1/ ...   every frozen version listed in versions.json
 //   site/versions/ a page that lists them all
 // Old versions are rebuilt from the saved project history. Finished builds are kept in
@@ -22,16 +23,17 @@ const released = main === null ? null : versions.find((v) => v.id === main);
 if (released === undefined) throw new Error(`versions.json: "main" is "${main}", which is not one of the listed versions`);
 
 /** Build one saved point of the history to be served from `base`; returns the folder holding the result. */
-function buildOld(commit, base, name, channel) {
-  const cache = join(root, '.version-cache', `${name}-${commit}`);
-  if (existsSync(join(cache, 'index.html'))) return cache;
+function buildOld(commit, base, name, channel, extraEnv = {}, keep = true) {
+  // a build that is not kept (the alpha) goes to a folder of its own, made new every time
+  const cache = keep ? join(root, '.version-cache', `${name}-${commit}`) : join(tmpdir(), `dst-out-${name}-${process.pid}`);
+  if (keep && existsSync(join(cache, 'index.html'))) return cache;
   const work = join(tmpdir(), `dst-build-${name}-${process.pid}`);
   console.log(`Building ${name} from ${commit}...`);
   run(`git worktree add --detach "${work}" ${commit}`, root);
   try {
     run('npm ci --no-audit --no-fund', work);
     // each copy of the game gets its own save slot, named after its channel
-    run(`npx vite build --base=${base}`, work, { VITE_CHANNEL: channel });
+    run(`npx vite build --base=${base}`, work, { VITE_CHANNEL: channel, ...extraEnv });
     rmSync(cache, { recursive: true, force: true });
     mkdirSync(cache, { recursive: true });
     cpSync(join(work, 'dist'), cache, { recursive: true });
@@ -61,6 +63,24 @@ const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
 run(`npx vite build --base=${SITE}beta/ --outDir site/beta`, root, { VITE_CHANNEL: 'beta', VITE_BUILT: stamp });
 console.log(`Beta ready at ${SITE}beta/`);
 
+// the alpha: the newest commit of the branch called alpha. A broken alpha must never stop the
+// main game or the beta from being published, so a failed build leaves a short page in its place.
+let alpha = null;
+for (const ref of ['origin/alpha', 'alpha']) {
+  try { alpha = execSync(`git rev-parse --verify --quiet ${ref}`, { cwd: root }).toString().trim(); break; } catch { /* try the next name */ }
+}
+let alphaNote = '';
+if (alpha) {
+  try {
+    cpSync(buildOld(alpha, `${SITE}alpha/`, 'alpha', 'alpha', { VITE_BUILT: `${stamp}  ${alpha.slice(0, 7)}` }, false), join(out, 'alpha'), { recursive: true });
+    alphaNote = `built ${stamp} from ${alpha.slice(0, 7)}`;
+    console.log(`Alpha (${alpha.slice(0, 7)}) ready at ${SITE}alpha/`);
+  } catch (e) {
+    console.log(`ALPHA DID NOT BUILD (${alpha.slice(0, 7)}): ${e.message}`);
+    alphaNote = `did not build (${alpha.slice(0, 7)})`;
+  }
+} else console.log('No branch called alpha: no alpha link.');
+
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const card = (cls, href, tag, name, notes) => `<a class="card ${cls}" href="${href}"><span class="tag">${esc(tag)}</span><b>${esc(name)}</b><p>${esc(notes)}</p></a>`;
 const page = (title, body) => `<!doctype html>
@@ -76,6 +96,7 @@ h2{color:#a898c8;font-size:15px;letter-spacing:2px;margin:30px 0 12px}
 .card:hover,.card:focus{border-color:#2ee6d6;outline:none}
 .card.main{border-color:#ffd23f}
 .card.beta{border-color:#ff5ad1}
+.card.alpha{border-color:#ff8a3d}
 .card b{font-size:19px;color:#fff}
 .card p{margin:8px 0 0;color:#c8b8e0;line-height:1.45}
 .tag{float:right;color:#2ee6d6}
@@ -84,10 +105,17 @@ h2{color:#a898c8;font-size:15px;letter-spacing:2px;margin:30px 0 12px}
 ${body}
 </main></body></html>
 `;
-const betaCard = card('beta', `${SITE}beta/`, `built ${stamp}`, 'Beta', 'The newest changes, for testing before they are released. May be rough.');
+const betaCard = card('beta', `${SITE}beta/`, `built ${stamp}`, 'Beta', 'For friends to test: changes that are ready to be tried before they are released. May be rough.');
+const alphaCard = alpha ? card('alpha', `${SITE}alpha/`, alphaNote, 'Alpha', 'The very newest work, as it is being built. Expect things to be broken or half done.') : '';
+if (alpha && !existsSync(join(out, 'alpha', 'index.html'))) {
+  mkdirSync(join(out, 'alpha'), { recursive: true });
+  writeFileSync(join(out, 'alpha', 'index.html'), page('DAO! SPIRIT! TOWER! - alpha', `<p class="sub">The newest alpha did not build, so there is nothing to play here right now. The beta is not affected.</p>
+${betaCard}`));
+}
 const html = page('DAO! SPIRIT! TOWER! - versions', `<p class="sub">Pick a version to play.</p>
 ${released ? card('main', SITE, `currently ${released.id}`, 'Main game', 'The link to share. It only changes when a new update is released.') : '<p class="sub">No version has been released yet.</p>'}
 ${betaCard}
+${alphaCard}
 ${existsSync(join(out, 'beta', 'guide', 'index.html')) ? card('', `${SITE}beta/guide/`, 'for testers', "Testers' guide", 'How to play the beta, what is new in it, and what to look for.') : ''}
 ${versions.length ? '<h2>OLD VERSIONS (these never change)</h2>' : ''}
 ${versions.map((v) => card('', `${SITE}${v.id}/`, `${v.id} - ${v.date}`, v.name, v.notes)).join('\n')}`);

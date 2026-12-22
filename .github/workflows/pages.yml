@@ -1,11 +1,17 @@
-# Tests the game and publishes it to GitHub Pages on every push to main.
-# The newest code goes to .../beta/.  The main link only changes when versions.json says so.
-# Live at https://bphaena.github.io/DaoTower/  (beta at .../beta/; frozen versions at .../v1/, .../v2/ ...; list at .../versions/)
+# Tests the game and publishes it to GitHub Pages: on every push to main, and after every push to
+# alpha once that branch's own tests have passed (alpha.yml).
+# The main branch goes to .../beta/, the alpha branch to .../alpha/.  The main link only changes
+# when versions.json says so.
+# Live at https://bphaena.github.io/DaoTower/  (beta at .../beta/; alpha at .../alpha/; frozen versions at .../v1/, .../v2/ ...; list at .../versions/)
+# This file and scripts/build-site.mjs are always read from the main branch, also for the alpha.
 name: Build and publish
 
 on:
   push:
     branches: [main]
+  workflow_run:
+    workflows: [Alpha tests]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -19,6 +25,8 @@ concurrency:
 
 jobs:
   build:
+    # after a push to alpha: only when alpha's tests passed
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -29,7 +37,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
+      # after a push to alpha the main branch has not changed, and alpha's tests have just run
+      - if: github.event_name != 'workflow_run'
+        run: npm test
       - run: npm run build
       # The main game and frozen versions (versions.json) are rebuilt from history; built once, then reused.
       - uses: actions/cache@v4
