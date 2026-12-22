@@ -114,7 +114,7 @@ function drawSkills(m: MenuHost) {
   const sum = told ? sumWords(p, told.id) : '';
   u.wrapped(X + 18, by, PW - 36, told && (told.note || sum) ? `${told.name}${told.note ? `: ${told.note}.` : '.'}${sum ? `\n${sum}` : ''}` : `${skillsSecond ? 'This is the weapon in your second slot: what its skills cost, and the keys they are on once it is in your hands (Q). Both weapons use the same four keys. ' : ''}Click a key's box to put that skill on it (a second click takes it off). [${BINDS.swapKey}] swaps your two sets in play. Each set keeps its own keys, and remembers which switched passives are on${ts.length ? ` (now: ${lit} on, ${ts.length - lit} off)` : ''}.`, 12, told && (told.note || sum) ? '#ffd23e' : '#c8b8e0');
   u.text(X + 18, Y + 396, 'Each use is practice. Every level takes some of the rest time away; at level 10 only your strain holds a skill back.', 11, '#8a7aa0');
-  u.text(X + 18, Y + 414, `Strain  ${Math.round(p.strain)} of ${Math.round(tolerance(p))}   ·   falls slowly, then fast   ·   the first dash is free   ·   skills sit on parts`, 11, '#8a7aa0');
+  u.text(X + 18, Y + 414, `Strain  ${Math.round(p.strain)} of ${Math.round(tolerance(p))}   ·   light use wearies slowly, a heavy blow drains fast   ·   the first dash is free`, 11, '#8a7aa0');
 }
 
 /** The pause screen: everything you carry and wear, in full. [C] shows the controls instead. */

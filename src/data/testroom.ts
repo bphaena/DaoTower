@@ -45,7 +45,7 @@ export const SCENARIOS: ScenarioDef[] = [
       'SPACE, kick, C and G cost strain too',
     ],
     level: 1,
-    weapon: { base: 'sword', rarity: 2 }, offhand: { base: 'daggers', rarity: 2 },
+    weapon: { base: 'sword', rarity: 0 }, offhand: { base: 'daggers', rarity: 0 }, // (Grey: the tier that suits level 1, so nothing here is heavy)
     robe: { base: 'daoist', rarity: 2, art: 'fire' }, boots: null,
     prof: 3,
     enemies: [{ type: 'hellhound', n: 2 }, { type: 'cultist', n: 1 }],
@@ -53,7 +53,7 @@ export const SCENARIOS: ScenarioDef[] = [
   },
   {
     id: 'passives', name: 'PASSIVES',
-    blurb: 'A dart and a sword full of traits, and Wind Step boots, at level 10. Traits are passives now: each holds the strain bar up, spikes it, or can be switched off.',
+    blurb: 'A dart and a sword full of traits, and Wind Step boots, at level 16. Traits are passives now: each holds the strain bar up, spikes it, or can be switched off.',
     lines: [
       'The dark end of the bar is held by passives',
       'Shoot: Split and Double make each shot dear',
@@ -62,7 +62,7 @@ export const SCENARIOS: ScenarioDef[] = [
       'Q: a sword whose every swing fires a beam',
       'The boots give a second dash, for strain',
     ],
-    level: 10, // (the level a Radiant weapon suits: below it the weapons would be heavy, src/sim/heft.ts)
+    level: 16, // (the level a Radiant weapon suits: below it the weapons would be heavy, src/sim/heft.ts)
     weapon: { base: 'dart', rarity: 5, traits: ['might', 'piercing', 'split', 'lifesteal', 'double', 'rebound'] },
     offhand: { base: 'sword', rarity: 5, traits: ['might', 'insight', 'beam', 'lifesteal', 'reach', 'force'] },
     robe: null, boots: { base: 'leather', rarity: 3, art: 'windstep' },
@@ -81,7 +81,7 @@ export const SCENARIOS: ScenarioDef[] = [
       'ESC, then SKILLS: every skill, strain and rest',
       'No proficiency needed: the parts are the gate',
     ],
-    level: 4, // (the level a Red weapon suits)
+    level: 10, // (the level a Red weapon suits)
     weapon: { base: 'sword', rarity: 3, skills: ['sword!', 'saber!', 'spear'] },
     offhand: { base: 'dart', rarity: 3, skills: ['dart', 'dart', 'bow'] },
     robe: { base: 'daoist', rarity: 2, art: 'fire' }, boots: null,
@@ -100,7 +100,7 @@ export const SCENARIOS: ScenarioDef[] = [
       'ESC, SKILLS: click a key box to give it one',
       'X, C, V and G can hold any skill or art',
     ],
-    level: 10, // (the level a Radiant weapon suits)
+    level: 16, // (the level a Radiant weapon suits)
     weapon: { base: 'dart', rarity: 5, traits: ['might', 'piercing', 'split', 'lifesteal', 'double', 'rebound'] },
     offhand: { base: 'sword', rarity: 3, skills: ['sword!', 'saber!', 'spear!'] },
     robe: { base: 'daoist', rarity: 2, art: 'fire' }, boots: { base: 'leather', rarity: 3, art: 'windstep' },
@@ -149,17 +149,17 @@ export const SCENARIOS: ScenarioDef[] = [
     // (owner, 2026-12-22, archive N84: a weapon above you is heavy; strain falls slowly, then fast; the first dash is
     // free; a passed push leaves you at half)
     id: 'heavy', name: 'HEAVY WEAPONS',
-    blurb: 'Level 1 with an all Gold sword and a Dark Matter sword: weapons far above you. Also how strain falls, the free dash, and what a passed push leaves you with.',
+    blurb: 'Level 1 with an all Gold sword and a Radiant sword: weapons far above you. The two kinds of strain, the free dash, and what a passed push leaves you with.',
     lines: [
-      'ESC: the Gold sword\'s card says HEAVY x4',
-      'A few swings fill the bar. Then stop:',
-      'it falls slowly at first, then really fast',
+      'ESC: the Gold sword\'s card says HEAVY x6.3',
+      'Each swing: part weariness, part sudden strain',
+      'Stop: the sudden part drains, weariness stays',
       'SHIFT: a first dash is free and holds strain',
-      'Q: Dark Matter. Every swing is past the bar',
-      'Pass the ring: you are left at half strain',
+      'Q: Radiant. One swing nearly fills the bar',
+      'The next is a ring. Pass it: back to half',
     ],
     level: 1,
-    weapon: { base: 'sword', rarity: 4 }, offhand: { base: 'sword', rarity: 7 },
+    weapon: { base: 'sword', rarity: 4 }, offhand: { base: 'sword', rarity: 5 },
     robe: null, boots: null,
     prof: 1,
     enemies: [{ type: 'brute', n: 1 }, { type: 'imp', n: 2 }],

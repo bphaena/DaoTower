@@ -148,7 +148,7 @@ export { affAlong, affinityLevel, masteryDamage, ownAffinity, practise, profAlon
 export { cleanPartSkill, ownSkill, rollFoundSkills, rollReelSkill, skillFits, skillPieces, skillPool, skillsHeld, volleyCount, weaponSkills, type WeaponSkill } from './partskills';
 export { gainPractice, practiceAlong, practiceLevel, practised, restOf } from './practice';
 export { abilityMult, artPower, bodyGrowth, focusShare, skillMult, sumOf, type Sum } from './sums';
-export { heft, readyTier, weaponTier } from './heft';
+export { heft, readyTier, suitTier, weaponTier } from './heft';
 export { bestAgainst, elementHit, elementWords, elementsIn, enemyAffinity, enemyElementWords, enemyElements, isElement, landElementLine, mainElement, resistFactor, resistOf, resistances, rollElements, weaponElements, type ElemStats, type ElementHit } from './elements';
 export { applyBinds, bindSet, boundTo, cleanBinds, freshBinds, toggleBind, keyOf, setBind, slotOf, swapSet, toggles } from './binds';
 export { useSkill } from './skills';

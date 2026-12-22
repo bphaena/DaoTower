@@ -86,6 +86,8 @@ export function drawHud(m: HudHost, time: number, dt: number) {
     // strain: everything you do fills it, it empties by itself, and the two pips are your pushes past its end
     const tol = tolerance(p), over = p.strain > tol + 1e-6, near = p.strain > tol * 0.75;
     u.bar(320, 24, 200, 14, Math.min(1, p.strain / tol), over ? 0xff3b3b : near ? 0xffa23e : 0x9a7aff);
+    // the slow kind, weariness, sits at the bottom of the bar in a deeper shade; what stands above it is the sudden kind
+    if (p.linger > 0.5) u.rect(320, 24, Math.min(200, (200 * Math.min(p.linger, p.strain)) / tol), 14, over ? 0x9a2a2a : near ? 0xb06a1e : 0x5a3ab8);
     // the part of the bar your passives hold: it never empties below this
     const held = baseStrain(p);
     if (held > 0) { u.rect(320, 24, Math.min(200, (200 * held) / tol), 14, 0x3a2a5a, 0.85); u.rect(320 + Math.min(199, (200 * held) / tol), 24, 1, 14, 0xffffff, 0.7); }

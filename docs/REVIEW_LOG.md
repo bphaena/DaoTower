@@ -1167,7 +1167,7 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - `src/data/testroom.ts`: a seventh scene, HEAVY WEAPONS; PASSIVES, SKILLS ON PARTS and BIND SETS are played at levels 10, 4 and 10 (the levels their weapons suit).
 - Tests: `tests/strain.test.ts` (eleven new tests in two blocks, and the old ones that leaned on the even fall of 16 a second, on a dash always costing, on a push leaving you above your limit, and on Gold test weapons at level 1), `tests/core.test.ts` (one wait). `scripts/browser-check.mjs`: the SKILLS tab's second-weapon button, and the new scene.
 
-**How it was checked.** See the end of this entry (filled in when the checks had run).
+**How it was checked.** `npx tsc --noEmit` clean. `npm test`: 311 passed, the automated player's climb among them (it needed no change; it took about 20 seconds longer). `npm run build` clean. The whole `npm run check:browser` passed with no console errors (world seed 278523123: swamp, undead, spiders, demons, spire), after one change to the check: it hands a level 1 hero a Radiant saber to show a tall weapon card, which is now a heavy weapon, and one swing left the hero stunned and unable to pick up the robe that comes next; the hero is now rested after that swing. `npm run check:guide` passed. Pushed to `alpha` as `ce1cc2c`. **The fall and the weight of a weapon were then rebuilt the same day: the next entry.**
 
 **What was not checked, and what is rough.**
 
@@ -1177,3 +1177,27 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - **Both weapons still share the four bind keys.** The SKILLS tab shows either weapon's skills, but a key means "the first (or second) skill of the weapon in your hands".
 - The free dash can be used at any strain, any number of times, as long as 2.5 seconds pass between dashes. Whether that is too generous is for play to say.
 - The HUD does not show that the next dash is free, nor how long the slow fall has left.
+
+## Strain: the two kinds, and weapons graded by level (2026-12-22, Fable; on the branch `alpha`)
+
+**Why.** Asked what "two ways to build strain" meant, the owner (archive N85): "not everything that hits the strain bar should be the same, some should build slowly and dissipate slowly, some should almost fill it in one swing, and drain pretty quick once you've recovered from that one swing. (assuming you're not doing other straining stuff in the meantime). A floor should have a planned level, the mid tier weapons on that floor should build up your strain a little, low tier weapons build it up almost not at all, and the best weapon on the floor should be draining to use for extended periods of time."
+
+**What changed** (on top of the entry above, whose one fall and one slope this replaces).
+
+- `src/data/skilltable.ts`, `STRAIN`: `lightUse` 10, `lingerFall` 12, `lingerRest` 16; `recoverHold` 1, `recoverRamp` 1.5, `recoverFast` 50 (`recoverSlow` is gone: nothing of the sudden kind leaves while you recover); `suitBelow` 2, `heavyPerTier` 1.25, `heavyAbove` 2, `lightest` 0.5. `SkillRow.sudden`, set on the daggers' basic attack.
+- `src/sim/strain.ts`: `Player.linger` is how much of `Player.strain` is weariness. `wearyPart` splits a use; `stepStrain` takes weariness off by `lingerRate` and the sudden part by `recoverRate`; `suddenStrain`. Code that sets `p.strain` and leaves `p.linger` alone makes sudden strain, which is what every older test and the browser check do.
+- `src/sim/heft.ts`: `suitTier`; `heft` has two slopes and can be below 1.
+- `src/game/hud.ts`: weariness is a deeper shade at the bottom of the bar. `src/game/menus/itemCard.ts`: `HEAVY` or `LIGHT`.
+- `src/data/testroom.ts`: STRAIN's weapons are Grey; PASSIVES and BIND SETS at level 16, SKILLS ON PARTS at level 10; HEAVY WEAPONS has a Gold and a Radiant sword.
+- Tests: the two blocks at the end of `tests/strain.test.ts` rewritten (13 tests), and five older ones adjusted. `scripts/browser-check.mjs`: the heavy scene.
+
+**How it was checked.** `npx tsc --noEmit` clean. `npm test`: 313 passed, the automated player's climb among them (no change to it). `npm run build` clean. The whole `npm run check:browser` passed with no console errors (world seed 278523123: swamp, undead, spiders, demons, spire). `npm run check:guide` passed. Looked at: the heavy scene's pictures (the bar after one Gold swing reads 34 of 100 with the weariness in a deeper shade; the cards read `37.5 a swing · HEAVY x6.3` and `75.0 a swing · HEAVY x12.5`).
+
+**What was not checked, and what is rough.**
+
+- **Nobody has played it.** Measured, a sword swung without a rest at level 1: Grey never fills the bar; Blue in about 27 seconds; Orange in about 12; Red in 3; Gold in three swings. A ranged weapon builds less, because it stops to recharge: an Orange dart takes about 27 seconds.
+- **It is the body's level that is measured, not the floor's.** If the owner wants the floor's planned level, `heft` needs the floor.
+- **How a player's level keeps pace with the floors was not looked at.** If a player out-levels the floors, everything they find is light and strain stops mattering; if they fall behind, everything is heavy.
+- **The bar shows the two kinds by shade only.** There are no words for them on the screen during play.
+- The pass over the numbers of step 1 assumed strain fell by 16 a second. Skills and arts were not re-priced: with weariness leaving by 12 a second and the sudden kind draining fast, a skill's cost matters mostly in a burst.
+- Both weapons still share the four bind keys.

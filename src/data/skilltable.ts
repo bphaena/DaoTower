@@ -23,12 +23,19 @@ export const STRAIN = {
   // --- how much you can bear
   tolerance: 100, // at cultivation level 1
   tolerancePerLevel: 3, // more for each level above 1 (a true form multiplies the whole: TRUE_FORM.boonPerLevel)
-  // how it falls (owner, 2026-12-22, N84: "it goes down too quickly ... it should start to fall slowly and then really fast").
-  // The wait starts again each time you spend strain; a dash only holds it where it is
-  recoverSlow: 6, // strain falls by this much a second from the moment you last spent any
-  recoverHold: 1, // ...for this long
-  recoverRamp: 1.5, // then over this long it comes to fall by
-  recoverFast: 40, // ...this much a second, for as long as you leave it alone
+  // TWO KINDS OF STRAIN ON THE ONE BAR (owner, 2026-12-22, N84 and N85): "not everything that hits the strain bar
+  // should be the same, some should build slowly and dissipate slowly, some should almost fill it in one swing, and
+  // drain pretty quick once you've recovered from that one swing. (assuming you're not doing other straining stuff
+  // in the meantime)".
+  // WEARINESS, the slow kind: of every use, up to lightUse is weariness. It leaves a little all the time.
+  lightUse: 10,
+  lingerFall: 12, // weariness leaves by this much a second, also while you fight (what a weapon that suits you costs: basicPerSecond)
+  lingerRest: 16, // ...and by this much once you have left your strain alone (past the hold and the ramp below)
+  // SUDDEN strain, the other kind: whatever one use costs above lightUse. Nothing of it leaves until you have
+  // recovered from the blow; then it drains fast. Every use of anything starts the recovery again; a dash only holds it
+  recoverHold: 1, // seconds to recover: nothing of the sudden kind leaves
+  recoverRamp: 1.5, // then over this long it comes to drain by
+  recoverFast: 50, // ...this much a second, for as long as you leave it alone
   bondLess: 0.04, // each level of bond with a weapon above the first takes this share off that weapon's strain
 
   // --- what things cost
@@ -41,9 +48,12 @@ export const STRAIN = {
   // a dash "should pause strain at first BEFORE causing it to go back up at all" (N84): your first dash costs nothing
   // and only holds your strain still while it lasts; a dash within this many seconds of your last one costs its strain
   dashChain: 2.5,
-  // a weapon above you is heavy (src/sim/heft.ts): each tier its parts average above the tier your level is ready for
-  // multiplies everything it costs by this (N84: "an all gold weapon at level 1 should put a lot of strain on each use")
-  heavyPerTier: 2,
+  // a weapon is heavy or light for the body that holds it (src/sim/heft.ts; N84: "an all gold weapon at level 1 should
+  // put a lot of strain on each use"; N85: low tier almost none, mid tier a little, the best of the floor draining)
+  suitBelow: 2, // the tier that suits you is this many under the best that turns up at your level (Grey at level 1)
+  heavyPerTier: 1.25, // each tier a weapon's parts average above the one that suits you multiplies everything it costs by this, up to the best your level turns up
+  heavyAbove: 2, // ...and each tier above THAT, by this: a weapon better than anything its floor should hold is for a boss or a moment
+  lightest: 0.5, // each tier below the one that suits you divides it by heavyPerTier, down to this
 
   // --- past your tolerance (owner, 2026-12-21, N68 and N69): "you can PUSH BEYOND by passing a quick QTE,
   // this happens twice then you faint ... and then if you keep going it takes half your remaining health
@@ -153,6 +163,8 @@ export interface SkillRow {
   key: 'fire' | 'kick' | 'dash' | 'parry' | 'skill' | 'art';
   strain: number; // what one use costs
   rest: number; // seconds before it can be used again (0: as fast as the weapon goes)
+  /** all of its strain is the sudden kind, none of it weariness (the daggers: their old stamina bar, which filled fast and came back fast) */
+  sudden?: boolean;
   /** "a SUPER powerful attack": pushed past max it needs both timed presses, and stuns you even so (a reading of N69, not confirmed; no row carries it yet) */
   super?: boolean;
 }
@@ -165,7 +177,7 @@ const rows: SkillRow[] = [
   { id: 'parry', name: 'Parry', of: 'skill', from: 'body', kind: 'active', key: 'parry', strain: STRAIN.parry, rest: PARRY.window + PARRY.cooldown },
 ];
 for (const b of Object.values(WEAPON_BASES)) {
-  rows.push({ id: `basic:${b.id}`, name: b.name, of: 'ability', from: 'weapon', kind: 'basic', key: 'fire', strain: STRAIN.basic[b.id] ?? round(STRAIN.basicPerSecond / b.fireRate), rest: 0 });
+  rows.push({ id: `basic:${b.id}`, name: b.name, of: 'ability', from: 'weapon', kind: 'basic', key: 'fire', strain: STRAIN.basic[b.id] ?? round(STRAIN.basicPerSecond / b.fireRate), rest: 0, ...(STRAIN.basic[b.id] ? { sudden: true } : {}) });
   const s = SKILLS[b.id];
   if (s) rows.push({ id: `skill:${b.id}`, name: s.name, of: 'ability', from: 'weapon', kind: 'active', key: 'skill', strain: STRAIN.skill[b.id] ?? round(STRAIN.skillBase + STRAIN.skillPerRest * s.cooldown), rest: s.cooldown });
 }

@@ -1014,25 +1014,28 @@ try {
     check(hands2.some((q) => q.what === 'row:basic:sword') && !hands2.some((q) => q.what === 'row:basic:dart'), 'A click on the second weapon should show its skills: ' + JSON.stringify(hands2.map((q) => q.what)));
     await click(first.x, first.y); await sleep(150);
     await key('Tab', 300);
-    // the seventh scenario, HEAVY WEAPONS (owner, 2026-12-22): a weapon above you costs a lot of strain, the first dash is free, and a Dark Matter sword at level 1 takes a push for every swing
+    // the seventh scenario, HEAVY WEAPONS (owner, 2026-12-22): a weapon above you costs a lot of strain, part weariness and part sudden; the first dash is free; one swing of a Radiant sword at level 1 nearly fills the bar, and the next is a ring
     await page.evaluate("window.__dst.testRoom('heavy')"); await sleep(1500);
     const heavy = "(() => { const p = window.__dst.world().players[0]; return [p.level, p.weapon.rarity, p.offhand.rarity]; })()";
-    check(JSON.stringify(await page.evaluate(heavy)) === '[1,4,7]', 'The heavy scenario should give a level 1 body a Gold sword and a Dark Matter one: ' + JSON.stringify(await page.evaluate(heavy)));
+    check(JSON.stringify(await page.evaluate(heavy)) === '[1,4,5]', 'The heavy scenario should give a level 1 body a Gold sword and a Radiant one: ' + JSON.stringify(await page.evaluate(heavy)));
     await god(); await shot('heavy-room');
     await world((w) => { const p = w.players[0]; p.strain = 0; p.fireCd = 0; for (const e of w.enemies) { e.cd = 99; e.cd2 = 99; } });
     await page.mouse.move(640, 120); await sleep(100);
     await page.mouse.down(); await sleep(90); await page.mouse.up(); await sleep(200); await shot('heavy-one-swing');
-    check(await world((w) => w.players[0].strain > 15), 'One swing of a Gold sword at level 1 should cost a lot of strain: ' + await world((w) => w.players[0].strain));
+    check(await world((w) => { const p = w.players[0]; return p.strain > 15 && p.linger > 1 && p.strain - p.linger > 5; }), 'One swing of a Gold sword at level 1 should cost a lot of strain, part of it weariness and part sudden: ' + await world((w) => JSON.stringify([w.players[0].strain, w.players[0].linger])));
     // high on strain: the first dash costs nothing
     await world((w) => { const p = w.players[0]; p.strain = 90; p.quiet = 0.5; p.dashWarm = 0; p.dashT = 0; p.dashCd = 0; p.dashN = Math.max(1, p.dashN); });
     await key('Shift', 150);
     check(await world((w) => { const p = w.players[0]; return p.dashWarm > 0 && p.strain <= 90.01; }), 'The first dash should cost no strain: ' + await world((w) => JSON.stringify([w.players[0].dashWarm, w.players[0].strain])));
     await key('Tab', 400); await shot('pause-heavy-gear'); await key('Tab', 300);
-    // the Dark Matter sword: even rested, a swing is past the bar, so a press starts a ring
+    // the Radiant sword: one swing nearly fills the bar, and the next press is a ring
     await key('q', 700);
-    await world((w) => { const p = w.players[0]; p.strain = 0; p.fireCd = 0; p.stunT = 0; });
-    await page.mouse.down(); await sleep(90); await page.mouse.up(); await sleep(120); await shot('heavy-every-swing-a-ring');
-    check(await world((w) => !!w.players[0].push && w.players[0].push.row === 'basic:sword'), 'A swing of a Dark Matter sword at level 1 should start a ring even when you are rested');
+    await world((w) => { const p = w.players[0]; p.strain = 0; p.linger = 0; p.fireCd = 0; p.stunT = 0; });
+    await page.mouse.down(); await sleep(90); await page.mouse.up(); await sleep(150); await shot('heavy-one-swing-nearly-fills');
+    check(await world((w) => { const p = w.players[0]; return p.strain > 55 && !p.push; }), 'One swing of a Radiant sword at level 1 should nearly fill the strain bar: ' + await world((w) => w.players[0].strain));
+    await world((w) => { const p = w.players[0]; p.fireCd = 0; p.swingT = 0; });
+    await sleep(350); await page.mouse.down(); await sleep(90); await page.mouse.up(); await sleep(120); await shot('heavy-next-swing-a-ring');
+    check(await world((w) => !!w.players[0].push && w.players[0].push.row === 'basic:sword'), 'The swing after it should start a ring');
     await world((w) => { const p = w.players[0]; p.push = null; p.pushGo = null; });
     // out through the pause screen: the title, and the journey as it was left
     await world((w) => { const p = w.players[0]; p.stunT = 0; p.stunKind = null; p.strain = 0; });
