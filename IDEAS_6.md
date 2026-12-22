@@ -135,6 +135,7 @@ Rules:
 ## 7. Small things still open
 
 - Parry: "Parry is fine though still a bit broken? We can revist later". Nobody has tried a "robe art only" run. (N23)
+- **The parry as a skill that grows (2026-12-22; not built, no go yet).** It "starts off as a simple block but levels up into a parry and finally if you put enough time and effort into it a "full counter" where you can reflect anything pretty much with 1.5x dmg"; "parry dmg should be based on the attack that was parried" (today it is a full hit of your weapon). Open: what each stage does and costs, and how long each takes. Touches the parked per-skill proficiency. (N79)
 - "the more I play the less the difficulty settings make sense with no way out". The house: "all the stuff feels useless". (N19)
 - To confirm: "KC3" read as Crusader Kings 3 (N20); the reading of the balance rule (N27).
 - These have a version but no detail; ask when the version starts: the first wild segments, the handmade stories, the tribulation (V3); tinkering with invades (V4); where the social simulation goes. (N15)

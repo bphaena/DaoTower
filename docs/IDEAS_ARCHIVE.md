@@ -987,3 +987,17 @@ After the last of step 1's questions, the owner:
 > Go, build overnight as much as you can without me.
 
 - (Fable's note. Taken as the go for step 1's pieces, in the roadmap's order, each pushed to the beta only after the tests, the build and the whole browser check, and none shown to the owner before the next. Steps 2 and 3 still wait for their questions. Built that night: see `docs/REVIEW_LOG.md`.)
+
+## N79. After step 1 was built: the bind keys, "what super powerful attack?", and the parry as a skill that grows (2026-12-22)
+
+Told that step 1 was whole and on the beta, and shown the three questions owed from the night's building in one list (are four bind slots on X, C, V and G, with T to swap sets, what you meant; what did you mean by "a SUPER powerful attack"; should the parry stay a full hit of your weapon, or become a skill of the body like the kick), the owner:
+
+> 1) that works for now
+> 2) what super powerful attack?
+> 3) parry will become a skill that starts off as a simple block but levels up into a parry and finally if you put enough time and effort into it a "full counter" where you can reflect anything pretty much with 1.5x dmg (parry dmg should be based on the attack that was parried)
+>
+> Give me a quick overview of the roadmap again.
+
+- (Fable's note on 1. The keys of N75 are accepted "for now": X, C, V and G, with T to swap the two sets. Not a final choice.)
+- (Fable's note on 2. The owner does not remember the phrase. It is theirs, from N69: "Parries also use strain and a SUPER powerful attack and require 2 QTEs and still stun you for the first 2 seconds." It was read in N69 as a kind of skill of your own that needs both timed presses. Read again beside answer 3, it may instead be about the attack you parry: parrying a very strong attack takes both presses and stuns you all the same. Shown to the owner as two readings, to choose. Nothing in the game uses either yet: the table's `super` mark is on no row.)
+- (Fable's note on 3. Not built, and no go given for it. What it says: the parry is a skill with stages that it grows through with time and effort: first a simple block, then a parry, and last a "full counter" that reflects "anything pretty much" at 1.5 times its damage. **The damage a parry returns is based on the attack that was parried**, not on the weapon you hold, which is how it works today (`docs/DECISIONS.md`, "Step 1, piece 5, Fable's calls"). Not said: what a simple block stops and what it costs; whether the middle stage returns damage and how much; how much time and effort each stage takes; whether "anything" includes shots, arts and a guardian's big attacks; whether this is the practice level every skill already has (N70) or something more. A skill that changes what it does as it grows is part of the per-skill proficiency the brief of N67 parked until the overworld has started, so when it is built is the owner's to say.)
