@@ -1213,3 +1213,27 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 **How it was checked.** On `alpha`: `npx tsc --noEmit` clean; `npm run build` clean; the whole `npm run check:browser` passed with no console errors (world seed 278523123), with the new step in it; the picture `machine-on-a-floor` was looked at (no map, no marks). `npm test` was not run again on `alpha` (313 passed on the commit before; this change touches no rule). On `main`, in a separate copy of the branch: `npm test` 279 passed, `npm run build` clean, the whole `npm run check:browser` passed with no console errors (world seed 915831123: spiders, spire, undead, swamp, demons). Pushed to `main` as `f6762d6`; `main` was then merged into `alpha`.
 
 **What was not checked.** The furnace's smaller screens (a robe or boots in it) and the other menus are panels with the map beside them, as before: not changed, and not looked at for overlap.
+
+## Step 2, piece 2, first half: materials and names, washing out, skills by practice, abilities' needs (2026-12-22, Fable; on the branch `alpha`)
+
+**Why.** The owner's decisions of 2026-12-22 (archive N83, N84, N86, N87): a part is a named thing made of a land's material; elements that conflict on one weapon wash out, and two conflict when one beats the other ("A is good"); "there will be skill trees where you can unlock sword skills, some swords might come with sword skills ... letting you use a skill before you've technically unlocked it"; "Skill on weapons should require certain bond and proficiency levels that scales based on how good the skill ... is". The split of step 2 was redrawn around named parts and shown to the owner (`docs/ROADMAP.md`); they said nothing against it and answered its question.
+
+**What changed.**
+
+- `src/data/materials.ts` (new): the five materials, by land, with the owner's names. `src/sim/partnames.ts` (new): `materialOf`, `partTitle`, `partAbility`, `partName`, `madeOf`. A part's material is its `land`, which was already saved: no new save version.
+- `src/sim/elements.ts`: `conflicts`, `washOut`, `rawElements`, `washedOut`; `weaponElements` is the raw numbers washed out, then rounded. A weapon of one material gives exactly what it gave before.
+- `src/sim/abilities.ts` (new): `skillsOf(p, g)` is what a player can use (the weapon's abilities they know it well enough for, then the kind's own skill if their proficiency has opened it), with `abilityGrade`, `abilityNeeds`, `abilityReady`, `treeSkill`, `heldFor` and `heldRows` for the cards; `skillOf` moved here from `mastery.ts`. `MASTERY.skillAt` 3 and `ABILITY_NEEDS` in `src/data/mastery.ts`. `weaponSkills(g)` in `partskills.ts` still says what a weapon carries, and is still what the machine's screen reads.
+- The keys (`skills.ts`), the timed press (`strain.ts`), the HUD, the weapon card and the SKILLS tab read `skillsOf`. The card has "Made of", a "Mixed" line when something washed out, and what a skill needs.
+- The test room: `ScenarioWeapon.mats`, `ScenarioDef.bond`; SKILLS ON PARTS and BIND SETS start at bond 2 and proficiency 2; an eighth scene, NAMED PARTS.
+- Tests: five in `tests/elements.test.ts` (washing out), five in `tests/mastery.test.ts` (skills by practice, abilities' needs, the card, part names), and the older ones that used a borrowed skill at once now give the hero the bond and proficiency for it. `scripts/browser-check.mjs`: the new scene.
+
+**How it was checked.** See the end of this entry (filled in when the checks had run).
+
+**What was not checked, and what is rough.**
+
+- **Nobody has played it.**
+- **The slot machine is unchanged**: it still has the small trait and skill reels and does not show or roll named parts or materials. That is the second half of this piece.
+- **A skill borrowed from another kind is now locked on a found weapon until bond 2 and proficiency 2** (about 50 hits' worth with that weapon). About 4 found weapons in 10 carry a piece or more of another kind's skill; whether the wait feels right is for play.
+- The automated player was not changed and still climbs; it was not looked at whether it uses skills less.
+- No special abilities exist yet (a fireball on a sword): the grades above 2 have nothing in them.
+- A part's name is shown nowhere on the screen yet except through "Made of" and the skills' lines; `partName` is ready for the machine's reels.

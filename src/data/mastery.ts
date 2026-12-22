@@ -4,8 +4,10 @@
 // instantly unlocked".
 //
 //   proficiency  your skill with a KIND of weapon (every Iron Sword, every Spirit Bow...). It stays with you
-//                for the life, whatever you are holding. More damage with each level. (Since 2026-12-22 it no
-//                longer opens the kind's skill: a weapon's PARTS carry its skills, see PART_SKILLS below.)
+//                for the life, whatever you are holding. More damage with each level, and at skillAt the kind's
+//                own skill, with any weapon of the kind (owner, 2026-12-22, archive N86: "there will be skill trees
+//                where you can unlock sword skills"; taken away the day before, N73, and given back). A weapon's
+//                PARTS can carry skills too, as abilities: see PART_SKILLS and ABILITY_NEEDS below.
 //   affinity     your bond with ONE weapon. It stays with that weapon.
 //
 // Both grow from hits that land and from kills made with the weapon. Every number here is a first guess.
@@ -19,8 +21,8 @@ export const MASTERY = {
   affLevels: [0, 50, 130, 260, 450],
   affDamage: 0.02, // more damage with that weapon, for each level above the first
   affPerProf: 3, // a master knows any weapon of the kind at once: every this many proficiency levels counts as one affinity level
-  // the milestone of proficiency (its old ones at 3 and 6 are gone: the parts are the gate now, and a skill's
-  // own practice shortens its rest: owner, 2026-12-21, archive N70 and N73)
+  // the milestones of proficiency (a skill's own practice shortens its rest: owner, 2026-12-21, archive N70)
+  skillAt: 3, // the kind's own skill is yours, with any weapon of the kind (until skill trees are built: Fable's reading of N86)
   mightAt: 10, might: 1.5, // the kind's own skill hits this much harder
   flurryTime: 3, // daggers: how long cuts cost no strain
 };
@@ -36,6 +38,8 @@ export interface SkillDef {
   short?: string; // a name that fits a small reel, where the whole one does not
   desc: string; // told to the player
   cooldown: number; // seconds
+  /** how good it is as an ability on a weapon: what bond and proficiency it needs there (ABILITY_NEEDS). Not given: 1 on its own kind of weapon, 2 on another */
+  grade?: number;
   /** With two of its three pieces it is this much of itself (a strike's damage, a volley's shots); without this, two pieces are nothing (the brief: "some will be nothing, others will be weaker versions") */
   weak?: number;
   strike?: { damage: number; range: number; arc?: number; knockback: number; stun: number; lunge: number }; // damage, range and knockback multiply the weapon's own; arc (radians) replaces it; lunge = seconds of a dash forward
@@ -57,6 +61,17 @@ export const SKILLS: Record<string, SkillDef> = {
   talisman: { name: 'Talisman Ring', desc: 'ten talismans in every direction, for no qi', cooldown: 8, weak: 0.5, volley: { count: 10, spread: 6.283, damage: 1 } },
   intent: { name: 'Instant Intent', desc: 'a full blade of qi at once, with no gathering', cooldown: 8, volley: { count: 1, spread: 0, damage: 1, full: true } },
 };
+
+// AN ABILITY ON A WEAPON NEEDS YOU TO KNOW THE WEAPON (owner, 2026-12-22, archive N87: "Skill on weapons should
+// require certain bond and proficiency levels that scales based on how good the skill (or I guess ability since it's
+// on a weapon) is."). By grade, the first row for grade 1: the bond with that weapon and the proficiency with its
+// kind. Grade 1 needs nothing (the kind's own skill, on a weapon that carries it: "letting you use a skill before
+// you've technically unlocked it", N86). First guesses (Fable); the rules are in src/sim/abilities.ts.
+export const ABILITY_NEEDS: { bond: number; prof: number }[] = [
+  { bond: 1, prof: 1 },
+  { bond: 2, prof: 2 }, // a skill borrowed from another kind of weapon
+  { bond: 3, prof: 4 }, // (kept for the special abilities to come)
+];
 
 // SKILLS SIT ON PARTS (the owner's brief of 2026-12-22: "Abilities sit on parts. A part can carry a whole ability
 // or a piece of one (for example each sword part holding a third of a sword skill)"; archive N73: "we need to

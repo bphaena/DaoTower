@@ -10,14 +10,15 @@ import { meleeHit, wearDown } from './combat';
 import { levelDamageMult, spawnProjectile } from './core';
 import { effectiveStats } from './gear';
 import { masteryDamage, skillMight } from './mastery';
-import { volleyCount, weaponSkills } from './partskills';
+import { skillsOf } from './abilities';
+import { volleyCount } from './partskills';
 import { restOf } from './practice';
 import { payStrain } from './strain';
 import type { Player, Projectile, World } from './types';
 
 /** A skill key: the weapon's first skill (n = 1), its second, its third. */
 export function useSkill(w: World, p: Player, n = 1): void {
-  const g = p.weapon, have = weaponSkills(g)[n - 1];
+  const g = p.weapon, have = skillsOf(p, g)[n - 1];
   if (!g || !have || p.dead || p.switchT > 0 || (p.skillRest[have.id] ?? 0) > 0) return;
   const s = SKILLS[have.id], row = `skill:${have.id}`;
   if (!payStrain(w, p, row, true, g)) return;

@@ -23,7 +23,12 @@ import { createTestWorld } from '../src/sim/sim';
 import { makeArmor } from '../src/sim/gear';
 import { DASH, PARRY, UNARMED } from '../src/data/balance';
 import { ARTS } from '../src/data/armor';
-import type { Gear, PartSkill } from '../src/sim/types';
+import type { Gear, PartSkill, Player } from '../src/sim/types';
+import { ABILITY_NEEDS } from '../src/data/mastery';
+import { abilityGrade, abilityNeeds, abilityReady, heldFor, heldRows, skillsOf, treeSkill } from '../src/sim/abilities';
+import { madeOf, materialName, partAbility, partName, partTitle } from '../src/sim/partnames';
+import { MATERIALS } from '../src/data/materials';
+import { LAND_ELEMENTS } from '../src/data/elements';
 
 describe('proficiency with a kind of weapon, affinity with one weapon, and the kind\'s skill (owner, 2026-12-19)', () => {
   const armed = (baseId: string) => {
@@ -107,12 +112,19 @@ describe('proficiency with a kind of weapon, affinity with one weapon, and the k
       // not again until it has rested
       w.events.length = 0; run(w, { skill: 1 });
       expect(w.events.some((q) => q.type === 'skill'), id).toBe(false);
-      // a weapon whose parts carry nothing has no skill, however practised you are with its kind
+      // a weapon whose parts carry nothing has no skill for a beginner...
       for (const q of g.parts!) q.skill = null;
-      p.skillRest = {}; p.prof[id] = MASTERY.profLevels[MASTERY.profLevels.length - 1];
+      p.skillRest = {};
       expect(skillOf(p), id).toBeUndefined();
       run(w, { skill: 1 });
       expect(w.events.some((q) => q.type === 'skill'), id).toBe(false);
+      // ...until your own practice with the kind opens its skill (owner, 2026-12-22, archive N86)
+      p.prof[id] = MASTERY.profLevels[MASTERY.skillAt - 1] - 1;
+      expect(skillOf(p), id).toBeUndefined();
+      p.prof[id] = MASTERY.profLevels[MASTERY.skillAt - 1];
+      expect(skillOf(p), id).toBe(SKILLS[id]);
+      run(w, { skill: 1 });
+      expect(w.events.some((q) => q.type === 'skill' && q.skill === id && !q.weak), id).toBe(true);
     }
   });
 
@@ -225,6 +237,8 @@ describe('skills sit on a weapon\'s parts, and every skill has a practice level 
   };
   const set = (g: Gear, skills: (PartSkill | null)[]) => { g.parts!.forEach((q, i) => { q.skill = skills[i] ?? null; }); return g; };
   const piece = (id: string): PartSkill => ({ id }), whole = (id: string): PartSkill => ({ id, whole: true });
+  /** bond 2 and proficiency 2 with the weapon in hand: what a skill borrowed from another kind of weapon needs (ABILITY_NEEDS; tested by itself at the end of this file) */
+  const knows = (p: Player) => { p.prof[p.weapon!.baseId] = MASTERY.profLevels[1]; p.weapon!.aff = MASTERY.affLevels[1]; };
 
   it('which skills fit which weapon: any blade strikes, any ranged weapon looses a volley; two belong to their own kind', () => {
     for (const id of Object.keys(WEAPON_BASES)) {
@@ -291,6 +305,7 @@ describe('skills sit on a weapon\'s parts, and every skill has a practice level 
 
   it('a weapon with two skills: C uses the first and X the second, each with a rest of its own', () => {
     const { w, p, dummy, used } = armed('sword', [whole('sword'), whole('saber'), piece('spear')]);
+    knows(p);
     const e = dummy();
     run(w, { skill: 2 });
     expect(used()).toEqual(['saber']);
@@ -334,7 +349,8 @@ describe('skills sit on a weapon\'s parts, and every skill has a practice level 
     expect(volleyCount('dart', 'lotus')).toBeLessThan(SKILLS.dart.volley!.count); // a slow weapon looses fewer
     expect(volleyCount('lotus', 'needles')).toBe(PART_SKILLS.volleyMost); // never more than this
     // in play: a bow that carries the darts' fan
-    const { w, used } = armed('bow', [whole('dart'), null, null]);
+    const { w, p: archer, used } = armed('bow', [whole('dart'), null, null]);
+    knows(archer);
     run(w, { skill: 1 });
     expect(used()).toEqual(['dart']);
     expect(w.projectiles.filter((q) => q.fromPlayer).length).toBe(volleyCount('dart', 'bow'));
@@ -435,11 +451,137 @@ describe('skills sit on a weapon\'s parts, and every skill has a practice level 
     expect(w.test).toBe('skills');
     expect(weaponSkills(p.weapon)).toEqual([{ id: 'sword', weak: false }, { id: 'saber', weak: false }]);
     expect(weaponSkills(p.offhand)).toEqual([{ id: 'dart', weak: true }]);
-    expect(profLevel(p, 'sword')).toBe(1);
+    expect(profLevel(p, 'sword')).toBe(2); // (what its borrowed skill needs, with bond 2)
+    expect(affinityLevel(p, p.weapon!)).toBe(2);
+    expect(skillsOf(p, p.weapon).map((s) => s.id)).toEqual(['sword', 'saber']);
     expect(practiceLevel(p, 'skill:saber')).toBe(9);
     expect(restOf(p, 'skill:saber')).toBeCloseTo(SKILLS.saber.cooldown * PRACTICE.rest[8], 6);
     w.events.length = 0;
     run(w, { skill: 2 });
     expect(w.events.some((q) => q.type === 'skill' && q.skill === 'saber')).toBe(true);
+  });
+});
+
+describe('skills from your practice, abilities from the weapon (owner, 2026-12-22, archive N86 and N87)', () => {
+  const armed = (baseId: string, skills: (PartSkill | null)[]) => {
+    const w = createWorld(5, 'normal'), p = w.players[0];
+    w.enemies = []; w.cheats.calm = true;
+    const g = makeGear(9001, baseId, 0);
+    g.parts!.forEach((q, i) => { q.skill = skills[i] ?? null; });
+    p.weapon = g; p.fireCd = 0; w.events.length = 0;
+    const used = () => w.events.filter((q) => q.type === 'skill').map((q) => (q.type === 'skill' ? q.skill : ''));
+    return { w, p, g, used };
+  };
+  const prof = (p: Player, id: string, level: number) => { p.prof[id] = MASTERY.profLevels[level - 1]; };
+  const bond = (g: Gear, level: number) => { g.aff = MASTERY.affLevels[level - 1]; };
+
+  it('"there will be skill trees where you can unlock sword skills": a kind\'s own skill opens with that kind\'s proficiency, on any weapon of the kind', () => {
+    for (const id of Object.keys(WEAPON_BASES)) {
+      const { w, p, g, used } = armed(id, [null, null, null]);
+      expect(treeSkill(p, id), id).toBe(null);
+      expect(skillsOf(p, g), id).toEqual([]);
+      prof(p, id, MASTERY.skillAt);
+      expect(treeSkill(p, id), id).toBe(id);
+      expect(skillsOf(p, g), id).toEqual([{ id, weak: false, tree: true }]);
+      run(w, { skill: 1 });
+      expect(used(), id).toEqual([id]);
+      // any weapon of the kind, also one just picked up; and no other kind
+      p.weapon = makeGear(9002, id, 3); for (const q of p.weapon.parts!) q.skill = null;
+      expect(skillsOf(p, p.weapon).map((s) => s.id), id).toEqual([id]);
+      const other = Object.keys(WEAPON_BASES).find((o) => o !== id)!;
+      expect(treeSkill(p, other), id).toBe(null);
+    }
+  });
+
+  it('"some swords might come with sword skills ... letting you use a skill before you\'ve technically unlocked it": the kind\'s own skill on a weapon needs nothing', () => {
+    const { w, p, g, used } = armed('sword', [{ id: 'sword' }, { id: 'sword' }, { id: 'sword' }]);
+    expect(profLevel(p, 'sword')).toBe(1);
+    expect(abilityGrade('sword', 'sword')).toBe(1);
+    expect(abilityNeeds('sword', 'sword')).toEqual({ bond: 1, prof: 1 });
+    expect(skillsOf(p, g)).toEqual([{ id: 'sword', weak: false }]);
+    run(w, { skill: 1 });
+    expect(used()).toEqual(['sword']);
+    // two pieces: the weaker version, until your practice opens the whole one
+    g.parts![2].skill = null;
+    expect(skillsOf(p, g)).toEqual([{ id: 'sword', weak: true }]);
+    prof(p, 'sword', MASTERY.skillAt);
+    expect(skillsOf(p, g)).toEqual([{ id: 'sword', weak: false, tree: true }]);
+  });
+
+  it('"Skill on weapons should require certain bond and proficiency levels that scales based on how good the skill ... is": a borrowed skill needs bond 2 and proficiency 2', () => {
+    const { w, p, g, used } = armed('sword', [null, { id: 'saber', whole: true }, null]);
+    expect(abilityGrade('saber', 'sword')).toBe(2);
+    expect(abilityNeeds('saber', 'sword')).toEqual(ABILITY_NEEDS[1]);
+    // the better the ability, the more it needs
+    for (let i = 1; i < ABILITY_NEEDS.length; i++) { expect(ABILITY_NEEDS[i].bond).toBeGreaterThanOrEqual(ABILITY_NEEDS[i - 1].bond); expect(ABILITY_NEEDS[i].prof).toBeGreaterThan(ABILITY_NEEDS[i - 1].prof); }
+    expect(abilityReady(p, g, 'saber')).toBe(false);
+    expect(skillsOf(p, g)).toEqual([]);
+    run(w, { skill: 1 });
+    expect(used()).toEqual([]);
+    // the proficiency alone is not enough, nor the bond alone
+    prof(p, 'sword', 2);
+    expect(abilityReady(p, g, 'saber')).toBe(false);
+    p.prof = {}; bond(g, 2);
+    expect(abilityReady(p, g, 'saber')).toBe(false);
+    prof(p, 'sword', 2);
+    expect(abilityReady(p, g, 'saber')).toBe(true);
+    expect(skillsOf(p, g)).toEqual([{ id: 'saber', weak: false }]);
+    run(w, { skill: 1 });
+    expect(used()).toEqual(['saber']);
+    // in play the bond comes from using the weapon
+    const b = armed('sword', [null, { id: 'saber', whole: true }, null]);
+    for (let i = 0; i < MASTERY.affLevels[1]; i++) practise(b.w, b.p, b.g, false);
+    expect(abilityReady(b.p, b.g, 'saber')).toBe(true);
+    // a master of the kind knows any such weapon at once
+    const m = armed('sword', [null, { id: 'saber', whole: true }, null]);
+    prof(m.p, 'sword', MASTERY.affPerProf * 2);
+    expect(abilityReady(m.p, m.g, 'saber')).toBe(true);
+    // with the kind's own skill opened too, the weapon's ability keeps the first key and yours comes after
+    expect(skillsOf(m.p, m.g).map((s) => s.id)).toEqual(['saber', 'sword']);
+  });
+
+  it('the card says all of it: yours, the weapon\'s, what it needs, what is still pieces, and when the kind\'s own skill opens', () => {
+    const { p, g } = armed('sword', [{ id: 'spear' }, { id: 'saber', whole: true }, null]);
+    expect(heldFor(p, g)).toEqual([
+      { id: 'sword', state: 'later', have: 0, need: 0, prof: MASTERY.skillAt },
+      { id: 'saber', state: 'locked', have: 3, need: 3, ...ABILITY_NEEDS[1] },
+      { id: 'spear', state: 'pieces', have: 1, need: 3 },
+    ]);
+    expect(heldRows(g)).toBe(3);
+    prof(p, 'sword', MASTERY.skillAt); bond(g, 2);
+    expect(heldFor(p, g).map((s) => s.state)).toEqual(['tree', 'whole', 'pieces']);
+    expect(heldFor(p, g).length).toBe(heldRows(g)); // (the card is as tall whoever holds it)
+    // a weapon that gives its kind's own skill has no second line for it
+    const own = armed('sword', [{ id: 'sword' }, { id: 'sword' }, { id: 'sword' }]);
+    expect(heldFor(own.p, own.g)).toEqual([{ id: 'sword', state: 'whole', have: 3, need: 3 }]);
+    expect(heldRows(own.g)).toBe(1);
+    prof(own.p, 'sword', MASTERY.skillAt);
+    expect(heldFor(own.p, own.g).map((s) => s.state)).toEqual(['tree']);
+  });
+
+  it('a part is a named thing: "Gold Demon Core · Split Shot · Fireball piece" (its tier, its material, its place, its passives, its ability)', () => {
+    expect(Object.keys(MATERIALS).sort()).toEqual(Object.keys(LAND_ELEMENTS).sort()); // every land has a material, with the owner's name for it
+    expect(Object.values(MATERIALS).map((m) => m.name)).toEqual(['Demon', 'Silk', 'Death', 'Arcane', 'Mire']);
+    const g = makeGear(1, 'dart', 4);
+    const q = g.parts![0];
+    expect(partTitle(q, 'dart')).toBe('Gold Core'); // (a plain part has no word for its material)
+    expect(materialName(q.land)).toBe('Plain');
+    q.land = 'demons';
+    expect(partTitle(q, 'dart')).toBe('Gold Demon Core');
+    setTraits(g, ['split']);
+    q.skill = { id: 'needles' };
+    expect(partAbility(q)).toBe('Needle Ring piece');
+    expect(partName(q, 'dart')).toBe('Gold Demon Core · Split Shot · Needle Ring piece');
+    q.skill = { id: 'needles', whole: true };
+    expect(partName(q, 'dart')).toBe('Gold Demon Core · Split Shot · Needle Ring');
+    expect(partName(g.parts![1], 'dart')).toBe('Gold Channel · Needle Fan piece');
+    // what the weapon is made of
+    expect(madeOf(g)).toBe('Demon, Plain, Plain');
+    for (const x of g.parts!) x.land = 'swamp';
+    expect(madeOf(g)).toBe('Mire');
+    expect(madeOf(makeGear(2, 'sword', 0))).toBe('Plain');
+    // a weapon found in a land is made of that land's material
+    const found = rollGear(3, new Rng(5), 1, 7, 'undead');
+    expect(madeOf(found)).toBe('Death');
   });
 });

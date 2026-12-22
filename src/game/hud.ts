@@ -15,7 +15,7 @@ import { realmName, unarmedMult, xpToNext } from '../sim/core';
 import { effectiveStats, gearName, wornStats } from '../sim/gear';
 import { T_PATH } from '../sim/map';
 import { shade } from '../assets/draw';
-import { affinityLevel, profAlong, profLevel, keyOf, restOf, skillsHeld, weaponSkills, allSegmentsCleared, areaAt, areaHint, deathRule, hideoutOf, interactTarget, questAreas, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
+import { affinityLevel, profAlong, profLevel, keyOf, restOf, skillsHeld, skillsOf, heldFor, allSegmentsCleared, areaAt, areaHint, deathRule, hideoutOf, interactTarget, questAreas, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
 import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Bind, type Player } from '../sim/types';
 import { css } from './ui';
 import { drawFurnaceMenu } from './menus/furnaceMenu';
@@ -198,7 +198,7 @@ export function drawHud(m: HudHost, time: number, dt: number) {
     u.text(450, H - 88, `proficiency ${pl}  ·  bond ${affinityLevel(p, p.weapon)}`, 12, '#ffd23e');
     u.bar(620, H - 84, 60, 4, profAlong(p, p.weapon.baseId), 0xffd23e);
     // (each on its key, with its rest; a weapon with none says what pieces it holds)
-    const have = weaponSkills(p.weapon);
+    const have = skillsOf(p, p.weapon);
     let sx = 450;
     have.slice(0, 3).forEach((s, i) => {
       const d = SKILLS[s.id], rest = p.skillRest[s.id] ?? 0, name = (have.length > 1 ? d.short ?? d.name : d.name) + (s.weak ? ' (weaker)' : '');
@@ -206,7 +206,12 @@ export function drawHud(m: HudHost, time: number, dt: number) {
       u.text(sx, H - 72, text, 12, rest > 0 ? '#7a6a90' : s.weak ? '#c8e8d0' : '#ffffff');
       sx += text.length * 7.3 + 18;
     });
-    if (!have.length) { const bits = skillsHeld(p.weapon); u.text(450, H - 72, bits.length ? `no skill yet:  ${bits.map((b) => `${SKILLS[b.id].name} ${b.have}/${b.need}`).join('  ·  ')}` : 'no skill on this weapon', 12, dim); }
+    // (none yet: what the weapon holds pieces of, what it gives that you do not know it well enough for, and when your own practice opens the kind's skill)
+    if (!have.length) {
+      const nm = (id: string) => SKILLS[id].short ?? SKILLS[id].name;
+      const bits = heldFor(p, p.weapon).map((b) => (b.state === 'locked' ? `${nm(b.id)} needs bond ${b.bond}, proficiency ${b.prof}` : b.state === 'later' ? `${nm(b.id)} at proficiency ${b.prof}` : `${nm(b.id)} ${b.have}/${b.need}`));
+      u.text(450, H - 72, `no skill yet:  ${bits.join('  ·  ') || 'none on this weapon'}`, 12, dim);
+    }
     u.text(24, H - 62, st!.broken ? 'BROKEN! half damage' : 'DURABILITY', 12, st!.broken ? '#ff5a5a' : dim);
     u.bar(170, H - 58, 150, 6, p.weapon.durability / GEAR_TUNING.maxDurability, p.weapon.durability < 25 ? 0xff3b3b : 0xc8c8d0);
   }
@@ -298,7 +303,7 @@ export function drawHud(m: HudHost, time: number, dt: number) {
   } else if (p.push) {
     const row = SKILL_TABLE[p.push.row];
     u.text(640, 250, 'PUSH BEYOND', 30, '#ffd23e', 0.5, 0.5);
-    const skillKey = row.key === 'skill' ? skillKeyOf(p, weaponSkills(p.weapon).findIndex((s) => `skill:${s.id}` === p.push!.row)) : row.key === 'art' ? keyOf(p, 'art') ?? undefined : undefined;
+    const skillKey = row.key === 'skill' ? skillKeyOf(p, skillsOf(p, p.weapon).findIndex((s) => `skill:${s.id}` === p.push!.row)) : row.key === 'art' ? keyOf(p, 'art') ?? undefined : undefined;
     u.text(640, 280, `press ${skillKey ?? KEY_NAMES[row.key]} again as the ring closes${p.push.rings > 1 ? `  ·  ${p.push.ring} of ${p.push.rings}` : ''}`, 15, '#ffffff', 0.5, 0.5);
   } else if (p.maxedT > 0 && !w.cheats.calm) {
     const next = nextPush(p);

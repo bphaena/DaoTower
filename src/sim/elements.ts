@@ -54,15 +54,49 @@ export function rollElements(g: Gear, land: string | null | undefined, rng: Rng 
   }
 }
 
-/** A weapon's elemental numbers: for each element, the average over its parts of the part's roll times the part's rarity. Whole numbers. */
-export function weaponElements(g: Gear | null | undefined): ElemStats {
+/** Do two elements conflict? They do when one overcomes the other (owner, 2026-12-22, archive N87: "A is good"). */
+export const conflicts = (a: Element, b: Element): boolean => ELEMENTS[a].beats === b || ELEMENTS[b].beats === a;
+/**
+ * Elements that conflict on one weapon wash out (owner, 2026-12-22, archive N83: "Rolling an element at +30 and then
+ * rolling it's opposite at +25 results in the first one being a +5 effectively"): of each pair in conflict the
+ * smaller is taken off both, the hardest clash first. A weapon all of one material loses nothing: no land is made of
+ * two elements that conflict.
+ */
+export function washOut(stats: ElemStats): ElemStats {
+  const out: ElemStats = { ...stats };
+  for (;;) {
+    let best: [Element, Element] | null = null, most = 0;
+    for (const a of ELEMENT_IDS) for (const b of ELEMENT_IDS) {
+      if (ELEMENTS[a].beats !== b) continue;
+      const lost = Math.min(out[a] ?? 0, out[b] ?? 0);
+      if (lost > most) { most = lost; best = [a, b]; }
+    }
+    if (!best) break;
+    for (const el of best) { out[el] = out[el]! - most; if (out[el]! <= 1e-9) delete out[el]; }
+  }
+  return out;
+}
+/** A weapon's numbers before anything washes out: for each element, the average over its parts of the part's roll times the part's rarity. */
+export function rawElements(g: Gear | null | undefined): ElemStats {
   const out: ElemStats = {};
   const parts = g?.parts ?? [];
   for (const q of parts) for (const el of ELEMENT_IDS) {
     const v = q.els?.[el];
-    if (v && v > 0) out[el] = (out[el] ?? 0) + (v * (RARITIES[q.rarity]?.statMult ?? 1)) / parts.length;
+    if (v && v > 0) out[el] = (out[el] ?? 0) + (v * (RARITIES[q.rarity]?.statMult ?? 1) * ELEMENT_TUNING.weaponBase) / parts.length;
   }
-  for (const el of ELEMENT_IDS) { if (out[el] === undefined) continue; out[el] = Math.round(out[el]! * ELEMENT_TUNING.weaponBase); if (!out[el]) delete out[el]; }
+  return out;
+}
+/** What washing out costs this weapon, for each element that lost anything (whole numbers): for its card. */
+export function washedOut(g: Gear | null | undefined): ElemStats {
+  const raw = rawElements(g), kept = washOut(raw), out: ElemStats = {};
+  for (const el of ELEMENT_IDS) { const lost = Math.round(raw[el] ?? 0) - Math.round(kept[el] ?? 0); if (lost > 0) out[el] = lost; }
+  return out;
+}
+
+/** A weapon's elemental numbers: for each element, the average over its parts of the part's roll times the part's rarity, less what conflicting elements wash out. Whole numbers. */
+export function weaponElements(g: Gear | null | undefined): ElemStats {
+  const out = washOut(rawElements(g));
+  for (const el of ELEMENT_IDS) { if (out[el] === undefined) continue; out[el] = Math.round(out[el]!); if (!out[el]) delete out[el]; }
   return out;
 }
 

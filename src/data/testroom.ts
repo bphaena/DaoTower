@@ -12,7 +12,7 @@ export const TEST_FLOOR: FloorDef = {
 };
 
 /** traits: one for each trait slot, part by part. skills: what each part's skill place holds: a skill's id for a piece of it, the id with "!" for the whole skill, null for nothing (said nothing: the kind's own skill, in three pieces). */
-export interface ScenarioWeapon { base: string; rarity: number; traits?: string[]; skills?: (string | null)[]; els?: Element[] } // els: the element of each part, in order (one: all of them), each at a plain roll
+export interface ScenarioWeapon { base: string; rarity: number; traits?: string[]; skills?: (string | null)[]; els?: Element[]; mats?: (string | null)[] } // els: the element of each part, in order (one: all of them), each at a plain roll
 
 export interface ScenarioDef {
   id: string;
@@ -27,6 +27,7 @@ export interface ScenarioDef {
   robe: { base: string; rarity: number; art: string | null } | null;
   boots: { base: string; rarity: number; art: string | null } | null;
   prof: number; // proficiency level with the weapons you are given
+  bond?: number; // bond level with each of them (said nothing: 1)
   enemies: { type: string; n: number }[];
   enemyLevel: number;
   again: number; // seconds after the last one falls before they are back
@@ -85,7 +86,7 @@ export const SCENARIOS: ScenarioDef[] = [
     weapon: { base: 'sword', rarity: 3, skills: ['sword!', 'saber!', 'spear'] },
     offhand: { base: 'dart', rarity: 3, skills: ['dart', 'dart', 'bow'] },
     robe: { base: 'daoist', rarity: 2, art: 'fire' }, boots: null,
-    prof: 1, practice: { 'skill:saber': 9 },
+    prof: 2, bond: 2, practice: { 'skill:saber': 9 }, // (a skill borrowed from another kind of weapon needs bond 2 and proficiency 2: ABILITY_NEEDS)
     enemies: [{ type: 'hellhound', n: 3 }, { type: 'cultist', n: 1 }],
     enemyLevel: 1, again: 3,
   },
@@ -102,9 +103,9 @@ export const SCENARIOS: ScenarioDef[] = [
     ],
     level: 16, // (the level a Radiant weapon suits)
     weapon: { base: 'dart', rarity: 5, traits: ['might', 'piercing', 'split', 'lifesteal', 'double', 'rebound'] },
-    offhand: { base: 'sword', rarity: 3, skills: ['sword!', 'saber!', 'spear!'] },
+    offhand: { base: 'sword', rarity: 3, skills: ['sword!', 'saber!', 'spear!'] }, // (bond 2 and proficiency 2 below: what its borrowed skills need)
     robe: { base: 'daoist', rarity: 2, art: 'fire' }, boots: { base: 'leather', rarity: 3, art: 'windstep' },
-    prof: 1,
+    prof: 2, bond: 2,
     enemies: [{ type: 'hellhound', n: 3 }, { type: 'cultist', n: 1 }],
     enemyLevel: 1, again: 3,
   },
@@ -164,5 +165,27 @@ export const SCENARIOS: ScenarioDef[] = [
     prof: 1,
     enemies: [{ type: 'brute', n: 1 }, { type: 'imp', n: 2 }],
     enemyLevel: 1, again: 3,
+  },
+  {
+    // (owner, 2026-12-22, archive N83, N86 and N87: a part is a named thing made of a land's material; elements that
+    // conflict on one weapon wash out; a weapon kind's own skill comes from your practice; an ability on a weapon needs
+    // bond and proficiency)
+    id: 'parts', name: 'NAMED PARTS',
+    blurb: 'A sword of two Demon parts and a Mire part, with a borrowed skill you do not know it well enough for yet, and an all Silk dart. Level 10.',
+    lines: [
+      'ESC: a weapon is MADE OF its parts\' materials',
+      'Demon is fire, Mire is water: they clash,',
+      'and the card says how much washed out',
+      'Its Mountain Spin needs bond 2, proficiency 2',
+      'Hit things: at proficiency 3 the sword\'s',
+      'own Lunging Slash is yours, on any sword',
+    ],
+    level: 10,
+    weapon: { base: 'sword', rarity: 3, skills: [null, 'saber!', null], mats: ['demons', 'demons', 'swamp'] },
+    offhand: { base: 'dart', rarity: 3, mats: ['spiders'] },
+    robe: null, boots: null,
+    prof: 1,
+    enemies: [{ type: 'brute', n: 1 }, { type: 'imp', n: 3 }],
+    enemyLevel: 4, again: 3,
   },
 ];

@@ -942,7 +942,7 @@ try {
     await key('Tab', 300);
     // the third scenario, SKILLS ON PARTS: two whole skills on C and X, a weaker one on the other weapon, practice, and the SKILLS tab
     await page.evaluate("window.__dst.testRoom('skills')"); await sleep(1500);
-    check(await world((w) => { const p = w.players[0]; return w.test === 'skills' && p.weapon.baseId === 'sword' && p.weapon.parts[0].skill.whole && p.weapon.parts[1].skill.id === 'saber' && (p.prof.sword ?? 0) === 0; }), 'The skills scenario should start with a sword whose parts carry two whole skills, and no proficiency');
+    check(await world((w) => { const p = w.players[0]; return w.test === 'skills' && p.weapon.baseId === 'sword' && p.weapon.parts[0].skill.whole && p.weapon.parts[1].skill.id === 'saber' && (p.prof.sword ?? 0) === 30 && p.weapon.aff === 50; }), 'The skills scenario should start with a sword whose parts carry two whole skills, and the bond 2 and proficiency 2 its borrowed skill needs');
     await god(); await shot('skills-room');
     await key('x', 350); await shot('skills-second-skill');
     check(await world((w) => { const p = w.players[0]; return p.skillRest.saber > 0 && !p.skillRest.sword; }), 'X should use the second skill of the weapon in your hands, and only that one');
@@ -1051,6 +1051,25 @@ try {
     await sleep(350); await page.mouse.down(); await sleep(90); await page.mouse.up(); await sleep(120); await shot('heavy-next-swing-a-ring');
     check(await world((w) => !!w.players[0].push && w.players[0].push.row === 'basic:sword'), 'The swing after it should start a ring');
     await world((w) => { const p = w.players[0]; p.push = null; p.pushGo = null; });
+    // the eighth scenario, NAMED PARTS (owner, 2026-12-22, archive N83, N86, N87): a weapon is made of its parts' materials, elements
+    // that conflict wash out, a borrowed skill needs bond and proficiency, and the kind's own skill opens with practice
+    await world((w) => { const p = w.players[0]; p.stunT = 0; p.stunKind = null; p.strain = 0; });
+    await page.evaluate("window.__dst.testRoom('parts')"); await sleep(1500);
+    const mats = "(() => { const p = window.__dst.world().players[0]; return [p.weapon.parts.map((q) => q.land).join(), p.offhand.parts.map((q) => q.land).join()]; })()";
+    check(JSON.stringify(await page.evaluate(mats)) === '["demons,demons,swamp","spiders,spiders,spiders"]', 'The named parts scenario should give a sword of two Demon parts and a Mire part, and an all Silk dart: ' + JSON.stringify(await page.evaluate(mats)));
+    await god(); await shot('parts-room');
+    await world((w) => { const p = w.players[0]; p.strain = 0; p.fireCd = 0; for (const e of w.enemies) { e.cd = 99; e.cd2 = 99; } });
+    // a beginner with this sword has no skill: its borrowed one needs bond 2 and proficiency 2, and the sword's own opens at proficiency 3
+    await key('c', 250);
+    check(await world((w) => Object.keys(w.players[0].skillRest).length === 0), 'C should do nothing with a weapon whose only skill you do not know it well enough for');
+    await key('Tab'); await shot('pause-named-parts'); await key('Tab', 300);
+    await world((w) => { const p = w.players[0]; p.prof.sword = 30; p.weapon.aff = 50; });
+    await key('c', 250); await shot('parts-borrowed-skill');
+    check(await world((w) => (w.players[0].skillRest.saber ?? 0) > 0), 'At bond 2 and proficiency 2, C should use the skill the sword borrowed from the saber');
+    await world((w) => { const p = w.players[0]; p.prof.sword = 80; p.skillRest = {}; p.strain = 0; });
+    await key('x', 250);
+    check(await world((w) => (w.players[0].skillRest.sword ?? 0) > 0), "At proficiency 3 the sword's own skill should be yours, on the second skill key");
+    await key('Tab'); await shot('pause-named-parts-known'); await key('Tab', 300);
     // out through the pause screen: the title, and the journey as it was left
     await world((w) => { const p = w.players[0]; p.stunT = 0; p.stunKind = null; p.strain = 0; });
     await key('Tab'); await shot('test-room-pause');

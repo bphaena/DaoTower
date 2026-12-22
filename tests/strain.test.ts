@@ -559,6 +559,7 @@ describe('bind slots: four keys in two sets, and a set remembers which passives 
     const g = makeGear(9001, 'sword', 0);
     g.parts!.forEach((q, i) => { q.skill = { id: ['sword', 'saber', 'spear'][i], whole: true }; });
     p.weapon = g; p.fireCd = 0;
+    p.prof.sword = MASTERY.profLevels[1]; g.aff = MASTERY.affLevels[1]; // (bond 2 and proficiency 2: what a skill borrowed from another kind of weapon needs)
     p.robe = { ...makeArmor(9002, 'daoist', 2), art: 'fire' };
     w.events.length = 0;
     const used = () => w.events.filter((q) => q.type === 'skill').map((q) => (q.type === 'skill' ? q.skill : ''));
@@ -831,7 +832,7 @@ describe('the two sums: an ability draws mainly from the item, a skill mainly fr
     const before = skillMult(p);
     run(w, { switchWeapon: true });
     expect(skillMult(p) / before).toBeCloseTo(1 + SUMS.skillFromItemMost, 6);
-    expect(SCENARIOS.map((s) => s.id)).toEqual(['strain', 'passives', 'skills', 'binds', 'sums', 'elements', 'heavy']);
+    expect(SCENARIOS.map((s) => s.id)).toEqual(['strain', 'passives', 'skills', 'binds', 'sums', 'elements', 'heavy', 'parts']);
   });
 });
 

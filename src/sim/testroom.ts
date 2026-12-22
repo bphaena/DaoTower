@@ -1,6 +1,7 @@
 // THE TEST ROOM's rules (the table of scenarios: src/data/testroom.ts). A world of its own that is never saved.
 
 import { TILE, type DifficultyId } from '../data/balance';
+import { LAND_ELEMENTS, type Element } from '../data/elements';
 import { MASTERY } from '../data/mastery';
 import { PRACTICE } from '../data/skilltable';
 import { SCENARIOS, type ScenarioDef } from '../data/testroom';
@@ -36,6 +37,15 @@ function dress(w: World, p: Player, sc: ScenarioDef): void {
     if (d.skills) (g.parts ?? []).forEach((q, k) => { const s = d.skills![k]; q.skill = s ? (s.endsWith('!') ? { id: s.slice(0, -1), whole: true } : { id: s }) : null; });
     // the element of each part, if the scenario says (one: all of them)
     if (d.els?.length) (g.parts ?? []).forEach((q, k) => { q.els = { [d.els![Math.min(k, d.els!.length - 1)]]: 1 }; });
+    // what each part is made of, if the scenario says (one: all of them): the material carries the element
+    if (d.mats?.length) (g.parts ?? []).forEach((q, k) => {
+      const land = d.mats![Math.min(k, d.mats!.length - 1)], els = land ? LAND_ELEMENTS[land] ?? [] : [];
+      q.land = land;
+      const share: Partial<Record<Element, number>> = {};
+      for (const el of els) share[el] = 1 / els.length;
+      q.els = els.length ? share : undefined;
+    });
+    if (sc.bond) g.aff = MASTERY.affLevels[Math.min(MASTERY.affLevels.length, sc.bond) - 1] ?? 0;
     return g;
   };
   p.weapon = arm(sc.weapon);

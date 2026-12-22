@@ -1096,3 +1096,21 @@ Asked "Should a weapon kind's basic skill (the sword's Lunging Slash, the dart's
 > Aside from balance testing the alpha, is there anything I need to do before step 2?
 
 - (Fable's note. DECIDED: **A.** A weapon kind's own skills are unlocked by the character, on skill trees ("there will be skill trees where you can unlock sword skills"); this takes back the answer of 2026-12-21, N73, that parts are the only gate. KEPT from what is built: a weapon can still carry a skill of its kind, or a special one like a fireball, and then you can use it "before you've technically unlocked it". A RULE: skills cost strain, and "higher level more powerful skills" cost more. Not said: what a skill tree looks like, or how many sword skills there are; per-skill proficiency and schools and teachers are parked by the brief, so until then the tree is one skill a kind, opened by the kind's proficiency, as it was before 2026-12-22: Fable's reading, to be shown.)
+
+## N87. An ability on a weapon needs bond and proficiency, by how good it is; conflicting elements: "A is good" (2026-12-22)
+
+Shown the rest of step 2 redrawn around named parts, and asked which elements conflict on one weapon (A: two elements conflict when one beats the other, the bigger number keeps the difference; B: only the element that beats it; C: no washing out). The owner, whole:
+
+> Skill on weapons should require certain bond and proficiency levels that scales based on how good the skill (or I guess ability since it's on a weapon) is.
+>
+> A is good.
+
+- (Fable's note. DECIDED: **A**, two elements on one weapon conflict when one beats the other in the ring, and the bigger number keeps the difference. A RULE: an ability on a weapon needs a bond level with that weapon and a proficiency level with its kind, and the better the ability the higher both. Beside N86, "letting you use a skill before you've technically unlocked it": Fable reads the two together as: a weapon's ability skips the skill tree, but not knowing the weapon. The owner said nothing against the redrawn split, and step 2 has their go (N80), so piece 2 is built as drawn.)
+
+## N88. What decides a new part's material: "A agree"; and feeding the machine anything, several things at once (2026-12-22)
+
+Asked "When a reel lands on a new part, what decides its material?" (A: the place the machine stands in, a furnace in the Demon Lands makes a Demon part 2 times in 3, otherwise the part keeps its material, in the overworld it always keeps it, and feeding the machine a weapon makes it lean to that weapon's material; B: nothing changes it at the machine; C: pure chance). The owner, whole:
+
+> A agree, though feeding the machine the right items can skew that to roll other things. I'm thinking I'll change the idea of JUST feeding guns to allow you to feed anything. And when multiple things are feed in at once they each contribute to the next roll.
+
+- (Fable's note. DECIDED: **A**, the place the machine stands in decides a new part's material, and what you feed the machine can skew it "to roll other things". AN IDEA, in the owner's words "I'm thinking": the machine can be fed anything, not only weapons, and several things fed at once "each contribute to the next roll". Not said: what each kind of thing skews. "guns" is the word of the game this one's code began from; here it is weapons.)

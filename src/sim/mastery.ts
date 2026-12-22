@@ -2,8 +2,7 @@
 // bond with one weapon are worth, and how they grow. The numbers are in src/data/mastery.ts; using a kind's
 // skill is in skills.ts (kept apart so the fighting code can read these sums without a circle of imports).
 
-import { MASTERY, SKILLS, type SkillDef } from '../data/mastery';
-import { weaponSkills } from './partskills';
+import { MASTERY } from '../data/mastery';
 import type { Gear, Player, World } from './types';
 
 const levelOf = (xp: number, table: number[]): number => { let l = 1; while (l < table.length && xp >= table[l]) l++; return l; };
@@ -25,11 +24,6 @@ export const affAlong = (g: Gear): number => along(g.aff ?? 0, MASTERY.affLevels
 export const masteryDamage = (p: Player, g: Gear): number =>
   (1 + MASTERY.profDamage * (profLevel(p, g.baseId) - 1)) * (1 + MASTERY.affDamage * (affinityLevel(p, g) - 1));
 
-/** The first skill of the weapon in your hands, if its parts carry one (no proficiency is needed: owner, 2026-12-21, archive N73). */
-export function skillOf(p: Player): SkillDef | undefined {
-  const s = weaponSkills(p.weapon)[0];
-  return s ? SKILLS[s.id] : undefined;
-}
 /** A master of a kind (proficiency 10) hits harder with that kind's own skill. */
 export const skillMight = (p: Player, g: Gear, skillId: string = g.baseId): number => (skillId === g.baseId && profLevel(p, g.baseId) >= MASTERY.mightAt ? MASTERY.might : 1);
 

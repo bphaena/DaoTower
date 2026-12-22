@@ -4,7 +4,7 @@ import { ARMOR_BASES, ARTS, ROBE_STATS } from '../../data/armor';
 import { UNARMED } from '../../data/balance';
 import { WEAPON_BASES } from '../../data/weapons';
 import { MASTERY, SKILLS } from '../../data/mastery';
-import { skillsHeld } from '../../sim/partskills';
+import { heldFor, heldRows } from '../../sim/abilities';
 import { unarmedMult } from '../../sim/core';
 import { affinityLevel } from '../../sim/mastery';
 import { armorName, armorStats, effectiveStats, gearName, gearTraitSlots, gearTraits, isArmor, partsOf, traitLabel, traitName, traitText } from '../../sim/gear';
@@ -15,7 +15,8 @@ import { playSound } from '../../assets/loader';
 import { bootsArtText, canToggle, gearBase, passiveText, toggleBootsArt, toggleTrait } from '../../sim/passives';
 import { strainCost } from '../../sim/strain';
 import { ELEMENTS } from '../../data/elements';
-import { bestAgainst, elementsIn, weaponElements } from '../../sim/elements';
+import { bestAgainst, elementsIn, washedOut, weaponElements } from '../../sim/elements';
+import { madeOf } from '../../sim/partnames';
 import { heft } from '../../sim/heft';
 
 /** A card listing everything about one weapon: how it plays, its numbers and its inscriptions. */
@@ -28,7 +29,7 @@ export function partPips(m: MenuHost, x: number, y: number, g: Gear, w = 14, h =
 const traitLine = (g: Gear, t: Trait): string => `${traitLabel(t)}: ${traitText(t, g.baseId)}`;
 const traitRows = (g: Gear, wd: number): number => gearTraits(g).reduce((s, t) => s + wrapText(traitLine(g, t), (wd - 28) / 6.6).length, 0);
 /** How tall a weapon's card is: its numbers, its traits, and one line for all the empty slots. */
-const gearCardHeight = (g: Gear, bond = false, wd = 320): number => { const n = gearTraits(g).length; return 236 + elementsIn(weaponElements(g)).length * 17 + (g.breakthroughs > 0 ? 17 : 0) + Math.max(1, skillsHeld(g).length) * 17 + (bond ? 17 : 0) + (bond ? n : traitRows(g, wd)) * 15 + (n ? 6 : 0) + (n < gearTraitSlots(g) ? 18 : 0); }; // (yours: one row a trait)
+const gearCardHeight = (g: Gear, bond = false, wd = 320): number => { const n = gearTraits(g).length; return 253 + elementsIn(weaponElements(g)).length * 17 + (elementsIn(washedOut(g)).length ? 17 : 0) + (g.breakthroughs > 0 ? 17 : 0) + Math.max(1, heldRows(g)) * 17 + (bond ? 17 : 0) + (bond ? n : traitRows(g, wd)) * 15 + (n ? 6 : 0) + (n < gearTraitSlots(g) ? 18 : 0); }; // (yours: one row a trait)
 const armorCardHeight = (a: Armor): number => (a.art ? 218 : 166);
 /** How tall itemCard will draw this (so it can be stood on a line). */
 export const cardHeight = (it: Item, wd = 320): number => (isArmor(it) ? armorCardHeight(it) : gearCardHeight(it, false, wd));
@@ -65,7 +66,12 @@ export function gearCard(m: MenuHost, x: number, y: number, wd: number, g: Gear,
   if (g.breakthroughs > 0) rows.push(['Breakthroughs', `${g.breakthroughs}`]); // (only a weapon from before the slot machine has any)
   // its elemental numbers, from its parts' rolls (src/sim/elements.ts): one row for each, largest first, with what it is best against
   const elem = weaponElements(g), tints: Record<number, string> = {};
+  // what its parts are made of (src/sim/partnames.ts): the material carries the element
+  rows.push(['Made of', madeOf(g)]);
   for (const el of elementsIn(elem)) { tints[rows.length] = css(ELEMENTS[el].color); rows.push([ELEMENTS[el].name[0] + ELEMENTS[el].name.slice(1).toLowerCase(), `${elem[el]}  (best on ${bestAgainst(el)})`]); }
+  // (parts of materials whose elements conflict wash each other out: owner, 2026-12-22, N83 and N87)
+  const lost = washedOut(g);
+  if (elementsIn(lost).length) { tints[rows.length] = '#ff9a6a'; rows.push(['Mixed', elementsIn(lost).map((el) => `-${lost[el]} ${ELEMENTS[el].name.toLowerCase()}`).join(', ') + '  (they clash)']); }
   // what it costs to use, and what its passives hold your strain at (src/sim/passives.ts)
   const hold = gearBase(g), cost = strainCost(m.me, `basic:${g.baseId}`, g);
   // (a weapon is heavy or light for your level: everything it costs is multiplied, src/sim/heft.ts)
@@ -73,12 +79,14 @@ export function gearCard(m: MenuHost, x: number, y: number, wd: number, g: Gear,
   if (heavy > 1.05) tints[rows.length] = heavy >= 3 ? '#ff7a5a' : '#ffb060';
   else if (heavy < 0.95) tints[rows.length] = '#7fe0a0';
   rows.push(['Strain', `${cost.toFixed(1)} a ${st.melee ? 'swing' : 'shot'}${hold > 0 ? `  ·  ${(hold * heavy).toFixed(1)} held` : ''}${heavy > 1.05 ? `  ·  HEAVY x${heavy.toFixed(1)}` : heavy < 0.95 ? `  ·  LIGHT x${heavy.toFixed(1)}` : ''}`]);
-  // the skills its parts carry: whole, weaker (two of three pieces), or only pieces so far (src/sim/partskills.ts)
-  const held = skillsHeld(g);
+  // its skills in your hands: yours by practice, an ability of the weapon (whole, or weaker with two of three pieces),
+  // one you do not know the weapon well enough for yet, or only pieces so far (src/sim/abilities.ts)
+  const held = heldFor(m.me, g);
   held.forEach((s, i) => {
     const d = SKILLS[s.id], name = d.name.length > 16 ? d.short ?? d.name : d.name;
-    tints[rows.length] = s.state === 'whole' ? '#ffd23e' : s.state === 'weak' ? '#c8e8d0' : '#8a7aa0';
-    rows.push([i ? '' : held.length > 1 ? 'Skills' : 'Skill', s.state === 'whole' ? name : s.state === 'weak' ? `${name} (weaker)` : `${name}  ${s.have} of ${s.need}`]);
+    tints[rows.length] = s.state === 'whole' || s.state === 'tree' ? '#ffd23e' : s.state === 'weak' ? '#c8e8d0' : s.state === 'locked' ? '#ff9a6a' : '#8a7aa0';
+    if (s.state === 'later') { rows.push([i ? '' : held.length > 1 ? 'Skills' : 'Skill', `${d.short ?? name}: at prof ${s.prof}`]); return; }
+    rows.push([i ? '' : held.length > 1 ? 'Skills' : 'Skill', s.state === 'whole' ? name : s.state === 'tree' ? `${name}  (yours)` : s.state === 'weak' ? `${name} (weaker)` : s.state === 'locked' ? `${d.short ?? name}: bond ${s.bond}, prof ${s.prof}` : `${name}  ${s.have} of ${s.need}`]);
   });
   if (!held.length) { tints[rows.length] = '#8a7aa0'; rows.push(['Skill', 'none']); }
   if (bond) { const b = affinityLevel(m.me, g); rows.push(['Bond', `${b} of ${MASTERY.affLevels.length}  (+${Math.round((b - 1) * MASTERY.affDamage * 100)}% damage)`]); }

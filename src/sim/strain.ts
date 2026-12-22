@@ -24,7 +24,7 @@ import { heft } from './heft';
 import { affinityLevel } from './mastery';
 import { gearMore, gearSpike, kickMore, passiveBase } from './passives';
 import { gainPractice } from './practice';
-import { weaponSkills } from './partskills';
+import { skillsOf } from './abilities';
 import type { Gear, InputCmd, Player, World } from './types';
 
 /** What a player's strain looks like when rested (also: the fields a new player starts with). */
@@ -199,7 +199,7 @@ export function stepStrain(w: World, p: Player, cmd: InputCmd, dt: number): void
   if (u) {
     u.t += dt;
     const key = SKILL_TABLE[u.row].key;
-    const pressed = key === 'fire' ? cmd.fire && !p.fireHeld : key === 'kick' ? cmd.kick && !p.kickHeld : key === 'skill' ? cmd.skill > 0 && `skill:${weaponSkills(p.weapon)[cmd.skill - 1]?.id}` === u.row : cmd[key];
+    const pressed = key === 'fire' ? cmd.fire && !p.fireHeld : key === 'kick' ? cmd.kick && !p.kickHeld : key === 'skill' ? cmd.skill > 0 && `skill:${skillsOf(p, p.weapon)[cmd.skill - 1]?.id}` === u.row : cmd[key];
     const late = u.t > STRAIN.pushTime + STRAIN.pushWindow;
     if (pressed && u.t >= STRAIN.pushDeaf && !late && Math.abs(u.t - STRAIN.pushTime) <= STRAIN.pushWindow) {
       if (u.ring < u.rings) { u.ring++; u.t = 0; w.events.push({ type: 'strain', what: 'ring', playerId: p.id }); }

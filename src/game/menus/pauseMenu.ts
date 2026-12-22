@@ -24,7 +24,7 @@ import { bodyGrowth, sumOf } from '../../sim/sums';
 import { keyOf, slotOf, swapSet, toggleBind, toggles } from '../../sim/binds';
 import { formCooldownOf } from '../../sim/blood';
 import type { Bind } from '../../sim/types';
-import { weaponSkills } from '../../sim/partskills';
+import { skillsOf } from '../../sim/abilities';
 import { practiceAlong, practiceLevel, practised, restOf } from '../../sim/practice';
 import { strainCost, tolerance } from '../../sim/strain';
 import { SCENARIOS } from '../../data/testroom';
@@ -58,7 +58,7 @@ function drawSkills(m: MenuHost) {
   const rows: { key: string; id: string; name: string; note?: string; g?: typeof g; bind?: Bind }[] = [];
   const keyFor = (b: Bind) => keyOf(p, b) ?? '--';
   rows.push({ key: 'LEFT CLICK', id: g ? `basic:${g.baseId}` : 'fists', name: g ? `${WEAPON_BASES[g.baseId].name}: ${WEAPON_BASES[g.baseId].melee ? 'a swing' : 'a shot'}` : 'Fists', g });
-  weaponSkills(g).slice(0, 3).forEach((s, i) => { const b = `skill${i + 1}` as Bind; rows.push({ key: keyFor(b), bind: b, id: `skill:${s.id}`, name: SKILLS[s.id].name + (s.weak ? ' (weaker)' : ''), note: SKILLS[s.id].desc, g }); });
+  skillsOf(p, g).slice(0, 3).forEach((s, i) => { const b = `skill${i + 1}` as Bind; rows.push({ key: keyFor(b), bind: b, id: `skill:${s.id}`, name: SKILLS[s.id].name + (s.weak ? ' (weaker)' : s.tree ? ' (yours)' : ''), note: SKILLS[s.id].desc, g }); });
   if (worn.robeArt) rows.push({ key: keyFor('art'), bind: 'art', id: `art:${worn.robeArt}`, name: SKILL_TABLE[`art:${worn.robeArt}`]?.name ?? worn.robeArt });
   if (p.form) rows.push({ key: keyFor('form'), bind: 'form', id: 'form', name: FORMS[p.form].form, note: FORMS[p.form].power });
   rows.push({ key: 'RIGHT CLICK', id: 'kick', name: 'Kick' }, { key: 'SHIFT', id: 'dash', name: 'Dash' }, { key: 'SPACE', id: 'parry', name: 'Parry' });

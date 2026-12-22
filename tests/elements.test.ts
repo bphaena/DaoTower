@@ -9,7 +9,7 @@ import { RARITIES, RARITY_MAX } from '../src/data/rarities';
 import { SCENARIOS } from '../src/data/testroom';
 import { useArt } from '../src/sim/combat';
 import { hurtEnemy } from '../src/sim/core';
-import { bestAgainst, elementHit, elementSpeed, elementTaken, elementWords, enemyAffinity, enemyElements, landElementLine, plainResist, resistFactor, resistOf, rollElements, weaponElements, type ElemStats } from '../src/sim/elements';
+import { bestAgainst, elementHit, elementSpeed, elementTaken, elementWords, enemyAffinity, enemyElements, landElementLine, plainResist, resistFactor, resistOf, conflicts, rawElements, rollElements, washOut, washedOut, weaponElements, type ElemStats } from '../src/sim/elements';
 import { spawnEnemy } from '../src/sim/enemies';
 import { makeArmor, makeGear, makeParts, rollGear } from '../src/sim/gear';
 import { Rng } from '../src/sim/rng';
@@ -144,10 +144,10 @@ describe("elements: a weapon's numbers", () => {
 
   it('a weapon of mixed parts adds up what each part holds', () => {
     const g = makeGear(1, 'sword', 0);
-    g.parts![0].els = { fire: 1.2 }; g.parts![1].els = { fire: 0.9 }; g.parts![2].els = { water: 1.5 };
+    g.parts![0].els = { fire: 1.2 }; g.parts![1].els = { fire: 0.9 }; g.parts![2].els = { wood: 1.5 }; // (fire and wood do not conflict)
     const s = weaponElements(g);
     expect(s.fire).toBe(Math.round(T.weaponBase * (1.2 + 0.9) / 3));
-    expect(s.water).toBe(Math.round(T.weaponBase * 1.5 / 3));
+    expect(s.wood).toBe(Math.round(T.weaponBase * 1.5 / 3));
     g.parts![2].els = {};
     expect(Object.keys(weaponElements(g))).toEqual(['fire']);
   });
@@ -439,5 +439,72 @@ describe('elements: in a fight', () => {
       if (ev && ev.type === 'damage') { seen = true; expect(ev.el).toBe('water'); expect(ev.match).toBe(1); }
     }
     expect(seen).toBe(true);
+  });
+});
+
+describe('elements that conflict on one weapon wash out (owner, 2026-12-22, archive N83 and N87: "A is good")', () => {
+  it('two elements conflict when one overcomes the other: each has two it conflicts with and two it gets along with', () => {
+    for (const a of ELEMENT_IDS) {
+      const foes = ELEMENT_IDS.filter((b) => b !== a && conflicts(a, b));
+      expect(foes.sort(), a).toEqual([ELEMENTS[a].beats, beatenBy(a)].sort());
+      for (const b of ELEMENT_IDS) expect(conflicts(a, b), a + b).toBe(conflicts(b, a));
+      expect(conflicts(a, a)).toBe(false);
+    }
+    expect(conflicts('fire', 'water')).toBe(true);
+    expect(conflicts('fire', 'metal')).toBe(true);
+    expect(conflicts('fire', 'wood')).toBe(false);
+    expect(conflicts('fire', 'earth')).toBe(false);
+  });
+
+  it('"Rolling an element at +30 and then rolling it\'s opposite at +25 results in the first one being a +5 effectively"', () => {
+    expect(washOut({ fire: 30, water: 25 })).toEqual({ fire: 5 });
+    expect(washOut({ water: 30, fire: 25 })).toEqual({ water: 5 });
+    expect(washOut({ fire: 30, metal: 30 })).toEqual({});
+    // elements that get along keep everything
+    expect(washOut({ fire: 30, wood: 25 })).toEqual({ fire: 30, wood: 25 });
+    expect(washOut({ fire: 30 })).toEqual({ fire: 30 });
+    // three in a row: the hardest clash first, then what is left
+    expect(washOut({ water: 20, fire: 30, metal: 25 })).toEqual({ water: 15 }); // fire and metal lose 25 each, then water takes the fire's last 5
+    // washing out never adds anything
+    for (const a of ELEMENT_IDS) for (const b of ELEMENT_IDS) { const out = washOut({ [a]: 17, [b]: 9 } as ElemStats); for (const el of ELEMENT_IDS) expect(out[el] ?? 0).toBeLessThanOrEqual(({ [a]: 17, [b]: 9 } as ElemStats)[el] ?? 0); }
+  });
+
+  it('no land is made of two elements that conflict, so a weapon all of one material loses nothing', () => {
+    for (const [land, els] of Object.entries(LAND_ELEMENTS)) {
+      if (els.length === 2) expect(conflicts(els[0], els[1]), land).toBe(false);
+      const g = rollGear(1, new Rng(7), 1, RARITY_MAX, land);
+      expect(washedOut(g), land).toEqual({});
+      const raw = rawElements(g), kept = weaponElements(g);
+      for (const el of els) expect(kept[el], land).toBe(Math.round(raw[el]!));
+    }
+  });
+
+  it('a weapon of mixed parts: two Demon parts and a Mire part lose fire to the water, and the card can say how much', () => {
+    const g = makeGear(1, 'sword', 3);
+    g.parts![0].els = { fire: 1 }; g.parts![1].els = { fire: 1 }; g.parts![2].els = { water: 0.5, wood: 0.5 };
+    const raw = rawElements(g), s = weaponElements(g);
+    expect(raw.fire!).toBeCloseTo(raw.water! * 4, 6);
+    expect(s.fire).toBe(Math.round(raw.fire! - raw.water!));
+    expect(s.water).toBeUndefined();
+    expect(s.wood).toBe(Math.round(raw.wood!));
+    expect(washedOut(g)).toEqual({ fire: Math.round(raw.fire!) - s.fire!, water: Math.round(raw.water!) });
+    // a hit with it carries only what is left
+    const pure = makeGear(2, 'sword', 3);
+    for (const q of pure.parts!) q.els = { fire: 1 };
+    expect(weaponElements(pure).fire!).toBeGreaterThan(s.fire!);
+  });
+
+  it('the test room has a scene for named parts: a mixed sword whose fire is washed down, and an all Silk dart', () => {
+    const sc = SCENARIOS.find((x) => x.id === 'parts')!;
+    expect(sc).toBeTruthy();
+    for (const line of sc.lines) expect(line.length, line).toBeLessThanOrEqual(46);
+    expect(sc.lines.length).toBeLessThanOrEqual(6);
+    const w = createTestWorld(5, 'parts'), p = w.players[0];
+    expect(p.weapon!.parts!.map((q) => q.land)).toEqual(['demons', 'demons', 'swamp']);
+    expect(washedOut(p.weapon).fire).toBeGreaterThan(0);
+    expect(weaponElements(p.weapon).fire).toBeGreaterThan(0);
+    expect(p.offhand!.parts!.every((q) => q.land === 'spiders')).toBe(true);
+    expect(Object.keys(weaponElements(p.offhand))).toEqual(['wood']);
+    expect(washedOut(p.offhand)).toEqual({});
   });
 });
