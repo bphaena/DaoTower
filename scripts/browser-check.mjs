@@ -357,6 +357,20 @@ try {
   check(await world((w) => w.loc.kind === 'tower' && w.loc.segment === 0 && w.loc.floor === 0 && w.floor.def.level === 1), 'The tower gate did not lead to the first floor of the first land');
   // ---------------------------------------------------------------- V3 stage 1: the floor's key areas
   await shot('tower-arrive');
+  // the slot machine takes the whole screen on a tower floor too: the map must not show through it (owner, 2026-12-22:
+  // "The map isn't disappearing when I open the furnace". The machine's own part plays it in the overworld, which has no map)
+  {
+    const mapShown = () => page.evaluate('window.__dst.mapShown()');
+    check(await mapShown(), 'A tower floor should show its map');
+    check(await world((w) => w.floor.props.some((q) => q.kind === 'furnace') && !!w.players[0].weapon), 'The first floor should have a furnace, and the hero a weapon');
+    const was = await world((w) => [w.players[0].x, w.players[0].y]);
+    await goTo('furnace'); await sleep(200); await key('e'); await sleep(200);
+    check(await world((w) => w.players[0].menu?.kind === 'furnace'), 'E at a furnace on a tower floor should open the machine');
+    await shot('machine-on-a-floor');
+    check(!(await mapShown()), 'The map should not show through the slot machine');
+    await page.evaluate(`(() => { const p = window.__dst.world().players[0]; p.menu = null; p.x = ${was[0]}; p.y = ${was[1]}; })()`); await sleep(250);
+    check(await mapShown(), 'The map should come back when the machine is closed');
+  }
   // (rich ground is not hidden but is not in the floor's list either: it is added on about one floor in two, as the rule
   // test "every floor gets every one of its areas" also allows. World 741059123 failed here, 2026-12-21)
   check(await world((w) => w.floor.areas.length >= 6 && w.floor.areas.filter((a) => !a.hidden && a.activity !== 'grove').length === w.floor.def.areas.length), 'The floor should have every one of its key areas');
