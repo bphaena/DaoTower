@@ -6,6 +6,7 @@ import { AWAKENED } from '../data/blood';
 import { RARITY_MAX } from '../data/rarities';
 import { bloodDamage, bloodHealing, bloodTaken, inForm } from './blood';
 import { abilityMult, skillMult } from './sums';
+import { elementEffects, elementMult, elementTaken, enemyElements, mainElement, weaponElements, type ElemShares } from './elements';
 import { dropBlood, formHit } from './forms';
 import { CULTIVATION, DEATH, DEBUFFS, DROPS, GEM_DENOMS, KILL_REWARD, MOVE, PARRY, PLAYER, TILE, TOWN, TUNING, UNARMED } from '../data/balance';
 import { CHAMPION, ENEMIES, LEVEL_SCALING } from '../data/enemies';
@@ -159,7 +160,7 @@ export function explodeAt(w: World, x: number, y: number, r: number, damage: num
     if (e.dead) continue;
     const d = dist(x, y, e.x, e.y);
     if (d > r + enemyRadius(e)) continue;
-    if (hurtEnemy(w, e, damage, by, shot?.critBonus ?? 0) > 0) { hurt = true; if (e.dead) killed = true; }
+    if (hurtEnemy(w, e, damage, by, shot?.critBonus ?? 0, by, shot?.gear ? weaponElements(shot.gear) : undefined) > 0) { hurt = true; if (e.dead) killed = true; }
     if (!ENEMIES[e.type].boss && d > 1) { e.kx += ((e.x - x) / d) * 120; e.ky += ((e.y - y) / d) * 120; }
   }
   if (!by || !shot || !hurt) return;
@@ -295,8 +296,9 @@ export function enemyDamageMult(e: Enemy): number {
  * A player's attack lands on an enemy: works out the critical hit, applies the damage, handles the kill.
  * baseDamage must already include the attacker's level bonus.
  * `killer` is who is owed the kill if it dies (who lit a burn, outside review bug 6); it is `by` unless given.
+ * `elem` is how the hit is shared out between elements, if it carries any (src/sim/elements.ts).
  */
-export function hurtEnemy(w: World, e: Enemy, baseDamage: number, by: Player | null, critBonus = 0, killer: Player | null = by): number {
+export function hurtEnemy(w: World, e: Enemy, baseDamage: number, by: Player | null, critBonus = 0, killer: Player | null = by, elem?: ElemShares): number {
   if (e.dead) return 0;
   // guardian room enemies cannot be picked off from the doorway: the fight starts when you step inside
   if (e.bossRoom && !w.floor.bossAwake) return 0;
@@ -306,6 +308,9 @@ export function hurtEnemy(w: World, e: Enemy, baseDamage: number, by: Player | n
   if (by) baseDamage *= bloodDamage(by, w.floor.def.theme);
   if (by && by.buffs.might > 0) baseDamage *= 1 + BUFFS.might.amount; // a qi fruit
   if (e.stunT > 0) baseDamage *= PARRY.stunnedDamageTaken;
+  // elements: the matchup moves the damage up or down (the INSTAKILL switch is never made weaker by it), and a sundered enemy takes more
+  const match = elem ? elementMult(elem, enemyElements(e.type)) : 1;
+  baseDamage *= (by && w.cheats.kill ? Math.max(1, match) : match) * elementTaken(e);
   const crit = rngOf(w).chance(PLAYER.baseCritChance + critBonus + (by ? wornStats(by).crit : 0));
   lastCrit = crit;
   const amount = Math.max(1, Math.round(baseDamage * (crit ? PLAYER.critMult : 1)));
@@ -313,8 +318,9 @@ export function hurtEnemy(w: World, e: Enemy, baseDamage: number, by: Player | n
   if (by) formHit(w, by, e, amount);
   e.hurtT = 0.12;
   e.angry = true;
-  w.events.push({ type: 'damage', x: e.x, y: e.y - 30, amount, crit, toPlayer: false });
+  w.events.push({ type: 'damage', x: e.x, y: e.y - 30, amount, crit, toPlayer: false, el: mainElement(elem), match: match > 1.001 ? 1 : match < 0.999 ? -1 : 0 });
   if (e.hp <= 0) killEnemy(w, e, killer);
+  else if (elem) elementEffects(w, e, by, amount, elem);
   return amount;
 }
 

@@ -35,7 +35,7 @@ Every number below lives in `src/data/` and can be changed without touching the 
 
 **Test switches.** On the pause screen, bottom left: GOD MODE (G) means nothing can hurt you, INSTAKILL (K) means everything you hit dies at once, NO STRAIN means nothing you do costs strain. All turn off whenever the game is loaded.
 
-**The test room** (owner's brief of 2026-12-22; built first: "A", archive N77). On the pause screen, bottom right: TEST ROOM opens a list of scenarios, and GO drops a set-up cultivator into one room with a few enemies, to try one thing. What to try is written at the left of the screen. It is a world of its own: nothing in it is saved, your journey is not touched, the enemies come back 3 seconds after the last one falls, and a death starts the room over. Leave through the pause screen (RETURN TO THE TITLE); CONTINUE on the title screen brings your journey back as it was last saved. Five scenarios so far. STRAIN: level 1, an Iron Sword, Twin Daggers, a robe with Fire Blast. PASSIVES: level 5, a dart and a sword with every trait slot filled, and Wind Step boots. SKILLS ON PARTS: level 3, a sword whose parts carry two whole skills (one of them well practised), and a dart with two of three pieces. BIND SETS: level 5, a dart with passives to switch, a sword with three skills, a robe with Fire Blast and Wind Step boots. THE TWO SUMS: level 10, a Grey sword and a Dark Matter sword, a Red robe with Fire Blast, three Rune Golems. Scenarios are rows in `SCENARIOS` (`src/data/testroom.ts`); the rules are `src/sim/testroom.ts`.
+**The test room** (owner's brief of 2026-12-22; built first: "A", archive N77). On the pause screen, bottom right: TEST ROOM opens a list of scenarios, and GO drops a set-up cultivator into one room with a few enemies, to try one thing. What to try is written at the left of the screen. It is a world of its own: nothing in it is saved, your journey is not touched, the enemies come back 3 seconds after the last one falls, and a death starts the room over. Leave through the pause screen (RETURN TO THE TITLE); CONTINUE on the title screen brings your journey back as it was last saved. Six scenarios so far. STRAIN: level 1, an Iron Sword, Twin Daggers, a robe with Fire Blast. PASSIVES: level 5, a dart and a sword with every trait slot filled, and Wind Step boots. SKILLS ON PARTS: level 3, a sword whose parts carry two whole skills (one of them well practised), and a dart with two of three pieces. BIND SETS: level 5, a dart with passives to switch, a sword with three skills, a robe with Fire Blast and Wind Step boots. THE TWO SUMS: level 10, a Grey sword and a Dark Matter sword, a Red robe with Fire Blast, three Rune Golems. ELEMENTS: level 6, a water sword and a fire dart against two imps (fire), a golem (metal), a goblin slinger (water) and a warg (wood). Scenarios are rows in `SCENARIOS` (`src/data/testroom.ts`); the rules are `src/sim/testroom.ts`.
 
 **Test rules** (owner, 2026-12-18: "keep inventory, enemy health, loot rarities"). On the pause screen, bottom right. Click a button to change it. Like the test switches they are never saved: they are off again whenever the game is loaded. Anything switched on is named in pink at the left of the screen while you play.
 
@@ -284,6 +284,30 @@ Might (+20% damage), Swiftness (+20% attack speed), Insight (+15% crit), Life Dr
 - **Sky Piercer** (from Gold, any weapon): shots fly through every enemy and every wall, and deal 50% damage past their first wall. On a melee weapon the swing is as it was, and every swing also fires a small beam through everything for 50% of the swing's damage.
 
 The extra shots cost no qi. **From Radiant up a trait carries a grander name** ("upgraded versions of existing traits but we can rename them for impact"): Might is Titan Might, Swiftness Storm Hands, Insight Heaven's Eye, Life Drain Blood Feast, Fortune Dragon Hoard, Tempered Undying Steel, Deep Well Endless Well, Flowing Qi River of Qi, Piercing Sky Needle, Rebound Wild Echo, Long Reach Sky Reach, Mountain Force World Breaker, Split Shot Parting Heavens, Double Shot Twin Dragons, Sky Piercer World Piercer. Traits are re-rolled at the slot machine (a pull of the traits, above). Table: `TRAITS` and `TRAIT_TUNING` in `src/data/weapons.ts`; rules: `traitsOf`, `rollTrait`, `effectiveStats` in `src/sim/gear.ts`. Every number is a first guess.
+
+### Elements
+
+Built 2026-12-22 on the alpha (step 2 of the owner's brief, piece 1). Every number is a first guess (`src/data/elements.ts`; the rules are in `src/sim/elements.ts`).
+
+- **Five elements, in a ring.** Each overcomes one other: wood breaks earth, earth dams water, water quenches fire, fire melts metal, metal cuts wood.
+- **The lands** (the owner's table): the Demon Lands are fire; the Silk Deeps wood; the Lands of the Dead earth and metal; the Black Spire metal and water; the Sunken Mire water and wood. The overworld has none.
+- **An enemy is one element.** In a land of two, each kind of enemy is one of the two. The Dead: ghouls, bone hounds, plague bearers and skeletons are earth; bone archers, wraiths and death knights are metal. The Spire: living armour, golems and homunculi are metal; apprentices, hexers and alchemists are water. The Mire: slingers, shamans and sappers are water; wargs, crushers and runts are wood. Guardians are one or the other, and **a land's ruler is both.** A small square left of an enemy's name shows its element; a guardian's bar names it. For the first half minute on a floor the line under the map says what the foes are and what they are weak to.
+- **A weapon's part carries one element, or none.** A weapon found in a land carries that land's element on every part; in a land of two, one of the two for the whole weapon. Weapons from the overworld (the shop, the one you start with) have none. A weapon whose parts differ shares its hit out between them, each part counting a third. The weapon's card says so: `Element  WATER`, `Beats  FIRE · weak to EARTH`.
+- **The matchup.** A hit of the element that overcomes the target's does 30% more. A hit of the element the target's own overcomes does 30% less. Anything else does the same as before. The two are equal, so matchups move damage around and add none overall. The number that floats up is the element's colour, with an arrow up or down, and now and then the words WEAK TO WATER or RESISTS METAL.
+- **The effect.** Each element leaves something behind, but only when the elemental damage of that one hit is more than the target's resistance to it (the owner's rule). Resistance is 8% of the target's full health (1.2% for a guardian, whose health is very large); 2.5 times that against the element it resists, and 0.4 times against the element it is weak to. So a fast light weapon marks weak things, and it takes a heavy blow to mark a strong one. The same effect cannot take hold of the same enemy again for 6 seconds.
+
+| Element | Effect | What it does |
+|---|---|---|
+| Fire | BURNING | it burns for 40% of the hit, over 3 seconds |
+| Water | CHILLED | it moves at half speed for 3 seconds |
+| Wood | ROOTED | it cannot move for 1.6 seconds (a guardian: 0.64) |
+| Metal | SUNDERED | it takes 25% more damage for 4 seconds |
+| Earth | STAGGERED | it cannot act for 0.7 seconds (a guardian: 0.28) |
+
+- **Fire Blast is fire.** Fists, kicks, the parry, the other arts and Bone Call's skeletons carry no element yet.
+- **A save from before elements:** each part of a weapon found in a land gets that land's element when the save is loaded.
+- **Not built yet:** elements on robes, boots and forms; what an enemy's element does to you; materials and the forge.
+- The test room's sixth scenario is ELEMENTS.
 
 ### Durability
 

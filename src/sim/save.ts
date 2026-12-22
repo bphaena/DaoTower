@@ -5,6 +5,7 @@
 // you carry, your storage, the shop, where you are. A journey saved inside the tower continues from
 // the start of the floor you were on.
 
+import { isElement, landElement } from './elements';
 import { ARMOR_BASES, ARTS, ROBE_STATS } from '../data/armor';
 import { DIFFICULTIES, SAVE, type DifficultyId } from '../data/balance';
 import { SEGMENTS } from '../data/floors';
@@ -168,6 +169,8 @@ function validGear(g: Gear | null): boolean {
   if (!validRarity(g.rarity) || !validNumber(g.durability) || !validNumber(g.id)) return false;
   // parts: a weapon from before there were parts has none (it reads as all of its own rarity); nonsense is dropped the same way
   if (g.parts !== undefined && !(Array.isArray(g.parts) && g.parts.length > 0 && g.parts.every((q) => q && typeof q === 'object' && typeof q.slot === 'string' && validRarity(q.rarity) && (q.land === null || typeof q.land === 'string')))) delete g.parts;
+  // a part's element: one this game knows, or none. A part saved before there were elements gets its land's (in a land of two, the weapon's id says which)
+  for (const q of g.parts ?? []) { if (q.el !== undefined && q.el !== null && !isElement(q.el)) delete q.el; if (q.el === undefined) { const el = landElement(q.land, g.id); if (el) q.el = el; } }
   // the machine's first version counted pulls on each part; the second counts them on the weapon (its first is free)
   for (const q of (g.parts ?? []) as (Part & { pulls?: number })[]) { if ((q.pulls ?? 0) > 0) g.spun = Math.max(g.spun ?? 0, 1); delete q.pulls; }
   if (g.spun !== undefined && !(validNumber(g.spun) && g.spun >= 0)) delete g.spun;

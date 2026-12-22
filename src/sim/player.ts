@@ -1,5 +1,6 @@
 // One player for one step of time: moving, dashing, parrying, switching weapons, attacking, kicking, using an art.
 
+import { weaponElements } from './elements';
 import { ARMOR_TUNING } from '../data/armor';
 import { DASH, DEBUFFS, DROPS, KILL_REWARD, PARRY, PLAYER, UNARMED, SWORD_CUT } from '../data/balance';
 import { MELEE, WEAPON_BASES } from '../data/weapons';
@@ -130,7 +131,7 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
         p.swingBuf = 0;
         if (m.root) p.rootT = m.root;
         wearDown(w, p, g, st);
-        meleeHit(w, p, { range: st.reach, arc: st.arc, damage: st.damage * levelDamageMult(p) * masteryDamage(p, g), knockback: st.knockback, critBonus: st.critBonus, lifesteal: st.lifesteal, stun: 0, kind: 'weapon' });
+        meleeHit(w, p, { range: st.reach, arc: st.arc, damage: st.damage * levelDamageMult(p) * masteryDamage(p, g), knockback: st.knockback, critBonus: st.critBonus, lifesteal: st.lifesteal, stun: 0, kind: 'weapon', elem: weaponElements(g) });
         cutShots(w, p, g, st);
         if (st.through > 0 && !st.broken) swordBeam(w, p, g, st, st.damage * levelDamageMult(p) * masteryDamage(p, g));
         p.riposteT = st.broken ? 0 : SWORD_CUT.riposteWindow;

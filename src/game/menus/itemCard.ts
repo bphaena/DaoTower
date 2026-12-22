@@ -14,6 +14,9 @@ import { rarCol, type MenuHost } from './host';
 import { playSound } from '../../assets/loader';
 import { bootsArtText, canToggle, gearBase, passiveText, toggleBootsArt, toggleTrait } from '../../sim/passives';
 import { strainCost } from '../../sim/strain';
+import { ELEMENTS } from '../../data/elements';
+import { beatenBy } from '../../data/elements';
+import { elementWords, elementsIn, weaponElements } from '../../sim/elements';
 
 /** A card listing everything about one weapon: how it plays, its numbers and its inscriptions. */
 /** A weapon's parts as small bars of each part's rarity colour, in the order blade, hilt, handle (or core, channel, grip). */
@@ -25,7 +28,7 @@ export function partPips(m: MenuHost, x: number, y: number, g: Gear, w = 14, h =
 const traitLine = (g: Gear, t: Trait): string => `${traitLabel(t)}: ${traitText(t, g.baseId)}`;
 const traitRows = (g: Gear, wd: number): number => gearTraits(g).reduce((s, t) => s + wrapText(traitLine(g, t), (wd - 28) / 6.6).length, 0);
 /** How tall a weapon's card is: its numbers, its traits, and one line for all the empty slots. */
-const gearCardHeight = (g: Gear, bond = false, wd = 320): number => { const n = gearTraits(g).length; return 236 + (g.breakthroughs > 0 ? 17 : 0) + Math.max(1, skillsHeld(g).length) * 17 + (bond ? 17 : 0) + (bond ? n : traitRows(g, wd)) * 15 + (n ? 6 : 0) + (n < gearTraitSlots(g) ? 18 : 0); }; // (yours: one row a trait)
+const gearCardHeight = (g: Gear, bond = false, wd = 320): number => { const n = gearTraits(g).length; const els = elementsIn(weaponElements(g)); return 236 + (els.length ? 17 : 0) + (els.length === 1 ? 17 : 0) + (g.breakthroughs > 0 ? 17 : 0) + Math.max(1, skillsHeld(g).length) * 17 + (bond ? 17 : 0) + (bond ? n : traitRows(g, wd)) * 15 + (n ? 6 : 0) + (n < gearTraitSlots(g) ? 18 : 0); }; // (yours: one row a trait)
 const armorCardHeight = (a: Armor): number => (a.art ? 218 : 166);
 /** How tall itemCard will draw this (so it can be stood on a line). */
 export const cardHeight = (it: Item, wd = 320): number => (isArmor(it) ? armorCardHeight(it) : gearCardHeight(it, false, wd));
@@ -60,11 +63,15 @@ export function gearCard(m: MenuHost, x: number, y: number, wd: number, g: Gear,
     ['Durability', `${Math.round(g.durability)}%`],
   ];
   if (g.breakthroughs > 0) rows.push(['Breakthroughs', `${g.breakthroughs}`]); // (only a weapon from before the slot machine has any)
+  // its element, from its parts (src/sim/elements.ts); a weapon of one element also says what that beats and what beats it
+  const shares = weaponElements(g), els = elementsIn(shares), tints: Record<number, string> = {};
+  if (els.length) { tints[rows.length] = css(ELEMENTS[els[0]].color); rows.push(['Element', elementWords(shares)]); }
+  if (els.length === 1) { tints[rows.length] = '#c8b8e0'; rows.push(['Beats', `${ELEMENTS[ELEMENTS[els[0]].beats].name} · weak to ${ELEMENTS[beatenBy(els[0])].name}`]); }
   // what it costs to use, and what its passives hold your strain at (src/sim/passives.ts)
   const hold = gearBase(g), cost = strainCost(m.me, `basic:${g.baseId}`, g);
   rows.push(['Strain', `${cost.toFixed(1)} a ${st.melee ? 'swing' : 'shot'}${hold > 0 ? `  ·  ${hold.toFixed(1)} held` : ''}`]);
   // the skills its parts carry: whole, weaker (two of three pieces), or only pieces so far (src/sim/partskills.ts)
-  const held = skillsHeld(g), tints: Record<number, string> = {};
+  const held = skillsHeld(g);
   held.forEach((s, i) => {
     const d = SKILLS[s.id], name = d.name.length > 16 ? d.short ?? d.name : d.name;
     tints[rows.length] = s.state === 'whole' ? '#ffd23e' : s.state === 'weak' ? '#c8e8d0' : '#8a7aa0';

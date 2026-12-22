@@ -22,6 +22,7 @@ import { resetEnemy, separateEnemies, stepEnemy } from './enemies';
 import { refreshMaxHp } from './gear';
 import { stepPickups, stepProps } from './interact';
 import { stepBlood } from './forms';
+import { stepElements } from './elements';
 import { stepTrials } from './trials';
 import { dropPack } from './inventory';
 import { tileAtWorld, tileHeight } from './map';
@@ -55,6 +56,7 @@ export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): voi
   stepShockwaves(w, dt);
   stepZones(w, dt);
   stepBlood(w, dt);
+  stepElements(w, dt);
   stepBeams(w, dt);
   stepPickups(w, dt);
   stepProps(w, dt);
@@ -146,6 +148,7 @@ export { affAlong, affinityLevel, masteryDamage, ownAffinity, practise, profAlon
 export { cleanPartSkill, ownSkill, rollFoundSkills, rollReelSkill, skillFits, skillPieces, skillPool, skillsHeld, volleyCount, weaponSkills, type WeaponSkill } from './partskills';
 export { gainPractice, practiceAlong, practiceLevel, practised, restOf } from './practice';
 export { abilityMult, artPower, bodyGrowth, focusShare, skillMult, sumOf, type Sum } from './sums';
+export { landElementLine, elementLine, elementMult, elementWords, elementsIn, enemyElementWords, enemyElements, isElement, landElement, mainElement, matchup, resistOf, weaponElements, type ElemShares } from './elements';
 export { applyBinds, bindSet, boundTo, cleanBinds, freshBinds, toggleBind, keyOf, setBind, slotOf, swapSet, toggles } from './binds';
 export { useSkill } from './skills';
 export { baseStrain, nextPush, restStrain, strainCost, strainWarning, tolerance, wouldStrain } from './strain';

@@ -31,6 +31,7 @@ import { FORMS } from '../data/blood';
 import { BINDS, SKILL_TABLE, STRAIN } from '../data/skilltable';
 import { baseStrain, nextPush, strainWarning, tolerance } from '../sim/strain';
 import { scenarioOf } from '../sim/testroom';
+import { enemyElementWords, landElementLine } from '../sim/elements';
 import { drawHealerMenu, drawShopMenu, drawSmithMenu, drawStorageMenu, drawTowerMenu } from './menus/townMenus';
 
 /** What the HUD needs from the scene, besides what every menu needs. */
@@ -167,6 +168,7 @@ export function drawHud(m: HudHost, time: number, dt: number) {
     const line = here ? `${here.name}: ${areaHint(w, here)}`
       : f.keys > 0 ? 'You hold the VAULT KEY. The vault is marked on your map'
       : f.time < 14 && twist ? twist
+      : f.time < 28 && landElementLine(f.def.theme) ? landElementLine(f.def.theme)
       : `Areas cleared: ${cleared} of ${questAreas(f).length}`;
     u.text(W - 24, 74, line, 12, here?.state === 'cleared' ? '#35d455' : f.keys > 0 && !here ? '#ffffff' : light ? '#3a3a5a' : '#c8c0e0', 1, 0);
   }
@@ -238,7 +240,8 @@ export function drawHud(m: HudHost, time: number, dt: number) {
   if (boss) {
     const def = ENEMIES[boss.type];
     u.bar(340, 84, 600, 14, boss.hp / boss.maxHp, def.color);
-    u.text(640, 102, def.name + (boss.stunT > 0 ? '  — STUNNED' : boss.phase === 2 ? '  — ENRAGED' : ''), 16, boss.stunT > 0 ? '#8ad8ff' : '#ffffff', 0.5, 0);
+    const bossEl = enemyElementWords(boss.type);
+    u.text(640, 102, def.name + (bossEl ? `  ·  ${bossEl}` : '') + (boss.stunT > 0 ? '  — STUNNED' : boss.phase === 2 ? '  — ENRAGED' : ''), 16, boss.stunT > 0 ? '#8ad8ff' : '#ffffff', 0.5, 0);
   }
 
   // what E would do here, and the card of a weapon, a robe or boots you are standing on (drawn with the prompt, below)

@@ -3,6 +3,7 @@
 // enemies that come back, in a throwaway world: nothing in it is saved and the journey in progress is not touched.
 // Every piece of the work adds a scenario here. The rules are in src/sim/testroom.ts.
 
+import type { Element } from './elements';
 import type { FloorDef } from './floors';
 
 export const TEST_FLOOR: FloorDef = {
@@ -11,7 +12,7 @@ export const TEST_FLOOR: FloorDef = {
 };
 
 /** traits: one for each trait slot, part by part. skills: what each part's skill place holds: a skill's id for a piece of it, the id with "!" for the whole skill, null for nothing (said nothing: the kind's own skill, in three pieces). */
-export interface ScenarioWeapon { base: string; rarity: number; traits?: string[]; skills?: (string | null)[] }
+export interface ScenarioWeapon { base: string; rarity: number; traits?: string[]; skills?: (string | null)[]; els?: Element[] } // els: the element of each part, in order (one: all of them)
 
 export interface ScenarioDef {
   id: string;
@@ -124,5 +125,24 @@ export const SCENARIOS: ScenarioDef[] = [
     prof: 1,
     enemies: [{ type: 'golem', n: 3 }],
     enemyLevel: 12, again: 3,
+  },
+  {
+    id: 'elements', name: 'ELEMENTS',
+    blurb: 'A WATER sword and a FIRE dart against fire imps, a metal golem, a water goblin and a wood warg. Level 6.',
+    lines: [
+      'Water sword on the red imps: WEAK! and chilled',
+      'Q: the fire dart. On the golem: melts METAL',
+      'Fire on the goblin (WATER): RESIST',
+      'A hard enough hit leaves its effect behind',
+      'ESC, YOUR GEAR: each weapon names its element',
+      'The small squares by a foe are its element',
+    ],
+    level: 6,
+    weapon: { base: 'sword', rarity: 3, els: ['water'] },
+    offhand: { base: 'dart', rarity: 3, els: ['fire'] },
+    robe: { base: 'daoist', rarity: 2, art: 'fire' }, boots: null,
+    prof: 1,
+    enemies: [{ type: 'imp', n: 2 }, { type: 'golem', n: 1 }, { type: 'slinger', n: 1 }, { type: 'warg', n: 1 }],
+    enemyLevel: 6, again: 4,
   },
 ];

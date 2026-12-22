@@ -978,6 +978,28 @@ try {
     await page.mouse.move(rowAt('kick').x, rowAt('kick').y); await sleep(250); await shot('pause-sums-kick-dark-matter');
     check(await page.evaluate('(() => { const p = window.__dst.world().players[0]; return p.weapon.rarity === 7; })()'), 'Q should put the Dark Matter sword in hand');
     await key('Tab', 300);
+    // the sixth scenario, ELEMENTS: a water sword and a fire dart. A matchup moves the damage, and a hard enough hit leaves its effect behind
+    await page.evaluate("window.__dst.testRoom('elements')"); await sleep(1500);
+    const elems = "(() => { const w = window.__dst.world(), p = w.players[0]; return [p.weapon.parts.map((q) => q.el).join(), p.offhand.parts.map((q) => q.el).join(), w.enemies.length]; })()";
+    check(JSON.stringify(await page.evaluate(elems)) === '["water,water,water","fire,fire,fire",5]', 'The elements scenario should give a water sword, a fire dart and five foes: ' + JSON.stringify(await page.evaluate(elems)));
+    await god(); await shot('elements-room');
+    // the golem (METAL) in front of you, the rest out of the way: a cut of the water sword chills it
+    const lineUp = (type, dy) => page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0]; let put = false; for (const e of w.enemies) { if (e.dead) continue; e.cd = 99; e.cd2 = 99; if (e.type === '${type}' && !put) { put = true; e.x = p.x; e.y = p.y - ${dy}; e.kx = 0; e.ky = 0; e.elCd = {}; } else { e.x = p.x + 500; e.y = p.y + 300; } } p.strain = 0; p.fireCd = 0; })()`);
+    await page.mouse.move(640, 120); await sleep(150);
+    await lineUp('golem', 64);
+    await page.mouse.down(); await sleep(90); await page.mouse.up(); await sleep(300); await shot('elements-water-chills');
+    check(await world((w) => { const g = w.enemies.find((e) => e.type === 'golem'); return g.hp < g.maxHp && g.chillT > 0; }), 'A cut of the water sword should hurt the golem and chill it: ' + await world((w) => { const g = w.enemies.find((e) => e.type === 'golem'); return JSON.stringify([g.hp, g.maxHp, g.chillT, w.players[0].weapon.baseId]); }));
+    // an imp (FIRE): water quenches it
+    await sleep(500); await lineUp('imp', 60);
+    const impHp = await world((w) => w.enemies.filter((e) => e.type === 'imp' && !e.dead).reduce((n, e) => n + e.hp, 0));
+    await page.mouse.down(); await sleep(90); await page.mouse.up(); await sleep(250); await shot('elements-weak-to-water');
+    check((await world((w) => w.enemies.filter((e) => e.type === 'imp' && !e.dead).reduce((n, e) => n + e.hp, 0))) < impHp, 'A cut of the water sword should hurt the imp');
+    // the fire dart: it melts METAL, and sets the golem alight
+    await key('q', 700); await lineUp('golem', 120);
+    await page.mouse.down(); await sleep(700); await page.mouse.up(); await sleep(150); await shot('elements-fire-burns');
+    check(await world((w) => { const g = w.enemies.find((e) => e.type === 'golem'); return g.dead || g.burnT > 0; }), 'Shots of the fire dart should set the golem alight');
+    // the pause screen: each weapon's card names its element
+    await key('Tab', 400); await shot('pause-elements-gear'); await key('Tab', 300);
     // out through the pause screen: the title, and the journey as it was left
     await world((w) => { const p = w.players[0]; p.stunT = 0; p.stunKind = null; p.strain = 0; });
     await key('Tab'); await shot('test-room-pause');

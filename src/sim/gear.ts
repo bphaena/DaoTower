@@ -1,6 +1,8 @@
 // Gear: weapons made of parts, each with a rarity, stat "lines" and trait slots; robes and boots, and the refining
 // furnace that re-rolls those two. (Weapons are re-rolled at the slot machine: src/sim/machine.ts.)
 
+import type { Element } from '../data/elements';
+import { landElement } from './elements';
 import { RARITIES, RARITY_MAX } from '../data/rarities';
 import { bloodHealth } from './blood';
 import { PASSIVES } from '../data/skilltable';
@@ -23,7 +25,7 @@ export function traitPool(baseId: string): string[] {
 /** The kinds of part a weapon of this kind is made of. */
 export const partSlots = (baseId: string) => PART_SLOTS[isMelee(baseId) ? 'melee' : 'ranged'];
 /** A fresh set of parts, all of one rarity. */
-export const makeParts = (baseId: string, rarity: number, land: string | null = null): Part[] => partSlots(baseId).map((s) => ({ slot: s.slot, rarity, land, traits: emptySlots(rarity) }));
+export const makeParts = (baseId: string, rarity: number, land: string | null = null, el: Element | null = null): Part[] => partSlots(baseId).map((s) => ({ slot: s.slot, rarity, land, ...(el ? { el } : {}), traits: emptySlots(rarity) }));
 
 // ------------------------------------------------------------------ traits: on parts, each with a tier of its own
 /** How many trait slots a part of this tier has ("Only heavenly and above parts can have 2 or more trait slots"). */
@@ -117,7 +119,9 @@ export const overallRarity = (parts: Part[]): number => (parts.length ? Math.rou
 /** A found weapon: every part rolls its own rarity ("a grey handle blue hilt and red blade"). `land` = where it was found. */
 export function rollGear(id: number, rng: Rng, luck = 1, cap = RARITY_MAX, land: string | null = null): Gear {
   const base = rng.weighted(Object.values(WEAPON_BASES), (b) => b.dropWeight);
-  const parts: Part[] = partSlots(base.id).map((s) => ({ slot: s.slot, rarity: rollRarity(rng, luck, cap), land }));
+  // its element is its land's; in a land of two, one of them for the whole weapon (its id says which, so no dice are thrown for it)
+  const el = landElement(land, id);
+  const parts: Part[] = partSlots(base.id).map((s) => ({ slot: s.slot, rarity: rollRarity(rng, luck, cap), land, ...(el ? { el } : {}) }));
   return makeGear(id, base.id, overallRarity(parts), rng, parts);
 }
 

@@ -38,6 +38,8 @@ import { LAND_FRUIT } from '../data/resources';
 import { BELT, BUFFS, THINGS, USES } from '../data/recipes';
 import { BLOOD, FORMS, FORM_POWER } from '../data/blood';
 import { STRAIN } from '../data/skilltable';
+import { EFFECTS, ELEMENTS } from '../data/elements';
+import { enemyElements } from '../sim/elements';
 
 interface View { spr: Img; shadow?: Img; glow?: Img; gun?: Img; extra?: Img }
 type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean; art: boolean; belt: number; form: boolean; skill: number; slot: number; swapSet: boolean };
@@ -365,7 +367,14 @@ export class GameScene extends Phaser.Scene {
           this.float(ev.x, ev.y - 40, `-${ev.amount}`, '#ff5a5a', 22);
           playSound(this, 'hurt'); cam.shake(160, 0.008); cam.flash(120, 255, 40, 40);
         } else {
-          this.float(ev.x, ev.y, ev.crit ? `${ev.amount}!` : `${ev.amount}`, ev.crit ? '#ffe14a' : '#ffffff', ev.crit ? 22 : 16);
+          // a hit that carries an element is its colour; an arrow says the matchup moved it up or down
+          const elc = ev.el ? css(ELEMENTS[ev.el].color) : '#ffffff';
+          this.float(ev.x, ev.y, `${ev.amount}${ev.crit ? '!' : ''}${ev.match === 1 ? ' ▲' : ev.match === -1 ? ' ▼' : ''}`, ev.crit ? '#ffe14a' : elc, ev.crit ? 22 : 16);
+          // ...and now and then it is said in words (not on every hit: a fast weapon would bury the screen)
+          if (ev.match && ev.el && this.time.now > this.matchSaidAt + 1500) {
+            this.matchSaidAt = this.time.now;
+            this.float(ev.x, ev.y - 24, ev.match > 0 ? `WEAK TO ${ELEMENTS[ev.el].name}` : `RESISTS ${ELEMENTS[ev.el].name}`, elc, 13, 1000);
+          }
           playSound(this, 'hit');
         }
         break;
@@ -432,6 +441,7 @@ export class GameScene extends Phaser.Scene {
         break;
       case 'riposte': playSound(this, 'parry'); this.burst(ev.x, ev.y - 10, 0xffe14a, 12, 260); this.float(ev.x, ev.y - 50, 'RIPOSTE!', '#ffe14a', 20, 900); cam.shake(120, 0.006); break;
       case 'cut': playSound(this, 'parry'); this.burst(ev.x, ev.y, 0xffffff, 5, 160); break;
+      case 'element': this.float(ev.x, ev.y - 54, EFFECTS[ev.effect].name, css(ELEMENTS[ev.el].color), 15, 1100); break; // an element's effect took hold
       case 'text': this.float(ev.x, ev.y, ev.text, css(ev.color), 20, 1400); break;
       case 'sound': playSound(this, ev.name); break;
       case 'shockwave': playSound(this, 'shockwave'); cam.shake(250, 0.012); break;
@@ -536,6 +546,7 @@ export class GameScene extends Phaser.Scene {
   /** A big message across the screen for a few seconds, and a line under it. */
   say(text: string, sub: string, color: string, seconds: number) { this.banner = { text, sub, t: seconds, color }; }
 
+  private matchSaidAt = 0; // when a matchup was last said in words over a hit
   private float(x: number, y: number, text: string, color: string, size: number, ms = 700) {
     const t = this.add.text(x + Phaser.Math.Between(-8, 8), y, text, { fontFamily: FONT, fontSize: `${size}px`, fontStyle: 'bold', color, stroke: '#0b0710', strokeThickness: 4 }).setOrigin(0.5).setDepth(95000);
     this.tweens.add({ targets: t, y: y - 46, alpha: 0, duration: ms, ease: 'Cubic.out', onComplete: () => t.destroy() });
@@ -781,7 +792,7 @@ export class GameScene extends Phaser.Scene {
       else {
         v.spr.setAlpha(e.state === 'blink' ? 0.15 + Math.abs(Math.sin(time / 30)) * 0.3 : e.bossRoom && !this.world.floor.bossAwake ? 0.85 : 1);
         this.flash(v.spr, e.hurtT > 0 || (e.state === 'morph' && Math.floor(time / 60) % 2 === 0),
-          frozen ? 0x6ac8ff : e.stunT > 0 ? 0x8ad8ff : cantParry ? 0xd08aff : winding ? 0xffb0b0 : e.state === 'dazed' ? 0x9a9aff : e.buffT > 0 && def.behavior === 'swarmer' ? 0xffe0a0 : 0xffffff);
+          frozen ? 0x6ac8ff : e.stunT > 0 ? 0x8ad8ff : cantParry ? 0xd08aff : winding ? 0xffb0b0 : (e.rootT ?? 0) > 0 ? 0x8ae86a : (e.chillT ?? 0) > 0 ? 0x8ac8ff : (e.dazeT ?? 0) > 0 ? 0xe0b870 : (e.sunderT ?? 0) > 0 ? 0xb8b8c8 : e.state === 'dazed' ? 0x9a9aff : e.buffT > 0 && def.behavior === 'swarmer' ? 0xffe0a0 : 0xffffff);
       }
       v.shadow!.setPosition(e.x, e.y + 7).setScale(sc);
       if ((e.state === 'dart' || e.state === 'slash') && Math.floor(time / 16) % 2 === 0) {
@@ -801,7 +812,13 @@ export class GameScene extends Phaser.Scene {
       else if (winding) this.wui.text(e.x, top + 4, '!', 30, '#ff3b3b', 0.5, 1);
       else if (e.state === 'dazed') this.wui.text(e.x, top + 2, '@_@', 14, '#9a9aff', 0.5, 1);
       if (!def.boss) {
-        this.wui.text(e.x, top - (winding || e.stunT > 0 || frozen ? 24 : 2), e.champion ? `★ CHAMPION ${def.name} Lv${e.level} ★` : `${def.name} Lv${e.level}`, e.champion ? 13 : 11, e.champion ? '#ffd23e' : '#d8c8f0', 0.5, 1);
+        const label = e.champion ? `★ CHAMPION ${def.name} Lv${e.level} ★` : `${def.name} Lv${e.level}`, size = e.champion ? 13 : 11, ly = top - (winding || e.stunT > 0 || frozen ? 24 : 2);
+        this.wui.text(e.x, ly, label, size, e.champion ? '#ffd23e' : '#d8c8f0', 0.5, 1);
+        // what it is: a small square for each of its elements, just left of its name
+        enemyElements(e.type).forEach((el, i) => {
+          const dx = e.x - label.length * size * 0.3 - 16 - i * 13, dy = ly - size - 1;
+          this.wui.rect(dx - 2, dy - 2, 13, 13, 0x0b0710); this.wui.rect(dx, dy, 9, 9, ELEMENTS[el].color);
+        });
         if (e.champion) this.wui.bar(e.x - 36, e.y + 14, 72, 6, e.hp / e.maxHp, 0xffd23e);
         else if (e.hp < e.maxHp) this.wui.bar(e.x - 20, e.y + 14, 40, 4, e.hp / e.maxHp, 0xff3b3b);
       }

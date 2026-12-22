@@ -341,8 +341,9 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <!-- ================================================================ -->
 <section id="new">
 <h2 class="t"><span class="n">02</span>New on the beta</h2>
-<p>The main game is version 2.1. The beta has everything below on top of it, newest first. The first five are what most needs playing.</p>
+<p>The main game is version 2.5. The beta has everything below on top of it, newest first. The first six are what most needs playing.</p>
 <ul>
+  <li><strong>Elements (on the alpha link only so far).</strong> Weapons and enemies have one of five elements. The right element does more, the wrong one less, and a hard enough hit burns, chills, roots, sunders or staggers. See <a href="#elements">Elements</a>.</li>
   <li><strong>Strain.</strong> Everything you do now fills a strain bar beside your health, and you can push past its end, at a price. The daggers' stamina bar is gone. Traits are passives now, and each costs strain. There is a test room to try it in. See <a href="#strain">Strain</a>, <a href="#passives">Passives</a> and <a href="#tools">Tester's tools</a>.</li>
   <li><strong>Skills on parts, and practice.</strong> A weapon's parts carry its skills, with no proficiency needed, and some weapons carry two. Every skill rests less the more you use it. See <a href="#skills">Skills on parts</a> and <a href="#practice">Practice</a>.</li>
   <li><strong>Bind slots.</strong> <kbd>X</kbd>, <kbd>C</kbd>, <kbd>V</kbd> and <kbd>G</kbd> hold what you choose, in two sets swapped with <kbd>T</kbd>. See <a href="#binds">Bind slots</a>.</li>
@@ -582,6 +583,23 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <figure>
   <span class="shot"><img src="img/sums.png" width="1280" height="720" alt="The pause screen's SKILLS tab with the kick's row pointed at, and a line under the list saying where its power comes from." loading="lazy"></span>
   <figcaption>The kick at level 10 with the Dark Matter sword in hand: your body, and half again from the weapon.</figcaption>
+</figure>
+
+<h3 id="elements">Elements <span class="tag">NEW</span></h3>
+<p>New on 22 December, on the alpha link only. There are five elements, and each one beats one other.</p>
+<ul>
+  <li><strong>The ring.</strong> Water beats fire. Fire beats metal. Metal beats wood. Wood beats earth. Earth beats water.</li>
+  <li><strong>Each land has its own.</strong> The Demon Lands are fire. The Silk Deeps are wood. The Lands of the Dead are earth and metal. The Black Spire is metal and water. The Sunken Mire is water and wood.</li>
+  <li><strong>An enemy is one element.</strong> A small coloured square left of its name shows which. In a land of two, some enemies are one and some the other. A land's ruler is both.</li>
+  <li><strong>A weapon found in a land carries that land's element.</strong> Its card names it and says what it beats and what it is weak to. Weapons from the overworld have none.</li>
+  <li><strong>The right element does 30% more, the wrong one 30% less.</strong> The damage number is the element's colour, with an arrow up or down.</li>
+  <li><strong>A hard enough hit leaves its mark.</strong> Fire burns. Water chills: half speed. Wood roots: it cannot move. Metal sunders: it takes more damage. Earth staggers: it cannot act. The hit must be big beside the enemy's health, so strong enemies and guardians shrug most of them off.</li>
+  <li><strong>Fire Blast is fire.</strong></li>
+  <li><strong>Not built yet:</strong> elements on robes and boots, and what an enemy's element does to you.</li>
+</ul>
+<figure>
+  <span class="shot"><img src="img/elements.png" width="1280" height="720" alt="The test room: a golem with an orange glow, the words WEAK TO FIRE over it and an orange damage number with an arrow." loading="lazy"></span>
+  <figcaption>The test room's ELEMENTS scene. The fire dart melts the metal golem and has set it alight.</figcaption>
 </figure>
 
 <h3 id="practice">Practice <span class="tag">NEW</span></h3>
@@ -891,7 +909,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Nothing in it is saved</strong>, and your journey is not touched. If you were partway up a floor, you will carry on from the start of that floor, as when you return to the title.</li>
   <li><strong>To leave:</strong> pause, <span class="ui">RETURN TO THE TITLE</span>, then <span class="ui">CONTINUE</span>.</li>
   <li><strong>Dying there</strong> starts the room over.</li>
-  <li><strong>Five scenes so far.</strong> STRAIN: a sword, daggers and a robe with Fire Blast, at level 1. PASSIVES: a dart and a sword full of traits, and boots with a second dash. SKILLS ON PARTS: a sword with two whole skills, and a dart with two of three pieces. BIND SETS: passives to swap with <kbd>T</kbd>, and a sword with three skills. THE TWO SUMS: a Grey sword and a Dark Matter sword to kick through.</li>
+  <li><strong>Six scenes so far.</strong> STRAIN: a sword, daggers and a robe with Fire Blast, at level 1. PASSIVES: a dart and a sword full of traits, and boots with a second dash. SKILLS ON PARTS: a sword with two whole skills, and a dart with two of three pieces. BIND SETS: passives to swap with <kbd>T</kbd>, and a sword with three skills. THE TWO SUMS: a Grey sword and a Dark Matter sword to kick through. ELEMENTS (alpha only): a water sword and a fire dart against foes of four elements.</li>
 </ul>
 
 <h3>World seeds</h3>
@@ -926,6 +944,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><label><input type="checkbox" data-id="skillreel"><span>At the slot machine, free a skill reel and pull with <kbd>G</kbd>. Did you understand what came up?</span></label></li>
   <li><label><input type="checkbox" data-id="binds"><span>In the test room's BIND SETS scene, press <kbd>T</kbd> a few times and watch the strain bar. Then give the sword's third skill a key on the SKILLS tab. Was it clear?</span></label></li>
   <li><label><input type="checkbox" data-id="sums"><span>In the test room's THE TWO SUMS scene, kick a golem, press <kbd>Q</kbd> for the other sword and kick again. Did the kick feel different? Should it?</span></label></li>
+  <li><label><input type="checkbox" data-id="elements"><span>On the alpha: in the test room's ELEMENTS scene, cut the red imps with the water sword, then press <kbd>Q</kbd> and shoot the golem. Could you tell what was strong against what?</span></label></li>
   <li><label><input type="checkbox" data-id="practice"><span>Dash until the game says DASH: PRACTICE 2. Is a practice level a thing you would chase?</span></label></li>
   <li><label><input type="checkbox" data-id="aware"><span>Stand still and hold <kbd>Z</kbd>.</span></label></li>
   <li><label><input type="checkbox" data-id="blood"><span>Drink a land's whole set of blood and transform with <kbd>V</kbd>.</span></label></li>

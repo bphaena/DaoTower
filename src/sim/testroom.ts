@@ -34,6 +34,8 @@ function dress(w: World, p: Player, sc: ScenarioDef): void {
     for (const q of g.parts ?? []) { const ts = traitsOf(q); for (let s = 0; s < ts.length; s++) { const id = d.traits?.[i++]; ts[s] = id ? { id, tier: q.rarity } : null; } traitsOf(q); }
     // what its skill places hold, if the scenario says ("sword" a piece, "sword!" the whole skill)
     if (d.skills) (g.parts ?? []).forEach((q, k) => { const s = d.skills![k]; q.skill = s ? (s.endsWith('!') ? { id: s.slice(0, -1), whole: true } : { id: s }) : null; });
+    // the element of each part, if the scenario says (one: all of them)
+    if (d.els?.length) (g.parts ?? []).forEach((q, k) => { q.el = d.els![Math.min(k, d.els!.length - 1)]; });
     return g;
   };
   p.weapon = arm(sc.weapon);

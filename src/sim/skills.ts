@@ -2,6 +2,7 @@
 // or a whole one, and two matching pieces give a weaker version of some. What each skill is lives in
 // src/data/mastery.ts (SKILLS). Its rest shortens with practice (src/sim/practice.ts).
 
+import { weaponElements } from './elements';
 import { MASTERY, SKILLS } from '../data/mastery';
 import { DASH } from '../data/balance';
 import { WEAPON_BASES } from '../data/weapons';
@@ -29,7 +30,7 @@ export function useSkill(w: World, p: Player, n = 1): void {
   if (s.strike) {
     const k = s.strike;
     wearDown(w, p, g, st);
-    meleeHit(w, p, { range: st.reach * k.range, arc: k.arc ?? st.arc, damage: damage * k.damage * share, knockback: st.knockback * k.knockback, critBonus: st.critBonus, lifesteal: st.lifesteal, stun: have.weak ? 0 : k.stun, kind: 'weapon' });
+    meleeHit(w, p, { range: st.reach * k.range, arc: k.arc ?? st.arc, damage: damage * k.damage * share, knockback: st.knockback * k.knockback, critBonus: st.critBonus, lifesteal: st.lifesteal, stun: have.weak ? 0 : k.stun, kind: 'weapon', elem: weaponElements(g) });
     p.rootT = 0; p.fireCd = Math.max(p.fireCd, 0.25);
     if (k.lunge > 0) { p.dashX = Math.cos(p.aim); p.dashY = Math.sin(p.aim); p.dashT = k.lunge; p.invuln = Math.max(p.invuln, Math.min(DASH.invuln, k.lunge)); }
     return;
@@ -44,7 +45,7 @@ export function useSkill(w: World, p: Player, n = 1): void {
     for (let i = 0; i < count; i++) {
       const a = p.aim + (count === 1 ? 0 : all ? (i / count) * Math.PI * 2 : (i / (count - 1) - 0.5) * v.spread);
       spawnProjectile(w, {
-        kind, look: base.shot, spin: !!base.explode || !!base.bounces, fromPlayer: true, ownerId: p.id, gearId: g.id, x: mx, y: my,
+        kind, look: base.shot, spin: !!base.explode || !!base.bounces, fromPlayer: true, ownerId: p.id, gearId: g.id, elem: weaponElements(g), x: mx, y: my,
         vx: Math.cos(a) * st.bulletSpeed, vy: Math.sin(a) * st.bulletSpeed,
         damage: damage * v.damage, radius: st.bulletRadius, life: st.range, pierce: v.pierce ?? st.pierce, bounces: st.bounces,
         knockback: st.knockback, explode: st.explodeRadius, charged: !!v.full, critBonus: st.critBonus, lifesteal: st.lifesteal,

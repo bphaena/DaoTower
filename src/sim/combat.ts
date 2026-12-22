@@ -12,6 +12,7 @@ import { artPower } from './sums';
 import { bloodKnockback, bloodMelee, bloodPierce, shotCost } from './blood';
 import { tryCounter } from './enemies';
 import { restOf } from './practice';
+import { weaponElements, type ElemShares } from './elements';
 import { effectiveStats, type EffectiveStats } from './gear';
 import { inBossRoom, tileAtWorld, tileHeight } from './map';
 import { T_SOLID, type Gear, type Player, type Projectile, type World } from './types';
@@ -31,7 +32,7 @@ export function useArt(w: World, p: Player, id: string): void {
     }
   } else if (id === 'fire') {
     const dmg = (art.damage ?? 0) * artPower(p); // an ability: the robe's own, and a share of the body
-    for (const e of w.enemies) if (!e.dead && dist(p.x, p.y, e.x, e.y) <= r + enemyRadius(e) && !wallBetween(w.floor, p.x, p.y, e.x, e.y)) hurtEnemy(w, e, dmg, p);
+    for (const e of w.enemies) if (!e.dead && dist(p.x, p.y, e.x, e.y) <= r + enemyRadius(e) && !wallBetween(w.floor, p.x, p.y, e.x, e.y)) hurtEnemy(w, e, dmg, p, 0, p, { fire: 1 }); // Fire Blast is fire
   } else if (id === 'summon') {
     const n = art.count ?? 3;
     for (let i = 0; i < n; i++) {
@@ -86,7 +87,7 @@ export function angleDiff(a: number, b: number): number {
   return Math.abs(d);
 }
 
-export interface Swing { range: number; arc: number; damage: number; knockback: number; critBonus: number; lifesteal: number; stun: number; kind: 'weapon' | 'punch' | 'kick' }
+export interface Swing { range: number; arc: number; damage: number; knockback: number; critBonus: number; lifesteal: number; stun: number; kind: 'weapon' | 'punch' | 'kick'; elem?: ElemShares } // elem: how the hit is shared out between elements (a weapon's; fists have none)
 
 import { gearOf, masteryDamage, practise } from './mastery';
 import { spike } from './strain';
@@ -105,7 +106,7 @@ export function meleeHit(w: World, p: Player, s: Swing): void {
     if (wallBetween(w.floor, p.x, p.y, e.x, e.y)) continue;
     if (tryCounter(w, e, p, false)) continue;
     const def = ENEMIES[e.type];
-    const dealt = hurtEnemy(w, e, s.damage, p, s.critBonus);
+    const dealt = hurtEnemy(w, e, s.damage, p, s.critBonus, p, s.elem);
     if (dealt > 0 && s.kind === 'weapon' && p.weapon) { practise(w, p, p.weapon, e.dead); if (critLanded()) spike(w, p, p.weapon, 'insight'); }
     if (dealt > 0 && s.lifesteal > 0) { healPlayer(p, s.lifesteal); if (s.kind === 'weapon') spike(w, p, p.weapon, 'lifesteal'); }
     if (!def.boss && dealt > 0) {
@@ -151,9 +152,10 @@ export function fireShot(w: World, p: Player, g: Gear, st: EffectiveStats, mult:
   if (base.bloom) p.bloom = Math.min(base.bloom.max, p.bloom + base.bloom.perShot);
   const kind: Projectile['kind'] = base.explode ? 'shell' : base.charge ? 'beam' : 'bolt';
   const damage = st.damage * mult * levelDamageMult(p) * masteryDamage(p, g);
+  const elem = weaponElements(g);
   // sky piercer: the shot flies through every enemy and every wall (so it never bounces)
   const shot = (a: number, speed: number, share: number, ox = 0, oy = 0) => spawnProjectile(w, {
-    kind, look: base.shot, spin: !!base.explode || !!base.bounces, fromPlayer: true, ownerId: p.id, gearId: g.id, x: mx + ox, y: my + oy,
+    kind, look: base.shot, spin: !!base.explode || !!base.bounces, fromPlayer: true, ownerId: p.id, gearId: g.id, elem, x: mx + ox, y: my + oy,
     vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
     damage: damage * share, radius: st.bulletRadius, life: st.range, pierce: st.through > 0 ? 99 : st.pierce + bloodPierce(p), bounces: st.through > 0 ? 0 : st.bounces, through: st.through,
     knockback: st.knockback, explode: st.explodeRadius, charged: full, critBonus: st.critBonus, lifesteal: st.lifesteal,
@@ -173,7 +175,7 @@ export function fireShot(w: World, p: Player, g: Gear, st: EffectiveStats, mult:
 export function swordBeam(w: World, p: Player, g: Gear, st: EffectiveStats, damage: number): void {
   const b = TRAIT_TUNING.beam, cx = Math.cos(p.aim), cy = Math.sin(p.aim);
   spawnProjectile(w, {
-    kind: 'beam', look: b.look, spin: false, fromPlayer: true, ownerId: p.id, gearId: g.id, x: p.x + cx * 18, y: p.y + cy * 18,
+    kind: 'beam', look: b.look, spin: false, fromPlayer: true, ownerId: p.id, gearId: g.id, elem: weaponElements(g), x: p.x + cx * 18, y: p.y + cy * 18,
     vx: cx * b.speed, vy: cy * b.speed, damage: damage * st.through * bloodMelee(p), radius: b.radius, life: b.life, pierce: 99, through: 1, critBonus: st.critBonus,
   });
 }
@@ -250,7 +252,7 @@ export function stepProjectiles(w: World, dt: number): void {
         if (dist(pr.x, pr.y, e.x, e.y - 6) > pr.radius + enemyRadius(e) + 4) continue;
         if (tryCounter(w, e, owner, pr.charged)) { pr.dead = true; break; }
         if (pr.explode > 0) { endProjectile(w, pr, pr.x, pr.y); break; }
-        const dealt = hurtEnemy(w, e, pr.damage, owner, pr.parried ? 0 : pr.critBonus);
+        const dealt = hurtEnemy(w, e, pr.damage, owner, pr.parried ? 0 : pr.critBonus, owner, pr.parried ? undefined : pr.elem);
         const from = owner && dealt > 0 ? gearOf(owner, pr.gearId) : undefined;
         if (from) { practise(w, owner!, from, e.dead); if (critLanded() && !pr.parried) spike(w, owner!, from, 'insight'); }
         if (owner && dealt > 0 && pr.lifesteal > 0 && !pr.parried) { healPlayer(owner, pr.lifesteal); spike(w, owner, from, 'lifesteal'); }

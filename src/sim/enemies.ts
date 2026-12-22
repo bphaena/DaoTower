@@ -1,6 +1,7 @@
 // Enemy and guardian behaviour. Ten behaviours, each visibly different; every enemy type in
 // src/data/enemies.ts picks one of them and brings its own numbers, shots, colour and lines.
 
+import { clearElements, elementSpeed, weaponElements } from './elements';
 import { PARRY, POPULATION, TUNING, SWORD_CUT } from '../data/balance';
 import { AWAKENED, FORM_POWER } from '../data/blood';
 import { CHAMPION, ENEMIES, LEVEL_SCALING, type EnemyDef } from '../data/enemies';
@@ -53,6 +54,7 @@ export function resetEnemy(w: World, e: Enemy): void {
   if (e.hp >= e.maxHp * 0.5) e.phase = 1;
   e.cd = rngOf(w).range(0.5, 1.5); e.cd2 = rngOf(w).range(3, 6);
   e.buffT = startBuff(def);
+  clearElements(e);
   e.stunT = 0; e.frozenT = 0; e.kx = 0; e.ky = 0; e.angry = false; e.moving = false; e.hurtT = 0;
 }
 
@@ -72,7 +74,7 @@ function chase(w: World, e: Enemy, p: Player, speed: number, dt: number): void {
 /** Returns false if it ran into something. */
 function goDir(w: World, e: Enemy, nx: number, ny: number, speed: number, dt: number): boolean {
   const r = ENEMIES[e.type].radius;
-  const ox = e.x, oy = e.y, step = speed * TUNING.enemySpeed * e.mods.speed * (e.webbed ? FORM_POWER.webSlow : 1) * dt;
+  const ox = e.x, oy = e.y, step = speed * TUNING.enemySpeed * e.mods.speed * (e.webbed ? FORM_POWER.webSlow : 1) * elementSpeed(e) * dt;
   moveBody(w.floor, e, nx * step, ny * step, r);
   if (Math.abs(nx) > 0.2) e.facing = nx > 0 ? 1 : -1;
   e.moving = true;
@@ -120,7 +122,7 @@ function strike(w: World, e: Enemy, range: number, damage: number, unblockable =
         g.durability = Math.max(0, g.durability - SWORD_CUT.riposteWear * st.wearMult);
         setState(e, 'chase');
         e.cd = Math.max(e.cd, 0.6);
-        hurtEnemy(w, e, st.damage * levelDamageMult(p) * SWORD_CUT.riposteDamage, p, st.critBonus);
+        hurtEnemy(w, e, st.damage * levelDamageMult(p) * SWORD_CUT.riposteDamage, p, st.critBonus, p, weaponElements(g));
         w.events.push({ type: 'riposte', x: e.x, y: e.y });
         return true;
       }
@@ -229,6 +231,7 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
     e.kx *= fr; e.ky *= fr;
   }
   // stunned by a parry or a kick (or by charging into a wall): cannot act
+  if ((e.dazeT ?? 0) > 0) { e.dazeT = (e.dazeT ?? 0) - dt; return; } // staggered by earth
   if (e.frozenT > 0) { e.frozenT -= dt; return; }
   if (e.stunT > 0) { e.stunT -= dt; return; }
   const t = nearestPlayer(w, e.x, e.y);
