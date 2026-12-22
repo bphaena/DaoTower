@@ -81,7 +81,7 @@ What is decided:
 A safe order, each step tested, pushed and shown to the owner before the next:
 
 1. ~~The new spin: stats only, the durability cost, the drop at 0, no mending. The machine screen says what a pull costs in both.~~ **Done 2026-12-21 (Fable; `docs/REVIEW_LOG.md`), with the owner's new rule of that day: a weapon's first pull is free and safe, and so is your first pull at each machine ("C both").** Until steps 3 and 4 exist, a spinning part can still rise a tier by the old chance, so the machine can still improve a weapon; the heat bar and the feature take that over. Machines are rows in `MACHINES` (`src/data/machine.ts`): the owner wants "like 10 different machines", basic ones in the overworld, "super specific and advanced ones" in the dungeons, with "better more interesting games". Build every later step so a second machine is a new row and, at most, a new feature screen.
-2. Spare weapons in the pack: picking up, swapping, the pause screen, the rule on death, a save migration.
+2. **Done 2026-12-21 (Fable; `docs/REVIEW_LOG.md`).** Spare weapons in the pack: picking up (tap E packs, hold E swaps: the owner's "A"), swapping, the pause screen, the rule on death, the save (`src/sim/spares.ts`; no migration was needed, a save without spares reads as none).
 3. The heat bar, feeding, and the preference (tier only), with the bar on the machine screen.
 4. The feature and its screen.
 5. Traits on parts, with tiers, their reels, and the three new traits.

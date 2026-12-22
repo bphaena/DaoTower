@@ -785,3 +785,25 @@ Read every change to the game's code and to the browser check from `9c92eb2` to 
 **Checked:** the rule tests (a new test: free at a machine new to you with a weapon pulled before and one pull from breaking, once only, saved, and gone in a new life), the build and the whole browser check, before the push.
 
 **Not checked, or left for later:** there is one machine, so "each machine" has only been seen with the furnace. When machines of one kind stand in several places, whether each gives its own free pull is a question for the owner.
+
+## The machine's second version, step 2: spare weapons in the pack; and loot that spreads out (2026-12-21, Fable)
+
+**Why:** step 2 of `docs/HANDOFF_TASKS.md` Part 3. Asked what a weapon you find should do when both hands are full, the owner said: "A, also we need to make it so loot spreads out on the ground. I had a boss drop three things right on top of each other and it made it impossible to pickup the one thing I wanted." (A: nothing automatic; press E to put it in the pack, hold E to swap it into your hand.)
+
+**What changed:**
+- `src/sim/spares.ts` (new): `addSpare`, `sparesFull`, `spareToHand`, `dropSpare`, `cleanSpares`. `Player.spares` (saved; a save without it reads as none; only real weapons and no more than fit are read back) and `Player.holdE` (not saved). `SPARES` in `src/data/balance.ts`: six fit, 0.45 s is a hold.
+- `InputCmd.interactHeld` (E is down), beside `interact` (E was pressed). It is a level, so `spendPresses` leaves it alone. `GameScene` reads the E key for it, and never while a menu is open.
+- `src/sim/interact.ts`: E on a weapon with a weapon in each hand starts `holdE`; `stepHold` (called each turn from `src/sim/player.ts`) packs the weapon when E is let go, or swaps it in with `takeFromFloor` once E has been down for `SPARES.hold`. It gives up if you walk off, open a menu or die. The prompt's two lines say which is which, and the HUD draws a bar that fills. Packing sends a `pickup` event of kind `spare`, so the screen says "in your pack" and not "in your hands".
+- `spreadItems` in `src/sim/interact.ts`, at the top of `stepPickups`: weapons, robes and boots nearer than `DROPS.itemSpread` (60 px) slide apart at `DROPS.spreadSpeed`, each step refused if it would end in a wall. Two on the very same spot part in a direction made from their ids, so the rules stay the same on every machine.
+- The pause screen has a fourth tab, SPARES (`drawSpares` in `src/game/menus/pauseMenu.ts`): a row for each spare with TO HANDS and DROP, the card of the one you point at, and the card of the weapon in your hands.
+- A death on Hard leaves each spare where you fell, kept like the rest of your gear (`resolveDeath`, `src/sim/sim.ts`).
+- `tests/bot.ts`: the automated player holds E, standing still, when it wants a weapon and both its hands are full. Before, one press swapped.
+
+**Checked:** eight new rule tests in `tests/gear-machine.test.ts` (a tap packs, a hold swaps, a free hand as before, walking away, six fit, to hands and drop, the two deaths, the save with nonsense in it, and four things on one spot sliding apart, lying still afterwards and never in a wall); all 209 tests; the build; and the whole browser check, twice (world seeds 714656123 and 655575123), the second time on the final code, before the push. The browser check now lays a weapon at your feet, taps E, opens the SPARES tab, clicks TO HANDS, lays another, holds E, and drops three on one spot. Pictures looked at: `spare-prompt`, `pause-spares`, `pause-spares-swapped`, `spare-holding`, `spare-swapped`, `loot-spread`.
+
+**Not checked, or left for later:**
+- Nobody has played it. Whether 0.45 s feels right for a hold, and whether six is the right number, are the owner's to say.
+- Spares cannot be sold, put in the house's storage, or fed to a machine yet. Feeding is step 3.
+- Spares left by a death on Hard lose no durability (the weapons in your hands lose 30). A guess.
+- With more than one player on a floor, two could hold E on the same weapon; the first to finish gets it and the other's hold is dropped. Not tested with two players.
+- Things that slide apart next to a wall may end a little nearer than 60 px to each other, because a step into a wall is refused. They still part.

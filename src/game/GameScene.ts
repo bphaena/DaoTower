@@ -5,7 +5,7 @@ import Phaser from 'phaser';
 import { heroLook, HERO_SCALE } from '../assets/hero';
 import { assetImage, createAssets, heroTextures, playSound, toggleMute } from '../assets/loader';
 import { ARMOR_TUNING, ARTS } from '../data/armor';
-import { DIFFICULTIES, PARRY, TILE, type DifficultyId } from '../data/balance';
+import { DIFFICULTIES, PARRY, SPARES, TILE, type DifficultyId } from '../data/balance';
 import { CHAMPION, ENEMIES } from '../data/enemies';
 import { THEMES, TILESETS } from '../data/floors';
 import { FURNITURE, FURNITURE_IDS } from '../data/house';
@@ -60,7 +60,7 @@ export class GameScene extends Phaser.Scene {
   private pickV = new Map<number, View>();
   private propV = new Map<number, View>();
   private allyV = new Map<number, View>();
-  pauseTab: 'gear' | 'pack' | 'controls' = 'gear';
+  pauseTab: 'gear' | 'pack' | 'spares' | 'controls' = 'gear';
   echoPick = -1; // which of the true form's things to bring into a new life
   private floorImg?: Img;
   hud!: Ui;
@@ -129,7 +129,7 @@ export class GameScene extends Phaser.Scene {
     this.wui = new Ui(this, 90000, 1);
     this.miniImg = undefined; this.miniTex = undefined;
     this.miniG = this.add.graphics().setDepth(100000.7).setScrollFactor(0);
-    this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,F,Z') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,F,Z,E') as Record<string, Phaser.Input.Keyboard.Key>;
     this.input.keyboard!.addCapture('TAB,SPACE');
     this.input.mouse?.disableContextMenu();
     // one-shot key presses (listening to the key event itself means even a very quick tap is never missed)
@@ -304,7 +304,7 @@ export class GameScene extends Phaser.Scene {
       aimX: wp.x, aimY: wp.y + 16,
       fire: down && !menu,
       kick: !menu && (ptr.rightButtonDown() || k.F.isDown),
-      ...this.edges, actions: this.actions,
+      ...this.edges, interactHeld: !menu && k.E.isDown, actions: this.actions,
     };
   }
 
@@ -358,6 +358,7 @@ export class GameScene extends Phaser.Scene {
       case 'pickup':
         playSound(this, ev.kind === 'gems' ? 'gem' : 'pickup');
         if (ev.kind === 'gear') this.say(gearName(this.me.weapon), 'in your hands', css(rarCol(ev.value)), 2);
+        if (ev.kind === 'spare') { const g = this.me.spares[this.me.spares.length - 1]; if (g) this.say(gearName(g), `in your pack  ·  spare weapon ${this.me.spares.length} of ${SPARES.max}`, css(rarCol(ev.value)), 2); }
         if (ev.kind === 'robe' || ev.kind === 'boots') { const a = this.me[ev.kind]; if (a) this.say(armorName(a), a.art ? `you put it on  ·  it carries ${ARTS[a.art].name}${a.slot === 'robe' ? ': press G' : ''}` : 'you put it on', css(rarCol(ev.value)), 2.5); }
         break;
       case 'trueMonster': { const d = FORMS[ev.theme]; playSound(this, 'ascend'); if (ev.tier === 2) { this.say(`ELDER ${d.name.toUpperCase()}`, `Every drop of its elder blood is yours: your ${d.form} is at its strongest`, css(d.color), 6); break; } this.say(`YOU ARE A ${d.name.toUpperCase()}`, `${d.stats}  ·  ${d.drawback}  ·  press V for ${d.form}`, css(d.color), 6); break; }

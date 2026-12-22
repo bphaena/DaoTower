@@ -106,6 +106,9 @@ function resolveDeath(w: World): void {
       // and so is your pack, in one bundle (owner, 2026-12-18)
       dropPack(w, p.deathX, p.deathY + 26, p.pack);
       p.pack = {};
+      // and your spare weapons, each by itself (they slide apart on the ground)
+      for (const g of p.spares) { const pk = dropItem(w, p.deathX, p.deathY - 26, g, 0); pk.vx = 0; pk.vy = 0; pk.keep = true; }
+      p.spares = [];
     }
     refreshMaxHp(p);
     // Q9: you come back at the start of the floor you died on
@@ -139,6 +142,7 @@ export { setBelt, useBelt, worthEating } from './belt';
 export { bloodDamage, drunk, drunk2, tier2, formCooldownOf, formTimeOf, formOf, formNow, hasAllBlood, inForm } from './blood';
 export { affAlong, affinityLevel, masteryDamage, ownAffinity, practise, profAlong, profLevel, skillCooldown, skillOf } from './mastery';
 export { useSkill } from './skills';
+export { addSpare, dropSpare, spareToHand, sparesFull } from './spares';
 export { applySpin, canSpin, dropChance, ensureParts, freeSpin, rollSpin, spinBreaks, spinCost, spinWear, upChance, type Landing, type SpinResult } from './machine';
 export { overallRarity, partSlots, partsOf } from './gear';
 export { askBeforeBlood, bloodLost, drinkBlood, transform, wantsBlood } from './forms';

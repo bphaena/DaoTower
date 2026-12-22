@@ -701,3 +701,11 @@ Asked which was meant by "the first roll should always be free" (A each weapon's
 > C both is good.
 
 - (Fable's note. Built the same day: a pull is free and safe when the weapon has never been pulled, or when you have not yet pulled at that machine in this life. One free pull uses up both. "At each machine" is counted for each kind of machine, once in a life; when there are several machines of one kind standing in different places, whether each of them gives its own free pull is still to ask.)
+
+## N60. Picking up a spare weapon: "A"; and loot that spreads out on the ground (2026-12-21)
+
+Asked what should happen when you find a weapon with a weapon already in each hand (A: nothing automatic, press E to put it in the pack, or hold E to swap it into your hand), the owner:
+
+> A, also we need to make it so loot spreads out on the ground. I had a boss drop three things right on top of each other and it made it impossible to pickup the one thing I wanted.
+
+- (Fable's note. Both built the same day. With a weapon in each hand, a tap of E puts the weapon on the ground in the pack with your spare weapons (six fit), and holding E for about half a second swaps it into your hand. Weapons, robes and boots on the ground now slide apart until each lies clear of the others, wherever they came from: a guardian, a ruler, a chest, or your own hands.)

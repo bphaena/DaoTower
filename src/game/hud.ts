@@ -5,7 +5,7 @@
 import type Phaser from 'phaser';
 import { playSound } from '../assets/loader';
 import { ARMOR_BASES, ARMOR_TUNING, ARTS } from '../data/armor';
-import { DASH, DIFFICULTIES, KILL_REWARD, PARRY, TILE, UNARMED } from '../data/balance';
+import { DASH, DIFFICULTIES, KILL_REWARD, PARRY, SPARES, TILE, UNARMED } from '../data/balance';
 import { ENEMIES } from '../data/enemies';
 import { THEMES, TILESETS } from '../data/floors';
 import { GEAR_TUNING, WEAPON_BASES } from '../data/weapons';
@@ -239,6 +239,8 @@ export function drawHud(m: HudHost, time: number, dt: number) {
         u.text(640, H - 150, `[E] ${target.label}`, target.pickupId !== undefined ? 16 : 22, '#ffffff', 0.5, 0.5);
         // what it is for, or what you would be leaving behind, in a smaller line under the prompt
         if (target.note) u.text(640, H - 124, target.note, 15, '#ffe89a', 0.5, 0.5);
+        // E is down on a weapon with both hands full: the bar fills, and when it is full the weapon is swapped into your hand
+        if (p.holdE) { u.bar(540, H - 108, 200, 6, Math.min(1, p.holdE.t / SPARES.hold), 0xffd23e); u.text(640, H - 94, 'keep holding to swap  ·  let go to pack it', 11, '#c8b8e0', 0.5, 0.5); }
         // standing on a weapon, a robe or boots: show what it is, so you can compare before swapping
         if (found && card) itemCard(m, card.x, card.y, card.w, found, 'ON THE GROUND');
       }

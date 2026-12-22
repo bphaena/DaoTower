@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import * as armorData from '../src/data/armor';
 import { ARMOR_TUNING, ARTS } from '../src/data/armor';
-import { DIFFICULTIES, UNARMED } from '../src/data/balance';
+import { DIFFICULTIES, DROPS, SPARES, UNARMED } from '../src/data/balance';
 import * as raritiesData from '../src/data/rarities';
 import { RARITIES } from '../src/data/rarities';
 import * as weaponsData from '../src/data/weapons';
@@ -16,6 +16,8 @@ import { fromSave, migrate, toSave } from '../src/sim/save';
 import { MACHINE } from '../src/data/machine';
 import { applySpin, canSpin, dropChance, freeSpin, rollSpin, spinBreaks, spinCost, spinWear, upChance } from '../src/sim/sim';
 import { createWorld, enterTower, repairCost } from '../src/sim/sim';
+import { addSpare, dropSpare, interactTarget, spareToHand, sparesFull } from '../src/sim/sim';
+import { tileAtWorld, tileHeight } from '../src/sim/map';
 import { type World } from '../src/sim/types';
 import { run, act, open, dummy, openArena, die } from './helpers';
 
@@ -666,5 +668,157 @@ describe("Iron Leg's longer kick reaches trees and stones too (outside review, 2
     const missed = atTree(false);
     expect(missed.open).toBeFalsy();
     expect(missed.fruit).toBe(true);
+  });
+});
+
+describe('spare weapons in the pack: tap E to pack, hold E to swap (owner, 2026-12-20 and 2026-12-21)', () => {
+  const HOLD = Math.ceil(SPARES.hold * 60) + 2; // steps of the rules that are surely longer than the hold
+  /** in the tower, a weapon in each hand, standing on a weapon on the ground */
+  const standing = (difficulty: 'normal' | 'hard' = 'normal') => {
+    const w = createWorld(5, difficulty); enterTower(w, 0, 0);
+    w.enemies = []; w.floor.areas = [];
+    const p = w.players[0];
+    p.offhand = makeGear(w.nextId++, 'sword', 1, new Rng(2));
+    const lay = (rarity = 3) => { const g = makeGear(w.nextId++, 'dart', rarity, new Rng(rarity + 9)); w.pickups.push({ id: w.nextId++, kind: 'gear', x: p.x, y: p.y, vx: 0, vy: 0, value: 0, gear: g, age: 0, dead: false }); return g; };
+    return { w, p, lay };
+  };
+  const onGround = (w: World, g: unknown) => w.pickups.some((k) => k.gear === g && !k.dead);
+
+  it('with a weapon in each hand, a tap of E puts the find in the pack and leaves your hands alone', () => {
+    const { w, p, lay } = standing();
+    const mine = p.weapon, second = p.offhand, found = lay();
+    expect(interactTarget(w, p)!.label).toContain('in your pack');
+    run(w, { interact: true }); // (E down and up again inside one turn)
+    expect(p.spares).toEqual([found]);
+    expect(p.weapon).toBe(mine); expect(p.offhand).toBe(second);
+    expect(onGround(w, found)).toBe(false);
+    expect(p.holdE).toBeNull();
+    // a longer tap, let go before the hold is up, does the same
+    const other = lay(2);
+    run(w, { interact: true, interactHeld: true });
+    run(w, { interactHeld: true }, 5);
+    expect(p.holdE).not.toBeNull();
+    expect(p.spares.length).toBe(1);
+    run(w);
+    expect(p.spares).toEqual([found, other]);
+    expect(p.weapon).toBe(mine);
+  });
+
+  it('holding E swaps the find into your hand, and the weapon you held is left on the ground', () => {
+    const { w, p, lay } = standing();
+    const mine = p.weapon, found = lay();
+    run(w, { interact: true, interactHeld: true });
+    run(w, { interactHeld: true }, HOLD);
+    expect(p.weapon).toBe(found);
+    expect(onGround(w, mine)).toBe(true);
+    expect(onGround(w, found)).toBe(false);
+    expect(p.spares).toEqual([]);
+    expect(p.holdE).toBeNull();
+  });
+
+  it('a free hand takes a weapon as before; walking away while holding does nothing', () => {
+    const { w, p, lay } = standing();
+    p.offhand = null;
+    const mine = p.weapon, found = lay();
+    run(w, { interact: true });
+    expect(p.weapon).toBe(found); expect(p.offhand).toBe(mine); expect(p.spares).toEqual([]);
+    const next = lay(4);
+    run(w, { interact: true, interactHeld: true });
+    p.x += 200;
+    run(w, { interactHeld: true }, HOLD);
+    expect(p.weapon).toBe(found); expect(p.spares).toEqual([]);
+    expect(onGround(w, next)).toBe(true);
+    expect(p.holdE).toBeNull();
+  });
+
+  it('six fit: with the pack full a tap is refused and only holding works', () => {
+    const { w, p, lay } = standing();
+    for (let i = 0; i < SPARES.max; i++) expect(addSpare(p, makeGear(w.nextId++, 'dart', 0))).toBe(true);
+    expect(sparesFull(p)).toBe(true);
+    expect(addSpare(p, makeGear(w.nextId++, 'dart', 0))).toBe(false);
+    const found = lay();
+    expect(interactTarget(w, p)!.label).toContain('HOLD');
+    run(w, { interact: true });
+    expect(p.spares.length).toBe(SPARES.max);
+    expect(onGround(w, found)).toBe(true);
+    run(w, { interact: true, interactHeld: true });
+    run(w, { interactHeld: true }, HOLD);
+    expect(p.weapon).toBe(found);
+  });
+
+  it('a spare can be put in your hands (the one you held takes its place) or dropped', () => {
+    const { w, p } = standing();
+    const mine = p.weapon!, a = makeGear(w.nextId++, 'dart', 2), b = makeGear(w.nextId++, 'sword', 4);
+    addSpare(p, a); addSpare(p, b);
+    expect(spareToHand(p, 1)).toBe(true);
+    expect(p.weapon).toBe(b);
+    expect(p.spares).toEqual([a, mine]);
+    expect(spareToHand(p, 7)).toBe(false);
+    // with an empty hand the spare simply leaves the pack
+    p.weapon = null;
+    spareToHand(p, 0);
+    expect(p.weapon).toBe(a); expect(p.spares).toEqual([mine]);
+    expect(dropSpare(w, p, 0)).toBe(true);
+    expect(p.spares).toEqual([]);
+    expect(onGround(w, mine)).toBe(true);
+  });
+
+  it('a death: Normal keeps your spares; Hard leaves them where you fell, and the save remembers them', () => {
+    const n = standing('normal');
+    const kept = makeGear(n.w.nextId++, 'dart', 2); addSpare(n.p, kept);
+    die(n.w);
+    expect(n.p.spares).toEqual([kept]);
+    const h = standing('hard');
+    const a = makeGear(h.w.nextId++, 'dart', 2), b = makeGear(h.w.nextId++, 'sword', 3);
+    addSpare(h.p, a); addSpare(h.p, b);
+    die(h.w);
+    expect(h.p.spares).toEqual([]);
+    expect(h.w.pickups.filter((k) => k.keep && (k.gear === a || k.gear === b)).length).toBe(2);
+    const back = fromSave(toSave(h.w), 9)!;
+    expect(back.pickups.filter((k) => k.keep && k.gear).map((k) => k.gear!.id)).toEqual(expect.arrayContaining([a.id, b.id]));
+  });
+
+  it('spares are saved; a save from before has none; nonsense and more than fit are dropped', () => {
+    const { w, p } = standing();
+    const a = makeGear(w.nextId++, 'dart', 2), b = makeGear(w.nextId++, 'sword', 4);
+    addSpare(p, a); addSpare(p, b);
+    const data = JSON.parse(JSON.stringify(toSave(w)));
+    expect(fromSave(migrate(JSON.parse(JSON.stringify(data)))!, 1)!.players[0].spares.map((g) => g.id)).toEqual([a.id, b.id]);
+    const old = JSON.parse(JSON.stringify(data)); delete old.run.players[0].spares;
+    expect(fromSave(migrate(old)!, 1)!.players[0].spares).toEqual([]);
+    const bad = JSON.parse(JSON.stringify(data));
+    bad.run.players[0].spares = [null, 7, { baseId: 'no-such-weapon' }, ...Array.from({ length: 9 }, (_, i) => ({ ...JSON.parse(JSON.stringify(a)), id: 5000 + i }))];
+    const got = fromSave(migrate(bad)!, 1)!.players[0].spares;
+    expect(got.length).toBe(SPARES.max);
+    expect(got.every((g) => g.baseId === 'dart')).toBe(true);
+  });
+});
+
+describe('loot spreads out on the ground (owner, 2026-12-21)', () => {
+  it('weapons, robes and boots dropped on one spot slide apart, never into a wall, and then lie still', () => {
+    const w = openArena(), p = w.players[0];
+    const at = { x: p.x, y: p.y };
+    p.x += 400; // (standing clear of them)
+    const things = [
+      { gear: makeGear(w.nextId++, 'dart', 1) }, { gear: makeGear(w.nextId++, 'sword', 2) }, { gear: makeGear(w.nextId++, 'dart', 3) },
+      { armor: makeArmor(w.nextId++, 'daoist', 2) },
+    ];
+    const drops = things.map((t) => { const k = { id: w.nextId++, kind: t.gear ? 'gear' as const : 'armor' as const, x: at.x, y: at.y, vx: 0, vy: 0, value: 0, ...t, age: 0, dead: false }; w.pickups.push(k); return k; });
+    run(w, {}, 180);
+    for (let i = 0; i < drops.length; i++) for (let j = i + 1; j < drops.length; j++) {
+      expect(Math.hypot(drops[i].x - drops[j].x, drops[i].y - drops[j].y)).toBeGreaterThan(DROPS.itemSpread - 2);
+    }
+    for (const k of drops) {
+      expect(tileHeight(tileAtWorld(w.floor, k.x, k.y))).toBe(0);
+      expect(Math.hypot(k.x - at.x, k.y - at.y)).toBeLessThan(DROPS.itemSpread * 2); // they part, they do not wander off
+    }
+    const before = drops.map((k) => [k.x, k.y]);
+    run(w, {}, 60);
+    expect(drops.map((k) => [k.x, k.y])).toEqual(before);
+    // gems and other things you walk over are left alone
+    const gem = { id: w.nextId++, kind: 'gems' as const, x: drops[0].x, y: drops[0].y, vx: 0, vy: 0, value: 5, age: 0, dead: false };
+    w.pickups.push(gem);
+    run(w, {}, 30);
+    expect([gem.x, gem.y]).toEqual([drops[0].x, drops[0].y]);
   });
 });

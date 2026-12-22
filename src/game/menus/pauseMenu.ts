@@ -2,9 +2,10 @@
 
 import { playSound } from '../../assets/loader';
 import { ARMOR_TUNING } from '../../data/armor';
-import { CULTIVATION, DIFFICULTIES } from '../../data/balance';
+import { CULTIVATION, DIFFICULTIES, SPARES } from '../../data/balance';
 import { realmName } from '../../sim/core';
-import { wornStats } from '../../sim/gear';
+import { gearName, wornStats } from '../../sim/gear';
+import { dropSpare, spareToHand } from '../../sim/sim';
 import { packList, setBelt, setCheat, turnDial } from '../../sim/sim';
 import { BELT, USES, useText } from '../../data/recipes';
 import { FORMS, bloodCount } from '../../data/blood';
@@ -13,14 +14,14 @@ import type { Player } from '../../sim/types';
 import { feedbackOpen, feedbackReady, openFeedback } from '../feedback';
 import { CONTROLS } from '../TitleScene';
 import { css, type ListState } from '../ui';
-import { W, H, type MenuHost } from './host';
-import { gearCard, armorCard, fistsCard } from './itemCard';
+import { W, H, rarCol, type MenuHost } from './host';
+import { gearCard, armorCard, fistsCard, partPips } from './itemCard';
 import { MASTERY, SKILLS } from '../../data/mastery';
 import { WEAPON_BASES } from '../../data/weapons';
 import { profAlong, profLevel } from '../../sim/mastery';
 
 // what this menu remembers (the tab itself is kept by the scene, because the C key changes it too)
-export const PAUSE_TABS = ['gear', 'pack', 'controls'] as const;
+export const PAUSE_TABS = ['gear', 'pack', 'spares', 'controls'] as const;
 const TABS = PAUSE_TABS;
 const controlsList: ListState = { scroll: 0 };
 const packRows: ListState = { scroll: 0 };
@@ -31,7 +32,7 @@ export function drawPause(m: MenuHost) {
   u.rect(0, 0, W, H, 0x05030a, 0.86);
   u.text(640, 40, 'PAUSED', 44, '#ffd23e', 0.5, 0.5);
   u.text(640, 78, 'Esc, P or Tab to carry on', 14, '#c8b8e0', 0.5, 0.5);
-  const tab = u.tabs(830, 28, ['YOUR GEAR', 'YOUR PACK', 'CONTROLS'], TABS.indexOf(m.pauseTab), 0x5af0ff, 136);
+  const tab = u.tabs(812, 28, ['YOUR GEAR', 'YOUR PACK', `SPARES ${p.spares.length}/${SPARES.max}`, 'CONTROLS'], TABS.indexOf(m.pauseTab), 0x5af0ff, 110);
   if (tab >= 0) m.pauseTab = TABS[tab];
   u.text(1252, 74, '[C] switches', 11, '#9a8ab0', 1, 0.5);
   if (m.pauseTab === 'controls') {
@@ -44,6 +45,8 @@ export function drawPause(m: MenuHost) {
       u.text(x + 10, y + 4, CONTROLS[i][0], 13, '#5af0ff'); u.text(x + 166, y + 4, CONTROLS[i][1], 12, '#ffffff');
     });
     u.wrapped(cx + 24, 458, 472, 'PARRY sends shots back much harder and stuns anyone who swings at you. Purple attacks cannot be parried: dash instead.', 12, '#ffd23e');
+  } else if (m.pauseTab === 'spares') {
+    drawSpares(m);
   } else if (m.pauseTab === 'pack') {
     // what you have gathered: one row a thing, in a list that scrolls
     const rows = packList(p.pack), px = 290;
@@ -110,6 +113,35 @@ export function drawPause(m: MenuHost) {
   }
   if (feedbackReady() && !feedbackOpen() && u.button(650, 596, 300, 44, 'SEND FEEDBACK', true, 0x2ee6d6)) openFeedback(m.game);
   u.text(640, 662, w.loc.kind === 'tower' ? 'Your journey was saved when you entered this floor. If you leave now, you carry on from the start of this floor.' : 'Your journey is saved.', 12, '#c8b8e0', 0.5, 0.5);
+}
+
+let spareSel = 0; // the spare whose card is showing
+/** Spare weapons: the ones you carry and do not fight with. Point at one to see it beside the weapon in your hands;
+ *  put it in your hands (the one you held takes its place) or drop it. (The world stands still while paused, so
+ *  the rules are asked directly.) */
+function drawSpares(m: MenuHost) {
+  const u = m.hud, p = m.me, px = 30, pw = 520;
+  u.panel(px, 104, pw, 440, 0xe8c890);
+  u.text(px + 14, 114, `SPARE WEAPONS   ·   ${p.spares.length} of ${SPARES.max}   ·   carried, not fought with`, 12, '#c8b8e0');
+  if (!p.spares.length) u.wrapped(px + 40, 220, pw - 80, 'None yet. With a weapon in each hand, E puts a weapon you find in here, and holding E swaps it into your hand instead. From here a spare can be put in your hands or dropped.', 13, '#9a8ab0');
+  spareSel = Math.max(0, Math.min(spareSel, p.spares.length - 1));
+  let then: (() => void) | null = null;
+  p.spares.forEach((g, i) => {
+    const y = 140 + i * 64, over = u.mx >= px + 10 && u.mx <= px + pw - 10 && u.my >= y && u.my < y + 60;
+    if (over) spareSel = i;
+    u.rect(px + 10, y, pw - 20, 60, i === spareSel ? 0x3a2a4a : 0x1c1420);
+    const look = m.gearLook(g);
+    u.image(px + 44, y + 30, look.key, 3, look.tint);
+    u.text(px + 84, y + 8, gearName(g), 14, css(rarCol(g.rarity)));
+    partPips(m, px + 86, y + 34, g, 18, 6);
+    u.text(px + 86, y + 44, `durability ${Math.round(g.durability)}%`, 10, g.durability < 25 ? '#ff5a5a' : '#9a8ab0');
+    if (u.button(px + 296, y + 14, 104, 32, 'TO HANDS', true, 0x35d455)) then = () => { spareToHand(p, i); playSound(m, 'menu'); };
+    if (u.button(px + 408, y + 14, 92, 32, 'DROP', true, 0xff8a5a)) then = () => { dropSpare(m.world, p, i); playSound(m, 'menu'); };
+  });
+  const sel = p.spares[spareSel];
+  if (sel) gearCard(m, 560, 104, 345, sel, 'SPARE', true);
+  if (p.weapon) gearCard(m, 915, 104, 345, p.weapon, 'IN YOUR HANDS', true); else fistsCard(m, 915, 104, 345, 'IN YOUR HANDS');
+  (then as (() => void) | null)?.();
 }
 
 /** Every kind of weapon you have practised: its proficiency, how far to the next level, and its skill (grey until

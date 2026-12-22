@@ -709,9 +709,9 @@ describe('one key press counts once, however many steps run in a frame (outside 
   };
 
   it('every press is used up by the first step; what is held stays held', () => {
-    const c: InputCmd = { moveX: 1, moveY: -1, aimX: 5, aimY: 6, fire: true, kick: true, art: true, dash: true, parry: true, switchWeapon: true, form: true, skill: true, belt: 2, reload: true, interact: true, actions: [{ type: 'closeMenu' }] };
+    const c: InputCmd = { moveX: 1, moveY: -1, aimX: 5, aimY: 6, fire: true, kick: true, art: true, dash: true, parry: true, switchWeapon: true, form: true, skill: true, belt: 2, reload: true, interact: true, interactHeld: true, actions: [{ type: 'closeMenu' }] };
     spendPresses(c);
-    expect(c).toEqual({ ...emptyInput(), moveX: 1, moveY: -1, aimX: 5, aimY: 6, fire: true, kick: true });
+    expect(c).toEqual({ ...emptyInput(), moveX: 1, moveY: -1, aimX: 5, aimY: 6, fire: true, kick: true, interactHeld: true });
   });
 
   it('a belt key eats one thing, not two; a refused one says no once', () => {

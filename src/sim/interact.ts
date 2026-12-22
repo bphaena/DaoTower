@@ -2,7 +2,7 @@
 // (the healer, shop, smith, storage, furnace, your house, the stele, the altar, the world gate).
 
 import { AREAS } from '../data/areas';
-import { DROPS, PLAYER, TILE, TOWN } from '../data/balance';
+import { DROPS, PLAYER, SPARES, TILE, TOWN } from '../data/balance';
 import { FURNITURE, HOUSE } from '../data/house';
 import { GEAR_TUNING } from '../data/weapons';
 
@@ -20,9 +20,10 @@ import { addToPack, takeBundle } from './inventory';
 import { THINGS } from '../data/recipes';
 import { applyArmorRefine, applyRefine, armorName, effectiveStats, equip, gearName, giveGear, isArmor, levelLuck, rarityCap, refineCostOf, refreshMaxHp, rollArmorRefine, rollItem, rollRefine, toggleArmorSeal, toggleSeal, wear } from './gear';
 import { center, portalOf, tileAt, tileAtWorld, tileHeight } from './map';
-import { T_FLOOR, T_SOLID, type Action, type Gear, type Item, type Player, type Prop, type World } from './types';
+import { T_FLOOR, T_SOLID, type Action, type Gear, type Item, type Pickup, type Player, type Prop, type World } from './types';
 import { allSegmentsCleared, ascend, canGoDown, cleanLook, goDown, enterHouse, enterTower, enterTown, imprint, leaveHouse, rebirth, revisit, segmentAt, toHeaven } from './world';
 import { applySpin, canSpin, ensureParts, rollSpin, spinCost } from './machine';
+import { addSpare, sparesFull } from './spares';
 
 // ---------------------------------------------------------------- using things
 
@@ -42,7 +43,11 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
         best = { pickupId: q.id, label: old ? `swap your ${armorName(old)} for the ${armorName(q.armor)}` : `put on the ${armorName(q.armor)}` };
       } else {
         const name = gearName(q.gear!);
-        best = { pickupId: q.id, label: !p.weapon ? `take the ${name}` : !p.offhand ? `pick up the ${name} (your ${gearName(p.weapon)} goes to the second slot)` : `swap your ${gearName(p.weapon)} for the ${name}` };
+        // both hands full (owner, 2026-12-21): E puts it in the pack, holding E swaps it into your hand
+        best = !p.weapon ? { pickupId: q.id, label: `take the ${name}` }
+          : !p.offhand ? { pickupId: q.id, label: `pick up the ${name} (your ${gearName(p.weapon)} goes to the second slot)` }
+          : sparesFull(p) ? { pickupId: q.id, label: `HOLD to swap your ${gearName(p.weapon)} for the ${name}`, note: `your pack is full of spare weapons (${p.spares.length} of ${SPARES.max})` }
+          : { pickupId: q.id, label: `put the ${name} in your pack`, note: `hold E to swap it with your ${gearName(p.weapon)} instead` };
       }
     }
   }
@@ -124,6 +129,8 @@ export function interact(w: World, p: Player): void {
   if (!t) return;
   if (t.pickupId !== undefined) {
     const pk = w.pickups.find((q) => q.id === t.pickupId)!;
+    // a weapon, with one in each hand: what happens depends on how long E is held (stepHold)
+    if (pk.gear && p.weapon && p.offhand) { if (p.holdE?.id !== pk.id) p.holdE = { id: pk.id, t: 0 }; return; }
     takeFromFloor(w, p, pk.armor ?? pk.gear!);
     pk.dead = true;
     return;
@@ -151,6 +158,24 @@ export function interact(w: World, p: Player): void {
       else enterTown(w);
       break;
   }
+}
+
+/** E went down on a weapon on the ground while both hands were full (owner, 2026-12-21, "A"): let go and it goes
+ *  into the pack with your spare weapons; keep holding and it is swapped with the weapon in your hand. */
+export function stepHold(w: World, p: Player, held: boolean, dt: number): void {
+  const h = p.holdE;
+  if (!h) return;
+  const pk = w.pickups.find((q) => q.id === h.id && !q.dead);
+  if (!pk?.gear || p.menu || p.dead || !p.weapon || !p.offhand || dist(p.x, p.y, pk.x, pk.y) > 64) { p.holdE = null; return; }
+  if (held) {
+    h.t += dt;
+    if (h.t >= SPARES.hold) { p.holdE = null; takeFromFloor(w, p, pk.gear); pk.dead = true; }
+    return;
+  }
+  p.holdE = null;
+  if (!addSpare(p, pk.gear)) { w.events.push({ type: 'sound', name: 'deny' }); return; }
+  pk.dead = true;
+  w.events.push({ type: 'pickup', kind: 'spare', value: pk.gear.rarity, playerId: p.id }); // (not 'gear': nothing changed in your hands)
 }
 
 /** Why a sealed chest will not open yet. */
@@ -453,7 +478,24 @@ export function stepProps(w: World, dt: number): void {
   }
 }
 
+/** Weapons, robes and boots never lie on top of each other (owner, 2026-12-21: a ruler "drop three things right on
+ *  top of each other and it made it impossible to pickup the one thing I wanted"): they slide apart, never into a wall. */
+function spreadItems(w: World, dt: number): void {
+  const items = w.pickups.filter((k) => (k.kind === 'gear' || k.kind === 'armor') && !k.dead);
+  const nudge = (k: Pickup, dx: number, dy: number) => { if (tileHeight(tileAtWorld(w.floor, k.x + dx, k.y + dy)) === 0) { k.x += dx; k.y += dy; } };
+  for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+    const a = items[i], b = items[j], d = dist(a.x, a.y, b.x, b.y);
+    if (d >= DROPS.itemSpread) continue;
+    // (two in the very same spot part in a direction of their own, so three part three ways)
+    const ang = d > 0.5 ? Math.atan2(b.y - a.y, b.x - a.x) : (a.id * 2.4 + b.id) % (Math.PI * 2);
+    const step = Math.min((DROPS.itemSpread - d) / 2, DROPS.spreadSpeed * dt);
+    nudge(a, -Math.cos(ang) * step, -Math.sin(ang) * step);
+    nudge(b, Math.cos(ang) * step, Math.sin(ang) * step);
+  }
+}
+
 export function stepPickups(w: World, dt: number): void {
+  spreadItems(w, dt);
   for (const pk of w.pickups) {
     pk.age += dt;
     const fr = Math.pow(0.02, dt);

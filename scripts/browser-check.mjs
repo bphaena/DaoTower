@@ -199,6 +199,31 @@ try {
   check(await world((w) => w.run.refines === 3), 'A broken weapon should not be pulled again');
   await world((w) => { w.players[0].weapon.durability = 100; });
   await key('t'); await shot('furnace-robe'); await key('e');
+  // spare weapons (owner, 2026-12-21): with a weapon in each hand, a tap of E puts a find in the pack, holding E swaps it in
+  const lay = (rarity) => page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0]; p.menu = null;
+    const copy = (r) => { const g = JSON.parse(JSON.stringify(p.weapon)); g.id = w.nextId++; g.rarity = r; for (const q of g.parts ?? []) q.rarity = r; return g; };
+    if (!window.__before) window.__before = { weapon: JSON.stringify(p.weapon), offhand: JSON.stringify(p.offhand) };
+    if (!p.offhand) p.offhand = copy(1);
+    w.pickups.push({ id: w.nextId++, kind: 'gear', x: p.x, y: p.y, vx: 0, vy: 0, value: 0, gear: copy(${rarity}), age: 0, dead: false }); })()`);
+  await lay(3); await sleep(250); await shot('spare-prompt');
+  await key('e');
+  check(await world((w) => { const p = w.players[0]; return p.spares.length === 1 && p.spares[0].rarity === 3 && p.weapon.rarity !== 3 && !w.pickups.some((k) => k.kind === 'gear' && !k.dead); }), 'A tap of E with a weapon in each hand should put the find in the pack');
+  await key('Tab'); await key('c'); await key('c'); await page.mouse.move(200, 170); await sleep(150); await shot('pause-spares');
+  await click(378, 170); // TO HANDS, on the first row
+  check(await world((w) => { const p = w.players[0]; return p.weapon.rarity === 3 && p.spares.length === 1 && p.spares[0].rarity !== 3; }), 'TO HANDS on the pause screen should swap the spare with the weapon in your hands');
+  await shot('pause-spares-swapped'); await key('Tab');
+  await lay(4); await sleep(250);
+  await page.keyboard.down('e'); await sleep(220); await shot('spare-holding'); await sleep(600); await page.keyboard.up('e'); await sleep(250);
+  check(await world((w) => { const p = w.players[0]; return p.weapon.rarity === 4 && p.spares.length === 1 && w.pickups.some((k) => k.kind === 'gear' && !k.dead && k.gear.rarity === 3); }), 'Holding E should swap the find into your hand and leave the weapon you held on the ground');
+  await shot('spare-swapped');
+  // loot spreads out (owner, 2026-12-21): three weapons dropped on one spot slide apart, so each can be picked up by itself
+  await page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0]; w.pickups = w.pickups.filter((k) => k.kind !== 'gear');
+    for (const r of [2, 4, 5]) { const g = JSON.parse(JSON.stringify(p.weapon)); g.id = w.nextId++; g.rarity = r; for (const q of g.parts ?? []) q.rarity = r; w.pickups.push({ id: w.nextId++, kind: 'gear', x: p.x + 150, y: p.y + 60, vx: 0, vy: 0, value: 0, gear: g, age: 0, dead: false }); } })()`);
+  await sleep(1200);
+  check(await world((w) => { const k = w.pickups.filter((q) => q.kind === 'gear' && !q.dead); return k.length === 3 && k.every((a, i) => k.every((b, j) => i === j || Math.hypot(a.x - b.x, a.y - b.y) > 55)); }), 'Three weapons dropped on one spot should slide apart');
+  await shot('loot-spread');
+  // (as it was: later parts expect the weapon you started with)
+  await page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0], b = window.__before; p.weapon = JSON.parse(b.weapon); p.offhand = JSON.parse(b.offhand); p.spares = []; p.holdE = null; w.pickups = w.pickups.filter((k) => k.kind !== 'gear'); window.__before = null; })()`);
   } // (end of part "machine")
   if (part('title')) { // ======================================== part "title", its end
 
@@ -346,7 +371,7 @@ try {
   // seven kinds practised, from a beginner to a master, to see the proficiency list under the weapon cards
   // (put back afterwards, so the rest of the check plays as before)
   await world((w) => { const p = w.players[0]; window.__profBefore = { ...p.prof }; Object.assign(p.prof, { saber: 1400, sword: 400, spear: 160, daggers: 85, dart: 40, bow: 12, intent: 3 }); });
-  await key('Tab'); await shot('pause-gear'); await key('c'); await key('c'); await shot('pause-controls'); await key('Tab');
+  await key('Tab'); await shot('pause-gear'); await key('c'); await key('c'); await key('c'); await shot('pause-controls'); await key('Tab');
   await world((w) => { w.players[0].prof = window.__profBefore; })
 
   // ---------------------------------------------------------------- chests and champions

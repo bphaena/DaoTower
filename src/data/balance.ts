@@ -158,6 +158,12 @@ export const GEM_DENOMS = [
   { value: 1000, name: 'Sun stone', color: 0xffd23e },
 ];
 
+// SPARE WEAPONS (owner, 2026-12-20 and 2026-12-21): carried in the pack, not fought with. First guesses.
+export const SPARES = {
+  max: 6, // how many fit
+  hold: 0.45, // seconds: E held this long on a weapon on the ground swaps it into your hand; let go sooner and it goes into the pack
+};
+
 export const DROPS = {
   qiChance: 0.2, // a qi orb (refills ranged weapons)
   healthChance: 0.06,
@@ -173,6 +179,9 @@ export const DROPS = {
   rulerLuck: 5, // a segment ruler's weapon drop
   rulerExtraGear: 1, // rulers leave this many extra weapons
   pickupLife: 40,
+  // weapons, robes and boots on the ground slide apart until they lie this far from each other (owner, 2026-12-21:
+  // "loot spreads out on the ground"), so each can be picked up by itself. E reaches 44.
+  itemSpread: 60, spreadSpeed: 160,
   // guardian rooms: if a player in the fight has no spare qi, a qi orb appears this often so the fight can't dead-end
   mercyQiEvery: 8,
   qiOrbCharges: 2, // a qi orb is worth this many full charges

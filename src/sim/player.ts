@@ -8,7 +8,7 @@ import { useSkill } from './skills';
 import { cutShots, fireShot, meleeHit, useArt, wearDown } from './combat';
 import { dist, levelDamageMult, moveBody, unarmedMult, wearArmor } from './core';
 import { effectiveStats, equip, wornStats } from './gear';
-import { doAction, interact } from './interact';
+import { doAction, interact, stepHold } from './interact';
 import { buffAmount, stepBuffs, useBelt } from './belt';
 import { bloodSpeed } from './blood';
 import { stepForm, transform } from './forms';
@@ -94,6 +94,7 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
   }
   for (const a of cmd.actions) { doAction(w, p, a); if (w.floor !== f) return; } // an action may have taken us to another floor
   if (cmd.interact) { interact(w, p); if (w.floor !== f) return; }
+  stepHold(w, p, cmd.interactHeld, dt);
 
   // --- attack
   const ready = !p.menu && p.switchT <= 0;

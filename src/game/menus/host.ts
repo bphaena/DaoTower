@@ -22,7 +22,7 @@ export type MenuHost = Phaser.Scene & {
   actions: Action[];
   paused: boolean;
   ended: boolean;
-  pauseTab: 'gear' | 'pack' | 'controls';
+  pauseTab: 'gear' | 'pack' | 'spares' | 'controls';
   /** which of the true form's things to bring into a new life (-1 = nothing) */
   echoPick: number;
   /** counts down between menu tick sounds */

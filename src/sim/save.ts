@@ -16,6 +16,7 @@ import { FORMS, bloodCount } from '../data/blood';
 import { cleanBelt } from './belt';
 import { hasAllBlood } from './blood';
 import { cleanPack, type Pack } from './inventory';
+import { cleanSpares } from './spares';
 import { blankWorld, cleanLook, landOrder, loadFloor, makePlayer, type FloorDrop } from './world';
 import { lifeValue } from './trueform';
 import type { Armor, Gear, Item, Location, Part, PlayerLook, Run, RunRecord, World } from './types';
@@ -29,6 +30,7 @@ export interface SavedPlayer {
   blood: Record<string, number[]>; blood2: Record<string, number[]>; form: string | null;
   prof?: Record<string, number>;
   machines?: string[];
+  spares?: Gear[];
 }
 export interface SavedRun {
   run: Run;
@@ -62,7 +64,7 @@ export function toSave(w: World): SaveData {
       loc: w.loc,
       players: w.players.map((p) => ({
         weapon: p.weapon, offhand: p.offhand, robe: p.robe, boots: p.boots, look: p.look, boon: p.boon,
-        hp: p.dead ? p.maxHp : p.hp, maxHp: p.maxHp, gems: p.gems, level: p.level, xp: p.xp, kills: p.kills, pack: p.pack, belt: p.belt, blood: p.blood, blood2: p.blood2, form: p.form, prof: p.prof, machines: p.machines,
+        hp: p.dead ? p.maxHp : p.hp, maxHp: p.maxHp, gems: p.gems, level: p.level, xp: p.xp, kills: p.kills, pack: p.pack, belt: p.belt, blood: p.blood, blood2: p.blood2, form: p.form, prof: p.prof, machines: p.machines, spares: p.spares,
       })),
       drops: w.pickups.filter((k) => k.keep && (k.gear || k.armor || k.pack) && !k.dead).map((k) => (k.pack ? { x: k.x, y: k.y, pack: k.pack } : { x: k.x, y: k.y, item: (k.armor ?? k.gear)! })),
       nextId: w.nextId,
@@ -218,6 +220,8 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
     if (sp.prof && typeof sp.prof === 'object') for (const [id, xp] of Object.entries(sp.prof)) if (WEAPON_BASES[id] && typeof xp === 'number' && Number.isFinite(xp) && xp > 0) p.prof[id] = Math.floor(xp);
     // the machines already pulled at in this life: only ones that exist (a save from before has none, so each gives its free pull)
     p.machines = Array.isArray(sp.machines) ? [...new Set(sp.machines.filter((id) => typeof id === 'string' && id in MACHINES))] : [];
+    // spare weapons: only real weapons, no more than fit (a save from before has none)
+    p.spares = cleanSpares(sp.spares, validGear); p.holdE = null;
     p.skillCd = 0; p.flurryT = 0;
     refreshMaxHp(p);
     p.hp = Math.max(1, Math.min(p.maxHp, sp.hp));

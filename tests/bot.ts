@@ -132,6 +132,8 @@ export function botInput(w: World, bot: Bot): InputCmd {
   cmd.switchWeapon = !!p.weapon && p.weapon.durability <= 0 && !!p.offhand && p.offhand.durability > 0;
   // it only ever climbs: never E at the pad that leads back down
   cmd.interact = (use || (!!found && !fighting)) && interactTarget(w, p)?.prop?.kind !== 'arrival';
+  // with a weapon in each hand, a tap would only put the find in the pack: hold E, standing still, to swap it in
+  if (cmd.interact && found?.kind === 'gear' && p.weapon && p.offhand) { cmd.interactHeld = true; cmd.moveX = 0; cmd.moveY = 0; cmd.dash = false; }
   return cmd;
 }
 

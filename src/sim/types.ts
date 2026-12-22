@@ -102,6 +102,8 @@ export interface Player {
   kickCd: number;
   prof: Record<string, number>; // proficiency: practice with each kind of weapon (src/data/mastery.ts)
   machines: string[]; // the slot machines pulled at in this life (the first pull at each is free: src/sim/machine.ts)
+  spares: Gear[]; // spare weapons, carried in the pack and not fought with (src/sim/spares.ts)
+  holdE: { id: number; t: number } | null; // E is down on a weapon on the ground while both hands are full: let go to pack it, keep holding to swap (not saved)
   skillCd: number; flurryT: number; // the weapon skill's rest; daggers cutting for free
   fireHeld: boolean; swingBuf: number; rootT: number; // melee: was the button down last step; a press waiting to swing; held still by a swing
   stamina: number; staminaT: number; winded: boolean; // daggers: 0 to 1; the wait before it comes back; swung until it ran out
@@ -508,12 +510,13 @@ export interface InputCmd {
   skill: boolean; // the skill of the weapon in your hands
   belt: number; // 1, 2 or 3 = eat what is in that place on your belt; 0 = nothing
   reload: boolean;
-  interact: boolean;
+  interact: boolean; // E was pressed this turn
+  interactHeld: boolean; // E is down
   actions: Action[];
 }
 
 export function emptyInput(): InputCmd {
-  return { moveX: 0, moveY: 0, aimX: 0, aimY: 0, fire: false, kick: false, art: false, dash: false, parry: false, switchWeapon: false, form: false, skill: false, belt: 0, reload: false, interact: false, actions: [] };
+  return { moveX: 0, moveY: 0, aimX: 0, aimY: 0, fire: false, kick: false, art: false, dash: false, parry: false, switchWeapon: false, form: false, skill: false, belt: 0, reload: false, interact: false, interactHeld: false, actions: [] };
 }
 
 export interface World {

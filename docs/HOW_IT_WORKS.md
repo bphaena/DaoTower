@@ -27,7 +27,7 @@ Every number below lives in `src/data/` and can be changed without touching the 
 | 1, 2, 3 | eat or drink what is in that place on your belt |
 | V | transform, once you are a true monster |
 | C | the skill of the weapon in your hands, once your proficiency with that kind is 3 |
-| E | use, talk, pick up, open a chest, close a menu. In your house: put furniture on the spot you face |
+| E | use, talk, pick up, open a chest, close a menu. In your house: put furniture on the spot you face. On a weapon, with a weapon already in each hand: a tap puts it in your pack, **holding E** swaps it into your hand |
 | G | use your robe's art, if it has one |
 | Esc, P or Tab | pause (there is a RESUME button too), and see everything about your weapons, robe and boots (C there shows the controls) |
 | M | sound on / off |
@@ -217,6 +217,7 @@ Hair style (5), hair colour (8), headband colour (7, or none), skin (6) and clot
 - **Chests:** 8 are hidden on the big floors and 6 on the others (none in a throne room). Each holds gems (60, more on deeper floors) and, 6 times in 10, a piece of gear rolled with extra luck.
 - Things on the ground vanish after 40 s, except gear you dropped by dying on Hard.
 - Stand on a weapon, a robe or boots and its card shows on the left side of the screen, so you can compare before you take it.
+- **Loot spreads out** (owner, 2026-12-21: a ruler "drop three things right on top of each other and it made it impossible to pickup the one thing I wanted"). Weapons, robes and boots on the ground slide apart until each lies 60 px from the others, never into a wall, wherever they came from. Gems and orbs are left alone.
 
 ## The Overworld
 
@@ -273,8 +274,9 @@ The mirror by the wall changes how you look. The house belongs to that world: a 
 - A floor is built again whenever you come to it, so its spots and scenery are full again.
 - The map shows gathering spots you have seen as small coloured dots.
 - **The prompts say what things are for** (2026-12-21; the owner: "They don't seem to do anything I need right now", "There's no game systems that push you towards it"). A smaller yellow line under the [E] prompt: at a **gathering spot**, what the workbench makes of the thing and what that does ("Makes Ember Stew: heals 45% of your health"); at the **workbench**, how many things you have the makings of right now; at the **way up**, what you would be leaving on this floor ("Still on this floor: 3 areas not cleared, 4 gathering spots", and "a sealed chamber" once you have found one). A hidden market or a puzzle room nobody has found is never given away. On entering a shrine's area or an arena, the words under its name say what it gives.
-- **Your pack** is the middle tab of the pause screen (Tab, then C): every kind you carry, how many, and where it comes from. It has no size limit yet. Weapons, robes and boots are not kept in it.
-- **Dying:** on Normal you keep your pack. On Hard it is left where you fell, in one sack beside your gear; it never fades, the save remembers it, and walking over it gives everything back. On Hardcore the journey is over.
+- **Your pack** is the middle tab of the pause screen (Tab, then C): every kind you carry, how many, and where it comes from. It has no size limit yet. Robes and boots are not kept in it.
+- **Spare weapons** (owner, 2026-12-20 and 2026-12-21) are carried in the pack too, on a tab of their own (SPARES, the third): **six fit**. They are not fought with. With a weapon in each hand, **a tap of E** on a weapon on the ground puts it there, and **holding E** (0.45 s; a bar fills under the prompt) swaps it into your hand instead, leaving the weapon you held on the ground. With a free hand E takes a weapon as it always did. When six are carried a tap is refused, and the prompt says to hold. On the SPARES tab, point at a spare to see its card beside the weapon in your hands; **TO HANDS** swaps the two, **DROP** leaves it at your feet. Spares are saved. They will be what you feed a slot machine (not built yet).
+- **Dying:** on Normal you keep your pack and your spare weapons. On Hard your spare weapons lie where you fell, each by itself, and the rest of the pack is left there in one sack beside your gear; it never fades, the save remembers it, and walking over it gives everything back. On Hardcore the journey is over.
 - **Eating: the belt.** Three places at the bottom right of the screen, on keys **1, 2 and 3**. Each holds a kind of thing to eat and shows how many you have. Something you can eat goes onto an empty place by itself. To move it, open your pack (Tab, then C) and click it: each click moves it one place along, and off the end takes it off. There are 1.2 seconds between bites, and food is not eaten at full health.
 - **Fruit** can be eaten as it is: 10% of your health.
 - **The workbench** stands in the town, north-west, by the healer. Press E, then click a recipe you have the makings of (those are listed first). Each land has:

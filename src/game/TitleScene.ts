@@ -15,7 +15,7 @@ import { fitCamera, FONT } from './ui';
 export const CONTROLS: [string, string][] = [
   ['W A S D', 'move'], ['Mouse', 'aim'], ['Left click', 'attack (hold: charge Sword Intent)'], ['Right click / F', 'kick'], ['R', 'recharge qi'],
   ['Shift', 'dash: you cannot be hurt mid-dash'], ['Space', 'parry: press just as a hit lands'], ['Q', 'switch weapon (empty slot = fists)'], ['1  2  3', 'eat or drink from your belt'], ['V', 'transform, once you are a true monster'], ['C', "your weapon's skill, at proficiency 3"],
-  ['E', 'use / talk / pick up'], ['G', "use your robe's art, if it has one"], ['Esc / P / Tab', 'pause, and see all you carry and wear'], ['M', 'sound on / off'],
+  ['E', 'use / talk / pick up'], ['E, hands full', 'tap: into your pack  ·  hold: swap it in'], ['G', "use your robe's art, if it has one"], ['Esc / P / Tab', 'pause, and see all you carry and wear'], ['M', 'sound on / off'],
   ['Z (hold)', 'awareness: stand still to see further'],
 ];
 
