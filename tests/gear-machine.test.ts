@@ -14,7 +14,7 @@ import { applyArmorRefine, applyRefine, armorSeals, armorStats, effectiveStats, 
 import { Rng } from '../src/sim/rng';
 import { fromSave, migrate, toSave } from '../src/sim/save';
 import { MACHINE } from '../src/data/machine';
-import { applySpin, canSpin, dropChance, freeSpin, rollSpin, spinBreaks, spinCost, spinWear, upChance } from '../src/sim/sim';
+import { applySpin, canSpin, dropChance, featureChance, featureWeights, feedHeat, freeSpin, heatAfterPull, heatFull, heatOf, heatShare, leanOf, riseChance, rollSpin, spinBreaks, spinCost, spinWear } from '../src/sim/sim';
 import { createWorld, enterTower, repairCost } from '../src/sim/sim';
 import { addSpare, dropSpare, interactTarget, spareToHand, sparesFull } from '../src/sim/sim';
 import { tileAtWorld, tileHeight } from '../src/sim/map';
@@ -395,21 +395,10 @@ describe('the slot machine\'s rules, second version: lock reels, spin the rest f
       expect(g.rolls.magSize).toBe(before.rolls.magSize); // the handle's lines
       expect(g.spun).toBe(before.spun + 1);
       expect(g.durability).toBe(GEAR_TUNING.maxDurability - MACHINE.wearPerReel); // worn, and never mended by a pull
-      expect([0, 1]).toContain(g.parts![1].rarity - before.parts[1].rarity);
+      expect(g.parts![1].rarity).toBe(before.parts[1].rarity); // a regular pull never changes a tier
       expect(g.rarity).toBe(overallRarity(g.parts!));
       expect(g.slots.length).toBeGreaterThanOrEqual(before.slots.length);
     }
-  });
-
-  it('a part rises by good fortune, less often the better it already is', () => {
-    const q = { slot: 'blade', rarity: 3, land: null };
-    expect(upChance({ ...q, rarity: RARITIES.length - 1 })).toBe(0); // nothing above the top
-    expect(upChance({ ...q, rarity: 0 })).toBeGreaterThan(upChance(q));
-    // the dice really are those chances, and nothing comes up worse
-    const rng = new Rng(21); let up = 0, down = 0; const n = 4000;
-    for (let i = 0; i < n; i++) { const l = rollSpin(mixed(), [false, true, true], rng).landings[0]; if (l === 'up') up++; if (l === 'down') down++; }
-    expect(up / n).toBeCloseTo(upChance(q), 1);
-    expect(down).toBe(0);
   });
 
   it('the pull that takes the weapon to 0 durability breaks it: spinning parts may drop a tier, more often above gold; broken, it is not pulled again until mended (owner, 2026-12-20)', () => {
@@ -433,7 +422,7 @@ describe('the slot machine\'s rules, second version: lock reels, spin the rest f
     expect(down / n).toBeCloseTo(MACHINE.drop, 1); // (the blade is red: not above gold)
     // applied: the part is a tier lower, the weapon is at 0
     const h = mixed(); h.durability = 3;
-    applySpin(h, { landings: ['down', 'locked', 'locked'], rolls: { ...h.rolls }, slots: [...h.slots], jackpot: false, free: false, wear: MACHINE.wearPerReel, broke: true });
+    applySpin(h, { landings: ['down', 'locked', 'locked'], tiers: [2, 2, 1], feature: false, heat: 0, rolls: { ...h.rolls }, slots: [...h.slots], jackpot: false, free: false, wear: MACHINE.wearPerReel, broke: true });
     expect(h.parts!.map((x) => x.rarity)).toEqual([2, 2, 1]);
     expect(h.durability).toBe(0);
     expect(canSpin(h)).toBe(false);
@@ -503,22 +492,18 @@ describe('the slot machine\'s rules, second version: lock reels, spin the rest f
     expect(createWorld(4, 'normal').players[0].machines).toEqual([]);
   });
 
-  it('every reel spinning and every one coming up better is the jackpot: a breakthrough, which comes out whole; no other pull mends', () => {
+  it('every reel spinning and every part rising is a breakthrough, which comes out whole; no other pull mends', () => {
     const g = mixed(); g.durability = 10;
     const slots = g.slots.length;
-    applySpin(g, { landings: ['up', 'up', 'up'], rolls: { ...g.rolls }, slots: [...g.slots, 'might'], jackpot: true, free: false, wear: 15, broke: true });
+    applySpin(g, { landings: ['up', 'up', 'up'], tiers: [4, 3, 2], feature: true, heat: 0, rolls: { ...g.rolls }, slots: [...g.slots, 'might'], jackpot: true, free: false, wear: 15, broke: true });
     expect(g.parts!.map((x) => x.rarity)).toEqual([4, 3, 2]);
     expect(g.rarity).toBe(3);
     expect(g.breakthroughs).toBe(1);
     expect(g.slots.length).toBeGreaterThan(slots);
     expect(g.durability).toBe(GEAR_TUNING.maxDurability);
     const h = mixed(); h.durability = 60;
-    applySpin(h, { landings: ['same', 'same', 'same'], rolls: { ...h.rolls }, slots: [...h.slots], jackpot: false, free: false, wear: 15, broke: false });
+    applySpin(h, { landings: ['same', 'same', 'same'], tiers: [3, 2, 1], feature: false, heat: 0, rolls: { ...h.rolls }, slots: [...h.slots], jackpot: false, free: false, wear: 15, broke: false });
     expect(h.durability).toBe(45);
-    // found by the dice too, and only when nothing is locked
-    const rng = new Rng(3); let jack = 0;
-    for (let i = 0; i < 6000; i++) { const d = makeGear(1, 'dart', 0); const r = rollSpin(d, [false, false, false], rng); if (r.jackpot) { jack++; expect(r.landings).toEqual(['up', 'up', 'up']); expect(r.slots.every((s) => s !== null)).toBe(true); } }
-    expect(jack).toBeGreaterThan(0);
   });
 
   it('at the furnace: the spin is paid for, counted, and refused with every reel locked or too few gems', () => {
@@ -820,5 +805,169 @@ describe('loot spreads out on the ground (owner, 2026-12-21)', () => {
     w.pickups.push(gem);
     run(w, {}, 30);
     expect([gem.x, gem.y]).toEqual([drops[0].x, drops[0].y]);
+  });
+});
+
+describe('the machine heats, and a hot machine wakes the True Fire (owner, 2026-12-20 and 2026-12-21)', () => {
+  const weapon = (tiers = [3, 2, 1]) => {
+    const g = makeGear(1, 'sword', 2, new Rng(4));
+    g.parts = [{ slot: 'blade', rarity: tiers[0], land: null }, { slot: 'hilt', rarity: tiers[1], land: null }, { slot: 'handle', rarity: tiers[2], land: null }];
+    g.rarity = overallRarity(g.parts); g.spun = 1;
+    return g;
+  };
+  const puller = () => { const w = createWorld(3, 'normal'), p = w.players[0]; p.machines = ['furnace']; p.gems = 1e6; return { w, p }; };
+  const ALL = [false, false, false];
+
+  it('every pull warms the machine, by the reels that spin; a better weapon needs more heat; the heat is kept', () => {
+    const { p } = puller(), g = weapon();
+    expect(heatOf(p)).toBe(0);
+    expect(heatAfterPull(g, [false, true, true], p)).toBeCloseTo(MACHINE.heatPerReel);
+    expect(heatAfterPull(g, ALL, p)).toBeCloseTo(3 * MACHINE.heatPerReel);
+    expect(heatAfterPull(g, ALL)).toBe(0); // nobody pulling: nothing to warm
+    // a full bar is a full bar: no pull takes it past, and heat already there is never lost
+    p.heat.furnace = heatFull(g) - 0.01; expect(heatAfterPull(g, ALL, p)).toBeCloseTo(heatFull(g));
+    p.heat.furnace = heatFull(g) + 1; expect(heatAfterPull(g, ALL, p)).toBeCloseTo(heatFull(g) + 1);
+    // "harder to build for higher tier weapons": the same heat fills less of a better weapon's bar
+    const gold = weapon([4, 4, 4]);
+    expect(heatFull(gold)).toBeGreaterThan(heatFull(g));
+    expect(heatShare(gold, 0.5)).toBeLessThan(heatShare(g, 0.5));
+    expect(heatShare(g, heatFull(g) * 3)).toBe(1);
+    // a pull that does not wake the fire leaves its heat behind
+    p.heat = {};
+    const rng = new Rng(2); let r = rollSpin(g, ALL, rng, p); while (r.feature) r = rollSpin(g, ALL, rng, p);
+    applySpin(g, r, p);
+    expect(heatOf(p)).toBeCloseTo(3 * MACHINE.heatPerReel);
+  });
+
+  it('the warmer the likelier, and much likelier at a full bar; nobody pulling, or the pull that breaks the weapon, never wakes it', () => {
+    expect(featureChance(0)).toBe(MACHINE.featureCold);
+    expect(featureChance(0.5)).toBeGreaterThan(featureChance(0.2));
+    expect(featureChance(0.99)).toBeLessThanOrEqual(MACHINE.featureWarm);
+    expect(featureChance(1)).toBe(MACHINE.featureFull);
+    expect(MACHINE.featureFull).toBeGreaterThan(MACHINE.featureWarm * 2);
+    const { p } = puller(), g = weapon(), n = 3000;
+    const rate = (rng: Rng, who?: typeof p, h = g) => { let f = 0; for (let i = 0; i < n; i++) if (rollSpin(h, ALL, rng, who).feature) f++; return f / n; };
+    p.heat.furnace = heatFull(g);
+    expect(rate(new Rng(5), p)).toBeCloseTo(MACHINE.featureFull, 1);
+    p.heat = {};
+    expect(rate(new Rng(6), p)).toBeLessThan(0.1);
+    expect(rate(new Rng(6), p)).toBeGreaterThan(0);
+    // a regular pull is numbers only: with nobody's heat there is no fire, and no part ever changes tier
+    const rng = new Rng(7);
+    for (let i = 0; i < 500; i++) { const r = rollSpin(g, ALL, rng); expect(r.feature).toBe(false); expect(r.tiers).toEqual([3, 2, 1]); expect(r.landings).toEqual(['same', 'same', 'same']); }
+    // the breaking pull, however hot
+    p.heat.furnace = heatFull(g);
+    const worn = weapon(); worn.durability = 3;
+    for (let i = 0; i < 500; i++) { const r = rollSpin(worn, ALL, rng, p); expect(r.broke).toBe(true); expect(r.feature).toBe(false); expect(r.landings).not.toContain('up'); }
+  });
+
+  it('in the fire a spinning part lands on a tier and takes it if it is better: several tiers at once, never down, a locked part untouched; then the machine is cold', () => {
+    const { p } = puller(), g = weapon(), rng = new Rng(11);
+    p.heat.furnace = heatFull(g);
+    let fires = 0, bladeUp = 0, jumps = 0;
+    for (let i = 0; i < 4000; i++) {
+      const r = rollSpin(g, [false, true, false], rng, p);
+      expect(r.landings[1]).toBe('locked'); expect(r.tiers[1]).toBe(2);
+      if (!r.feature) { expect(r.tiers).toEqual([3, 2, 1]); expect(r.heat).toBeCloseTo(heatFull(g)); continue; }
+      fires++;
+      expect(r.heat).toBe(0);
+      expect(r.jackpot).toBe(false); // (a reel was locked)
+      [0, 2].forEach((k) => {
+        expect(r.tiers[k]).toBeGreaterThanOrEqual(g.parts![k].rarity);
+        expect(r.landings[k]).toBe(r.tiers[k] > g.parts![k].rarity ? 'up' : 'same');
+        if (r.tiers[k] - g.parts![k].rarity >= 2) jumps++;
+      });
+      if (r.landings[0] === 'up') bladeUp++;
+    }
+    expect(fires).toBeGreaterThan(1500);
+    expect(jumps).toBeGreaterThan(0);
+    expect(bladeUp / fires).toBeCloseTo(riseChance(g.parts![0], null), 1);
+    // applied: the parts are what they landed on, the machine is cold, and what it leaned toward is used up
+    p.leans.furnace = 3;
+    applySpin(g, { landings: ['up', 'locked', 'same'], tiers: [5, 2, 1], feature: true, heat: 0, rolls: { ...g.rolls }, slots: [...g.slots], jackpot: false, free: false, wear: 10, broke: false }, p);
+    expect(g.parts!.map((q) => q.rarity)).toEqual([5, 2, 1]);
+    expect(g.rarity).toBe(overallRarity(g.parts!));
+    expect(heatOf(p)).toBe(0);
+    expect(leanOf(p)).toBeNull();
+  });
+
+  it('what the machine leans toward is that exact tier, not luck in general (owner: "It ups the odds of red parts but not just generally better rolls")', () => {
+    const RED = RARITIES.findIndex((r) => r.id === 'red'), q = { slot: 'blade', land: null };
+    expect(featureWeights(RED)[RED]).toBeCloseTo(MACHINE.featureTiers[RED] * MACHINE.leanMult);
+    expect(featureWeights(RED).filter((_, t) => t !== RED)).toEqual(featureWeights(null).filter((_, t) => t !== RED));
+    expect(riseChance({ ...q, rarity: RED - 2 }, RED)).toBeGreaterThan(riseChance({ ...q, rarity: RED - 2 }, null)); // a blue part: likelier to rise
+    expect(riseChance({ ...q, rarity: RED }, RED)).toBeLessThan(riseChance({ ...q, rarity: RED }, null)); // a red part: better tiers are crowded out
+    expect(riseChance({ ...q, rarity: RED + 1 }, RED)).toBeLessThan(riseChance({ ...q, rarity: RED + 1 }, null)); // "when your weapon is already higher than red"
+    expect(riseChance({ ...q, rarity: RARITIES.length - 1 }, null)).toBe(0); // nothing above the top
+    // the dice: leaning toward red, red is what a low part lands on far more often
+    const { p } = puller(), g = weapon([0, 0, 0]);
+    const reds = (lean: boolean) => {
+      const rng = new Rng(13); let n = 0, red = 0;
+      p.heat.furnace = heatFull(g); if (lean) p.leans.furnace = RED; else p.leans = {};
+      for (let i = 0; i < 3000; i++) { const r = rollSpin(g, ALL, rng, p); if (!r.feature) continue; for (const t of r.tiers) { n++; if (t === RED) red++; } }
+      return red / n;
+    };
+    const ws = featureWeights(RED), all = ws.reduce((s, x) => s + x, 0);
+    expect(reds(true)).toBeCloseTo(ws[RED] / all, 1);
+    expect(reds(true)).toBeGreaterThan(reds(false) * 1.8);
+  });
+
+  it('every reel in the fire and every part rising is a breakthrough', () => {
+    const { p } = puller(), rng = new Rng(3);
+    let jack = 0;
+    for (let i = 0; i < 400; i++) {
+      const d = makeGear(1, 'dart', 0); d.spun = 1; p.heat.furnace = heatFull(d);
+      const r = rollSpin(d, ALL, rng, p);
+      if (r.jackpot) { jack++; expect(r.feature).toBe(true); expect(r.landings).toEqual(['up', 'up', 'up']); expect(r.slots.every((s) => s !== null)).toBe(true); }
+    }
+    expect(jack).toBeGreaterThan(0);
+  });
+
+  it('feeding a spare at the furnace: it is gone, the machine is warmer (more for a rarer one), and it leans toward that tier', () => {
+    const { w, p } = puller();
+    p.weapon = weapon();
+    const grey = makeGear(w.nextId++, 'dart', 0), red = makeGear(w.nextId++, 'dart', 3);
+    expect(feedHeat(red)).toBeGreaterThan(feedHeat(grey));
+    addSpare(p, grey); addSpare(p, red);
+    act(w, { type: 'feed', spare: 1 }); // not at the furnace: nothing happens
+    expect(p.spares.length).toBe(2); expect(heatOf(p)).toBe(0);
+    open(w, 'furnace'); w.events.length = 0;
+    act(w, { type: 'feed', spare: 1 });
+    expect(p.spares).toEqual([grey]);
+    expect(heatOf(p)).toBeCloseTo(feedHeat(red));
+    expect(leanOf(p)).toBe(red.rarity);
+    expect(w.events.some((e) => e.type === 'feed' && e.tier === red.rarity)).toBe(true);
+    expect(w.events.some((e) => e.type === 'save')).toBe(true);
+    // no such spare: refused
+    act(w, { type: 'feed', spare: 5 });
+    expect(p.spares).toEqual([grey]);
+    // the next one fed changes what it leans toward, and the bar never goes past full
+    act(w, { type: 'feed', spare: 0 });
+    expect(p.spares).toEqual([]);
+    expect(leanOf(p)).toBe(grey.rarity);
+    expect(heatOf(p)).toBeCloseTo(Math.min(heatFull(p.weapon), feedHeat(red) + feedHeat(grey)));
+    p.heat.furnace = heatFull(p.weapon);
+    addSpare(p, makeGear(w.nextId++, 'dart', 5));
+    act(w, { type: 'feed', spare: 0 });
+    expect(heatOf(p)).toBeCloseTo(heatFull(p.weapon));
+    // and a pull at the furnace tells the screen whether the fire woke
+    w.events.length = 0;
+    act(w, { type: 'spin', locked: [false, true, false] });
+    const ev = w.events.find((e) => e.type === 'spin');
+    expect(ev && ev.type === 'spin' && typeof ev.feature).toBe('boolean');
+  });
+
+  it('heat and leaning are saved for this life only; a save from before has neither; nonsense is dropped', () => {
+    const { w, p } = puller();
+    p.heat.furnace = 0.4; p.leans.furnace = 3;
+    const data = JSON.parse(JSON.stringify(toSave(w)));
+    const load = (d: unknown) => fromSave(migrate(JSON.parse(JSON.stringify(d)))!, 1)!.players[0];
+    expect(load(data).heat).toEqual({ furnace: 0.4 }); expect(load(data).leans).toEqual({ furnace: 3 });
+    const old = JSON.parse(JSON.stringify(data)); delete old.run.players[0].heat; delete old.run.players[0].leans;
+    expect(load(old).heat).toEqual({}); expect(load(old).leans).toEqual({});
+    const bad = JSON.parse(JSON.stringify(data)); bad.run.players[0].heat = { furnace: 'hot', nowhere: 3 }; bad.run.players[0].leans = { furnace: 99, nowhere: 1 };
+    expect(load(bad).heat).toEqual({}); expect(load(bad).leans).toEqual({});
+    const fresh = createWorld(4, 'normal').players[0];
+    expect(fresh.heat).toEqual({}); expect(fresh.leans).toEqual({});
   });
 });

@@ -143,7 +143,7 @@ export { bloodDamage, drunk, drunk2, tier2, formCooldownOf, formTimeOf, formOf, 
 export { affAlong, affinityLevel, masteryDamage, ownAffinity, practise, profAlong, profLevel, skillCooldown, skillOf } from './mastery';
 export { useSkill } from './skills';
 export { addSpare, dropSpare, spareToHand, sparesFull } from './spares';
-export { applySpin, canSpin, dropChance, ensureParts, freeSpin, rollSpin, spinBreaks, spinCost, spinWear, upChance, type Landing, type SpinResult } from './machine';
+export { applySpin, canSpin, dropChance, ensureParts, featureChance, featureWeights, feedHeat, feedSpare, freeSpin, heatAfterPull, heatFull, heatOf, heatShare, leanOf, riseChance, rollSpin, spinBreaks, spinCost, spinWear, type Landing, type SpinResult } from './machine';
 export { overallRarity, partSlots, partsOf } from './gear';
 export { askBeforeBlood, bloodLost, drinkBlood, transform, wantsBlood } from './forms';
 export { canCraft, craft, craftable, goesInto } from './crafting';

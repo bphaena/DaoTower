@@ -709,3 +709,11 @@ Asked what should happen when you find a weapon with a weapon already in each ha
 > A, also we need to make it so loot spreads out on the ground. I had a boss drop three things right on top of each other and it made it impossible to pickup the one thing I wanted.
 
 - (Fable's note. Both built the same day. With a weapon in each hand, a tap of E puts the weapon on the ground in the pack with your spare weapons (six fit), and holding E for about half a second swaps it into your hand. Weapons, robes and boots on the ground now slide apart until each lies clear of the others, wherever they came from: a guardian, a ruler, a chest, or your own hands.)
+
+## N61. A machine's heat when you walk away: "A" (2026-12-21)
+
+Asked what a machine's heat should do when you walk away from it (A: stay exactly where it was, for the whole life; B: cool down slowly over time; C: reset to cold every time you leave), the owner:
+
+> A
+
+- (Fable's note. Built the same day: each machine's heat is kept for each player for the whole life, and saved. A new life starts cold.)

@@ -102,6 +102,8 @@ export interface Player {
   kickCd: number;
   prof: Record<string, number>; // proficiency: practice with each kind of weapon (src/data/mastery.ts)
   machines: string[]; // the slot machines pulled at in this life (the first pull at each is free: src/sim/machine.ts)
+  heat: Record<string, number>; // how warm each slot machine is, for this player, in this life (src/sim/machine.ts)
+  leans: Record<string, number>; // the tier each machine leans toward: the last weapon fed to it, until its feature next wakes
   spares: Gear[]; // spare weapons, carried in the pack and not fought with (src/sim/spares.ts)
   holdE: { id: number; t: number } | null; // E is down on a weapon on the ground while both hands are full: let go to pack it, keep holding to swap (not saved)
   skillCd: number; flurryT: number; // the weapon skill's rest; daggers cutting for free
@@ -432,7 +434,8 @@ export type SimEvent =
   | { type: 'kill'; x: number; y: number; enemy: string }
   | { type: 'pickup'; kind: string; value: number; playerId: number }
   | { type: 'refineStart'; propId: number }
-  | { type: 'spin'; gearId: number; landings: ('locked' | 'down' | 'same' | 'up')[]; jackpot: boolean; free: boolean; broke: boolean; playerId: number }
+  | { type: 'spin'; gearId: number; landings: ('locked' | 'down' | 'same' | 'up')[]; jackpot: boolean; free: boolean; broke: boolean; feature: boolean; playerId: number }
+  | { type: 'feed'; tier: number; playerId: number } // a spare weapon was fed to the slot machine
   | { type: 'refineEnd'; propId: number; breakthrough: boolean }
   | { type: 'counter'; x: number; y: number }
   | { type: 'counterStance'; x: number; y: number }
@@ -472,6 +475,7 @@ export type SimEvent =
 
 export type Action =
   | { type: 'refine' }
+  | { type: 'feed'; spare: number } // the slot machine: feed it spare weapon number `spare`
   | { type: 'spin'; locked: boolean[] } // the slot machine: spin every part of the weapon in the furnace that is not locked
   | { type: 'furnaceItem'; item: FurnaceItem }
   | { type: 'seal'; what: 'slot' | 'line'; index: number }

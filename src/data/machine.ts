@@ -7,6 +7,13 @@
 // The owner wants about ten machines, "from the basic ones you can find in the overworld to super specific and
 // advanced ones you can find in the dungeons": EACH MACHINE IS ONE ROW HERE. A new machine is a new row, not new
 // code. There is one so far. Every number is a first guess.
+//
+// HEAT AND THE FEATURE (owner, 2026-12-20: "a bar that charges from cold to hot and each pull heats it up a
+// little, at full it gives a much higher chance of a 'feature'", "paying in with a valuable weapon should boost
+// that meter", "It should also be harder to build for higher tier weapons"). A machine's heat is kept for a whole
+// life (owner, 2026-12-21: "A"). In the feature each spinning part lands on a tier and takes it if it is better
+// than its own. A fed weapon also makes the machine LEAN toward its tier ("It ups the odds of red parts but not
+// just generally better rolls").
 
 export interface MachineDef {
   id: string;
@@ -14,10 +21,19 @@ export interface MachineDef {
   costPerReel: number; // gems: this much of the furnace's old price for a weapon of that part's rarity, for each spinning reel
   wearPerReel: number; // durability each spinning reel costs
   firstFree: boolean; // a weapon's first pull, and your first pull at this machine in a life, cost nothing, wear nothing and risk nothing (owner: "C both")
-  // good fortune: a spinning part can come up one tier better. (Until the heat bar and the feature screen are
-  // built, this is how a part rises. They will take its place.)
-  up: number; // the chance, for a grey part...
-  upDecay: number; // ...times this for every tier it already has
+  // heat
+  heatPerReel: number; // each spinning reel warms the machine this much
+  heatFull: number; // the bar is full at this much heat, for a grey weapon...
+  heatHarder: number; // ...and at this much more of it for every tier the weapon has ("harder to build for higher tier weapons")
+  feedHeat: number; // a fed grey weapon warms it this much...
+  feedHeatPerTier: number; // ...and this much more for every tier it has ("a valuable weapon should boost that meter")
+  // the feature: parts rise only here
+  feature: string; // its name
+  featureCold: number; // the chance of it on a pull with a cold bar...
+  featureWarm: number; // ...rising to this just under a full bar...
+  featureFull: number; // ...and this at a full bar ("a much higher chance")
+  featureTiers: number[]; // what a spinning part lands on in the feature: the weight of each tier, grey first. It takes the tier if it is better than its own
+  leanMult: number; // the tier the machine leans toward weighs this many times more (so better tiers are crowded out)
   // the pull that takes the weapon to 0 durability breaks it: each spinning part may drop one tier
   drop: number; // the chance, up to gold
   dropAboveGold: number; // "roll a part above gold should have a higher chance of regressing"
@@ -29,7 +45,12 @@ export const MACHINES = {
     costPerReel: 1 / 3, // (so three reels cost what a refining did)
     wearPerReel: 5, // a pull of all three reels: 15 of a weapon's 100
     firstFree: true,
-    up: 0.16, upDecay: 0.8,
+    heatPerReel: 0.05, heatFull: 1, heatHarder: 0.25, // a grey weapon: 7 pulls of all three reels fill it; a gold one: 14
+    feedHeat: 0.2, feedHeatPerTier: 0.15, // grey 0.2, red 0.65, gold 0.8
+    feature: 'True Fire',
+    featureCold: 0.02, featureWarm: 0.15, featureFull: 0.6,
+    featureTiers: [10, 22, 26, 20, 13, 5, 2, 0.6], // a grey part rises 9 times in 10; a gold part about 1 in 13 ("anything above being rare")
+    leanMult: 4,
     drop: 0.25, dropAboveGold: 0.5,
   },
 } satisfies Record<string, MachineDef>;

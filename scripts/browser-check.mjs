@@ -198,6 +198,35 @@ try {
   await key('f', 500); await sleep(300);
   check(await world((w) => w.run.refines === 3), 'A broken weapon should not be pulled again');
   await world((w) => { w.players[0].weapon.durability = 100; });
+  // the heat (owner, 2026-12-20 and 2026-12-21): pulls warmed the furnace; a fed spare warms it more and makes it lean; a full bar wakes the True Fire
+  check(await world((w) => w.players[0].heat.furnace > 0), 'Pulls should have warmed the furnace');
+  await page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0]; window.__mine = JSON.stringify(p.weapon);
+    for (const r of [3, 1]) { const g = JSON.parse(JSON.stringify(p.weapon)); g.id = w.nextId++; g.rarity = r; for (const q of g.parts ?? []) q.rarity = r; p.spares.push(g); } })()`);
+  await sleep(300); await shot('machine-heat');
+  const warm = await world((w) => w.players[0].heat.furnace);
+  await click(1087, 297); await shot('machine-feed');
+  check(await page.evaluate('window.__dst.machine().feeding'), 'FEED at the machine should open the list of spare weapons');
+  await click(843, 267); await shot('machine-feed-sure');
+  check(await world((w) => w.players[0].spares.length === 2), 'One click on a spare should only ask whether you are sure');
+  await click(843, 267); await sleep(400); await shot('machine-fed');
+  check(await world(`(w) => { const p = w.players[0]; return p.spares.length === 1 && p.spares[0].rarity === 1 && p.leans.furnace === 3 && p.heat.furnace > ${warm}; }`), 'A second click should feed the spare: it is gone, the furnace is warmer and leans toward its tier');
+  await click(640, 514); await sleep(200);
+  check(await page.evaluate('!window.__dst.machine().feeding'), 'BACK should close the list of spare weapons');
+  await shot('machine-leaning');
+  // a full bar: pull until the True Fire wakes (6 times in 10 at a full bar)
+  let woke = false;
+  for (let i = 0; i < 9 && !woke; i++) {
+    await world((w) => { const p = w.players[0]; p.heat.furnace = 99; p.weapon.durability = 100; });
+    if (i === 0) { await sleep(300); await shot('machine-hot'); }
+    await key('f', 500);
+    woke = await world((w) => w.players[0].heat.furnace === 0);
+    if (woke) { await shot('machine-true-fire'); await sleep(2000); await shot('machine-true-fire-landed'); await sleep(2400); }
+    else await sleep(4200);
+  }
+  check(woke, 'Nine pulls at a full bar should wake the True Fire at least once');
+  check(await world((w) => w.players[0].leans.furnace === undefined), 'The True Fire should use up what the furnace leaned toward');
+  // (as it was: later steps expect the weapon you came with)
+  await page.evaluate(`(() => { const p = window.__dst.world().players[0]; p.weapon = JSON.parse(window.__mine); p.weapon.durability = 100; p.spares = []; p.heat = {}; p.leans = {}; })()`);
   await key('t'); await shot('furnace-robe'); await key('e');
   // spare weapons (owner, 2026-12-21): with a weapon in each hand, a tap of E puts a find in the pack, holding E swaps it in
   const lay = (rarity) => page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0]; p.menu = null;

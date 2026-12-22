@@ -807,3 +807,24 @@ Read every change to the game's code and to the browser check from `9c92eb2` to 
 - Spares left by a death on Hard lose no durability (the weapons in your hands lose 30). A guess.
 - With more than one player on a floor, two could hold E on the same weapon; the first to finish gets it and the other's hold is dropped. Not tested with two players.
 - Things that slide apart next to a wall may end a little nearer than 60 px to each other, because a step into a wall is refused. They still part.
+
+## The machine's second version, step 3: heat, feeding, leaning, and the True Fire (2026-12-21, Fable)
+
+**Why:** step 3 of `docs/HANDOFF_TASKS.md` Part 3. Asked what a machine's heat should do when you walk away, the owner said "A" (it stays for the whole life).
+
+**What changed:**
+- `src/data/machine.ts`: `up` and `upDecay` are gone. New on a machine's row: `heatPerReel`, `heatFull`, `heatHarder`, `feedHeat`, `feedHeatPerTier`, `feature` (its name), `featureCold`, `featureWarm`, `featureFull`, `featureTiers`, `leanMult`.
+- `src/sim/machine.ts`: `heatOf`, `heatFull`, `heatShare`, `heatAfterPull`, `feedHeat`, `featureChance`, `leanOf`, `featureWeights`, `riseChance`, `feedSpare`. `rollSpin` warms the machine, rolls for the feature (never on the breaking pull, never with nobody pulling), and in the feature lands each spinning part on a tier. `SpinResult` gained `tiers`, `feature` and `heat`; `applySpin` sets the parts from `tiers`, keeps the heat, and clears the leaning after a feature. `upChance` is gone: **a regular pull no longer raises a tier.**
+- `Player.heat` and `Player.leans` (plain records by machine id; saved; a save without them reads as cold; only machines that exist and sensible numbers are read back). A new life starts with both empty.
+- A new action, `feed` (`src/sim/interact.ts`), only at the furnace with a weapon in it; a new event, `feed`; the `spin` event says whether the feature woke.
+- `src/game/menus/machineMenu.ts`: the heat bar left of the reels (it glides, and blazes while the fire is awake), the chance of the fire on the next pull, what the machine leans toward and a FEED button right of the reels, a list of spares to feed (two clicks), the fire's banner and colours, each reel's chance to rise. While the list of spares is open the reels are not drawn, because this screen draws words over shapes and they showed through.
+
+**Checked:** seven new rule tests in `tests/gear-machine.test.ts` (heat by reels and by weapon tier; the chance by heat, with the dice; the fire landing parts on tiers, never down, locked parts untouched; leaning toward one tier and crowding out better ones, with the dice; the breakthrough; feeding at the furnace and its refusals; the save), and the older machine tests changed to the new result. All 215 tests, the build, and the whole browser check (world seed 986513123) on the final code, before the push. The browser check now feeds a spare at the furnace (the list, the first click, the second), and pulls at a full bar until the True Fire wakes. Pictures looked at: `machine-heat`, `machine-feed-sure`, `machine-fed`, `machine-true-fire`, `machine-true-fire-landed`.
+
+**Not checked, or left for later:**
+- Nobody has played it. Every number is a first guess: how fast the bar fills, the chances, the tier weights, four times for leaning.
+- **The feature has no screen of its own** (step 4). Its rules were built now so that the bar leads somewhere. The owner's words for it, "a certain reel causes one or all of the parts to upgrade", are not built: today every spinning part lands by itself. Ask before building.
+- With the weapon you start with (all Grey), a fire raises about 9 parts in 10, so early weapons climb fast; a Gold part rises about 1 time in 13. Whether that curve is right is for play to say.
+- A fed weapon's inscriptions, bond and breakthroughs count for nothing: only its tier. Elements will join the leaning when they exist.
+- While the fire's reels turn, the weapon's picture at the bottom left already has its new colour.
+- Heat belongs to the player, not the machine in the world, so two players at one furnace each have their own. Not tested with two players.

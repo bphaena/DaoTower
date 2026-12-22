@@ -5,7 +5,16 @@
 // A pull re-rolls the numbers (and the inscriptions) of every part that is not locked. It costs gems and
 // durability. The pull that takes the weapon to 0 durability BREAKS it: each spinning part may drop a tier, and
 // no more pulls until it is mended. A weapon's first pull is free and safe, and so is your first pull at each
-// machine you find (owner, 2026-12-21: "C both"). A part rises by good fortune.
+// machine you find (owner, 2026-12-21: "C both").
+//
+// HEAT (owner, 2026-12-20). Every pull warms the machine, and so does feeding it a spare weapon, more for a rarer
+// one. The heat is the player's, for each machine, and is kept for the whole life (owner, 2026-12-21: "A"). How
+// full the bar is depends on the weapon in the machine: a better weapon needs more heat. The warmer, the likelier
+// a pull wakes THE FEATURE (the furnace's is the True Fire), and at a full bar much likelier. Parts rise ONLY in
+// the feature: each spinning part lands on a tier and takes it if it is better than its own, so it can rise
+// several tiers at once and never falls. Then the machine is cold again.
+// A fed weapon also makes the machine LEAN toward its tier until the next feature: that tier is landed on more
+// often, which crowds better tiers out ("It ups the odds of red parts but not just generally better rolls").
 //
 // Every question here can be asked with the player who is pulling. Without one, only the weapon is looked at.
 
@@ -21,6 +30,9 @@ export interface SpinResult {
   landings: Landing[]; // one for each part, in order
   rolls: Record<StatLine, number>; // the weapon's stat lines afterwards
   slots: (string | null)[]; // its inscriptions afterwards
+  tiers: number[]; // each part's tier afterwards
+  feature: boolean; // this pull woke the feature: its spinning parts each landed on a tier
+  heat: number; // the machine's heat afterwards (cold again after the feature)
   jackpot: boolean; // every reel spun and every one came up better: a breakthrough
   free: boolean; // the weapon's first pull: nothing paid, nothing worn, nothing risked
   wear: number; // the durability this pull costs
@@ -39,7 +51,48 @@ export const freeSpin = (g: Gear, p?: Player): boolean => MACHINE.firstFree && (
 /** A broken weapon cannot be pulled again until it is mended (a first, free pull always can). */
 export const canSpin = (g: Gear, p?: Player): boolean => freeSpin(g, p) || g.durability > 0;
 
-export const upChance = (q: Part): number => (q.rarity >= RARITY_MAX ? 0 : MACHINE.up * Math.pow(MACHINE.upDecay, q.rarity));
+// ---- heat
+/** The machine's heat, as this player left it. */
+export const heatOf = (p?: Player): number => p?.heat[MACHINE.id] ?? 0;
+/** How much heat fills the bar for this weapon: more for a better one. */
+export const heatFull = (g: Gear): number => MACHINE.heatFull * (1 + MACHINE.heatHarder * g.rarity);
+/** How full the bar is, 0 to 1, with this weapon in the machine. */
+export const heatShare = (g: Gear, heat: number): number => Math.max(0, Math.min(1, heat / heatFull(g)));
+/** Heat with some added: never past a full bar for the weapon in the machine, and never less than there was. */
+const warmed = (g: Gear, heat: number, by: number): number => Math.max(heat, Math.min(heatFull(g), heat + by));
+/** The machine's heat after a pull of these reels. */
+export const heatAfterPull = (g: Gear, locked: boolean[], p?: Player): number => (p ? warmed(g, heatOf(p), spinning(g, locked) * MACHINE.heatPerReel) : 0);
+/** How much a fed weapon warms the machine: more for a rarer one. */
+export const feedHeat = (spare: Gear): number => MACHINE.feedHeat + MACHINE.feedHeatPerTier * spare.rarity;
+/** The chance a pull wakes the feature, by how full the bar is. */
+export const featureChance = (share: number): number => (share >= 1 ? MACHINE.featureFull : MACHINE.featureCold + (MACHINE.featureWarm - MACHINE.featureCold) * Math.max(0, share));
+/** The tier this machine leans toward for this player (the last weapon fed), or null. */
+export const leanOf = (p?: Player): number | null => p?.leans[MACHINE.id] ?? null;
+/** The weight of each tier a part can land on in the feature. */
+export const featureWeights = (lean: number | null): number[] => RARITIES.map((_, t) => (MACHINE.featureTiers[t] ?? 0) * (t === lean ? MACHINE.leanMult : 1));
+/** The chance a part rises if the feature wakes. */
+export function riseChance(q: Part, lean: number | null): number {
+  const ws = featureWeights(lean), all = ws.reduce((s, x) => s + x, 0);
+  return all > 0 ? ws.reduce((s, x, t) => s + (t > q.rarity ? x : 0), 0) / all : 0;
+}
+function landOn(rng: Rng, lean: number | null): number {
+  const ws = featureWeights(lean);
+  let x = rng.next() * ws.reduce((s, y) => s + y, 0);
+  for (let t = 0; t < ws.length; t++) { x -= ws[t]; if (x < 0) return t; }
+  return 0;
+}
+
+/** Feed spare weapon number `i` to the machine: it is gone, the machine is warmer, and it leans toward that
+ *  weapon's tier. The weapon in your hands is the one in the machine. Null if there is no such spare. */
+export function feedSpare(p: Player, i: number): { tier: number; heat: number } | null {
+  const spare = p.spares[i], g = p.weapon;
+  if (!spare || !g) return null;
+  p.spares.splice(i, 1);
+  p.heat[MACHINE.id] = warmed(g, heatOf(p), feedHeat(spare));
+  p.leans[MACHINE.id] = spare.rarity;
+  return { tier: spare.rarity, heat: p.heat[MACHINE.id] };
+}
+
 /** The chance a spinning part drops a tier when a pull breaks the weapon: clearly higher above gold. */
 export const dropChance = (q: Part): number => (q.rarity <= 0 ? 0 : q.rarity > GOLD ? MACHINE.dropAboveGold : MACHINE.drop);
 
@@ -58,13 +111,19 @@ export function rollSpin(g: Gear, locked: boolean[], rng: Rng, p?: Player): Spin
   const parts = partsOf(g), kinds = partSlots(g.baseId), pool = traitPool(g.baseId);
   const rolls = { ...g.rolls }, slots = [...g.slots];
   const free = freeSpin(g, p), wear = spinWear(g, locked, p), broke = spinBreaks(g, locked, p);
+  // the pull warms the machine first, then the feature is rolled for (never on the pull that breaks the weapon)
+  const warm = heatAfterPull(g, locked, p), lean = leanOf(p);
+  const feature = !!p && !broke && spinning(g, locked) > 0 && rng.chance(featureChance(heatShare(g, warm)));
+  const tiers = parts.map((q) => q.rarity);
   const landings: Landing[] = parts.map((q, i) => {
     if (locked[i]) return 'locked';
     // a spinning part's stat lines and inscriptions are rolled afresh
     for (const line of kinds.find((k) => k.slot === q.slot)?.lines ?? []) rolls[line] = rollLine(rng);
     for (let s = 0; s < slots.length; s++) if (s % parts.length === i) slots[s] = rng.chance(GEAR_TUNING.traitChance) ? rng.pick(pool) : null;
-    if (broke && rng.chance(dropChance(q))) return 'down';
-    return rng.chance(upChance(q)) ? 'up' : 'same';
+    if (broke && rng.chance(dropChance(q))) { tiers[i] = q.rarity - 1; return 'down'; }
+    // a regular pull is numbers only; in the feature the part lands on a tier and takes it if it is better
+    if (feature) { const t = landOn(rng, lean); if (t > q.rarity) { tiers[i] = t; return 'up'; } }
+    return 'same';
   });
   const spun = landings.filter((l) => l !== 'locked');
   const jackpot = spun.length === parts.length && parts.length > 0 && spun.every((l) => l === 'up');
@@ -74,16 +133,17 @@ export function rollSpin(g: Gear, locked: boolean[], rng: Rng, p?: Player): Spin
     for (let s = 0; s < slots.length; s++) if (slots[s] === null) slots[s] = g.slots[s] ?? rng.pick(pool);
     if (slots.length < GEAR_TUNING.maxSlots) slots.push(rng.pick(pool));
   }
-  return { landings, rolls, slots, jackpot, free, wear, broke };
+  return { landings, tiers, feature, heat: feature ? 0 : warm, rolls, slots, jackpot, free, wear, broke };
 }
 
 export function applySpin(g: Gear, r: SpinResult, p?: Player): void {
   const parts = ensureParts(g);
   if (p && !p.machines.includes(MACHINE.id)) p.machines.push(MACHINE.id);
+  if (p) { p.heat[MACHINE.id] = r.heat; if (r.feature) delete p.leans[MACHINE.id]; } // (the feature uses up what the machine leaned toward)
   r.landings.forEach((l, i) => {
     const q = parts[i];
     if (!q || l === 'locked') return;
-    q.rarity = Math.max(0, Math.min(RARITY_MAX, q.rarity + (l === 'up' ? 1 : l === 'down' ? -1 : 0)));
+    q.rarity = Math.max(0, Math.min(RARITY_MAX, r.tiers[i] ?? q.rarity));
   });
   g.spun = (g.spun ?? 0) + 1;
   g.rolls = { ...r.rolls };

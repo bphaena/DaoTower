@@ -393,6 +393,7 @@ export class GameScene extends Phaser.Scene {
         }
         break;
       }
+      case 'feed': if (ev.playerId === this.me.id) playSound(this, 'levelUp'); break; // a spare weapon went into the slot machine
       case 'spin': if (ev.playerId === this.me.id) machineSpun(ev); break; // the slot machine's screen turns its reels
       case 'refineStart': playSound(this, 'menu'); break;
       case 'refineEnd':

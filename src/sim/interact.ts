@@ -22,7 +22,7 @@ import { applyArmorRefine, applyRefine, armorName, effectiveStats, equip, gearNa
 import { center, portalOf, tileAt, tileAtWorld, tileHeight } from './map';
 import { T_FLOOR, T_SOLID, type Action, type Gear, type Item, type Pickup, type Player, type Prop, type World } from './types';
 import { allSegmentsCleared, ascend, canGoDown, cleanLook, goDown, enterHouse, enterTower, enterTown, imprint, leaveHouse, rebirth, revisit, segmentAt, toHeaven } from './world';
-import { applySpin, canSpin, ensureParts, rollSpin, spinCost } from './machine';
+import { applySpin, canSpin, ensureParts, feedSpare, rollSpin, spinCost } from './machine';
 import { addSpare, sparesFull } from './spares';
 
 // ---------------------------------------------------------------- using things
@@ -280,6 +280,16 @@ export function doAction(w: World, p: Player, a: Action): void {
       w.events.push({ type: 'refineStart', propId: prop.id });
       return;
     }
+    case 'feed': {
+      // the slot machine: a spare weapon from the pack is given to it. It warms the machine and makes it lean toward that weapon's tier
+      const it = inFurnace(p);
+      if (menu !== 'furnace' || !it || isArmor(it) || (prop.refineT ?? 0) > 0) return;
+      const fed = feedSpare(p, a.spare);
+      if (!fed) return deny();
+      w.events.push({ type: 'feed', tier: fed.tier, playerId: p.id });
+      if (w.floor.def.kind !== 'fight') w.events.push({ type: 'save' });
+      return;
+    }
     case 'spin': {
       // the slot machine: the weapon in the furnace, its unlocked parts. Paid and settled at once (the screen shows the reels turning)
       const it = inFurnace(p);
@@ -293,7 +303,7 @@ export function doAction(w: World, p: Player, a: Action): void {
       const r = rollSpin(it, locked, rngOf(w), p);
       applySpin(it, r, p);
       if (r.jackpot) run.breakthroughs++;
-      w.events.push({ type: 'spin', gearId: it.id, landings: r.landings, jackpot: r.jackpot, free: r.free, broke: r.broke, playerId: p.id });
+      w.events.push({ type: 'spin', gearId: it.id, landings: r.landings, jackpot: r.jackpot, free: r.free, broke: r.broke, feature: r.feature, playerId: p.id });
       // saved at once in town, like every other paid action there (a closed tab must not undo a spin)
       if (w.floor.def.kind !== 'fight') w.events.push({ type: 'save' });
       return;

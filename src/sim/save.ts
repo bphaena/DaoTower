@@ -30,6 +30,8 @@ export interface SavedPlayer {
   blood: Record<string, number[]>; blood2: Record<string, number[]>; form: string | null;
   prof?: Record<string, number>;
   machines?: string[];
+  heat?: Record<string, number>;
+  leans?: Record<string, number>;
   spares?: Gear[];
 }
 export interface SavedRun {
@@ -64,7 +66,7 @@ export function toSave(w: World): SaveData {
       loc: w.loc,
       players: w.players.map((p) => ({
         weapon: p.weapon, offhand: p.offhand, robe: p.robe, boots: p.boots, look: p.look, boon: p.boon,
-        hp: p.dead ? p.maxHp : p.hp, maxHp: p.maxHp, gems: p.gems, level: p.level, xp: p.xp, kills: p.kills, pack: p.pack, belt: p.belt, blood: p.blood, blood2: p.blood2, form: p.form, prof: p.prof, machines: p.machines, spares: p.spares,
+        hp: p.dead ? p.maxHp : p.hp, maxHp: p.maxHp, gems: p.gems, level: p.level, xp: p.xp, kills: p.kills, pack: p.pack, belt: p.belt, blood: p.blood, blood2: p.blood2, form: p.form, prof: p.prof, machines: p.machines, heat: p.heat, leans: p.leans, spares: p.spares,
       })),
       drops: w.pickups.filter((k) => k.keep && (k.gear || k.armor || k.pack) && !k.dead).map((k) => (k.pack ? { x: k.x, y: k.y, pack: k.pack } : { x: k.x, y: k.y, item: (k.armor ?? k.gear)! })),
       nextId: w.nextId,
@@ -222,6 +224,13 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
     p.machines = Array.isArray(sp.machines) ? [...new Set(sp.machines.filter((id) => typeof id === 'string' && id in MACHINES))] : [];
     // spare weapons: only real weapons, no more than fit (a save from before has none)
     p.spares = cleanSpares(sp.spares, validGear); p.holdE = null;
+    // each machine's heat and what it leans toward: only machines that exist, only sensible numbers (a save from before has neither)
+    p.heat = {}; p.leans = {};
+    for (const id of Object.keys(MACHINES)) {
+      const h = sp.heat?.[id], l = sp.leans?.[id];
+      if (typeof h === 'number' && Number.isFinite(h) && h > 0) p.heat[id] = h;
+      if (typeof l === 'number' && Number.isInteger(l) && l >= 0 && l <= RARITY_MAX) p.leans[id] = l;
+    }
     p.skillCd = 0; p.flurryT = 0;
     refreshMaxHp(p);
     p.hp = Math.max(1, Math.min(p.maxHp, sp.hp));
