@@ -22,7 +22,7 @@ import { T_SOLID } from '../src/sim/types';
 import { TILE } from '../src/data/balance';
 import { applySpin, canSpin, dropChance, featureChance, featureWeights, feedHeat, freeSpin, heatAfterPull, heatFull, heatOf, heatShare, leanOf, riseChance, rollSpin, spinBreaks, spinCost, spinWear } from '../src/sim/sim';
 import { createWorld, enterTower, repairCost } from '../src/sim/sim';
-import { addSpare, dropSpare, interactTarget, spareToHand, sparesFull } from '../src/sim/sim';
+import { addSpare, dropHand, dropSpare, handToSpare, interactTarget, spareToHand, sparesFull } from '../src/sim/sim';
 import { tileAtWorld, tileHeight } from '../src/sim/map';
 import { type World } from '../src/sim/types';
 import { run, act, open, dummy, openArena, die, setTraits } from './helpers';
@@ -712,6 +712,32 @@ describe('spare weapons in the pack: tap E to pack, hold E to swap (owner, 2026-
     expect(dropSpare(w, p, 0)).toBe(true);
     expect(p.spares).toEqual([]);
     expect(onGround(w, mine)).toBe(true);
+  });
+
+  it('a weapon you hold can be put in the pack or dropped, from either hand (the owner: "No way to drop weapons, or move them to or from inventory")', () => {
+    const { w, p } = standing();
+    const a = makeGear(w.nextId++, 'dart', 2), b = makeGear(w.nextId++, 'sword', 4);
+    p.weapon = a; p.offhand = b; p.spares = [];
+    // the second slot's weapon goes to the pack; the one in your hands stays
+    expect(handToSpare(p, 'offhand')).toBe(true);
+    expect(p.weapon).toBe(a); expect(p.offhand).toBe(null); expect(p.spares).toEqual([b]);
+    expect(handToSpare(p, 'offhand')).toBe(false); // nothing there
+    // back to your hands: with the second slot free, the weapon you held moves there instead of into the pack
+    expect(spareToHand(p, 0)).toBe(true);
+    expect(p.weapon).toBe(b); expect(p.offhand).toBe(a); expect(p.spares).toEqual([]);
+    // the weapon in your hands goes to the pack: the second slot's comes to hand
+    expect(handToSpare(p, 'weapon')).toBe(true);
+    expect(p.weapon).toBe(a); expect(p.offhand).toBe(null); expect(p.spares).toEqual([b]);
+    // dropped: it lies at your feet, and your hands are empty
+    expect(dropHand(w, p, 'weapon')).toBe(true);
+    expect(p.weapon).toBe(null); expect(onGround(w, a)).toBe(true);
+    expect(dropHand(w, p, 'weapon')).toBe(false);
+    // a full pack takes no more: the weapon stays in your hand
+    p.weapon = makeGear(w.nextId++, 'bow', 1);
+    while (!sparesFull(p)) addSpare(p, makeGear(w.nextId++, 'dart', 0));
+    const held = p.weapon;
+    expect(handToSpare(p, 'weapon')).toBe(false);
+    expect(p.weapon).toBe(held);
   });
 
   it('a death: Normal keeps your spares; Hard leaves them where you fell, and the save remembers them', () => {

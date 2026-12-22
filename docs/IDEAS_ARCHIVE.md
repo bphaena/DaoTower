@@ -733,3 +733,11 @@ Asked whether a part can hold a trait of a higher tier than the part itself (A: 
 > A
 
 - (Fable's note. Built the same day, with the rest of the traits step (N35): every trait sits on a part and has a tier of its own, from the lowest that trait exists at up to its part's tier and never higher. When a part drops a tier its traits are cut down with it.)
+
+## N64. After playing the beta: weapons cannot be dropped or moved to or from the pack (2026-12-21)
+
+The owner, after playing the beta with steps 1 to 5 of the machine's second version on it:
+
+> just played and No way to drop weapons, or move them to or from inventory.
+
+- (Fable's note. What existed: the SPARES tab of the pause screen, where a spare could be put in your hands or dropped. What did not: any way to put a weapon you hold into the pack, or to drop one. Built the same day: TO PACK and DROP over each weapon on the pause screen's YOUR GEAR tab. The owner gave no other notes from this play.)

@@ -276,7 +276,18 @@ try {
   await key('Tab'); await key('c'); await key('c'); await page.mouse.move(200, 170); await sleep(150); await shot('pause-spares');
   await click(378, 170); // TO HANDS, on the first row
   check(await world((w) => { const p = w.players[0]; return p.weapon.rarity === 3 && p.spares.length === 1 && p.spares[0].rarity !== 3; }), 'TO HANDS on the pause screen should swap the spare with the weapon in your hands');
-  await shot('pause-spares-swapped'); await key('Tab');
+  await shot('pause-spares-swapped');
+  // the weapons you hold, on YOUR GEAR (owner, 2026-12-21: "No way to drop weapons, or move them to or from inventory"): TO PACK and DROP stand over each card
+  await key('c'); await key('c'); await sleep(150); await shot('pause-gear-buttons');
+  const hb = await world((w) => { const p = w.players[0]; return { weapon: p.weapon.id, offhand: p.offhand.id, spares: p.spares.length }; });
+  await click(475, 117); // TO PACK, over the second slot
+  check(await world(`(w) => { const p = w.players[0], b = ${JSON.stringify(hb)}; return !p.offhand && p.weapon.id === b.weapon && p.spares.length === b.spares + 1 && p.spares[p.spares.length - 1].id === b.offhand; }`), 'TO PACK over the second slot should move that weapon into the pack');
+  await click(294, 117); // DROP, over the weapon in your hands
+  check(await world(`(w) => { const p = w.players[0], b = ${JSON.stringify(hb)}; return !p.weapon && w.pickups.some((k) => k.kind === 'gear' && !k.dead && k.gear.id === b.weapon); }`), 'DROP over the weapon in your hands should leave it on the ground');
+  await sleep(150); await shot('pause-gear-empty-hands');
+  // (as it was: the steps after this expect a weapon in each hand)
+  await world(`(w) => { const p = w.players[0], b = ${JSON.stringify(hb)}; const k = w.pickups.find((q) => q.kind === 'gear' && !q.dead && q.gear.id === b.weapon); p.weapon = k.gear; w.pickups = w.pickups.filter((q) => q !== k); p.offhand = p.spares.pop(); }`);
+  await key('Tab');
   await lay(4); await sleep(250);
   await page.keyboard.down('e'); await sleep(220); await shot('spare-holding'); await sleep(600); await page.keyboard.up('e'); await sleep(250);
   check(await world((w) => { const p = w.players[0]; return p.weapon.rarity === 4 && p.spares.length === 1 && w.pickups.some((k) => k.kind === 'gear' && !k.dead && k.gear.rarity === 3); }), 'Holding E should swap the find into your hand and leave the weapon you held on the ground');

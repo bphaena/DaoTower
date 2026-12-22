@@ -884,3 +884,19 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - Robes and boots have no parts, so their inscriptions are as they were, without tiers.
 - Not tested with two players at one furnace.
 - **An overlap seen in a picture, not fixed:** the card of a weapon on the ground with six traits, some of them two lines long, is tall enough that its title lies under the PARRY CHAIN line of the HUD when that line is showing (`scripts/shots`, "weapon-on-ground-tallest"). Such a weapon is rare (two Radiant parts and more, every slot filled). The card needs a limit on its height, or those lines must give way.
+
+## Weapons you hold can be put in the pack or dropped (2026-12-21, Fable)
+
+**Why:** the owner, after playing the beta: "just played and No way to drop weapons, or move them to or from inventory." (archive N64). The SPARES tab could already put a spare in your hands or drop it; nothing could move a held weapon the other way, or drop one.
+
+**What changed:**
+- `src/sim/spares.ts`: `handToSpare(p, hand)` and `dropHand(w, p, hand)`, for the weapon in your hands (`'weapon'`) or in your second slot (`'offhand'`). Emptying your hands brings the second slot's weapon to them. `spareToHand` now puts the weapon you held in the second slot when that is free, and swaps it into the pack only when both hands are full.
+- `src/game/menus/pauseMenu.ts`: on YOUR GEAR, two buttons over each weapon card, TO PACK (PACK FULL, greyed, at six spares) and DROP. The two weapon cards start 32 px lower to make room; the proficiency list under them shrinks its rows to fit, as it already did. With empty hands and spares in the pack, a line says where they are. The empty SPARES tab's words name TO PACK.
+
+**Checked:** a new rule test in `tests/gear-machine.test.ts` (either hand to the pack; back to hand with the second slot free; dropped at your feet; refused with a full pack or an empty hand). All 225 tests, the build, and the whole browser check (world seed 114441123), which now clicks TO PACK over the second slot and DROP over the weapon in your hands and takes two pictures (`pause-gear-buttons`, `pause-gear-empty-hands`), before the push. Both pictures were looked at.
+
+**Not checked, or left for later:**
+- It is on the pause screen only: there is no key to drop a weapon during play. Whether that is enough is the owner's to say.
+- Robes and boots cannot be taken off or dropped, and there is no pack for them. The owner spoke of weapons.
+- On Hard, a weapon you drop yourself is an ordinary thing on the ground: it is not marked as yours, as gear left by a death is.
+- Not tested with two players.

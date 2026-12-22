@@ -1,6 +1,7 @@
 // SPARE WEAPONS (owner, 2026-12-20: "give reasons to own more than two weapons"; where they live: "A", a weapons
 // part of the pack with a limit). They belong to a PLAYER, are carried and not fought with, and are saved. From
-// here one can be put in your hands or dropped; later they are fed to a slot machine.
+// here one can be put in your hands or dropped, and a weapon in your hands can be put in here or dropped (owner,
+// 2026-12-21: "No way to drop weapons, or move them to or from inventory"); they are also fed to a slot machine.
 //
 // How one gets in (owner, 2026-12-21, "A"): with a weapon in each hand, E on a weapon on the ground puts it in
 // here, and HOLDING E swaps it into your hand instead. That part is in interact.ts (stepHold), beside E itself.
@@ -23,12 +24,44 @@ export function addSpare(p: Player, g: Gear): boolean {
   return true;
 }
 
-/** Put spare number `i` in your hands. The weapon you were holding takes its place among the spares. */
+/** Put spare number `i` in your hands. The weapon you were holding goes to your second slot if that is free,
+ *  and takes the spare's place in the pack if it is not. */
 export function spareToHand(p: Player, i: number): boolean {
   const g = p.spares[i];
   if (!g) return false;
-  if (p.weapon) p.spares[i] = p.weapon; else p.spares.splice(i, 1);
+  if (p.weapon && !p.offhand) { p.offhand = p.weapon; p.spares.splice(i, 1); }
+  else if (p.weapon) p.spares[i] = p.weapon;
+  else p.spares.splice(i, 1);
   equip(p, g);
+  return true;
+}
+
+/** One of the two weapons you carry ready: the one in your hands, or the one in your second slot. */
+export type Hand = 'weapon' | 'offhand';
+
+/** Take the weapon out of a hand. Emptying your hands brings the second slot's weapon to them. */
+function takeFromHand(p: Player, hand: Hand): Gear | null {
+  const g = p[hand];
+  if (!g) return null;
+  if (hand === 'offhand') p.offhand = null;
+  else { equip(p, p.offhand); p.offhand = null; }
+  return g;
+}
+
+/** Put a weapon you carry ready into the pack (owner, 2026-12-21: "No way to ... move them to or from inventory").
+ *  False, and nothing happens, when the pack is full or that hand is empty. */
+export function handToSpare(p: Player, hand: Hand): boolean {
+  if (sparesFull(p) || !p[hand]) return false;
+  p.spares.push(takeFromHand(p, hand)!);
+  return true;
+}
+
+/** Leave a weapon you carry ready on the ground at your feet (owner, 2026-12-21: "No way to drop weapons"). */
+export function dropHand(w: World, p: Player, hand: Hand): boolean {
+  const g = takeFromHand(p, hand);
+  if (!g) return false;
+  const pk = dropItem(w, p.x, p.y + 30, g, 0);
+  pk.vx = 0; pk.vy = 0;
   return true;
 }
 

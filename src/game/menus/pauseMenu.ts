@@ -5,7 +5,7 @@ import { ARMOR_TUNING } from '../../data/armor';
 import { CULTIVATION, DIFFICULTIES, SPARES } from '../../data/balance';
 import { realmName } from '../../sim/core';
 import { gearName, wornStats } from '../../sim/gear';
-import { dropSpare, spareToHand } from '../../sim/sim';
+import { dropHand, dropSpare, handToSpare, spareToHand, sparesFull, type Hand } from '../../sim/sim';
 import { packList, setBelt, setCheat, turnDial } from '../../sim/sim';
 import { BELT, USES, useText } from '../../data/recipes';
 import { FORMS, bloodCount } from '../../data/blood';
@@ -78,12 +78,26 @@ export function drawPause(m: MenuHost) {
       if (at + 1 < BELT.slots) setBelt(p, at + 1, id);
     }
   } else {
+    // over each weapon you carry ready: put it in the pack, or drop it at your feet (owner, 2026-12-21: "No way to
+    // drop weapons, or move them to or from inventory"). They stand over the cards, so a tall card cannot push them away.
+    // (The world stands still while paused, so the rules are asked directly.)
+    const CY2 = 136;
+    let then: (() => void) | null = null;
+    const handButtons = (x: number, hand: Hand) => {
+      if (!p[hand]) return;
+      const full = sparesFull(p);
+      if (u.button(x, 104, 171, 26, full ? 'PACK FULL' : 'TO PACK', !full, 0x35d455)) then = () => { handToSpare(p, hand); playSound(m, 'menu'); };
+      if (u.button(x + 179, 104, 171, 26, 'DROP', true, 0xff8a5a)) then = () => { dropHand(w, p, hand); playSound(m, 'menu'); };
+    };
+    handButtons(30, 'weapon'); handButtons(390, 'offhand');
     let h1 = 150, h2 = 90;
-    if (p.weapon) h1 = gearCard(m, 30, 104, 350, p.weapon, 'IN YOUR HANDS', true); else fistsCard(m, 30, 104, 350, 'IN YOUR HANDS');
-    if (p.offhand) h2 = gearCard(m, 390, 104, 350, p.offhand, 'SECOND SLOT — press Q to switch', true);
-    else if (p.weapon) { fistsCard(m, 390, 104, 350, 'SECOND SLOT: EMPTY — press Q for fists'); h2 = 150; }
-    else { u.panel(390, 104, 350, 90, 0x4a4a5a); u.text(565, 149, 'SECOND SLOT: EMPTY\nThe next weapon you pick up goes in your hands.', 12, '#9a8ab0', 0.5, 0.5); }
-    drawProficiency(m, 30, 104 + Math.max(h1, h2) + 8, 710, 556);
+    if (p.weapon) h1 = gearCard(m, 30, CY2, 350, p.weapon, 'IN YOUR HANDS', true); else fistsCard(m, 30, CY2, 350, 'IN YOUR HANDS');
+    if (p.offhand) h2 = gearCard(m, 390, CY2, 350, p.offhand, 'SECOND SLOT — press Q to switch', true);
+    else if (p.weapon) { fistsCard(m, 390, CY2, 350, 'SECOND SLOT: EMPTY — press Q for fists'); h2 = 150; }
+    else { u.panel(390, CY2, 350, 90, 0x4a4a5a); u.text(565, CY2 + 45, 'SECOND SLOT: EMPTY\nThe next weapon you pick up goes in your hands.', 12, '#9a8ab0', 0.5, 0.5); }
+    if (!p.weapon && !p.offhand && p.spares.length) u.text(30, 116, `Your hands are empty. ${p.spares.length} spare weapon${p.spares.length > 1 ? 's are' : ' is'} in your pack: SPARES, top right.`, 12, '#ffd23e');
+    drawProficiency(m, 30, CY2 + Math.max(h1, h2) + 8, 710, 556);
+    (then as (() => void) | null)?.();
     // what you wear
     const none = (y: number, what: string) => { u.panel(750, y, 500, 90, 0x4a4a5a); u.text(1000, y + 45, `${what}: NONE\nLook in chests, on champions and rulers, and in the shop.`, 12, '#9a8ab0', 0.5, 0.5); };
     if (p.robe) armorCard(m, 750, 104, 500, p.robe, 'ROBE'); else none(104, 'ROBE');
@@ -123,7 +137,7 @@ function drawSpares(m: MenuHost) {
   const u = m.hud, p = m.me, px = 30, pw = 520;
   u.panel(px, 104, pw, 440, 0xe8c890);
   u.text(px + 14, 114, `SPARE WEAPONS   ·   ${p.spares.length} of ${SPARES.max}   ·   carried, not fought with`, 12, '#c8b8e0');
-  if (!p.spares.length) u.wrapped(px + 40, 220, pw - 80, 'None yet. With a weapon in each hand, E puts a weapon you find in here, and holding E swaps it into your hand instead. From here a spare can be put in your hands or dropped.', 13, '#9a8ab0');
+  if (!p.spares.length) u.wrapped(px + 40, 220, pw - 80, 'None yet. With a weapon in each hand, E puts a weapon you find in here, and holding E swaps it into your hand instead. On YOUR GEAR, TO PACK puts a weapon you hold in here. From here a spare can be put in your hands or dropped.', 13, '#9a8ab0');
   spareSel = Math.max(0, Math.min(spareSel, p.spares.length - 1));
   let then: (() => void) | null = null;
   p.spares.forEach((g, i) => {
