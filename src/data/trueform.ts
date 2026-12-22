@@ -23,7 +23,7 @@ export const TRUE_FORM = {
 
   // what the true form gives the next life (D50: "nerfed, but stronger than your first time")
   powerPerLevel: 40, // true form level = 1 + the square root of (power / this)
-  boonPerLevel: 0.03, // +3% health and damage per true form level above 1
+  boonPerLevel: 0.08, // +8% strain tolerance per true form level above 1 (owner, 2026-12-21, N76: tolerance in place of health and damage)
   boonCap: 1.5,
   gemsPerLevel: 40, // extra starting gems per true form level above 1
 };

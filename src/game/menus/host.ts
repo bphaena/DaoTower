@@ -23,6 +23,7 @@ export type MenuHost = Phaser.Scene & {
   paused: boolean;
   ended: boolean;
   pauseTab: 'gear' | 'pack' | 'spares' | 'controls';
+  testList: boolean; // the pause screen is showing the test room's list of scenarios
   /** which of the true form's things to bring into a new life (-1 = nothing) */
   echoPick: number;
   /** counts down between menu tick sounds */

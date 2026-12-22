@@ -979,3 +979,11 @@ Asked when the test room is built (A first, with the first piece of step 1, each
 > A
 
 - (Fable's note. Not built. This moves one item of the brief's step 3 to the front; the printed list of the strongest thing on each floor and the focused tests stay where the brief put them.)
+
+## N78. The go for step 1: "Go, build overnight as much as you can without me." (2026-12-21)
+
+After the last of step 1's questions, the owner:
+
+> Go, build overnight as much as you can without me.
+
+- (Fable's note. Taken as the go for step 1's pieces, in the roadmap's order, each pushed to the beta only after the tests, the build and the whole browser check, and none shown to the owner before the next. Steps 2 and 3 still wait for their questions. Built that night: see `docs/REVIEW_LOG.md`.)

@@ -29,8 +29,9 @@ const PARTS = {
   title: 'the overworld and every service in it, the slot machine, your house, and saving (close the browser, continue)',
   machine: 'the slot machine at the furnace (lock a reel, spin)',
   floor: "the first land's first floor: its key areas, gathering, the test rules, fights, dashing, parrying, fists, a sword, robes and boots and their arts, chests, the champion and the vault",
-  stage2: 'the hidden market, the way back down, monster blood and forms, the weapon skill, dagger stamina, fruit trees, awareness, rich ground, the hints under the map, all four puzzle rooms',
+  stage2: 'the hidden market, the way back down, monster blood and forms, the weapon skill, daggers held to the limit of your strain, fruit trees, awareness, rich ground, the hints under the map, all four puzzle rooms',
   lands: 'all five lands and every guardian, to the last ruler',
+  strain: 'the test room, played last: the strain bar, the limit, the ring and a push beyond, a miss, a faint, the price in health, and leaving with the journey untouched',
 };
 // these need the whole climb before them (the house you furnished, the life you ascended, the echo you carry), so they
 // cannot be played alone yet
@@ -537,15 +538,15 @@ try {
     await world((w) => { w.players[0].beltCd = 0; }); await key('1', 700); await shot('blood-switched');
     check(await world(`(w) => { const p = w.players[0]; return p.form === null && Object.keys(p.blood).join() === '${other}'; }`), 'Pressing again should drink it and end the old blood');
     await world((w) => { const p = w.players[0]; p.blood = {}; p.form = null; p.formT = 0; p.formCd = 0; p.maxHp = 100000; p.hp = 100000; });
-    // Twin Daggers held down (handoff task 4b, 2026-12-20): the stamina bar drains (yellow), then WINDED (red)
-    await world((w) => { const p = w.players[0]; window.__weaponBefore = p.weapon; p.weapon = { ...p.weapon, id: p.weapon.id + 100000, baseId: 'daggers' }; p.stamina = 1; p.winded = false; });
-    await page.mouse.move(900, 360); await sleep(300); await page.mouse.down(); await sleep(450); await shot('daggers-stamina');
-    // (winded lasts only about a second before the daggers cut again, so wait for it rather than for a fixed time)
-    let winded = false;
-    for (let i = 0; i < 50 && !winded; i++) { await sleep(100); winded = await world((w) => w.players[0].winded === true); }
-    await shot('daggers-winded');
-    check(winded, 'Holding attack with Twin Daggers should leave you winded');
-    await page.mouse.up(); await world((w) => { const p = w.players[0]; p.weapon = window.__weaponBefore; p.stamina = 1; p.winded = false; });
+    // Twin Daggers held down: the strain bar fills, and at its end the blades wait (their stamina bar became strain, 2026-12-21)
+    await world((w) => { const p = w.players[0]; window.__weaponBefore = p.weapon; p.weapon = { ...p.weapon, id: p.weapon.id + 100000, baseId: 'daggers' }; p.strain = 0; });
+    await page.mouse.move(900, 360); await sleep(300); await page.mouse.down(); await sleep(1500); await shot('daggers-strain');
+    let atLimit = false;
+    for (let i = 0; i < 120 && !atLimit; i++) { await sleep(100); atLimit = await world((w) => w.players[0].maxedT > 0); }
+    await shot('daggers-at-limit');
+    check(atLimit, 'Holding attack with Twin Daggers should take your strain to its limit');
+    check(await world((w) => { const p = w.players[0]; return p.push === null && p.stunT === 0 && p.pushes === 2; }), 'Holding a key at your limit should never start a push');
+    await page.mouse.up(); await world((w) => { const p = w.players[0]; p.weapon = window.__weaponBefore; p.strain = 0; });
     // Puzzle rooms (owner, 2026-12-19): find one of each puzzle in this world, look at it, and solve it.
     await god();
     const trial = (fn) => world(`(w) => { const f = w.floor, a = f.areas.find((x) => x.activity === 'trial'), t = a.trial, p = w.players[0]; const q = (id) => f.props.find((x) => x.id === id); return (${fn})(w, f, a, t, p, q); }`);
@@ -839,6 +840,68 @@ try {
   await key('Enter'); await shot('new-game-only');
   check((await scene()) === 'title', 'With no journey saved, Enter should open the difficulty box, not continue');
   } // (end of "heaven" and "death")
+
+  if (part('strain')) { // ======================================= part "strain" (DST_ONLY=strain): the test room
+    // (played last: the test room is a world of its own, and leaving it goes to the title screen)
+    if ((await scene()) === 'title') { await page.evaluate("window.__dst.start('new', 'normal')"); await sleep(1500); }
+    check((await scene()) === 'game', 'A journey should be running before the test room is opened');
+    await world((w) => { w.players[0].gems = 4321; w.events.push({ type: 'save' }); }); await sleep(400);
+    const saved = () => page.evaluate('JSON.stringify(Object.entries(localStorage).sort())');
+    const before = await saved();
+    check(before.includes('4321'), 'The journey should be saved before the test room is opened');
+    // the pause screen: NO STRAIN, and the way into the test room
+    await key('Tab'); await click(135, 646);
+    check(await world((w) => w.cheats.calm === true), 'The NO STRAIN button should turn strain off');
+    await click(135, 646);
+    check(await world((w) => w.cheats.calm === false), 'The NO STRAIN button should turn strain back on');
+    await click(1158, 672); await shot('test-room-list');
+    check(await page.evaluate('window.__dst.testList()'), 'TEST ROOM on the pause screen should open the list of scenarios');
+    await click(960, 160); await sleep(1500); await shot('test-room');
+    check(await world((w) => w.test === 'strain' && w.loc.kind === 'test' && w.players[0].weapon.baseId === 'sword' && w.players[0].offhand.baseId === 'daggers' && w.players[0].robe.art === 'fire' && w.enemies.length === 3), 'GO should drop you into the strain scenario, set up');
+    await god();
+    // daggers out, and hold: the bar fills, and then the blades wait
+    await key('q', 700); await page.mouse.move(640, 120); await page.mouse.down(); await sleep(1500); await shot('strain-filling');
+    let full = false;
+    for (let i = 0; i < 120 && !full; i++) { await sleep(100); full = await world((w) => w.players[0].maxedT > 0); }
+    await shot('strain-at-limit');
+    check(full, 'Holding the daggers should fill the strain bar');
+    await page.mouse.up(); await sleep(150);
+    // let go and press again: a ring. Let it close: a miss, a stun, and no push used
+    await world((w) => { const p = w.players[0]; p.strain = 104; p.fireCd = 0; });
+    await page.mouse.down(); await sleep(90); await page.mouse.up(); await sleep(150); await shot('push-ring');
+    check(await world((w) => !!w.players[0].push && w.players[0].push.row === 'basic:daggers'), 'A fresh press at your limit should start a ring');
+    await sleep(900); await shot('push-missed');
+    check(await world((w) => { const p = w.players[0]; return p.stunT > 0 && p.stunKind === 'miss' && p.pushes === 2; }), 'Letting the ring close should stun you and use up no push');
+    // press as the ring closes: a push beyond (the clock of a headless browser stutters, so it gets a few tries)
+    let passed = false;
+    for (let go = 0; go < 5 && !passed; go++) {
+      await world((w) => { const p = w.players[0]; p.stunT = 0; p.stunKind = null; p.push = null; p.pushes = 2; p.over = 0; p.strain = 104; p.fireCd = 0; });
+      await sleep(120); await page.mouse.down(); await sleep(70); await page.mouse.up();
+      for (let i = 0; i < 200; i++) { const t = await world((w) => (w.players[0].push ? w.players[0].push.t : -1)); if (t < 0 || t >= 0.54) break; await sleep(8); }
+      await page.mouse.down(); await sleep(70); await page.mouse.up(); await sleep(60);
+      passed = await world((w) => w.players[0].pushes === 1 && w.players[0].stunT === 0);
+      if (!passed) await sleep(300);
+    }
+    await shot('push-passed');
+    check(passed, 'Pressing as the ring closes should push beyond your limit');
+    // no pushes left: a faint, then half your health
+    await mortal();
+    await world((w) => { const p = w.players[0]; w.cheats.god = false; p.stunT = 0; p.stunKind = null; p.push = null; p.pushGo = null; p.pushes = 0; p.over = 0; p.strain = 104; p.fireCd = 0; p.maxHp = 100; p.hp = 100; p.invuln = 60; for (const e of w.enemies) e.dead = true; w.projectiles.length = 0; w.testT = -60; });
+    await sleep(120); await page.mouse.down(); await sleep(70); await page.mouse.up(); await sleep(700); await shot('strain-fainted');
+    check(await world((w) => { const p = w.players[0]; return p.stunKind === 'faint' && p.stunT > 0 && p.hp === 100; }), 'With no pushes left the next push should make you faint, and cost no health');
+    await world((w) => { const p = w.players[0]; p.stunT = 0; p.stunKind = null; p.strain = 104; p.fireCd = 0; w.testT = -60; });
+    await sleep(120); await page.mouse.down(); await sleep(70); await page.mouse.up(); await sleep(700); await shot('strain-health');
+    check(await world((w) => { const p = w.players[0]; return p.stunKind === 'health' && p.hp === 50; }), 'The push after a faint should take half your health');
+    // out through the pause screen: the title, and the journey as it was left
+    await world((w) => { const p = w.players[0]; p.stunT = 0; p.stunKind = null; p.strain = 0; });
+    await key('Tab'); await shot('test-room-pause');
+    check((await saved()) === before, 'Nothing in the test room should be saved');
+    await click(800, 618); await sleep(900);
+    check((await scene()) === 'title', 'Leaving the test room should go to the title screen');
+    check((await saved()) === before, 'Leaving the test room should not touch the journey');
+    await key('Enter', 1800); await shot('after-test-room');
+    check((await scene()) === 'game' && await world((w) => !w.test && w.players[0].gems === 4321), 'CONTINUE after the test room should bring back the journey as it was');
+  } // (end of "strain")
 
   // ---------------------------------------------------------------- 10. no casino words on any menu the player can open (spot check of the data shown)
   const words = await page.evaluate('document.title');

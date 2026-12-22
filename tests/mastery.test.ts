@@ -61,7 +61,7 @@ describe('proficiency with a kind of weapon, affinity with one weapon, and the k
     // the real thing: the swing is that much bigger
     const plain = armed('sword'), strong = armed('sword');
     strong.p.prof.sword = 1e9;
-    const hit = (a: ReturnType<typeof armed>) => { const e = a.dummy(); let min = 1e9; for (let i = 0; i < 30; i++) { a.p.fireCd = 0; run(a.w, {}); e.x = a.p.x; e.y = a.p.y - 60; e.kx = 0; e.ky = 0; const hp = e.hp; run(a.w, { fire: true }); min = Math.min(min, hp - e.hp); } return min; };
+    const hit = (a: ReturnType<typeof armed>) => { a.w.cheats.calm = true; /* (thirty swings with no rest between them) */ const e = a.dummy(); let min = 1e9; for (let i = 0; i < 30; i++) { a.p.fireCd = 0; run(a.w, {}); e.x = a.p.x; e.y = a.p.y - 60; e.kx = 0; e.ky = 0; const hp = e.hp; run(a.w, { fire: true }); min = Math.min(min, hp - e.hp); } return min; };
     expect(hit(strong) / hit(plain)).toBeCloseTo(masteryDamage(strong.p, strong.g), 1);
   });
 
@@ -103,13 +103,17 @@ describe('proficiency with a kind of weapon, affinity with one weapon, and the k
     }
   });
 
-  it('the dagger skill: cuts cost no stamina while it lasts', () => {
+  it('the dagger skill: cuts cost no strain while it lasts', () => {
     const { w, p } = armed('daggers');
-    p.prof.daggers = MASTERY.profLevels[MASTERY.skillAt - 1]; p.stamina = 0; p.winded = true;
+    p.prof.daggers = MASTERY.profLevels[MASTERY.skillAt - 1];
     run(w, { skill: true });
-    expect(p.winded).toBe(false);
+    expect(p.flurryT).toBeGreaterThan(0);
+    const after = p.strain; // what the skill itself cost
+    expect(after).toBeGreaterThan(0);
+    w.events.length = 0;
     run(w, { fire: true }, 60);
-    expect(p.stamina).toBe(1);
+    expect(w.events.filter((q) => q.type === 'swing').length).toBeGreaterThan(4);
+    expect(p.strain).toBeLessThan(after); // a second of cutting, and it only fell
   });
 
   it('practice is saved with you and with the weapon; nonsense in a save is dropped', () => {

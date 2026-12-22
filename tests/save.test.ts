@@ -161,7 +161,7 @@ describe('test rules and seeds (owner, 2026-12-18: "keep inventory, enemy health
     const w = createWorld(4242, 'normal');
     setCheat(w, 'keep', true); turnDial(w, 'enemyHp'); turnDial(w, 'loot');
     const back = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 1)!;
-    expect(back.cheats).toEqual({ god: false, kill: false, keep: false, enemyHp: 1, loot: 0 });
+    expect(back.cheats).toEqual({ god: false, kill: false, keep: false, calm: false, enemyHp: 1, loot: 0 });
     expect(back.run.seed).toBe(4242);
     const a = createWorld(4242, 'normal'), b = createWorld(4242, 'hard'), c = createWorld(4243, 'normal');
     expect(a.run.order).toEqual(b.run.order);

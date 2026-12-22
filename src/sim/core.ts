@@ -101,12 +101,12 @@ export function realmName(level: number): string {
   return `${c.realms[realm]} ${stage}`;
 }
 /** Weapon damage bonus from cultivation level. */
-/** Everything that multiplies a weapon's damage: cultivation level, the true form's boon, a robe's bonus. */
+/** Everything that multiplies a weapon's damage: cultivation level and a robe's bonus. (The true form's boon is strain tolerance now: N76.) */
 export function levelDamageMult(p: Player): number {
-  return (1 + (p.level - 1) * CULTIVATION.damagePerLevel) * (1 + p.boon) * (1 + wornStats(p).damage);
+  return (1 + (p.level - 1) * CULTIVATION.damagePerLevel) * (1 + wornStats(p).damage);
 }
 export function unarmedMult(p: Player): number {
-  return (1 + (p.level - 1) * UNARMED.damagePerLevel) * (1 + p.boon) * (1 + wornStats(p).damage);
+  return (1 + (p.level - 1) * UNARMED.damagePerLevel) * (1 + wornStats(p).damage);
 }
 /** What one full hit of whatever the player is holding is worth (used by parries). */
 export function hitPower(p: Player): number {
@@ -249,6 +249,18 @@ export function wearArmor(w: World, p: Player, slot: 'robe' | 'boots', amount: n
   refreshMaxHp(p);
 }
 
+/** This player dies, here and now, of whatever it was. */
+export function killPlayer(w: World, p: Player): void {
+  if (p.dead) return;
+  p.hp = 0;
+  p.dead = true;
+  p.deathX = p.x; p.deathY = p.y;
+  p.menu = null;
+  w.events.push({ type: 'death', playerId: p.id });
+  // what dying costs depends on the difficulty box: see resolveDeath in sim.ts
+  if (w.players.every((q) => q.dead)) w.deathT = DEATH.delay;
+}
+
 export function damagePlayer(w: World, p: Player, amount: number, hazard = false): boolean {
   if (p.dead || w.status !== 'playing') return false;
   if (hazard ? p.tickT > 0 || p.dashT > 0 : p.invuln > 0) return false;
@@ -260,15 +272,8 @@ export function damagePlayer(w: World, p: Player, amount: number, hazard = false
   if (hazard) p.tickT = PLAYER.hurtInvuln; else p.invuln = PLAYER.hurtInvuln;
   p.hurtT = 0.25;
   w.events.push({ type: 'damage', x: p.x, y: p.y, amount, crit: false, toPlayer: true });
-  if (p.hp <= 0) {
-    p.hp = 0;
-    p.dead = true;
-    p.deathX = p.x; p.deathY = p.y;
-    p.menu = null;
-    w.events.push({ type: 'death', playerId: p.id });
-    // what dying costs depends on the difficulty box: see resolveDeath in sim.ts
-    if (w.players.every((q) => q.dead)) w.deathT = DEATH.delay;
-  } else {
+  if (p.hp <= 0) killPlayer(w, p);
+  else {
     // what you wear takes the blow too (the blow that kills you is paid for by the difficulty box instead)
     wearArmor(w, p, 'robe', ARMOR_TUNING.wearPerHit);
     wearArmor(w, p, 'boots', ARMOR_TUNING.wearPerHit);

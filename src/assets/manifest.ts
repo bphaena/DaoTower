@@ -226,6 +226,11 @@ export const SOUNDS: Record<string, SoundAsset> = {
   morph: synth(n('sawtooth', 80, 320, 1.4, 0.18), n('square', 60, 240, 1.4, 0.08)),
   beamCharge: synth(n('sine', 300, 1800, 0.9, 0.1), n('sawtooth', 150, 900, 0.9, 0.05)),
   pause: synth(n('sine', 520, 390, 0.1, 0.1)),
+  // strain: a ring starts to close, the press that meets it, the press that does not, a body giving way
+  pushRing: synth(n('sine', 240, 880, 0.55, 0.09), n('triangle', 480, 1760, 0.55, 0.04)),
+  pushPass: synth(n('square', 1320, 1980, 0.08, 0.14), n('sine', 1980, 2640, 0.22, 0.12, 0.06)),
+  pushMiss: synth(n('sawtooth', 320, 90, 0.3, 0.16), n('noise', 0, 0, 0.12, 0.1)),
+  faint: synth(n('sine', 420, 60, 0.9, 0.2), n('sawtooth', 210, 40, 0.9, 0.08)),
   menu: synth(n('sine', 660, 880, 0.08, 0.1)),
   // a puzzle room's puzzle: four chimes, a brazier catching, a stone sliding and stopping
   chime0: synth(n('sine', 523, 523, 0.45, 0.16), n('sine', 1046, 1046, 0.2, 0.05)),

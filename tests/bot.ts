@@ -4,6 +4,7 @@ import { effectiveStats } from '../src/sim/gear';
 import { inBossRoom, tileAt, tileHeight } from '../src/sim/map';
 import { clearLine } from '../src/sim/path';
 import { interactTarget } from '../src/sim/sim';
+import { wouldStrain } from '../src/sim/strain';
 import { emptyInput, type InputCmd, type World } from '../src/sim/types';
 
 export interface Bot { field: Int32Array; goalKey: string; healed: boolean; mended: boolean; px: number; py: number; still: number; walkOn: number; pulse: boolean }
@@ -96,6 +97,10 @@ export function botInput(w: World, bot: Bot): InputCmd {
   const st = p.weapon ? effectiveStats(p.weapon) : null;
   const melee = !st || st.melee;
   const fighting = !!near && d(near) < 520;
+  // strain: it never presses for something that would take it past its limit (a press there starts a timed ring, and
+  // missing that is two seconds of standing still). A person learns the same in their first fight.
+  const light = (row: string, held = false) => !wouldStrain(p, row, held ? p.weapon : null);
+  const basic = p.weapon ? `basic:${p.weapon.baseId}` : 'fists';
   if (fighting) {
     cmd.aimX = near.x; cmd.aimY = near.y;
     const sees = clearLine(f, p.x, p.y, near.x, near.y);
@@ -103,7 +108,7 @@ export function botInput(w: World, bot: Bot): InputCmd {
       // fists or a blade: get in close and keep swinging
       // (a sword wants a fresh press for every swing, so press on every other step)
       bot.pulse = !bot.pulse;
-      cmd.fire = d(near) < 90 && bot.pulse;
+      cmd.fire = d(near) < 90 && bot.pulse && light(basic, true);
       // chase only what is close: something that keeps its distance would otherwise lead us around a wall for ever
       // (but with empty hands and our weapon lying on this floor, fetch the weapon first)
       if (sees && d(near) > 40 && (d(near) < 220 || inFight) && !(key.startsWith('drop') && !p.weapon)) { mx = near.x - p.x; my = near.y - p.y; }
@@ -111,7 +116,7 @@ export function botInput(w: World, bot: Bot): InputCmd {
       // a shot only flies so far (speed x life): never fire from outside it. A gourd of embers reaches about 210,
       // and a player who shot it from across the room emptied its qi and then waited on the safety net for ever
       const reach = st!.bulletSpeed * st!.range;
-      cmd.fire = (sees || d(near) < 120) && d(near) < reach + 20;
+      cmd.fire = (sees || d(near) < 120) && d(near) < reach + 20 && (p.charge > 0 || light(basic, true));
       // a charge weapon only fires when the button is let go
       if (cmd.fire && p.weapon!.baseId === 'intent' && Math.floor(f.time * 60) % 55 === 0) cmd.fire = false;
       // only back away from something that can actually get at us
@@ -120,11 +125,11 @@ export function botInput(w: World, bot: Bot): InputCmd {
       else if (sees && d(near) > reach * 0.85 && (d(near) < 300 || inFight)) { mx = near.x - p.x; my = near.y - p.y; }
       else if (inFight && inBossRoom(f, p.x, p.y)) { mx = -(near.y - p.y); my = near.x - p.x; }
     }
-    cmd.kick = d(near) < 70;
+    cmd.kick = d(near) < 70 && light('kick');
   }
   const l = Math.hypot(mx, my) || 1;
   cmd.moveX = mx / l; cmd.moveY = my / l;
-  cmd.dash = w.projectiles.some((q) => !q.fromPlayer && d(q) < 70) || w.shockwaves.some((s) => Math.abs(Math.hypot(s.x - p.x, s.y - p.y) - s.r) < 40);
+  cmd.dash = (w.projectiles.some((q) => !q.fromPlayer && d(q) < 70) || w.shockwaves.some((s) => Math.abs(Math.hypot(s.x - p.x, s.y - p.y) - s.r) < 40)) && light('dash');
   cmd.reload = !!p.weapon && !melee && p.weapon.mag === 0;
   // grab a weapon lying right here if our hands are empty, or it is a better ranged one that is not worn out, or ours is nearly worn out and this one is not
   // (a worn-out one is never taken for being rarer: it would swap a broken blue for a whole grey and back, for ever)
@@ -132,8 +137,8 @@ export function botInput(w: World, bot: Bot): InputCmd {
     (k.kind === 'gear' && (!p.weapon || (!effectiveStats(k.gear!).melee && ((k.gear!.rarity > p.weapon.rarity && k.gear!.durability >= 30) || (p.weapon.durability < 30 && k.gear!.durability >= 50)))))
     // robes and boots: put on anything better than what we have
     || (k.kind === 'armor' && (p[k.armor!.slot]?.rarity ?? -1) < k.armor!.rarity)));
-  cmd.art = fighting && d(near) < 200;
-  cmd.skill = fighting && d(near) < 160;
+  cmd.art = fighting && d(near) < 200 && !!p.robe?.art && light(`art:${p.robe.art}`);
+  cmd.skill = fighting && d(near) < 160 && !!p.weapon && light(`skill:${p.weapon.baseId}`, true);
   // a broken weapon does half damage: change to the second one if that still works
   cmd.switchWeapon = !!p.weapon && p.weapon.durability <= 0 && !!p.offhand && p.offhand.durability > 0;
   // it only ever climbs: never E at the pad that leads back down

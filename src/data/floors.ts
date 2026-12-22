@@ -233,7 +233,7 @@ export const THEMES: Record<string, ThemeDef> = {
 // fight  = enemies, and a sealed guardian room whose guardian holds the way up
 // town   = the overworld: safe, with the services
 // heaven = the Heavenly Realm: safe, where you can replay the world
-export type FloorKind = 'fight' | 'town' | 'heaven' | 'house';
+export type FloorKind = 'fight' | 'town' | 'heaven' | 'house' | 'test'; // test: the test room (src/data/testroom.ts)
 
 // How a tower floor is laid out. This ONE WORD picks the floor's style (owner, 2026-12-18: build both, compare).
 // NATURAL floors: the key areas are stamped into a natural land and joined by roads.

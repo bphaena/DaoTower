@@ -1,0 +1,76 @@
+// THE TEST ROOM's rules (the table of scenarios: src/data/testroom.ts). A world of its own that is never saved.
+
+import { TILE, type DifficultyId } from '../data/balance';
+import { MASTERY } from '../data/mastery';
+import { SCENARIOS, type ScenarioDef } from '../data/testroom';
+import { newId, rngOf } from './core';
+import { spawnEnemy } from './enemies';
+import { makeArmor, makeGear, refreshMaxHp } from './gear';
+import type { Player, PlayerLook, World } from './types';
+import { blankWorld, clearMoment, loadFloor, makePlayer } from './world';
+
+export const scenarioOf = (w: World): ScenarioDef | undefined => SCENARIOS.find((s) => s.id === w.test);
+
+/** A throwaway world with one cultivator standing in a scenario. Unknown name: the first one. */
+export function createTestWorld(seed: number, scenario: string, look?: PlayerLook, difficulty: DifficultyId = 'normal'): World {
+  const sc = SCENARIOS.find((s) => s.id === scenario) ?? SCENARIOS[0];
+  const w = blankWorld(seed, difficulty, []);
+  w.test = sc.id;
+  w.players = [makePlayer(w, 0, look)];
+  loadFloor(w, { kind: 'test' });
+  setUp(w, sc);
+  return w;
+}
+
+function dress(w: World, p: Player, sc: ScenarioDef): void {
+  p.level = sc.level; p.xp = 0; p.boon = sc.boon ?? 0;
+  p.weapon = sc.weapon ? makeGear(newId(w), sc.weapon.base, sc.weapon.rarity) : null;
+  p.offhand = sc.offhand ? makeGear(newId(w), sc.offhand.base, sc.offhand.rarity) : null;
+  p.robe = sc.robe ? { ...makeArmor(newId(w), sc.robe.base, sc.robe.rarity), art: sc.robe.art } : null;
+  p.boots = sc.boots ? { ...makeArmor(newId(w), sc.boots.base, sc.boots.rarity), art: sc.boots.art } : null;
+  p.prof = {};
+  for (const g of [p.weapon, p.offhand]) if (g) p.prof[g.baseId] = MASTERY.profLevels[Math.min(MASTERY.profLevels.length, sc.prof) - 1] ?? 0;
+  p.spares = []; p.pack = {}; p.gems = 0;
+  p.skillCd = 0; p.artCd = 0; p.kickCd = 0; p.dashCd = 0; p.dashN = 1; p.fireCd = 0; p.switchT = 0;
+  p.dead = false;
+  refreshMaxHp(p);
+  p.hp = p.maxHp;
+  clearMoment(p);
+}
+
+function enemies(w: World, sc: ScenarioDef): void {
+  const f = w.floor, rng = rngOf(w);
+  const all = sc.enemies.flatMap((e) => Array.from({ length: e.n }, () => e.type));
+  all.forEach((type, i) => {
+    const x = (f.w * TILE) * ((i + 1) / (all.length + 1)) + rng.range(-20, 20), y = TILE * 3.5 + rng.range(-16, 16);
+    spawnEnemy(w, type, x, y, sc.enemyLevel);
+  });
+}
+
+function setUp(w: World, sc: ScenarioDef): void {
+  const f = w.floor;
+  w.enemies = []; w.allies = []; w.projectiles = []; w.pickups = []; w.shockwaves = []; w.zones = []; w.beams = [];
+  w.players.forEach((p, i) => {
+    dress(w, p, sc);
+    p.x = f.spawn.x + (i - (w.players.length - 1) / 2) * 40; p.y = f.spawn.y;
+  });
+  enemies(w, sc);
+  w.testT = 0;
+}
+
+/** Everyone fell: the room starts over, and nothing is lost. */
+export function restartTestRoom(w: World): void {
+  const sc = scenarioOf(w);
+  if (!sc) return;
+  setUp(w, sc);
+  w.events.push({ type: 'respawn', mode: 'kept' });
+}
+
+/** The room's enemies come back a little after the last of them falls. */
+export function stepTestRoom(w: World, dt: number): void {
+  const sc = scenarioOf(w);
+  if (!sc) return;
+  if (w.enemies.some((e) => !e.dead)) { w.testT = 0; return; }
+  w.testT = (w.testT ?? 0) + dt;
+  if (w.testT >= sc.again) { enemies(w, sc); w.testT = 0; }
+}

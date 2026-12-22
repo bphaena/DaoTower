@@ -28,7 +28,7 @@ export function drawSteleMenu(m: MenuHost) {
   const shown = recs.slice(-10).reverse();
   const { X, Y } = menuPanel(m, 'STELE OF INCARNATIONS', 0xffd23e, 1040, 260 + Math.max(1, shown.length) * 28, `${recs.filter((r) => r.outcome === 'ascended').length} ascended  ·  ${recs.filter((r) => r.outcome === 'fallen').length} fallen`);
   u.text(640, Y + 86, tf.lives ? `YOUR TRUE FORM   level ${tf.level}   ·   power ${tf.power}` : 'YOUR TRUE FORM has not yet taken shape', 18, '#ffe89a', 0.5, 0.5);
-  u.text(640, Y + 110, tf.lives ? `Your next life begins with +${Math.round(tf.boon * 100)}% health and damage${tf.startGems ? ` and ${tf.startGems} extra gems` : ''}.` : 'Ascend once and it begins.', 13, '#ffffff', 0.5, 0.5);
+  u.text(640, Y + 110, tf.lives ? `Your next life begins with +${Math.round(tf.boon * 100)}% strain tolerance${tf.startGems ? ` and ${tf.startGems} extra gems` : ''}.` : 'Ascend once and it begins.', 13, '#ffffff', 0.5, 0.5);
   u.text(X + 30, Y + 140, '#    Fate       Difficulty  Cultivation               Kills  Deaths  Time    Worth  Counts  Weapon', 12, '#c8b8e0');
   shown.forEach((r, i) => {
     const y = Y + 162 + i * 28, idx = recs.length - 1 - i;
@@ -52,7 +52,7 @@ export function drawRebirthMenu(m: MenuHost) {
   u.text(640, Y + 140, 'Everything is as you left it: your house, your storage, the tower (climb any land again).', 12, '#c8b8e0', 0.5, 0.5);
   u.rect(X + 40, Y + 162, 780, 2, 0x6ab0ff, 0.5);
   u.text(640, Y + 184, 'OR BE BORN INTO A NEW WORLD', 20, '#6ab0ff', 0.5, 0.5);
-  u.text(640, Y + 222, `The same five lands, in a new order. You begin again as a mortal: level 1, a Grey Spirit Dart, nothing else.\nBut your true form (level ${tf.level}) goes with you: +${Math.round(tf.boon * 100)}% health and damage${tf.startGems ? `, ${tf.startGems} extra gems` : ''}. You must ascend again.`, 13, '#ffffff', 0.5, 0.5);
+  u.text(640, Y + 222, `The same five lands, in a new order. You begin again as a mortal: level 1, a Grey Spirit Dart, nothing else.\nBut your true form (level ${tf.level}) goes with you: +${Math.round(tf.boon * 100)}% strain tolerance${tf.startGems ? `, ${tf.startGems} extra gems` : ''}. You must ascend again.`, 13, '#ffffff', 0.5, 0.5);
   // the echo
   u.text(X + 40, Y + 262, vault.length ? `Bring an ECHO of one thing your true form holds (${ARMOR_TUNING.echoTiers} rarity tiers weaker; a weapon: each part).  [5] next` : 'Your true form holds nothing yet. Kneel at the altar here to give it one thing from the life you just lived.', 12, '#ffe89a');
   if (vault.length) {

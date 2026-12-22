@@ -12,6 +12,7 @@ import { doAction, interact, stepHold } from './interact';
 import { buffAmount, stepBuffs, useBelt } from './belt';
 import { bloodSpeed } from './blood';
 import { stepForm, transform } from './forms';
+import { payStrain, stepStrain } from './strain';
 import { shakeScenery } from './gather';
 import { kickStone } from './trials';
 import { center } from './map';
@@ -25,9 +26,6 @@ export function endParry(p: Player): void {
 
 export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void {
   p.invuln -= dt; p.hurtT -= dt; p.fireCd -= dt; p.kickCd -= dt; p.swingT -= dt; p.riposteT -= dt; p.rootT -= dt; p.swingBuf -= dt; p.skillCd -= dt; p.flurryT -= dt;
-  // stamina comes back when the daggers rest
-  if (p.staminaT > 0) p.staminaT -= dt;
-  else if (p.stamina < 1) { p.stamina = Math.min(1, p.stamina + MELEE.staminaRegen * dt); if (p.stamina >= MELEE.windedUntil) p.winded = false; }
   stepBuffs(p, dt);
   stepForm(w, p, dt);
   p.artCd -= dt; p.parryCd -= dt; p.parryFlash -= dt; p.slowT -= dt; p.weakT -= dt; p.switchT -= dt; p.tickT -= dt;
@@ -39,6 +37,11 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
   if (p.boostT > 0) { p.boostT -= dt; if (p.boostT <= 0) p.boostStacks = 0; }
   if (p.dead) { p.moving = false; p.charge = 0; p.dashT = 0; p.parryT = 0; p.parryMult = p.parryNext = PARRY.chainStart; p.parryCaught = false; return; }
   const f = w.floor;
+  // strain: it falls by itself; a ring may be closing; your body may be paying for a push
+  const freshFire = cmd.fire && !p.fireHeld, freshKick = cmd.kick && !p.kickHeld;
+  stepStrain(w, p, cmd, dt);
+  if (p.dead) return;
+  if (p.stunT > 0) { p.moving = false; p.fireHeld = cmd.fire; return; } // fainted or stunned: still, and without controls
   const boost = p.boostStacks / KILL_REWARD.maxStacks;
   const worn = wornStats(p);
   if (worn.regen > 0 && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + worn.regen * dt);
@@ -53,7 +56,7 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
   p.moving = ml > 0.1;
   if (p.moving) { mx /= ml; my /= ml; }
   if (Math.hypot(cmd.aimX - p.x, cmd.aimY - p.y) > 4) p.aim = Math.atan2(cmd.aimY - p.y, cmd.aimX - p.x);
-  if (cmd.dash && p.dashN > 0 && p.dashT <= 0 && !p.menu) {
+  if (cmd.dash && p.dashN > 0 && p.dashT <= 0 && !p.menu && payStrain(w, p, 'dash', true)) {
     // dash the way you are moving, or the way you are aiming if standing still
     p.dashX = p.moving ? mx : Math.cos(p.aim); p.dashY = p.moving ? my : Math.sin(p.aim);
     if (p.dashN < maxDash) wearArmor(w, p, 'boots', ARMOR_TUNING.wearPerSecondDash); // the extra dash
@@ -70,7 +73,7 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
   }
 
   // --- parry
-  if (cmd.parry && p.parryCd <= 0 && !p.menu) {
+  if (cmd.parry && p.parryCd <= 0 && !p.menu && payStrain(w, p, 'parry', true)) {
     if (p.parryT > 0) endParry(p); // pressed again before the last one was over
     p.parryT = PARRY.window;
     p.parryCd = PARRY.window + PARRY.cooldown;
@@ -103,7 +106,7 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
   if (!g) {
     // bare fists: quick punches
     const u = UNARMED.fists;
-    if (cmd.fire && ready && p.fireCd <= 0) {
+    if (cmd.fire && ready && p.fireCd <= 0 && payStrain(w, p, 'fists', freshFire)) {
       p.fireCd = 1 / (u.rate * rate);
       meleeHit(w, p, { range: u.range, arc: u.arc, damage: u.damage * unarmedMult(p), knockback: u.knockback, critBonus: 0, lifesteal: 0, stun: 0, kind: 'punch' });
     }
@@ -112,14 +115,14 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
     const st = effectiveStats(g);
     if (st.melee) {
       const m = base.melee!;
-      // a committed swing wants a fresh press each time (one a moment early still counts); daggers swing for as long as the button is held and there is stamina
-      if (cmd.fire && !p.fireHeld) p.swingBuf = MELEE.buffer;
-      const want = m.root ? p.swingBuf > 0 : cmd.fire && !p.winded;
-      if (want && ready && p.fireCd <= 0) {
+      // a committed swing wants a fresh press each time (one a moment early still counts); daggers swing for as long as the button is held
+      if (freshFire) p.swingBuf = MELEE.buffer;
+      const want = m.root ? p.swingBuf > 0 : cmd.fire;
+      // (the daggers' Shadow Flurry: for a while their cuts cost no strain)
+      if (want && ready && p.fireCd <= 0 && ((p.flurryT > 0 && !m.root) || payStrain(w, p, `basic:${g.baseId}`, freshFire || !!m.root, g))) {
         p.fireCd = 1 / (st.fireRate * rate);
         p.swingBuf = 0;
         if (m.root) p.rootT = m.root;
-        if (m.stamina && p.flurryT <= 0) { p.stamina = Math.max(0, p.stamina - m.stamina); p.staminaT = MELEE.staminaDelay; if (p.stamina < 1e-6) { p.stamina = 0; p.winded = true; w.events.push({ type: 'text', x: p.x, y: p.y - 50, text: 'WINDED', color: 0xffd23e }); } }
         wearDown(w, p, g, st);
         meleeHit(w, p, { range: st.reach, arc: st.arc, damage: st.damage * levelDamageMult(p) * masteryDamage(p, g), knockback: st.knockback, critBonus: st.critBonus, lifesteal: st.lifesteal, stun: 0, kind: 'weapon' });
         cutShots(w, p, g, st);
@@ -150,14 +153,14 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
         w.events.push({ type: 'sound', name: 'reload' });
       } else if (base.charge) {
         // charge weapons: hold to charge, release to fire
-        if (cmd.fire && ready && g.mag > 0 && p.fireCd <= 0) p.charge = Math.min(base.charge.time, p.charge + dt);
+        if (cmd.fire && ready && g.mag > 0 && p.fireCd <= 0 && (p.charge > 0 || payStrain(w, p, `basic:${g.baseId}`, freshFire, g))) p.charge = Math.min(base.charge.time, p.charge + dt); // (the strain is paid as the charge begins)
         else if (p.charge > 0) {
           const k = p.charge / base.charge.time;
           p.fireCd = 1 / (st.fireRate * rate);
           fireShot(w, p, g, st, base.charge.minMult + (1 - base.charge.minMult) * k, k >= 1);
           p.charge = 0;
         }
-      } else if (cmd.fire && p.fireCd <= 0 && ready && g.mag > 0) {
+      } else if (cmd.fire && p.fireCd <= 0 && ready && g.mag > 0 && payStrain(w, p, `basic:${g.baseId}`, freshFire, g)) {
         p.fireCd = 1 / (st.fireRate * rate);
         fireShot(w, p, g, st, 1);
         if (base.burst) { p.burstLeft = base.burst.count - 1; p.burstT = base.burst.gap; }
@@ -177,7 +180,7 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
   if (cmd.belt && !p.menu) useBelt(w, p, cmd.belt - 1);
 
   // --- legs: a kick that is always there, whatever you are holding (D39)
-  if (cmd.kick && !p.menu && p.kickCd <= 0) {
+  if (cmd.kick && !p.menu && p.kickCd <= 0 && payStrain(w, p, 'kick', freshKick)) {
     const k = UNARMED.kick, iron = worn.bootsArt === 'ironleg';
     const range = k.range * (iron ? ARMOR_TUNING.ironlegRange : 1); // (Iron Leg reaches further at everything a kick touches)
     p.kickCd = k.cooldown;
@@ -188,5 +191,5 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
   }
 
   // --- the art woven into your robe
-  if (cmd.art && !p.menu && p.artCd <= 0 && worn.robeArt) useArt(w, p, worn.robeArt);
+  if (cmd.art && !p.menu && p.artCd <= 0 && worn.robeArt && payStrain(w, p, `art:${worn.robeArt}`, true)) useArt(w, p, worn.robeArt);
 }

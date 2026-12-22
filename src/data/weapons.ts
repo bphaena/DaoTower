@@ -6,13 +6,11 @@
 // The melee ones (melee: {...}) swing in an arc in front of you, and use no qi.
 
 // How melee is swung (owner, 2026-12-19: "with the sword I just ran into people holding it down and it usually
-// worked out"; committed swings "for big and medium swords", stamina "with the daggers").
+// worked out"; committed swings "for big and medium swords", stamina "with the daggers"). The daggers' stamina
+// became STRAIN on 2026-12-21 (owner: "A", archive N72): what a cut costs is in src/data/skilltable.ts.
 export const MELEE = {
   buffer: 0.2, // a press a moment too early still swings, this many seconds later at most
   rootMove: 0, // how much of your walking speed is left during a committed swing (a dash still gets you out)
-  staminaDelay: 0.5, // stamina starts coming back this long after the last swing...
-  staminaRegen: 0.7, // ...at this much of the bar a second
-  windedUntil: 0.5, // swung until it ran out: no swinging until this much is back
 };
 
 export interface WeaponBase {
@@ -41,9 +39,8 @@ export interface WeaponBase {
   charge?: { time: number; minMult: number }; // hold to charge, release to fire
   bulletRadius?: number;
   // reach in pixels, and how wide the swing is in radians. `root`: one press is one swing, and it holds you still
-  // for this many seconds (the committed swings of swords). `stamina`: holding the button keeps swinging, but
-  // each swing costs this share of your stamina (daggers). See MELEE below.
-  melee?: { range: number; arc: number; root?: number; stamina?: number };
+  // for this many seconds (the committed swings of swords). Without it, holding the button keeps swinging (daggers).
+  melee?: { range: number; arc: number; root?: number };
 }
 
 export const WEAPON_BASES: Record<string, WeaponBase> = {
@@ -95,7 +92,7 @@ export const WEAPON_BASES: Record<string, WeaponBase> = {
   },
   daggers: {
     id: 'daggers', name: 'Twin Daggers', blurb: 'Very fast, very short. Hold to keep cutting, until your arms tire.',
-    damage: 11, fireRate: 6.5, magSize: 24, reloadTime: 0, pellets: 1, spread: 0, bulletSpeed: 0, range: 0, startReserve: 0, dropWeight: 2, critBonus: 0.12, knockback: 20, shot: '', melee: { range: 56, arc: 1.5, stamina: 0.1 },
+    damage: 11, fireRate: 6.5, magSize: 24, reloadTime: 0, pellets: 1, spread: 0, bulletSpeed: 0, range: 0, startReserve: 0, dropWeight: 2, critBonus: 0.12, knockback: 20, shot: '', melee: { range: 56, arc: 1.5 },
   },
 };
 

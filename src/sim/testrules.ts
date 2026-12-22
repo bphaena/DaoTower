@@ -7,11 +7,11 @@ import { TEST_RULES } from '../data/balance';
 import { RARITY_MAX } from '../data/rarities';
 import type { World } from './types';
 
-export type Switch = 'god' | 'kill' | 'keep';
+export type Switch = 'god' | 'kill' | 'keep' | 'calm';
 export type Dial = 'enemyHp' | 'loot';
 
 /** The switches a new session starts with: everything off, everything as the game is meant to be. */
-export const noCheats = (): World['cheats'] => ({ god: false, kill: false, keep: false, enemyHp: 1, loot: 0 });
+export const noCheats = (): World['cheats'] => ({ god: false, kill: false, keep: false, calm: false, enemyHp: 1, loot: 0 });
 
 /** Turn a test switch on or off. The screen calls this directly from the pause screen, where the world is standing still. */
 export function setCheat(w: World, which: Switch, on: boolean): void {
@@ -41,6 +41,7 @@ export function cheatsOn(w: World): string[] {
   if (c.god) out.push('god mode');
   if (c.kill) out.push('instakill');
   if (c.keep) out.push('nothing lost on death');
+  if (c.calm) out.push('no strain');
   if (c.enemyHp !== 1) out.push(`enemy health x${c.enemyHp}`);
   if (c.loot) out.push(`loot +${c.loot} tier${c.loot > 1 ? 's' : ''}`);
   return out;

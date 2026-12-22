@@ -26,6 +26,7 @@ import { stepTrials } from './trials';
 import { dropPack } from './inventory';
 import { tileAtWorld, tileHeight } from './map';
 import { stepPlayer } from './player';
+import { restartTestRoom, stepTestRoom } from './testroom';
 import { T_BOSS, type Armor, type Gear, type InputCmd, type World } from './types';
 import { STEP, clearMoment, makeRecord } from './world';
 
@@ -48,6 +49,7 @@ export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): voi
     stepAllies(w, dt);
     stepTrials(w, dt);
     stepAreas(w, dt);
+    if (w.test) stepTestRoom(w, dt);
   }
   stepProjectiles(w, dt);
   stepShockwaves(w, dt);
@@ -58,7 +60,7 @@ export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): voi
   stepProps(w, dt);
   if (w.deathT > 0) {
     w.deathT -= dt;
-    if (w.deathT <= 0) resolveDeath(w);
+    if (w.deathT <= 0) { if (w.test) restartTestRoom(w); else resolveDeath(w); }
   }
   w.enemies = w.enemies.filter((e) => !e.dead);
   w.allies = w.allies.filter((a) => !a.dead);
@@ -142,6 +144,7 @@ export { setBelt, useBelt, worthEating } from './belt';
 export { bloodDamage, drunk, drunk2, tier2, formCooldownOf, formTimeOf, formOf, formNow, hasAllBlood, inForm } from './blood';
 export { affAlong, affinityLevel, masteryDamage, ownAffinity, practise, profAlong, profLevel, skillCooldown, skillOf } from './mastery';
 export { useSkill } from './skills';
+export { baseStrain, nextPush, restStrain, strainCost, strainWarning, tolerance, wouldStrain } from './strain';
 export { addSpare, dropHand, dropSpare, handToSpare, spareToHand, sparesFull } from './spares';
 export type { Hand } from './spares';
 export { applySpin, canSpin, dropChance, ensureParts, featureChance, featureWeights, feedHeat, feedSpare, freeSpin, heatAfterPull, heatFull, heatOf, heatShare, leanOf, riseChance, rollSpin, spinBreaks, spinCost, spinWear, type Landing, type SpinResult } from './machine';
@@ -152,4 +155,5 @@ export { canCraft, craft, craftable, goesInto } from './crafting';
 export { addToPack, packCount, packList, takeFromPack } from './inventory';
 export { healCost, inFurnace, interactTarget, repairCost, repairCostOf, repairPrice, type InteractTarget } from './interact';
 export { cheatsOn, setCheat, turnDial } from './testrules';
+export { createTestWorld, scenarioOf } from './testroom';
 export { spendPresses } from './input';

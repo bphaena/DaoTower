@@ -9,17 +9,19 @@ import { meleeHit, wearDown } from './combat';
 import { levelDamageMult, spawnProjectile } from './core';
 import { effectiveStats } from './gear';
 import { masteryDamage, skillCooldown, skillMight, skillOf } from './mastery';
+import { payStrain } from './strain';
 import type { Player, Projectile, World } from './types';
 
 /** The skill key. */
 export function useSkill(w: World, p: Player): void {
   const g = p.weapon, s = skillOf(p);
   if (!g || !s || p.dead || p.skillCd > 0 || p.switchT > 0) return;
+  if (!payStrain(w, p, `skill:${g.baseId}`, true, g)) return;
   const st = effectiveStats(g), base = WEAPON_BASES[g.baseId];
   const might = skillMight(p, g), damage = st.damage * levelDamageMult(p) * masteryDamage(p, g) * might;
   p.skillCd = skillCooldown(p, g);
   w.events.push({ type: 'skill', baseId: g.baseId, x: p.x, y: p.y, playerId: p.id });
-  if (s.flurry) { p.stamina = 1; p.winded = false; p.flurryT = MASTERY.flurryTime * might; return; }
+  if (s.flurry) { p.flurryT = MASTERY.flurryTime * might; return; }
   if (s.strike) {
     const k = s.strike;
     wearDown(w, p, g, st);

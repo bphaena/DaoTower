@@ -177,9 +177,9 @@ export function wornStats(p: Player): WornStats {
   return out;
 }
 
-/** The most health this player can have: cultivation level, the true form's boon, and a robe's bonus. */
+/** The most health this player can have: cultivation level and a robe's bonus. */
 export function maxHpOf(p: Player): number {
-  return Math.round((PLAYER.maxHp + (p.level - 1) * CULTIVATION.hpPerLevel) * (1 + p.boon) * (1 + wornStats(p).health) * bloodHealth(p));
+  return Math.round((PLAYER.maxHp + (p.level - 1) * CULTIVATION.hpPerLevel) * (1 + wornStats(p).health) * bloodHealth(p));
 }
 /** Call after anything that changes it (new robe, level up, loading). Never heals. */
 export function refreshMaxHp(p: Player): void {

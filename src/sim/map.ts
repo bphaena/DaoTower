@@ -300,6 +300,10 @@ export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number },
       if (it.tx < 1 || it.ty < 1 || it.tx >= w - 1 || it.ty >= h - 1 || get(it.tx, it.ty) !== T_FLOOR) continue;
       addProp('furniture', it.tx, it.ty, it.solid).look = it.id;
     }
+  } else if (def.kind === 'test') {
+    // the test room: one bare room with a little cover
+    floor.spawn = { x: center(midX), y: center(h - 4) };
+    for (const [tx, ty] of [[6, 8], [w - 8, 8], [midX - 1, 6]]) { set(tx, ty, T_LOW); set(tx + 1, ty, T_LOW); }
   } else {
     // D59 — the Heavenly Realm: one room. A stele that remembers, an altar for your true form, and a gate back into the world.
     floor.spawn = { x: center(midX), y: center(h - 6) };

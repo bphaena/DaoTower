@@ -1,0 +1,157 @@
+// STRAIN (the owner's brief of 2026-12-22, step 1; archive N67 to N77). Everything a cultivator does costs
+// strain (the costs: SKILL_TABLE in src/data/skilltable.ts), strain falls by itself, and there is only so
+// much a body can bear: its TOLERANCE, which grows with cultivation and is what a true form gives.
+//
+// Past the tolerance (N68, N69): the press that would take you over starts a ring that closes on you.
+// Press the same key again as it meets its mark and the thing happens: you have PUSHED BEYOND. Two of
+// those; they come back when strain has fully recovered. A missed press stuns you and uses up nothing.
+// With none left the thing still happens, and your body pays a moment later: first you faint, then every
+// push takes half the health you have left and stuns you, and at 1 health it kills.
+//
+// Nothing here is saved: a journey that is loaded starts rested.
+
+import { SKILL_TABLE, STRAIN, type SkillRow } from '../data/skilltable';
+import { killPlayer } from './core';
+import { affinityLevel } from './mastery';
+import type { Gear, InputCmd, Player, World } from './types';
+
+/** What a player's strain looks like when rested (also: the fields a new player starts with). */
+export const restedStrain = (): Pick<Player, 'strain' | 'pushes' | 'over' | 'push' | 'pushGo' | 'price' | 'stunT' | 'stunKind' | 'maxedT' | 'kickHeld'> =>
+  ({ strain: 0, pushes: STRAIN.pushes, over: 0, push: null, pushGo: null, price: null, stunT: 0, stunKind: null, maxedT: 0, kickHeld: false });
+/** Arriving somewhere, or coming back from a death: rested. */
+export function restStrain(p: Player): void { Object.assign(p, restedStrain()); }
+
+/** How much strain this body can bear. */
+export const tolerance = (p: Player): number => Math.round((STRAIN.tolerance + (p.level - 1) * STRAIN.tolerancePerLevel) * (1 + p.boon));
+/** Where strain comes to rest. (Passives will raise it: the next piece of step 1.) */
+export const baseStrain = (_p: Player): number => 0;
+/** What one use of a row costs this player. A weapon you are bonded with is lighter in the hand. */
+export function strainCost(p: Player, rowId: string, g?: Gear | null): number {
+  const row = SKILL_TABLE[rowId];
+  if (!row) return 0;
+  return row.strain * (g ? Math.max(0.2, 1 - STRAIN.bondLess * (affinityLevel(p, g) - 1)) : 1);
+}
+/** Is this thing too much right now: would using it take you past your tolerance? */
+export const wouldStrain = (p: Player, rowId: string, g?: Gear | null): boolean => p.strain + strainCost(p, rowId, g) > tolerance(p) + 1e-6;
+
+/** What the next press past your tolerance would be. */
+export function nextPush(p: Player, row?: SkillRow): 'ring' | 'faint' | 'health' | 'death' {
+  if (p.pushes >= (row?.super ? STRAIN.pushes : 1)) return 'ring';
+  if (p.over === 0) return 'faint';
+  return p.hp <= 1 ? 'death' : 'health';
+}
+
+const say = (w: World, p: Player, text: string, color: number): void => { w.events.push({ type: 'text', x: p.x, y: p.y - 56, text, color }); };
+
+/**
+ * Something is about to be done: may it go ahead now? Call this LAST, when everything else says yes,
+ * because it takes the strain. `fresh` = the key was pressed this very step (holding a key down never
+ * starts a push). False means not now: you are at your limit and holding back, or a ring has just started.
+ */
+export function payStrain(w: World, p: Player, rowId: string, fresh: boolean, g?: Gear | null): boolean {
+  const row = SKILL_TABLE[rowId];
+  if (!row || w.cheats.calm) return true;
+  const cost = strainCost(p, rowId, g), tol = tolerance(p);
+  // a timed press was passed for exactly this: it goes, and takes you past your limit
+  if (p.pushGo?.row === rowId) {
+    if (p.pushGo.stun) p.price = { kind: 'stun', t: STRAIN.priceDelay };
+    p.pushGo = null;
+    p.strain = Math.max(p.strain, tol) + cost;
+    return true;
+  }
+  if (p.push || p.price || p.pushGo) return false; // a ring is closing, or your body is about to pay
+  if (p.strain + cost <= tol + 1e-6) { p.strain += cost; return true; }
+  if (!fresh) { p.maxedT = 0.5; return false; }
+  // --- at your limit, and you pressed anyway
+  const next = nextPush(p, row);
+  if (next === 'ring') {
+    p.push = { row: rowId, t: 0, ring: 1, rings: row.super ? STRAIN.pushes : 1 };
+    p.swingBuf = 0; // (a sword's early press is not kept: the ring wants its own)
+    w.events.push({ type: 'strain', what: 'ring', playerId: p.id });
+    return false;
+  }
+  // no pushes left: it happens, and your body pays for it a moment later
+  p.over++;
+  p.price = { kind: next === 'faint' ? 'faint' : 'health', t: STRAIN.priceDelay };
+  p.strain = Math.max(p.strain, tol) + cost;
+  return true;
+}
+
+function stun(w: World, p: Player, kind: NonNullable<Player['stunKind']>, seconds: number): void {
+  p.stunT = seconds; p.stunKind = kind;
+  p.push = null; p.pushGo = null; p.charge = 0; p.dashT = 0; p.parryT = 0; p.swingBuf = 0; p.menu = null;
+  w.events.push({ type: 'strain', what: kind, playerId: p.id });
+}
+
+/** The words shown while you cannot move: what happened, and what the next push will cost (N69: "There should be a warrning during each stun too"). */
+export function strainWarning(p: Player): { title: string; text: string } | null {
+  if (p.stunT <= 0 || !p.stunKind) return null;
+  const next = nextPush(p);
+  const cost = next === 'ring' ? `You have ${p.pushes} push${p.pushes === 1 ? '' : 'es'} left.`
+    : next === 'faint' ? 'No pushes left: the next one makes you FAINT.'
+      : next === 'health' ? 'Push again before your strain is gone: it takes HALF YOUR HEALTH.'
+        : 'AT 1 HEALTH THE NEXT PUSH KILLS YOU. Let your strain recover.';
+  const title = p.stunKind === 'miss' ? 'YOU MISSED THE MOMENT' : p.stunKind === 'faint' ? 'YOU FAINTED' : p.stunKind === 'health' ? 'YOUR BODY GIVES WAY' : 'SPENT';
+  return { title, text: cost };
+}
+
+/** One step of time for a player's strain. Call before the player acts, and before `fireHeld` and `kickHeld` are brought up to date. */
+export function stepStrain(w: World, p: Player, cmd: InputCmd, dt: number): void {
+  if (w.cheats.calm) { restStrain(p); p.kickHeld = cmd.kick; return; }
+  const base = baseStrain(p);
+  if (p.strain > base) p.strain = Math.max(base, p.strain - STRAIN.recover * dt);
+  if (p.strain <= base + 1e-6 && (p.pushes < STRAIN.pushes || p.over > 0)) {
+    // "They recharge when your strain has fully recovered."
+    p.pushes = STRAIN.pushes; p.over = 0;
+    w.events.push({ type: 'strain', what: 'rested', playerId: p.id });
+  }
+  if (p.maxedT > 0) p.maxedT -= dt;
+  if (p.stunT > 0) { p.stunT -= dt; if (p.stunT <= 0) { p.stunT = 0; p.stunKind = null; } }
+
+  // a passed press that nothing used (the weapon was put away, a menu opened): the pushes are given back
+  if (p.pushGo) { p.pushGo.t -= dt; if (p.pushGo.t <= 0) { p.pushes = Math.min(STRAIN.pushes, p.pushes + p.pushGo.rings); p.pushGo = null; } }
+
+  // what a push with none left costs, a moment after the thing itself
+  if (p.price) {
+    p.price.t -= dt;
+    if (p.price.t <= 0) {
+      const kind = p.price.kind;
+      p.price = null;
+      if (kind === 'faint') { say(w, p, 'FAINTED', 0xff5a5a); stun(w, p, 'faint', STRAIN.faint); }
+      else if (kind === 'stun') stun(w, p, 'super', STRAIN.stun);
+      else if (w.cheats.god) stun(w, p, 'health', STRAIN.stun);
+      else if (p.hp <= 1) { say(w, p, 'PUSHED TOO FAR', 0xff3b3b); killPlayer(w, p); return; }
+      else {
+        const lost = Math.floor(p.hp * STRAIN.healthShare);
+        p.hp = Math.max(1, p.hp - lost);
+        p.hurtT = 0.25;
+        w.events.push({ type: 'damage', x: p.x, y: p.y, amount: lost, crit: false, toPlayer: true });
+        stun(w, p, 'health', STRAIN.stun);
+      }
+    }
+  }
+
+  // the ring
+  const u = p.push;
+  if (u) {
+    u.t += dt;
+    const key = SKILL_TABLE[u.row].key;
+    const pressed = key === 'fire' ? cmd.fire && !p.fireHeld : key === 'kick' ? cmd.kick && !p.kickHeld : cmd[key];
+    const late = u.t > STRAIN.pushTime + STRAIN.pushWindow;
+    if (pressed && u.t >= STRAIN.pushDeaf && !late && Math.abs(u.t - STRAIN.pushTime) <= STRAIN.pushWindow) {
+      if (u.ring < u.rings) { u.ring++; u.t = 0; w.events.push({ type: 'strain', what: 'ring', playerId: p.id }); }
+      else {
+        p.pushes = Math.max(0, p.pushes - u.rings);
+        p.pushGo = { row: u.row, t: 0.25, rings: u.rings, stun: u.rings > 1 };
+        p.push = null;
+        say(w, p, 'PUSHED BEYOND!', 0xffd23e);
+        w.events.push({ type: 'strain', what: 'pass', playerId: p.id });
+      }
+    } else if ((pressed && u.t >= STRAIN.pushDeaf) || late) {
+      // "If you miss the QTE you get the stun but still have 2 QTEs to use."
+      say(w, p, 'MISSED!', 0xff5a5a);
+      stun(w, p, 'miss', STRAIN.stun);
+    }
+  }
+  p.kickHeld = cmd.kick;
+}

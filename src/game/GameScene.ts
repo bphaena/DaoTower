@@ -18,7 +18,7 @@ import { armorName, effectiveStats, gearName, itemName, makeArmor } from '../sim
 import { T_PATH } from '../sim/map';
 import { fromSave } from '../sim/save';
 import { shade } from '../assets/draw';
-import { formTimeOf, allSegmentsCleared, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, trialOf, spendPresses } from '../sim/sim';
+import { createTestWorld, formTimeOf, allSegmentsCleared, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, trialOf, spendPresses } from '../sim/sim';
 import { CHIME_COLORS } from '../data/trials';
 import { TEST_HOOKS } from './env';
 import { T_BOSS, T_LOW, T_POOL, T_WALL, type Action, type Ally, type Enemy, type Gear, type InputCmd, type Player, type PlayerLook, type Prop, type SimEvent, type World } from '../sim/types';
@@ -35,12 +35,13 @@ import { PAUSE_TABS } from './menus/pauseMenu';
 import { LAND_FRUIT } from '../data/resources';
 import { BELT, BUFFS, THINGS, USES } from '../data/recipes';
 import { BLOOD, FORMS, FORM_POWER } from '../data/blood';
+import { STRAIN } from '../data/skilltable';
 
 interface View { spr: Img; shadow?: Img; glow?: Img; gun?: Img; extra?: Img }
 type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean; art: boolean; belt: number; form: boolean; skill: boolean };
 const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, reload: false, interact: false, art: false, belt: 0, form: false, skill: false });
 
-export interface StartData { mode?: 'new' | 'continue'; difficulty?: DifficultyId; look?: PlayerLook; seed?: number } // seed: a world chosen on the title screen
+export interface StartData { mode?: 'new' | 'continue' | 'test'; difficulty?: DifficultyId; look?: PlayerLook; seed?: number; scenario?: string } // test + scenario: the test room // seed: a world chosen on the title screen
 
 export class GameScene extends Phaser.Scene {
   world!: World;
@@ -61,6 +62,7 @@ export class GameScene extends Phaser.Scene {
   private propV = new Map<number, View>();
   private allyV = new Map<number, View>();
   pauseTab: 'gear' | 'pack' | 'spares' | 'controls' = 'gear';
+  testList = false;
   echoPick = -1; // which of the true form's things to bring into a new life
   private floorImg?: Img;
   hud!: Ui;
@@ -94,7 +96,7 @@ export class GameScene extends Phaser.Scene {
   create() {
     createAssets(this);
     this.enemyV = new Map(); this.playerV = new Map(); this.projV = new Map(); this.pickV = new Map(); this.propV = new Map(); this.allyV = new Map();
-    this.pauseTab = 'gear'; this.echoPick = -1; resetMachine();
+    this.pauseTab = 'gear'; this.testList = false; this.echoPick = -1; resetMachine();
     this.floorImg = undefined; this.acc = 0; this.ended = false; this.actions = []; this.snapCamera = true; this.paused = false; this.hitstop = 0;
     this.edges = noEdges(); this.savedT = 0; this.saveFailed = false; this.banner.t = 0;
     this.floorG = this.add.graphics().setDepth(0.8);
@@ -124,7 +126,8 @@ export class GameScene extends Phaser.Scene {
     const save = loadSave();
     const fightSeed = (Math.random() * 2 ** 31) | 0;
     const loaded = this.startData.mode === 'continue' ? fromSave(save, fightSeed) : null;
-    this.world = loaded ?? createWorld(this.startData.seed ?? fightSeed, this.startData.difficulty ?? 'normal', { records: save.records, vault: save.vault, look: this.startData.look ?? loadLook() });
+    // (the test room is a world of its own: the save is neither read into it nor written from it)
+    this.world = this.startData.mode === 'test' ? createTestWorld(fightSeed, this.startData.scenario ?? '', this.startData.look ?? loadLook()) : loaded ?? createWorld(this.startData.seed ?? fightSeed, this.startData.difficulty ?? 'normal', { records: save.records, vault: save.vault, look: this.startData.look ?? loadLook() });
     this.hud = new Ui(this, 100000, 0);
     this.wui = new Ui(this, 90000, 1);
     this.miniImg = undefined; this.miniTex = undefined;
@@ -156,7 +159,7 @@ export class GameScene extends Phaser.Scene {
     press('F', num(0));
     // at the furnace: T puts the next thing in (weapon, robe, boots)
     press('T', () => { const mn = this.me.menu; if (mn?.kind === 'furnace' && !this.paused) this.actions.push({ type: 'furnaceItem', item: (['robe', 'boots', 'weapon'] as const)[['weapon', 'robe', 'boots'].indexOf(mn.item ?? 'weapon')] }); });
-    const togglePause = () => { if (this.world.status !== 'playing') return; this.paused = !this.paused; this.pauseTab = 'gear'; playSound(this, 'pause'); };
+    const togglePause = () => { if (this.world.status !== 'playing') return; this.paused = !this.paused; this.pauseTab = 'gear'; this.testList = false; playSound(this, 'pause'); };
     // Esc closes a menu if one is open, otherwise pauses
     press('ESC', () => { if (this.me.menu && !this.paused) this.actions.push({ type: 'closeMenu' }); else togglePause(); });
     press('P', togglePause);
@@ -172,6 +175,7 @@ export class GameScene extends Phaser.Scene {
     hook.scene = () => 'game';
     hook.world = () => this.world;
     hook.paused = () => this.paused;
+    hook.testList = () => this.testList; // the pause screen is showing the test room's scenarios
     hook.aware = () => this.aware; // how far awareness has pulled the view out (1 = not at all)
     hook.machine = () => machineState(); // the slot machine's screen: which reels are locked, for each weapon, and whether it is spinning
     // what the two cameras are doing (read only): [world, HUD] for each
@@ -200,6 +204,7 @@ export class GameScene extends Phaser.Scene {
         this.me[a.slot] = a;
       };
       hook.goHeaven = () => toHeaven(this.world);
+      hook.testRoom = (scenario: string) => { this.ended = true; this.scene.start('Game', { mode: 'test', scenario }); };
       hook.killMe = () => { const p = this.me; p.invuln = 0; p.dashT = 0; p.hp = 1; damagePlayer(this.world, p, 999); };
     }
     // the world already has things to say (the first floor, the first save)
@@ -323,13 +328,14 @@ export class GameScene extends Phaser.Scene {
         this.buildFloor();
         const theme = THEMES[w.floor.def.theme];
         const seg = w.loc.kind === 'tower' ? segmentAt(w.run, w.loc.segment) : null;
-        const sub = w.loc.kind === 'tower' ? `${seg!.name}  ·  floor ${w.loc.floor + 1} of ${seg!.floors.length}  ·  ${floorLevel(w.run, w.loc.segment, w.loc.floor)} of ${totalFloors(w.run)} in all` : w.loc.kind === 'town' ? `Year ${w.run.year}` : w.loc.kind === 'house' ? 'Press E on an empty spot to put furniture there' : 'You have ascended';
+        const sub = w.loc.kind === 'tower' ? `${seg!.name}  ·  floor ${w.loc.floor + 1} of ${seg!.floors.length}  ·  ${floorLevel(w.run, w.loc.segment, w.loc.floor)} of ${totalFloors(w.run)} in all` : w.loc.kind === 'town' ? `Year ${w.run.year}` : w.loc.kind === 'house' ? 'Press E on an empty spot to put furniture there' : w.loc.kind === 'test' ? 'Nothing here is saved. What to try is on the left' : 'You have ascended';
         this.say(w.floor.def.title, sub, css(theme.color), 4);
         cam.fadeIn(400, 11, 7, 16);
         playSound(this, 'portal');
         break;
       }
       case 'save':
+        if (w.test) break; // nothing in the test room is saved
         if (writeSave(w)) this.savedT = 2;
         else if (!this.saveFailed) { this.saveFailed = true; }
         break;
@@ -438,6 +444,14 @@ export class GameScene extends Phaser.Scene {
         this.burst(ev.x, ev.y - 20, 0xffe89a, 14, 260);
         break;
       case 'death': playSound(this, 'death'); cam.shake(400, 0.012); break;
+      case 'strain': {
+        const who = w.players.find((q) => q.id === ev.playerId);
+        if (ev.what === 'ring') playSound(this, 'pushRing');
+        else if (ev.what === 'pass') { playSound(this, 'pushPass'); if (who) this.burst(who.x, who.y - 12, 0xffd23e, 14, 220); cam.flash(120, 255, 210, 62, false); }
+        else if (ev.what === 'miss') { playSound(this, 'pushMiss'); cam.shake(160, 0.006); }
+        else if (ev.what !== 'rested') { playSound(this, 'faint'); cam.shake(300, 0.01); }
+        break;
+      }
       case 'respawn':
         playSound(this, 'respawn'); this.snapCamera = true; cam.fadeIn(500, 11, 7, 16);
         if (ev.mode === 'kept') this.say('YOU WAKE AT THE START OF THE FLOOR', 'Testing: nothing was lost.', '#ff5ad8', 4);
@@ -688,7 +702,7 @@ export class GameScene extends Phaser.Scene {
       const tag = this.skillTags[p.id], age = tag ? (time - tag.at) / 1100 : 1;
       if (tag && age < 1 && !p.dead) this.wui.text(p.x, p.y + 26 + age * 30, tag.text, 20, '#ffd23e', 0.5, 0, 1 - age * age);
       this.flash(v.spr, p.hurtT > 0.12, formed ? formed.color : p.slowT > 0 ? 0x9ab4ff : p.weakT > 0 ? 0xd0a0ff : 0xffffff);
-      v.spr.setRotation(p.dashT > 0 ? (p.dashX >= 0 ? 0.35 : -0.35) : 0);
+      v.spr.setRotation(p.dashT > 0 ? (p.dashX >= 0 ? 0.35 : -0.35) : p.stunT > 0 && (p.stunKind === 'faint' || p.stunKind === 'health') ? (left ? -1.2 : 1.2) : 0); // (a faint lays you down)
       if (p.dashT > 0 && !p.dead) {
         // a fading trail behind the dash
         const ghost = this.add.image(p.x, p.y + 8, `${hero}_1`).setOrigin(0.5, 1).setScale(HERO_SCALE).setFlipX(left).setDepth(p.y - 1).setTint(0x5af0ff).setAlpha(0.5);
@@ -707,6 +721,15 @@ export class GameScene extends Phaser.Scene {
       v.glow!.setPosition(gx, gy).setDepth(p.y - 2).setVisible(!p.dead && look.glow !== null).setTint(look.glow ?? 0xffffff).setScale(1 + Math.sin(time / 200) * 0.15).setAlpha(0.8 * look.soft);
       if (p.dead) return;
       const g = this.wui.g;
+      if (p.push) {
+        // PUSH BEYOND: a ring closes on a mark around you. Press as they meet (the mark turns white while a press would pass)
+        const left = Math.max(0, STRAIN.pushTime - p.push.t), hot = Math.abs(p.push.t - STRAIN.pushTime) <= STRAIN.pushWindow;
+        g.lineStyle(hot ? 7 : 4, hot ? 0xffffff : 0xffd23e, 0.95).strokeCircle(p.x, p.y - 12, 44);
+        if (left > 0) g.lineStyle(5, 0xffd23e, 0.5 + 0.5 * (1 - left / STRAIN.pushTime)).strokeCircle(p.x, p.y - 12, 44 + left * 330);
+      } else if (p.stunT > 0) {
+        // fainted or stunned: stars turn over your head
+        for (let i = 0; i < 3; i++) { const a = time / 160 + i * 2.094; this.wui.text(p.x + Math.cos(a) * 22, p.y - 76 + Math.sin(a) * 7, '✦', 16, '#ffd23e', 0.5, 0.5); }
+      }
       if (p.parryT > 0) {
         // the parry is "up": a bright ring
         g.lineStyle(5, 0xffffff, 0.95).strokeCircle(p.x, p.y - 12, PARRY.radius - 8);

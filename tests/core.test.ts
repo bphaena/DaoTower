@@ -1,6 +1,8 @@
 // Tests for the game rules: starting a journey, the overworld, combat, death, and the fixes to them.
 // (Split out of tests/sim.test.ts, handoff task 23, 2026-12-21: the blocks are as they were, in the same order.)
 import { describe, expect, it } from 'vitest';
+import { STRAIN } from '../src/data/skilltable';
+import { strainCost, tolerance } from '../src/sim/strain';
 import * as armorData from '../src/data/armor';
 import { ARMOR_TUNING } from '../src/data/armor';
 import * as balance from '../src/data/balance';
@@ -275,7 +277,7 @@ describe('4. combat', () => {
   it('test switches: god mode stops all damage, instakill fells anything in one hit, and both start off', () => {
     const w = openArena();
     const p = w.players[0];
-    expect(w.cheats).toEqual({ god: false, kill: false, keep: false, enemyHp: 1, loot: 0 });
+    expect(w.cheats).toEqual({ god: false, kill: false, keep: false, calm: false, enemyHp: 1, loot: 0 });
     act(w, { type: 'cheat', which: 'god', on: true });
     expect(damagePlayer(w, p, 50)).toBe(false);
     expect(p.hp).toBe(p.maxHp);
@@ -591,6 +593,7 @@ describe('a blade in mid-swing cuts shots out of the air (owner, 2026-12-18)', (
   });
   it('the dice are really rolled, and nothing cuts what cannot be parried', () => {
     const { w, g } = setup(0);
+    w.cheats.calm = true; // (two hundred swings with no rest between them: no body could)
     let cut = 0;
     for (let i = 0; i < 200; i++) {
       w.projectiles = []; w.events.length = 0; w.players[0].fireCd = 0; w.players[0].fireHeld = false; g.durability = 100;
@@ -640,7 +643,7 @@ describe('a blade in mid-swing cuts shots out of the air (owner, 2026-12-18)', (
   });
 });
 
-describe('how melee is swung: committed swings for swords, stamina for daggers (owner, 2026-12-19)', () => {
+describe('how melee is swung: committed swings for swords, held cuts for daggers (owner, 2026-12-19; the daggers\' stamina is strain since 2026-12-21)', () => {
   const armed = (baseId: string) => {
     const w = createWorld(5, 'normal'), p = w.players[0];
     w.enemies = [];
@@ -677,27 +680,23 @@ describe('how melee is swung: committed swings for swords, stamina for daggers (
     }
   });
 
-  it('daggers: holding keeps cutting until your stamina is gone; then you are winded until half of it is back', () => {
+  it('daggers: holding keeps cutting until your strain is at its limit; then the blades wait for it to fall, and holding never starts a push', () => {
     const { w, p, swings } = armed('daggers');
-    const cost = WEAPON_BASES.daggers.melee!.stamina!;
-    let held = 0;
-    while (!p.winded && held++ < 600) run(w, { fire: true });
-    expect(swings()).toBe(Math.round(1 / cost));
-    expect(p.winded).toBe(true);
-    expect(p.stamina).toBeLessThan(0.02);
-    // still holding: nothing, until some has come back
+    const cost = strainCost(p, 'basic:daggers', p.weapon), tol = tolerance(p);
+    run(w, { fire: true }, 600);
+    // ten seconds of holding: far more cuts than the bar alone would pay for (it empties while you cut), and far fewer than the blades could make
+    const cuts = swings();
+    expect(cuts).toBeGreaterThan(Math.floor(tol / cost));
+    expect(cuts).toBeLessThan(WEAPON_BASES.daggers.fireRate * 10 * 0.75);
+    expect(p.strain).toBeLessThanOrEqual(tol + 1e-6);
+    expect(p.strain).toBeGreaterThan(tol - cost - 1);
+    expect(p.push).toBe(null); expect(p.stunT).toBe(0); expect(p.pushes).toBe(STRAIN.pushes);
+    expect(p.maxedT).toBeGreaterThan(0); // the screen says you are at your limit
+    // a few cuts and a rest leave you fresh
+    run(w, {}, Math.ceil((tol / STRAIN.recover) * 60) + 5);
+    expect(p.strain).toBe(0);
     run(w, { fire: true }, 20);
-    expect(swings()).toBe(0);
-    // rest: nothing until the wait is over, then it fills, and at half you can cut again
-    run(w, {}, Math.ceil((MELEE.staminaDelay + MELEE.windedUntil / MELEE.staminaRegen) * 60) + 2);
-    expect(p.winded).toBe(false);
-    run(w, { fire: true }, 3);
-    expect(swings()).toBe(1);
-    // a few cuts and a rest never wind you
-    run(w, {}, 300);
-    expect(p.stamina).toBe(1);
-    run(w, { fire: true }, 20);
-    expect(p.winded).toBe(false);
+    expect(swings()).toBeGreaterThan(1);
   });
 });
 

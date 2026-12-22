@@ -22,14 +22,14 @@ export const MASTERY = {
   skillAt: 3, // the kind's skill, on its own key
   quickAt: 6, quick: 0.7, // the skill is ready again in this much of the time
   mightAt: 10, might: 1.5, // the skill hits this much harder
-  flurryTime: 3, // daggers: how long cuts cost no stamina
+  flurryTime: 3, // daggers: how long cuts cost no strain
 };
 
 /**
  * A kind of weapon's skill. Three shapes cover all twelve:
  *   strike  one big melee blow (and perhaps a lunge forward)
  *   volley  a spread of the weapon's own shots, costing no qi
- *   flurry  the daggers: full stamina, and for a few seconds cuts cost none
+ *   flurry  the daggers: for a few seconds cuts cost no strain
  */
 export interface SkillDef {
   name: string;
@@ -44,7 +44,7 @@ export const SKILLS: Record<string, SkillDef> = {
   sword: { name: 'Lunging Slash', desc: 'leap forward and cut wide, twice as hard', cooldown: 6, strike: { damage: 2, range: 1.7, knockback: 1.5, stun: 0.3, lunge: 0.12 } },
   saber: { name: 'Mountain-Splitting Spin', desc: 'one cut all the way around you that stuns', cooldown: 9, strike: { damage: 1.6, range: 1.15, arc: 6.283, knockback: 1.6, stun: 0.8, lunge: 0 } },
   spear: { name: 'Dragon Thrust', desc: 'a charging thrust twice as long and twice as hard', cooldown: 7, strike: { damage: 2, range: 2, knockback: 2, stun: 0.5, lunge: 0.16 } },
-  daggers: { name: 'Shadow Flurry', desc: 'full stamina, and for 3 seconds cuts cost none', cooldown: 12, flurry: true },
+  daggers: { name: 'Shadow Flurry', desc: 'for 3 seconds your cuts cost no strain', cooldown: 12, flurry: true },
   dart: { name: 'Needle Fan', desc: 'seven darts in a fan, for no qi', cooldown: 6, volley: { count: 7, spread: 0.7, damage: 1 } },
   seal: { name: 'Heavenly Thunder', desc: 'one bolt three times as strong that goes through everything', cooldown: 9, volley: { count: 1, spread: 0, damage: 3, pierce: 99 } },
   needles: { name: 'Needle Ring', desc: 'twenty needles in every direction, for no qi', cooldown: 7, volley: { count: 20, spread: 6.283, damage: 1 } },

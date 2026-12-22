@@ -33,7 +33,9 @@ Every number below lives in `src/data/` and can be changed without touching the 
 | M | sound on / off |
 | Z (hold) | **awareness**: while you stand still and do not attack, the view pulls out so you see further around you, and further the higher your level (15% more at level 1, 3% more each level after, never more than twice as far). Moving, attacking, kicking, dashing, being hit or letting go brings it straight back. Only what you see changes: enemies notice you from as far as ever. (Owner, 2026-12-20. Numbers: `AWARENESS` in `src/data/balance.ts`.) |
 
-**Test switches.** On the pause screen, bottom left: GOD MODE (G) means nothing can hurt you, INSTAKILL (K) means everything you hit dies at once. Both turn off whenever the game is loaded.
+**Test switches.** On the pause screen, bottom left: GOD MODE (G) means nothing can hurt you, INSTAKILL (K) means everything you hit dies at once, NO STRAIN means nothing you do costs strain. All turn off whenever the game is loaded.
+
+**The test room** (owner's brief of 2026-12-22; built first: "A", archive N77). On the pause screen, bottom right: TEST ROOM opens a list of scenarios, and GO drops a set-up cultivator into one room with a few enemies, to try one thing. What to try is written at the left of the screen. It is a world of its own: nothing in it is saved, your journey is not touched, the enemies come back 3 seconds after the last one falls, and a death starts the room over. Leave through the pause screen (RETURN TO THE TITLE); CONTINUE on the title screen brings your journey back as it was last saved. One scenario so far, STRAIN: level 1, an Iron Sword, Twin Daggers, a robe with Fire Blast. Scenarios are rows in `SCENARIOS` (`src/data/testroom.ts`); the rules are `src/sim/testroom.ts`.
 
 **Test rules** (owner, 2026-12-18: "keep inventory, enemy health, loot rarities"). On the pause screen, bottom right. Click a button to change it. Like the test switches they are never saved: they are off again whenever the game is loaded. Anything switched on is named in pink at the left of the screen while you play.
 
@@ -54,6 +56,43 @@ In menus, the number keys and F pick the options shown in [brackets]; the mouse 
 - **Parry chain:** the first shot a parry catches comes back with its own damage, or one hit of your weapon if that is more, times your chain. Any other shots caught by the same press come back with only their own damage. A parried melee attacker takes one hit of your weapon times your chain. The chain starts at x1 and each parry in a row adds 0.5, up to x3. A parry that catches nothing, 6 s without a parry, dying, or a new floor puts it back to x1.
 - **Critical hits:** 5% chance, 2.5 times damage.
 - **Battle momentum:** every kill heals 2 and gives +20% speed and +25% attack rate for 4 s, stacking up to 3 times.
+
+### Strain
+
+(The owner's brief of 2026-12-22, step 1, and their answers of 2026-12-21: archive N67 to N77. Piece 1 of five; every number is a first guess, in `STRAIN` in `src/data/skilltable.ts`. The rules are `src/sim/strain.ts`.)
+
+**Everything you do is a row in one table of skills**, and every row costs strain: a basic attack with each kind of weapon, each kind's skill (C), each robe art (G), and your body's own moves: fists, the kick, the dash and the parry. What a piece of gear gives is called an ability, what your body does is called a skill; they work the same way. (`SKILL_TABLE` in `src/data/skilltable.ts`. The transformation on V and the boot arts are not in it yet.)
+
+- **The strain bar** is beside your health. It fills with what you do and empties by itself, 16 a second, all the time.
+- **Tolerance** is how much you can bear: 100, +3 for each cultivation level above 1, and more from your true form (below).
+- **What things cost:**
+
+| What | Strain |
+|---|---|
+| A basic attack | 12 for every second of attacking: a slow weapon costs more a swing, a fast one less. One weapon held down never fills the bar by itself |
+| Twin Daggers | 6 a cut, about 39 a second: holding them fills the bar in about 4 seconds. (Their stamina bar and WINDED are gone: owner, "A", N72) |
+| Fists | 2.2 a punch |
+| Kick | 9 |
+| Dash | 12 |
+| Parry | 9 |
+| A weapon's skill (C) | 12, +2 for each second it rests: 24 (Lunging Slash) to 36 (Shadow Flurry) |
+| Frost Seal, Fire Blast, Bone Call (G) | 34, 28, 40 |
+
+- **Bond** with a weapon makes it lighter: each bond level above the first takes 4% off the strain of its attacks and its skill.
+- The rest times (a skill's seconds, the dash's 0.8) are unchanged for now; they will shrink with practice in a later piece.
+
+**At your limit.** Something that would take you past your tolerance does not happen while you only hold its key down: the screen says AT YOUR LIMIT. Let go and press again, and you can **push beyond** (owner, 2026-12-21, N68 and N69):
+
+1. A ring closes on you for 0.6 seconds. **Press the same key again as the ring meets its mark** (within 0.14 seconds of that moment; the mark turns white). Pass, and the thing happens: your strain goes past the end of the bar.
+2. You have **two pushes** (the two pips beside the bar). They come back when your strain has **fully** recovered, and not before.
+3. **Miss** (press at the wrong moment, or not at all): you are stunned for 2 seconds, and no push is used up.
+4. **With no pushes left**, a fresh press at your limit still does the thing, and a moment later your body pays: the first time you **faint** for 2 seconds; each time after that you lose **half the health you have left** and are stunned for 2 seconds (100, 50, 25, 13, 7, 4, 2, 1); **at 1 health the next one kills you**.
+5. While you are stunned or fainted you cannot move or act, and a box in the middle of the screen says what happened and what the next push will cost. The line under the strain bar says the same at all times.
+6. While a ring is closing you can walk, but nothing else that costs strain will happen.
+
+- GOD MODE: a push still stuns, but takes no health and never kills. NO STRAIN: nothing costs anything.
+- Nothing of strain is saved: you arrive everywhere rested.
+- The table can mark a row "super" (a push needs both timed presses in a row, and stuns you even when passed). No row is marked yet: it is a reading of the owner's words that is not confirmed.
 
 ### Cultivation level
 
@@ -101,7 +140,7 @@ You carry two slots. You start with a Grey Spirit Dart and one empty slot.
 **How melee is swung** (owner, 2026-12-19, after playing: "with the sword I just ran into people holding it down and it usually worked out"; committed swings "for big and medium swords", stamina "with the daggers").
 
 - **Iron Sword, Great Saber, Spear: one press, one swing.** Holding the button does nothing more. Each swing holds you still for a moment (sword 0.18 s, spear 0.22 s, saber 0.32 s); a dash still gets you out. A press up to 0.2 s too early still swings. To match, each hit is a little bigger and swings a little slower: sword 30 damage at 2 a second (was 24 at 2.6), saber 70 at 1 (was 62 at 1.05), spear 34 at 1.7 (was 30 at 2).
-- **Twin Daggers: hold to keep cutting, on stamina.** Each cut costs a tenth of the bar (shown by the weapon, bottom left). It starts to come back half a second after the last cut, at 70% of the bar a second. Cut until it is empty and you are **WINDED**: no cuts until half is back.
+- **Twin Daggers: hold to keep cutting, on strain** (see "Strain"; until 2026-12-21 they had a stamina bar of their own, described in the rest of this line, which is gone). Each cut costs a tenth of the bar (shown by the weapon, bottom left). It starts to come back half a second after the last cut, at 70% of the bar a second. Cut until it is empty and you are **WINDED**: no cuts until half is back.
 - Fists and the kick are unchanged. The numbers are `MELEE` and each weapon's `melee` entry in `src/data/weapons.ts`. All first guesses.
 
 **Proficiency, affinity and weapon skills** (owner, 2026-12-19: weapons "level as you use it and hitting level milestones unlocks new abilities"; "your sword proficiency (general skill with a sword) and your sword affinity (skill with a particular sword)"). This is the first of three pieces the owner ordered: this, then weapons made of parts and the slot machine, then elements.
@@ -116,7 +155,7 @@ You carry two slots. You start with a Grey Spirit Dart and one empty slot.
 | Iron Sword | Lunging Slash: leap forward and cut wide, twice as hard | 6 s |
 | Great Saber | Mountain-Splitting Spin: one cut all the way around you that stuns | 9 s |
 | Spear | Dragon Thrust: a charging thrust twice as long and twice as hard | 7 s |
-| Twin Daggers | Shadow Flurry: full stamina, and for 3 seconds cuts cost none | 12 s |
+| Twin Daggers | Shadow Flurry: for 3 seconds your cuts cost no strain | 12 s |
 | Spirit Dart | Needle Fan: seven darts in a fan | 6 s |
 | Thunder Seal | Heavenly Thunder: one bolt three times as strong, through everything | 9 s |
 | Needle Storm | Needle Ring: twenty needles in every direction | 7 s |
@@ -442,7 +481,7 @@ After the fifth ruler, the portal asks whether to ascend. Ascending writes the l
 - Only lives that ascended count.
 - Lives are ranked best first. The best counts in full, the next 60%, the next 36%, and so on. Your first ascension never counts less than 50%.
 - Add those up: that is your true form's **power**. Its level is 1 + the square root of (power / 40), rounded down: level 2 at 40 power, level 3 at 160, level 4 at 360, and so on.
-- Each true form level above 1 gives your next life +3% health and damage (150% at most) and 40 extra gems at the start.
+- Each true form level above 1 gives your next life +8% strain tolerance (150% at most) and 40 extra gems at the start. (Until 2026-12-21 it gave +3% health and damage; owner: "A", archive N76.)
 
 **The Altar of the True Form** takes a copy of one thing you carry (a weapon, your robe or your boots) for each life that ascended. You keep the original. The choice cannot be changed afterwards.
 

@@ -111,14 +111,23 @@ export interface Player {
   holdE: { id: number; t: number } | null; // E is down on a weapon on the ground while both hands are full: let go to pack it, keep holding to swap (not saved)
   skillCd: number; flurryT: number; // the weapon skill's rest; daggers cutting for free
   fireHeld: boolean; swingBuf: number; rootT: number; // melee: was the button down last step; a press waiting to swing; held still by a swing
-  stamina: number; staminaT: number; winded: boolean; // daggers: 0 to 1; the wait before it comes back; swung until it ran out
+  // STRAIN (src/sim/strain.ts; none of it is saved). `strain` rises with everything you do and falls by itself.
+  strain: number;
+  pushes: number; // timed presses left to push past your tolerance with
+  over: number; // pushes made with none left, since strain last fully recovered (0: the next one is a faint)
+  push: { row: string; t: number; ring: number; rings: number } | null; // a ring is closing on you: press the same key again as it meets its mark
+  pushGo: { row: string; t: number; rings: number; stun: boolean } | null; // the press was passed: that one thing may go, this step
+  price: { kind: 'faint' | 'health' | 'stun'; t: number } | null; // what the push costs your body, a moment after the thing itself
+  stunT: number; stunKind: 'miss' | 'faint' | 'health' | 'super' | null; // still, and without controls
+  maxedT: number; // you held a key at your limit and nothing happened (for the screen)
+  kickHeld: boolean; // was the kick key down last step
   swingT: number; // counts down after a melee swing, punch or kick (for the screen)
   riposteT: number; // counts down after a blade's swing: an enemy's melee blow that lands in this time is turned aside
   moving: boolean;
   hp: number; maxHp: number;
   gems: number;
   level: number; xp: number; // cultivation
-  boon: number; // the true form's gift to this life: this much more health and damage (0.12 = +12%)
+  boon: number; // the true form's gift to this life: this much more strain tolerance (0.16 = +16%; it was health and damage before N76)
   boostT: number; boostStacks: number; // battle momentum
   invuln: number;
   hurtT: number;
@@ -382,6 +391,7 @@ export type Location =
   | { kind: 'town' }
   | { kind: 'tower'; segment: number; floor: number } // segment = how far up the climb (0 = the first land of this world)
   | { kind: 'house' }
+  | { kind: 'test' } // the test room: a world of its own, never saved (src/sim/testroom.ts)
   | { kind: 'heaven' };
 
 // One thing for sale, in the overworld shop or at a hidden merchant's.
@@ -414,7 +424,7 @@ export interface Run {
   seed: number; // decides the layout of every floor of this world, and the order of its lands
   order: number[]; // which land (index into SEGMENTS) stands at each step of the climb
   incarnation: number; // 1 = your first life
-  boon: number; // the true form's gift to this life: this much more health and damage (0.12 = +12%)
+  boon: number; // the true form's gift to this life: this much more strain tolerance (0.16 = +16%; it was health and damage before N76)
   imprinted: boolean; // has this life's one copy to the true form been made (D51)
   house: Furniture[]; // D10
   champions: number; chests: number;
@@ -454,6 +464,7 @@ export type SimEvent =
   | { type: 'zone'; x: number; y: number; look: string; color: number }
   | { type: 'levelUp'; x: number; y: number; level: number }
   | { type: 'death'; playerId: number }
+  | { type: 'strain'; what: 'ring' | 'pass' | 'miss' | 'faint' | 'health' | 'super' | 'rested'; playerId: number } // src/sim/strain.ts
   | { type: 'respawn'; mode: 'wear' | 'drop' | 'kept' } // kept: the test rule that death costs nothing
   | { type: 'segmentCleared'; segment: number }
   | { type: 'ascended' }
@@ -542,7 +553,7 @@ export interface World {
   enemies: Enemy[];
   allies: Ally[];
   /** Test switches (owner, 2026-12-18). Never saved: they are off again whenever the game is loaded. */
-  cheats: { god: boolean; kill: boolean; keep: boolean; enemyHp: number; loot: number }; // test rules: never saved (src/sim/testrules.ts)
+  cheats: { god: boolean; kill: boolean; keep: boolean; calm: boolean; enemyHp: number; loot: number }; // test rules: never saved (src/sim/testrules.ts)
   projectiles: Projectile[];
   pickups: Pickup[];
   shockwaves: Shockwave[];
@@ -550,6 +561,8 @@ export interface World {
   beams: Beam[];
   events: SimEvent[];
   status: 'playing' | 'lost'; // lost = a Hardcore death: the journey is over
+  test?: string; // this world is the test room, playing this scenario (src/data/testroom.ts). Never saved.
+  testT?: number; // the test room: how long its enemies have all been down
   deathT: number; // counts down after the whole party has fallen
   endT: number; // countdown before the end screen shows
 }

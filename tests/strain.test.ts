@@ -1,0 +1,369 @@
+// STRAIN, the one table of skills, and the test room (the owner's brief of 2026-12-22, step 1, piece 1).
+import { describe, expect, it } from 'vitest';
+import { ARTS } from '../src/data/armor';
+import { PLAYER } from '../src/data/balance';
+import { MASTERY, SKILLS } from '../src/data/mastery';
+import { SKILL_TABLE, STRAIN } from '../src/data/skilltable';
+import { SCENARIOS } from '../src/data/testroom';
+import { WEAPON_BASES } from '../src/data/weapons';
+import { makeArmor, makeGear } from '../src/sim/gear';
+import { fromSave, toSave } from '../src/sim/save';
+import { createTestWorld, createWorld, setCheat, step } from '../src/sim/sim';
+import { nextPush, strainCost, strainWarning, tolerance, wouldStrain } from '../src/sim/strain';
+import { emptyInput, type InputCmd, type World } from '../src/sim/types';
+import { dummy, run } from './helpers';
+
+const armed = (baseId: string | null, seed = 5) => {
+  const w = createWorld(seed, 'normal'), p = w.players[0];
+  w.enemies = [];
+  p.weapon = baseId ? makeGear(9001, baseId, 0) : null; p.fireCd = 0; w.events.length = 0;
+  const count = (type: string) => { const n = w.events.filter((e) => e.type === type).length; w.events.length = 0; return n; };
+  const strained = (what: string) => w.events.some((e) => e.type === 'strain' && e.what === what);
+  return { w, p, count, strained };
+};
+const secs = (s: number) => Math.round(s * 60);
+/** press a key (one step), then let the ring close, then press it again as it meets its mark */
+function push(w: World, key: Partial<InputCmd>, at = STRAIN.pushTime) {
+  run(w, key);
+  expect(w.players[0].push, 'a ring started').not.toBe(null);
+  run(w, {}, secs(at) - 1);
+  run(w, key);
+}
+
+describe('the one table of skills (brief of 2026-12-22: "everything that happens" is a skill)', () => {
+  it('has a row for every basic attack, every weapon skill, every robe art and the body\'s own moves, each with a cost', () => {
+    for (const id of Object.keys(WEAPON_BASES)) {
+      expect(SKILL_TABLE[`basic:${id}`], id).toMatchObject({ of: 'ability', from: 'weapon', kind: 'basic', key: 'fire' });
+    }
+    for (const id of Object.keys(SKILLS)) expect(SKILL_TABLE[`skill:${id}`], id).toMatchObject({ of: 'ability', from: 'weapon', kind: 'active', key: 'skill', rest: SKILLS[id].cooldown, name: SKILLS[id].name });
+    for (const a of Object.values(ARTS)) {
+      if (a.slot === 'robe') expect(SKILL_TABLE[`art:${a.id}`], a.id).toMatchObject({ of: 'ability', from: 'robe', key: 'art', rest: a.cooldown });
+      else expect(SKILL_TABLE[`art:${a.id}`], a.id).toBeUndefined(); // boot arts are passives: the next piece
+    }
+    for (const id of ['fists', 'kick', 'dash', 'parry']) expect(SKILL_TABLE[id], id).toMatchObject({ of: 'skill', from: 'body' });
+    for (const r of Object.values(SKILL_TABLE)) { expect(r.strain, r.id).toBeGreaterThan(0); expect(r.strain, r.id).toBeLessThan(STRAIN.tolerance / 2); expect(r.rest, r.id).toBeGreaterThanOrEqual(0); }
+  });
+  it('a basic attack costs about the same for every second of attacking, whatever the weapon; the daggers cost more, so holding them fills the bar', () => {
+    for (const b of Object.values(WEAPON_BASES)) {
+      const perSecond = SKILL_TABLE[`basic:${b.id}`].strain * b.fireRate;
+      if (b.id === 'daggers') expect(perSecond).toBeGreaterThan(STRAIN.recover * 1.5);
+      else { expect(perSecond, b.id).toBeGreaterThan(STRAIN.basicPerSecond - 1); expect(perSecond, b.id).toBeLessThan(STRAIN.recover); } // a body recovers faster than one weapon tires it
+    }
+    // a skill that rests longer costs more
+    expect(SKILL_TABLE['skill:daggers'].strain).toBeGreaterThan(SKILL_TABLE['skill:sword'].strain);
+  });
+});
+
+describe('strain: what a body can bear', () => {
+  it('everything you do costs strain, and it falls by itself', () => {
+    const { w, p, count } = armed('sword');
+    expect(p.strain).toBe(0);
+    run(w, { fire: true });
+    expect(count('swing')).toBe(1);
+    expect(p.strain).toBeCloseTo(SKILL_TABLE['basic:sword'].strain, 6);
+    run(w, {}, 60);
+    expect(p.strain).toBe(0);
+    // the body's own moves
+    for (const [cmd, row] of [[{ dash: true }, 'dash'], [{ parry: true }, 'parry'], [{ kick: true }, 'kick']] as const) {
+      run(w, {}, 120);
+      run(w, cmd);
+      expect(p.strain, row).toBeCloseTo(SKILL_TABLE[row].strain, 6);
+    }
+    // fists
+    run(w, {}, 120); p.weapon = null;
+    run(w, { fire: true });
+    expect(p.strain).toBeCloseTo(STRAIN.fists, 6);
+    // a robe's art
+    run(w, {}, 120);
+    p.robe = { ...makeArmor(9002, 'daoist', 2), art: 'fire' };
+    run(w, { art: true });
+    expect(p.artCd).toBeGreaterThan(0);
+    expect(p.strain).toBeCloseTo(STRAIN.art.fire, 6);
+    // a weapon's skill
+    run(w, {}, 300);
+    p.weapon = makeGear(9003, 'sword', 0); p.prof.sword = MASTERY.profLevels[MASTERY.skillAt - 1];
+    run(w, { skill: true });
+    expect(count('skill')).toBe(1);
+    expect(p.strain).toBeCloseTo(SKILL_TABLE['skill:sword'].strain, 6);
+  });
+  it('a ranged weapon held down never fills the bar by itself; a charge is paid for as it begins; a burst once', () => {
+    for (const id of Object.keys(WEAPON_BASES).filter((q) => !WEAPON_BASES[q].melee)) {
+      const { w, p } = armed(id);
+      p.weapon!.reserve = 99999;
+      let top = 0;
+      for (let i = 0; i < 600; i++) { run(w, { fire: true, reload: p.weapon!.mag === 0 }); top = Math.max(top, p.strain); }
+      expect(top, id).toBeGreaterThan(0);
+      expect(top, id).toBeLessThan(tolerance(p) * 0.6);
+      expect(p.push, id).toBe(null);
+    }
+  });
+  it('tolerance grows with cultivation, and is what a true form gives (in place of health and damage: N76)', () => {
+    const { p } = armed('sword');
+    expect(tolerance(p)).toBe(STRAIN.tolerance);
+    p.level = 11;
+    expect(tolerance(p)).toBe(STRAIN.tolerance + 10 * STRAIN.tolerancePerLevel);
+    p.boon = 0.5;
+    expect(tolerance(p)).toBe(Math.round((STRAIN.tolerance + 10 * STRAIN.tolerancePerLevel) * 1.5));
+  });
+  it('a weapon you are bonded with costs less strain', () => {
+    const { p } = armed('sword');
+    const g = p.weapon!, plain = strainCost(p, 'basic:sword', g);
+    expect(plain).toBe(SKILL_TABLE['basic:sword'].strain);
+    g.aff = MASTERY.affLevels[2];
+    expect(strainCost(p, 'basic:sword', g)).toBeCloseTo(plain * (1 - 2 * STRAIN.bondLess), 6);
+    expect(strainCost(p, 'skill:sword', g)).toBeCloseTo(SKILL_TABLE['skill:sword'].strain * (1 - 2 * STRAIN.bondLess), 6);
+    expect(strainCost(p, 'dash')).toBe(STRAIN.dash); // the body's own moves are not the weapon's
+  });
+  it('the test rule NO STRAIN: nothing costs anything', () => {
+    const { w, p, count } = armed('daggers');
+    setCheat(w, 'calm', true);
+    run(w, { fire: true }, 600);
+    expect(count('swing')).toBeGreaterThan(WEAPON_BASES.daggers.fireRate * 10 * 0.9);
+    expect(p.strain).toBe(0);
+    run(w, { dash: true });
+    expect(p.strain).toBe(0);
+  });
+});
+
+describe('past your tolerance (owner, 2026-12-21, N68 and N69)', () => {
+  it('a fresh press at your limit starts a ring; pressing again as it closes PUSHES BEYOND, twice', () => {
+    const { w, p, count, strained } = armed('sword');
+    const tol = tolerance(p), cost = SKILL_TABLE['basic:sword'].strain;
+    p.strain = tol;
+    expect(wouldStrain(p, 'basic:sword', p.weapon)).toBe(true);
+    expect(nextPush(p)).toBe('ring');
+    run(w, { fire: true });
+    expect(count('swing')).toBe(0); // not yet
+    expect(p.push).toMatchObject({ row: 'basic:sword', rings: 1 });
+    run(w, {}, secs(STRAIN.pushTime) - 1);
+    run(w, { fire: true });
+    expect(strained('pass')).toBe(true);
+    expect(count('swing')).toBe(1);
+    expect(p.push).toBe(null);
+    expect(p.pushes).toBe(STRAIN.pushes - 1);
+    expect(p.strain).toBeGreaterThan(tol);
+    expect(p.strain).toBeLessThanOrEqual(tol + cost);
+    expect(p.stunT).toBe(0);
+    // again, a little early and a little late both pass
+    run(w, {}, 60); p.fireCd = 0; p.strain = tol; w.events.length = 0;
+    push(w, { fire: true }, STRAIN.pushTime - STRAIN.pushWindow + 0.03);
+    expect(count('swing')).toBe(1);
+    expect(p.pushes).toBe(0);
+    expect(nextPush(p)).toBe('faint');
+  });
+  it('a missed press stuns you for two seconds and uses up no push; so does letting the ring close', () => {
+    for (const how of ['early', 'never'] as const) {
+      const { w, p, count, strained } = armed('sword');
+      p.strain = tolerance(p);
+      run(w, { fire: true });
+      expect(p.push).not.toBe(null);
+      if (how === 'early') { run(w, {}, secs(STRAIN.pushDeaf) + 2); run(w, { fire: true }); }
+      else run(w, {}, secs(STRAIN.pushTime + STRAIN.pushWindow) + 2);
+      expect(strained('miss'), how).toBe(true);
+      expect(p.push, how).toBe(null);
+      expect(p.pushes, how).toBe(STRAIN.pushes);
+      expect(p.stunT, how).toBeGreaterThan(STRAIN.stun - 0.2);
+      expect(strainWarning(p), how).toMatchObject({ title: 'YOU MISSED THE MOMENT' });
+      expect(count('swing'), how).toBe(0);
+      // stunned: no walking, no swinging, no dashing
+      const x = p.x;
+      run(w, { moveX: 1, fire: true }, 30); run(w, { moveX: 1, dash: true }, 30);
+      expect(p.x, how).toBe(x);
+      expect(count('swing') + count('dash'), how).toBe(0);
+      run(w, {}, secs(STRAIN.stun));
+      expect(p.stunT, how).toBe(0);
+      expect(strainWarning(p), how).toBe(null);
+      run(w, { moveX: 1 }, 10);
+      expect(p.x, how).toBeGreaterThan(x);
+    }
+  });
+  it('the press that started the ring is not heard as a miss', () => {
+    const { w, p } = armed('sword');
+    p.strain = tolerance(p);
+    run(w, { fire: true }); run(w, {}); run(w, { fire: true }); // a quick double press
+    expect(p.push).not.toBe(null);
+    expect(p.stunT).toBe(0);
+  });
+  it('with no pushes left the thing still happens, and your body pays: a faint, then half your health each time, and at 1 health death', () => {
+    const { w, p, count, strained } = armed('sword');
+    const again = () => { run(w, {}, secs(STRAIN.stun) + 30); p.fireCd = 0; p.strain = Math.max(p.strain, tolerance(p)); w.events.length = 0; };
+    p.strain = tolerance(p); p.pushes = 0;
+    // the first: a faint, and no health lost
+    run(w, { fire: true });
+    expect(count('swing')).toBe(1); // it went off
+    expect(p.stunT).toBe(0);
+    run(w, {}, secs(STRAIN.priceDelay) + 1);
+    expect(p.stunT).toBeGreaterThan(STRAIN.faint - 0.1);
+    expect(p.stunKind).toBe('faint');
+    expect(p.hp).toBe(PLAYER.maxHp);
+    expect(strainWarning(p)!.text).toContain('HALF YOUR HEALTH');
+    // then half of what is left, each time
+    for (const want of [50, 25, 13, 7, 4, 2, 1]) {
+      again();
+      expect(nextPush(p)).toBe('health');
+      run(w, { fire: true });
+      expect(count('swing')).toBe(1);
+      run(w, {}, secs(STRAIN.priceDelay) + 1);
+      expect(p.hp).toBe(want);
+      expect(p.stunKind).toBe('health');
+      expect(p.dead).toBe(false);
+    }
+    expect(strainWarning(p)!.text).toContain('KILLS YOU');
+    // at 1 health the next one kills
+    again();
+    expect(nextPush(p)).toBe('death');
+    run(w, { fire: true });
+    expect(count('swing')).toBe(1);
+    run(w, {}, secs(STRAIN.priceDelay) + 1);
+    expect(p.dead).toBe(true);
+    expect(strained('rested')).toBe(false);
+    expect(w.run.deaths).toBe(0);
+    run(w, {}, 200); // the death plays out as any other
+    expect(w.run.deaths).toBe(1);
+    expect(p.dead).toBe(false);
+    expect(p.strain).toBe(0); expect(p.pushes).toBe(STRAIN.pushes); expect(p.over).toBe(0); expect(p.stunT).toBe(0);
+  });
+  it('GOD MODE: a push still stuns you, but takes no health and never kills', () => {
+    const { w, p } = armed('sword');
+    setCheat(w, 'god', true);
+    p.strain = tolerance(p); p.pushes = 0; p.over = 1; p.hp = 1;
+    run(w, { fire: true }); run(w, {}, secs(STRAIN.priceDelay) + 1);
+    expect(p.dead).toBe(false);
+    expect(p.hp).toBe(1);
+    expect(p.stunKind).toBe('health');
+  });
+  it('pushes come back when your strain has fully recovered, and not before', () => {
+    const { w, p, strained } = armed('sword');
+    p.strain = tolerance(p); p.pushes = 0; p.over = 2;
+    run(w, {}, secs(tolerance(p) / STRAIN.recover) - 10);
+    expect(p.pushes).toBe(0); expect(p.over).toBe(2);
+    expect(strained('rested')).toBe(false);
+    run(w, {}, 20);
+    expect(p.strain).toBe(0);
+    expect(p.pushes).toBe(STRAIN.pushes); expect(p.over).toBe(0);
+    expect(strained('rested')).toBe(true);
+  });
+  it('holding a key at your limit never starts a push: nothing happens until there is room', () => {
+    const { w, p, count } = armed('daggers');
+    run(w, { fire: true }, 900);
+    expect(p.push).toBe(null); expect(p.pushes).toBe(STRAIN.pushes); expect(p.stunT).toBe(0);
+    expect(count('swing')).toBeGreaterThan(20);
+    // the kick is a held key too
+    p.strain = tolerance(p); p.kickCd = 0;
+    run(w, { kick: true }); // (a fresh press: a ring)
+    expect(p.push).toMatchObject({ row: 'kick' });
+  });
+  it('every key can push: dash, parry, kick, a weapon\'s skill, a robe\'s art', () => {
+    const cases: [Partial<InputCmd>, string, string][] = [[{ dash: true }, 'dash', 'dash'], [{ parry: true }, 'parry', 'parrySwing'], [{ kick: true }, 'kick', 'kick'], [{ skill: true }, 'skill:sword', 'skill'], [{ art: true }, 'art:fire', 'art']];
+    for (const [cmd, row, event] of cases) {
+      const { w, p, count, strained } = armed('sword');
+      p.prof.sword = MASTERY.profLevels[MASTERY.skillAt - 1];
+      p.robe = { ...makeArmor(9002, 'daoist', 2), art: 'fire' };
+      p.strain = tolerance(p);
+      run(w, cmd);
+      expect(p.push, row).toMatchObject({ row });
+      expect(count(event), row).toBe(0);
+      // another key does not answer this ring
+      run(w, {}, secs(STRAIN.pushTime) - 1);
+      run(w, cmd);
+      expect(strained('pass'), row).toBe(true);
+      expect(p.pushes, row).toBe(STRAIN.pushes - 1);
+      expect(p.strain, row).toBeCloseTo(tolerance(p) + strainCost(p, row, row.startsWith('skill') ? p.weapon : null), 0);
+      if (row === 'dash') expect(p.dashT, row).toBeGreaterThan(0);
+      if (row === 'parry') expect(p.parryT, row).toBeGreaterThan(0);
+      if (row === 'kick') expect(p.kickCd, row).toBeGreaterThan(0);
+      if (row === 'skill:sword') expect(p.skillCd, row).toBeGreaterThan(0);
+      if (row === 'art:fire') expect(p.artCd, row).toBeGreaterThan(0);
+    }
+  });
+  it('a "super" row needs both timed presses in a row, and stuns you even so (a reading of N69; no row is marked yet)', () => {
+    const { w, p, count, strained } = armed('sword');
+    const row = SKILL_TABLE['basic:sword'];
+    row.super = true;
+    try {
+      p.strain = tolerance(p);
+      run(w, { fire: true });
+      expect(p.push).toMatchObject({ ring: 1, rings: 2 });
+      run(w, {}, secs(STRAIN.pushTime) - 1); run(w, { fire: true });
+      expect(p.push).toMatchObject({ ring: 2, rings: 2 });
+      expect(count('swing')).toBe(0);
+      run(w, {}, secs(STRAIN.pushTime) - 1); run(w, { fire: true });
+      expect(strained('pass')).toBe(true);
+      expect(count('swing')).toBe(1);
+      expect(p.pushes).toBe(0);
+      run(w, {}, secs(STRAIN.priceDelay) + 1);
+      expect(p.stunKind).toBe('super');
+      expect(p.hp).toBe(PLAYER.maxHp);
+      // with only one push left it cannot be rung: the body pays at once
+      run(w, {}, secs(STRAIN.stun) + 10);
+      p.pushes = 1; p.strain = tolerance(p); p.fireCd = 0;
+      expect(nextPush(p, row)).toBe('faint');
+    } finally { delete row.super; }
+  });
+  it('nothing of it is saved: a loaded journey starts rested', () => {
+    const { w, p } = armed('sword');
+    p.strain = 80; p.pushes = 0; p.over = 3; p.stunT = 1; p.stunKind = 'faint';
+    const data = toSave(w);
+    expect(JSON.stringify(data)).not.toContain('"strain"');
+    const q = fromSave(JSON.parse(JSON.stringify(data)), 3)!.players[0];
+    expect(q).toMatchObject({ strain: 0, pushes: STRAIN.pushes, over: 0, push: null, pushGo: null, price: null, stunT: 0, stunKind: null });
+  });
+});
+
+describe('the test room (owner, 2026-12-21, N77: built first)', () => {
+  it('every scenario drops a set-up cultivator into a room with enemies, in a world of its own', () => {
+    for (const sc of SCENARIOS) {
+      const w = createTestWorld(7, sc.id), p = w.players[0];
+      expect(w.test, sc.id).toBe(sc.id);
+      expect(w.loc.kind).toBe('test');
+      expect(w.floor.def.kind).toBe('test');
+      expect(p.level).toBe(sc.level);
+      expect(p.weapon?.baseId ?? null).toBe(sc.weapon?.base ?? null);
+      expect(p.offhand?.baseId ?? null).toBe(sc.offhand?.base ?? null);
+      expect(p.robe?.art ?? null).toBe(sc.robe?.art ?? null);
+      expect(w.enemies.length).toBe(sc.enemies.reduce((n, e) => n + e.n, 0));
+      expect(sc.lines.length).toBeLessThanOrEqual(6);
+      for (const line of sc.lines) expect(line.length, line).toBeLessThanOrEqual(46);
+      expect(p.hp).toBe(p.maxHp);
+      // it plays
+      run(w, { fire: true, moveX: 1 }, 120);
+      expect(p.dead).toBe(false);
+    }
+    // a name it does not know: the first one
+    expect(createTestWorld(7, 'nope').test).toBe(SCENARIOS[0].id);
+  });
+  it('its enemies come back after the last one falls, and a death starts the room over with nothing lost', () => {
+    const sc = SCENARIOS[0], w = createTestWorld(7, sc.id), p = w.players[0];
+    const n = w.enemies.length;
+    for (const e of w.enemies) e.dead = true;
+    run(w);
+    expect(w.enemies.length).toBe(0);
+    run(w, {}, secs(sc.again) + 2);
+    expect(w.enemies.length).toBe(n);
+    // die of strain
+    const robe = p.robe!.id;
+    p.weapon!.durability = 40; p.hp = 1; p.pushes = 0; p.over = 1; p.strain = tolerance(p); p.fireCd = 0;
+    run(w, { fire: true }); run(w, {}, secs(STRAIN.priceDelay) + 1);
+    expect(p.dead).toBe(true);
+    run(w, {}, 200);
+    expect(p.dead).toBe(false);
+    expect(p.hp).toBe(p.maxHp);
+    expect(p.weapon!.durability).toBe(100); // set up again, as it was
+    expect(p.robe!.id).not.toBe(robe);
+    expect(w.enemies.length).toBe(n);
+    expect(w.run.deaths).toBe(0);
+    expect(w.status).toBe('playing');
+  });
+  it('a dummy to hit: the strain scenario\'s daggers fill the bar in a few seconds', () => {
+    const w = createTestWorld(7, 'strain'), p = w.players[0];
+    w.enemies = [];
+    dummy(w);
+    run(w, { switchWeapon: true }); run(w, {}, 60);
+    expect(p.weapon!.baseId).toBe('daggers');
+    let steps = 0;
+    const cmd = { ...emptyInput(), aimX: p.x, aimY: p.y - 100, fire: true };
+    while (p.maxedT <= 0 && steps++ < 900) step(w, { 0: cmd });
+    expect(steps / 60).toBeGreaterThan(2);
+    expect(steps / 60).toBeLessThan(8);
+  });
+});

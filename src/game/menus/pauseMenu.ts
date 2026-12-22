@@ -19,6 +19,7 @@ import { gearCard, armorCard, fistsCard, partPips } from './itemCard';
 import { MASTERY, SKILLS } from '../../data/mastery';
 import { WEAPON_BASES } from '../../data/weapons';
 import { profAlong, profLevel } from '../../sim/mastery';
+import { SCENARIOS } from '../../data/testroom';
 
 // what this menu remembers (the tab itself is kept by the scene, because the C key changes it too)
 export const PAUSE_TABS = ['gear', 'pack', 'spares', 'controls'] as const;
@@ -30,6 +31,7 @@ const packRows: ListState = { scroll: 0 };
 export function drawPause(m: MenuHost) {
   const u = m.hud, p = m.me, w = m.world;
   u.rect(0, 0, W, H, 0x05030a, 0.86);
+  if (m.testList) { drawTestList(m); return; }
   u.text(640, 40, 'PAUSED', 44, '#ffd23e', 0.5, 0.5);
   u.text(640, 78, 'Esc, P or Tab to carry on', 14, '#c8b8e0', 0.5, 0.5);
   const tab = u.tabs(812, 28, ['YOUR GEAR', 'YOUR PACK', `SPARES ${p.spares.length}/${SPARES.max}`, 'CONTROLS'], TABS.indexOf(m.pauseTab), 0x5af0ff, 110);
@@ -111,8 +113,11 @@ export function drawPause(m: MenuHost) {
   // test switches: off again every time the game is loaded. (The world stands still while paused, so the rules are asked directly instead of through an action.)
   const ch = w.cheats;
   u.text(30, 566, 'TESTING', 12, '#c8b8e0');
-  if (u.button(30, 584, 210, 30, `[G] GOD MODE: ${ch.god ? 'ON' : 'off'}`, true, ch.god ? 0xff5ad8 : 0x6a5a8a)) setCheat(w, 'god', !ch.god);
-  if (u.button(30, 620, 210, 30, `[K] INSTAKILL: ${ch.kill ? 'ON' : 'off'}`, true, ch.kill ? 0xff5ad8 : 0x6a5a8a)) setCheat(w, 'kill', !ch.kill);
+  if (u.button(30, 582, 210, 24, `[G] GOD MODE: ${ch.god ? 'ON' : 'off'}`, true, ch.god ? 0xff5ad8 : 0x6a5a8a)) setCheat(w, 'god', !ch.god);
+  if (u.button(30, 608, 210, 24, `[K] INSTAKILL: ${ch.kill ? 'ON' : 'off'}`, true, ch.kill ? 0xff5ad8 : 0x6a5a8a)) setCheat(w, 'kill', !ch.kill);
+  if (u.button(30, 634, 210, 24, `NO STRAIN: ${ch.calm ? 'ON' : 'off'}`, true, ch.calm ? 0xff5ad8 : 0x6a5a8a)) setCheat(w, 'calm', !ch.calm);
+  // the test room: a list of set-up scenes to try one thing in (owner's brief, 2026-12-22)
+  if (u.button(1060, 660, 196, 24, 'TEST ROOM  ►', true, 0xff5ad8)) m.testList = true;
   // the test rules (owner, 2026-12-18): what death costs, how tough enemies are, how good the loot is
   if (u.button(1060, 582, 196, 24, `NO DEATH COST: ${ch.keep ? 'ON' : 'off'}`, true, ch.keep ? 0xff5ad8 : 0x6a5a8a)) setCheat(w, 'keep', !ch.keep);
   if (u.button(1060, 608, 196, 24, `ENEMY HEALTH: x${ch.enemyHp}`, true, ch.enemyHp !== 1 ? 0xff5ad8 : 0x6a5a8a)) turnDial(w, 'enemyHp');
@@ -126,7 +131,23 @@ export function drawPause(m: MenuHost) {
     m.scene.start('Title');
   }
   if (feedbackReady() && !feedbackOpen() && u.button(650, 596, 300, 44, 'SEND FEEDBACK', true, 0x2ee6d6)) openFeedback(m.game);
-  u.text(640, 662, w.loc.kind === 'tower' ? 'Your journey was saved when you entered this floor. If you leave now, you carry on from the start of this floor.' : 'Your journey is saved.', 12, '#c8b8e0', 0.5, 0.5);
+  u.text(640, 662, w.test ? 'This is the test room: nothing here is saved, and your journey is as you left it.' : w.loc.kind === 'tower' ? 'Your journey was saved when you entered this floor. If you leave now, you carry on from the start of this floor.' : 'Your journey is saved.', 12, '#c8b8e0', 0.5, 0.5);
+}
+
+/** The test room's list: pick a scenario and be dropped into it. Leaving it goes back to the title; the journey is not touched. */
+function drawTestList(m: MenuHost) {
+  const u = m.hud, w = m.world;
+  u.text(640, 40, 'THE TEST ROOM', 44, '#ff5ad8', 0.5, 0.5);
+  u.text(640, 78, 'A set-up character in one room, to try one thing. Nothing in it is saved.', 14, '#c8b8e0', 0.5, 0.5);
+  SCENARIOS.forEach((sc, i) => {
+    const y = 120 + i * 92;
+    u.panel(240, y, 800, 80, w.test === sc.id ? 0xffd23e : 0xff5ad8);
+    u.text(260, y + 12, sc.name + (w.test === sc.id ? '   (you are in it: GO starts it over)' : ''), 20, '#ffffff');
+    u.wrapped(260, y + 42, 620, sc.blurb, 12, '#c8b8e0');
+    if (u.button(900, y + 20, 120, 40, 'GO', true, 0x35d455)) { m.ended = true; m.scene.start('Game', { mode: 'test', scenario: sc.id }); }
+  });
+  u.text(640, 600, w.test ? 'You are in the test room now.' : w.loc.kind === 'tower' ? 'Your journey waits as it was saved at the start of this floor: CONTINUE on the title screen brings you back to it.' : 'Your journey is saved: CONTINUE on the title screen brings you back to it.', 12, '#c8b8e0', 0.5, 0.5);
+  if (u.button(540, 630, 200, 40, 'BACK', true, 0xffd23e)) m.testList = false;
 }
 
 let spareSel = 0; // the spare whose card is showing

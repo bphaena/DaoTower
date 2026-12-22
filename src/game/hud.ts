@@ -28,6 +28,9 @@ import { RESOURCES } from '../data/resources';
 import { BUFFS, THINGS, type BuffKind } from '../data/recipes';
 import { drawCraftMenu } from './menus/craftMenu';
 import { FORMS } from '../data/blood';
+import { SKILL_TABLE, STRAIN } from '../data/skilltable';
+import { nextPush, strainWarning, tolerance } from '../sim/strain';
+import { scenarioOf } from '../sim/testroom';
 import { drawHealerMenu, drawShopMenu, drawSmithMenu, drawStorageMenu, drawTowerMenu } from './menus/townMenus';
 
 /** What the HUD needs from the scene, besides what every menu needs. */
@@ -57,6 +60,9 @@ export type HudHost = MenuHost & {
 /** The longest line under a banner, in letters, before it is split in two (about 12 px a letter at 20 px: 58 fit between x 290 and 990). */
 const BANNER_LINE = 58;
 
+/** What the screen calls the key of each kind of press. */
+const KEY_NAMES: Record<string, string> = { fire: 'ATTACK', kick: 'KICK', dash: 'SHIFT', parry: 'SPACE', skill: 'C', art: 'G' };
+
 export function drawHud(m: HudHost, time: number, dt: number) {
   const u = m.hud, w = m.world, p = m.me, f = w.floor;
   const st = p.weapon ? effectiveStats(p.weapon) : null;
@@ -73,6 +79,16 @@ export function drawHud(m: HudHost, time: number, dt: number) {
   u.bar(24, 24, 280, 22, p.hp / p.maxHp, p.hp < 30 ? 0xff3b3b : 0x35d455);
   u.text(164, 35, `HP ${Math.ceil(p.hp)} / ${p.maxHp}`, 16, '#ffffff', 0.5, 0.5);
   u.bar(24, 54, 280, 8, p.xp / xpToNext(p.level), 0xffe89a);
+  if (!w.cheats.calm) {
+    // strain: everything you do fills it, it empties by itself, and the two pips are your pushes past its end
+    const tol = tolerance(p), over = p.strain > tol + 1e-6, near = p.strain > tol * 0.75;
+    u.bar(320, 24, 200, 14, Math.min(1, p.strain / tol), over ? 0xff3b3b : near ? 0xffa23e : 0x9a7aff);
+    u.text(420, 31, `STRAIN ${Math.round(p.strain)} / ${tol}`, 11, '#ffffff', 0.5, 0.5);
+    for (let i = 0; i < STRAIN.pushes; i++) u.rect(528 + i * 14, 24, 10, 14, i < p.pushes ? 0xffd23e : 0x3a2a4a);
+    const next = nextPush(p);
+    if (next !== 'ring') u.text(320, 42, next === 'faint' ? 'next push: you FAINT' : next === 'health' ? 'next push: HALF YOUR HEALTH' : 'next push: DEATH', 11, '#ff5a5a');
+    else if (p.pushes < STRAIN.pushes) u.text(320, 42, 'pushes return when strain is back to nothing', 11, dim);
+  }
   u.text(24, 68, `${realmName(p.level)}  ·  level ${p.level}`, 14, '#ffe89a');
   u.image(36, 106, 'gem_3', 3);
   u.text(56, 106, `${p.gems}`, 26, '#ffd23e', 0, 0.5);
@@ -92,7 +108,7 @@ export function drawHud(m: HudHost, time: number, dt: number) {
     u.text(wx, ly + 3, `armour ${Math.round(worn.armor)}`, 12, dim);
     ly += 26;
   }
-  if (p.boon > 0) { u.text(24, ly, `True form: +${Math.round(p.boon * 100)}% health and damage`, 12, '#ffe89a'); ly += 20; }
+  if (p.boon > 0) { u.text(24, ly, `True form: +${Math.round(p.boon * 100)}% strain tolerance`, 12, '#ffe89a'); ly += 20; }
   if (p.boostStacks > 0) {
     u.text(24, ly, `BATTLE MOMENTUM x${p.boostStacks}  +speed +attack rate`, 14, '#5af0ff');
     u.bar(24, ly + 22, 200, 4, p.boostT / KILL_REWARD.boostTime, 0x5af0ff);
@@ -105,6 +121,9 @@ export function drawHud(m: HudHost, time: number, dt: number) {
   }
   const testing = cheatsOn(w);
   if (testing.length) { u.text(24, ly, `TESTING: ${testing.join(' + ')}`, 12, '#ff5ad8'); ly += 20; }
+  // the test room: what this scenario is for
+  const scene = scenarioOf(w);
+  if (scene) { u.text(24, ly, `TEST ROOM: ${scene.name}`, 12, '#ff5ad8'); ly += 17; for (const line of scene.lines) { u.text(24, ly, `· ${line}`, 11, '#f0c8f0'); ly += 15; } ly += 4; }
   if (p.slowT > 0) { u.text(24, ly, `SLOWED ${p.slowT.toFixed(1)}s`, 14, '#9ab4ff'); ly += 20; }
   if (p.weakT > 0) { u.text(24, ly, `WEAKENED ${p.weakT.toFixed(1)}s — your hits do less`, 14, '#d0a0ff'); ly += 20; }
   if (m.saveFailed) u.text(24, ly, 'This browser will not let the game save (private window?)', 12, '#ff8a8a');
@@ -156,8 +175,7 @@ export function drawHud(m: HudHost, time: number, dt: number) {
   if (!p.weapon) u.text(110, H - 98, `bare hands  ·  ${Math.round(UNARMED.fists.damage * unarmedMult(p))} a punch`, 16, '#ffffff');
   else if (st!.melee) {
     const swing = WEAPON_BASES[p.weapon.baseId].melee!; // (not called m: here that is the scene)
-    if (swing.stamina) { u.text(110, H - 98, p.winded ? 'WINDED' : 'hold to cut', 14, p.winded ? '#ff5a5a' : '#ffffff'); u.bar(222, H - 91, 100, 6, p.stamina, p.winded ? 0xff5a5a : 0xffd23e); } // (the bar starts after the longer of the two words)
-    else u.text(110, H - 98, 'one press, one swing', 16, '#ffffff');
+    u.text(110, H - 98, swing.root ? 'one press, one swing' : p.flurryT > 0 ? `hold to cut  ·  no strain ${Math.ceil(p.flurryT)}s` : 'hold to cut', 16, '#ffffff');
   }
   else u.text(110, H - 98, p.reloadT > 0 ? (p.drawing ? 'DRAWING QI FROM THE AIR...' : 'RECHARGING...') : `${p.weapon.mag} / ${p.weapon.reserve} qi`, p.reloadT > 0 ? 18 : 26, p.weapon.mag === 0 ? '#ff5a5a' : '#ffffff');
   if (charge && p.reloadT <= 0) u.text(270, H - 92, p.charge > 0 ? (p.charge >= charge.time ? 'FULL — RELEASE!' : 'CHARGING...') : 'hold to charge', 12, p.charge >= charge.time ? '#ffffff' : '#a8c8ff');
@@ -244,6 +262,23 @@ export function drawHud(m: HudHost, time: number, dt: number) {
         // standing on a weapon, a robe or boots: show what it is, so you can compare before swapping
         if (found && card) itemCard(m, card.x, card.y, card.w, found, 'ON THE GROUND');
       }
+  }
+
+  // strain: a ring to meet, a body that has given way, or a limit you are leaning on
+  const warn = strainWarning(p);
+  if (p.dead || p.menu) { /* nothing */ }
+  else if (warn) {
+    u.rect(340, 236, 600, 78, 0x1a0a10, 0.8); u.frame(340, 236, 600, 78, 0xff3b3b, 2, 0.6 + Math.sin(time / 90) * 0.3);
+    u.text(640, 256, warn.title, 26, '#ff5a5a', 0.5, 0.5);
+    u.text(640, 284, warn.text, 14, '#ffffff', 0.5, 0.5);
+    u.bar(540, 300, 200, 5, p.stunT / STRAIN.stun, 0xff5a5a);
+  } else if (p.push) {
+    const row = SKILL_TABLE[p.push.row];
+    u.text(640, 250, 'PUSH BEYOND', 30, '#ffd23e', 0.5, 0.5);
+    u.text(640, 280, `press ${KEY_NAMES[row.key]} again as the ring closes${p.push.rings > 1 ? `  ·  ${p.push.ring} of ${p.push.rings}` : ''}`, 15, '#ffffff', 0.5, 0.5);
+  } else if (p.maxedT > 0 && !w.cheats.calm) {
+    const next = nextPush(p);
+    u.text(640, 448, next === 'ring' ? 'AT YOUR LIMIT  ·  let go and press again to PUSH BEYOND' : next === 'faint' ? 'AT YOUR LIMIT  ·  no pushes left: press again and you FAINT' : next === 'health' ? 'AT YOUR LIMIT  ·  press again and it takes HALF YOUR HEALTH' : 'AT YOUR LIMIT  ·  press again and you DIE', 14, next === 'ring' ? '#ffd23e' : '#ff5a5a', 0.5, 0.5);
   }
 
   if (m.banner.t > 0) {

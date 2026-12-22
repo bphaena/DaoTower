@@ -264,7 +264,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 
 <header class="hero">
   <div>
-    <p class="eyebrow">Testers' guide &middot; beta of 21 December 2026</p>
+    <p class="eyebrow">Testers' guide &middot; beta of 22 December 2026</p>
     <h1><span>DAO!</span><span>SPIRIT!</span><span>TOWER!</span></h1>
     <p class="lede">Climb a tower of five lands, forge your weapons at a slot machine, and ascend. This guide shows how to play the beta, what is new in it, and what to look for while you test.</p>
     <div class="btns">
@@ -341,8 +341,9 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <!-- ================================================================ -->
 <section id="new">
 <h2 class="t"><span class="n">02</span>New on the beta</h2>
-<p>The main game is version 2.1. The beta has everything below on top of it, newest first. The first four are what most needs playing.</p>
+<p>The main game is version 2.1. The beta has everything below on top of it, newest first. The first five are what most needs playing.</p>
 <ul>
+  <li><strong>Strain.</strong> Everything you do now fills a strain bar beside your health, and you can push past its end, at a price. The daggers' stamina bar is gone. There is a test room to try it in. See <a href="#strain">Strain</a> and <a href="#tools">Tester's tools</a>.</li>
   <li><strong>Dropping and packing weapons.</strong> Buttons over each weapon on the pause screen. See <a href="#pack">Pack, spares and belt</a>.</li>
   <li><strong>The slot machine, second version.</strong> Free first pulls, pulls that wear the weapon, a heat bar, the True Fire, and small reels for traits. See <a href="#machine">The slot machine</a>.</li>
   <li><strong>Spare weapons.</strong> Six fit in your pack. You can feed them to the machine.</li>
@@ -396,7 +397,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <figcaption>A fight on the first floor of the Silk Deeps. (This picture is from a test character, which is why the health is so high.)</figcaption>
 </figure>
 <ol class="legend">
-  <li><strong>You.</strong> Health, experience, realm and level, gems, robe and boots.</li>
+  <li><strong>You.</strong> Health, experience, realm and level, gems, robe and boots. The strain bar is to the right of your health (it is newer than this picture).</li>
   <li><strong>The floor.</strong> Its name, the year, the goal, and what this land's enemies do.</li>
   <li><strong>The map</strong>, with hints under it.</li>
   <li><strong>The weapon in your hands.</strong> The three small bars are its parts. Then qi, durability, and your second slot.</li>
@@ -415,11 +416,27 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Purple attacks cannot be parried.</strong> Dash out of them.</li>
   <li><strong>Kick</strong> (right click or <kbd>F</kbd>) to shove and briefly stun. A kick also shakes fruit out of trees and pushes puzzle stones.</li>
   <li><strong>Ranged weapons use qi.</strong> Press <kbd>R</kbd> to recharge. With no spare qi left you can still recharge, three times slower.</li>
-  <li><strong>Blades use no qi.</strong> A sword, saber or spear swings once for each press and holds you still for a moment. Daggers cut for as long as you hold the button, on a stamina bar: empty it and you are <span class="ui">WINDED</span> until half is back.</li>
+  <li><strong>Blades use no qi.</strong> A sword, saber or spear swings once for each press and holds you still for a moment. Daggers cut for as long as you hold the button, until your <a href="#strain">strain</a> is at its limit.</li>
   <li><strong>A swing can cut enemy shots out of the air.</strong> Heavier and rarer blades cut more.</li>
   <li><strong>Riposte.</strong> Start a swing just as an enemy's melee blow lands and the blow is turned aside.</li>
   <li><strong>Momentum.</strong> Every kill heals you a little and makes you faster for a few seconds. It stacks three times.</li>
   <li><strong>Levelling up heals you fully.</strong></li>
+</ul>
+
+<h3 id="strain">Strain</h3>
+<p>New on 22 December. Everything you do costs strain: every attack, the dash, the parry, the kick, your weapon's skill and your robe's art. The bar beside your health fills as you act and empties by itself.</p>
+<figure>
+  <span class="shot"><img src="img/strain.png" width="1280" height="720" alt="A ring closing on the player, with the words PUSH BEYOND over it." loading="lazy"></span>
+  <figcaption>At the limit, in the test room. The ring is closing: press attack again as it meets the smaller one.</figcaption>
+</figure>
+<ul>
+  <li><strong>One weapon held down never fills the bar by itself</strong>, except the daggers, which fill it in about four seconds. Dashing, parrying, kicking and skills on top of your attacks are what fill it.</li>
+  <li><strong>At your limit, holding a key does nothing.</strong> The screen says <span class="ui">AT YOUR LIMIT</span>. Wait a moment, or push.</li>
+  <li><strong>To push beyond:</strong> let go and press again. A ring closes on you. Press the same key once more as the ring meets its mark, and the thing happens anyway.</li>
+  <li><strong>You have two pushes</strong>, the two small blocks beside the bar. They come back when the bar is completely empty.</li>
+  <li><strong>Miss the moment</strong> and you stand stunned for two seconds. No push is used up.</li>
+  <li><strong>With no pushes left</strong>, pressing at your limit still works, and then your body pays: first you faint for two seconds, after that every push takes half the health you have left, and at 1 health the next one kills you. The line under the bar always says what the next push will cost.</li>
+  <li><strong>What makes it easier:</strong> your level, a bond with your weapon, and your true form, which now gives strain tolerance in place of health and damage.</li>
 </ul>
 </section>
 
@@ -505,7 +522,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
     <tr><td>Iron Sword</td><td class="w">Lunging Slash: leap forward and cut wide, twice as hard</td></tr>
     <tr><td>Great Saber</td><td class="w">Mountain-Splitting Spin: one cut all the way around you that stuns</td></tr>
     <tr><td>Spear</td><td class="w">Dragon Thrust: a charging thrust, twice as long and twice as hard</td></tr>
-    <tr><td>Twin Daggers</td><td class="w">Shadow Flurry: full stamina, and for 3 seconds cuts cost none</td></tr>
+    <tr><td>Twin Daggers</td><td class="w">Shadow Flurry: for 3 seconds your cuts cost no strain</td></tr>
     <tr><td>Spirit Dart</td><td class="w">Needle Fan: seven darts in a fan</td></tr>
     <tr><td>Thunder Seal</td><td class="w">Heavenly Thunder: one bolt three times as strong, through everything</td></tr>
     <tr><td>Needle Storm</td><td class="w">Needle Ring: twenty needles in every direction</td></tr>
@@ -778,6 +795,8 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <tr><th>Switch</th><th>Where</th><th>What it does</th></tr>
   <tr><td>GOD MODE</td><td>Bottom left, or <kbd>G</kbd></td><td class="w">Nothing can hurt you</td></tr>
   <tr><td>INSTAKILL</td><td>Bottom left, or <kbd>K</kbd></td><td class="w">Everything you hit dies at once</td></tr>
+  <tr><td>NO STRAIN</td><td>Bottom left</td><td class="w">Nothing you do costs strain</td></tr>
+  <tr><td>TEST ROOM</td><td>Bottom right</td><td class="w">Opens a list of set-up scenes. See below.</td></tr>
   <tr><td>NO DEATH COST</td><td>Bottom right</td><td class="w">A death costs nothing and does not end a Hardcore life</td></tr>
   <tr><td>ENEMY HEALTH</td><td>Bottom right</td><td class="w">Each click: x0.5, x2, x4, then back to x1</td></tr>
   <tr><td>LOOT</td><td>Bottom right</td><td class="w">Each click: +1 tier, +2 tiers, then back to normal. Drops are also much luckier.</td></tr>
@@ -786,6 +805,15 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <b class="h">To test the slot machine quickly</b>
   <p>Turn on <span class="ui">INSTAKILL</span> and set <span class="ui">LOOT</span> to +2 tiers. Clear a floor or two for weapons and gems, then use the furnaces on the floor.</p>
 </div>
+
+<h3>The test room</h3>
+<p>A small room with a character already set up and a few enemies that keep coming back, to try one thing without climbing to it. Pause, press <span class="ui">TEST ROOM</span> at the bottom right, and press <span class="ui">GO</span> beside a scene. What to try is written at the left of the screen.</p>
+<ul>
+  <li><strong>Nothing in it is saved</strong>, and your journey is not touched. If you were partway up a floor, you will carry on from the start of that floor, as when you return to the title.</li>
+  <li><strong>To leave:</strong> pause, <span class="ui">RETURN TO THE TITLE</span>, then <span class="ui">CONTINUE</span>.</li>
+  <li><strong>Dying there</strong> starts the room over.</li>
+  <li><strong>One scene so far, STRAIN:</strong> a sword, daggers and a robe with Fire Blast, at level 1.</li>
+</ul>
 
 <h3>World seeds</h3>
 <p>A world is built from one number, its seed: the order of the lands, every floor's map, and where the hidden things are. The pause screen shows it at the top left.</p>
@@ -797,6 +825,9 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <h2 class="t"><span class="n">16</span>Things to try</h2>
 <p>Tick these off as you go. The ticks are kept in this browser. <span class="count" id="count"></span></p>
 <ul class="try" id="trylist">
+  <li><label><input type="checkbox" data-id="strain"><span>In the test room, hold attack with the daggers until the strain bar is full. Is it clear why they stop?</span></label></li>
+  <li><label><input type="checkbox" data-id="push"><span>Push beyond your limit: let go, press, and press again as the ring closes. Is the moment fair? Then use up both pushes and keep going.</span></label></li>
+  <li><label><input type="checkbox" data-id="strainfight"><span>Fight a floor as you normally would. Did strain ever stop you? Did it feel like a limit or like a nuisance?</span></label></li>
   <li><label><input type="checkbox" data-id="free"><span>Use a weapon's free first pull at the slot machine. Was it clear that it was free?</span></label></li>
   <li><label><input type="checkbox" data-id="lock"><span>Lock one reel and pull the rest. Did the price shown match what you paid?</span></label></li>
   <li><label><input type="checkbox" data-id="traits"><span>Pull the traits with <kbd>G</kbd>, with one trait reel locked.</span></label></li>
@@ -847,6 +878,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <h2 class="t"><span class="n">18</span>Known rough edges</h2>
 <p>These are known. You do not need to report them.</p>
 <ul>
+  <li><strong>Strain is brand new</strong> and has not been played by anyone yet. Every cost, the length of the ring and the two-second stuns are first guesses.</li>
   <li><strong>Every number is a first guess.</strong> Prices, chances and damage have not been balanced yet. Say so when something feels far off.</li>
   <li><strong>A floor is not saved partway.</strong> Close the browser in the middle of a floor and you start that floor again.</li>
   <li><strong>There is no way out of a land</strong> until its ruler is dead.</li>
@@ -857,7 +889,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>The pack has no size limit</strong> for gathered things.</li>
 </ul>
 <footer>
-  <p>DAO! SPIRIT! TOWER! &middot; Testers' guide for the beta of 21 December 2026 &middot; <a href="../">Play the beta</a> &middot; <a href="/DaoTower/versions/">All versions</a></p>
+  <p>DAO! SPIRIT! TOWER! &middot; Testers' guide for the beta of 22 December 2026 &middot; <a href="../">Play the beta</a> &middot; <a href="/DaoTower/versions/">All versions</a></p>
 </footer>
 </section>
 

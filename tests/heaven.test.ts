@@ -6,6 +6,9 @@ import * as balance from '../src/data/balance';
 import { PLAYER, TILE } from '../src/data/balance';
 import { FURNITURE, HOUSE } from '../src/data/house';
 import { TRUE_FORM } from '../src/data/trueform';
+import { STRAIN } from '../src/data/skilltable';
+import { levelDamageMult, unarmedMult } from '../src/sim/core';
+import { tolerance } from '../src/sim/strain';
 import { makeArmor, makeGear } from '../src/sim/gear';
 import { tileAt, tileHeight } from '../src/sim/map';
 import { fromSave, toSave } from '../src/sim/save';
@@ -104,9 +107,10 @@ describe('8. ascension and the Heavenly Realm', () => {
     expect(p.level).toBe(1);
     expect(p.offhand).toBeNull();
     expect(w.records.length).toBe(1);
-    // the true form's boon: more health and harder hits than a first life
+    // the true form's boon: a body that bears more strain than a first life's (no more health or damage: owner, 2026-12-21, N76)
     expect(w.run.boon).toBeGreaterThan(0);
-    expect(p.maxHp).toBeGreaterThan(first);
+    expect(p.maxHp).toBe(first);
+    expect(tolerance(p)).toBe(Math.round(STRAIN.tolerance * (1 + w.run.boon)));
     expect(p.hp).toBe(p.maxHp);
     // and it must be earned again
     expect(allSegmentsCleared(w)).toBe(false);
@@ -199,7 +203,10 @@ describe('V2: the true form (D46, D52 to D56, D42)', () => {
     const w = createWorld(9, 'normal', { records: [valued({})] });
     expect(w.run.boon).toBe(one.boon);
     expect(w.run.incarnation).toBe(2);
-    expect(w.players[0].maxHp).toBe(Math.round(PLAYER.maxHp * (1 + one.boon)));
+    expect(w.players[0].maxHp).toBe(PLAYER.maxHp);
+    expect(tolerance(w.players[0])).toBe(Math.round(STRAIN.tolerance * (1 + one.boon)));
+    expect(levelDamageMult(w.players[0])).toBe(1);
+    expect(unarmedMult(w.players[0])).toBe(1);
     expect(w.players[0].gems).toBe(PLAYER.startGems + one.startGems);
   });
 });

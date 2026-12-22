@@ -111,6 +111,7 @@ describe('V3 stage 2: things to gather, and the pack', () => {
     expect(marks(onFloor())).toBe(marks(w));
     expect(marks(onFloor(4))).not.toBe(marks(w));
     let shaken = 0, hadFruit = 0;
+    w.cheats.calm = true; // (forty kicks with no rest between them)
     const fruits = () => w.pickups.filter((k) => k.kind === 'res' && k.res === fruit).length + packCount(p, fruit);
     for (const t of trees.slice(0, 40)) {
       if (t.open) continue; // (shaken already by a kick at its neighbour)
