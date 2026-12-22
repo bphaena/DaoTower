@@ -92,7 +92,8 @@ try {
   const emptyArea = (act) => page.evaluate(`(() => { const w = window.__dst.world(), a = ${areaOf(act)}; for (const e of w.enemies) if (e.area === a.id) e.dead = true; w.floor.risers = w.floor.risers.filter((r) => r.area !== a.id); })()`);
   const areaIs = (act, state) => page.evaluate(`(() => { const w = window.__dst.world(); return ${areaOf(act)}.state === '${state}'; })()`);
   const click = async (x, y) => { await page.mouse.move(x, y); await sleep(80); await page.mouse.down(); await sleep(120); await page.mouse.up(); await sleep(200); };
-  const nearPack = (dy) => page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0]; const e = w.enemies.filter((x) => !x.bossRoom && !x.champion).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; p.x = e.x; p.y = e.y + ${dy}; })()`);
+  // (never a pack that stands by a champion: the arts tried there killed the floor's champion in world 630452123, before the check that looks for one)
+  const nearPack = (dy) => page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0]; const champs = w.enemies.filter((x) => x.champion && !x.dead), far = (x) => !champs.some((c) => Math.hypot(c.x - x.x, c.y - x.y) < 600); const e = w.enemies.filter((x) => !x.bossRoom && !x.champion && far(x)).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; p.x = e.x; p.y = e.y + ${dy}; })()`);
 
   await page.goto(URL);
   await page.evaluate('localStorage.clear()');
@@ -978,9 +979,9 @@ try {
     await page.mouse.move(rowAt('kick').x, rowAt('kick').y); await sleep(250); await shot('pause-sums-kick-dark-matter');
     check(await page.evaluate('(() => { const p = window.__dst.world().players[0]; return p.weapon.rarity === 7; })()'), 'Q should put the Dark Matter sword in hand');
     await key('Tab', 300);
-    // the sixth scenario, ELEMENTS: a water sword and a fire dart. A matchup moves the damage, and a hard enough hit leaves its effect behind
+    // the sixth scenario, ELEMENTS: a water sword and a fire dart. What gets past a foe's resistance is added to the hit and leaves its effect behind
     await page.evaluate("window.__dst.testRoom('elements')"); await sleep(1500);
-    const elems = "(() => { const w = window.__dst.world(), p = w.players[0]; return [p.weapon.parts.map((q) => q.el).join(), p.offhand.parts.map((q) => q.el).join(), w.enemies.length]; })()";
+    const elems = "(() => { const w = window.__dst.world(), p = w.players[0]; return [p.weapon.parts.map((q) => Object.keys(q.els)).join(), p.offhand.parts.map((q) => Object.keys(q.els)).join(), w.enemies.length]; })()";
     check(JSON.stringify(await page.evaluate(elems)) === '["water,water,water","fire,fire,fire",5]', 'The elements scenario should give a water sword, a fire dart and five foes: ' + JSON.stringify(await page.evaluate(elems)));
     await god(); await shot('elements-room');
     // the golem (METAL) in front of you, the rest out of the way: a cut of the water sword chills it
@@ -998,7 +999,7 @@ try {
     await key('q', 700); await lineUp('golem', 120);
     await page.mouse.down(); await sleep(700); await page.mouse.up(); await sleep(150); await shot('elements-fire-burns');
     check(await world((w) => { const g = w.enemies.find((e) => e.type === 'golem'); return g.dead || g.burnT > 0; }), 'Shots of the fire dart should set the golem alight');
-    // the pause screen: each weapon's card names its element
+    // the pause screen: each weapon's card gives its elemental number
     await key('Tab', 400); await shot('pause-elements-gear'); await key('Tab', 300);
     // out through the pause screen: the title, and the journey as it was left
     await world((w) => { const p = w.players[0]; p.stunT = 0; p.stunKind = null; p.strain = 0; });

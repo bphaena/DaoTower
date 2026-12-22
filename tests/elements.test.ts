@@ -1,13 +1,15 @@
-// ELEMENTS (the owner's brief of 2026-12-22, step 2, piece 1): the cycle, what each land and enemy is, matchups, and the five effects.
+// ELEMENTS (the owner's brief of 2026-12-22, step 2, piece 1; archive N81, N82): an element is a stat. A weapon rolls
+// a number for each of its elements, an enemy rolls a resistance to each, what gets past is added on top of the hit,
+// and what got through leaves its effect.
 import { describe, expect, it } from 'vitest';
 import { EFFECTS, ELEMENTS, ELEMENT_IDS, ELEMENT_TUNING, ENEMY_ELEMENTS, LAND_ELEMENTS, beatenBy, type Element } from '../src/data/elements';
 import { ENEMIES } from '../src/data/enemies';
 import { SEGMENTS, THEMES } from '../src/data/floors';
-import { RARITY_MAX } from '../src/data/rarities';
+import { RARITIES, RARITY_MAX } from '../src/data/rarities';
 import { SCENARIOS } from '../src/data/testroom';
 import { useArt } from '../src/sim/combat';
 import { hurtEnemy } from '../src/sim/core';
-import { elementMult, elementSpeed, elementTaken, elementWords, enemyElements, landElement, landElementLine, matchup, resistOf, weaponElements } from '../src/sim/elements';
+import { bestAgainst, elementHit, elementSpeed, elementTaken, elementWords, enemyAffinity, enemyElements, landElementLine, plainResist, resistFactor, resistOf, rollElements, weaponElements, type ElemStats } from '../src/sim/elements';
 import { spawnEnemy } from '../src/sim/enemies';
 import { makeArmor, makeGear, makeParts, rollGear } from '../src/sim/gear';
 import { Rng } from '../src/sim/rng';
@@ -16,7 +18,9 @@ import { createTestWorld, setCheat } from '../src/sim/sim';
 import type { Enemy, World } from '../src/sim/types';
 import { openArena, run } from './helpers';
 
-/** an enemy that stands still and awake, with a lot of health, so a hit can be measured */
+const T = ELEMENT_TUNING;
+
+/** an enemy that stands awake with a lot of health, so a hit can be measured */
 function foe(w: World, type: string, level = 10): Enemy {
   const p = w.players[0];
   const e = spawnEnemy(w, type, p.x, p.y - 60, level);
@@ -24,7 +28,9 @@ function foe(w: World, type: string, level = 10): Enemy {
   return e;
 }
 /** one hit that cannot be a critical one */
-const hit = (w: World, e: Enemy, damage: number, el?: Element | Partial<Record<Element, number>>) => hurtEnemy(w, e, damage, w.players[0], -1, w.players[0], el === undefined ? undefined : typeof el === 'string' ? { [el]: 1 } : el);
+const hit = (w: World, e: Enemy, damage: number, elem?: ElemStats) => hurtEnemy(w, e, damage, w.players[0], -1, w.players[0], elem);
+/** a number of this element that gets `over` points past this enemy's resistance */
+const past = (e: Enemy, el: Element, over = 10): ElemStats => ({ [el]: resistOf(e, el) + over });
 
 describe('elements: the tables', () => {
   it('the cycle is a ring: every element overcomes one other and is overcome by one other', () => {
@@ -35,22 +41,9 @@ describe('elements: the tables', () => {
       expect(ELEMENTS[beatenBy(el)].beats).toBe(el);
       expect(EFFECTS[ELEMENTS[el].effect]).toBeTruthy();
     }
-    // the classic order
     expect(ELEMENT_IDS.map((el) => `${el}>${ELEMENTS[el].beats}`).sort()).toEqual(['earth>water', 'fire>metal', 'metal>wood', 'water>fire', 'wood>earth']);
-  });
-
-  it('matchups move damage around and add none: over every pair of elements they sum to nothing', () => {
-    let sum = 0;
-    for (const a of ELEMENT_IDS) for (const b of ELEMENT_IDS) sum += matchup(a, [b]);
-    expect(sum).toBeCloseTo(0, 9);
-    expect(ELEMENT_TUNING.strong).toBe(ELEMENT_TUNING.weak);
-    expect(matchup('water', ['fire'])).toBeCloseTo(ELEMENT_TUNING.strong);
-    expect(matchup('fire', ['water'])).toBeCloseTo(-ELEMENT_TUNING.weak);
-    expect(matchup('fire', ['fire'])).toBe(0);
-    expect(matchup('fire', ['earth'])).toBe(0);
-    // against a ruler of two elements both count: wood breaks earth and is cut by metal
-    expect(matchup('wood', ['earth', 'metal'])).toBeCloseTo(0);
-    expect(matchup('fire', ['earth', 'metal'])).toBeCloseTo(ELEMENT_TUNING.strong);
+    expect(bestAgainst('fire')).toBe('METAL');
+    expect(bestAgainst('water')).toBe('FIRE');
   });
 
   it("the lands are the owner's table", () => {
@@ -61,233 +54,321 @@ describe('elements: the tables', () => {
     expect(landElementLine('overworld')).toBe('');
   });
 
-  it('every enemy of the five lands has an element of its own land, and each land of two has some of both', () => {
+  it("every enemy is made of its own land's elements, and in a land of two some kinds lean each way", () => {
     for (const id of Object.keys(ENEMY_ELEMENTS)) expect(ENEMIES[id], id).toBeTruthy();
     for (const seg of SEGMENTS) {
       const land = LAND_ELEMENTS[seg.theme];
       if (!land) continue;
       const kinds = [...THEMES[seg.theme].enemyPool, THEMES[seg.theme].swarmer, ...seg.floors.map((f) => f.boss).filter((b): b is string => !!b)];
-      const seen = new Set<Element>();
-      for (const id of kinds) {
-        const els = enemyElements(id);
-        expect(els.length, id).toBeGreaterThan(0);
-        for (const el of els) { expect(land, id).toContain(el); seen.add(el); }
-      }
-      expect([...seen].sort(), seg.theme).toEqual([...land].sort());
-      // the land's ruler is all of its land
-      const ruler = seg.floors.find((f) => f.final)?.boss;
-      if (ruler) expect([...enemyElements(ruler)].sort(), ruler).toEqual([...land].sort());
+      for (const id of kinds) expect([...enemyElements(id)].sort(), id).toEqual([...land].sort()); // all of its land, and nothing else
+      // the common kinds lean both ways
+      expect(new Set(THEMES[seg.theme].enemyPool.map((id) => enemyElements(id)[0])).size, seg.theme).toBe(land.length);
     }
-    // every enemy in the game is placed (nothing new is forgotten)
-    for (const id of Object.keys(ENEMIES)) expect(enemyElements(id).length, id).toBeGreaterThan(0);
+    for (const id of Object.keys(ENEMIES)) expect(enemyElements(id).length, id).toBeGreaterThan(0); // nothing new is forgotten
   });
 });
 
-describe('elements: weapons', () => {
-  it("a weapon found in a land carries that land's element on every part; in a land of two, one of them", () => {
-    const fire = rollGear(7, new Rng(3), 1, RARITY_MAX, 'demons');
-    expect(fire.parts!.every((q) => q.el === 'fire')).toBe(true);
-    expect(weaponElements(fire)).toEqual({ fire: 1 });
-    const seen = new Set<string>();
-    for (let id = 1; id <= 12; id++) {
-      const g = rollGear(id, new Rng(id), 1, RARITY_MAX, 'undead');
-      expect(new Set(g.parts!.map((q) => q.el)).size).toBe(1); // all its parts match
-      expect(['earth', 'metal']).toContain(g.parts![0].el);
-      seen.add(g.parts![0].el!);
+describe("elements: a weapon's numbers", () => {
+  it('a weapon found in a land of one element rolls that element on every part', () => {
+    const g = rollGear(7, new Rng(3), 1, RARITY_MAX, 'demons');
+    for (const q of g.parts!) {
+      expect(Object.keys(q.els!)).toEqual(['fire']);
+      expect(q.els!.fire).toBeGreaterThanOrEqual(T.rollMin);
+      expect(q.els!.fire).toBeLessThanOrEqual(T.rollMax);
     }
-    expect([...seen].sort()).toEqual(['earth', 'metal']);
+    const s = weaponElements(g);
+    expect(Object.keys(s)).toEqual(['fire']);
+    expect(Number.isInteger(s.fire)).toBe(true);
+    // by hand: the average over its parts of roll x rarity, times the base
+    const want = Math.round(T.weaponBase * g.parts!.reduce((n, q) => n + q.els!.fire! * RARITIES[q.rarity].statMult, 0) / g.parts!.length);
+    expect(s.fire).toBe(want);
     // the overworld has no element: nor does what is bought or carried from there
     expect(weaponElements(rollGear(9, new Rng(3), 1, RARITY_MAX, null))).toEqual({});
     expect(weaponElements(makeGear(1, 'sword', 2))).toEqual({});
     expect(weaponElements(null)).toEqual({});
-    expect(landElement('swamp', 0)).toBe('water');
-    expect(landElement('swamp', 1)).toBe('wood');
-    expect(landElement('overworld', 5)).toBeNull();
-    expect(landElement(null)).toBeNull();
   });
 
-  it('finding a weapon in a land throws the same dice as before elements (its element comes from its id)', () => {
+  it('two weapons of the same land and tier do not roll the same number, and a better part makes a bigger one', () => {
+    const seen = new Set<number>();
+    for (let id = 1; id <= 30; id++) {
+      const g = makeGear(id, 'sword', 0, new Rng(id * 7 + 1), makeParts('sword', 0, 'demons'));
+      rollElements(g, 'demons');
+      const fire = weaponElements(g).fire!;
+      expect(fire).toBeGreaterThanOrEqual(Math.floor(T.weaponBase * T.rollMin));
+      expect(fire).toBeLessThanOrEqual(Math.ceil(T.weaponBase * T.rollMax));
+      seen.add(fire);
+    }
+    expect(seen.size).toBeGreaterThan(5);
+    // the same rolls on Grey parts and on Dark Matter parts
+    const grey = makeGear(3, 'sword', 0), dark = makeGear(3, 'sword', RARITY_MAX);
+    for (const g of [grey, dark]) for (const q of g.parts!) q.els = { fire: 1 };
+    expect(weaponElements(grey).fire).toBe(T.weaponBase);
+    expect(weaponElements(dark).fire).toBe(Math.round(T.weaponBase * RARITIES[RARITY_MAX].statMult));
+  });
+
+  it('a weapon of two elements rolls two numbers, each at about half the potency, and they differ', () => {
+    let both = 0, sum = 0, differ = 0;
+    const n = 60;
+    for (let id = 1; id <= n; id++) {
+      const g = makeGear(id, 'sword', 0, new Rng(id * 11 + 5), makeParts('sword', 0, 'undead'));
+      rollElements(g, 'undead');
+      const s = weaponElements(g);
+      expect(Object.keys(s).sort()).toEqual(['earth', 'metal']);
+      both += s.earth! + s.metal!; sum += s.earth!;
+      if (Math.abs(s.earth! - s.metal!) >= 3) differ++;
+      // neither is as strong as a weapon of one element can be
+      expect(Math.max(s.earth!, s.metal!)).toBeLessThan(T.weaponBase * T.rollMax);
+    }
+    // together they average about what one element would: each about half
+    expect(both / n).toBeGreaterThan(T.weaponBase * 0.85);
+    expect(both / n).toBeLessThan(T.weaponBase * 1.15);
+    expect(sum / n).toBeGreaterThan(T.weaponBase * 0.35);
+    expect(sum / n).toBeLessThan(T.weaponBase * 0.65);
+    expect(differ).toBeGreaterThan(n * 0.5); // "wood 20 fire 35": most are plainly uneven
+    expect(elementWords({ wood: 20, fire: 35 })).toBe('FIRE 35 · WOOD 20');
+    expect(elementWords({})).toBe('');
+  });
+
+  it('finding a weapon in a land throws the same dice as before elements, and the same weapon always gets the same rolls', () => {
     const a = rollGear(4, new Rng(99), 1, RARITY_MAX, 'undead'), b = rollGear(4, new Rng(99), 1, RARITY_MAX, null);
     expect(a.baseId).toBe(b.baseId);
     expect(a.parts!.map((q) => q.rarity)).toEqual(b.parts!.map((q) => q.rarity));
     expect(a.rolls).toEqual(b.rolls);
+    // the dice after it fall the same too
+    const r1 = new Rng(5), r2 = new Rng(5);
+    rollGear(8, r1, 1, RARITY_MAX, 'swamp'); rollGear(8, r2, 1, RARITY_MAX, null);
+    expect(r1.next()).toBe(r2.next());
+    const again = rollGear(4, new Rng(99), 1, RARITY_MAX, 'undead');
+    expect(again.parts!.map((q) => q.els)).toEqual(a.parts!.map((q) => q.els));
   });
 
-  it('a weapon of mixed parts shares its hit out, each part counting the same', () => {
-    const g = makeGear(1, 'sword', 3);
-    g.parts![0].el = 'fire'; g.parts![1].el = 'fire'; g.parts![2].el = 'water';
+  it('a weapon of mixed parts adds up what each part holds', () => {
+    const g = makeGear(1, 'sword', 0);
+    g.parts![0].els = { fire: 1.2 }; g.parts![1].els = { fire: 0.9 }; g.parts![2].els = { water: 1.5 };
     const s = weaponElements(g);
-    expect(s.fire).toBeCloseTo(2 / 3); expect(s.water).toBeCloseTo(1 / 3);
-    expect(elementWords(s)).toBe('FIRE 2/3 + WATER 1/3');
-    expect(elementWords({ wood: 1 })).toBe('WOOD');
-    expect(elementWords({})).toBe('');
-    expect(elementMult(s, ['metal'])).toBeCloseTo(1 + (2 / 3) * ELEMENT_TUNING.strong); // fire melts metal
-    expect(elementMult(s, ['fire'])).toBeCloseTo(1 + (1 / 3) * ELEMENT_TUNING.strong); // its water quenches fire
-    expect(elementMult(s, ['water'])).toBeCloseTo(1 - (2 / 3) * ELEMENT_TUNING.weak); // its fire is quenched
-    // a part with no element adds none
-    g.parts![2].el = null;
-    expect(weaponElements(g)).toEqual({ fire: 2 / 3 });
-    expect(elementMult({}, ['fire'])).toBe(1);
+    expect(s.fire).toBe(Math.round(T.weaponBase * (1.2 + 0.9) / 3));
+    expect(s.water).toBe(Math.round(T.weaponBase * 1.5 / 3));
+    g.parts![2].els = {};
+    expect(Object.keys(weaponElements(g))).toEqual(['fire']);
   });
 
-  it('a weapon saved before there were elements gets its land\'s, and nonsense is dropped', () => {
+  it("old saves: a weapon from before elements gets its land's rolls, the same every time; nonsense is dropped", () => {
     const w = openArena(), p = w.players[0];
     const old = makeGear(40, 'sword', 2, undefined, makeParts('sword', 2, 'demons'));
-    expect(old.parts!.every((q) => q.el === undefined)).toBe(true);
-    const odd = makeGear(41, 'dart', 2, undefined, makeParts('dart', 2, 'undead'));
-    (odd.parts![0] as { el?: unknown }).el = 'plasma';
-    odd.parts![1].el = null; // made with no element: stays so
-    odd.parts![2].el = 'water'; // not its land's, but a real one: kept
-    p.weapon = old; p.offhand = odd;
-    const back = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 1)!.players[0];
-    expect(back.weapon!.parts!.map((q) => q.el)).toEqual(['fire', 'fire', 'fire']);
-    expect(['earth', 'metal']).toContain(back.offhand!.parts![0].el);
-    expect(back.offhand!.parts![1].el).toBeNull();
-    expect(back.offhand!.parts![2].el).toBe('water');
+    expect(old.parts!.every((q) => q.els === undefined)).toBe(true);
+    const marked = makeGear(41, 'dart', 2, undefined, makeParts('dart', 2, 'undead'));
+    for (const q of marked.parts!) (q as { el?: unknown }).el = 'metal'; // the single mark of the alpha's first morning
+    p.weapon = old; p.offhand = marked;
+    const odd = makeGear(42, 'spear', 2);
+    (odd.parts![0] as { els?: unknown }).els = { plasma: 4, fire: 'hot', water: 0.8, wood: 99 };
+    odd.parts![1].els = {}; // made with no element: stays so
+    (odd.parts![2] as { els?: unknown }).els = 'fire';
+    p.spares = [odd];
+    const load = () => fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 1)!.players[0];
+    const back = load();
+    expect(back.weapon!.parts!.every((q) => Object.keys(q.els!).join() === 'fire' && q.els!.fire! >= T.rollMin && q.els!.fire! <= T.rollMax)).toBe(true);
+    expect(load().weapon!.parts!.map((q) => q.els)).toEqual(back.weapon!.parts!.map((q) => q.els));
+    expect(back.offhand!.parts!.map((q) => q.els)).toEqual(marked.parts!.map(() => ({ metal: 1 })));
+    expect(back.offhand!.parts!.some((q) => 'el' in q)).toBe(false);
+    expect(back.spares[0].parts!.slice(0, 3).map((q) => q.els)).toEqual([{ water: 0.8, wood: 3 }, {}, {}]);
     // and what is saved now comes back as it was
-    const again = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 1)!.players[0];
-    expect(again.weapon!.parts!.map((q) => q.el)).toEqual(['fire', 'fire', 'fire']);
+    p.weapon = back.weapon; p.offhand = back.offhand; p.spares = back.spares;
+    const twice = load();
+    expect(twice.weapon!.parts!.map((q) => q.els)).toEqual(back.weapon!.parts!.map((q) => q.els));
+    expect(weaponElements(twice.offhand)).toEqual(weaponElements(back.offhand));
+  });
+});
+
+describe("elements: an enemy's resistances", () => {
+  it('a thing resists what its own element overcomes and its own element, and has little against what overcomes it', () => {
+    const fire = { fire: 1 };
+    expect(resistFactor(fire, 'metal')).toBeCloseTo(T.resStrong); // fire melts metal
+    expect(resistFactor(fire, 'water')).toBeCloseTo(T.resWeak); // water quenches fire
+    expect(resistFactor(fire, 'fire')).toBeCloseTo(T.resOwn);
+    expect(resistFactor(fire, 'wood')).toBe(1);
+    expect(resistFactor(fire, 'earth')).toBe(1);
+    expect(resistFactor({}, 'fire')).toBe(1);
+    const w = openArena();
+    const imp = foe(w, 'imp', 10);
+    expect(enemyAffinity(imp)).toEqual({ fire: 1 });
+    const plain = plainResist(imp), at10 = T.resBase * (1 + 9 * T.resPerLevel);
+    expect(plain).toBeGreaterThan(at10 * (1 - T.resRoll) - 0.001);
+    expect(plain).toBeLessThan(at10 * (1 + T.resRoll) + 0.001);
+    expect(resistOf(imp, 'wood')).toBe(Math.round(plain));
+    expect(resistOf(imp, 'metal')).toBe(Math.round(plain * T.resStrong));
+    expect(resistOf(imp, 'water')).toBe(Math.round(plain * T.resWeak));
+    expect(resistOf(imp, 'water')).toBeLessThan(resistOf(imp, 'wood'));
+    // a guardian and a champion resist more
+    const boss = foe(w, 'chieftain', 10);
+    expect(plainResist(boss) / boss.resRoll!).toBeCloseTo(at10 * T.resBoss);
+    const champ = foe(w, 'imp', 10); champ.champion = true;
+    expect(plainResist(champ) / champ.resRoll!).toBeCloseTo(at10 * T.resChampion);
+    // and no two imps need be alike
+    const rolls = new Set<number>();
+    for (let i = 0; i < 20; i++) { const e = foe(w, 'imp', 10); plainResist(e); rolls.add(Math.round(e.resRoll! * 1000)); }
+    expect(rolls.size).toBeGreaterThan(5);
+  });
+
+  it('in a land of two every enemy is both, leaning the way of its kind, and no two need be alike', () => {
+    const w = openArena();
+    const leans = new Set<number>();
+    for (let i = 0; i < 20; i++) {
+      const ghoul = foe(w, 'ghoul'), knight = foe(w, 'deathknight');
+      const g = enemyAffinity(ghoul), k = enemyAffinity(knight);
+      expect(g.earth! + g.metal!).toBeCloseTo(1);
+      expect(g.earth).toBeGreaterThanOrEqual(T.lean[0]); expect(g.earth).toBeLessThanOrEqual(T.lean[1]);
+      expect(k.metal).toBeGreaterThanOrEqual(T.lean[0]); expect(k.metal).toBeLessThanOrEqual(T.lean[1]);
+      leans.add(Math.round(g.earth! * 100));
+      expect(enemyAffinity(ghoul)).toBe(g); // rolled once
+      // THE POINT OF THE LEAN: wood breaks earth and is cut by metal. A ghoul lets wood through; a death knight stops it
+      expect(resistFactor(g, 'wood')).toBeLessThan(0.9);
+      expect(resistFactor(k, 'wood')).toBeGreaterThan(1.3);
+      // ...and fire melts metal: the knight has least against it
+      expect(resistFactor(k, 'fire')).toBeLessThan(0.6);
+      expect(resistFactor(k, 'fire')).toBeLessThan(resistFactor(g, 'fire'));
+    }
+    expect(leans.size).toBeGreaterThan(5);
+    // a land's ruler is an even mix
+    const lich = enemyAffinity(foe(w, 'lichking'));
+    expect(lich.earth).toBeGreaterThanOrEqual(T.rulerLean[0]); expect(lich.earth).toBeLessThanOrEqual(T.rulerLean[1]);
+  });
+
+  it('a wood weapon is good against the earth-leaning dead and poor against the metal-leaning ones', () => {
+    // the finding that started this (archive N81): with one even mix for a whole land, a Silk (wood) weapon was good nowhere
+    const w = openArena();
+    const wood = { wood: T.weaponBase };
+    for (const id of ['ghoul', 'skeleton', 'bonehound', 'plaguebearer']) for (let i = 0; i < 8; i++) expect(elementHit(foe(w, id, 1), wood).match, id).toBe(1);
+    for (const id of ['deathknight', 'wraith', 'bonearcher']) for (let i = 0; i < 8; i++) expect(elementHit(foe(w, id, 1), wood).match, id).toBe(-1);
   });
 });
 
 describe('elements: in a fight', () => {
-  it('a hit does more to what its element overcomes, less to what overcomes it, and the same to the rest', () => {
+  it('what gets past the resistance is added on top of the hit, a hundredth of the hit a point', () => {
     const w = openArena();
-    const t = ELEMENT_TUNING;
-    const plain = hit(w, foe(w, 'imp'), 100);
-    expect(hit(w, foe(w, 'imp'), 100, 'water')).toBe(Math.round(plain * (1 + t.strong))); // water quenches fire
-    expect(hit(w, foe(w, 'imp'), 100, 'metal')).toBe(Math.round(plain * (1 - t.weak))); // fire melts metal
-    expect(hit(w, foe(w, 'imp'), 100, 'fire')).toBe(plain);
-    expect(hit(w, foe(w, 'imp'), 100, 'earth')).toBe(plain);
+    const plain = hit(w, foe(w, 'golem'), 200);
+    const e = foe(w, 'golem');
+    const res = resistOf(e, 'wood');
+    // under the resistance: nothing is added, and nothing is taken away
+    expect(hit(w, e, 200, { wood: res })).toBe(plain);
+    expect(hit(w, e, 200, { wood: 1 })).toBe(plain);
+    // 25 points past it: a quarter more
+    expect(hit(w, e, 200, { wood: res + 25 })).toBe(Math.round(plain * (1 + 25 * T.perPoint)));
+    // two elements: each against its own resistance
+    const e2 = foe(w, 'golem');
+    expect(hit(w, e2, 200, { wood: resistOf(e2, 'wood') + 10, earth: resistOf(e2, 'earth') + 5, fire: 1 })).toBe(Math.round(plain * (1 + 15 * T.perPoint)));
+    expect(elementHit(e2, { wood: resistOf(e2, 'wood') + 10, fire: 1 }).through).toEqual({ wood: 10 });
+  });
+
+  it('the same weapon does more to what is weak to it than to what resists it', () => {
+    const w = openArena();
+    const water = { water: 30 };
+    const imp = foe(w, 'imp', 6), goblin = foe(w, 'slinger', 6), ghoul = foe(w, 'ghoul', 6); // fire: weak to water. water: its own. earth: dams water
+    const a = elementHit(imp, water), b = elementHit(goblin, water), c = elementHit(ghoul, water);
+    expect(a.add).toBeGreaterThan(b.add);
+    expect(b.add).toBeGreaterThan(c.add);
+    expect(a.match).toBe(1);
+    expect(c.match).toBe(-1);
     // what the screen is told
     w.events = [];
-    hit(w, foe(w, 'imp'), 100, 'water');
-    const ev = w.events.find((e) => e.type === 'damage');
+    hit(w, imp, 50, water);
+    const ev = w.events.find((q) => q.type === 'damage');
     expect(ev && ev.type === 'damage' && ev.el).toBe('water');
     expect(ev && ev.type === 'damage' && ev.match).toBe(1);
     w.events = [];
-    hit(w, foe(w, 'imp'), 100);
-    const none = w.events.find((e) => e.type === 'damage');
+    hit(w, foe(w, 'imp', 6), 50);
+    const none = w.events.find((q) => q.type === 'damage');
     expect(none && none.type === 'damage' && none.el).toBeUndefined();
     expect(none && none.type === 'damage' && none.match).toBe(0);
+    // a number too small to get past anything: shown as resisted, and nothing added
+    const weak = elementHit(foe(w, 'ghoul', 20), { water: 3 });
+    expect(weak.add).toBe(0); expect(weak.match).toBe(-1); expect(weak.el).toBe('water');
   });
 
-  it('INSTAKILL still kills with an element the enemy resists', () => {
+  it('INSTAKILL still kills, whatever the element', () => {
     const w = openArena();
     setCheat(w, 'kill', true);
     const e = foe(w, 'imp', 30);
-    hit(w, e, 1, 'metal');
+    hit(w, e, 1, { metal: 1 });
     expect(e.dead).toBe(true);
   });
 
-  it('an effect takes hold only when the elemental damage of the hit is more than the resistance', () => {
+  it('an effect takes hold only when some of the element got past the resistance', () => {
     const w = openArena();
-    const e = foe(w, 'golem'); // metal: water neither beats it nor is beaten by it
-    const need = resistOf(e, 'water');
-    expect(need).toBeCloseTo(e.maxHp * ELEMENT_TUNING.resist);
+    const e = foe(w, 'golem');
     w.events = [];
-    hit(w, e, Math.floor(need) - 1, 'water');
+    hit(w, e, 20, { water: resistOf(e, 'water') });
     expect(e.chillT ?? 0).toBe(0);
     expect(w.events.some((q) => q.type === 'element')).toBe(false);
-    hit(w, e, Math.ceil(need) + 2, 'water');
+    hit(w, e, 20, { water: resistOf(e, 'water') + 1 });
     expect(e.chillT).toBe(EFFECTS.chill.time);
     const ev = w.events.find((q) => q.type === 'element');
     expect(ev && ev.type === 'element' && ev.effect).toBe('chill');
-    expect(elementSpeed(e)).toBe(ELEMENT_TUNING.chillSpeed);
-    // a weapon that is only one third water needs three times the hit
+    expect(elementSpeed(e)).toBe(T.chillSpeed);
+    // a weapon of two elements: only the one that got through leaves its mark
     const e2 = foe(w, 'golem');
-    hit(w, e2, Math.ceil(need) * 2, { water: 1 / 3 });
-    expect(e2.chillT ?? 0).toBe(0);
-    hit(w, e2, Math.ceil(need) * 3 + 6, { water: 1 / 3 });
+    hit(w, e2, 20, { water: resistOf(e2, 'water') + 5, earth: 1 });
     expect(e2.chillT).toBe(EFFECTS.chill.time);
-  });
-
-  it('what resists an element is far harder to mark, and what is weak to it far easier', () => {
-    const w = openArena();
-    const t = ELEMENT_TUNING;
-    const ghoul = foe(w, 'ghoul'), imp = foe(w, 'imp'), golem = foe(w, 'golem'); // earth dams water; water quenches fire; metal: neither
-    expect(resistOf(ghoul, 'water')).toBeCloseTo(ghoul.maxHp * t.resist * t.resistStrong);
-    expect(resistOf(imp, 'water')).toBeCloseTo(imp.maxHp * t.resist * t.resistWeak);
-    expect(resistOf(golem, 'water')).toBeCloseTo(golem.maxHp * t.resist);
-    // a hit that marks the golem does not mark the ghoul
-    const dmg = Math.ceil(ghoul.maxHp * t.resist * 1.6);
-    hit(w, ghoul, dmg, 'water');
-    expect(ghoul.chillT ?? 0).toBe(0);
-    // a guardian's health is huge, so its share is small; and it is held for less long
-    const boss = foe(w, 'gravewarden'); // earth
-    boss.bossRoom = false;
-    expect(resistOf(boss, 'fire')).toBeCloseTo(boss.maxHp * t.resistBoss);
-    hit(w, boss, Math.ceil(resistOf(boss, 'wood')) + 5, 'wood');
-    expect(boss.rootT).toBeCloseTo(EFFECTS.root.time * t.bossTime);
+    expect(e2.dazeT ?? 0).toBe(0);
   });
 
   it('the five effects: burn, chill, root, sunder, stagger', () => {
     const w = openArena(), p = w.players[0];
-    const big = (e: Enemy, el: Element) => hit(w, e, Math.ceil(resistOf(e, el)) + 40, el);
-    // fire: it burns for a share of the hit, and the kill is yours
-    const a = foe(w, 'ghoul');
-    const dealt = big(a, 'fire');
+    // fire: it burns harder the more fire got through, and the kill is yours
+    const a = foe(w, 'ghoul', 30);
+    const dealt = hit(w, a, 300, past(a, 'fire', 20));
     expect(a.burnT).toBe(EFFECTS.burn.time);
     const before = a.hp;
     run(w, {}, Math.ceil(EFFECTS.burn.time * 60) + 30);
-    expect(before - a.hp).toBeGreaterThan(dealt * ELEMENT_TUNING.burnShare * 0.6);
-    expect(before - a.hp).toBeLessThan(dealt * ELEMENT_TUNING.burnShare * 1.4);
+    const burnt = before - a.hp, want = dealt * 20 * T.burnPerPoint;
+    expect(burnt).toBeGreaterThan(want * 0.6);
+    expect(burnt).toBeLessThan(want * 1.4);
     expect(a.burnBy).toBe(p.id);
     // wood: rooted, it cannot walk
-    const b = foe(w, 'imp'); // (fire: wood neither breaks it nor is broken by it)
-    big(b, 'wood');
+    const b = foe(w, 'imp');
+    hit(w, b, 20, past(b, 'wood'));
     expect(b.rootT).toBe(EFFECTS.root.time);
     expect(elementSpeed(b)).toBe(0);
     // metal: sundered, it takes more
-    const c = foe(w, 'ghoul');
+    const c = foe(w, 'imp');
     expect(elementTaken(c)).toBe(1);
-    big(c, 'metal');
+    hit(w, c, 20, past(c, 'metal'));
     expect(c.sunderT).toBe(EFFECTS.sunder.time);
-    expect(elementTaken(c)).toBe(1 + ELEMENT_TUNING.sunderTaken);
-    const plain = hit(w, foe(w, 'ghoul'), 10);
-    expect(hit(w, c, 10)).toBe(Math.round(plain * (1 + ELEMENT_TUNING.sunderTaken)));
+    expect(elementTaken(c)).toBe(1 + T.sunderTaken);
+    const plain = hit(w, foe(w, 'imp'), 40);
+    expect(hit(w, c, 40)).toBe(Math.round(plain * (1 + T.sunderTaken)));
     // earth: staggered, it cannot act
     const d = foe(w, 'imp');
-    big(d, 'earth');
+    hit(w, d, 20, past(d, 'earth'));
     expect(d.dazeT).toBe(EFFECTS.stagger.time);
     // time undoes them
     run(w, {}, Math.ceil(EFFECTS.sunder.time * 60) + 10);
     expect(elementSpeed(b)).toBe(1);
     expect(elementTaken(c)).toBe(1);
     expect(d.dazeT ?? 0).toBeLessThanOrEqual(0);
+    // a guardian is held for less long
+    const boss = foe(w, 'gravewarden'); boss.bossRoom = false;
+    hit(w, boss, 20, past(boss, 'wood'));
+    expect(boss.rootT).toBeCloseTo(EFFECTS.root.time * T.bossTime);
   });
 
   it('the same effect cannot take hold of the same enemy again at once', () => {
     const w = openArena();
     const e = foe(w, 'golem', 30);
-    const dmg = Math.ceil(resistOf(e, 'water')) + 5;
-    hit(w, e, dmg, 'water');
+    const water = past(e, 'water');
+    hit(w, e, 20, water);
     expect(e.chillT).toBe(EFFECTS.chill.time);
     run(w, {}, Math.ceil(EFFECTS.chill.time * 60) + 5); // the chill has passed, the wait has not
     expect(e.chillT).toBe(0);
-    hit(w, e, dmg, 'water');
+    hit(w, e, 20, water);
     expect(e.chillT).toBe(0);
-    run(w, {}, Math.ceil((ELEMENT_TUNING.again - EFFECTS.chill.time) * 60) + 5);
-    hit(w, e, dmg, 'water');
+    run(w, {}, Math.ceil((T.again - EFFECTS.chill.time) * 60) + 5);
+    hit(w, e, 20, water);
     expect(e.chillT).toBe(EFFECTS.chill.time);
     // another element's effect does not wait for it
     const f = foe(w, 'golem', 30);
-    hit(w, f, dmg, 'water');
-    hit(w, f, Math.ceil(resistOf(f, 'earth')) + 5, 'earth');
+    hit(w, f, 20, past(f, 'water'));
+    hit(w, f, 20, past(f, 'earth'));
     expect(f.dazeT).toBe(EFFECTS.stagger.time);
-  });
-
-  it('Fire Blast is fire: it melts metal and is quenched by water', () => {
-    const w = openArena(), p = w.players[0];
-    p.robe = { ...makeArmor(900, 'daoist', 3), art: 'fire' };
-    const metal = foe(w, 'golem', 20), water = foe(w, 'slinger', 20);
-    w.events = [];
-    useArt(w, p, 'fire');
-    const hits = w.events.filter((q) => q.type === 'damage');
-    expect(hits).toHaveLength(2);
-    for (const q of hits) expect(q.type === 'damage' && q.el).toBe('fire');
-    const lostMetal = metal.maxHp - metal.hp, lostWater = water.maxHp - water.hp;
-    expect(lostMetal).toBeGreaterThan(lostWater * 1.5);
   });
 
   it('a guardian that is staggered and rooted again and again still fights, and nothing breaks', () => {
@@ -313,16 +394,40 @@ describe('elements: in a fight', () => {
     }
   }, 60_000);
 
+  it('Fire Blast is fire: its number grows with the robe, and metal lets it through where water stops it', () => {
+    const w = openArena(), p = w.players[0];
+    p.robe = { ...makeArmor(900, 'daoist', 3), art: 'fire' };
+    const metal = foe(w, 'golem', 6), water = foe(w, 'slinger', 6);
+    w.events = [];
+    useArt(w, p, 'fire');
+    const hits = w.events.filter((q) => q.type === 'damage');
+    expect(hits).toHaveLength(2);
+    for (const q of hits) expect(q.type === 'damage' && q.el).toBe('fire');
+    const fire = Math.round(T.artFire * RARITIES[3].statMult);
+    expect(elementHit(metal, { fire }).add).toBeGreaterThan(elementHit(water, { fire }).add);
+    expect(elementHit(metal, { fire }).match).toBe(1);
+    expect(metal.burnT).toBe(EFFECTS.burn.time);
+  });
+
   it('the test room has a scenario for elements, and a swing of its sword is water', () => {
     const sc = SCENARIOS.find((s) => s.id === 'elements')!;
     expect(sc).toBeTruthy();
     for (const line of sc.lines) expect(line.length, line).toBeLessThanOrEqual(46);
     expect(sc.lines.length).toBeLessThanOrEqual(6);
-    const w = createTestWorld(5, 'elements'), p = w.players[0];
-    expect(weaponElements(p.weapon)).toEqual({ water: 1 });
-    expect(weaponElements(p.offhand)).toEqual({ fire: 1 });
-    expect(w.enemies.map((e) => enemyElements(e.type)[0]).sort()).toEqual(['fire', 'fire', 'metal', 'water', 'wood']);
+    for (let seed = 1; seed <= 12; seed++) {
+      const w = createTestWorld(seed, 'elements'), p = w.players[0];
+      expect(weaponElements(p.weapon)).toEqual({ water: Math.round(T.weaponBase * RARITIES[3].statMult) });
+      expect(weaponElements(p.offhand)).toEqual({ fire: Math.round(T.weaponBase * RARITIES[3].statMult) });
+      expect(w.enemies.map((e) => enemyElements(e.type)[0]).sort()).toEqual(['fire', 'fire', 'metal', 'water', 'wood']);
+      // what the scenario's lines promise, whatever these enemies rolled
+      const imp = w.enemies.find((e) => e.type === 'imp')!, golem = w.enemies.find((e) => e.type === 'golem')!, goblin = w.enemies.find((e) => e.type === 'slinger')!;
+      expect(elementHit(imp, weaponElements(p.weapon)).match).toBe(1);
+      expect(elementHit(golem, weaponElements(p.offhand)).match).toBe(1);
+      expect(elementHit(goblin, weaponElements(p.offhand)).match).toBe(-1);
+      expect(elementHit(golem, weaponElements(p.weapon)).add).toBeGreaterThan(0);
+    }
     // stand under an imp and cut it
+    const w = createTestWorld(5, 'elements'), p = w.players[0];
     const imp = w.enemies.find((e) => e.type === 'imp')!;
     for (const e of w.enemies) { e.cd = 99; e.cd2 = 99; if (e !== imp) { e.x = p.x + 600; e.y = p.y + 600; } }
     imp.x = p.x; imp.y = p.y - 44; imp.stunT = 5;

@@ -710,7 +710,8 @@ describe('the two sums: an ability draws mainly from the item, a skill mainly fr
   };
   /** the least of a few tries, in worlds with other dice: a critical hit never counts */
   const least = (f: (seed: number) => number) => Math.min(...[1, 2, 3, 4, 5, 6, 7, 8].map(f));
-  const target = (w: World) => { const e = dummy(w, 'brute'); e.hp = e.maxHp = 1e6; return e; };
+  // (resRoll: it resists every element wholly, so that Fire Blast's FIRE number adds nothing here: these tests measure the two sums alone)
+  const target = (w: World) => { const e = dummy(w, 'brute'); e.hp = e.maxHp = 1e6; e.resRoll = 1e6; return e; };
 
   it('the body grows by a tenth a level: a skill takes all of that, an ability four tenths of it', () => {
     const { p } = at(11);

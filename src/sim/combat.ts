@@ -12,7 +12,8 @@ import { artPower } from './sums';
 import { bloodKnockback, bloodMelee, bloodPierce, shotCost } from './blood';
 import { tryCounter } from './enemies';
 import { restOf } from './practice';
-import { weaponElements, type ElemShares } from './elements';
+import { weaponElements, type ElemStats } from './elements';
+import { ELEMENT_TUNING } from '../data/elements';
 import { effectiveStats, type EffectiveStats } from './gear';
 import { inBossRoom, tileAtWorld, tileHeight } from './map';
 import { T_SOLID, type Gear, type Player, type Projectile, type World } from './types';
@@ -32,7 +33,8 @@ export function useArt(w: World, p: Player, id: string): void {
     }
   } else if (id === 'fire') {
     const dmg = (art.damage ?? 0) * artPower(p); // an ability: the robe's own, and a share of the body
-    for (const e of w.enemies) if (!e.dead && dist(p.x, p.y, e.x, e.y) <= r + enemyRadius(e) && !wallBetween(w.floor, p.x, p.y, e.x, e.y)) hurtEnemy(w, e, dmg, p, 0, p, { fire: 1 }); // Fire Blast is fire
+    const fire = { fire: Math.round(ELEMENT_TUNING.artFire * (RARITIES[p.robe?.rarity ?? 0]?.statMult ?? 1)) }; // its FIRE number grows with the robe, as a weapon's does with its parts
+    for (const e of w.enemies) if (!e.dead && dist(p.x, p.y, e.x, e.y) <= r + enemyRadius(e) && !wallBetween(w.floor, p.x, p.y, e.x, e.y)) hurtEnemy(w, e, dmg, p, 0, p, fire); // Fire Blast is fire
   } else if (id === 'summon') {
     const n = art.count ?? 3;
     for (let i = 0; i < n; i++) {
@@ -87,7 +89,7 @@ export function angleDiff(a: number, b: number): number {
   return Math.abs(d);
 }
 
-export interface Swing { range: number; arc: number; damage: number; knockback: number; critBonus: number; lifesteal: number; stun: number; kind: 'weapon' | 'punch' | 'kick'; elem?: ElemShares } // elem: how the hit is shared out between elements (a weapon's; fists have none)
+export interface Swing { range: number; arc: number; damage: number; knockback: number; critBonus: number; lifesteal: number; stun: number; kind: 'weapon' | 'punch' | 'kick'; elem?: ElemStats } // elem: the elemental numbers the hit carries (a weapon's; fists have none)
 
 import { gearOf, masteryDamage, practise } from './mastery';
 import { spike } from './strain';

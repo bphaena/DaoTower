@@ -12,7 +12,7 @@ export const TEST_FLOOR: FloorDef = {
 };
 
 /** traits: one for each trait slot, part by part. skills: what each part's skill place holds: a skill's id for a piece of it, the id with "!" for the whole skill, null for nothing (said nothing: the kind's own skill, in three pieces). */
-export interface ScenarioWeapon { base: string; rarity: number; traits?: string[]; skills?: (string | null)[]; els?: Element[] } // els: the element of each part, in order (one: all of them)
+export interface ScenarioWeapon { base: string; rarity: number; traits?: string[]; skills?: (string | null)[]; els?: Element[] } // els: the element of each part, in order (one: all of them), each at a plain roll
 
 export interface ScenarioDef {
   id: string;
@@ -128,14 +128,14 @@ export const SCENARIOS: ScenarioDef[] = [
   },
   {
     id: 'elements', name: 'ELEMENTS',
-    blurb: 'A WATER sword and a FIRE dart against fire imps, a metal golem, a water goblin and a wood warg. Level 6.',
+    blurb: 'A WATER 30 sword and a FIRE 30 dart against fire imps, a metal golem, a water goblin and a wood warg. Level 6.',
     lines: [
-      'Water sword on the red imps: WEAK! and chilled',
-      'Q: the fire dart. On the golem: melts METAL',
-      'Fire on the goblin (WATER): RESIST',
-      'A hard enough hit leaves its effect behind',
-      'ESC, YOUR GEAR: each weapon names its element',
-      'The small squares by a foe are its element',
+      'Water sword on the red imps: WEAK TO WATER',
+      'Q: the fire dart. The golem is WEAK TO FIRE',
+      'Fire on the goblin (WATER): RESISTS FIRE',
+      'What gets past a resistance leaves its effect',
+      'ESC, YOUR GEAR: a weapon\'s element is a number',
+      'The squares by a foe: what it is made of',
     ],
     level: 6,
     weapon: { base: 'sword', rarity: 3, els: ['water'] },

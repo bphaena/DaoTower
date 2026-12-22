@@ -1125,3 +1125,31 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - The effects stack with what was there: a burn from fire and the demon form's burn share one fire (the stronger wins); a stagger is not a stun, so it gives no bonus damage.
 - Fists, kicks, the parry, Frost Seal and Bone Call's skeletons have no element. Frost Seal being water is an obvious next step and was left for the owner.
 - The guide's new part says "on the alpha link only". When the alpha is moved to the beta those words must go.
+
+## Step 2, piece 1, rebuilt: an element is a stat (2026-12-22, Fable; on the branch `alpha`)
+
+**Why.** The first version (the entry above) gave a part one mark and moved a hit 30% up or down. Shown the finding that a land of two elements taken as an even mix leaves a wood weapon good nowhere, the owner answered with a model of their own (archive N81): "An element is just another stats, weapons and enemies roll elemental stats based on the underlying elements. So a sword with two elements rolls (with half the potency of a single element sword) two different elemental stats (for example wood 20 fire 35...)". Asked whether the number is on top of the damage or a part of it: "A" (N82), on top.
+
+**What changed.**
+
+- `src/data/elements.ts`: `ENEMY_ELEMENTS` now lists what each kind is made of, the element it leans to first; `ELEMENT_TUNING` is rewritten (a weapon's numbers, an enemy's resistances, the lean, the effects). `strong`, `weak` and the resistance by health are gone.
+- `src/sim/elements.ts`, rewritten: `rollElements` and `elementDice` (a weapon's rolls, from dice of its own), `weaponElements` (parts into numbers), `enemyAffinity` (how much of one enemy is each element, rolled once from its seed), `resistFactor`, `plainResist`, `resistOf`, `elementHit` (what gets past, and how to show it), `elementEffects` (takes what got through). `landElement`, `matchup`, `elementMult`, `elementLine` are gone; `ElemShares` is `ElemStats`.
+- `src/sim/types.ts`: `Part.els` in place of `Part.el`; `Enemy.aff`, `Enemy.resRoll`.
+- `src/sim/core.ts` (`hurtEnemy`: the hit is multiplied by 1 + what got through; the INSTAKILL guard is gone because nothing lowers a hit now), `src/sim/combat.ts` (Fire Blast's number), `src/sim/gear.ts` (`rollGear` calls `rollElements`; `makeParts` takes no element), `src/sim/save.ts` (`validGear`: cleans `els`, turns the morning's `el` into a plain roll, rolls a land's numbers for a weapon with nothing), `src/sim/testroom.ts`, `src/data/testroom.ts` (the scene's words).
+- `src/game/menus/itemCard.ts` (a row for each elemental number: `Fire  35  (best on METAL)`), `src/game/GameScene.ts` (two squares by an enemy's name, the larger what it leans to).
+- `tests/elements.test.ts`, rewritten: 21 tests. `scripts/browser-check.mjs`: the scene's first check reads `els`.
+- Documents: `docs/IDEAS_ARCHIVE.md` (N82), `docs/DECISIONS.md` (seven lines), `docs/HOW_IT_WORKS.md`, `docs/CHECKLIST.md`, `docs/ROADMAP.md`, `CLAUDE.md`, the guide.
+
+**How it was checked.** `npx tsc --noEmit` clean. `npm test`: 300 passed, the automated player's climb of all five lands among them (it needed no change). One old test was changed: the test of the two sums measured Fire Blast against a target, and Fire Blast's FIRE number now adds to that hit, so its target is made to resist every element (`tests/strain.test.ts`, `target`). `npm run build` clean. The whole `npm run check:browser` passed with no console errors (world seed 630452123: spiders, spire, demons, undead, swamp). `npm run check:guide` passed. Pictures looked at: the pause screen's cards (`Fire  30  (best on METAL)`, `Water  30  (best on FIRE)`), the golem with its two squares, alight.
+
+**A flaw in the browser check, found on the way and fixed (it was there before this change).** The first whole run stopped at "Every floor should have a champion, in its arena" in world 630452123. The code from before the rebuild fails the same way in that world. The floor has its champions when it is made; the check itself killed them, by standing beside "the nearest pack" to try the robe arts, which in that world was the champion's own. `nearPack` now keeps 600 pixels away from any champion. The floor part then passed in that world, and so did the whole check.
+
+**What was not checked, and what is rough.**
+
+- **Nobody has played it.** Every number is a first guess.
+- **Elements now only add damage.** The morning's version added none overall. A weapon carried into a land weak to it does roughly 15% to 50% more there; in the land it was found in, little (enemies resist their own element 1.5 times). Nothing was done to enemy health to make up for it: piece 5's pass over the numbers.
+- **You cannot see an enemy's resistance numbers anywhere.** You see what it is made of (the squares), WEAK TO / RESISTS over a hit, and your own weapon's numbers. A place to read an enemy's five numbers (awareness, or the "information on everything you point at" of N56) is not built.
+- **A weapon from a land of two is weak in both of its elements** (about half each, by the owner's rule), so it gets little past anything but what is plainly weak to one of them. Whether such a weapon feels worth carrying is for play to say.
+- **"Combo elements"** are read as a mix of two; no named combined elements exist.
+- The lean of 75% to 95% was chosen so that a test passes for every enemy of the Dead at level 1 with a Grey wood weapon; at other levels and tiers it was reasoned, not measured.
+- Fists, kicks, the parry, Frost Seal and Bone Call's skeletons still have no element; robes, boots and forms have none; an enemy's own hits carry none (piece 5).

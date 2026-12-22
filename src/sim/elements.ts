@@ -1,95 +1,158 @@
 // ELEMENTS: the rules (the tables and every number: src/data/elements.ts).
 //
-// - A PART of a weapon carries one element, or none (Part.el). A weapon's hit is shared out between the elements of
-//   its parts, each part counting the same (Fable's first guess for a weapon of mixed parts: weaponElements is the
-//   one place that decides it).
-// - An ENEMY is of one element, or two, by its kind.
-// - elementMult: what a matchup does to a hit. hurtEnemy (core.ts) asks it for every hit that carries an element.
-// - elementEffects: after the hit has landed, an element whose damage in that hit was more than the target's
-//   resistance to it takes hold: burn, chill, root, sunder or stagger.
-// Nothing here is saved: enemies never are, and a part's element is saved with the part.
+// An element is a stat (owner, 2026-12-22, archive N81 and N82).
+// - A PART of a weapon holds a roll for each element it is made of (Part.els). weaponElements turns a weapon's
+//   parts into its numbers: "FIRE 35", or "WOOD 20 · FIRE 35".
+// - An ENEMY is made of one element, or two with a lean, by its kind. From that and its level it has a RESISTANCE
+//   to each of the five (resistOf). Its lean and its resistances are rolled once, from the enemy's own seed.
+// - elementHit: what of a weapon's numbers gets past an enemy's resistances. hurtEnemy (core.ts) asks it for every
+//   hit that carries elements, and adds what got through ON TOP of the hit.
+// - elementEffects: after the hit has landed, every element that got through takes hold: burn, chill, root, sunder
+//   or stagger.
+// Enemies are never saved. A part's rolls are saved with the part.
 
 import { EFFECTS, ELEMENTS, ELEMENT_IDS, ELEMENT_TUNING, ENEMY_ELEMENTS, LAND_ELEMENTS, type EffectId, type Element } from '../data/elements';
 import { ENEMIES } from '../data/enemies';
+import { RARITIES } from '../data/rarities';
+import { Rng } from './rng';
 import type { Enemy, Gear, Player, World } from './types';
 
-/** How a hit is shared out between the elements: fire 1 is all fire; fire 2/3 and water 1/3 is a mixed weapon. What is left of 1 has no element. */
-export type ElemShares = Partial<Record<Element, number>>;
+/** A number for each element: a weapon's elemental stats, a part's rolls, an enemy's resistances, or what got through. */
+export type ElemStats = Partial<Record<Element, number>>;
 
 export const isElement = (v: unknown): v is Element => typeof v === 'string' && v in ELEMENTS;
 
+/** The elements with a number above nothing, largest first. */
+export const elementsIn = (s: ElemStats): Element[] => ELEMENT_IDS.filter((el) => (s[el] ?? 0) > 0.001).sort((a, b) => (s[b] ?? 0) - (s[a] ?? 0));
+/** The largest of them, if any. */
+export const mainElement = (s: ElemStats | undefined): Element | undefined => (s ? elementsIn(s)[0] : undefined);
+
+// ------------------------------------------------------------------ weapons
+
 /**
- * The element a thing made in this land carries. In a land of two, `pick` chooses which (a found weapon uses its own
- * id, so all its parts match and the two come up equally often). A land with no element (the overworld): none.
+ * Dice of a weapon's own for its elements, made from what the weapon already is. So giving a found weapon its
+ * elements throws none of the world's dice (every floor and every drop stays what it was), and the same weapon
+ * always gets the same rolls.
  */
-export function landElement(land: string | null | undefined, pick = 0): Element | null {
-  const els = land ? LAND_ELEMENTS[land] : undefined;
-  return els?.length ? els[Math.abs(Math.trunc(pick)) % els.length] : null;
+export function elementDice(g: Gear): Rng {
+  const r = g.rolls;
+  return new Rng((Math.imul(g.id + 1, 0x9e3779b1) ^ Math.round((r.damage + r.fireRate * 3 + r.magSize * 7 + r.reloadTime * 13) * 100000) ^ 0x51ed270b) >>> 0);
 }
 
-/** How a weapon's hit is shared out between elements: each part counts the same, and a part with no element adds none. */
-export function weaponElements(g: Gear | null | undefined): ElemShares {
-  const out: ElemShares = {};
+/**
+ * Give every part of a weapon its elemental rolls, as a thing made in `land`. A land of one element: each part rolls
+ * that one. A land of two: each part rolls both at about half potency, and the weapon as a whole leans toward one
+ * of the two, so its two numbers differ. A land with no element (the overworld): nothing.
+ */
+export function rollElements(g: Gear, land: string | null | undefined, rng: Rng = elementDice(g)): void {
+  const els = land ? LAND_ELEMENTS[land] : undefined;
+  if (!els?.length || !g.parts) return;
+  const t = ELEMENT_TUNING, roll = () => rng.range(t.rollMin, t.rollMax), r2 = (v: number) => Math.round(v * 100) / 100;
+  const lean = els.length > 1 ? rng.range(-t.twoSplit, t.twoSplit) : 0;
+  for (const q of g.parts) {
+    q.els = els.length === 1 ? { [els[0]]: r2(roll()) } : { [els[0]]: r2((t.twoShare + lean) * roll()), [els[1]]: r2((t.twoShare - lean) * roll()) };
+  }
+}
+
+/** A weapon's elemental numbers: for each element, the average over its parts of the part's roll times the part's rarity. Whole numbers. */
+export function weaponElements(g: Gear | null | undefined): ElemStats {
+  const out: ElemStats = {};
   const parts = g?.parts ?? [];
-  for (const q of parts) if (q.el && isElement(q.el)) out[q.el] = (out[q.el] ?? 0) + 1 / parts.length;
+  for (const q of parts) for (const el of ELEMENT_IDS) {
+    const v = q.els?.[el];
+    if (v && v > 0) out[el] = (out[el] ?? 0) + (v * (RARITIES[q.rarity]?.statMult ?? 1)) / parts.length;
+  }
+  for (const el of ELEMENT_IDS) { if (out[el] === undefined) continue; out[el] = Math.round(out[el]! * ELEMENT_TUNING.weaponBase); if (!out[el]) delete out[el]; }
   return out;
 }
 
-/** The elements in these shares, largest first. */
-export const elementsIn = (s: ElemShares): Element[] => ELEMENT_IDS.filter((el) => (s[el] ?? 0) > 0.001).sort((a, b) => (s[b] ?? 0) - (s[a] ?? 0));
-/** The element a hit is mostly made of, if any. */
-export const mainElement = (s: ElemShares | undefined): Element | undefined => (s ? elementsIn(s)[0] : undefined);
+/** A part's rolls as they were saved, made safe: real elements with sensible numbers, or nothing. */
+export function cleanPartElements(v: unknown): ElemStats | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const out: ElemStats = {};
+  for (const el of ELEMENT_IDS) { const n = (v as Record<string, unknown>)[el]; if (typeof n === 'number' && Number.isFinite(n) && n > 0) out[el] = Math.min(3, n); }
+  return Object.keys(out).length ? out : undefined;
+}
 
-/** What kind of enemy this is: its element or elements. */
+// ------------------------------------------------------------------ enemies
+
+/** What this kind of enemy is made of: one element, or two with the one it leans to first. */
 export const enemyElements = (type: string): Element[] => ENEMY_ELEMENTS[type] ?? [];
 
-/** One element against a target: + when it overcomes one of the target's, - when one of the target's overcomes it. */
-export function matchup(el: Element, target: Element[]): number {
-  let m = 0;
-  for (const t of target) {
-    if (ELEMENTS[el].beats === t) m += ELEMENT_TUNING.strong;
-    if (ELEMENTS[t].beats === el) m -= ELEMENT_TUNING.weak;
-  }
-  return m;
+const diceOf = (e: Enemy, salt: number) => new Rng((Math.floor(e.seed * 4294967296) ^ salt) >>> 0);
+
+/** How much of this one enemy is each of its elements (they add up to 1). Rolled once, from its own seed. */
+export function enemyAffinity(e: Enemy): ElemStats {
+  if (e.aff) return e.aff;
+  const els = enemyElements(e.type), t = ELEMENT_TUNING;
+  if (els.length < 2) return (e.aff = els.length ? { [els[0]]: 1 } : {});
+  const [a, b] = ENEMIES[e.type]?.ruler ? t.rulerLean : t.lean;
+  const lean = diceOf(e, 0x1ea4).range(a, b);
+  return (e.aff = { [els[0]]: lean, [els[1]]: 1 - lean });
 }
 
-/** What the matchup does to a whole hit shared out like this. 1 = nothing. */
-export function elementMult(shares: ElemShares, target: Element[]): number {
-  let m = 1;
-  for (const el of elementsIn(shares)) m += (shares[el] ?? 0) * matchup(el, target);
-  return Math.max(0.1, m);
-}
-
-/** How much elemental damage one hit must be MORE than for that element's effect to take hold of this enemy. */
-export function resistOf(e: Enemy, el: Element): number {
+/** What being made of these elements does to the resistance against `el`: 1 = nothing. */
+export function resistFactor(aff: ElemStats, el: Element): number {
   const t = ELEMENT_TUNING;
-  let r = e.maxHp * (ENEMIES[e.type]?.boss ? t.resistBoss : t.resist);
-  for (const own of enemyElements(e.type)) {
-    if (ELEMENTS[own].beats === el) r *= t.resistStrong; // its own element overcomes this one: it shrugs it off
-    if (ELEMENTS[el].beats === own) r *= t.resistWeak; // this one overcomes its own: it takes hold easily
+  let f = 1;
+  for (const own of elementsIn(aff)) {
+    const m = ELEMENTS[own].beats === el ? t.resStrong : ELEMENTS[el].beats === own ? t.resWeak : own === el ? t.resOwn : 1;
+    f += (aff[own] ?? 0) * (m - 1);
   }
-  return r;
+  return f;
+}
+
+/** Its resistance to an element that has nothing to do with its own: by its level, and more for a guardian or a champion. */
+export function plainResist(e: Enemy): number {
+  const t = ELEMENT_TUNING;
+  if (e.resRoll === undefined) e.resRoll = 1 + diceOf(e, 0x7e515).range(-t.resRoll, t.resRoll);
+  return t.resBase * (1 + (e.level - 1) * t.resPerLevel) * (ENEMIES[e.type]?.boss ? t.resBoss : 1) * (e.champion ? t.resChampion : 1) * e.resRoll;
+}
+
+/** This enemy's resistance to an element: how much of a weapon's number it stops. A whole number. */
+export const resistOf = (e: Enemy, el: Element): number => Math.round(plainResist(e) * resistFactor(enemyAffinity(e), el));
+
+/** All five, for the screen. */
+export const resistances = (e: Enemy): Record<Element, number> => Object.fromEntries(ELEMENT_IDS.map((el) => [el, resistOf(e, el)])) as Record<Element, number>;
+
+// ------------------------------------------------------------------ a hit
+
+export interface ElementHit {
+  add: number; // what got through, as a share of the hit, to be added on top of it
+  through: ElemStats; // how many points of each element got past the resistance
+  el?: Element; // the element to show the hit as: the one most of which got through, or if none did, the weapon's largest
+  match: number; // 1: the enemy is weak to that element; -1: it resists it, or stopped all of it; 0: neither
+}
+
+/** What of these elemental numbers gets past this enemy's resistances. */
+export function elementHit(e: Enemy, stats: ElemStats): ElementHit {
+  const through: ElemStats = {};
+  let add = 0;
+  for (const el of elementsIn(stats)) {
+    const left = (stats[el] ?? 0) - resistOf(e, el);
+    if (left > 0) { through[el] = left; add += left * ELEMENT_TUNING.perPoint; }
+  }
+  const el = mainElement(through) ?? mainElement(stats);
+  const f = el ? resistFactor(enemyAffinity(e), el) : 1;
+  return { add, through, el, match: !el ? 0 : !through[el] ? -1 : f < 0.8 ? 1 : f > 1.3 ? -1 : 0 };
 }
 
 const held = (e: Enemy, id: EffectId) => (e.elCd?.[id] ?? 0) > 0;
 
 /**
- * A hit of `dealt` damage (after the matchup) has landed and the enemy lives. Every element in it whose share of the
- * damage is more than the enemy's resistance takes hold, unless that effect took hold of it a moment ago.
+ * A hit of `dealt` damage has landed and the enemy lives. Every element that got through takes hold, unless that
+ * effect took hold of it a moment ago.
  */
-export function elementEffects(w: World, e: Enemy, by: Player | null, dealt: number, shares: ElemShares): void {
+export function elementEffects(w: World, e: Enemy, by: Player | null, dealt: number, through: ElemStats): void {
   if (e.dead) return;
-  const t = ELEMENT_TUNING, target = enemyElements(e.type), whole = elementMult(shares, target);
-  const boss = !!ENEMIES[e.type]?.boss;
-  for (const el of elementsIn(shares)) {
-    // this element's part of the hit: its share, with its own matchup
-    const part = (dealt / whole) * (shares[el] ?? 0) * Math.max(0, 1 + matchup(el, target));
+  const t = ELEMENT_TUNING, boss = !!ENEMIES[e.type]?.boss;
+  for (const el of elementsIn(through)) {
     const id = ELEMENTS[el].effect, fx = EFFECTS[id];
-    if (part <= resistOf(e, el) || held(e, id)) continue;
+    if (held(e, id)) continue;
     (e.elCd ??= {})[id] = t.again;
     if (id === 'burn') {
       e.burnT = Math.max(e.burnT ?? 0, fx.time);
-      e.burnDps = Math.max(e.burnDps ?? 0, (part * t.burnShare) / fx.time);
+      e.burnDps = Math.max(e.burnDps ?? 0, (dealt * (through[el] ?? 0) * t.burnPerPoint) / fx.time);
       e.burnTick = e.burnTick ?? 0;
       if (by) e.burnBy = by.id;
     } else if (id === 'chill') e.chillT = fx.time;
@@ -116,27 +179,18 @@ export function stepElements(w: World, dt: number): void {
   }
 }
 
-/** Everything an element has done to it is gone (the floor starts over). */
+/** Everything an element has done to it is gone (the floor starts over). What it is made of stays. */
 export function clearElements(e: Enemy): void {
   e.chillT = 0; e.rootT = 0; e.sunderT = 0; e.dazeT = 0; e.elCd = {};
 }
 
 // ------------------------------------------------------------------ in words, for the cards
 
-/** "FIRE", or "FIRE 2/3 + WATER 1/3" for a weapon of mixed parts. Empty: no element. */
-export function elementWords(s: ElemShares): string {
-  const els = elementsIn(s);
-  if (!els.length) return '';
-  const whole = els.length === 1 && (s[els[0]] ?? 0) > 0.99;
-  const frac = (v: number) => { const n = Math.round(v * 3); return Math.abs(v * 3 - n) < 0.02 ? `${n}/3` : `${Math.round(v * 100)}%`; };
-  return whole ? ELEMENTS[els[0]].name : els.map((el) => `${ELEMENTS[el].name} ${frac(s[el] ?? 0)}`).join(' + ');
-}
+/** "FIRE 35", or "FIRE 35 · WOOD 20". Empty: no element. */
+export const elementWords = (s: ElemStats): string => elementsIn(s).map((el) => `${ELEMENTS[el].name} ${Math.round(s[el] ?? 0)}`).join(' · ');
 
-/** What one element is good and bad against, in a line: "melts METAL, quenched by WATER". */
-export function elementLine(el: Element): string {
-  const d = ELEMENTS[el], over = ELEMENT_IDS.find((o) => ELEMENTS[o].beats === el)!;
-  return `${d.how} ${ELEMENTS[d.beats].name}, weak against ${ELEMENTS[over].name}`;
-}
+/** What a thing of this element resists least: the element its own overcomes is what it is best against. */
+export const bestAgainst = (el: Element): string => ELEMENTS[ELEMENTS[el].beats].name;
 
 /** What the people of a land are, and what to bring against them: "The foes here are EARTH (weak to WOOD) and METAL (weak to FIRE)". Empty: a land with no element. */
 export function landElementLine(land: string): string {
@@ -146,5 +200,5 @@ export function landElementLine(land: string): string {
   return `The foes here are ${els.map((el) => `${ELEMENTS[el].name} (weak to ${over(el)})`).join(' and ')}`;
 }
 
-/** An enemy's element or elements, in words. */
+/** What a kind of enemy is made of, in words, the one it leans to first. */
 export const enemyElementWords = (type: string): string => enemyElements(type).map((el) => ELEMENTS[el].name).join(' + ');

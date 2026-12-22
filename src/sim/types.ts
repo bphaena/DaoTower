@@ -37,7 +37,7 @@ export interface Part {
   skill?: PartSkill | null; // its skill place, beside its trait slots (null or absent: empty). A weapon's skills are read through weaponSkills (src/sim/partskills.ts)
   rarity: number; // its own: this is what multiplies the stat lines the part carries
   land: string | null; // the land it was found in
-  el?: Element | null; // the element it carries (src/data/elements.ts): its land's, or in a land of two, one of them. Absent or null: none
+  els?: Partial<Record<Element, number>>; // its elemental rolls: how good it is at each element it is made of (src/sim/elements.ts, weaponElements turns them into the weapon's numbers). Absent or empty: none
   traits?: (Trait | null)[]; // its trait slots, null = empty. Always read through traitsOf (src/sim/gear.ts), which keeps it the right size for the part's tier
 }
 
@@ -200,6 +200,8 @@ export interface Enemy {
   // what an element has done to it (src/sim/elements.ts). A burn uses burnT above
   chillT?: number; rootT?: number; sunderT?: number; dazeT?: number;
   elCd?: Partial<Record<EffectId, number>>; // seconds before each effect can take hold of it again
+  aff?: Partial<Record<Element, number>>; // how much of it is each of its elements, rolled once (enemyAffinity)
+  resRoll?: number; // how much above or below its kind's its resistances are, rolled once (plainResist)
   champion: boolean; // a mini boss leading its pack
   kx: number; ky: number; // knockback speed
   n: number; // shots fired so far in the current attack
@@ -224,7 +226,7 @@ export interface Projectile {
   fromPlayer: boolean;
   ownerId: number;
   gearId?: number; // the weapon a player's shot came from (for practice with it)
-  elem?: Partial<Record<Element, number>>; // how a player's shot is shared out between elements (src/sim/elements.ts)
+  elem?: Partial<Record<Element, number>>; // the elemental numbers of the weapon a player's shot came from (src/sim/elements.ts)
   x: number; y: number;
   vx: number; vy: number;
   damage: number;
@@ -463,7 +465,7 @@ export interface Run {
 export type SimEvent =
   | { type: 'shot'; x: number; y: number; weapon: string }
   | { type: 'swing'; x: number; y: number; aim: number; range: number; arc: number; kind: 'weapon' | 'punch' | 'kick' }
-  | { type: 'damage'; x: number; y: number; amount: number; crit: boolean; toPlayer: boolean; el?: Element; match?: number } // el: the element the hit was mostly made of; match: 1 it overcame the target's element, -1 the target's overcame it
+  | { type: 'damage'; x: number; y: number; amount: number; crit: boolean; toPlayer: boolean; el?: Element; match?: number } // el: the element the hit is shown as; match: 1 the target is weak to it, -1 it resists it or stopped all of it
   | { type: 'element'; effect: EffectId; el: Element; x: number; y: number } // an element's effect took hold of an enemy
   | { type: 'kill'; x: number; y: number; enemy: string }
   | { type: 'pickup'; kind: string; value: number; playerId: number }

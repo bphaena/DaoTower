@@ -814,10 +814,10 @@ export class GameScene extends Phaser.Scene {
       if (!def.boss) {
         const label = e.champion ? `★ CHAMPION ${def.name} Lv${e.level} ★` : `${def.name} Lv${e.level}`, size = e.champion ? 13 : 11, ly = top - (winding || e.stunT > 0 || frozen ? 24 : 2);
         this.wui.text(e.x, ly, label, size, e.champion ? '#ffd23e' : '#d8c8f0', 0.5, 1);
-        // what it is: a small square for each of its elements, just left of its name
+        // what it is made of: a square for the element it leans to, and a smaller one for its other, just left of its name
         enemyElements(e.type).forEach((el, i) => {
-          const dx = e.x - label.length * size * 0.3 - 16 - i * 13, dy = ly - size - 1;
-          this.wui.rect(dx - 2, dy - 2, 13, 13, 0x0b0710); this.wui.rect(dx, dy, 9, 9, ELEMENTS[el].color);
+          const sq = i ? 6 : 9, dx = e.x - label.length * size * 0.3 - 16 - i * 12, dy = ly - size - 1 + (9 - sq);
+          this.wui.rect(dx - 2, dy - 2, sq + 4, sq + 4, 0x0b0710); this.wui.rect(dx, dy, sq, sq, ELEMENTS[el].color);
         });
         if (e.champion) this.wui.bar(e.x - 36, e.y + 14, 72, 6, e.hp / e.maxHp, 0xffd23e);
         else if (e.hp < e.maxHp) this.wui.bar(e.x - 20, e.y + 14, 40, 4, e.hp / e.maxHp, 0xff3b3b);

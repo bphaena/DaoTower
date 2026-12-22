@@ -1,14 +1,19 @@
-// ELEMENTS (the owner's brief of 2026-12-22, step 2; archive N67). All data: every number here is a first guess.
+// ELEMENTS (the owner's brief of 2026-12-22, step 2; archive N67, N81, N82). All data: every number here is a first guess.
 //
-// The five classic elements. Each one OVERCOMES one other, round the classic cycle:
+// AN ELEMENT IS A STAT (owner, 2026-12-22: "An element is just another stats, weapons and enemies roll elemental
+// stats based on the underlying elements").
+// - A WEAPON has a number for each of its elements, beside its damage ("wood 20 fire 35"). The numbers are rolled.
+//   A thing of two elements rolls two numbers, each at about half the potency of a thing of one.
+// - An ENEMY has a RESISTANCE to each of the five, rolled from the elements it is made of.
+// - What of the weapon's number is MORE than the enemy's resistance gets through, and is added ON TOP of the hit
+//   (the owner's "A"). Nothing gets through a resistance that is higher.
+// - Each element also has an EFFECT, which takes hold only when some of it got through (owner, 2026-12-19:
+//   "elements have effects that only trigger if the elemental damage exceeds the elemental resistance of the target").
+//
+// The five classic elements each OVERCOME one other, round the classic cycle:
 //   wood breaks earth, earth dams water, water quenches fire, fire melts metal, metal cuts wood.
-// - A hit of an element does more to something of the element it overcomes, and less to something of the element
-//   that overcomes it. The two are the same size, so matchups move damage around and add none overall (the brief:
-//   "a weakness is paired with a resistance so the average stays about even").
-// - Each element also has an EFFECT, which happens only when the elemental damage of the hit is more than the
-//   target's resistance to that element (owner, 2026-12-19: "elements have effects that only trigger if the
-//   elemental damage exceeds the elemental resistance of the target").
-// - Each land is made of one or two of them (the owner's table, confirmed in the brief): LAND_ELEMENTS.
+// A thing resists the element its own overcomes, and has little resistance to the element that overcomes its own.
+// Each land is made of one or two of them (the owner's table, confirmed in the brief): LAND_ELEMENTS.
 //
 // The rules are in src/sim/elements.ts.
 
@@ -44,25 +49,23 @@ export const LAND_ELEMENTS: Record<string, Element[]> = {
   swamp: ['water', 'wood'],
 };
 
-// WHAT EACH ENEMY IS. In a land of one element everything is that element. In a land of two, each kind of enemy is
-// ONE of the two (Fable's first guess, so that a matchup is plain to see: this foe is METAL, that one EARTH), and
-// the land's ruler is both. A kind not listed here has no element.
+// WHAT EACH ENEMY IS MADE OF. In a land of one element everything is that element. In a land of two, every enemy
+// is made of both, and each KIND LEANS toward one of them: the one written FIRST here. (Without a lean every enemy
+// of such a land would be the same even mix, and what breaks its earth would be cut by its metal: nothing would be
+// good against it.) A land's ruler is an even mix (EnemyDef.ruler). A kind not listed here has no element.
 const of = (el: Element[], ...ids: string[]): [string, Element[]][] => ids.map((id) => [id, el]);
 export const ENEMY_ELEMENTS: Record<string, Element[]> = Object.fromEntries([
   ...of(['fire'], 'imp', 'hellhound', 'cultist', 'witch', 'brute', 'fiendling', 'chieftain', 'crimsonblade', 'hellpriest', 'general', 'demonking'),
   ...of(['wood'], 'spitter', 'cavespider', 'weaver', 'venomsac', 'silkguard', 'spiderling', 'broodwarden', 'silkdancer', 'venomseer', 'broodmother'),
-  // the Lands of the Dead: bone and rot are earth; arrowheads, plate and cold blades are metal
-  ...of(['earth'], 'bonehound', 'ghoul', 'plaguebearer', 'skeleton', 'gravewarden', 'colossus'),
-  ...of(['metal'], 'bonearcher', 'wraith', 'deathknight', 'wraithblade'),
-  ...of(['earth', 'metal'], 'lichking'),
-  // the Black Spire: made things are metal; spells and potions are water
-  ...of(['metal'], 'armor', 'golem', 'homunculus', 'spellblade', 'ironcolossus'),
-  ...of(['water'], 'apprentice', 'hexer', 'alchemist', 'headmaster', 'grandalchemist'),
-  ...of(['metal', 'water'], 'archmage'),
-  // the Sunken Mire: goblins of the bog are water; beasts and clubs are wood
-  ...of(['water'], 'slinger', 'shaman', 'sapper', 'boghag'),
-  ...of(['wood'], 'warg', 'crusher', 'runt', 'goblinking', 'blademaster'),
-  ...of(['water', 'wood'], 'orcwarlord'),
+  // the Lands of the Dead: bone and rot lean to earth; arrowheads, plate and cold blades to metal
+  ...of(['earth', 'metal'], 'bonehound', 'ghoul', 'plaguebearer', 'skeleton', 'gravewarden', 'colossus', 'lichking'),
+  ...of(['metal', 'earth'], 'bonearcher', 'wraith', 'deathknight', 'wraithblade'),
+  // the Black Spire: made things lean to metal; spells and potions to water
+  ...of(['metal', 'water'], 'armor', 'golem', 'homunculus', 'spellblade', 'ironcolossus', 'archmage'),
+  ...of(['water', 'metal'], 'apprentice', 'hexer', 'alchemist', 'headmaster', 'grandalchemist'),
+  // the Sunken Mire: goblins of the bog lean to water; beasts and clubs to wood
+  ...of(['water', 'wood'], 'slinger', 'shaman', 'sapper', 'boghag', 'orcwarlord'),
+  ...of(['wood', 'water'], 'warg', 'crusher', 'runt', 'goblinking', 'blademaster'),
 ]);
 
 export interface EffectDef {
@@ -73,7 +76,7 @@ export interface EffectDef {
 }
 
 export const EFFECTS: Record<EffectId, EffectDef> = {
-  burn: { id: 'burn', name: 'BURNING', about: 'sets it alight: it burns for 40% of the hit over 3 seconds', time: 3 },
+  burn: { id: 'burn', name: 'BURNING', about: 'sets it alight: it burns for 3 seconds, harder the more fire got through', time: 3 },
   chill: { id: 'chill', name: 'CHILLED', about: 'chills it: it moves at half speed for 3 seconds', time: 3 },
   root: { id: 'root', name: 'ROOTED', about: 'roots it: it cannot move for 1.6 seconds', time: 1.6 },
   sunder: { id: 'sunder', name: 'SUNDERED', about: 'sunders it: it takes 25% more damage for 4 seconds', time: 4 },
@@ -82,17 +85,32 @@ export const EFFECTS: Record<EffectId, EffectDef> = {
 
 // The knobs.
 export const ELEMENT_TUNING = {
-  strong: 0.3, // a hit of the element that overcomes the target's: this much more...
-  weak: 0.3, // ...and of the element the target's overcomes: this much less (the same, so nothing is added overall)
-  // RESISTANCE: the elemental damage one hit must be MORE than for the effect to take hold, as a share of the
-  // target's full health. So a small fast weapon marks weak things, and it takes a heavy blow to mark a strong one.
-  resist: 0.08,
-  resistBoss: 0.012, // a guardian's health is very large, so its share is small
-  resistStrong: 2.5, // against the element it resists (the one its own overcomes): this many times harder to mark
-  resistWeak: 0.4, // against the element that overcomes it: this many times easier
+  // ---- a weapon's numbers. Each PART holds a roll for each of its elements; the weapon's number for an element is
+  // weaponBase x the average over its parts of (the part's roll x the part's rarity)
+  weaponBase: 20, // a Grey weapon of one element with average rolls: FIRE 20. Gold: 35. Dark Matter: 62
+  rollMin: 0.7, rollMax: 1.3, // how good a part's roll is
+  twoShare: 0.5, // a part of two elements: each is rolled at about this share ("half the potency of a single element sword")
+  twoSplit: 0.25, // ...give or take this much, taken from one and given to the other (so the two numbers differ)
+  perPoint: 0.01, // each point that gets past the resistance adds this share of the hit, as elemental damage on top
+  // ---- an enemy's resistances. Against an element that has nothing to do with its own: resBase at level 1
+  resBase: 8,
+  resPerLevel: 0.1, // ...and this much more for each level above 1
+  resStrong: 2.2, // against the element its own overcomes: this many times as much
+  resWeak: 0.3, // against the element that overcomes its own
+  resOwn: 1.5, // against its own element
+  resBoss: 1.4, // a guardian resists everything this much more
+  resChampion: 1.2, // ...and a champion this much
+  resRoll: 0.15, // one enemy's resistances are this much above or below its kind's, as a whole
+  // in a land of two: how much of an enemy is the element its kind leans to (the rest is the other). Strong on purpose: in every
+  // such land the second element resists what the first is weak to, so at two thirds the weakness would be all but gone
+  lean: [0.75, 0.95],
+  rulerLean: [0.4, 0.6], // ...and of a land's ruler
+  // ---- the effects
   again: 6, // seconds before the same effect can take hold of the same enemy again
   bossTime: 0.4, // on a guardian an effect that stops it moving or acting lasts this share of its time
-  burnShare: 0.4, // burn: this share of the hit's fire damage, spread over the burn
+  burnPerPoint: 0.02, // burn: for each point of fire that got through, this share of the hit, spread over the burn
   chillSpeed: 0.5, // chill: what is left of its speed
   sunderTaken: 0.25, // sunder: this much more damage taken
+  // ---- arts
+  artFire: 30, // Fire Blast: its FIRE number, times its robe's rarity like a weapon's part
 };

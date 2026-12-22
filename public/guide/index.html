@@ -343,7 +343,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <h2 class="t"><span class="n">02</span>New on the beta</h2>
 <p>The main game is version 2.5. The beta has everything below on top of it, newest first. The first six are what most needs playing.</p>
 <ul>
-  <li><strong>Elements (on the alpha link only so far).</strong> Weapons and enemies have one of five elements. The right element does more, the wrong one less, and a hard enough hit burns, chills, roots, sunders or staggers. See <a href="#elements">Elements</a>.</li>
+  <li><strong>Elements (on the alpha link only so far).</strong> A weapon found in a land has a number for each of that land's elements, and every enemy resists each element by some amount. What gets past is added to your hit and burns, chills, roots, sunders or staggers. See <a href="#elements">Elements</a>.</li>
   <li><strong>Strain.</strong> Everything you do now fills a strain bar beside your health, and you can push past its end, at a price. The daggers' stamina bar is gone. Traits are passives now, and each costs strain. There is a test room to try it in. See <a href="#strain">Strain</a>, <a href="#passives">Passives</a> and <a href="#tools">Tester's tools</a>.</li>
   <li><strong>Skills on parts, and practice.</strong> A weapon's parts carry its skills, with no proficiency needed, and some weapons carry two. Every skill rests less the more you use it. See <a href="#skills">Skills on parts</a> and <a href="#practice">Practice</a>.</li>
   <li><strong>Bind slots.</strong> <kbd>X</kbd>, <kbd>C</kbd>, <kbd>V</kbd> and <kbd>G</kbd> hold what you choose, in two sets swapped with <kbd>T</kbd>. See <a href="#binds">Bind slots</a>.</li>
@@ -590,16 +590,16 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <ul>
   <li><strong>The ring.</strong> Water beats fire. Fire beats metal. Metal beats wood. Wood beats earth. Earth beats water.</li>
   <li><strong>Each land has its own.</strong> The Demon Lands are fire. The Silk Deeps are wood. The Lands of the Dead are earth and metal. The Black Spire is metal and water. The Sunken Mire is water and wood.</li>
-  <li><strong>An enemy is one element.</strong> A small coloured square left of its name shows which. In a land of two, some enemies are one and some the other. A land's ruler is both.</li>
-  <li><strong>A weapon found in a land carries that land's element.</strong> Its card names it and says what it beats and what it is weak to. Weapons from the overworld have none.</li>
-  <li><strong>The right element does 30% more, the wrong one 30% less.</strong> The damage number is the element's colour, with an arrow up or down.</li>
-  <li><strong>A hard enough hit leaves its mark.</strong> Fire burns. Water chills: half speed. Wood roots: it cannot move. Metal sunders: it takes more damage. Earth staggers: it cannot act. The hit must be big beside the enemy's health, so strong enemies and guardians shrug most of them off.</li>
+  <li><strong>What an enemy is made of.</strong> Small coloured squares left of its name show it. In a land of two, every enemy is both, and leans hard toward one: the bigger square. A land's ruler is an even mix.</li>
+  <li><strong>A weapon's element is a number.</strong> A weapon found in a land has one for each of that land's elements, beside its damage. Its card shows it: <span class="ui">Fire 35 (best on METAL)</span>. Better parts give a bigger number, and no two weapons roll quite the same. A weapon from a land of two elements has two smaller numbers. Weapons from the overworld have none.</li>
+  <li><strong>Every enemy resists each element by some amount.</strong> A lot against the element its own beats, little against the element that beats it. Your number, less its resistance, is added to your hit: each point is 1% more. If its resistance is higher, nothing is added and nothing is lost. The damage number is the element's colour, with an arrow up when the enemy is weak to it and down when it resists.</li>
+  <li><strong>What gets through leaves its mark.</strong> Fire burns. Water chills: half speed. Wood roots: it cannot move. Metal sunders: it takes more damage. Earth staggers: it cannot act. Nothing through, no mark.</li>
   <li><strong>Fire Blast is fire.</strong></li>
-  <li><strong>Not built yet:</strong> elements on robes and boots, and what an enemy's element does to you.</li>
+  <li><strong>Not built yet:</strong> elements on robes and boots, what an enemy's element does to you, and a place to read an enemy's resistance numbers.</li>
 </ul>
 <figure>
   <span class="shot"><img src="img/elements.png" width="1280" height="720" alt="The test room: a golem with an orange glow, the words WEAK TO FIRE over it and an orange damage number with an arrow." loading="lazy"></span>
-  <figcaption>The test room's ELEMENTS scene. The fire dart melts the metal golem and has set it alight.</figcaption>
+  <figcaption>The test room's ELEMENTS scene. The fire dart has set the golem alight. The two squares by its name: mostly metal, a little water.</figcaption>
 </figure>
 
 <h3 id="practice">Practice <span class="tag">NEW</span></h3>
