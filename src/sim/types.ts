@@ -434,7 +434,7 @@ export type SimEvent =
   | { type: 'kill'; x: number; y: number; enemy: string }
   | { type: 'pickup'; kind: string; value: number; playerId: number }
   | { type: 'refineStart'; propId: number }
-  | { type: 'spin'; gearId: number; landings: ('locked' | 'down' | 'same' | 'up')[]; jackpot: boolean; free: boolean; broke: boolean; feature: boolean; playerId: number }
+  | { type: 'spin'; gearId: number; landings: ('locked' | 'down' | 'same' | 'up')[]; jackpot: boolean; free: boolean; broke: boolean; feature: boolean; all: boolean; landed: (number | null)[]; from: number[]; playerId: number }
   | { type: 'feed'; tier: number; playerId: number } // a spare weapon was fed to the slot machine
   | { type: 'refineEnd'; propId: number; breakthrough: boolean }
   | { type: 'counter'; x: number; y: number }

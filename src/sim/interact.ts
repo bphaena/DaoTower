@@ -303,7 +303,7 @@ export function doAction(w: World, p: Player, a: Action): void {
       const r = rollSpin(it, locked, rngOf(w), p);
       applySpin(it, r, p);
       if (r.jackpot) run.breakthroughs++;
-      w.events.push({ type: 'spin', gearId: it.id, landings: r.landings, jackpot: r.jackpot, free: r.free, broke: r.broke, feature: r.feature, playerId: p.id });
+      w.events.push({ type: 'spin', gearId: it.id, landings: r.landings, jackpot: r.jackpot, free: r.free, broke: r.broke, feature: r.feature, all: r.all, landed: r.landed, from: r.from, playerId: p.id });
       // saved at once in town, like every other paid action there (a closed tab must not undo a spin)
       if (w.floor.def.kind !== 'fight') w.events.push({ type: 'save' });
       return;

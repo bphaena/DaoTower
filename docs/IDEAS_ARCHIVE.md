@@ -717,3 +717,11 @@ Asked what a machine's heat should do when you walk away from it (A: stay exactl
 > A
 
 - (Fable's note. Built the same day: each machine's heat is kept for each player for the whole life, and saved. A new life starts cold.)
+
+## N62. The feature: how "one or all" is decided: "A is good for now" (2026-12-21)
+
+Asked how "one or all of the parts" should be decided in the feature (A: a special reel spins first and lands on ONE PART or ALL PARTS, all being rarer, then the tier reels spin for the part chosen or for all of them; B: every part always gets its own tier reel and a rare bonus symbol lifts all parts to the best tier that landed; C: something else), the owner:
+
+> A is good for now
+
+- (Fable's note. Built the same day as the True Fire's own screen. "For now": the owner may want it changed after playing.)

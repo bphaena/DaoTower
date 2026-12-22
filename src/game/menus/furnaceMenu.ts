@@ -30,7 +30,7 @@ export function drawFurnaceMenu(m: MenuHost, time: number, dt: number) {
     });
   };
   // a weapon in the furnace: the slot machine, the whole screen (robes and boots keep the furnace as it was)
-  if (which === 'weapon' && p.weapon) { drawMachine(m, p.weapon, time, dt); tabs(); return; }
+  if (which === 'weapon' && p.weapon) { if (!drawMachine(m, p.weapon, time, dt)) tabs(); return; } // (no tabs while the True Fire's own screen is up)
   tabs();
   if (which !== 'weapon') { drawArmorFurnace(m, prop, which === 'robe' ? p.robe : p.boots, which, time, dt); return; }
   const g = p.weapon;

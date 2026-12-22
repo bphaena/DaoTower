@@ -11,8 +11,10 @@
 // one. The heat is the player's, for each machine, and is kept for the whole life (owner, 2026-12-21: "A"). How
 // full the bar is depends on the weapon in the machine: a better weapon needs more heat. The warmer, the likelier
 // a pull wakes THE FEATURE (the furnace's is the True Fire), and at a full bar much likelier. Parts rise ONLY in
-// the feature: each spinning part lands on a tier and takes it if it is better than its own, so it can rise
-// several tiers at once and never falls. Then the machine is cold again.
+// the feature. First a reel says which spinning part it takes: one of them, or (more rarely) all (owner,
+// 2026-12-21: "a certain reel causes one or all of the parts to upgrade"; how: "A is good for now"). Then each
+// part taken lands on a tier and takes it if it is better than its own, so it can rise several tiers at once and
+// never falls. Then the machine is cold again.
 // A fed weapon also makes the machine LEAN toward its tier until the next feature: that tier is landed on more
 // often, which crowds better tiers out ("It ups the odds of red parts but not just generally better rolls").
 //
@@ -31,7 +33,10 @@ export interface SpinResult {
   rolls: Record<StatLine, number>; // the weapon's stat lines afterwards
   slots: (string | null)[]; // its inscriptions afterwards
   tiers: number[]; // each part's tier afterwards
-  feature: boolean; // this pull woke the feature: its spinning parts each landed on a tier
+  feature: boolean; // this pull woke the feature
+  all: boolean; // ...and it took every spinning part (else one of them)
+  landed: (number | null)[]; // ...the tier each part it took landed on (null: not taken). The part has it if it is better than its own
+  from: number[]; // each part's tier before the pull
   heat: number; // the machine's heat afterwards (cold again after the feature)
   jackpot: boolean; // every reel spun and every one came up better: a breakthrough
   free: boolean; // the weapon's first pull: nothing paid, nothing worn, nothing risked
@@ -114,7 +119,12 @@ export function rollSpin(g: Gear, locked: boolean[], rng: Rng, p?: Player): Spin
   // the pull warms the machine first, then the feature is rolled for (never on the pull that breaks the weapon)
   const warm = heatAfterPull(g, locked, p), lean = leanOf(p);
   const feature = !!p && !broke && spinning(g, locked) > 0 && rng.chance(featureChance(heatShare(g, warm)));
-  const tiers = parts.map((q) => q.rarity);
+  const from = parts.map((q) => q.rarity), tiers = [...from];
+  // which spinning parts the feature takes: all of them, or one
+  const free2 = parts.map((_, i) => i).filter((i) => !locked[i]);
+  const all = feature && free2.length > 1 && rng.chance(MACHINE.featureAll);
+  const one = feature && !all ? free2[Math.min(free2.length - 1, Math.floor(rng.next() * free2.length))] : -1;
+  const landed: (number | null)[] = parts.map(() => null);
   const landings: Landing[] = parts.map((q, i) => {
     if (locked[i]) return 'locked';
     // a spinning part's stat lines and inscriptions are rolled afresh
@@ -122,7 +132,7 @@ export function rollSpin(g: Gear, locked: boolean[], rng: Rng, p?: Player): Spin
     for (let s = 0; s < slots.length; s++) if (s % parts.length === i) slots[s] = rng.chance(GEAR_TUNING.traitChance) ? rng.pick(pool) : null;
     if (broke && rng.chance(dropChance(q))) { tiers[i] = q.rarity - 1; return 'down'; }
     // a regular pull is numbers only; in the feature the part lands on a tier and takes it if it is better
-    if (feature) { const t = landOn(rng, lean); if (t > q.rarity) { tiers[i] = t; return 'up'; } }
+    if (feature && (all || one === i)) { const t = landOn(rng, lean); landed[i] = t; if (t > q.rarity) { tiers[i] = t; return 'up'; } }
     return 'same';
   });
   const spun = landings.filter((l) => l !== 'locked');
@@ -133,7 +143,7 @@ export function rollSpin(g: Gear, locked: boolean[], rng: Rng, p?: Player): Spin
     for (let s = 0; s < slots.length; s++) if (slots[s] === null) slots[s] = g.slots[s] ?? rng.pick(pool);
     if (slots.length < GEAR_TUNING.maxSlots) slots.push(rng.pick(pool));
   }
-  return { landings, tiers, feature, heat: feature ? 0 : warm, rolls, slots, jackpot, free, wear, broke };
+  return { landings, tiers, feature, all, landed, from, heat: feature ? 0 : warm, rolls, slots, jackpot, free, wear, broke };
 }
 
 export function applySpin(g: Gear, r: SpinResult, p?: Player): void {

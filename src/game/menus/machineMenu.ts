@@ -20,7 +20,8 @@ import { H, W, rarCol, type MenuHost } from './host';
 // what the screen remembers between frames (the rules know nothing of it). It outlives a journey, so a new one empties it: resetMachine
 const locks: Record<number, boolean[]> = {}; // which reels are locked, for each weapon
 let pending: { gearId: number; t: number } | null = null; // a spin was asked for: no second pull until the rules answer (or 0.6 s pass)
-let fx: { gearId: number; t: number; landings: Landing[]; jackpot: boolean; free: boolean; broke: boolean; feature: boolean; told: number } | null = null; // the reels are turning
+let fx: { gearId: number; t: number; landings: Landing[]; jackpot: boolean; free: boolean; broke: boolean; feature: boolean; all: boolean; landed: (number | null)[]; from: number[]; told: number; over: boolean } | null = null; // the reels are turning
+let after: { gearId: number; rose: number; t: number } | null = null; // the True Fire has just been: the furnace says what it did
 let feeding = false; // the list of spare weapons to feed is open
 let sure = -1; // the spare clicked once: a second click feeds it (a fed weapon is gone for good)
 let shown = 0; // how full the heat bar is drawn (it glides to where the heat really is)
@@ -31,22 +32,26 @@ const mix = (a: number, b: number, k: number) => { const ch = (s: number) => Mat
 const heatColor = (k: number) => (k < 0.5 ? mix(0x3a7cff, 0xff8a2e, k * 2) : mix(0xff8a2e, 0xfff2c0, (k - 0.5) * 2));
 
 const FIRST_STOP = 1.3, STOP_GAP = 0.7, LINGER = 1.6;
+const WAKE = 1.0; // a pull that wakes the feature: the reels turn this long, then its own screen takes over
+const FATE_STOP = 1.9, TIER_FIRST = FATE_STOP + 1.3, TIER_GAP = 0.9; // on that screen: when the fate reel stops, then each tier reel
 const ROLL_SPEED = 16, SLOW = 0.6, SLOW_TILES = 3; // tiles a second at full roll; the last seconds, and the tiles rolled in them, slowing
 const locksOf = (g: Gear): boolean[] => { const n = partsOf(g).length; const l = (locks[g.id] ??= []); while (l.length < n) l.push(false); l.length = n; return l; };
 const busy = () => !!pending || !!fx;
 /** Forget everything: no reel locked, nothing turning (a new journey, or one continued). */
-export function resetMachine() { for (const id of Object.keys(locks)) delete locks[Number(id)]; pending = null; fx = null; feeding = false; sure = -1; shown = 0; }
+export function resetMachine() { for (const id of Object.keys(locks)) delete locks[Number(id)]; pending = null; fx = null; after = null; feeding = false; sure = -1; shown = 0; }
 /** The rules say a spin of the local player's happened (settled at once): start the reels turning. */
 export function machineSpun(ev: Extract<SimEvent, { type: 'spin' }>) {
-  fx = { gearId: ev.gearId, t: 0, landings: [...ev.landings], jackpot: ev.jackpot, free: ev.free, broke: ev.broke, feature: ev.feature, told: 0 };
+  fx = { gearId: ev.gearId, t: 0, landings: [...ev.landings], jackpot: ev.jackpot, free: ev.free, broke: ev.broke, feature: ev.feature, all: ev.all, landed: [...ev.landed], from: [...ev.from], told: 0, over: false };
+  after = null;
   pending = null;
 }
 /** What the screen remembers now, for the automated browser check (a copy: nothing can be changed through it). */
-export const machineState = () => ({ locks: JSON.parse(JSON.stringify(locks)) as Record<number, boolean[]>, busy: busy(), feeding, sure });
+export const machineState = () => ({ locks: JSON.parse(JSON.stringify(locks)) as Record<number, boolean[]>, busy: busy(), feeding, sure, fire: !!fx && fx.feature, fireOver: !!fx && fx.over });
 
 /** The number keys lock and free the reels; F pulls. (Returns what the rules must do, if anything.) */
 export function machineKey(m: MenuHost, n: number): Action | null {
   const g = m.me.weapon;
+  if (fx && fx.feature && fx.over) { if (n === 0) endFire(m); return null; } // F leaves the True Fire's screen
   if (!g || busy() || feeding) return null;
   const l = locksOf(g);
   if (n >= 1 && n <= l.length) { l[n - 1] = !l[n - 1]; playSound(m, 'menu'); return null; }
@@ -60,7 +65,8 @@ function pull(m: MenuHost, g: Gear): Action | null {
   return { type: 'spin', locked: [...l] };
 }
 
-export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number) {
+/** Draws the machine. True when the True Fire's own screen is up in its place. */
+export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boolean {
   const u = m.hud, p = m.me, parts = partsOf(g), l = locksOf(g);
   const kinds = PART_SLOTS[WEAPON_BASES[g.baseId].melee ? 'melee' : 'ranged'];
   const st = effectiveStats(g);
@@ -70,6 +76,9 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number) {
   // a spin that was asked for and has not happened (machineSpun ends the wait when it does): after a moment, it was refused
   if (pending) { pending.t += dt; if (pending.gearId !== g.id || pending.t > 0.6) pending = null; }
   if (fx && fx.gearId !== g.id) fx = null;
+  if (after) { after.t += dt; if (after.gearId !== g.id || after.t > 6) after = null; }
+  // the feature: the reels turn for a moment, then the True Fire's own screen takes over until it is done
+  if (fx && fx.feature && fx.t >= WAKE) { fx.t += dt; drawFire(m, g, time); return true; }
   const spun = fx ? fx.landings.map((x, i) => (x === 'locked' ? -1 : fx!.landings.slice(0, i).filter((y) => y !== 'locked').length)) : [];
   const stopAt = (i: number) => FIRST_STOP + STOP_GAP * spun[i];
   const lastStop = fx ? FIRST_STOP + STOP_GAP * (fx.landings.filter((x) => x !== 'locked').length - 1) : 0;
@@ -150,7 +159,7 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number) {
     const mine = g.slots.filter((_, s) => s % n === i);
     u.text(x + RW / 2, by + 46, !done ? '...' : mine.length ? mine.map((t) => (t ? TRAITS[t].name : 'empty slot')).join('  ·  ') : 'no inscription slot', 11, done && mine.some(Boolean) ? '#ffd23e' : '#8a7aa0', 0.5, 0.5);
     const risk = !l[i] && canSpin(g, p) && spinBreaks(g, l, p) && dropChance(q) > 0;
-    u.text(x + RW / 2, by + 63, !done ? '...' : risk ? `may drop a tier ${Math.round(dropChance(q) * 100)}%` : l[i] ? 'locked: the fire leaves it be' : `in the ${MACHINE.feature}: ${Math.round(riseChance(q, leanOf(p)) * 100)}% to rise`, 11, risk ? '#ff8a8a' : '#c8b8e0', 0.5, 0.5);
+    u.text(x + RW / 2, by + 63, !done ? '...' : risk ? `may drop a tier ${Math.round(dropChance(q) * 100)}%` : l[i] ? 'locked: the fire leaves it be' : `if the fire takes it: ${Math.round(riseChance(q, leanOf(p)) * 100)}% to rise`, 11, risk ? '#ff8a8a' : '#c8b8e0', 0.5, 0.5);
     // locked: chained shut
     if (l[i]) {
       u.rect(x, RY, RW, TH * 3, 0x05030a, 0.55);
@@ -201,7 +210,7 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number) {
   u.text(RX, RY + 144, `${p.spares.length} spare${p.spares.length === 1 ? '' : 's'}`, 10, p.spares.length ? '#ffffff' : '#8a7aa0', 0.5, 0.5);
   if (jack) u.text(640, CY + 44, 'BREAKTHROUGH!   EVERY PART ROSE AT ONCE', 26, ['#ffd23e', '#ffffff', '#ff7a2e'][Math.floor(time / 80) % 3], 0.5, 0.5);
   else if (fire && !allDone) u.text(640, CY + 44, `THE ${MACHINE.feature.toUpperCase()} WAKES!`, 26, css(FIRE[Math.floor(time / 90) % 3]), 0.5, 0.5);
-  else if (fire) { const rose = fx!.landings.filter((x) => x === 'up').length; u.text(640, CY + 44, rose ? `THE ${MACHINE.feature.toUpperCase()} WOKE:   ${rose} part${rose > 1 ? 's' : ''} rose.   The furnace is cold again.` : `The ${MACHINE.feature} woke, and passed every part by.   The furnace is cold again.`, 17, '#ffb060', 0.5, 0.5); }
+  else if (after) u.text(640, CY + 44, after.rose ? `The ${MACHINE.feature} woke:   ${after.rose} part${after.rose > 1 ? 's' : ''} rose.   The furnace is cold again.` : `The ${MACHINE.feature} woke, and nothing rose.   The furnace is cold again.`, 17, '#ffb060', 0.5, 0.5);
   else if (fx && allDone && fx.broke) u.text(640, CY + 44, 'IT BROKE!   The blacksmith must mend it before it is pulled again.', 20, '#ff5a5a', 0.5, 0.5);
   else if (fx && allDone && fx.free) u.text(640, CY + 44, 'That pull was free. From here a pull costs gems and durability.', 16, '#9af0a0', 0.5, 0.5);
   else u.text(640, CY + 44, fx && !allDone ? 'the reels turn...' : 'Each part of your weapon is a reel. Lock the ones you want to keep, then spin the rest for new numbers.', fx && !allDone ? 18 : 14, '#f0d8a0', 0.5, 0.5);
@@ -252,4 +261,122 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number) {
     if (fed >= 0) { if (sure === fed) { m.actions.push({ type: 'feed', spare: fed }); sure = -1; } else { sure = fed; playSound(m, 'menu'); } }
     if (u.button(570, PY + PH - 44, 140, 32, 'BACK', true, 0xc8c8d0)) { feeding = false; sure = -1; playSound(m, 'menu'); }
   }
+  return false;
 }
+
+/** Leave the True Fire's screen: back to the furnace, which says what the fire did. */
+function endFire(m: MenuHost) {
+  if (!fx) return;
+  after = { gearId: fx.gearId, rose: fx.landings.filter((x) => x === 'up').length, t: 0 };
+  fx = null; shown = 0;
+  playSound(m, 'menu');
+}
+
+type Roll = { left: number; fast: boolean; on: boolean };
+/** A reel coming to rest: how many tiles are still to roll by, `until` seconds before it stops. */
+function rolling(until: number): Roll {
+  if (until <= 0) return { left: 0, fast: false, on: false };
+  if (until > SLOW) return { left: SLOW_TILES + (until - SLOW) * ROLL_SPEED, fast: true, on: true };
+  const k = 1 - until / SLOW, back = 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2);
+  return { left: SLOW_TILES * (1 - back), fast: false, on: true };
+}
+
+/** One reel window, three tiles high: a strip rolling downward. Tile 0 comes to rest in the middle. */
+function strip(m: MenuHost, x: number, y: number, w: number, th: number, roll: Roll, time: number, tile: (k: number) => { text: string; color: number }, size = 20) {
+  const u = m.hud, top = y, bottom = y + th * 3;
+  u.rect(x, y, w, th * 3, 0x05030a);
+  for (let k = Math.ceil(roll.left - 2); k <= Math.floor(roll.left + 2); k++) {
+    const ty = y + th + (k - roll.left) * th, y1 = Math.max(top, ty + 5), y2 = Math.min(bottom, ty + th - 5), whole = ty + 5 >= top && ty + th - 5 <= bottom;
+    if (y2 <= y1) continue;
+    const s = tile(k), mid = k === 0 && !roll.on;
+    u.rect(x + 8, y1, w - 16, y2 - y1, s.color, mid ? 0.9 : roll.on ? 0.6 : 0.16);
+    if (whole) u.frame(x + 8, ty + 5, w - 16, th - 10, s.color, 2, mid ? 1 : 0.5);
+    // (words are always drawn over shapes, so a tile half out of the window has none; rolling fast they are a blur)
+    if (whole && !roll.fast) u.text(x + w / 2, ty + th / 2, s.text, mid ? size : size - 6, '#ffffff', 0.5, 0.5, mid || roll.on ? 1 : 0.5);
+  }
+  if (roll.fast) for (let b = 0; b < 3; b++) u.rect(x + 8, y + ((time / 3 + b * 47) % (th * 3 - 6)), w - 16, 3, 0xffffff, 0.12);
+  u.rect(x - 6, y + th - 1, w + 12, 3, 0xffd23e, 0.8); u.rect(x - 6, y + th * 2 - 2, w + 12, 3, 0xffd23e, 0.8);
+}
+
+/** THE TRUE FIRE, the furnace's feature, on a screen of its own (owner, 2026-12-20: "a more traditional slot machine
+ *  screen where a certain reel causes one or all of the parts to upgrade"; how one or all is decided, 2026-12-21:
+ *  "A is good for now"). The rules settled it at the pull (src/sim/machine.ts): this shows it. First the fate reel:
+ *  which part the fire takes, or all of them. Then a tier reel for each part taken: the part has the tier it lands
+ *  on if that is better than its own. It stays until you go back to the furnace. */
+function drawFire(m: MenuHost, g: Gear, time: number) {
+  const u = m.hud, f = fx!, t = f.t - WAKE, parts = partsOf(g), n = parts.length;
+  const kinds = PART_SLOTS[WEAPON_BASES[g.baseId].melee ? 'melee' : 'ranged'];
+  const names = parts.map((q) => (kinds.find((k) => k.slot === q.slot)?.name ?? q.slot).toUpperCase());
+  const taken = parts.map((_, i) => f.landed[i] !== null && f.landed[i] !== undefined);
+  const order = taken.map((x, i) => (x ? i : -1)).filter((i) => i >= 0);
+  const tierStop = (i: number) => TIER_FIRST + TIER_GAP * order.indexOf(i);
+  const end = TIER_FIRST + TIER_GAP * Math.max(0, order.length - 1);
+  const fated = t >= FATE_STOP, rose = f.landings.filter((x) => x === 'up').length;
+  const flick = FIRE[Math.floor(time / 90) % 3];
+
+  // a sound as each reel stops: the fate reel, then each tier reel
+  const stops = (fated ? 1 : 0) + order.filter((i) => t >= tierStop(i)).length;
+  if (stops > f.told) {
+    if (f.told === 0) { playSound(m, f.all ? 'levelUp' : 'menu'); if (f.all) m.cameras.main.flash(300, 255, 210, 62); }
+    if (stops >= 2) playSound(m, f.landings[order[stops - 2]] === 'up' ? 'levelUp' : 'menu');
+    f.told = stops;
+    if (stops === order.length + 1 && f.jackpot) { playSound(m, 'ascend'); m.cameras.main.flash(500, 255, 210, 62); }
+  }
+
+  // ---- the hall of fire
+  u.rect(0, 0, W, H, 0x0c0204, 0.98);
+  for (let c = 0; c < W / 20; c++) {
+    const h = 46 + 26 * Math.sin(time / 170 + c * 1.7) + 16 * Math.sin(time / 90 + c * 0.63);
+    u.rect(c * 20, H - h, 20, h, 0xc8281a, 0.55); u.rect(c * 20 + 3, H - h * 0.66, 14, h * 0.66, 0xff8a2e, 0.6); u.rect(c * 20 + 6, H - h * 0.34, 8, h * 0.34, 0xffd23e, 0.7);
+  }
+  u.text(640, 40, `THE ${MACHINE.feature.toUpperCase()}`, 40, css(flick), 0.5, 0.5);
+  u.text(640, 82, !fated ? 'Which part does the fire take?' : f.all ? 'THE FIRE TAKES THEM ALL!' : `The fire takes the ${names[order[0]] ?? 'part'}.`, fated && f.all ? 22 : 16, fated ? '#ffd23e' : '#f0d8a0', 0.5, 0.5);
+
+  // ---- the fate reel: each part's name, and ALL
+  const ALL = { text: n === 3 ? 'ALL THREE' : 'ALL', color: 0xffd23e };
+  const symbols = [...names.map((text) => ({ text, color: 0xb0561e })), ALL];
+  const at = f.all || order[0] === undefined ? symbols.length - 1 : order[0]; // where on the strip it lands
+  const FW = 340, FTH = 46, FX = 640 - FW / 2, FY = 104;
+  strip(m, FX, FY, FW, FTH, rolling(FATE_STOP - t), time, (k) => symbols[(((at + k) % symbols.length) + symbols.length) % symbols.length]);
+  u.frame(FX, FY, FW, FTH * 3, fated ? (f.all ? 0xffd23e : 0xff8a2e) : flick, 3);
+
+  // ---- a tier reel for each part
+  const RW = Math.min(250, Math.floor((900 - (n - 1) * 30) / n)), GAP = 30, x0 = 640 - (n * RW + (n - 1) * GAP) / 2, RY = 300, TH = 58;
+  const start = FATE_STOP + 0.5; // the tier reels begin to turn a moment after the fate reel stops
+  parts.forEach((q, i) => {
+    const x = x0 + i * (RW + GAP), was = f.from[i] ?? q.rarity, got = f.landed[i] ?? was, mine = fated && taken[i];
+    u.text(x + RW / 2, RY - 22, names[i], 18, mine ? '#ffffff' : '#8a7aa0', 0.5, 0.5);
+    if (!mine) {
+      // not taken (or not known yet): what it is, waiting
+      u.rect(x, RY, RW, TH * 3, 0x05030a);
+      u.rect(x + 8, RY + TH + 5, RW - 16, TH - 10, rarCol(was), fated ? 0.2 : 0.6);
+      u.frame(x + 8, RY + TH + 5, RW - 16, TH - 10, rarCol(was), 2, fated ? 0.4 : 0.9);
+      u.text(x + RW / 2, RY + TH * 1.5, RARITIES[was].name.toUpperCase(), 18, '#ffffff', 0.5, 0.5, fated ? 0.45 : 1);
+      u.frame(x, RY, RW, TH * 3, fated ? 0x3a3a44 : rarCol(was), 3);
+      u.text(x + RW / 2, RY + TH * 3 + 22, !fated ? 'waiting for the fire' : f.landings[i] === 'locked' ? 'locked: the fire leaves it be' : 'the fire passes it by', 13, '#8a7aa0', 0.5, 0.5);
+      return;
+    }
+    const stopped = t >= tierStop(i), up = f.landings[i] === 'up';
+    const roll: Roll = t < start ? { left: 0, fast: false, on: false } : rolling(tierStop(i) - t);
+    // before it turns it shows what the part is; turning and stopped, tile 0 is what it lands on
+    const land = t < start ? was : got;
+    strip(m, x, RY, RW, TH, roll, time, (k) => { const any = (((k * 7 + i * 3) % RARITIES.length) + RARITIES.length) % RARITIES.length; const tier = k === 0 ? land : any === land ? (any + 3) % RARITIES.length : any; return { text: RARITIES[tier].name.toUpperCase(), color: rarCol(tier) }; });
+    u.frame(x, RY, RW, TH * 3, stopped ? (up ? 0xffd23e : 0x8a8a9a) : flick, 3);
+    const line = !stopped ? `it is ${RARITIES[was].name}`
+      : up ? `▲  ${RARITIES[was].name}  to  ${RARITIES[got].name}!`
+      : got === was ? `${RARITIES[got].name}: what it already is`
+      : `${RARITIES[got].name}: no better than its ${RARITIES[was].name}`;
+    u.text(x + RW / 2, RY + TH * 3 + 22, line, stopped && up ? 18 : 13, stopped && up ? '#ffd23e' : '#c8b8e0', 0.5, 0.5);
+    if (stopped && up) { const pop = Math.max(0, 1 - (t - tierStop(i)) * 2); if (pop > 0) u.rect(x, RY, RW, TH * 3, 0xffd23e, 0.35 * pop); }
+  });
+
+  // ---- what the fire did, and the way back
+  if (t >= end + 0.6) {
+    f.over = true;
+    const said = f.jackpot ? 'BREAKTHROUGH!   EVERY PART ROSE AT ONCE' : rose ? `${rose} part${rose > 1 ? 's' : ''} rose.` : 'Nothing rose this time.';
+    u.text(640, 538, said, f.jackpot ? 26 : 20, f.jackpot ? css(flick) : rose ? '#ffd23e' : '#c8b8e0', 0.5, 0.5);
+    u.text(640, 564, 'The furnace is cold again.', 12, '#c8b8e0', 0.5, 0.5);
+    if (u.button(520, 582, 240, 40, '[F]  BACK TO THE FURNACE', true, 0xffd23e)) endFire(m);
+  }
+}
+

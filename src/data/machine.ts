@@ -32,7 +32,8 @@ export interface MachineDef {
   featureCold: number; // the chance of it on a pull with a cold bar...
   featureWarm: number; // ...rising to this just under a full bar...
   featureFull: number; // ...and this at a full bar ("a much higher chance")
-  featureTiers: number[]; // what a spinning part lands on in the feature: the weight of each tier, grey first. It takes the tier if it is better than its own
+  featureAll: number; // in the feature a first reel says which spinning part it takes: this is the chance of ALL of them (owner, 2026-12-21: "A is good for now")
+  featureTiers: number[]; // what a part taken by the feature lands on: the weight of each tier, grey first. It takes the tier if it is better than its own
   leanMult: number; // the tier the machine leans toward weighs this many times more (so better tiers are crowded out)
   // the pull that takes the weapon to 0 durability breaks it: each spinning part may drop one tier
   drop: number; // the chance, up to gold
@@ -49,6 +50,7 @@ export const MACHINES = {
     feedHeat: 0.2, feedHeatPerTier: 0.15, // grey 0.2, red 0.65, gold 0.8
     feature: 'True Fire',
     featureCold: 0.02, featureWarm: 0.15, featureFull: 0.6,
+    featureAll: 0.25,
     featureTiers: [10, 22, 26, 20, 13, 5, 2, 0.6], // a grey part rises 9 times in 10; a gold part about 1 in 13 ("anything above being rare")
     leanMult: 4,
     drop: 0.25, dropAboveGold: 0.5,

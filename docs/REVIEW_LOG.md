@@ -828,3 +828,21 @@ Read every change to the game's code and to the browser check from `9c92eb2` to 
 - A fed weapon's inscriptions, bond and breakthroughs count for nothing: only its tier. Elements will join the leaning when they exist.
 - While the fire's reels turn, the weapon's picture at the bottom left already has its new colour.
 - Heat belongs to the player, not the machine in the world, so two players at one furnace each have their own. Not tested with two players.
+
+## The machine's second version, step 4: the True Fire's own screen (2026-12-21, Fable)
+
+**Why:** step 4 of `docs/HANDOFF_TASKS.md` Part 3. The owner, 2026-12-20: "when a feature triggers we see a more traditional slot machine screen where a certain reel causes one or all of the parts to upgrade". Asked how "one or all" is decided, the owner chose a special reel that lands on one part or on all: "A is good for now".
+
+**What changed:**
+- `src/sim/machine.ts`: when the feature wakes, `rollSpin` first decides what it takes: every spinning part (`MACHINE.featureAll`, 1 in 4, and only when more than one reel spins) or one of them. Only a part taken lands on a tier. `SpinResult` and the `spin` event gained `all`, `landed` (the tier each part taken landed on, null when not taken) and `from` (each part's tier before the pull), so the screen can show a part as it was.
+- `src/game/menus/machineMenu.ts`: on a pull that wakes the fire, the furnace's reels turn for a second (`WAKE`) and then `drawFire` draws in the machine's place: the fate reel, a tier reel for each part taken, each part's line (rose, no better, passed by, locked), what the fire did, and a button (or F) back to the furnace, which then says what happened (`after`). `strip` and `rolling` draw a reel and bring it to rest. `drawMachine` returns true while the fire's screen is up, and `furnaceMenu.ts` then leaves the WEAPON / ROBE / BOOTS tabs out.
+- The words under a furnace reel now read "if the fire takes it: N% to rise".
+
+**Checked:** the rule tests, changed and added to (the fire takes exactly one spinning part or all of them, all about 1 time in 4, never a locked one; a part not taken is as it was; with one reel spinning it takes that one; a breakthrough needs all). All 215 tests, the build, and the whole browser check twice (world seeds 387087123 and, on the final code, 938746123), before the push. (The 215 tests ran before the last change, which only altered which tier a tile beside the landed one shows on the fire's screen; the build and the whole browser check ran after it.) The browser check pulls at a full bar until the fire wakes, watches its screen to the end, and presses F to go back. Pictures looked at: `machine-true-fire`, `fire-fate`, `fire-tiers`, `fire-over`, `machine-after-fire`.
+
+**Not checked, or left for later:**
+- Nobody has played it, and the owner said "for now". How long each reel turns, and 1 in 4 for all, are first guesses.
+- The pictures taken so far show the fire taking one part. The screen with all three reels turning, and a breakthrough on it, have been drawn by the same code but not looked at in a picture.
+- The fire's screen stays until you leave it. If you close the furnace with E while it is up, it is still there when you open the furnace again with that weapon.
+- The tiles beside the one a tier reel lands on are chosen only to look like a strip: they say nothing about how close the part came.
+- Sounds are the game's existing ones. The fire has none of its own yet.

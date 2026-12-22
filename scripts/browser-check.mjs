@@ -220,7 +220,16 @@ try {
     if (i === 0) { await sleep(300); await shot('machine-hot'); }
     await key('f', 500);
     woke = await world((w) => w.players[0].heat.furnace === 0);
-    if (woke) { await shot('machine-true-fire'); await sleep(2000); await shot('machine-true-fire-landed'); await sleep(2400); }
+    if (woke) {
+      // the reels turn for a moment, then the True Fire's own screen: the fate reel (one part or all), a tier reel for each part taken, and the way back
+      await shot('machine-true-fire'); await sleep(1200); await shot('fire-fate'); await sleep(1700); await shot('fire-tiers'); await sleep(3600);
+      check(await page.evaluate('(() => { const m = window.__dst.machine(); return m.fire && m.fireOver; })()'), "The True Fire's screen should have played to its end");
+      await shot('fire-over');
+      await key('f', 400);
+      check(await page.evaluate('(() => { const m = window.__dst.machine(); return !m.fire && !m.busy; })()'), "F should leave the True Fire's screen for the furnace");
+      check(await world((w) => w.run.refines > 0 && !!w.players[0].menu), 'The furnace should still be open after the True Fire');
+      await shot('machine-after-fire');
+    }
     else await sleep(4200);
   }
   check(woke, 'Nine pulls at a full bar should wake the True Fire at least once');
