@@ -893,3 +893,11 @@ Handed over late on 2026-12-21; its own first line dates it 2026-12-22. The whol
 - (Fable's note, the claims checked against the project the same night. **All hold.** The table of elements is in `docs/DECISIONS.md` ("Parts loot, question 4"), where it was Claude's first guess: the owner now confirms it. The rule that an effect only triggers above the target's resistance is there too ("Parts loot, question 5"). The other session changed nothing: the project was clean and level with GitHub. The balance report of 2026-12-20 is not in the project. Nothing built from this brief yet.)
 - (Fable's note, what the brief replaces. Of the order in N57, item 1's remaining work, step 6 of the machine's second version "elements on parts and in preferences" and "like 10 different machines", is replaced: elements come with the brief's step 2, and the other machines are parked. Items 2 and 3 of N57, the overworld, start when the three steps are playable.)
 - (Fable's note, not resolved, to ask when the overworld starts: the overworld described here has two kingdoms. The brief's contradiction C8 last stood at one city with a castle and a few villages, with the bigger one in #6.)
+
+## N68. Past max strain: push beyond, faint, then pay in health (2026-12-21)
+
+Asked what happens when strain passes tolerance (A a wall: nothing more happens until strain falls; B a price: everything slower and weaker while over; C something else), the owner:
+
+> When you reach max strain you can PUSH BEYOND by passing a quick QTE, this happens twice then you faint which means you go still and lose controls for 2 seconds, and then if you keep going it takes half your remaining health and stuns you for 2 seconds again. And that keeps happening until you have 1 hp left.
+
+- (Fable's note. Not built. The reading: at max strain an action needs a quick timed press, and passing it lets the action through; that works twice; the next time you faint, still and without control for 2 seconds; every time after that costs half the health you have left and another 2 seconds stunned, and it never takes you below 1 health. What the owner did not say, filled in as first guesses for them to change, in `docs/DECISIONS.md`: what the timed press looks like, what a missed one does, and when the count starts again.)
