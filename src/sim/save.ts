@@ -8,6 +8,7 @@
 import { ARMOR_BASES, ARTS, ROBE_STATS } from '../data/armor';
 import { DIFFICULTIES, SAVE, type DifficultyId } from '../data/balance';
 import { SEGMENTS } from '../data/floors';
+import { MACHINES } from '../data/machine';
 import { RARITY_MAX } from '../data/rarities';
 import { STAT_LINES, TRAITS, WEAPON_BASES } from '../data/weapons';
 import { isArmor, refreshMaxHp } from './gear';
@@ -27,6 +28,7 @@ export interface SavedPlayer {
   belt: (string | null)[];
   blood: Record<string, number[]>; blood2: Record<string, number[]>; form: string | null;
   prof?: Record<string, number>;
+  machines?: string[];
 }
 export interface SavedRun {
   run: Run;
@@ -60,7 +62,7 @@ export function toSave(w: World): SaveData {
       loc: w.loc,
       players: w.players.map((p) => ({
         weapon: p.weapon, offhand: p.offhand, robe: p.robe, boots: p.boots, look: p.look, boon: p.boon,
-        hp: p.dead ? p.maxHp : p.hp, maxHp: p.maxHp, gems: p.gems, level: p.level, xp: p.xp, kills: p.kills, pack: p.pack, belt: p.belt, blood: p.blood, blood2: p.blood2, form: p.form, prof: p.prof,
+        hp: p.dead ? p.maxHp : p.hp, maxHp: p.maxHp, gems: p.gems, level: p.level, xp: p.xp, kills: p.kills, pack: p.pack, belt: p.belt, blood: p.blood, blood2: p.blood2, form: p.form, prof: p.prof, machines: p.machines,
       })),
       drops: w.pickups.filter((k) => k.keep && (k.gear || k.armor || k.pack) && !k.dead).map((k) => (k.pack ? { x: k.x, y: k.y, pack: k.pack } : { x: k.x, y: k.y, item: (k.armor ?? k.gear)! })),
       nextId: w.nextId,
@@ -214,6 +216,8 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
     // practice: only whole numbers for kinds of weapon that exist
     p.prof = {};
     if (sp.prof && typeof sp.prof === 'object') for (const [id, xp] of Object.entries(sp.prof)) if (WEAPON_BASES[id] && typeof xp === 'number' && Number.isFinite(xp) && xp > 0) p.prof[id] = Math.floor(xp);
+    // the machines already pulled at in this life: only ones that exist (a save from before has none, so each gives its free pull)
+    p.machines = Array.isArray(sp.machines) ? [...new Set(sp.machines.filter((id) => typeof id === 'string' && id in MACHINES))] : [];
     p.skillCd = 0; p.flurryT = 0;
     refreshMaxHp(p);
     p.hp = Math.max(1, Math.min(p.maxHp, sp.hp));

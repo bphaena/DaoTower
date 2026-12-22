@@ -101,6 +101,7 @@ export interface Player {
   fireCd: number;
   kickCd: number;
   prof: Record<string, number>; // proficiency: practice with each kind of weapon (src/data/mastery.ts)
+  machines: string[]; // the slot machines pulled at in this life (the first pull at each is free: src/sim/machine.ts)
   skillCd: number; flurryT: number; // the weapon skill's rest; daggers cutting for free
   fireHeld: boolean; swingBuf: number; rootT: number; // melee: was the button down last step; a press waiting to swing; held still by a swing
   stamina: number; staminaT: number; winded: boolean; // daggers: 0 to 1; the wait before it comes back; swung until it ran out

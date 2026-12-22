@@ -13,7 +13,7 @@ export interface MachineDef {
   name: string;
   costPerReel: number; // gems: this much of the furnace's old price for a weapon of that part's rarity, for each spinning reel
   wearPerReel: number; // durability each spinning reel costs
-  firstFree: boolean; // a weapon's first pull costs nothing, wears nothing and risks nothing
+  firstFree: boolean; // a weapon's first pull, and your first pull at this machine in a life, cost nothing, wear nothing and risk nothing (owner: "C both")
   // good fortune: a spinning part can come up one tier better. (Until the heat bar and the feature screen are
   // built, this is how a part rises. They will take its place.)
   up: number; // the chance, for a grey part...

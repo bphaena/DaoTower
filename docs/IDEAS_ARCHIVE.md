@@ -693,3 +693,11 @@ And further down the same message:
 > Maybe we can add some kind of stardew like system with the "you have to complete books with 1 of each item" type quests. Like maybe that's how you open the path to ascension?
 
 - (Fable's notes, a "Maybe", nothing built. A collection to fill, one of each thing, with something opened when a book is complete; perhaps the path of ascension (N41). It would give gathered and crafted things a use that pulls you across every land, which answers part of N39 ("They don't seem to do anything I need right now"). It must be this game's own form of the idea.)
+
+## N59. The first roll: "C both" (2026-12-21)
+
+Asked which was meant by "the first roll should always be free" (A each weapon's first pull ever, B the first pull at each machine you find, C both), the owner:
+
+> C both is good.
+
+- (Fable's note. Built the same day: a pull is free and safe when the weapon has never been pulled, or when you have not yet pulled at that machine in this life. One free pull uses up both. "At each machine" is counted for each kind of machine, once in a life; when there are several machines of one kind standing in different places, whether each of them gives its own free pull is still to ask.)

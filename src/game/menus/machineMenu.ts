@@ -5,6 +5,7 @@
 // It is this game's own machine: every picture here is drawn from the game's own shapes and colours.
 
 import { playSound } from '../../assets/loader';
+import { MACHINE } from '../../data/machine';
 import { RARITIES } from '../../data/rarities';
 import { PART_SLOTS, TRAITS, WEAPON_BASES, type StatLine } from '../../data/weapons';
 import { effectiveStats, gearName, partsOf } from '../../sim/gear';
@@ -44,7 +45,7 @@ export function machineKey(m: MenuHost, n: number): Action | null {
 
 function pull(m: MenuHost, g: Gear): Action | null {
   const l = locksOf(g);
-  if (l.every(Boolean) || !canSpin(g) || m.me.gems < spinCost(g, l)) { playSound(m, 'deny'); return null; }
+  if (l.every(Boolean) || !canSpin(g, m.me) || m.me.gems < spinCost(g, l, m.me)) { playSound(m, 'deny'); return null; }
   pending = { gearId: g.id, t: 0 };
   return { type: 'spin', locked: [...l] };
 }
@@ -135,7 +136,7 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number) {
     (kind?.lines ?? []).forEach((line, k) => u.text(x + RW / 2, by + 8 + k * 17, done ? `${labels[line]}  ${values[line]}` : `${labels[line]}  ...`, 13, '#ffffff', 0.5, 0.5));
     const mine = g.slots.filter((_, s) => s % n === i);
     u.text(x + RW / 2, by + 46, !done ? '...' : mine.length ? mine.map((t) => (t ? TRAITS[t].name : 'empty slot')).join('  ·  ') : 'no inscription slot', 11, done && mine.some(Boolean) ? '#ffd23e' : '#8a7aa0', 0.5, 0.5);
-    const risk = !l[i] && canSpin(g) && spinBreaks(g, l) && dropChance(q) > 0;
+    const risk = !l[i] && canSpin(g, p) && spinBreaks(g, l, p) && dropChance(q) > 0;
     u.text(x + RW / 2, by + 63, `good fortune ${Math.round(upChance(q) * 100)}%${risk ? `   ·   may drop a tier ${Math.round(dropChance(q) * 100)}%` : ''}`, 11, risk ? '#ff8a8a' : '#c8b8e0', 0.5, 0.5);
     // locked: chained shut
     if (l[i]) {
@@ -161,8 +162,9 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number) {
   else u.text(640, CY + 44, fx && !allDone ? 'the reels turn...' : 'Each part of your weapon is a reel. Lock the ones you want to keep, then spin the rest for new numbers.', fx && !allDone ? 18 : 14, '#f0d8a0', 0.5, 0.5);
 
   // ---- below the cabinet: the weapon, the pull, your gems
-  const by = CY + CH + 14, cost = spinCost(g, l), none = l.every(Boolean), poor = p.gems < cost;
-  const free = freeSpin(g), broken = !canSpin(g), wear = spinWear(g, l), breaks = spinBreaks(g, l);
+  const by = CY + CH + 14, cost = spinCost(g, l, p), none = l.every(Boolean), poor = p.gems < cost;
+  const free = freeSpin(g, p), broken = !canSpin(g, p), wear = spinWear(g, l, p), breaks = spinBreaks(g, l, p);
+  const newHere = !p.machines.includes(MACHINE.id);
   const look = m.gearLook(g);
   u.image(190, by + 40, look.key, 5, look.tint);
   u.text(240, by + 12, allDone ? gearName(g) : '...', 20, allDone ? css(rarCol(g.rarity)) : '#c8b8e0');
@@ -174,7 +176,7 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number) {
   const bad = !none && (broken || poor || breaks);
   const hint = none ? 'free a reel to spin it'
     : broken ? 'the blacksmith must mend it before another pull'
-    : free ? 'first pull: free, no wear, no risk'
+    : free ? (newHere ? 'first pull at this machine: free, no risk' : "this weapon's first pull: free, no risk")
     : poor ? 'not enough gems'
     : breaks ? 'this pull BREAKS it: parts may drop a tier'
     : `this pull wears it by ${wear} durability`;

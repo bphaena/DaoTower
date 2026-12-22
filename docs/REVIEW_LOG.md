@@ -775,3 +775,13 @@ Read every change to the game's code and to the browser check from `9c92eb2` to 
 - The reels still show tiers (one better above, one worse below) although a plain pull now changes numbers, not tiers. That is left until the feature screen (step 4) decides what the reels show.
 - Robes and boots keep the old furnace screen, where refining with nothing sealed still mends.
 - Whether "the first roll" means each weapon's first pull or each machine's is asked of the owner; changing it is a few lines in `freeSpin`.
+
+## The first pull at each machine is free too (2026-12-21, Fable)
+
+**Why:** asked whether "the first roll" meant each weapon's first pull or the first pull at each machine, the owner said "C both is good."
+
+**What changed:** `Player.machines`, the ids of the machines pulled at in this life (saved; a save without it reads as none). `freeSpin`, `canSpin`, `spinCost`, `spinWear`, `spinBreaks` and `rollSpin` in `src/sim/machine.ts` take the player who is pulling; `applySpin` marks the machine as used. A pull is free when the weapon was never pulled or the machine is new to you; one free pull uses up both. The line under the button says which kind of free pull it is.
+
+**Checked:** the rule tests (a new test: free at a machine new to you with a weapon pulled before and one pull from breaking, once only, saved, and gone in a new life), the build and the whole browser check, before the push.
+
+**Not checked, or left for later:** there is one machine, so "each machine" has only been seen with the furnace. When machines of one kind stand in several places, whether each gives its own free pull is a question for the owner.

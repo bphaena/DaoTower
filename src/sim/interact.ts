@@ -260,13 +260,13 @@ export function doAction(w: World, p: Player, a: Action): void {
       const it = inFurnace(p);
       if (menu !== 'furnace' || !it || isArmor(it) || (prop.refineT ?? 0) > 0) return;
       const locked = ensureParts(it).map((_, i) => !!a.locked[i]);
-      if (locked.every(Boolean) || !canSpin(it)) return deny(); // (a broken weapon is mended before it is pulled again)
-      const cost = spinCost(it, locked);
+      if (locked.every(Boolean) || !canSpin(it, p)) return deny(); // (a broken weapon is mended before it is pulled again)
+      const cost = spinCost(it, locked, p);
       if (p.gems < cost) return deny();
       p.gems -= cost;
       run.refines++;
-      const r = rollSpin(it, locked, rngOf(w));
-      applySpin(it, r);
+      const r = rollSpin(it, locked, rngOf(w), p);
+      applySpin(it, r, p);
       if (r.jackpot) run.breakthroughs++;
       w.events.push({ type: 'spin', gearId: it.id, landings: r.landings, jackpot: r.jackpot, free: r.free, broke: r.broke, playerId: p.id });
       // saved at once in town, like every other paid action there (a closed tab must not undo a spin)

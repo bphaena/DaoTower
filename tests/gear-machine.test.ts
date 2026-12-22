@@ -437,7 +437,7 @@ describe('the slot machine\'s rules, second version: lock reels, spin the rest f
     expect(canSpin(h)).toBe(false);
     // at the furnace a broken weapon is refused, and costs nothing; mended, it spins again
     const w = createWorld(3, 'normal'), p = w.players[0];
-    p.weapon = h; p.gems = 100000;
+    p.weapon = h; p.gems = 100000; p.machines = ['furnace'];
     open(w, 'furnace'); w.events.length = 0;
     act(w, { type: 'spin', locked: [false, false, false] });
     expect(w.events.some((e) => e.type === 'spin')).toBe(false);
@@ -474,6 +474,33 @@ describe('the slot machine\'s rules, second version: lock reels, spin the rest f
     expect(canSpin(b)).toBe(true);
   });
 
+  it('your first pull at a machine you have not used in this life is free too, even with a weapon pulled before (owner, 2026-12-21: "C both")', () => {
+    const w = createWorld(3, 'normal'), p = w.players[0], all = [false, false, false];
+    const g = mixed(); g.durability = 3; // pulled before, and one pull from breaking
+    expect(p.machines).toEqual([]);
+    expect(freeSpin(g)).toBe(false); // the weapon alone earns nothing
+    expect(freeSpin(g, p)).toBe(true); // the machine is new to you
+    expect(spinCost(g, all, p)).toBe(0); expect(spinWear(g, all, p)).toBe(0); expect(spinBreaks(g, all, p)).toBe(false);
+    p.weapon = g; p.gems = 0;
+    open(w, 'furnace'); w.events.length = 0;
+    act(w, { type: 'spin', locked: all });
+    expect(w.events.some((e) => e.type === 'spin' && e.free && !e.broke)).toBe(true);
+    expect(g.durability).toBe(3);
+    expect(p.machines).toEqual(['furnace']);
+    // once only: the next pull is paid for
+    expect(freeSpin(g, p)).toBe(false);
+    w.events.length = 0;
+    act(w, { type: 'spin', locked: all });
+    expect(w.events.some((e) => e.type === 'spin')).toBe(false);
+    // a weapon never pulled still gets its own free pull at a machine you know
+    const fresh = makeGear(2, 'sword', 2, new Rng(8));
+    expect(freeSpin(fresh, p)).toBe(true);
+    // and it is remembered in the save, for this life only
+    const back = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 1)!.players[0];
+    expect(back.machines).toEqual(['furnace']);
+    expect(createWorld(4, 'normal').players[0].machines).toEqual([]);
+  });
+
   it('every reel spinning and every one coming up better is the jackpot: a breakthrough, which comes out whole; no other pull mends', () => {
     const g = mixed(); g.durability = 10;
     const slots = g.slots.length;
@@ -494,9 +521,9 @@ describe('the slot machine\'s rules, second version: lock reels, spin the rest f
 
   it('at the furnace: the spin is paid for, counted, and refused with every reel locked or too few gems', () => {
     const w = createWorld(3, 'normal'), p = w.players[0];
-    p.weapon = mixed(); p.gems = 100000;
+    p.weapon = mixed(); p.gems = 100000; p.machines = ['furnace'];
     open(w, 'furnace');
-    const gems = p.gems, refines = w.run.refines, cost = spinCost(p.weapon, [false, true, false]);
+    const gems = p.gems, refines = w.run.refines, cost = spinCost(p.weapon, [false, true, false], p);
     w.events.length = 0;
     act(w, { type: 'spin', locked: [false, true, false] });
     expect(p.gems).toBe(gems - cost);
