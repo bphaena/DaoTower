@@ -31,7 +31,7 @@ const PARTS = {
   floor: "the first land's first floor: its key areas, gathering, the test rules, fights, dashing, parrying, fists, a sword, robes and boots and their arts, chests, the champion and the vault",
   stage2: 'the hidden market, the way back down, monster blood and forms, the weapon skill, daggers held to the limit of your strain, fruit trees, awareness, rich ground, the hints under the map, all four puzzle rooms',
   lands: 'all five lands and every guardian, to the last ruler',
-  strain: 'the test room, played last: the strain bar, the limit, the ring and a push beyond, a miss, a faint, the price in health, passives and switching them, skills on parts and practice, bind sets, and leaving with the journey untouched',
+  strain: 'the test room, played last: the strain bar, the limit, the ring and a push beyond, a miss, a faint, the price in health, passives and switching them, skills on parts and practice, bind sets, the two sums, and leaving with the journey untouched',
 };
 // these need the whole climb before them (the house you furnished, the life you ascended, the echo you carry), so they
 // cannot be played alone yet
@@ -961,6 +961,23 @@ try {
     await key('Tab', 300);
     await world((w) => { w.players[0].strain = 0; }); await key('v', 400); await shot('binds-third-skill');
     check(await world((w) => w.players[0].skillRest.spear > 0), 'V should now use the third skill of the sword');
+    // the fifth scenario, THE TWO SUMS: a kick is the body's and takes a share of the weapon in hand; the SKILLS tab says where each row's power comes from
+    await page.evaluate("window.__dst.testRoom('sums')"); await sleep(1500);
+    const sums = "(() => { const d = window.__dst, p = d.world().players[0]; return [p.level, p.weapon.rarity, p.offhand.rarity]; })()";
+    check(JSON.stringify(await page.evaluate(sums)) === '[10,0,7]', 'The sums scenario should give a level 10 body a Grey sword and a Dark Matter one: ' + JSON.stringify(await page.evaluate(sums)));
+    await god(); await shot('sums-room');
+    await key('Tab', 300); for (let i = 0; i < 4; i++) await key('c', 120);
+    const rowsAt = await page.evaluate('window.__dst.spots()');
+    const rowAt = (id) => rowsAt.find((q) => q.what === 'row:' + id);
+    check(rowAt('kick') && rowAt('basic:sword') && rowAt('art:fire') && rowAt('skill:sword'), 'The SKILLS tab should list the swing, the sword\'s skill, Fire Blast and the kick: ' + JSON.stringify(rowsAt.map((q) => q.what)));
+    await page.mouse.move(rowAt('kick').x, rowAt('kick').y); await sleep(250); await shot('pause-sums-kick');
+    await page.mouse.move(rowAt('basic:sword').x, rowAt('basic:sword').y); await sleep(250); await shot('pause-sums-swing');
+    await page.mouse.move(rowAt('art:fire').x, rowAt('art:fire').y); await sleep(250); await shot('pause-sums-art');
+    // the other sword in hand: the kick's line now names the weapon's share
+    await key('Tab', 300); await key('q', 500); await key('Tab', 300); for (let i = 0; i < 4; i++) await key('c', 120);
+    await page.mouse.move(rowAt('kick').x, rowAt('kick').y); await sleep(250); await shot('pause-sums-kick-dark-matter');
+    check(await page.evaluate('(() => { const p = window.__dst.world().players[0]; return p.weapon.rarity === 7; })()'), 'Q should put the Dark Matter sword in hand');
+    await key('Tab', 300);
     // out through the pause screen: the title, and the journey as it was left
     await world((w) => { const p = w.players[0]; p.stunT = 0; p.stunKind = null; p.strain = 0; });
     await key('Tab'); await shot('test-room-pause');

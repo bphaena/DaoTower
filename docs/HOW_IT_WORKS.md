@@ -35,7 +35,7 @@ Every number below lives in `src/data/` and can be changed without touching the 
 
 **Test switches.** On the pause screen, bottom left: GOD MODE (G) means nothing can hurt you, INSTAKILL (K) means everything you hit dies at once, NO STRAIN means nothing you do costs strain. All turn off whenever the game is loaded.
 
-**The test room** (owner's brief of 2026-12-22; built first: "A", archive N77). On the pause screen, bottom right: TEST ROOM opens a list of scenarios, and GO drops a set-up cultivator into one room with a few enemies, to try one thing. What to try is written at the left of the screen. It is a world of its own: nothing in it is saved, your journey is not touched, the enemies come back 3 seconds after the last one falls, and a death starts the room over. Leave through the pause screen (RETURN TO THE TITLE); CONTINUE on the title screen brings your journey back as it was last saved. Four scenarios so far. STRAIN: level 1, an Iron Sword, Twin Daggers, a robe with Fire Blast. PASSIVES: level 5, a dart and a sword with every trait slot filled, and Wind Step boots. SKILLS ON PARTS: level 3, a sword whose parts carry two whole skills (one of them well practised), and a dart with two of three pieces. BIND SETS: level 5, a dart with passives to switch, a sword with three skills, a robe with Fire Blast and Wind Step boots. Scenarios are rows in `SCENARIOS` (`src/data/testroom.ts`); the rules are `src/sim/testroom.ts`.
+**The test room** (owner's brief of 2026-12-22; built first: "A", archive N77). On the pause screen, bottom right: TEST ROOM opens a list of scenarios, and GO drops a set-up cultivator into one room with a few enemies, to try one thing. What to try is written at the left of the screen. It is a world of its own: nothing in it is saved, your journey is not touched, the enemies come back 3 seconds after the last one falls, and a death starts the room over. Leave through the pause screen (RETURN TO THE TITLE); CONTINUE on the title screen brings your journey back as it was last saved. Five scenarios so far. STRAIN: level 1, an Iron Sword, Twin Daggers, a robe with Fire Blast. PASSIVES: level 5, a dart and a sword with every trait slot filled, and Wind Step boots. SKILLS ON PARTS: level 3, a sword whose parts carry two whole skills (one of them well practised), and a dart with two of three pieces. BIND SETS: level 5, a dart with passives to switch, a sword with three skills, a robe with Fire Blast and Wind Step boots. THE TWO SUMS: level 10, a Grey sword and a Dark Matter sword, a Red robe with Fire Blast, three Rune Golems. Scenarios are rows in `SCENARIOS` (`src/data/testroom.ts`); the rules are `src/sim/testroom.ts`.
 
 **Test rules** (owner, 2026-12-18: "keep inventory, enemy health, loot rarities"). On the pause screen, bottom right. Click a button to change it. Like the test switches they are never saved: they are off again whenever the game is loaded. Anything switched on is named in pink at the left of the screen while you play.
 
@@ -76,7 +76,7 @@ In menus, the number keys and F pick the options shown in [brackets]; the mouse 
 | Dash | 12 |
 | Parry | 9 |
 | A weapon's skill (C) | 12, +2 for each second it rests: 24 (Lunging Slash) to 36 (Shadow Flurry) |
-| Frost Seal, Fire Blast, Bone Call (G) | 34, 28, 40 |
+| Frost Seal, Fire Blast, Bone Call (G) | 42, 28, 48 |
 
 - **Bond** with a weapon makes it lighter: each bond level above the first takes 4% off the strain of its attacks and its skill.
 - The rest times (a skill's seconds, the dash's 0.8) are unchanged for now; they will shrink with practice in a later piece.
@@ -187,6 +187,30 @@ You carry two slots. You start with a Grey Spirit Dart and one empty slot.
 - "None" still leaves a move its own time: a kick 0.2 s, a parry 0.2 s, a weapon skill 0.3 s, a robe art 0.6 s. A dash is ready as soon as the last one is over.
 - The pause screen's **SKILLS** tab lists everything you can do right now: its key, what it costs in strain, its rest now (and what it was), and your practice. A new level is announced on screen.
 - Saved with you. Save version 7. The numbers are `PRACTICE` in `src/data/skilltable.ts`; the rules are `src/sim/practice.ts`.
+
+**The two sums** (the owner's brief of 2026-12-22: gear gives abilities, the body has skills; "functionally they are the same with difference being in the calculation").
+
+- **An ability is the item's.** A weapon's hit, a skill on its parts, a robe's art. Its power is the item's own numbers, and a limited share of your body: **+4% for each level above 1.**
+- **A skill is your body's.** A punch, a kick. Its power is your body's: **+10% for each level above 1**, and a limited share of the weapon in your hands, as its focus: a quarter of what that weapon is worth above a Grey one, **never more than +50%.**
+
+| Weapon in your hand | A kick gets |
+|---|---|
+| Grey, broken, or none | nothing |
+| Blue | +4% |
+| Orange | +8% |
+| Red | +13% |
+| Gold | +19% |
+| Radiant | +26% |
+| Prismatic | +38% |
+| Dark Matter | +50% |
+
+- A punch has no weapon to go through, so it gets nothing from one.
+- **A robe's art is an ability of the robe**: the art's own number, times the robe's rarity (Grey 1, Red 1.5, Dark Matter 3.1), times your body's share (+4% a level).
+- What you wear (a Fierce line) multiplies both, as before.
+- The parry returns a full hit of what you hold, as before. The dash and Frost Seal do no harm, so they have no sum.
+- "The body's numbers" are its cultivation level for now: stats are not built.
+- **Where to see it:** pause, SKILLS, and point at a row. The line under the list says where that row's power comes from.
+- The numbers are `SUMS` in `src/data/skilltable.ts`; the rules are `src/sim/sums.ts`.
 
 **Bind slots** (the owner's brief of 2026-12-22: "a few bind slots, two bind sets to swap between (a high strain set and a low strain set), and toggles for passives". How many and on which keys was not chosen by the owner: this is a first guess).
 
@@ -301,8 +325,8 @@ Higher rarity makes all of it stronger. Each piece also rolls between 85% and 13
 | Iron Leg | boots | always on: your kick hits twice as hard and reaches 30% further |
 | Wind Step | boots | always on: you can dash twice in a row, but each dash takes 60% longer to come back |
 | Frost Seal | robe | G: freezes every enemy within 230 for 2.5 s. Not guardians. Ready again after 28 s |
-| Fire Blast | robe | G: burns every enemy within 210 for 32 (more with your level). Ready again after 18 s |
-| Bone Call | robe | G: three friendly skeletons fight beside you for 14 s. They grow with your level. Ready again after 40 s |
+| Fire Blast | robe | G: burns every enemy within 210 for 38, more with the robe's rarity and a little more with your level (see "The two sums"). Ready again after 18 s |
+| Bone Call | robe | G: three friendly skeletons fight beside you for 14 s. They hit for 11, more with the robe's rarity and a little more with your level. No more than six of yours at once: a call past that sends the oldest back. Ready again after 40 s |
 
 At 0 durability a piece gives half its armour and stat, and its art sleeps until the blacksmith mends it. 
 

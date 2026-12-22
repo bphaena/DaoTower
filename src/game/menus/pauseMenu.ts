@@ -2,7 +2,7 @@
 
 import { playSound } from '../../assets/loader';
 import { ARMOR_TUNING } from '../../data/armor';
-import { CULTIVATION, DIFFICULTIES, SPARES } from '../../data/balance';
+import { DIFFICULTIES, SPARES } from '../../data/balance';
 import { realmName } from '../../sim/core';
 import { gearName, wornStats } from '../../sim/gear';
 import { dropHand, dropSpare, handToSpare, spareToHand, sparesFull, type Hand } from '../../sim/sim';
@@ -19,7 +19,8 @@ import { gearCard, armorCard, fistsCard, partPips } from './itemCard';
 import { MASTERY, SKILLS } from '../../data/mastery';
 import { WEAPON_BASES } from '../../data/weapons';
 import { profAlong, profLevel } from '../../sim/mastery';
-import { BINDS, PRACTICE, SKILL_TABLE, STRAIN } from '../../data/skilltable';
+import { BINDS, PRACTICE, SKILL_TABLE, STRAIN, SUMS } from '../../data/skilltable';
+import { bodyGrowth, sumOf } from '../../sim/sums';
 import { keyOf, slotOf, swapSet, toggleBind, toggles } from '../../sim/binds';
 import { formCooldownOf } from '../../sim/blood';
 import type { Bind } from '../../sim/types';
@@ -38,6 +39,15 @@ const packRows: ListState = { scroll: 0 };
  * The SKILLS tab: everything you can do right now, as rows of the one table of skills (src/data/skilltable.ts):
  * its key, what it costs in strain, how long it rests, and your practice with it.
  */
+/** Where a skill's power comes from, in a line: the two sums (src/sim/sums.ts). */
+function sumWords(p: Player, rowId: string): string {
+  const s = sumOf(p, rowId), pct = (n: number) => `+${Math.round(n * 100)}%`;
+  if (!s) return rowId === 'parry' ? 'It returns a full hit of what you hold.' : '';
+  const worn = s.worn > 0 ? `, ${pct(s.worn)} from what you wear` : '';
+  if (s.of === 'skill') return `A SKILL: your body's own (${pct(s.body)} at level ${p.level})${rowId === 'fists' ? '' : s.item > 0 ? `, ${pct(s.item)} from the weapon in your hand` : `, nothing from a Grey weapon (a rarer one adds up to ${pct(SUMS.skillFromItemMost)})`}${worn}.  All told x${s.total.toFixed(2)}.`;
+  return `An ABILITY: the ${s.from}'s own numbers${s.from === 'robe' ? ` (${pct(s.item)} for its rarity)` : ''}, ${pct(s.body)} from your body (level ${p.level})${worn}.  All told x${s.total.toFixed(2)}.`;
+}
+
 function drawSkills(m: MenuHost) {
   const u = m.hud, p = m.me, g = p.weapon, worn = wornStats(p);
   const X = 240, Y = 104, PW = 800, cols = [X + 18, X + 150, X + 420, X + 520, X + 640];
@@ -60,9 +70,10 @@ function drawSkills(m: MenuHost) {
   ['KEY', 'SKILL', 'STRAIN', 'REST', 'PRACTICE'].forEach((h, i) => u.text(cols[i], Y + 44, h, 11, '#8a7aa0'));
   let hot: (typeof rows)[number] | null = null;
   rows.forEach((r, i) => {
-    const y = Y + 66 + i * 32, row = SKILL_TABLE[r.id];
-    const over = u.mx >= X + 8 && u.mx <= X + PW - 8 && u.my >= y - 6 && u.my < y + 26;
-    if (over) { u.rect(X + 8, y - 6, PW - 16, 32, 0x2b1d3a); hot = r; }
+    const y = Y + 66 + i * 30, row = SKILL_TABLE[r.id];
+    const over = u.mx >= X + 8 && u.mx <= X + PW - 8 && u.my >= y - 6 && u.my < y + 24;
+    if (over) { u.rect(X + 8, y - 6, PW - 16, 30, 0x2b1d3a); hot = r; }
+    m.spots.push({ x: cols[1] + 60, y: y + 7, what: `row:${r.id}` });
     if (r.bind) {
       // a key of yours to choose: four small boxes, the one it is on lit. A click puts it there (or takes it off)
       const b = r.bind;
@@ -87,9 +98,10 @@ function drawSkills(m: MenuHost) {
     u.text(cols[4], y, `${lv}`, 13, '#7fe0a0');
     u.bar(cols[4] + 26, y + 5, 100, 5, top ? 1 : practiceAlong(p, r.id), 0x7fe0a0);
   });
-  const told = hot as (typeof rows)[number] | null, by = Y + 66 + rows.length * 32 + 6;
+  const told = hot as (typeof rows)[number] | null, by = Y + 66 + rows.length * 30 + 6;
   const ts = toggles(p), lit = ts.filter((t) => t.on).length;
-  u.wrapped(X + 18, by, PW - 36, told?.note ? `${told.name}: ${told.note}.` : `Click a key's box to put that skill on it (a second click takes it off). [${BINDS.swapKey}] swaps your two sets in play. Each set keeps its own keys, and remembers which switched passives are on${ts.length ? ` (now: ${lit} on, ${ts.length - lit} off)` : ''}.`, 12, told?.note ? '#ffd23e' : '#c8b8e0');
+  const sum = told ? sumWords(p, told.id) : '';
+  u.wrapped(X + 18, by, PW - 36, told && (told.note || sum) ? `${told.name}${told.note ? `: ${told.note}.` : '.'}${sum ? `\n${sum}` : ''}` : `Click a key's box to put that skill on it (a second click takes it off). [${BINDS.swapKey}] swaps your two sets in play. Each set keeps its own keys, and remembers which switched passives are on${ts.length ? ` (now: ${lit} on, ${ts.length - lit} off)` : ''}.`, 12, told && (told.note || sum) ? '#ffd23e' : '#c8b8e0');
   u.text(X + 18, Y + 396, 'Each use is practice. Every level takes some of the rest time away; at level 10 only your strain holds a skill back.', 11, '#8a7aa0');
   u.text(X + 18, Y + 414, `Strain  ${Math.round(p.strain)} of ${Math.round(tolerance(p))}   ·   ${STRAIN.recover} comes back each second   ·   a weapon's skills sit on its parts: three matching pieces, or one whole`, 11, '#8a7aa0');
 }
@@ -179,7 +191,7 @@ export function drawPause(m: MenuHost) {
     u.text(750, 90, `WHAT YOU WEAR   ·   armour ${Math.round(worn.armor)} (at most ${ARMOR_TUNING.cap}): every hit hurts ${Math.round(worn.armor)}% less`, 12, '#c8b8e0', 0, 0.5);
   }
   const d = DIFFICULTIES[w.run.difficulty];
-  u.text(640, 572, `${d.name}: ${d.blurb}   ·   ${realmName(p.level)}, level ${p.level} (+${Math.round((p.level - 1) * CULTIVATION.damagePerLevel * 100)}% weapon damage)   ·   Year ${w.run.year}   ·   ${w.run.kills} kills, ${w.run.deaths} deaths`, 13, '#ffffff', 0.5, 0.5);
+  u.text(640, 572, `${d.name}: ${d.blurb}   ·   ${realmName(p.level)}, level ${p.level} (+${Math.round(bodyGrowth(p) * SUMS.abilityFromBody * 100)}% weapon damage)   ·   Year ${w.run.year}   ·   ${w.run.kills} kills, ${w.run.deaths} deaths`, 13, '#ffffff', 0.5, 0.5);
   // test switches: off again every time the game is loaded. (The world stands still while paused, so the rules are asked directly instead of through an action.)
   const ch = w.cheats;
   u.text(30, 566, 'TESTING', 12, '#c8b8e0');

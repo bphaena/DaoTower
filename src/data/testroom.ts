@@ -107,4 +107,22 @@ export const SCENARIOS: ScenarioDef[] = [
     enemies: [{ type: 'hellhound', n: 3 }, { type: 'cultist', n: 1 }],
     enemyLevel: 1, again: 3,
   },
+  {
+    id: 'sums', name: 'THE TWO SUMS',
+    blurb: 'A skill is your body\'s and an ability is the item\'s. Level 10, a Grey sword and a Dark Matter sword, a Red robe with Fire Blast.',
+    lines: [
+      'Right click: a kick is your body\'s own',
+      'Q: the Dark Matter sword. Kick again: +50%',
+      'A sword\'s hit is the sword\'s: you add less',
+      'G: Fire Blast is the robe\'s own',
+      'ESC, SKILLS: point at a row to see its sum',
+    ],
+    level: 10,
+    weapon: { base: 'sword', rarity: 0 },
+    offhand: { base: 'sword', rarity: 7 },
+    robe: { base: 'daoist', rarity: 3, art: 'fire' }, boots: null,
+    prof: 1,
+    enemies: [{ type: 'golem', n: 3 }],
+    enemyLevel: 12, again: 3,
+  },
 ];

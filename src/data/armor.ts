@@ -53,8 +53,8 @@ export const ARTS: Record<string, ArtDef> = {
   ironleg: { id: 'ironleg', slot: 'boots', name: 'Iron Leg', desc: 'your kick hits twice as hard and reaches further', color: 0xffb42e },
   windstep: { id: 'windstep', slot: 'boots', name: 'Wind Step', desc: 'you can dash twice in a row', color: 0x5af0ff },
   frost: { id: 'frost', slot: 'robe', name: 'Frost Seal', desc: 'freezes every enemy near you for 2.5 seconds (not guardians)', color: 0x8ad8ff, cooldown: 28, radius: 230, time: 2.5 },
-  fire: { id: 'fire', slot: 'robe', name: 'Fire Blast', desc: 'a burst of fire burns every enemy near you', color: 0xff7a2e, cooldown: 18, radius: 210, damage: 32 },
-  summon: { id: 'summon', slot: 'robe', name: 'Bone Call', desc: 'three friendly skeletons rise and fight beside you for a while. They grow with your level', color: 0x9aff6a, cooldown: 40, time: 14, damage: 9, count: 3 },
+  fire: { id: 'fire', slot: 'robe', name: 'Fire Blast', desc: 'a burst of fire burns every enemy near you', color: 0xff7a2e, cooldown: 18, radius: 210, damage: 38 },
+  summon: { id: 'summon', slot: 'robe', name: 'Bone Call', desc: 'three friendly skeletons rise and fight beside you for a while. They grow with the robe, and a little with you', color: 0x9aff6a, cooldown: 40, time: 14, damage: 11, count: 3 },
 };
 
 export const ARMOR_TUNING = {
@@ -72,6 +72,7 @@ export const ARMOR_TUNING = {
   windstepDashes: 2,
   windstepRecharge: 1.6, // with Wind Step each dash takes this much longer to come back
   // friendly skeletons
+  allyMost: 6, // skeletons of yours at once: a call past that sends the oldest back to the earth
   allySpeed: 170, allyReach: 38, allyHitEvery: 0.8, allySight: 520, allyLeash: 260,
   // an echo brought into a new incarnation is this many rarity tiers weaker than the real thing (D50)
   echoTiers: 2,

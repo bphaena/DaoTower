@@ -118,7 +118,7 @@ export const WEAPON_SLOTS = {
 export const UNARMED = {
   fists: { damage: 10, rate: 3.4, range: 48, arc: 1.7, knockback: 70 },
   kick: { damage: 20, cooldown: 0.75, range: 60, arc: 1.3, knockback: 380, stun: 0.35 },
-  damagePerLevel: 0.1, // +10% punch and kick damage per cultivation level above 1
+  damagePerLevel: 0.1, // what the body grows by for each cultivation level above 1: all of it for a punch or a kick, a share of it for a weapon or an art (SUMS in src/data/skilltable.ts)
 };
 
 export const DEBUFFS = {
@@ -142,7 +142,6 @@ export const CULTIVATION = {
   xpBase: 60, // xp needed to go from level 1 to 2
   xpGrowth: 1.2, // each level needs this much more than the one before
   hpPerLevel: 6,
-  damagePerLevel: 0.04, // +4% weapon damage per level above 1
   xpPerEnemyLevel: 0.25, // an enemy gives this much more xp per level above 1
   stagesPerRealm: 3,
   realms: ['Mortal', 'Qi Gathering', 'Foundation', 'Core Formation', 'Nascent Soul', 'Spirit Severing', 'Dao Seeking', 'Immortal Ascension'],

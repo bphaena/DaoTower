@@ -7,7 +7,8 @@ import { ENEMIES } from '../data/enemies';
 import { THEMES } from '../data/floors';
 import { RARITIES } from '../data/rarities';
 import { GEAR_TUNING, TRAIT_TUNING, WEAPON_BASES } from '../data/weapons';
-import { blocked, critLanded, damagePlayer, dist, enemyRadius, explodeAt, healPlayer, hitPower, hurtEnemy, levelDamageMult, moveBody, newId, parrySuccess, rngOf, spawnPickup, spawnProjectile, unarmedMult, wallBetween, wearArmor } from './core';
+import { blocked, critLanded, damagePlayer, dist, enemyRadius, explodeAt, healPlayer, hitPower, hurtEnemy, levelDamageMult, moveBody, newId, parrySuccess, rngOf, spawnPickup, spawnProjectile, wallBetween, wearArmor } from './core';
+import { artPower } from './sums';
 import { bloodKnockback, bloodMelee, bloodPierce, shotCost } from './blood';
 import { tryCounter } from './enemies';
 import { restOf } from './practice';
@@ -18,7 +19,6 @@ import { T_SOLID, type Gear, type Player, type Projectile, type World } from './
 export function useArt(w: World, p: Player, id: string): void {
   const art = ARTS[id];
   p.artCd = restOf(p, `art:${id}`, art.cooldown ?? 10);
-  const robeRarity = p.robe?.rarity ?? 0;
   wearArmor(w, p, 'robe', ARMOR_TUNING.wearPerArt); // using the art wears the robe
   const r = art.radius ?? 0;
   w.events.push({ type: 'art', x: p.x, y: p.y, art: id, r });
@@ -30,7 +30,7 @@ export function useArt(w: World, p: Player, id: string): void {
       e.angry = true;
     }
   } else if (id === 'fire') {
-    const dmg = (art.damage ?? 0) * unarmedMult(p) * RARITIES[robeRarity].statMult;
+    const dmg = (art.damage ?? 0) * artPower(p); // an ability: the robe's own, and a share of the body
     for (const e of w.enemies) if (!e.dead && dist(p.x, p.y, e.x, e.y) <= r + enemyRadius(e) && !wallBetween(w.floor, p.x, p.y, e.x, e.y)) hurtEnemy(w, e, dmg, p);
   } else if (id === 'summon') {
     const n = art.count ?? 3;
@@ -38,8 +38,11 @@ export function useArt(w: World, p: Player, id: string): void {
       const a = (i / n) * Math.PI * 2;
       let x = p.x + Math.cos(a) * 44, y = p.y + Math.sin(a) * 44;
       if (blocked(w.floor, x, y, 12)) { x = p.x; y = p.y; }
-      w.allies.push({ id: newId(w), ownerId: p.id, kind: 'skeleton', x, y, life: art.time ?? 15, cd: 0.4, damage: (art.damage ?? 8) * unarmedMult(p), facing: 1, moving: false, dead: false });
+      w.allies.push({ id: newId(w), ownerId: p.id, kind: 'skeleton', x, y, life: art.time ?? 15, cd: 0.4, damage: (art.damage ?? 8) * artPower(p), facing: 1, moving: false, dead: false });
     }
+    // no more of yours at once than this: the oldest go back to the earth
+    const mine = w.allies.filter((a) => a.ownerId === p.id && !a.dead);
+    for (const a of mine.slice(0, Math.max(0, mine.length - ARMOR_TUNING.allyMost))) a.dead = true;
   }
 }
 

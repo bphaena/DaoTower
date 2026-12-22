@@ -31,7 +31,7 @@ export const STRAIN = {
   basic: { daggers: 6 } as Record<string, number>, // kinds whose basic attack has a cost of its own (the daggers' old stamina bar is this now: N72)
   skillBase: 12, skillPerRest: 2, // a weapon skill: this much, and this much more for every second it rests
   skill: {} as Record<string, number>, // weapon skills with a cost of their own
-  art: { frost: 34, fire: 28, summon: 40 } as Record<string, number>, // robe arts
+  art: { frost: 42, fire: 28, summon: 48 } as Record<string, number>, // robe arts (frost and summon cost more since 2026-12-22: at practice 10 only strain holds them back)
   fists: 2.2, kick: 9, dash: 12, parry: 9,
 
   // --- past your tolerance (owner, 2026-12-21, N68 and N69): "you can PUSH BEYOND by passing a quick QTE,
@@ -51,6 +51,21 @@ export const STRAIN = {
   passiveTier: [0.6, 0.7, 0.8, 0.9, 1, 1.15, 1.3, 1.5], // a passive of each tier costs this much of what it costs at Gold: a stronger one strains more
   baseCap: 0.8, // passives never hold you at more than this share of your tolerance
   spikeCap: 1.25, // a trigger never lifts your strain past this share of your tolerance
+};
+
+/**
+ * THE TWO SUMS (the owner's brief of 2026-12-22): gear gives ABILITIES, the body has SKILLS; "functionally they are
+ * the same with difference being in the calculation." An ability draws mainly from the item's numbers, a skill
+ * mainly from the body's. "Either can pull a limited share from other sources: a body should always have a slight
+ * impact on how a sword is swung, and the weapon acting as the focus, or the body wearing a robe, should contribute
+ * to those skills, even if they aren't the base of those skills."
+ * Until stats are built, the body's numbers are its cultivation level (UNARMED.damagePerLevel for each level above 1),
+ * and an item's are its own damage and its rarity. The rules are src/sim/sums.ts.
+ */
+export const SUMS = {
+  abilityFromBody: 0.4, // an ability takes this share of what the body has grown by (so +4% a level: what a weapon always took)
+  skillFromItem: 0.25, // a skill takes this share of what the weapon in your hands is worth above a Grey one, as its focus
+  skillFromItemMost: 0.5, // ...and never more than this
 };
 
 /**

@@ -130,7 +130,7 @@ describe('V2: robes, boots and their arts', () => {
     expect(near.hp).toBeLessThan(near.maxHp);
     expect(far.hp).toBe(far.maxHp);
   });
-  it('Bone Call raises friendly skeletons that fight for you, grow with your level, and fade', () => {
+  it('Bone Call raises friendly skeletons that fight for you, grow with the robe and a little with your level, and fade', () => {
     const { w, p } = arena();
     p.robe = makeArmor(w.nextId++, 'daoist', 2); p.robe.art = 'summon';
     const foe = dummy(w, 'brute', 120, 0);
@@ -142,9 +142,14 @@ describe('V2: robes, boots and their arts', () => {
     expect(p.hp).toBe(p.maxHp); // they never hurt you
     run(w, {}, 60 * (ARTS.summon.time! + 1));
     expect(w.allies.length).toBe(0);
+    // an ability of the robe (the two sums, 2026-12-22): four tenths of the body's growth, so +4% a level, where it was +10%
     p.level = 20; p.artCd = 0;
     run(w, { art: true });
-    expect(w.allies[0].damage).toBeGreaterThan(weak * 2);
+    expect(w.allies[0].damage).toBeCloseTo(weak * (1 + 19 * 0.04), 4);
+    // ...and the robe's rarity, which counted for nothing before
+    w.allies = []; p.level = 1; p.artCd = 0; p.robe.rarity = 5;
+    run(w, { art: true });
+    expect(w.allies[0].damage).toBeGreaterThan(weak * 1.25);
   });
   it('boots: Wind Step gives a second dash, Iron Leg a much harder kick', () => {
     const { w, p } = arena();

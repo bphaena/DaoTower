@@ -1055,3 +1055,37 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - The basic attack, the kick, the dash and the parry cannot be moved. Nor can the belt, awareness or any other key: this is not a general key-binding screen.
 - With the transformation moved off V, or the art off G, nothing else tells you which key it is on but the HUD and the SKILLS tab. The title screen and the pause screen's CONTROLS tab name the defaults.
 - T does nothing in a menu other than the furnace; on the pause screen the two buttons do the same.
+
+## Step 1, piece 5: the two sums, and a pass over the numbers (2026-12-22, Fable)
+
+**Asked for by the owner.** The brief of 2026-12-22 (archive N67: "An ability draws mainly from the item's stats. A skill draws mainly from the body's innate stats. Either can pull a limited share from other sources: \"a body should always have a slight impact on how a sword is swung, and the weapon acting as the focus, or the body wearing a robe, should contribute to those skills, even if they aren't the base of those skills.\"") and the go (N78). Stats and the body's innates are parked by the same brief, so **what stands in for "the body's innate stats" is Fable's call: cultivation level.** Not reviewed by another model yet.
+
+**What changed.**
+
+- `src/data/skilltable.ts`: `SUMS` (an ability takes four tenths of the body's growth; a skill takes a quarter of what the weapon in hand is worth above a Grey one, half at most). `STRAIN.art`: Frost Seal 42 (was 34), Bone Call 48 (was 40).
+- `src/sim/sums.ts` (new): `bodyGrowth`, `focusShare`, `abilityMult`, `skillMult`, `artPower`, and `sumOf` (where a row of the table gets its power, for the screen).
+- `src/sim/core.ts`: `levelDamageMult` is the ability's sum and `unarmedMult` the skill's (the names are kept: a dozen places use them). **A weapon's hit and its skills come out exactly as before** (four tenths of 10% a level is the 4% they had); `CULTIVATION.damagePerLevel` is gone from `src/data/balance.ts`, and `UNARMED.damagePerLevel` is the body's one rate.
+- `src/sim/player.ts`, `src/sim/core.ts`: a punch takes nothing from a weapon (there is none in your hand). **A kick takes the weapon's share: up to half again as hard.**
+- `src/sim/combat.ts`: a robe's art is `artPower`: the robe's rarity and the ability's sum. Fire Blast grows by 4% a level (was 10%). Bone Call's skeletons grow with the robe's rarity (they did not before) and by 4% a level (was 10%). **No more than six skeletons of yours at once** (`ARMOR_TUNING.allyMost`): a call past that sends the oldest back.
+- `src/data/armor.ts`: Fire Blast burns for 38 (was 32) and a skeleton hits for 11 (was 9), so that they do not simply fall (with the same robe: a fifth more than before at level 1, the same at about level 5, a sixth less at level 10); Bone Call's words say what it grows with now.
+- The screen: on the pause screen's SKILLS tab, pointing at a row says where its power comes from ("A SKILL: your body's own (+90% at level 10), +50% from the weapon in your hand. All told x2.85."); the rows are a little closer together to make room; a Fists card shows the kick with the weapon's share (`pauseMenu.ts`, `itemCard.ts`).
+- The test room: a fifth scenario, THE TWO SUMS.
+- Tests: 8 new, in `tests/strain.test.ts` (the two sums by the numbers; the weapon's share for every rarity, a broken weapon, none, a punch; a kick in a fight at two levels through three swords; Fire Blast by the robe and by the level; skeletons' strength and the six; every row's sum; the pass over the numbers; the scenario). One old test rewritten: it said skeletons more than double by level 20, which is the rule this piece changes; it now checks +4% a level and the robe's rarity (`tests/gear-machine.test.ts`).
+- `scripts/browser-check.mjs`: the part `strain` also plays THE TWO SUMS: the SKILLS tab's rows (each row has a spot the check can point at now), pictures of the line for the kick, the swing and Fire Blast, and the kick again with the Dark Matter sword in hand.
+- Documents: `docs/DECISIONS.md` (four lines), `docs/HOW_IT_WORKS.md` ("The two sums", the arts' rows, the strain table), `docs/CHECKLIST.md`, `docs/ROADMAP.md`, `CLAUDE.md`, `IDEAS_6.md`, `docs/HANDOFF_TASKS.md` (where things stand, and a review to do), the testers' guide (a new part with a picture, a thing to try).
+
+**The pass over the numbers: what was looked at.** Every row of the table was printed with its strain, its rest and, for a basic attack, its strain a second. A plain weapon of every kind costs 12 strain a second of attacking against 16 recovered: it never tires you by itself, by design (passives, skills, the dash and the parry are what fill the bar). Daggers cost 39 a second: they tire you, as their stamina did. No single use is more than half a fresh bar. **Two things were wrong and are changed:** with no rest left at practice 10, Bone Call could be cast every 2.5 seconds for 14-second skeletons (a crowd of about seventeen; now six at most, and it costs 48), and Frost Seal every 2.1 seconds for a 2.5-second freeze (now 42: one cast every 2.6 seconds at best, with no strain left for anything else). A test holds each of these.
+
+**The automated player** needed no change: it reads `wouldStrain` before every press, so the new costs are the ones it sees, and it climbed all five lands.
+
+**How it was checked.** `npx tsc --noEmit` clean. `npm test`: 279 passed (271 before), the automated player's climb of all five lands among them. `npm run build` clean. The whole `npm run check:browser` passed with no console errors (world seed 270098123: undead, swamp, spiders, spire, demons); its part `strain` also passed alone twice while it was being written. `npm run check:guide` passed. The pictures of the scenario and of the SKILLS tab with the line for the kick (with each sword), the swing and Fire Blast were looked at: the first try pointed at the wrong row (the dash, which has no sum), so the check now finds each row by a spot the tab gives it.
+
+**What was not checked, and what is rough.**
+
+- **Nobody has played it.** Whether a kick through a rare sword feels right, whether arts that grow with the robe feel right, and every number here are first guesses.
+- **Fire Blast and Bone Call are weaker at high levels than they were** (at level 30 with the same robe, Fire Blast does about two thirds of what it did) and stronger at level 1 (a fifth more). That follows from the owner's rule; the size of it is Fable's.
+- The parry still returns a full hit of what you hold, body or not. Left alone on purpose; a question for the owner.
+- "The body's stats" are only the level. When stats are built (parked), `bodyGrowth` in `src/sim/sums.ts` is the one place to change.
+- The line on the SKILLS tab is the only place the sums are told. The weapon's card and the HUD say nothing of them.
+- A robe's rarity multiplies its art by the same number a weapon's rarity multiplies its lines; nothing says that is the right curve for arts.
+- Old saves need nothing: no state was added.

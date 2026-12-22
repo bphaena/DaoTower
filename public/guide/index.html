@@ -346,6 +346,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Strain.</strong> Everything you do now fills a strain bar beside your health, and you can push past its end, at a price. The daggers' stamina bar is gone. Traits are passives now, and each costs strain. There is a test room to try it in. See <a href="#strain">Strain</a>, <a href="#passives">Passives</a> and <a href="#tools">Tester's tools</a>.</li>
   <li><strong>Skills on parts, and practice.</strong> A weapon's parts carry its skills, with no proficiency needed, and some weapons carry two. Every skill rests less the more you use it. See <a href="#skills">Skills on parts</a> and <a href="#practice">Practice</a>.</li>
   <li><strong>Bind slots.</strong> <kbd>X</kbd>, <kbd>C</kbd>, <kbd>V</kbd> and <kbd>G</kbd> hold what you choose, in two sets swapped with <kbd>T</kbd>. See <a href="#binds">Bind slots</a>.</li>
+  <li><strong>Abilities and skills.</strong> A weapon's hit is the weapon's, a kick is your body's, and each takes a little from the other. Robe arts cost a little more strain, and no more than six skeletons stand at once. See <a href="#sums">Abilities and skills</a>.</li>
   <li><strong>Dropping and packing weapons.</strong> Buttons over each weapon on the pause screen. See <a href="#pack">Pack, spares and belt</a>.</li>
   <li><strong>The slot machine, second version.</strong> Free first pulls, pulls that wear the weapon, a heat bar, the True Fire, and small reels for traits. See <a href="#machine">The slot machine</a>.</li>
   <li><strong>Spare weapons.</strong> Six fit in your pack. You can feed them to the machine.</li>
@@ -570,6 +571,19 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <figcaption>The SKILLS tab in the test room's BIND SETS scene. The sword's third skill has just been put on V.</figcaption>
 </figure>
 
+<h3 id="sums">Abilities and skills <span class="tag">NEW</span></h3>
+<p>New on 22 December. Everything you can do is one of two things, and they get their power from different places.</p>
+<ul>
+  <li><strong>An ability is the item's.</strong> A weapon's hit, a skill on its parts, a robe's art. A better item makes it stronger. Your level adds a little: 4% a level.</li>
+  <li><strong>A skill is your body's.</strong> A punch and a kick. Your level makes it stronger: 10% a level. The weapon in your hand adds a little: nothing for a Grey one, up to half again for a Dark Matter one.</li>
+  <li><strong>A robe's art is the robe's now.</strong> Fire Blast and Bone Call grow with the robe's rarity, and less with your level than they did.</li>
+  <li><strong>To see it:</strong> pause, <span class="ui">SKILLS</span>, and point at a row. The line under the list says where its power comes from.</li>
+</ul>
+<figure>
+  <span class="shot"><img src="img/sums.png" width="1280" height="720" alt="The pause screen's SKILLS tab with the kick's row pointed at, and a line under the list saying where its power comes from." loading="lazy"></span>
+  <figcaption>The kick at level 10 with the Dark Matter sword in hand: your body, and half again from the weapon.</figcaption>
+</figure>
+
 <h3 id="practice">Practice <span class="tag">NEW</span></h3>
 <ul>
   <li><strong>Every skill with a rest time has a practice level</strong>, from 1 to 10: weapon skills, robe arts, the dash, the kick and the parry.</li>
@@ -712,7 +726,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <tr><td>Wind Step</td><td>Boots</td><td class="w">Always on: you can dash twice in a row, but dashes come back slower</td></tr>
   <tr><td>Frost Seal</td><td>Robe</td><td class="w"><kbd>G</kbd>: freezes every enemy near you for a moment. Not guardians.</td></tr>
   <tr><td>Fire Blast</td><td>Robe</td><td class="w"><kbd>G</kbd>: burns every enemy near you</td></tr>
-  <tr><td>Bone Call</td><td>Robe</td><td class="w"><kbd>G</kbd>: three friendly skeletons fight beside you for a while</td></tr>
+  <tr><td>Bone Call</td><td>Robe</td><td class="w"><kbd>G</kbd>: three friendly skeletons fight beside you for a while (six at most)</td></tr>
 </table></div>
 <p>At 0 durability a piece gives half, and its art sleeps until the blacksmith mends it.</p>
 </section>
@@ -877,7 +891,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Nothing in it is saved</strong>, and your journey is not touched. If you were partway up a floor, you will carry on from the start of that floor, as when you return to the title.</li>
   <li><strong>To leave:</strong> pause, <span class="ui">RETURN TO THE TITLE</span>, then <span class="ui">CONTINUE</span>.</li>
   <li><strong>Dying there</strong> starts the room over.</li>
-  <li><strong>Four scenes so far.</strong> STRAIN: a sword, daggers and a robe with Fire Blast, at level 1. PASSIVES: a dart and a sword full of traits, and boots with a second dash. SKILLS ON PARTS: a sword with two whole skills, and a dart with two of three pieces. BIND SETS: passives to swap with <kbd>T</kbd>, and a sword with three skills.</li>
+  <li><strong>Five scenes so far.</strong> STRAIN: a sword, daggers and a robe with Fire Blast, at level 1. PASSIVES: a dart and a sword full of traits, and boots with a second dash. SKILLS ON PARTS: a sword with two whole skills, and a dart with two of three pieces. BIND SETS: passives to swap with <kbd>T</kbd>, and a sword with three skills. THE TWO SUMS: a Grey sword and a Dark Matter sword to kick through.</li>
 </ul>
 
 <h3>World seeds</h3>
@@ -911,6 +925,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><label><input type="checkbox" data-id="skillparts"><span>In the test room's SKILLS ON PARTS scene, use both skills of the sword (<kbd>C</kbd> and <kbd>X</kbd>), then look at the SKILLS tab.</span></label></li>
   <li><label><input type="checkbox" data-id="skillreel"><span>At the slot machine, free a skill reel and pull with <kbd>G</kbd>. Did you understand what came up?</span></label></li>
   <li><label><input type="checkbox" data-id="binds"><span>In the test room's BIND SETS scene, press <kbd>T</kbd> a few times and watch the strain bar. Then give the sword's third skill a key on the SKILLS tab. Was it clear?</span></label></li>
+  <li><label><input type="checkbox" data-id="sums"><span>In the test room's THE TWO SUMS scene, kick a golem, press <kbd>Q</kbd> for the other sword and kick again. Did the kick feel different? Should it?</span></label></li>
   <li><label><input type="checkbox" data-id="practice"><span>Dash until the game says DASH: PRACTICE 2. Is a practice level a thing you would chase?</span></label></li>
   <li><label><input type="checkbox" data-id="aware"><span>Stand still and hold <kbd>Z</kbd>.</span></label></li>
   <li><label><input type="checkbox" data-id="blood"><span>Drink a land's whole set of blood and transform with <kbd>V</kbd>.</span></label></li>

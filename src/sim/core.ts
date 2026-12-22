@@ -5,6 +5,7 @@ import { BUFFS } from '../data/recipes';
 import { AWAKENED } from '../data/blood';
 import { RARITY_MAX } from '../data/rarities';
 import { bloodDamage, bloodHealing, bloodTaken, inForm } from './blood';
+import { abilityMult, skillMult } from './sums';
 import { dropBlood, formHit } from './forms';
 import { CULTIVATION, DEATH, DEBUFFS, DROPS, GEM_DENOMS, KILL_REWARD, MOVE, PARRY, PLAYER, TILE, TOWN, TUNING, UNARMED } from '../data/balance';
 import { CHAMPION, ENEMIES, LEVEL_SCALING } from '../data/enemies';
@@ -101,17 +102,17 @@ export function realmName(level: number): string {
   const stage = level - realm * c.stagesPerRealm;
   return `${c.realms[realm]} ${stage}`;
 }
-/** Weapon damage bonus from cultivation level. */
-/** Everything that multiplies a weapon's damage: cultivation level and a robe's bonus. (The true form's boon is strain tolerance now: N76.) */
+/** Everything that multiplies a weapon's damage: an ABILITY's sum (src/sim/sums.ts). (The true form's boon is strain tolerance now: N76.) */
 export function levelDamageMult(p: Player): number {
-  return (1 + (p.level - 1) * CULTIVATION.damagePerLevel) * (1 + wornStats(p).damage);
+  return abilityMult(p);
 }
-export function unarmedMult(p: Player): number {
-  return (1 + (p.level - 1) * UNARMED.damagePerLevel) * (1 + wornStats(p).damage);
+/** Everything that multiplies a punch or a kick: a SKILL's sum (src/sim/sums.ts). A punch has no weapon to focus through: `focus` false. */
+export function unarmedMult(p: Player, focus = true): number {
+  return skillMult(p, focus);
 }
 /** What one full hit of whatever the player is holding is worth (used by parries). */
 export function hitPower(p: Player): number {
-  if (!p.weapon) return UNARMED.fists.damage * unarmedMult(p);
+  if (!p.weapon) return UNARMED.fists.damage * unarmedMult(p, false);
   const st = effectiveStats(p.weapon);
   return st.damage * st.pellets * levelDamageMult(p);
 }

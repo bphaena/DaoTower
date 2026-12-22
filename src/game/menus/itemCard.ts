@@ -155,11 +155,11 @@ export function itemIcon(m: MenuHost, x: number, y: number, it: Item, scale: num
 }
 
 export function fistsCard(m: MenuHost, x: number, y: number, wd: number, title: string) {
-  const u = m.hud, p = m.me, mult = unarmedMult(p);
+  const u = m.hud, p = m.me, mult = unarmedMult(p, false), kick = unarmedMult(p); // (a kick takes a share of the weapon in your other hand: src/sim/sums.ts)
   u.panel(x, y, wd, 150, 0xf0c8a0);
   u.text(x + 14, y + 10, title, 12, '#c8b8e0');
   u.text(x + 14, y + 28, 'Fists', 18, '#f0c8a0');
   u.text(x + 14, y + 56, 'Your own two hands. Fast, short, and they\nnever break. Stronger with every level.', 12, '#ffffff');
   u.text(x + 14, y + 96, `Punch ${Math.round(UNARMED.fists.damage * mult)}  ·  ${UNARMED.fists.rate} a second`, 13, '#ffffff');
-  u.text(x + 14, y + 116, `Kick ${Math.round(UNARMED.kick.damage * mult)}  ·  shoves and stuns`, 13, '#ffb42e');
+  u.text(x + 14, y + 116, `Kick ${Math.round(UNARMED.kick.damage * kick)}  ·  shoves and stuns`, 13, '#ffb42e');
 }

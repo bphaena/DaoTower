@@ -114,7 +114,7 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
     const u = UNARMED.fists;
     if (cmd.fire && ready && p.fireCd <= 0 && payStrain(w, p, 'fists', freshFire)) {
       p.fireCd = 1 / (u.rate * rate);
-      meleeHit(w, p, { range: u.range, arc: u.arc, damage: u.damage * unarmedMult(p), knockback: u.knockback, critBonus: 0, lifesteal: 0, stun: 0, kind: 'punch' });
+      meleeHit(w, p, { range: u.range, arc: u.arc, damage: u.damage * unarmedMult(p, false), knockback: u.knockback, critBonus: 0, lifesteal: 0, stun: 0, kind: 'punch' });
     }
   } else {
     const base = WEAPON_BASES[g.baseId];

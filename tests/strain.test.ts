@@ -8,7 +8,11 @@ import { weaponSkills } from '../src/sim/partskills';
 import { ARTS } from '../src/data/armor';
 import { PLAYER } from '../src/data/balance';
 import { MASTERY, SKILLS } from '../src/data/mastery';
-import { BINDS, PASSIVES, SKILL_TABLE, STRAIN } from '../src/data/skilltable';
+import { BINDS, PASSIVES, SKILL_TABLE, STRAIN, SUMS } from '../src/data/skilltable';
+import { ARMOR_TUNING } from '../src/data/armor';
+import { RARITIES } from '../src/data/rarities';
+import { levelDamageMult, unarmedMult } from '../src/sim/core';
+import { abilityMult, artPower, bodyGrowth, focusShare, skillMult, sumOf } from '../src/sim/sums';
 import { SCENARIOS } from '../src/data/testroom';
 import { TRAIT_IDS, WEAPON_BASES } from '../src/data/weapons';
 import { effectiveStats, gearTraits, makeArmor, makeGear, traitOn, traitsOf, wornStats } from '../src/sim/gear';
@@ -17,7 +21,7 @@ import { fromSave, migrate, toSave } from '../src/sim/save';
 import { createTestWorld, createWorld, setCheat, step } from '../src/sim/sim';
 import { baseStrain, nextPush, spike, strainCost, strainWarning, tolerance, wouldStrain } from '../src/sim/strain';
 import { emptyInput, type InputCmd, type World } from '../src/sim/types';
-import { dummy, run, setTraits } from './helpers';
+import { dummy, openArena, run, setTraits } from './helpers';
 
 const armed = (baseId: string | null, seed = 5) => {
   const w = createWorld(seed, 'normal'), p = w.players[0];
@@ -693,5 +697,134 @@ describe('bind slots: four keys in two sets, and a set remembers which passives 
     expect(weaponSkills(p.offhand).map((s) => s.id)).toEqual(['sword', 'saber', 'spear']);
     run(w, { swapSet: true });
     expect(toggles(p).every((t) => !t.on)).toBe(true);
+  });
+});
+
+describe('the two sums: an ability draws mainly from the item, a skill mainly from the body (the brief of 2026-12-22, step 1 piece 5)', () => {
+  const at = (level: number, weapon: [string, number] | null = null, seed = 5) => {
+    const w = openArena(seed), p = w.players[0];
+    p.level = level; p.robe = null; p.boots = null; p.offhand = null;
+    p.weapon = weapon ? makeGear(9001, weapon[0], weapon[1]) : null;
+    w.cheats.calm = true;
+    return { w, p };
+  };
+  /** the least of a few tries, in worlds with other dice: a critical hit never counts */
+  const least = (f: (seed: number) => number) => Math.min(...[1, 2, 3, 4, 5, 6, 7, 8].map(f));
+  const target = (w: World) => { const e = dummy(w, 'brute'); e.hp = e.maxHp = 1e6; return e; };
+
+  it('the body grows by a tenth a level: a skill takes all of that, an ability four tenths of it', () => {
+    const { p } = at(11);
+    expect(bodyGrowth(p)).toBeCloseTo(1, 6);
+    expect(skillMult(p)).toBeCloseTo(2, 6);
+    expect(abilityMult(p)).toBeCloseTo(1.4, 6);
+    expect(levelDamageMult(p)).toBe(abilityMult(p)); expect(unarmedMult(p)).toBe(skillMult(p));
+    const one = at(1).p; expect([abilityMult(one), skillMult(one)]).toEqual([1, 1]);
+    for (const lv of [2, 10, 30]) { const q = at(lv).p; expect(abilityMult(q) - 1).toBeCloseTo((skillMult(q) - 1) * SUMS.abilityFromBody, 6); }
+    expect(SUMS.abilityFromBody).toBeLessThan(1);
+    // what you wear adds to both
+    const worn = at(11).p; worn.robe = makeArmor(9002, 'daoist', 5);
+    const more = wornStats(worn).damage;
+    expect(abilityMult(worn)).toBeCloseTo(1.4 * (1 + more), 6); expect(skillMult(worn)).toBeCloseTo(2 * (1 + more), 6);
+  });
+
+  it('a skill takes a limited share of the weapon in your hands: nothing from a Grey one, never more than half', () => {
+    RARITIES.forEach((r, i) => expect(focusShare(at(1, ['sword', i]).p), r.name).toBeCloseTo(Math.min(SUMS.skillFromItemMost, (r.statMult - 1) * SUMS.skillFromItem), 6));
+    expect(focusShare(at(1, ['sword', 0]).p)).toBe(0);
+    expect(focusShare(at(1, ['sword', 3]).p)).toBeCloseTo(0.125, 6);
+    expect(focusShare(at(1, ['sword', 7]).p)).toBe(SUMS.skillFromItemMost);
+    expect(focusShare(at(1).p)).toBe(0);
+    const broken = at(1, ['sword', 7]).p; broken.weapon!.durability = 0;
+    expect(focusShare(broken)).toBe(0);
+    // a punch has no weapon to focus through
+    const { p } = at(5, ['sword', 7]);
+    expect(skillMult(p)).toBeCloseTo(1.4 * 1.5, 6); expect(skillMult(p, false)).toBeCloseTo(1.4, 6);
+  });
+
+  it('in a fight: a kick is your body\'s, and half again as hard through a Dark Matter sword', () => {
+    const kick = (level: number, rarity: number) => least((seed) => {
+      const { w } = at(level, ['sword', rarity], seed), e = target(w);
+      run(w, { kick: true });
+      return e.maxHp - e.hp;
+    });
+    const plain = kick(1, 0);
+    expect(plain).toBeGreaterThan(0);
+    // (what a hit takes off is a whole number, so the shares are told apart to a tenth)
+    expect(kick(11, 0) / plain).toBeCloseTo(2, 1);
+    expect(kick(1, 7) / plain).toBeCloseTo(1.5, 1);
+    expect(kick(1, 3) / plain).toBeCloseTo(1.125, 1);
+    expect(kick(11, 7) / plain).toBeCloseTo(3, 1);
+  });
+
+  it('a robe\'s art is an ability: the robe\'s rarity counts most, and the body adds its share', () => {
+    const fire = (level: number, rarity: number) => least((seed) => {
+      const { w, p } = at(level, null, seed), e = target(w);
+      p.robe = { ...makeArmor(9002, 'daoist', 0), rarity, art: 'fire' };
+      run(w, { art: true });
+      return (e.maxHp - e.hp) / (1 + wornStats(p).damage);
+    });
+    const plain = fire(1, 0);
+    expect(plain).toBeGreaterThan(0);
+    expect(fire(1, 3) / plain).toBeCloseTo(RARITIES[3].statMult, 1);
+    expect(fire(11, 0) / plain).toBeCloseTo(1.4, 1); // (a kick would be twice as hard at this level)
+    const { p } = at(11);
+    p.robe = { ...makeArmor(9002, 'daoist', 3), art: 'summon' };
+    expect(artPower(p)).toBeCloseTo(RARITIES[3].statMult * abilityMult(p), 6);
+  });
+
+  it('Bone Call\'s skeletons are the robe\'s too, and no more than six of yours stand at once', () => {
+    const { w, p } = at(11);
+    p.robe = { ...makeArmor(9002, 'daoist', 3), art: 'summon' };
+    run(w, { art: true });
+    expect(w.allies.length).toBe(3);
+    expect(w.allies[0].damage).toBeCloseTo(ARTS.summon.damage! * artPower(p), 6);
+    const first = w.allies.map((a) => a.id);
+    for (let i = 0; i < 2; i++) { p.artCd = 0; run(w, { art: true }); }
+    run(w, {}, 2);
+    const up = w.allies.filter((a) => !a.dead);
+    expect(up.length).toBe(ARMOR_TUNING.allyMost);
+    expect(up.some((a) => first.includes(a.id))).toBe(false); // (the oldest went back to the earth)
+  });
+
+  it('every row of the table can say where its power comes from', () => {
+    const { p } = at(10, ['sword', 3]);
+    p.robe = { ...makeArmor(9002, 'daoist', 3), art: 'fire' };
+    const swing = sumOf(p, 'basic:sword')!;
+    expect(swing).toMatchObject({ of: 'ability', from: 'weapon', item: 0 });
+    expect(swing.body).toBeCloseTo(0.36, 6); expect(swing.total).toBeCloseTo(abilityMult(p), 6);
+    expect(sumOf(p, 'skill:sword')!.total).toBeCloseTo(abilityMult(p), 6);
+    const kick = sumOf(p, 'kick')!;
+    expect(kick).toMatchObject({ of: 'skill', from: 'body' });
+    expect([kick.item, kick.body]).toEqual([focusShare(p), bodyGrowth(p)]); expect(kick.total).toBeCloseTo(skillMult(p), 6);
+    expect(sumOf(p, 'fists')!.item).toBe(0); expect(sumOf(p, 'fists')!.total).toBeCloseTo(skillMult(p, false), 6);
+    const fire = sumOf(p, 'art:fire')!;
+    expect(fire).toMatchObject({ of: 'ability', from: 'robe' });
+    expect(fire.item).toBeCloseTo(RARITIES[3].statMult - 1, 6); expect(fire.total).toBeCloseTo(artPower(p), 6);
+    for (const none of ['art:frost', 'dash', 'parry', 'nonsense']) expect(sumOf(p, none), none).toBeNull();
+    for (const row of Object.values(SKILL_TABLE)) { const s = sumOf(p, row.id); if (s) { expect(s.of, row.id).toBe(row.of); expect(s.total, row.id).toBeGreaterThanOrEqual(1); } }
+  });
+
+  it('the pass over the numbers: no one use is more than half a fresh bar, and a plain weapon does not tire you (daggers do)', () => {
+    const { p } = at(1);
+    for (const row of Object.values(SKILL_TABLE)) expect(row.strain, row.id).toBeLessThanOrEqual(tolerance(p) * 0.5);
+    for (const id of Object.keys(WEAPON_BASES)) {
+      const g = makeGear(9001, id, 0), each = strainCost(p, `basic:${id}`, g) * effectiveStats(g).fireRate;
+      if (id === 'daggers') expect(each).toBeGreaterThan(STRAIN.recover * 2);
+      else expect(each, id).toBeLessThan(STRAIN.recover);
+    }
+    // an art with no rest left (practice 10) is held back by strain alone: Frost Seal cannot be kept up for ever, and nothing else can be done meanwhile
+    expect(ARTS.frost.time! * STRAIN.recover).toBeLessThan(STRAIN.art.frost);
+    expect(STRAIN.art.summon).toBeGreaterThan(STRAIN.art.fire);
+  });
+
+  it('the test room has a scenario for this piece: a Grey sword and a Dark Matter sword to kick through', () => {
+    const w = createTestWorld(4, 'sums'), p = w.players[0];
+    expect(w.test).toBe('sums');
+    expect(p.level).toBe(10);
+    expect([p.weapon!.rarity, p.offhand!.rarity, p.robe!.art]).toEqual([0, 7, 'fire']);
+    expect(focusShare(p)).toBe(0);
+    const before = skillMult(p);
+    run(w, { switchWeapon: true });
+    expect(skillMult(p) / before).toBeCloseTo(1 + SUMS.skillFromItemMost, 6);
+    expect(SCENARIOS.map((s) => s.id)).toEqual(['strain', 'passives', 'skills', 'binds', 'sums']);
   });
 });
