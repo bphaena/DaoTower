@@ -31,7 +31,7 @@ const PARTS = {
   floor: "the first land's first floor: its key areas, gathering, the test rules, fights, dashing, parrying, fists, a sword, robes and boots and their arts, chests, the champion and the vault",
   stage2: 'the hidden market, the way back down, monster blood and forms, the weapon skill, daggers held to the limit of your strain, fruit trees, awareness, rich ground, the hints under the map, all four puzzle rooms',
   lands: 'all five lands and every guardian, to the last ruler',
-  strain: 'the test room, played last: the strain bar, the limit, the ring and a push beyond, a miss, a faint, the price in health, and leaving with the journey untouched',
+  strain: 'the test room, played last: the strain bar, the limit, the ring and a push beyond, a miss, a faint, the price in health, passives and switching them, and leaving with the journey untouched',
 };
 // these need the whole climb before them (the house you furnished, the life you ascended, the echo you carry), so they
 // cannot be played alone yet
@@ -892,6 +892,24 @@ try {
     await world((w) => { const p = w.players[0]; p.stunT = 0; p.stunKind = null; p.strain = 104; p.fireCd = 0; w.testT = -60; });
     await sleep(120); await page.mouse.down(); await sleep(70); await page.mouse.up(); await sleep(700); await shot('strain-health');
     check(await world((w) => { const p = w.players[0]; return p.stunKind === 'health' && p.hp === 50; }), 'The push after a faint should take half your health');
+    // the second scenario, PASSIVES: traits hold the bar up, spike it, and can be switched off on the pause screen
+    await page.evaluate("window.__dst.testRoom('passives')"); await sleep(1500); await shot('passives-room');
+    const split = "w.players[0].weapon.parts.flatMap((q) => q.traits).find((t) => t && t.id === 'split')";
+    check(await world(`(w) => w.test === 'passives' && w.players[0].weapon.baseId === 'dart' && w.players[0].strain > 6 && !!${split}`), 'The passives scenario should start with the strain bar held up by its passives');
+    await god();
+    const held = await world((w) => w.players[0].strain);
+    await page.mouse.move(640, 120); await page.mouse.down(); await sleep(2500); await shot('passives-shooting');
+    check(await world(`(w) => w.players[0].strain > ${held} + 10`), 'Shooting with Split Shot and Double Shot on should fill the strain bar');
+    await page.mouse.up();
+    await key('Tab', 400); await shot('passives-pause');
+    const spots = await page.evaluate('window.__dst.spots()');
+    const spot = (what) => spots.find((q) => q.what.endsWith(':' + what));
+    check(spot('split') && spot('double') && spot('beam') && spot('windstep'), 'The pause screen should offer every passive that can be switched: ' + JSON.stringify(spots));
+    await click(spot('split').x, spot('split').y); await click(spot('windstep').x, spot('windstep').y); await shot('passives-switched');
+    check(await world(`(w) => ${split}.off === true && w.players[0].boots.artOff === true`), 'A click on a passive marked [ON] should switch it off');
+    await click(spot('windstep').x, spot('windstep').y);
+    check(await world(`(w) => ${split}.off === true && !w.players[0].boots.artOff`), 'A second click should switch it back on');
+    await key('Tab', 300);
     // out through the pause screen: the title, and the journey as it was left
     await world((w) => { const p = w.players[0]; p.stunT = 0; p.stunKind = null; p.strain = 0; });
     await key('Tab'); await shot('test-room-pause');

@@ -7,7 +7,7 @@ import { ENEMIES } from '../data/enemies';
 import { THEMES } from '../data/floors';
 import { RARITIES } from '../data/rarities';
 import { GEAR_TUNING, TRAIT_TUNING, WEAPON_BASES } from '../data/weapons';
-import { blocked, damagePlayer, dist, enemyRadius, explodeAt, healPlayer, hitPower, hurtEnemy, levelDamageMult, moveBody, newId, parrySuccess, rngOf, spawnPickup, spawnProjectile, unarmedMult, wallBetween, wearArmor } from './core';
+import { blocked, critLanded, damagePlayer, dist, enemyRadius, explodeAt, healPlayer, hitPower, hurtEnemy, levelDamageMult, moveBody, newId, parrySuccess, rngOf, spawnPickup, spawnProjectile, unarmedMult, wallBetween, wearArmor } from './core';
 import { bloodKnockback, bloodMelee, bloodPierce, shotCost } from './blood';
 import { tryCounter } from './enemies';
 import { effectiveStats, type EffectiveStats } from './gear';
@@ -85,6 +85,7 @@ export function angleDiff(a: number, b: number): number {
 export interface Swing { range: number; arc: number; damage: number; knockback: number; critBonus: number; lifesteal: number; stun: number; kind: 'weapon' | 'punch' | 'kick' }
 
 import { gearOf, masteryDamage, practise } from './mastery';
+import { spike } from './strain';
 
 /** A melee swing, punch or kick: hits every enemy inside an arc in front of the player. */
 export function meleeHit(w: World, p: Player, s: Swing): void {
@@ -101,8 +102,8 @@ export function meleeHit(w: World, p: Player, s: Swing): void {
     if (tryCounter(w, e, p, false)) continue;
     const def = ENEMIES[e.type];
     const dealt = hurtEnemy(w, e, s.damage, p, s.critBonus);
-    if (dealt > 0 && s.kind === 'weapon' && p.weapon) practise(w, p, p.weapon, e.dead);
-    if (dealt > 0 && s.lifesteal > 0) healPlayer(p, s.lifesteal);
+    if (dealt > 0 && s.kind === 'weapon' && p.weapon) { practise(w, p, p.weapon, e.dead); if (critLanded()) spike(w, p, p.weapon, 'insight'); }
+    if (dealt > 0 && s.lifesteal > 0) { healPlayer(p, s.lifesteal); if (s.kind === 'weapon') spike(w, p, p.weapon, 'lifesteal'); }
     if (!def.boss && dealt > 0) {
       if (s.knockback > 0 && d > 1) { e.kx += (dx / d) * s.knockback; e.ky += (dy / d) * s.knockback; }
       if (s.stun > 0 && !e.dead) e.stunT = Math.max(e.stunT, s.stun);
@@ -228,6 +229,7 @@ export function stepProjectiles(w: World, dt: number): void {
         if (!pr.walled) { pr.walled = true; pr.damage *= pr.through; }
       } else if (pr.bounces > 0) {
         pr.bounces--;
+        if (pr.fromPlayer) { const o = w.players.find((q) => q.id === pr.ownerId); if (o) spike(w, o, gearOf(o, pr.gearId), 'rebound'); }
         // work out which side we hit and flip that direction
         if (tileHeight(tileAtWorld(f, ox + pr.vx * dt, oy)) > 20) pr.vx = -pr.vx;
         if (tileHeight(tileAtWorld(f, ox, oy + pr.vy * dt)) > 20) pr.vy = -pr.vy;
@@ -246,14 +248,14 @@ export function stepProjectiles(w: World, dt: number): void {
         if (pr.explode > 0) { endProjectile(w, pr, pr.x, pr.y); break; }
         const dealt = hurtEnemy(w, e, pr.damage, owner, pr.parried ? 0 : pr.critBonus);
         const from = owner && dealt > 0 ? gearOf(owner, pr.gearId) : undefined;
-        if (from) practise(w, owner!, from, e.dead);
-        if (owner && dealt > 0 && pr.lifesteal > 0 && !pr.parried) healPlayer(owner, pr.lifesteal);
+        if (from) { practise(w, owner!, from, e.dead); if (critLanded() && !pr.parried) spike(w, owner!, from, 'insight'); }
+        if (owner && dealt > 0 && pr.lifesteal > 0 && !pr.parried) { healPlayer(owner, pr.lifesteal); spike(w, owner, from, 'lifesteal'); }
         if (pr.knockback > 0 && !def.boss) {
           const sp = Math.hypot(pr.vx, pr.vy) || 1;
           e.kx += (pr.vx / sp) * pr.knockback; e.ky += (pr.vy / sp) * pr.knockback;
         }
         pr.hit.push(e.id);
-        if (pr.pierce > 0) pr.pierce--; else { pr.dead = true; break; }
+        if (pr.pierce > 0) { pr.pierce--; if (owner && !pr.parried) spike(w, owner, gearOf(owner, pr.gearId), 'piercing'); } else { pr.dead = true; break; }
       }
     } else {
       for (const p of w.players) {

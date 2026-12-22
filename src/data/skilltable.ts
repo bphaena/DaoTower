@@ -46,6 +46,48 @@ export const STRAIN = {
   faint: 2, // the first push with none left
   healthShare: 0.5, // of the health you have left
   priceDelay: 0.3, // the action goes first; what it costs your body lands this long after
+
+  // --- passives (PASSIVES below)
+  passiveTier: [0.6, 0.7, 0.8, 0.9, 1, 1.15, 1.3, 1.5], // a passive of each tier costs this much of what it costs at Gold: a stronger one strains more
+  baseCap: 0.8, // passives never hold you at more than this share of your tolerance
+  spikeCap: 1.25, // a trigger never lifts your strain past this share of your tolerance
+};
+
+/**
+ * PASSIVES: a weapon's traits and the arts of boots. Three kinds (the owner's brief): "Some can be toggled, others
+ * just lower your strain tolerance by raising your base line current strain, some are conditional and only spike
+ * your strain when they are triggered." No passive is free of strain. Numbers are at Gold (STRAIN.passiveTier).
+ */
+export interface PassiveDef {
+  kind: 'base' | 'trigger' | 'toggle';
+  base?: number; // holds your strain at least this high while the weapon is in your hands (or the boots are worn)
+  spike?: number; // strain each time it triggers
+  when?: string; // ...and what a trigger is, in one word: "strain a <when>"
+  more?: number; // a toggle on a weapon: every basic attack costs this share more while it is on
+  kick?: number; // a toggle on boots: every kick costs this much more while it is on
+}
+export const PASSIVES: Record<string, PassiveDef> = {
+  // always there: they raise your base line
+  might: { kind: 'base', base: 4 },
+  swift: { kind: 'base', base: 4 },
+  deepwell: { kind: 'base', base: 3 },
+  flow: { kind: 'base', base: 3 },
+  tempered: { kind: 'base', base: 2 },
+  reach: { kind: 'base', base: 3 },
+  force: { kind: 'base', base: 3 },
+  // conditional: a spike when they trigger
+  insight: { kind: 'trigger', spike: 3, when: 'crit' },
+  lifesteal: { kind: 'trigger', spike: 0.8, when: 'heal' },
+  piercing: { kind: 'trigger', spike: 1.5, when: 'pierce' },
+  rebound: { kind: 'trigger', spike: 1.5, when: 'bounce' },
+  fortune: { kind: 'trigger', spike: 2, when: 'kill' },
+  // toggled: switched on and off (the pause screen), and paid for on every attack while on
+  split: { kind: 'toggle', more: 0.4 },
+  double: { kind: 'toggle', more: 0.5 },
+  beam: { kind: 'toggle', more: 0.6 },
+  // boots
+  windstep: { kind: 'toggle', base: 6 },
+  ironleg: { kind: 'toggle', kick: 5 },
 };
 
 export interface SkillRow {

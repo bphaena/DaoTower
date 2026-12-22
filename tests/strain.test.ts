@@ -3,15 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { ARTS } from '../src/data/armor';
 import { PLAYER } from '../src/data/balance';
 import { MASTERY, SKILLS } from '../src/data/mastery';
-import { SKILL_TABLE, STRAIN } from '../src/data/skilltable';
+import { PASSIVES, SKILL_TABLE, STRAIN } from '../src/data/skilltable';
 import { SCENARIOS } from '../src/data/testroom';
-import { WEAPON_BASES } from '../src/data/weapons';
-import { makeArmor, makeGear } from '../src/sim/gear';
+import { TRAIT_IDS, WEAPON_BASES } from '../src/data/weapons';
+import { effectiveStats, gearTraits, makeArmor, makeGear, traitOn, traitsOf, wornStats } from '../src/sim/gear';
+import { bootsArtText, canToggle, gearBase, gearSpike, passiveText, toggleBootsArt, toggleTrait } from '../src/sim/passives';
 import { fromSave, toSave } from '../src/sim/save';
 import { createTestWorld, createWorld, setCheat, step } from '../src/sim/sim';
-import { nextPush, strainCost, strainWarning, tolerance, wouldStrain } from '../src/sim/strain';
+import { baseStrain, nextPush, spike, strainCost, strainWarning, tolerance, wouldStrain } from '../src/sim/strain';
 import { emptyInput, type InputCmd, type World } from '../src/sim/types';
-import { dummy, run } from './helpers';
+import { dummy, run, setTraits } from './helpers';
 
 const armed = (baseId: string | null, seed = 5) => {
   const w = createWorld(seed, 'normal'), p = w.players[0];
@@ -365,5 +366,175 @@ describe('the test room (owner, 2026-12-21, N77: built first)', () => {
     while (p.maxedT <= 0 && steps++ < 900) step(w, { 0: cmd });
     expect(steps / 60).toBeGreaterThan(2);
     expect(steps / 60).toBeLessThan(8);
+  });
+});
+
+describe('passives: a weapon\'s traits and the arts of boots (brief of 2026-12-22; owner: "so I guess traits are more like passives?")', () => {
+  const GOLD = 4;
+  const withTraits = (baseId: string, ids: (string | null)[], rarity = GOLD) => {
+    const a = armed(baseId);
+    a.p.weapon = makeGear(9001, baseId, rarity);
+    setTraits(a.p.weapon, ids);
+    return { ...a, g: a.p.weapon };
+  };
+  it('every trait and both boot arts are passives, of three kinds, and none is free of strain', () => {
+    for (const id of TRAIT_IDS) expect(PASSIVES[id], id).toBeDefined();
+    for (const a of Object.values(ARTS)) if (a.slot === 'boots') expect(PASSIVES[a.id], a.id).toMatchObject({ kind: 'toggle' });
+    const kinds = new Set(Object.values(PASSIVES).map((d) => d.kind));
+    expect([...kinds].sort()).toEqual(['base', 'toggle', 'trigger']);
+    for (const [id, d] of Object.entries(PASSIVES)) {
+      expect((d.base ?? 0) + (d.spike ?? 0) + (d.more ?? 0) + (d.kick ?? 0), id).toBeGreaterThan(0);
+      if (d.kind === 'trigger') { expect(d.spike, id).toBeGreaterThan(0); expect(d.when, id).toBeTruthy(); }
+      if (d.kind === 'base') expect(d.base, id).toBeGreaterThan(0);
+    }
+  });
+  it('the always-on kind holds your strain up while the weapon is in your hands: the bar never empties below it', () => {
+    const { w, p, g, strained } = withTraits('sword', ['might', 'reach', 'force']);
+    const hold = PASSIVES.might.base! + PASSIVES.reach.base! + PASSIVES.force.base!;
+    expect(gearBase(g)).toBeCloseTo(hold, 6);
+    expect(baseStrain(p)).toBeCloseTo(hold, 6);
+    run(w);
+    expect(p.strain).toBeCloseTo(hold, 6);
+    run(w, { fire: true }); run(w, {}, 120);
+    expect(p.strain).toBeCloseTo(hold, 6); // back to the base line, and no lower
+    // the pushes come back there, not at nothing
+    p.pushes = 0; run(w);
+    expect(strained('rested')).toBe(true);
+    expect(p.pushes).toBe(STRAIN.pushes);
+    // put the weapon away (fists in the other hand): the bar empties
+    run(w, { switchWeapon: true }); run(w, {}, 120);
+    expect(p.weapon).toBe(null);
+    expect(p.strain).toBe(0);
+    // a higher tier strains more, a lower one less
+    const low = makeGear(1, 'sword', 0), high = makeGear(2, 'sword', 7);
+    setTraits(low, ['might']); setTraits(high, ['might']);
+    expect(gearBase(low)).toBeLessThan(PASSIVES.might.base!);
+    expect(gearBase(high)).toBeGreaterThan(PASSIVES.might.base!);
+    // and however many there are, they never hold more than most of the bar
+    const full = makeGear(3, 'sword', 7);
+    setTraits(full, Array.from({ length: 9 }, () => 'might'));
+    p.weapon = full;
+    expect(gearBase(full)).toBeGreaterThan(tolerance(p) * 0.5);
+    p.level = 1; full.parts!.forEach((q) => traitsOf(q).forEach((t) => { if (t) t.tier = 7; }));
+    expect(baseStrain(p)).toBeLessThanOrEqual(tolerance(p) * STRAIN.baseCap);
+  });
+  it('the conditional kind spikes your strain when it triggers: a heal, a critical hit, a kill, an enemy passed through, a bounce', () => {
+    // life drain: every hit that heals
+    const a = withTraits('sword', ['lifesteal']);
+    const e = dummy(a.w, 'brute'); e.hp = e.maxHp = 1e7;
+    a.p.hp = 50;
+    run(a.w, { fire: true });
+    expect(a.p.hp).toBeGreaterThan(50);
+    expect(a.p.strain).toBeCloseTo(SKILL_TABLE['basic:sword'].strain + PASSIVES.lifesteal.spike!, 1);
+    // insight: only on a critical hit (thirty swings: some crit, some do not; the spikes are exactly the crits)
+    const b = withTraits('sword', ['insight']);
+    const e2 = dummy(b.w, 'brute'); e2.hp = e2.maxHp = 1e7;
+    let crits = 0, spikes = 0;
+    for (let i = 0; i < 60; i++) {
+      b.p.strain = 0; b.p.fireCd = 0; b.p.fireHeld = false; b.w.events.length = 0; e2.x = b.p.x; e2.y = b.p.y - 40; e2.kx = e2.ky = 0;
+      const swing = strainCost(b.p, 'basic:sword', b.g); // (the bond with this sword grows as the test goes on, and takes a little off)
+      run(b.w, { fire: true });
+      const crit = b.w.events.some((q) => q.type === 'damage' && !q.toPlayer && q.crit);
+      if (crit) crits++;
+      if (b.p.strain > swing + 0.01) { spikes++; expect(crit).toBe(true); expect(b.p.strain).toBeCloseTo(swing + PASSIVES.insight.spike!, 1); }
+      run(b.w, {}, 30);
+    }
+    expect(crits).toBeGreaterThan(0);
+    expect(spikes).toBe(crits);
+    // fortune: a kill
+    const c = withTraits('sword', ['fortune']);
+    const e3 = dummy(c.w, 'imp'); e3.hp = 1;
+    run(c.w, { fire: true });
+    expect(e3.dead).toBe(true);
+    expect(c.p.strain).toBeCloseTo(SKILL_TABLE['basic:sword'].strain + PASSIVES.fortune.spike!, 1);
+    // piercing: each enemy a shot passes through; and the weapon's own spike is what is counted
+    const d = withTraits('dart', ['piercing']);
+    expect(gearSpike(d.g, 'piercing')).toBeCloseTo(PASSIVES.piercing.spike!, 6);
+    expect(gearSpike(d.g, 'rebound')).toBe(0);
+    const near = dummy(d.w, 'brute', 0, -60), far = dummy(d.w, 'brute', 0, -130);
+    near.hp = near.maxHp = far.hp = far.maxHp = 1e7;
+    run(d.w, { fire: true });
+    const shot = d.p.strain;
+    run(d.w, {}, 40);
+    expect(far.hurtT > 0 || far.hp < far.maxHp).toBe(true); // it went through the first and reached the second
+    expect(d.p.strain + (40 / 60) * STRAIN.recover).toBeGreaterThan(shot + PASSIVES.piercing.spike! - 0.2);
+    // a spike never starts a push, never lifts you far past your limit, and never lowers your strain
+    const tol = tolerance(d.p);
+    d.p.strain = tol - 0.5;
+    spike(d.w, d.p, d.g, 'piercing', 100);
+    expect(d.p.strain).toBeCloseTo(tol * STRAIN.spikeCap, 6);
+    expect(d.p.push).toBe(null); expect(d.p.stunT).toBe(0);
+    d.p.strain = tol * 2;
+    spike(d.w, d.p, d.g, 'piercing');
+    expect(d.p.strain).toBe(tol * 2);
+    // NO STRAIN: no spikes, no base line
+    setCheat(d.w, 'calm', true);
+    d.p.strain = 0; spike(d.w, d.p, d.g, 'piercing');
+    expect(d.p.strain).toBe(0);
+  });
+  it('the toggled kind can be switched off: then it does nothing and costs nothing', () => {
+    const { p, g } = withTraits('dart', ['split', 'might', 'double']);
+    const plain = SKILL_TABLE['basic:dart'].strain;
+    const split = g.parts![0].traits![0]!, might = g.parts![1].traits![0]!;
+    expect(canToggle(split)).toBe(true); expect(canToggle(might)).toBe(false);
+    expect(effectiveStats(g).split).toBeGreaterThan(0);
+    expect(effectiveStats(g).twin).toBeGreaterThan(0);
+    expect(strainCost(p, 'basic:dart', g)).toBeCloseTo(plain * (1 + PASSIVES.split.more! + PASSIVES.double.more!), 6);
+    toggleTrait(split);
+    expect(split.off).toBe(true);
+    expect(effectiveStats(g).split).toBe(0);
+    expect(effectiveStats(g).twin).toBeGreaterThan(0);
+    expect(strainCost(p, 'basic:dart', g)).toBeCloseTo(plain * (1 + PASSIVES.double.more!), 6);
+    expect(passiveText(split, false)).toContain('strain a shot');
+    // the kind that is always there cannot be switched
+    toggleTrait(might);
+    expect(might.off).toBeUndefined();
+    expect(traitOn(might)).toBe(true);
+    // it is the weapon's skill that is not touched: only basic attacks cost more
+    expect(strainCost(p, 'skill:dart', g)).toBe(SKILL_TABLE['skill:dart']?.strain ?? 0);
+    // switched off survives a save; switched back on, it is as it was
+    const w = createWorld(3, 'normal'); w.players[0].weapon = g;
+    const back = fromSave(JSON.parse(JSON.stringify(toSave(w))), 3)!.players[0].weapon!;
+    expect(back.parts![0].traits![0]).toMatchObject({ id: 'split', off: true });
+    toggleTrait(split);
+    expect(split.off).toBeUndefined();
+    expect(effectiveStats(g).split).toBeGreaterThan(0);
+  });
+  it('boots: Wind Step holds your strain up for its second dash, Iron Leg makes every kick cost more; both can be switched off', () => {
+    const { w, p } = armed(null);
+    p.boots = { ...makeArmor(9002, 'leather', 2), art: 'windstep' };
+    run(w, {}, 200);
+    expect(p.dashN).toBe(2);
+    expect(p.strain).toBe(PASSIVES.windstep.base);
+    toggleBootsArt(p.boots);
+    expect(wornStats(p).bootsArt).toBe(null);
+    run(w, {}, 60);
+    expect(p.dashN).toBe(1);
+    expect(p.strain).toBe(0);
+    toggleBootsArt(p.boots);
+    expect(wornStats(p).bootsArt).toBe('windstep');
+    // broken boots: their art sleeps, and costs nothing
+    p.boots.durability = 0; run(w, {}, 60);
+    expect(p.strain).toBe(0);
+    // Iron Leg
+    p.boots = { ...makeArmor(9003, 'iron', 2), art: 'ironleg' };
+    expect(strainCost(p, 'kick')).toBe(STRAIN.kick + PASSIVES.ironleg.kick!);
+    expect(bootsArtText('ironleg')).toContain('a kick');
+    toggleBootsArt(p.boots);
+    expect(strainCost(p, 'kick')).toBe(STRAIN.kick);
+    expect(wornStats(p).bootsArt).toBe(null);
+    // a robe's art is not a passive: it cannot be switched off here
+    const robe = { ...makeArmor(9004, 'daoist', 2), art: 'fire' };
+    toggleBootsArt(robe);
+    expect(robe.artOff).toBeUndefined();
+  });
+  it('the test room has a scenario for it, with every slot of both weapons filled', () => {
+    const w = createTestWorld(7, 'passives'), p = w.players[0];
+    expect(gearTraits(p.weapon!).map((t) => t.id)).toEqual(SCENARIOS.find((s) => s.id === 'passives')!.weapon!.traits);
+    expect(gearTraits(p.offhand!).length).toBe(6);
+    expect(p.boots!.art).toBe('windstep');
+    run(w);
+    expect(p.strain).toBeGreaterThan(PASSIVES.windstep.base!);
+    expect(p.strain).toBe(baseStrain(p));
   });
 });

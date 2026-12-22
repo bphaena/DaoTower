@@ -963,3 +963,31 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - While stunned, your dash does not recharge and a reload does not go on (everything of yours stands still except the timers at the top of `stepPlayer`). Enemies do not know you are stunned.
 - The test room's enemies are ordinary level-1 enemies, not dummies. With GOD MODE off they can kill you there (the room then starts over).
 - The guide's first picture of the screen is older than the strain bar; its caption says so.
+
+## Step 1, piece 2: traits and boot arts as passives of three kinds (2026-12-22, Fable)
+
+**Asked for by the owner.** The brief of 2026-12-22 (archive N67: "Passives come in three kinds ... No passive is free of strain."), their words "so I guess traits are more like passives?" (N74), and the go (N78). Not reviewed by another model yet.
+
+**What changed.**
+
+- `src/data/skilltable.ts`: `PASSIVES`, one entry for each of the fifteen traits and the two boot arts, with its kind (`base`, `trigger`, `toggle`) and what it costs at Gold; in `STRAIN`, `passiveTier` (0.6 at Grey to 1.5 at Dark Matter), `baseCap` (0.8) and `spikeCap` (1.25). **Which trait is which kind is Fable's sorting, not the owner's** (`docs/DECISIONS.md`, "Step 1, piece 2").
+- `src/sim/passives.ts` (new): what a trait costs at its tier (`traitStrain`), what a weapon holds your strain at (`gearBase`), how much dearer its basic attacks are (`gearMore`), a trigger's spike (`gearSpike`), the boots (`bootsArtOn`, `kickMore`), switching (`canToggle`, `toggleTrait`, `toggleBootsArt`), and the words for the cards.
+- `src/sim/strain.ts`: `baseStrain` is now what your passives hold (never more than 80% of tolerance); strain never recovers below it, and the pushes come back there; a basic attack costs more with Split Shot, Double Shot or Sky Piercer on; a kick costs more with Iron Leg on; `spike` (new) lifts strain when a conditional passive triggers, never past 125% of tolerance and never starting a push.
+- `src/sim/combat.ts`, `src/sim/core.ts`: `spike` is called where a critical hit lands (Insight), a hit heals (Life Drain, also in a blast), a shot passes through an enemy (Piercing) or bounces (Rebound), and an enemy dies (Fortune). `critLanded` (new, in `core.ts`) says whether the last hit rolled was a critical one.
+- `src/sim/types.ts`: `Trait.off`, `Armor.artOff`. `src/sim/gear.ts`: `traitOn`; a trait switched off gives nothing in `effectiveStats`; boots with their art switched off have none in `wornStats`. Both marks are plain JSON on the item and saved with it; an absent mark means on, so the save version is still 6.
+- The screen (`src/game/menus/itemCard.ts`): every weapon's card has a Strain row. On the pause screen a weapon of yours shows one short row a trait (name, what it does cut short, its strain at the right), tells the row you point at in full where the blurb stands, and switches a row marked [ON] or [OFF] on a click; the boots' card switches its art on a click on the art's name. The strain bar has a dark end for what passives hold (`hud.ts`). The scene keeps a list of where the switches were drawn (`spots`), for the browser check.
+- The test room: a second scenario, PASSIVES (`src/data/testroom.ts`; `src/sim/testroom.ts` fills trait slots from a list).
+- Tests: six new ones in `tests/strain.test.ts` (every trait and boot art has a passive; the base line and its cap; each trigger spikes and is capped; the toggles change the cost and switch the effect off; boots; nothing new in the save's shape).
+- `scripts/browser-check.mjs`: the part `strain` now also plays the PASSIVES scenario: the bar held up at the start, filling while shooting, the pause screen offering all four switches, real clicks switching Split Shot and Wind Step off and Wind Step back on.
+- Documents: `docs/DECISIONS.md` (four lines), `docs/HOW_IT_WORKS.md` ("Passives", under "Strain"), `docs/CHECKLIST.md`, `docs/ROADMAP.md`, `CLAUDE.md`, `IDEAS_6.md`, the testers' guide (a Passives part with a table and a picture, one new thing to try).
+
+**How it was checked.** `npx tsc --noEmit` clean. `npm test`: 251 passed (245 before), the automated player's climb of all five lands among them. `npm run build` clean. The whole `npm run check:browser` passed with no console errors (world seed 278308123: undead, spire, swamp, spiders, demons); its part `strain` also passed alone twice while it was being written. `npm run check:guide` passed. The pictures of the PASSIVES scenario, its pause screen and the list of scenarios were looked at: the first version of the weapon's card ran over the bottom of the pause screen with six traits (each trait wrapped to two or three lines), so a weapon of yours now has one row a trait.
+
+**What was not checked, and what is rough.**
+
+- **Nobody has played it.** Every cost is a first guess, and so is the sorting into kinds. With all six slots filled on a Radiant weapon, as in the scenario, about a tenth of the bar is held; whether that is felt at all in an ordinary climb is not known.
+- A trait's row on the pause screen is cut short ("Sky Needle: shots pass thr…") until you point at it. On the ground a weapon's card still writes each trait in full, without its strain: only its Strain row says what the weapon costs.
+- A conditional passive's spike is not shown as its own thing: the bar simply jumps.
+- Fortune's spike comes from the weapon in your hands for any kill of yours, not only that weapon's kills.
+- Passives are switched with the mouse only, on the pause screen. Piece 4 (bind sets) is to remember which are on in each set.
+- The automated player never switches a passive off.

@@ -19,6 +19,7 @@ export const T_POOL = 8; // water, lava or bog: blocks walking, shots fly over i
 export interface Trait {
   id: string;
   tier: number; // its own, never higher than its part's: how strong it is
+  off?: boolean; // a passive that can be toggled, switched off: it does nothing and costs no strain (src/sim/passives.ts)
 }
 
 /** One part of a weapon (src/data/weapons.ts, PART_SLOTS). */
@@ -55,6 +56,7 @@ export interface Armor {
   stat: string | null; // robes: the extra stat it gives (see ROBE_STATS)
   statRoll: number;
   art: string | null; // the art woven into it, if any (see ARTS)
+  artOff?: boolean; // boots: their art is a passive, and it is switched off (src/sim/passives.ts)
   durability: number;
   locks?: string[]; // what is sealed at the furnace: 'armor', 'stat', 'art' (absent = nothing)
   breakthroughs?: number; // absent = 0

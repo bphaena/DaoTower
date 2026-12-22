@@ -343,7 +343,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <h2 class="t"><span class="n">02</span>New on the beta</h2>
 <p>The main game is version 2.1. The beta has everything below on top of it, newest first. The first five are what most needs playing.</p>
 <ul>
-  <li><strong>Strain.</strong> Everything you do now fills a strain bar beside your health, and you can push past its end, at a price. The daggers' stamina bar is gone. There is a test room to try it in. See <a href="#strain">Strain</a> and <a href="#tools">Tester's tools</a>.</li>
+  <li><strong>Strain.</strong> Everything you do now fills a strain bar beside your health, and you can push past its end, at a price. The daggers' stamina bar is gone. Traits are passives now, and each costs strain. There is a test room to try it in. See <a href="#strain">Strain</a>, <a href="#passives">Passives</a> and <a href="#tools">Tester's tools</a>.</li>
   <li><strong>Dropping and packing weapons.</strong> Buttons over each weapon on the pause screen. See <a href="#pack">Pack, spares and belt</a>.</li>
   <li><strong>The slot machine, second version.</strong> Free first pulls, pulls that wear the weapon, a heat bar, the True Fire, and small reels for traits. See <a href="#machine">The slot machine</a>.</li>
   <li><strong>Spare weapons.</strong> Six fit in your pack. You can feed them to the machine.</li>
@@ -438,6 +438,24 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>With no pushes left</strong>, pressing at your limit still works, and then your body pays: first you faint for two seconds, after that every push takes half the health you have left, and at 1 health the next one kills you. The line under the bar always says what the next push will cost.</li>
   <li><strong>What makes it easier:</strong> your level, a bond with your weapon, and your true form, which now gives strain tolerance in place of health and damage.</li>
 </ul>
+<h3 id="passives">Passives</h3>
+<p>A weapon's traits, and the arts of boots, are now passives. None is free: each costs strain in one of three ways.</p>
+<div class="wrap"><table>
+  <tr><th>Kind</th><th>Which</th><th>What it costs</th></tr>
+  <tr><td>Always there</td><td class="w">Might, Swiftness, Deep Well, Flowing Qi, Long Reach, Mountain Force, Tempered</td><td class="w">Holds your strain up while the weapon is in your hands: the dark end of the bar never empties</td></tr>
+  <tr><td>Conditional</td><td class="w">Insight, Life Drain, Piercing, Rebound, Fortune</td><td class="w">A spike of strain on each critical hit, heal, enemy passed through, bounce or kill</td></tr>
+  <tr><td>Toggled</td><td class="w">Split Shot, Double Shot, Sky Piercer; on boots, Wind Step and Iron Leg</td><td class="w">Costs while it is switched on. Switched off, it does nothing and costs nothing</td></tr>
+</table></div>
+<ul>
+  <li><strong>To switch one:</strong> pause, and on <span class="ui">YOUR GEAR</span> click the trait's row, marked <span class="ui">[ON]</span> or <span class="ui">[OFF]</span>. For boots, click the art's name.</li>
+  <li><strong>Point at a trait's row</strong> on the pause screen to read it in full. Its strain is at the right of the row.</li>
+  <li><strong>Every weapon's card has a Strain row</strong>: what a swing or a shot costs, and what the weapon holds your strain at.</li>
+  <li><strong>A stronger trait strains more.</strong> Only the weapon in your hands counts.</li>
+</ul>
+<figure>
+  <span class="shot"><img src="img/passives.png" width="1280" height="720" alt="The pause screen with two weapons. Each trait is one row with its strain at the right; one row is marked OFF and greyed." loading="lazy"></span>
+  <figcaption>The pause screen in the test room's PASSIVES scene. Parting Heavens (Split Shot) and the boots' Wind Step have been switched off.</figcaption>
+</figure>
 </section>
 
 <!-- ================================================================ -->
@@ -481,7 +499,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <p>Gold is the standard to aim for. Anything above it is meant to be rare. The first three floors of a world drop Orange at most, and one more tier opens every three floors.</p>
 
 <h3>Traits</h3>
-<p>A trait is a bonus that sits in a slot on one part. A part has one slot. A Radiant or Prismatic part has two, and a Dark Matter part has three. A trait has a tier of its own, which says how strong it is, and it is never a higher tier than its part.</p>
+<p>A trait is a bonus that sits in a slot on one part, and since 22 December a <a href="#passives">passive</a> that costs strain. A part has one slot. A Radiant or Prismatic part has two, and a Dark Matter part has three. A trait has a tier of its own, which says how strong it is, and it is never a higher tier than its part.</p>
 <details>
   <summary>All the traits</summary>
   <div class="in"><div class="wrap"><table>
@@ -812,7 +830,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Nothing in it is saved</strong>, and your journey is not touched. If you were partway up a floor, you will carry on from the start of that floor, as when you return to the title.</li>
   <li><strong>To leave:</strong> pause, <span class="ui">RETURN TO THE TITLE</span>, then <span class="ui">CONTINUE</span>.</li>
   <li><strong>Dying there</strong> starts the room over.</li>
-  <li><strong>One scene so far, STRAIN:</strong> a sword, daggers and a robe with Fire Blast, at level 1.</li>
+  <li><strong>Two scenes so far.</strong> STRAIN: a sword, daggers and a robe with Fire Blast, at level 1. PASSIVES: a dart and a sword full of traits, and boots with a second dash.</li>
 </ul>
 
 <h3>World seeds</h3>
@@ -827,6 +845,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <ul class="try" id="trylist">
   <li><label><input type="checkbox" data-id="strain"><span>In the test room, hold attack with the daggers until the strain bar is full. Is it clear why they stop?</span></label></li>
   <li><label><input type="checkbox" data-id="push"><span>Push beyond your limit: let go, press, and press again as the ring closes. Is the moment fair? Then use up both pushes and keep going.</span></label></li>
+  <li><label><input type="checkbox" data-id="passives"><span>In the test room's PASSIVES scene, shoot until the bar is full, then pause and switch Split Shot and Double Shot off. Was it clear how, and what it changed?</span></label></li>
   <li><label><input type="checkbox" data-id="strainfight"><span>Fight a floor as you normally would. Did strain ever stop you? Did it feel like a limit or like a nuisance?</span></label></li>
   <li><label><input type="checkbox" data-id="free"><span>Use a weapon's free first pull at the slot machine. Was it clear that it was free?</span></label></li>
   <li><label><input type="checkbox" data-id="lock"><span>Lock one reel and pull the rest. Did the price shown match what you paid?</span></label></li>

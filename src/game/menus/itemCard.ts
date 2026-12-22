@@ -6,10 +6,13 @@ import { WEAPON_BASES } from '../../data/weapons';
 import { MASTERY } from '../../data/mastery';
 import { unarmedMult } from '../../sim/core';
 import { affinityLevel } from '../../sim/mastery';
-import { armorName, armorStats, effectiveStats, gearName, gearTraitSlots, gearTraits, isArmor, partsOf, traitLabel, traitText } from '../../sim/gear';
+import { armorName, armorStats, effectiveStats, gearName, gearTraitSlots, gearTraits, isArmor, partsOf, traitLabel, traitName, traitText } from '../../sim/gear';
 import { type Armor, type Gear, type Item, type Trait } from '../../sim/types';
 import { css, wrapText } from '../ui';
 import { rarCol, type MenuHost } from './host';
+import { playSound } from '../../assets/loader';
+import { bootsArtText, canToggle, gearBase, passiveText, toggleBootsArt, toggleTrait } from '../../sim/passives';
+import { strainCost } from '../../sim/strain';
 
 /** A card listing everything about one weapon: how it plays, its numbers and its inscriptions. */
 /** A weapon's parts as small bars of each part's rarity colour, in the order blade, hilt, handle (or core, channel, grip). */
@@ -21,12 +24,13 @@ export function partPips(m: MenuHost, x: number, y: number, g: Gear, w = 14, h =
 const traitLine = (g: Gear, t: Trait): string => `${traitLabel(t)}: ${traitText(t, g.baseId)}`;
 const traitRows = (g: Gear, wd: number): number => gearTraits(g).reduce((s, t) => s + wrapText(traitLine(g, t), (wd - 28) / 6.6).length, 0);
 /** How tall a weapon's card is: its numbers, its traits, and one line for all the empty slots. */
-const gearCardHeight = (g: Gear, bond = false, wd = 320): number => { const n = gearTraits(g).length; return 236 + (bond ? 17 : 0) + traitRows(g, wd) * 15 + (n ? 6 : 0) + (n < gearTraitSlots(g) ? 18 : 0); };
+const gearCardHeight = (g: Gear, bond = false, wd = 320): number => { const n = gearTraits(g).length; return 253 + (bond ? 17 : 0) + (bond ? n : traitRows(g, wd)) * 15 + (n ? 6 : 0) + (n < gearTraitSlots(g) ? 18 : 0); }; // (yours: one row a trait)
 const armorCardHeight = (a: Armor): number => (a.art ? 218 : 166);
 /** How tall itemCard will draw this (so it can be stood on a line). */
 export const cardHeight = (it: Item, wd = 320): number => (isArmor(it) ? armorCardHeight(it) : gearCardHeight(it, false, wd));
 
-/** Returns how tall it was drawn. With bond, it also shows the holder's bond with this weapon (the pause screen). */
+/** Returns how tall it was drawn. With bond (the pause screen: the weapon is yours), it also shows the holder's bond with
+ *  this weapon and what it costs in strain, and its passives that can be switched are switched by a click. */
 export function gearCard(m: MenuHost, x: number, y: number, wd: number, g: Gear, title: string, bond = false): number {
   const u = m.hud, st = effectiveStats(g), base = WEAPON_BASES[g.baseId];
   const col = rarCol(g.rarity);
@@ -39,10 +43,6 @@ export function gearCard(m: MenuHost, x: number, y: number, wd: number, g: Gear,
   const look = m.gearLook(g);
   u.image(x + wd - 50, y + 34, look.key, 4, look.tint);
   u.text(x + 14, y + 28, gearName(g), 18, css(col));
-  // the blurb, wrapped by hand
-  const words = base.blurb.split(' '); let line = '', ty = y + 56;
-  for (const wd2 of words) { if ((line + ' ' + wd2).length > Math.floor((wd - 28) / 7.3)) { u.text(x + 14, ty, line, 12, '#ffffff'); ty += 15; line = wd2; } else line = line ? line + ' ' + wd2 : wd2; }
-  u.text(x + 14, ty, line, 12, '#ffffff');
   const rows: [string, string][] = st.melee ? [
     ['Damage', st.damage.toFixed(1)],
     ['Speed', `${st.fireRate.toFixed(1)} swings / s`],
@@ -60,12 +60,38 @@ export function gearCard(m: MenuHost, x: number, y: number, wd: number, g: Gear,
     ['Durability', `${Math.round(g.durability)}%`],
     ['Breakthroughs', `${g.breakthroughs}`],
   ];
+  // what it costs to use, and what its passives hold your strain at (src/sim/passives.ts)
+  const hold = gearBase(g), cost = strainCost(m.me, `basic:${g.baseId}`, g);
+  rows.push(['Strain', `${cost.toFixed(1)} a ${st.melee ? 'swing' : 'shot'}${hold > 0 ? `  ·  ${hold.toFixed(1)} held` : ''}`]);
   if (bond) { const b = affinityLevel(m.me, g); rows.push(['Bond', `${b} of ${MASTERY.affLevels.length}  (+${Math.round((b - 1) * MASTERY.affDamage * 100)}% damage)`]); }
   let ry = y + 106;
+  // yours (the pause screen): each trait is one short row, and the one you point at is told in full where the blurb stands
+  const top = ry + rows.length * 17 + 4, at = bond && u.mx >= x + 8 && u.mx <= x + wd - 8 && u.my >= top - 1 ? Math.floor((u.my - top + 1) / 15) : -1;
+  const hot = traits[at] ?? null;
+  if (hot) u.wrapped(x + 14, y + 54, wd - 28, `${traitLine(g, hot)}. ${passiveText(hot, st.melee)}.${canToggle(hot) ? ` Click to switch it ${hot.off ? 'on' : 'off'}.` : ''}`, 11, css(rarCol(hot.tier)));
+  else {
+    // the blurb, wrapped by hand
+    const words = base.blurb.split(' '); let line = '', ty = y + 56;
+    for (const wd2 of words) { if ((line + ' ' + wd2).length > Math.floor((wd - 28) / 7.3)) { u.text(x + 14, ty, line, 12, '#ffffff'); ty += 15; line = wd2; } else line = line ? line + ' ' + wd2 : wd2; }
+    u.text(x + 14, ty, line, 12, '#ffffff');
+  }
   for (const [k, val] of rows) { u.text(x + 14, ry, k, 13, '#c8b8e0'); u.text(x + 136, ry, val, 13, '#ffffff'); ry += 17; }
   ry += 4;
   // each trait in the colour of its own tier
-  for (const t of traits) { const line = traitLine(g, t); u.wrapped(x + 14, ry, wd - 28, line, 11, css(rarCol(t.tier))); ry += wrapText(line, (wd - 28) / 6.6).length * 15; }
+  for (const t of traits) {
+    if (!bond) { const line = traitLine(g, t); u.wrapped(x + 14, ry, wd - 28, line, 11, css(rarCol(t.tier))); ry += wrapText(line, (wd - 28) / 6.6).length * 15; continue; }
+    // its name and what it does on the left (cut short if it must be: point at it for all of it), what it costs in strain on the right
+    const price = passiveText(t, st.melee), room = Math.floor((wd - 40 - price.length * 6.6) / 6.6);
+    const words = `${canToggle(t) ? (t.off ? '[OFF] ' : '[ON] ') : ''}${traitName(t)}: ${traitText(t, g.baseId)}`;
+    if (t === hot) u.rect(x + 8, ry - 2, wd - 16, 15, 0x2b1d3a);
+    if (canToggle(t)) {
+      m.spots.push({ x: x + wd / 2, y: ry + 6, what: `${g.id}:${t.id}` });
+      if (t === hot && u.click) { toggleTrait(t); playSound(m, 'menu'); }
+    }
+    u.text(x + 14, ry, words.length > room ? words.slice(0, room - 1) + '…' : words, 11, t.off ? '#7a6a90' : css(rarCol(t.tier)));
+    u.text(x + wd - 14, ry, price, 11, t.off ? '#5a4a70' : '#c8b8e0', 1);
+    ry += 15;
+  }
   if (traits.length) ry += 6;
   if (empty) u.text(x + 14, ry, `${empty} empty trait slot${empty > 1 ? 's' : ''}`, 12, '#7a6a90');
   return h;
@@ -83,7 +109,7 @@ export function wrap(m: MenuHost, x: number, y: number, wd: number, text: string
 }
 
 /** A card for a robe or a pair of boots. */
-export function armorCard(m: MenuHost, x: number, y: number, wd: number, a: Armor, title: string) {
+export function armorCard(m: MenuHost, x: number, y: number, wd: number, a: Armor, title: string, own = false) {
   const u = m.hud, st = armorStats(a), base = ARMOR_BASES[a.baseId], col = rarCol(a.rarity);
   const art = a.art ? ARTS[a.art] : null;
   u.panel(x, y, wd, armorCardHeight(a), col);
@@ -98,8 +124,16 @@ export function armorCard(m: MenuHost, x: number, y: number, wd: number, a: Armo
   for (const [k, val] of rows) { u.text(x + 14, ry, k, 13, '#c8b8e0'); u.text(x + 110, ry, val, 13, st.broken && k === 'Durability' ? '#ff5a5a' : '#ffffff'); ry += 17; }
   if (art) {
     ry += 4;
-    u.text(x + 14, ry, `ART: ${art.name}${a.slot === 'robe' ? `  ·  [G], every ${art.cooldown} s` : '  ·  always on'}`, 13, css(art.color));
-    wrap(m, x + 14, ry + 18, wd - 28, art.desc.charAt(0).toUpperCase() + art.desc.slice(1) + '.', st.broken ? '#7a6a90' : '#ffffff');
+    // (the art of boots is a passive: it costs strain, and on the pause screen a click on its line switches it)
+    const line = `ART: ${art.name}${a.slot === 'robe' ? `  ·  [G], every ${art.cooldown} s` : `  ·  ${a.artOff ? '[OFF]' : '[ON]'}  ·  ${bootsArtText(art.id)}`}`;
+    if (own && a.slot === 'boots') {
+      const over = u.mx >= x + 8 && u.mx <= x + wd - 8 && u.my >= ry - 2 && u.my < ry + 16;
+      if (over) u.rect(x + 8, ry - 2, wd - 16, 18, 0x2b1d3a);
+      m.spots.push({ x: x + wd / 2, y: ry + 7, what: `boots:${art.id}` });
+      if (over && u.click) { toggleBootsArt(a); playSound(m, 'menu'); }
+    }
+    u.text(x + 14, ry, line, 13, a.artOff ? '#7a6a90' : css(art.color));
+    wrap(m, x + 14, ry + 18, wd - 28, art.desc.charAt(0).toUpperCase() + art.desc.slice(1) + '.' + (own && a.slot === 'boots' ? ` Click its name to switch it ${a.artOff ? 'on' : 'off'}.` : ''), st.broken || a.artOff ? '#7a6a90' : '#ffffff');
   }
 }
 

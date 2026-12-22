@@ -13,6 +13,7 @@
 import { SKILL_TABLE, STRAIN, type SkillRow } from '../data/skilltable';
 import { killPlayer } from './core';
 import { affinityLevel } from './mastery';
+import { gearMore, gearSpike, kickMore, passiveBase } from './passives';
 import type { Gear, InputCmd, Player, World } from './types';
 
 /** What a player's strain looks like when rested (also: the fields a new player starts with). */
@@ -23,13 +24,15 @@ export function restStrain(p: Player): void { Object.assign(p, restedStrain()); 
 
 /** How much strain this body can bear. */
 export const tolerance = (p: Player): number => Math.round((STRAIN.tolerance + (p.level - 1) * STRAIN.tolerancePerLevel) * (1 + p.boon));
-/** Where strain comes to rest. (Passives will raise it: the next piece of step 1.) */
-export const baseStrain = (_p: Player): number => 0;
+/** Where strain comes to rest: your passives hold it up (src/sim/passives.ts), but never past most of the bar. */
+export const baseStrain = (p: Player): number => Math.min(passiveBase(p), tolerance(p) * STRAIN.baseCap);
 /** What one use of a row costs this player. A weapon you are bonded with is lighter in the hand. */
 export function strainCost(p: Player, rowId: string, g?: Gear | null): number {
   const row = SKILL_TABLE[rowId];
   if (!row) return 0;
-  return row.strain * (g ? Math.max(0.2, 1 - STRAIN.bondLess * (affinityLevel(p, g) - 1)) : 1);
+  // (toggled passives make every basic attack with the weapon cost more; Iron Leg boots, every kick)
+  const more = g && row.kind === 'basic' ? 1 + gearMore(g) : 1;
+  return (row.strain * more + (rowId === 'kick' ? kickMore(p) : 0)) * (g ? Math.max(0.2, 1 - STRAIN.bondLess * (affinityLevel(p, g) - 1)) : 1);
 }
 /** Is this thing too much right now: would using it take you past your tolerance? */
 export const wouldStrain = (p: Player, rowId: string, g?: Gear | null): boolean => p.strain + strainCost(p, rowId, g) > tolerance(p) + 1e-6;
@@ -39,6 +42,13 @@ export function nextPush(p: Player, row?: SkillRow): 'ring' | 'faint' | 'health'
   if (p.pushes >= (row?.super ? STRAIN.pushes : 1)) return 'ring';
   if (p.over === 0) return 'faint';
   return p.hp <= 1 ? 'death' : 'health';
+}
+
+/** A conditional passive of this weapon has triggered: a spike of strain. It never starts a push, and it never lifts you far past your limit. */
+export function spike(w: World, p: Player, g: Gear | null | undefined, traitId: string, times = 1): void {
+  if (!g || w.cheats.calm) return;
+  const c = gearSpike(g, traitId) * times;
+  if (c > 0) p.strain = Math.max(p.strain, Math.min(tolerance(p) * STRAIN.spikeCap, p.strain + c));
 }
 
 const say = (w: World, p: Player, text: string, color: number): void => { w.events.push({ type: 'text', x: p.x, y: p.y - 56, text, color }); };
@@ -100,6 +110,7 @@ export function stepStrain(w: World, p: Player, cmd: InputCmd, dt: number): void
   if (w.cheats.calm) { restStrain(p); p.kickHeld = cmd.kick; return; }
   const base = baseStrain(p);
   if (p.strain > base) p.strain = Math.max(base, p.strain - STRAIN.recover * dt);
+  else p.strain = base;
   if (p.strain <= base + 1e-6 && (p.pushes < STRAIN.pushes || p.over > 0)) {
     // "They recharge when your strain has fully recovered."
     p.pushes = STRAIN.pushes; p.over = 0;

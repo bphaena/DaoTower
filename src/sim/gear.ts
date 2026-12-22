@@ -3,6 +3,7 @@
 
 import { RARITIES, RARITY_MAX } from '../data/rarities';
 import { bloodHealth } from './blood';
+import { PASSIVES } from '../data/skilltable';
 import { GEAR_TUNING, STAT_LINES, TRAITS, TRAIT_IDS, TRAIT_TUNING, WEAPON_BASES, type StatLine } from '../data/weapons';
 import type { Rng } from './rng';
 import { ARMOR_BASES, ARMOR_TUNING, ARTS, ROBE_STATS } from '../data/armor';
@@ -45,6 +46,8 @@ export function traitsOf(q: Part): (Trait | null)[] {
   }
   return ts;
 }
+/** Is this trait doing anything? One that can be toggled may be switched off (src/sim/passives.ts). */
+export const traitOn = (t: Trait): boolean => !(t.off && PASSIVES[t.id]?.kind === 'toggle');
 /** How strong a trait is: what it is at Gold, scaled by its tier (or its own table). */
 export const traitPower = (t: Trait): number => { const d = TRAITS[t.id]; return d.per ? d.per[t.tier] ?? d.at : d.at * (TRAIT_TUNING.tierMult[t.tier] ?? 1); };
 /** What a trait is called: from Radiant up it carries its grander name. */
@@ -171,7 +174,7 @@ export function wornStats(p: Player): WornStats {
     const st = armorStats(a);
     out.armor += st.armor; out.speed += st.speed;
     if (st.stat) out[st.stat.id as 'speed' | 'health' | 'damage' | 'crit' | 'regen'] += st.stat.value;
-    if (a.slot === 'robe') out.robeArt = st.art; else out.bootsArt = st.art;
+    if (a.slot === 'robe') out.robeArt = st.art; else out.bootsArt = a.artOff ? null : st.art; // (the art of boots is a passive that can be switched off)
   }
   out.armor = Math.min(ARMOR_TUNING.cap, out.armor);
   return out;
@@ -241,7 +244,7 @@ export function effectiveStats(g: Gear): EffectiveStats {
   const brk = 1 + g.breakthroughs * GEAR_TUNING.breakthroughStatBonus;
   // what its traits add up to: most add together; the two that take a share away (recharge time, wear) multiply
   const sum: Record<string, number> = {}, keep: Record<string, number> = {};
-  for (const q of g.parts ?? []) for (const tr of traitsOf(q)) if (tr) { const v = traitPower(tr); sum[tr.id] = (sum[tr.id] ?? 0) + v; keep[tr.id] = (keep[tr.id] ?? 1) * Math.max(0, 1 - v); }
+  for (const q of g.parts ?? []) for (const tr of traitsOf(q)) if (tr && traitOn(tr)) { const v = traitPower(tr); sum[tr.id] = (sum[tr.id] ?? 0) + v; keep[tr.id] = (keep[tr.id] ?? 1) * Math.max(0, 1 - v); }
   const tp = (id: string) => sum[id] ?? 0, tk = (id: string) => keep[id] ?? 1;
   const broken = g.durability <= 0;
   const melee = !!b.melee;

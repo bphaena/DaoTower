@@ -35,7 +35,7 @@ Every number below lives in `src/data/` and can be changed without touching the 
 
 **Test switches.** On the pause screen, bottom left: GOD MODE (G) means nothing can hurt you, INSTAKILL (K) means everything you hit dies at once, NO STRAIN means nothing you do costs strain. All turn off whenever the game is loaded.
 
-**The test room** (owner's brief of 2026-12-22; built first: "A", archive N77). On the pause screen, bottom right: TEST ROOM opens a list of scenarios, and GO drops a set-up cultivator into one room with a few enemies, to try one thing. What to try is written at the left of the screen. It is a world of its own: nothing in it is saved, your journey is not touched, the enemies come back 3 seconds after the last one falls, and a death starts the room over. Leave through the pause screen (RETURN TO THE TITLE); CONTINUE on the title screen brings your journey back as it was last saved. One scenario so far, STRAIN: level 1, an Iron Sword, Twin Daggers, a robe with Fire Blast. Scenarios are rows in `SCENARIOS` (`src/data/testroom.ts`); the rules are `src/sim/testroom.ts`.
+**The test room** (owner's brief of 2026-12-22; built first: "A", archive N77). On the pause screen, bottom right: TEST ROOM opens a list of scenarios, and GO drops a set-up cultivator into one room with a few enemies, to try one thing. What to try is written at the left of the screen. It is a world of its own: nothing in it is saved, your journey is not touched, the enemies come back 3 seconds after the last one falls, and a death starts the room over. Leave through the pause screen (RETURN TO THE TITLE); CONTINUE on the title screen brings your journey back as it was last saved. Two scenarios so far. STRAIN: level 1, an Iron Sword, Twin Daggers, a robe with Fire Blast. PASSIVES: level 5, a dart and a sword with every trait slot filled, and Wind Step boots. Scenarios are rows in `SCENARIOS` (`src/data/testroom.ts`); the rules are `src/sim/testroom.ts`.
 
 **Test rules** (owner, 2026-12-18: "keep inventory, enemy health, loot rarities"). On the pause screen, bottom right. Click a button to change it. Like the test switches they are never saved: they are off again whenever the game is loaded. Anything switched on is named in pink at the left of the screen while you play.
 
@@ -89,6 +89,23 @@ In menus, the number keys and F pick the options shown in [brackets]; the mouse 
 4. **With no pushes left**, a fresh press at your limit still does the thing, and a moment later your body pays: the first time you **faint** for 2 seconds; each time after that you lose **half the health you have left** and are stunned for 2 seconds (100, 50, 25, 13, 7, 4, 2, 1); **at 1 health the next one kills you**.
 5. While you are stunned or fainted you cannot move or act, and a box in the middle of the screen says what happened and what the next push will cost. The line under the strain bar says the same at all times.
 6. While a ring is closing you can walk, but nothing else that costs strain will happen.
+
+**Passives** (piece 2; owner: "so I guess traits are more like passives?", archive N74). A weapon's traits and the arts of boots are passives, and none is free of strain. There are three kinds (the brief: "Some can be toggled, others just lower your strain tolerance by raising your base line current strain, some are conditional and only spike your strain when they are triggered"). Which trait is which kind is Fable's sorting; the numbers are at Gold and first guesses (`PASSIVES` in `src/data/skilltable.ts`; the rules are `src/sim/passives.ts`).
+
+| Kind | Passives | What it costs |
+|---|---|---|
+| Always there | Might 4, Swiftness 4, Deep Well 3, Flowing Qi 3, Long Reach 3, Mountain Force 3, Tempered 2 | Holds your strain at least that high while the weapon is in your hands: the dark end of the strain bar. The bar never empties below it |
+| Conditional | Insight 3 a critical hit, Fortune 2 a kill, Piercing 1.5 for each enemy a shot passes through, Rebound 1.5 a bounce, Life Drain 0.8 a heal | A spike of strain each time it triggers |
+| Toggled | Split Shot +40%, Double Shot +50%, Sky Piercer +60% | Every basic attack with the weapon costs that much more while it is on |
+| Toggled, boots | Wind Step +6, Iron Leg +5 | Wind Step holds your strain 6 higher while on; Iron Leg makes every kick cost 5 more while on |
+
+- A passive of a lower tier costs less and of a higher tier more: 0.6 of the Gold number at Grey, 1.5 at Dark Matter.
+- Only the weapon in your hands counts. Passives never hold more than 80% of your tolerance.
+- A spike never starts a push, and never lifts your strain past 125% of your tolerance. Above your tolerance you are simply at your limit until it falls.
+- Your pushes come back when your strain is down to the base line your passives hold.
+- **Switching a toggled passive:** pause, and on YOUR GEAR (or SPARES) click its row, marked [ON] or [OFF]; for boots, click the art's name. Switched off, it does nothing and costs nothing. It stays as you left it, and is saved.
+- A weapon's card has a Strain row: what a swing or a shot costs you, and what the weapon holds your strain at. On the pause screen each trait is one short row with its strain at the right; point at it to read it in full.
+- A robe's art is not a passive: it is used with G and costs strain when used.
 
 - GOD MODE: a push still stuns, but takes no health and never kills. NO STRAIN: nothing costs anything.
 - Nothing of strain is saved: you arrive everywhere rested.
@@ -195,6 +212,8 @@ Lowest to highest. Higher is rarer and stronger. The third column is for one **p
 | Dark Matter | x3.1 | 3 | 200% | 25,000 |
 
 ### Traits (once called inscriptions)
+
+(Since 2026-12-22 every trait is a **passive** and costs strain: see "Strain", "Passives". Three of them, Split Shot, Double Shot and Sky Piercer, can be switched off.)
 
 **A trait sits in a slot on one part of a weapon, and has a tier of its own** (owner, 2026-12-20: "different rarities of traits"). A part has one slot; **a Radiant or Prismatic part has two, a Dark Matter part three** ("Only heavenly and above parts can have 2 or more trait slots"). **A trait is never a higher tier than its part** (owner, 2026-12-21: "A"): when a part drops a tier, its traits are cut down with it, a trait that does not exist that low is lost, and so is the trait in a slot the part no longer has. A weapon you find comes with each slot filled 6 times in 10. A weapon's card lists each trait in the colour of its tier.
 

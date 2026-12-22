@@ -31,6 +31,7 @@ const packRows: ListState = { scroll: 0 };
 export function drawPause(m: MenuHost) {
   const u = m.hud, p = m.me, w = m.world;
   u.rect(0, 0, W, H, 0x05030a, 0.86);
+  m.spots = [];
   if (m.testList) { drawTestList(m); return; }
   u.text(640, 40, 'PAUSED', 44, '#ffd23e', 0.5, 0.5);
   u.text(640, 78, 'Esc, P or Tab to carry on', 14, '#c8b8e0', 0.5, 0.5);
@@ -102,9 +103,9 @@ export function drawPause(m: MenuHost) {
     (then as (() => void) | null)?.();
     // what you wear
     const none = (y: number, what: string) => { u.panel(750, y, 500, 90, 0x4a4a5a); u.text(1000, y + 45, `${what}: NONE\nLook in chests, on champions and rulers, and in the shop.`, 12, '#9a8ab0', 0.5, 0.5); };
-    if (p.robe) armorCard(m, 750, 104, 500, p.robe, 'ROBE'); else none(104, 'ROBE');
+    if (p.robe) armorCard(m, 750, 104, 500, p.robe, 'ROBE', true); else none(104, 'ROBE');
     const by = 104 + (p.robe ? (p.robe.art ? 226 : 174) : 98);
-    if (p.boots) armorCard(m, 750, by, 500, p.boots, 'BOOTS'); else none(by, 'BOOTS');
+    if (p.boots) armorCard(m, 750, by, 500, p.boots, 'BOOTS', true); else none(by, 'BOOTS');
     const worn = wornStats(p);
     u.text(750, 90, `WHAT YOU WEAR   ·   armour ${Math.round(worn.armor)} (at most ${ARMOR_TUNING.cap}): every hit hurts ${Math.round(worn.armor)}% less`, 12, '#c8b8e0', 0, 0.5);
   }

@@ -17,8 +17,8 @@ export interface ScenarioDef {
   lines: string[]; // what to try, shown on the screen while you are in it: at most six lines of at most 46 letters (they stand beside the warnings in the middle of the screen)
   level: number; // your cultivation level
   boon?: number; // a true form's gift, as if you had ascended before (0.16 = +16% strain tolerance)
-  weapon: { base: string; rarity: number } | null;
-  offhand: { base: string; rarity: number } | null;
+  weapon: { base: string; rarity: number; traits?: string[] } | null; // traits: one for each trait slot, part by part
+  offhand: { base: string; rarity: number; traits?: string[] } | null;
   robe: { base: string; rarity: number; art: string | null } | null;
   boots: { base: string; rarity: number; art: string | null } | null;
   prof: number; // proficiency level with the weapons you are given
@@ -44,6 +44,25 @@ export const SCENARIOS: ScenarioDef[] = [
     robe: { base: 'daoist', rarity: 2, art: 'fire' }, boots: null,
     prof: 3,
     enemies: [{ type: 'hellhound', n: 2 }, { type: 'cultist', n: 1 }],
+    enemyLevel: 1, again: 3,
+  },
+  {
+    id: 'passives', name: 'PASSIVES',
+    blurb: 'A dart and a sword full of traits, and Wind Step boots, at level 5. Traits are passives now: each holds the strain bar up, spikes it, or can be switched off.',
+    lines: [
+      'The dark end of the bar is held by passives',
+      'Shoot: Split and Double make each shot dear',
+      'ESC, then click a passive marked [ON]',
+      'Pierced enemies, bounces and heals spike it',
+      'Q: a sword whose every swing fires a beam',
+      'The boots give a second dash, for strain',
+    ],
+    level: 5,
+    weapon: { base: 'dart', rarity: 5, traits: ['might', 'piercing', 'split', 'lifesteal', 'double', 'rebound'] },
+    offhand: { base: 'sword', rarity: 5, traits: ['might', 'insight', 'beam', 'lifesteal', 'reach', 'force'] },
+    robe: null, boots: { base: 'leather', rarity: 3, art: 'windstep' },
+    prof: 3,
+    enemies: [{ type: 'hellhound', n: 3 }, { type: 'cultist', n: 1 }],
     enemyLevel: 1, again: 3,
   },
 ];

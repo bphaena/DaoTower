@@ -29,7 +29,7 @@ import { BUFFS, THINGS, type BuffKind } from '../data/recipes';
 import { drawCraftMenu } from './menus/craftMenu';
 import { FORMS } from '../data/blood';
 import { SKILL_TABLE, STRAIN } from '../data/skilltable';
-import { nextPush, strainWarning, tolerance } from '../sim/strain';
+import { baseStrain, nextPush, strainWarning, tolerance } from '../sim/strain';
 import { scenarioOf } from '../sim/testroom';
 import { drawHealerMenu, drawShopMenu, drawSmithMenu, drawStorageMenu, drawTowerMenu } from './menus/townMenus';
 
@@ -83,6 +83,9 @@ export function drawHud(m: HudHost, time: number, dt: number) {
     // strain: everything you do fills it, it empties by itself, and the two pips are your pushes past its end
     const tol = tolerance(p), over = p.strain > tol + 1e-6, near = p.strain > tol * 0.75;
     u.bar(320, 24, 200, 14, Math.min(1, p.strain / tol), over ? 0xff3b3b : near ? 0xffa23e : 0x9a7aff);
+    // the part of the bar your passives hold: it never empties below this
+    const held = baseStrain(p);
+    if (held > 0) { u.rect(320, 24, Math.min(200, (200 * held) / tol), 14, 0x3a2a5a, 0.85); u.rect(320 + Math.min(199, (200 * held) / tol), 24, 1, 14, 0xffffff, 0.7); }
     u.text(420, 31, `STRAIN ${Math.round(p.strain)} / ${tol}`, 11, '#ffffff', 0.5, 0.5);
     for (let i = 0; i < STRAIN.pushes; i++) u.rect(528 + i * 14, 24, 10, 14, i < p.pushes ? 0xffd23e : 0x3a2a4a);
     const next = nextPush(p);

@@ -12,6 +12,7 @@ import { SEGMENTS, THEMES } from '../data/floors';
 import { effectiveStats, isArmor, itemValue, levelLuck, rarityCap, refreshMaxHp, rollArmor, rollGear, rollItem, wornStats } from './gear';
 import { portalOf, tileAt, tileAtWorld, tileHeight } from './map';
 import { practise } from './mastery';
+import { spike } from './strain';
 import { Rng } from './rng';
 import { lootCap, lootLuck } from './testrules';
 import { T_BOSS, type Enemy, type Floor, type Gear, type Item, type Pickup, type Player, type Projectile, type World } from './types';
@@ -162,7 +163,7 @@ export function explodeAt(w: World, x: number, y: number, r: number, damage: num
   }
   if (!by || !shot || !hurt) return;
   if (shot.gear) practise(w, by, shot.gear, killed);
-  if (shot.lifesteal > 0) healPlayer(by, shot.lifesteal);
+  if (shot.lifesteal > 0) { healPlayer(by, shot.lifesteal); spike(w, by, shot.gear, 'lifesteal'); }
 }
 
 export function nearestPlayer(w: World, x: number, y: number): Player | null {
@@ -261,6 +262,10 @@ export function killPlayer(w: World, p: Player): void {
   if (w.players.every((q) => q.dead)) w.deathT = DEATH.delay;
 }
 
+let lastCrit = false;
+/** Was the hit hurtEnemy just dealt a critical one? (Asked straight after it, by whoever swung: a passive may trigger on it.) */
+export const critLanded = (): boolean => lastCrit;
+
 export function damagePlayer(w: World, p: Player, amount: number, hazard = false): boolean {
   if (p.dead || w.status !== 'playing') return false;
   if (hazard ? p.tickT > 0 || p.dashT > 0 : p.invuln > 0) return false;
@@ -301,6 +306,7 @@ export function hurtEnemy(w: World, e: Enemy, baseDamage: number, by: Player | n
   if (by && by.buffs.might > 0) baseDamage *= 1 + BUFFS.might.amount; // a qi fruit
   if (e.stunT > 0) baseDamage *= PARRY.stunnedDamageTaken;
   const crit = rngOf(w).chance(PLAYER.baseCritChance + critBonus + (by ? wornStats(by).crit : 0));
+  lastCrit = crit;
   const amount = Math.max(1, Math.round(baseDamage * (crit ? PLAYER.critMult : 1)));
   e.hp -= amount;
   if (by) formHit(w, by, e, amount);
@@ -337,6 +343,7 @@ export function killEnemy(w: World, e: Enemy, by: Player | null): void {
 
   if (def.gems > 0 && !e.risen) {
     const bonus = by?.weapon ? effectiveStats(by.weapon).gemBonus : 0;
+    if (by && bonus > 0) spike(w, by, by.weapon, 'fortune');
     dropGems(w, e.x, e.y, def.gems * (1 + (e.level - 1) * LEVEL_SCALING.gemsPerLevel) * (1 + bonus) * rng.range(0.7, 1.3) * (big ? big.gems : 1), def.boss || big ? 220 : 120);
   }
   // what can drop depends on how far up the climb this floor is

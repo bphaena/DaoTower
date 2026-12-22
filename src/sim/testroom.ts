@@ -5,7 +5,7 @@ import { MASTERY } from '../data/mastery';
 import { SCENARIOS, type ScenarioDef } from '../data/testroom';
 import { newId, rngOf } from './core';
 import { spawnEnemy } from './enemies';
-import { makeArmor, makeGear, refreshMaxHp } from './gear';
+import { makeArmor, makeGear, refreshMaxHp, traitsOf } from './gear';
 import type { Player, PlayerLook, World } from './types';
 import { blankWorld, clearMoment, loadFloor, makePlayer } from './world';
 
@@ -24,8 +24,16 @@ export function createTestWorld(seed: number, scenario: string, look?: PlayerLoo
 
 function dress(w: World, p: Player, sc: ScenarioDef): void {
   p.level = sc.level; p.xp = 0; p.boon = sc.boon ?? 0;
-  p.weapon = sc.weapon ? makeGear(newId(w), sc.weapon.base, sc.weapon.rarity) : null;
-  p.offhand = sc.offhand ? makeGear(newId(w), sc.offhand.base, sc.offhand.rarity) : null;
+  const arm = (d: ScenarioDef['weapon']) => {
+    if (!d) return null;
+    const g = makeGear(newId(w), d.base, d.rarity);
+    // its traits: one for each slot, part by part, each at its part's tier
+    let i = 0;
+    for (const q of g.parts ?? []) { const ts = traitsOf(q); for (let s = 0; s < ts.length; s++) { const id = d.traits?.[i++]; ts[s] = id ? { id, tier: q.rarity } : null; } traitsOf(q); }
+    return g;
+  };
+  p.weapon = arm(sc.weapon);
+  p.offhand = arm(sc.offhand);
   p.robe = sc.robe ? { ...makeArmor(newId(w), sc.robe.base, sc.robe.rarity), art: sc.robe.art } : null;
   p.boots = sc.boots ? { ...makeArmor(newId(w), sc.boots.base, sc.boots.rarity), art: sc.boots.art } : null;
   p.prof = {};
