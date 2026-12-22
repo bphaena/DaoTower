@@ -931,3 +931,11 @@ Asked whether dash and kick cost strain too (A both cost strain; B kick costs st
 > A with the ability to level them. Maybe kicks can use boots like weapons sort of in a way? (That can be an idea)
 
 - (Fable's note. Not built. Dash and kick are rows in the table with a strain cost, and each has a practice level like every other skill (N70). The second sentence is an idea, the owner says so: boots as the kick's weapon. Today the boots' art Iron Leg already doubles the kick. Written in `IDEAS_6.md`; not placed.)
+
+## N72. The daggers' stamina becomes strain: "A" (2026-12-21)
+
+Asked whether the daggers' stamina bar becomes strain (A the stamina bar goes and each cut costs a little strain; B keep both; C keep stamina only), the owner:
+
+> A
+
+- (Fable's note. Not built. The owner was told that running out gets harsher this way: today a short wait, under strain the timed press and then the faint.)
