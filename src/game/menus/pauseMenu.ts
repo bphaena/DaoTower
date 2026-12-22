@@ -48,8 +48,11 @@ function sumWords(p: Player, rowId: string): string {
   return `An ABILITY: the ${s.from}'s own numbers${s.from === 'robe' ? ` (${pct(s.item)} for its rarity)` : ''}, ${pct(s.body)} from your body (level ${p.level})${worn}.  All told x${s.total.toFixed(2)}.`;
 }
 
+let skillsSecond = false; // the SKILLS tab is showing the weapon in your second slot (owner, 2026-12-22: "the ability to select which weapon you are working on")
 function drawSkills(m: MenuHost) {
-  const u = m.hud, p = m.me, g = p.weapon, worn = wornStats(p);
+  const u = m.hud, p = m.me, worn = wornStats(p);
+  if (!p.offhand) skillsSecond = false;
+  const g = skillsSecond ? p.offhand : p.weapon;
   const X = 240, Y = 104, PW = 800, cols = [X + 18, X + 150, X + 420, X + 520, X + 640];
   // (bind: the thing a bind slot can hold, for the rows whose key is yours to choose)
   const rows: { key: string; id: string; name: string; note?: string; g?: typeof g; bind?: Bind }[] = [];
@@ -60,7 +63,15 @@ function drawSkills(m: MenuHost) {
   if (p.form) rows.push({ key: keyFor('form'), bind: 'form', id: 'form', name: FORMS[p.form].form, note: FORMS[p.form].power });
   rows.push({ key: 'RIGHT CLICK', id: 'kick', name: 'Kick' }, { key: 'SHIFT', id: 'dash', name: 'Dash' }, { key: 'SPACE', id: 'parry', name: 'Parry' });
   u.panel(X, Y, PW, 440, 0x7fe0a0);
-  u.text(X + 18, Y + 12, 'YOUR SKILLS   ·   everything you can do right now', 12, '#c8b8e0');
+  u.text(X + 18, Y + 12, 'YOUR SKILLS', 12, '#c8b8e0');
+  // which weapon's skills are shown: the one in your hands, or the one in your second slot
+  [p.weapon, p.offhand].forEach((h, i) => {
+    if (!h && i) return;
+    const bx = X + 122 + i * 208, on = skillsSecond === !!i;
+    m.spots.push({ x: bx + 100, y: Y + 20, what: `hand:${i}` });
+    if (u.button(bx, Y + 8, 200, 24, `${on ? '▶ ' : ''}${i ? 'SECOND' : 'IN HAND'}: ${h ? WEAPON_BASES[h.baseId].name : 'Fists'}`, !on, 0xffd23e)) { skillsSecond = !!i; playSound(m, 'menu'); }
+    if (on) u.frame(bx, Y + 8, 200, 24, 0x5af0ff, 2); // (the one whose skills are listed below)
+  });
   // the two sets of binds: the one that is up, and a click for the other (T does the same in play)
   BINDS.sets.forEach((name, i) => {
     const bx = X + PW - 250 + i * 118, on = p.binds.set === i;
@@ -101,9 +112,9 @@ function drawSkills(m: MenuHost) {
   const told = hot as (typeof rows)[number] | null, by = Y + 66 + rows.length * 30 + 6;
   const ts = toggles(p), lit = ts.filter((t) => t.on).length;
   const sum = told ? sumWords(p, told.id) : '';
-  u.wrapped(X + 18, by, PW - 36, told && (told.note || sum) ? `${told.name}${told.note ? `: ${told.note}.` : '.'}${sum ? `\n${sum}` : ''}` : `Click a key's box to put that skill on it (a second click takes it off). [${BINDS.swapKey}] swaps your two sets in play. Each set keeps its own keys, and remembers which switched passives are on${ts.length ? ` (now: ${lit} on, ${ts.length - lit} off)` : ''}.`, 12, told && (told.note || sum) ? '#ffd23e' : '#c8b8e0');
+  u.wrapped(X + 18, by, PW - 36, told && (told.note || sum) ? `${told.name}${told.note ? `: ${told.note}.` : '.'}${sum ? `\n${sum}` : ''}` : `${skillsSecond ? 'This is the weapon in your second slot: what its skills cost, and the keys they are on once it is in your hands (Q). Both weapons use the same four keys. ' : ''}Click a key's box to put that skill on it (a second click takes it off). [${BINDS.swapKey}] swaps your two sets in play. Each set keeps its own keys, and remembers which switched passives are on${ts.length ? ` (now: ${lit} on, ${ts.length - lit} off)` : ''}.`, 12, told && (told.note || sum) ? '#ffd23e' : '#c8b8e0');
   u.text(X + 18, Y + 396, 'Each use is practice. Every level takes some of the rest time away; at level 10 only your strain holds a skill back.', 11, '#8a7aa0');
-  u.text(X + 18, Y + 414, `Strain  ${Math.round(p.strain)} of ${Math.round(tolerance(p))}   ·   ${STRAIN.recover} comes back each second   ·   a weapon's skills sit on its parts: three matching pieces, or one whole`, 11, '#8a7aa0');
+  u.text(X + 18, Y + 414, `Strain  ${Math.round(p.strain)} of ${Math.round(tolerance(p))}   ·   falls slowly, then fast   ·   the first dash is free   ·   skills sit on parts`, 11, '#8a7aa0');
 }
 
 /** The pause screen: everything you carry and wear, in full. [C] shows the controls instead. */

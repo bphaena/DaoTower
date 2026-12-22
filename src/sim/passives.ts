@@ -10,6 +10,7 @@
 
 import { PASSIVES, STRAIN, type PassiveDef } from '../data/skilltable';
 import { gearTraits, traitOn } from './gear';
+import { heft } from './heft';
 import type { Armor, Gear, Player, Trait } from './types';
 
 export const passiveOf = (id: string): PassiveDef | undefined => PASSIVES[id];
@@ -35,7 +36,7 @@ export const bootsArtOn = (a: Armor | null): string | null => (a && a.slot === '
 /** The strain your passives hold you at: the weapon in your hands, and your boots. */
 export function passiveBase(p: Player): number {
   const art = bootsArtOn(p.boots);
-  return (p.weapon ? gearBase(p.weapon) : 0) + (art ? PASSIVES[art]?.base ?? 0 : 0);
+  return (p.weapon ? gearBase(p.weapon) * heft(p, p.weapon) : 0) + (art ? PASSIVES[art]?.base ?? 0 : 0); // (a weapon above you holds more up: src/sim/heft.ts)
 }
 /** What your boots add to a kick's strain. */
 export const kickMore = (p: Player): number => { const art = bootsArtOn(p.boots); return art ? PASSIVES[art]?.kick ?? 0 : 0; };

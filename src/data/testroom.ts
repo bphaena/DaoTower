@@ -42,7 +42,7 @@ export const SCENARIOS: ScenarioDef[] = [
       'Press once more as it closes: PUSH BEYOND',
       '2 pushes, then a faint, then half your health',
       'An empty bar brings the pushes back',
-      'SHIFT, SPACE, kick, C and G cost strain too',
+      'SPACE, kick, C and G cost strain too',
     ],
     level: 1,
     weapon: { base: 'sword', rarity: 2 }, offhand: { base: 'daggers', rarity: 2 },
@@ -53,7 +53,7 @@ export const SCENARIOS: ScenarioDef[] = [
   },
   {
     id: 'passives', name: 'PASSIVES',
-    blurb: 'A dart and a sword full of traits, and Wind Step boots, at level 5. Traits are passives now: each holds the strain bar up, spikes it, or can be switched off.',
+    blurb: 'A dart and a sword full of traits, and Wind Step boots, at level 10. Traits are passives now: each holds the strain bar up, spikes it, or can be switched off.',
     lines: [
       'The dark end of the bar is held by passives',
       'Shoot: Split and Double make each shot dear',
@@ -62,7 +62,7 @@ export const SCENARIOS: ScenarioDef[] = [
       'Q: a sword whose every swing fires a beam',
       'The boots give a second dash, for strain',
     ],
-    level: 5,
+    level: 10, // (the level a Radiant weapon suits: below it the weapons would be heavy, src/sim/heft.ts)
     weapon: { base: 'dart', rarity: 5, traits: ['might', 'piercing', 'split', 'lifesteal', 'double', 'rebound'] },
     offhand: { base: 'sword', rarity: 5, traits: ['might', 'insight', 'beam', 'lifesteal', 'reach', 'force'] },
     robe: null, boots: { base: 'leather', rarity: 3, art: 'windstep' },
@@ -81,7 +81,7 @@ export const SCENARIOS: ScenarioDef[] = [
       'ESC, then SKILLS: every skill, strain and rest',
       'No proficiency needed: the parts are the gate',
     ],
-    level: 3,
+    level: 4, // (the level a Red weapon suits)
     weapon: { base: 'sword', rarity: 3, skills: ['sword!', 'saber!', 'spear'] },
     offhand: { base: 'dart', rarity: 3, skills: ['dart', 'dart', 'bow'] },
     robe: { base: 'daoist', rarity: 2, art: 'fire' }, boots: null,
@@ -100,7 +100,7 @@ export const SCENARIOS: ScenarioDef[] = [
       'ESC, SKILLS: click a key box to give it one',
       'X, C, V and G can hold any skill or art',
     ],
-    level: 5,
+    level: 10, // (the level a Radiant weapon suits)
     weapon: { base: 'dart', rarity: 5, traits: ['might', 'piercing', 'split', 'lifesteal', 'double', 'rebound'] },
     offhand: { base: 'sword', rarity: 3, skills: ['sword!', 'saber!', 'spear!'] },
     robe: { base: 'daoist', rarity: 2, art: 'fire' }, boots: { base: 'leather', rarity: 3, art: 'windstep' },
@@ -144,5 +144,25 @@ export const SCENARIOS: ScenarioDef[] = [
     prof: 1,
     enemies: [{ type: 'imp', n: 2 }, { type: 'golem', n: 1 }, { type: 'slinger', n: 1 }, { type: 'warg', n: 1 }],
     enemyLevel: 6, again: 4,
+  },
+  {
+    // (owner, 2026-12-22, archive N84: a weapon above you is heavy; strain falls slowly, then fast; the first dash is
+    // free; a passed push leaves you at half)
+    id: 'heavy', name: 'HEAVY WEAPONS',
+    blurb: 'Level 1 with an all Gold sword and a Dark Matter sword: weapons far above you. Also how strain falls, the free dash, and what a passed push leaves you with.',
+    lines: [
+      'ESC: the Gold sword\'s card says HEAVY x4',
+      'A few swings fill the bar. Then stop:',
+      'it falls slowly at first, then really fast',
+      'SHIFT: a first dash is free and holds strain',
+      'Q: Dark Matter. Every swing is past the bar',
+      'Pass the ring: you are left at half strain',
+    ],
+    level: 1,
+    weapon: { base: 'sword', rarity: 4 }, offhand: { base: 'sword', rarity: 7 },
+    robe: null, boots: null,
+    prof: 1,
+    enemies: [{ type: 'brute', n: 1 }, { type: 'imp', n: 2 }],
+    enemyLevel: 1, again: 3,
   },
 ];

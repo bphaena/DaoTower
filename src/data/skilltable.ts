@@ -23,7 +23,12 @@ export const STRAIN = {
   // --- how much you can bear
   tolerance: 100, // at cultivation level 1
   tolerancePerLevel: 3, // more for each level above 1 (a true form multiplies the whole: TRUE_FORM.boonPerLevel)
-  recover: 16, // strain falls by this much a second, all the time
+  // how it falls (owner, 2026-12-22, N84: "it goes down too quickly ... it should start to fall slowly and then really fast").
+  // The wait starts again each time you spend strain; a dash only holds it where it is
+  recoverSlow: 6, // strain falls by this much a second from the moment you last spent any
+  recoverHold: 1, // ...for this long
+  recoverRamp: 1.5, // then over this long it comes to fall by
+  recoverFast: 40, // ...this much a second, for as long as you leave it alone
   bondLess: 0.04, // each level of bond with a weapon above the first takes this share off that weapon's strain
 
   // --- what things cost
@@ -33,12 +38,19 @@ export const STRAIN = {
   skill: {} as Record<string, number>, // weapon skills with a cost of their own
   art: { frost: 42, fire: 28, summon: 48 } as Record<string, number>, // robe arts (frost and summon cost more since 2026-12-22: at practice 10 only strain holds them back)
   fists: 2.2, kick: 9, dash: 12, parry: 9,
+  // a dash "should pause strain at first BEFORE causing it to go back up at all" (N84): your first dash costs nothing
+  // and only holds your strain still while it lasts; a dash within this many seconds of your last one costs its strain
+  dashChain: 2.5,
+  // a weapon above you is heavy (src/sim/heft.ts): each tier its parts average above the tier your level is ready for
+  // multiplies everything it costs by this (N84: "an all gold weapon at level 1 should put a lot of strain on each use")
+  heavyPerTier: 2,
 
   // --- past your tolerance (owner, 2026-12-21, N68 and N69): "you can PUSH BEYOND by passing a quick QTE,
   // this happens twice then you faint ... and then if you keep going it takes half your remaining health
   // and stuns you for 2 seconds again"; "at 1 hp the next one kills you"; "If you miss the QTE you get the
   // stun but still have 2 QTEs to use. They recharge when your strain has fully recovered."
   pushes: 2,
+  pushTo: 0.5, // a press that was passed leaves your strain at this share of your tolerance (N84: "straight down to 50% so you can push a little more after it works")
   pushTime: 0.6, // a ring closes on you for this long, and meets its mark
   pushWindow: 0.14, // a press this close to that moment, before or after, passes
   pushDeaf: 0.15, // presses this soon after the ring appears are not heard (the tail of the press that started it)

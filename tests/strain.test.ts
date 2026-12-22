@@ -6,7 +6,7 @@ import { spendPresses } from '../src/sim/input';
 import { applyBinds, bindSet, boundTo, cleanBinds, freshBinds, keyOf, setBind, slotOf, swapSet, toggleBind, toggles } from '../src/sim/binds';
 import { weaponSkills } from '../src/sim/partskills';
 import { ARTS } from '../src/data/armor';
-import { PLAYER } from '../src/data/balance';
+import { DROPS, PLAYER } from '../src/data/balance';
 import { MASTERY, SKILLS } from '../src/data/mastery';
 import { BINDS, PASSIVES, SKILL_TABLE, STRAIN, SUMS } from '../src/data/skilltable';
 import { ARMOR_TUNING } from '../src/data/armor';
@@ -19,7 +19,8 @@ import { effectiveStats, gearTraits, makeArmor, makeGear, traitOn, traitsOf, wor
 import { bootsArtText, canToggle, gearBase, gearSpike, passiveText, toggleBootsArt, toggleTrait } from '../src/sim/passives';
 import { fromSave, migrate, toSave } from '../src/sim/save';
 import { createTestWorld, createWorld, setCheat, step } from '../src/sim/sim';
-import { baseStrain, nextPush, spike, strainCost, strainWarning, tolerance, wouldStrain } from '../src/sim/strain';
+import { heft, readyTier, weaponTier } from '../src/sim/heft';
+import { baseStrain, dashFree, nextPush, recoverRate, recoveredIn, spike, strainCost, strainWarning, tolerance, wouldStrain } from '../src/sim/strain';
 import { emptyInput, type InputCmd, type World } from '../src/sim/types';
 import { dummy, openArena, run, setTraits } from './helpers';
 
@@ -53,11 +54,13 @@ describe('the one table of skills (brief of 2026-12-22: "everything that happens
     for (const id of ['fists', 'kick', 'dash', 'parry']) expect(SKILL_TABLE[id], id).toMatchObject({ of: 'skill', from: 'body' });
     for (const r of Object.values(SKILL_TABLE)) { expect(r.strain, r.id).toBeGreaterThan(0); expect(r.strain, r.id).toBeLessThan(STRAIN.tolerance / 2); expect(r.rest, r.id).toBeGreaterThanOrEqual(0); }
   });
-  it('a basic attack costs about the same for every second of attacking, whatever the weapon; the daggers cost more, so holding them fills the bar', () => {
+  it('a basic attack costs about the same for every second of attacking, whatever the weapon, and more than strain falls while you attack; the daggers cost more still', () => {
     for (const b of Object.values(WEAPON_BASES)) {
       const perSecond = SKILL_TABLE[`basic:${b.id}`].strain * b.fireRate;
-      if (b.id === 'daggers') expect(perSecond).toBeGreaterThan(STRAIN.recover * 1.5);
-      else { expect(perSecond, b.id).toBeGreaterThan(STRAIN.basicPerSecond - 1); expect(perSecond, b.id).toBeLessThan(STRAIN.recover); } // a body recovers faster than one weapon tires it
+      // (owner, 2026-12-22: "didn't even get close to maxing strain, it goes down too quickly": attacking without a rest fills the bar)
+      expect(perSecond, b.id).toBeGreaterThan(STRAIN.recoverSlow * 1.5);
+      if (b.id === 'daggers') expect(perSecond).toBeGreaterThan(STRAIN.basicPerSecond * 1.5);
+      else { expect(perSecond, b.id).toBeGreaterThan(STRAIN.basicPerSecond - 1); expect(perSecond, b.id).toBeLessThan(STRAIN.basicPerSecond + 1); }
     }
     // a skill that rests longer costs more
     expect(SKILL_TABLE['skill:daggers'].strain).toBeGreaterThan(SKILL_TABLE['skill:sword'].strain);
@@ -71,11 +74,12 @@ describe('strain: what a body can bear', () => {
     run(w, { fire: true });
     expect(count('swing')).toBe(1);
     expect(p.strain).toBeCloseTo(SKILL_TABLE['basic:sword'].strain, 6);
-    run(w, {}, 60);
+    run(w, {}, 90);
     expect(p.strain).toBe(0);
     // the body's own moves
     for (const [cmd, row] of [[{ dash: true }, 'dash'], [{ parry: true }, 'parry'], [{ kick: true }, 'kick']] as const) {
       run(w, {}, 120);
+      if (row === 'dash') p.dashWarm = 1; // (a dash soon after another: the first one is free, see the tests of 2026-12-22 below)
       run(w, cmd);
       expect(p.strain, row).toBeCloseTo(SKILL_TABLE[row].strain, 6);
     }
@@ -151,8 +155,7 @@ describe('past your tolerance (owner, 2026-12-21, N68 and N69)', () => {
     expect(count('swing')).toBe(1);
     expect(p.push).toBe(null);
     expect(p.pushes).toBe(STRAIN.pushes - 1);
-    expect(p.strain).toBeGreaterThan(tol);
-    expect(p.strain).toBeLessThanOrEqual(tol + cost);
+    expect(p.strain).toBeCloseTo(tol * STRAIN.pushTo, 6); // (owner, 2026-12-22: a passed push leaves you at half)
     expect(p.stunT).toBe(0);
     // again, a little early and a little late both pass
     run(w, {}, 60); p.fireCd = 0; p.strain = tol; w.events.length = 0;
@@ -245,7 +248,7 @@ describe('past your tolerance (owner, 2026-12-21, N68 and N69)', () => {
   it('pushes come back when your strain has fully recovered, and not before', () => {
     const { w, p, strained } = armed('sword');
     p.strain = tolerance(p); p.pushes = 0; p.over = 2;
-    run(w, {}, secs(tolerance(p) / STRAIN.recover) - 10);
+    run(w, {}, secs(tolerance(p) / STRAIN.recoverFast) - 10);
     expect(p.pushes).toBe(0); expect(p.over).toBe(2);
     expect(strained('rested')).toBe(false);
     run(w, {}, 20);
@@ -268,7 +271,7 @@ describe('past your tolerance (owner, 2026-12-21, N68 and N69)', () => {
     for (const [cmd, row, event] of cases) {
       const { w, p, count, strained } = armed('sword');
       p.robe = { ...makeArmor(9002, 'daoist', 2), art: 'fire' };
-      p.strain = tolerance(p);
+      p.strain = tolerance(p); p.dashWarm = 1; // (dashWarm: you dashed a moment ago, so this dash costs its strain)
       run(w, cmd);
       expect(p.push, row).toMatchObject({ row });
       expect(count(event), row).toBe(0);
@@ -277,7 +280,7 @@ describe('past your tolerance (owner, 2026-12-21, N68 and N69)', () => {
       run(w, cmd);
       expect(strained('pass'), row).toBe(true);
       expect(p.pushes, row).toBe(STRAIN.pushes - 1);
-      expect(p.strain, row).toBeCloseTo(tolerance(p) + strainCost(p, row, row.startsWith('skill') ? p.weapon : null), 0);
+      expect(p.strain, row).toBeCloseTo(tolerance(p) * STRAIN.pushTo, 0); // (a passed push leaves you at half)
       if (row === 'dash') expect(p.dashT, row).toBeGreaterThan(0);
       if (row === 'parry') expect(p.parryT, row).toBeGreaterThan(0);
       if (row === 'kick') expect(p.kickCd, row).toBeGreaterThan(0);
@@ -381,6 +384,7 @@ describe('passives: a weapon\'s traits and the arts of boots (brief of 2026-12-2
   const GOLD = 4;
   const withTraits = (baseId: string, ids: (string | null)[], rarity = GOLD) => {
     const a = armed(baseId);
+    a.p.level = 16; // (a body that every tier suits: a weapon above you is heavy, and that is tested by itself below)
     a.p.weapon = makeGear(9001, baseId, rarity);
     setTraits(a.p.weapon, ids);
     return { ...a, g: a.p.weapon };
@@ -422,7 +426,7 @@ describe('passives: a weapon\'s traits and the arts of boots (brief of 2026-12-2
     const full = makeGear(3, 'sword', 7);
     setTraits(full, Array.from({ length: 9 }, () => 'might'));
     p.weapon = full;
-    expect(gearBase(full)).toBeGreaterThan(tolerance(p) * 0.5);
+    expect(gearBase(full)).toBeGreaterThan(STRAIN.tolerance * 0.5);
     p.level = 1; full.parts!.forEach((q) => traitsOf(q).forEach((t) => { if (t) t.tier = 7; }));
     expect(baseStrain(p)).toBeLessThanOrEqual(tolerance(p) * STRAIN.baseCap);
   });
@@ -465,7 +469,7 @@ describe('passives: a weapon\'s traits and the arts of boots (brief of 2026-12-2
     const shot = d.p.strain;
     run(d.w, {}, 40);
     expect(far.hurtT > 0 || far.hp < far.maxHp).toBe(true); // it went through the first and reached the second
-    expect(d.p.strain + (40 / 60) * STRAIN.recover).toBeGreaterThan(shot + PASSIVES.piercing.spike! - 0.2);
+    expect(d.p.strain + recoveredIn(40 / 60)).toBeGreaterThan(shot + PASSIVES.piercing.spike! - 0.2);
     // a spike never starts a push, never lifts you far past your limit, and never lowers your strain
     const tol = tolerance(d.p);
     d.p.strain = tol - 0.5;
@@ -804,16 +808,17 @@ describe('the two sums: an ability draws mainly from the item, a skill mainly fr
     for (const row of Object.values(SKILL_TABLE)) { const s = sumOf(p, row.id); if (s) { expect(s.of, row.id).toBe(row.of); expect(s.total, row.id).toBeGreaterThanOrEqual(1); } }
   });
 
-  it('the pass over the numbers: no one use is more than half a fresh bar, and a plain weapon does not tire you (daggers do)', () => {
+  it('the pass over the numbers: no one use is more than half a fresh bar, and attacking without a rest tires you (daggers most)', () => {
     const { p } = at(1);
     for (const row of Object.values(SKILL_TABLE)) expect(row.strain, row.id).toBeLessThanOrEqual(tolerance(p) * 0.5);
     for (const id of Object.keys(WEAPON_BASES)) {
       const g = makeGear(9001, id, 0), each = strainCost(p, `basic:${id}`, g) * effectiveStats(g).fireRate;
-      if (id === 'daggers') expect(each).toBeGreaterThan(STRAIN.recover * 2);
-      else expect(each, id).toBeLessThan(STRAIN.recover);
+      expect(each, id).toBeGreaterThan(STRAIN.recoverSlow * 1.5);
+      if (id === 'daggers') expect(each).toBeGreaterThan(STRAIN.basicPerSecond * 1.5);
+      else expect(each, id).toBeLessThan(STRAIN.basicPerSecond + 1);
     }
     // an art with no rest left (practice 10) is held back by strain alone: Frost Seal cannot be kept up for ever, and nothing else can be done meanwhile
-    expect(ARTS.frost.time! * STRAIN.recover).toBeLessThan(STRAIN.art.frost);
+    expect(recoveredIn(ARTS.frost.time!)).toBeLessThan(STRAIN.art.frost);
     expect(STRAIN.art.summon).toBeGreaterThan(STRAIN.art.fire);
   });
 
@@ -826,6 +831,207 @@ describe('the two sums: an ability draws mainly from the item, a skill mainly fr
     const before = skillMult(p);
     run(w, { switchWeapon: true });
     expect(skillMult(p) / before).toBeCloseTo(1 + SUMS.skillFromItemMost, 6);
-    expect(SCENARIOS.map((s) => s.id)).toEqual(['strain', 'passives', 'skills', 'binds', 'sums', 'elements']);
+    expect(SCENARIOS.map((s) => s.id)).toEqual(['strain', 'passives', 'skills', 'binds', 'sums', 'elements', 'heavy']);
+  });
+});
+
+describe('strain, from the owner\'s play of the test room (2026-12-22, archive N84)', () => {
+  it('"it should start to fall slowly and then really fast": the fall, by how long you have left it alone', () => {
+    expect(recoverRate(0)).toBe(STRAIN.recoverSlow);
+    expect(recoverRate(STRAIN.recoverHold)).toBe(STRAIN.recoverSlow);
+    expect(recoverRate(STRAIN.recoverHold + STRAIN.recoverRamp)).toBeCloseTo(STRAIN.recoverFast, 6);
+    expect(recoverRate(99)).toBe(STRAIN.recoverFast);
+    expect(STRAIN.recoverFast).toBeGreaterThan(STRAIN.recoverSlow * 5);
+    const mid = recoverRate(STRAIN.recoverHold + STRAIN.recoverRamp / 2);
+    expect(mid).toBeGreaterThan(STRAIN.recoverSlow); expect(mid).toBeLessThan(STRAIN.recoverFast);
+    // in a fight: a swing, then nothing
+    const { w, p } = armed('sword');
+    p.strain = 80; run(w, { fire: true });
+    const start = p.strain;
+    run(w, {}, secs(STRAIN.recoverHold));
+    const slow = start - p.strain;
+    expect(slow).toBeCloseTo(STRAIN.recoverSlow * STRAIN.recoverHold, 0);
+    const mark = p.strain;
+    run(w, {}, secs(STRAIN.recoverRamp));
+    run(w, {}, 30);
+    expect(mark - p.strain).toBeGreaterThan(slow * 4); // the next stretch takes far more off
+    // and what it adds up to
+    expect(recoveredIn(STRAIN.recoverHold)).toBeCloseTo(STRAIN.recoverSlow * STRAIN.recoverHold, 6);
+    expect(recoveredIn(10) - recoveredIn(9)).toBeCloseTo(STRAIN.recoverFast, 6);
+  });
+
+  it('"didn\'t even get close to maxing strain": swinging a plain sword without a rest now fills the bar, and a rest empties it quickly', () => {
+    const { w, p } = armed('sword');
+    const tol = tolerance(p);
+    let steps = 0;
+    while (!p.push && steps < 60 * 60) { run(w, { fire: steps % 6 < 3 }); steps++; } // (press, let go, press: a sword takes one press a swing)
+    expect(steps).toBeLessThan(60 * 30); // within half a minute of swinging without a rest...
+    expect(steps).toBeGreaterThan(60 * 6); // ...and not at once
+    expect(p.strain).toBeGreaterThan(tol * 0.9);
+    run(w, {}, secs(STRAIN.pushTime + STRAIN.stun + STRAIN.recoverHold + STRAIN.recoverRamp + tol / STRAIN.recoverFast) + 5); // (the ring it started closes unanswered: a stun, which is a rest)
+    expect(p.strain).toBe(0);
+  });
+
+  it('every use starts the wait again, so a body that keeps acting stays high', () => {
+    const { w, p } = armed('sword');
+    p.strain = 60; p.quiet = 99;
+    run(w, { fire: true });
+    expect(p.quiet).toBeLessThan(0.05);
+    run(w, {}, 30);
+    expect(p.quiet).toBeCloseTo(31 / 60, 1);
+  });
+
+  it('"dashes should pause strain at first BEFORE causing it to go back up at all": the first dash is free and holds strain and the wait still', () => {
+    const { w, p } = armed('sword');
+    const tol = tolerance(p);
+    // high on strain, part of the way through the wait
+    p.strain = tol - 1; p.quiet = 0.5; p.dashCd = 0;
+    expect(dashFree(p)).toBe(true);
+    expect(wouldStrain(p, 'dash')).toBe(false);
+    run(w, { dash: true, moveX: 1 });
+    expect(p.dashT).toBeGreaterThan(0); // you dodged at the very top of the bar...
+    expect(p.push).toBe(null); // ...with no ring
+    expect(p.strain).toBeLessThanOrEqual(tol - 1 + 1e-6); // ...and it cost nothing
+    const s0 = p.strain, q0 = p.quiet;
+    let n = 0;
+    while (p.dashT > 0 && n++ < 120) { run(w, { moveX: 1 }); if (p.dashT > 0) { expect(p.strain).toBe(s0); expect(p.quiet).toBe(q0); } } // held still while the dash lasts
+    expect(q0).toBeGreaterThanOrEqual(0.5); // the wait was not started again
+    run(w, {}, 10);
+    expect(p.strain).toBeLessThan(s0); // and then it goes on falling
+    expect(p.quiet).toBeGreaterThan(q0);
+    // a second dash at once costs its strain
+    expect(dashFree(p)).toBe(false);
+    p.dashN = Math.max(1, p.dashN); p.dashT = 0; p.strain = 10;
+    run(w, { dash: true, moveX: 1 });
+    expect(p.strain).toBeCloseTo(10 + SKILL_TABLE.dash.strain, 0);
+    expect(p.quiet).toBeLessThan(0.05);
+    // ...and at the top of the bar it is a ring like anything else
+    p.dashN = 1; p.dashT = 0; p.strain = tol;
+    run(w, { dash: true, moveX: 1 });
+    expect(p.push).toMatchObject({ row: 'dash' });
+    // left alone for a while, the next one is free again
+    const b = armed('sword');
+    b.p.dashWarm = STRAIN.dashChain; run(b.w, {}, secs(STRAIN.dashChain) + 2);
+    expect(dashFree(b.p)).toBe(true);
+  });
+
+  it('"a sucssfull push through should put your strain straight down to 50% so you can push a little more after it works"', () => {
+    const { w, p, count, strained } = armed('sword');
+    const tol = tolerance(p);
+    p.strain = tol;
+    push(w, { fire: true });
+    expect(strained('pass')).toBe(true);
+    expect(count('swing')).toBe(1);
+    expect(p.strain).toBeCloseTo(tol * STRAIN.pushTo, 6);
+    expect(p.pushes).toBe(STRAIN.pushes - 1);
+    // there is room to go on at once, with no ring
+    p.fireCd = 0; p.swingT = 0;
+    run(w, {}, 2); run(w, { fire: true });
+    expect(p.push).toBe(null);
+    // the pushes are not back until you have rested all the way down
+    run(w, {}, secs(STRAIN.recoverHold) - 5);
+    expect(p.pushes).toBe(STRAIN.pushes - 1);
+    run(w, {}, secs(STRAIN.recoverRamp + tol / STRAIN.recoverFast) + 30);
+    expect(p.strain).toBe(0);
+    expect(p.pushes).toBe(STRAIN.pushes);
+  });
+
+  it('passives that hold you above half the bar do not give the pushes straight back after a passed push', () => {
+    const { w, p } = armed('sword');
+    p.level = 16;
+    p.weapon = makeGear(9001, 'sword', 4);
+    setTraits(p.weapon, ['might', 'reach', 'force']);
+    const tol = tolerance(p);
+    const base = baseStrain(p);
+    expect(base).toBeGreaterThan(0);
+    p.strain = tol;
+    push(w, { fire: true });
+    expect(p.strain).toBeCloseTo(Math.max(base, tol * STRAIN.pushTo), 6);
+    expect(p.pushes).toBe(STRAIN.pushes - 1);
+    run(w, {}, 3);
+    expect(p.pushes).toBe(STRAIN.pushes - 1);
+  });
+});
+
+describe('a weapon above you is heavy (owner, 2026-12-22, archive N84)', () => {
+  const body = (level: number, rarity: number, baseId = 'sword') => { const a = armed(baseId); a.p.level = level; a.p.weapon = makeGear(9001, baseId, rarity); return { ...a, g: a.p.weapon }; };
+  it('"an all gold weapon at level 1 should put a lot of strain on each use": each tier above what you are ready for doubles it', () => {
+    expect(readyTier(1)).toBe(DROPS.rarityCapBase);
+    expect(readyTier(1 + DROPS.rarityCapEvery)).toBe(DROPS.rarityCapBase + 1);
+    const plain = SKILL_TABLE['basic:sword'].strain;
+    for (const r of [0, 1, 2]) { const { p, g } = body(1, r); expect(heft(p, g), String(r)).toBe(1); expect(strainCost(p, 'basic:sword', g)).toBeCloseTo(plain, 6); }
+    const red = body(1, 3), gold = body(1, 4), dark = body(1, 7);
+    expect(heft(red.p, red.g)).toBeCloseTo(STRAIN.heavyPerTier, 6);
+    expect(heft(gold.p, gold.g)).toBeCloseTo(STRAIN.heavyPerTier ** 2, 6);
+    expect(strainCost(gold.p, 'basic:sword', gold.g)).toBeCloseTo(plain * STRAIN.heavyPerTier ** 2, 6);
+    expect(strainCost(gold.p, 'skill:sword', gold.g)).toBeCloseTo(SKILL_TABLE['skill:sword'].strain * STRAIN.heavyPerTier ** 2, 6);
+    // what your body does without the weapon is not heavier
+    expect(strainCost(gold.p, 'kick')).toBe(SKILL_TABLE.kick.strain);
+    expect(strainCost(gold.p, 'dash')).toBe(SKILL_TABLE.dash.strain);
+    // "players will prefer to work their way up": it gets lighter with every level, and suits you in the end
+    let last = Infinity;
+    for (let level = 1; level <= 7; level++) { const { p, g } = body(level, 4); const h = heft(p, g); expect(h).toBeLessThanOrEqual(last); last = h; }
+    expect(last).toBe(1);
+    expect(heft(dark.p, dark.g)).toBeCloseTo(STRAIN.heavyPerTier ** 5, 6);
+    expect(heft(dark.p, null)).toBe(1);
+  });
+
+  it('it is the average of its parts: one great part on a plain weapon is only a little heavy', () => {
+    const { p, g } = body(1, 0);
+    g.parts![0].rarity = 7;
+    expect(weaponTier(g)).toBeCloseTo(7 / g.parts!.length, 6);
+    expect(heft(p, g)).toBeCloseTo(STRAIN.heavyPerTier ** Math.max(0, 7 / g.parts!.length - DROPS.rarityCapBase), 6);
+    expect(heft(p, g)).toBeLessThan(1.5);
+  });
+
+  it('its passives are heavier too: what they hold up, what they spike, what they add to each use', () => {
+    const hi = body(16, 4), lo = body(1, 4);
+    for (const a of [hi, lo]) setTraits(a.g, ['might', 'lifesteal', 'beam']);
+    const h = heft(lo.p, lo.g);
+    expect(h).toBeCloseTo(4, 6);
+    expect(baseStrain(lo.p)).toBeCloseTo(Math.min(baseStrain(hi.p) * h, tolerance(lo.p) * STRAIN.baseCap), 6);
+    expect(strainCost(lo.p, 'basic:sword', lo.g)).toBeCloseTo(strainCost(hi.p, 'basic:sword', hi.g) * h, 6);
+    lo.p.strain = 0; hi.p.strain = 0;
+    spike(lo.w, lo.p, lo.g, 'lifesteal'); spike(hi.w, hi.p, hi.g, 'lifesteal');
+    expect(lo.p.strain).toBeCloseTo(hi.p.strain * h, 6);
+  });
+
+  it('"the perfect sword ... puts them just one QTE over the strain bar": a Dark Matter sword at level 1 takes a push for every swing, and two swings are all you get', () => {
+    const { w, p, g, count } = body(1, 7);
+    const tol = tolerance(p);
+    expect(strainCost(p, 'basic:sword', g)).toBeGreaterThan(tol);
+    expect(wouldStrain(p, 'basic:sword', g)).toBe(true); // even rested
+    // holding the key does nothing; a press starts a ring
+    run(w, { fire: true });
+    expect(count('swing')).toBe(0);
+    expect(p.push).toMatchObject({ row: 'basic:sword' });
+    run(w, {}, secs(STRAIN.pushTime) - 1); run(w, { fire: true });
+    expect(count('swing')).toBe(1);
+    expect(p.strain).toBeCloseTo(tol * STRAIN.pushTo, 6);
+    expect(p.pushes).toBe(STRAIN.pushes - 1);
+    // the second
+    run(w, {}, 40); p.fireCd = 0; p.swingT = 0;
+    push(w, { fire: true });
+    expect(count('swing')).toBe(1);
+    expect(p.pushes).toBe(0);
+    // the third makes you faint
+    run(w, {}, 40); p.fireCd = 0; p.swingT = 0;
+    run(w, { fire: true });
+    run(w, {}, secs(STRAIN.priceDelay) + 2);
+    expect(p.stunKind).toBe('faint');
+  });
+
+  it('the test room has a scene for it, and its other scenes\' weapons suit the level they are played at', () => {
+    const sc = SCENARIOS.find((s) => s.id === 'heavy')!;
+    expect(sc).toBeTruthy();
+    for (const line of sc.lines) expect(line.length, line).toBeLessThanOrEqual(46);
+    expect(sc.lines.length).toBeLessThanOrEqual(6);
+    const w = createTestWorld(5, 'heavy'), p = w.players[0];
+    expect(heft(p, p.weapon)).toBeCloseTo(4, 6);
+    expect(heft(p, p.offhand)).toBeGreaterThan(30);
+    for (const id of ['strain', 'passives', 'skills', 'binds', 'elements']) {
+      const q = createTestWorld(5, id).players[0];
+      expect(heft(q, q.weapon), id).toBe(1); expect(heft(q, q.offhand), id).toBe(1);
+    }
   });
 });

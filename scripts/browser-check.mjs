@@ -423,6 +423,9 @@ try {
   await key('e');
   check(await world((w) => w.players[0].weapon?.baseId === 'saber' && w.players[0].offhand?.baseId === 'dart'), 'Picking up a weapon with an empty hand should keep both');
   await page.mouse.down(); await sleep(140); await shot('saber-swing'); await sleep(900); await page.mouse.up();
+  // (a Radiant saber in the hands of a level 1 hero is a heavy weapon since 2026-12-22: a swing or two is all the strain bar holds. The hero is rested before going on)
+  const rested = () => world((w) => { const p = w.players[0]; p.strain = 0; p.stunT = 0; p.stunKind = null; p.push = null; p.pushGo = null; p.price = null; p.pushes = 2; p.over = 0; });
+  await rested();
 
   // ---------------------------------------------------------------- robes and boots: found on the ground, and their arts
   await world((w) => { const p = w.players[0]; w.pickups.push({ id: 99003, kind: 'armor', x: p.x, y: p.y, vx: 0, vy: 0, value: 0, age: 1, dead: false, armor: { id: 99004, slot: 'robe', baseId: 'battle', rarity: 6, roll: 1.2, stat: 'damage', statRoll: 1.1, art: 'frost', durability: 100 } }); });
@@ -1000,7 +1003,37 @@ try {
     await page.mouse.down(); await sleep(700); await page.mouse.up(); await sleep(150); await shot('elements-fire-burns');
     check(await world((w) => { const g = w.enemies.find((e) => e.type === 'golem'); return g.dead || g.burnT > 0; }), 'Shots of the fire dart should set the golem alight');
     // the pause screen: each weapon's card gives its elemental number
-    await key('Tab', 400); await shot('pause-elements-gear'); await key('Tab', 300);
+    await key('Tab', 400); await shot('pause-elements-gear');
+    // the SKILLS tab shows either weapon (owner, 2026-12-22: "the ability to select which weapon you are working on")
+    for (let i = 0; i < 4; i++) await key('c', 120);
+    const hands = await page.evaluate('window.__dst.spots()');
+    const second = hands.find((q) => q.what === 'hand:1'), first = hands.find((q) => q.what === 'hand:0');
+    check(first && second && hands.some((q) => q.what === 'row:basic:dart'), 'The SKILLS tab should show the weapon in your hands (the dart) and a button for each weapon: ' + JSON.stringify(hands.map((q) => q.what)));
+    await click(second.x, second.y); await sleep(200); await shot('pause-skills-second-weapon');
+    const hands2 = await page.evaluate('window.__dst.spots()');
+    check(hands2.some((q) => q.what === 'row:basic:sword') && !hands2.some((q) => q.what === 'row:basic:dart'), 'A click on the second weapon should show its skills: ' + JSON.stringify(hands2.map((q) => q.what)));
+    await click(first.x, first.y); await sleep(150);
+    await key('Tab', 300);
+    // the seventh scenario, HEAVY WEAPONS (owner, 2026-12-22): a weapon above you costs a lot of strain, the first dash is free, and a Dark Matter sword at level 1 takes a push for every swing
+    await page.evaluate("window.__dst.testRoom('heavy')"); await sleep(1500);
+    const heavy = "(() => { const p = window.__dst.world().players[0]; return [p.level, p.weapon.rarity, p.offhand.rarity]; })()";
+    check(JSON.stringify(await page.evaluate(heavy)) === '[1,4,7]', 'The heavy scenario should give a level 1 body a Gold sword and a Dark Matter one: ' + JSON.stringify(await page.evaluate(heavy)));
+    await god(); await shot('heavy-room');
+    await world((w) => { const p = w.players[0]; p.strain = 0; p.fireCd = 0; for (const e of w.enemies) { e.cd = 99; e.cd2 = 99; } });
+    await page.mouse.move(640, 120); await sleep(100);
+    await page.mouse.down(); await sleep(90); await page.mouse.up(); await sleep(200); await shot('heavy-one-swing');
+    check(await world((w) => w.players[0].strain > 15), 'One swing of a Gold sword at level 1 should cost a lot of strain: ' + await world((w) => w.players[0].strain));
+    // high on strain: the first dash costs nothing
+    await world((w) => { const p = w.players[0]; p.strain = 90; p.quiet = 0.5; p.dashWarm = 0; p.dashT = 0; p.dashCd = 0; p.dashN = Math.max(1, p.dashN); });
+    await key('Shift', 150);
+    check(await world((w) => { const p = w.players[0]; return p.dashWarm > 0 && p.strain <= 90.01; }), 'The first dash should cost no strain: ' + await world((w) => JSON.stringify([w.players[0].dashWarm, w.players[0].strain])));
+    await key('Tab', 400); await shot('pause-heavy-gear'); await key('Tab', 300);
+    // the Dark Matter sword: even rested, a swing is past the bar, so a press starts a ring
+    await key('q', 700);
+    await world((w) => { const p = w.players[0]; p.strain = 0; p.fireCd = 0; p.stunT = 0; });
+    await page.mouse.down(); await sleep(90); await page.mouse.up(); await sleep(120); await shot('heavy-every-swing-a-ring');
+    check(await world((w) => !!w.players[0].push && w.players[0].push.row === 'basic:sword'), 'A swing of a Dark Matter sword at level 1 should start a ring even when you are rested');
+    await world((w) => { const p = w.players[0]; p.push = null; p.pushGo = null; });
     // out through the pause screen: the title, and the journey as it was left
     await world((w) => { const p = w.players[0]; p.stunT = 0; p.stunKind = null; p.strain = 0; });
     await key('Tab'); await shot('test-room-pause');

@@ -8,10 +8,15 @@
 // With none left the thing still happens, and your body pays a moment later: first you faint, then every
 // push takes half the health you have left and stuns you, and at 1 health it kills.
 //
+// How it falls (N84): slowly from the moment you last spent any, then really fast once you leave it alone.
+// A dash holds it still while it lasts; your first dash costs nothing, one soon after another costs its strain.
+// A press that was passed leaves you at half your tolerance. A weapon above you is heavy (src/sim/heft.ts).
+//
 // Nothing here is saved: a journey that is loaded starts rested.
 
 import { SKILL_TABLE, STRAIN, type SkillRow } from '../data/skilltable';
 import { killPlayer } from './core';
+import { heft } from './heft';
 import { affinityLevel } from './mastery';
 import { gearMore, gearSpike, kickMore, passiveBase } from './passives';
 import { gainPractice } from './practice';
@@ -19,8 +24,8 @@ import { weaponSkills } from './partskills';
 import type { Gear, InputCmd, Player, World } from './types';
 
 /** What a player's strain looks like when rested (also: the fields a new player starts with). */
-export const restedStrain = (): Pick<Player, 'strain' | 'pushes' | 'over' | 'push' | 'pushGo' | 'price' | 'stunT' | 'stunKind' | 'maxedT' | 'kickHeld'> =>
-  ({ strain: 0, pushes: STRAIN.pushes, over: 0, push: null, pushGo: null, price: null, stunT: 0, stunKind: null, maxedT: 0, kickHeld: false });
+export const restedStrain = (): Pick<Player, 'strain' | 'pushes' | 'over' | 'push' | 'pushGo' | 'price' | 'stunT' | 'stunKind' | 'maxedT' | 'kickHeld' | 'quiet' | 'dashWarm'> =>
+  ({ strain: 0, pushes: STRAIN.pushes, over: 0, push: null, pushGo: null, price: null, stunT: 0, stunKind: null, maxedT: 0, kickHeld: false, quiet: 99, dashWarm: 0 });
 /** Arriving somewhere, or coming back from a death: rested. */
 export function restStrain(p: Player): void { Object.assign(p, restedStrain()); }
 
@@ -28,16 +33,28 @@ export function restStrain(p: Player): void { Object.assign(p, restedStrain()); 
 export const tolerance = (p: Player): number => Math.round((STRAIN.tolerance + (p.level - 1) * STRAIN.tolerancePerLevel) * (1 + p.boon));
 /** Where strain comes to rest: your passives hold it up (src/sim/passives.ts), but never past most of the bar. */
 export const baseStrain = (p: Player): number => Math.min(passiveBase(p), tolerance(p) * STRAIN.baseCap);
-/** What one use of a row costs this player. A weapon you are bonded with is lighter in the hand. */
+/** How fast strain falls when you last spent any this many seconds ago. */
+export function recoverRate(quiet: number): number {
+  const k = Math.max(0, Math.min(1, (quiet - STRAIN.recoverHold) / STRAIN.recoverRamp));
+  return STRAIN.recoverSlow + (STRAIN.recoverFast - STRAIN.recoverSlow) * k * k;
+}
+/** How much strain falls away in this many seconds of leaving it alone. */
+export function recoveredIn(seconds: number): number {
+  const t = STRAIN, hold = Math.min(seconds, t.recoverHold), ramp = Math.max(0, Math.min(seconds - t.recoverHold, t.recoverRamp)), k = ramp / t.recoverRamp;
+  return t.recoverSlow * (hold + ramp) + ((t.recoverFast - t.recoverSlow) * t.recoverRamp * k * k * k) / 3 + t.recoverFast * Math.max(0, seconds - t.recoverHold - t.recoverRamp);
+}
+/** Is your next dash free: it has been a while since your last one. */
+export const dashFree = (p: Player): boolean => p.dashWarm <= 0;
+/** What one use of a row costs this player. A weapon you are bonded with is lighter in the hand; one above you is heavier (src/sim/heft.ts). */
 export function strainCost(p: Player, rowId: string, g?: Gear | null): number {
   const row = SKILL_TABLE[rowId];
   if (!row) return 0;
   // (toggled passives make every basic attack with the weapon cost more; Iron Leg boots, every kick)
   const more = g && row.kind === 'basic' ? 1 + gearMore(g) : 1;
-  return (row.strain * more + (rowId === 'kick' ? kickMore(p) : 0)) * (g ? Math.max(0.2, 1 - STRAIN.bondLess * (affinityLevel(p, g) - 1)) : 1);
+  return (row.strain * more + (rowId === 'kick' ? kickMore(p) : 0)) * (g ? Math.max(0.2, 1 - STRAIN.bondLess * (affinityLevel(p, g) - 1)) * heft(p, g) : 1);
 }
 /** Is this thing too much right now: would using it take you past your tolerance? */
-export const wouldStrain = (p: Player, rowId: string, g?: Gear | null): boolean => p.strain + strainCost(p, rowId, g) > tolerance(p) + 1e-6;
+export const wouldStrain = (p: Player, rowId: string, g?: Gear | null): boolean => !(rowId === 'dash' && dashFree(p)) && p.strain + strainCost(p, rowId, g) > tolerance(p) + 1e-6;
 
 /** What the next press past your tolerance would be. */
 export function nextPush(p: Player, row?: SkillRow): 'ring' | 'faint' | 'health' | 'death' {
@@ -49,7 +66,7 @@ export function nextPush(p: Player, row?: SkillRow): 'ring' | 'faint' | 'health'
 /** A conditional passive of this weapon has triggered: a spike of strain. It never starts a push, and it never lifts you far past your limit. */
 export function spike(w: World, p: Player, g: Gear | null | undefined, traitId: string, times = 1): void {
   if (!g || w.cheats.calm) return;
-  const c = gearSpike(g, traitId) * times;
+  const c = gearSpike(g, traitId) * times * heft(p, g);
   if (c > 0) p.strain = Math.max(p.strain, Math.min(tolerance(p) * STRAIN.spikeCap, p.strain + c));
 }
 
@@ -63,6 +80,7 @@ const say = (w: World, p: Player, text: string, color: number): void => { w.even
 export function payStrain(w: World, p: Player, rowId: string, fresh: boolean, g?: Gear | null): boolean {
   const ok = pay(w, p, rowId, fresh, g);
   if (ok) gainPractice(w, p, rowId); // (it happens: that is a use, and a use is practice)
+  if (ok && rowId === 'dash') p.dashWarm = STRAIN.dashChain; // (another dash this soon costs its strain)
   return ok;
 }
 function pay(w: World, p: Player, rowId: string, fresh: boolean, g?: Gear | null): boolean {
@@ -73,11 +91,13 @@ function pay(w: World, p: Player, rowId: string, fresh: boolean, g?: Gear | null
   if (p.pushGo?.row === rowId) {
     if (p.pushGo.stun) p.price = { kind: 'stun', t: STRAIN.priceDelay };
     p.pushGo = null;
-    p.strain = Math.max(p.strain, tol) + cost;
+    p.strain = Math.max(baseStrain(p), tol * STRAIN.pushTo); // it worked: you are left at half, with room to push a little more
+    p.quiet = 0;
     return true;
   }
   if (p.push || p.price || p.pushGo) return false; // a ring is closing, or your body is about to pay
-  if (p.strain + cost <= tol + 1e-6) { p.strain += cost; return true; }
+  if (rowId === 'dash' && dashFree(p)) return true; // your first dash costs nothing: it only holds your strain still while it lasts (stepStrain)
+  if (p.strain + cost <= tol + 1e-6) { p.strain += cost; p.quiet = 0; return true; }
   if (!fresh) { p.maxedT = 0.5; return false; }
   // --- at your limit, and you pressed anyway
   const next = nextPush(p, row);
@@ -91,6 +111,7 @@ function pay(w: World, p: Player, rowId: string, fresh: boolean, g?: Gear | null
   p.over++;
   p.price = { kind: next === 'faint' ? 'faint' : 'health', t: STRAIN.priceDelay };
   p.strain = Math.max(p.strain, tol) + cost;
+  p.quiet = 0;
   return true;
 }
 
@@ -116,9 +137,15 @@ export function strainWarning(p: Player): { title: string; text: string } | null
 export function stepStrain(w: World, p: Player, cmd: InputCmd, dt: number): void {
   if (w.cheats.calm) { restStrain(p); p.kickHeld = cmd.kick; return; }
   const base = baseStrain(p);
-  if (p.strain > base) p.strain = Math.max(base, p.strain - STRAIN.recover * dt);
+  // it falls slowly from the moment you last spent any, then really fast; a dash holds it, and the wait, where they are
+  const dashing = p.dashT > 0;
+  if (!dashing) p.quiet += dt;
+  if (p.dashWarm > 0) p.dashWarm = Math.max(0, p.dashWarm - dt);
+  if (p.strain > base) { if (!dashing) p.strain = Math.max(base, p.strain - recoverRate(p.quiet) * dt); }
   else p.strain = base;
-  if (p.strain <= base + 1e-6 && (p.pushes < STRAIN.pushes || p.over > 0)) {
+  // (rested: back where your passives hold you, and left alone for a moment. Without the moment, passives that hold
+  // you above half the bar would give the pushes back the instant a passed press left you there)
+  if (p.strain <= base + 1e-6 && p.quiet >= STRAIN.recoverHold && (p.pushes < STRAIN.pushes || p.over > 0)) {
     // "They recharge when your strain has fully recovered."
     p.pushes = STRAIN.pushes; p.over = 0;
     w.events.push({ type: 'strain', what: 'rested', playerId: p.id });

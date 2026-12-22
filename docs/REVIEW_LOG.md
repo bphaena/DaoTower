@@ -1153,3 +1153,27 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - **"Combo elements"** are read as a mix of two; no named combined elements exist.
 - The lean of 75% to 95% was chosen so that a test passes for every enemy of the Dead at level 1 with a Grey wood weapon; at other levels and tiers it was reasoned, not measured.
 - Fists, kicks, the parry, Frost Seal and Bone Call's skeletons still have no element; robes, boots and forms have none; an enemy's own hits carry none (piece 5).
+
+## Strain, from the owner's play of the test room (2026-12-22, Fable; on the branch `alpha`)
+
+**Why.** The owner played step 1's test room on the beta and wrote back (archive N84): "didn't even get close to maxing strain, it goes down too quickly ... it should start to fall slowly and then really fast, dashes should pause strain at first BEFORE causing it to go back up at all"; "a sucssfull push through should put your strain straight down to 50%"; "in the skills menue you need the ability to select which weapon you are working on"; and a rule: "Traits and stats need to determine how much strain a weapons uses, finding an all gold weapon at level 1 should put a lot of strain on each use."
+
+**What changed.**
+
+- `src/data/skilltable.ts`, `STRAIN`: `recover` (16 a second, always) is replaced by `recoverSlow` 6, `recoverHold` 1, `recoverRamp` 1.5, `recoverFast` 40; new `dashChain` 2.5, `heavyPerTier` 2, `pushTo` 0.5.
+- `src/sim/strain.ts`: `Player.quiet` counts the seconds since strain was last spent and `recoverRate` turns it into the fall (`recoveredIn` adds it up); a dash in progress holds strain and the wait still; `pay` lets a first dash through for nothing (`dashFree`, `Player.dashWarm`); a passed push sets strain to half the tolerance (or the passives' base line); the pushes come back only at rest and after a second left alone; `strainCost` and `spike` multiply by `heft`.
+- `src/sim/heft.ts` (new): `readyTier`, `weaponTier`, `heft`. `src/sim/passives.ts`: what a heavy weapon's passives hold up is multiplied too.
+- `src/game/menus/itemCard.ts`: the Strain row says `HEAVY x4.0`. `src/game/menus/pauseMenu.ts`: the SKILLS tab has a button for each weapon.
+- `src/data/testroom.ts`: a seventh scene, HEAVY WEAPONS; PASSIVES, SKILLS ON PARTS and BIND SETS are played at levels 10, 4 and 10 (the levels their weapons suit).
+- Tests: `tests/strain.test.ts` (eleven new tests in two blocks, and the old ones that leaned on the even fall of 16 a second, on a dash always costing, on a push leaving you above your limit, and on Gold test weapons at level 1), `tests/core.test.ts` (one wait). `scripts/browser-check.mjs`: the SKILLS tab's second-weapon button, and the new scene.
+
+**How it was checked.** See the end of this entry (filled in when the checks had run).
+
+**What was not checked, and what is rough.**
+
+- **Nobody has played it, and it changes how every fight feels.** Before, one weapon never filled the bar. Now a weapon swung without a rest fills it in about a quarter of a minute, and at the top of the bar you attack at about half speed until you rest for two seconds. The owner asked for the bar to matter; how much is too much is theirs to say.
+- **"There should be two ways to build strain" was not understood and nothing was built for it.**
+- **Heavy weapons are measured by the average tier of their parts**, not by their stat rolls or by each trait. In ordinary play a weapon above you is rare (drops are capped by the floor's level); the slot machine's True Fire and a lucky chest are where they come from.
+- **Both weapons still share the four bind keys.** The SKILLS tab shows either weapon's skills, but a key means "the first (or second) skill of the weapon in your hands".
+- The free dash can be used at any strain, any number of times, as long as 2.5 seconds pass between dashes. Whether that is too generous is for play to say.
+- The HUD does not show that the next dash is free, nor how long the slow fall has left.

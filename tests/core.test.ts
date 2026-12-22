@@ -693,7 +693,7 @@ describe('how melee is swung: committed swings for swords, held cuts for daggers
     expect(p.push).toBe(null); expect(p.stunT).toBe(0); expect(p.pushes).toBe(STRAIN.pushes);
     expect(p.maxedT).toBeGreaterThan(0); // the screen says you are at your limit
     // a few cuts and a rest leave you fresh
-    run(w, {}, Math.ceil((tol / STRAIN.recover) * 60) + 5);
+    run(w, {}, Math.ceil((STRAIN.recoverHold + STRAIN.recoverRamp + tol / STRAIN.recoverFast) * 60) + 5);
     expect(p.strain).toBe(0);
     run(w, { fire: true }, 20);
     expect(swings()).toBeGreaterThan(1);

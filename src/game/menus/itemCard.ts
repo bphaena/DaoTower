@@ -16,6 +16,7 @@ import { bootsArtText, canToggle, gearBase, passiveText, toggleBootsArt, toggleT
 import { strainCost } from '../../sim/strain';
 import { ELEMENTS } from '../../data/elements';
 import { bestAgainst, elementsIn, weaponElements } from '../../sim/elements';
+import { heft } from '../../sim/heft';
 
 /** A card listing everything about one weapon: how it plays, its numbers and its inscriptions. */
 /** A weapon's parts as small bars of each part's rarity colour, in the order blade, hilt, handle (or core, channel, grip). */
@@ -67,7 +68,10 @@ export function gearCard(m: MenuHost, x: number, y: number, wd: number, g: Gear,
   for (const el of elementsIn(elem)) { tints[rows.length] = css(ELEMENTS[el].color); rows.push([ELEMENTS[el].name[0] + ELEMENTS[el].name.slice(1).toLowerCase(), `${elem[el]}  (best on ${bestAgainst(el)})`]); }
   // what it costs to use, and what its passives hold your strain at (src/sim/passives.ts)
   const hold = gearBase(g), cost = strainCost(m.me, `basic:${g.baseId}`, g);
-  rows.push(['Strain', `${cost.toFixed(1)} a ${st.melee ? 'swing' : 'shot'}${hold > 0 ? `  ·  ${hold.toFixed(1)} held` : ''}`]);
+  // (a weapon above what your level is ready for is heavy: everything it costs is multiplied, src/sim/heft.ts)
+  const heavy = heft(m.me, g);
+  if (heavy > 1.05) tints[rows.length] = '#ff7a5a';
+  rows.push(['Strain', `${cost.toFixed(1)} a ${st.melee ? 'swing' : 'shot'}${hold > 0 ? `  ·  ${(hold * heavy).toFixed(1)} held` : ''}${heavy > 1.05 ? `  ·  HEAVY x${heavy.toFixed(1)}` : ''}`]);
   // the skills its parts carry: whole, weaker (two of three pieces), or only pieces so far (src/sim/partskills.ts)
   const held = skillsHeld(g);
   held.forEach((s, i) => {

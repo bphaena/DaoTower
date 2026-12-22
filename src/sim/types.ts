@@ -135,6 +135,8 @@ export interface Player {
   price: { kind: 'faint' | 'health' | 'stun'; t: number } | null; // what the push costs your body, a moment after the thing itself
   stunT: number; stunKind: 'miss' | 'faint' | 'health' | 'super' | null; // still, and without controls
   maxedT: number; // you held a key at your limit and nothing happened (for the screen)
+  quiet: number; // seconds since you last spent strain: it falls slowly at first, then fast (STRAIN.recoverHold)
+  dashWarm: number; // seconds left in which another dash costs strain (0: the next dash is free, STRAIN.dashChain)
   kickHeld: boolean; // was the kick key down last step
   swingT: number; // counts down after a melee swing, punch or kick (for the screen)
   riposteT: number; // counts down after a blade's swing: an enemy's melee blow that lands in this time is turned aside

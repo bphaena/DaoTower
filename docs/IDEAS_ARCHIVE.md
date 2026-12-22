@@ -1053,3 +1053,36 @@ Sent with a picture of the slot machine's screen on the beta (a Red Flying Talis
 > Ok that was kind of a lot and 3 to 3.3 was pretty much my thinking in real time. So take a look at this and tell me what you think. The first two questions are easy so get that out of the way and then we can discuss how stats, traits, and abilities are assigned/rolled/crafted on the weapons and equipment.
 
 - (Fable's note. Nothing here is decided: the owner calls 3 to 3.3 "my thinking in real time" and asks for a discussion. The words set down as theirs: **trait = a passive skill; skill = an ability on a skill tree that a character learns (schools and teachers, later); ability = a skill a specific weapon has outside its proficiency tree.** Two things here pull against what is built: 3.3 puts a weapon kind's basic skill (the needle ring) back with proficiency, where the answer of 2026-12-21 took it off proficiency and put it on the parts (archive N73 to N77, built as step 1 piece 3); and "too many reels?" pulls against "sub options to spin traits ... so that there are more reels on screen" of 2026-12-20. Neither is resolved here. The example in 3 breaks off after "would be". "Opposite" in a ring of five is not defined: each element overcomes one and is overcome by one.)
+
+## N84. Strain from a weapon's traits and stats; the test room reviewed; "I agree with A"; the in-game wiki before the overworld (2026-12-22)
+
+After playing step 1 on the beta (the test room's scenes), and in answer to the question about the reels (N83). The owner, whole:
+
+> Traits and stats need to determine how much strain a weapons uses, finding an all gold weapon at level 1 should put a lot of strain on each use. Which is why players will prefer to work their way up to higher tier loot. However if they find the perfect sword that does a ton of damage and puts them just one QTE over the strain bar, than it might be worth keeping as a boss killer!
+>
+> Test room reviews
+> STRAIN: didn't even get close to maxing strain, it goes down too quickly. There should be two ways to build strain and it should start to fall slowly and then really fast, dashes should pause strain at first BEFORE causing it to go back up at all. So you can be high on strain and eek out a dodge without having to reset your wait for it to go down (aside for a quick pause while dashing). Balencing strain will be tough!
+> PASSIVES: Seemed to work well, I get how it all works now and it feels pretty decent. Still, strain will be tough to balance.
+> Skills on parts feels good: I like how having a partial skills gives you it's partial effect, will be good too when schools and teachers are introduced because then you can learn as skill in pieces and get "better" as using it and unlock the rest.
+> Bindsets: This one made me realize that a sucssfull push through should put your strain straight down to 50% so you can push a little more after it works. Also I realized in the skills menue you need the ability to select which weapon you are working on (or show both weapons on the screen as seperate items to be bound)
+>
+> "Question: should each part be one reel that lands on a whole named part?
+>
+> * A (my pick). Three reels. Each lands on a whole part, for example "Gold Demon Core · Split Shot · Fireball piece". You lock the parts you like and spin the rest.
+> * B. Keep small trait and ability reels beside each part as now, and only add material to the part reel."
+>
+> I agree with A
+>
+> Before overworld I want to create the in-game wiki. It fills out as you find things, go places, and fight enemies. It will have all data on things like enemies after you kill enough of them (like weaknesses and abilities)
+>
+> Ok I think that's all for now?
+
+- (Fable's note. DECIDED here: **A**, each part is one reel that lands on a whole named part, three reels. PLACED in the order: **the in-game wiki, before the overworld.** FEEDBACK on what is built (step 1): strain falls too fast and should fall slowly at first and then really fast; a dash should pause strain's fall before it costs anything; a passed push should put strain at 50%; the SKILLS tab must let you bind for each weapon. A RULE for strain: a weapon's stats and traits decide what it costs, so a weapon far above you is heavy, and one that takes a single push a use can still be worth keeping for a boss. LIKED: passives; a partial skill giving a partial effect, which is to be how a skill is learned in pieces from schools and teachers. NOT CLEAR, to ask: "There should be two ways to build strain".)
+
+## N85. The two ways to build strain, and a floor's planned level (2026-12-22)
+
+Asked what "There should be two ways to build strain" (N84) meant, the owner:
+
+> "There should be two ways to build strain" That means like not everything that hits the strain bar should be the same, some should build slowly and dissipate slowly, some should almost fill it in one swing, and drain pretty quick once you've recovered from that one swing. (assuming you're not doing other straining stuff in the meantime). A floor should have a planned level, the mid tier weapons on that floor should build up your strain a little, low tier weapons build it up almost not at all, and the best weapon on the floor should be draining to use for extended periods of time. This makes it so if you find a really good weapon 10 seconds into the first floor of a theme, you can't just use it to breeze through the rest of that theme. It will be useful in boss fights or certain scenarios but it will use too much strain to be useful for a run of the whole floor.
+
+- (Fable's note. Two kinds of strain on the one bar: a slow kind that builds a little at a time and leaves slowly, and a sudden kind that a single heavy use puts on at once and that drains quickly after a moment's recovery, as long as nothing else strains you meanwhile. And a grading of weapons by the floor's planned level: low tier, almost none; mid tier, a little; the best of the floor, draining over a long fight; better than the floor, only for a boss or a moment. This sharpens the rule of N84 (a weapon above you is heavy): the grading starts inside what a floor drops, not only above it.)
