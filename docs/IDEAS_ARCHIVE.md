@@ -971,3 +971,11 @@ Asked what a true form's level gives (A strain tolerance replaces the +3% health
 > A
 
 - (Fable's note. Not built.)
+
+## N77. When the test room is built: "A", first (2026-12-21)
+
+Asked when the test room is built (A first, with the first piece of step 1, each later piece adding its own scenario; B in step 3, as the brief says), the owner:
+
+> A
+
+- (Fable's note. Not built. This moves one item of the brief's step 3 to the front; the printed list of the strongest thing on each floor and the focused tests stay where the brief put them.)
