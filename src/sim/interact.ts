@@ -18,11 +18,11 @@ import { trialLabel, useTrialProp } from './trials';
 import { lootCap, lootLuck, setCheat } from './testrules';
 import { addToPack, takeBundle } from './inventory';
 import { THINGS } from '../data/recipes';
-import { applyArmorRefine, applyRefine, armorName, effectiveStats, equip, gearName, giveGear, isArmor, levelLuck, rarityCap, refineCostOf, refreshMaxHp, rollArmorRefine, rollItem, rollRefine, toggleArmorSeal, toggleSeal, wear } from './gear';
+import { applyArmorRefine, armorName, effectiveStats, equip, gearName, giveGear, isArmor, levelLuck, rarityCap, refineCostOf, refreshMaxHp, rollArmorRefine, rollItem, toggleArmorSeal, wear } from './gear';
 import { center, portalOf, tileAt, tileAtWorld, tileHeight } from './map';
 import { T_FLOOR, T_SOLID, type Action, type Gear, type Item, type Pickup, type Player, type Prop, type World } from './types';
 import { allSegmentsCleared, ascend, canGoDown, cleanLook, goDown, enterHouse, enterTower, enterTown, imprint, leaveHouse, rebirth, revisit, segmentAt, toHeaven } from './world';
-import { applySpin, canSpin, ensureParts, feedSpare, rollSpin, spinCost } from './machine';
+import { applySpin, applyTraitSpin, canSpin, ensureParts, feedSpare, rollSpin, rollTraitSpin, spinCost, traitCost, traitReels } from './machine';
 import { addSpare, sparesFull } from './spares';
 
 // ---------------------------------------------------------------- using things
@@ -260,20 +260,22 @@ export function doAction(w: World, p: Player, a: Action): void {
       return;
     case 'seal': {
       const it = inFurnace(p);
-      if (menu !== 'furnace' || !it || (prop.refineT ?? 0) > 0) return;
-      if (isArmor(it)) { if (a.what !== 'line') return; toggleArmorSeal(it, a.index); } else toggleSeal(it, a.what, a.index);
+      // (robes and boots only: a weapon's reels are locked on the slot machine's own screen)
+      if (menu !== 'furnace' || !it || !isArmor(it) || (prop.refineT ?? 0) > 0) return;
+      toggleArmorSeal(it, a.index);
       w.events.push({ type: 'sound', name: 'seal' });
       return;
     }
     case 'refine': {
-      // what lies in the furnace is refined: pay gems, and it is re-rolled. With nothing sealed it also comes out whole
+      // a robe or boots in the furnace is refined: pay gems, and it is re-rolled. With nothing sealed it also comes out whole.
+      // (A weapon is pulled at the slot machine: 'spin' and 'spinTraits' below.)
       const it = inFurnace(p);
-      if (menu !== 'furnace' || !it || (prop.refineT ?? 0) > 0) return;
+      if (menu !== 'furnace' || !it || !isArmor(it) || (prop.refineT ?? 0) > 0) return;
       const cost = refineCostOf(it);
       if (p.gems < cost) return deny();
       p.gems -= cost;
       run.refines++;
-      prop.pending = isArmor(it) ? rollArmorRefine(it, rngOf(w)) : rollRefine(it, rngOf(w));
+      prop.pending = rollArmorRefine(it, rngOf(w));
       prop.refineGearId = it.id;
       prop.refineT = GEAR_TUNING.refineTime;
       prop.refinePlayer = p.id;
@@ -305,6 +307,24 @@ export function doAction(w: World, p: Player, a: Action): void {
       if (r.jackpot) run.breakthroughs++;
       w.events.push({ type: 'spin', gearId: it.id, landings: r.landings, jackpot: r.jackpot, free: r.free, broke: r.broke, feature: r.feature, all: r.all, landed: r.landed, from: r.from, playerId: p.id });
       // saved at once in town, like every other paid action there (a closed tab must not undo a spin)
+      if (w.floor.def.kind !== 'fight') w.events.push({ type: 'save' });
+      return;
+    }
+    case 'spinTraits': {
+      // the slot machine: the weapon's trait reels that are not locked. Paid and settled at once, like a pull of the parts
+      const it = inFurnace(p);
+      if (menu !== 'furnace' || !it || isArmor(it) || (prop.refineT ?? 0) > 0) return;
+      ensureParts(it);
+      const locked = traitReels(it).map((_, k) => !!a.locked[k]);
+      if (locked.every(Boolean) || !canSpin(it, p)) return deny();
+      const cost = traitCost(it, locked, p);
+      if (p.gems < cost) return deny();
+      p.gems -= cost;
+      run.refines++;
+      const before = it.parts!.map((q) => q.rarity);
+      const r = rollTraitSpin(it, locked, rngOf(w), p);
+      applyTraitSpin(it, r, p);
+      w.events.push({ type: 'spinTraits', gearId: it.id, spun: r.spun, dropped: before.map((t, i) => (r.tiers[i] ?? t) < t), free: r.free, broke: r.broke, playerId: p.id });
       if (w.floor.def.kind !== 'fight') w.events.push({ type: 'save' });
       return;
     }
@@ -474,11 +494,11 @@ export function stepProps(w: World, dt: number): void {
       const r = prop.pending;
       prop.pending = null;
       // the weapon that went in, wherever it is now in your hands. If you no longer carry it, the fire burns for nothing
-      const g = p ? ([p.weapon, p.offhand, p.robe, p.boots] as (Item | null)[]).find((x) => x && x.id === prop.refineGearId) : null;
+      const g = p ? [p.robe, p.boots].find((x) => x && x.id === prop.refineGearId) : null;
       prop.refineGearId = undefined;
       if (p && r && !g) w.events.push({ type: 'refineEnd', propId: prop.id, breakthrough: false });
       if (p && r && g) {
-        if (isArmor(g)) applyArmorRefine(g, r); else applyRefine(g, r);
+        applyArmorRefine(g, r);
         prop.lastBreakthrough = r.breakthrough;
         if (r.breakthrough) w.run.breakthroughs++;
         w.events.push({ type: 'refineEnd', propId: prop.id, breakthrough: r.breakthrough });

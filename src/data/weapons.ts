@@ -1,4 +1,4 @@
-// Weapon bases and inscriptions (traits). All balance numbers live here.
+// Weapon bases and traits. All balance numbers live here.
 // Each base is built to PLAY differently, not just have different numbers.
 //
 // D39: the ranged ones are LOOT LOOT SPINN's guns reskinned as spirit weapons. They hold "qi"
@@ -99,62 +99,77 @@ export const WEAPON_BASES: Record<string, WeaponBase> = {
   },
 };
 
+// TRAITS (on screen: traits; in old notes: inscriptions). A trait sits in a slot on one PART of a weapon, and has a
+// TIER of its own, grey to dark matter (owner, 2026-12-20: "sub options to spin traits and have different rarities
+// of traits", "Only heavenly and above parts can have 2 or more trait slots"; "heavenly" is the tier now called
+// Radiant). A trait's tier says how strong it is, and some traits exist only at high tiers ("C both"). A trait is
+// never a higher tier than the part it sits on (owner, 2026-12-21: "A"). From Radiant up a trait carries a grander
+// name ("upgraded versions of existing traits but we can rename them for impact").
 export interface TraitDef {
   id: string;
   name: string;
-  symbol: string; // short text shown on the inscription slot
-  desc: string;
+  grand?: string; // the name it carries from TRAIT_TUNING.grandFrom up: the same trait, stronger
+  symbol: string; // short text shown on its reel
   color: number;
-  only?: 'ranged' | 'melee'; // some inscriptions only make sense on one kind of weapon
+  only?: 'ranged' | 'melee'; // some traits only make sense on one kind of weapon
+  min?: number; // the lowest tier it exists at (grey if not said)
+  weight?: number; // how often it comes up beside the others (1 if not said)
+  at: number; // how strong it is at Gold, "the standard": the other tiers are this times TRAIT_TUNING.tierMult...
+  per?: number[]; // ...or its strength tier by tier, grey first, where that scale does not fit (whole numbers; shares that must stay under 1)
+  say: (v: number, melee: boolean) => string; // what it does, in words, at strength v
 }
 
-// What each inscription does is applied in src/sim/gear.ts (effectiveStats) and src/sim/sim.ts.
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+// What each trait does is applied in src/sim/gear.ts (effectiveStats) and src/sim/combat.ts.
 export const TRAITS: Record<string, TraitDef> = {
-  might: { id: 'might', name: 'Might', symbol: 'MGT', desc: '+20% damage', color: 0xffd23e },
-  swift: { id: 'swift', name: 'Swiftness', symbol: 'SWF', desc: '+20% attack speed', color: 0xff6a2e },
-  deepwell: { id: 'deepwell', name: 'Deep Well', symbol: 'QI+', desc: '+40% qi charge', color: 0x6ac8ff, only: 'ranged' },
-  flow: { id: 'flow', name: 'Flowing Qi', symbol: 'FLW', desc: '-25% recharge time', color: 0x9aff6a, only: 'ranged' },
-  insight: { id: 'insight', name: 'Insight', symbol: 'EYE', desc: '+15% critical-hit chance', color: 0xff3b3b },
-  piercing: { id: 'piercing', name: 'Piercing', symbol: '>>>', desc: 'shots pass through 1 more enemy', color: 0xffffff, only: 'ranged' },
-  rebound: { id: 'rebound', name: 'Rebound', symbol: '<^>', desc: 'shots bounce off walls once more', color: 0xc08cff, only: 'ranged' },
-  lifesteal: { id: 'lifesteal', name: 'Life Drain', symbol: 'LIF', desc: 'heal a little on every hit', color: 0xd4305a },
-  fortune: { id: 'fortune', name: 'Fortune', symbol: 'GEM', desc: '+25% gems from kills', color: 0x35d455 },
-  tempered: { id: 'tempered', name: 'Tempered', symbol: 'TMP', desc: 'wears out half as fast', color: 0xa0a0b0 },
-  reach: { id: 'reach', name: 'Long Reach', symbol: 'RCH', desc: '+20% reach', color: 0x6ac8ff, only: 'melee' },
-  force: { id: 'force', name: 'Mountain Force', symbol: 'FRC', desc: '+60% knockback', color: 0x9aff6a, only: 'melee' },
+  might: { id: 'might', name: 'Might', grand: 'Titan Might', symbol: 'MGT', color: 0xffd23e, at: 0.2, say: (v) => `+${pct(v)} damage` },
+  swift: { id: 'swift', name: 'Swiftness', grand: 'Storm Hands', symbol: 'SWF', color: 0xff6a2e, at: 0.2, say: (v) => `+${pct(v)} attack speed` },
+  deepwell: { id: 'deepwell', name: 'Deep Well', grand: 'Endless Well', symbol: 'QI+', color: 0x6ac8ff, only: 'ranged', at: 0.4, say: (v) => `+${pct(v)} qi charge` },
+  flow: { id: 'flow', name: 'Flowing Qi', grand: 'River of Qi', symbol: 'FLW', color: 0x9aff6a, only: 'ranged', at: 0.25, say: (v) => `-${pct(v)} recharge time` },
+  insight: { id: 'insight', name: 'Insight', grand: "Heaven's Eye", symbol: 'EYE', color: 0xff3b3b, at: 0.15, say: (v) => `+${pct(v)} critical-hit chance` },
+  piercing: { id: 'piercing', name: 'Piercing', grand: 'Sky Needle', symbol: '>>>', color: 0xffffff, only: 'ranged', at: 1, per: [1, 1, 1, 1, 2, 2, 3, 4], say: (v) => `shots pass through ${v} more ${v > 1 ? 'enemies' : 'enemy'}` },
+  rebound: { id: 'rebound', name: 'Rebound', grand: 'Wild Echo', symbol: '<^>', color: 0xc08cff, only: 'ranged', at: 1, per: [1, 1, 1, 1, 2, 2, 3, 4], say: (v) => `shots bounce off walls ${v} more time${v > 1 ? 's' : ''}` },
+  lifesteal: { id: 'lifesteal', name: 'Life Drain', grand: 'Blood Feast', symbol: 'LIF', color: 0xd4305a, at: 0.4, say: (v) => `heal ${v.toFixed(2)} health on every hit` },
+  fortune: { id: 'fortune', name: 'Fortune', grand: 'Dragon Hoard', symbol: 'GEM', color: 0x35d455, at: 0.25, say: (v) => `+${pct(v)} gems from kills` },
+  tempered: { id: 'tempered', name: 'Tempered', grand: 'Undying Steel', symbol: 'TMP', color: 0xa0a0b0, at: 0.5, per: [0.2, 0.28, 0.35, 0.42, 0.5, 0.6, 0.7, 0.8], say: (v) => `wears out ${pct(v)} slower` },
+  reach: { id: 'reach', name: 'Long Reach', grand: 'Sky Reach', symbol: 'RCH', color: 0x6ac8ff, only: 'melee', at: 0.2, say: (v) => `+${pct(v)} reach` },
+  force: { id: 'force', name: 'Mountain Force', grand: 'World Breaker', symbol: 'FRC', color: 0x9aff6a, only: 'melee', at: 0.6, say: (v) => `+${pct(v)} knockback` },
+  // the three new ones (owner, 2026-12-20: "I want to add split shot, double shot, a shot that pierces everything
+  // including walls (makes swords fire a small beam on every swing)"). They exist only from a tier up.
+  split: { id: 'split', name: 'Split Shot', grand: 'Parting Heavens', symbol: '<|>', color: 0x5ad4ff, only: 'ranged', min: 2, weight: 0.6, at: 0.5, say: (v) => `two more shots fly out to the sides, each for ${pct(v)} damage` },
+  double: { id: 'double', name: 'Double Shot', grand: 'Twin Dragons', symbol: 'x2', color: 0xffa040, only: 'ranged', min: 3, weight: 0.5, at: 0.5, say: (v) => `every shot has a twin beside it, for ${pct(v)} damage` },
+  beam: { id: 'beam', name: 'Sky Piercer', grand: 'World Piercer', symbol: '==>', color: 0xfff2c0, min: 4, weight: 0.4, at: 0.5, say: (v, melee) => (melee ? `every swing fires a beam through everything, walls too, for ${pct(v)} of the swing` : `shots pass through everything, walls too (${pct(v)} damage past a wall)`) },
 };
 
 export const TRAIT_IDS = Object.keys(TRAITS);
 
+// Every number here is a first guess.
 export const TRAIT_TUNING = {
-  mightDamage: 0.2,
-  swiftFireRate: 0.2,
-  deepwellMag: 0.4,
-  flowReload: 0.25,
-  insightCrit: 0.15,
-  lifestealHeal: 0.4,
-  fortuneBonus: 0.25,
-  temperedWear: 0.5,
-  reachBonus: 0.2,
-  forceKnockback: 0.6,
+  slots: [1, 1, 1, 1, 1, 2, 2, 3], // the trait slots a part has, by its tier ("Only heavenly and above parts can have 2 or more trait slots")
+  tierMult: [0.4, 0.55, 0.7, 0.85, 1, 1.25, 1.6, 2], // how strong a trait is at each tier, beside Gold ("the standard")
+  tierFall: 0.8, // when a trait is rolled, each tier up from the lowest it can be is this much less likely than the one below
+  grandFrom: 5, // from this tier (Radiant) a trait carries its grander name
+  splitAngle: 0.3, // split shot: how far to each side the two extra shots fly, in radians
+  twinGap: 9, // double shot: how far beside the shot its twin flies, in pixels
+  beam: { speed: 900, life: 0.4, radius: 5, look: 'intent' }, // sky piercer on a melee weapon: the small beam each swing fires
 };
 
 export const GEAR_TUNING = {
   maxDurability: 100,
   wearPerShot: 0.06, // per attack, scaled so every kind of weapon lasts about the same number of charges
   brokenDamageMult: 0.5,
-  maxSlots: 6,
-  traitChance: 0.6, // chance each inscription slot on a found weapon is already filled
+  traitChance: 0.6, // chance each trait slot on a found weapon is already filled
   // stat "lines" are re-rolled between these when the refining furnace is used
   rollMin: 0.85,
   rollMax: 1.3,
   rollSkew: 1.5, // higher = high rolls are rarer
-  blankSlotChance: 0.15,
+  blankSlotChance: 0.15, // the chance a spun trait reel comes up empty
   breakthroughChance: 0.06,
   breakthroughDecay: 0.75, // each breakthrough a weapon already has makes the next one this much less likely
   breakthroughStatBonus: 0.1, // +10% all stats per breakthrough
   baseRefineCost: 50,
-  sealCostMult: 1.5, // each sealed inscription or line multiplies the refining price by this
+  sealCostMult: 1.5, // each sealed line of a robe or boots multiplies the refining price by this
   refineTime: 1.8, // seconds a refining takes
   meleeReachPerLine: 0.5, // how much of the third line's bonus goes into a melee weapon's reach
   // A part's rarity and the lines its Handle or Grip carries (outside review, 2026-12-20, bug 2). Fable's first guesses,

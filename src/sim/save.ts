@@ -11,7 +11,7 @@ import { SEGMENTS } from '../data/floors';
 import { MACHINES } from '../data/machine';
 import { RARITY_MAX } from '../data/rarities';
 import { STAT_LINES, TRAITS, WEAPON_BASES } from '../data/weapons';
-import { isArmor, refreshMaxHp } from './gear';
+import { isArmor, makeParts, refreshMaxHp, traitsOf } from './gear';
 import { FORMS, bloodCount } from '../data/blood';
 import { cleanBelt } from './belt';
 import { hasAllBlood } from './blood';
@@ -19,7 +19,7 @@ import { cleanPack, type Pack } from './inventory';
 import { cleanSpares } from './spares';
 import { blankWorld, cleanLook, landOrder, loadFloor, makePlayer, type FloorDrop } from './world';
 import { lifeValue } from './trueform';
-import type { Armor, Gear, Item, Location, Part, PlayerLook, Run, RunRecord, World } from './types';
+import type { Armor, Gear, Item, Location, Part, PlayerLook, Run, RunRecord, Trait, World } from './types';
 
 export interface SavedPlayer {
   weapon: Gear | null; offhand: Gear | null;
@@ -154,18 +154,46 @@ const validRarity = (r: unknown) => Number.isInteger(r) && (r as number) >= 0 &&
 const validNumber = (n: unknown) => typeof n === 'number' && Number.isFinite(n);
 function validGear(g: Gear | null): boolean {
   if (g === null) return true;
-  if (typeof g !== 'object' || !(g.baseId in WEAPON_BASES) || !Array.isArray(g.slots) || !g.rolls || typeof g.rolls !== 'object') return false;
+  if (typeof g !== 'object' || !(g.baseId in WEAPON_BASES) || !g.rolls || typeof g.rolls !== 'object') return false;
   if (!validRarity(g.rarity) || !validNumber(g.durability) || !validNumber(g.id)) return false;
   // parts: a weapon from before there were parts has none (it reads as all of its own rarity); nonsense is dropped the same way
   if (g.parts !== undefined && !(Array.isArray(g.parts) && g.parts.length > 0 && g.parts.every((q) => q && typeof q === 'object' && typeof q.slot === 'string' && validRarity(q.rarity) && (q.land === null || typeof q.land === 'string')))) delete g.parts;
   // the machine's first version counted pulls on each part; the second counts them on the weapon (its first is free)
   for (const q of (g.parts ?? []) as (Part & { pulls?: number })[]) { if ((q.pulls ?? 0) > 0) g.spun = Math.max(g.spun ?? 0, 1); delete q.pulls; }
   if (g.spun !== undefined && !(validNumber(g.spun) && g.spun >= 0)) delete g.spun;
-  if (!g.slots.every((t) => t === null || typeof t === 'string')) return false;
-  // a trait this game does not know (renamed, or from a newer game) becomes an empty slot: the weapon and the slot are
-  // kept, never the save refused (outside review, 2026-12-20, bug 10)
-  g.slots = g.slots.map((t) => (t !== null && !Object.prototype.hasOwnProperty.call(TRAITS, t) ? null : t));
+  oldTraits(g);
+  // a part's traits: a trait this game does not know (renamed, or from a newer game), or one that is not a trait at all,
+  // becomes an empty slot: the weapon is kept, never the save refused (outside review, 2026-12-20, bug 10). Then
+  // traitsOf holds each part to its rules (the number of slots, no trait above its part)
+  for (const q of g.parts ?? []) {
+    const raw: unknown[] = Array.isArray(q.traits) ? q.traits : [];
+    q.traits = raw.map((t) => { const x = t as Trait | null; return x && typeof x === 'object' && knownTrait(x.id) && validRarity(x.tier) ? { id: x.id, tier: x.tier } : null; });
+    traitsOf(q);
+  }
   return STAT_LINES.every((k) => validNumber((g.rolls as Record<string, unknown>)[k]));
+}
+const knownTrait = (id: unknown): id is string => typeof id === 'string' && Object.prototype.hasOwnProperty.call(TRAITS, id);
+/**
+ * Before traits had tiers they belonged to the whole weapon, as a list of ids (`slots`). They move onto its parts,
+ * the first to the first part and so on round, each at its part's own tier: the best a trait may be there (owner,
+ * 2026-12-21: "A"). One that finds no free slot is lost. The old seals go: a weapon's reels are locked on the
+ * machine's own screen.
+ */
+function oldTraits(g: Gear): void {
+  const old = g as Gear & { slots?: unknown; lockSlots?: unknown; lockLines?: unknown };
+  const ids = Array.isArray(old.slots) ? old.slots.map((t) => (knownTrait(t) ? t : null)) : [];
+  delete old.slots; delete old.lockSlots; delete old.lockLines;
+  if (!ids.some(Boolean)) return;
+  const parts = (g.parts ??= makeParts(g.baseId, g.rarity));
+  ids.forEach((id, s) => {
+    if (!id) return;
+    for (let k = 0; k < parts.length; k++) {
+      const q = parts[(s + k) % parts.length], ts = traitsOf(q), free = ts.indexOf(null);
+      if (free < 0 || q.rarity < (TRAITS[id].min ?? 0)) continue;
+      ts[free] = { id, tier: q.rarity };
+      return;
+    }
+  });
 }
 function validArmor(a: Armor | null | undefined, slot?: string): boolean {
   if (a === null || a === undefined) return true;

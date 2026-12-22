@@ -5,7 +5,7 @@ import { DASH, DEBUFFS, DROPS, KILL_REWARD, PARRY, PLAYER, UNARMED, SWORD_CUT } 
 import { MELEE, WEAPON_BASES } from '../data/weapons';
 import { masteryDamage } from './mastery';
 import { useSkill } from './skills';
-import { cutShots, fireShot, meleeHit, useArt, wearDown } from './combat';
+import { cutShots, fireShot, meleeHit, swordBeam, useArt, wearDown } from './combat';
 import { dist, levelDamageMult, moveBody, unarmedMult, wearArmor } from './core';
 import { effectiveStats, equip, wornStats } from './gear';
 import { doAction, interact, stepHold } from './interact';
@@ -123,6 +123,7 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
         wearDown(w, p, g, st);
         meleeHit(w, p, { range: st.reach, arc: st.arc, damage: st.damage * levelDamageMult(p) * masteryDamage(p, g), knockback: st.knockback, critBonus: st.critBonus, lifesteal: st.lifesteal, stun: 0, kind: 'weapon' });
         cutShots(w, p, g, st);
+        if (st.through > 0 && !st.broken) swordBeam(w, p, g, st, st.damage * levelDamageMult(p) * masteryDamage(p, g));
         p.riposteT = st.broken ? 0 : SWORD_CUT.riposteWindow;
       }
     } else {

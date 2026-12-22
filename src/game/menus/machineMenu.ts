@@ -1,26 +1,30 @@
 // THE FURNACE OF NINE FORTUNES: the refining furnace, for weapons, as a slot machine (owner, 2026-12-19: "take up
-// the whole screen", "obvious that the parts are reels", "cultivation themed"). Each part of the weapon is a reel.
-// Lock the ones to keep, spin the rest. A pull re-rolls the numbers of the spinning parts and costs gems and
-// durability; a weapon's first pull is free. Pulls and fed spare weapons heat the furnace (the bar on the left),
-// and a hot furnace wakes the True Fire, in which parts rise. The rules are src/sim/machine.ts; this only draws,
-// and asks for a spin or a feeding.
+// the whole screen", "obvious that the parts are reels", "cultivation themed"). Each part of the weapon is a reel,
+// and beside it stand its traits, each a small reel of its own (owner, 2026-12-20: "sub options to spin traits ...
+// so that there are more reels on screen"). Lock what you want to keep, then pull the parts (new numbers) or pull
+// the traits (new traits, never of a higher tier than their part). A pull costs gems and durability; a weapon's
+// first pull is free. Pulls and fed spare weapons heat the furnace (the bar on the left), and a hot furnace wakes
+// the True Fire on a pull of the parts, in which parts rise. The rules are src/sim/machine.ts; this only draws, and
+// asks for a spin or a feeding.
 // It is this game's own machine: every picture here is drawn from the game's own shapes and colours.
 
 import { playSound } from '../../assets/loader';
 import { MACHINE } from '../../data/machine';
 import { RARITIES } from '../../data/rarities';
 import { PART_SLOTS, TRAITS, WEAPON_BASES, type StatLine } from '../../data/weapons';
-import { effectiveStats, gearName, partsOf } from '../../sim/gear';
-import { canSpin, dropChance, featureChance, feedHeat, freeSpin, heatAfterPull, heatOf, heatShare, leanOf, riseChance, spinBreaks, spinCost, spinWear, type Landing } from '../../sim/machine';
-import type { Action, Gear, SimEvent } from '../../sim/types';
-import { css } from '../ui';
+import { effectiveStats, gearName, partsOf, traitLabel, traitName, traitPool, traitText, traitsOf } from '../../sim/gear';
+import { canSpin, dropChance, featureChance, feedHeat, freeSpin, heatAfterPull, heatOf, heatShare, leanOf, riseChance, spinBreaks, spinCost, spinWear, traitBreaks, traitCost, traitReels, traitWear, type Landing } from '../../sim/machine';
+import type { Action, Gear, SimEvent, Trait } from '../../sim/types';
+import { css, wrapText } from '../ui';
 import { partPips } from './itemCard';
 import { H, W, rarCol, type MenuHost } from './host';
 
 // what the screen remembers between frames (the rules know nothing of it). It outlives a journey, so a new one empties it: resetMachine
-const locks: Record<number, boolean[]> = {}; // which reels are locked, for each weapon
-let pending: { gearId: number; t: number } | null = null; // a spin was asked for: no second pull until the rules answer (or 0.6 s pass)
-let fx: { gearId: number; t: number; landings: Landing[]; jackpot: boolean; free: boolean; broke: boolean; feature: boolean; all: boolean; landed: (number | null)[]; from: number[]; told: number; over: boolean } | null = null; // the reels are turning
+const locks: Record<number, boolean[]> = {}; // which part reels are locked, for each weapon
+const tlocks: Record<number, Record<string, boolean>> = {}; // which trait reels are locked, for each weapon, by "part:slot"
+let pending: { gearId: number; t: number; keys: string[] } | null = null; // a spin was asked for: no second pull until the rules answer (or 0.6 s pass). keys: the trait reels as they stood
+// the reels are turning. kind: which pull it was. keys: the trait reels that turn, in the order they stop
+let fx: { gearId: number; t: number; kind: 'parts' | 'traits'; keys: string[]; landings: Landing[]; jackpot: boolean; free: boolean; broke: boolean; feature: boolean; all: boolean; landed: (number | null)[]; from: number[]; told: number; over: boolean } | null = null;
 let after: { gearId: number; rose: number; t: number } | null = null; // the True Fire has just been: the furnace says what it did
 let feeding = false; // the list of spare weapons to feed is open
 let sure = -1; // the spare clicked once: a second click feeds it (a fed weapon is gone for good)
@@ -32,37 +36,56 @@ const mix = (a: number, b: number, k: number) => { const ch = (s: number) => Mat
 const heatColor = (k: number) => (k < 0.5 ? mix(0x3a7cff, 0xff8a2e, k * 2) : mix(0xff8a2e, 0xfff2c0, (k - 0.5) * 2));
 
 const FIRST_STOP = 1.3, STOP_GAP = 0.7, LINGER = 1.6;
+const TRAIT_FIRST = 1.0, TRAIT_GAP = 0.45; // a pull of the traits: when the first trait reel stops, then each after it
 const WAKE = 1.0; // a pull that wakes the feature: the reels turn this long, then its own screen takes over
 const FATE_STOP = 1.9, TIER_FIRST = FATE_STOP + 1.3, TIER_GAP = 0.9; // on that screen: when the fate reel stops, then each tier reel
 const ROLL_SPEED = 16, SLOW = 0.6, SLOW_TILES = 3; // tiles a second at full roll; the last seconds, and the tiles rolled in them, slowing
 const locksOf = (g: Gear): boolean[] => { const n = partsOf(g).length; const l = (locks[g.id] ??= []); while (l.length < n) l.push(false); l.length = n; return l; };
+const reelKey = (r: { part: number; slot: number }) => `${r.part}:${r.slot}`;
+/** Which of the weapon's trait reels are locked, in the rules' order. */
+const tlocksOf = (g: Gear): boolean[] => { const l = (tlocks[g.id] ??= {}); return traitReels(g).map((r) => !!l[reelKey(r)]); };
 const busy = () => !!pending || !!fx;
 /** Forget everything: no reel locked, nothing turning (a new journey, or one continued). */
-export function resetMachine() { for (const id of Object.keys(locks)) delete locks[Number(id)]; pending = null; fx = null; after = null; feeding = false; sure = -1; shown = 0; }
+export function resetMachine() { for (const id of Object.keys(locks)) delete locks[Number(id)]; for (const id of Object.keys(tlocks)) delete tlocks[Number(id)]; pending = null; fx = null; after = null; feeding = false; sure = -1; shown = 0; }
 /** The rules say a spin of the local player's happened (settled at once): start the reels turning. */
 export function machineSpun(ev: Extract<SimEvent, { type: 'spin' }>) {
-  fx = { gearId: ev.gearId, t: 0, landings: [...ev.landings], jackpot: ev.jackpot, free: ev.free, broke: ev.broke, feature: ev.feature, all: ev.all, landed: [...ev.landed], from: [...ev.from], told: 0, over: false };
+  fx = { gearId: ev.gearId, t: 0, kind: 'parts', keys: [], landings: [...ev.landings], jackpot: ev.jackpot, free: ev.free, broke: ev.broke, feature: ev.feature, all: ev.all, landed: [...ev.landed], from: [...ev.from], told: 0, over: false };
+  after = null;
+  pending = null;
+}
+/** ...or a pull of the traits: the trait reels that turned, and any part the break dropped. */
+export function machineTraitsSpun(ev: Extract<SimEvent, { type: 'spinTraits' }>, g: Gear | null) {
+  // (the reels as they stood when the pull was asked for; without that, as they stand now)
+  const keys = pending && pending.gearId === ev.gearId && pending.keys.length === ev.spun.length ? pending.keys : g ? traitReels(g).map(reelKey) : [];
+  fx = { gearId: ev.gearId, t: 0, kind: 'traits', keys: keys.filter((_, k) => ev.spun[k]), landings: ev.dropped.map((d) => (d ? 'down' : 'locked')), jackpot: false, free: ev.free, broke: ev.broke, feature: false, all: false, landed: [], from: [], told: 0, over: false };
   after = null;
   pending = null;
 }
 /** What the screen remembers now, for the automated browser check (a copy: nothing can be changed through it). */
-export const machineState = () => ({ locks: JSON.parse(JSON.stringify(locks)) as Record<number, boolean[]>, busy: busy(), feeding, sure, fire: !!fx && fx.feature, fireOver: !!fx && fx.over });
+export const machineState = () => ({ locks: JSON.parse(JSON.stringify(locks)) as Record<number, boolean[]>, tlocks: JSON.parse(JSON.stringify(tlocks)) as Record<number, Record<string, boolean>>, busy: busy(), traits: !!fx && fx.kind === 'traits', feeding, sure, fire: !!fx && fx.feature, fireOver: !!fx && fx.over });
 
-/** The number keys lock and free the reels; F pulls. (Returns what the rules must do, if anything.) */
+/** The number keys lock and free the reels (the parts first, then the trait reels); F pulls the parts, G (n = -1) the traits. (Returns what the rules must do, if anything.) */
 export function machineKey(m: MenuHost, n: number): Action | null {
   const g = m.me.weapon;
   if (fx && fx.feature && fx.over) { if (n === 0) endFire(m); return null; } // F leaves the True Fire's screen
   if (!g || busy() || feeding) return null;
-  const l = locksOf(g);
+  const l = locksOf(g), reels = traitReels(g);
   if (n >= 1 && n <= l.length) { l[n - 1] = !l[n - 1]; playSound(m, 'menu'); return null; }
-  return n === 0 ? pull(m, g) : null;
+  if (n > l.length && n - l.length <= reels.length) { const tl = (tlocks[g.id] ??= {}), k = reelKey(reels[n - l.length - 1]); tl[k] = !tl[k]; playSound(m, 'menu'); return null; }
+  return n === 0 ? pull(m, g) : n === -1 ? pullTraits(m, g) : null;
 }
 
 function pull(m: MenuHost, g: Gear): Action | null {
   const l = locksOf(g);
   if (l.every(Boolean) || !canSpin(g, m.me) || m.me.gems < spinCost(g, l, m.me)) { playSound(m, 'deny'); return null; }
-  pending = { gearId: g.id, t: 0 };
+  pending = { gearId: g.id, t: 0, keys: [] };
   return { type: 'spin', locked: [...l] };
+}
+function pullTraits(m: MenuHost, g: Gear): Action | null {
+  const l = tlocksOf(g);
+  if (l.every(Boolean) || !canSpin(g, m.me) || m.me.gems < traitCost(g, l, m.me)) { playSound(m, 'deny'); return null; }
+  pending = { gearId: g.id, t: 0, keys: traitReels(g).map(reelKey) };
+  return { type: 'spinTraits', locked: l };
 }
 
 /** Draws the machine. True when the True Fire's own screen is up in its place. */
@@ -72,6 +95,7 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boo
   const st = effectiveStats(g);
   const labels: Record<StatLine, string> = st.melee ? { damage: 'DAMAGE', fireRate: 'SPEED', magSize: 'REACH', reloadTime: 'FORCE' } : { damage: 'DAMAGE', fireRate: 'SPEED', magSize: 'QI CHARGE', reloadTime: 'RECHARGE' };
   const values: Record<StatLine, string> = { damage: st.damage.toFixed(1), fireRate: `${st.fireRate.toFixed(1)} / s`, magSize: st.melee ? `${Math.round(st.reach)}` : `${st.magSize}`, reloadTime: st.melee ? `${Math.round(st.knockback)}` : `${st.reloadTime.toFixed(2)} s` };
+  const tl = (tlocks[g.id] ??= {}), tlist = tlocksOf(g), reels = traitReels(g);
 
   // a spin that was asked for and has not happened (machineSpun ends the wait when it does): after a moment, it was refused
   if (pending) { pending.t += dt; if (pending.gearId !== g.id || pending.t > 0.6) pending = null; }
@@ -79,20 +103,32 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boo
   if (after) { after.t += dt; if (after.gearId !== g.id || after.t > 6) after = null; }
   // the feature: the reels turn for a moment, then the True Fire's own screen takes over until it is done
   if (fx && fx.feature && fx.t >= WAKE) { fx.t += dt; drawFire(m, g, time); return true; }
+  const traitsFx = !!fx && fx.kind === 'traits';
+  const traitStop = (order: number) => TRAIT_FIRST + TRAIT_GAP * order;
+  const traitsEnd = traitsFx ? traitStop(Math.max(0, fx!.keys.length - 1)) : 0;
   const spun = fx ? fx.landings.map((x, i) => (x === 'locked' ? -1 : fx!.landings.slice(0, i).filter((y) => y !== 'locked').length)) : [];
-  const stopAt = (i: number) => FIRST_STOP + STOP_GAP * spun[i];
-  const lastStop = fx ? FIRST_STOP + STOP_GAP * (fx.landings.filter((x) => x !== 'locked').length - 1) : 0;
+  // (on a pull of the traits a part only turns if the break dropped it: all of those stop together, after the traits)
+  const stopAt = (i: number) => (traitsFx ? traitsEnd + 0.6 : FIRST_STOP + STOP_GAP * spun[i]);
+  const partsSpun = fx ? fx.landings.filter((x) => x !== 'locked').length : 0;
+  const lastStop = !fx ? 0 : traitsFx ? (partsSpun ? traitsEnd + 0.6 : traitsEnd) : FIRST_STOP + STOP_GAP * (partsSpun - 1);
   if (fx) {
     if (fx.t === 0) { playSound(m, 'portal'); if (fx.feature) { playSound(m, 'shockwave'); m.cameras.main.flash(400, 255, 140, 40); } } // the reels start to turn (and the fire wakes)
     fx.t += dt;
-    // a sound as each reel stops
-    const stopped = fx.landings.filter((x, i) => x !== 'locked' && fx!.t >= stopAt(i)).length;
-    if (stopped > fx.told) {
-      const i = fx.landings.findIndex((x, k) => x !== 'locked' && spun[k] === stopped - 1);
-      playSound(m, fx.landings[i] === 'up' ? 'levelUp' : fx.landings[i] === 'down' ? 'deny' : 'menu');
-      fx.told = stopped;
-      if (fx.jackpot && stopped === fx.landings.length) { playSound(m, 'ascend'); m.cameras.main.flash(500, 255, 210, 62); }
-      else if (fx.broke && stopped === fx.landings.filter((x) => x !== 'locked').length) { playSound(m, 'deny'); m.cameras.main.flash(300, 255, 60, 60); }
+    // a sound as each reel stops: the trait reels first (on a pull of the traits), then the parts
+    const tStopped = traitsFx ? fx.keys.filter((_, o) => fx!.t >= traitStop(o)).length : 0;
+    const pStopped = fx.landings.filter((x, i) => x !== 'locked' && fx!.t >= stopAt(i)).length;
+    if (tStopped + pStopped > fx.told) {
+      if (pStopped > 0 && fx.told >= tStopped) {
+        const i = fx.landings.findIndex((x, k) => x !== 'locked' && (traitsFx || spun[k] === pStopped - 1));
+        playSound(m, fx.landings[i] === 'up' ? 'levelUp' : fx.landings[i] === 'down' ? 'deny' : 'menu');
+      } else {
+        // a trait as good as its part allows rings out
+        const key = fx.keys[tStopped - 1], r = reels.find((x) => reelKey(x) === key), t = r ? traitsOf(parts[r.part])[r.slot] : null;
+        playSound(m, t && r && t.tier >= parts[r.part].rarity && t.tier >= 2 ? 'levelUp' : 'menu');
+      }
+      fx.told = tStopped + pStopped;
+      if (fx.jackpot && pStopped === fx.landings.length) { playSound(m, 'ascend'); m.cameras.main.flash(500, 255, 210, 62); }
+      else if (fx.broke && fx.told === fx.keys.length + partsSpun) { playSound(m, 'deny'); m.cameras.main.flash(300, 255, 60, 60); }
     }
     if (fx.t > lastStop + LINGER) fx = null;
   }
@@ -106,7 +142,8 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boo
   const jack = !!fx && fx.jackpot && fx.t >= lastStop;
   u.rect(CX, CY, CW, CH, 0x1a0d08);
   const fire = !!fx && fx.feature; // this pull woke the feature
-  u.frame(CX, CY, CW, CH, jack ? [0xffd23e, 0xffffff, 0xff7a2e][Math.floor(time / 80) % 3] : fire ? FIRE[Math.floor(time / 90) % 3] : 0xc8922e, 4);
+  const flick = FIRE[Math.floor(time / 90) % 3];
+  u.frame(CX, CY, CW, CH, jack ? [0xffd23e, 0xffffff, 0xff7a2e][Math.floor(time / 80) % 3] : fire ? flick : 0xc8922e, 4);
   u.frame(CX + 8, CY + 8, CW - 16, CH - 16, 0x5a3410, 2);
   // lanterns along the top and bottom: they chase each other, faster while the reels turn
   const beat = Math.floor(time / (fx && !allDone ? 70 : jack ? 50 : 260));
@@ -116,15 +153,18 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boo
     if (on) u.rect(CX + 30 + i * 40 - 8, y - 8, 16, 16, 0xffd23e, 0.18);
   }
 
-  // ---- the reels: one for each part
+  // ---- the reels: one for each part, and beside it one for each of its trait slots
   const n = parts.length, RW = Math.min(250, Math.floor((CW - 80 - (n - 1) * 30) / n)), GAP = 30, x0 = 640 - (n * RW + (n - 1) * GAP) / 2;
-  const RY = CY + 92, TH = 72; // three tiles show in each window: one tier better above, what it is in the middle, one tier worse below
+  const RY = CY + 92, TH = 72, HH = TH * 3; // three tiles show in each part's window: one tier better above, what it is in the middle, one tier worse below
+  const PW2 = Math.round(RW * 0.57), TX = PW2 + 6, TW = RW - TX; // the part's reel, and where its trait reels stand
+  const pool = traitPool(g.baseId);
+  let tip = ''; // what the mouse is on
   parts.forEach((q, i) => {
     if (feeding) return; // (the list of spare weapons stands here: words would show through it)
     const x = x0 + i * (RW + GAP), kind = kinds.find((k) => k.slot === q.slot), name = (kind?.name ?? q.slot).toUpperCase();
-    const col = rarCol(q.rarity), spin = turning(i), hot = u.mx >= x && u.mx <= x + RW && u.my >= RY - 34 && u.my <= RY + TH * 3 + 108;
-    u.text(x + RW / 2, RY - 20, `${i + 1}   ${name}`, 18, spin ? '#ffffff' : css(col), 0.5, 0.5);
-    u.rect(x, RY, RW, TH * 3, 0x05030a);
+    const col = rarCol(q.rarity), spin = turning(i), hot = u.mx >= x && u.mx <= x + PW2 && u.my >= RY && u.my <= RY + HH;
+    u.text(x + PW2 / 2, RY - 20, `${i + 1}   ${name}`, 18, spin ? '#ffffff' : css(col), 0.5, 0.5);
+    u.rect(x, RY, PW2, HH, 0x05030a);
     // The reel is a strip of tiles rolling downward. Tile 0 is what the part IS and comes to rest in the middle;
     // the tile above it is one tier better, the one below one tier worse. Farther tiles are only there to roll past.
     // It rolls fast, then slows over the last moment and settles with a small bounce.
@@ -134,49 +174,82 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boo
       if (until > SLOW) { left = SLOW_TILES + (until - SLOW) * ROLL_SPEED; fast = true; }
       else { const k = 1 - until / SLOW, back = 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2); left = SLOW_TILES * (1 - back); }
     }
-    const top = RY, bottom = RY + TH * 3;
+    const top = RY, bottom = RY + HH;
     const landed = !!fx && fx.landings[i] !== 'locked' && fx.t >= stopAt(i); // (the plate that says how it landed stands on the top tile)
     for (let k = Math.ceil(left - 2); k <= Math.floor(left + 2); k++) {
       const ty = RY + TH + (k - left) * TH;
       const tier = k >= -1 && k <= 1 ? q.rarity - k : (((k * 7 + i * 3) % RARITIES.length) + RARITIES.length) % RARITIES.length;
       const y1 = Math.max(top, ty + 6), y2 = Math.min(bottom, ty + TH - 6), whole = ty + 6 >= top && ty + TH - 6 <= bottom;
       if (y2 <= y1) continue;
-      if (tier < 0 || tier >= RARITIES.length) { if (whole && !fast) u.text(x + RW / 2, ty + TH / 2, k < 0 ? 'the highest there is' : 'the lowest there is', 11, '#5a4a6a', 0.5, 0.5); continue; }
+      if (tier < 0 || tier >= RARITIES.length) { if (whole && !fast) u.text(x + PW2 / 2, ty + TH / 2, k < 0 ? 'the highest' : 'the lowest', 11, '#5a4a6a', 0.5, 0.5); continue; }
       const mid = k === 0 && !spin, c = rarCol(tier);
-      u.rect(x + 8, y1, RW - 16, y2 - y1, c, mid ? 0.9 : spin ? 0.6 : 0.16);
-      if (whole) u.frame(x + 8, ty + 6, RW - 16, TH - 12, c, 2, mid ? 1 : 0.5);
+      u.rect(x + 8, y1, PW2 - 16, y2 - y1, c, mid ? 0.9 : spin ? 0.6 : 0.16);
+      if (whole) u.frame(x + 8, ty + 6, PW2 - 16, TH - 12, c, 2, mid ? 1 : 0.5);
       // (rolling fast the names are a blur: only the colours show)
-      if (whole && !fast && !(k === -1 && landed)) u.text(x + RW / 2, ty + TH / 2, RARITIES[tier].name.toUpperCase(), mid ? 24 : 16, mid || spin ? '#ffffff' : css(c), 0.5, 0.5, mid || spin ? 1 : 0.6);
+      if (whole && !fast && !(k === -1 && landed)) u.text(x + PW2 / 2, ty + TH / 2, RARITIES[tier].name.toUpperCase(), mid ? 18 : 13, mid || spin ? '#ffffff' : css(c), 0.5, 0.5, mid || spin ? 1 : 0.6);
     }
-    if (fast) for (let b = 0; b < 4; b++) u.rect(x + 8, RY + ((time / 3 + b * 54 + i * 17) % (TH * 3 - 6)), RW - 16, 3, 0xffffff, 0.12); // streaks
+    if (fast) for (let b = 0; b < 4; b++) u.rect(x + 8, RY + ((time / 3 + b * 54 + i * 17) % (HH - 6)), PW2 - 16, 3, 0xffffff, 0.12); // streaks
     // the win line across the middle
-    u.rect(x - 6, RY + TH - 1, RW + 12, 3, 0xffd23e, 0.8); u.rect(x - 6, RY + TH * 2 - 2, RW + 12, 3, 0xffd23e, 0.8);
-    u.frame(x, RY, RW, TH * 3, l[i] ? 0x8a8a9a : col, 3);
+    u.rect(x - 6, RY + TH - 1, PW2 + 10, 3, 0xffd23e, 0.8); u.rect(x - 6, RY + TH * 2 - 2, PW2 + 10, 3, 0xffd23e, 0.8);
+    u.frame(x, RY, PW2, HH, l[i] ? 0x8a8a9a : col, 3);
+
+    // ---- this part's trait reels, stacked beside it: each lands on a trait (its tile is the colour of the trait's tier) or comes up empty
+    const ts = traitsOf(q), wh = HH / ts.length, th = wh / 3, big = th >= 60;
+    const face = (t: Trait | null) => (t ? { text: big ? TRAITS[t.id].symbol : traitName(t), sub: big ? traitName(t) : undefined, color: rarCol(t.tier) } : { text: big ? '—' : 'empty', sub: big ? 'empty' : undefined, color: 0x4a4458 });
+    const first = reels.findIndex((r) => r.part === i), can = pool.filter((id) => (TRAITS[id].min ?? 0) <= q.rarity);
+    u.text(x + TX + TW / 2, RY - 20, ts.length > 1 ? 'TRAITS' : 'TRAIT', 13, '#f0d8a0', 0.5, 0.5);
+    ts.forEach((t, s) => {
+      const key = `${i}:${s}`, wx = x + TX, wy = RY + s * wh, order = traitsFx && fx ? fx.keys.indexOf(key) : -1;
+      const roll = order >= 0 ? rolling(traitStop(order) - fx!.t) : rolling(0), lockedT = !!tl[key];
+      // (the tiles that roll past, and the dim ones above and below at rest: other traits this reel could land on)
+      const decoy = (k: number) => { const h = Math.abs(k * 7 + (first + s) * 5 + 3), id = can[h % can.length], lo = TRAITS[id].min ?? 0; return face({ id, tier: lo + (h % (q.rarity - lo + 1)) }); };
+      // (a locked reel shows only what it holds: the word LOCKED stands on the tile above, and words always draw over shapes)
+      strip(m, wx, wy, TW, th, roll, time, (k) => (k === 0 ? face(t) : lockedT ? { text: '', color: 0x14121c } : decoy(k)), big ? 20 : 10, 4, big ? 6 : 3);
+      u.frame(wx, wy, TW, wh, lockedT ? 0x8a8a9a : roll.on ? flick : t ? rarCol(t.tier) : 0x5a3410, 2);
+      if (order >= 0 && !roll.on) { const pop = Math.max(0, 1 - (fx!.t - traitStop(order)) * 2); if (pop > 0) u.rect(wx, wy, TW, wh, t ? rarCol(t.tier) : 0x8a8a9a, 0.4 * pop); }
+      if (lockedT) {
+        const bh = Math.min(18, th - 6), by2 = wy + th / 2 - bh / 2;
+        u.rect(wx + 4, by2, TW - 8, bh, 0x2a2a34, 0.95); u.frame(wx + 4, by2, TW - 8, bh, 0xc8c8d0, 1);
+        u.text(wx + TW / 2, wy + th / 2, 'LOCKED', 11, '#ffffff', 0.5, 0.5);
+      }
+      if (u.mx >= wx && u.mx <= wx + TW && u.my >= wy && u.my <= wy + wh && !busy()) {
+        tip = t ? `${traitLabel(t)}: ${traitText(t, g.baseId)}.` : `An empty trait slot. A pull of the traits may fill it, up to ${RARITIES[q.rarity].name}: a trait is never a higher tier than its part.`;
+        if (u.click) { tl[key] = !tl[key]; playSound(m, 'menu'); }
+      }
+    });
+
     // what this part gives the weapon
     const done = !fx || fx.landings[i] === 'locked' || fx.t >= stopAt(i);
-    const by = RY + TH * 3 + 10;
-    (kind?.lines ?? []).forEach((line, k) => u.text(x + RW / 2, by + 8 + k * 17, done ? `${labels[line]}  ${values[line]}` : `${labels[line]}  ...`, 13, '#ffffff', 0.5, 0.5));
-    const mine = g.slots.filter((_, s) => s % n === i);
-    u.text(x + RW / 2, by + 46, !done ? '...' : mine.length ? mine.map((t) => (t ? TRAITS[t].name : 'empty slot')).join('  ·  ') : 'no inscription slot', 11, done && mine.some(Boolean) ? '#ffd23e' : '#8a7aa0', 0.5, 0.5);
+    const tdone = !traitsFx || !fx || fx.t >= traitsEnd;
+    const by = RY + HH + 10;
+    (kind?.lines ?? []).forEach((line, k) => u.text(x + PW2 / 2, by + 6 + k * 15, done ? `${labels[line]}  ${values[line]}` : `${labels[line]}  ...`, 12, '#ffffff', 0.5, 0.5));
+    u.text(x + TX + TW / 2, by + 6, ts.every((_, s) => tl[`${i}:${s}`]) ? 'locked' : 'click to lock', 10, '#8a7aa0', 0.5, 0.5);
+    u.text(x + TX + TW / 2, by + 20, ts.map((_, s) => n + 1 + first + s).filter((k) => k <= 9).map((k) => `[${k}]`).join(' '), 10, '#8a7aa0', 0.5, 0.5);
     const risk = !l[i] && canSpin(g, p) && spinBreaks(g, l, p) && dropChance(q) > 0;
-    u.text(x + RW / 2, by + 63, !done ? '...' : risk ? `may drop a tier ${Math.round(dropChance(q) * 100)}%` : l[i] ? 'locked: the fire leaves it be' : `if the fire takes it: ${Math.round(riseChance(q, leanOf(p)) * 100)}% to rise`, 11, risk ? '#ff8a8a' : '#c8b8e0', 0.5, 0.5);
+    u.text(x + RW / 2, by + 38, !done ? '...' : risk ? `may drop a tier ${Math.round(dropChance(q) * 100)}%` : l[i] ? 'locked: the fire leaves it be' : `if the fire takes it: ${Math.round(riseChance(q, leanOf(p)) * 100)}% to rise`, 11, risk ? '#ff8a8a' : '#c8b8e0', 0.5, 0.5);
+    // its traits, in words (one: what it does; more: their names, and the mouse says the rest)
+    const held = ts.filter((t): t is Trait => t !== null);
+    const whole = held.length ? `${traitLabel(held[0])}: ${traitText(held[0], g.baseId)}` : '';
+    // (two lines fit above the lock: a longer one is named here, and said in full when the mouse is on its reel)
+    const words = !tdone ? '...' : !held.length ? 'no trait yet' : ts.length === 1 ? (wrapText(whole, RW / 6).length <= 2 ? whole : `${traitLabel(held[0])}  (point at it)`) : held.map(traitLabel).join('  ·  ');
+    u.wrapped(x, by + 48, RW, words, 10, tdone && held.length ? css(rarCol(held[0].tier)) : '#8a7aa0');
     // locked: chained shut
     if (l[i]) {
-      u.rect(x, RY, RW, TH * 3, 0x05030a, 0.55);
-      u.rect(x, RY + TH * 1.5 - 16, RW, 32, 0x2a2a34, 0.95); u.frame(x, RY + TH * 1.5 - 16, RW, 32, 0xc8c8d0, 2);
-      u.text(x + RW / 2, RY + TH * 1.5, 'LOCKED', 20, '#ffffff', 0.5, 0.5);
+      u.rect(x, RY, PW2, HH, 0x05030a, 0.55);
+      u.rect(x, RY + TH * 1.5 - 16, PW2, 32, 0x2a2a34, 0.95); u.frame(x, RY + TH * 1.5 - 16, PW2, 32, 0xc8c8d0, 2);
+      u.text(x + PW2 / 2, RY + TH * 1.5, 'LOCKED', 20, '#ffffff', 0.5, 0.5);
     }
     // how it landed
     if (fx && fx.landings[i] !== 'locked' && fx.t >= stopAt(i)) {
       const how = fx.landings[i], since = fx.t - stopAt(i), pop = Math.max(0, 1 - since * 2);
-      const text = how === 'up' ? `▲  ${RARITIES[q.rarity].name.toUpperCase()}!` : how === 'down' ? '▼  DROPPED' : fx.feature ? 'the fire passed it by' : 'new numbers';
-      if (how !== 'same') u.rect(x, RY, RW, TH * 3, how === 'up' ? 0xffd23e : 0xff3b3b, 0.35 * pop);
+      const text = how === 'up' ? `▲ ${RARITIES[q.rarity].name.toUpperCase()}!` : how === 'down' ? '▼ DROPPED' : fx.feature ? 'passed by' : 'new numbers';
+      if (how !== 'same') u.rect(x, RY, PW2, HH, how === 'up' ? 0xffd23e : 0xff3b3b, 0.35 * pop);
       // (over the top tile, on a dark plate so it reads whatever lies behind)
-      u.rect(x + 3, RY + 3, RW - 6, TH - 6, 0x05030a, 0.9);
-      u.text(x + RW / 2, RY + TH / 2, text, how === 'same' ? (fx.feature ? 13 : 16) : 22 + pop * 8, how === 'up' ? '#ffd23e' : how === 'down' ? '#ff5a5a' : '#c8b8e0', 0.5, 0.5);
+      u.rect(x + 3, RY + 3, PW2 - 6, TH - 6, 0x05030a, 0.9);
+      u.text(x + PW2 / 2, RY + TH / 2, text, how === 'same' ? 14 : 14 + pop * 4, how === 'up' ? '#ffd23e' : how === 'down' ? '#ff5a5a' : '#c8b8e0', 0.5, 0.5);
     }
-    const lb = u.button(x, by + 78, RW, 30, l[i] ? `[${i + 1}]  FREE THIS REEL` : `[${i + 1}]  LOCK THIS REEL`, !busy() && !feeding, l[i] ? 0xc8c8d0 : col);
-    if (lb || (hot && u.click && !busy() && !feeding && u.my < RY + TH * 3)) { l[i] = !l[i]; playSound(m, 'menu'); }
+    const lb = u.button(x, by + 78, RW, 30, l[i] ? `[${i + 1}]  FREE THIS PART` : `[${i + 1}]  LOCK THIS PART`, !busy() && !feeding, l[i] ? 0xc8c8d0 : col);
+    if (lb || (hot && u.click && !busy() && !feeding)) { l[i] = !l[i]; playSound(m, 'menu'); }
   });
 
   // ---- the heat, left of the reels: cold at the bottom, hot at the top. Pulls and fed weapons fill it
@@ -184,19 +257,20 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boo
   const awake = fire && !allDone; // the fire is awake: the bar blazes until the reels stop, then it is cold
   const target = awake ? 1 : share;
   shown += (target - shown) * Math.min(1, dt * 6); if (Math.abs(target - shown) < 0.004) shown = target;
-  const HX = CX + 26, HW = 34, HH = TH * 3, SEG = 18, HC = HX + HW / 2, full = shown >= 0.999;
+  const HX = CX + 26, HW = 34, SEG = 18, HC = HX + HW / 2, full = shown >= 0.999;
   u.text(HC, RY - 20, 'HEAT', 14, '#f0d8a0', 0.5, 0.5);
   u.rect(HX, RY, HW, HH, 0x05030a);
   for (let s = 0; s < SEG; s++) {
     const on = shown >= (s + 0.5) / SEG, y = RY + HH - (s + 1) * (HH / SEG);
     u.rect(HX + 4, y + 2, HW - 8, HH / SEG - 3, heatColor(s / (SEG - 1)), on ? (full && Math.floor(time / 120) % 2 ? 0.7 : 1) : 0.12);
   }
-  u.frame(HX, RY, HW, HH, full ? FIRE[Math.floor(time / 90) % 3] : 0xc8922e, 3);
+  u.frame(HX, RY, HW, HH, full ? flick : 0xc8922e, 3);
   u.text(HC, RY + HH + 16, `${Math.round(shown * 100)}%`, 16, full ? '#ffd23e' : '#ffffff', 0.5, 0.5);
   const next = l.every(Boolean) || !canSpin(g, p) || spinBreaks(g, l, p) ? 0 : featureChance(heatShare(g, heatAfterPull(g, l, p)));
   u.text(HC, RY + HH + 40, MACHINE.feature.toUpperCase(), 10, '#f0d8a0', 0.5, 0.5);
   u.text(HC, RY + HH + 54, 'next pull', 10, '#c8b8e0', 0.5, 0.5);
-  u.text(HC, RY + HH + 72, `${Math.round(next * 100)}%`, 16, next >= MACHINE.featureFull ? '#ffd23e' : '#ffb060', 0.5, 0.5);
+  u.text(HC, RY + HH + 66, 'of the parts', 9, '#c8b8e0', 0.5, 0.5);
+  u.text(HC, RY + HH + 84, `${Math.round(next * 100)}%`, 16, next >= MACHINE.featureFull ? '#ffd23e' : '#ffb060', 0.5, 0.5);
 
   // ---- right of the reels: what the furnace leans toward, and feeding it
   const RX = x0 + n * RW + (n - 1) * GAP + (CX + CW - (x0 + n * RW + (n - 1) * GAP)) / 2;
@@ -209,36 +283,41 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boo
   if (u.button(RX - 36, RY + 96, 72, 34, 'FEED', !busy() && !feeding && p.spares.length > 0, 0xff8a2e)) { feeding = true; sure = -1; playSound(m, 'menu'); }
   u.text(RX, RY + 144, `${p.spares.length} spare${p.spares.length === 1 ? '' : 's'}`, 10, p.spares.length ? '#ffffff' : '#8a7aa0', 0.5, 0.5);
   if (jack) u.text(640, CY + 44, 'BREAKTHROUGH!   EVERY PART ROSE AT ONCE', 26, ['#ffd23e', '#ffffff', '#ff7a2e'][Math.floor(time / 80) % 3], 0.5, 0.5);
-  else if (fire && !allDone) u.text(640, CY + 44, `THE ${MACHINE.feature.toUpperCase()} WAKES!`, 26, css(FIRE[Math.floor(time / 90) % 3]), 0.5, 0.5);
-  else if (after) u.text(640, CY + 44, after.rose ? `The ${MACHINE.feature} woke:   ${after.rose} part${after.rose > 1 ? 's' : ''} rose.   The furnace is cold again.` : `The ${MACHINE.feature} woke, and nothing rose.   The furnace is cold again.`, 17, '#ffb060', 0.5, 0.5);
+  else if (fire && !allDone) u.text(640, CY + 44, `THE ${MACHINE.feature.toUpperCase()} WAKES!`, 26, css(flick), 0.5, 0.5);
   else if (fx && allDone && fx.broke) u.text(640, CY + 44, 'IT BROKE!   The blacksmith must mend it before it is pulled again.', 20, '#ff5a5a', 0.5, 0.5);
+  else if (tip && !feeding) u.text(640, CY + 44, tip, tip.length > 100 ? 11 : tip.length > 70 ? 13 : 16, '#ffffff', 0.5, 0.5);
+  else if (after) u.text(640, CY + 44, after.rose ? `The ${MACHINE.feature} woke:   ${after.rose} part${after.rose > 1 ? 's' : ''} rose.   The furnace is cold again.` : `The ${MACHINE.feature} woke, and nothing rose.   The furnace is cold again.`, 17, '#ffb060', 0.5, 0.5);
   else if (fx && allDone && fx.free) u.text(640, CY + 44, 'That pull was free. From here a pull costs gems and durability.', 16, '#9af0a0', 0.5, 0.5);
-  else u.text(640, CY + 44, fx && !allDone ? 'the reels turn...' : 'Each part of your weapon is a reel. Lock the ones you want to keep, then spin the rest for new numbers.', fx && !allDone ? 18 : 14, '#f0d8a0', 0.5, 0.5);
+  else if (fx && !allDone) u.text(640, CY + 44, traitsFx ? 'the traits turn...' : 'the reels turn...', 18, '#f0d8a0', 0.5, 0.5);
+  else u.text(640, CY + 44, 'Parts are reels, and so are their traits. Lock what you want to keep, then spin the rest.', 14, '#f0d8a0', 0.5, 0.5);
 
-  // ---- below the cabinet: the weapon, the pull, your gems
+  // ---- below the cabinet: the weapon, the two pulls, your gems
   const by = CY + CH + 14, cost = spinCost(g, l, p), none = l.every(Boolean), poor = p.gems < cost;
   const free = freeSpin(g, p), broken = !canSpin(g, p), wear = spinWear(g, l, p), breaks = spinBreaks(g, l, p);
+  const tcost = traitCost(g, tlist, p), tnone = tlist.every(Boolean), tpoor = p.gems < tcost, twear = traitWear(g, tlist, p), tbreaks = traitBreaks(g, tlist, p);
   const newHere = !p.machines.includes(MACHINE.id);
-  const look = m.gearLook(g);
+  const look = m.gearLook(g), gname = gearName(g);
   u.image(190, by + 40, look.key, 5, look.tint);
-  u.text(240, by + 12, allDone ? gearName(g) : '...', 20, allDone ? css(rarCol(g.rarity)) : '#c8b8e0');
+  u.text(240, by + 12, allDone ? gname : '...', Math.max(11, Math.min(20, Math.floor(370 / gname.length))), allDone ? css(rarCol(g.rarity)) : '#c8b8e0');
   if (allDone) partPips(m, 242, by + 40, g, 22, 8);
-  u.text(240, by + 56, `Breakthroughs ${g.breakthroughs} · Durability ${Math.round(g.durability)}%`, 12, g.durability < 25 ? '#ff5a5a' : '#c8b8e0');
+  u.text(240, by + 56, `Breakthroughs ${g.breakthroughs} · Durability ${Math.round(g.durability)}%`, 11, g.durability < 25 ? '#ff5a5a' : '#c8b8e0');
   const can = !busy() && !none && !poor && !broken && !feeding;
-  const label = none ? 'EVERY REEL IS LOCKED' : broken ? 'BROKEN' : free ? '[F]  SPIN   ·   FREE' : `[F]  SPIN   ·   ${cost} gems`;
-  if (u.button(500, by + 8, 280, 58, label, can, free && !none ? 0x9af0a0 : 0xffd23e)) { const a = pull(m, g); if (a) m.actions.push(a); }
-  const bad = !none && (broken || poor || breaks);
-  const hint = none ? 'free a reel to spin it'
+  const label = none ? 'PARTS: ALL LOCKED' : broken ? 'BROKEN' : free ? '[F] PARTS · FREE' : `[F] PARTS · ${cost} gems`;
+  if (u.button(480, by + 4, 250, 46, label, can, free && !none ? 0x9af0a0 : 0xffd23e)) { const a = pull(m, g); if (a) m.actions.push(a); }
+  const tcan = !busy() && !tnone && !tpoor && !broken && !feeding;
+  const tlabel = tnone ? 'TRAITS: ALL LOCKED' : broken ? 'BROKEN' : free ? '[G] TRAITS · FREE' : `[G] TRAITS · ${tcost} gems`;
+  if (u.button(740, by + 4, 250, 46, tlabel, tcan, free && !tnone ? 0x9af0a0 : 0x5ad4ff)) { const a = pullTraits(m, g); if (a) m.actions.push(a); }
+  const why = (none2: boolean, poor2: boolean, breaks2: boolean, wear2: number, what: string, gives: string) => none2 ? `free a ${what} to spin it`
     : broken ? 'the blacksmith must mend it before another pull'
     : free ? (newHere ? 'first pull at this machine: free, no risk' : "this weapon's first pull: free, no risk")
-    : poor ? 'not enough gems'
-    : breaks ? 'this pull BREAKS it: parts may drop a tier'
-    : `this pull wears it by ${wear} durability`;
-  u.text(640, by + 80, hint, 12, bad ? '#ff5a5a' : free && !none ? '#9af0a0' : '#c8b8e0', 0.5, 0.5);
-  u.text(1090, by + 14, `${p.gems} gems`, 20, '#ffd23e', 1, 0);
-  u.text(1090, by + 44, `heat wakes the ${MACHINE.feature}: parts may rise`, 11, '#c8b8e0', 1, 0);
-  u.text(1090, by + 60, 'a pull wears the weapon; at 0 it breaks', 11, '#c8b8e0', 1, 0);
-  u.text(1090, by + 74, 'and its spinning parts may drop a tier', 11, '#c8b8e0', 1, 0);
+    : poor2 ? 'not enough gems'
+    : breaks2 ? 'this pull BREAKS it: parts may drop a tier'
+    : `${gives} · wears it by ${wear2}`;
+  const bad = (none2: boolean, poor2: boolean, breaks2: boolean) => !none2 && (broken || poor2 || breaks2);
+  u.text(605, by + 60, why(none, poor, breaks, wear, 'part', 'new numbers'), 10, bad(none, poor, breaks) ? '#ff5a5a' : free && !none ? '#9af0a0' : '#c8b8e0', 0.5, 0.5);
+  u.text(865, by + 60, why(tnone, tpoor, tbreaks, twear, 'trait', "new traits, up to the part's tier"), 10, bad(tnone, tpoor, tbreaks) ? '#ff5a5a' : free && !tnone ? '#9af0a0' : '#c8b8e0', 0.5, 0.5);
+  u.text(1100, by + 10, `${p.gems} gems`, 18, '#ffd23e', 1, 0);
+  u.text(735, by + 80, `Heat wakes the ${MACHINE.feature}, on a pull of the parts: there parts may rise.   A pull wears the weapon; at 0 it breaks, and what was spinning may drop a tier.`, 10, '#8a7aa0', 0.5, 0.5);
   u.text(640, H - 12, '[T] robe or boots     [Q] switch weapon     [E] close', 12, '#8a7aa0', 0.5, 0.5);
 
   // ---- feeding: the spare weapons in your pack, over the cabinet. One click chooses, a second click feeds
@@ -282,20 +361,22 @@ function rolling(until: number): Roll {
 }
 
 /** One reel window, three tiles high: a strip rolling downward. Tile 0 comes to rest in the middle. */
-function strip(m: MenuHost, x: number, y: number, w: number, th: number, roll: Roll, time: number, tile: (k: number) => { text: string; color: number }, size = 20) {
+function strip(m: MenuHost, x: number, y: number, w: number, th: number, roll: Roll, time: number, tile: (k: number) => { text: string; color: number; sub?: string }, size = 20, pad = 8, line = 6) {
   const u = m.hud, top = y, bottom = y + th * 3;
   u.rect(x, y, w, th * 3, 0x05030a);
   for (let k = Math.ceil(roll.left - 2); k <= Math.floor(roll.left + 2); k++) {
     const ty = y + th + (k - roll.left) * th, y1 = Math.max(top, ty + 5), y2 = Math.min(bottom, ty + th - 5), whole = ty + 5 >= top && ty + th - 5 <= bottom;
     if (y2 <= y1) continue;
     const s = tile(k), mid = k === 0 && !roll.on;
-    u.rect(x + 8, y1, w - 16, y2 - y1, s.color, mid ? 0.9 : roll.on ? 0.6 : 0.16);
-    if (whole) u.frame(x + 8, ty + 5, w - 16, th - 10, s.color, 2, mid ? 1 : 0.5);
+    u.rect(x + pad, y1, w - pad * 2, y2 - y1, s.color, mid ? 0.9 : roll.on ? 0.6 : 0.16);
+    if (whole) u.frame(x + pad, ty + 5, w - pad * 2, th - 10, s.color, 2, mid ? 1 : 0.5);
     // (words are always drawn over shapes, so a tile half out of the window has none; rolling fast they are a blur)
-    if (whole && !roll.fast) u.text(x + w / 2, ty + th / 2, s.text, mid ? size : size - 6, '#ffffff', 0.5, 0.5, mid || roll.on ? 1 : 0.5);
+    const a = mid || roll.on ? 1 : 0.5;
+    if (whole && !roll.fast && s.sub) { u.text(x + w / 2, ty + th / 2 - 9, s.text, mid ? size : size - 6, '#ffffff', 0.5, 0.5, a); u.text(x + w / 2, ty + th / 2 + 14, s.sub, 10, '#ffffff', 0.5, 0.5, a); }
+    else if (whole && !roll.fast) u.text(x + w / 2, ty + th / 2, s.text, mid || size <= 12 ? size : size - 6, '#ffffff', 0.5, 0.5, a);
   }
-  if (roll.fast) for (let b = 0; b < 3; b++) u.rect(x + 8, y + ((time / 3 + b * 47) % (th * 3 - 6)), w - 16, 3, 0xffffff, 0.12);
-  u.rect(x - 6, y + th - 1, w + 12, 3, 0xffd23e, 0.8); u.rect(x - 6, y + th * 2 - 2, w + 12, 3, 0xffd23e, 0.8);
+  if (roll.fast) for (let b = 0; b < 3; b++) u.rect(x + pad, y + ((time / 3 + b * 47) % (th * 3 - 6)), w - pad * 2, 3, 0xffffff, 0.12);
+  u.rect(x - line, y + th - 1, w + line * 2, line >= 6 ? 3 : 2, 0xffd23e, 0.8); u.rect(x - line, y + th * 2 - 2, w + line * 2, line >= 6 ? 3 : 2, 0xffd23e, 0.8);
 }
 
 /** THE TRUE FIRE, the furnace's feature, on a screen of its own (owner, 2026-12-20: "a more traditional slot machine

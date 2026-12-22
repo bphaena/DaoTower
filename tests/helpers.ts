@@ -7,7 +7,8 @@ import { killEnemy } from '../src/sim/core';
 import { spawnEnemy } from '../src/sim/enemies';
 import { portalOf } from '../src/sim/map';
 import { createWorld, enterTower, segmentAt, step } from '../src/sim/sim';
-import { emptyInput, type Action, type InputCmd, type World } from '../src/sim/types';
+import { makeParts, traitsOf } from '../src/sim/gear';
+import { emptyInput, type Action, type Gear, type InputCmd, type World } from '../src/sim/types';
 
 /** Tests that build every floor of many worlds take about 2.5 s here and twice that on GitHub's machine, which is
  *  past vitest's 5 s limit (the publish of 2026-12-20, commit 197b03d, failed so): they get longer. */
@@ -66,4 +67,12 @@ export function die(w: World) {
   run(w);
   expect(p.dead).toBe(true);
   run(w, {}, Math.ceil(balance.DEATH.delay * 60) + 2);
+}
+
+/** Give a weapon these traits and no others: the first on its first part, the next on the next, and round again, each
+ *  at its part's own tier (the best it may be there). A null leaves that turn out. */
+export function setTraits(g: Gear, ids: (string | null)[]): void {
+  const parts = (g.parts ??= makeParts(g.baseId, g.rarity));
+  for (const q of parts) traitsOf(q).fill(null);
+  ids.forEach((id, s) => { if (!id) return; const q = parts[s % parts.length], ts = traitsOf(q), free = ts.indexOf(null); if (free >= 0) ts[free] = { id, tier: q.rarity }; });
 }

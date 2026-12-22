@@ -411,27 +411,27 @@ describe('fixes from the code review (2026-12-18)', () => {
     expect(p.hp).toBe(p.maxHp);
   });
 
-  it('the furnace gives its result to the weapon that went in, even if you switch weapons while it burns', () => {
+  it('the furnace gives its result to the robe that went in: if you wear another when the fire dies down, that one is not touched', () => {
+    // (weapons are pulled at the slot machine now; the furnace refines robes and boots)
     const w = createWorld(3, 'normal');
     const p = w.players[0];
     p.gems = 100000;
-    const cheap = p.weapon!;
-    p.offhand = makeGear(w.nextId++, 'bow', 5, new Rng(4));
-    const prized = p.offhand, before = JSON.stringify(prized), cheapBefore = JSON.stringify(cheap.rolls);
+    const cheap = makeArmor(w.nextId++, 'daoist', 1, new Rng(3)); cheap.durability = 40;
+    p.robe = cheap;
+    const prized = makeArmor(w.nextId++, 'daoist', 5, new Rng(4)), before = JSON.stringify(prized);
     open(w, 'furnace');
+    act(w, { type: 'furnaceItem', item: 'robe' });
     act(w, { type: 'refine' });
-    run(w, { switchWeapon: true });
-    expect(p.weapon).toBe(prized);
+    expect(w.floor.props.find((q) => q.kind === 'furnace')!.refineT).toBeGreaterThan(0);
+    run(w, {}, Math.ceil(GEAR_TUNING.refineTime * 60) + 30);
+    expect(cheap.durability).toBe(GEAR_TUNING.maxDurability); // (nothing sealed: it came out whole)
+    // and if the robe is gone when the fire dies down, nothing else is touched
+    cheap.durability = 40;
+    act(w, { type: 'refine' });
+    p.robe = prized;
     run(w, {}, Math.ceil(GEAR_TUNING.refineTime * 60) + 30);
     expect(JSON.stringify(prized)).toBe(before);
-    expect(JSON.stringify(cheap.rolls)).not.toBe(cheapBefore);
-    // and if the weapon is gone when the fire dies down, nothing else is touched
-    p.weapon = cheap; p.offhand = prized;
-    open(w, 'furnace');
-    act(w, { type: 'refine' });
-    p.weapon = null;
-    run(w, {}, Math.ceil(GEAR_TUNING.refineTime * 60) + 30);
-    expect(JSON.stringify(prized)).toBe(before);
+    expect(cheap.durability).toBe(40);
     expect(w.floor.props.find((q) => q.kind === 'furnace')!.refineT).toBe(0);
   });
 

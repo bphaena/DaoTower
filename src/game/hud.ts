@@ -213,7 +213,7 @@ export function drawHud(m: HudHost, time: number, dt: number) {
   const found = onGround?.armor ?? onGround?.gear;
   // on the left (owner, 2026-12-21), clear of the map: it stands just above the prompt (a long "swap your ... for the ..."
   // reaches under it), so a shorter card leaves more room for the lines under your health
-  const card = found ? { x: 24, y: H - 166 - cardHeight(found), w: 340, h: cardHeight(found) } : null;
+  const card = found ? { x: 24, y: H - 166 - cardHeight(found, 340), w: 340, h: cardHeight(found, 340) } : null;
 
   // pointers to things off screen (one that would stand on the card stands at its right edge)
   if (!p.menu) drawArrows(m, card);

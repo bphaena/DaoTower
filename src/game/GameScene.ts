@@ -29,7 +29,7 @@ import { loadLook, loadSave, saveLook, writeSave } from './storage';
 import { css, fitCamera, FONT, Ui } from './ui';
 import { filterCameras, updateAwareness, updateCamera } from './camera';
 import { drawHud } from './hud';
-import { machineKey, machineSpun, machineState, resetMachine } from './menus/machineMenu';
+import { machineKey, machineSpun, machineState, machineTraitsSpun, resetMachine } from './menus/machineMenu';
 import { H, rarCol, S, W, type Img } from './menus/host';
 import { PAUSE_TABS } from './menus/pauseMenu';
 import { LAND_FRUIT } from '../data/resources';
@@ -140,7 +140,13 @@ export class GameScene extends Phaser.Scene {
     press('E', () => { this.edges.interact = true; });
     press('Q', () => { this.edges.switchWeapon = true; });
     press('V', () => { this.edges.form = true; });
-    press('G', () => { if (this.paused) setCheat(this.world, 'god', !this.world.cheats.god); else this.edges.art = true; });
+    press('G', () => {
+      if (this.paused) { setCheat(this.world, 'god', !this.world.cheats.god); return; }
+      // at the slot machine G pulls the traits (as F pulls the parts)
+      const mn = this.me.menu;
+      if (mn?.kind === 'furnace' && (mn.item ?? 'weapon') === 'weapon' && this.me.weapon) { const a = machineKey(this, -1); if (a) this.actions.push(a); }
+      else this.edges.art = true;
+    });
     press('K', () => { if (this.paused) setCheat(this.world, 'kill', !this.world.cheats.kill); });
     this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => { this.wheelTurned += Math.sign(dy); });
     press('C', () => { if (this.paused) this.pauseTab = PAUSE_TABS[(PAUSE_TABS.indexOf(this.pauseTab) + 1) % PAUSE_TABS.length]; else this.edges.skill = true; });
@@ -209,7 +215,7 @@ export class GameScene extends Phaser.Scene {
     if (!kind || this.paused) return null;
     switch (kind) {
       case 'furnace': if ((p.menu!.item ?? 'weapon') === 'weapon' && p.weapon) return machineKey(this, n);
-        return n === 0 ? { type: 'refine' } : n <= 6 ? { type: 'seal', what: 'slot', index: n - 1 } : { type: 'seal', what: 'line', index: n - 7 };
+        return n === 0 ? { type: 'refine' } : n >= 7 ? { type: 'seal', what: 'line', index: n - 7 } : null;
       case 'healer': return n <= 1 ? { type: 'heal' } : null;
       case 'smith': return n <= 1 ? { type: 'repair' } : null;
       case 'shop': return n === 0 ? { type: 'buyQi' } : n <= this.world.run.shop.length ? { type: 'buy', index: n - 1 } : null;
@@ -395,6 +401,7 @@ export class GameScene extends Phaser.Scene {
       }
       case 'feed': if (ev.playerId === this.me.id) playSound(this, 'levelUp'); break; // a spare weapon went into the slot machine
       case 'spin': if (ev.playerId === this.me.id) machineSpun(ev); break; // the slot machine's screen turns its reels
+      case 'spinTraits': if (ev.playerId === this.me.id) machineTraitsSpun(ev, this.me.weapon); break; // ...or its trait reels
       case 'refineStart': playSound(this, 'menu'); break;
       case 'refineEnd':
         playSound(this, ev.breakthrough ? 'breakthrough' : 'refineEnd');

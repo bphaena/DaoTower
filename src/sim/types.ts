@@ -15,30 +15,33 @@ export const T_BOSS = 6; // guardian room floor
 export const T_PATH = 7; // a road: walkable, and kept clear of obstacles
 export const T_POOL = 8; // water, lava or bog: blocks walking, shots fly over it
 
+/** A trait in one of a part's slots (src/data/weapons.ts, TRAITS). */
+export interface Trait {
+  id: string;
+  tier: number; // its own, never higher than its part's: how strong it is
+}
+
 /** One part of a weapon (src/data/weapons.ts, PART_SLOTS). */
 export interface Part {
   slot: string; // 'blade', 'hilt', 'handle'...
   rarity: number; // its own: this is what multiplies the stat lines the part carries
   land: string | null; // the land it was found in (an element, one day)
+  traits?: (Trait | null)[]; // its trait slots, null = empty. Always read through traitsOf (src/sim/gear.ts), which keeps it the right size for the part's tier
 }
 
 export interface Gear {
   id: number;
   baseId: string;
   rarity: number; // index into RARITIES
-  slots: (string | null)[]; // inscription (trait) ids, null = empty slot
   rolls: Record<StatLine, number>; // the "lines": multiplier per stat
   breakthroughs: number;
   durability: number;
-  parts?: Part[]; // any number. A weapon from before there were parts has none, and reads as every part being of the weapon's own rarity
+  parts?: Part[]; // any number, and they hold the weapon's traits. A weapon from before there were parts has none, and reads as every part being of the weapon's own rarity
   aff?: number; // affinity: how much this one weapon has been used (src/data/mastery.ts)
   spun?: number; // how many pulls it has had at a slot machine (its first is free: src/sim/machine.ts)
   // qi travels with the weapon (so a weapon in your second slot, in storage or on the floor keeps what it had)
   mag: number;
   reserve: number;
-  // refining furnace seals: sealed inscriptions / lines are not re-rolled, but each seal makes refining cost more
-  lockSlots: boolean[];
-  lockLines: StatLine[];
 }
 
 // Robes and boots: worn, not held. They soak up damage, add a stat, and sometimes carry an art.
@@ -210,6 +213,8 @@ export interface Projectile {
   effect: '' | 'slow' | 'weak'; // debuff applied to a player it hits
   effectTime: number; // how long that lasts (0 = the usual time)
   leave: number; // radius of the burning ground it leaves where it lands (0 = none)
+  through?: number; // sky piercer: it flies through walls, and past its first wall it deals this share of its damage (0 = walls stop it)
+  walled?: boolean; // ...it has been through a wall already
   unblockable: boolean; // cannot be parried
   parried: boolean; // an enemy shot the player sent back
   hit: number[]; // enemy ids already hit (for piercing)
@@ -268,9 +273,8 @@ export interface Beam {
   dead: boolean;
 }
 
+/** What one refining does to a robe or a pair of boots (weapons go to the slot machine: src/sim/machine.ts). */
 export interface RefineResult {
-  slots: (string | null)[];
-  rolls: Record<StatLine, number>;
   breakthrough: boolean;
   newRarity: number;
   repair: boolean; // refined with nothing sealed: it comes out whole again
@@ -435,6 +439,7 @@ export type SimEvent =
   | { type: 'pickup'; kind: string; value: number; playerId: number }
   | { type: 'refineStart'; propId: number }
   | { type: 'spin'; gearId: number; landings: ('locked' | 'down' | 'same' | 'up')[]; jackpot: boolean; free: boolean; broke: boolean; feature: boolean; all: boolean; landed: (number | null)[]; from: number[]; playerId: number }
+  | { type: 'spinTraits'; gearId: number; spun: boolean[]; dropped: boolean[]; free: boolean; broke: boolean; playerId: number } // the slot machine's trait reels turned: which of them (in order, part by part), and which parts dropped a tier
   | { type: 'feed'; tier: number; playerId: number } // a spare weapon was fed to the slot machine
   | { type: 'refineEnd'; propId: number; breakthrough: boolean }
   | { type: 'counter'; x: number; y: number }
@@ -477,8 +482,9 @@ export type Action =
   | { type: 'refine' }
   | { type: 'feed'; spare: number } // the slot machine: feed it spare weapon number `spare`
   | { type: 'spin'; locked: boolean[] } // the slot machine: spin every part of the weapon in the furnace that is not locked
+  | { type: 'spinTraits'; locked: boolean[] } // the slot machine: spin every trait reel of that weapon that is not locked (one for each trait slot, part by part)
   | { type: 'furnaceItem'; item: FurnaceItem }
-  | { type: 'seal'; what: 'slot' | 'line'; index: number }
+  | { type: 'seal'; what: 'line'; index: number }
   | { type: 'heal' }
   | { type: 'buy'; index: number } // from the stock of the shop (or hidden merchant) you are standing at
   | { type: 'buyQi' }

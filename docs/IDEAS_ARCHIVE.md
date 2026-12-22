@@ -725,3 +725,11 @@ Asked how "one or all of the parts" should be decided in the feature (A: a speci
 > A is good for now
 
 - (Fable's note. Built the same day as the True Fire's own screen. "For now": the owner may want it changed after playing.)
+
+## N63. A trait's tier beside its part's: "A" (2026-12-21)
+
+Asked whether a part can hold a trait of a higher tier than the part itself (A: no, a trait is never a higher tier than its part; B: yes, any part can roll any trait tier, so a grey weapon could carry a legendary trait), the owner:
+
+> A
+
+- (Fable's note. Built the same day, with the rest of the traits step (N35): every trait sits on a part and has a tier of its own, from the lowest that trait exists at up to its part's tier and never higher. When a part drops a tier its traits are cut down with it.)

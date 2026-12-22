@@ -12,7 +12,7 @@ import { affinityLevel, masteryDamage, ownAffinity, practise, profLevel, skillCo
 import { MASTERY, SKILLS } from '../src/data/mastery';
 import { createWorld } from '../src/sim/sim';
 import { type Projectile, type World } from '../src/sim/types';
-import { run, openArena } from './helpers';
+import { run, openArena, setTraits } from './helpers';
 
 describe('proficiency with a kind of weapon, affinity with one weapon, and the kind\'s skill (owner, 2026-12-19)', () => {
   const armed = (baseId: string) => {
@@ -129,7 +129,8 @@ describe('proficiency with a kind of weapon, affinity with one weapon, and the k
 describe('Fire Lotus: a blast is a hit of the weapon it came from (outside review, 2026-12-20, bug 3)', () => {
   const lotusArena = (slots: (string | null)[] = [null]) => {
     const w = openArena(5), p = w.players[0];
-    p.weapon = makeGear(9001, 'lotus', 0); p.weapon.slots = slots; p.weapon.lockSlots = slots.map(() => false);
+    // (with traits it is a gold one: a trait is never a higher tier than its part, and at gold a trait is at its standard strength)
+    p.weapon = makeGear(9001, 'lotus', slots.some(Boolean) ? 4 : 0); setTraits(p.weapon, slots);
     p.fireCd = 0; w.events.length = 0;
     return { w, p, g: p.weapon };
   };
@@ -174,7 +175,7 @@ describe('Fire Lotus: a blast is a hit of the weapon it came from (outside revie
     foe(w, x - 30, y); foe(w, x + 30, y); foe(w, x, y + 30);
     p.hp = 10;
     blast(w, x, y);
-    expect(p.hp).toBeCloseTo(10 + weaponsData.TRAIT_TUNING.lifestealHeal, 6);
+    expect(p.hp).toBeCloseTo(10 + weaponsData.TRAITS.lifesteal.at, 6);
   });
 
   it('Insight on it raises its crit chance; a parried shot still has none of it', () => {

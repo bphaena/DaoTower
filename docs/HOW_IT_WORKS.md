@@ -85,17 +85,18 @@ You carry two slots. You start with a Grey Spirit Dart and one empty slot.
 
 **The Furnace of Nine Fortunes** (owner, 2026-12-19: the furnace as a slot machine, "obvious that the parts are reels"). Put a weapon in the Refining Furnace and the whole screen becomes the machine; robes and boots (T) still get the furnace screen described below.
 
-- **Each part is a reel.** It shows the part's tier in the middle, the tier above and below it, what the part gives the weapon, its inscriptions, and its chances.
+- **Each part is a reel.** It shows the part's tier in the middle, the tier above and below it, what the part gives the weapon, and its chances. **Beside each part stand its traits, each a small reel of its own** (see Traits, below).
 - **Lock the reels you want to keep** (click a reel, its button, or keys 1, 2, 3) and **spin the rest** (the big button, or F). Each spinning reel costs a third of the old refining price at that part's tier **and 5 durability** (a weapon has 100). The screen says both before you pull.
 - **First pulls are free** (owner, 2026-12-21: "the first roll should always be free and have no chance of regression"; asked whether that meant each weapon or each machine: "C both"): no gems, no wear, and nothing can drop. Every weapon's first pull ever is free (the count is kept on the weapon, `spun`), and so is your first pull at each machine in a life (kept on the player, `machines`). One free pull uses up both. The button says FREE and the line under it says which.
-- **A spinning part gets new numbers** (its stat lines and its inscriptions; owner, 2026-12-20: "regular spins should just give you stats"). A regular pull never changes a part's tier: parts rise only in the True Fire, below. While the weapon holds, a pull never makes a part worse.
+- **A spinning part gets new numbers** (its stat lines; its traits are not touched; owner, 2026-12-20: "regular spins should just give you stats"). A regular pull never changes a part's tier: parts rise only in the True Fire, below. While the weapon holds, a pull never makes a part worse.
 - **The pull that takes the weapon to 0 durability breaks it** (owner, 2026-12-20: "if you hit 0 durability there's a chance for each part to downgrade"). Each spinning part may drop one tier: 25%, and 50% above Gold. Locked reels are safe. The screen warns in red before that pull. A broken weapon cannot be pulled again until the blacksmith mends it. A pull never mends. Nothing goes below Grey or above the top.
 - **Heat** (owner, 2026-12-20: "a bar that charges from cold to hot and each pull heats it up a little, at full it gives a much higher chance of a 'feature'"). The bar stands left of the reels, cold blue at the bottom and white-hot at the top. Each spinning reel adds 0.05 heat. A grey weapon's bar is full at 1, and **a better weapon needs more** (a quarter more for every tier: a gold weapon needs 2; the owner: "It should also be harder to build for higher tier weapons"), so the same heat fills less of a better weapon's bar. **The heat stays where you left it for the whole life** (owner, 2026-12-21: "A"), for each machine, and is saved. A new life starts cold.
 - **Feeding** (owner: "paying in with a valuable weapon should boost that meter"). FEED, right of the reels, lists the spare weapons in your pack. Click one, then click it again to be sure: **a fed weapon is gone for good.** It adds 0.2 heat and 0.15 more for every tier it has (Grey 0.2, Red 0.65, Gold 0.8), never past a full bar.
 - **The True Fire** is the furnace's feature. The chance a pull wakes it is shown under the bar: 2% cold, rising to 15% just under full, and **60% at a full bar**. When it wakes, the furnace's reels turn for a moment and then **the fire has a screen of its own** (owner, 2026-12-20: "a more traditional slot machine screen where a certain reel causes one or all of the parts to upgrade"). First **the fate reel** says which spinning part the fire takes: one of them, or 1 time in 4 **all of them** (owner, 2026-12-21: "A is good for now"). Then a tier reel turns for each part taken: it lands on a tier, and the part **takes it if it is better than its own**: it can rise several tiers at once, and never falls. Each reel shows its chance to rise (a Grey part 90%, Blue 68%, Orange 41%, Red 21%, Gold 8%, Radiant under 3%: Gold is the standard and anything above is rare). Locked parts are left alone. Afterwards the furnace is cold. The pull that breaks the weapon never wakes it. Locking every reel but one aims the fire at that part. F, or the button, goes back to the furnace, which says what the fire did.
 - **Leaning** (owner: "If you feed it a red ice element weapon you're more like to get red ice element part"; "It ups the odds of red parts but not just generally better rolls that includes for when your weapon is already higher than red"). The furnace leans toward the tier of the last weapon you fed it, shown right of the reels, until the True Fire next wakes. That tier is landed on four times as often, which crowds better tiers out: leaning Red helps a part below Red and hurts one at Red or above.
-- **Every reel spinning, the fire taking them all, and every part rising is a BREAKTHROUGH** (as at the furnace: no line gets worse, no slot is left empty, one more inscription slot, fully mended).
-- The weapon's name and colour follow the average of its parts afterwards. Rules: `src/sim/machine.ts`; numbers: `MACHINES` in `src/data/machine.ts`, one row for each machine (there is one so far; the owner wants about ten); the screen: `src/game/menus/machineMenu.ts`. All numbers are first guesses. For weapons, the sealing and refining described below no longer has a screen.
+- **Every reel spinning, the fire taking them all, and every part rising is a BREAKTHROUGH** (no line gets worse, +10% to all stats, fully mended).
+- **A pull of the traits** (the second button, or G; owner, 2026-12-20: "sub options to spin traits and have different rarities of traits so that there are more reels on screen"). Click a trait reel to lock it (or keys 4 and up). Every trait reel that is not locked comes up afresh: a new trait, or 15% of the time empty. Its tier is anything from the lowest that trait exists at up to its part's tier, lower tiers likelier (each tier up is four fifths as likely), and **never higher than its part** (owner, 2026-12-21: "A"). Each spinning trait reel costs a fifth of the old refining price at its part's tier and 3 durability, and warms the furnace by 0.03. First pulls are free here too. The True Fire wakes only on a pull of the parts. The pull that breaks the weapon may drop each part whose trait reel was spinning.
+- The weapon's name and colour follow the average of its parts afterwards. Rules: `src/sim/machine.ts`; numbers: `MACHINES` in `src/data/machine.ts`, one row for each machine (there is one so far; the owner wants about ten); the screen: `src/game/menus/machineMenu.ts`. All numbers are first guesses. For weapons, the sealing and refining described below is gone: it is for robes and boots.
 
 **How melee is swung** (owner, 2026-12-19, after playing: "with the sword I just ran into people holding it down and it usually worked out"; committed swings "for big and medium swords", stamina "with the daggers").
 
@@ -141,22 +142,33 @@ Fists and legs never break and use no qi.
 
 ### Rarity
 
-Lowest to highest. Higher is rarer, stronger and has more inscription slots.
+Lowest to highest. Higher is rarer and stronger. The third column is for one **part** of a weapon; the fourth is how strong a trait of that tier is beside a Gold one.
 
-| Tier | Strength | Slots | Worth (gems) |
-|---|---|---|---|
-| Grey | x1.0 | 1 | 50 |
-| Blue | x1.15 | 1 | 120 |
-| Orange | x1.3 | 2 | 300 |
-| Red | x1.5 | 2 | 700 |
-| Gold | x1.75 | 3 | 1,500 |
-| Radiant | x2.05 | 3 | 4,000 |
-| Prismatic | x2.5 | 4 | 10,000 |
-| Dark Matter | x3.1 | 5 | 25,000 |
+| Tier | Strength | Trait slots on a part | A trait of this tier | Worth (gems) |
+|---|---|---|---|---|
+| Grey | x1.0 | 1 | 40% | 50 |
+| Blue | x1.15 | 1 | 55% | 120 |
+| Orange | x1.3 | 1 | 70% | 300 |
+| Red | x1.5 | 1 | 85% | 700 |
+| Gold | x1.75 | 1 | 100% | 1,500 |
+| Radiant | x2.05 | 2 | 125% | 4,000 |
+| Prismatic | x2.5 | 2 | 160% | 10,000 |
+| Dark Matter | x3.1 | 3 | 200% | 25,000 |
 
-### Inscriptions
+### Traits (once called inscriptions)
 
-Might (+20% damage), Swiftness (+20% attack speed), Insight (+15% crit), Life Drain (heal a little per hit), Fortune (+25% gems), Tempered (wears half as fast). Ranged only: Deep Well (+40% charge), Flowing Qi (-25% recharge time), Piercing, Rebound. Melee only: Long Reach (+20%), Mountain Force (+60% knockback).
+**A trait sits in a slot on one part of a weapon, and has a tier of its own** (owner, 2026-12-20: "different rarities of traits"). A part has one slot; **a Radiant or Prismatic part has two, a Dark Matter part three** ("Only heavenly and above parts can have 2 or more trait slots"). **A trait is never a higher tier than its part** (owner, 2026-12-21: "A"): when a part drops a tier, its traits are cut down with it, a trait that does not exist that low is lost, and so is the trait in a slot the part no longer has. A weapon you find comes with each slot filled 6 times in 10. A weapon's card lists each trait in the colour of its tier.
+
+A trait's tier says how strong it is. The numbers here are at **Gold**, the standard; the table above says how much of that the other tiers give. Two of the same trait on one weapon add up.
+
+Might (+20% damage), Swiftness (+20% attack speed), Insight (+15% crit), Life Drain (heal 0.4 health per hit), Fortune (+25% gems), Tempered (wears out 50% slower; 20% at Grey, 80% at Dark Matter). Ranged only: Deep Well (+40% charge), Flowing Qi (-25% recharge time), Piercing and Rebound (1 more enemy or bounce up to Red, 2 at Gold and Radiant, 3 at Prismatic, 4 at Dark Matter). Melee only: Long Reach (+20%), Mountain Force (+60% knockback).
+
+**Three exist only from a tier up** (owner, 2026-12-20: "split shot, double shot, a shot that pierces everything including walls (makes swords fire a small beam on every swing)"), and come up less often than the others:
+- **Split Shot** (from Orange, ranged): two more shots fly out to the sides, each for 50% damage.
+- **Double Shot** (from Red, ranged): every shot has a twin beside it, for 50% damage.
+- **Sky Piercer** (from Gold, any weapon): shots fly through every enemy and every wall, and deal 50% damage past their first wall. On a melee weapon the swing is as it was, and every swing also fires a small beam through everything for 50% of the swing's damage.
+
+The extra shots cost no qi. **From Radiant up a trait carries a grander name** ("upgraded versions of existing traits but we can rename them for impact"): Might is Titan Might, Swiftness Storm Hands, Insight Heaven's Eye, Life Drain Blood Feast, Fortune Dragon Hoard, Tempered Undying Steel, Deep Well Endless Well, Flowing Qi River of Qi, Piercing Sky Needle, Rebound Wild Echo, Long Reach Sky Reach, Mountain Force World Breaker, Split Shot Parting Heavens, Double Shot Twin Dragons, Sky Piercer World Piercer. Traits are re-rolled at the slot machine (a pull of the traits, above). Table: `TRAITS` and `TRAIT_TUNING` in `src/data/weapons.ts`; rules: `traitsOf`, `rollTrait`, `effectiveStats` in `src/sim/gear.ts`. Every number is a first guess.
 
 ### Durability
 
@@ -164,17 +176,13 @@ Every weapon has 100 durability and loses a little with each attack. At 0 it is 
 
 ### The Refining Furnace
 
-Stands in the overworld and on most tower floors (2 or 3 a floor). It takes the weapon in your hands, **or the robe or boots you are wearing**: the tabs at the top, or [T], choose which. Pay, and after 1.8 s a weapon comes out with:
-
-- every unsealed inscription is re-rolled (15% chance a slot comes up blank),
-- every unsealed stat line (damage, speed, qi charge or reach, recharge or force) is re-rolled between 85% and 130% of normal, high rolls being rarer,
-- 6% chance of a **BREAKTHROUGH**: one rarity tier up, one more inscription slot, +10% to all stats. Each breakthrough a weapon already has makes the next one 25% less likely.
+Stands in the overworld and on most tower floors (2 or 3 a floor). It takes the weapon in your hands, **or the robe or boots you are wearing**: the tabs at the top, or [T], choose which. A weapon in it is at the slot machine (above). For a robe or boots: pay, and after 1.8 s it comes out re-rolled, with a 6% chance of a **BREAKTHROUGH** (each one it already has makes the next 25% less likely).
 
 A robe or boots has three things to re-roll and seal: its **armour** (85% to 130%), a robe's **extra stat** (which one, and how strong), and its **art** (which one, or none: the same odds as when it dropped). A breakthrough raises its rarity and never makes anything worse or takes an art away.
 
 **A refining with nothing sealed also repairs the thing to 100% durability.** That is how you mend gear in the middle of a climb. Seal anything and there is no repair (a breakthrough always repairs).
 
-Price: 50 gems x the rarity's multiplier (1 for Grey up to 14 for Dark Matter) x 1.5 for every sealed inscription or line.
+Price: 50 gems x the rarity's multiplier (1 for Grey up to 14 for Dark Matter) x 1.5 for every sealed line.
 
 ## Robes and boots
 
@@ -448,7 +456,7 @@ After the fifth ruler, the portal asks whether to ascend. Ascending writes the l
 - Saved in this browser, automatically: on arriving at any floor, after coming back from a death, and after anything done in the overworld.
 - Continue puts you where you were: the overworld, the Heavenly Realm, or the start of the tower floor you were on.
 - Each copy of the game (beta, main, each old version) has its own save.
-- The save has a version number so updates can upgrade old saves, one step per version: V1 saves gain the three new lands, V2 saves gain the count of areas cleared, V3 stage 1 saves gain an empty pack. Nothing is lost. A weapon in a save that carries an inscription this version of the game does not know (renamed or removed by an update) is kept, with that one slot empty (2026-12-21).
+- The save has a version number so updates can upgrade old saves, one step per version: V1 saves gain the three new lands, V2 saves gain the count of areas cleared, V3 stage 1 saves gain an empty pack. Nothing is lost. A weapon in a save that carries a trait this version of the game does not know (renamed or removed by an update) is kept, with that one slot empty (2026-12-21). A weapon saved before traits had tiers keeps its traits: they move onto its parts in order, each at its part's tier, and one that finds no free slot is lost.
 - Your true form (the record of lives, and the altar) is kept apart from the journey, so a Hardcore death or a new game does not erase it.
 - Clearing the browser's site data deletes the save.
 

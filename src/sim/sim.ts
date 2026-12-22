@@ -144,6 +144,7 @@ export { affAlong, affinityLevel, masteryDamage, ownAffinity, practise, profAlon
 export { useSkill } from './skills';
 export { addSpare, dropSpare, spareToHand, sparesFull } from './spares';
 export { applySpin, canSpin, dropChance, ensureParts, featureChance, featureWeights, feedHeat, feedSpare, freeSpin, heatAfterPull, heatFull, heatOf, heatShare, leanOf, riseChance, rollSpin, spinBreaks, spinCost, spinWear, type Landing, type SpinResult } from './machine';
+export { applyTraitSpin, heatAfterTraits, rollTraitSpin, traitBreaks, traitCost, traitReels, traitWear, type TraitReel, type TraitSpinResult } from './machine';
 export { overallRarity, partSlots, partsOf } from './gear';
 export { askBeforeBlood, bloodLost, drinkBlood, transform, wantsBlood } from './forms';
 export { canCraft, craft, craftable, goesInto } from './crafting';

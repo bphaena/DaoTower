@@ -5,7 +5,7 @@ import { ARTS, ROBE_STATS } from '../../data/armor';
 import { TOWN } from '../../data/balance';
 import { THEMES } from '../../data/floors';
 import { GEAR_TUNING } from '../../data/weapons';
-import { armorStats, effectiveStats, isArmor, itemName } from '../../sim/gear';
+import { armorStats, effectiveStats, gearTraitSlots, gearTraits, isArmor, itemName } from '../../sim/gear';
 import { healCost, keeperName, repairPrice, segmentAt } from '../../sim/sim';
 import { type Item } from '../../sim/types';
 import { css } from '../ui';
@@ -57,7 +57,7 @@ export function drawShopMenu(m: MenuHost) {
       about = `${Math.round(st.armor)} armour` + (st.stat ? `  ·  ${ROBE_STATS[st.stat.id].desc(st.stat.value)}` : st.speed ? `  ·  +${Math.round(st.speed * 100)}% speed` : '') + (g.art ? `  ·  ${ARTS[g.art].name}` : '');
     } else {
       const st = effectiveStats(g);
-      about = `${st.melee ? 'melee ' : 'ranged'}  ${st.damage.toFixed(0)} dmg${st.pellets > 1 ? ' x' + st.pellets : ''}  ·  ${g.slots.filter(Boolean).length}/${g.slots.length} inscribed`;
+      about = `${st.melee ? 'melee ' : 'ranged'}  ${st.damage.toFixed(0)} dmg${st.pellets > 1 ? ' x' + st.pellets : ''}  ·  ${gearTraits(g).length}/${gearTraitSlots(g)} traits`;
     }
     u.text(X + 346, y + 21, about, 12, '#c8b8e0', 0, 0.5);
     u.text(X + PW - 30, y + 21, `${entry.price} gems`, 15, p.gems >= entry.price ? '#ffd23e' : '#ff5a5a', 1, 0.5);

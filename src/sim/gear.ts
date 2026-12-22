@@ -1,4 +1,5 @@
-// Gear: weapons with a rarity, inscription slots and stat "lines", and the refining furnace that re-rolls them.
+// Gear: weapons made of parts, each with a rarity, stat "lines" and trait slots; robes and boots, and the refining
+// furnace that re-rolls those two. (Weapons are re-rolled at the slot machine: src/sim/machine.ts.)
 
 import { RARITIES, RARITY_MAX } from '../data/rarities';
 import { bloodHealth } from './blood';
@@ -7,11 +8,11 @@ import type { Rng } from './rng';
 import { ARMOR_BASES, ARMOR_TUNING, ARTS, ROBE_STATS } from '../data/armor';
 import { CULTIVATION, DROPS, PLAYER, WEAPON_SLOTS } from '../data/balance';
 import { PART_SLOTS } from '../data/weapons';
-import type { Armor, ArmorSlot, Gear, Item, Part, Player, RefineResult } from './types';
+import type { Armor, ArmorSlot, Gear, Item, Part, Player, RefineResult, Trait } from './types';
 
 export const isMelee = (baseId: string): boolean => !!WEAPON_BASES[baseId].melee;
 
-/** The inscriptions that can appear on this kind of weapon. */
+/** The traits that can appear on this kind of weapon. */
 export function traitPool(baseId: string): string[] {
   const kind = isMelee(baseId) ? 'melee' : 'ranged';
   return TRAIT_IDS.filter((id) => !TRAITS[id].only || TRAITS[id].only === kind);
@@ -20,7 +21,49 @@ export function traitPool(baseId: string): string[] {
 /** The kinds of part a weapon of this kind is made of. */
 export const partSlots = (baseId: string) => PART_SLOTS[isMelee(baseId) ? 'melee' : 'ranged'];
 /** A fresh set of parts, all of one rarity. */
-export const makeParts = (baseId: string, rarity: number, land: string | null = null): Part[] => partSlots(baseId).map((s) => ({ slot: s.slot, rarity, land }));
+export const makeParts = (baseId: string, rarity: number, land: string | null = null): Part[] => partSlots(baseId).map((s) => ({ slot: s.slot, rarity, land, traits: emptySlots(rarity) }));
+
+// ------------------------------------------------------------------ traits: on parts, each with a tier of its own
+/** How many trait slots a part of this tier has ("Only heavenly and above parts can have 2 or more trait slots"). */
+export const traitSlots = (tier: number): number => TRAIT_TUNING.slots[tier] ?? 1;
+const emptySlots = (tier: number): (Trait | null)[] => Array.from({ length: traitSlots(tier) }, () => null);
+const traitMin = (id: string): number => TRAITS[id]?.min ?? 0;
+/**
+ * A part's trait slots, kept as its tier allows: the right number of slots (a part that drops below Radiant loses
+ * its second), and no trait of a higher tier than the part (owner, 2026-12-21: "A"; a trait that does not exist
+ * that low is gone). Every reader goes through here, so the rule holds however the part's tier was changed.
+ */
+export function traitsOf(q: Part): (Trait | null)[] {
+  const n = traitSlots(q.rarity), ts = (q.traits ??= []);
+  if (ts.length > n) ts.length = n;
+  while (ts.length < n) ts.push(null);
+  for (let i = 0; i < n; i++) {
+    const t = ts[i];
+    if (!t) continue;
+    if (!TRAITS[t.id] || q.rarity < traitMin(t.id)) ts[i] = null;
+    else t.tier = Math.max(traitMin(t.id), Math.min(q.rarity, t.tier));
+  }
+  return ts;
+}
+/** How strong a trait is: what it is at Gold, scaled by its tier (or its own table). */
+export const traitPower = (t: Trait): number => { const d = TRAITS[t.id]; return d.per ? d.per[t.tier] ?? d.at : d.at * (TRAIT_TUNING.tierMult[t.tier] ?? 1); };
+/** What a trait is called: from Radiant up it carries its grander name. */
+export const traitName = (t: Trait): string => { const d = TRAITS[t.id]; return t.tier >= TRAIT_TUNING.grandFrom && d.grand ? d.grand : d.name; };
+/** Its tier and its name: "Gold Might". */
+export const traitLabel = (t: Trait): string => `${RARITIES[t.tier].name} ${traitName(t)}`;
+/** What it does, in words, on this kind of weapon. */
+export const traitText = (t: Trait, baseId: string): string => TRAITS[t.id].say(traitPower(t), isMelee(baseId));
+/** Every trait a weapon holds, on all its parts. */
+export const gearTraits = (g: Gear): Trait[] => (g.parts ?? []).flatMap((q) => traitsOf(q).filter((t): t is Trait => t !== null));
+/** How many trait slots a weapon has in all. */
+export const gearTraitSlots = (g: Gear): number => partsOf(g).reduce((s, q) => s + traitsOf(q).length, 0);
+/** A fresh trait for a part of this tier: one that exists that low, at a tier from the lowest it can be up to the part's own, lower ones likelier. */
+export function rollTrait(rng: Rng, baseId: string, tier: number): Trait {
+  const id = rng.weighted(traitPool(baseId).filter((x) => traitMin(x) <= tier), (x) => TRAITS[x].weight ?? 1);
+  const min = traitMin(id), tiers: number[] = [];
+  for (let t = min; t <= tier; t++) tiers.push(t);
+  return { id, tier: rng.weighted(tiers, (t) => Math.pow(TRAIT_TUNING.tierFall, t - min)) };
+}
 /** A weapon's parts (one from before there were parts reads as all of its own rarity). */
 export const partsOf = (g: Gear): Part[] => g.parts ?? makeParts(g.baseId, g.rarity);
 /** The rarity that multiplies this stat line: that of the part which carries the line. */
@@ -30,16 +73,13 @@ export function lineRarity(g: Gear, line: StatLine): number {
   return g.parts.find((q) => q.slot === slot)?.rarity ?? g.rarity;
 }
 
-export function makeGear(id: number, baseId: string, rarity: number, rng?: Rng): Gear {
-  const pool = traitPool(baseId);
-  const slots: (string | null)[] = [];
-  for (let i = 0; i < RARITIES[rarity].slots; i++) {
-    // found gear comes with some inscriptions already; the starting weapon is blank
-    slots.push(rng && rng.chance(GEAR_TUNING.traitChance) ? rng.pick(pool) : null);
-  }
+/** A weapon. With an rng it is a found one: its lines are rolled and some trait slots are filled. `parts`: its parts, if they are not all of one rarity. */
+export function makeGear(id: number, baseId: string, rarity: number, rng?: Rng, parts: Part[] = makeParts(baseId, rarity)): Gear {
+  // found gear comes with some traits already; the starting weapon has none
+  if (rng) for (const q of parts) { const ts = traitsOf(q); for (let i = 0; i < ts.length; i++) ts[i] = rng.chance(GEAR_TUNING.traitChance) ? rollTrait(rng, baseId, q.rarity) : null; }
   const rolls = { damage: 1, fireRate: 1, magSize: 1, reloadTime: 1 } as Record<StatLine, number>;
   if (rng) for (const s of STAT_LINES) rolls[s] = rollLine(rng);
-  const g: Gear = { id, baseId, rarity, slots, rolls, breakthroughs: 0, durability: GEAR_TUNING.maxDurability, parts: makeParts(baseId, rarity), mag: 0, reserve: WEAPON_BASES[baseId].startReserve, lockSlots: slots.map(() => false), lockLines: [] };
+  const g: Gear = { id, baseId, rarity, rolls, breakthroughs: 0, durability: GEAR_TUNING.maxDurability, parts, mag: 0, reserve: WEAPON_BASES[baseId].startReserve };
   g.mag = effectiveStats(g).magSize;
   return g;
 }
@@ -72,10 +112,7 @@ export const overallRarity = (parts: Part[]): number => (parts.length ? Math.rou
 export function rollGear(id: number, rng: Rng, luck = 1, cap = RARITY_MAX, land: string | null = null): Gear {
   const base = rng.weighted(Object.values(WEAPON_BASES), (b) => b.dropWeight);
   const parts: Part[] = partSlots(base.id).map((s) => ({ slot: s.slot, rarity: rollRarity(rng, luck, cap), land }));
-  const g = makeGear(id, base.id, overallRarity(parts), rng);
-  g.parts = parts;
-  g.mag = effectiveStats(g).magSize;
-  return g;
+  return makeGear(id, base.id, overallRarity(parts), rng, parts);
 }
 
 export function gearName(g: Gear | null): string {
@@ -155,27 +192,19 @@ export function echoOf(it: Item, id: number): Item {
   const c = JSON.parse(JSON.stringify(it)) as Item;
   c.id = id;
   c.rarity = Math.max(0, c.rarity - ARMOR_TUNING.echoTiers);
-  for (const q of (c as Gear).parts ?? []) q.rarity = Math.max(0, q.rarity - ARMOR_TUNING.echoTiers); // every part of a weapon is weaker too
+  for (const q of (c as Gear).parts ?? []) { q.rarity = Math.max(0, q.rarity - ARMOR_TUNING.echoTiers); traitsOf(q); } // every part of a weapon is weaker too, and its traits with it
   // and the weapon is what its lowered parts average, as a found one is (lowering each by two apart can disagree:
   // outside review, 2026-12-20, bug 7). Its bond and its pulls at the machine are left alone: questions for the owner
   if (!isArmor(c) && c.parts?.length) c.rarity = overallRarity(c.parts);
   c.durability = GEAR_TUNING.maxDurability;
   if (!isArmor(c)) {
     c.breakthroughs = 0;
-    c.slots = c.slots.slice(0, Math.max(1, RARITIES[c.rarity].slots));
-    c.lockSlots = c.slots.map(() => false); c.lockLines = [];
     c.reserve = WEAPON_BASES[c.baseId].startReserve;
     c.mag = effectiveStats(c).magSize;
   }
   return c;
 }
 export const itemValue = (it: Item): number => Math.round(RARITIES[it.rarity].gemValue * (isArmor(it) ? 0.7 : 1));
-
-function countTrait(g: Gear, id: string): number {
-  let n = 0;
-  for (const s of g.slots) if (s === id) n++;
-  return n;
-}
 
 export interface EffectiveStats {
   melee: boolean;
@@ -196,92 +225,57 @@ export interface EffectiveStats {
   lifesteal: number;
   gemBonus: number;
   wearMult: number;
+  split: number; // split shot: two more shots fly out to the sides, each for this share of the damage (0 = none)
+  twin: number; // double shot: every shot has a twin beside it, for this share of the damage (0 = none)
+  through: number; // sky piercer: shots fly through everything, and deal this share past a wall; a melee swing fires a beam for this share (0 = none)
   reach: number; // melee: how far the swing reaches, in pixels
   arc: number; // melee: how wide the swing is, in radians
   broken: boolean;
 }
 
-// The numbers the weapon actually fights with: base x rarity x lines x breakthroughs x inscriptions.
+// The numbers the weapon actually fights with: base x rarity x lines x breakthroughs x traits.
 export function effectiveStats(g: Gear): EffectiveStats {
   const b = WEAPON_BASES[g.baseId];
   // each stat line is multiplied by the rarity of the part that carries it
   const mult = (line: StatLine) => RARITIES[lineRarity(g, line)].statMult;
   const brk = 1 + g.breakthroughs * GEAR_TUNING.breakthroughStatBonus;
-  const t = TRAIT_TUNING;
+  // what its traits add up to: most add together; the two that take a share away (recharge time, wear) multiply
+  const sum: Record<string, number> = {}, keep: Record<string, number> = {};
+  for (const q of g.parts ?? []) for (const tr of traitsOf(q)) if (tr) { const v = traitPower(tr); sum[tr.id] = (sum[tr.id] ?? 0) + v; keep[tr.id] = (keep[tr.id] ?? 1) * Math.max(0, 1 - v); }
+  const tp = (id: string) => sum[id] ?? 0, tk = (id: string) => keep[id] ?? 1;
   const broken = g.durability <= 0;
   const melee = !!b.melee;
-  let damage = b.damage * mult('damage') * brk * g.rolls.damage * (1 + t.mightDamage * countTrait(g, 'might'));
+  let damage = b.damage * mult('damage') * brk * g.rolls.damage * (1 + tp('might'));
   if (broken) damage *= GEAR_TUNING.brokenDamageMult;
   return {
     melee,
     damage,
-    fireRate: b.fireRate * (1 + (mult('fireRate') - 1) * 0.25) * (1 + (brk - 1) * 0.5) * g.rolls.fireRate * (1 + t.swiftFireRate * countTrait(g, 'swift')),
-    magSize: Math.max(1, Math.round(b.magSize * (1 + (mult('magSize') - 1) * 0.4) * brk * g.rolls.magSize * (1 + t.deepwellMag * countTrait(g, 'deepwell')))),
+    fireRate: b.fireRate * (1 + (mult('fireRate') - 1) * 0.25) * (1 + (brk - 1) * 0.5) * g.rolls.fireRate * (1 + tp('swift')),
+    magSize: Math.max(1, Math.round(b.magSize * (1 + (mult('magSize') - 1) * 0.4) * brk * g.rolls.magSize * (1 + tp('deepwell')))),
     // for recharge a HIGHER line is better, so it divides the time (and so does a better Grip on a ranged weapon)
-    reloadTime: (b.reloadTime / (g.rolls.reloadTime * (1 + (brk - 1) * 0.5) * (melee ? 1 : 1 + (mult('reloadTime') - 1) * GEAR_TUNING.gripRecharge))) * Math.pow(1 - t.flowReload, countTrait(g, 'flow')),
+    reloadTime: (b.reloadTime / (g.rolls.reloadTime * (1 + (brk - 1) * 0.5) * (melee ? 1 : 1 + (mult('reloadTime') - 1) * GEAR_TUNING.gripRecharge))) * tk('flow'),
     pellets: b.pellets,
     spread: b.spread,
     bulletSpeed: b.bulletSpeed,
     range: b.range,
     // melee: the fourth line is FORCE (knockback), and a better Handle throws harder
-    knockback: (b.knockback ?? 0) * (melee ? g.rolls.reloadTime * (1 + t.forceKnockback * countTrait(g, 'force')) * (1 + (mult('reloadTime') - 1) * GEAR_TUNING.handleForce) : 1),
+    knockback: (b.knockback ?? 0) * (melee ? g.rolls.reloadTime * (1 + tp('force')) * (1 + (mult('reloadTime') - 1) * GEAR_TUNING.handleForce) : 1),
     bulletRadius: b.bulletRadius ?? 4,
     explodeRadius: b.explode?.radius ?? 0,
-    critBonus: (b.critBonus ?? 0) + t.insightCrit * countTrait(g, 'insight'),
-    pierce: (b.pierce ?? 0) + countTrait(g, 'piercing'),
-    bounces: (b.bounces ?? 0) + countTrait(g, 'rebound'),
-    lifesteal: t.lifestealHeal * countTrait(g, 'lifesteal'),
-    gemBonus: t.fortuneBonus * countTrait(g, 'fortune'),
-    wearMult: Math.pow(t.temperedWear, countTrait(g, 'tempered')),
+    critBonus: (b.critBonus ?? 0) + tp('insight'),
+    pierce: (b.pierce ?? 0) + Math.round(tp('piercing')),
+    bounces: (b.bounces ?? 0) + Math.round(tp('rebound')),
+    lifesteal: tp('lifesteal'),
+    gemBonus: tp('fortune'),
+    wearMult: tk('tempered'),
+    split: melee ? 0 : Math.min(1, tp('split')),
+    twin: melee ? 0 : Math.min(1, tp('double')),
+    through: Math.min(1, tp('beam')),
     // melee: the third line is REACH, and a better Handle reaches further
-    reach: (b.melee?.range ?? 0) * (1 + (g.rolls.magSize - 1) * GEAR_TUNING.meleeReachPerLine) * (1 + t.reachBonus * countTrait(g, 'reach')) * (1 + (mult('magSize') - 1) * GEAR_TUNING.handleReach),
+    reach: (b.melee?.range ?? 0) * (1 + (g.rolls.magSize - 1) * GEAR_TUNING.meleeReachPerLine) * (1 + tp('reach')) * (1 + (mult('magSize') - 1) * GEAR_TUNING.handleReach),
     arc: b.melee?.arc ?? 0,
     broken,
   };
-}
-
-export function sealCount(g: Gear): number {
-  return g.lockSlots.filter(Boolean).length + g.lockLines.length;
-}
-
-/** Price of one refining: base x rarity x 1.5 for every sealed inscription or line. */
-export function refineCost(g: Gear): number {
-  return Math.round(GEAR_TUNING.baseRefineCost * RARITIES[g.rarity].refineCostMult * Math.pow(GEAR_TUNING.sealCostMult, sealCount(g)));
-}
-
-export function breakthroughChance(g: Gear): number {
-  return GEAR_TUNING.breakthroughChance * Math.pow(GEAR_TUNING.breakthroughDecay, g.breakthroughs);
-}
-
-/** Seal or unseal one inscription slot or stat line. */
-export function toggleSeal(g: Gear, what: 'slot' | 'line', index: number): void {
-  if (what === 'slot') {
-    if (index >= 0 && index < g.slots.length) g.lockSlots[index] = !g.lockSlots[index];
-  } else {
-    const s = STAT_LINES[index];
-    if (!s) return;
-    if (g.lockLines.includes(s)) g.lockLines = g.lockLines.filter((x) => x !== s); else g.lockLines.push(s);
-  }
-}
-
-// Work out what one refining does to a weapon.
-export function rollRefine(g: Gear, rng: Rng, forceBreakthrough = false): RefineResult {
-  const gt = GEAR_TUNING;
-  const pool = traitPool(g.baseId);
-  // sealed inscriptions and lines keep what they have
-  const slots: (string | null)[] = g.slots.map((cur, i) => (g.lockSlots[i] ? cur : rng.chance(gt.blankSlotChance) ? null : rng.pick(pool)));
-  const rolls = {} as Record<StatLine, number>;
-  for (const s of STAT_LINES) rolls[s] = g.lockLines.includes(s) ? g.rolls[s] : rollLine(rng);
-  const breakthrough = forceBreakthrough || rng.chance(breakthroughChance(g));
-  let newRarity = g.rarity;
-  if (breakthrough) {
-    // a breakthrough never makes a line worse or empties a slot
-    for (const s of STAT_LINES) rolls[s] = Math.max(rolls[s], g.rolls[s]);
-    for (let i = 0; i < slots.length; i++) if (slots[i] === null) slots[i] = g.slots[i] ?? rng.pick(pool);
-    if (slots.length < gt.maxSlots) slots.push(rng.pick(pool));
-    if (g.rarity < RARITY_MAX) newRarity = g.rarity + 1;
-  }
-  return { slots, rolls, breakthrough, newRarity, repair: sealCount(g) === 0 };
 }
 
 // ---- robes and boots at the furnace (owner, 2026-12-18: "I want a way to roll gear")
@@ -295,12 +289,12 @@ export function toggleArmorSeal(a: Armor, index: number): void {
   const locks = a.locks ?? [];
   a.locks = locks.includes(l) ? locks.filter((x) => x !== l) : [...locks, l];
 }
-/** Anything that can go in the furnace: what a refining costs, and its chance of a breakthrough. */
-export function refineCostOf(it: Item): number {
-  return isArmor(it) ? Math.round(GEAR_TUNING.baseRefineCost * RARITIES[it.rarity].refineCostMult * Math.pow(GEAR_TUNING.sealCostMult, armorSeals(it))) : refineCost(it);
+/** What a refining of a robe or boots costs (base x rarity x 1.5 for every sealed line), and its chance of a breakthrough. */
+export function refineCostOf(a: Armor): number {
+  return Math.round(GEAR_TUNING.baseRefineCost * RARITIES[a.rarity].refineCostMult * Math.pow(GEAR_TUNING.sealCostMult, armorSeals(a)));
 }
-export function breakthroughChanceOf(it: Item): number {
-  return isArmor(it) ? GEAR_TUNING.breakthroughChance * Math.pow(GEAR_TUNING.breakthroughDecay, it.breakthroughs ?? 0) : breakthroughChance(it);
+export function breakthroughChanceOf(a: Armor): number {
+  return GEAR_TUNING.breakthroughChance * Math.pow(GEAR_TUNING.breakthroughDecay, a.breakthroughs ?? 0);
 }
 export function rollArmorRefine(a: Armor, rng: Rng, forceBreakthrough = false): RefineResult {
   const t = ARMOR_TUNING, locks = a.locks ?? [];
@@ -319,27 +313,13 @@ export function rollArmorRefine(a: Armor, rng: Rng, forceBreakthrough = false): 
     if (!out.art) out.art = a.art;
     if (a.rarity < RARITY_MAX) newRarity = a.rarity + 1;
   }
-  return { slots: [], rolls: {} as Record<StatLine, number>, breakthrough, newRarity, repair: armorSeals(a) === 0, armor: out };
+  return { breakthrough, newRarity, repair: armorSeals(a) === 0, armor: out };
 }
 export function applyArmorRefine(a: Armor, r: RefineResult): void {
   if (!r.armor) return;
   a.roll = r.armor.roll; a.stat = r.armor.stat; a.statRoll = r.armor.statRoll; a.art = r.armor.art;
   if (r.breakthrough) { a.breakthroughs = (a.breakthroughs ?? 0) + 1; a.rarity = r.newRarity; }
   if (r.breakthrough || r.repair) a.durability = GEAR_TUNING.maxDurability;
-}
-
-export function applyRefine(g: Gear, r: RefineResult): void {
-  g.slots = r.slots.slice();
-  g.rolls = { ...r.rolls };
-  while (g.lockSlots.length < g.slots.length) g.lockSlots.push(false);
-  if (r.breakthrough) {
-    g.breakthroughs += 1;
-    for (const q of g.parts ?? []) q.rarity = Math.min(RARITY_MAX, q.rarity + (r.newRarity - g.rarity)); // every part rises with the weapon
-    g.rarity = g.parts ? Math.max(r.newRarity, overallRarity(g.parts)) : r.newRarity;
-  }
-  // a breakthrough, or a refining with nothing sealed, makes it whole again
-  if (r.breakthrough || r.repair) g.durability = GEAR_TUNING.maxDurability;
-  g.mag = Math.min(g.mag, effectiveStats(g).magSize);
 }
 
 // ------------------------------------------------------------------ putting things in hands and on backs

@@ -6,7 +6,7 @@ import { DEBUFFS, DROPS, PARRY, PLAYER, SWORD_CUT, TILE } from '../data/balance'
 import { ENEMIES } from '../data/enemies';
 import { THEMES } from '../data/floors';
 import { RARITIES } from '../data/rarities';
-import { GEAR_TUNING, WEAPON_BASES } from '../data/weapons';
+import { GEAR_TUNING, TRAIT_TUNING, WEAPON_BASES } from '../data/weapons';
 import { blocked, damagePlayer, dist, enemyRadius, explodeAt, healPlayer, hitPower, hurtEnemy, levelDamageMult, moveBody, newId, parrySuccess, rngOf, spawnPickup, spawnProjectile, unarmedMult, wallBetween, wearArmor } from './core';
 import { bloodKnockback, bloodMelee, bloodPierce, shotCost } from './blood';
 import { tryCounter } from './enemies';
@@ -145,17 +145,32 @@ export function fireShot(w: World, p: Player, g: Gear, st: EffectiveStats, mult:
   const spread = st.spread + p.bloom;
   if (base.bloom) p.bloom = Math.min(base.bloom.max, p.bloom + base.bloom.perShot);
   const kind: Projectile['kind'] = base.explode ? 'shell' : base.charge ? 'beam' : 'bolt';
+  const damage = st.damage * mult * levelDamageMult(p) * masteryDamage(p, g);
+  // sky piercer: the shot flies through every enemy and every wall (so it never bounces)
+  const shot = (a: number, speed: number, share: number, ox = 0, oy = 0) => spawnProjectile(w, {
+    kind, look: base.shot, spin: !!base.explode || !!base.bounces, fromPlayer: true, ownerId: p.id, gearId: g.id, x: mx + ox, y: my + oy,
+    vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
+    damage: damage * share, radius: st.bulletRadius, life: st.range, pierce: st.through > 0 ? 99 : st.pierce + bloodPierce(p), bounces: st.through > 0 ? 0 : st.bounces, through: st.through,
+    knockback: st.knockback, explode: st.explodeRadius, charged: full, critBonus: st.critBonus, lifesteal: st.lifesteal,
+  });
+  const gap = TRAIT_TUNING.twinGap;
   for (let i = 0; i < st.pellets; i++) {
     const a = p.aim + rng.range(-spread, spread);
     const speed = st.bulletSpeed * (st.pellets > 1 ? rng.range(0.85, 1.1) : 1);
-    spawnProjectile(w, {
-      kind, look: base.shot, spin: !!base.explode || !!base.bounces, fromPlayer: true, ownerId: p.id, gearId: g.id, x: mx, y: my,
-      vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
-      damage: st.damage * mult * levelDamageMult(p) * masteryDamage(p, g), radius: st.bulletRadius, life: st.range, pierce: st.pierce + bloodPierce(p), bounces: st.bounces,
-      knockback: st.knockback, explode: st.explodeRadius, charged: full, critBonus: st.critBonus, lifesteal: st.lifesteal,
-    });
+    shot(a, speed, 1);
+    if (st.twin > 0) shot(a, speed, st.twin, -Math.sin(p.aim) * gap, Math.cos(p.aim) * gap); // double shot: a twin beside it
   }
+  if (st.split > 0) for (const side of [-1, 1]) shot(p.aim + side * TRAIT_TUNING.splitAngle, st.bulletSpeed, st.split); // split shot: one more to each side
   w.events.push({ type: 'shot', x: mx, y: my, weapon: g.baseId });
+}
+
+/** Sky piercer on a melee weapon: every swing fires a small beam that flies through everything, walls too. */
+export function swordBeam(w: World, p: Player, g: Gear, st: EffectiveStats, damage: number): void {
+  const b = TRAIT_TUNING.beam, cx = Math.cos(p.aim), cy = Math.sin(p.aim);
+  spawnProjectile(w, {
+    kind: 'beam', look: b.look, spin: false, fromPlayer: true, ownerId: p.id, gearId: g.id, x: p.x + cx * 18, y: p.y + cy * 18,
+    vx: cx * b.speed, vy: cy * b.speed, damage: damage * st.through * bloodMelee(p), radius: b.radius, life: b.life, pierce: 99, through: 1, critBonus: st.critBonus,
+  });
 }
 
 /** Safety net: during a guardian fight, a player whose ranged weapon has no spare qi gets a qi orb now and then. */
@@ -208,7 +223,10 @@ export function stepProjectiles(w: World, dt: number): void {
     pr.x += pr.vx * dt; pr.y += pr.vy * dt;
     pr.life -= dt;
     if (tileHeight(tileAtWorld(f, pr.x, pr.y)) > 20) {
-      if (pr.bounces > 0) {
+      if (pr.through) {
+        // sky piercer: it flies on through the wall, weaker from its first wall on
+        if (!pr.walled) { pr.walled = true; pr.damage *= pr.through; }
+      } else if (pr.bounces > 0) {
         pr.bounces--;
         // work out which side we hit and flip that direction
         if (tileHeight(tileAtWorld(f, ox + pr.vx * dt, oy)) > 20) pr.vx = -pr.vx;

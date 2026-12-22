@@ -108,11 +108,16 @@ export function botInput(w: World, bot: Bot): InputCmd {
       // (but with empty hands and our weapon lying on this floor, fetch the weapon first)
       if (sees && d(near) > 40 && (d(near) < 220 || inFight) && !(key.startsWith('drop') && !p.weapon)) { mx = near.x - p.x; my = near.y - p.y; }
     } else {
-      cmd.fire = sees || d(near) < 120;
+      // a shot only flies so far (speed x life): never fire from outside it. A gourd of embers reaches about 210,
+      // and a player who shot it from across the room emptied its qi and then waited on the safety net for ever
+      const reach = st!.bulletSpeed * st!.range;
+      cmd.fire = (sees || d(near) < 120) && d(near) < reach + 20;
       // a charge weapon only fires when the button is let go
       if (cmd.fire && p.weapon!.baseId === 'intent' && Math.floor(f.time * 60) % 55 === 0) cmd.fire = false;
       // only back away from something that can actually get at us
-      if (!bot.walkOn && d(near) < 170 && (cmd.fire || d(near) < 70)) { mx = p.x - near.x + (near.y - p.y) * 0.8; my = p.y - near.y - (near.x - p.x) * 0.8; }
+      if (!bot.walkOn && d(near) < Math.min(170, reach * 0.6) && (cmd.fire || d(near) < 70)) { mx = p.x - near.x + (near.y - p.y) * 0.8; my = p.y - near.y - (near.x - p.x) * 0.8; }
+      // too far for this weapon: walk in (only at what we can see, and only in a guardian fight or close by, as with a blade)
+      else if (sees && d(near) > reach * 0.85 && (d(near) < 300 || inFight)) { mx = near.x - p.x; my = near.y - p.y; }
       else if (inFight && inBossRoom(f, p.x, p.y)) { mx = -(near.y - p.y); my = near.x - p.x; }
     }
     cmd.kick = d(near) < 70;
@@ -121,9 +126,10 @@ export function botInput(w: World, bot: Bot): InputCmd {
   cmd.moveX = mx / l; cmd.moveY = my / l;
   cmd.dash = w.projectiles.some((q) => !q.fromPlayer && d(q) < 70) || w.shockwaves.some((s) => Math.abs(Math.hypot(s.x - p.x, s.y - p.y) - s.r) < 40);
   cmd.reload = !!p.weapon && !melee && p.weapon.mag === 0;
-  // grab a weapon lying right here if our hands are empty, or it is a better ranged one, or ours is nearly worn out and this one is not
+  // grab a weapon lying right here if our hands are empty, or it is a better ranged one that is not worn out, or ours is nearly worn out and this one is not
+  // (a worn-out one is never taken for being rarer: it would swap a broken blue for a whole grey and back, for ever)
   const found = w.pickups.find((k) => d(k) < 44 && (
-    (k.kind === 'gear' && (!p.weapon || (!effectiveStats(k.gear!).melee && (k.gear!.rarity > p.weapon.rarity || (p.weapon.durability < 30 && k.gear!.durability >= 50)))))
+    (k.kind === 'gear' && (!p.weapon || (!effectiveStats(k.gear!).melee && ((k.gear!.rarity > p.weapon.rarity && k.gear!.durability >= 30) || (p.weapon.durability < 30 && k.gear!.durability >= 50)))))
     // robes and boots: put on anything better than what we have
     || (k.kind === 'armor' && (p[k.armor!.slot]?.rarity ?? -1) < k.armor!.rarity)));
   cmd.art = fighting && d(near) < 200;
@@ -133,6 +139,13 @@ export function botInput(w: World, bot: Bot): InputCmd {
   // it only ever climbs: never E at the pad that leads back down
   cmd.interact = (use || (!!found && !fighting)) && interactTarget(w, p)?.prop?.kind !== 'arrival';
   // with a weapon in each hand, a tap would only put the find in the pack: hold E, standing still, to swap it in
+  // E acts on the nearest thing. If that is not the one it wants (boots it would only swap back and forth, for ever),
+  // it does not press: it steps toward the one it wants until that is the nearest
+  const aimed = interactTarget(w, p)?.pickupId;
+  if (cmd.interact && found && !use && aimed !== undefined && aimed !== found.id) {
+    const fx = found.x - p.x, fy = found.y - p.y, fl = Math.hypot(fx, fy) || 1;
+    cmd.interact = false; cmd.moveX = fx / fl; cmd.moveY = fy / fl; cmd.dash = false;
+  }
   if (cmd.interact && found?.kind === 'gear' && p.weapon && p.offhand) { cmd.interactHeld = true; cmd.moveX = 0; cmd.moveY = 0; cmd.dash = false; }
   return cmd;
 }

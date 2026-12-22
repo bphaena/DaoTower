@@ -183,23 +183,31 @@ try {
   await goTo('furnace'); await sleep(200); await key('e'); await shot('machine'); await key('2'); await shot('machine-locked');
   check(await page.evaluate('(() => { const m = window.__dst.machine(), l = m.locks[window.__dst.world().players[0].weapon.id]; return !m.busy && !!l && l.join() === "false,true,false"; })()'), 'Key 2 at the machine should lock the second reel, and only that one');
   const before = await world((w) => { const p = w.players[0], g = p.weapon; return { gems: p.gems, dur: g.durability, spun: g.spun ?? 0, speed: g.rolls.fireRate }; });
-  await key('f', 500); await shot('machine-spinning'); await sleep(550); await shot('machine-slowing'); await sleep(1500); await shot('machine-landed'); await sleep(1800); await shot('machine-after');
+  // (any pull can wake the True Fire, 1 time in 50 when cold. It has a screen of its own: wait it out and go back, so the next step meets the furnace)
+  let earlyFire = false;
+  const pastFire = async () => {
+    if (!(await page.evaluate('!!window.__dst.machine().fire'))) return;
+    earlyFire = true;
+    for (let i = 0; i < 60 && !(await page.evaluate('!!window.__dst.machine().fireOver')); i++) await sleep(250);
+    await key('f'); await sleep(300);
+  };
+  await key('f', 500); await shot('machine-spinning'); await sleep(550); await shot('machine-slowing'); await sleep(1500); await shot('machine-landed'); await sleep(1800); await shot('machine-after'); await pastFire();
   check(await world((w) => w.run.refines === 1), 'The machine did not spin');
   check(await world(`(w) => { const g = w.players[0].weapon, b = ${JSON.stringify(before)}; return g.parts.length === 3 && g.spun === b.spun + 1 && g.rolls.fireRate === b.speed; }`), 'A spin should turn the free reels and leave the locked one alone');
   // a weapon's first pull is free and wears nothing (owner, 2026-12-21); the next is paid for in gems and in durability
   check(await world(`(w) => { const p = w.players[0], b = ${JSON.stringify(before)}; return b.spun > 0 || (p.gems === b.gems && p.weapon.durability === b.dur); }`), "A weapon's first pull should cost no gems and no durability");
-  await key('f', 500); await sleep(4000); await shot('machine-second-pull');
+  await key('f', 500); await sleep(4000); await shot('machine-second-pull'); await pastFire();
   check(await world(`(w) => { const p = w.players[0], b = ${JSON.stringify(before)}; return w.run.refines === 2 && p.gems < b.gems && p.weapon.durability < b.dur; }`), 'A second pull should cost gems and durability');
   // the pull that takes it to 0 breaks it, and a broken weapon is refused
   await world((w) => { w.players[0].weapon.durability = 4; });
   await sleep(200); await shot('machine-about-to-break');
-  await key('f', 500); await sleep(4000); await shot('machine-broken');
+  await key('f', 500); await sleep(4000); await shot('machine-broken'); await pastFire();
   check(await world((w) => w.run.refines === 3 && w.players[0].weapon.durability === 0), 'A pull that wears the weapon past 0 should break it');
   await key('f', 500); await sleep(300);
   check(await world((w) => w.run.refines === 3), 'A broken weapon should not be pulled again');
   await world((w) => { w.players[0].weapon.durability = 100; });
   // the heat (owner, 2026-12-20 and 2026-12-21): pulls warmed the furnace; a fed spare warms it more and makes it lean; a full bar wakes the True Fire
-  check(await world((w) => w.players[0].heat.furnace > 0), 'Pulls should have warmed the furnace');
+  check(earlyFire || await world((w) => w.players[0].heat.furnace > 0), 'Pulls should have warmed the furnace'); // (the True Fire leaves it cold)
   await page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0]; window.__mine = JSON.stringify(p.weapon);
     for (const r of [3, 1]) { const g = JSON.parse(JSON.stringify(p.weapon)); g.id = w.nextId++; g.rarity = r; for (const q of g.parts ?? []) q.rarity = r; p.spares.push(g); } })()`);
   await sleep(300); await shot('machine-heat');
@@ -234,6 +242,25 @@ try {
   }
   check(woke, 'Nine pulls at a full bar should wake the True Fire at least once');
   check(await world((w) => w.players[0].leans.furnace === undefined), 'The True Fire should use up what the furnace leaned toward');
+  // traits have reels of their own (owner, 2026-12-20): one beside its part for each trait slot. A Radiant part has two.
+  // Key 4 locks the first of them, G pulls the rest, and no trait comes up of a higher tier than its part (owner, 2026-12-21: "A")
+  await world((w) => { const p = w.players[0], g = p.weapon; p.gems = Math.max(p.gems, 5000); g.durability = 100; p.heat = {};
+    g.parts[0].rarity = 5; g.parts[0].traits = [{ id: 'might', tier: 5 }, { id: 'insight', tier: 3 }];
+    g.parts[1].rarity = 4; g.parts[1].traits = [{ id: 'beam', tier: 4 }];
+    g.parts[2].rarity = 1; g.parts[2].traits = [null]; });
+  await page.mouse.move(434, 240); await sleep(300); await shot('machine-traits');
+  await key('4'); await sleep(150);
+  check(await page.evaluate('(() => { const m = window.__dst.machine(), l = m.tlocks[window.__dst.world().players[0].weapon.id]; return !!l && l["0:0"] === true && !l["0:1"]; })()'), 'Key 4 at the machine should lock the first trait reel, and only that one');
+  const tb = await world((w) => { const p = w.players[0]; return { gems: p.gems, dur: p.weapon.durability, refines: w.run.refines, heat: p.heat.furnace ?? 0 }; });
+  await page.mouse.move(640, 60); await key('g', 450); await shot('machine-traits-spinning');
+  check(await page.evaluate('window.__dst.machine().traits'), 'G at the machine should turn the trait reels');
+  await sleep(3600); await page.mouse.move(540, 300); await sleep(200); await shot('machine-traits-landed');
+  check(await world(`(w) => { const p = w.players[0], g = p.weapon, b = ${JSON.stringify(tb)}; const t0 = g.parts[0].traits[0];
+    return w.run.refines === b.refines + 1 && p.gems < b.gems && g.durability === b.dur - 9 && p.heat.furnace > b.heat
+      && t0 && t0.id === 'might' && t0.tier === 5 && g.parts.map((q) => q.rarity).join() === '5,4,1'
+      && g.parts.every((q) => q.traits.every((t) => !t || t.tier <= q.rarity)); }`), 'A pull of the traits should cost gems and durability, warm the furnace, leave the locked trait and the parts alone, and give no trait above its part');
+  await click(434, 240); await sleep(150);
+  check(await page.evaluate('(() => { const l = window.__dst.machine().tlocks[window.__dst.world().players[0].weapon.id]; return !l["0:0"]; })()'), 'A click on a locked trait reel should free it');
   // (as it was: later steps expect the weapon you came with)
   await page.evaluate(`(() => { const p = window.__dst.world().players[0]; p.weapon = JSON.parse(window.__mine); p.weapon.durability = 100; p.spares = []; p.heat = {}; p.leans = {}; })()`);
   await key('t'); await shot('furnace-robe'); await key('e');
@@ -355,18 +382,18 @@ try {
   await page.mouse.down({ button: 'right' }); await sleep(120); await shot('kick'); await sleep(500); await page.mouse.up({ button: 'right' });
   // a sword on the ground: look at it, pick it up, swing it
   // (on clear ground: where you arrive, with nothing else lying about, so E can only mean the sword)
-  await world((w) => { const p = w.players[0]; p.x = w.floor.spawn.x; p.y = w.floor.spawn.y; w.pickups.length = 0; w.pickups.push({ id: 99001, kind: 'gear', x: p.x, y: p.y, vx: 0, vy: 0, value: 0, age: 1, dead: false, gear: { id: 99002, baseId: 'saber', rarity: 5, slots: ['lifesteal', 'reach', null], rolls: { damage: 1.2, fireRate: 1, magSize: 1, reloadTime: 1.1 }, breakthroughs: 1, durability: 80, mag: 6, reserve: 0, lockSlots: [false, false, false], lockLines: [] } }); });
+  await world((w) => { const p = w.players[0]; p.x = w.floor.spawn.x; p.y = w.floor.spawn.y; w.pickups.length = 0; w.pickups.push({ id: 99001, kind: 'gear', x: p.x, y: p.y, vx: 0, vy: 0, value: 0, age: 1, dead: false, gear: { id: 99002, baseId: 'saber', rarity: 5, parts: [{ slot: 'blade', rarity: 5, land: null, traits: [{ id: 'lifesteal', tier: 5 }, null] }, { slot: 'hilt', rarity: 5, land: null, traits: [{ id: 'reach', tier: 3 }, null] }, { slot: 'handle', rarity: 5, land: null, traits: [null, null] }], rolls: { damage: 1.2, fireRate: 1, magSize: 1, reloadTime: 1.1 }, breakthroughs: 1, durability: 80, mag: 6, reserve: 0 } }); });
   await sleep(300); await shot('weapon-on-ground');
-  // the tallest card there is (six inscriptions) with momentum and a parry chain running: it stands on the left, between
+  // a tall card (six traits, one of them two lines long) with momentum and a parry chain running: it stands on the left, between
   // the lines under your health and the prompt (with both of those running, the last line may touch its top: the owner's
   // choice, knowing it) (handoff task 30, 2026-12-21). Then all put back.
-  await world((w) => { const p = w.players[0], g = w.pickups.find((k) => k.id === 99001).gear; window.__groundBefore = { slots: g.slots, stacks: p.boostStacks, t: p.boostT, mult: p.parryMult, chain: p.parryChainT };
-    g.slots = ['lifesteal', 'reach', 'might', 'swift', 'insight', 'tempered']; p.boostStacks = 2; p.boostT = 4; p.parryMult = 2; p.parryChainT = 4;
+  await world((w) => { const p = w.players[0], g = w.pickups.find((k) => k.id === 99001).gear; window.__groundBefore = { parts: JSON.stringify(g.parts), stacks: p.boostStacks, t: p.boostT, mult: p.parryMult, chain: p.parryChainT };
+    ['lifesteal', 'beam', 'might', 'swift', 'insight', 'tempered'].forEach((id, i) => { g.parts[i % 3].traits[Math.floor(i / 3)] = { id, tier: 5 - (i % 3) }; }); p.boostStacks = 2; p.boostT = 4; p.parryMult = 2; p.parryChainT = 4;
     // and something to point at, straight to the left and off the screen: its pointer stands at the card's right edge,
     // not under the card (Fable's review of task 30)
     w.pickups.push({ id: 99005, kind: 'gear', x: p.x - 1200, y: p.y, vx: 0, vy: 0, value: 0, age: 1, dead: false, keep: true, gear: { ...g, id: 99006 } }); });
   await sleep(200); await shot('weapon-on-ground-tallest');
-  await world((w) => { const p = w.players[0], b = window.__groundBefore; w.pickups.find((k) => k.id === 99001).gear.slots = b.slots; p.boostStacks = b.stacks; p.boostT = b.t; p.parryMult = b.mult; p.parryChainT = b.chain;
+  await world((w) => { const p = w.players[0], b = window.__groundBefore; w.pickups.find((k) => k.id === 99001).gear.parts = JSON.parse(b.parts); p.boostStacks = b.stacks; p.boostT = b.t; p.parryMult = b.mult; p.parryChainT = b.chain;
     w.pickups.splice(w.pickups.findIndex((k) => k.id === 99005), 1); });
   await key('e');
   check(await world((w) => w.players[0].weapon?.baseId === 'saber' && w.players[0].offhand?.baseId === 'dart'), 'Picking up a weapon with an empty hand should keep both');

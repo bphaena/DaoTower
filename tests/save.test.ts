@@ -213,11 +213,12 @@ describe('a save with a trait the game does not know (outside review, 2026-12-20
   it('loads: the weapon is kept, that slot is empty, its other traits stay; the same in storage and the true form', () => {
     const w = createWorld(4, 'normal'), p = w.players[0];
     p.weapon = makeGear(w.nextId++, 'sword', 4);
-    p.weapon.slots = ['might', 'splitShotOfOldTimes', 'reach'];
-    p.weapon.lockSlots = [false, true, false];
-    const stored = makeGear(w.nextId++, 'bow', 3); stored.slots = ['nonsense', 'insight'];
+    p.weapon.parts![0].traits = [{ id: 'might', tier: 3 }];
+    p.weapon.parts![1].traits = [{ id: 'splitShotOfOldTimes', tier: 2 }];
+    p.weapon.parts![2].traits = [{ id: 'reach', tier: 7 }]; // (a tier its part cannot hold)
+    const stored = makeGear(w.nextId++, 'bow', 3); stored.parts![0].traits = [{ id: 'nonsense', tier: 1 }]; stored.parts![1].traits = [{ id: 'insight', tier: 1 }];
     w.run.storage.push(stored);
-    const held = makeGear(w.nextId++, 'dart', 2); held.slots = ['toString'];
+    const held = makeGear(w.nextId++, 'dart', 2); held.parts![0].traits = [{ id: 'toString', tier: 0 }];
     w.vault.push(held);
     const data = migrate(JSON.parse(JSON.stringify(toSave(w))))!;
     expect(data.run).not.toBe(null);
@@ -225,9 +226,33 @@ describe('a save with a trait the game does not know (outside review, 2026-12-20
     expect(q).toBeTruthy();
     const g = q.players[0].weapon!;
     expect(g.baseId).toBe('sword');
-    expect(g.slots).toEqual(['might', null, 'reach']);
-    expect(g.lockSlots).toEqual([false, true, false]); // (the slot itself is kept)
-    expect((q.run.storage[0] as typeof stored).slots).toEqual([null, 'insight']);
-    expect((q.vault[0] as typeof held).slots).toEqual([null]);
+    expect(g.parts!.map((x) => x.traits)).toEqual([[{ id: 'might', tier: 3 }], [null], [{ id: 'reach', tier: 4 }]]); // (the slot itself is kept; no trait is above its part)
+    expect((q.run.storage[0] as typeof stored).parts!.map((x) => x.traits)).toEqual([[null], [{ id: 'insight', tier: 1 }], [null]]);
+    expect((q.vault[0] as typeof held).parts!.map((x) => x.traits)).toEqual([[null], [null], [null]]);
+  });
+
+  it('a save from before traits had tiers: the weapon\'s old list of traits moves onto its parts, each at its part\'s own tier', () => {
+    const w = createWorld(4, 'normal'), p = w.players[0];
+    p.weapon = makeGear(w.nextId++, 'sword', 4);
+    p.weapon.parts![1].rarity = 2; // gold blade, orange hilt, gold handle
+    const older = makeGear(w.nextId++, 'bow', 3); // (and one from before there were parts at all)
+    w.run.storage.push(older);
+    const raw = JSON.parse(JSON.stringify(toSave(w)));
+    const sw = raw.run.players[0].weapon;
+    for (const x of sw.parts) delete x.traits;
+    sw.slots = ['might', 'splitShotOfOldTimes', 'reach', 'insight', 'swift']; sw.lockSlots = [false, true, false, false, false]; sw.lockLines = ['damage'];
+    const bw = raw.run.run.storage[0];
+    delete bw.parts; bw.slots = ['nonsense', 'insight']; bw.lockSlots = [false, false]; bw.lockLines = [];
+    const q = fromSave(migrate(raw)!, 1)!;
+    const g = q.players[0].weapon! as typeof p.weapon & { slots?: unknown; lockSlots?: unknown; lockLines?: unknown };
+    // might to the blade, reach to the handle, insight (the fourth) round to the hilt at ITS tier; swift finds no room
+    expect(g.parts!.map((x) => x.traits)).toEqual([[{ id: 'might', tier: 4 }], [{ id: 'insight', tier: 2 }], [{ id: 'reach', tier: 4 }]]);
+    expect(g.slots).toBeUndefined(); expect(g.lockSlots).toBeUndefined(); expect(g.lockLines).toBeUndefined();
+    const b = q.run.storage[0] as typeof older;
+    expect(b.parts!.map((x) => x.rarity)).toEqual([3, 3, 3]); // (it has parts now, to hold its trait)
+    expect(b.parts!.map((x) => x.traits)).toEqual([[null], [{ id: 'insight', tier: 3 }], [null]]);
+    // and saved again it stays as it is
+    const again = fromSave(migrate(JSON.parse(JSON.stringify(toSave(q))))!, 1)!;
+    expect(again.players[0].weapon!.parts).toEqual(g.parts);
   });
 });
