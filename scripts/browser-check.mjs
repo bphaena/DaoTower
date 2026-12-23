@@ -180,6 +180,11 @@ try {
   // a robe and boots from the shop
   const robeAt = await world((w) => w.run.shop.findIndex((e) => e.item.slot === 'robe'));
   await page.mouse.move(600, 300 + robeAt * 50 - 50); await sleep(200); await shot('shop-robe');
+  // ...and the fullest line the shop can have to show: a robe with a stat and an art, at a long price (it ran under its price once: the text check then failed on a world that happened to stock one)
+  const robeWas = await page.evaluate(`(() => { const e = window.__dst.world().run.shop[${robeAt}], was = JSON.stringify({ stat: e.item.stat ?? null, art: e.item.art ?? null, price: e.price }); e.item.stat = 'regen'; e.item.art = 'fire'; e.price = 99999; return was; })()`);
+  await sleep(200); await shot('shop-robe-fullest');
+  await page.evaluate(`(() => { const e = window.__dst.world().run.shop[${robeAt}], was = ${robeWas}; e.item.stat = was.stat; e.item.art = was.art; e.price = was.price; })()`);
+  await sleep(100);
   await key(String(robeAt + 1));
   const bootsAt = await world((w) => w.run.shop.findIndex((e) => e.item.slot === 'boots'));
   await key(String(bootsAt + 1));
@@ -687,8 +692,25 @@ try {
     await world((w) => { const p = w.players[0]; w.enemies = w.enemies.filter((e) => e.bossRoom); p.y -= 220; });
     await sleep(300);
     await world((w) => { const p = w.players[0], q = w.floor.props.find((x) => x.kind === 'arrival'); p.x = q.x; p.y = q.y - 40; });
-    await sleep(400); await shot('way-down-prompt'); await key('e', 900); await shot('way-down-arrived');
-    check(await world((w) => w.loc.floor === 0 && w.floor.again === true && w.floor.props.filter((q) => q.kind === 'chest').every((q) => q.open)), 'E at the pad should lead to the floor below, with its chests already empty');
+    await sleep(400); await shot('way-down-prompt'); await key('e', 400); await shot('way-back-menu');
+    check(await world((w) => w.players[0].menu?.kind === 'way' && w.loc.floor === 1), 'E at the pad should open the way back: down a floor, or out to the overworld');
+    await key('1', 900); await shot('way-down-arrived');
+    check(await world((w) => w.loc.floor === 0 && w.floor.again === true && w.floor.props.filter((q) => q.kind === 'chest').every((q) => q.open)), '[1] at the pad should lead to the floor below, with its chests already empty');
+    // out to the overworld from a land's first floor (owner, 2026-12-22, archive N100), and back by the tower gate to the floor reached
+    const yearWas = await world((w) => w.run.year);
+    await world((w) => { const p = w.players[0]; w.enemies = w.enemies.filter((e) => e.bossRoom); p.y -= 220; });
+    await sleep(300);
+    await world((w) => { const p = w.players[0], q = w.floor.props.find((x) => x.kind === 'arrival'); p.x = q.x; p.y = q.y - 40; });
+    await sleep(400); await shot('way-out-prompt'); await key('e', 400); await shot('way-back-menu-first-floor');
+    await key('1', 500);
+    check(await world((w) => w.loc.kind === 'tower' && w.loc.floor === 0), 'On a land\'s first floor [1] should do nothing: nothing lies below');
+    await key('2', 1500); await shot('way-out-overworld');
+    check(await world((w) => w.loc.kind === 'town' && w.run.reach && w.run.reach.floor === 1 && w.run.segmentsCleared === 0), '[2] at the pad should lead out to the overworld, and how far you climbed should be kept');
+    check((await world((w) => w.run.year)) === yearWas, 'No time should pass when you leave a land part way');
+    await goTo('towerGate'); await sleep(300); await shot('tower-gate-return-prompt'); await key('e'); await shot('tower-gate-return'); await key('1', 1500);
+    check(await world((w) => w.loc.kind === 'tower' && w.loc.segment === 0 && w.loc.floor === 1 && !w.floor.again), 'The tower gate should lead back to the floor you had reached');
+    await page.evaluate('window.__dst.enterTower(0, 0)'); await sleep(900);
+    check(await world((w) => w.loc.floor === 0 && w.floor.again === true), 'Back on the first floor, as a floor walked back down to');
     // V3 stage 2: monster blood. Drink the last potion of this land from the belt, become its true monster, press V.
     const land = await world((w) => w.floor.def.theme);
     await world((w) => {
@@ -1248,6 +1270,21 @@ try {
     await key('x', 250);
     check(await world((w) => (w.players[0].skillRest.sword ?? 0) > 0), "At proficiency 3 the sword's own skill should be yours, on the second skill key");
     await key('Tab'); await shot('pause-named-parts-known'); await key('Tab', 300);
+    // a skill you have twice (owner, 2026-12-22, archive N100): a second charge, used while the first rests
+    await page.evaluate("window.__dst.testRoom('charges')"); await sleep(1500);
+    await god(); await shot('charges-room');
+    await world((w) => { const p = w.players[0]; p.strain = 0; p.fireCd = 0; for (const e of w.enemies) { e.cd = 99; e.cd2 = 99; } });
+    await key('c', 500);
+    check(await world((w) => { const p = w.players[0]; return p.skillRest.sword > 0 && (p.skillUsed?.sword ?? 0) === 1; }), 'C should use the first of the two charges of the sword\'s skill');
+    await shot('charges-one-left');
+    await world((w) => { const p = w.players[0]; p.strain = 0; p.stunT = 0; });
+    await key('c', 500);
+    check(await world((w) => (w.players[0].skillUsed?.sword ?? 0) === 2), 'C again, while the first charge rests, should use the second');
+    await shot('charges-none-left');
+    await world((w) => { const p = w.players[0]; p.strain = 0; p.stunT = 0; });
+    await key('c', 400);
+    check(await world((w) => (w.players[0].skillUsed?.sword ?? 0) === 2), 'With both charges resting, C should do nothing');
+    await key('Tab'); await shot('pause-charges'); await key('Tab', 300);
     // out through the pause screen: the title, and the journey as it was left
     await world((w) => { const p = w.players[0]; p.stunT = 0; p.stunKind = null; p.strain = 0; });
     await key('Tab'); await shot('test-room-pause');

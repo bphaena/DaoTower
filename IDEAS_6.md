@@ -84,6 +84,8 @@ Rules:
 - **Monster level and a skill tree.** A true monster levels down a tree, with sub classes that change its elements or add a third. The end of the tree opens tier 2. (N34)
 - **Ancient chaotic magic.** "Take potions, level up, become a god, chant rituals, have rituals chanted in your name, go too deep, become a monster, beat that monster in your innerworld as your true form, return to your self, be sick asf". (N27)
 - **Weapon paths.** Sword Intent folded into swords ("each slash charges it up and then you can release it"). Each path has its own skills, from that "to being able to hypnotize NPCs (and some monsters) to being able to fly (flying swords!)". Far off: "a high level sword might not even swing" for a novice. (N30, N33)
+- **Charging a repeat skill for double (2026-12-22; for later, not to be built unasked).** A skill you have twice has a second charge (built). The other half of the thought: "maybe it lets you charge up and deal 2x the skills usual damage". (N100)
+- **A repeat art (2026-12-22; for later).** The second charge "can also stack with arts if there are arts you get on equipment that you already had as a skill or ability". Today an art comes only from what you wear, so there is nothing for it to stack with yet. (N100)
 - **Boots as the kick's weapon (2026-12-21; an idea, not placed).** "Maybe kicks can use boots like weapons sort of in a way?" (Dash and kick cost strain and can be levelled: that part is in step 1.) (N71)
 - **Alt fires and the dash.** A lunging slash for swords; swords lengthen the dash; hold the dash to charge it. May arrive a little at a time. (N27)
 - **Flash step.** Replaces the dash: teleport to the mouse, paid from a bar. It pairs with awareness. A wider view by default at higher levels. (N42)

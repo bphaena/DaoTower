@@ -32,7 +32,14 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
   if (cmd.swapSet && !p.dead && !p.menu && p.stunT <= 0) swapSet(w, p);
   cmd = applyBinds(p, cmd);
   p.invuln -= dt; p.hurtT -= dt; p.fireCd -= dt; p.kickCd -= dt; p.swingT -= dt; p.riposteT -= dt; p.rootT -= dt; p.swingBuf -= dt; p.flurryT -= dt;
-  for (const id in p.skillRest) { p.skillRest[id] -= dt; if (p.skillRest[id] <= 0) delete p.skillRest[id]; }
+  // a weapon skill's rest brings back one charge at a time (a skill you have twice over has two: src/sim/abilities.ts)
+  for (const id in p.skillRest) {
+    p.skillRest[id] -= dt;
+    if (p.skillRest[id] > 0) continue;
+    const still = Math.max(0, (p.skillUsed?.[id] ?? 1) - 1), again = still > 0 ? restOf(p, `skill:${id}`) : 0;
+    if (again > 0) { p.skillUsed![id] = still; p.skillRest[id] = again; }
+    else { delete p.skillRest[id]; if (p.skillUsed) delete p.skillUsed[id]; }
+  }
   stepBuffs(p, dt);
   stepForm(w, p, dt);
   p.artCd -= dt; p.parryCd -= dt; p.parryFlash -= dt; p.slowT -= dt; p.weakT -= dt; p.switchT -= dt; p.tickT -= dt;

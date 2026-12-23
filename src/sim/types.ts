@@ -91,7 +91,7 @@ export interface PlayerLook { hair: number; hairColor: number; band: number; ski
 /** One piece of furniture in your house. */
 export interface Furniture { id: string; tx: number; ty: number; solid: boolean }
 
-export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft';
+export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way';
 /** what lies in the furnace: the weapon in your hands, or the robe or boots you wear */
 export type FurnaceItem = 'weapon' | 'robe' | 'boots';
 export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number; item?: FurnaceItem };
@@ -138,6 +138,7 @@ export interface Player {
   lessons: number; // free Blacksmithing lessons owed by a smith: one for every floor cleared since you were taught (owner, archive N95)
   spares: Gear[]; // spare weapons, carried in the pack and not fought with (src/sim/spares.ts)
   holdE: { id: number; t: number } | null; // E is down on a weapon on the ground while both hands are full: let go to pack it, keep holding to swap (not saved)
+  skillUsed?: Record<string, number>; // how many charges of each weapon skill are spent and resting (never saved; none: one, while it rests). A skill you have twice over has two charges: src/sim/abilities.ts
   skillRest: Record<string, number>; flurryT: number; // each weapon skill's rest, by the skill's id (never saved); daggers cutting for free
   binds: { set: number; sets: BindSet[] }; // your bind slots: which set is up, and what each set holds (src/sim/binds.ts)
   practice: Record<string, number>; // practice with each row of the table of skills that has a rest time, for this life (src/sim/practice.ts)
@@ -392,6 +393,7 @@ export interface AreaState {
 
 export interface Floor {
   def: FloorDef;
+  dealt?: number[]; // the ids of the vault and the puzzle rooms that were emptied before you left this floor and came back (Run.reach.taken)
   again?: boolean; // you have cleared this floor before in this climb and walked back down: its chests are already empty
   w: number; h: number;
   tiles: Uint8Array;
@@ -456,7 +458,8 @@ export interface Run {
   champions: number; chests: number;
   areas: number; // key areas cleared in this life (V3)
   gathered: number; // things gathered in this life (V3 stage 2)
-  reach: { segment: number; floor: number } | null; // the highest floor reached in the land being climbed (null in town): floors below it have been cleared before
+  /** the highest floor reached in the land being climbed (kept in the overworld, so you can leave part way and come back; null once a land is finished): floors below it have been cleared before. taken: what you took from that floor before leaving it, down or out (the spots of the chests you opened, the vault and the puzzle rooms you emptied), so that coming back does not fill them again */
+  reach: { segment: number; floor: number; taken?: { chests: string[]; rooms: number[] } } | null;
   difficulty: DifficultyId;
   segmentsCleared: number;
   year: number;
@@ -540,6 +543,7 @@ export type Action =
   | { type: 'enterTower'; segment?: number } // segment: only in a world you have already ascended from, where any land can be climbed again
   | { type: 'ascend' }
   | { type: 'returnTown' }
+  | { type: 'leave'; to: 'down' | 'town' } // at the pad you arrive on: back down a floor, or out of the tower to the overworld (the way back up is the tower gate)
   | { type: 'rebirth'; difficulty: DifficultyId; echo: number } // a new incarnation. echo = which vault item to bring (-1 = none)
   | { type: 'revisit' } // from the Heavenly Realm, back to the world you left
   | { type: 'toHeaven' } // and back again

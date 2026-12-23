@@ -103,8 +103,8 @@ export function placeTrial(w: World): void {
     }
   }
   // a puzzle with no pieces could never be solved: the room simply stands open (the tests check this never happens)
-  if ((kind === 'stone' ? t.stone < 0 : !t.pieces.length) || f.again) {
-    // (and on a floor you have walked back down to, it was dealt with the first time)
+  if ((kind === 'stone' ? t.stone < 0 : !t.pieces.length) || f.again || f.dealt?.includes(a.id)) {
+    // (and on a floor you have walked back down to, or left and come back to after solving it, it was dealt with the first time)
     t.solved = true; a.wave = 1; a.state = 'cleared'; a.doorOpen = true;
     for (const i of a.door) f.tiles[i] = T_FLOOR;
     for (const id of t.pieces) { const q = propOf(f, id); if (q) q.open = true; }

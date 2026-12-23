@@ -64,14 +64,18 @@ export const MACHINES = {
     wearPerReel: 5, // a pull of all three reels: 15 of a weapon's 100
     placeChance: 2 / 3, fedPerPart: 0.15, fedMost: 0.9, // (one fed weapon of three parts: 45%)
     firstFree: true,
-    heatPerReel: 0.05, heatFull: 1, heatHarder: 0.25, // a grey weapon: 7 pulls of all three reels fill it; a gold one: 14
+    // (owner, 2026-12-22, archive N100: the machine "stop[s] giving a reason to spin after 2-3 spins maybe 5 at most per
+    // piece". By then the numbers are near their best, and what is left to win is a tier, which only the fire gives:
+    // so the bar fills sooner (was 0.05: 7 pulls), a warm machine wakes more often (was 0.15), and a reel lands a tier
+    // better by itself 1 time in 33 (was 1 in 100). Fable's first guesses.)
+    heatPerReel: 0.08, heatFull: 1, heatHarder: 0.25, // a grey weapon: 5 pulls of all three reels fill it; a gold one: 9
     feedHeatMaterial: 0.05, feedHeat: 0.2, feedHeatPerTier: 0.15, // grey 0.2, red 0.65, gold 0.8
     feature: 'True Fire',
-    featureCold: 0.02, featureWarm: 0.15, featureFull: 0.6,
+    featureCold: 0.02, featureWarm: 0.25, featureFull: 0.6,
     featureAll: 0.25,
     featureTiers: [10, 22, 26, 20, 13, 5, 2, 0.6], // a grey part rises 9 times in 10; a gold part about 1 in 13 ("anything above being rare")
     leanMult: 4,
-    riseOnPull: 0.01,
+    riseOnPull: 0.03,
     drop: 0.25, dropAboveGold: 0.5,
   },
 } satisfies Record<string, MachineDef>;

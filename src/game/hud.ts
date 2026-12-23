@@ -15,10 +15,11 @@ import { realmName, unarmedMult, xpToNext } from '../sim/core';
 import { effectiveStats, gearName, wornStats } from '../sim/gear';
 import { T_PATH } from '../sim/map';
 import { shade } from '../assets/draw';
-import { affinityLevel, profAlong, profLevel, keyOf, restOf, skillsOf, heldFor, allSegmentsCleared, areaAt, areaHint, deathRule, hideoutOf, interactTarget, questAreas, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
+import { affinityLevel, chargesLeft, skillCharges, profAlong, profLevel, keyOf, restOf, skillsOf, heldFor, allSegmentsCleared, areaAt, areaHint, deathRule, hideoutOf, interactTarget, questAreas, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
 import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Bind, type Player } from '../sim/types';
 import { css } from './ui';
 import { drawFurnaceMenu } from './menus/furnaceMenu';
+import { drawWayMenu } from './menus/wayMenu';
 import { inFurnace as inFurnaceOf } from '../sim/interact';
 import { drawAltarMenu, drawAscendMenu, drawRebirthMenu, drawSteleMenu } from './menus/heavenMenus';
 import { H, rarCol, W, type Img, type MenuHost } from './menus/host';
@@ -79,6 +80,7 @@ function drawMenu(m: HudHost, time: number, dt: number) {
     case 'storage': drawStorageMenu(m); break;
     case 'tower': drawTowerMenu(m); break;
     case 'ascend': drawAscendMenu(m); break;
+    case 'way': drawWayMenu(m); break;
     case 'stele': drawSteleMenu(m); break;
     case 'rebirth': drawRebirthMenu(m); break;
     case 'decorate': drawDecorateMenu(m); break;
@@ -236,8 +238,10 @@ export function drawHud(m: HudHost, time: number, dt: number) {
     let sx = 450;
     have.slice(0, 3).forEach((s, i) => {
       const d = SKILLS[s.id], rest = p.skillRest[s.id] ?? 0, name = (have.length > 1 ? d.short ?? d.name : d.name);
-      const text = `[${skillKeyOf(p, i)}] ${name}  ${rest > 0 ? (rest < 1 ? rest.toFixed(1) : Math.ceil(rest)) + 's' : 'READY'}`;
-      u.text(sx, H - 72, text, 12, rest > 0 ? '#7a6a90' : '#ffffff');
+      // (a skill you have twice over has charges: "1/2" is one ready of two; it is READY while any is)
+      const of = skillCharges(p, p.weapon, s.id), left = chargesLeft(p, p.weapon, s.id);
+      const text = `[${skillKeyOf(p, i)}] ${name}${of > 1 ? ` ${left}/${of}` : ''}  ${left > 0 ? 'READY' : (rest < 1 ? rest.toFixed(1) : Math.ceil(rest)) + 's'}`;
+      u.text(sx, H - 72, text, 12, left > 0 ? '#ffffff' : '#7a6a90');
       sx += text.length * 7.3 + 18;
     });
     // (none yet: what the weapon gives that you do not know it well enough for, and when your own practice opens the kind's skill)

@@ -18,9 +18,9 @@
 // partskills.ts says what a weapon carries. This file says what THIS PLAYER can do with it, and is what the keys,
 // the HUD and the cards read. Nothing here is saved.
 
-import { ABILITY_NEEDS, MASTERY, SKILLS, type SkillDef } from '../data/mastery';
+import { ABILITY_NEEDS, MASTERY, REPEAT, SKILLS, type SkillDef } from '../data/mastery';
 import { affinityLevel, profLevel } from './mastery';
-import { weaponSkills, type WeaponSkill } from './partskills';
+import { skillFits, weaponSkills, type WeaponSkill } from './partskills';
 import type { Gear, Player } from './types';
 
 /** How good an ability is on this kind of weapon: 1, 2, 3... */
@@ -34,6 +34,26 @@ export function abilityReady(p: Player, g: Gear, id: string): boolean {
 }
 /** The skill your own practice with this kind of weapon has opened, if any (until skill trees are built: the kind's own, at MASTERY.skillAt). */
 export const treeSkill = (p: Player, baseId: string): string | null => (SKILLS[baseId] && profLevel(p, baseId) >= MASTERY.skillAt ? baseId : null);
+
+/**
+ * How many times over this player has this skill with this weapon in their hands (owner, archive N100): once for each
+ * part of the weapon that carries it, if they know the weapon well enough to use it, and once more if their own
+ * practice has opened it.
+ */
+export function skillCopies(p: Player, g: Gear | null | undefined, id: string): number {
+  if (!g || !SKILLS[id]) return 0;
+  const onParts = skillFits(id, g.baseId) && abilityReady(p, g, id) ? (g.parts ?? []).filter((q) => q.skill?.id === id).length : 0;
+  return onParts + (treeSkill(p, g.baseId) === id ? 1 : 0);
+}
+/** Its charges: how many times it can be used before it must rest. One, and one more for each copy past the first. */
+export const skillCharges = (p: Player, g: Gear | null | undefined, id: string): number => Math.max(1, Math.min(REPEAT.most, skillCopies(p, g, id)));
+/** What having it more than once does to every use: a little more power, a little more strain. */
+export const repeatPower = (p: Player, g: Gear | null | undefined, id: string): number => 1 + REPEAT.power * (skillCharges(p, g, id) - 1);
+export const repeatStrain = (p: Player, g: Gear | null | undefined, id: string): number => 1 + REPEAT.strain * (skillCharges(p, g, id) - 1);
+/** How many of its charges are spent and resting now. (A skill that is not resting has spent none.) */
+export const chargesUsed = (p: Player, id: string): number => ((p.skillRest[id] ?? 0) > 0 ? Math.max(1, p.skillUsed?.[id] ?? 1) : 0);
+/** ...and how many are ready. */
+export const chargesLeft = (p: Player, g: Gear | null | undefined, id: string): number => Math.max(0, skillCharges(p, g, id) - chargesUsed(p, id));
 
 export interface UsableSkill extends WeaponSkill { tree?: boolean } // tree: it is yours by practice, not the weapon's
 

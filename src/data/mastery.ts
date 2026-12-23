@@ -12,6 +12,17 @@
 //
 // Both grow from hits that land and from kills made with the weapon. Every number here is a first guess.
 
+// A SKILL YOU HAVE TWICE (owner, 2026-12-22, archive N100: "a weapon having a the skill on its self that you already
+// unlocked should give you another charge of that skill and a slight bump to each casts power and strain"). Each
+// copy past the first is one more charge (a use before the skill must rest), and makes every use a little stronger
+// and a little dearer in strain. A copy is: a part of the weapon in your hands that carries it, or your own practice
+// having opened it. The numbers are Fable's first guesses.
+export const REPEAT = {
+  most: 3, // charges of one skill at most
+  power: 0.1, // each copy past the first: this much more power to every use
+  strain: 0.1, // ...and this much more strain
+};
+
 export const MASTERY = {
   xpHit: 1, xpKill: 3, // what a landed hit and a kill are worth, to both
   // proficiency: the total needed to BE each level (level 1 is where you start)

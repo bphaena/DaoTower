@@ -242,6 +242,7 @@ export class GameScene extends Phaser.Scene {
         if (!this.world.run.ascended) return n <= 1 ? { type: 'enterTower' } : null;
         return n === 0 ? { type: 'toHeaven' } : n <= this.world.run.order.length ? { type: 'enterTower', segment: n - 1 } : null;
       case 'ascend': return n === 1 ? { type: 'ascend' } : n === 2 ? { type: 'returnTown' } : null;
+      case 'way': return n === 1 ? { type: 'leave', to: 'down' } : n === 2 ? { type: 'leave', to: 'town' } : null;
       case 'rebirth':
         if (n >= 1 && n <= 3) return { type: 'rebirth', difficulty: (['normal', 'hard', 'hardcore'] as const)[n - 1], echo: this.echoPick };
         if (n === 4) return { type: 'revisit' };
@@ -1018,7 +1019,7 @@ export class GameScene extends Phaser.Scene {
         case 'rune': v.spr.setTexture(p.open ? 'prop_rune_on' : 'prop_rune_off'); break;
         case 'plate': v.spr.setAlpha(0.75 + Math.sin(time / 200) * 0.25); break;
         case 'stone': v.spr.setPosition(p.x, p.y + TILE / 2).setDepth(p.y + TILE / 2 - 2); break;
-        case 'arrival': if (canGoDown(w) && p.open) this.wui.text(p.x, p.y + 26, '▼ THE WAY BACK DOWN ▼', 12, '#c8b8e0', 0.5, 0, pulse); break;
+        case 'arrival': if (w.loc.kind === 'tower' && p.open) this.wui.text(p.x, p.y + 26, '▼ THE WAY BACK ▼', 12, '#c8b8e0', 0.5, 0, pulse); break;
         case 'workbench': this.wui.text(p.x, p.y - 70, 'WORKBENCH', 14, '#e8c890', 0.5, 1); break;
         case 'towerSmith': this.wui.text(p.x, p.y - 100, keeperName(w, 'smith').toUpperCase(), 12, '#c8c8d8', 0.5, 1); break;
         case 'towerShop': this.wui.text(p.x, p.y - 100, keeperName(w, 'merchant').toUpperCase(), 12, '#ffd23e', 0.5, 1); break;

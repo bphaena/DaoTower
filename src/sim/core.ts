@@ -8,7 +8,7 @@ import { bloodDamage, bloodHealing, bloodTaken, inForm } from './blood';
 import { abilityMult, skillMult } from './sums';
 import { elementEffects, elementHit, elementTaken, weaponElements, type ElemStats } from './elements';
 import { dropBlood, formHit } from './forms';
-import { CULTIVATION, DEATH, DEBUFFS, DROPS, GEM_DENOMS, KILL_REWARD, MOVE, PARRY, PLAYER, TILE, TOWN, TUNING, UNARMED } from '../data/balance';
+import { CULTIVATION, DEATH, DEBUFFS, DROPS, GEM_DENOMS, KILL_REWARD, MOVE, PARRY, PLAYER, TILE, TOWN, TUNING, UNARMED, EARLY, earlyMult } from '../data/balance';
 import { CHAMPION, ENEMIES, LEVEL_SCALING } from '../data/enemies';
 import { SEGMENTS, THEMES } from '../data/floors';
 import { effectiveStats, isArmor, itemValue, levelLuck, rarityCap, refreshMaxHp, rollArmor, rollGear, rollItem, wornStats } from './gear';
@@ -294,7 +294,7 @@ export function damagePlayer(w: World, p: Player, amount: number, hazard = false
 }
 
 export function enemyDamageMult(e: Enemy): number {
-  return (1 + (e.level - 1) * LEVEL_SCALING.damagePerLevel) * TUNING.enemyDamage * (e.champion ? CHAMPION.damage : 1) * e.mods.damage * (ENEMIES[e.type].boss ? TUNING.bossDamage : 1);
+  return (1 + (e.level - 1) * LEVEL_SCALING.damagePerLevel) * earlyMult(e.level, EARLY.damage) * TUNING.enemyDamage * (e.champion ? CHAMPION.damage : 1) * e.mods.damage * (ENEMIES[e.type].boss ? TUNING.bossDamage : 1);
 }
 
 /**

@@ -80,7 +80,7 @@ function dress(w: World, p: Player, sc: ScenarioDef): void {
   p.belt = p.belt.map(() => null);
   for (const [id, n] of Object.entries(sc.pack ?? {})) addToPack(p, id, n, sc.purity?.[id] ?? 1);
   p.heat = {}; p.leans = {}; p.fed = {};
-  p.skillRest = {}; p.artCd = 0; p.kickCd = 0; p.dashCd = 0; p.dashN = 1; p.fireCd = 0; p.switchT = 0;
+  p.skillRest = {}; p.skillUsed = {}; p.artCd = 0; p.kickCd = 0; p.dashCd = 0; p.dashN = 1; p.fireCd = 0; p.switchT = 0;
   p.dead = false;
   refreshMaxHp(p);
   p.hp = p.maxHp;

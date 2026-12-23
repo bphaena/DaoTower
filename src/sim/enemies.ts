@@ -2,7 +2,7 @@
 // src/data/enemies.ts picks one of them and brings its own numbers, shots, colour and lines.
 
 import { clearElements, elementSpeed, weaponElements } from './elements';
-import { PARRY, POPULATION, TUNING, SWORD_CUT } from '../data/balance';
+import { EARLY, earlyMult, PARRY, POPULATION, TUNING, SWORD_CUT } from '../data/balance';
 import { AWAKENED, FORM_POWER } from '../data/blood';
 import { CHAMPION, ENEMIES, LEVEL_SCALING, type EnemyDef } from '../data/enemies';
 import { THEMES, type LandTwist } from '../data/floors';
@@ -16,7 +16,7 @@ export function spawnEnemy(w: World, type: string, x: number, y: number, level: 
   const def = ENEMIES[type];
   const rng = rngOf(w);
   const again = !!w.floor.again; // a floor walked back down to: everything on it is stronger
-  const hp = Math.round(def.hp * (1 + (level - 1) * LEVEL_SCALING.hpPerLevel) * TUNING.enemyHp * (def.boss ? TUNING.bossHp : 1) * (again ? AWAKENED.hp : 1) * w.cheats.enemyHp);
+  const hp = Math.round(def.hp * (1 + (level - 1) * LEVEL_SCALING.hpPerLevel) * earlyMult(level, EARLY.hp) * TUNING.enemyHp * (def.boss ? TUNING.bossHp : 1) * (again ? AWAKENED.hp : 1) * w.cheats.enemyHp);
   const e: Enemy = {
     id: newId(w), type, level, x, y, hp, maxHp: hp,
     state: 'idle', stateT: 0,

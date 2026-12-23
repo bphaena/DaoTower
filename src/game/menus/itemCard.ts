@@ -4,7 +4,7 @@ import { ARMOR_BASES, ARTS, ROBE_STATS } from '../../data/armor';
 import { UNARMED } from '../../data/balance';
 import { WEAPON_BASES } from '../../data/weapons';
 import { MASTERY, SKILLS } from '../../data/mastery';
-import { heldFor, heldRows } from '../../sim/abilities';
+import { heldFor, heldRows, skillCharges } from '../../sim/abilities';
 import { unarmedMult } from '../../sim/core';
 import { affinityLevel } from '../../sim/mastery';
 import { armorParts, armorName, armorStats, effectiveStats, gearName, gearTraitSlots, gearTraits, isArmor, partsOf, traitLabel, traitName, traitText } from '../../sim/gear';
@@ -106,7 +106,9 @@ export function gearCard(m: MenuHost, x: number, y: number, wd: number, g: Gear,
     const d = SKILLS[s.id], name = d.name.length > 16 ? d.short ?? d.name : d.name;
     tints[rows.length] = s.state === 'whole' || s.state === 'tree' ? '#ffd23e' : s.state === 'locked' ? '#ff9a6a' : '#8a7aa0';
     if (s.state === 'later') { rows.push([i ? '' : held.length > 1 ? 'Skills' : 'Skill', `${d.short ?? name}: at prof ${s.prof}`]); return; }
-    rows.push([i ? '' : held.length > 1 ? 'Skills' : 'Skill', s.state === 'whole' ? name : s.state === 'tree' ? `${name}  (yours)` : `${d.short ?? name}: bond ${s.bond}, prof ${s.prof}`]);
+    // (one you have twice over, yours and on the weapon, or on two of its parts, has that many charges)
+    const n = skillCharges(m.me, g, s.id), times = n > 1 ? `  x${n}` : '';
+    rows.push([i ? '' : held.length > 1 ? 'Skills' : 'Skill', s.state === 'whole' ? `${name}${times}` : s.state === 'tree' ? `${n > 1 ? d.short ?? name : name}  (yours)${times}` : `${d.short ?? name}: bond ${s.bond}, prof ${s.prof}`]);
   });
   if (more) { tints[rows.length] = '#8a7aa0'; rows.push(['', `+${more} more, not ready yet`]); }
   if (!held.length) { tints[rows.length] = '#8a7aa0'; rows.push(['Skill', 'none']); }

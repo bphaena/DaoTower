@@ -6,7 +6,7 @@ import { TOWN } from '../../data/balance';
 import { THEMES } from '../../data/floors';
 import { GEAR_TUNING } from '../../data/weapons';
 import { armorStats, effectiveStats, gearTraitSlots, gearTraits, isArmor, itemName } from '../../sim/gear';
-import { healCost, keeperName, repairPrice, segmentAt } from '../../sim/sim';
+import { gateFloor, healCost, keeperName, repairPrice, segmentAt } from '../../sim/sim';
 import { type Item } from '../../sim/types';
 import { css } from '../ui';
 import { W, rarCol, type MenuHost } from './host';
@@ -39,13 +39,15 @@ export function drawShopMenu(m: MenuHost) {
     let about: string;
     if (isArmor(g)) {
       const st = armorStats(g);
-      about = `${Math.round(st.armor)} armour` + (st.stat ? `  ·  ${ROBE_STATS[st.stat.id].desc(st.stat.value)}` : st.speed ? `  ·  +${Math.round(st.speed * 100)}% speed` : '') + (g.art ? `  ·  ${ARTS[g.art].name}` : '');
+      about = `${Math.round(st.armor)} armour` + (st.stat ? ` · ${ROBE_STATS[st.stat.id].desc(st.stat.value)}` : st.speed ? ` · +${Math.round(st.speed * 100)}% speed` : '') + (g.art ? ` · ${ARTS[g.art].name}` : '');
     } else {
       const st = effectiveStats(g);
       about = `${st.melee ? 'melee ' : 'ranged'}  ${st.damage.toFixed(0)} dmg${st.pellets > 1 ? ' x' + st.pellets : ''}  ·  ${gearTraits(g).length}/${gearTraitSlots(g)} traits`;
     }
-    u.text(X + 346, y + 21, about, 12, '#c8b8e0', 0, 0.5);
-    u.text(X + PW - 30, y + 21, `${entry.price} gems`, 15, p.gems >= entry.price ? '#ffd23e' : '#ff5a5a', 1, 0.5);
+    // (what it is keeps clear of its price, however much there is to say: a robe with a stat and an art ran under it. Found by the browser check, 2026-12-22)
+    const price = `${entry.price} gems`;
+    u.fit(X + 346, y + 21, about, 12, '#c8b8e0', PW - 388 - price.length * 9, 0, 0.5, 9);
+    u.text(X + PW - 30, y + 21, price, 15, p.gems >= entry.price ? '#ffd23e' : '#ff5a5a', 1, 0.5);
     if (u.mx >= X + 30 && u.mx <= X + PW - 30 && u.my >= y && u.my <= y + 42) hover = g;
   });
   const qy = Y + 92 + Math.max(1, rows) * 50;
@@ -85,7 +87,8 @@ export function drawTowerMenu(m: MenuHost) {
     const { X, Y } = menuPanel(m, 'THE TOWER', 0xc0b4ff, 640, 190 + n * 50, 'You have conquered this world. Its lands can be climbed again.');
     for (let i = 0; i < n; i++) {
       const seg = segmentAt(run, i);
-      if (u.button(X + 60, Y + 80 + i * 50, 520, 42, `[${i + 1}] ${seg.name}`, true, THEMES[seg.theme].color)) m.actions.push({ type: 'enterTower', segment: i });
+      const at = gateFloor(run, i); // (a land you walked out of part way: back to the floor you had reached)
+      if (u.button(X + 60, Y + 80 + i * 50, 520, 42, `[${i + 1}] ${seg.name}${at > 0 ? `  ·  back to floor ${at + 1}` : ''}`, true, THEMES[seg.theme].color)) m.actions.push({ type: 'enterTower', segment: i });
     }
     if (u.button(X + 60, Y + 88 + n * 50, 520, 42, '[F] Return to the Heavenly Realm', true, 0xffe89a)) m.actions.push({ type: 'toHeaven' });
     u.text(640, Y + 148 + n * 50, 'Dying here only wears your gear. Nothing more is written on the stele.', 12, '#c8b8e0', 0.5, 0.5);
@@ -104,6 +107,7 @@ export function drawTowerMenu(m: MenuHost) {
   }
   u.text(640, Y + 136, seg.name.toUpperCase(), 28, css(col), 0.5, 0.5);
   u.text(640, Y + 168, seg.blurb, 14, '#ffffff', 0.5, 0.5);
-  if (u.button(X + 120, Y + 196, 520, 50, '[1] ENTER THE TOWER', true, col)) m.actions.push({ type: 'enterTower' });
-  u.text(640, Y + 272, 'There is no way back until its ruler has fallen.\nHeal, repair and stock up on qi first.', 13, '#ff8a8a', 0.5, 0.5);
+  const at = gateFloor(run, run.segmentsCleared);
+  if (u.button(X + 120, Y + 196, 520, 50, at > 0 ? `[1] RETURN TO FLOOR ${at + 1}: ${seg.floors[at].title}` : '[1] ENTER THE TOWER', true, col)) m.actions.push({ type: 'enterTower' });
+  u.text(640, Y + 272, 'You can walk back out from the pad you arrive on, on any floor,\nand come back to the floor you reached. No time passes out here.', 13, '#c8b8e0', 0.5, 0.5);
 }

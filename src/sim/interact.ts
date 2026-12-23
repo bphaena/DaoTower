@@ -22,7 +22,7 @@ import { THINGS } from '../data/recipes';
 import { armorName, effectiveStats, equip, gearName, giveGear, isArmor, levelLuck, rarityCap, refreshMaxHp, rollItem, wear } from './gear';
 import { center, portalOf, tileAt, tileAtWorld, tileHeight } from './map';
 import { T_FLOOR, T_SOLID, type Action, type Gear, type Item, type Pickup, type Player, type Prop, type World } from './types';
-import { allSegmentsCleared, ascend, canGoDown, cleanLook, goDown, enterHouse, enterTower, enterTown, imprint, leaveHouse, rebirth, revisit, segmentAt, toHeaven } from './world';
+import { allSegmentsCleared, ascend, canGoDown, cleanLook, gateFloor, goDown, enterHouse, enterTower, enterTown, imprint, landDone, leaveHouse, leaveTower, rebirth, revisit, segmentAt, toHeaven } from './world';
 import { canSpin, ensureParts, feedMaterial, feedSpare, offerFor, rollSpin, settleSpin, spinCost, takeSpin } from './machine';
 import { addSpare, sparesFull } from './spares';
 import { extractPart, fitPart, floorPurity, forgePart, scrapPart, visitSmith } from './smithing';
@@ -76,13 +76,15 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
       const left = floorLeft(w.floor);
       if (left) note = `Still on this floor: ${left}`;
     } else if (q.kind === 'towerGate') {
-      label = done ? 'step up to the TOWER' : allSegmentsCleared(w) ? 'the tower is conquered: ASCEND' : `enter the TOWER: ${segmentAt(w.run, w.run.segmentsCleared).name}`;
+      const back = gateFloor(w.run, w.run.segmentsCleared);
+      label = done ? 'step up to the TOWER' : allSegmentsCleared(w) ? 'the tower is conquered: ASCEND' : `${back > 0 ? 'return to' : 'enter'} the TOWER: ${segmentAt(w.run, w.run.segmentsCleared).name}`;
     } else if (q.kind === 'chest') {
       label = q.open ? undefined : q.locked ? `sealed chest: ${chestHint(w, q)}` : 'open the CHEST';
     } else if (q.kind === 'shrine') {
       label = undefined;
     } else if (q.kind === 'arrival') {
-      label = q.open && canGoDown(w) && w.loc.kind === 'tower' ? `go back DOWN to ${segmentAt(w.run, w.loc.segment).floors[w.loc.floor - 1].title}` : undefined;
+      // the way back: down a floor, or out of the tower (from a land's first floor: only out)
+      label = q.open && w.loc.kind === 'tower' ? (canGoDown(w) ? `the way back: DOWN to ${segmentAt(w.run, w.loc.segment).floors[w.loc.floor - 1].title}, or out to the OVERWORLD` : 'the way back: out to the OVERWORLD') : undefined;
     } else if (q.kind === 'workbench') {
       const n = craftable(p).length;
       label = 'use the WORKBENCH';
@@ -145,7 +147,7 @@ export function interact(w: World, p: Player): void {
     case 'furnace': case 'healer': case 'shop': case 'smith': case 'storage': case 'stele': case 'altar': case 'mirror': case 'furniture':
       openMenu(w, p, prop.kind, prop); if (prop.kind === 'smith') visitSmith(w, p); break; // (the blacksmith teaches, and gives the lessons he owes, as you walk up)
     case 'workbench': openMenu(w, p, 'craft', prop); break;
-    case 'arrival': goDown(w); break;
+    case 'arrival': if (prop.open && w.loc.kind === 'tower') openMenu(w, p, 'way', prop); break; // (down a floor, or out to the overworld: the action 'leave')
     case 'node': gatherNode(w, p, prop); break;
     case 'brazier': case 'chime': case 'stone': useTrialProp(w, p, prop); break;
     case 'towerSmith': openMenu(w, p, 'smith', prop); visitSmith(w, p); break;
@@ -159,7 +161,7 @@ export function interact(w: World, p: Player): void {
       if (w.loc.kind !== 'tower') break;
       if (!w.floor.def.final) enterTower(w, w.loc.segment, w.loc.floor + 1);
       else if (allSegmentsCleared(w) && !w.run.ascended) openMenu(w, p, 'ascend', prop); // the last ruler has fallen: ascend now, or go home first
-      else enterTown(w);
+      else { landDone(w); enterTown(w); } // (a land's ruler has fallen: the next climb of any land starts at its first floor)
       break;
   }
 }
@@ -417,9 +419,16 @@ export function doAction(w: World, p: Player, a: Action): void {
       const seg = run.ascended ? a.segment ?? 0 : run.segmentsCleared;
       if (seg < 0 || seg >= run.order.length) return;
       p.menu = null;
-      enterTower(w, seg, 0);
+      enterTower(w, seg, gateFloor(run, seg)); // (a land you walked out of part way: back to the floor you had reached)
       return;
     }
+    case 'leave':
+      // the pad you arrived on: back down a floor, or out of the tower to the overworld
+      if (menu !== 'way' || w.loc.kind !== 'tower' || !prop.open) return;
+      if (a.to === 'down' && !canGoDown(w)) return deny();
+      p.menu = null;
+      if (a.to === 'down') goDown(w); else leaveTower(w);
+      return;
     case 'ascend':
       if (menu !== 'ascend' || !allSegmentsCleared(w) || run.ascended) return;
       p.menu = null;
@@ -428,6 +437,7 @@ export function doAction(w: World, p: Player, a: Action): void {
     case 'returnTown':
       if (menu !== 'ascend' || w.loc.kind !== 'tower') return;
       p.menu = null;
+      landDone(w);
       enterTown(w);
       return;
     case 'toHeaven':

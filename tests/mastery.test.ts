@@ -25,7 +25,9 @@ import { DASH, PARRY, UNARMED } from '../src/data/balance';
 import { ARTS } from '../src/data/armor';
 import type { Gear, PartSkill, Player } from '../src/sim/types';
 import { ABILITY_NEEDS } from '../src/data/mastery';
-import { abilityGrade, abilityNeeds, abilityReady, heldFor, heldRows, skillsOf, treeSkill } from '../src/sim/abilities';
+import { abilityGrade, abilityNeeds, abilityReady, chargesLeft, heldFor, heldRows, repeatPower, repeatStrain, skillCharges, skillCopies, skillsOf, treeSkill } from '../src/sim/abilities';
+import { REPEAT } from '../src/data/mastery';
+import { strainCost } from '../src/sim/strain';
 import { madeOf, materialName, partAbility, partName, partTitle } from '../src/sim/partnames';
 import { MATERIALS } from '../src/data/materials';
 import { LAND_ELEMENTS } from '../src/data/elements';
@@ -578,5 +580,123 @@ describe('skills from your practice, abilities from the weapon (owner, 2026-12-2
     // a weapon found in a land is made of that land's material
     const found = rollGear(3, new Rng(5), 1, 7, 'undead');
     expect(madeOf(found)).toBe('Death');
+  });
+});
+
+describe('a skill you have twice has a second charge (owner, 2026-12-22, archive N100: "another charge of that skill and a slight bump to each casts power and strain")', () => {
+  const armed = (baseId: string, skills: (PartSkill | null)[]) => {
+    const w = createWorld(5, 'normal'), p = w.players[0];
+    w.enemies = []; w.cheats.calm = true;
+    const g = makeGear(9001, baseId, 0);
+    g.parts!.forEach((q, i) => { q.skill = skills[i] ?? null; });
+    p.weapon = g; p.fireCd = 0; w.events.length = 0;
+    const used = () => w.events.filter((q) => q.type === 'skill').length;
+    return { w, p, g, used };
+  };
+  const opened = (p: Player, baseId: string) => { p.prof[baseId] = 1e6; };
+
+  it('one copy is one charge, as it always was: from the weapon alone, or from your practice alone', () => {
+    const a = armed('sword', [{ id: 'sword' }, null, null]);
+    expect(skillCopies(a.p, a.g, 'sword')).toBe(1);
+    expect(skillCharges(a.p, a.g, 'sword')).toBe(1);
+    expect(repeatPower(a.p, a.g, 'sword')).toBe(1);
+    expect(repeatStrain(a.p, a.g, 'sword')).toBe(1);
+    run(a.w, { skill: 1 }); run(a.w, { skill: 1 }, 5);
+    expect(a.used()).toBe(1);
+    expect(a.p.skillRest.sword).toBeGreaterThan(SKILLS.sword.cooldown - 1);
+    const b = armed('sword', [null, null, null]);
+    opened(b.p, 'sword');
+    expect(skillCopies(b.p, b.g, 'sword')).toBe(1);
+    expect(skillCharges(b.p, b.g, 'sword')).toBe(1);
+    // a skill nobody has
+    expect(skillCopies(b.p, b.g, 'saber')).toBe(0);
+    expect(skillCharges(b.p, b.g, 'saber')).toBe(1);
+    expect(skillCopies(b.p, null, 'sword')).toBe(0);
+  });
+
+  it('yours by practice AND on the weapon: two charges, used one after the other, coming back one at a time', () => {
+    const { w, p, g, used } = armed('sword', [{ id: 'sword' }, null, null]);
+    opened(p, 'sword');
+    expect(skillsOf(p, g)).toEqual([{ id: 'sword' }]); // (still one skill, on one key)
+    expect(skillCopies(p, g, 'sword')).toBe(2);
+    expect(skillCharges(p, g, 'sword')).toBe(2);
+    expect(chargesLeft(p, g, 'sword')).toBe(2);
+    const rest = restOf(p, 'skill:sword');
+    run(w, { skill: 1 });
+    expect(used()).toBe(1);
+    expect(chargesLeft(p, g, 'sword')).toBe(1);
+    run(w, {}, 30); // (half a second later: the first charge is still resting)
+    expect(p.skillRest.sword).toBeGreaterThan(0);
+    run(w, { skill: 1 });
+    expect(used()).toBe(2);
+    expect(chargesLeft(p, g, 'sword')).toBe(0);
+    // the second use did not start the rest again: it is still the first charge's
+    expect(p.skillRest.sword).toBeLessThan(rest - 0.4);
+    run(w, { skill: 1 }, 5);
+    expect(used()).toBe(2);
+    // one comes back after one rest, the other after a second one
+    run(w, {}, Math.ceil(rest * 60));
+    expect(chargesLeft(p, g, 'sword')).toBe(1);
+    expect(p.skillRest.sword).toBeGreaterThan(rest - 1);
+    run(w, {}, Math.ceil(rest * 60) + 2);
+    expect(chargesLeft(p, g, 'sword')).toBe(2);
+    expect(p.skillRest.sword).toBeUndefined();
+    expect(p.skillUsed?.sword).toBeUndefined();
+  });
+
+  it('"a slight bump to each casts power and strain": each copy past the first makes every use a little stronger and a little dearer', () => {
+    const one = armed('sword', [{ id: 'sword' }, null, null]), two = armed('sword', [{ id: 'sword' }, null, null]);
+    opened(one.p, 'sword'); opened(two.p, 'sword');
+    one.g.parts![0].skill = null; // (yours by practice only)
+    expect(repeatPower(two.p, two.g, 'sword')).toBeCloseTo(1 + REPEAT.power, 6);
+    expect(strainCost(two.p, 'skill:sword', two.g)).toBeCloseTo(strainCost(one.p, 'skill:sword', one.g) * (1 + REPEAT.strain), 6);
+    // (only the skill: a basic attack with the weapon costs what it did)
+    expect(strainCost(two.p, 'basic:sword', two.g)).toBeCloseTo(strainCost(one.p, 'basic:sword', one.g), 6);
+    const hit = (a: typeof one) => {
+      const e = spawnEnemy(a.w, 'brute', a.p.x, a.p.y - 50, 1); e.hp = e.maxHp = 1e7; e.stunT = 99;
+      let best = 0;
+      for (let i = 0; i < 40 && best === 0; i++) { a.p.skillRest = {}; a.p.skillUsed = {}; e.hp = 1e7; run(a.w, { skill: 1 }); best = 1e7 - e.hp; }
+      return best;
+    };
+    const d1 = hit(one), d2 = hit(two);
+    expect(d1).toBeGreaterThan(0);
+    expect(d2 / d1).toBeGreaterThan(1.02);
+    expect(d2 / d1).toBeLessThan(2.6); // (a crit on one of them is the widest it can be apart)
+  });
+
+  it('the same ability on two parts counts twice, and with your practice three times: never more charges than REPEAT.most', () => {
+    const { p, g } = armed('saber', [{ id: 'saber' }, { id: 'saber' }, { id: 'saber' }]);
+    expect(weaponSkills(g)).toEqual([{ id: 'saber' }]);
+    expect(skillCopies(p, g, 'saber')).toBe(3);
+    opened(p, 'saber');
+    expect(skillCopies(p, g, 'saber')).toBe(4);
+    expect(skillCharges(p, g, 'saber')).toBe(REPEAT.most);
+    expect(repeatPower(p, g, 'saber')).toBeCloseTo(1 + REPEAT.power * (REPEAT.most - 1), 6);
+  });
+
+  it('an ability you do not know the weapon well enough for is no copy; and a spare charge does not outlive the weapon that gave it', () => {
+    // a borrowed skill on two parts of a sword you have just picked up: needs bond 2, proficiency 2
+    const { w, p, g, used } = armed('sword', [{ id: 'saber' }, { id: 'saber' }, { id: 'sword' }]);
+    expect(abilityReady(p, g, 'saber')).toBe(false);
+    expect(skillCopies(p, g, 'saber')).toBe(0);
+    opened(p, 'sword');
+    expect(skillCopies(p, g, 'sword')).toBe(2);
+    // use both charges, then the part that carried it is gone: one charge, and it is resting
+    const first = skillsOf(p, g).findIndex((s) => s.id === 'sword') + 1;
+    run(w, { skill: first }); run(w, {}, 20); run(w, { skill: first });
+    expect(used()).toBe(2);
+    g.parts![2].skill = null;
+    expect(skillCharges(p, g, 'sword')).toBe(1);
+    expect(chargesLeft(p, g, 'sword')).toBe(0);
+    // nothing of the charges is saved: a loaded player is rested
+    const back = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 1)!.players[0];
+    expect(back.skillRest).toEqual({});
+    expect(back.skillUsed ?? {}).toEqual({});
+  });
+
+  it('the test room has a scene for it: a sword with two charges and a saber with three', () => {
+    const w = createTestWorld(1, 'charges'), p = w.players[0];
+    expect(skillCharges(p, p.weapon, 'sword')).toBe(2);
+    expect(skillCharges(p, p.offhand, 'saber')).toBe(3);
   });
 });

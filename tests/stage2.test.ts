@@ -28,7 +28,8 @@ import { braziersLit, trialOf } from '../src/sim/sim';
 import { addToPack, canCraft, canGoDown, floorResource, packCount, packList, setBelt, takeFromPack } from '../src/sim/sim';
 import { areaHint, createWorld, enterTower, interactTarget, questAreas, segmentAt } from '../src/sim/sim';
 import { T_FLOOR, T_SOLID, type World } from '../src/sim/types';
-import { FLOOR_TEST_TIME, run, act, open, clearFloor, openArena, die } from './helpers';
+import { FLOOR_TEST_TIME, run, act, open, clearFloor, clearSegment, openArena, die } from './helpers';
+import { gateFloor } from '../src/sim/sim';
 
 describe('V3 stage 2: the menu toolkit (wrapped text and scrolling lists)', () => {
   it('text wraps at spaces, keeps its own line breaks, and cuts a word too long for a line', () => {
@@ -350,7 +351,7 @@ describe('V3 stage 2: the way back down', () => {
     expect(canGoDown(w)).toBe(false);
     const pad0 = w.floor.props.find((q) => q.kind === 'arrival')!;
     p.x = pad0.x; p.y = pad0.y - 20;
-    expect(interactTarget(w, p)?.prop?.kind).not.toBe('arrival'); // no way out of a land from its first floor
+    expect(interactTarget(w, p)?.prop?.kind).not.toBe('arrival'); // (not until you have stepped away from it)
     const chests0 = w.floor.props.filter((q) => q.kind === 'chest').length;
     expect(chests0).toBeGreaterThan(0);
     expect(w.floor.props.filter((q) => q.kind === 'chest').every((q) => !q.open)).toBe(true);
@@ -370,7 +371,12 @@ describe('V3 stage 2: the way back down', () => {
     expect(t.prop).toBe(pad);
     expect(t.label).toContain(segmentAt(w.run, 0).floors[0].title);
     addToPack(p, 'emberroot', 2);
+    // E opens the way back: down a floor, or out to the overworld
     run(w, { interact: true });
+    expect(w.loc).toEqual({ kind: 'tower', segment: 0, floor: 1 });
+    expect(p.menu?.kind).toBe('way');
+    act(w, { type: 'leave', to: 'down' });
+    expect(p.menu).toBe(null);
     expect(w.loc).toEqual({ kind: 'tower', segment: 0, floor: 0 });
     expect(w.run.reach).toEqual({ segment: 0, floor: 1 });
     expect(w.floor.again).toBe(true);
@@ -399,6 +405,118 @@ describe('V3 stage 2: the way back down', () => {
     enterTower(w, 0, 2); enterTower(w, 1, 0);
     expect(w.run.reach).toEqual({ segment: 1, floor: 0 });
     expect(w.floor.again).toBeFalsy();
+  });
+
+  it('"at the entry to any floor you can go to the floor below or the overworld": out of a land part way, no time passes, and the tower gate leads back to the floor you reached (owner, 2026-12-22, archive N100)', () => {
+    const w = createWorld(3, 'normal'), p = w.players[0];
+    const year = w.run.year;
+    const atPad = () => { const pad = w.floor.props.find((q) => q.kind === 'arrival')!; w.enemies = []; w.floor.areas = []; p.y -= 200; run(w, {}, 2); p.x = pad.x; p.y = pad.y - 20; return pad; };
+    // the first floor of a land: nothing lies below, but the way out is there
+    enterTower(w, 0, 0);
+    const pad0 = atPad();
+    expect(pad0.open).toBe(true);
+    expect(interactTarget(w, p)?.prop).toBe(pad0);
+    expect(interactTarget(w, p)?.label).toContain('OVERWORLD');
+    expect(interactTarget(w, p)?.label).not.toContain('DOWN');
+    run(w, { interact: true });
+    expect(p.menu?.kind).toBe('way');
+    act(w, { type: 'leave', to: 'down' }); // (refused: still here)
+    expect(w.loc).toEqual({ kind: 'tower', segment: 0, floor: 0 });
+    act(w, { type: 'leave', to: 'town' });
+    expect(w.loc.kind).toBe('town');
+    expect(w.run.year).toBe(year);
+    expect(w.run.segmentsCleared).toBe(0);
+    expect(gateFloor(w.run, 0)).toBe(0);
+    // two floors up, then out: how far you got is kept, in the overworld and through a save
+    enterTower(w, 0, 1); enterTower(w, 0, 2);
+    const pad = atPad();
+    expect(interactTarget(w, p)?.label).toContain('DOWN');
+    expect(interactTarget(w, p)?.label).toContain('OVERWORLD');
+    run(w, { interact: true });
+    act(w, { type: 'leave', to: 'town' });
+    expect(pad.open).toBe(true);
+    expect(w.loc.kind).toBe('town');
+    expect(w.run.reach).toEqual({ segment: 0, floor: 2 });
+    expect(w.run.year).toBe(year);
+    expect(p.hp).toBeGreaterThan(0);
+    const w2 = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 2)!;
+    expect(w2.loc.kind).toBe('town');
+    expect(w2.run.reach).toEqual({ segment: 0, floor: 2 });
+    // the gate says where it leads, and takes you there: the floor you reached, as a floor you arrive on (not one walked back down to)
+    expect(gateFloor(w.run, 0)).toBe(2);
+    expect(gateFloor(w.run, 1)).toBe(0);
+    const gate = open(w, 'towerGate');
+    expect(p.menu?.kind).toBe('tower');
+    p.menu = null; p.x = gate.x; p.y = gate.y + TILE;
+    expect(interactTarget(w, p)?.label).toContain('return to the TOWER');
+    open(w, 'towerGate');
+    act(w, { type: 'enterTower' });
+    expect(w.loc).toEqual({ kind: 'tower', segment: 0, floor: 2 });
+    expect(w.floor.again).toBeFalsy();
+    expect(w.run.reach).toEqual({ segment: 0, floor: 2 });
+    // the action is only for the pad's menu, and only inside the tower
+    p.menu = null;
+    act(w, { type: 'leave', to: 'town' });
+    expect(w.loc.kind).toBe('tower');
+  });
+
+  it('leaving a floor and coming back does not fill its chests again: what you opened stays open, out and back or down and back up', () => {
+    const w = createWorld(3, 'normal'), p = w.players[0];
+    enterTower(w, 0, 0); enterTower(w, 0, 1);
+    const chests = () => w.floor.props.filter((q) => q.kind === 'chest');
+    expect(chests().length).toBeGreaterThan(1);
+    // open one for real, then walk out by the pad
+    const c = chests()[0], spot = { x: c.x, y: c.y };
+    c.locked = false; w.enemies = []; w.floor.areas = [];
+    p.x = c.x; p.y = c.y + 30;
+    run(w, { interact: true });
+    expect(c.open).toBe(true);
+    const pad = w.floor.props.find((q) => q.kind === 'arrival')!;
+    p.x = pad.x; p.y = pad.y - 20; run(w, {}, 2);
+    expect(pad.open).toBe(true);
+    run(w, { interact: true });
+    act(w, { type: 'leave', to: 'town' });
+    expect(w.run.reach?.taken?.chests.length).toBe(1);
+    // through a save, and back by the gate
+    const w2 = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 2)!;
+    expect(w2.run.reach?.taken?.chests.length).toBe(1);
+    open(w, 'towerGate');
+    act(w, { type: 'enterTower' });
+    expect(w.loc).toEqual({ kind: 'tower', segment: 0, floor: 1 });
+    const same = (q: { x: number; y: number }) => Math.abs(q.x - spot.x) < 1 && Math.abs(q.y - spot.y) < 1;
+    expect(chests().filter((q) => q.open).length).toBe(1);
+    expect(chests().find(same)!.open).toBe(true);
+    // its monsters are back (it is a floor you arrive on, not one walked back down to)
+    expect(w.floor.again).toBeFalsy();
+    expect(w.enemies.length).toBeGreaterThan(0);
+    // down a floor and up again by its portal: the same
+    goDown(w);
+    expect(w.floor.again).toBe(true);
+    enterTower(w, 0, 1);
+    expect(chests().filter((q) => q.open).length).toBe(1);
+    expect(chests().find(same)!.open).toBe(true);
+    // a higher floor is a new floor: nothing of it is taken yet
+    enterTower(w, 0, 2);
+    expect(w.run.reach).toEqual({ segment: 0, floor: 2 });
+    expect(chests().every((q) => !q.open)).toBe(true);
+    // a broken note in a save is dropped
+    const data = JSON.parse(JSON.stringify(toSave(w)));
+    data.run.run.reach.taken = { chests: 'all', rooms: 7 };
+    expect(fromSave(migrate(data)!, 1)!.run.reach).toEqual({ segment: 0, floor: 2 });
+  });
+
+  it('a land that is finished forgets the climb: the next land starts at its first floor, and a year passes only then', () => {
+    const w = createWorld(3, 'normal');
+    const year = w.run.year;
+    clearSegment(w, 0);
+    expect(w.loc.kind).toBe('town');
+    expect(w.run.segmentsCleared).toBe(1);
+    expect(w.run.reach).toBe(null);
+    expect(w.run.year).toBeGreaterThan(year);
+    expect(gateFloor(w.run, 1)).toBe(0);
+    open(w, 'towerGate');
+    act(w, { type: 'enterTower' });
+    expect(w.loc).toEqual({ kind: 'tower', segment: 1, floor: 0 });
   });
 
   it('a save from before the way down loads, and a broken note of how far you got is forgotten', () => {

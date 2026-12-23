@@ -333,7 +333,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
     <li>The game saves by itself, in this browser. The beta has a save of its own, apart from the main game.</li>
     <li>Refresh the page to get the newest build.</li>
     <li>Clearing the browser's site data deletes your save.</li>
-    <li>Once you enter a land you cannot go back to town until its ruler is dead. Heal, repair and shop first.</li>
+    <li>On the beta, once you enter a land you cannot go back to town until its ruler is dead: heal, repair and shop first. On the alpha link you can walk out from the pad you arrive on and come back to the floor you reached.</li>
   </ul>
 </div>
 </section>
@@ -343,6 +343,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <h2 class="t"><span class="n">02</span>New on the beta</h2>
 <p>The main game is version 2.5. The beta has everything below on top of it, newest first. The first six are what most needs playing.</p>
 <ul>
+  <li><strong>Out of the tower part way, harder first floors, a second charge (on the alpha link only so far).</strong> The pad you arrive on now leads down a floor <em>or out to the overworld</em>, from any floor, and the tower gate brings you back to the floor you reached. The first floors of a journey are harder. The slot machine's True Fire comes sooner. A skill you have twice over has a second charge. See <a href="#way-back">The way back</a>, <a href="#charges">A second charge</a> and <a href="#machine">The slot machine</a>.</li>
   <li><strong>The forge (on the alpha link only so far).</strong> The blacksmith teaches you <strong>Blacksmithing</strong> the first time you talk to him, and a free level for every floor you clear. With it you forge weapon parts from the materials you gather, fit them onto your weapons, and take a part off a weapon you do not want, at a risk. See <a href="#town">The town</a>.</li>
   <li><strong>Robes and boots at the slot machine (on the alpha link only so far).</strong> A robe is Cloth, Lining and Sash; boots are Sole, Upper and Binding. Press <kbd>T</kbd> at a furnace and they spin like a weapon: three reels, keep or take. What they are made of makes some elements' hits hurt less and others more. See <a href="#worn">robes and boots</a>.</li>
   <li><strong>Elements (on the alpha link only so far).</strong> A weapon found in a land has a number for each of that land's elements, and every enemy resists each element by some amount. What gets past is added to your hit and burns, chills, roots, sunders or staggers. See <a href="#elements">Elements</a>.</li>
@@ -554,6 +555,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <p>A part now holds <strong>a whole ability or nothing</strong>. The thirds of skills described below ("three matching pieces", "a weaker version") are gone on the alpha. About 6 found weapons in 10 carry an ability on one part, about 1 in 10 carry two, and a new part from the slot machine comes with one about 1 time in 4. A weapon you already had keeps every skill it could use: each is now a whole ability on one of its parts, and lone pieces are gone.</p>
 </div>
 <p><strong>On the alpha link this has moved on.</strong> There are two ways to a skill. Your own practice: at proficiency 3 with a kind of weapon, that kind's skill is yours with any weapon of the kind. And the weapon: what its parts carry, as below, which you can use before your practice has opened it. A skill a weapon borrowed from another kind (a sword carrying the saber's spin) needs bond 2 with that weapon and proficiency 2 with its kind. The card says what a skill still needs, and "(yours)" for the one from your practice.</p>
+<p id="charges"><strong>On the alpha link: a second charge.</strong> When you have a skill twice over, it has two charges: you can use it again while the first use rests, and the charges come back one at a time. You have it twice when your practice has opened it (proficiency 3) and the weapon in your hands carries it too, or when two of the weapon's parts carry the same ability. Every use is then 10% stronger and costs 10% more strain. Three charges at most. The line under your weapon says <span class="ui">Lunging Slash 1/2 READY</span>, and the weapon's card says <span class="ui">x2</span>.</p>
 <ul>
   <li><strong>Every part has one skill place.</strong> It holds a piece of a skill, a whole skill, or nothing.</li>
   <li><strong>Three matching pieces make the skill.</strong> A whole skill on one part is a skill by itself.</li>
@@ -671,7 +673,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <p><strong>What a new part is made of</strong> follows the land the furnace stands in: on a floor of the Demon Lands a new part is Demon 2 times in 3, and otherwise keeps its material. In the overworld a part always keeps its material. Under each reel the screen says the chances.</p>
   <p><strong>Feeding skews it.</strong> Every part of a weapon you feed adds 15% to the chance that a reel of your next pull lands on that weapon's material instead, up to 90%. Feed two weapons and both count. The next pull uses it up.</p>
   <p><strong>A turning reel rolls whole parts past</strong>, the kind it could land on, and eases to rest on the new one. A part is framed by what it is made of: fire for Demon, bones for Death, a web for Silk, runes for Arcane, vines for Mire, plain iron for Plain.</p>
-  <p>A new part keeps its tier, but <strong>1 reel in 100 lands on a part one tier better</strong>. Otherwise parts rise only in the True Fire.</p>
+  <p>A new part keeps its tier, but <strong>1 reel in 33 lands on a part one tier better</strong> (1 in 100 on the beta). Otherwise parts rise only in the True Fire.</p>
   <p><strong>After a pull you choose, reel by reel.</strong> Nothing on your weapon changes when the reels stop. Each reel that spun shows the part you hold above and the new part below, with the numbers each gives. Click the one you want, or press <kbd>1</kbd>, <kbd>2</kbd>, <kbd>3</kbd> to mark a new part, then press <kbd>F</kbd> to answer. Unmarked reels keep their old part, so a pull can never ruin a weapon by accident. The pull is paid for either way: gems, wear and heat. One thing cannot be refused: when a pull breaks the weapon and a part drops a tier, the old part and the new one both drop.</p>
   <p><strong>A hot furnace costs more.</strong> The price of a pull rises with the heat bar, up to double at a full bar, so each pull costs a little more than the last until the True Fire wakes and the furnace is cold again.</p>
   <p>The rest of this section describes the beta.</p>
@@ -694,7 +696,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 
 <h3>Heat and the True Fire</h3>
 <p>Every pull heats the bar on the left. A better weapon needs more heat to fill it. The heat stays where you left it for your whole life.</p>
-<p>The hotter the furnace, the likelier a pull of the parts wakes <strong>the True Fire</strong>. The chance is written under the bar: 2% when cold, 15% just under full, and 60% at a full bar.</p>
+<p>The hotter the furnace, the likelier a pull of the parts wakes <strong>the True Fire</strong>. The chance is written under the bar: 2% when cold, 25% just under full (15% on the beta), and 60% at a full bar. On the alpha link the bar also fills sooner: about five pulls of three reels for a Grey weapon, where it took seven.</p>
 <figure>
   <a class="shot" href="img/true-fire.png"><img src="img/true-fire.png" width="1280" height="720" alt="The True Fire's screen: a fate reel at the top has landed on CORE, and a tier reel is turning for the core." loading="lazy"></a>
   <figcaption>The True Fire. The fate reel at the top picked the core. Its tier reel is still turning.</figcaption>
@@ -889,8 +891,13 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   </ul></div>
 </details>
 
-<h3>The way back down</h3>
-<p>On every floor but a land's first, the pad you arrive on is also the way back down. Walk a few steps away, come back, and press <kbd>E</kbd>. The floor below has its enemies, guardian and gathering spots back, and all of them are much stronger. Its chests stay empty.</p>
+<h3 id="way-back">The way back: down, or out <span class="tag">ALPHA</span></h3>
+<p>The pad you arrive on is also the way back. Walk a few steps away, come back, and press <kbd>E</kbd>. On the beta it leads down a floor, and not from a land's first floor. On the alpha link it opens a small screen with two ways:</p>
+<ul>
+  <li><kbd>1</kbd> <strong>Down a floor.</strong> The floor below has its enemies, guardian and gathering spots back, and all of them are much stronger. Its chests stay empty. Not on a land's first floor.</li>
+  <li><kbd>2</kbd> <strong>Out to the overworld</strong>, from any floor. No time passes: the year moves only when a land's ruler falls. Heal, repair, shop, use your house.</li>
+  <li><strong>Coming back.</strong> The tower gate says <span class="ui">RETURN TO FLOOR 3</span> and takes you to the highest floor you reached, at its start. Its enemies and guardian are back at their usual strength. The chests you opened there are still empty.</li>
+</ul>
 </section>
 
 <!-- ================================================================ -->
@@ -966,7 +973,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Nothing in it is saved</strong>, and your journey is not touched. If you were partway up a floor, you will carry on from the start of that floor, as when you return to the title.</li>
   <li><strong>To leave:</strong> pause, <span class="ui">RETURN TO THE TITLE</span>, then <span class="ui">CONTINUE</span>.</li>
   <li><strong>Dying there</strong> starts the room over.</li>
-  <li><strong>Eleven scenes so far.</strong> STRAIN: a sword, daggers and a robe with Fire Blast, at level 1. PASSIVES: a dart and a sword full of traits, and boots with a second dash. ABILITIES ON PARTS (SKILLS ON PARTS on the beta): a sword whose parts carry two abilities, and a dart that carries a bow's Arrow Rain. BIND SETS: passives to swap with <kbd>T</kbd>, and a sword with three skills. THE TWO SUMS: a Grey sword and a Dark Matter sword to kick through. ELEMENTS (alpha only): a water sword and a fire dart against foes of four elements. HEAVY WEAPONS (alpha only): a Gold sword and a Radiant sword at level 1. NAMED PARTS (alpha only): a sword of mixed materials with a skill you do not know it well enough for yet, and an all Silk dart. MATERIALS (alpha only): a Demon sword, gems and a pack of gathered things; the room has a furnace bottom left, so you can feed it Raw Silk and watch the next pull turn to Silk parts. THE FORGE (alpha only): a blacksmith bottom right, Blacksmithing level 20, materials of three purities, and two spare swords to take apart. ROBES AND BOOTS (alpha only): a Demon robe with Fire Blast and Silk boots, a furnace to spin them at, slingers whose water hurts you more and bone hounds whose earth hurts you less.</li>
+  <li><strong>Twelve scenes so far.</strong> STRAIN: a sword, daggers and a robe with Fire Blast, at level 1. PASSIVES: a dart and a sword full of traits, and boots with a second dash. ABILITIES ON PARTS (SKILLS ON PARTS on the beta): a sword whose parts carry two abilities, and a dart that carries a bow's Arrow Rain. BIND SETS: passives to swap with <kbd>T</kbd>, and a sword with three skills. THE TWO SUMS: a Grey sword and a Dark Matter sword to kick through. ELEMENTS (alpha only): a water sword and a fire dart against foes of four elements. HEAVY WEAPONS (alpha only): a Gold sword and a Radiant sword at level 1. NAMED PARTS (alpha only): a sword of mixed materials with a skill you do not know it well enough for yet, and an all Silk dart. MATERIALS (alpha only): a Demon sword, gems and a pack of gathered things; the room has a furnace bottom left, so you can feed it Raw Silk and watch the next pull turn to Silk parts. THE FORGE (alpha only): a blacksmith bottom right, Blacksmithing level 20, materials of three purities, and two spare swords to take apart. ROBES AND BOOTS (alpha only): a Demon robe with Fire Blast and Silk boots, a furnace to spin them at, slingers whose water hurts you more and bone hounds whose earth hurts you less. A SECOND CHARGE (alpha only): a sword whose Lunging Slash is also yours by practice, so <kbd>C</kbd> works twice in a row, and a saber with Mountain Spin on two parts for three charges.</li>
 </ul>
 
 <h3>World seeds</h3>
@@ -1006,6 +1013,10 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><label><input type="checkbox" data-id="aware"><span>Stand still and hold <kbd>Z</kbd>.</span></label></li>
   <li><label><input type="checkbox" data-id="blood"><span>Drink a land's whole set of blood and transform with <kbd>V</kbd>.</span></label></li>
   <li><label><input type="checkbox" data-id="down"><span>Walk back down to a floor you have cleared.</span></label></li>
+  <li><label><input type="checkbox" data-id="out"><span>On the alpha link: leave a land part way from the pad you arrived on, shop, and come back by the tower gate. Was it clear where you would arrive?</span></label></li>
+  <li><label><input type="checkbox" data-id="early"><span>On the alpha link: play the first three floors of a new journey. Too easy, about right, or too hard?</span></label></li>
+  <li><label><input type="checkbox" data-id="spins"><span>On the alpha link: keep pulling one weapon at the slot machine. After how many pulls did you stop, and why?</span></label></li>
+  <li><label><input type="checkbox" data-id="charges"><span>On the alpha link: in the test room's A SECOND CHARGE scene, press <kbd>C</kbd> twice in a row, then switch to the saber with <kbd>Q</kbd>.</span></label></li>
   <li><label><input type="checkbox" data-id="hard"><span>Die on Hard and get your gear back.</span></label></li>
   <li><label><input type="checkbox" data-id="land"><span>Finish a whole land.</span></label></li>
 </ul>
@@ -1042,7 +1053,8 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Strain is brand new</strong> and has not been played by anyone yet. Every cost, the length of the ring and the two-second stuns are first guesses.</li>
   <li><strong>Every number is a first guess.</strong> Prices, chances and damage have not been balanced yet. Say so when something feels far off.</li>
   <li><strong>A floor is not saved partway.</strong> Close the browser in the middle of a floor and you start that floor again.</li>
-  <li><strong>There is no way out of a land</strong> until its ruler is dead.</li>
+  <li><strong>On the beta there is no way out of a land</strong> until its ruler is dead. On the alpha link there is: the pad you arrive on.</li>
+  <li><strong>Coming back to a floor from the overworld is free</strong> on the alpha link, and its enemies are back. That may change.</li>
   <li><strong>The card of a weapon on the ground</strong> can run under the PARRY CHAIN line when the weapon has many traits.</li>
   <li><strong>There is one slot machine so far.</strong> More are planned, with different games.</li>
   <li><strong>Elements</strong> (fire, ice and so on) are not in the game yet.</li>

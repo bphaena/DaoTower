@@ -141,13 +141,15 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): voi
   const def = floorDefAt(w, loc);
   const rng = new Rng(floorSeed(w.run.seed, loc));
   // how far this climb has got: a floor below that has been cleared before (owner, 2026-12-18: a way back down)
-  let again = false;
+  let again = false, taken: Taken | undefined;
   if (loc.kind === 'tower') {
     const r = w.run.reach;
     if (!r || r.segment !== loc.segment) w.run.reach = { segment: loc.segment, floor: loc.floor };
-    else if (loc.floor > r.floor) { r.floor = loc.floor; lessonEarned(w); } // (a floor higher than ever in this land: the one below is cleared, and a smith owes a lesson for it)
-    else again = loc.floor < r.floor;
-  } else if (loc.kind === 'town') w.run.reach = null;
+    else if (loc.floor > r.floor) { r.floor = loc.floor; delete r.taken; lessonEarned(w); } // (a floor higher than ever in this land: the one below is cleared, and a smith owes a lesson for it)
+    else { again = loc.floor < r.floor; if (!again) taken = r.taken; } // (the floor you had reached, come back to: what you took from it is still taken)
+  }
+  // (in the overworld the climb is remembered: you can walk out of a land part way and come back to the floor you had
+  // reached (leaveTower). A land that is finished forgets it: landDone.)
   w.loc = loc;
   w.floor = buildFloor(def, rng, { next: () => newId(w) }, loc.kind === 'house' ? w.run.house : []);
   w.enemies = []; w.allies = []; w.projectiles = []; w.pickups = []; w.shockwaves = []; w.zones = []; w.beams = [];
@@ -161,13 +163,14 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): voi
   // a floor you come back down to: its guardian, its enemies (stronger: AWAKENED in src/data/blood.ts) and its
   // things to gather are back; its chests were emptied the first time
   f.again = again;
+  f.dealt = taken?.rooms;
   if (def.kind === 'fight') populateFloor(w, rng);
   else f.objectiveDone = true;
-  if (again) {
-    for (const q of f.props) if (q.kind === 'chest') { q.open = true; q.locked = false; }
+  if (again || taken) {
+    for (const q of f.props) if (q.kind === 'chest' && (again || taken!.chests.includes(spotOf(q)))) { q.open = true; q.locked = false; }
     // its vault was emptied the first time too: it stands open and cleared, with no XP, no count and no event (outside
     // review, 2026-12-20, bug 8), the way a puzzle room does here (trials.ts). Its champion then carries no key.
-    for (const a of f.areas) if (a.activity === 'vault') {
+    for (const a of f.areas) if (a.activity === 'vault' && (again || taken!.rooms.includes(a.id))) {
       a.doorOpen = true; a.state = 'cleared';
       for (const i of a.door) f.tiles[i] = T_FLOOR;
     }
@@ -203,13 +206,46 @@ export function enterTown(w: World): void {
   }
 }
 
+/**
+ * Out of the tower from the pad you arrived on, part way up a land (owner, 2026-12-22, archive N100: "at the entry to
+ * any floor you can go to the floor below or the overworld"; "no time passes until you beat the last floor"). How far
+ * you had climbed is kept (`run.reach`), and the tower gate takes you back to that floor, which is then as a floor
+ * you arrive on for the first time. No year passes: a year passes when a land's ruler falls (enterTown).
+ */
+export function leaveTower(w: World): void {
+  if (w.loc.kind !== 'tower') return;
+  noteTaken(w);
+  enterTown(w);
+}
+type Taken = NonNullable<NonNullable<Run['reach']>['taken']>;
+const spotOf = (q: { x: number; y: number }): string => `${Math.round(q.x)},${Math.round(q.y)}`;
+/**
+ * Leaving the highest floor you have reached, down or out: what you took from it is written down (the chests you
+ * opened, a vault or a puzzle room you emptied), so that coming back finds them as you left them. A floor is built
+ * again each time you arrive on it, and without this a walk to the pad and back would fill its chests again for
+ * nothing. Its monsters and its things to gather are back, as on any floor you return to.
+ */
+function noteTaken(w: World): void {
+  const r = w.run.reach;
+  if (w.loc.kind !== 'tower' || !r || r.segment !== w.loc.segment || r.floor !== w.loc.floor) return;
+  const taken = {
+    chests: w.floor.props.filter((q) => q.kind === 'chest' && q.open).map(spotOf),
+    rooms: w.floor.areas.filter((a) => a.state === 'cleared' && (a.activity === 'vault' || !!a.trial)).map((a) => a.id),
+  };
+  if (taken.chests.length || taken.rooms.length) r.taken = taken; else delete r.taken; // (nothing taken: nothing written)
+}
+/** The floor of this land the tower gate leads to: the one you had reached if you left it part way, else its first. */
+export const gateFloor = (run: Run, segment: number): number => (run.reach && run.reach.segment === segment ? Math.max(0, Math.min(segmentAt(run, segment).floors.length - 1, run.reach.floor)) : 0);
+/** A land is finished (its ruler fell and you left by its portal), or the life moves on: the climb is forgotten, so the next one starts fresh. */
+export function landDone(w: World): void { w.run.reach = null; }
+
 /** Can you walk back down from here? Only inside a land, and not from its first floor. */
 export function canGoDown(w: World): boolean {
   return w.loc.kind === 'tower' && w.loc.floor > 0;
 }
 /** The arrival pad of a floor leads back to the floor below, which you arrive at the start of. */
 export function goDown(w: World): void {
-  if (w.loc.kind === 'tower' && w.loc.floor > 0) loadFloor(w, { kind: 'tower', segment: w.loc.segment, floor: w.loc.floor - 1 });
+  if (w.loc.kind === 'tower' && w.loc.floor > 0) { noteTaken(w); loadFloor(w, { kind: 'tower', segment: w.loc.segment, floor: w.loc.floor - 1 }); }
 }
 
 export function enterTower(w: World, segment: number, floor: number): void {
@@ -245,6 +281,7 @@ export function makeRecord(w: World, outcome: RunRecord['outcome']): RunRecord {
 export function ascend(w: World): void {
   if (!allSegmentsCleared(w) || w.run.ascended) return;
   w.run.ascended = true;
+  landDone(w);
   w.records.push(makeRecord(w, 'ascended'));
   loadFloor(w, { kind: 'heaven' });
   w.events.push({ type: 'ascended' });

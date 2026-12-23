@@ -297,6 +297,8 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
   const w = blankWorld(fightSeed, c.run.difficulty as DifficultyId, copy(data.records), copy(data.vault ?? []), cleanKept(data.kept));
   w.run = c.run;
   { const r = w.run.reach as unknown; if (!r || typeof r !== 'object' || !Number.isInteger((r as { segment: unknown }).segment) || !Number.isInteger((r as { floor: unknown }).floor)) w.run.reach = null; }
+  // (what was taken from that floor: two plain lists, or nothing)
+  { const t = w.run.reach?.taken as unknown as { chests?: unknown; rooms?: unknown } | undefined; if (t && w.run.reach) { if (!t || typeof t !== 'object' || !Array.isArray(t.chests) || !Array.isArray(t.rooms)) delete w.run.reach.taken; else w.run.reach.taken = { chests: t.chests.filter((x): x is string => typeof x === 'string'), rooms: t.rooms.filter((x): x is number => Number.isInteger(x)) }; } }
   w.nextId = Math.max(1, c.nextId | 0);
   c.players.forEach((sp, i) => {
     const p = makePlayer(w, i);
@@ -334,7 +336,7 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
       const f = sp.fed?.[id];
       if (Array.isArray(f)) { const ok = f.filter((x): x is string => typeof x === 'string' && x in MATERIALS).slice(0, 30); if (ok.length) p.fed[id] = ok; }
     }
-    p.skillRest = {}; p.flurryT = 0;
+    p.skillRest = {}; p.skillUsed = {}; p.flurryT = 0;
     p.binds = cleanBinds(sp.binds); // your bind slots (a save from before has none: the defaults)
     // practice with each skill: only rows of the table that practice shortens, only sensible numbers (a save from before has none)
     p.practice = {};

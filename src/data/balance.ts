@@ -26,6 +26,13 @@ export const TUNING = {
   enemySpeed: 1,
 };
 
+// THE FIRST FLOORS (owner, 2026-12-22, archive N100: "first floors were too easy"). Enemies of the lowest levels have
+// this much more health and hit this much harder; it fades level by level and is gone at `levels`, so the climb still
+// gets harder every floor and the later lands are as they were. Fable's first guess.
+export const EARLY = { hp: 0.4, damage: 0.3, levels: 6 };
+/** What the first floors add at this enemy level: 1 + amount at level 1, down to 1 at EARLY.levels and above. */
+export const earlyMult = (level: number, amount: number): number => 1 + amount * Math.max(0, 1 - (Math.max(1, level) - 1) / (EARLY.levels - 1));
+
 // D41 — the difficulty box, chosen when a journey starts. It decides what dying costs.
 export type DifficultyId = 'normal' | 'hard' | 'hardcore';
 export interface DifficultyDef {

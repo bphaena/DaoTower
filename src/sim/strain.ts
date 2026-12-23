@@ -24,7 +24,7 @@ import { heft } from './heft';
 import { affinityLevel } from './mastery';
 import { gearMore, gearSpike, kickMore, passiveBase } from './passives';
 import { gainPractice } from './practice';
-import { skillsOf } from './abilities';
+import { repeatStrain, skillsOf } from './abilities';
 import type { Gear, InputCmd, Player, World } from './types';
 
 /** What a player's strain looks like when rested (also: the fields a new player starts with). */
@@ -60,7 +60,8 @@ export function strainCost(p: Player, rowId: string, g?: Gear | null): number {
   const row = SKILL_TABLE[rowId];
   if (!row) return 0;
   // (toggled passives make every basic attack with the weapon cost more; Iron Leg boots, every kick)
-  const more = g && row.kind === 'basic' ? 1 + gearMore(g) : 1;
+  // (...and a weapon skill you have twice over costs a little more each use: archive N100)
+  const more = (g && row.kind === 'basic' ? 1 + gearMore(g) : 1) * (g && rowId.startsWith('skill:') ? repeatStrain(p, g, rowId.slice(6)) : 1);
   return (row.strain * more + (rowId === 'kick' ? kickMore(p) : 0)) * (g ? Math.max(0.2, 1 - STRAIN.bondLess * (affinityLevel(p, g) - 1)) * heft(p, g) : 1);
 }
 /** Is this thing too much right now: would using it take you past your tolerance? */

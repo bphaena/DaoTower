@@ -255,4 +255,25 @@ export const SCENARIOS: ScenarioDef[] = [
     enemies: [{ type: 'slinger', n: 2 }, { type: 'bonehound', n: 2 }],
     enemyLevel: 2, again: 8,
   },
+  {
+    // a skill you have twice (owner, 2026-12-22, archive N100: "another charge of that skill and a slight bump to
+    // each casts power and strain")
+    id: 'charges', name: 'A SECOND CHARGE',
+    blurb: 'A sword that carries Lunging Slash, which your practice has also opened: two charges. And a saber with Mountain Spin on two parts: three.',
+    lines: [
+      'C: Lunging Slash. Press it again at once:',
+      'you have it twice, so it has 2 charges',
+      'Each use is 10% stronger and 10% dearer',
+      'The charges come back one at a time',
+      'Q: the saber has Mountain Spin on two parts',
+      'and it is yours by practice too: 3 charges',
+    ],
+    level: 10,
+    weapon: { base: 'sword', rarity: 3, skills: ['sword', null, null] },
+    offhand: { base: 'saber', rarity: 3, skills: ['saber', 'saber', null] },
+    robe: null, boots: null,
+    prof: 3,
+    enemies: [{ type: 'brute', n: 2 }, { type: 'imp', n: 3 }],
+    enemyLevel: 4, again: 3,
+  },
 ];

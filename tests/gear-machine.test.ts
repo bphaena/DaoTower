@@ -1257,10 +1257,10 @@ describe('the slot machine: each reel lands on a whole named part (owner, 2026-1
 });
 
 describe('a regular pull, once in a long while, lands a reel on a part one tier better (owner, 2026-12-22, archive N89: "maybe through a part upgrade on the reels as a 1 in 100 chance or something")', () => {
-  it('about 1 spinning reel in 100, outside the True Fire; the new part is of that tier; never a locked reel, never past the best tier, never with nobody pulling', () => {
+  it('about 1 spinning reel in 33, outside the True Fire (1 in 100 until the balance pass of 2026-12-22, archive N100); the new part is of that tier; never a locked reel, never past the best tier, never with nobody pulling', () => {
     const w = createWorld(77, 'normal'), p = w.players[0];
     const g = makeGear(9001, 'bow', 3); g.spun = 1; p.machines = [MACHINE.id]; p.weapon = g; p.gems = 1e6;
-    expect(MACHINE.riseOnPull).toBeCloseTo(0.01, 6);
+    expect(MACHINE.riseOnPull).toBeCloseTo(0.03, 6);
     const rng = new Rng(5); let ups = 0, n = 0;
     for (let i = 0; i < 20000; i++) {
       const r = rollSpin(g, [true, false, false], rng, p);
@@ -1272,7 +1272,7 @@ describe('a regular pull, once in a long while, lands a reel on a part one tier 
         else { expect(r.landings[k]).toBe('same'); expect(r.tiers[k]).toBe(3); expect(r.parts[k]!.rarity).toBe(3); }
       }
     }
-    expect(ups / n).toBeGreaterThan(0.007); expect(ups / n).toBeLessThan(0.013);
+    expect(ups / n).toBeGreaterThan(0.024); expect(ups / n).toBeLessThan(0.036);
     // applied: the part has its better tier
     let r = rollSpin(g, [false, false, false], rng, p);
     while (r.feature || !r.landings.includes('up')) r = rollSpin(g, [false, false, false], rng, p);

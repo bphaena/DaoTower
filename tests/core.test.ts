@@ -18,7 +18,7 @@ import * as raritiesData from '../src/data/rarities';
 import { RARITIES } from '../src/data/rarities';
 import * as weaponsData from '../src/data/weapons';
 import { GEAR_TUNING, MELEE, WEAPON_BASES } from '../src/data/weapons';
-import { blocked, damagePlayer, gainXp, hurtEnemy, killEnemy, realmName, spawnPickup, xpToNext } from '../src/sim/core';
+import { blocked, damagePlayer, enemyDamageMult, gainXp, hurtEnemy, killEnemy, realmName, spawnPickup, xpToNext } from '../src/sim/core';
 import { cutChance } from '../src/sim/combat';
 import { spawnEnemy } from '../src/sim/enemies';
 import { effectiveStats, makeArmor, makeGear, maxHpOf } from '../src/sim/gear';
@@ -743,5 +743,26 @@ describe('one key press counts once, however many steps run in a frame (outside 
     w.events.length = 0;
     twice(w, { skill: 1 });
     expect(w.events.filter((e) => e.type === 'skill').length).toBe(1);
+  });
+});
+
+describe('the first floors are harder (owner, 2026-12-22, archive N100: "first floors were too easy")', () => {
+  it('enemies of the lowest levels have more health and hit harder; it fades level by level and is gone at EARLY.levels', () => {
+    const { EARLY, earlyMult } = balance;
+    expect(earlyMult(1, EARLY.hp)).toBeCloseTo(1 + EARLY.hp, 6);
+    expect(earlyMult(EARLY.levels, EARLY.hp)).toBeCloseTo(1, 6);
+    expect(earlyMult(EARLY.levels + 9, EARLY.damage)).toBe(1);
+    const w = createWorld(5, 'normal');
+    enterTower(w, 0, 0);
+    const at = (level: number) => { const e = spawnEnemy(w, 'imp', 0, 0, level); return { hp: e.maxHp, dmg: enemyDamageMult(e) }; };
+    const plainHp = (level: number) => ENEMIES.imp.hp * (1 + (level - 1) * enemiesData.LEVEL_SCALING.hpPerLevel) * balance.TUNING.enemyHp;
+    expect(at(1).hp).toBe(Math.round(plainHp(1) * (1 + EARLY.hp)));
+    expect(at(EARLY.levels).hp).toBe(Math.round(plainHp(EARLY.levels)));
+    expect(at(1).dmg).toBeCloseTo(balance.TUNING.enemyDamage * (1 + EARLY.damage), 6);
+    // the climb still gets harder with every floor, through the fade and after it
+    for (let l = 1; l < EARLY.levels + 4; l++) {
+      expect(at(l + 1).hp, `hp at level ${l + 1}`).toBeGreaterThan(at(l).hp);
+      expect(at(l + 1).dmg, `damage at level ${l + 1}`).toBeGreaterThan(at(l).dmg);
+    }
   });
 });
