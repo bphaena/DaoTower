@@ -266,7 +266,7 @@ function gearEntries(w: World, p: Player): WikiEntry[] {
   for (const m of [...Object.keys(MATERIALS), 'plain']) {
     const key = `gear:material:${m}`;
     if (count(w, p, `material:${m}`) <= 0) { out.push(unknown(key, 'What a part can be made of')); continue; }
-    if (m === 'plain') { out.push({ key, name: 'Plain parts', known: true, color: 0xb8b8c8, sub: 'What a part is made of', lines: [{ text: 'A part of no land\'s material. It has no word in a part\'s name and carries no element.' }, { text: 'The overworld\'s shop and furnace deal in plain parts.' }], stage: 1, stages: 1 }); continue; }
+    if (m === 'plain') { out.push({ key, name: 'Plain parts', known: true, color: 0xb8b8c8, sub: 'What a part is made of', lines: [{ text: 'A part of no land\'s material. It has no word in a part\'s name and carries no element.' }, { text: 'What the overworld\'s shop sells is of plain parts. A furnace in the overworld leaves a part\'s material as it is; one on a tower floor leans to its land\'s.' }], stage: 1, stages: 1 }); continue; }
     const els = LAND_ELEMENTS[m] ?? [];
     const lines: WikiLine[] = [{ text: `What parts found or forged in ${landName(m)} are made of.`, to: `lands:${m}` }];
     if (els.length) lines.push({ text: `It carries ${els.map((el) => ELEMENTS[el].name).join(' and ')}: a weapon's part of it adds that to every hit${els.length > 1 ? ', about half of each' : ''}.`, to: `elements:${els[0]}` });

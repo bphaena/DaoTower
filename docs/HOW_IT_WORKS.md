@@ -661,6 +661,7 @@ Built 2026-12-23 on the alpha (owner, archive N84: "It fills out as you find thi
 - **What you carry is looked over once a second** (`stepWiki`), not at the moment of picking up.
 - **The party learns together:** a kill, a floor or a find is written into every player's wiki.
 - **Kept.** What a player knows is a list of counts in `World.kept.wiki`, beside the Blacksmithing level: kept through a death (Hardcore too), a new game and a new life. Save version 12; a save from before knows nothing yet.
+- **It is saved when the game saves** (on arriving at a floor, after coming back from a death, after anything done in the overworld): close the browser part way through a floor and what the wiki learned on that floor is gone with the rest of it.
 - **Nothing is learned in the test room.**
 - **KNOW ALL** (a test switch on the WIKI tab, `cheats.lore`): every page reads as filled in. Nothing is written into what you know, and it is off again when the game is loaded.
 
