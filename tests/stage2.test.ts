@@ -1,6 +1,7 @@
 // Tests for the game rules: V3 stage 2: gathering, the pack, the belt, crafting, the way back down, monster blood, puzzle rooms.
 // (Split out of tests/sim.test.ts, handoff task 23, 2026-12-21: the blocks are as they were, in the same order.)
 import { describe, expect, it } from 'vitest';
+import { materialNote } from '../src/sim/materials';
 import { missingAssets } from '../src/assets/manifest';
 import { LAND_AREAS } from '../src/data/areas';
 import * as balance from '../src/data/balance';
@@ -1140,7 +1141,10 @@ describe('prompts that say what things are for (owner, 2026-12-21: "They don\'t 
       expect(made).toBeTruthy();
       const t = interactTarget(w, p)!;
       expect(t.label).toBe(`gather ${THINGS[n.look!].name.toUpperCase()}`);
+      // ...and under it, since step 2's materials, what it is as a material ("Death clump: feed a furnace for Death parts")
       expect(t.note).toBe(`Makes ${THINGS[made.id].name}: ${useText(made.id)}`);
+      expect(t.note2).toBe(materialNote(n.look!));
+      expect(t.note2).toContain('feed a furnace');
     }
   });
 

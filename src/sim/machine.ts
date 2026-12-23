@@ -30,6 +30,8 @@
 //
 // Every question here can be asked with the player who is pulling. Without one, only the weapon is looked at.
 
+import { takeFromPack } from './inventory';
+import { materialLand } from './materials';
 import { MACHINE } from '../data/machine';
 import { RARITIES, RARITY_MAX } from '../data/rarities';
 import { GEAR_TUNING, type StatLine } from '../data/weapons';
@@ -112,6 +114,19 @@ export function feedSpare(p: Player, i: number): { tier: number; heat: number; m
   const mats = partsOf(spare).map((q) => q.land).filter((m): m is string => !!m && !!MATERIALS[m]);
   if (mats.length) p.fed[MACHINE.id] = [...fedOf(p), ...mats];
   return { tier: spare.rarity, heat: p.heat[MACHINE.id], mats };
+}
+
+/**
+ * A material you gathered is given to the machine (owner, archive N88: "I'll change the idea of JUST feeding guns to
+ * allow you to feed anything"; N89, "that works for me"): it skews the next pull toward its land's material as one
+ * part of a fed weapon does, and adds a little heat. It leans the True Fire toward no tier.
+ */
+export function feedMaterial(p: Player, id: string): { heat: number; mats: string[] } | null {
+  const land = materialLand(id), g = p.weapon;
+  if (!land || !g || !takeFromPack(p, id, 1)) return null;
+  p.heat[MACHINE.id] = warmed(g, heatOf(p), MACHINE.feedHeatMaterial);
+  p.fed[MACHINE.id] = [...fedOf(p), land];
+  return { heat: p.heat[MACHINE.id], mats: [land] };
 }
 
 // ---- what a new part is made of

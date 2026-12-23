@@ -23,6 +23,8 @@ export interface ScenarioDef {
   boon?: number; // a true form's gift, as if you had ascended before (0.16 = +16% strain tolerance)
   weapon: ScenarioWeapon | null;
   offhand: ScenarioWeapon | null;
+  pack?: Record<string, number>; // gathered things you start with
+  gems?: number; // gems you start with (said nothing: none)
   practice?: Record<string, number>; // practice LEVELS you start with, by row of the table of skills ('dash', 'skill:saber'...)
   robe: { base: string; rarity: number; art: string | null } | null;
   boots: { base: string; rarity: number; art: string | null } | null;
@@ -187,5 +189,24 @@ export const SCENARIOS: ScenarioDef[] = [
     prof: 1,
     enemies: [{ type: 'brute', n: 1 }, { type: 'imp', n: 3 }],
     enemyLevel: 4, again: 3,
+  },
+  {
+    id: 'materials', name: 'MATERIALS',
+    blurb: 'A Demon sword, gems, and a pack of things gathered in three lands. Feed the furnace a material and the next pull leans to that land.',
+    lines: [
+      'The furnace stands bottom left: press E',
+      'FEED, then give it Raw Silk a few times',
+      'Each one adds 15% to SILK on the next pull',
+      'and a little heat. No tier lean',
+      'A pull uses up what was fed',
+      'Unfed, a part keeps its material here',
+    ],
+    level: 8,
+    weapon: { base: 'sword', rarity: 2, mats: ['demons'] }, offhand: null,
+    pack: { rawsilk: 6, gravemoss: 4, quicksilver: 4, demonfruit: 2 }, gems: 9000,
+    robe: null, boots: null,
+    prof: 1,
+    enemies: [{ type: 'hellhound', n: 1 }],
+    enemyLevel: 1, again: 60,
   },
 ];

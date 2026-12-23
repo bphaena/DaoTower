@@ -832,7 +832,7 @@ describe('the two sums: an ability draws mainly from the item, a skill mainly fr
     const before = skillMult(p);
     run(w, { switchWeapon: true });
     expect(skillMult(p) / before).toBeCloseTo(1 + SUMS.skillFromItemMost, 6);
-    expect(SCENARIOS.map((s) => s.id)).toEqual(['strain', 'passives', 'skills', 'binds', 'sums', 'elements', 'heavy', 'parts']);
+    expect(SCENARIOS.map((s) => s.id)).toEqual(['strain', 'passives', 'skills', 'binds', 'sums', 'elements', 'heavy', 'parts', 'materials']);
   });
 });
 

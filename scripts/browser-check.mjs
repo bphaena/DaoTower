@@ -223,11 +223,24 @@ try {
   const warm = await world((w) => w.players[0].heat.furnace);
   await click(1087, 297); await shot('machine-feed');
   check(await page.evaluate('window.__dst.machine().feeding'), 'FEED at the machine should open the list of spare weapons');
-  await click(843, 267); await shot('machine-feed-sure');
+  await click(903, 243); await shot('machine-feed-sure');
   check(await world((w) => w.players[0].spares.length === 2), 'One click on a spare should only ask whether you are sure');
-  await click(843, 267); await sleep(400); await shot('machine-fed');
+  await click(903, 243); await sleep(400); await shot('machine-fed');
   check(await world(`(w) => { const p = w.players[0]; return p.spares.length === 1 && p.spares[0].rarity === 1 && p.leans.furnace === 3 && p.heat.furnace > ${warm}; }`), 'A second click should feed the spare: it is gone, the furnace is warmer and leans toward its tier');
-  await click(640, 514); await sleep(200);
+  // a gathered material is fed the same way (owner, 2026-12-22: "allow you to feed anything"): one click, one of it
+  const silkBefore = await world((w) => { const p = w.players[0]; window.__pk = JSON.stringify(p.pack); p.pack = { rawsilk: 3 }; return (p.fed.furnace ?? []).filter((x) => x === 'spiders').length; });
+  await sleep(300); await shot('machine-feed-material');
+  await click(903, 285); await sleep(400); await shot('machine-fed-material');
+  check(await world(`(w) => { const p = w.players[0]; return p.pack.rawsilk === 2 && (p.fed.furnace ?? []).filter((x) => x === 'spiders').length === ${silkBefore} + 1 && p.leans.furnace === 3; }`), 'A click on a material in the feed list should feed one: one fewer in the pack, the next pull leans to its land, and no tier lean changes');
+  // the fullest list: six spares with the longest names and every material there is. It scrolls
+  await page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0]; window.__fed = JSON.stringify({ spares: p.spares, pack: p.pack });
+    p.spares = [0, 1, 2, 3, 4, 5].map((i) => { const g = JSON.parse(JSON.stringify(p.weapon)); g.id = w.nextId++; g.baseId = i % 2 ? 'breath' : 'talisman'; g.rarity = 7; for (const q of g.parts ?? []) { q.rarity = 7; q.land = ['demons', 'swamp', 'undead'][i % 3]; } return g; });
+    for (const id of ['emberroot', 'brimstone', 'hornfiling', 'royalash', 'gravemoss', 'tombdust', 'soulwax', 'bogreed', 'glowcap', 'warpaint', 'rawsilk', 'broodshell', 'venomgland', 'moonpetal', 'runechalk', 'blackink', 'quicksilver']) p.pack[id] = 99; })()`);
+  await sleep(300); await shot('machine-feed-fullest');
+  await page.mouse.move(640, 380); for (let i = 0; i < 9; i++) { await page.mouse.wheel(0, 200); await sleep(80); } await sleep(300); await shot('machine-feed-fullest-materials');
+  await page.evaluate(`(() => { const p = window.__dst.world().players[0], was = JSON.parse(window.__fed); p.spares = was.spares; p.pack = JSON.parse(window.__pk); })()`);
+  await sleep(200);
+  await click(640, 524); await sleep(200);
   check(await page.evaluate('!window.__dst.machine().feeding'), 'BACK should close the list of spare weapons');
   await shot('machine-leaning');
   // a full bar: pull until the True Fire wakes (6 times in 10 at a full bar)

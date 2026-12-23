@@ -6,7 +6,7 @@ import { DIFFICULTIES, SPARES } from '../../data/balance';
 import { realmName } from '../../sim/core';
 import { gearName, wornStats } from '../../sim/gear';
 import { dropHand, dropSpare, handToSpare, spareToHand, sparesFull, type Hand } from '../../sim/sim';
-import { packList, setBelt, setCheat, turnDial } from '../../sim/sim';
+import { materialWords, packList, setBelt, setCheat, turnDial } from '../../sim/sim';
 import { BELT, USES, useText } from '../../data/recipes';
 import { FORMS, bloodCount } from '../../data/blood';
 import { drunk, drunk2, formNow, formOf } from '../../sim/sim';
@@ -170,7 +170,9 @@ export function drawPause(m: MenuHost) {
       u.image(x + 22, y + 18, `res_${def.id}`, 2);
       u.text(x + 46, y + 18, def.name, 14, css(def.color), 0, 0.5);
       u.text(x + 250, y + 18, `x ${n}`, 14, '#ffffff', 0, 0.5);
-      u.text(x + w2 - 10, y + 18, USES[def.id] ? useText(def.id) : def.from, 11, USES[def.id] ? '#7fe0a0' : '#9a8ab0', 1, 0.5);
+      // a floor's find is a material: its form and its land's material come first ("Demon ingot")
+      const mat = materialWords(def.id);
+      u.fit(x + w2 - 10, y + 18, USES[def.id] ? useText(def.id) : mat ? `${mat}   ·   ${def.from}` : def.from, 11, USES[def.id] ? '#7fe0a0' : mat ? '#e8c890' : '#9a8ab0', w2 - 400, 1, 0.5);
     });
     // a click moves it to the next place on the belt, and off the end takes it off
     if (hit >= 0 && USES[rows[hit].def.id]) {

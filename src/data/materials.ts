@@ -22,3 +22,18 @@ export const MATERIALS: Record<string, MaterialDef> = {
 };
 /** A part of no land's material. It has no word in a part's name: a "Grey Blade" is a plain one. */
 export const PLAIN = 'Plain';
+
+// THE FORMS A MATERIAL COMES IN (the owner's brief of 2026-12-22, step 2: "About 10 to 20 material forms for weapons
+// and gear, and about 10 more for everything else. First forms: ingot (any metal), logs (any wood), clumps (any soft
+// material), sheets (cloth or paper), buckets (liquid)."). These are the first five. Every thing found on a floor is
+// a skin of one of them (src/data/resources.ts says which: Fable's sorting, first guesses), "and maybe rarely a
+// single material that can fit in two slots". The blacksmith's recipes will ask for forms, not for things.
+export type FormId = 'ingot' | 'logs' | 'clump' | 'sheet' | 'bucket';
+export interface FormDef { id: FormId; name: string; of: string } // of: what it is, in the owner's words
+export const MATERIAL_FORMS: Record<FormId, FormDef> = {
+  ingot: { id: 'ingot', name: 'Ingot', of: 'any metal' },
+  logs: { id: 'logs', name: 'Logs', of: 'any wood' },
+  clump: { id: 'clump', name: 'Clump', of: 'any soft material' },
+  sheet: { id: 'sheet', name: 'Sheet', of: 'cloth or paper' },
+  bucket: { id: 'bucket', name: 'Bucket', of: 'liquid' },
+};

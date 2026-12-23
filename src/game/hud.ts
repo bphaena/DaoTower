@@ -300,7 +300,8 @@ export function drawHud(m: HudHost, time: number, dt: number) {
   if (target) {
     u.text(640, H - 150, `[E] ${target.label}`, target.pickupId !== undefined ? 16 : 22, '#ffffff', 0.5, 0.5);
     // what it is for, or what you would be leaving behind, in a smaller line under the prompt
-    if (target.note) u.text(640, H - 124, target.note, 15, '#ffe89a', 0.5, 0.5);
+    if (target.note) u.fit(640, H - 124, target.note, 15, '#ffe89a', 660, 0.5, 0.5, 11); // (it stays clear of the weapon's name, bottom left)
+    if (target.note2) u.fit(640, H - 106, target.note2, 12, '#e8c890', 660, 0.5, 0.5, 10);
     // E is down on a weapon with both hands full: the bar fills, and when it is full the weapon is swapped into your hand
     if (p.holdE) { u.bar(540, H - 108, 200, 6, Math.min(1, p.holdE.t / SPARES.hold), 0xffd23e); u.text(640, H - 94, 'keep holding to swap  ·  let go to pack it', 11, '#c8b8e0', 0.5, 0.5); }
     // standing on a weapon, a robe or boots: show what it is, so you can compare before swapping

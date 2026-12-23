@@ -22,7 +22,9 @@ import { SKILLS } from '../../data/mastery';
 import { skillsHeld } from '../../sim/partskills';
 import type { Action, Gear, Part, SimEvent, Trait } from '../../sim/types';
 import { Rng } from '../../sim/rng';
-import { css } from '../ui';
+import { css, type ListState } from '../ui';
+import { RESOURCES } from '../../data/resources';
+import { materialLand, materialWords, packMaterials } from '../../sim/materials';
 import { partPips } from './itemCard';
 import { H, W, rarCol, type MenuHost } from './host';
 
@@ -32,7 +34,8 @@ let pending: { gearId: number; t: number } | null = null; // a spin was asked fo
 // the reels are turning
 let fx: { gearId: number; t: number; landings: Landing[]; jackpot: boolean; free: boolean; broke: boolean; feature: boolean; all: boolean; landed: (number | null)[]; from: number[]; told: number; over: boolean; strips?: Part[][] } | null = null;
 let after: { gearId: number; rose: number; t: number } | null = null; // the True Fire has just been: the furnace says what it did
-let feeding = false; // the list of spare weapons to feed is open
+let feeding = false; // the list of things to feed is open: spare weapons, then the materials in your pack
+const feedRows: ListState = { scroll: 0 };
 let sure = -1; // the spare clicked once: a second click feeds it (a fed weapon is gone for good)
 let shown = 0; // how full the heat bar is drawn (it glides to where the heat really is)
 
@@ -261,8 +264,9 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boo
   u.text(RX, RY + 23, lean === null ? 'nothing' : RARITIES[lean].name.toUpperCase().replace(' ', '\n'), 11, lean === null ? '#8a7aa0' : '#ffffff', 0.5, 0.5);
   u.text(RX, RY + 60, lean === null ? 'feed it a' : 'until the', 10, '#c8b8e0', 0.5, 0.5);
   u.text(RX, RY + 73, lean === null ? 'spare weapon' : 'fire wakes', 10, '#c8b8e0', 0.5, 0.5);
-  if (u.button(RX - 36, RY + 96, 72, 34, 'FEED', !busy() && !feeding && p.spares.length > 0, 0xff8a2e)) { feeding = true; sure = -1; playSound(m, 'menu'); }
-  u.text(RX, RY + 144, `${p.spares.length} spare${p.spares.length === 1 ? '' : 's'}`, 10, p.spares.length ? '#ffffff' : '#8a7aa0', 0.5, 0.5);
+  const mats = packMaterials(p), toFeed = p.spares.length + mats.length;
+  if (u.button(RX - 36, RY + 96, 72, 34, 'FEED', !busy() && !feeding && toFeed > 0, 0xff8a2e)) { feeding = true; sure = -1; feedRows.scroll = 0; playSound(m, 'menu'); }
+  u.fit(RX, RY + 144, toFeed ? `${toFeed} to feed` : 'none to feed', 10, toFeed ? '#ffffff' : '#8a7aa0', 80, 0.5, 0.5, 8);
   // what was fed since the last pull: it skews what the next pull's parts are made of, then is used up
   const fedNow = fedOf(p);
   if (fedNow.length) {
@@ -277,7 +281,7 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boo
   else if (after) u.text(640, CY + 44, after.rose ? `The ${MACHINE.feature} woke:   ${after.rose} part${after.rose > 1 ? 's' : ''} rose.   The furnace is cold again.` : `The ${MACHINE.feature} woke, and nothing rose.   The furnace is cold again.`, 17, '#ffb060', 0.5, 0.5);
   else if (fx && allDone && fx.free) u.text(640, CY + 44, 'That pull was free. From here a pull costs gems and durability.', 16, '#9af0a0', 0.5, 0.5);
   else if (fx && !allDone) u.text(640, CY + 44, 'the reels turn...', 18, '#f0d8a0', 0.5, 0.5);
-  else u.text(640, CY + 44, 'Each reel lands on a whole new part. Lock the parts you like, then spin the rest.', 14, '#f0d8a0', 0.5, 0.5);
+  else if (!feeding) u.text(640, CY + 44, 'Each reel lands on a whole new part. Lock the parts you like, then spin the rest.', 14, '#f0d8a0', 0.5, 0.5); // (the feed list stands over this line)
 
   // ---- below the cabinet: the weapon, the pull, your gems
   const by = CY + CH + 14, cost = spinCost(g, l, p), none = l.every(Boolean), poor = p.gems < cost;
@@ -309,24 +313,36 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boo
   u.text(735, by + 92, `A new part keeps its tier (1 time in ${Math.round(1 / MACHINE.riseOnPull)}: a tier better). The ${MACHINE.feature} raises parts.   A pull wears the weapon; at 0 it breaks, and spinning parts may drop a tier.`, 10, '#8a7aa0', 0.5, 0.5);
   u.text(640, H - 12, '[T] robe or boots     [Q] switch weapon     [E] close', 12, '#8a7aa0', 0.5, 0.5);
 
-  // ---- feeding: the spare weapons in your pack, over the cabinet. One click chooses, a second click feeds
-  if (feeding && (busy() || !p.spares.length)) { feeding = false; sure = -1; }
+  // ---- feeding, over the cabinet: the spare weapons in your pack (one click chooses, a second click feeds), then
+  // the materials you gathered (a click feeds one). The owner, archive N88: "allow you to feed anything".
+  if (feeding && (busy() || !toFeed)) { feeding = false; sure = -1; }
   if (feeding) {
-    const PX = 350, PY = 152, PW = 580, PH = 390;
+    const PX = 290, PY = 112, PW = 700, PH = 440, ns = p.spares.length;
     u.rect(CX, CY, CW, CH, 0x05030a, 0.72);
     u.panel(PX, PY, PW, PH, 0xff8a2e);
     u.text(640, PY + 24, 'FEED THE FURNACE', 20, '#ffd23e', 0.5, 0.5);
-    u.wrapped(PX + 24, PY + 44, PW - 48, `A fed weapon is gone for good. It heats the furnace, more for a rarer one, and the next ${MACHINE.feature} leans toward its tier. What its parts are made of skews what the next pull's new parts are made of.`, 12, '#c8b8e0');
-    let fed = -1;
-    p.spares.forEach((s, i) => {
-      const y = PY + 96 + i * 42, look = m.gearLook(s), gain = Math.round((heatShare(g, heat + feedHeat(s)) - share) * 100);
-      u.rect(PX + 16, y, PW - 32, 38, i === sure ? 0x4a1a1a : 0x1c1420);
-      u.image(PX + 44, y + 19, look.key, 2, look.tint);
-      u.text(PX + 76, y + 4, gearName(s), 13, css(rarCol(s.rarity)));
-      u.text(PX + 76, y + 21, `${gain > 0 ? `+${gain}% heat` : 'no heat: the bar is full'}   ·   leans ${RARITIES[s.rarity].name}   ·   ${madeOf(s)}`, 10, '#c8b8e0');
-      if (u.button(PX + PW - 150, y + 4, 126, 30, i === sure ? 'SURE?  FEED' : 'FEED', true, i === sure ? 0xff5a5a : 0xff8a2e)) fed = i;
+    u.wrapped(PX + 24, PY + 44, PW - 48, `A fed weapon is gone for good: it heats the furnace, more for a rarer one, and the next ${MACHINE.feature} leans toward its tier. A fed material adds a little heat. Both skew what the next pull's new parts are made of.`, 12, '#c8b8e0');
+    let fed = -1, fedMat = '';
+    u.list(PX + 16, PY + 112, PW - 32, 276, 42, ns + mats.length, feedRows, (i, x, y, w2) => {
+      const room = w2 - 60 - 142;
+      if (i < ns) {
+        const s = p.spares[i], look = m.gearLook(s), gain = Math.round((heatShare(g, heat + feedHeat(s)) - share) * 100);
+        u.rect(x, y, w2, 38, i === sure ? 0x4a1a1a : 0x1c1420);
+        u.image(x + 28, y + 19, look.key, 2, look.tint);
+        u.fit(x + 60, y + 4, gearName(s), 13, css(rarCol(s.rarity)), room);
+        u.fit(x + 60, y + 21, `${gain > 0 ? `+${gain}% heat` : 'no heat (the bar is full)'}  ·  leans ${RARITIES[s.rarity].name}  ·  ${madeOf(s)}`, 10, '#c8b8e0', room, 0, 0, 9);
+        if (u.button(x + w2 - 134, y + 4, 126, 30, i === sure ? 'SURE?  FEED' : 'FEED', true, i === sure ? 0xff5a5a : 0xff8a2e)) fed = i;
+      } else {
+        const { id, n } = mats[i - ns], def = RESOURCES[id], land = materialLand(id) ?? '', gain = Math.round((heatShare(g, heat + MACHINE.feedHeatMaterial) - share) * 100);
+        u.rect(x, y, w2, 38, 0x1c1420);
+        u.image(x + 28, y + 19, `res_${id}`, 2);
+        u.fit(x + 60, y + 4, `${def.name}   x ${n}`, 13, css(def.color), room);
+        u.fit(x + 60, y + 21, `${materialWords(id)}  ·  next pull leans to ${materialName(land)}  ·  ${gain > 0 ? `+${gain}% heat` : 'no heat (the bar is full)'}`, 10, '#c8b8e0', room, 0, 0, 9);
+        if (u.button(x + w2 - 134, y + 4, 126, 30, 'FEED 1', true, 0xff8a2e)) fedMat = id;
+      }
     });
     if (fed >= 0) { if (sure === fed) { m.actions.push({ type: 'feed', spare: fed }); sure = -1; } else { sure = fed; playSound(m, 'menu'); } }
+    if (fedMat) { m.actions.push({ type: 'feedMaterial', id: fedMat }); sure = -1; }
     if (u.button(570, PY + PH - 44, 140, 32, 'BACK', true, 0xc8c8d0)) { feeding = false; sure = -1; playSound(m, 'menu'); }
   }
   return false;

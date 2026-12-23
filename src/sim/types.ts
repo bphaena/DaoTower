@@ -475,7 +475,7 @@ export type SimEvent =
   | { type: 'pickup'; kind: string; value: number; playerId: number }
   | { type: 'refineStart'; propId: number }
   | { type: 'spin'; gearId: number; landings: ('locked' | 'down' | 'same' | 'up')[]; jackpot: boolean; free: boolean; broke: boolean; feature: boolean; all: boolean; landed: (number | null)[]; from: number[]; playerId: number }
-  | { type: 'feed'; tier: number; mats: string[]; playerId: number } // a spare weapon was fed to the slot machine: its tier, and what its parts were made of
+  | { type: 'feed'; tier: number | null; mats: string[]; playerId: number } // a spare weapon was fed to the slot machine: its tier, and what its parts were made of. A gathered material: no tier
   | { type: 'refineEnd'; propId: number; breakthrough: boolean }
   | { type: 'counter'; x: number; y: number }
   | { type: 'counterStance'; x: number; y: number }
@@ -519,6 +519,7 @@ export type SimEvent =
 export type Action =
   | { type: 'refine' }
   | { type: 'feed'; spare: number } // the slot machine: feed it spare weapon number `spare`
+  | { type: 'feedMaterial'; id: string } // the slot machine: feed it one of a material from the pack
   | { type: 'spin'; locked: boolean[] } // the slot machine: spin every part of the weapon in the furnace that is not locked
   | { type: 'furnaceItem'; item: FurnaceItem }
   | { type: 'seal'; what: 'line'; index: number }

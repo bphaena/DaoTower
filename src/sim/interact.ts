@@ -10,6 +10,7 @@ import { dist, dropGems, dropItem, healPlayer, newId, rngOf, spawnPickup } from 
 import { WAY_DOWN } from '../data/balance';
 import { floorLeft } from './areas';
 import { craft, craftable, goesInto, recipeOf } from './crafting';
+import { materialNote } from './materials';
 import { gatherNode } from './gather';
 import { keeperName, smithMarkup } from './hideout';
 import { TRIAL } from '../data/trials';
@@ -22,13 +23,13 @@ import { applyArmorRefine, armorName, effectiveStats, equip, gearName, giveGear,
 import { center, portalOf, tileAt, tileAtWorld, tileHeight } from './map';
 import { T_FLOOR, T_SOLID, type Action, type Gear, type Item, type Pickup, type Player, type Prop, type World } from './types';
 import { allSegmentsCleared, ascend, canGoDown, cleanLook, goDown, enterHouse, enterTower, enterTown, imprint, leaveHouse, rebirth, revisit, segmentAt, toHeaven } from './world';
-import { applySpin, canSpin, ensureParts, feedSpare, rollSpin, spinCost } from './machine';
+import { applySpin, canSpin, ensureParts, feedMaterial, feedSpare, rollSpin, spinCost } from './machine';
 import { addSpare, sparesFull } from './spares';
 
 // ---------------------------------------------------------------- using things
 
 /** `note` is a second, smaller line under the prompt: what the thing is for, or what you would be leaving (owner, 2026-12-21). */
-export interface InteractTarget { prop?: Prop; pickupId?: number; spot?: { tx: number; ty: number }; label: string; note?: string }
+export interface InteractTarget { prop?: Prop; pickupId?: number; spot?: { tx: number; ty: number }; label: string; note?: string; note2?: string } // note2: a third line, smaller (a gathering spot: what the thing is as a material)
 
 /** What is the player standing next to that E would use? Also used by the screen to show the prompt. */
 export function interactTarget(w: World, p: Player): InteractTarget | null {
@@ -67,7 +68,7 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
       const qx = Math.floor(q.x / TILE), qy = Math.floor(q.y / TILE);
       if (!(qx === faceX && qy === faceY) && !(qx === Math.floor(p.x / TILE) && qy === Math.floor(p.y / TILE))) continue;
     }
-    let label = labels[q.kind], note: string | undefined;
+    let label = labels[q.kind], note: string | undefined, note2: string | undefined;
     if (q.kind === 'portal' && q.open) {
       label = !w.floor.def.final ? 'climb to the NEXT FLOOR' : allSegmentsCleared(w) && !done ? 'step into the LIGHT' : 'return to the OVERWORLD';
       // the moment of leaving: what this floor still holds, so that walking on is a choice and not an oversight
@@ -88,7 +89,9 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
     } else if (q.kind === 'node') {
       const use = goesInto(q.look ?? '');
       label = q.open ? undefined : `gather ${(THINGS[q.look ?? '']?.name ?? 'what grows here').toUpperCase()}`;
+      const mat = materialNote(q.look ?? '');
       if (use) note = `Makes ${use}`;
+      if (mat) note2 = mat; // a line of its own: one line holding both ran under the weapon's name
     } else if (q.kind === 'brazier' || q.kind === 'chime' || q.kind === 'stone') {
       label = trialLabel(w, q);
     } else if (q.kind === 'towerSmith') {
@@ -98,7 +101,7 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
     } else if (q.kind === 'furniture') {
       label = `${FURNITURE[q.look ?? '']?.name ?? 'furniture'}: use or take away`;
     }
-    if (label) { bd = d; best = { prop: q, label, note }; }
+    if (label) { bd = d; best = { prop: q, label, note, note2 }; }
   }
   if (!best && w.loc.kind === 'house') {
     // D10: an empty spot in front of you is somewhere to put furniture
@@ -289,6 +292,16 @@ export function doAction(w: World, p: Player, a: Action): void {
       const fed = feedSpare(p, a.spare);
       if (!fed) return deny();
       w.events.push({ type: 'feed', tier: fed.tier, mats: fed.mats, playerId: p.id });
+      if (w.floor.def.kind !== 'fight') w.events.push({ type: 'save' });
+      return;
+    }
+    case 'feedMaterial': {
+      // the slot machine: one of a gathered material is given to it. It skews what the next pull's parts are made of
+      const it = inFurnace(p);
+      if (menu !== 'furnace' || !it || isArmor(it) || (prop.refineT ?? 0) > 0) return;
+      const fed = feedMaterial(p, a.id);
+      if (!fed) return deny();
+      w.events.push({ type: 'feed', tier: null, mats: fed.mats, playerId: p.id });
       if (w.floor.def.kind !== 'fight') w.events.push({ type: 'save' });
       return;
     }

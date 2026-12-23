@@ -4,6 +4,10 @@
 // So: every tower floor (but a throne room) has ONE thing found only there, gathered from the spots in its
 // key areas; and every land has a fruit, shaken out of its tall scenery with a kick.
 // What they are made into is in recipes (the next step of stage 2).
+// A floor's find is also a MATERIAL (the owner's brief of 2026-12-22): a skin of a form, the last thing on its line.
+// Which thing is which form is Fable's sorting. Quicksilver, a liquid metal, is the one that "can fit in two slots".
+
+import type { FormId } from './materials';
 
 export type ResourceKind = 'plant' | 'ore' | 'part' | 'fruit' | 'food' | 'qifruit' | 'blood'; // the last two are made, not found (src/data/recipes.ts)
 
@@ -14,37 +18,38 @@ export interface ResourceDef {
   color: number;
   land: string; // the theme it comes from
   from: string; // told to the player: where it is found
+  forms?: FormId[]; // a floor's find is a material: the form it is a skin of (MATERIAL_FORMS in src/data/materials.ts); rarely two
 }
 
-const res = (id: string, name: string, kind: ResourceKind, color: number, land: string, from: string): ResourceDef => ({ id, name, kind, color, land, from });
+const res = (id: string, name: string, kind: ResourceKind, color: number, land: string, from: string, ...forms: FormId[]): ResourceDef => ({ id, name, kind, color, land, from, ...(forms.length ? { forms } : {}) });
 
 export const RESOURCES: Record<string, ResourceDef> = Object.fromEntries([
   // the Demon Lands
-  res('emberroot', 'Ember Root', 'plant', 0xff7a2e, 'demons', 'The Demon Wilds'),
-  res('brimstone', 'Brimstone Shard', 'ore', 0xffd23e, 'demons', 'The Demon Kingdom Outskirts'),
-  res('hornfiling', 'Horn Filings', 'part', 0xc8402e, 'demons', 'The Demon Capital'),
-  res('royalash', 'Royal Ash', 'ore', 0xb8a0a0, 'demons', 'The Demon Palace'),
+  res('emberroot', 'Ember Root', 'plant', 0xff7a2e, 'demons', 'The Demon Wilds', 'logs'),
+  res('brimstone', 'Brimstone Shard', 'ore', 0xffd23e, 'demons', 'The Demon Kingdom Outskirts', 'ingot'),
+  res('hornfiling', 'Horn Filings', 'part', 0xc8402e, 'demons', 'The Demon Capital', 'clump'),
+  res('royalash', 'Royal Ash', 'ore', 0xb8a0a0, 'demons', 'The Demon Palace', 'clump'),
   res('demonfruit', 'Demon Fruit', 'fruit', 0xff3b1e, 'demons', 'kicked out of the scenery of the Demon Lands'),
   // the Lands of the Dead
-  res('gravemoss', 'Grave Moss', 'plant', 0x3aff7a, 'undead', 'The Grave Wilds'),
-  res('tombdust', 'Tomb Dust', 'ore', 0xc8c8b0, 'undead', 'The Necropolis Outskirts'),
-  res('soulwax', 'Soul Wax', 'part', 0x9af0d0, 'undead', 'The City of the Dead'),
+  res('gravemoss', 'Grave Moss', 'plant', 0x3aff7a, 'undead', 'The Grave Wilds', 'clump'),
+  res('tombdust', 'Tomb Dust', 'ore', 0xc8c8b0, 'undead', 'The Necropolis Outskirts', 'ingot'),
+  res('soulwax', 'Soul Wax', 'part', 0x9af0d0, 'undead', 'The City of the Dead', 'bucket'),
   res('gravepear', 'Grave Pear', 'fruit', 0x8affb0, 'undead', 'kicked out of the scenery of the Lands of the Dead'),
   // the Sunken Mire
-  res('bogreed', 'Bog Reed', 'plant', 0xa8c83a, 'swamp', 'The Drowned Marsh'),
-  res('glowcap', 'Glowcap', 'plant', 0x5af0c8, 'swamp', 'The Goblin Warrens'),
-  res('warpaint', 'War Paint', 'part', 0xd8c832, 'swamp', 'The Orc War Camp'),
+  res('bogreed', 'Bog Reed', 'plant', 0xa8c83a, 'swamp', 'The Drowned Marsh', 'logs'),
+  res('glowcap', 'Glowcap', 'plant', 0x5af0c8, 'swamp', 'The Goblin Warrens', 'clump'),
+  res('warpaint', 'War Paint', 'part', 0xd8c832, 'swamp', 'The Orc War Camp', 'bucket'),
   res('bogberry', 'Bog Berries', 'fruit', 0xd8e04a, 'swamp', 'kicked out of the scenery of the Sunken Mire'),
   // the Silk Deeps
-  res('rawsilk', 'Raw Silk', 'part', 0xe8e0ff, 'spiders', 'The Webbed Tunnels'),
-  res('broodshell', 'Brood Shell', 'ore', 0xc84dff, 'spiders', 'The Hatchery'),
-  res('venomgland', 'Venom Gland', 'part', 0xa0ff4a, 'spiders', 'The City of Silk'),
+  res('rawsilk', 'Raw Silk', 'part', 0xe8e0ff, 'spiders', 'The Webbed Tunnels', 'sheet'),
+  res('broodshell', 'Brood Shell', 'ore', 0xc84dff, 'spiders', 'The Hatchery', 'ingot'),
+  res('venomgland', 'Venom Gland', 'part', 0xa0ff4a, 'spiders', 'The City of Silk', 'bucket'),
   res('silkfig', 'Silk Fig', 'fruit', 0xd88aff, 'spiders', 'kicked out of the scenery of the Silk Deeps'),
   // the Black Spire
-  res('moonpetal', 'Moon Petal', 'plant', 0xa8d8ff, 'spire', 'The Spire Gardens'),
-  res('runechalk', 'Rune Chalk', 'ore', 0xf2f2f2, 'spire', 'The Apprentice Halls'),
-  res('blackink', 'Forbidden Ink', 'part', 0x6a5aff, 'spire', 'The Forbidden Library'),
-  res('quicksilver', 'Quicksilver', 'ore', 0xc8d8e8, 'spire', 'The Laboratory'),
+  res('moonpetal', 'Moon Petal', 'plant', 0xa8d8ff, 'spire', 'The Spire Gardens', 'sheet'),
+  res('runechalk', 'Rune Chalk', 'ore', 0xf2f2f2, 'spire', 'The Apprentice Halls', 'ingot'),
+  res('blackink', 'Forbidden Ink', 'part', 0x6a5aff, 'spire', 'The Forbidden Library', 'bucket'),
+  res('quicksilver', 'Quicksilver', 'ore', 0xc8d8e8, 'spire', 'The Laboratory', 'ingot', 'bucket'),
   res('starplum', 'Star Plum', 'fruit', 0x5ac8ff, 'spire', 'kicked out of the scenery of the Black Spire'),
 ].map((d) => [d.id, d]));
 

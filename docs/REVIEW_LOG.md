@@ -1311,3 +1311,19 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - **It checks the screens the browser check opens, in the state it opens them.** A screen it never opens, or a state it never sets up, is not checked. The fullest case was set up for the pause screen only: not for the shop, storage, the blacksmith, the workbench or the heavenly menus.
 - On a maxed weapon the strain row and the "more skills" row are cut with "…".
 - "Too busy" was answered by taking rows away and moving proficiency; the owner has not seen it.
+
+## Step 2, piece 3, first half: materials you gather, and feeding one to the slot machine (2026-12-22, Fable; on the branch `alpha`)
+
+**Why.** The owner's brief, step 2: "All the specific materials you find in floors are skins of the different things like ingots and maybe rarely a single material that can fit in two slots", with the first forms named. And feeding the machine anything (archive N88), decided for materials in N89 ("that works for me"): toward that material, a little heat, no tier.
+
+**What changed.**
+- `src/data/materials.ts`: `MATERIAL_FORMS` (ingot, logs, clump, sheet, bucket, in the owner's words). `src/data/resources.ts`: `ResourceDef.forms`, set on all 17 floor finds (Quicksilver has two); fruits have none.
+- `src/sim/materials.ts` (new): `formsOf`, `isMaterial`, `materialLand`, `materialWords` ("Demon ingot"), `materialNote`, `packMaterials`.
+- `src/sim/machine.ts`: `feedMaterial(p, id)` takes one from the pack, adds its land to `Player.fed` and warms by `MACHINE.feedHeatMaterial` (0.05); it does not touch `Player.leans`. `src/sim/interact.ts`: the action `feedMaterial` (same guards as `feed`); the event `feed` carries `tier: null` for a material. The gather prompt has a third, smaller line naming the material (`InteractTarget.note2`).
+- `src/game/menus/machineMenu.ts`: the FEED list is one scrolling list (`Ui.list`), spare weapons then materials; names go through `Ui.fit`; the panel is a little taller. `pauseMenu.ts`: the pack tab names a find's form. `hud.ts`: the prompt's second line is fitted to the screen.
+- The test room: a furnace of its own (`src/sim/map.ts`), `ScenarioDef.pack` and `.gems`, a ninth scene MATERIALS.
+- No new saved state (`Player.fed` and the pack are already saved): the save version stays 8.
+
+**How it was checked.** `npm test`: 325 passed on the tree as pushed (three new tests in `tests/gear-machine.test.ts`: every find is a material with a form; feeding one at the furnace; the test room's scene). `npm run build` clean on the tree as pushed. The whole `npm run check:browser` (world seed 278523123) passed with no unreadable text on the tree before one last small change (the material's words on the gather prompt moved from the second line to a third, smaller line: in one line they ran under the weapon's name, which the text check does not flag and I saw in the picture). **At the owner's wish the push did not wait for the whole browser check of that last change: it was still running. Its result is in the next line of this entry.** `npm run check:guide` passed. The text check caught one fault of this piece on the way (a line of the machine's screen showing through the taller feed panel); my own look at the pictures found the feed list's rows cut short (the panel was widened). Looked at: the feed list with a spare and a material, and with six long-named spares and all 17 materials, scrolled.
+
+**Not done, on purpose.** A form does nothing yet (the forge, piece 4). Only gathered materials are fed, not food, blood, robes, boots or gems: the owner has not said what each would skew. No new pictures: a material still looks like its old icon.

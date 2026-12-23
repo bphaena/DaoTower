@@ -14,6 +14,13 @@ import { applyArmorRefine, armorSeals, armorStats, effectiveStats, gearTraits, i
 import { Rng } from '../src/sim/rng';
 import { fromSave, migrate, toSave } from '../src/sim/save';
 import { MACHINE } from '../src/data/machine';
+import { MATERIAL_FORMS } from '../src/data/materials';
+import { FLOOR_RESOURCE, LAND_FRUIT, RESOURCES } from '../src/data/resources';
+import { formsOf, isMaterial, materialLand, materialNote, materialWords, packMaterials } from '../src/sim/materials';
+import { feedMaterial } from '../src/sim/machine';
+import { addToPack, packCount } from '../src/sim/inventory';
+import { SCENARIOS } from '../src/data/testroom';
+import { createTestWorld } from '../src/sim/testroom';
 import { feedSpare, fedChance, fedOf, materialOdds } from '../src/sim/machine';
 import { makeParts } from '../src/sim/gear';
 import { LAND_ELEMENTS } from '../src/data/elements';
@@ -1302,5 +1309,68 @@ describe('a regular pull, once in a long while, lands a reel on a part one tier 
     const top = makeGear(9002, 'bow', raritiesData.RARITY_MAX); top.spun = 1;
     for (let i = 0; i < 3000; i++) expect(rollSpin(top, [false, false, false], rng, p).landings).not.toContain('up');
     for (let i = 0; i < 3000; i++) expect(rollSpin(g, [false, false, false], rng).landings).not.toContain('up');
+  });
+});
+
+// Step 2, piece 3 (the owner's brief of 2026-12-22): the things found on floors are materials, each a skin of a form,
+// and a material can be fed to the slot machine (archive N88, N89).
+describe('materials you gather', () => {
+  const puller = () => { const w = createWorld(3, 'normal'), p = w.players[0]; p.machines = ['furnace']; p.gems = 1e6; return { w, p }; };
+  const weapon = () => makeGear(9100, 'sword', 2);
+
+  it('every floor\'s find is a material: it has a form from the table and its land has a material; a fruit is not', () => {
+    for (const id of Object.values(FLOOR_RESOURCE)) {
+      expect(isMaterial(id), id).toBe(true);
+      for (const f of formsOf(id)) expect(MATERIAL_FORMS[f], `${id}: ${f}`).toBeTruthy();
+      expect(MATERIALS[materialLand(id)!], id).toBeTruthy();
+      expect(materialLand(id)).toBe(RESOURCES[id].land);
+    }
+    for (const id of Object.values(LAND_FRUIT)) { expect(isMaterial(id), id).toBe(false); expect(materialWords(id)).toBe(''); expect(materialNote(id)).toBe(''); }
+    expect(isMaterial('nothing')).toBe(false);
+    // every one of the first five forms is found somewhere, and at least one thing fits two
+    for (const f of Object.keys(MATERIAL_FORMS)) expect(Object.values(FLOOR_RESOURCE).some((id) => formsOf(id).includes(f as never)), f).toBe(true);
+    expect(Object.values(FLOOR_RESOURCE).some((id) => formsOf(id).length === 2)).toBe(true);
+    expect(materialWords('brimstone')).toBe('Demon ingot');
+    expect(materialWords('quicksilver')).toBe('Arcane ingot or bucket');
+  });
+
+  it('feeding a material at the furnace: one is taken, the next pull leans to its land, it warms a little and leans to no tier', () => {
+    const { w, p } = puller();
+    p.weapon = weapon();
+    addToPack(p, 'rawsilk', 2); addToPack(p, 'demonfruit', 1);
+    expect(packMaterials(p)).toEqual([{ id: 'rawsilk', n: 2 }]);
+    act(w, { type: 'feedMaterial', id: 'rawsilk' }); // not at the furnace: nothing happens
+    expect(packCount(p, 'rawsilk')).toBe(2); expect(fedOf(p)).toEqual([]);
+    open(w, 'furnace'); w.events.length = 0;
+    act(w, { type: 'feedMaterial', id: 'demonfruit' }); // a fruit is no material
+    expect(packCount(p, 'demonfruit')).toBe(1); expect(fedOf(p)).toEqual([]);
+    act(w, { type: 'feedMaterial', id: 'rawsilk' });
+    expect(packCount(p, 'rawsilk')).toBe(1);
+    expect(fedOf(p)).toEqual(['spiders']);
+    expect(fedChance(p)).toBeCloseTo(MACHINE.fedPerPart);
+    expect(heatOf(p)).toBeCloseTo(MACHINE.feedHeatMaterial);
+    expect(MACHINE.feedHeatMaterial).toBeLessThan(MACHINE.feedHeat); // "a little heat": less than the least weapon
+    expect(leanOf(p)).toBeNull();
+    expect(w.events.some((e) => e.type === 'feed' && e.tier === null && e.mats[0] === 'spiders')).toBe(true);
+    act(w, { type: 'feedMaterial', id: 'rawsilk' });
+    expect(packCount(p, 'rawsilk')).toBe(0);
+    expect(fedOf(p)).toEqual(['spiders', 'spiders']);
+    act(w, { type: 'feedMaterial', id: 'rawsilk' }); // none left
+    expect(fedOf(p).length).toBe(2);
+    // the pull's odds follow what was fed, and a weapon and a material fed together both count
+    const q = partsOf(p.weapon!)[0];
+    const silk = materialOdds(q, null, p).find((o) => o.mat === 'spiders');
+    expect(silk?.chance).toBeCloseTo(2 * MACHINE.fedPerPart);
+    expect(feedMaterial(p, 'nothing')).toBeNull();
+  });
+
+  it('the test room has a furnace of its own and a MATERIALS scene with a pack and gems', () => {
+    const sc = SCENARIOS.find((s) => s.id === 'materials')!;
+    const w = createTestWorld(5, 'materials');
+    const p = w.players[0];
+    expect(w.floor.props.some((q) => q.kind === 'furnace')).toBe(true);
+    expect(p.gems).toBe(sc.gems);
+    expect(packMaterials(p).map((m) => m.id).sort()).toEqual(['gravemoss', 'quicksilver', 'rawsilk']);
+    expect(partsOf(p.weapon!).every((q) => q.land === 'demons')).toBe(true);
   });
 });

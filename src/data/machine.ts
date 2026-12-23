@@ -38,6 +38,7 @@ export interface MachineDef {
   heatPerReel: number; // each spinning reel warms the machine this much
   heatFull: number; // the bar is full at this much heat, for a grey weapon...
   heatHarder: number; // ...and at this much more of it for every tier the weapon has ("harder to build for higher tier weapons")
+  feedHeatMaterial: number; // a fed material warms it this much: "a little heat" (owner, archive N89). It counts as one part toward the next pull's materials, and leans toward no tier
   feedHeat: number; // a fed grey weapon warms it this much...
   feedHeatPerTier: number; // ...and this much more for every tier it has ("a valuable weapon should boost that meter")
   // the feature: parts rise only here
@@ -62,7 +63,7 @@ export const MACHINES = {
     placeChance: 2 / 3, fedPerPart: 0.15, fedMost: 0.9, // (one fed weapon of three parts: 45%)
     firstFree: true,
     heatPerReel: 0.05, heatFull: 1, heatHarder: 0.25, // a grey weapon: 7 pulls of all three reels fill it; a gold one: 14
-    feedHeat: 0.2, feedHeatPerTier: 0.15, // grey 0.2, red 0.65, gold 0.8
+    feedHeatMaterial: 0.05, feedHeat: 0.2, feedHeatPerTier: 0.15, // grey 0.2, red 0.65, gold 0.8
     feature: 'True Fire',
     featureCold: 0.02, featureWarm: 0.15, featureFull: 0.6,
     featureAll: 0.25,

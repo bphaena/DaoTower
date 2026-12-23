@@ -1148,3 +1148,11 @@ With two screenshots of the pause screen on the alpha (the YOUR GEAR tab with tw
 > Just put a second screen shot, honestly a lot of the text looks bad, what tests are you even doing before pushing this garbage??
 
 - (Fable's note. TO FIX: the test room's list cannot be scrolled; text that overlaps on the pause screen (both tabs shown); "the menu has gotten too busy". A FAULT IN THE CHECKS, the owner's question: the automated checks play the rules and open the screens, and the pictures looked at were of tidy set-up weapons; nothing looked for words lying over words, and the pause screen was never looked at with the weapons a real climb gives (many skill rows, long names, two full cards). To add: a check that fails when any two pieces of text on the screen overlap or run off it, run on every picture the browser check takes, and a picture of each pause tab with the fullest weapons there can be.)
+
+## N91. The parts of a robe and of boots: "A is good" (2026-12-22)
+
+Told what was fixed on the alpha (the reels, the overlapping text, the new check), and asked "You said robes and boots should spin the same as weapons. That means each is made of three parts, one per reel. What are the parts?" (A: a robe is Cloth, Lining and Sash; boots are Sole, Upper and Binding; the robe's art sits on one part like a weapon's ability, and the robe's extra stat or the boots' speed on another. B: different parts, or a different number of them). The owner, whole:
+
+> A is good
+
+- (Fable's note. DECIDED: **A.** A robe is made of three parts, Cloth, Lining and Sash; boots of three, Sole, Upper and Binding; a robe's art sits on one part as a weapon's ability does, and the robe's extra stat or the boots' speed on another; each part is a reel at the slot machine (N89: "I want robes and boots to spin the same as weapons"). Not said: which part holds the art and which the stat, what the third part holds, and whether the old furnace screen for robes and boots goes at once. Not built.)
