@@ -344,6 +344,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <p>The main game is version 2.5. The beta has everything below on top of it, newest first. The first six are what most needs playing.</p>
 <ul>
   <li><strong>The forge (on the alpha link only so far).</strong> The blacksmith teaches you <strong>Blacksmithing</strong> the first time you talk to him, and a free level for every floor you clear. With it you forge weapon parts from the materials you gather, fit them onto your weapons, and take a part off a weapon you do not want, at a risk. See <a href="#town">The town</a>.</li>
+  <li><strong>Robes and boots at the slot machine (on the alpha link only so far).</strong> A robe is Cloth, Lining and Sash; boots are Sole, Upper and Binding. Press <kbd>T</kbd> at a furnace and they spin like a weapon: three reels, keep or take. What they are made of makes some elements' hits hurt less and others more. See <a href="#worn">robes and boots</a>.</li>
   <li><strong>Elements (on the alpha link only so far).</strong> A weapon found in a land has a number for each of that land's elements, and every enemy resists each element by some amount. What gets past is added to your hit and burns, chills, roots, sunders or staggers. See <a href="#elements">Elements</a>.</li>
   <li><strong>Strain.</strong> Everything you do now fills a strain bar beside your health, and you can push past its end, at a price. The daggers' stamina bar is gone. Traits are passives now, and each costs strain. There is a test room to try it in. See <a href="#strain">Strain</a>, <a href="#passives">Passives</a> and <a href="#tools">Tester's tools</a>.</li>
   <li><strong>On the alpha link: tidier screens.</strong> While a menu is open (a shop, the blacksmith, storage, the altar), the health bar, the map and the rest of the HUD are hidden. On the pause screen a weapon's card keeps to its room: its elements are one row, and more than four passives stand two to a row by name (point at one to read it in full). If you see words lying over other words anywhere, that is a bug: please send a picture.</li>
@@ -608,7 +609,18 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Fire Blast is fire.</strong></li>
   <li><strong>A weapon is made of its parts' materials.</strong> Its card has a line <span class="ui">Made of</span>: Demon, Silk, Death, Arcane or Mire, after the land a part comes from, or Plain. The material carries the element.</li>
   <li><strong>Elements that clash on one weapon wash out.</strong> Two elements clash when one beats the other. A sword of two Demon parts and a Mire part loses some of its fire to the Mire's water, and its card says so: <span class="ui">Mixed -5 fire, -5 water (they clash)</span>. A weapon all of one material loses nothing.</li>
-  <li><strong>Not built yet:</strong> elements on robes and boots, what an enemy's element does to you, and a place to read an enemy's resistance numbers.</li>
+  <li><strong>Not built yet:</strong> a place to read an enemy's resistance numbers. An enemy's hit does not burn, chill or root you.</li>
+</ul>
+<h3 id="worn-elements">What you wear and the elements <span class="tag">ALPHA</span></h3>
+<p>New on 22 December, on the alpha link only. A robe and a pair of boots are six parts, and each part is made of a land's material, as a weapon's part is.</p>
+<ul>
+  <li><strong>An enemy's hit is of that enemy's elements.</strong> A pool or a wave with no one behind it is of the land's.</li>
+  <li><strong>What you wear resists the element its own beats.</strong> A whole outfit of Demon parts is fire: hits of metal hurt 30% less.</li>
+  <li><strong>And it is weak to the element that beats its own.</strong> That same outfit takes 30% more from hits of water. Nothing else changes, so across all five it comes out even.</li>
+  <li><strong>Each part counts a sixth.</strong> A Demon robe alone: 15% each way. Plain parts count for nothing.</li>
+  <li><strong>The card says it.</strong> A robe's or boots' card has <span class="ui">Made of</span> and, under it, <span class="ui">Hits on you: METAL -15% · WATER +15%</span>.</li>
+  <li><strong>When you are hit,</strong> the red number has an arrow down for a hit your clothes resisted and up for one they are weak to, and now and then the words: <span class="ui">RESISTED METAL</span>, <span class="ui">WEAK TO WATER</span>.</li>
+  <li><strong>An art has an element too.</strong> Fire Blast is fire, Frost Seal water, Bone Call earth, Wind Step wood, Iron Leg metal. A Sash or Binding cannot hold an art that clashes with its material: no Frost Seal on a Demon Sash. A plain part can hold any.</li>
 </ul>
 <figure>
   <span class="shot"><img src="img/elements.png" width="1280" height="720" alt="The test room: a golem with an orange glow, the words WEAK TO FIRE over it and an orange damage number with an arrow." loading="lazy"></span>
@@ -713,8 +725,18 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li>Each spinning trait reel costs gems and 3 durability, and warms the furnace a little. The True Fire never wakes on a pull of the traits.</li>
 </ul>
 
-<h3>Robes and boots</h3>
-<p>Press <kbd>T</kbd> at a furnace for the robe or boots you are wearing. They use an older, simpler screen: pay, and the piece comes out re-rolled. You can seal the lines you want to keep, which costs more. A refining with nothing sealed also mends the piece fully.</p>
+<h3 id="worn">Robes and boots <span class="tag">ALPHA</span></h3>
+<p>New on 22 December, on the alpha link only. Press <kbd>T</kbd> at a furnace and your robe lies in it. Press <kbd>T</kbd> again for your boots, and once more for your weapon. They spin on the same machine as a weapon, with the same heat, feeding, locks and price.</p>
+<ul>
+  <li><strong>A robe is three parts:</strong> Cloth, Lining and Sash. The Cloth gives its armour. The Lining gives its extra stat. The Sash holds its art.</li>
+  <li><strong>Boots are three parts:</strong> Sole, Upper and Binding. The Sole gives their speed. The Upper gives their armour. The Binding holds their art.</li>
+  <li><strong>Each number is as strong as the part that gives it.</strong> A Gold Lining under Grey Cloth: a strong extra stat, weak armour. A robe's art hits as hard as its Sash's tier.</li>
+  <li><strong>Each part is a reel.</strong> A new Lining brings an extra stat, maybe a different one. A new Sash or Binding brings an art, or none. A new Sole brings a new speed.</li>
+  <li><strong>Keep or take, reel by reel,</strong> as with a weapon. The pull is paid for either way. Until you answer, the furnace will not let you put something else in.</li>
+  <li><strong>The first pull of a robe or boots is free.</strong> At 0 durability it breaks, and the blacksmith must mend it.</li>
+  <li><strong>What it is made of matters.</strong> See <a href="#worn-elements">what you wear and the elements</a>, below.</li>
+  <li><strong>On the beta</strong> robes and boots still use the older screen: pay, and the piece comes out re-rolled.</li>
+</ul>
 </section>
 
 <!-- ================================================================ -->
@@ -944,7 +966,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Nothing in it is saved</strong>, and your journey is not touched. If you were partway up a floor, you will carry on from the start of that floor, as when you return to the title.</li>
   <li><strong>To leave:</strong> pause, <span class="ui">RETURN TO THE TITLE</span>, then <span class="ui">CONTINUE</span>.</li>
   <li><strong>Dying there</strong> starts the room over.</li>
-  <li><strong>Ten scenes so far.</strong> STRAIN: a sword, daggers and a robe with Fire Blast, at level 1. PASSIVES: a dart and a sword full of traits, and boots with a second dash. ABILITIES ON PARTS (SKILLS ON PARTS on the beta): a sword whose parts carry two abilities, and a dart that carries a bow's Arrow Rain. BIND SETS: passives to swap with <kbd>T</kbd>, and a sword with three skills. THE TWO SUMS: a Grey sword and a Dark Matter sword to kick through. ELEMENTS (alpha only): a water sword and a fire dart against foes of four elements. HEAVY WEAPONS (alpha only): a Gold sword and a Radiant sword at level 1. NAMED PARTS (alpha only): a sword of mixed materials with a skill you do not know it well enough for yet, and an all Silk dart. MATERIALS (alpha only): a Demon sword, gems and a pack of gathered things; the room has a furnace bottom left, so you can feed it Raw Silk and watch the next pull turn to Silk parts. THE FORGE (alpha only): a blacksmith bottom right, Blacksmithing level 20, materials of three purities, and two spare swords to take apart.</li>
+  <li><strong>Eleven scenes so far.</strong> STRAIN: a sword, daggers and a robe with Fire Blast, at level 1. PASSIVES: a dart and a sword full of traits, and boots with a second dash. ABILITIES ON PARTS (SKILLS ON PARTS on the beta): a sword whose parts carry two abilities, and a dart that carries a bow's Arrow Rain. BIND SETS: passives to swap with <kbd>T</kbd>, and a sword with three skills. THE TWO SUMS: a Grey sword and a Dark Matter sword to kick through. ELEMENTS (alpha only): a water sword and a fire dart against foes of four elements. HEAVY WEAPONS (alpha only): a Gold sword and a Radiant sword at level 1. NAMED PARTS (alpha only): a sword of mixed materials with a skill you do not know it well enough for yet, and an all Silk dart. MATERIALS (alpha only): a Demon sword, gems and a pack of gathered things; the room has a furnace bottom left, so you can feed it Raw Silk and watch the next pull turn to Silk parts. THE FORGE (alpha only): a blacksmith bottom right, Blacksmithing level 20, materials of three purities, and two spare swords to take apart. ROBES AND BOOTS (alpha only): a Demon robe with Fire Blast and Silk boots, a furnace to spin them at, slingers whose water hurts you more and bone hounds whose earth hurts you less.</li>
 </ul>
 
 <h3>World seeds</h3>
@@ -1024,7 +1046,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>The card of a weapon on the ground</strong> can run under the PARRY CHAIN line when the weapon has many traits.</li>
   <li><strong>There is one slot machine so far.</strong> More are planned, with different games.</li>
   <li><strong>Elements</strong> (fire, ice and so on) are not in the game yet.</li>
-  <li><strong>Robes and boots</strong> cannot be dropped or put in the pack, and still use the old furnace screen.</li>
+  <li><strong>Robes and boots</strong> cannot be dropped or put in the pack. On the beta they still use the old furnace screen. On the alpha they cannot be forged or taken apart at the blacksmith yet.</li>
   <li><strong>The pack has no size limit</strong> for gathered things.</li>
 </ul>
 <footer>

@@ -339,7 +339,7 @@ Built 2026-12-22 on the alpha (step 2 of the owner's brief, piece 1), and rebuil
 
 - **Fire Blast is fire**, with a number of its own: FIRE 30 times its robe's rarity. Fists, kicks, the parry, the other arts and Bone Call's skeletons carry no element yet.
 - **A save from before elements:** a weapon found in a land rolls that land's numbers when the save is loaded (the same every time it is loaded).
-- **Not built yet:** elements on robes, boots and forms; what an enemy's element does to you; materials and the forge.
+- **Not built yet:** elements on forms; an enemy's hit putting an effect on you. (Elements on robes and boots: see "What you wear and the elements" under "Robes and boots".)
 - The test room's sixth scenario is ELEMENTS.
 
 ### Durability
@@ -348,13 +348,9 @@ Every weapon has 100 durability and loses a little with each attack. At 0 it is 
 
 ### The Refining Furnace
 
-Stands in the overworld and on most tower floors (2 or 3 a floor). It takes the weapon in your hands, **or the robe or boots you are wearing**: the tabs at the top, or [T], choose which. A weapon in it is at the slot machine (above). For a robe or boots: pay, and after 1.8 s it comes out re-rolled, with a 6% chance of a **BREAKTHROUGH** (each one it already has makes the next 25% less likely).
+Stands in the overworld and on most tower floors (2 or 3 a floor). It takes the weapon in your hands, **or the robe or boots you are wearing**: the tabs at the top, or [T], choose which. Whatever lies in it is at the slot machine (above).
 
-A robe or boots has three things to re-roll and seal: its **armour** (85% to 130%), a robe's **extra stat** (which one, and how strong), and its **art** (which one, or none: the same odds as when it dropped). A breakthrough raises its rarity and never makes anything worse or takes an art away.
-
-**A refining with nothing sealed also repairs the thing to 100% durability.** That is how you mend gear in the middle of a climb. Seal anything and there is no repair (a breakthrough always repairs).
-
-Price: 50 gems x the rarity's multiplier (1 for Grey up to 14 for Dark Matter) x 1.5 for every sealed line.
+**On the beta** a robe or boots is still refined the old way: pay, and after 1.8 s it comes out re-rolled (its armour, a robe's extra stat, its art), with seals to keep a line and a 6% chance of a breakthrough; a refining with nothing sealed repairs it. **On the alpha since 2026-12-22 that is gone**: see "Robes and boots are made of three parts", below.
 
 ## Robes and boots
 
@@ -363,6 +359,21 @@ You wear one robe and one pair of boots. They have a rarity and durability like 
 - **Armour:** each point makes every hit hurt 1% less. 60 is the most that counts.
 - **Robes** give armour and one extra stat, picked at random: Swift (move speed), Hale (health), Fierce (damage), Keen (critical chance) or Mending (heals over time).
 - **Boots** give a little armour and some speed.
+
+**Robes and boots are made of three parts, on the alpha (2026-12-22; the owner, archive N89: "I want robes and boots to spin the same as weapons"; their parts, N91, "A is good").** Rules in `src/sim/gear.ts` (`armorParts`, `armorTier`, `armorStats`) and `src/sim/machine.ts`; the table of parts is `ARMOR_SLOTS` in `src/data/armor.ts`.
+- **A robe is Cloth, Lining and Sash. Boots are Sole, Upper and Binding.** Each part has a tier and a material of its own, as a weapon's part has. A found robe or boots has three parts of one tier, made of the land it was found in.
+- **Each part carries one thing, and its tier multiplies that thing.** The Cloth, and the Upper: the armour. The Lining: the robe's extra stat. The Sole: the boots' speed (and a roll of 85% to 130% of its own, half of which counts). The Sash and the Binding: the art; a robe's art hits as hard as its Sash's tier. The robe's or boots' own rarity is the average of its three parts.
+- **At the furnace it is on the slot machine, exactly as a weapon is:** three reels, locks, the price by tier and heat, 5 durability a reel, the first pull free, the heat bar, feeding, the True Fire, and keep-or-take reel by reel. A new Cloth, Upper or Sole brings a new roll of its number. A new Lining brings an extra stat, which may be another one. A new Sash or Binding brings an art (12% at Grey, +7% a tier) or none.
+- **While a pull's new parts wait for your answer, the furnace will not take something else** (another pull would throw away parts already paid for).
+- **Not built:** forging a part of a robe or boots, fitting one, or taking one off, at the blacksmith. A robe or boots from before this has three plain parts of its own rarity, and boots are as fast as they were (save version 11).
+
+**What you wear and the elements, on the alpha (2026-12-22; the owner's brief, archive N67: "A piece of gear's element decides its extra resistances and weaknesses and what kind of art it can hold", and "matchups move damage around without adding any overall").** Rules in `src/sim/worn.ts`; numbers in `ELEMENT_TUNING` (`worn`, `wornPlaces`, `wornLeast`).
+- **A hit on you has elements.** An enemy's hit is of what that enemy is made of (in a land of two: mostly the one it leans to). A pool, a wave or anything with no enemy behind it is of the land's elements, in equal shares. In the overworld and the Heavenly Realm a hit has none.
+- **What you wear is six parts, and each part made of an element counts a sixth.** Plain parts, and a place with nothing worn, count for nothing. A broken robe or boots counts half.
+- **Resist and weakness come as a pair.** A whole outfit of one element takes 30% less from a hit of the element its own overcomes, and 30% more from the one that overcomes it. A Demon (fire) outfit: metal -30%, water +30%, the other three as they were. A robe alone is half of that. A robe and boots of different lands add up, and cancel where they pull opposite ways. A hit is never brought below 40% of itself.
+- **This is on top of armour**, and changes nothing else: no burn, chill or root is put on you (not built; a question for the owner).
+- **On the screen:** a robe's or boots' card has "Made of" and "Hits on you: METAL -15% · WATER +15%"; the red number over you has an arrow down for a resisted hit and up for one you are weak to, and now and then the words "RESISTED METAL" or "WEAK TO WATER".
+- **An art has an element** (Fable's sorting): Fire Blast fire, Frost Seal water, Bone Call earth, Wind Step wood, Iron Leg metal. **A Sash or Binding cannot hold an art whose element clashes with its material's** (clash: one overcomes the other, the same rule as wash-out on a weapon). Demon: Fire Blast, Bone Call; Wind Step. Silk: Fire Blast, Frost Seal; Wind Step. Death: Bone Call; Iron Leg. Arcane: Frost Seal; Iron Leg. Mire: Frost Seal; Wind Step. A plain part holds any. This holds for found robes and boots and for a new part from the machine.
 
 | Piece | Armour at Grey | Also |
 |---|---|---|

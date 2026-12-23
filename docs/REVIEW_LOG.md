@@ -1384,3 +1384,34 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 **Not done, on purpose.** The owner's idea of setting your level against the body's strain (N96): its questions are not answered. A beaten land that gets harder, and mining levels. Robes and boots cannot be forged for or taken apart: they are not made of parts yet (step 2's last piece). A part can only be taken off a SPARE weapon, not one in your hands.
 
 **Worth a second look by a reviewer.** The circle of imports `core.ts` → `smithing.ts` → `inventory.ts` → `core.ts` (functions only, nothing run at load). `cleanLoose` checks a loose part by wrapping it as the one part of a weapon and running the save's own weapon check on it. The level a first life can reach by lessons alone (about one a floor) against the 12 levels a tier asks: forging is weak early by design, and whether that feels right is for play.
+
+## Robes and boots as parts at the slot machine, and elements on what you wear: step 2's last piece (2026-12-22, Fable; on the branch `alpha`)
+
+**Why.** The owner: "I want robes and boots to spin the same as weapons" (archive N89); their parts, "A is good" (N91: a robe is Cloth, Lining and Sash; boots are Sole, Upper and Binding; the art on one part like a weapon's ability, the extra stat or the speed on another); and the go, "It can park" (N98, of the forging strain dial). The second half is from the brief itself (N67, step 2): "A piece of gear's element decides its extra resistances and weaknesses and what kind of art it can hold", and "matchups move damage around without adding any overall".
+
+**What changed, first half (commit "Step 2, last piece, first half").**
+- `src/data/armor.ts`: `ARMOR_SLOTS` (which part holds the armour, the stat, the speed, the art), `ARMOR_TUNING.bootSpeedRoll`.
+- `src/sim/types.ts`: `Armor.parts`, `Armor.spun`; `Part.stat` (only on a part a pull OFFERS). Gone: `RefineResult`, the furnace prop's refining state, the actions `refine` and `seal`, the events `refineStart` and `refineEnd`.
+- `src/sim/gear.ts`: `makeArmorParts`, `armorParts`, `armorTier`, `artChanceAt`, `rollArmorLine`; `makeArmor` and `rollArmor` take the land; `armorStats` multiplies each number by its own part's tier; `echoOf` lowers a robe's parts too. Gone: every function of the old refining.
+- `src/sim/sums.ts`: a robe's art reads the Sash's tier.
+- `src/sim/machine.ts`: everything is typed on `Spun = Gear | Armor` (`spunKinds`, `spunParts`, `lineRolls`); `reelPart` makes a robe's or boots' part (a Lining with a stat, a Sash or Binding with an art or none); `takeSpin` copies the stat and the art onto the item and keeps only tier, material and elements on the part.
+- `src/sim/interact.ts`: `spin`, `takeParts`, `feed`, `feedMaterial` take whatever lies in the furnace; `furnaceItem` is refused while an offer waits; `stepProps` no longer runs a refining.
+- `src/sim/save.ts`: **save version 11**; `validArmor` gives one without parts (or with nonsense parts) three plain parts of its own rarity, sets old boots' speed roll to 1, drops `locks`.
+- `src/game/menus/machineMenu.ts`: takes a `Spun`; `saysOf` (what a part's card says) and `numsOf` (the numbers a part rolls) answer for both kinds. `furnaceMenu.ts` is now only the three tabs and the "nothing here" panel.
+- The test room: an eleventh scene, ROBES AND BOOTS (`ScenarioArmor.mats`, `.tiers`).
+
+**What changed, second half (commit "Step 2, last piece, second half").**
+- New: `src/sim/worn.ts` (`armorAffinity`, `wornAffinity`, `wornFactor`, `landAffinity`, `hitElements`, `wornHit`, `matchupsOf`, `matchupWords`, `canHoldArt`, `artsFor`). `ELEMENT_TUNING.worn`, `wornPlaces`, `wornLeast`, `wornSaid`. `ArtDef.element`.
+- `damagePlayer(w, p, amount, hazard, from)`: the hit is multiplied by what the player wears against its elements, and the damage event carries `el` and `match`. Melee, shots and beams pass the enemy; pools, waves and hazards fall back to the land.
+- `makeArmor` and `reelPart` only give an art the part's material can hold.
+- `itemCard.ts`: a robe's or boots' card has a pip for each part, "Made of", and "Hits on you: ..."; on the pause screen the line about its kind is left out so both cards still fit. `GameScene.ts`: an arrow on the number over you, and "RESISTED X" / "WEAK TO X" now and then.
+
+**Fable's calls.** `docs/DECISIONS.md`, "Robes and boots as parts" and "What you wear and the elements". All first guesses. The one most worth the owner's eye: "what kind of art it can hold" is read as "not an art that clashes with its material", because the stricter reading leaves a Silk Sash with no art at all.
+
+**How it was checked.** `npm test`: 355 passed (the old refining's tests rewritten as eight tests of robes and boots at the machine in `tests/gear-machine.test.ts` and one in `tests/core.test.ts`; seven new tests of what you wear in `tests/elements.test.ts`; three older tests brought to save version 11 and to a robe whose tier is its parts'). `npm run build`: clean. The whole browser check (seed 278523123): passed, no console errors, no unreadable text; it now puts a robe and then boots in the furnace, locks a reel, pulls, checks the offer, takes a Lining and a Sash, answers a fullest Dark Matter choice with nothing marked, and takes all three new parts of the boots. `npm run check:guide`: passed. Pictures looked at: `machine-robe-pointing`, `machine-robe-spinning`, `machine-robe-choice-fullest-pointing`, `machine-robe-fullest`, `machine-boots-choice`, `pause-fullest-gear` (a robe and boots of three materials each: the first try cut the new line off with dots, so it became two lines), `robe-on-ground`, `shop-robe`.
+
+**Not checked.** Any of the numbers in play: whether 30% each way is felt, whether a hodgepodge outfit is ever worth it. A whole climb in gear from another land (the automated player passes, but it does not choose what it wears by element). The True Fire waking on a pull of a robe was not forced in the browser check (the rules are the same code as for a weapon, and the tests cover the choice after a fire for weapons).
+
+**Not done, on purpose.** An enemy's hit putting burn, chill, root, sunder or stagger on the player: a question for the owner. Forging, fitting and taking apart for robes and boots. A pass over step 2's numbers: it waits for the owner's play. Elements on forms: step 3.
+
+**Worth a second look by a reviewer.** `validArmor` now CHANGES what it checks (it fills in parts and deletes `locks`): the same pattern as `validGear`, but a reader may not expect it of a function with that name. `takeSpin` for a robe reads an offered Sash's art from `Part.skill` (the field a weapon's ability uses): one field, two meanings by the kind of item. `gear.ts` imports `worn.ts`, which imports `elements.ts`; `worn.ts` must never import `gear.ts`.
