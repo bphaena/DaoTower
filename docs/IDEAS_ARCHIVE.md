@@ -1279,3 +1279,11 @@ Given Fable's assessment of N96 and asked "What does purity do to a forged part?
 > A
 
 - (Fable's note. DECIDED: **a material's purity caps the tier a part forged of it can have; the Blacksmithing level decides how close to that cap it comes.** Fable's first guesses, in `docs/DECISIONS.md`: how purity follows the depth of the floor, that a stack in the pack holds one blended purity, and the numbers. Not yet asked: what forging strain clears by, and what a first life does (N96).)
+
+## N98. Forging strain "only matters when you have reincarnated and brought blacksmithing skills beyond your vessel"; it can park (2026-12-22)
+
+Told the forge was live on the alpha and asked whether to build the strain dial of N96 now or park it until the overworld (A, Fable's pick: park it and go on to robes and boots made of parts; B: build it now, with two more answers needed). The owner, whole:
+
+> The forging strain only matters when you have reincarnated and brought blacksmithing skills beyond your vessel. I think. It can park
+
+- (Fable's note. PARKED: the strain dial of N96, until the overworld. New in these words, said with "I think", so not final: **forging strain applies only when the Blacksmithing level you carried into a life is beyond what that life's body, the vessel, can bear.** That answers one hole of N96: a first life has no forging strain and no dial, because its level never passes its vessel. Fable's assessment, for when it is taken up: it fits (the level is kept across lives, the body is not), and it needs one thing said that is not: how much Blacksmithing a vessel can bear without strain (its cultivation level? its strain tolerance?). Next: step 2's last piece, robes and boots made of parts and spun at the slot machine.)
