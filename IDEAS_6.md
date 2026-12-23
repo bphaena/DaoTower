@@ -171,3 +171,4 @@ Also proposed, a note and not a cut: time slow and qi overload slow your movemen
 - **The hard scope line.** Finish step 2 (keep or take, no skill pieces, the forge with extraction) and step 3 (bloods and the checks), then start the overworld; parked items stay parked.
 
 - **The forge: tier from a Blacksmithing level (archive N95; under discussion, not decided, not built).** Learned from the blacksmith, a free level after every floor while below his, pay him to forge at his level, levels like runescape. Open: is the level kept across lives.
+- **Purity of materials, rising as you climb; a Blacksmithing level you set against the body's strain (archive N96; not decided in detail, not built).** DECIDED there: the Blacksmithing level is kept across lives. Open: what purity does to a forged part; what forging strain clears by; a beaten land that gets harder (for 100% pure material of the first land); mining levels.

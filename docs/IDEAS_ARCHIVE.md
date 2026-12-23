@@ -1261,3 +1261,13 @@ A little later the same day, before anything of it was built, the owner asked:
 > Is that a good idea tho? Can you see issues?
 
 - (Fable's note. So N95 is an idea under discussion, not yet a go. Nothing of the forge is built. The issues Fable sees were told to the owner and are in `docs/DECISIONS.md`, "The forge, 2026-12-22".)
+
+## N96. Blacksmithing is kept across lives ("A"); purity of materials; a level you set against the body's strain; "poke holes" (2026-12-22)
+
+Told the four issues Fable saw in N95 and asked "When you die and are reborn, do you keep your Blacksmithing level?" (A, Fable's pick: yes, with what you can forge capped by how deep that life has climbed; B: no, it starts over each life). The owner, whole:
+
+> A. And we make it so the purity of materials increases as you go up (when there are mining levels, that will also play a roll) and to get 100% pure materials on the first theme you have to go back after you beat it and it got harder. And you can after incarnating once and gaining a true form set you blacksmithing level based on the strain capacity of the body you're in. So if you need to churn out parts for a war, set it reasonably low and get going. If you need to forge a sword for a hero, set it high and move slow on the build (Blacksmithing strain clears slower the more you take)
+>
+> When I go outside your ideas, do an assessment on my ideas and poke holes in them if necessary. Like the one above.
+
+- (Fable's note. DECIDED: **"A": the Blacksmithing level is kept when you die and are reborn.** NEW, from the owner, not yet decided in their details: (1) **materials have a purity that rises as you climb**; mining levels, when there are any, will play a part; to get 100% pure materials of the first theme you go back to it after you have beaten it and it has got harder. What purity does to a forged part is not said. (2) **After incarnating once and gaining a true form, you set your Blacksmithing level, bounded by the strain capacity of the body you are in**: low to make many parts fast ("for a war"), high for one great part slowly ("a sword for a hero"); "Blacksmithing strain clears slower the more you take". What the strain clears by, and what a first life does, are not said. (3) **A standing instruction for Fable: when the owner goes outside what Fable proposed, assess the idea and poke holes in it if necessary.** Fable's assessment of (1) and (2) was told to the owner and is in `docs/DECISIONS.md`, "The forge, 2026-12-22, second".)
