@@ -40,7 +40,7 @@ Today the overworld is one small town screen with a tower gate. After Phase 1 it
 | A day is 1 to 2 minutes in the overworld, half speed in the tower, tuned with the slider; the clock stands still whenever any menu is open | the owner, N114 |
 | Tighter maps: a village about 48 by 36 tiles, a town about 68 by 50, a city about 90 by 66 | the owner, N114 |
 | Dying in the overworld brings you back at your home, bed or spawn point; on Hard the dropped gear stays saved in the place where you died | the owner, N114 |
-| Death inside the tower is not changed before one question is put to the owner | the owner, N114 |
+| Death inside the tower is not changed before one question is put to the owner. **Answered 2026-12-23: "I think for now it should be wake up in your home." Built with piece 4.** | the owner, N114, N115 |
 
 ## 4. The pieces, in the order they would be built
 
@@ -78,6 +78,7 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 
 ### Piece 3. The world map and the inspector in the game (about 4 hours)
 
+- *(From the six pillars, N116: the map's cues are asked of the owner when this piece starts, one question. `docs/V3_PLAN.md`, 9.7.)*
 - **The world map** (`src/game/menus/worldMapMenu.ts`): a full screen with the places you know, the roads, each faction's colour, lines from a vassal to its liege, a mark for a war and for ruins, and you. Opened by a key (first guess: M) and at any edge gate. In this piece it only shows; travel comes with piece 4.
 - **The inspector in the game** (pause screen, test switches): STEP A SEASON, STEP A YEAR, STEP 10 YEARS; a ticker in plain words; a click on a settlement for its card (tier, liege, vassals, people, stores, Town Hall); the clock's speed slider; a switch to show the whole map.
 - The yearly rules now also run while you play, each time the clock passes a new year.
@@ -90,6 +91,7 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 - **The starting settlement** holds everything today's town holds, whatever its tier (**Fable's pick**, so nothing playable is lost), with a clear road from where you appear to the tower gate. The automated player and the browser check are moved onto it in this piece and must stay green.
 - **Edge gates and signposts:** one gate for each road, on the side that faces where it leads; a signpost names the place and the days on foot.
 - **Travel:** through a gate, or by picking a place on the world map. The trip is shown in a few seconds while the clock moves on by the road's length divided by your speed (boots count). You arrive at the gate you came by. No ambushes yet (Phase 3).
+- **Dying in the tower (the owner, N115: "for now it should be wake up in your home"):** the same rule as in the overworld, built here with it; the automated player and the browser check learn to walk from the bed back to the gate, which leads to the highest floor reached.
 - **Dying in the overworld (the owner, N114):** you come back at your home (your bed: your spawn point). On Hard, what you dropped stays saved in the place where you died, kept with the world and not on a floor, so you can go back for it. **To ask when this piece is reached:** whether the way home costs days on the clock; whether a bed elsewhere can become the spawn point. **Dying inside the tower stays as it is (the start of the floor) until the owner has answered one question: home and bed there too, or as now.**
 - **What you know of the map:** your own settlement and its neighbours at the start; a place is added when a signpost names it or you stand in it (**Fable's pick**).
 - **Other settlements:** a town or a city has a shop and a blacksmith that work as today's; a village has houses and its Town Hall and nothing to use yet. Prices that move are Phase 2.
@@ -151,7 +153,9 @@ Only four need an answer; for the rest I have picked and said so above. **ALL FO
 
 **Questions that have come up since, one at a time, each before the piece that needs it:**
 
-- **Before piece 4 (asked 2026-12-23 with the three printed worlds):** when you die inside the tower, do you come back at your home and bed as in the overworld, or at the start of the floor as now? (The automated player and the browser check both die in the tower and expect the floor's start.)
+- ~~**Before piece 4 (asked 2026-12-23 with the three printed worlds):** when you die inside the tower, do you come back at your home and bed as in the overworld, or at the start of the floor as now?~~ **Answered 2026-12-23 (N115): "I think for now it should be wake up in your home."** One rule for a death anywhere; built in piece 4. For later: other ways to wake ("an old sage found you and brought you to his cave to train you").
+- **At the start of piece 3 (from the six pillars, N116; `docs/V3_PLAN.md`, 9.7):** which cues the world map shows (crossed swords on the war's border, smoke over a place raided or sacked lately, a glint on a place that grew), and whether the world's seed gets its copy button now.
+- **At piece 4, with the death in the tower:** on Hard, the gear you dropped on a tower floor must be kept with the climb, since a floor is made again each time it is entered; is the floor you died on as you left it or full again; does any time pass before you wake. (Fable's holes, N115.)
 - **At piece 4:** does the way home after a death in the overworld cost days on the clock? Can a bed in another settlement become your spawn point?
 
 ## 8. What is not in Phase 1

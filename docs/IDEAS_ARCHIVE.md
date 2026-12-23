@@ -1806,3 +1806,69 @@ In a new chat, as said in N113. The owner, whole:
   - **Death in the tower: NOT to be changed before one question is put to the owner** (home and bed, or the start of the floor as now, "so it doesn't break the automated bot").
   - **The stop:** after piece 2, three printed worlds (`npm run world:report`) are shown to the owner "before drawing the maps". Pieces 3 to 5 wait for the owner's word on those worlds.
   The owner's standing instruction of N96 (assess an idea and poke holes before building) was followed for the adjustments: the holes are the ones marked above.)
+
+
+## N115. Dying in the tower: "wake up in your home", and later other ways to wake (2026-12-23)
+
+After the three printed worlds were shown (the stop after piece 2 of Phase 1) with the one question owed since N114. The owner, the first part of the message (its second part is N116):
+
+> "One question, the one you asked me to put before touching it: when you die inside the tower, should you come back at your home and bed, or at the start of the floor as now?" I think for now it should be wake up in your home. In the future we will add in different scenarios like an old sage found you and brought you to his cave to train you and such.
+>
+> I did some more planning and brainstorming with AGY, nothing crazy different to the plan, just some extra points of emphasis. See below and lmk if anything creates questions that need answering.
+>
+> After you read that, let me know if there's anything I need to do or test, or if we're ready to build the next part!
+
+- (Fable's note. **DECIDED: a death inside the tower wakes you in your home, "for now".** One rule with a death in the overworld (N114). **Not built: the message that brought it asks for planning documents only. Its place: piece 4 of Phase 1, where the death in the overworld is built, so that both are one piece of work and one change to the automated player** (`docs/OVERWORLD_PHASE1.md`). What is good in it: one rule everywhere, a home that matters from the first death, and a place where the other ways of waking can be put later. **Holes, each with what Fable would do, to settle when it is built:** (1) On Hard your gear is left where you died. A tower floor is made again every time it is entered, so what you dropped must be kept with the climb (`Run.reach`), as the chests opened on that floor already are, or it is gone when you wake at home. (2) The tower gate already leads back to the highest floor reached, so the cost of a death on Normal becomes the worn gear and the walk from your bed to the gate; whether the floor you died on is as you left it or full again is not said (today a death puts you at the start of the same floor with its enemies as they were). (3) Whether any time passes between dying and waking is not said (Fable's default: none; "wake up" could one day mean the next morning). (4) The automated player and the browser check both die in the tower: they must learn to walk from the bed to the gate (the owner foresaw this in N114). (5) Hardcore is not touched: the life is over.
+  **For later, not placed: "different scenarios like an old sage found you and brought you to his cave to train you and such".** Kin to the overworld that teaches (N41), the dojos and teachers (N92), the story at stake on death (N40) and "no unceremonious deaths" (N25). Written into `IDEAS_6.md`, section 1.)
+
+
+## N116. Presentation, Feel & Shareability: six pillars, to be woven into Phases 1 to 6 (2026-12-23)
+
+The second part of the same message as N115: "more planning and brainstorming with AGY, nothing crazy different to the plan, just some extra points of emphasis." The owner, whole:
+
+> Make sure we are on the `alpha` branch. Your job right now is **PLANNING DOCS ONLY** — do **not** derail or delay our current build work on `alpha`.
+>
+> Record the following **Presentation, Feel & Shareability** pillars cleanly into `docs/IDEAS_ARCHIVE.md` and `IDEAS_6.md`, and note lightweight phase tie-ins in `docs/V3_PLAN.md` (Section 9) so these weave in naturally as Phases 1–6 roll out (rather than being treated as an afterthought). Ask me one question at a time when we actually reach each piece before building it.
+>
+> ---
+>
+> ## Presentation, Feel & Shareability Pillars (How Era 1 Hooks Players Even With 2D Procedural Art)
+>
+> The goal for Era 1 Beta is that friends play unprompted and start sharing screenshots of wild Dark Matter pulls, busted kingdom wars, double-life scandals, and Legend Scrolls in Discord. Presentation is just as important as sim fidelity—focus on **clarity, drama, juice, and screenshotable moments**:
+>
+> 1. **Design "Discord-Screenshotable" Moments On Purpose:**
+>    - **Collector-Card Loot & True Fire Pulls:** Frame rare weapons and True Fire breakthroughs like prized trading cards (bold rarity glow, material frame, `HEAVY` strain warning, named parts) so big rolls feel instantly screenshot-worthy.
+>    - **CK3-Style Event Popups (Phases 4–5):** Never bury major moments (double-life scandals, God/Heavenly King monkey's-paw prayers, kingdom wars, vassal revolts) in a tiny 1-line log. Pop a clean, dramatic **Event Card** with title, short narrative text, and 2–3 bold choices.
+>    - **Shareable End-of-Life Legend Scroll (Phase 6):** At Ascension (or Hardcore death), display a framed 1-page **Chronicle Card** (*Epithet + 5 Turning Points + Signature Weapon + World Seed*) with a one-click **"Copy Legend & Seed"** button for pasting into Discord.
+>
+> 2. **Procedural WebAudio Ambience & Tactile Juice:**
+>    - **Procedural Music & Ambience (fixes the current zero-music gap):** Lightweight WebAudio synth ambience tailored by place—gentle plucked pentatonic notes in the Overworld, low brooding temple/dungeon drones in tower lands, rising drums during bosses or raids, and a resonant **gong/chime** on True Fire breakthroughs.
+>    - **Micro Feedback & Escalation:** Tiny 30–50 ms hit-stop freezes on parries/crits, escalating pitch clicks as slot reels lock in, a heartbeat *thump* when the Push Beyond QTE ring closes, and lingering battle-scar floor decals (scorch marks, cracks, embers).
+>
+> 3. **Surface World Drama Automatically (Zero Homework):**
+>    - **World Pulse Headline (Phases 2–5):** Stepping into a settlement shows 1 crisp headline of what just shifted (*"Ore doubled in Harrow's Ford — eastern mine raided!"*).
+>    - **Live World Map Cues (Phases 1–5):** Show readable map icons/effects—rising smoke over raided nodes, crossed swords on active war borders, gold glint on booming towns.
+>    - **Smart NPC Info Hubs (Phase 5):** Style the Knight's Strategist, Wise Bandit Chief, and Demon of Seduction boards as clean, dramatic War Room / Whisper Boards that make invisible sim dynamics immediately legible.
+>
+> 4. **Clean HTML/DOM Overlays for Text-Heavy Social & World Screens (reinforces Rule `E12`):**
+>    - Keep **Phaser canvas** for 60-FPS combat, particles, and slot machine reels.
+>    - Before Phase 4, present a clear plain-English proposal to render text-heavy screens (**Dialogue, CK3 Event Cards, Info Hub Boards, Clue Journals, Legend Scrolls**) as clean **HTML/DOM overlays** (CSS typography, cards, hover tooltips, smooth scrolling) so social/story screens feel like *Crusader Kings / Citizen Sleeper* and avoid canvas text-overlap bugs.
+>
+> 5. **The First-15-Minutes "Hook Loop" (Era 1 Onboarding & Pacing):**
+>    - Design pacing so a brand-new player experiences **one complete Overworld ↔ Tower cycle within 15 minutes**: spawn in the contested border village (seeing 2-kingdom tension + meeting 1 memorable NPC) → Floor 1 Guardian tests Dash/Parry/Strain + drops a juicy 3-part weapon & free Furnace pull → return to the Overworld and see something visibly shifted while they climbed (a price change, rumor, or raid).
+>
+> 6. **Seeded Friend Challenges (Discord Replayability):**
+>    - Keep the **World Seed** clearly visible and one-click copyable on the Title Screen, Pause Screen, and Legend Scroll so groups of friends can run the exact same 200-year world seed and compare builds, scandals, and chronicles.
+>
+> ---
+>
+> After updating `docs/IDEAS_ARCHIVE.md`, `IDEAS_6.md`, and `docs/V3_PLAN.md`, reply with a short confirmation listing where each of the 6 items was recorded, then continue with our current active `alpha` plan without building any of these unasked.
+
+- (Fable's note. **Written down only: none of it is built, and none is to be built unasked.** "Ask me one question at a time when we actually reach each piece before building it." The short entries are `IDEAS_6.md`, section 11; where each ties into the phases is `docs/V3_PLAN.md`, section 9.7; the questions it raises are 21 to 24 of that plan's 9.5. The brief does not mark which lines are the owner's and which the outside reviewer's: every piece is confirmed with the owner when it is reached, as they ask.
+  **Checked against the game on the alpha (`d6ce6d6`), pillar by pillar:**
+  - **1, the cards.** Much of the collector card stands: a part's card has a frame for its material (`src/assets/cards.ts`), a colour for its tier, its name, and a weapon too heavy for you is marked HEAVY (`src/sim/heft.ts`); the True Fire has a screen of its own with flashes. What is new is the aim: a card worth a screenshot. No phase is named for it. **Event Cards:** nothing like one exists; a season's turn is a few words over your head, and a war declared while you play is only a line in the world's chronicle. The brief places them in Phases 4 and 5, where their choices come from; but kingdoms already go to war and sack places from Phase 1. **The Legend Scroll** is R17's chronicle and epithet (Phase 6) given a page; the end screen today shows a life's record without the world's seed, though the record keeps it. R17 says 5 to 8 turning points; this says 5.
+  - **2, sound and feel.** True: there is no music or ambience anywhere in the game. Every sound is a short effect made in code (`synth` in `src/assets/manifest.ts`), so music made the same way fits how the game is built. What stands of the micro feedback: a parry stops the picture for 70 ms (none for a critical hit); each reel of the machine sounds as it lands (better, worse or the same), with a flash for the True Fire, but the pitch does not climb; the Push Beyond ring has three sounds (the ring, a pass, a miss); nothing is left on the floor after a fight. **The hit-stop and the scars are also item 6 of N112, which the owner marked "do NOT build any of these now": whether this lifts that is a question.** No phase is named for either half.
+  - **3, the world's drama.** The map's cues are R2's own ("smoke over raids") and fit piece 3 of Phase 1, which is next: a world already knows which places were sacked or taken lately, where the war is, where bandits camp and which places grew. The three info hubs are R15, Phase 5. **The World Pulse Headline sits against the owner's standing rule C: "Tell the player about the world through info hubs and prayers in the world, not more HUD"** (and so, more mildly, do the Event Cards). Not resolved here: a question.
+  - **4, web-page panels.** This is E12, the reviewer's proposal P12, the owner's standing rule B6 and question 19 of the plan, now with the list of screens named. It still sits against the decision of 2026-12-18 (menus drawn in Phaser), and the owner's rule is to be asked before Phase 4 with both sides laid out: unchanged. One thing to carry into that proposal: the browser check's test for text over text reads Phaser's text only, so web-page panels need a check of their own.
+  - **5, the first 15 minutes.** The border village stands (piece 2); you see its two kingdoms once the map and the walking are in (pieces 3 and 4). A memorable NPC is Phase 4; a price is Phase 2; a rumour is Phase 5. **A hole: the world's rules run once a season, and a season is 22 minutes of walking or 45 of climbing, so in a first quarter of an hour the world has usually not turned once. For a new player to "see something visibly shifted while they climbed", either the first return is staged, or something in the world moves on a finer grain than a season.** A question for when it is reached. A weapon's first pull is free already; whether the first floor's guardian always drops a weapon of three parts worth the pull is to check then.
+  - **6, the seed.** It is shown on the pause screen as plain text and typed on the title screen; nowhere can it be copied with a click, and the end screen does not show it. A world is the same for everyone who types the same seed (lands, floors, and since piece 2 its kingdoms and history); fights and drops differ. "200-year": a world's history is 150 to 180 years (250 at most). No phase is named; it is small.)

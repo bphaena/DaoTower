@@ -700,6 +700,14 @@ Each phase ships playable on `alpha`, passes its tests + Sim Inspector checks, a
 19. **Web-page panels (P12)** against the decision of 2026-12-18. (Before Phase 4.)
 20. **Four buckets and step 2's materials.** How Food, Ore, Wood and Luxuries meet the five forms, each land's finds and N67's "Villages farm (all materials)". (Phase 2: P6.)
 
+**From the six pillars of presentation (N116; section 9.7), each when its piece is reached:**
+
+21. **The headline and the cards against "not more HUD".** The owner's standing rule C: "Tell the player about the world through info hubs and prayers in the world, not more HUD." Pillar 3's World Pulse Headline shows on screen when you step into a settlement, and pillar 1's Event Cards pop up over the game. Do they count as HUD? If the headline is wanted: where it is shown (under the place's name as you arrive, on a notice board in the square, both), and whether Phase 1 already gets one from what a world knows. (Phase 1, piece 4, or Phase 2.)
+22. **The first 15 minutes against the clock.** The world's rules run once a season, and a season is 22 minutes of walking or 45 of climbing (N114's pace), so a new player who climbs for ten minutes usually comes home to a world that has not turned. To "see something visibly shifted while they climbed": stage the first return, let some things move by the day, or leave it to chance? (Phase 1, piece 5, or Phase 2.)
+23. **The pillars with no phase.** Collector-card loot and True Fire pulls; music and ambience; the small feedback; the seed copied with a click. When is each wanted: woven in as small pieces now, or kept for the last rework of loot and dungeons (N109)? (Any time; Fable's places are in 9.7.)
+24. **N112's "do NOT build any of these now".** Its item 6 ("A pass over game feel": hit-stop on parries, crits and kills, scars left by a fight) is the same work as pillar 2's micro feedback. Does N116 lift the hold for that item, or does it still wait? (When the first of it is reached.)
+25. **An Event Card with no choices.** The brief gives a card "2–3 bold choices", which need the people of Phases 4 and 5. Kingdoms already declare war and sack your home in Phase 1: is a plain card for those wanted before there are choices to offer, or do they stay in the chronicle and on the map until Phase 4? (Phase 1, piece 5.)
+
 ### 9.6 The verification checklist: where each of the 31 items is recorded
 
 Every row: the brief's words whole in `docs/IDEAS_ARCHIVE.md`; the working copy with the check in this file; the short entry in `IDEAS_6.md`; and the phase that carries it in `docs/ROADMAP.md` ("Now", the bullet "THE OVERWORLD PLAN").
@@ -738,6 +746,30 @@ Every row: the brief's words whole in `docs/IDEAS_ARCHIVE.md`; the working copy 
 | E11 save pruning, expandable | N103, "E11" | 9.2, "E11" | section 9, E11 | Phase 4 |
 | E12 web-page panels (proposal) | N103, "E12" | 9.2, "E12" | section 9, E12 | before Phase 4 |
 | The six-phase plan | N103, section 3 | 9.3 | section 9, last entry | "THE OVERWORLD PLAN" |
+
+### 9.7 Presentation, feel and shareability: six pillars, and where each ties into the phases (the owner with the outside reviewer, 2026-12-23, archive N116)
+
+**Status: written down only. None of it is built and none is to be built unasked.** The owner: "note lightweight phase tie-ins ... so these weave in naturally as Phases 1–6 roll out (rather than being treated as an afterthought). Ask me one question at a time when we actually reach each piece before building it." The aim, in the brief's words: "friends play unprompted and start sharing screenshots of wild Dark Matter pulls, busted kingdom wars, double-life scandals, and Legend Scrolls in Discord"; "clarity, drama, juice, and screenshotable moments". The brief whole, and what was checked against the game: N116. The short entries: `IDEAS_6.md`, section 11.
+
+**The pillars.** (1) Moments made to be screenshotted: collector-card loot and True Fire pulls; Event Cards with a title, a short text and 2 to 3 bold choices; the Legend Scroll at the end of a life, with "Copy Legend & Seed". (2) Music and ambience made in code, by place, and small feedback (hit-stop, reels that climb in pitch, a heartbeat on the Push Beyond ring, scars on the floor). (3) The world's drama shown without homework: a World Pulse Headline on entering a settlement, cues on the world map, info hubs styled as War Rooms and Whisper Boards. (4) Web-page panels for text-heavy screens (E12 again), proposed before Phase 4. (5) The first 15 minutes: one whole trip from the overworld to the tower and back. (6) The world's seed, visible and copied with one click, for friends who play the same world.
+
+**The tie-ins, phase by phase.** "The brief" marks a place the brief itself names. **"Fable's place"** marks one it does not name: a proposal, to confirm when that piece is reached. Each line is a question to the owner before it is built, not a task.
+
+| When | What ties in | From |
+|---|---|---|
+| **Phase 1, piece 3** (the world map; next) | **Live map cues**: crossed swords where the war is, smoke over a place raided, sacked or taken lately, a glint on a place that grew, a mark for a bandit camp and for ruins. The world already holds all of these (`Settlement.spared`, `Overworld.warSince`, `MapNode.camp`, `MapNode.ruins`, the chronicle). | Pillar 3; the brief ("Phases 1–5"); R2 |
+| **Phase 1, piece 3 or any small piece** | **The seed, copied with a click**, on the pause screen and the title screen (the end screen gets it with the Legend Scroll, or sooner). Small; needs one place that touches the browser's clipboard, as `storage.ts` is the one place for saves. | Pillar 6; **Fable's place** |
+| **Phase 1, piece 4** (walking it) | **A first headline on entering a settlement**, from what the world already knows ("Sacked last summer by Amber Ford"; "At war since Year 157"), under the place's name. Only if the owner wants it before prices exist, and only after question 21. **Overworld ambience** (the plucked notes) could start here too, since this is the first piece with an overworld to walk in. | Pillars 3 and 2; **Fable's place** (the brief names Phases 2 to 5 for the headline and no phase for music) |
+| **Phase 1, piece 5** (the pass over Phase 1) | **The first 15 minutes, measured**: how long a new player takes from waking in the village to the first guardian and home again, and what they see changed. The first check of the hook loop, with what Phase 1 has (no named NPC, no prices yet). | Pillar 5; **Fable's place** |
+| **Phase 2** (economy) | **The World Pulse Headline** proper: prices that moved and why. **A glint on booming towns** on the map. The hook loop's "price change". | Pillar 3; the brief |
+| **Phase 3** (parties, events, traces) | **Rising drums in a raid**, and smoke on the map while an event is on, by its stage. The hook loop's "raid" as something you can walk into. **Scars left by a fight** sit well beside combat marks (R10), which are also traces of a fight. | Pillars 2 and 3; the brief ("raids"); **Fable's place** for the scars |
+| **Before Phase 4** | **The proposal on web-page panels**, in plain words with both sides, now naming the screens: Dialogue, Event Cards, Info Hub Boards, Clue Journals, Legend Scrolls. Combat, particles and the slot machine's reels stay in Phaser. To carry into it: the browser check's test for unreadable text reads Phaser's text only. | Pillar 4; the brief; E12, P12, standing rule B6, question 19 |
+| **Phase 4** (named NPCs, dialogue, stories) | **Event Cards**, first for the starter stories and for what a named NPC does to you. **The one memorable NPC of the first 15 minutes.** | Pillars 1 and 5; the brief |
+| **Phase 5** (beliefs, schemes, wars, prayers, hubs) | **Event Cards** for scandals, prayers answered, wars and vassal revolts. **The three info hubs** drawn as War Room and Whisper Boards. The headline's "rumour". | Pillars 1 and 3; the brief; R15, R16, R9 |
+| **Phase 6** (chronicles) | **The Legend Scroll**: epithet, 5 turning points, signature weapon, world seed, "Copy Legend & Seed". | Pillar 1; the brief; R17 |
+| **No phase named: to place with the owner** | **Collector-card loot and True Fire pulls** (Fable's place: the "last rework of loot and dungeons" the owner plans after the overworld, N109; or small touches whenever the machine's screen is next opened). **Music for the tower's lands and for guardians, the gong on a True Fire** (any time; they need nothing from the overworld). **Hit-stop, reels that climb in pitch, the heartbeat on the ring** (small, any time; see question 24). | Pillars 1 and 2 |
+
+**What stands today of each** is in N116's note (the part cards and their frames; 70 ms of hit-stop on a parry; the reels' sounds; the Push Beyond ring's sounds; no music; the seed as plain text on the pause screen).
 
 ## 10. The standing engineering and build rules (the owner's, 2026-12-23, archive N111)
 
