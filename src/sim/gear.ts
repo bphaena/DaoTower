@@ -2,6 +2,7 @@
 // parts too. (All of them are re-rolled at the slot machine: src/sim/machine.ts.)
 
 import { rollElements, rollPartElements } from './elements';
+import { artsFor } from './worn';
 import { RARITIES, RARITY_MAX } from '../data/rarities';
 import { bloodHealth } from './blood';
 import { PASSIVES } from '../data/skilltable';
@@ -152,12 +153,12 @@ export const rollArmorLine = (rng: Rng): number => Math.round(rng.range(ARMOR_TU
 export function makeArmor(id: number, baseId: string, rarity: number, rng?: Rng, land: string | null = null): Armor {
   const base = ARMOR_BASES[baseId];
   const roll = () => (rng ? rollArmorLine(rng) : 1);
-  const arts = Object.values(ARTS).filter((a) => a.slot === base.slot).map((a) => a.id);
+  const arts = artsFor(base.slot, land); // (the arts its Sash or its Binding, made of this land's material, can hold)
   return {
     id, slot: base.slot, baseId, rarity, roll: roll(),
     stat: base.slot === 'robe' ? (rng ? rng.pick(Object.keys(ROBE_STATS)) : 'health') : null,
     statRoll: roll(),
-    art: rng && rng.chance(artChanceAt(rarity)) ? rng.pick(arts) : null,
+    art: rng && rng.chance(artChanceAt(rarity)) && arts.length ? rng.pick(arts) : null,
     durability: GEAR_TUNING.maxDurability,
     parts: makeArmorParts(base.slot, rarity, land, rng),
   };

@@ -237,14 +237,14 @@ export const SCENARIOS: ScenarioDef[] = [
   },
   {
     id: 'worn', name: 'ROBES AND BOOTS',
-    blurb: 'A Demon robe with Fire Blast and a pair of Silk boots, each made of three parts, gems, and silk to feed. They go in the furnace like a weapon.',
+    blurb: 'A Demon robe with Fire Blast and Silk boots, each of three parts, with gems and silk to feed. They go in the furnace like a weapon, and what they are made of changes which hits hurt.',
     lines: [
       'The furnace stands bottom left: press E',
       'Press T: your robe lies in it, then your boots',
-      'A robe is Cloth, Lining and Sash',
-      'A new Lining brings another extra stat',
-      'A new Sash brings an art, or none: G uses it',
       'Each reel: keep the old part or take the new',
+      'A new Sash brings an art, or none: G uses it',
+      'Your Demon robe is weak to WATER: slingers',
+      'Your Silk boots resist EARTH: bone hounds',
     ],
     level: 8,
     weapon: { base: 'sword', rarity: 2, mats: ['demons'] }, offhand: null,
@@ -252,7 +252,7 @@ export const SCENARIOS: ScenarioDef[] = [
     robe: { base: 'battle', rarity: 2, art: 'fire', mats: ['demons'], tiers: [2, 1, 3] },
     boots: { base: 'leather', rarity: 2, art: 'windstep', mats: ['spiders'] },
     prof: 1,
-    enemies: [{ type: 'hellhound', n: 3 }],
+    enemies: [{ type: 'slinger', n: 2 }, { type: 'bonehound', n: 2 }],
     enemyLevel: 2, again: 8,
   },
 ];

@@ -281,7 +281,7 @@ export function stepProjectiles(w: World, dt: number): void {
           break;
         }
         if (d > pr.radius + PLAYER.radius) continue;
-        if (damagePlayer(w, p, pr.damage)) {
+        if (damagePlayer(w, p, pr.damage, false, w.enemies.find((e) => e.id === pr.ownerId) ?? null)) {
           if (pr.effect === 'slow') p.slowT = Math.max(p.slowT, pr.effectTime || DEBUFFS.slowTime);
           if (pr.effect === 'weak') p.weakT = Math.max(p.weakT, pr.effectTime || DEBUFFS.weakTime);
           pr.dead = true; break;
@@ -363,7 +363,7 @@ export function stepBeams(w: World, dt: number): void {
     for (const p of w.players) {
       if (p.dead) continue;
       const along = Math.max(0, Math.min(b.reach, (p.x - ox) * cx + (p.y - oy) * cy));
-      if (dist(p.x, p.y, ox + cx * along, oy + cy * along) < b.width / 2 + PLAYER.radius - 3) damagePlayer(w, p, b.damage);
+      if (dist(p.x, p.y, ox + cx * along, oy + cy * along) < b.width / 2 + PLAYER.radius - 3) damagePlayer(w, p, b.damage, false, owner);
     }
   }
 }

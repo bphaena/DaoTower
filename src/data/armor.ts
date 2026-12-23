@@ -50,6 +50,8 @@ export const ROBE_STATS: Record<string, RobeStat> = {
   regen: { id: 'regen', name: 'Mending', per: 0.5, desc: (v) => `heals ${v.toFixed(1)} health a second` },
 };
 
+import type { Element } from './elements';
+
 // Arts. Boots arts are always on. Robe arts are used with [G] and then need time to gather again.
 export interface ArtDef {
   id: string;
@@ -62,13 +64,14 @@ export interface ArtDef {
   time?: number; // how long the effect lasts
   damage?: number; // at level 1; grows like your fists and legs do
   count?: number;
+  element?: Element; // the art's element: a part whose material conflicts with it cannot hold the art (src/sim/worn.ts). Which art is which element is Fable's sorting
 }
 export const ARTS: Record<string, ArtDef> = {
-  ironleg: { id: 'ironleg', slot: 'boots', name: 'Iron Leg', desc: 'your kick hits twice as hard and reaches further', color: 0xffb42e },
-  windstep: { id: 'windstep', slot: 'boots', name: 'Wind Step', desc: 'you can dash twice in a row', color: 0x5af0ff },
-  frost: { id: 'frost', slot: 'robe', name: 'Frost Seal', desc: 'freezes every enemy near you for 2.5 seconds (not guardians)', color: 0x8ad8ff, cooldown: 28, radius: 230, time: 2.5 },
-  fire: { id: 'fire', slot: 'robe', name: 'Fire Blast', desc: 'a burst of fire burns every enemy near you', color: 0xff7a2e, cooldown: 18, radius: 210, damage: 38 },
-  summon: { id: 'summon', slot: 'robe', name: 'Bone Call', desc: 'three friendly skeletons rise and fight beside you for a while. They grow with the robe, and a little with you', color: 0x9aff6a, cooldown: 40, time: 14, damage: 11, count: 3 },
+  ironleg: { id: 'ironleg', slot: 'boots', element: 'metal', name: 'Iron Leg', desc: 'your kick hits twice as hard and reaches further', color: 0xffb42e },
+  windstep: { id: 'windstep', slot: 'boots', element: 'wood', name: 'Wind Step', desc: 'you can dash twice in a row', color: 0x5af0ff },
+  frost: { id: 'frost', slot: 'robe', element: 'water', name: 'Frost Seal', desc: 'freezes every enemy near you for 2.5 seconds (not guardians)', color: 0x8ad8ff, cooldown: 28, radius: 230, time: 2.5 },
+  fire: { id: 'fire', slot: 'robe', element: 'fire', name: 'Fire Blast', desc: 'a burst of fire burns every enemy near you', color: 0xff7a2e, cooldown: 18, radius: 210, damage: 38 },
+  summon: { id: 'summon', slot: 'robe', element: 'earth', name: 'Bone Call', desc: 'three friendly skeletons rise and fight beside you for a while. They grow with the robe, and a little with you', color: 0x9aff6a, cooldown: 40, time: 14, damage: 11, count: 3 },
 };
 
 export const ARMOR_TUNING = {

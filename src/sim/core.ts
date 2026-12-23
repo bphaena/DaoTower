@@ -16,6 +16,7 @@ import { portalOf, tileAt, tileAtWorld, tileHeight } from './map';
 import { practise } from './mastery';
 import { spike } from './strain';
 import { lessonEarned } from './smithing';
+import { hitElements, wornHit } from './worn';
 import { Rng } from './rng';
 import { lootCap, lootLuck } from './testrules';
 import { T_BOSS, type Enemy, type Floor, type Gear, type Item, type Pickup, type Player, type Projectile, type World } from './types';
@@ -269,17 +270,20 @@ let lastCrit = false;
 /** Was the hit hurtEnemy just dealt a critical one? (Asked straight after it, by whoever swung: a passive may trigger on it.) */
 export const critLanded = (): boolean => lastCrit;
 
-export function damagePlayer(w: World, p: Player, amount: number, hazard = false): boolean {
+/** `from`: the enemy whose attack this is, if one is known: the hit is of that enemy's elements, else of the land's (src/sim/worn.ts). */
+export function damagePlayer(w: World, p: Player, amount: number, hazard = false, from: Enemy | null = null): boolean {
   if (p.dead || w.status !== 'playing') return false;
   if (hazard ? p.tickT > 0 || p.dashT > 0 : p.invuln > 0) return false;
   if (w.cheats.god) return false;
   // robes and boots: every point of armour takes 1% off the hit
-  amount = Math.max(1, Math.round(amount * (1 - wornStats(p).armor / 100) * (p.buffs.guard > 0 ? 1 - BUFFS.guard.amount : 1) * bloodTaken(p)));
+  // ...and what they are made of resists the element its own overcomes, and is weak to the one that overcomes it
+  const worn = wornHit(p, hitElements(w, from));
+  amount = Math.max(1, Math.round(amount * (1 - wornStats(p).armor / 100) * worn.mult * (p.buffs.guard > 0 ? 1 - BUFFS.guard.amount : 1) * bloodTaken(p)));
   p.hp -= amount;
   if (inForm(p, 'undead')) p.hp = Math.max(1, p.hp); // the undead form cannot be brought below 1
   if (hazard) p.tickT = PLAYER.hurtInvuln; else p.invuln = PLAYER.hurtInvuln;
   p.hurtT = 0.25;
-  w.events.push({ type: 'damage', x: p.x, y: p.y, amount, crit: false, toPlayer: true });
+  w.events.push({ type: 'damage', x: p.x, y: p.y, amount, crit: false, toPlayer: true, el: worn.match ? worn.el : undefined, match: worn.match });
   if (p.hp <= 0) killPlayer(w, p);
   else {
     // what you wear takes the blow too (the blow that kills you is paid for by the difficulty box instead)

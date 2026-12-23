@@ -111,6 +111,11 @@ export const ELEMENT_TUNING = {
   burnPerPoint: 0.02, // burn: for each point of fire that got through, this share of the hit, spread over the burn
   chillSpeed: 0.5, // chill: what is left of its speed
   sunderTaken: 0.25, // sunder: this much more damage taken
+  // ---- what you wear (src/sim/worn.ts). A robe and boots are six parts; each part made of an element counts a sixth
+  worn: 0.3, // a whole outfit of one element: this much less from a hit of the element its own overcomes, and this much more from the one that overcomes it
+  wornPlaces: 6,
+  wornLeast: 0.4, // what you wear never takes a hit below this share of itself
+  wornSaid: 0.05, // a hit moved by less than this is not marked as resisted or weak on the screen
   // ---- arts
   artFire: 30, // Fire Blast: its FIRE number, times its robe's rarity like a weapon's part
 };

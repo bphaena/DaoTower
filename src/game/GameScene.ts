@@ -367,7 +367,12 @@ export class GameScene extends Phaser.Scene {
       }
       case 'damage':
         if (ev.toPlayer) {
-          this.float(ev.x, ev.y - 40, `-${ev.amount}`, '#ff5a5a', 22);
+          // (what you wear moved it: an arrow down for a hit it resisted, up for one it is weak to, and now and then in words)
+          this.float(ev.x, ev.y - 40, `-${ev.amount}${ev.match === 1 ? ' ▲' : ev.match === -1 ? ' ▼' : ''}`, '#ff5a5a', 22);
+          if (ev.match && ev.el && this.time.now > this.wornSaidAt + 2500) {
+            this.wornSaidAt = this.time.now;
+            this.float(ev.x, ev.y - 66, ev.match > 0 ? `WEAK TO ${ELEMENTS[ev.el].name}` : `RESISTED ${ELEMENTS[ev.el].name}`, css(ELEMENTS[ev.el].color), 13, 1000);
+          }
           playSound(this, 'hurt'); cam.shake(160, 0.008); cam.flash(120, 255, 40, 40);
         } else {
           // a hit that carries an element is its colour; an arrow says the matchup moved it up or down
@@ -551,6 +556,7 @@ export class GameScene extends Phaser.Scene {
   say(text: string, sub: string, color: string, seconds: number) { this.banner = { text, sub, t: seconds, color }; }
 
   private matchSaidAt = 0; // when a matchup was last said in words over a hit
+  private wornSaidAt = 0; // when it was last said in words that what you wear resisted a hit, or was weak to it
   private float(x: number, y: number, text: string, color: string, size: number, ms = 700) {
     const t = this.add.text(x + Phaser.Math.Between(-8, 8), y, text, { fontFamily: FONT, fontSize: `${size}px`, fontStyle: 'bold', color, stroke: '#0b0710', strokeThickness: 4 }).setOrigin(0.5).setDepth(95000);
     this.tweens.add({ targets: t, y: y - 46, alpha: 0, duration: ms, ease: 'Cubic.out', onComplete: () => t.destroy() });

@@ -1043,6 +1043,10 @@ try {
       for (const k of ['sword', 'saber', 'spear', 'daggers', 'dart', 'seal', 'needles', 'breath', 'bow', 'lotus', 'talisman', 'intent']) p.prof[k] = 40;
     })()`);
     await page.evaluate("window.__dst.giveArmor('silk', 7, 'summon')"); await page.evaluate("window.__dst.giveArmor('leather', 7, 'windstep')");
+    // (what you wear, of as many materials as it can be: the longest line a card has to say what it is made of and which hits that moves)
+    await page.evaluate(`(() => { const p = window.__dst.world().players[0];
+      p.robe.parts.forEach((q, i) => { q.land = ['undead', 'spire', 'demons'][i]; q.els = [{ earth: 0.62, metal: 0.41 }, { metal: 0.7, water: 0.33 }, { fire: 1.3 }][i]; });
+      p.boots.parts.forEach((q, i) => { q.land = ['swamp', 'spiders', 'undead'][i]; q.els = [{ water: 0.71, wood: 0.4 }, { wood: 1.3 }, { earth: 0.3, metal: 0.72 }][i]; }); })()`);
     await key('Tab'); await page.mouse.move(640, 700); await sleep(200); await shot('pause-fullest-gear');
     await page.mouse.move(200, 500); await sleep(200); await shot('pause-fullest-gear-pointing'); // (pointing at a passive tells it in full where the blurb stands)
     for (const [i, name] of [[1, 'pack'], [2, 'spares'], [3, 'controls'], [4, 'skills']]) { await click(802 + i * 106, 45); await page.mouse.move(640, 700); await sleep(200); await shot(`pause-fullest-${name}`); }

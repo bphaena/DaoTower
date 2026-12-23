@@ -37,6 +37,7 @@ import { RARITIES, RARITY_MAX } from '../data/rarities';
 import { GEAR_TUNING } from '../data/weapons';
 import { MATERIALS } from '../data/materials';
 import { rollPartElements } from './elements';
+import { artsFor } from './worn';
 import { ARMOR_SLOTS, ARTS, ROBE_STATS } from '../data/armor';
 import { armorParts, artChanceAt, effectiveStats, isArmor, overallRarity, partSlots, partsOf, rollArmorLine, rollLine, rollTrait, traitSlots, traitsOf } from './gear';
 import { rollReelSkill } from './partskills';
@@ -173,7 +174,9 @@ export function reelPart(rng: Rng, g: Spun, q: Part, tier: number, odds: MatOdds
     // a robe's or boots' part: its material; a Lining brings an extra stat; a Sash or a Binding brings an art, or none
     const kind = ARMOR_SLOTS[g.slot].find((k) => k.slot === q.slot), part: Part = { slot: q.slot, rarity: tier, land, els: rollPartElements(land, rng) };
     if (kind?.holds === 'stat') part.stat = rng.pick(Object.keys(ROBE_STATS));
-    if (kind?.holds === 'art') part.skill = rng.chance(artChanceAt(tier)) ? { id: rng.pick(Object.values(ARTS).filter((a) => a.slot === g.slot).map((a) => a.id)) } : null;
+    // (an art the new part's material can hold: its element must not conflict with the material's)
+    const arts = artsFor(g.slot, land);
+    if (kind?.holds === 'art') part.skill = rng.chance(artChanceAt(tier)) && arts.length ? { id: rng.pick(arts) } : null;
     return part;
   }
   const traits: (Trait | null)[] = Array.from({ length: traitSlots(tier) }, () => (rng.chance(GEAR_TUNING.blankSlotChance) ? null : rollTrait(rng, g.baseId, tier)));

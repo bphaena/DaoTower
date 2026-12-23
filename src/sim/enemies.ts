@@ -127,7 +127,7 @@ function strike(w: World, e: Enemy, range: number, damage: number, unblockable =
         return true;
       }
     }
-    if (damagePlayer(w, p, damage)) return true;
+    if (damagePlayer(w, p, damage, false, e)) return true;
   }
   return false;
 }

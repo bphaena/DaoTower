@@ -7,7 +7,7 @@ import { MASTERY, SKILLS } from '../../data/mastery';
 import { heldFor, heldRows } from '../../sim/abilities';
 import { unarmedMult } from '../../sim/core';
 import { affinityLevel } from '../../sim/mastery';
-import { armorName, armorStats, effectiveStats, gearName, gearTraitSlots, gearTraits, isArmor, partsOf, traitLabel, traitName, traitText } from '../../sim/gear';
+import { armorParts, armorName, armorStats, effectiveStats, gearName, gearTraitSlots, gearTraits, isArmor, partsOf, traitLabel, traitName, traitText } from '../../sim/gear';
 import { type Armor, type Gear, type Item, type Trait } from '../../sim/types';
 import { css, wrapText } from '../ui';
 import { rarCol, type MenuHost } from './host';
@@ -16,7 +16,8 @@ import { bootsArtText, canToggle, gearBase, passiveText, toggleBootsArt, toggleT
 import { strainCost } from '../../sim/strain';
 import { ELEMENTS } from '../../data/elements';
 import { bestAgainst, elementsIn, washedOut, weaponElements } from '../../sim/elements';
-import { madeOf } from '../../sim/partnames';
+import { madeOf, materialName, materialOf } from '../../sim/partnames';
+import { armorAffinity, matchupWords } from '../../sim/worn';
 import { heft } from '../../sim/heft';
 
 /** A card listing everything about one weapon: how it plays, its numbers and its inscriptions. */
@@ -42,7 +43,8 @@ const heightAt = (g: Gear, bond: boolean, wd: number, rp: number, tp: number): n
 const pitchOf = (g: Gear, bond: boolean, wd: number, maxH: number): [number, number] => PITCHES.find(([rp, tp]) => heightAt(g, bond, wd, rp, tp) <= maxH) ?? PITCHES[PITCHES.length - 1];
 /** How tall a weapon's card is: its numbers, its traits, and one line for all the empty slots. */
 const gearCardHeight = (g: Gear, bond = false, wd = 320, maxH = 9999): number => { const [rp, tp] = pitchOf(g, bond, wd, maxH); return heightAt(g, bond, wd, rp, tp); };
-const armorCardHeight = (a: Armor): number => (a.art ? 218 : 166);
+/** (`own`, the pause screen, where the two stand one above the other: no line about its kind, so both fit with the new line) */
+const armorCardHeight = (a: Armor, own = false): number => (a.art ? 218 : 166) + (own ? 0 : 34);
 /** How tall itemCard will draw this (so it can be stood on a line). */
 export const cardHeight = (it: Item, wd = 320): number => (isArmor(it) ? armorCardHeight(it) : gearCardHeight(it, false, wd));
 
@@ -173,16 +175,24 @@ export function wrap(m: MenuHost, x: number, y: number, wd: number, text: string
 export function armorCard(m: MenuHost, x: number, y: number, wd: number, a: Armor, title: string, own = false) {
   const u = m.hud, st = armorStats(a), base = ARMOR_BASES[a.baseId], col = rarCol(a.rarity);
   const art = a.art ? ARTS[a.art] : null;
-  u.panel(x, y, wd, armorCardHeight(a), col);
+  u.panel(x, y, wd, armorCardHeight(a, own), col);
   u.text(x + 14, y + 10, title, 12, '#c8b8e0');
   u.image(x + wd - 36, y + 34, `arm_${a.baseId}`, 3, col);
   u.text(x + 14, y + 28, armorName(a), 18, css(col));
-  let ry = wrap(m, x + 14, y + 56, wd - 80, base.blurb) + 6;
+  // a pip for each of its three parts, in the part's tier's colour (top right, above the picture)
+  armorParts(a).forEach((q, i) => { u.rect(x + wd - 69 + i * 18, y + 6, 16, 8, 0x0b0710); u.rect(x + wd - 68 + i * 18, y + 7, 14, 6, rarCol(q.rarity)); });
+  let ry = own ? y + 56 : wrap(m, x + 14, y + 56, wd - 80, base.blurb) + 6;
   const rows: [string, string][] = [['Armour', `${st.armor.toFixed(1)}  (hits hurt ${Math.round(st.armor)}% less)`]];
   if (st.speed > 0) rows.push(['Speed', `+${(st.speed * 100).toFixed(1)}%`]);
   if (st.stat) rows.push([ROBE_STATS[st.stat.id].name, ROBE_STATS[st.stat.id].desc(st.stat.value)]);
   rows.push(['Durability', `${Math.round(a.durability)}%${st.broken ? '  BROKEN: half as good' : ''}`]);
   for (const [k, val] of rows) { u.text(x + 14, ry, k, 13, '#c8b8e0'); u.text(x + 110, ry, val, 13, st.broken && k === 'Durability' ? '#ff5a5a' : '#ffffff'); ry += 17; }
+  // what it is made of, and so which elements' hits it takes less or more of (src/sim/worn.ts)
+  const mats = [...new Set(armorParts(a).map((q) => materialName(materialOf(q))))].join(', '), moved = matchupWords(armorAffinity(a));
+  u.text(x + 14, ry, 'Made of', 13, '#c8b8e0');
+  u.fit(x + 110, ry, mats, 13, '#ffffff', wd - 124, 0, 0, 9);
+  u.fit(x + 14, ry + 17, moved ? `Hits on you:  ${moved}` : 'No element: it changes no hit on you', 12, moved ? '#ffffff' : '#9a8ab0', wd - 28, 0, 0, 9);
+  ry += 34;
   if (art) {
     ry += 4;
     // (the art of boots is a passive: it costs strain, and on the pause screen a click on its line switches it)

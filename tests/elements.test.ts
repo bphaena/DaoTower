@@ -8,10 +8,13 @@ import { SEGMENTS, THEMES } from '../src/data/floors';
 import { RARITIES, RARITY_MAX } from '../src/data/rarities';
 import { SCENARIOS } from '../src/data/testroom';
 import { useArt } from '../src/sim/combat';
-import { hurtEnemy } from '../src/sim/core';
+import { damagePlayer, hurtEnemy } from '../src/sim/core';
+import { ARTS } from '../src/data/armor';
+import { reelPart } from '../src/sim/machine';
+import { armorAffinity, artsFor, canHoldArt, hitElements, landAffinity, matchupWords, wornAffinity, wornFactor } from '../src/sim/worn';
 import { bestAgainst, elementHit, elementSpeed, elementTaken, elementWords, enemyAffinity, enemyElements, landElementLine, plainResist, resistFactor, resistOf, conflicts, rawElements, rollElements, washOut, washedOut, weaponElements, type ElemStats } from '../src/sim/elements';
 import { spawnEnemy } from '../src/sim/enemies';
-import { makeArmor, makeGear, makeParts, rollGear } from '../src/sim/gear';
+import { makeArmor, makeGear, makeParts, rollArmor, rollGear } from '../src/sim/gear';
 import { Rng } from '../src/sim/rng';
 import { fromSave, migrate, toSave } from '../src/sim/save';
 import { createTestWorld, setCheat } from '../src/sim/sim';
@@ -506,5 +509,120 @@ describe('elements that conflict on one weapon wash out (owner, 2026-12-22, arch
     expect(p.offhand!.parts!.every((q) => q.land === 'spiders')).toBe(true);
     expect(Object.keys(weaponElements(p.offhand))).toEqual(['wood']);
     expect(washedOut(p.offhand)).toEqual({});
+  });
+});
+
+// What you wear (the owner's brief of 2026-12-22, archive N67: "A piece of gear's element decides its extra
+// resistances and weaknesses and what kind of art it can hold"; "matchups move damage around without adding any
+// overall (a weakness is paired with a resistance so the average stays about even)").
+describe('elements on what you wear: resistances, weaknesses, and the arts a part can hold', () => {
+  /** a robe or boots whose three parts are all of this land, each with a roll of exactly 1 in its elements */
+  const of = (id: number, base: string, land: string | null) => {
+    const a = makeArmor(id, base, 2), els = land ? LAND_ELEMENTS[land] : [];
+    for (const q of a.parts!) { q.land = land; q.els = els.length ? Object.fromEntries(els.map((el) => [el, 1 / els.length])) : undefined; }
+    return a;
+  };
+  /** what one hit of 100 takes off, from an enemy made wholly of this element (or from the land, with none) */
+  const taken = (w: World, el: Element | null, from: Enemy | null) => {
+    const p = w.players[0];
+    p.maxHp = 100000; p.hp = 100000; p.invuln = 0; w.events.length = 0;
+    if (from && el) from.aff = { [el]: 1 };
+    expect(damagePlayer(w, p, 1000, false, from)).toBe(true);
+    return { lost: 100000 - p.hp, ev: w.events.find((e) => e.type === 'damage' && e.toPlayer) as { el?: Element; match?: number } };
+  };
+
+  it('a whole outfit of one element takes less from the element its own overcomes and as much more from the one that overcomes it, and the average stays even', () => {
+    const w = openArena(3), p = w.players[0], e = foe(w, 'imp');
+    p.robe = of(9001, 'daoist', 'demons'); p.boots = of(9002, 'leather', 'demons');
+    expect(wornAffinity(p)).toEqual({ fire: 1 });
+    const plain = taken(w, 'wood', e).lost; // (wood and fire have nothing to settle)
+    expect(taken(w, 'metal', e).lost / plain).toBeCloseTo(1 - T.worn, 2); // fire melts metal
+    expect(taken(w, 'water', e).lost / plain).toBeCloseTo(1 + T.worn, 2); // water quenches fire
+    expect(taken(w, 'fire', e).lost).toBe(plain);
+    expect(taken(w, 'earth', e).lost).toBe(plain);
+    const all = ELEMENT_IDS.map((el) => wornFactor(wornAffinity(p), { [el]: 1 }));
+    expect(all.reduce((s, v) => s + v, 0) / 5).toBeCloseTo(1, 6);
+    // the screen is told which way it went, and for which element
+    expect(taken(w, 'metal', e).ev).toMatchObject({ el: 'metal', match: -1 });
+    expect(taken(w, 'water', e).ev).toMatchObject({ el: 'water', match: 1 });
+    expect(taken(w, 'earth', e).ev.match).toBe(0);
+    expect(matchupWords(wornAffinity(p))).toBe(`METAL -${Math.round(T.worn * 100)}%  ·  WATER +${Math.round(T.worn * 100)}%`);
+  });
+
+  it('each part counts a sixth: a robe alone does half, plain parts and no clothes do nothing, a broken robe half of its own', () => {
+    const w = openArena(3), p = w.players[0];
+    p.robe = of(9001, 'daoist', 'demons'); p.boots = null;
+    expect(wornFactor(wornAffinity(p), { metal: 1 })).toBeCloseTo(1 - T.worn / 2, 6);
+    p.robe.durability = 0;
+    expect(wornFactor(wornAffinity(p), { metal: 1 })).toBeCloseTo(1 - T.worn / 4, 6);
+    p.robe = of(9003, 'daoist', null); p.boots = of(9004, 'leather', null);
+    expect(wornAffinity(p)).toEqual({});
+    expect(matchupWords(wornAffinity(p))).toBe('');
+    p.robe = null; p.boots = null;
+    expect(wornFactor(wornAffinity(p), { water: 1 })).toBe(1);
+    // one from before robes had parts has no element at all
+    const old = makeArmor(9005, 'daoist', 3); delete old.parts;
+    expect(armorAffinity(old)).toEqual({});
+    // however much you wear, a hit is never brought below the floor
+    expect(wornFactor({ fire: 9 }, { metal: 1 })).toBe(T.wornLeast);
+  });
+
+  it('a robe of one land and boots of another add up, and where they pull opposite ways they cancel', () => {
+    const w = openArena(3), p = w.players[0];
+    p.robe = of(9001, 'daoist', 'demons'); p.boots = of(9002, 'leather', 'spiders'); // fire and wood
+    const f = (el: Element) => wornFactor(wornAffinity(p), { [el]: 1 });
+    expect(f('metal')).toBeCloseTo(1 - T.worn / 2 + T.worn / 2, 6); // fire resists metal, metal cuts wood: even
+    expect(f('water')).toBeCloseTo(1 + T.worn / 2, 6);
+    expect(f('earth')).toBeCloseTo(1 - T.worn / 2, 6); // wood breaks earth
+    expect(f('fire')).toBe(1); expect(f('wood')).toBe(1);
+  });
+
+  it('an enemy\'s hit is of what that enemy is made of; a pool or a wave with no one behind it is of the land', () => {
+    const w = openArena(3), p = w.players[0], e = foe(w, 'imp');
+    p.robe = of(9001, 'daoist', 'demons'); p.boots = of(9002, 'leather', 'demons');
+    w.floor.def = { ...w.floor.def, theme: 'spiders' }; // a land of wood
+    const plain = taken(w, null, null).lost;
+    w.floor.def = { ...w.floor.def, theme: 'swamp' }; // water and wood: half the hit is water
+    expect(taken(w, null, null).lost / plain).toBeCloseTo(1 + T.worn / 2, 2);
+    expect(landAffinity('swamp')).toEqual({ water: 0.5, wood: 0.5 });
+    expect(landAffinity('town')).toEqual({});
+    // the enemy's own lean, where one is known
+    e.aff = undefined;
+    expect(hitElements(w, e)).toEqual(enemyAffinity(e));
+  });
+
+  it('an art has an element, and a part cannot hold one that conflicts with what it is made of; a plain part holds any', () => {
+    for (const a of Object.values(ARTS)) expect(ELEMENT_IDS).toContain(a.element);
+    expect(artsFor('robe', null).sort()).toEqual(['fire', 'frost', 'summon']);
+    expect(artsFor('boots', null).sort()).toEqual(['ironleg', 'windstep']);
+    expect(artsFor('robe', 'demons').sort()).toEqual(['fire', 'summon']); // (water quenches fire: no Frost Seal on Demon cloth)
+    expect(artsFor('robe', 'spiders').sort()).toEqual(['fire', 'frost']); // (wood breaks earth: no Bone Call on Silk)
+    expect(artsFor('robe', 'undead')).toEqual(['summon']);
+    expect(artsFor('robe', 'spire')).toEqual(['frost']);
+    expect(artsFor('robe', 'swamp')).toEqual(['frost']);
+    expect(artsFor('boots', 'demons')).toEqual(['windstep']);
+    expect(artsFor('boots', 'undead')).toEqual(['ironleg']);
+    expect(canHoldArt('demons', 'nonsense')).toBe(false);
+    // every material can hold an art in each place
+    for (const land of Object.keys(LAND_ELEMENTS)) for (const slot of ['robe', 'boots'] as const) expect(artsFor(slot, land).length, `${land} ${slot}`).toBeGreaterThan(0);
+  });
+
+  it('a robe or boots found in a land, and a new Sash or Binding from the machine, never hold an art their material cannot', () => {
+    let arts = 0;
+    for (const land of Object.keys(LAND_ELEMENTS)) for (let seed = 1; seed < 120; seed++) {
+      const rng = new Rng(seed * 31 + land.length);
+      const a = rollArmor(seed, rng, 6, 7, undefined, land);
+      if (a.art) { arts++; expect(canHoldArt(land, a.art), `${land} ${a.art}`).toBe(true); }
+      const part = reelPart(rng, a, a.parts![2], 7, [{ mat: land, chance: 1 }]);
+      if (part.skill) { arts++; expect(canHoldArt(part.land, part.skill.id), `${part.land} ${part.skill.id}`).toBe(true); expect(ARTS[part.skill.id].slot).toBe(a.slot); }
+    }
+    expect(arts).toBeGreaterThan(100);
+  });
+
+  it('the test room\'s scene for robes and boots: a Demon robe and Silk boots, weak to water and strong against earth', () => {
+    const w = createTestWorld(7, 'worn'), p = w.players[0];
+    const words = matchupWords(wornAffinity(p));
+    expect(words).toContain('WATER +'); expect(words).toContain('EARTH -');
+    expect(canHoldArt('demons', p.robe!.art!)).toBe(true); expect(canHoldArt('spiders', p.boots!.art!)).toBe(true);
   });
 });
