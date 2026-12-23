@@ -1271,3 +1271,11 @@ Told the four issues Fable saw in N95 and asked "When you die and are reborn, do
 > When I go outside your ideas, do an assessment on my ideas and poke holes in them if necessary. Like the one above.
 
 - (Fable's note. DECIDED: **"A": the Blacksmithing level is kept when you die and are reborn.** NEW, from the owner, not yet decided in their details: (1) **materials have a purity that rises as you climb**; mining levels, when there are any, will play a part; to get 100% pure materials of the first theme you go back to it after you have beaten it and it has got harder. What purity does to a forged part is not said. (2) **After incarnating once and gaining a true form, you set your Blacksmithing level, bounded by the strain capacity of the body you are in**: low to make many parts fast ("for a war"), high for one great part slowly ("a sword for a hero"); "Blacksmithing strain clears slower the more you take". What the strain clears by, and what a first life does, are not said. (3) **A standing instruction for Fable: when the owner goes outside what Fable proposed, assess the idea and poke holes in it if necessary.** Fable's assessment of (1) and (2) was told to the owner and is in `docs/DECISIONS.md`, "The forge, 2026-12-22, second".)
+
+## N97. Purity caps the tier of a forged part: "A" (2026-12-22)
+
+Given Fable's assessment of N96 and asked "What does purity do to a forged part?" (A, Fable's pick: it caps the tier, "A 40% pure ingot can become at most about Red; your level decides how close you get"; B: it sets the numbers, not the tier). The owner, whole:
+
+> A
+
+- (Fable's note. DECIDED: **a material's purity caps the tier a part forged of it can have; the Blacksmithing level decides how close to that cap it comes.** Fable's first guesses, in `docs/DECISIONS.md`: how purity follows the depth of the floor, that a stack in the pack holds one blended purity, and the numbers. Not yet asked: what forging strain clears by, and what a first life does (N96).)

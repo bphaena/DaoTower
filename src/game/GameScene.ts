@@ -30,6 +30,7 @@ import { css, fitCamera, FONT, Ui } from './ui';
 import { filterCameras, updateAwareness, updateCamera } from './camera';
 import { drawHud } from './hud';
 import { machineKey, machineSpun, machineState, resetMachine } from './menus/machineMenu';
+import { resetSmith, smithEvent, smithKey, smithState } from './menus/smithMenu';
 import { testListScroll } from './menus/pauseMenu';
 import { H, rarCol, S, W, type Img } from './menus/host';
 import { PAUSE_TABS } from './menus/pauseMenu';
@@ -102,7 +103,7 @@ export class GameScene extends Phaser.Scene {
   create() {
     createAssets(this);
     this.enemyV = new Map(); this.playerV = new Map(); this.projV = new Map(); this.pickV = new Map(); this.propV = new Map(); this.allyV = new Map();
-    this.pauseTab = 'gear'; this.testList = false; this.echoPick = -1; resetMachine();
+    this.pauseTab = 'gear'; this.testList = false; this.echoPick = -1; resetMachine(); resetSmith();
     this.floorImg = undefined; this.acc = 0; this.ended = false; this.actions = []; this.snapCamera = true; this.paused = false; this.hitstop = 0;
     this.edges = noEdges(); this.savedT = 0; this.saveFailed = false; this.banner.t = 0;
     this.floorG = this.add.graphics().setDepth(0.8);
@@ -133,7 +134,7 @@ export class GameScene extends Phaser.Scene {
     const fightSeed = (Math.random() * 2 ** 31) | 0;
     const loaded = this.startData.mode === 'continue' ? fromSave(save, fightSeed) : null;
     // (the test room is a world of its own: the save is neither read into it nor written from it)
-    this.world = this.startData.mode === 'test' ? createTestWorld(fightSeed, this.startData.scenario ?? '', this.startData.look ?? loadLook()) : loaded ?? createWorld(this.startData.seed ?? fightSeed, this.startData.difficulty ?? 'normal', { records: save.records, vault: save.vault, look: this.startData.look ?? loadLook() });
+    this.world = this.startData.mode === 'test' ? createTestWorld(fightSeed, this.startData.scenario ?? '', this.startData.look ?? loadLook()) : loaded ?? createWorld(this.startData.seed ?? fightSeed, this.startData.difficulty ?? 'normal', { records: save.records, vault: save.vault, kept: save.kept, look: this.startData.look ?? loadLook() });
     this.hud = new Ui(this, 100000, 0);
     this.wui = new Ui(this, 90000, 1);
     this.miniImg = undefined; this.miniTex = undefined;
@@ -188,6 +189,7 @@ export class GameScene extends Phaser.Scene {
     hook.aware = () => this.aware; // how far awareness has pulled the view out (1 = not at all)
     hook.mapShown = () => !!this.miniImg?.visible || this.miniG.commandBuffer.length > 0; // is the map on the screen: its picture, or any of the marks drawn over it
     hook.painted = (key: string) => this.textures.exists(key); // has this picture been painted
+    hook.smith = () => smithState(); // the blacksmith's screen: its tab, what is picked
     hook.machine = () => machineState(); // the slot machine's screen: which reels are locked, for each weapon, and whether it is spinning
     // what the two cameras are doing (read only): [world, HUD] for each
     hook.cams = () => {
@@ -233,7 +235,7 @@ export class GameScene extends Phaser.Scene {
       case 'furnace': if ((p.menu!.item ?? 'weapon') === 'weapon' && p.weapon) return machineKey(this, n);
         return n === 0 ? { type: 'refine' } : n >= 7 ? { type: 'seal', what: 'line', index: n - 7 } : null;
       case 'healer': return n <= 1 ? { type: 'heal' } : null;
-      case 'smith': return n <= 1 ? { type: 'repair' } : null;
+      case 'smith': return smithKey(n);
       case 'shop': return n === 0 ? { type: 'buyQi' } : n <= this.world.run.shop.length ? { type: 'buy', index: n - 1 } : null;
       case 'merchant': return n === 0 ? { type: 'buyQi' } : n <= this.world.floor.stock.length ? { type: 'buy', index: n - 1 } : null;
       case 'storage': return n >= 1 && n <= 4 ? { type: 'store', slot: (['weapon', 'offhand', 'robe', 'boots'] as const)[n - 1] } : null;
@@ -429,6 +431,12 @@ export class GameScene extends Phaser.Scene {
         break;
       }
       case 'feed': if (ev.playerId === this.me.id) playSound(this, 'levelUp'); break; // a spare weapon went into the slot machine
+      case 'smith': if (ev.playerId !== this.me.id) break; smithEvent(this, ev); playSound(this, 'levelUp');
+        if (ev.what === 'level') this.say(`BLACKSMITHING LEVEL ${ev.level}`, 'your own work taught you', '#9af0a0', 3);
+        break;
+      case 'forged': if (ev.playerId === this.me.id) { smithEvent(this, ev); playSound(this, ev.tier >= 4 ? 'levelUp' : 'refineEnd'); } break;
+      case 'extract': if (ev.playerId === this.me.id) { smithEvent(this, ev); playSound(this, ev.ok ? 'levelUp' : 'deny'); if (!ev.ok) this.cameras.main.shake(180, 0.006); } break;
+      case 'fitted': if (ev.playerId === this.me.id) smithEvent(this, ev); break;
       case 'took': if (ev.playerId === this.me.id) playSound(this, ev.taken ? 'levelUp' : 'menu'); break; // a pull's offer was answered
       case 'spin': if (ev.playerId === this.me.id) machineSpun(ev); break; // the slot machine's screen turns its reels
       case 'refineStart': playSound(this, 'menu'); break;

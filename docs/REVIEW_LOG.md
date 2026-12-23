@@ -1362,3 +1362,25 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 **Not checked.** How the price feels in play: the numbers are first guesses. The check cannot see whether the two halves are too small to read comfortably on a small screen: the passives of a Dark Matter part are in small type (8 to 10 px) and a long second line is cut short with dots.
 
 **Not done, on purpose.** Robes and boots still use the old furnace screen (they become parts in step 2's last piece). The True Fire's own screen is as it was: it shows the tiers the new parts landed on, and the choice follows it.
+
+## The forge and Blacksmithing: step 2, piece 4 (2026-12-22, Fable; on the branch `alpha`)
+
+**Why.** The owner's brief on step 2's refinements (archive N92, section 3: forge parts from material forms, assemble and swap parts at the blacksmith, risky extraction of a part from a dropped weapon), and the owner's answers to its one question (N95: the tier comes from a Blacksmithing level, taught by the blacksmith, a free level a floor, pay him to work at his level; N96: kept across lives, purity rising with the climb; N97: purity caps the tier).
+
+**What changed.**
+- New: `src/data/smithing.ts` (`SMITHING`, `SLOT_FORM`, `SMITH_TALK`), `src/sim/smithing.ts` (the level and lessons, purity, forging, fitting, taking apart, cleaning a saved bag), `src/game/menus/smithMenu.ts` (the blacksmith's screen: MEND, FORGE, FIT A PART, TAKE APART, and his first talk; it replaces `drawSmithMenu` in `townMenus.ts`), `tests/smithing.test.ts` (19 tests).
+- State: `World.kept` (`Kept { smith: number[] }`: experience by player id; kept across lives, passed to `createWorld` like the vault, saved at the top of the save even with no journey); `Player.parts` (loose parts), `Player.purity`, `Player.lessons`. **Save version 10** (a save from before has none of them; `cleanKept`, `cleanLoose`).
+- `addToPack` takes a purity and blends it into the stack; gathering passes the floor's (`floorPurity`). A lesson is earned where a land's reach rises (`loadFloor`) and where a land's ruler falls (`core.ts`). Walking up to a smith calls `visitSmith`.
+- Actions `forge`, `fitPart`, `scrapPart`, `extract`; events `smith`, `forged`, `fitted`, `extract`.
+- The test room has a blacksmith (bottom right) and a tenth scene, THE FORGE (`ScenarioDef.smith`, `.purity`, `.spares`).
+- `scripts/browser-check.mjs`: the first talk, lessons, forging by you and by him, fitting, scrapping, taking apart, and pictures of each tab at its fullest.
+
+**Fable's calls.** Listed in `docs/DECISIONS.md`, "The forge, built". Every number is a first guess.
+
+**How it was checked.** `npm test`: 350 passed (19 new in `tests/smithing.test.ts`; two older tests brought to save version 10). `npm run build`: clean. The whole browser check (seed 278523123): passed, no console errors, no unreadable text. `npm run check:guide`: passed. Pictures looked at: `blacksmith-teaches`, `smith-lesson`, `smith-forged`, `smith-forge-fullest`, `smith-fit-fullest`, `smith-apart-sure`. Found in the pictures and fixed before the last whole run: his last words hid the news of a forging; a line under the forge buttons was cut off; the material was named twice in a row of the bag.
+
+**Not checked.** Any of the numbers in play. A whole journey with lessons taken floor by floor (the tests clear two floors; the browser sets the lessons owed by hand). A hidden smith's level in play (a test reads it on two floors).
+
+**Not done, on purpose.** The owner's idea of setting your level against the body's strain (N96): its questions are not answered. A beaten land that gets harder, and mining levels. Robes and boots cannot be forged for or taken apart: they are not made of parts yet (step 2's last piece). A part can only be taken off a SPARE weapon, not one in your hands.
+
+**Worth a second look by a reviewer.** The circle of imports `core.ts` → `smithing.ts` → `inventory.ts` → `core.ts` (functions only, nothing run at load). `cleanLoose` checks a loose part by wrapping it as the one part of a weapon and running the save's own weapon check on it. The level a first life can reach by lessons alone (about one a floor) against the 12 levels a tier asks: forging is weak early by design, and whether that feels right is for play.

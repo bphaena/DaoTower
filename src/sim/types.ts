@@ -33,6 +33,11 @@ export interface BindSet { slots: (Bind | null)[]; passives: Record<string, bool
 /** What a pull of the slot machine offers: for each reel that spun, a new part, and the stat lines it would bring. Nothing of it is on the weapon until it is taken (owner's brief, archive N92: "Keep Old vs. Take New"). */
 export interface SpinOffer { gearId: number; parts: (Part | null)[]; rolls: Record<string, number> }
 
+/** A part that is on no weapon, in your bag of parts (src/sim/smithing.ts): the part, the stat lines it carries, and the kind of weapon it was made for or taken from. */
+export interface LoosePart { part: Part; rolls: Record<string, number>; baseId: string }
+/** What a cultivator keeps across lives besides the true form (owner, archive N96, "A"). smith: Blacksmithing experience for each player, by id (absent or below 0: never taught). */
+export interface Kept { smith: number[] }
+
 export interface PartSkill { id: string } // a whole ability (owner's brief, archive N92: no pieces of skills on weapons)
 
 export interface Part {
@@ -125,6 +130,9 @@ export interface Player {
   heat: Record<string, number>; // how warm each slot machine is, for this player, in this life (src/sim/machine.ts)
   leans: Record<string, number>; // the tier each machine leans toward: the last weapon fed to it, until its feature next wakes
   fed: Record<string, string[]>; // what was fed to each machine since its last pull: the material of each fed part (a land's id). They skew what the NEXT pull's parts are made of, then are used up (src/sim/machine.ts)
+  parts: LoosePart[]; // loose parts, forged or taken off a weapon, waiting to be fitted (src/sim/smithing.ts)
+  purity: Record<string, number>; // how pure each material in the pack is, 0 to 1: a stack holds one blended purity (owner, archive N96, N97)
+  lessons: number; // free Blacksmithing lessons owed by a smith: one for every floor cleared since you were taught (owner, archive N95)
   spares: Gear[]; // spare weapons, carried in the pack and not fought with (src/sim/spares.ts)
   holdE: { id: number; t: number } | null; // E is down on a weapon on the ground while both hands are full: let go to pack it, keep holding to swap (not saved)
   skillRest: Record<string, number>; flurryT: number; // each weapon skill's rest, by the skill's id (never saved); daggers cutting for free
@@ -479,6 +487,10 @@ export type SimEvent =
   | { type: 'pickup'; kind: string; value: number; playerId: number }
   | { type: 'refineStart'; propId: number }
   | { type: 'spin'; gearId: number; landings: ('locked' | 'down' | 'same' | 'up')[]; jackpot: boolean; free: boolean; broke: boolean; feature: boolean; all: boolean; landed: (number | null)[]; from: number[]; playerId: number }
+  | { type: 'smith'; what: 'learned' | 'lesson' | 'done' | 'level'; level: number; gained: number; playerId: number } // Blacksmithing: taught for the first time, a free lesson, nothing left to teach here, a level from your own work
+  | { type: 'fitted'; playerId: number } // a loose part was fitted onto a weapon
+  | { type: 'forged'; tier: number; land: string | null; paid: boolean; playerId: number } // a part was forged
+  | { type: 'extract'; ok: boolean; tier: number; paid: boolean; playerId: number } // a part was taken off a weapon: whole, or shattered
   | { type: 'took'; gearId: number; taken: number; playerId: number } // the offer of a pull was answered: how many new parts were taken
   | { type: 'feed'; tier: number | null; mats: string[]; playerId: number } // a spare weapon was fed to the slot machine: its tier, and what its parts were made of. A gathered material: no tier
   | { type: 'refineEnd'; propId: number; breakthrough: boolean }
@@ -533,6 +545,10 @@ export type Action =
   | { type: 'buy'; index: number } // from the stock of the shop (or hidden merchant) you are standing at
   | { type: 'buyQi' }
   | { type: 'repair' }
+  | { type: 'forge'; hand: 'weapon' | 'offhand'; slot: string; id: string; paid: boolean } // the blacksmith: forge a part of this kind, for the weapon in that hand, of this material (paid: he does it, at his level)
+  | { type: 'fitPart'; hand: 'weapon' | 'offhand'; loose: number } // the blacksmith: fit loose part number `loose` onto the weapon in that hand
+  | { type: 'scrapPart'; loose: number } // the blacksmith: throw a loose part away
+  | { type: 'extract'; spare: number; part: number; paid: boolean } // the blacksmith: take a part off a spare weapon, which is lost in the doing
   | { type: 'craft'; id: string } // at the workbench
   | { type: 'store'; slot: 'weapon' | 'offhand' | 'robe' | 'boots' }
   | { type: 'take'; index: number }
@@ -584,6 +600,7 @@ export interface World {
   run: Run;
   records: RunRecord[]; // every finished journey on this save, oldest first
   vault: Item[]; // D51: what your true form holds, one thing copied from each life that ascended
+  kept: Kept; // what is kept across lives besides the true form: the Blacksmithing level
   players: Player[]; // never assume there is exactly one
   enemies: Enemy[];
   allies: Ally[];

@@ -1,5 +1,5 @@
 // Menus of the overworld: healer, blacksmith, shop, storage, and the tower gate.
-// The blacksmith's and the shop's are also used by the smith and the merchant hidden inside the tower.
+// The shop's is also used by the merchant hidden inside the tower. (The blacksmith's is in smithMenu.ts.)
 
 import { ARTS, ROBE_STATS } from '../../data/armor';
 import { TOWN } from '../../data/balance';
@@ -21,21 +21,6 @@ export function drawHealerMenu(m: MenuHost) {
   const label = missing <= 0 ? 'You are in perfect health' : p.gems >= cost ? `[1] Heal fully — ${cost} gems` : `[1] Heal what you can afford — ${p.gems} gems`;
   if (u.button(X + 40, Y + 120, 440, 48, label, missing > 0 && p.gems >= TOWN.healPricePerHp, 0x7fe0a0)) m.actions.push({ type: 'heal' });
   u.text(640, Y + 192, '"Sit. Breathe. The tower will still be there."', 13, '#c8b8e0', 0.5, 0.5);
-}
-
-export function drawSmithMenu(m: MenuHost) {
-  const u = m.hud, p = m.me;
-  const tower = m.world.loc.kind === 'tower'; // the smith hidden inside the tower
-  const { X, Y } = menuPanel(m, tower ? keeperName(m.world, 'smith').toUpperCase() : 'BLACKSMITH', 0xc8c8d8, 560, 350, `You have ${p.gems} gems`);
-  const cost = repairPrice(m.world, p);
-  ([[p.weapon, 'In your hands', 'fists (never break)'], [p.offhand, 'Second slot', 'empty'], [p.robe, 'Robe', 'none'], [p.boots, 'Boots', 'none']] as [Item | null, string, string][]).forEach(([g, label, none], i) => {
-    const y = Y + 86 + i * 30;
-    u.text(X + 40, y, label, 13, '#c8b8e0');
-    if (g) { u.text(X + 180, y, itemName(g), 13, css(rarCol(g.rarity))); u.bar(X + 400, y + 4, 90, 8, g.durability / GEAR_TUNING.maxDurability, g.durability < 25 ? 0xff3b3b : 0xc8c8d0); u.text(X + 500, y, `${Math.round(g.durability)}%`, 12, '#ffffff'); }
-    else u.text(X + 180, y, none, 13, '#7a6a90');
-  });
-  if (u.button(X + 40, Y + 220, 480, 48, cost <= 0 ? 'Nothing needs repair' : `[1] Repair everything — ${cost} gems`, cost > 0 && p.gems >= cost, 0xc8c8d8)) m.actions.push({ type: 'repair' });
-  u.text(640, Y + 294, tower ? '"Nobody comes this far up to mend things. So I charge half again what the town does."\nThe furnace mends too, but it changes what it mends. I do not.' : 'A broken weapon does half damage; a broken robe or boots protect half as well.\nRarer things cost more to mend.', 12, '#c8b8e0', 0.5, 0.5);
 }
 
 export function drawShopMenu(m: MenuHost) {

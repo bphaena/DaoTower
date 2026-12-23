@@ -19,12 +19,15 @@ import { cleanBelt } from './belt';
 import { hasAllBlood } from './blood';
 import { cleanPack, type Pack } from './inventory';
 import { cleanSpares } from './spares';
+import { cleanLoose, smithXpFor } from './smithing';
+import { SMITHING } from '../data/smithing';
 import { cleanPartSkill, ownSkill, settlePieces } from './partskills';
 import { practised } from './practice';
 import { cleanBinds } from './binds';
 import { blankWorld, cleanLook, landOrder, loadFloor, makePlayer, type FloorDrop } from './world';
 import { lifeValue } from './trueform';
-import type { Armor, Gear, Item, Location, Part, PlayerLook, Run, RunRecord, Trait, World } from './types';
+import { RESOURCES } from '../data/resources';
+import type { Armor, Gear, Item, Kept, Location, LoosePart, Part, PlayerLook, Run, RunRecord, Trait, World } from './types';
 
 export interface SavedPlayer {
   weapon: Gear | null; offhand: Gear | null;
@@ -41,6 +44,7 @@ export interface SavedPlayer {
   leans?: Record<string, number>;
   fed?: Record<string, string[]>;
   spares?: Gear[];
+  parts?: LoosePart[]; purity?: Record<string, number>; lessons?: number; // the forge (version 10)
 }
 export interface SavedRun {
   run: Run;
@@ -53,28 +57,29 @@ export interface SaveData {
   version: number;
   records: RunRecord[];
   vault: Item[]; // D51: what the true form holds
+  kept?: Kept; // what is kept across lives besides the true form (version 10: the Blacksmithing level)
   run: SavedRun | null; // null = no journey in progress
 }
 
 const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 
 export function emptySave(): SaveData {
-  return { version: SAVE.version, records: [], vault: [], run: null };
+  return { version: SAVE.version, records: [], vault: [], kept: { smith: [] }, run: null };
 }
 
 export function toSave(w: World): SaveData {
   const records = copy(w.records).slice(-SAVE.maxRecords);
-  const vault = copy(w.vault);
-  if (w.status !== 'playing') return { version: SAVE.version, records, vault, run: null };
+  const vault = copy(w.vault), kept = copy(w.kept);
+  if (w.status !== 'playing') return { version: SAVE.version, records, vault, kept, run: null };
   return {
     version: SAVE.version,
-    records, vault,
+    records, vault, kept,
     run: copy({
       run: w.run,
       loc: w.loc,
       players: w.players.map((p) => ({
         weapon: p.weapon, offhand: p.offhand, robe: p.robe, boots: p.boots, look: p.look, boon: p.boon,
-        hp: p.dead ? p.maxHp : p.hp, maxHp: p.maxHp, gems: p.gems, level: p.level, xp: p.xp, kills: p.kills, pack: p.pack, belt: p.belt, blood: p.blood, blood2: p.blood2, form: p.form, prof: p.prof, practice: p.practice, binds: p.binds, machines: p.machines, heat: p.heat, leans: p.leans, fed: p.fed, spares: p.spares,
+        hp: p.dead ? p.maxHp : p.hp, maxHp: p.maxHp, gems: p.gems, level: p.level, xp: p.xp, kills: p.kills, pack: p.pack, belt: p.belt, blood: p.blood, blood2: p.blood2, form: p.form, prof: p.prof, practice: p.practice, binds: p.binds, machines: p.machines, heat: p.heat, leans: p.leans, fed: p.fed, parts: p.parts, purity: p.purity, lessons: p.lessons, spares: p.spares,
       })),
       drops: w.pickups.filter((k) => k.keep && (k.gear || k.armor || k.pack) && !k.dead).map((k) => (k.pack ? { x: k.x, y: k.y, pack: k.pack } : { x: k.x, y: k.y, item: (k.armor ?? k.gear)! })),
       nextId: w.nextId,
@@ -164,7 +169,9 @@ export function migrate(raw: unknown): SaveData | null {
   let run: SavedRun | null = d.run ?? null;
   if (run && !validRun(run)) run = null;
   oldSkills = false; oldPieces = false;
-  return { version: SAVE.version, records, vault, run };
+  // version 10 (the forge): the Blacksmithing level, kept across lives; loose parts, the purity of materials and the
+  // lessons a smith owes, with each player (below). A save from before has none of them.
+  return { version: SAVE.version, records, vault, kept: cleanKept(d.kept), run };
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -262,11 +269,18 @@ function validRun(s: SavedRun): boolean {
  * Rebuild the world of the journey in progress, or null if there is none.
  * fightSeed seeds the fight randomness for this sitting (floor layouts come from the saved world seed).
  */
+/** What is kept across lives, with only sensible numbers in it. */
+export function cleanKept(raw: unknown): Kept {
+  const smith: number[] = [], top = smithXpFor(SMITHING.top), list = (raw as Kept | undefined)?.smith;
+  if (Array.isArray(list)) list.slice(0, 8).forEach((x, i) => { smith[i] = typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.min(top, Math.floor(x)) : -1; });
+  return { smith };
+}
+
 export function fromSave(data: SaveData, fightSeed: number): World | null {
   const s = data.run;
   if (!s) return null;
   const c = copy(s);
-  const w = blankWorld(fightSeed, c.run.difficulty as DifficultyId, copy(data.records), copy(data.vault ?? []));
+  const w = blankWorld(fightSeed, c.run.difficulty as DifficultyId, copy(data.records), copy(data.vault ?? []), cleanKept(data.kept));
   w.run = c.run;
   { const r = w.run.reach as unknown; if (!r || typeof r !== 'object' || !Number.isInteger((r as { segment: unknown }).segment) || !Number.isInteger((r as { floor: unknown }).floor)) w.run.reach = null; }
   w.nextId = Math.max(1, c.nextId | 0);
@@ -290,6 +304,12 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
     p.machines = Array.isArray(sp.machines) ? [...new Set(sp.machines.filter((id) => typeof id === 'string' && id in MACHINES))] : [];
     // spare weapons: only real weapons, no more than fit (a save from before has none)
     p.spares = cleanSpares(sp.spares, validGear); p.holdE = null;
+    // the forge (a save from before version 10 has none of these): loose parts, checked like any weapon's part; how pure
+    // each material is; the lessons a smith owes
+    p.parts = cleanLoose(sp.parts, validGear);
+    p.purity = {};
+    if (sp.purity && typeof sp.purity === 'object') for (const [id, x] of Object.entries(sp.purity)) if (id in RESOURCES && typeof x === 'number' && Number.isFinite(x)) p.purity[id] = Math.max(0, Math.min(1, x));
+    p.lessons = typeof sp.lessons === 'number' && Number.isFinite(sp.lessons) && sp.lessons > 0 ? Math.min(999, Math.floor(sp.lessons)) : 0;
     // each machine's heat and what it leans toward: only machines that exist, only sensible numbers (a save from before has neither)
     p.heat = {}; p.leans = {}; p.fed = {};
     for (const id of Object.keys(MACHINES)) {

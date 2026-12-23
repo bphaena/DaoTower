@@ -25,6 +25,9 @@ export interface ScenarioDef {
   offhand: ScenarioWeapon | null;
   pack?: Record<string, number>; // gathered things you start with
   gems?: number; // gems you start with (said nothing: none)
+  smith?: number; // your Blacksmithing level (said nothing: the blacksmith has not taught you)
+  purity?: Record<string, number>; // how pure each material in the pack is, 0 to 1 (said nothing: 100%)
+  spares?: ScenarioWeapon[]; // spare weapons in the pack
   practice?: Record<string, number>; // practice LEVELS you start with, by row of the table of skills ('dash', 'skill:saber'...)
   robe: { base: string; rarity: number; art: string | null } | null;
   boots: { base: string; rarity: number; art: string | null } | null;
@@ -204,6 +207,27 @@ export const SCENARIOS: ScenarioDef[] = [
     level: 8,
     weapon: { base: 'sword', rarity: 2, mats: ['demons'] }, offhand: null,
     pack: { rawsilk: 6, gravemoss: 4, quicksilver: 4, demonfruit: 2 }, gems: 9000,
+    robe: null, boots: null,
+    prof: 1,
+    enemies: [{ type: 'hellhound', n: 1 }],
+    enemyLevel: 1, again: 60,
+  },
+  {
+    id: 'forge', name: 'THE FORGE',
+    blurb: 'A blacksmith, Blacksmithing level 20, materials of three purities, and two spare swords to take apart: one Gold, one Grey.',
+    lines: [
+      'The blacksmith stands bottom right: press E',
+      'FORGE: pick a part and a material',
+      'Pure Brimstone can be any tier; your level',
+      'decides. Bog Reed is 15% pure: Blue at most',
+      'TAKE APART: a part off a spare, at a risk',
+      'FIT A PART: put it on your sword',
+    ],
+    level: 10,
+    weapon: { base: 'sword', rarity: 2, mats: ['demons'] }, offhand: { base: 'dart', rarity: 1 },
+    pack: { brimstone: 12, rawsilk: 9, bogreed: 9, quicksilver: 6 }, purity: { brimstone: 1, rawsilk: 0.45, bogreed: 0.15, quicksilver: 0.7 }, gems: 9000,
+    smith: 20,
+    spares: [{ base: 'saber', rarity: 4, mats: ['undead'], traits: ['might', 'insight', 'flow'] }, { base: 'sword', rarity: 0 }],
     robe: null, boots: null,
     prof: 1,
     enemies: [{ type: 'hellhound', n: 1 }],

@@ -26,9 +26,15 @@ export function cleanPack(raw: unknown): Pack {
 export function packCount(p: Player, id: string): number {
   return p.pack[id] ?? 0;
 }
-export function addToPack(p: Player, id: string, n = 1): void {
+/** `purity`: how pure what goes in is, 0 to 1 (a material you gathered: the floor's). It is blended with what the stack held. Not given: the stack's purity stays as it is. */
+export function addToPack(p: Player, id: string, n = 1, purity?: number): void {
   if (!THINGS[id] || n <= 0) return;
-  p.pack[id] = packCount(p, id) + Math.floor(n);
+  const had = packCount(p, id), more = Math.floor(n);
+  if (purity !== undefined && more > 0) {
+    const was = had > 0 ? p.purity[id] ?? purity : purity;
+    p.purity[id] = Math.round(((was * had + Math.max(0, Math.min(1, purity)) * more) / (had + more)) * 1000) / 1000;
+  }
+  p.pack[id] = had + more;
   // something you can eat goes onto your belt by itself, if there is an empty place for it
   // (but not a guardian's blood you have already drunk: that is only kept to make elder blood from)
   const spent = !!BLOODS[id] && (p.blood[BLOODS[id].theme] ?? []).includes(BLOODS[id].index);

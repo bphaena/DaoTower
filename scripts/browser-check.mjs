@@ -99,6 +99,8 @@ try {
   const emptyArea = (act) => page.evaluate(`(() => { const w = window.__dst.world(), a = ${areaOf(act)}; for (const e of w.enemies) if (e.area === a.id) e.dead = true; w.floor.risers = w.floor.risers.filter((r) => r.area !== a.id); })()`);
   const areaIs = (act, state) => page.evaluate(`(() => { const w = window.__dst.world(); return ${areaOf(act)}.state === '${state}'; })()`);
   const click = async (x, y) => { await page.mouse.move(x, y); await sleep(80); await page.mouse.down(); await sleep(120); await page.mouse.up(); await sleep(200); };
+  // the first time you walk up to a blacksmith he teaches you Blacksmithing, and his talk stands on the screen until it is answered
+  const pastTalk = async () => { await sleep(150); if (await page.evaluate('window.__dst.smith().teaching')) { await click(640, 533); return true; } return false; };
   // (never a pack that stands by a champion: the arts tried there killed the floor's champion in world 630452123, before the check that looks for one)
   const nearPack = (dy) => page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0]; const champs = w.enemies.filter((x) => x.champion && !x.dead), far = (x) => !champs.some((c) => Math.hypot(c.x - x.x, c.y - x.y) < 600); const e = w.enemies.filter((x) => !x.bossRoom && !x.champion && far(x)).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; p.x = e.x; p.y = e.y + ${dy}; })()`);
 
@@ -165,7 +167,12 @@ try {
   await goTo('healer'); await sleep(200); await shot('healer-prompt'); await key('e'); await shot('healer'); await key('1');
   check(await world((w) => w.players[0].hp === w.players[0].maxHp), 'The healer did not heal');
   await key('e');
-  await goTo('smith'); await sleep(200); await key('e'); await shot('blacksmith'); await key('1');
+  // the blacksmith: the first time, he teaches you Blacksmithing ("I'll teach ya to forge")
+  check(await world((w) => (w.kept.smith[0] ?? -1) < 0), 'Nobody should know Blacksmithing before the blacksmith has taught them');
+  await goTo('smith'); await sleep(200); await key('e'); await sleep(200); await shot('blacksmith-teaches');
+  check(await page.evaluate('window.__dst.smith().teaching') && await world((w) => w.kept.smith[0] === 0), 'The first talk with the blacksmith should teach Blacksmithing, at level 1, with his talk on the screen');
+  check(await pastTalk() && !(await page.evaluate('window.__dst.smith().teaching')), 'TEACH ME should end the blacksmith\'s talk');
+  await shot('blacksmith'); await key('1');
   check(await world((w) => w.players[0].weapon.durability === 100), 'The blacksmith did not repair');
   await key('e');
   await goTo('shop'); await sleep(200); await key('e'); await page.mouse.move(600, 300); await sleep(200); await shot('shop'); await key('1'); await key('f');
@@ -182,12 +189,54 @@ try {
   check(await world((w) => w.run.storage.length === 1 && !w.players[0].offhand), 'Storing a weapon did not work');
   await key('e');
   await world((w) => { w.players[0].robe.durability = 10; });
-  await goTo('smith'); await sleep(200); await key('e'); await shot('blacksmith-robe'); await key('1');
+  await goTo('smith'); await sleep(200); await key('e'); await pastTalk(); await shot('blacksmith-robe'); await key('1');
   check(await world((w) => w.players[0].robe.durability === 100), 'The blacksmith did not mend the robe');
   await key('e');
   } // (part "title" goes on after the machine)
   if (part('title') || part('machine')) { // =================== part "machine" (DST_ONLY=machine; also in "title")
   if (ALONE && ONLY === 'machine') await world((w) => { w.players[0].gems = 5000; }); // (as the overworld part leaves you)
+  // ---- the forge (the owner's brief of 2026-12-22; Blacksmithing: archive N95 to N97). Everything it touches is set aside and put back
+  await page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0];
+    window.__forge = JSON.stringify({ weapon: p.weapon, pack: p.pack, purity: p.purity, spares: p.spares, parts: p.parts, gems: p.gems, lessons: p.lessons, smith: w.kept.smith[p.id] ?? -1 });
+    p.pack = { brimstone: 9, rawsilk: 6 }; p.purity = { brimstone: 1, rawsilk: 0.3 }; p.gems = 50000; p.parts = []; p.spares = []; })()`);
+  await goTo('smith'); await sleep(200); await key('e'); await pastTalk(); await key('e');
+  // a free lesson for every floor cleared, given as you walk up, while you are below his level
+  const lv = await page.evaluate(`(() => { const d = window.__dst, w = d.world(), p = w.players[0]; w.kept.smith[p.id] = 0; p.lessons = 2; return 1; })()`);
+  await goTo('smith'); await sleep(200); await key('e'); await sleep(300); await shot('smith-lesson');
+  check(lv === 1 && await world((w) => w.players[0].lessons === 0 && w.kept.smith[0] > 0), 'Two lessons owed should be given as you walk up to the blacksmith');
+  await click(527, 173); await sleep(200);
+  check(await page.evaluate('window.__dst.smith().tab === "forge"'), 'The FORGE tab should open the forge');
+  await shot('smith-forge');
+  check(await page.evaluate('window.__dst.smith().mat === "brimstone"'), 'The forge should start on the first material you carry');
+  const slot0 = await page.evaluate('window.__dst.smith().slot');
+  await click(642, 510); await sleep(250); await shot('smith-forged');
+  check(await world(`(w) => { const p = w.players[0], l = p.parts[0]; return p.parts.length === 1 && p.pack.brimstone === 6 && l.part.land === 'demons' && l.part.slot === '${slot0}' && l.baseId === p.weapon.baseId && l.part.rarity <= 2; }`), 'FORGE IT YOURSELF should take 3 of the material and put a part of its land in the bag (a low tier, at level 3)');
+  await click(942, 510); await sleep(250);
+  check(await world((w) => { const p = w.players[0]; return p.parts.length === 2 && p.pack.brimstone === 3 && p.gems < 50000 && p.parts[1].part.rarity >= 2; }), 'HE FORGES IT should cost gems and come out at his level (Orange or better, of pure material)');
+  await page.evaluate(`(() => { const p = window.__dst.world().players[0]; for (const id of ['emberroot', 'brimstone', 'hornfiling', 'royalash', 'gravemoss', 'tombdust', 'soulwax', 'bogreed', 'glowcap', 'warpaint', 'rawsilk', 'broodshell', 'venomgland', 'moonpetal', 'runechalk', 'blackink', 'quicksilver']) { p.pack[id] = 99; p.purity[id] = 0.57; } })()`);
+  await sleep(250); await shot('smith-forge-fullest');
+  // fit a part: the forged part goes onto the weapon, and the part it replaces comes off whole into the bag
+  await click(753, 173); await sleep(200); await page.mouse.move(400, 245); await sleep(200); await shot('smith-fit');
+  const wasPart = await world(`(w) => JSON.stringify(w.players[0].weapon.parts.find((q) => q.slot === '${slot0}'))`);
+  await click(786, 245); await sleep(250);
+  check(await world(`(w) => { const p = w.players[0], q = p.weapon.parts.find((x) => x.slot === '${slot0}'); return q.land === 'demons' && p.parts.length === 2 && JSON.stringify(p.parts[0].part) === ${JSON.stringify(wasPart)}; }`), 'ON MY WEAPON should fit the part, and put the part it replaced in the bag, whole');
+  await click(1036, 245); await sleep(150); await shot('smith-scrap-sure'); await click(1036, 245); await sleep(200);
+  check(await world((w) => w.players[0].parts.length === 1), 'SCRAP, clicked twice, should throw a loose part away');
+  await page.evaluate(`(() => { const p = window.__dst.world().players[0]; const ts = [['piercing', 'fortune', 'flow'], ['double', 'rebound', 'split'], ['beam', 'might', 'insight']];
+    p.parts = [0, 1, 2, 3, 4, 5].map((i) => ({ baseId: p.weapon.baseId, rolls: {}, part: { slot: p.weapon.parts[i % 3].slot, rarity: 7, land: ['spire', 'undead', 'swamp'][i % 3], els: { metal: 0.5 }, traits: ts[i % 3].map((t) => ({ id: t, tier: 7 })), skill: { id: p.weapon.baseId } } })); })()`);
+  await page.mouse.move(400, 291); await sleep(250); await shot('smith-fit-fullest');
+  // take apart: a part off a spare weapon, which is lost either way
+  await page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0]; p.parts = [];
+    p.spares = [0, 1, 2, 3, 4, 5].map((i) => { const g = JSON.parse(JSON.stringify(p.weapon)); g.id = w.nextId++; const r = i ? 7 : 0; g.rarity = r; for (const q of g.parts) { q.rarity = r; q.land = ['demons', 'swamp', 'undead'][i % 3]; q.traits = r ? [{ id: 'might', tier: 7 }, { id: 'insight', tier: 7 }, { id: 'flow', tier: 7 }] : [null]; } return g; }); })()`);
+  await click(979, 173); await sleep(250); await shot('smith-apart-fullest');
+  await click(968, 286); await sleep(150); await shot('smith-apart-sure');
+  check(await page.evaluate('window.__dst.smith().sure !== ""') && await world((w) => w.players[0].spares.length === 6), 'One click on taking a part off should only ask whether you are sure');
+  const gemsWas = await world((w) => w.players[0].gems);
+  await click(968, 286); await sleep(300); await shot('smith-apart-done');
+  check(await world(`(w) => { const p = w.players[0]; return p.spares.length === 5 && p.parts.length <= 1 && p.gems < ${gemsWas}; }`), 'HE DOES IT, clicked twice, should cost gems and use up the weapon, with its part in the bag or shattered');
+  check(await page.evaluate('window.__dst.smith().news !== ""'), 'The blacksmith\'s screen should say what came of taking the part off');
+  await page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0], was = JSON.parse(window.__forge); p.weapon = was.weapon; p.pack = was.pack; p.purity = was.purity; p.spares = was.spares; p.parts = was.parts; p.gems = was.gems; p.lessons = was.lessons; w.kept.smith[p.id] = was.smith; })()`);
+  await key('e'); await sleep(200);
   // the furnace is a slot machine for weapons: lock a reel, spin the rest, watch them land
   await goTo('furnace'); await sleep(200); await key('e'); await shot('machine'); await key('2'); await shot('machine-locked');
   check(await page.evaluate('(() => { const m = window.__dst.machine(), l = m.locks[window.__dst.world().players[0].weapon.id]; return !m.busy && !!l && l.join() === "false,true,false"; })()'), 'Key 2 at the machine should lock the second reel, and only that one');
@@ -563,7 +612,7 @@ try {
       await world((w) => { for (const e of w.enemies) if (!e.bossRoom) e.dead = true; const p = w.players[0]; p.gems = 100000; p.weapon.durability = 30; });
       await goTo('towerSmith'); await sleep(900); await shot('hidden-market-found');
       check(await world((w) => w.floor.areas.find((q) => q.activity === 'haven').state === 'entered'), 'Walking into the hidden market should find it');
-      await key('e'); await shot('hidden-smith');
+      await key('e'); await pastTalk(); await shot('hidden-smith');
       check(await world((w) => w.players[0].menu?.kind === 'smith'), 'E beside the hidden smith should open the smith');
       await key('1');
       check(await world((w) => w.players[0].weapon.durability === 100 && w.players[0].gems < 100000), 'The hidden smith did not repair');

@@ -20,7 +20,8 @@ import { dropPack, type Pack } from './inventory';
 import { buildFloor } from './map';
 import { Rng } from './rng';
 import { lifeValue, trueForm } from './trueform';
-import { T_FLOOR, type Item, type Location, type Player, type PlayerLook, type Run, type RunRecord, type World } from './types';
+import { lessonEarned } from './smithing';
+import { T_FLOOR, type Item, type Kept, type Location, type Player, type PlayerLook, type Run, type RunRecord, type World } from './types';
 
 export const STEP = 1 / 60;
 
@@ -43,22 +44,22 @@ export function newRun(seed: number, difficulty: DifficultyId, boon = 0, incarna
 }
 
 /** An empty world with no floor yet. Used by createWorld and by loading a save. */
-export function blankWorld(seed: number, difficulty: DifficultyId, records: RunRecord[], vault: Item[] = []): World {
+export function blankWorld(seed: number, difficulty: DifficultyId, records: RunRecord[], vault: Item[] = [], kept: Kept = { smith: [] }): World {
   return {
-    seed, time: 0, nextId: 1, loc: { kind: 'town' }, floor: null as never, run: newRun(seed, difficulty), records, vault,
+    seed, time: 0, nextId: 1, loc: { kind: 'town' }, floor: null as never, run: newRun(seed, difficulty), records, vault, kept,
     players: [], enemies: [], allies: [], cheats: noCheats(), projectiles: [], pickups: [], shockwaves: [], zones: [], beams: [],
     events: [], status: 'playing', deathT: 0, endT: 0,
   };
 }
 
-export interface NewWorld { records?: RunRecord[]; vault?: Item[]; playerCount?: number; look?: PlayerLook }
+export interface NewWorld { records?: RunRecord[]; vault?: Item[]; kept?: Kept; playerCount?: number; look?: PlayerLook }
 
 /**
  * A brand new life: one cultivator per player, standing in the overworld.
  * If earlier lives ascended, the true form they built gives this one its boon (D50).
  */
 export function createWorld(seed: number, difficulty: DifficultyId = 'normal', o: NewWorld = {}): World {
-  const w = blankWorld(seed, difficulty, o.records ?? [], o.vault ?? []);
+  const w = blankWorld(seed, difficulty, o.records ?? [], o.vault ?? [], o.kept ?? { smith: [] });
   beginLife(w, seed, difficulty, o.playerCount ?? 1, o.look ? [o.look] : []);
   return w;
 }
@@ -83,7 +84,7 @@ export function makePlayer(w: World, id: number, look?: PlayerLook): Player {
     dashT: 0, dashCd: 0, dashN: 1, dashX: 0, dashY: 0, parryT: 0, parryCd: 0, parryMult: PARRY.chainStart, parryChainT: 0, parryCaught: false, parryNext: PARRY.chainStart, parryFlash: 0, slowT: 0, weakT: 0, tickT: 0,
     weapon: makeGear(newId(w), PLAYER.startWeapon, 0), offhand: null, switchT: 0, burstLeft: 0, burstT: 0, charge: 0, bloom: 0,
     robe: null, boots: null, artCd: 0, look: cleanLook(look),
-    reloadT: 0, drawing: false, fireCd: 0, kickCd: 0, prof: {}, machines: [], offer: null, heat: {}, leans: {}, fed: {}, spares: [], holdE: null, skillRest: {}, practice: {}, binds: freshBinds(), flurryT: 0, fireHeld: false, swingBuf: 0, rootT: 0, ...restedStrain(), swingT: 0, riposteT: 0,
+    reloadT: 0, drawing: false, fireCd: 0, kickCd: 0, prof: {}, machines: [], offer: null, heat: {}, leans: {}, fed: {}, parts: [], purity: {}, lessons: 0, spares: [], holdE: null, skillRest: {}, practice: {}, binds: freshBinds(), flurryT: 0, fireHeld: false, swingBuf: 0, rootT: 0, ...restedStrain(), swingT: 0, riposteT: 0,
     hp: PLAYER.maxHp, maxHp: PLAYER.maxHp, gems: PLAYER.startGems, level: 1, xp: 0, boon: w.run.boon,
     boostT: 0, boostStacks: 0, invuln: 0, hurtT: 0, dead: false, deathX: 0, deathY: 0, menu: null, kills: 0, pack: {}, blood: {}, blood2: {}, form: null, bloodAsk: null, formT: 0, formCd: 0, webT: 0, belt: [null, null, null], beltCd: 0, buffs: { might: 0, swift: 0, guard: 0 },
   };
@@ -144,7 +145,7 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): voi
   if (loc.kind === 'tower') {
     const r = w.run.reach;
     if (!r || r.segment !== loc.segment) w.run.reach = { segment: loc.segment, floor: loc.floor };
-    else if (loc.floor > r.floor) r.floor = loc.floor;
+    else if (loc.floor > r.floor) { r.floor = loc.floor; lessonEarned(w); } // (a floor higher than ever in this land: the one below is cleared, and a smith owes a lesson for it)
     else again = loc.floor < r.floor;
   } else if (loc.kind === 'town') w.run.reach = null;
   w.loc = loc;

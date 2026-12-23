@@ -156,6 +156,7 @@ export { applyBinds, bindSet, boundTo, cleanBinds, freshBinds, toggleBind, keyOf
 export { useSkill } from './skills';
 export { baseStrain, nextPush, restStrain, strainCost, strainWarning, tolerance, wouldStrain } from './strain';
 export { addSpare, dropHand, dropSpare, handToSpare, spareToHand, sparesFull } from './spares';
+export { abilityLost, extractBlock, extractChance, extractFee, extractPart, favoured, fitPart, fitsAt, floorPurity, forgeBlock, forgeFee, forgeOdds, forgePart, keeperLevel, knowsSmithing, purityCap, purityOf, scrapPart, smithAlong, smithLevel, smithXpFor, visitSmith } from './smithing';
 export type { Hand } from './spares';
 export { heatPriceMult, offerFor, previewTake, settleSpin, takeSpin } from './machine';
 export { applySpin, canSpin, dropChance, ensureParts, featureChance, featureWeights, feedHeat, feedMaterial, feedSpare, freeSpin, heatAfterPull, heatFull, heatOf, heatShare, leanOf, riseChance, rollSpin, spinBreaks, spinCost, spinWear, type Landing, type SpinResult } from './machine';

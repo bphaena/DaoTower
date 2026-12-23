@@ -12,6 +12,7 @@ import { angleDiff } from './combat';
 import { dist, newId, rngOf, spawnPickup } from './core';
 import { Rng } from './rng';
 import { addToPack } from './inventory';
+import { floorPurity } from './smithing';
 import type { Player, Prop, World } from './types';
 
 /** The thing found only on this floor, if it has one. */
@@ -34,7 +35,7 @@ export function gatherNode(w: World, p: Player, prop: Prop): void {
   if (prop.kind !== 'node' || prop.open || !RESOURCES[id]) return;
   prop.open = true;
   const n = rngOf(w).int(GATHER.nodeMin, GATHER.nodeMax);
-  addToPack(p, id, n);
+  addToPack(p, id, n, floorPurity(w)); // (a material is as pure as its floor is high: src/sim/smithing.ts)
   w.run.gathered += n;
   w.events.push({ type: 'gather', id, n, x: prop.x, y: prop.y, playerId: p.id });
 }

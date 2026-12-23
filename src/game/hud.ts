@@ -32,7 +32,8 @@ import { BINDS, SKILL_TABLE, STRAIN } from '../data/skilltable';
 import { baseStrain, nextPush, strainWarning, tolerance } from '../sim/strain';
 import { scenarioOf } from '../sim/testroom';
 import { enemyElementWords, landElementLine } from '../sim/elements';
-import { drawHealerMenu, drawShopMenu, drawSmithMenu, drawStorageMenu, drawTowerMenu } from './menus/townMenus';
+import { drawSmithMenu } from './menus/smithMenu';
+import { drawHealerMenu, drawShopMenu, drawStorageMenu, drawTowerMenu } from './menus/townMenus';
 
 /** What the HUD needs from the scene, besides what every menu needs. */
 export type HudHost = MenuHost & {

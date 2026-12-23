@@ -305,6 +305,7 @@ export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number },
     floor.spawn = { x: center(midX), y: center(h - 4) };
     for (const [tx, ty] of [[6, 8], [w - 8, 8], [midX - 1, 6]]) { set(tx, ty, T_LOW); set(tx + 1, ty, T_LOW); }
     addProp('furnace', 3, h - 4); // a slot machine of its own, in no land: what it lands on is up to what you feed it
+    addProp('smith', w - 4, h - 4); // and a blacksmith, for the forge
   } else {
     // D59 — the Heavenly Realm: one room. A stele that remembers, an altar for your true form, and a gate back into the world.
     floor.spawn = { x: center(midX), y: center(h - 6) };

@@ -1265,7 +1265,7 @@ describe('the slot machine: each reel lands on a whole named part (owner, 2026-1
     expect(p.fed).toEqual({ furnace: ['demons', 'demons', 'demons'] });
     // saved, and nonsense dropped
     const data = JSON.parse(JSON.stringify(toSave(w)));
-    expect(data.version).toBe(9);
+    expect(data.version).toBe(10);
     const load = (d: unknown) => fromSave(migrate(JSON.parse(JSON.stringify(d)))!, 1)!.players[0];
     expect(load(data).fed).toEqual({ furnace: ['demons', 'demons', 'demons'] });
     const old = JSON.parse(JSON.stringify(data)); delete old.run.players[0].fed; old.version = 7;

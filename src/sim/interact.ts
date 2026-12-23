@@ -25,6 +25,7 @@ import { T_FLOOR, T_SOLID, type Action, type Gear, type Item, type Pickup, type 
 import { allSegmentsCleared, ascend, canGoDown, cleanLook, goDown, enterHouse, enterTower, enterTown, imprint, leaveHouse, rebirth, revisit, segmentAt, toHeaven } from './world';
 import { canSpin, ensureParts, feedMaterial, feedSpare, offerFor, rollSpin, settleSpin, spinCost, takeSpin } from './machine';
 import { addSpare, sparesFull } from './spares';
+import { extractPart, fitPart, floorPurity, forgePart, scrapPart, visitSmith } from './smithing';
 
 // ---------------------------------------------------------------- using things
 
@@ -142,12 +143,12 @@ export function interact(w: World, p: Player): void {
   const prop = t.prop!;
   switch (prop.kind) {
     case 'furnace': case 'healer': case 'shop': case 'smith': case 'storage': case 'stele': case 'altar': case 'mirror': case 'furniture':
-      openMenu(w, p, prop.kind, prop); break;
+      openMenu(w, p, prop.kind, prop); if (prop.kind === 'smith') visitSmith(w, p); break; // (the blacksmith teaches, and gives the lessons he owes, as you walk up)
     case 'workbench': openMenu(w, p, 'craft', prop); break;
     case 'arrival': goDown(w); break;
     case 'node': gatherNode(w, p, prop); break;
     case 'brazier': case 'chime': case 'stone': useTrialProp(w, p, prop); break;
-    case 'towerSmith': openMenu(w, p, 'smith', prop); break;
+    case 'towerSmith': openMenu(w, p, 'smith', prop); visitSmith(w, p); break;
     case 'towerShop': openMenu(w, p, 'merchant', prop); break;
     case 'worldGate': openMenu(w, p, 'rebirth', prop); break;
     case 'towerGate': openMenu(w, p, allSegmentsCleared(w) && !w.run.ascended ? 'ascend' : 'tower', prop); break;
@@ -382,6 +383,26 @@ export function doAction(w: World, p: Player, a: Action): void {
       run.shop.splice(a.index, 1);
       return done();
     }
+    case 'forge': {
+      // the blacksmith's forge: a part of this kind for the weapon in that hand, of a material from the pack
+      const g = menu === 'smith' ? p[a.hand] : null;
+      if (!g) return;
+      return forgePart(w, p, rngOf(w), g.baseId, a.slot, a.id, a.paid) ? done('menu') : deny();
+    }
+    case 'fitPart': {
+      if (menu !== 'smith') return;
+      if (!fitPart(p, a.hand, a.loose)) return deny();
+      w.events.push({ type: 'fitted', playerId: p.id });
+      return done('switch');
+    }
+    case 'scrapPart': {
+      if (menu !== 'smith') return;
+      return scrapPart(p, a.loose) ? done('menu') : deny();
+    }
+    case 'extract': {
+      if (menu !== 'smith') return;
+      return extractPart(w, p, rngOf(w), a.spare, a.part, a.paid) === null ? deny() : done('menu');
+    }
     case 'repair': {
       if (menu !== 'smith') return;
       const cost = repairPrice(w, p);
@@ -547,7 +568,7 @@ export function stepPickups(w: World, dt: number): void {
         pk.dead = true;
         if (pk.kind === 'gems') { p.gems += pk.value; w.run.gemsEarned += pk.value; }
         else if (pk.kind === 'health') healPlayer(p, pk.value);
-        else if (pk.kind === 'res' && pk.res) { addToPack(p, pk.res, pk.value); w.run.gathered += pk.value; w.events.push({ type: 'gather', id: pk.res, n: pk.value, x: pk.x, y: pk.y, playerId: p.id }); }
+        else if (pk.kind === 'res' && pk.res) { addToPack(p, pk.res, pk.value, floorPurity(w)); w.run.gathered += pk.value; w.events.push({ type: 'gather', id: pk.res, n: pk.value, x: pk.x, y: pk.y, playerId: p.id }); }
         else if (pk.kind === 'pack') takeBundle(p, pk);
         else if (pk.kind === 'qi') {
           // every ranged weapon you carry is topped up

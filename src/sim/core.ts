@@ -15,6 +15,7 @@ import { effectiveStats, isArmor, itemValue, levelLuck, rarityCap, refreshMaxHp,
 import { portalOf, tileAt, tileAtWorld, tileHeight } from './map';
 import { practise } from './mastery';
 import { spike } from './strain';
+import { lessonEarned } from './smithing';
 import { Rng } from './rng';
 import { lootCap, lootLuck } from './testrules';
 import { T_BOSS, type Enemy, type Floor, type Gear, type Item, type Pickup, type Player, type Projectile, type World } from './types';
@@ -395,6 +396,7 @@ export function killEnemy(w: World, e: Enemy, by: Player | null): void {
     w.events.push({ type: 'bossRoomCleared' });
     if (w.floor.def.final && w.loc.kind === 'tower') {
       // D3: the segment's ruler is beaten: the way home is open at last
+      if (w.loc.segment + 1 > w.run.segmentsCleared) lessonEarned(w); // (a land's last floor: a smith owes a lesson for it too)
       w.run.segmentsCleared = Math.max(w.run.segmentsCleared, w.loc.segment + 1);
       w.events.push({ type: 'segmentCleared', segment: w.loc.segment });
     }
