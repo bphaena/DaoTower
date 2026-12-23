@@ -121,7 +121,7 @@ Rules kept throughout: no rules in `src/game`; no `w.players[0]` shortcuts; all 
 
 ## 7. Questions for the owner, one at a time, in this order
 
-Only four need an answer; for the rest I have picked and said so above.
+Only four need an answer; for the rest I have picked and said so above. **Question 1 was asked on 2026-12-23 and is not yet answered; the owner will give the go in a new chat (archive N113).**
 
 1. **What comes first on the alpha?** Your answers of 2026-12-23 leave five pieces of work outside the overworld (`docs/ROADMAP.md`, top). Which of them, if any, are built before Phase 1 starts? My pick: only robes and boots at the forge (small, about 2 hours); the others need skill trees or people that do not exist yet.
 2. **Where do the tower and your first settlement stand?** My pick: a border village in the contested belt between the two kingdoms, with the tower beside it, so both kingdoms want the ground you start on and year 1 drops you into the tension. The other way: inside one kingdom, safe, with the war far off at first.
