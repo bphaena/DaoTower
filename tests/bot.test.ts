@@ -20,7 +20,7 @@ function playRun(seed: number, difficulty: DifficultyId, unkillable: boolean, mi
   const bot = newBot();
   let steps = 0, last = '';
   const log: string[] = [];
-  let sawYear2InTown = false;
+  let sawHomeAfterALand = false;
   while (w.status === 'playing' && w.loc.kind !== 'heaven' && steps < 60 * 60 * minutes) {
     if (unkillable) w.players[0].hp = w.players[0].maxHp;
     step(w, { 0: botInput(w, bot) }); w.events.length = 0; steps++;
@@ -28,7 +28,7 @@ function playRun(seed: number, difficulty: DifficultyId, unkillable: boolean, mi
     if (here !== last) {
       last = here;
       const p = w.players[0];
-      if (w.loc.kind === 'town' && w.run.year === 2) sawYear2InTown = true;
+      if (w.loc.kind === 'town' && w.run.segmentsCleared === 1) sawHomeAfterALand = true;
       log.push(`${here}@${Math.round(steps / 60)}s hp${Math.round(p.hp)} lv${p.level} ${p.weapon ? RARITIES[p.weapon.rarity].name + ' ' + p.weapon.baseId : 'fists'} gems${p.gems}`);
     }
   }
@@ -36,7 +36,7 @@ function playRun(seed: number, difficulty: DifficultyId, unkillable: boolean, mi
   const boss = w.enemies.find((e) => e.bossRoom);
   const where = `tile ${Math.floor(p.x / TILE)},${Math.floor(p.y / TILE)} goal=${bot.goalKey} bossAwake=${f.bossAwake} boss=${boss ? boss.type + ':' + boss.state + ' hp' + Math.round(boss.hp) + '/' + boss.maxHp : 'none'}`;
   return {
-    w, sawYear2InTown, seconds: Math.round(steps / 60),
+    w, sawHomeAfterALand, seconds: Math.round(steps / 60),
     line: `seed ${seed} ${difficulty}${unkillable ? ' (cannot die)' : ''}: ${w.status}, ended in ${describeWhere(w)} after ${Math.round(steps / 60)}s, kills ${w.run.kills}, deaths ${w.run.deaths}, weapon ${gearName(p.weapon)}, ${where}\n    ${log.join(' | ')}`,
   };
 }
@@ -51,7 +51,8 @@ describe('automated player: a whole world', () => {
       expect(r.w.loc.kind).toBe('heaven');
       expect(r.w.run.ascended).toBe(true);
       expect(r.w.run.segmentsCleared).toBe(SEGMENTS.length);
-      expect(r.sawYear2InTown).toBe(true); // came home after the Demons, and time had moved on
+      expect(r.sawHomeAfterALand).toBe(true); // came home after the first land
+      expect(r.w.overworld.day).toBeGreaterThan(0); // and the world's clock ran all the while (no year for a fallen ruler: owner, archive N114)
       expect(r.w.records.length).toBe(1);
       expect(r.w.records[0]).toMatchObject({ outcome: 'ascended', difficulty: 'normal' });
     }

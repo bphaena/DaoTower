@@ -1,0 +1,183 @@
+// THE OVERWORLD: every number (Phase 1 of the overworld; the plan is docs/OVERWORLD_PHASE1.md, the owner's standing
+// rules docs/V3_PLAN.md, section 10). The rules that read these are src/sim/clock.ts (the clock) and, from piece 2,
+// src/sim/overworld.ts, settlements.ts and worldgen.ts. Every number is a first guess unless it says whose it is.
+
+// ------------------------------------------------------------------ the clock
+// "Time moves at half speed while you are in the tower. Otherwise it just runs on a clock of like idk whatever feels
+// good? We can have a slider for testing." (owner, 2026-12-23, archive N104). "1–2 minutes per day in the overworld,
+// half speed in the tower — I'll tune it with the speed slider" (owner, archive N114).
+export const CLOCK = {
+  seasons: ['Spring', 'Summer', 'Autumn', 'Winter'],
+  seasonDays: 15, // a season; four make a year of 60 days (Fable's pick: the outside reviewer proposed 30 or 60)
+  // how many real seconds a day lasts, by where the party is
+  daySeconds: {
+    overworld: 90, // the owner's "1–2 minutes per day"
+    tower: 180, // the owner's "half speed in the tower"
+  },
+};
+/** Days in a year. */
+export const YEAR_DAYS = CLOCK.seasonDays * CLOCK.seasons.length;
+
+// ------------------------------------------------------------------ how many worlds a save holds
+// A world keeps its history across lives (owner, archive N104), so a save holds every world it has known. The
+// browser gives about 5 MB (the owner's rule B5: prune from day one, behind named constants).
+export const WORLDS = {
+  kept: 6, // this many worlds, the last lived in first, are kept whole
+  remembered: 40, // and this many more are remembered by their seed and their date only (a life that comes back to one finds a world of that age)
+  farthest: 3000, // no world's clock is ever taken to stand past this year (a save with a nonsense date must not cost an hour of history)
+};
+
+// ------------------------------------------------------------------ goods and ground (Phase 1, piece 2)
+// Four kinds of goods at first (the owner's rule B1, archive N111).
+export const GOODS = ['food', 'ore', 'wood', 'lux'] as const;
+export type Good = (typeof GOODS)[number];
+export const GOOD_NAMES: Record<Good, string> = { food: 'Food', ore: 'Ore', wood: 'Wood', lux: 'Luxuries' };
+
+/** What kind of ground a place is: how rich it is in each of the goods (1 = rich), and how slow its roads are. */
+export type GroundId = 'plain' | 'valley' | 'crossing' | 'forest' | 'ridge' | 'pass' | 'marsh';
+export interface GroundDef { name: string; rich: Record<Good, number>; slow: number; weight: number; nouns: string[] } // weight: how common it is; nouns: for the names of wild places
+export const GROUNDS: Record<GroundId, GroundDef> = {
+  plain: { name: 'plain', rich: { food: 1.0, ore: 0.1, wood: 0.3, lux: 0.2 }, slow: 1, weight: 3, nouns: ['Plain', 'Fields', 'Flats', 'Meadows'] },
+  valley: { name: 'valley', rich: { food: 0.9, ore: 0.3, wood: 0.6, lux: 0.4 }, slow: 1, weight: 2, nouns: ['Valley', 'Vale', 'Dale', 'Hollow'] },
+  crossing: { name: 'river crossing', rich: { food: 0.8, ore: 0.1, wood: 0.3, lux: 0.7 }, slow: 1.1, weight: 1.5, nouns: ['Ford', 'Crossing', 'Banks', 'Shallows'] },
+  forest: { name: 'forest', rich: { food: 0.5, ore: 0.1, wood: 1.0, lux: 0.3 }, slow: 1.2, weight: 3, nouns: ['Forest', 'Wood', 'Thicket', 'Grove'] },
+  ridge: { name: 'ridge', rich: { food: 0.35, ore: 1.0, wood: 0.3, lux: 0.3 }, slow: 1.3, weight: 2.5, nouns: ['Ridge', 'Heights', 'Crags', 'Hills'] },
+  pass: { name: 'pass', rich: { food: 0.25, ore: 0.7, wood: 0.15, lux: 0.3 }, slow: 1.5, weight: 1, nouns: ['Pass', 'Gap', 'Notch', 'Stair'] },
+  marsh: { name: 'marsh', rich: { food: 0.5, ore: 0.2, wood: 0.4, lux: 0.6 }, slow: 1.4, weight: 1.5, nouns: ['Marsh', 'Fen', 'Mire', 'Bog'] },
+};
+
+// ------------------------------------------------------------------ the map of places
+// About 20 to 30 places on a graph, never one giant map (the owner's rule A3). Two seed cities on opposite sides of
+// a contested rich belt (rule B4).
+export const GRAPH = {
+  cols: 6, rows: 5, // 30 places, laid on a loose grid: the first capital in the first column, the second in the last
+  cell: 200, jitter: 55, // map units from one place to the next, and how far a place may stray from its square
+  extraRoad: 0.4, // past the roads that join every place: how many of the other roads between neighbours exist
+  diagonalRoad: 0.1, // and of the roads across a square
+  dayUnits: 100, // a day's walk on easy ground, in map units (so neighbours lie about two days apart)
+  capitalGround: ['plain', 'valley', 'crossing'] as GroundId[], // a seed city stands on ground that feeds it
+  richSpread: [0.7, 1.3], // a place is this much richer or poorer than its kind of ground
+  beltRich: 1.6, // the belt between the kingdoms: every good is this much richer there
+};
+
+// ------------------------------------------------------------------ settlements
+// "Settlement, Village, Town, City" with 3, 5, 9 and 14 building slots (the brief's examples, archive N102).
+export interface TierDef { name: string; slots: number; cap: number; needs: { people: number; wood: number; ore: number; lux: number } } // cap: the most people it holds; needs: what it takes to raise the Town Hall to this tier
+export const TIERS: TierDef[] = [
+  { name: 'wild', slots: 0, cap: 0, needs: { people: 0, wood: 0, ore: 0, lux: 0 } },
+  { name: 'settlement', slots: 3, cap: 120, needs: { people: 0, wood: 0, ore: 0, lux: 0 } },
+  { name: 'village', slots: 5, cap: 350, needs: { people: 100, wood: 40, ore: 10, lux: 0 } },
+  { name: 'town', slots: 9, cap: 1000, needs: { people: 300, wood: 120, ore: 60, lux: 15 } },
+  { name: 'city', slots: 14, cap: 3000, needs: { people: 850, wood: 300, ore: 200, lux: 80 } },
+];
+export const TIER_MAX = TIERS.length - 1;
+
+/** What stands in a building slot. `good`: the good it helps make. The rest help in war, in hunger or with loyalty. */
+export type BuildingId = 'farm' | 'mine' | 'sawmill' | 'workshop' | 'granary' | 'wall' | 'barracks' | 'market';
+export const BUILDINGS: Record<BuildingId, { name: string; good?: Good; wood: number; ore: number }> = {
+  farm: { name: 'farm', good: 'food', wood: 20, ore: 0 },
+  mine: { name: 'mine', good: 'ore', wood: 25, ore: 0 },
+  sawmill: { name: 'sawmill', good: 'wood', wood: 15, ore: 5 },
+  workshop: { name: 'workshop', good: 'lux', wood: 25, ore: 10 },
+  granary: { name: 'granary', wood: 30, ore: 5 },
+  wall: { name: 'wall', wood: 30, ore: 25 },
+  barracks: { name: 'barracks', wood: 30, ore: 30 },
+  market: { name: 'market', wood: 40, ore: 10 },
+};
+
+/** What can never be removed, closed or emptied in the home village, and stands outside its building slots (owner, archive N114). */
+export const PROTECTED = ['towerGate', 'house', 'storage'] as const;
+
+// ------------------------------------------------------------------ the rules of a season (src/sim/settlements.ts)
+// The coarse form of the economy (the plan's hole 2): goods made and eaten by the season, no prices. Phase 2 adds
+// prices and trade by the day on top of the same stores.
+export const RULES = {
+  make: { food: 1.5, ore: 0.3, wood: 0.4, lux: 0.2 } as Record<Good, number>, // what one head makes in a season on ground of richness 1
+  seasonFood: [0.8, 1.1, 1.5, 0.6], // spring, summer, autumn, winter: the harvest is in autumn
+  perBuilding: 0.25, // each farm, mine, sawmill or workshop adds this share to what is made of its good
+  brokenHall: 0.7, // a settlement whose Town Hall is broken makes this share of everything
+  eat: 1, // food a head eats in a season
+  reserve: 2, // seasons of food a settlement keeps before it grows, founds or gives any away
+  storeFood: 3, storeOther: 2, storeFlat: 150, granaryFood: 1.5, // the most it can keep: this many seasons of food (more with each granary), and this much of the rest a head
+  use: { food: 0, ore: 0.01, wood: 0.04, lux: 0.03 } as Record<Good, number>, // besides food: what a head uses up in a season, of what there is (tools, firewood, comforts). Going without costs nothing yet: prices and wants are Phase 2
+  barter: 3, // a hungry settlement buys food from a neighbour by road: this much food for one of ore, wood or luxuries
+  tribute: 0.1, // a vassal sends this share of its spare goods to its liege each season
+  provision: 0.5, // a liege gives this share of the food it can spare to its vassals that are short of their reserve
+  capByFood: [0.9, 0.3, 1.3] as [number, number, number], // how many people a place holds, as a share of its tier's cap: this much (never so few that it could not rise a tier), plus this much for each point of its ground's richness in food, and this much at most
+  grow: 0.03, // a fed settlement with its reserve grows by this share a season, up to its tier's cap
+  starve: 0.1, // a settlement with no food at all loses this share of its people a season
+  famineAt: 3, // seasons of hunger in a row before the chronicle calls it a famine
+  shrinkBelow: 0.6, // it drops a tier when its people fall below this share of what that tier needed
+  abandonBelow: 25, // and is abandoned when fewer than this many are left
+  found: { tier: 2, full: 0.6, chance: 0.06, people: 50, food: 120, wood: 20, holdBase: 0, holdPerTier: 2 }, // who may found an outpost (a village or more, of a kingdom), how often, what the settlers take; and the most places a kingdom founds: two for each tier of its capital
+  peers: 3, // of the places that answer to one liege, this many at most stand a tier below it (a city has three towns, a town three villages); the rest stay smaller
+  freeTier: 3, // a free settlement that answers to nobody grows into a town at most; a vassal stays a tier below its liege; only a capital becomes a city
+  harvest: [0.75, 1.25] as [number, number], // each settlement's harvest is this lucky, season by season
+  drought: { chance: 0.12, food: 0.35 }, // a year in ten is a year of drought: every harvest is this much of itself
+  loyalty: { base: 0.75, perRoad: 0.1, war: 0.1, hungry: 0.25, broken: 0.15, aided: 0.1, market: 0.05, drift: 0.12, breakBelow: 0.3, breakChance: 0.06, start: 0.7, taken: 0.35 }, // a vassal's loyalty drifts toward: this, less for each road past the first to its capital, less in a war, hungry or with a broken Town Hall, more when its liege fed it and for a market
+  swear: { tier: 3, times: 2.5, chance: 0.02 }, // a free settlement beside a far bigger town of a kingdom swears to it
+  tension: { contact: 0.002, near: 0.001, belt: 0.0015, rivalry: 0.0015, truce: 0.1 }, // a season of: each road joining the two kingdoms; each pair of their places two roads apart; each belt place both can reach in two roads; two kingdoms merely being there. And what a truce leaves
+  war: {
+    raidsBase: 1, raidsPer: 4, // raids a kingdom tries each season: one, and one more for every four settlements
+    march: 0.5, barracks: 0.4, wall: 0.5, homeGround: 1.2, luck: [0.6, 1.4] as [number, number],
+    raid: 1, sack: 1.6, take: 2.2, // how far the attack must outweigh the defence: to raid, to break the Town Hall, to take the place
+    takeTier: 2, // only a settlement or a village is taken outright; a town or city is sacked first
+    loot: 0.3, lossRaided: 0.08, lossSacked: 0.2, lossRepelled: 0.05,
+    truceAfterYears: 3, truceChance: 0.08, // a war this old ends in a truce with this chance each season
+    campaign: 1, // armies march in summer: the season raids are made in
+    reach: 3, // an army marches this many roads, through wild places and its own kingdom's
+    spareYears: 4, // a place that was sacked or taken is left alone this long
+  },
+  camp: { chance: 0.003, hungry: 2, war: 2, start: 20, grow: 3, max: 80, most: 4, rob: 0.05, clearTimes: 3, clearChance: 0.08, guard: 0.3, clearRoads: 3, overrunAt: 60, overrunTimes: 2.5, overrunChance: 0.03 }, // bandit camps: how they come, grow, rob, and are cleared (by the strongest place within so many roads); and a big camp may overrun a small settlement beside it
+  repair: { wood: 60, ore: 20 }, // to mend a broken Town Hall, for each tier (and not while armies still spare the place: war.spareYears)
+  ruinsKept: 3, // ruins remembered in one place
+};
+
+// ------------------------------------------------------------------ worldgen (src/sim/worldgen.ts)
+// The owner's rule B4: 150 to 250 years at most, capitals cannot die in the pre-run, a war sparked by about year 180.
+export const WORLDGEN = {
+  version: 1, // raised when worldgen changes: a world made by an older one is made again (the plan's hole 3)
+  seed: { tier: 2, people: 150, food: 400, wood: 80, ore: 20 }, // each of the two seed cities, on the first day
+  minYears: 150, // the pre-run is at least this long...
+  sparkYear: 180, // ...if the kingdoms are at peace by then, a war is sparked...
+  maxYears: 250, // ...and it never runs past this
+  warAge: 1, // it ends once a war is on and this many years old (after minYears)
+  capitalFloor: 3, // in the pre-run a capital never falls below this tier and never changes hands
+  homeTiers: [2, 1, 3], // the home village: a village in the belt if there is one, else a settlement, else a town
+};
+
+// ------------------------------------------------------------------ what a world remembers (the owner's rule B5: prune from day one)
+export const CHRONICLE = {
+  big: 140, // the newest of the facts that shaped the world (founded, grew, fell, war, taken, broke away) are kept
+  small: 40, // and the newest of the small ones (raids, robberies, camps, famines, repairs)
+  gone: 60, // names of settlements that are no more, kept while the chronicle still speaks of them
+};
+
+// ------------------------------------------------------------------ names
+export const NAMES = {
+  first: ['Jade', 'Crane', 'Lotus', 'Pine', 'Lantern', 'Cloud', 'Willow', 'Plum', 'Tiger', 'Heron', 'Bamboo', 'Amber', 'Silver', 'Copper', 'Dragon', 'Phoenix', 'Moon', 'Star', 'Mist', 'Stone', 'River', 'Ember', 'Frost', 'Thunder', 'Reed', 'Peach', 'Orchid', 'Sparrow', 'Carp', 'Cedar', 'Iron', 'Snow', 'Maple', 'Tortoise', 'Magpie', 'Pearl'],
+  last: ['Hollow', 'Ford', 'Gate', 'Rest', 'Market', 'Bridge', 'Terrace', 'Well', 'Court', 'Hearth', 'Watch', 'Garden', 'Steps', 'Wharf', 'Mill', 'Haven', 'Fields', 'Rise', 'Shade', 'Landing', 'Cross', 'Pavilion', 'Spring', 'Bank'],
+  wild: ['Grey', 'Black', 'Red', 'White', 'Long', 'Broken', 'Silent', 'Windy', 'Old', 'Cold', 'Green', 'Crow', 'Wolf', 'Thorn', 'Ash', 'Salt', 'Deep', 'High', 'Far', 'Lonely', 'Whispering', 'Sunken', 'Burnt', 'Fox', 'Raven', 'Bitter', 'Hidden', 'Twin', 'Last', 'Quiet'],
+  kingdomColors: { cool: [0x4a8fe0, 0x9a6ad8, 0x3fb8b0], warm: [0xe0584a, 0xd9a840, 0xe08a3a] }, // one kingdom's colour is cool and the other's warm, so the two are never alike on a map
+};
+
+
+/**
+ * What the health tests hold every world to (tests/worldgen.test.ts; the owner's standing rule B3: "failing on a
+ * world that is dead, collapsed, soft-locked, boring, too deadly, too slow to make, or over 500 KB saved"). Each
+ * number is the line between a world worth living in and one that is not: Fable's first guesses.
+ */
+export const HEALTH = {
+  seeds: 20, // worlds looked at
+  years: 100, // how long each is run on after it is handed over, with nobody acting in it
+  makeMs: 2000, // too slow to make: a world's whole pre-run takes longer than this (it takes about 50 ms)
+  settlements: 6, // dead: fewer settlements than this on the first day
+  alive: 5, // dead: fewer than this after the hundred years
+  people: 3000, // collapsed: fewer people than this in the whole world, on the first day or after the hundred years
+  cities: 2, // not a world of cities: more cities than this (only a capital becomes one)
+  wild: 5, // not a full map: fewer wild places than this (there must be somewhere to go that nobody holds)
+  past: 12, // boring: fewer than this many things that shaped the world in its history
+  lively: { big: 5, worlds: 15 }, // boring: fewer than this many of the worlds have this many things that shape them in the hundred years after
+  homeBlows: 10, // too deadly: the home village is sacked or taken more often than this in the hundred years
+  saveBytes: 500_000, // over 500 KB saved
+};

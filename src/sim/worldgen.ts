@@ -1,0 +1,175 @@
+// HOW A WORLD COMES TO BE (Phase 1 of the overworld, piece 2). From a seed: a map of about 24 places and the roads
+// between them, two seed cities on opposite sides of a rich belt, and then the world's own rules
+// (src/sim/settlements.ts) run forward season by season until two kingdoms are at war. What is handed over is a
+// world with a past: kingdoms, vassals, borders, ruins, bandit camps, and a chronicle of how it came to be so.
+//
+// THE OWNER'S RULE B4 (archive N111), kept here: two cities across a contested resource belt; a pre-run of 150 to
+// 250 years at most; capitals cannot die in the pre-run; a war sparked by about year 180 if peace holds. The numbers
+// are WORLDGEN in src/data/overworld.ts. The work is counted (`pastOf`) and a test holds it to a hard cap.
+//
+// A WORLD IS ITS SEED AND ITS DATE, for as long as nobody has done anything in it (and in Phase 1 nobody can): every
+// die is thrown from the seed and the number of the season. So `worldAt(seed, day)` makes any world again exactly,
+// which is how an old world that a save remembers only by its seed and date comes back (src/sim/worlds.ts).
+
+import { CLOCK, GRAPH, GROUNDS, NAMES, WORLDGEN, WORLDS, YEAR_DAYS, type GroundId } from '../data/overworld';
+import { dateOf, seasonCount } from './clock';
+import { BANDITS, FREE, KINGDOM_A, KINGDOM_B, atWar, daysFrom, settlementAt, type Edge, type MapNode, type Overworld, type Settlement } from './overworld';
+import { Rng } from './rng';
+import { addSettlement, freshName, isCapital, landWorth, note, tickSeason } from './settlements';
+
+const GROUND_IDS = Object.keys(GROUNDS) as GroundId[];
+
+// ------------------------------------------------------------------ the map
+/** The places and the roads of a world, from its seed. The first capital's place is `a`, the second's `b`. */
+export function makeGraph(seed: number): { nodes: MapNode[]; edges: Edge[]; a: number; b: number } {
+  const rng = new Rng(((seed ^ 0x0a57c0de) >>> 0) || 1), G = GRAPH;
+  const at = (col: number, row: number): number => row * G.cols + col;
+  // where the two seed cities stand: the first and the last column, in one of the middle rows
+  const a = at(0, rng.int(1, G.rows - 2)), b = at(G.cols - 1, rng.int(1, G.rows - 2));
+  // the belt: one place in every row, in one of the two middle columns
+  const belt = new Set<number>();
+  for (let row = 0; row < G.rows; row++) belt.add(at(Math.floor(G.cols / 2) - 1 + rng.int(0, 1), row));
+  const nodes: MapNode[] = [], usedNames = new Set<string>();
+  for (let row = 0; row < G.rows; row++) for (let col = 0; col < G.cols; col++) {
+    const id = at(col, row), capital = id === a || id === b;
+    const ground = capital ? rng.pick(G.capitalGround) : rng.weighted(GROUND_IDS, (g) => GROUNDS[g].weight);
+    const def = GROUNDS[ground], times = belt.has(id) ? G.beltRich : 1;
+    const rich = { food: 0, ore: 0, wood: 0, lux: 0 };
+    for (const g of Object.keys(rich) as (keyof typeof rich)[]) rich[g] = Math.round(def.rich[g] * rng.range(G.richSpread[0], G.richSpread[1]) * times * 100) / 100;
+    let name = '';
+    for (let i = 0; i < 50 && (!name || usedNames.has(name)); i++) name = `${rng.pick(NAMES.wild)} ${rng.pick(def.nouns)}`;
+    usedNames.add(name);
+    nodes.push({
+      id, name, ground, rich, belt: belt.has(id), camp: null, ruins: [],
+      x: Math.round((col + 0.5) * G.cell + rng.range(-G.jitter, G.jitter)), y: Math.round((row + 0.5) * G.cell + rng.range(-G.jitter, G.jitter)),
+    });
+  }
+  // the roads: first enough of them, chosen at random, to join every place to every other; then some of the rest
+  const straight: [number, number][] = [], across: [number, number][] = [];
+  for (let row = 0; row < G.rows; row++) for (let col = 0; col < G.cols; col++) {
+    if (col + 1 < G.cols) straight.push([at(col, row), at(col + 1, row)]);
+    if (row + 1 < G.rows) straight.push([at(col, row), at(col, row + 1)]);
+    if (col + 1 < G.cols && row + 1 < G.rows) across.push(rng.chance(0.5) ? [at(col, row), at(col + 1, row + 1)] : [at(col + 1, row), at(col, row + 1)]);
+  }
+  for (let i = straight.length - 1; i > 0; i--) { const k = rng.int(0, i); [straight[i], straight[k]] = [straight[k], straight[i]]; }
+  const group = nodes.map((n) => n.id);
+  const find = (i: number): number => { while (group[i] !== i) i = group[i] = group[group[i]]; return i; };
+  const edges: Edge[] = [];
+  const road = (p: number, q: number): void => {
+    const dist = Math.hypot(nodes[p].x - nodes[q].x, nodes[p].y - nodes[q].y), slow = (GROUNDS[nodes[p].ground].slow + GROUNDS[nodes[q].ground].slow) / 2;
+    edges.push({ a: Math.min(p, q), b: Math.max(p, q), days: Math.max(1, Math.round((dist / G.dayUnits) * slow * 2) / 2) });
+  };
+  for (const [p, q] of straight) {
+    if (find(p) !== find(q)) { group[find(p)] = find(q); road(p, q); }
+    else if (rng.chance(G.extraRoad)) road(p, q);
+  }
+  for (const [p, q] of across) if (rng.chance(G.diagonalRoad)) road(p, q);
+  edges.sort((x, y) => x.a - y.a || x.b - y.b);
+  return { nodes, edges, a, b };
+}
+
+// ------------------------------------------------------------------ the world, and its pre-run
+/** How much work a world's pre-run was: counted, so a test can hold it to a cap (the plan's hole 4). */
+export interface Past { years: number; seasons: number }
+export const pastOf = (o: Overworld): Past => ({ years: dateOf(o.born).year - 1, seasons: seasonCount(o.born) });
+
+/** Move a world on to this day, season by season, by its own rules. Returns the seasons that turned. */
+export function advanceWorld(o: Overworld, toDay: number, prerun = false): number {
+  let turned = 0;
+  for (;;) {
+    const edge = (seasonCount(o.day) + 1) * CLOCK.seasonDays;
+    if (!(edge <= toDay)) break;
+    o.day = edge;
+    tickSeason(o, prerun);
+    turned++;
+  }
+  if (toDay > o.day) o.day = toDay;
+  return turned;
+}
+
+function build(seed: number): Overworld {
+  const g = makeGraph(seed), rng = new Rng(((seed ^ 0x5eedc17e) >>> 0) || 1);
+  // (one kingdom's colour is cool and the other's warm: never two alike)
+  const C = NAMES.kingdomColors, first = rng.int(0, 5), second = rng.int(0, 4);
+  const colorA = first < 3 ? C.cool[first] : C.warm[first - 3], colorB = (first < 3 ? C.warm : C.cool)[second % 3];
+  const o: Overworld = {
+    seed, day: 0, made: WORLDGEN.version, born: 0, nodes: g.nodes, edges: g.edges, settlements: [],
+    factions: [
+      { id: KINGDOM_A, kind: 'kingdom', name: '', color: colorA, capital: null },
+      { id: KINGDOM_B, kind: 'kingdom', name: '', color: colorB, capital: null },
+      { id: FREE, kind: 'free', name: 'the free settlements', color: 0xc8c8c8, capital: null },
+      { id: BANDITS, kind: 'bandits', name: 'bandits', color: 0x6a5a5a, capital: null },
+    ],
+    tension: 0, warSince: null, wars: 0, home: -1, chronicle: [], gone: [], nextId: 1,
+  };
+  // the two seed cities, each a kingdom's first place. A kingdom is named for its capital ("Jade Court": the Jade Kingdom)
+  const S = WORLDGEN.seed, firsts = [...NAMES.first];
+  [g.a, g.b].forEach((node, k) => {
+    const first = firsts.splice(rng.int(0, firsts.length - 1), 1)[0];
+    const s = addSettlement(o, node, `${first} ${rng.pick(['Court', 'Gate', 'Terrace', 'Pavilion', 'Hearth'])}`, k, null, S.tier, S.people, { food: S.food, wood: S.wood, ore: S.ore });
+    o.factions[k].capital = s.id;
+    o.factions[k].name = `the ${first} Kingdom`;
+    note(o, 'founded', { kind: 'settlement', id: s.id }, null, node);
+  });
+  // the pre-run: the world's own rules, until a war is on and old enough (never past WORLDGEN.maxYears)
+  const W = WORLDGEN;
+  for (;;) {
+    advanceWorld(o, (seasonCount(o.day) + 1) * CLOCK.seasonDays, true);
+    const d = dateOf(o.day);
+    if (d.season !== 0) continue; // (a world is handed over on the first day of a year)
+    if (d.year > W.maxYears) break;
+    if (d.year > W.minYears && atWar(o) && o.day - o.warSince! >= W.warAge * YEAR_DAYS) break;
+  }
+  o.born = o.day;
+  chooseHome(o, rng);
+  return o;
+}
+
+/**
+ * The home village (owner, archive N114: "a border village in the contested belt between the two kingdoms, with the
+ * Tower beside it"): the settlement on a belt place that lies most evenly between the two capitals; a village if
+ * there is one, else a settlement, else a town (WORLDGEN.homeTiers). If the wars have left none in the belt, a free
+ * village is founded on the best belt ground.
+ */
+function chooseHome(o: Overworld, rng: Rng): void {
+  const capA = o.settlements.find((s) => s.id === o.factions[KINGDOM_A].capital)!, capB = o.settlements.find((s) => s.id === o.factions[KINGDOM_B].capital)!;
+  const dA = daysFrom(o, capA.node), dB = daysFrom(o, capB.node);
+  const even = (node: number): number => Math.abs(dA[node] - dB[node]);
+  const inBelt = o.settlements.filter((s) => o.nodes[s.node].belt && !isCapital(o, s));
+  let home: Settlement | undefined;
+  for (const tier of [...WORLDGEN.homeTiers, 4]) {
+    home = inBelt.filter((s) => s.tier === tier).sort((x, y) => even(x.node) - even(y.node) || dA[x.node] + dB[x.node] - (dA[y.node] + dB[y.node]) || x.id - y.id)[0];
+    if (home) break;
+  }
+  if (!home) {
+    const free = o.nodes.filter((n) => n.belt && !settlementAt(o, n.id)).sort((x, y) => landWorth(y) - landWorth(x) || x.id - y.id);
+    const node = free[0] ?? o.nodes.filter((n) => !settlementAt(o, n.id)).sort((x, y) => even(x.id) - even(y.id) || x.id - y.id)[0];
+    node.camp = null;
+    home = addSettlement(o, node.id, freshName(o, rng), FREE, null, 2, 120, { food: 300, wood: 60, ore: 20 });
+    note(o, 'founded', { kind: 'settlement', id: home.id }, null, node.id);
+  }
+  home.home = true;
+  o.home = home.node;
+  note(o, 'home', { kind: 'settlement', id: home.id }, null, home.node);
+}
+
+// ------------------------------------------------------------------ worlds by seed
+// A world's pre-run is the same every time, so the last few made are remembered while the game runs (never saved).
+const made = new Map<number, string>();
+/** The world of this seed on the first day anyone can live in it. */
+export function makeWorld(seed: number): Overworld {
+  let json = made.get(seed);
+  if (!json) {
+    json = JSON.stringify(build(seed));
+    if (made.size >= 24) made.delete(made.keys().next().value as number);
+    made.set(seed, json);
+  }
+  return JSON.parse(json) as Overworld;
+}
+/** The world of this seed as it stands on this day, if nobody has done anything in it (never earlier than its first day). */
+export function worldAt(seed: number, day: number): Overworld {
+  const o = makeWorld(seed);
+  // (never past WORLDS.farthest: a nonsense date must not cost an hour of history)
+  if (Number.isFinite(day) && day > o.day) advanceWorld(o, Math.min(day, WORLDS.farthest * YEAR_DAYS));
+  return o;
+}

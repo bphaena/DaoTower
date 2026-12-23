@@ -8,10 +8,10 @@ import { RARITY_MAX } from '../data/rarities';
 import type { World } from './types';
 
 export type Switch = 'god' | 'kill' | 'keep' | 'calm' | 'lore'; // lore: the wiki reads as known in full (src/sim/wiki.ts)
-export type Dial = 'enemyHp' | 'loot';
+export type Dial = 'enemyHp' | 'loot' | 'time'; // time: how fast the world's clock runs (owner, archive N104: "We can have a slider for testing")
 
 /** The switches a new session starts with: everything off, everything as the game is meant to be. */
-export const noCheats = (): World['cheats'] => ({ god: false, kill: false, keep: false, calm: false, enemyHp: 1, loot: 0 });
+export const noCheats = (): World['cheats'] => ({ god: false, kill: false, keep: false, calm: false, enemyHp: 1, loot: 0, time: 1 });
 
 /** Turn a test switch on or off. The screen calls this directly from the pause screen, where the world is standing still. */
 export function setCheat(w: World, which: Switch, on: boolean): void {
@@ -45,5 +45,6 @@ export function cheatsOn(w: World): string[] {
   if (c.lore) out.push('wiki known in full');
   if (c.enemyHp !== 1) out.push(`enemy health x${c.enemyHp}`);
   if (c.loot) out.push(`loot +${c.loot} tier${c.loot > 1 ? 's' : ''}`);
+  if (c.time !== 1) out.push(`clock x${c.time}`);
   return out;
 }

@@ -21,7 +21,9 @@ import { buildFloor } from './map';
 import { Rng } from './rng';
 import { lifeValue, trueForm } from './trueform';
 import { lessonEarned } from './smithing';
-import { T_FLOOR, type Item, type Kept, type Location, type Player, type PlayerLook, type Run, type RunRecord, type World } from './types';
+import { dateOf } from './clock';
+import { openOverworld } from './worlds';
+import { T_FLOOR, type Item, type Kept, type Location, type Player, type ShelvedWorld, type PlayerLook, type Run, type RunRecord, type World } from './types';
 import { wikiFloor } from './wiki';
 
 export const STEP = 1 / 60;
@@ -45,22 +47,25 @@ export function newRun(seed: number, difficulty: DifficultyId, boon = 0, incarna
 }
 
 /** An empty world with no floor yet. Used by createWorld and by loading a save. */
-export function blankWorld(seed: number, difficulty: DifficultyId, records: RunRecord[], vault: Item[] = [], kept: Kept = { smith: [] }): World {
-  return {
+export function blankWorld(seed: number, difficulty: DifficultyId, records: RunRecord[], vault: Item[] = [], kept: Kept = { smith: [] }, worlds: ShelvedWorld[] = [], worldSeed = seed): World { // worldSeed: the world lived in, when the fights' dice have a seed of their own (a loaded save)
+  const w: World = {
     seed, time: 0, nextId: 1, loc: { kind: 'town' }, floor: null as never, run: newRun(seed, difficulty), records, vault, kept,
+    overworld: null as never, shelf: worlds, // (the world's lasting state is taken off the shelf, or made, just below)
     players: [], enemies: [], allies: [], cheats: noCheats(), projectiles: [], pickups: [], shockwaves: [], zones: [], beams: [],
     events: [], status: 'playing', deathT: 0, endT: 0,
   };
+  openOverworld(w, worldSeed);
+  return w;
 }
 
-export interface NewWorld { records?: RunRecord[]; vault?: Item[]; kept?: Kept; playerCount?: number; look?: PlayerLook }
+export interface NewWorld { records?: RunRecord[]; vault?: Item[]; kept?: Kept; worlds?: ShelvedWorld[]; playerCount?: number; look?: PlayerLook } // worlds: the lasting state of every world this save has known (src/sim/clock.ts)
 
 /**
  * A brand new life: one cultivator per player, standing in the overworld.
  * If earlier lives ascended, the true form they built gives this one its boon (D50).
  */
 export function createWorld(seed: number, difficulty: DifficultyId = 'normal', o: NewWorld = {}): World {
-  const w = blankWorld(seed, difficulty, o.records ?? [], o.vault ?? [], o.kept ?? { smith: [] });
+  const w = blankWorld(seed, difficulty, o.records ?? [], o.vault ?? [], o.kept ?? { smith: [] }, o.worlds ?? []);
   beginLife(w, seed, difficulty, o.playerCount ?? 1, o.look ? [o.look] : []);
   return w;
 }
@@ -69,6 +74,8 @@ export function createWorld(seed: number, difficulty: DifficultyId = 'normal', o
 export function beginLife(w: World, seed: number, difficulty: DifficultyId, playerCount: number, looks: PlayerLook[]): void {
   const tf = trueForm(w.records);
   w.run = newRun(seed, difficulty, tf.boon, tf.lives + 1);
+  // the world this life is lived in: as the last life in it left it, or new (a world keeps its history across lives)
+  w.run.year = dateOf(openOverworld(w, seed).day).year;
   w.players = [];
   for (let i = 0; i < playerCount; i++) {
     const p = makePlayer(w, i, looks[i]);
@@ -193,26 +200,22 @@ export function clearMoment(p: Player): void {
   p.reloadT = 0; p.drawing = false; p.parryCd = Math.min(p.parryCd, 0); p.swingT = 0; p.riposteT = 0; p.rootT = 0; p.swingBuf = 0; p.flurryT = 0; restStrain(p);
 }
 
-/** D8 — back to the overworld. D25: time moves on one step for each segment cleared since the last visit. */
+/** D8 — back to the overworld. (D25's year for each land cleared is gone: "let the clock alone move time", owner, archive N114. The clock is src/sim/clock.ts.) */
 export function enterTown(w: World): void {
-  const year = TIME.startYear + w.run.segmentsCleared * TIME.yearsPerSegment;
-  const passed = year - w.run.year;
-  if (passed > 0) {
-    w.run.year = year;
-    restockShop(w); // Q11: the shop's stock improves
-  }
   loadFloor(w, { kind: 'town' });
-  if (passed > 0) {
-    const p = w.players[0];
-    w.events.push({ type: 'text', x: p.x, y: p.y - 80, text: passed === 1 ? 'A year has passed.' : `${passed} years have passed.`, color: 0xffd23e });
-  }
+}
+/** A land's ruler has fallen and you go home: the climb is forgotten, and the shop has better stock (Q11), as it always had when you came home from a land. */
+export function homeFromLand(w: World): void {
+  landDone(w);
+  restockShop(w);
+  enterTown(w);
 }
 
 /**
  * Out of the tower from the pad you arrived on, part way up a land (owner, 2026-12-22, archive N100: "at the entry to
  * any floor you can go to the floor below or the overworld"; "no time passes until you beat the last floor"). How far
  * you had climbed is kept (`run.reach`), and the tower gate takes you back to that floor, which is then as a floor
- * you arrive on for the first time. No year passes: a year passes when a land's ruler falls (enterTown).
+ * you arrive on for the first time.
  */
 export function leaveTower(w: World): void {
   if (w.loc.kind !== 'tower') return;

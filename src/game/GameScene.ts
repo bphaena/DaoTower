@@ -6,6 +6,7 @@ import { heroLook, HERO_SCALE } from '../assets/hero';
 import { assetImage, createAssets, heroTextures, playSound, toggleMute } from '../assets/loader';
 import { ARMOR_TUNING, ARTS } from '../data/armor';
 import { DIFFICULTIES, PARRY, SPARES, TILE, type DifficultyId } from '../data/balance';
+import { CLOCK } from '../data/overworld';
 import { CHAMPION, ENEMIES } from '../data/enemies';
 import { THEMES, TILESETS } from '../data/floors';
 import { FURNITURE, FURNITURE_IDS } from '../data/house';
@@ -18,7 +19,7 @@ import { armorName, effectiveStats, gearName, itemName, makeArmor } from '../sim
 import { T_PATH } from '../sim/map';
 import { fromSave } from '../sim/save';
 import { shade } from '../assets/draw';
-import { createTestWorld, formTimeOf, allSegmentsCleared, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, trialOf, spendPresses } from '../sim/sim';
+import { dateWords, createTestWorld, formTimeOf, allSegmentsCleared, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, trialOf, spendPresses } from '../sim/sim';
 import { CHIME_COLORS } from '../data/trials';
 import { TEST_HOOKS } from './env';
 import { T_BOSS, T_LOW, T_POOL, T_WALL, type Action, type Ally, type Enemy, type Gear, type InputCmd, type Player, type PlayerLook, type Prop, type SimEvent, type World } from '../sim/types';
@@ -135,7 +136,7 @@ export class GameScene extends Phaser.Scene {
     const fightSeed = (Math.random() * 2 ** 31) | 0;
     const loaded = this.startData.mode === 'continue' ? fromSave(save, fightSeed) : null;
     // (the test room is a world of its own: the save is neither read into it nor written from it)
-    this.world = this.startData.mode === 'test' ? createTestWorld(fightSeed, this.startData.scenario ?? '', this.startData.look ?? loadLook()) : loaded ?? createWorld(this.startData.seed ?? fightSeed, this.startData.difficulty ?? 'normal', { records: save.records, vault: save.vault, kept: save.kept, look: this.startData.look ?? loadLook() });
+    this.world = this.startData.mode === 'test' ? createTestWorld(fightSeed, this.startData.scenario ?? '', this.startData.look ?? loadLook()) : loaded ?? createWorld(this.startData.seed ?? fightSeed, this.startData.difficulty ?? 'normal', { records: save.records, vault: save.vault, kept: save.kept, worlds: save.worlds, look: this.startData.look ?? loadLook() });
     this.hud = new Ui(this, 100000, 0);
     this.wui = new Ui(this, 90000, 1);
     this.miniImg = undefined; this.miniTex = undefined;
@@ -343,7 +344,7 @@ export class GameScene extends Phaser.Scene {
         this.buildFloor();
         const theme = THEMES[w.floor.def.theme];
         const seg = w.loc.kind === 'tower' ? segmentAt(w.run, w.loc.segment) : null;
-        const sub = w.loc.kind === 'tower' ? `${seg!.name}  ·  floor ${w.loc.floor + 1} of ${seg!.floors.length}  ·  ${floorLevel(w.run, w.loc.segment, w.loc.floor)} of ${totalFloors(w.run)} in all` : w.loc.kind === 'town' ? `Year ${w.run.year}` : w.loc.kind === 'house' ? 'Press E on an empty spot to put furniture there' : w.loc.kind === 'test' ? 'Nothing here is saved. What to try is on the left' : 'You have ascended';
+        const sub = w.loc.kind === 'tower' ? `${seg!.name}  ·  floor ${w.loc.floor + 1} of ${seg!.floors.length}  ·  ${floorLevel(w.run, w.loc.segment, w.loc.floor)} of ${totalFloors(w.run)} in all` : w.loc.kind === 'town' ? dateWords(w.overworld.day) : w.loc.kind === 'house' ? 'Press E on an empty spot to put furniture there' : w.loc.kind === 'test' ? 'Nothing here is saved. What to try is on the left' : 'You have ascended';
         this.say(w.floor.def.title, sub, css(theme.color), 4);
         cam.fadeIn(400, 11, 7, 16);
         playSound(this, 'portal');
@@ -455,6 +456,8 @@ export class GameScene extends Phaser.Scene {
       case 'cut': playSound(this, 'parry'); this.burst(ev.x, ev.y, 0xffffff, 5, 160); break;
       case 'element': this.float(ev.x, ev.y - 54, EFFECTS[ev.effect].name, css(ELEMENTS[ev.el].color), 15, 1100); break; // an element's effect took hold
       case 'text': this.float(ev.x, ev.y, ev.text, css(ev.color), 20, 1400); break;
+      // the clock has passed into a new season: a quiet word over your head (a new year: a louder one)
+      case 'calendar': this.float(this.me.x, this.me.y - 90, ev.newYear ? `Year ${ev.year} begins.` : `${CLOCK.seasons[ev.season]} has come.`, '#ffd23e', ev.newYear ? 22 : 16, 2200); break;
       case 'sound': playSound(this, ev.name); break;
       case 'shockwave': playSound(this, 'shockwave'); cam.shake(250, 0.012); break;
       case 'dash': playSound(this, 'dash'); this.burst(ev.x, ev.y - 10, 0x5af0ff, 6, 120); break;

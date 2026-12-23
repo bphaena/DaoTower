@@ -1,0 +1,36 @@
+// WHAT TIME DOES (Phase 1 of the overworld). The clock itself is src/sim/clock.ts, the lowest layer, and knows
+// nothing of what a season brings. This file sits above every layer of the overworld and conducts them: it moves
+// the clock, and when a season turns it calls each layer's own rules in order, from the lowest up (the owner's
+// standing rule A5). Every way time passes goes through `passTime`: the clock running by itself each step, a road
+// travelled on the world map, a rest, and the inspector's "step a season / a year / ten years".
+//
+// THE RULES OF THE WORLD RUN EVERY SEASON, not once a year (Fable's pick, from the owner's pace of archive N114: at
+// 90 seconds a day a year is an hour and a half of walking, and a world that only moved once a year would look
+// frozen for a whole evening of play).
+
+import { dateOf, daysIn, passDays, seasonCount } from './clock';
+import { restockShop } from './core';
+import { tickSeason } from './settlements';
+import { Rng } from './rng';
+import type { World } from './types';
+
+/** A season has turned: what that brings, lowest layer first. */
+function turnSeason(w: World): void {
+  const d = dateOf(w.overworld.day), newYear = d.season === 0;
+  w.run.year = d.year; // (a life's records and screens read the year here)
+  tickSeason(w.overworld); // the rules of settlements and factions (src/sim/settlements.ts), before anything that reads them
+  // the shop has new stock each season, rolled with dice of the season's own: a season can turn in the middle of a
+  // fight, and the fight's dice must fall as they would have
+  restockShop(w, new Rng((((w.run.seed ^ 0x5a17) + seasonCount(w.overworld.day) * 0x9e3779b1) >>> 0) || 1));
+  w.events.push({ type: 'calendar', year: d.year, season: d.season, newYear });
+}
+
+/** Let this many days go by, with everything they bring. */
+export function passTime(w: World, days: number): void {
+  passDays(w, days, turnSeason);
+}
+/** One step of the game: the clock runs by itself (src/sim/clock.ts says when it stands still, and how fast it goes where). */
+export function stepClock(w: World, dt: number): void {
+  const days = daysIn(w, dt);
+  if (days > 0) passTime(w, days);
+}

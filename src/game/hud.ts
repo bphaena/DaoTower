@@ -15,7 +15,7 @@ import { realmName, unarmedMult, xpToNext } from '../sim/core';
 import { effectiveStats, gearName, wornStats } from '../sim/gear';
 import { T_PATH } from '../sim/map';
 import { shade } from '../assets/draw';
-import { affinityLevel, chargesLeft, skillCharges, profAlong, profLevel, keyOf, restOf, skillsOf, heldFor, allSegmentsCleared, areaAt, areaHint, deathRule, hideoutOf, interactTarget, questAreas, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
+import { dateWords, affinityLevel, chargesLeft, skillCharges, profAlong, profLevel, keyOf, restOf, skillsOf, heldFor, allSegmentsCleared, areaAt, areaHint, deathRule, hideoutOf, interactTarget, questAreas, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
 import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Bind, type Player } from '../sim/types';
 import { css } from './ui';
 import { drawFurnaceMenu } from './menus/furnaceMenu';
@@ -179,7 +179,8 @@ export function drawHud(m: HudHost, time: number, dt: number) {
   // where you are, and what to do
   const diff = DIFFICULTIES[w.run.difficulty];
   u.text(W - 24, 16, f.def.title, 16, light ? '#3a3a5a' : '#ffffff', 1, 0);
-  u.text(W - 24, 38, `Year ${w.run.year}  ·  ${diff.name}`, 12, css(diff.color), 1, 0);
+  // the date, by the world's clock (it stands still in the test room and the Heavenly Realm, which are outside the world)
+  u.text(W - 24, 38, w.test || w.loc.kind === 'heaven' ? diff.name : `${dateWords(w.overworld.day)}  ·  ${diff.name}`, 12, css(diff.color), 1, 0);
   const isFight = f.def.kind === 'fight';
   const done = f.objectiveDone && isFight;
   const roomLeft = w.enemies.filter((e) => e.bossRoom).length;

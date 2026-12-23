@@ -3,7 +3,8 @@
 //
 // What is kept: the records of every finished journey, and the journey in progress: who you are, what
 // you carry, your storage, the shop, where you are. A journey saved inside the tower continues from
-// the start of the floor you were on.
+// the start of the floor you were on. And the lasting state of every world this save has known (version 13: a
+// world keeps its history across lives; src/sim/clock.ts), which is kept whether or not a journey is in progress.
 
 import { cleanPartElements, isElement, rollElements } from './elements';
 import { ARMOR_BASES, ARMOR_SLOTS, ARTS, ROBE_STATS } from '../data/armor';
@@ -27,7 +28,10 @@ import { cleanBinds } from './binds';
 import { blankWorld, cleanLook, landOrder, loadFloor, makePlayer, type FloorDrop } from './world';
 import { lifeValue } from './trueform';
 import { cleanLore } from './wiki';
+import { dateOf } from './clock';
+import { cleanWorlds, worldsToSave } from './worlds';
 import { RESOURCES } from '../data/resources';
+import type { ShelvedWorld } from './overworld';
 import type { Armor, Gear, Item, Kept, Location, LoosePart, Part, PlayerLook, Run, RunRecord, Trait, World } from './types';
 
 export interface SavedPlayer {
@@ -59,22 +63,23 @@ export interface SaveData {
   records: RunRecord[];
   vault: Item[]; // D51: what the true form holds
   kept?: Kept; // what is kept across lives besides the true form (version 10: the Blacksmithing level)
+  worlds?: ShelvedWorld[]; // the lasting state of every world this save has known, the last lived in first (version 13)
   run: SavedRun | null; // null = no journey in progress
 }
 
 const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 
 export function emptySave(): SaveData {
-  return { version: SAVE.version, records: [], vault: [], kept: { smith: [] }, run: null };
+  return { version: SAVE.version, records: [], vault: [], kept: { smith: [] }, worlds: [], run: null };
 }
 
 export function toSave(w: World): SaveData {
   const records = copy(w.records).slice(-SAVE.maxRecords);
-  const vault = copy(w.vault), kept = copy(w.kept);
-  if (w.status !== 'playing') return { version: SAVE.version, records, vault, kept, run: null };
+  const vault = copy(w.vault), kept = copy(w.kept), worlds = copy(worldsToSave(w));
+  if (w.status !== 'playing') return { version: SAVE.version, records, vault, kept, worlds, run: null }; // (the life is over; its world is not)
   return {
     version: SAVE.version,
-    records, vault, kept,
+    records, vault, kept, worlds,
     run: copy({
       run: w.run,
       loc: w.loc,
@@ -178,7 +183,12 @@ export function migrate(raw: unknown): SaveData | null {
   // (cleanKept, below). A save from before knows nothing yet: nothing to change.
   // version 10 (the forge): the Blacksmithing level, kept across lives; loose parts, the purity of materials and the
   // lessons a smith owes, with each player (below). A save from before has none of them.
-  return { version: SAVE.version, records, vault, kept: cleanKept(d.kept), run };
+  // version 13 (the overworld's clock; a world keeps its history across lives): the lasting state of every world this
+  // save has known. A save from before has none: the world of a journey in progress is made from its seed, with its
+  // history, the first time it loads (fromSave, below), and so is every other world when a life first comes to it.
+  // version 14 (a world has places, settlements, factions and a chronicle): a world saved with a clock alone, or made
+  // by an older worldgen, is made again from its seed and its date (cleanWorlds).
+  return { version: SAVE.version, records, vault, kept: cleanKept(d.kept), worlds: cleanWorlds(d.worlds), run };
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -297,8 +307,9 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
   const s = data.run;
   if (!s) return null;
   const c = copy(s);
-  const w = blankWorld(fightSeed, c.run.difficulty as DifficultyId, copy(data.records), copy(data.vault ?? []), cleanKept(data.kept));
+  const w = blankWorld(fightSeed, c.run.difficulty as DifficultyId, copy(data.records), copy(data.vault ?? []), cleanKept(data.kept), cleanWorlds(copy(data.worlds ?? [])), c.run.seed);
   w.run = c.run;
+  w.run.year = dateOf(w.overworld.day).year; // (the year is the clock's)
   { const r = w.run.reach as unknown; if (!r || typeof r !== 'object' || !Number.isInteger((r as { segment: unknown }).segment) || !Number.isInteger((r as { floor: unknown }).floor)) w.run.reach = null; }
   // (what was taken from that floor: two plain lists, or nothing)
   { const t = w.run.reach?.taken as unknown as { chests?: unknown; rooms?: unknown } | undefined; if (t && w.run.reach) { if (!t || typeof t !== 'object' || !Array.isArray(t.chests) || !Array.isArray(t.rooms)) delete w.run.reach.taken; else w.run.reach.taken = { chests: t.chests.filter((x): x is string => typeof x === 'string'), rooms: t.rooms.filter((x): x is number => Number.isInteger(x)) }; } }

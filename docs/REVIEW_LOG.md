@@ -1539,3 +1539,47 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 **What was not checked.** Nobody has played it. With a gamepad or keys alone the three new tabs still need the mouse, as before.
 
 **For a reviewer to look at.** Taking apart what you wear leaves you without a robe or boots, which also takes their health and armour from you on the spot: meant, and the screen says so before the second click. A Lining lifted off a robe from before robes had a stat always has one (every robe has had a stat since V2).
+
+## The world's clock: Phase 1 of the overworld, piece 1 (2026-12-23, Fable; archive N104, N111, N114)
+
+**What changed.** The first piece of the overworld plan (`docs/OVERWORLD_PHASE1.md`, piece 1), under the owner's standing rules (`docs/V3_PLAN.md`, section 10).
+
+- `src/data/overworld.ts` (new): `CLOCK` (season 15 days, a day 90 s in the overworld and 180 s in the tower), `WORLDS` (how many worlds a save holds).
+- `src/sim/clock.ts` (new, the lowest layer): dates (`dateOf`, `dateWords`), when the clock runs (`clockRuns`: not while every player has a menu open, not in the test room or the Heavenly Realm, not once the journey is lost), `passDays` (moves the clock and calls back at every season passed, however long the jump), and the home of a world's lasting state (`newOverworld`, `openOverworld`, `worldsToSave`, `cleanWorlds`).
+- `src/sim/calendar.ts` (new, above every layer): `passTime`, `stepClock`, and what a season brings (the shop's stock, the event `calendar`; piece 2's rules of settlements will be called from here).
+- `src/sim/types.ts`: `Overworld`, `World.overworld`, `World.shelf`, the event `calendar`, `cheats.time`.
+- `src/sim/world.ts`: `blankWorld` and `beginLife` open the world of the life's seed; `enterTown` no longer moves the year; `homeFromLand` (a ruler fell: the climb is forgotten, the shop restocks, you go home).
+- `src/sim/save.ts`, `SAVE.version` 13: `SaveData.worlds`; kept also when no journey is in progress.
+- `src/sim/core.ts`: `restockShop` takes dice (a season's own).
+- `src/sim/testrules.ts`, `TEST_RULES.time`: the CLOCK dial. `src/game/menus/pauseMenu.ts`: its button; the season on the pause screen. `src/game/hud.ts`: the date. `src/game/GameScene.ts`: the words when a season turns.
+- Words about time corrected on the tower gate's screen and the way back's screen.
+- `tests/overworld.test.ts` (new, 17 tests). Older tests that expected a year for a fallen ruler, save version 12 or the old list of switches were brought up to date (`bot`, `floors`, `heaven`, `stage2`, `core`, `save`, `gear-machine`, `mastery`).
+- `scripts/browser-check.mjs`: the clock stands still in a menu and while paused, runs by itself, and the dial speeds it up; rulers fall and the year stays.
+
+**How it was checked.** `npm test`; `npm run build`; the whole `npm run check:browser`; `npm run check:guide`.
+
+**What was not checked.** Nobody has played it. Whether 90 seconds a day feels right is the owner's to tune with the dial. Two players at once is covered by a rule test only.
+
+**For a reviewer to look at.** (1) `passDays` handles a jump of any length season by season; with piece 2 a season's rules will run for every node, so a jump of ten years is forty calls: counted work, to be measured there. (2) The shop is restocked while you may be far up the tower: what was on its shelves is gone when you come home. (3) `openOverworld` is the one place a world goes on or comes off the shelf.
+
+
+## A world with a history: Phase 1 of the overworld, piece 2 (2026-12-23, Fable; archive N102, N103, N111, N114)
+
+**What changed.** The second piece of the plan (`docs/OVERWORLD_PHASE1.md`, piece 2), under the owner's standing rules. Nothing on screen changes but the year a life begins in.
+
+- `src/data/overworld.ts`: `GOODS`, `GROUNDS`, `GRAPH`, `TIERS`, `BUILDINGS`, `PROTECTED`, `RULES` (every rate of the season's rules), `WORLDGEN`, `CHRONICLE`, `NAMES`, `HEALTH`.
+- `src/sim/overworld.ts` (new, the lowest layer with the clock): the types (`MapNode`, `Edge`, `Settlement`, `Faction`, `Fact`, `Overworld`, `ShelvedWorld`) and the graph's helpers (`daysFrom`, `roadsFrom`, `wayBetween`, `holdingsOf`).
+- `src/sim/settlements.ts` (new): `tickSeason`, the thirteen steps of a season; `tierCeiling`; `prune`.
+- `src/sim/worldgen.ts` (new): `makeGraph`, the pre-run (`build`), `chooseHome`, `makeWorld` (remembered by seed while the game runs), `advanceWorld`, `worldAt`.
+- `src/sim/worlds.ts` (new, above the layers): `openOverworld` (moved here from `clock.ts`), `worldsToSave`, `soundWorld`, `cleanWorlds`.
+- `src/sim/calendar.ts`: a season that turns runs `tickSeason` on the world being lived in.
+- `src/sim/inspect.ts` (new; reads all, writes nothing): `factWords`, `ticker`, `settlementCard`, `worldLines`, `worldReport`, `worldSvg`.
+- `scripts/world-report.mjs`, `npm run world:report`; `docs/worlds/` (three sample worlds, a page and a drawn map each).
+- `SAVE.version` 14: a saved world is whole (`WORLDS.kept` 6) or its seed and date; one made by an older worldgen, or not sound, is made again.
+- `tests/worldgen.test.ts` (new, 19 tests and the report's writer): the graph, the history, the season's rules, the inspector's words, the seven health tests over twenty worlds. `tests/overworld.test.ts` rewritten for worlds that begin with a history (19 tests). Older tests and the browser check no longer expect year 1.
+
+**How it was checked.** `npm test`; `npm run build`; the whole `npm run check:browser`; `npm run check:guide`; three printed worlds read from top to bottom, and their drawn maps looked at.
+
+**What was not checked.** Nobody has played it, and there is nothing of it to play yet. The numbers were tuned by reading twenty worlds in one line each over six passes, not by play. Worlds were looked at to 100 years after the handover (400 for the size of the save), not beyond.
+
+**For a reviewer to look at.** (1) Two or three worlds in twenty are quiet: their kingdoms do not touch, the one sparked war does nothing (no army reaches), and little happens afterwards (seed 23757 is in the samples for this reason). The health test lets five in twenty be so. (2) The home village is often a vassal with low loyalty at the border: in some worlds it is taken three or four times in a century. (3) `tickSeason` is one long file (about 480 lines); its thirteen steps are functions of their own, in order. (4) A world is regenerated from seed and date only if nobody acted in it: from piece 4 a player's deeds are state, and a world that was acted in must be among the whole ones or its deeds are lost when it is pruned to a stub. `WORLDS.kept` is 6: to settle before piece 4 (keep whole every world a life was lived in, or accept the loss). (5) `soundWorld` checks shapes, not sense (a saved world with 10 million people passes).

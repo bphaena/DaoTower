@@ -167,7 +167,35 @@ try {
   }
   await goTo('healer'); await sleep(200); await shot('healer-prompt'); await key('e'); await shot('healer'); await key('1');
   check(await world((w) => w.players[0].hp === w.players[0].maxHp), 'The healer did not heal');
-  await key('e');
+  {
+    // the world's clock (Phase 1 of the overworld, piece 1; owner, archive N114): it stands still while any menu is open...
+    const day = await world((w) => w.overworld.day);
+    await sleep(700);
+    check(await world((w) => w.players[0].menu?.kind === 'healer') && (await world((w) => w.overworld.day)) === day, 'The clock should stand still while a menu is open');
+    await key('e');
+    // ...runs by itself when none is...
+    await sleep(700);
+    const ran = (await world((w) => w.overworld.day)) - day;
+    check(ran > 0 && ran < 0.05, 'The clock should run by itself in the overworld, at a day in a minute or two (it moved ' + ran + ' days in under a second)');
+    // ...stands still while the game is paused, where the CLOCK dial makes it run faster for testing
+    await key('Tab'); await sleep(200);
+    const paused = await world((w) => w.overworld.day);
+    const worldWas = await world((w) => JSON.stringify(w.overworld));
+    await sleep(500);
+    check((await world((w) => w.overworld.day)) === paused, 'The clock should stand still while the game is paused');
+    await click(135, 672); await sleep(150); await shot('pause-clock-dial');
+    check(await world((w) => w.cheats.time === 3), 'The CLOCK dial on the pause screen should turn to x3');
+    for (let i = 0; i < 8 && (await world((w) => w.cheats.time)) !== 120; i++) { await click(135, 672); await sleep(80); }
+    await key('Tab'); await sleep(1600); await shot('clock-fast');
+    const fast = (await world((w) => w.overworld.day)) - paused;
+    check(fast > 1, 'With the dial at x120 a day should pass in under a second (' + fast + ' days passed)');
+    await key('Tab'); await sleep(150);
+    for (let i = 0; i < 8 && (await world((w) => w.cheats.time)) !== 1; i++) { await click(135, 672); await sleep(80); }
+    await key('Tab'); await sleep(150);
+    // (the world as it was before the dial was turned, so that the rest of this check plays in the year it began in)
+    await world(`(w) => { w.overworld = JSON.parse(${JSON.stringify(worldWas)}); w.run.year = Math.floor(w.overworld.day / 60) + 1; }`);
+    check(await world((w) => w.cheats.time === 1 && !w.players[0].menu), 'The CLOCK dial should come round to x1');
+  }
   // the blacksmith: the first time, he teaches you Blacksmithing ("I'll teach ya to forge")
   check(await world((w) => (w.kept.smith[0] ?? -1) < 0), 'Nobody should know Blacksmithing before the blacksmith has taught them');
   await goTo('smith'); await sleep(200); await key('e'); await sleep(200); await shot('blacksmith-teaches');
@@ -1002,13 +1030,14 @@ try {
   if (ALONE) { await god(); await page.evaluate('window.__dst.enterTower(0, 0)'); await sleep(900); }
   // ---------------------------------------------------------------- all five lands, every guardian
   const lands = await world((w) => w.run.order.length);
+  const firstYear = await world((w) => w.run.year);
   check(lands === 5, 'A world should have five lands');
   const themes = [];
   let floorsClimbed = 0;
   for (let s = 0; s < lands; s++) {
     if (s > 0) {
       const t = await where();
-      check(t.kind === 'town' && t.year === s + 1 && t.cleared === s, `Beating the ruler of land ${s} should lead home, one year on`);
+      check(t.kind === 'town' && t.year === firstYear && t.cleared === s, `Beating the ruler of land ${s} should lead home, and no year should pass for it`);
       if (s === 1) { await shot('overworld-year-2'); await goTo('shop'); await sleep(200); await key('e'); await shot('shop-year-2'); await key('e'); }
       await goTo('towerGate'); await sleep(200); await key('e'); await shot(`tower-gate-land-${s + 1}`); await key('1', 1500);
     }

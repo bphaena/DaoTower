@@ -366,5 +366,5 @@ export const HOUSE_FLOOR: FloorDef = {
   kind: 'house', theme: 'overworld', tileset: 'house', title: 'Your House', objective: 'Home. Press E on an empty spot to put furniture there', width: 16, height: 11,
 };
 
-/** D25 — time. Each cleared segment advances the overworld by this many years. */
-export const TIME = { startYear: 1, yearsPerSegment: 1 };
+/** D25 — time. (A cleared land moved the year until 2026-12-23; now the clock alone moves time: owner, archive N114.) */
+export const TIME = { startYear: 1 }; // the year a world's clock starts in, until the world has a history of its own (the clock: src/data/overworld.ts)

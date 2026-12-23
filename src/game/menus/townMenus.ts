@@ -109,5 +109,5 @@ export function drawTowerMenu(m: MenuHost) {
   u.text(640, Y + 168, seg.blurb, 14, '#ffffff', 0.5, 0.5);
   const at = gateFloor(run, run.segmentsCleared);
   if (u.button(X + 120, Y + 196, 520, 50, at > 0 ? `[1] RETURN TO FLOOR ${at + 1}: ${seg.floors[at].title}` : '[1] ENTER THE TOWER', true, col)) m.actions.push({ type: 'enterTower' });
-  u.text(640, Y + 272, 'You can walk back out from the pad you arrive on, on any floor,\nand come back to the floor you reached. No time passes out here.', 13, '#c8b8e0', 0.5, 0.5);
+  u.text(640, Y + 272, 'You can walk back out from the pad you arrive on, on any floor,\nand come back to the floor you reached. Time runs at half speed in the tower.', 13, '#c8b8e0', 0.5, 0.5);
 }

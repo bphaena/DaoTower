@@ -11,7 +11,8 @@
     "test": "vitest run",
     "check:browser": "node scripts/browser-check.mjs",
     "check:guide": "node scripts/guide-check.mjs",
-    "list:strongest": "node scripts/strongest-list.mjs"
+    "list:strongest": "node scripts/strongest-list.mjs",
+    "world:report": "node scripts/world-report.mjs"
   },
   "dependencies": {
     "phaser": "^4.3.0"

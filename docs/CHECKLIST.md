@@ -14,7 +14,7 @@ Last updated: 2026-12-21 (V2.1 on the main link; V3 stages 1 and 2, the owner's 
 | 3 | Overworld with tower entrance, healing, storage, shop, walk-up blacksmith | done |
 | 4 | Combat: LOOT LOOT SPINN controls, reskinned guns, swords and melee, Dao-inspired things, fists and legs, durability, gems | done |
 | 5 | Demons segment (super red), shaped like D3, ends in a boss, no going home until he is beaten | done |
-| 6 | Back to the overworld, time advances one step | done |
+| 6 | Back to the overworld, time advances one step | done (since 2026-12-23 the clock alone moves time: the owner, N114) |
 | 7 | Undead segment (dark with glowing green), ends in a boss, beating it opens ascension | done |
 | 8 | Ascension into a one-room Heavenly Realm with replay; the finished incarnation and its difficulty are recorded in the save | done |
 | 9 | Death follows the difficulty box | done |
@@ -57,7 +57,7 @@ Last updated: 2026-12-21 (V2.1 on the main link; V3 stages 1 and 2, the owner's 
 | D8 | The overworld is the safe place between segments | V1 basic | done (V1 part) |
 | D9 | V1's overworld: tower entrance, healing, storage, shop, blacksmith | V1 | done |
 | D10 | A house you can decorate | V2, if not in V1 | done |
-| D11 | V3's overworld: a city with a castle, villages, resource plots | V3 | not started |
+| D11 | V3's overworld: a city with a castle, villages, resource plots | V3 | started 2026-12-23, on the alpha: Phase 1, pieces 1 and 2 of five (the world's clock; places, settlements and a world with a history, read with `npm run world:report`, nothing of it on screen yet) |
 | D12 | The inner-world economy | V3 | not started |
 | D13 | Towns grow as you climb | V3 | not started |
 | D14 | Owning buildings | V3 | not started |

@@ -222,12 +222,13 @@ export const TOWN = {
 export const TEST_RULES = {
   enemyHp: [1, 0.5, 2, 4], // enemy health, times this
   loot: [0, 1, 2], // drops may be this many rarity tiers above what the floor allows...
+  time: [1, 3, 10, 30, 120, 0.5], // the world's clock runs this many times as fast (src/sim/clock.ts)
   lootLuckPerTier: 2, // ...and are this much luckier again for each of those tiers
 };
 
 // Saving (browser for now; a server in V4). Bump `version` when the save's shape changes and add a step in src/sim/save.ts.
 export const SAVE = {
-  version: 12,
+  version: 14,
   maxRecords: 200,
 };
 

@@ -2,6 +2,8 @@
 // (Split out of tests/sim.test.ts, handoff task 23, 2026-12-21: the blocks are as they were, in the same order.)
 import { describe, expect, it } from 'vitest';
 import { STRAIN } from '../src/data/skilltable';
+import { WORLDGEN } from '../src/data/overworld';
+import { dateOf } from '../src/sim/clock';
 import { strainCost, tolerance } from '../src/sim/strain';
 import * as armorData from '../src/data/armor';
 import { ARMOR_TUNING } from '../src/data/armor';
@@ -45,7 +47,8 @@ describe('1. starting a journey', () => {
       expect(p.weapon!.baseId).toBe('dart');
       expect(p.offhand).toBeNull();
       expect(p.gems).toBe(PLAYER.startGems);
-      expect(w.run.year).toBe(1);
+      expect(w.run.year).toBe(dateOf(w.overworld.day).year); // (the year is the world's: it has a history before the first life)
+      expect(w.run.year).toBeGreaterThan(WORLDGEN.minYears);
     }
   });
   it('the three difficulties are the three in the brief', () => {
@@ -277,7 +280,7 @@ describe('4. combat', () => {
   it('test switches: god mode stops all damage, instakill fells anything in one hit, and both start off', () => {
     const w = openArena();
     const p = w.players[0];
-    expect(w.cheats).toEqual({ god: false, kill: false, keep: false, calm: false, enemyHp: 1, loot: 0 });
+    expect(w.cheats).toEqual({ god: false, kill: false, keep: false, calm: false, enemyHp: 1, loot: 0, time: 1 });
     act(w, { type: 'cheat', which: 'god', on: true });
     expect(damagePlayer(w, p, 50)).toBe(false);
     expect(p.hp).toBe(p.maxHp);

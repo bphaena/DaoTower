@@ -1,0 +1,166 @@
+// THE OVERWORLD'S GRAPH: the shape of a world's lasting state, and the roads between its places (Phase 1 of the
+// overworld, piece 2). With the clock (src/sim/clock.ts) this is the lowest layer (the owner's standing rule A5): it
+// knows what a place, a road, a settlement, a faction and a fact ARE, and nothing of what they do. What they do each
+// season is src/sim/settlements.ts; how a world comes to be is src/sim/worldgen.ts.
+//
+// THE OWNER'S RULES KEPT HERE (archive N111). A3: about 24 places on a graph, apart from every tile map; only the
+// place the party stands in is ever drawn (piece 4), and everything else lives and moves here. A2: all of it is plain
+// JSON kept with the world (`World.overworld`), nothing of it on a `Floor`. A4: a settlement, a camp, and later a
+// named person, is one and the same thing on and off the screen, known by its id.
+
+import type { BuildingId, Good, GroundId } from '../data/overworld';
+
+/** A place on the map. With no settlement in it, it is wild. */
+export interface MapNode {
+  id: number; // its place in `Overworld.nodes`
+  name: string; // of the ground itself ("Grey Fen"): a settlement there has a name of its own
+  ground: GroundId;
+  x: number; y: number; // where it sits on the world map (map units)
+  rich: Record<Good, number>; // how rich it is in each good (1 = rich)
+  belt: boolean; // one of the rich places between the two kingdoms
+  camp: Camp | null; // a bandit camp, in a wild place
+  ruins: Ruin[]; // what once stood here, the newest last
+}
+/** A road between two places, with its length in days on foot. */
+export interface Edge { a: number; b: number; days: number }
+export interface Camp { since: number; size: number } // since: the day it appeared; size: how many bandits
+export interface Ruin { name: string; day: number; why: 'abandoned' | 'sacked' | 'taken' }
+
+/** People living in a place, around a Town Hall. Tier 1 Settlement, 2 Village, 3 Town, 4 City (TIERS). */
+export interface Settlement {
+  id: number; // never used twice in one world
+  node: number;
+  name: string;
+  tier: number;
+  faction: number; // its place in `Overworld.factions`
+  liege: number | null; // the settlement it answers to (a capital and a free settlement answer to none)
+  people: number;
+  stores: Record<Good, number>;
+  hall: boolean; // is its Town Hall standing (a broken one is mended in time)
+  buildings: BuildingId[]; // what stands in its building slots, in the order built
+  loyalty: number; // to its liege, 0 to 1
+  founded: number; // the day
+  hungry: number; // seasons in a row without enough food
+  spared?: number; // after it was sacked or taken: the day until which armies leave it alone
+  home?: true; // the home village: the tower stands beside it (owner, archive N114)
+}
+export interface Faction {
+  id: number;
+  kind: 'kingdom' | 'free' | 'bandits';
+  name: string;
+  color: number;
+  capital: number | null; // a kingdom's capital (a settlement's id); null once a kingdom has fallen
+}
+/** The ids of the factions every world has. */
+export const KINGDOM_A = 0, KINGDOM_B = 1, FREE = 2, BANDITS = 3;
+
+/**
+ * A FACT: who did what to whom, where, when. The chronicle is a list of these, and later phases use the same shape
+ * for what people know and say (the plan, piece 2). The words are made from it when it is shown (src/sim/inspect.ts),
+ * never stored.
+ */
+export type FactKind =
+  | 'founded' // who: the new settlement; whom: the settlement that sent its settlers (or nobody)
+  | 'grew' | 'shrank' // who: the settlement; n: its new tier
+  | 'abandoned' // who: the settlement
+  | 'war' | 'truce' // who and whom: the two factions
+  | 'raided' | 'sacked' | 'took' // who: the attacking settlement; whom: the one attacked
+  | 'broke' // who: the settlement; whom: the faction it left
+  | 'swore' // who: the settlement; whom: the settlement it swore to
+  | 'famine' // who: the settlement
+  | 'drought' // a year of bad harvests, everywhere
+  | 'rebuilt' // who: the settlement (its Town Hall)
+  | 'camp' // bandits made a camp; where
+  | 'robbed' // who: the camp's place; whom: the settlement
+  | 'cleared' // who: the settlement that cleared a camp; where: the camp
+  | 'overrun' // who: the camp's place; whom: the settlement the bandits overran (it is abandoned)
+  | 'crowned' // who: the new capital; whom: its kingdom
+  | 'fell' // who: the kingdom
+  | 'home'; // who: the home village (the tower is beside it)
+export interface Ref { kind: 'settlement' | 'faction' | 'place'; id: number } // (later: a named person)
+export interface Fact { day: number; what: FactKind; who: Ref | null; whom: Ref | null; where: number | null; n?: number }
+/** The facts that shaped the world; the rest are small and are forgotten sooner (CHRONICLE). */
+export const BIG_FACTS: FactKind[] = ['founded', 'grew', 'shrank', 'abandoned', 'overrun', 'war', 'truce', 'sacked', 'took', 'broke', 'swore', 'crowned', 'fell', 'home'];
+/** Is this one of the facts that shaped the world? (A place growing into a village is a small thing; into a town or a city, a big one.) */
+export const isBig = (f: Fact): boolean => BIG_FACTS.includes(f.what) && !(f.what === 'grew' && (f.n ?? 0) < 3);
+/** A settlement that is no more: its name, for as long as the chronicle speaks of it. */
+export interface Gone { id: number; name: string; node: number; day: number }
+
+/**
+ * A WORLD'S LASTING STATE: everything about the overworld that is not one life's. It is kept with the world, by the
+ * world's seed, and outlives a life (owner, 2026-12-23, archive N104: "a world keeps its history across lives").
+ * Plain JSON, saved whole (src/sim/save.ts).
+ */
+export interface Overworld {
+  seed: number; // the world it belongs to (Run.seed)
+  day: number; // the clock: days since the first day of year 1, with a fraction (src/sim/clock.ts)
+  made: number; // the version of worldgen that made it (WORLDGEN.version)
+  born: number; // the day its pre-run ended: the first day anyone could live in it
+  nodes: MapNode[];
+  edges: Edge[];
+  settlements: Settlement[]; // the living ones
+  factions: Faction[];
+  tension: number; // between the two kingdoms, 0 to 1: at 1 it is war
+  warSince: number | null; // the day the war now on began
+  wars: number; // how many wars there have been
+  home: number; // the place of the home village
+  chronicle: Fact[]; // oldest first
+  gone: Gone[];
+  nextId: number;
+}
+
+/** A world a save remembers only by its seed and its date: it is made again from them (src/sim/worlds.ts). */
+export interface WorldStub { seed: number; day: number }
+export type ShelvedWorld = Overworld | WorldStub;
+
+// ------------------------------------------------------------------ reading the graph
+export const settlementAt = (o: Overworld, node: number): Settlement | undefined => o.settlements.find((s) => s.node === node);
+export const settlementOf = (o: Overworld, id: number | null): Settlement | undefined => (id === null ? undefined : o.settlements.find((s) => s.id === id));
+/** The name of a settlement, living or gone. */
+export const nameOf = (o: Overworld, id: number): string => settlementOf(o, id)?.name ?? o.gone.find((g) => g.id === id)?.name ?? 'a lost place';
+/** The roads out of a place: where each leads and how many days it is. */
+export function roadsOf(o: Overworld, node: number): { to: number; days: number }[] {
+  const out: { to: number; days: number }[] = [];
+  for (const e of o.edges) { if (e.a === node) out.push({ to: e.b, days: e.days }); else if (e.b === node) out.push({ to: e.a, days: e.days }); }
+  return out;
+}
+/** Days on foot from one place to every other, by the shortest roads (Infinity: no road leads there). */
+export function daysFrom(o: Overworld, from: number): number[] {
+  const dist = o.nodes.map(() => Infinity), done = o.nodes.map(() => false);
+  dist[from] = 0;
+  for (;;) {
+    let at = -1;
+    for (let i = 0; i < dist.length; i++) if (!done[i] && dist[i] < Infinity && (at < 0 || dist[i] < dist[at])) at = i;
+    if (at < 0) return dist;
+    done[at] = true;
+    for (const r of roadsOf(o, at)) if (dist[at] + r.days < dist[r.to]) dist[r.to] = dist[at] + r.days;
+  }
+}
+/** How many roads lie between one place and every other (Infinity: none lead there). */
+export function roadsFrom(o: Overworld, from: number): number[] {
+  const hops = o.nodes.map(() => Infinity);
+  hops[from] = 0;
+  const queue = [from];
+  for (let q = 0; q < queue.length; q++) for (const r of roadsOf(o, queue[q])) if (hops[r.to] === Infinity) { hops[r.to] = hops[queue[q]] + 1; queue.push(r.to); }
+  return hops;
+}
+/** The places along the shortest way from one place to another, both ends included (empty: no road leads there). */
+export function wayBetween(o: Overworld, from: number, to: number): number[] {
+  const dist = daysFrom(o, to);
+  if (dist[from] === Infinity) return [];
+  const way = [from];
+  for (let at = from; at !== to;) {
+    let next = -1;
+    for (const r of roadsOf(o, at)) if (Math.abs(dist[r.to] + r.days - dist[at]) < 1e-9 && (next < 0 || r.to < next)) next = r.to;
+    if (next < 0) return [];
+    way.push(next); at = next;
+  }
+  return way;
+}
+/** Is the war between the two kingdoms on? */
+export const atWar = (o: Overworld): boolean => o.warSince !== null;
+/** Are these two factions fighting each other? (Only the two kingdoms make war on each other, in Phase 1.) */
+export const enemies = (o: Overworld, a: number, b: number): boolean => atWar(o) && a !== b && a <= KINGDOM_B && b <= KINGDOM_B;
+/** How many people a faction has, and how many settlements. */
+export const headsOf = (o: Overworld, faction: number): number => o.settlements.reduce((n, s) => n + (s.faction === faction ? s.people : 0), 0);
+export const holdingsOf = (o: Overworld, faction: number): Settlement[] => o.settlements.filter((s) => s.faction === faction);

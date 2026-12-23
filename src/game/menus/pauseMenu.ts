@@ -6,7 +6,7 @@ import { DIFFICULTIES, SPARES } from '../../data/balance';
 import { realmName } from '../../sim/core';
 import { gearName, wornStats } from '../../sim/gear';
 import { dropHand, dropSpare, handToSpare, spareToHand, sparesFull, type Hand } from '../../sim/sim';
-import { materialWords, packList, setBelt, setCheat, turnDial, wikiFresh } from '../../sim/sim';
+import { materialWords, packList, seasonWords, setBelt, setCheat, turnDial, wikiFresh } from '../../sim/sim';
 import { BELT, USES, useText } from '../../data/recipes';
 import { FORMS, bloodCount } from '../../data/blood';
 import { drunk, drunk2, formNow, formOf } from '../../sim/sim';
@@ -214,13 +214,15 @@ export function drawPause(m: MenuHost) {
     u.text(750, 90, `WHAT YOU WEAR   ·   armour ${Math.round(worn.armor)} (at most ${ARMOR_TUNING.cap}): every hit hurts ${Math.round(worn.armor)}% less`, 12, '#c8b8e0', 0, 0.5);
   }
   const d = DIFFICULTIES[w.run.difficulty];
-  u.text(640, 572, `${d.name}: ${d.blurb}   ·   ${realmName(p.level)}, level ${p.level} (+${Math.round(bodyGrowth(p) * SUMS.abilityFromBody * 100)}% weapon damage)   ·   Year ${w.run.year}   ·   ${w.run.kills} kills, ${w.run.deaths} deaths`, 13, '#ffffff', 0.5, 0.5);
+  u.text(640, 572, `${d.name}: ${d.blurb}   ·   ${realmName(p.level)}, level ${p.level} (+${Math.round(bodyGrowth(p) * SUMS.abilityFromBody * 100)}% weapon damage)   ·   ${seasonWords(w.overworld.day)}   ·   ${w.run.kills} kills, ${w.run.deaths} deaths`, 13, '#ffffff', 0.5, 0.5);
   // test switches: off again every time the game is loaded. (The world stands still while paused, so the rules are asked directly instead of through an action.)
   const ch = w.cheats;
   u.text(30, 562, 'TESTING', 11, '#c8b8e0');
-  if (u.button(30, 582, 210, 24, `[G] GOD MODE: ${ch.god ? 'ON' : 'off'}`, true, ch.god ? 0xff5ad8 : 0x6a5a8a)) setCheat(w, 'god', !ch.god);
-  if (u.button(30, 608, 210, 24, `[K] INSTAKILL: ${ch.kill ? 'ON' : 'off'}`, true, ch.kill ? 0xff5ad8 : 0x6a5a8a)) setCheat(w, 'kill', !ch.kill);
-  if (u.button(30, 634, 210, 24, `NO STRAIN: ${ch.calm ? 'ON' : 'off'}`, true, ch.calm ? 0xff5ad8 : 0x6a5a8a)) setCheat(w, 'calm', !ch.calm);
+  if (u.button(30, 582, 196, 24, `[G] GOD MODE: ${ch.god ? 'ON' : 'off'}`, true, ch.god ? 0xff5ad8 : 0x6a5a8a)) setCheat(w, 'god', !ch.god);
+  if (u.button(30, 608, 196, 24, `[K] INSTAKILL: ${ch.kill ? 'ON' : 'off'}`, true, ch.kill ? 0xff5ad8 : 0x6a5a8a)) setCheat(w, 'kill', !ch.kill);
+  if (u.button(30, 634, 196, 24, `NO STRAIN: ${ch.calm ? 'ON' : 'off'}`, true, ch.calm ? 0xff5ad8 : 0x6a5a8a)) setCheat(w, 'calm', !ch.calm);
+  // how fast the world's clock runs (owner, 2026-12-23, archive N104: "We can have a slider for testing"; N114: "I'll tune it with the speed slider")
+  if (u.button(30, 660, 196, 24, `CLOCK: x${ch.time}`, true, ch.time !== 1 ? 0xff5ad8 : 0x6a5a8a)) turnDial(w, 'time');
   // the test room: a list of set-up scenes to try one thing in (owner's brief, 2026-12-22)
   if (u.button(1060, 660, 196, 24, 'TEST ROOM  ►', true, 0xff5ad8)) m.testList = true;
   // the test rules (owner, 2026-12-18): what death costs, how tough enemies are, how good the loot is

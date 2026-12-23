@@ -428,8 +428,7 @@ export function climbLevel(w: World): number {
 }
 
 /** Q11 — re-roll what the overworld shop sells. Better stock each time a land is cleared. */
-export function restockShop(w: World): void {
-  const rng = rngOf(w);
+export function restockShop(w: World, rng: Rng = rngOf(w)): void {
   const tiers = TOWN.shopTiers;
   const tier = tiers[Math.min(tiers.length - 1, w.run.segmentsCleared)];
   const cap = rarityCap(climbLevel(w));

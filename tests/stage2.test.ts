@@ -505,14 +505,14 @@ describe('V3 stage 2: the way back down', () => {
     expect(fromSave(migrate(data)!, 1)!.run.reach).toEqual({ segment: 0, floor: 2 });
   });
 
-  it('a land that is finished forgets the climb: the next land starts at its first floor, and a year passes only then', () => {
+  it('a land that is finished forgets the climb: the next land starts at its first floor (and no year passes for it: owner, archive N114)', () => {
     const w = createWorld(3, 'normal');
     const year = w.run.year;
     clearSegment(w, 0);
     expect(w.loc.kind).toBe('town');
     expect(w.run.segmentsCleared).toBe(1);
     expect(w.run.reach).toBe(null);
-    expect(w.run.year).toBeGreaterThan(year);
+    expect(w.run.year).toBe(year);
     expect(gateFloor(w.run, 1)).toBe(0);
     open(w, 'towerGate');
     act(w, { type: 'enterTower' });

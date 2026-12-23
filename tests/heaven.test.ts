@@ -7,6 +7,7 @@ import { PLAYER, TILE } from '../src/data/balance';
 import { FURNITURE, HOUSE } from '../src/data/house';
 import { TRUE_FORM } from '../src/data/trueform';
 import { STRAIN } from '../src/data/skilltable';
+import { dateOf } from '../src/sim/clock';
 import { levelDamageMult, unarmedMult } from '../src/sim/core';
 import { tolerance } from '../src/sim/strain';
 import { makeArmor, makeGear } from '../src/sim/gear';
@@ -18,8 +19,10 @@ import { T_FLOOR, type RunRecord, type World } from '../src/sim/types';
 import { run, act, open, clearFloor, usePortal, clearSegment, die } from './helpers';
 
 describe('8. ascension and the Heavenly Realm', () => {
+  let firstYear = 0; // the year the life began in
   function toHeaven(d: balance.DifficultyId = 'normal') {
     const w = createWorld(4, d);
+    firstYear = w.run.year;
     for (let s = 0; s < w.run.order.length; s++) {
       if (s) expect(w.loc.kind).toBe('town');
       clearSegment(w, s);
@@ -33,7 +36,7 @@ describe('8. ascension and the Heavenly Realm', () => {
     expect(p.menu?.kind).toBe('ascend');
     act(w, { type: 'returnTown' });
     expect(w.loc.kind).toBe('town');
-    expect(w.run.year).toBe(6);
+    expect(w.run.year).toBe(firstYear); // (five rulers fell, and no year passed for them: the clock alone moves time)
     expect(interactTarget(w, Object.assign(p, { x: w.floor.props.find((q) => q.kind === 'towerGate')!.x, y: TILE * 1.5 }))!.label).toMatch(/ASCEND/);
     open(w, 'towerGate');
     expect(p.menu?.kind).toBe('ascend');
@@ -101,7 +104,8 @@ describe('8. ascension and the Heavenly Realm', () => {
     const p = w.players[0];
     expect(w.loc.kind).toBe('town');
     expect(w.run.seed).not.toBe(oldSeed);
-    expect(w.run).toMatchObject({ difficulty: 'hard', segmentsCleared: 0, year: 1, ascended: false, incarnation: 2 });
+    expect(w.run).toMatchObject({ difficulty: 'hard', segmentsCleared: 0, year: dateOf(w.overworld.day).year, ascended: false, incarnation: 2 });
+    expect(w.overworld.seed).toBe(w.run.seed); // (the new life's world is a world of its own, with its own history)
     expect([...w.run.order].sort()).toEqual([0, 1, 2, 3, 4]);
     expect(w.run.storage.length).toBe(0);
     expect(p.level).toBe(1);

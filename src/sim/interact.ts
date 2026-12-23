@@ -22,7 +22,7 @@ import { THINGS } from '../data/recipes';
 import { armorName, effectiveStats, equip, gearName, giveGear, isArmor, levelLuck, rarityCap, refreshMaxHp, rollItem, wear } from './gear';
 import { center, portalOf, tileAt, tileAtWorld, tileHeight } from './map';
 import { T_FLOOR, T_SOLID, type Action, type Gear, type Item, type Pickup, type Player, type Prop, type World } from './types';
-import { allSegmentsCleared, ascend, canGoDown, cleanLook, gateFloor, goDown, enterHouse, enterTower, enterTown, imprint, landDone, leaveHouse, leaveTower, rebirth, revisit, segmentAt, toHeaven } from './world';
+import { allSegmentsCleared, ascend, canGoDown, cleanLook, gateFloor, goDown, enterHouse, enterTower, homeFromLand, imprint, leaveHouse, leaveTower, rebirth, revisit, segmentAt, toHeaven } from './world';
 import { canSpin, ensureParts, feedMaterial, feedSpare, offerFor, rollSpin, settleSpin, spinCost, takeSpin } from './machine';
 import { addSpare, sparesFull } from './spares';
 import { extractPart, fitPart, floorPurity, forgePart, scrapPart, visitSmith } from './smithing';
@@ -161,7 +161,7 @@ export function interact(w: World, p: Player): void {
       if (w.loc.kind !== 'tower') break;
       if (!w.floor.def.final) enterTower(w, w.loc.segment, w.loc.floor + 1);
       else if (allSegmentsCleared(w) && !w.run.ascended) openMenu(w, p, 'ascend', prop); // the last ruler has fallen: ascend now, or go home first
-      else { landDone(w); enterTown(w); } // (a land's ruler has fallen: the next climb of any land starts at its first floor)
+      else homeFromLand(w); // (a land's ruler has fallen: the next climb of any land starts at its first floor)
       break;
   }
 }
@@ -437,8 +437,7 @@ export function doAction(w: World, p: Player, a: Action): void {
     case 'returnTown':
       if (menu !== 'ascend' || w.loc.kind !== 'tower') return;
       p.menu = null;
-      landDone(w);
-      enterTown(w);
+      homeFromLand(w);
       return;
     case 'toHeaven':
       if (menu !== 'tower' || !run.ascended) return;

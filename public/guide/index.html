@@ -343,6 +343,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <h2 class="t"><span class="n">02</span>New on the beta</h2>
 <p>The main game is version 2.5. The beta has everything below on top of it, newest first. The first seven are what most needs playing.</p>
 <ul>
+  <li><strong>The world's clock (on the alpha only).</strong> The world now keeps a date: days, four seasons, years. It is at the top right of the screen. A day lasts about a minute and a half in the town and twice that in the tower, and the clock stands still while any menu is open. A fallen ruler no longer moves the year. See <a href="#clock">The world's clock</a>.</li>
   <li><strong>The wiki.</strong> The pause screen has a sixth tab, <span class="ui">WIKI</span>. It starts empty and fills in as you fight, go places and find things: an enemy is listed from your first hit, and tells how it fights, then its numbers, then its weaknesses as you kill more of its kind. What it knows is kept when you die and in your next life. See <a href="#wiki">The wiki</a>.</li>
   <li><strong>Out of the tower part way, harder first floors, a second charge.</strong> The pad you arrive on now leads down a floor <em>or out to the overworld</em>, from any floor, and the tower gate brings you back to the floor you reached. The first floors of a journey are harder. The slot machine's True Fire comes sooner. A skill you have twice over has a second charge. See <a href="#way-back">The way back</a>, <a href="#charges">A second charge</a> and <a href="#machine">The slot machine</a>.</li>
   <li><strong>The forge.</strong> The blacksmith teaches you <strong>Blacksmithing</strong> the first time you talk to him, and a free level for every floor you clear. With it you forge weapon parts from the materials you gather, fit them onto your weapons, and take a part off a weapon you do not want, at a risk. A floor's material can now be forged as good as the best thing that floor drops. See <a href="#town">The town</a>.</li>
@@ -847,11 +848,11 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <!-- ================================================================ -->
 <section id="town">
 <h2 class="t"><span class="n">10</span>The town</h2>
-<p>The town is safe. You come back to it after each ruler, one year later each time.</p>
+<p>The town is safe. You come back to it after each ruler.</p>
 <div class="wrap"><table>
   <tr><th>Place</th><th>What it does</th></tr>
   <tr><td>Healer</td><td class="w">Fills your health, for gems</td></tr>
-  <tr><td>Shop</td><td class="w">Sells weapons, robes, boots and spare qi. Its stock gets better after every land you clear.</td></tr>
+  <tr><td>Shop</td><td class="w">Sells weapons, robes, boots and spare qi. Its stock gets better after every land you clear, and changes with every season.</td></tr>
   <tr><td>Blacksmith</td><td class="w">Repairs your weapons and what you wear. He teaches Blacksmithing and runs the forge, below.</td></tr>
   <tr><td>Storage</td><td class="w">Keeps up to 12 weapons, robes or boots safe, free</td></tr>
   <tr><td>Workbench</td><td class="w">Makes food and qi fruits from what you gathered</td></tr>
@@ -859,6 +860,19 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <tr><td>Your house</td><td class="w">One room to furnish. The bed heals for free. The mirror changes how you look.</td></tr>
   <tr><td>Tower gate</td><td class="w">Enters the next land</td></tr>
 </table></div>
+
+<h3 id="clock">The world's clock <span class="tag">NEW</span></h3>
+<p>On the alpha only for now. The first piece of the overworld that is being built: the world keeps time by itself.</p>
+<ul>
+  <li><strong>The date</strong> is at the top right of the screen: "Day 4 of Spring, Year 151". A season is 15 days and a year is four seasons.</li>
+  <li><strong>A world has a history now.</strong> Your first life no longer begins in year 1 but around year 150 to 180: the game has run two kingdoms through that many years before you arrive. Nothing of it is on screen yet (the town is the same small town); the world map and the places to walk to come next.</li>
+  <li><strong>A day lasts 90 seconds in the town and 3 minutes in the tower</strong> (time runs at half speed in there).</li>
+  <li><strong>It stands still</strong> while any menu is open (a shop, storage, the furnace), while the game is paused, in the test room and in the Heavenly Realm.</li>
+  <li><strong>A fallen ruler no longer moves the year.</strong> Only the clock does. The shop still gets better stock when you come home from a land, and it also changes its stock each new season. A few words over your head say when a season turns.</li>
+  <li><strong>A world remembers its date.</strong> If you start a new life in the same world (the same seed), it is as late there as when you left it.</li>
+  <li><strong>To make it run faster:</strong> the <span class="ui">CLOCK</span> switch on the pause screen, bottom left. See <a href="#tools">Tester's tools</a>.</li>
+</ul>
+<p>Nothing else follows the clock yet. Towns that grow and fall with the seasons come next.</p>
 
 <h3>The blacksmith's forge <span class="tag">NEW</span></h3>
 <p>The blacksmith's screen has four tabs. <strong>MEND</strong> is the repair it always was (<kbd>1</kbd>). The other three are new, and use the mouse.</p>
@@ -918,7 +932,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <p>The pad you arrive on is also the way back. Walk a few steps away, come back, and press <kbd>E</kbd>. It opens a small screen with two ways:</p>
 <ul>
   <li><kbd>1</kbd> <strong>Down a floor.</strong> The floor below has its enemies, guardian and gathering spots back, and all of them are much stronger. Its chests stay empty. Not on a land's first floor.</li>
-  <li><kbd>2</kbd> <strong>Out to the overworld</strong>, from any floor. No time passes: the year moves only when a land's ruler falls. Heal, repair, shop, use your house.</li>
+  <li><kbd>2</kbd> <strong>Out to the overworld</strong>, from any floor. Going out costs no time (the world has a clock of its own now: see "The world's clock"). Heal, repair, shop, use your house.</li>
   <li><strong>Coming back.</strong> The tower gate says <span class="ui">RETURN TO FLOOR 3</span> and takes you to the highest floor you reached, at its start. Its enemies and guardian are back at their usual strength. The chests you opened there are still empty.</li>
 </ul>
 </section>
@@ -980,6 +994,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <tr><td>GOD MODE</td><td>Bottom left, or <kbd>G</kbd></td><td class="w">Nothing can hurt you</td></tr>
   <tr><td>INSTAKILL</td><td>Bottom left, or <kbd>K</kbd></td><td class="w">Everything you hit dies at once</td></tr>
   <tr><td>NO STRAIN</td><td>Bottom left</td><td class="w">Nothing you do costs strain</td></tr>
+  <tr><td>CLOCK</td><td>Bottom left</td><td class="w">How fast the world's clock runs. Each click: x3, x10, x30, x120, x0.5, then back to x1. At x120 a day is under a second.</td></tr>
   <tr><td>KNOW ALL</td><td>On the WIKI tab, bottom left</td><td class="w">Every page of the wiki reads as filled in. Nothing is written into what you really know.</td></tr>
   <tr><td>TEST ROOM</td><td>Bottom right</td><td class="w">Opens a list of set-up scenes. See below.</td></tr>
   <tr><td>NO DEATH COST</td><td>Bottom right</td><td class="w">A death costs nothing and does not end a Hardcore life</td></tr>

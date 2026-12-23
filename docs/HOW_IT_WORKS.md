@@ -6,7 +6,7 @@ Every number below lives in `src/data/` and can be changed without touching the 
 ## The shape of a journey
 
 1. **Title screen.** NEW GAME opens the difficulty box (Normal, Hard, Hardcore), then a screen to choose how you look. CONTINUE appears when a journey is saved.
-2. **The Overworld**, year 1. Safe. Heal, shop, repair, store, refine, visit your house, then walk into the tower gate.
+2. **The Overworld**. Safe. Heal, shop, repair, store, refine, visit your house, then walk into the tower gate.
 3. **The tower: five lands**, in an order that is different in every world. You cannot go home from a land until its ruler is dead.
 4. **The Overworld** again after each ruler, one year later each time, with better stock in the shop.
 5. Killing the fifth ruler opens ascension.
@@ -428,7 +428,78 @@ Hair style (5), hair colour (8), headband colour (7, or none), skin (6) and clot
 | Refining Furnace | see above | |
 | Tower gate | enters the next land. After you have ascended from this world: any land you like, or back up to the Heavenly Realm | |
 
-Time: year 1 at the start. Each cleared land makes it one year later and restocks the shop.
+### Time: the world's clock (Phase 1 of the overworld, piece 1; on the alpha, 2026-12-23)
+
+The world keeps a date by itself (`src/sim/clock.ts`; the numbers are `CLOCK` in `src/data/overworld.ts`).
+
+| What | Number | Whose |
+|---|---|---|
+| A day in the overworld | 90 real seconds | the owner: "1–2 minutes per day" (N114); 90 is Fable's first number inside that |
+| A day in the tower | 180 real seconds | the owner: "half speed in the tower" |
+| A season | 15 days (22.5 minutes of walking the town, 45 of climbing) | Fable |
+| A year | 4 seasons, 60 days (1.5 hours in the town, 3 in the tower) | Fable |
+
+- **The clock stands still** while any menu is open (with more than one player: while every one of them has a menu open), while the game is paused, in the test room, in the Heavenly Realm, and once a journey is lost.
+- **Felling a land's ruler moves no year** (the owner, N114: "let the clock alone move time"). It used to: one year a land.
+- **What a season brings** (`src/sim/calendar.ts`): the shop has new stock (rolled with dice of the season's own, so a season that turns in the middle of a fight changes nothing in the fight), and a few words float over your head ("Summer has come.", "Year 2 begins."). The shop also still gets its better stock when you come home from a land. The rules of settlements run here too, every season and not once a year (the next section).
+- **The date** ("Day 4 of Spring, Year 151") is at the top right of the screen and on the pause screen.
+- **A world remembers its date.** The lasting state of a world is `World.overworld`, kept by the world's seed and apart from the life lived in it. A new life in the same world (the same seed) finds it as late as the last life left it; a world nobody has lived in starts on the first day of the year its history ends in, between about year 151 and 181 (the next section). The worlds a save has known that you are not in wait on a shelf (`World.shelf`).
+- **To test:** the CLOCK switch on the pause screen makes the clock run x3, x10, x30, x120 or x0.5.
+
+### The world: places, settlements and a history (Phase 1 of the overworld, piece 2; on the alpha, 2026-12-23)
+
+**Nothing of this is on screen yet.** The town you walk in is still the one small screen. What is built is the world behind it: a map of places, the settlements on them, the rules they live by, and the 150 to 180 years of history the game runs by those rules before your first life. **To read a world: `npm run world:report`** (three sample worlds, each a page and a drawn map, are in `docs/worlds/`; `npm run world:report -- 12345` prints the world of any seed). Every number below is in `src/data/overworld.ts` and is Fable's first guess.
+
+**The map** (`makeGraph` in `src/sim/worldgen.ts`; `GRAPH`, `GROUNDS`). 30 places in 6 columns and 5 rows, each a little off its spot, joined by roads so that every place can be reached. A road's length is in days on foot, about 1.5 to 4. The first capital stands in the first column and the second in the last. In each row one place of the two middle columns is in **the belt**: every good is 1.6 times as rich there. Each place is one of seven kinds of ground:
+
+| Ground | Food | Ore | Wood | Luxuries | Its roads |
+|---|---|---|---|---|---|
+| plain | 1.0 | 0.1 | 0.3 | 0.2 | easy |
+| valley | 0.9 | 0.3 | 0.6 | 0.4 | easy |
+| river crossing | 0.8 | 0.1 | 0.3 | 0.7 | a little slow |
+| forest | 0.5 | 0.1 | 1.0 | 0.3 | slow |
+| ridge | 0.35 | 1.0 | 0.3 | 0.3 | slow |
+| pass | 0.25 | 0.7 | 0.15 | 0.3 | slowest |
+| marsh | 0.5 | 0.2 | 0.4 | 0.6 | slow |
+
+(Each place is 0.7 to 1.3 times its kind.)
+
+**A settlement** (`Settlement` in `src/sim/overworld.ts`) has a name, a tier, a faction, a liege it answers to, people, stores of the four goods (Food, Ore, Wood, Luxuries), a Town Hall that stands or is broken, buildings in its slots, and its loyalty to its liege.
+
+| Tier | Building slots | People at most (on average ground) | To raise the Town Hall to it |
+|---|---|---|---|
+| settlement | 3 | 120 | |
+| village | 5 | 350 | 100 people, 40 wood, 10 ore |
+| town | 9 | 1,000 | 300 people, 120 wood, 60 ore, 15 luxuries |
+| city | 14 | 3,000 | 850 people, 300 wood, 200 ore, 80 luxuries |
+
+**A kingdom is a city over towns over villages** (`tierCeiling`): only a capital becomes a city; a place stays a tier below the one it answers to; of the places under one liege, three at most stand just below it; a free settlement becomes a town at most. Buildings: farm, mine, sawmill, workshop (each adds a quarter to what is made of its good), granary (more food kept), wall and barracks (defence and attack), market (loyalty).
+
+**The rules of a season** (`tickSeason` in `src/sim/settlements.ts`), the same before you arrive and while you play, in this order:
+
+1. **Make.** Each head makes 1.5 food, 0.3 ore, 0.4 wood, 0.2 luxuries a season on ground of richness 1. Food follows the seasons (spring 0.8, summer 1.1, autumn 1.5, winter 0.6) and luck (0.75 to 1.25). About one year in eight is a drought: every harvest is 35% of itself. A broken Town Hall: 70% of everything.
+2. **Feed.** A settlement short of food buys it from neighbours by road (3 food for 1 of ore, wood or luxuries; from its own kin for nothing), and a liege gives half of what it can spare to its vassals.
+3. **Eat.** 1 food a head. A place with none loses a tenth of its people a season; three hungry seasons in a row is a famine. A little ore, wood and luxuries is used up too.
+4. **Tribute.** A vassal sends a tenth of what it can spare to its liege.
+5. **Build**, when there is a free slot and the wood and ore for it; and mend a broken Town Hall (60 wood and 20 ore a tier).
+6. **Grow** by 3% a season when fed and with two seasons of food in store, up to its cap; raise the Town Hall when the people and goods are there.
+7. **Decline.** Below 60% of the people its tier needed it drops a tier; below 25 people it is abandoned and leaves ruins. **Never the home village; never a capital before your first life.**
+8. **Loyalty** drifts toward 75%, less for each road past the first to the capital, less in a war, hungry, or with a broken Town Hall; more when the liege fed it, and for a market. Below 30% a vassal may break away and stand free. A free place beside a far bigger town may swear itself to it.
+9. **Found.** A village or bigger of a kingdom, well fed, sends 50 settlers to the best free place beside it. A kingdom founds two places for each tier of its capital at most.
+10. **Feud.** Tension between the two kingdoms rises each season: with every road that joins them, every pair of their places two roads apart, every belt place both can reach, and a little by itself. At 100% it is war. A war three years old ends in a truce, by chance each season.
+11. **Raids, in summer.** A kingdom tries one raid, and one more for every four places it holds, on enemy places within three roads. The attack (people, barracks, luck) against the defence (people, walls, home ground): **raided** (stores carried off), **sacked** at 1.6 times (the Town Hall broken, a tier lost, a burnt quarter left), or **taken** at 2.2 times (a settlement or a village only). A place sacked or taken is left alone for four years.
+12. **Bandit camps** come to wild places beside settled ones, more in hunger and in war; they grow to 80, rob the place beside them each autumn, are cleared by the strongest place within three roads, and a big one may overrun a small settlement (never the home village).
+13. **The chronicle** keeps what happened as facts (who did what to whom, where, when: `Fact`), the newest 140 big ones and 40 small ones; how a place that still stands was founded is never dropped.
+
+Every season's dice come from the world's seed and the number of the season, so **a world nobody has acted in is its seed and its date**: the game can make it again exactly (`worldAt`).
+
+**A world's history** (`build` in `src/sim/worldgen.ts`; `WORLDGEN`). Two villages are placed, one at each end of the map, and the rules above run for at least 150 years. The world is handed over on the first day of a year, once the two kingdoms have been at war for a year; if they are still at peace in year 180 a war is sparked, and it never runs past 250 years. Making a world takes about 50 ms.
+
+**Your home** (`chooseHome`; the owner, N114). The settlement on a belt place that lies most evenly between the two capitals: a village if there is one, else a settlement, else a town; if the wars have left none in the belt, a free village is founded on the best belt ground. It lives by the same rules as any other place (it can be raided, sacked and taken), but **the Tower Gate, your House and Storage are protected** (`PROTECTED`), it is never abandoned, and bandits never camp on it or overrun it.
+
+**The inspector's words** (`src/sim/inspect.ts`): a sentence for every fact, a ticker, a card for any settlement, the state of the world in a few lines, the whole printed report and the drawn map. It reads every layer and writes to none. Its screen in the game is piece 3.
+
+**The health tests** (`tests/worldgen.test.ts`; `HEALTH`): twenty worlds, each run a hundred years on with nobody acting in it, fail on a world that is dead, collapsed, soft-locked, boring, too deadly, too slow to make, or over 500 KB saved.
 
 ### Your house
 
@@ -680,6 +751,8 @@ Built 2026-12-23 on the alpha (owner, archive N84: "It fills out as you find thi
 - Each copy of the game (beta, main, each old version) has its own save.
 - The save has a version number so updates can upgrade old saves, one step per version: V1 saves gain the three new lands, V2 saves gain the count of areas cleared, V3 stage 1 saves gain an empty pack. Nothing is lost. A weapon in a save that carries a trait this version of the game does not know (renamed or removed by an update) is kept, with that one slot empty (2026-12-21). A weapon saved before traits had tiers keeps its traits: they move onto its parts in order, each at its part's tier, and one that finds no free slot is lost.
 - Your true form (the record of lives, and the altar) is kept apart from the journey, so a Hardcore death or a new game does not erase it. So are your Blacksmithing level and what your wiki knows.
+- **Save version 13 (the world's clock):** a save also holds the lasting state of every world it has known, the one you are in first, whether or not a journey is in progress: 6 worlds whole and 40 more by their seed and date alone (`WORLDS` in `src/data/overworld.ts`).
+- **Save version 14 (a world with a history):** a saved world holds its places, settlements, factions and chronicle (20 to 30 KB each). A save from before has its world made from its seed, with its history, the first time it loads; so is any saved world that is not whole and sound (`cleanWorlds` in `src/sim/worlds.ts`): a save is never refused for it.
 - Clearing the browser's site data deletes the save.
 
 ## How the code is organized

@@ -469,6 +469,10 @@ export interface Run {
   kills: number; deaths: number; seconds: number; refines: number; breakthroughs: number; parries: number; gemsEarned: number;
 }
 
+// A world's lasting state (the overworld: its clock, places, settlements, factions and chronicle) is src/sim/overworld.ts.
+export type { Overworld, ShelvedWorld } from './overworld';
+import type { Overworld, ShelvedWorld } from './overworld';
+
 // Things that happened this step, for the screen and speakers to react to.
 export type SimEvent =
   | { type: 'shot'; x: number; y: number; weapon: string }
@@ -521,6 +525,7 @@ export type SimEvent =
   | { type: 'shake'; x: number; y: number } // a kick shook a piece of scenery
   | { type: 'props' } // the furniture changed: redraw it
   | { type: 'imprint'; name: string }
+  | { type: 'calendar'; year: number; season: number; newYear: boolean } // the clock passed into a new season (src/sim/calendar.ts)
   | { type: 'save' }; // a good moment to write the save
 
 export type Action =
@@ -590,11 +595,13 @@ export interface World {
   records: RunRecord[]; // every finished journey on this save, oldest first
   vault: Item[]; // D51: what your true form holds, one thing copied from each life that ascended
   kept: Kept; // what is kept across lives besides the true form: the Blacksmithing level
+  overworld: Overworld; // the lasting state of the world this life is lived in: it outlives the life (src/sim/clock.ts)
+  shelf: ShelvedWorld[]; // the other worlds this save has known, the last lived in first: each waits for a life to come back to it (src/sim/worlds.ts)
   players: Player[]; // never assume there is exactly one
   enemies: Enemy[];
   allies: Ally[];
   /** Test switches (owner, 2026-12-18). Never saved: they are off again whenever the game is loaded. */
-  cheats: { god: boolean; kill: boolean; keep: boolean; calm: boolean; lore?: boolean; enemyHp: number; loot: number }; // test rules: never saved (src/sim/testrules.ts)
+  cheats: { god: boolean; kill: boolean; keep: boolean; calm: boolean; lore?: boolean; enemyHp: number; loot: number; time: number }; // test rules: never saved (src/sim/testrules.ts)
   projectiles: Projectile[];
   pickups: Pickup[];
   shockwaves: Shockwave[];

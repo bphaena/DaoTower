@@ -29,6 +29,7 @@ import { tileAtWorld, tileHeight } from './map';
 import { stepPlayer } from './player';
 import { restartTestRoom, stepTestRoom } from './testroom';
 import { stepWiki } from './wiki';
+import { stepClock } from './calendar';
 import { T_BOSS, type Armor, type Gear, type InputCmd, type World } from './types';
 import { STEP, clearMoment, makeRecord } from './world';
 export { loreOf, sectionOf, wikiCount, wikiEntries, wikiFresh, wikiRead, type Lore, type WikiEntry, type WikiLine } from './wiki';
@@ -40,6 +41,7 @@ export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): voi
   if (w.status !== 'playing') { w.endT -= dt; return; }
   w.floor.time += dt;
   w.run.seconds += dt;
+  stepClock(w, dt); // the world's clock (it stands still while a menu is open: src/sim/clock.ts)
   for (const p of w.players) {
     const cmd = inputs[p.id];
     if (cmd) stepPlayer(w, p, cmd, dt);
@@ -174,3 +176,6 @@ export { healCost, inFurnace, interactTarget, repairCost, repairCostOf, repairPr
 export { cheatsOn, setCheat, turnDial } from './testrules';
 export { createTestWorld, scenarioOf } from './testroom';
 export { spendPresses } from './input';
+export { clockRuns, dateOf, dateWords, dayOfYear, daySeconds, seasonWords, today, type WorldDate } from './clock';
+export { openOverworld } from './worlds';
+export { passTime } from './calendar';

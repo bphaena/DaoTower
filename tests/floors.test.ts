@@ -106,7 +106,7 @@ describe('5–7. the tower', () => {
     usePortal(w);
     expect(w.loc).toEqual({ kind: 'tower', segment: 0, floor: 1 });
   });
-  it('there is no way back to the overworld until the ruler of the land is beaten; then you go home and a year has passed', () => {
+  it('there is no way back to the overworld until the ruler of the land is beaten; then you go home, and no year passes for it (the clock alone moves time: owner, archive N114)', () => {
     const w = createWorld(2, 'normal');
     enterTower(w, 0, 0);
     const floors = segmentAt(w.run, 0).floors.length;
@@ -117,12 +117,12 @@ describe('5–7. the tower', () => {
     }
     expect(w.floor.def.final).toBe(true);
     expect(w.run.segmentsCleared).toBe(0);
-    const shopBefore = w.run.shop.map((s) => s.item.id);
+    const shopBefore = w.run.shop.map((s) => s.item.id), yearBefore = w.run.year;
     clearFloor(w);
     expect(w.run.segmentsCleared).toBe(1);
     usePortal(w);
     expect(w.loc.kind).toBe('town');
-    expect(w.run.year).toBe(2);
+    expect(w.run.year).toBe(yearBefore);
     // Q11: the shop has new, better stock
     expect(w.run.shop.map((s) => s.item.id)).not.toEqual(shopBefore);
     expect(w.run.shop.length).toBe(TOWN.shopTiers[1].count + TOWN.shopArmor);
