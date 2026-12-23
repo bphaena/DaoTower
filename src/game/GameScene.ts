@@ -404,7 +404,7 @@ export class GameScene extends Phaser.Scene {
       case 'practice': { const row = SKILL_TABLE[ev.row]; if (ev.playerId !== this.me.id || !row) break; playSound(this, 'levelUp');
         const rest = restOf(this.me, ev.row), top = ev.level >= PRACTICE.levels.length;
         this.say(`${row.name.toUpperCase()}: PRACTICE ${ev.level}`, top ? 'It needs no rest now: only your strain holds it back' : `It rests ${rest.toFixed(1)} s now, down from ${row.rest.toFixed(1)}`, '#7fe0a0', 3); break; }
-      case 'skill': { const s = SKILLS[ev.skill]; playSound(this, 'shockwave'); this.skillTags[ev.playerId] = { text: ev.weak ? `${s.name} (weaker)` : s.name, at: this.game.loop.time }; /* drawn by the player each frame, so it follows a lunge */ this.burst(ev.x, ev.y - 20, 0xffd23e, 14, 260); break; }
+      case 'skill': { const s = SKILLS[ev.skill]; playSound(this, 'shockwave'); this.skillTags[ev.playerId] = { text: s.name, at: this.game.loop.time }; /* drawn by the player each frame, so it follows a lunge */ this.burst(ev.x, ev.y - 20, 0xffd23e, 14, 260); break; }
       case 'eat': { const d = THINGS[ev.id], use = USES[ev.id]; playSound(this, 'heal'); if (d) this.float(ev.x, ev.y - 50, use?.buff ? `${d.name}: ${BUFFS[use.buff].name}` : d.name, css(d.color), 18, 1300); this.burst(ev.x, ev.y - 20, d?.color ?? 0x7fe0a0, 8, 160); break; }
       case 'gather': { const d = THINGS[ev.id]; playSound(this, 'pickup'); if (d) this.float(ev.x, ev.y - 40, `+${ev.n} ${d.name}`, css(d.color), 18, 1300); break; }
       case 'shake': this.burst(ev.x, ev.y - 50, 0x8ad86a, 6, 140); break;

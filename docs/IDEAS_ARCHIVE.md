@@ -1156,3 +1156,76 @@ Told what was fixed on the alpha (the reels, the overlapping text, the new check
 > A is good
 
 - (Fable's note. DECIDED: **A.** A robe is made of three parts, Cloth, Lining and Sash; boots of three, Sole, Upper and Binding; a robe's art sits on one part as a weapon's ability does, and the robe's extra stat or the boots' speed on another; each part is a reel at the slot machine (N89: "I want robes and boots to spin the same as weapons"). Not said: which part holds the art and which the stat, what the third part holds, and whether the old furnace screen for robes and boots goes at once. Not built.)
+
+## N92. A brief on step 2's refinements, and "I like A as an idea" for a forged part's tier (2026-12-22)
+
+Told that materials you gather were on the alpha, and asked "What should set the tier of a forged part?" (A: the floor the material came from sets the base, a find from a land's first floor forging around Grey to Blue and one from its last floor around Red to Gold, the spin rolling near that base, add-ins and craft skill pushing it up; B: every material is equal and the tier comes only from the spin, the add-ins and craft skill). The owner, whole:
+
+> I like A as an idea, but after brainstorming with another agent we have some ideas, see attached.
+
+The attached brief, whole:
+
+> # Brief for Claude — Step 2 Refinements (Synced to `alpha` @ `5fb27b2`)
+>
+> This updates Step 2 on `alpha` after reviewing the latest build (`5fb27b2`) with the outside reviewer (AGY). Keep everything already built on `alpha` (whole framed part cards on 3 big reels, material forms, feeding materials/spares, `abilities.ts`, dual-strain + heft). Apply the changes and logged notes below, asking **one question at a time** wherever numbers or UX choices aren't specified.
+>
+> ---
+>
+> ## 1. Slot Machine — Add "Keep Old vs. Take New" (Never Brick a Build)
+>
+> - **Problem:** Right now a pull immediately overwrites unlocked parts (`applySpin`). If a player has built a tailored Fire sword or rolled great stats and spins to build Heat / chase True Fire (or test their luck), a spin can wreck their build or overwrite a Fire part with an off-element part.
+> - **Change (`src/sim/machine.ts`, `src/game/menus/machineMenu.ts`):**
+>   - After the reels stop on a pull, show the result clearly against what the weapon currently has and let the player choose **KEEP OLD** or **TAKE NEW** (or keep/take per unlocked reel—ask the owner if whole-pull vs. per-reel feels better before coding).
+>   - Gems, durability wear, and Heat are still spent/gained either way—you simply can't accidentally ruin a good weapon.
+>   - This also lets a player with great stats keep chasing **Heat → True Fire** (and the 1-in-100 tier jump) without throwing away stats they want to keep, while still preserving the high-hype "rolling slots til I hit Dark Matter" excitement.
+>   - Note on `machineMenu.ts`: keep the 3 big part-card reels clean and readable (never go back to cramming tiny trait/skill mini-reels onto the same screen). If rolling/awakening Gear Abilities gets its own spin later, it should live on its **own tab or feature screen**, never squeezed beside the part reels.
+>
+> ---
+>
+> ## 2. Skills vs. Abilities — Drop `1/3` Partial Skill Pieces on Weapons
+>
+> - **Owner decision:** Partial `1/3` skill pieces on a weapon (`"Lunging Slash piece"`, assembling 3 thirds) feel weird and random on weapons.
+> - **Change (`src/sim/partskills.ts`, `src/sim/partnames.ts`, `src/sim/abilities.ts`, `src/sim/machine.ts`):**
+>   - **Remove partial (`1/3` / `2/3` weak) skill fragments from weapons/parts.** A part's ability slot holds either a **whole Gear Ability** or **nothing**.
+>   - Keep `abilities.ts`'s split intact:
+>     - **Gear Abilities** live on the weapon/part, scale mainly from the item (The Two Sums), and require bond + proficiency by grade.
+>     - **Body Skills** belong to the character (skill trees / future dojo teachers & manuals). They are usable bare-handed *unless* that specific skill has an equipment requirement (e.g., a sword technique requires a sword; a future Spiked Boot Master's technique requires wearing spiked boots—which also unlocks a smithing recipe for spiked boots).
+>
+> ---
+>
+> ## 3. Step 2, Piece 4 — Blacksmith Forge & Risky Part Extraction (Old Tinker's Construct Style)
+>
+> As you build the forging/assembly screen next on `alpha`, follow these rules:
+>
+> - **Design goal (Luck vs. Intent):** Endgame gear should feel **~30–50% luck and 50–70% intentional build pathing** for experienced players, while a brand-new player can still get strong on nearly 100% luck (drops + slot machine).
+> - **Clear job for Material vs. Rarity:**
+>   - **Material** (from floor material forms: `ingot`, `logs`, `clump`, `sheet`, `bucket`) defines **identity**: element, visual frame, and stat/craft identity.
+>   - **Rarity (Grey → Dark Matter) + Stats + Traits** drive **power ceiling, slot count, and Heft** (keep `src/sim/heft.ts` driven by rarity/stats/traits—do not override heft with arbitrary material weights).
+> - **Part Forging & Assembly:** Let the player forge parts from gathered material forms and assemble/swap parts onto weapons at the blacksmith.
+> - **Risky Part Extraction (Salvaging Drops):**
+>   - Players can strip a specific part off a dropped weapon (e.g., pulling a Gold Demon Blade off a junk Grey sword) to put onto another weapon—**with risk**:
+>   - Low Blacksmithing skill / DIY extraction has a **high chance to shatter/break the part** (risk scales up with part rarity).
+>   - Paying a **specialist Blacksmith NPC** (or raising Blacksmithing skill / finding master smiths later in the Overworld) sharply raises extraction success odds for a fee.
+>   - *(Ask the owner one question before coding the exact numbers/UI for forging vs. extraction.)*
+>
+> ---
+>
+> ## 4. Confirmed Strain Decisions (No Code Changes Needed Right Now)
+>
+> - **Push Beyond QTE on Heavy Weapons:** Leaving strain at 50% after a passed QTE is **approved as-is** (capped by 2 pushes).
+> - **`spike()` not resetting `p.quiet`:** **Approved as-is**—do not change.
+>
+> ---
+>
+> ## 5. Log to `docs/IDEAS_ARCHIVE.md` and `IDEAS_6.md` ONLY (Do NOT Build in Step 2)
+>
+> Record these in the owner's words, then stay strictly on Steps 2 & 3 so we hit the Overworld on schedule:
+>
+> 1. **Strain stun disables passives:** Getting stunned by strain turns off passives for **6 seconds total** (2s stun + 4s after stun with no passives).
+> 2. **Overworld Dojos & Mechanics Teachers:** Dojos/masters in the Overworld teach both **Body Skills** (including skills that require specific crafted gear like **Spiked Boots**, unlocking that smithing recipe too) AND **core mechanics** (practicing Parry and the Push Beyond QTE).
+> 3. **Separate Skill/Ability Awaken Spin or Feature & Optional Ability Etching:** Possibly a separate furnace tab/feature to gamble for whole/mutated weapon abilities (with Keep Old vs. Take New), and/or later Overworld Inscription Scrolls / Ability Cores to intentionally etch a Gear Ability onto a weapon—balanced to keep gear ~30–50% luck and 50–70% intentional build pathing.
+> 4. **Hard Scope Line:** Finish Step 2 (Keep Old/Take New, remove `1/3` skill fragments, Blacksmith forging + risky part extraction) and Step 3 (bloods + checks), then **start the Overworld**—keep all parked items parked.
+
+- (Fable's note. The brief's claims were checked against the code at `5fb27b2` and hold: a pull does overwrite the spinning parts at once (`applySpin`, called straight after `rollSpin` in `src/sim/interact.ts`); `spike` does not touch `p.quiet`; a passed push leaves strain at half, two pushes at most; heft follows the tiers of a weapon's parts, and so its stats and traits, never its material.)
+- (Fable's note. DECIDED by the brief: **(1) keep old or take new after a pull**, with gems, wear and heat spent either way; whole pull or reel by reel is to be asked before coding. **(2) No pieces of skills on weapons: a part holds a whole Gear Ability or nothing.** This replaces what was liked on 2026-12-22 in N84 ("a partial skill giving a partial effect") for weapons. **(3) The forge's rules:** material is identity (element, frame, stat and craft identity), rarity with stats and traits is power, slot count and heft; parts are forged from forms and swapped onto weapons at the blacksmith; a part can be pulled off a dropped weapon at a risk that grows with its rarity, less with a paid specialist or a higher Blacksmithing skill; one question before the numbers and the screen. **(4) Strain: the half after a passed push, and `spike` leaving `p.quiet` alone, are approved as they are.** **(5) Written down only, not to build in step 2:** a strain stun turns passives off for 6 seconds; overworld dojos and teachers of body skills and of the core mechanics; a separate spin or feature that awakens abilities, and etching one on purpose; the hard scope line.)
+- (Fable's note. On the tier of a forged part, "I like A as an idea" is NOT yet a decision: the brief, written after it, gives the material identity and gives rarity the power, which leans the other way. To ask when the forge is drawn. The words "Gear Ability" and "Body Skill" are the brief's names for what N84 called an ability and a skill.)

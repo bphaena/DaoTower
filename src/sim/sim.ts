@@ -145,7 +145,7 @@ export { canGoDown, goDown } from './world';
 export { setBelt, useBelt, worthEating } from './belt';
 export { bloodDamage, drunk, drunk2, tier2, formCooldownOf, formTimeOf, formOf, formNow, hasAllBlood, inForm } from './blood';
 export { affAlong, affinityLevel, masteryDamage, ownAffinity, practise, profAlong, profLevel, skillMight } from './mastery';
-export { cleanPartSkill, ownSkill, rollFoundSkills, rollReelSkill, skillFits, skillPieces, skillPool, skillsHeld, volleyCount, weaponSkills, type WeaponSkill } from './partskills';
+export { cleanPartSkill, ownSkill, rollFoundSkills, rollReelSkill, settlePieces, skillFits, skillPool, volleyCount, weaponSkills, type WeaponSkill } from './partskills';
 export { gainPractice, practiceAlong, practiceLevel, practised, restOf } from './practice';
 export { abilityMult, artPower, bodyGrowth, focusShare, skillMult, sumOf, type Sum } from './sums';
 export { heft, readyTier, suitTier, weaponTier } from './heft';

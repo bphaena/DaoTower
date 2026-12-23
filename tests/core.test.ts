@@ -184,7 +184,7 @@ describe('4. combat', () => {
     const w = openArena();
     const p = w.players[0];
     const e = dummy(w, 'imp', 0, -40);
-    e.stunT = 0; e.state = 'chase';
+    e.stunT = 0; e.state = 'chase'; e.hp = e.maxHp = 1e6; // (it must live through a critical kick to be seen stunned)
     run(w, { kick: true });
     expect(e.hp).toBeLessThan(e.maxHp);
     expect(e.stunT).toBeGreaterThan(0);

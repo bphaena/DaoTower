@@ -267,7 +267,7 @@ try {
   // each reel lands on a whole named part (owner, 2026-12-22, "I agree with A"): what it is made of, its passives, its
   // ability. Lock the first, pull the rest: the locked part stays as it is, the others are new parts of the same tier
   await world((w) => { const p = w.players[0], g = p.weapon; p.gems = Math.max(p.gems, 5000); g.durability = 100; p.heat = {};
-    g.parts[0].rarity = 5; g.parts[0].land = 'demons'; g.parts[0].els = { fire: 1 }; g.parts[0].traits = [{ id: 'might', tier: 5 }, { id: 'insight', tier: 3 }]; g.parts[0].skill = { id: g.baseId, whole: true };
+    g.parts[0].rarity = 5; g.parts[0].land = 'demons'; g.parts[0].els = { fire: 1 }; g.parts[0].traits = [{ id: 'might', tier: 5 }, { id: 'insight', tier: 3 }]; g.parts[0].skill = { id: g.baseId };
     g.parts[1].rarity = 4; g.parts[1].land = 'swamp'; g.parts[1].els = { water: 0.5, wood: 0.5 }; g.parts[1].traits = [{ id: 'beam', tier: 4 }];
     g.parts[2].rarity = 1; g.parts[2].traits = [null]; });
   await page.mouse.move(360, 292); await sleep(300); await shot('machine-named-parts');
@@ -278,7 +278,7 @@ try {
   await sleep(3400); await pastFire(); await page.mouse.move(620, 292); await sleep(200); await shot('machine-parts-landed');
   check(await world(`(w) => { const p = w.players[0], g = p.weapon, b = ${JSON.stringify(tb)}; const q0 = g.parts[0], t0 = q0.traits[0];
     return w.run.refines === b.refines + 1 && p.gems < b.gems && g.durability === b.dur - 10
-      && t0 && t0.id === 'might' && t0.tier === 5 && q0.rarity === 5 && q0.land === 'demons' && q0.skill && q0.skill.whole
+      && t0 && t0.id === 'might' && t0.tier === 5 && q0.rarity === 5 && q0.land === 'demons' && q0.skill && q0.skill.id === g.baseId
       && g.parts[1].rarity >= 4 && g.parts[2].rarity >= 1 && g.parts.length === 3
       && g.parts.every((q) => Array.isArray(q.traits) && q.traits.every((t) => !t || t.tier <= q.rarity))
       && g.parts.slice(1).every((q) => q.land === null || q.land === 'swamp'); }`), 'A pull should cost gems and durability, leave the locked part as it is, and land each free reel on a whole new part of its tier (in the overworld, of the material it had)');
@@ -896,14 +896,14 @@ try {
     check(before.includes('4321'), 'The journey should be saved before the test room is opened');
     // the pause screen: NO STRAIN, and the way into the test room
     // THE FULLEST PAUSE SCREENS THERE CAN BE (owner, 2026-12-22: "text sometimes overlap making them unreadable"): two
-    // weapons of the longest names with every part Dark Matter, nine passives, pieces of three skills, clashing
+    // weapons of the longest names with every part Dark Matter, nine passives, three abilities, clashing
     // materials, a breakthrough, a robe and boots with arts, a full pack of spares, every kind practised. Every tab
     // is pictured, and every picture is read for text over text (the shot does that).
     await page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0];
       window.__was = JSON.stringify({ weapon: p.weapon, offhand: p.offhand, robe: p.robe, boots: p.boots, spares: p.spares, prof: p.prof, level: p.level });
       const full = (baseId, skills) => { const x = JSON.parse(JSON.stringify(p.weapon ?? p.offhand)); x.id = w.nextId++; x.baseId = baseId; x.rarity = 7; x.breakthroughs = 2; x.durability = 3;
         const ts = [['piercing', 'fortune', 'flow'], ['double', 'rebound', 'split'], ['beam', 'might', 'insight']], lands = ['demons', 'swamp', 'undead'];
-        x.parts.forEach((q, i) => { q.rarity = 7; q.land = lands[i]; q.els = i === 0 ? { fire: 1 } : i === 1 ? { water: 0.6, wood: 0.5 } : { earth: 0.5, metal: 0.5 }; q.traits = ts[i].map((t) => ({ id: t, tier: 7 })); q.skill = { id: skills[i], whole: false }; });
+        x.parts.forEach((q, i) => { q.rarity = 7; q.land = lands[i]; q.els = i === 0 ? { fire: 1 } : i === 1 ? { water: 0.6, wood: 0.5 } : { earth: 0.5, metal: 0.5 }; q.traits = ts[i].map((t) => ({ id: t, tier: 7 })); q.skill = { id: skills[i] }; });
         return x; };
       p.weapon = full('breath', ['breath', 'lotus', 'seal']); p.offhand = full('talisman', ['talisman', 'needles', 'dart']);
       p.spares = [0, 1, 2, 3, 4, 5].map((i) => full(i % 2 ? 'breath' : 'talisman', ['bow', 'lotus', 'seal']));
@@ -981,9 +981,9 @@ try {
     await click(spot('windstep').x, spot('windstep').y);
     check(await world(`(w) => ${split}.off === true && !w.players[0].boots.artOff`), 'A second click should switch it back on');
     await key('Tab', 300);
-    // the third scenario, SKILLS ON PARTS: two whole skills on C and X, a weaker one on the other weapon, practice, and the SKILLS tab
+    // the third scenario, ABILITIES ON PARTS: two abilities on C and X, a bow's ability on the dart, practice, and the SKILLS tab
     await page.evaluate("window.__dst.testRoom('skills')"); await sleep(1500);
-    check(await world((w) => { const p = w.players[0]; return w.test === 'skills' && p.weapon.baseId === 'sword' && p.weapon.parts[0].skill.whole && p.weapon.parts[1].skill.id === 'saber' && (p.prof.sword ?? 0) === 30 && p.weapon.aff === 50; }), 'The skills scenario should start with a sword whose parts carry two whole skills, and the bond 2 and proficiency 2 its borrowed skill needs');
+    check(await world((w) => { const p = w.players[0]; return w.test === 'skills' && p.weapon.baseId === 'sword' && p.weapon.parts[0].skill.id === 'sword' && p.weapon.parts[1].skill.id === 'saber' && p.weapon.parts[2].skill === null && (p.prof.sword ?? 0) === 30 && p.weapon.aff === 50; }), 'The abilities scenario should start with a sword whose parts carry two abilities, and the bond 2 and proficiency 2 its borrowed one needs');
     await god(); await shot('skills-room');
     await key('x', 350); await shot('skills-second-skill');
     check(await world((w) => { const p = w.players[0]; return p.skillRest.saber > 0 && !p.skillRest.sword; }), 'X should use the second skill of the weapon in your hands, and only that one');
@@ -996,8 +996,8 @@ try {
     await page.mouse.move(600, 210); await sleep(200); await shot('pause-skills');
     check(await page.evaluate("window.__dst.pauseTab() === 'skills'"), 'The pause screen should have a SKILLS tab, the fifth');
     await key('Tab', 300);
-    await key('q', 700); await world((w) => { w.players[0].strain = 0; }); await key('c', 300); await shot('skills-weaker');
-    check(await world((w) => { const p = w.players[0]; return p.weapon.baseId === 'dart' && p.skillRest.dart > 0; }), 'Two of three pieces should give the dart a weaker skill on C');
+    await key('q', 700); await world((w) => { w.players[0].strain = 0; }); await key('c', 300); await shot('skills-borrowed');
+    check(await world((w) => { const p = w.players[0]; return p.weapon.baseId === 'dart' && p.skillRest.bow > 0 && !(p.skillRest.dart > 0); }), 'The dart whose part carries Arrow Rain should use it on C (and not the dart\'s own skill, which practice has not opened)');
     // the fourth scenario, BIND SETS: T swaps the two sets and their passives, and a key box on the SKILLS tab gives the sword's third skill a key
     await page.evaluate("window.__dst.testRoom('binds')"); await sleep(1500);
     const offs = "(() => { const p = window.__dst.world().players[0]; return [p.binds.set, p.weapon.parts.flatMap((q) => q.traits).filter((t) => t && t.off).length, !!p.boots.artOff]; })()";

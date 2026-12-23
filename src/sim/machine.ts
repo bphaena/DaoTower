@@ -151,7 +151,7 @@ function rollMaterial(rng: Rng, odds: MatOdds): string | null {
   for (const o of odds) { x -= o.chance; if (x < 0) return o.mat; }
   return odds[0]?.mat ?? null;
 }
-/** A whole new part for this reel, at this tier: its material and elemental rolls, its passives, its ability or a piece of one. (Its numbers are the weapon's stat lines, rolled by the pull.) */
+/** A whole new part for this reel, at this tier: its material and elemental rolls, its passives, its ability if it comes with one. (Its numbers are the weapon's stat lines, rolled by the pull.) */
 export function reelPart(rng: Rng, g: Gear, q: Part, tier: number, odds: MatOdds): Part {
   const land = rollMaterial(rng, odds);
   const traits: (Trait | null)[] = Array.from({ length: traitSlots(tier) }, () => (rng.chance(GEAR_TUNING.blankSlotChance) ? null : rollTrait(rng, g.baseId, tier)));

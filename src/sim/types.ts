@@ -30,7 +30,7 @@ export type Bind = 'skill1' | 'skill2' | 'skill3' | 'art' | 'form';
 export interface BindSet { slots: (Bind | null)[]; passives: Record<string, boolean> }
 
 /** What a part's skill place holds: a piece of a weapon skill (three matching ones make it), or the whole of one (src/data/mastery.ts, PART_SKILLS). */
-export interface PartSkill { id: string; whole?: boolean }
+export interface PartSkill { id: string } // a whole ability (owner's brief, archive N92: no pieces of skills on weapons)
 
 export interface Part {
   slot: string; // 'blade', 'hilt', 'handle'...
@@ -507,7 +507,7 @@ export type SimEvent =
   | { type: 'bloodAsk'; id: string; lost: string[]; playerId: number } // drinking this ends the blood of these lands: asked once, before it is drunk
   | { type: 'bloodLost'; lost: string[]; x: number; y: number; playerId: number }
   | { type: 'mastery'; what: 'prof' | 'aff'; baseId: string; level: number; playerId: number }
-  | { type: 'skill'; baseId: string; skill: string; weak: boolean; x: number; y: number; playerId: number } // a weapon skill was used: the weapon's kind, the skill, and whether it was the weaker version
+  | { type: 'skill'; baseId: string; skill: string; x: number; y: number; playerId: number } // a weapon skill was used: the weapon's kind, the skill, and whether it was the weaker version
   | { type: 'bindSet'; set: number; on: number; off: number; playerId: number } // you went to your other set of binds: how many of your toggled passives it has on and off
   | { type: 'practice'; row: string; level: number; playerId: number } // a skill's practice reached a new level: it rests less
   | { type: 'eat'; id: string; x: number; y: number; playerId: number }

@@ -23,15 +23,14 @@ export function useSkill(w: World, p: Player, n = 1): void {
   const s = SKILLS[have.id], row = `skill:${have.id}`;
   if (!payStrain(w, p, row, true, g)) return;
   const st = effectiveStats(g), base = WEAPON_BASES[g.baseId];
-  const share = have.weak ? s.weak ?? 1 : 1; // two of three pieces: a weaker version
   const might = skillMight(p, g, have.id), damage = st.damage * levelDamageMult(p) * masteryDamage(p, g) * might;
   p.skillRest[have.id] = restOf(p, row);
-  w.events.push({ type: 'skill', baseId: g.baseId, skill: have.id, weak: have.weak, x: p.x, y: p.y, playerId: p.id });
-  if (s.flurry) { p.flurryT = MASTERY.flurryTime * might * share; return; }
+  w.events.push({ type: 'skill', baseId: g.baseId, skill: have.id, x: p.x, y: p.y, playerId: p.id });
+  if (s.flurry) { p.flurryT = MASTERY.flurryTime * might; return; }
   if (s.strike) {
     const k = s.strike;
     wearDown(w, p, g, st);
-    meleeHit(w, p, { range: st.reach * k.range, arc: k.arc ?? st.arc, damage: damage * k.damage * share, knockback: st.knockback * k.knockback, critBonus: st.critBonus, lifesteal: st.lifesteal, stun: have.weak ? 0 : k.stun, kind: 'weapon', elem: weaponElements(g) });
+    meleeHit(w, p, { range: st.reach * k.range, arc: k.arc ?? st.arc, damage: damage * k.damage, knockback: st.knockback * k.knockback, critBonus: st.critBonus, lifesteal: st.lifesteal, stun: k.stun, kind: 'weapon', elem: weaponElements(g) });
     p.rootT = 0; p.fireCd = Math.max(p.fireCd, 0.25);
     if (k.lunge > 0) { p.dashX = Math.cos(p.aim); p.dashY = Math.sin(p.aim); p.dashT = k.lunge; p.invuln = Math.max(p.invuln, Math.min(DASH.invuln, k.lunge)); }
     return;
@@ -42,7 +41,7 @@ export function useSkill(w: World, p: Player, n = 1): void {
     const kind: Projectile['kind'] = base.explode ? 'shell' : base.charge ? 'beam' : 'bolt';
     const mx = p.x + Math.cos(p.aim) * 18, my = p.y + Math.sin(p.aim) * 18;
     const all = v.spread > 6; // all the way around: evenly spaced, with no shot doubled at the seam
-    const count = Math.max(1, Math.ceil(volleyCount(have.id, g.baseId) * share)); // (a borrowed volley is worth the same seconds of shooting)
+    const count = Math.max(1, volleyCount(have.id, g.baseId)); // (a borrowed volley is worth the same seconds of shooting)
     for (let i = 0; i < count; i++) {
       const a = p.aim + (count === 1 ? 0 : all ? (i / count) * Math.PI * 2 : (i / (count - 1) - 0.5) * v.spread);
       spawnProjectile(w, {

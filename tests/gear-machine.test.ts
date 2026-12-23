@@ -177,9 +177,11 @@ describe('V2: robes, boots and their arts', () => {
       run(w, { kick: true });
       return e.maxHp - e.hp;
     };
-    const plain = kick(false);
+    // (the least of a few kicks: a critical hit now and then would spoil the comparison)
+    const least = (iron: boolean) => Math.min(...[0, 1, 2, 3, 4, 5].map(() => { run(w, {}, 2); p.strain = 0; p.linger = 0; return kick(iron); })); // (rested each time: this is about the boots, not strain)
+    const plain = least(false);
     expect(plain).toBeGreaterThan(0);
-    expect(kick(true)).toBeGreaterThanOrEqual(plain * 1.9);
+    expect(least(true)).toBeGreaterThanOrEqual(plain * 1.9);
   });
   it('the smith mends robes and boots, storage holds them, and Hard leaves them where you fell', () => {
     const w = createWorld(6, 'hard');
@@ -1151,12 +1153,12 @@ describe('the slot machine: each reel lands on a whole named part (owner, 2026-1
     return { w, p, g };
   };
 
-  it('a pull gives every free reel a new part of the same tier: passives, an ability or a piece, a material; a locked part stays exactly as it is', () => {
+  it('a pull gives every free reel a new part of the same tier: passives, an ability or none, a material; a locked part stays exactly as it is', () => {
     const { g } = setup();
-    g.parts![0].land = 'demons'; g.parts![0].els = { fire: 1.1 }; g.parts![0].traits = [{ id: 'might', tier: 3 }]; g.parts![0].skill = { id: 'bow', whole: true };
+    g.parts![0].land = 'demons'; g.parts![0].els = { fire: 1.1 }; g.parts![0].traits = [{ id: 'might', tier: 3 }]; g.parts![0].skill = { id: 'bow' };
     const kept = JSON.stringify(g.parts![0]);
     const rng = new Rng(3);
-    let traits = 0, abilities = 0, wholes = 0, n = 0;
+    let traits = 0, abilities = 0, n = 0;
     const names = new Set<string>();
     for (let i = 0; i < 300; i++) {
       g.durability = 100;
@@ -1168,7 +1170,7 @@ describe('the slot machine: each reel lands on a whole named part (owner, 2026-1
         expect(q.rarity).toBe(3); // the same tier: parts rise only in the fire
         expect(q.traits!.length).toBe(traitSlots(3));
         for (const t of q.traits!) if (t) { expect(traitPool('bow')).toContain(t.id); expect(t.tier).toBeLessThanOrEqual(3); traits++; }
-        if (q.skill) { expect(skillFits(q.skill.id, 'bow')).toBe(true); abilities++; if (q.skill.whole) wholes++; }
+        if (q.skill) { expect(skillFits(q.skill.id, 'bow')).toBe(true); abilities++; }
         n++;
       }
       applySpin(g, r);
@@ -1178,8 +1180,7 @@ describe('the slot machine: each reel lands on a whole named part (owner, 2026-1
       names.add(partName(g.parts![1], 'bow'));
     }
     expect(traits / n).toBeCloseTo(1 - GEAR_TUNING.blankSlotChance, 1);
-    expect(abilities / n).toBeCloseTo(1 - PART_SKILLS.reelEmpty, 1);
-    expect(wholes).toBeGreaterThan(0); expect(wholes).toBeLessThan(abilities / 4);
+    expect(abilities / n).toBeCloseTo(PART_SKILLS.reelAbility, 1);
     expect(names.size).toBeGreaterThan(30); // many different parts turn up on one reel
     expect(g.rarity).toBe(3);
   });
@@ -1264,7 +1265,7 @@ describe('the slot machine: each reel lands on a whole named part (owner, 2026-1
     expect(p.fed).toEqual({ furnace: ['demons', 'demons', 'demons'] });
     // saved, and nonsense dropped
     const data = JSON.parse(JSON.stringify(toSave(w)));
-    expect(data.version).toBe(8);
+    expect(data.version).toBe(9);
     const load = (d: unknown) => fromSave(migrate(JSON.parse(JSON.stringify(d)))!, 1)!.players[0];
     expect(load(data).fed).toEqual({ furnace: ['demons', 'demons', 'demons'] });
     const old = JSON.parse(JSON.stringify(data)); delete old.run.players[0].fed; old.version = 7;

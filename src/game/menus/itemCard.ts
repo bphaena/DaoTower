@@ -94,19 +94,19 @@ export function gearCard(m: MenuHost, x: number, y: number, wd: number, g: Gear,
   if (heavy > 1.05) tints[rows.length] = heavy >= 3 ? '#ff7a5a' : '#ffb060';
   else if (heavy < 0.95) tints[rows.length] = '#7fe0a0';
   rows.push(['Strain', `${cost.toFixed(1)} a ${st.melee ? 'swing' : 'shot'}${hold > 0 ? `  ·  ${(hold * heavy).toFixed(1)} held` : ''}${heavy > 1.05 ? `  ·  HEAVY x${heavy.toFixed(1)}` : heavy < 0.95 ? `  ·  LIGHT x${heavy.toFixed(1)}` : ''}`]);
-  // its skills in your hands: yours by practice, an ability of the weapon (whole, or weaker with two of three pieces),
-  // one you do not know the weapon well enough for yet, or only pieces so far (src/sim/abilities.ts)
+  // its skills in your hands: yours by practice, an ability of the weapon,
+  // one you do not know the weapon well enough for yet (src/sim/abilities.ts)
   // (at most SKILL_ROWS rows: what you can use comes first, and the last row counts whatever is left)
-  const ready = (s: { state: string }) => s.state === 'whole' || s.state === 'tree' || s.state === 'weak';
+  const ready = (s: { state: string }) => s.state === 'whole' || s.state === 'tree';
   const all = heldFor(m.me, g), sorted = [...all.filter(ready), ...all.filter((s) => !ready(s))];
   const held = sorted.length > SKILL_ROWS ? sorted.slice(0, SKILL_ROWS - 1) : sorted, more = sorted.length - held.length;
   held.forEach((s, i) => {
     const d = SKILLS[s.id], name = d.name.length > 16 ? d.short ?? d.name : d.name;
-    tints[rows.length] = s.state === 'whole' || s.state === 'tree' ? '#ffd23e' : s.state === 'weak' ? '#c8e8d0' : s.state === 'locked' ? '#ff9a6a' : '#8a7aa0';
+    tints[rows.length] = s.state === 'whole' || s.state === 'tree' ? '#ffd23e' : s.state === 'locked' ? '#ff9a6a' : '#8a7aa0';
     if (s.state === 'later') { rows.push([i ? '' : held.length > 1 ? 'Skills' : 'Skill', `${d.short ?? name}: at prof ${s.prof}`]); return; }
-    rows.push([i ? '' : held.length > 1 ? 'Skills' : 'Skill', s.state === 'whole' ? name : s.state === 'tree' ? `${name}  (yours)` : s.state === 'weak' ? `${name} (weaker)` : s.state === 'locked' ? `${d.short ?? name}: bond ${s.bond}, prof ${s.prof}` : `${name}  ${s.have} of ${s.need}`]);
+    rows.push([i ? '' : held.length > 1 ? 'Skills' : 'Skill', s.state === 'whole' ? name : s.state === 'tree' ? `${name}  (yours)` : `${d.short ?? name}: bond ${s.bond}, prof ${s.prof}`]);
   });
-  if (more) { tints[rows.length] = '#8a7aa0'; rows.push(['', `+${more} more, in pieces or not ready`]); }
+  if (more) { tints[rows.length] = '#8a7aa0'; rows.push(['', `+${more} more, not ready yet`]); }
   if (!held.length) { tints[rows.length] = '#8a7aa0'; rows.push(['Skill', 'none']); }
   if (bond) { const b = affinityLevel(m.me, g); rows.push(['Bond', `${b} of ${MASTERY.affLevels.length}  (+${Math.round((b - 1) * MASTERY.affDamage * 100)}% damage)`]); }
   let ry = y + 106;

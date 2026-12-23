@@ -26,11 +26,10 @@ export function partTitle(q: Part, baseId: string): string {
 }
 /** The passives a part holds, by name. */
 export const partPassives = (q: Part): string[] => traitsOf(q).filter((t): t is Trait => t !== null).map(traitName);
-/** The ability in its skill place: "Lunging Slash" for a whole one, "Lunging Slash piece" for a third. Null: none. */
+/** The ability a part holds, by name: "Lunging Slash". Null: none. */
 export function partAbility(q: Part): string | null {
   const s = q.skill, d = s ? SKILLS[s.id] : undefined;
-  if (!s || !d) return null;
-  return s.whole ? d.name : `${d.short ?? d.name} piece`;
+  return s && d ? d.name : null;
 }
 /** What a weapon is made of, in a few words: "Demon", "Demon, Demon, Mire", "Plain". */
 export function madeOf(g: Gear): string {

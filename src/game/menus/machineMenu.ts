@@ -2,7 +2,7 @@
 // the whole screen", "obvious that the parts are reels", "cultivation themed"). Each part of the weapon is a reel,
 // and each reel lands on a WHOLE NAMED PART (owner, 2026-12-22, archive N84, "I agree with A": "Three reels. Each
 // lands on a whole part, for example "Gold Demon Core · Split Shot · Fireball piece". You lock the parts you like and
-// spin the rest."): what it is made of, its passives, its ability or a piece of one, its numbers. The small trait and
+// spin the rest."): what it is made of, its passives, its ability if it has one (a whole ability or nothing: archive N92), its numbers. The small trait and
 // skill reels that stood beside each part are gone. A pull costs gems and durability; a weapon's
 // first pull is free. Pulls and fed spare weapons heat the furnace (the bar on the left), and a hot furnace wakes
 // the True Fire, in which parts rise. What a new part is made of follows the land the furnace stands in, and what
@@ -19,7 +19,7 @@ import { effectiveStats, gearName, partsOf, traitLabel, traitText, traitsOf } fr
 import { madeOf, materialName, materialOf, partAbility, partName, slotName } from '../../sim/partnames';
 import { canSpin, dropChance, featureChance, feedHeat, freeSpin, heatAfterPull, heatOf, heatShare, leanOf, riseChance, spinBreaks, spinCost, spinWear, fedChance, fedOf, materialOdds, reelPart, type Landing } from '../../sim/machine';
 import { SKILLS } from '../../data/mastery';
-import { skillsHeld } from '../../sim/partskills';
+import { weaponSkills } from '../../sim/partskills';
 import type { Action, Gear, Part, SimEvent, Trait } from '../../sim/types';
 import { Rng } from '../../sim/rng';
 import { css, type ListState } from '../ui';
@@ -126,9 +126,9 @@ function drawCard(m: MenuHost, g: Gear, q: Part, x: number, y: number, w: number
   const ts = traitsOf(q), th = ts.length > 2 ? 17 : 22;
   for (let s2 = 0; s2 < 3; s2++) { const t = ts[s2]; word(y + 106 + s2 * th, s2 >= ts.length ? '' : t ? traitLabel(t) : '· no passive ·', t ? 13 : 11, t ? css(rarCol(t.tier)) : '#6a6078'); }
   box(x + 26, y + h - 60, w - 52, 1, 0x5a3410);
-  const ab = partAbility(q), whole = !!q.skill?.whole;
-  word(y + h - 46, ab ? (whole ? ab.toUpperCase() : ab) : '· no ability ·', ab ? (ab.length > 22 ? 11 : 13) : 11, !ab ? '#6a6078' : whole ? '#ffd23e' : '#7fe0a0');
-  word(y + h - 29, !ab ? '' : whole ? 'a whole ability' : 'three matching pieces make it', 9, '#8a7aa0');
+  const ab = partAbility(q);
+  word(y + h - 46, ab ? ab.toUpperCase() : '· no ability ·', ab ? (ab.length > 22 ? 11 : 13) : 11, ab ? '#ffd23e' : '#6a6078');
+  word(y + h - 29, ab ? 'an ability' : '', 9, '#8a7aa0');
 }
 
 /** Draws the machine. True when the True Fire's own screen is up in its place. */
@@ -157,7 +157,7 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boo
     const pStopped = fx.landings.filter((x, i) => x !== 'locked' && fx!.t >= stopAt(i)).length;
     if (pStopped > fx.told) {
       const i = fx.landings.findIndex((x, k) => x !== 'locked' && spun[k] === pStopped - 1), q = parts[i];
-      const fine = !!q && (!!q.skill?.whole || traitsOf(q).some((t) => t && t.tier >= q.rarity && t.tier >= 2));
+      const fine = !!q && (!!q.skill || traitsOf(q).some((t) => t && t.tier >= q.rarity && t.tier >= 2));
       playSound(m, fx.landings[i] === 'up' || (fx.landings[i] === 'same' && fine) ? 'levelUp' : fx.landings[i] === 'down' ? 'deny' : 'menu');
       fx.told = pStopped;
       if (fx.jackpot && pStopped === fx.landings.length) { playSound(m, 'ascend'); m.cameras.main.flash(500, 255, 210, 62); }
@@ -292,10 +292,10 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boo
   u.text(240, by + 12, allDone ? gname : '...', Math.max(11, Math.min(20, Math.floor(370 / gname.length))), allDone ? css(rarCol(g.rarity)) : '#c8b8e0');
   if (allDone) partPips(m, 242, by + 40, g, 22, 8);
   u.text(240, by + 54, `Durability ${Math.round(g.durability)}%`, 11, g.durability < 25 ? '#ff5a5a' : '#c8b8e0');
-  // the skills its parts give it now (or how far along it is)
+  // the abilities its parts give it now
   if (allDone) {
-    const held = skillsHeld(g), nm = (id: string) => SKILLS[id].short ?? SKILLS[id].name, has = held.filter((o) => o.state !== 'pieces');
-    const line = has.length ? `Skill${has.length > 1 ? 's' : ''}: ${has.map((o) => nm(o.id) + (o.state === 'weak' ? ' (weaker)' : '')).join(', ')}` : held.length ? `No skill yet: ${held.map((o) => `${nm(o.id)} ${o.have}/${o.need}`).join(', ')}` : 'No skill yet';
+    const has = weaponSkills(g), nm = (id: string) => SKILLS[id].short ?? SKILLS[id].name;
+    const line = has.length ? `Abilit${has.length > 1 ? 'ies' : 'y'}: ${has.map((o) => nm(o.id)).join(', ')}` : 'No ability on its parts';
     u.text(240, by + 67, line.length > 36 ? line.slice(0, 35) + '…' : line, 11, has.length ? '#ffd23e' : '#8a7aa0');
   }
   const can = !busy() && !none && !poor && !broken && !feeding;

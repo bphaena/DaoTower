@@ -19,7 +19,7 @@ import { cleanBelt } from './belt';
 import { hasAllBlood } from './blood';
 import { cleanPack, type Pack } from './inventory';
 import { cleanSpares } from './spares';
-import { cleanPartSkill, ownSkill } from './partskills';
+import { cleanPartSkill, ownSkill, settlePieces } from './partskills';
 import { practised } from './practice';
 import { cleanBinds } from './binds';
 import { blankWorld, cleanLook, landOrder, loadFloor, makePlayer, type FloorDrop } from './world';
@@ -153,6 +153,9 @@ export function migrate(raw: unknown): SaveData | null {
   // version 7 (skills sit on parts; each skill has a practice level): a weapon from before carries its kind's own
   // skill, whole, so nobody loses the skill they had (validGear, below). Nobody has practised anything yet.
   oldSkills = d.version < 7;
+  // version 9 (a part holds a whole ability or nothing: archive N92): a weapon saved with thirds of skills keeps
+  // every skill it could use, as a whole ability on one part; a lone piece is gone (settlePieces, in validGear below).
+  oldPieces = d.version < 9;
   // version 8 (each reel of the slot machine lands on a whole named part; what was fed to a machine skews its next
   // pull): nothing to change. A part's material is the land it was found in, which was always saved; a save from
   // before has fed nothing (below).
@@ -160,13 +163,14 @@ export function migrate(raw: unknown): SaveData | null {
   const vault: Item[] = Array.isArray(d.vault) ? d.vault.filter((it: any) => validItem(it) && it !== null) : [];
   let run: SavedRun | null = d.run ?? null;
   if (run && !validRun(run)) run = null;
-  oldSkills = false;
+  oldSkills = false; oldPieces = false;
   return { version: SAVE.version, records, vault, run };
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 const validRarity = (r: unknown) => Number.isInteger(r) && (r as number) >= 0 && (r as number) <= RARITY_MAX;
 const validNumber = (n: unknown) => typeof n === 'number' && Number.isFinite(n);
+let oldPieces = false; // migrate() is bringing up a save from when a part could hold a third of a skill
 let oldSkills = false; // migrate() is bringing up a save from before skills sat on parts
 function validGear(g: Gear | null): boolean {
   if (g === null) return true;
@@ -194,6 +198,7 @@ function validGear(g: Gear | null): boolean {
   // its skill places: a weapon from before version 7 gets its kind's own skill in three pieces; after that, a place
   // holds a skill this game knows that fits the weapon, or nothing (the weapon is kept either way)
   if (oldSkills) ownSkill((g.parts ??= makeParts(g.baseId, g.rarity)), g.baseId);
+  else if (oldPieces) settlePieces(g.parts ?? [], g.baseId);
   else for (const q of g.parts ?? []) q.skill = cleanPartSkill(q.skill, g.baseId);
   // a part's traits: a trait this game does not know (renamed, or from a newer game), or one that is not a trait at all,
   // becomes an empty slot: the weapon is kept, never the save refused (outside review, 2026-12-20, bug 10). Then

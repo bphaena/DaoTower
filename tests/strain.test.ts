@@ -557,7 +557,7 @@ describe('bind slots: four keys in two sets, and a set remembers which passives 
     const w = createWorld(5, 'normal'), p = w.players[0];
     w.enemies = [];
     const g = makeGear(9001, 'sword', 0);
-    g.parts!.forEach((q, i) => { q.skill = { id: ['sword', 'saber', 'spear'][i], whole: true }; });
+    g.parts!.forEach((q, i) => { q.skill = { id: ['sword', 'saber', 'spear'][i] }; });
     p.weapon = g; p.fireCd = 0;
     p.prof.sword = MASTERY.profLevels[1]; g.aff = MASTERY.affLevels[1]; // (bond 2 and proficiency 2: what a skill borrowed from another kind of weapon needs)
     p.robe = { ...makeArmor(9002, 'daoist', 2), art: 'fire' };

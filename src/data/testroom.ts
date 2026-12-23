@@ -11,7 +11,7 @@ export const TEST_FLOOR: FloorDef = {
   objective: 'Nothing here is saved  ·  ESC to leave, or to change the rules', width: 24, height: 14, // (the whole room fits on the screen)
 };
 
-/** traits: one for each trait slot, part by part. skills: what each part's skill place holds: a skill's id for a piece of it, the id with "!" for the whole skill, null for nothing (said nothing: the kind's own skill, in three pieces). */
+/** traits: one for each trait slot, part by part. skills: the ability each part holds: a skill's id, or null for nothing (said nothing: the kind's own skill, on the first part). */
 export interface ScenarioWeapon { base: string; rarity: number; traits?: string[]; skills?: (string | null)[]; els?: Element[]; mats?: (string | null)[] } // els: the element of each part, in order (one: all of them), each at a plain roll
 
 export interface ScenarioDef {
@@ -74,19 +74,19 @@ export const SCENARIOS: ScenarioDef[] = [
     enemyLevel: 1, again: 3,
   },
   {
-    id: 'skills', name: 'SKILLS ON PARTS',
-    blurb: 'A sword whose parts carry two whole skills, and a dart with two of three pieces. Every use is practice, and practice shortens the rest.',
+    id: 'skills', name: 'ABILITIES ON PARTS',
+    blurb: 'A sword whose parts carry two abilities, and a dart that carries a bow\'s. A part holds a whole ability or nothing. Every use is practice, and practice shortens the rest.',
     lines: [
-      'C and X: this sword carries two whole skills',
+      'C and X: this sword carries two abilities',
       'X is well practised: it barely rests',
-      'Q: a dart with 2 of 3 pieces: a weaker fan',
+      'Q: a dart whose part carries Arrow Rain',
       'Dash 7 times: practice grows, the rest shrinks',
       'ESC, then SKILLS: every skill, strain and rest',
-      'No proficiency needed: the parts are the gate',
+      'A part holds a whole ability, or nothing',
     ],
     level: 10, // (the level a Red weapon suits)
-    weapon: { base: 'sword', rarity: 3, skills: ['sword!', 'saber!', 'spear'] },
-    offhand: { base: 'dart', rarity: 3, skills: ['dart', 'dart', 'bow'] },
+    weapon: { base: 'sword', rarity: 3, skills: ['sword', 'saber', null] },
+    offhand: { base: 'dart', rarity: 3, skills: [null, 'bow', null] },
     robe: { base: 'daoist', rarity: 2, art: 'fire' }, boots: null,
     prof: 2, bond: 2, practice: { 'skill:saber': 9 }, // (a skill borrowed from another kind of weapon needs bond 2 and proficiency 2: ABILITY_NEEDS)
     enemies: [{ type: 'hellhound', n: 3 }, { type: 'cultist', n: 1 }],
@@ -105,7 +105,7 @@ export const SCENARIOS: ScenarioDef[] = [
     ],
     level: 16, // (the level a Radiant weapon suits)
     weapon: { base: 'dart', rarity: 5, traits: ['might', 'piercing', 'split', 'lifesteal', 'double', 'rebound'] },
-    offhand: { base: 'sword', rarity: 3, skills: ['sword!', 'saber!', 'spear!'] }, // (bond 2 and proficiency 2 below: what its borrowed skills need)
+    offhand: { base: 'sword', rarity: 3, skills: ['sword', 'saber', 'spear'] }, // (bond 2 and proficiency 2 below: what its borrowed skills need)
     robe: { base: 'daoist', rarity: 2, art: 'fire' }, boots: { base: 'leather', rarity: 3, art: 'windstep' },
     prof: 2, bond: 2,
     enemies: [{ type: 'hellhound', n: 3 }, { type: 'cultist', n: 1 }],
@@ -183,7 +183,7 @@ export const SCENARIOS: ScenarioDef[] = [
       'own Lunging Slash is yours, on any sword',
     ],
     level: 10,
-    weapon: { base: 'sword', rarity: 3, skills: [null, 'saber!', null], mats: ['demons', 'demons', 'swamp'] },
+    weapon: { base: 'sword', rarity: 3, skills: [null, 'saber', null], mats: ['demons', 'demons', 'swamp'] },
     offhand: { base: 'dart', rarity: 3, mats: ['spiders'] },
     robe: null, boots: null,
     prof: 1,
