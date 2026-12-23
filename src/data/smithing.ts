@@ -20,6 +20,9 @@ export const SMITHING = {
   forgeXp: 20, // experience for a part you forged yourself: this, times (its tier + 1)
   // ---- purity (owner, N96: "the purity of materials increases as you go up"; N97: it caps the tier)
   purityLeast: 0.04, // what the ground of the overworld gives
+  // (owner, 2026-12-23, archive N108: the forge keeps pace with the loot. A floor's material can become the best tier
+  // that floor drops; among the floors that drop the same best tier, the first is this much of a tier short of full)
+  purityBand: 0.4,
   // ---- loose parts
   bag: 6, // how many loose parts you can carry
   // ---- taking a part off a weapon (the owner's brief, archive N92: "Low Blacksmithing skill / DIY extraction has
@@ -31,7 +34,7 @@ export const SMITHING = {
   edge: 0.25, // a smith's hands: this much surer than his level alone
   townLevel: 30, // the blacksmith in town
   hiddenLevel: 36, // a smith hidden in the tower, on the first land's first floor
-  hiddenPerLand: 8, // and this much better for each land below him
+  hiddenPerLand: 10, // and this much better for each land below him (was 8: with 10 he forges about what his floor drops, N108)
   hiddenPerFloor: 1, // and for each floor of his own land
   forgeFee: 40, // gems, times the tier's price mark (RARITIES.refineCostMult), for a part he forges of your material
   extractFee: 60, // the same for a part he takes off

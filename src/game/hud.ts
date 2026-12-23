@@ -371,6 +371,9 @@ function drawArrows(m: HudHost, card: Box | null) {
 }
 
 type Box = { x: number; y: number; w: number; h: number };
+/** The map and the notes under it, top right, as last drawn (null: no map is showing). A pointer must not stand on them
+ *  (the browser check, 2026-12-23: "SEALED CHAMBER" over a note under the map). */
+let mapBlock: Box | null = null;
 
 /** One pointer. `keepOff` is a panel on the left of the screen that it must not stand on. */
 function pointer(m: HudHost, wx: number, wy: number, label: string, color: number, keepOff: Box | null) {
@@ -380,9 +383,11 @@ function pointer(m: HudHost, wx: number, wy: number, label: string, color: numbe
   const a = Math.atan2(sy - H / 2, sx - W / 2);
   const k = Math.min((W / 2 - 70) / Math.abs(Math.cos(a) || 1e-6), (H / 2 - 130) / Math.abs(Math.sin(a) || 1e-6));
   let x = W / 2 + Math.cos(a) * k;
-  const y = H / 2 + Math.sin(a) * k;
+  let y = H / 2 + Math.sin(a) * k;
   // (its label is drawn up to 30 above it, and the point reaches 16 below)
   if (keepOff && x < keepOff.x + keepOff.w + 60 && y > keepOff.y - 16 && y < keepOff.y + keepOff.h + 30) x = keepOff.x + keepOff.w + 60;
+  // nor on the map and its notes: a pointer on the right edge slides down below them, one on the top edge slides to their left
+  if (mapBlock && x > mapBlock.x - 70 && y < mapBlock.y + mapBlock.h + 38) { if (x >= W - 71) y = mapBlock.y + mapBlock.h + 38; else x = mapBlock.x - 70; }
   u.g.fillStyle(color, 0.95).fillTriangle(
     x + Math.cos(a) * 16, y + Math.sin(a) * 16,
     x + Math.cos(a + 2.5) * 12, y + Math.sin(a + 2.5) * 12,
@@ -417,6 +422,7 @@ function explore(m: HudHost) {
 function drawMinimap(m: HudHost, time: number, dt: number) {
   const g = m.miniG, w = m.world, f = w.floor, p = m.me, u = m.hud;
   g.clear();
+  mapBlock = null;
   // (not while paused; and not once you have fallen: the notes under the map ran over the words of the fall)
   const hide = m.paused || p.dead;
   m.miniImg?.setVisible(!hide);
@@ -448,9 +454,12 @@ function drawMinimap(m: HudHost, time: number, dt: number) {
   for (const kp of w.pickups) if (kp.keep) dot(kp.x, kp.y, 5, 0xffa23e);
   for (const e of w.enemies) if (seen(e.x, e.y)) dot(e.x, e.y, (e.bossRoom && ENEMIES[e.type].boss) || e.champion ? 6 : 3, e.champion ? 0xff9a2e : 0xff3b3b);
   // every line under the map ends at its right edge (centred, they ran off the screen: handoff tasks 7 and 31)
-  u.text(x0 + f.w * mk, y0 + f.h * mk + 26, 'squares are areas: hollow = not found, green = cleared', 10, '#a8a0c0', 1, 0);
-  m.hidden.forEach((h, i) => u.text(W - 24, y0 + f.h * mk + 44 + i * 17, h.text, 12, h.color, 1, 0));
+  const notes = [u.text(x0 + f.w * mk, y0 + f.h * mk + 26, 'squares are areas: hollow = not found, green = cleared', 10, '#a8a0c0', 1, 0)];
+  m.hidden.forEach((h, i) => notes.push(u.text(W - 24, y0 + f.h * mk + 44 + i * 17, h.text, 12, h.color, 1, 0)));
   if (Math.floor(time / 250) % 2) dot(p.x, p.y, 5, 0xffffff); else dot(p.x, p.y, 5, 0x5af0ff);
   const left = w.enemies.length;
-  u.text(x0 + f.w * mk, y0 + f.h * mk + 8, `Enemies left on this floor: ${left}`, 12, left ? '#ff8a8a' : '#35d455', 1, 0);
+  notes.push(u.text(x0 + f.w * mk, y0 + f.h * mk + 8, `Enemies left on this floor: ${left}`, 12, left ? '#ff8a8a' : '#35d455', 1, 0));
+  // where all of that stands, for the pointers at the screen's edge (every note ends at its own right edge)
+  const edge = Math.min(x0 - 3, ...notes.map((t) => t.x - t.width));
+  mapBlock = { x: edge, y: y0 - 3, w: W - edge, h: f.h * mk + 47 + m.hidden.length * 17 };
 }

@@ -14,7 +14,7 @@ import { SEGMENTS } from '../data/floors';
 import { SLOT_FORM, SMITHING } from '../data/smithing';
 import { GEAR_TUNING } from '../data/weapons';
 import { rollPartElements } from './elements';
-import { effectiveStats, overallRarity, partSlots, partsOf, rollLine, rollTrait, traitSlots, traitsOf } from './gear';
+import { effectiveStats, overallRarity, partSlots, partsOf, rarityCap, rollLine, rollTrait, traitSlots, traitsOf } from './gear';
 import { packCount, takeFromPack } from './inventory';
 import { formsOf, materialLand } from './materials';
 import { rollReelSkill, skillFits } from './partskills';
@@ -80,7 +80,13 @@ export function visitSmith(w: World, p: Player): void {
 }
 
 // ------------------------------------------------------------------ purity
-/** How pure the materials of this floor are, 0 to 1: it rises with every floor of the climb, to 1 on the last floor of the last land. */
+/**
+ * How pure the materials of this floor are, 0 to 1. THE FORGE KEEPS PACE WITH THE LOOT (owner, 2026-12-23, archive
+ * N108: "Go with A, let them keep pace ... making the forge run about even with the loot you can find"): a floor's
+ * material is as pure as it takes to be forged into the best tier that floor DROPS (rarityCap). It still rises with
+ * every floor (owner, N96: "the purity of materials increases as you go up"), a little within the floors that drop
+ * the same best tier and a step where the drops step, to 1 on the last floor of the last land.
+ */
 export function floorPurity(w: World): number {
   if (w.loc.kind === 'test') return 1;
   if (w.loc.kind !== 'tower') return SMITHING.purityLeast;
@@ -90,7 +96,11 @@ export function floorPurity(w: World): number {
 export function purityAt(order: number[], segment: number, floor: number): number {
   let below = 0, all = 0;
   order.forEach((land, step) => { const n = SEGMENTS[land].floors.length; all += n; if (step < segment) below += n; });
-  return Math.max(SMITHING.purityLeast, Math.min(1, (below + floor + 1) / Math.max(1, all)));
+  const n = below + floor + 1, cap = rarityCap(n);
+  // the floors of this climb that drop the same best tier: this one is number `at` of `band` of them
+  let band = 0, at = 0;
+  for (let k = 1; k <= Math.max(all, n); k++) if (rarityCap(k) === cap) { band++; if (k <= n) at++; }
+  return Math.max(SMITHING.purityLeast, Math.min(1, (cap - SMITHING.purityBand * (1 - at / band)) / RARITY_MAX));
 }
 /** How pure your stack of this material is, 0 to 1 (a stack holds one purity: what goes in is blended with what was there). */
 export const purityOf = (p: Player, id: string): number => Math.max(0, Math.min(1, p.purity[id] ?? SMITHING.purityLeast));

@@ -144,7 +144,7 @@ export const TRAIT_IDS = Object.keys(TRAITS);
 // Every number here is a first guess.
 export const TRAIT_TUNING = {
   slots: [1, 1, 1, 1, 1, 2, 2, 3], // the trait slots a part has, by its tier ("Only heavenly and above parts can have 2 or more trait slots")
-  tierMult: [0.4, 0.55, 0.7, 0.85, 1, 1.25, 1.6, 2], // how strong a trait is at each tier, beside Gold ("the standard")
+  tierMult: [0.4, 0.55, 0.7, 0.85, 1, 1.25, 1.6, 1.75], // how strong a trait is at each tier, beside Gold ("the standard"). (Dark Matter was 2: owner, 2026-12-23, archive N108, see RARITIES)
   tierFall: 0.8, // when a trait is rolled, each tier up from the lowest it can be is this much less likely than the one below
   grandFrom: 5, // from this tier (Radiant) a trait carries its grander name
   splitAngle: 0.3, // split shot: how far to each side the two extra shots fly, in radians

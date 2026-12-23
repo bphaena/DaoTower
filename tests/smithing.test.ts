@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SMITHING, SMITH_TALK } from '../src/data/smithing';
 import { RARITY_MAX } from '../src/data/rarities';
 import { PART_SLOTS } from '../src/data/weapons';
-import { makeGear, overallRarity } from '../src/sim/gear';
+import { makeGear, overallRarity, rarityCap } from '../src/sim/gear';
 import { gatherNode } from '../src/sim/gather';
 import { addToPack } from '../src/sim/inventory';
 import { Rng } from '../src/sim/rng';
@@ -105,6 +105,8 @@ describe('purity: "the purity of materials increases as you go up", and it caps 
       enterTower(w, s, f);
       expect(floorPurity(w), `${s}/${f}`).toBeGreaterThan(last);
       last = floorPurity(w);
+      // the forge keeps pace with the loot (owner, archive N108): a floor's material can become the best tier that floor drops, no more and no less
+      expect(purityCap(floorPurity(w)), `${s}/${f}`).toBe(rarityCap(w.floor.def.level ?? 1));
     }
     expect(last).toBe(1);
   }, 30_000);

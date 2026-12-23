@@ -1484,3 +1484,21 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 **What was not checked.** "On paper" was not set against a real fight: nobody has timed a guardian with a ceiling weapon, and the greedy choice of passives (each slot in turn takes the passive that adds most) is not proven to be the very best set. The gems a floor holds were counted in one world (seed 20261223, the lands in the order they are written in); another world's floors hold a little more or less. An ambush's enemies are not counted. The machine's player is one simple way of playing: someone who locks reels, feeds spares or stops at a good part would do differently.
 
 **For a reviewer to look at.** `paperDps` against `fireShot` and `meleeHit` in `src/sim/combat.ts` (bursts, charged shots, Sky Piercer on a blade). Whether the test that compares the printed page should be this strict: it fails on any change to the numbers the page shows, by design, and says how to print it again.
+
+## The forge keeps pace with the loot; Dark Matter's numbers (2026-12-23, Fable; on the branch `alpha`)
+
+**Asked for** by the owner on reading what the printed list showed (archive N108): "Go with A, let them keep pace ... for now just focus on making the forge run about even with the loot you can find"; and, on a perfect Dark Matter weapon dealing 25 times what it deals bare, "That seems fine but maybe buff the underlying stats to make it more like maxed out passives gives 20x dmg? Dark matter is already hard to get."
+
+**What changed.** Numbers and one sum; no new screen, no new save version.
+
+- `purityAt` in `src/sim/smithing.ts`: a floor's purity is no longer its place in the climb but what it takes to be forged into the best tier that floor drops (`rarityCap`), less up to `SMITHING.purityBand` (0.4 of a tier) for the first of the floors that share that tier. It still rises with every floor, to 100% on the last. Materials already in a pack keep the purity they were gathered with.
+- `SMITHING.hiddenPerLand` 8 to 10: a smith hidden in the tower forges about what his floor drops.
+- `RARITIES` Dark Matter `statMult` 3.1 to 3.6; `TRAIT_TUNING.tierMult` Dark Matter 2 to 1.75.
+- Found by the browser check on the way (world seed 881984123), not caused by these numbers: the arrow at the screen's edge ("SEALED CHAMBER", "WAY UP") could stand on the notes under the map. `src/game/hud.ts`: the map and its notes are a block the pointers keep off (`mapBlock`): one on the right edge slides down below it, one on the top edge slides to its left.
+- `tests/smithing.test.ts`: on every floor of a world the purity's cap is the floor's drop ceiling. `docs/STRONGEST_BY_FLOOR.md` printed again (its section 1 now shows the forge level with the drops on every floor). The testers' guide: purity, the forge's line under "New", Dark Matter x3.6. `docs/HOW_IT_WORKS.md`, `docs/DECISIONS.md`.
+
+**How it was checked.** `npm test`; `npm run build`; the whole `npm run check:browser`; `npm run check:guide`. The numbers were chosen by printing the list with several values and reading it: with 1.75 and 3.6 a perfect Dark Matter spirit weapon deals 12,723 a second on paper (12,948 before) and about 20 times what it deals bare (25 before).
+
+**What was not checked.** Nobody has played it. The Dark Matter change makes every Dark Matter thing stronger, not weapons only (a robe's art, a weapon's elemental number, a skill's share of the weapon up to its cap): read in the code, not played. The owner said "maybe": the reading (weaker top passives together with stronger top numbers, the total kept) is Fable's and is to be confirmed.
+
+**For a reviewer to look at.** `purityAt` counts the floors of the climb that share a drop ceiling each time it is asked (a loop over at most a few dozen floors, called when a floor's material is gathered and by the forge's screen): cheap, but not cached. A stack that blends two floors' materials can round down to the lower tier: meant ("adding poor material to good material waters it down").

@@ -6,33 +6,33 @@ What it counts is the owner's choice (archive N107, "A"): what a floor's **drops
 
 The lands are listed in the order The Demon Lands, The Lands of the Dead, The Sunken Mire, The Silk Deeps, The Black Spire. Every world climbs them in an order of its own, but **the tiers depend only on how many floors up you are**, so the list holds for any world (the lands are not all the same length, so in another order a land's floors can sit a line higher or lower).
 
-The tiers, lowest first: Grey (numbers x1), Blue (numbers x1.15), Orange (numbers x1.3), Red (numbers x1.5), Gold (numbers x1.75), Radiant (numbers x2.05), Prismatic (numbers x2.5), Dark Matter (numbers x3.1).
+The tiers, lowest first: Grey (numbers x1), Blue (numbers x1.15), Orange (numbers x1.3), Red (numbers x1.5), Gold (numbers x1.75), Radiant (numbers x2.05), Prismatic (numbers x2.5), Dark Matter (numbers x3.6).
 
 ## 1. The ceiling of each floor
 
 | Floor | Where | Drops and chests | Hidden market or puzzle chest | Forge: its material can become | The town smith makes of it | A smith hidden here makes of it |
 |---|---|---|---|---|---|---|
-| 1 | The Demon Lands: The Demon Wilds | Orange | Red | Grey (5% pure) | Grey | Grey, level 36 |
-| 2 | The Demon Lands: The Demon Kingdom Outskirts | Orange | Red | Blue (9% pure) | Blue | Blue, level 37 |
-| 3 | The Demon Lands: The Demon Capital | Orange | Red | Blue (14% pure) | Blue | Blue, level 38 |
-| 4 | The Demon Lands: The Demon Palace | Red | Gold | Blue (18% pure) | Blue | Blue, level 39 |
-| 5 | The Demon Lands: The Demon Throne Room | Red | none here | Orange (23% pure) | Orange | none here |
-| 6 | The Lands of the Dead: The Grave Wilds | Red | Gold | Orange (27% pure) | Orange | Orange, level 44 |
-| 7 | The Lands of the Dead: The Necropolis Outskirts | Gold | Radiant | Orange (32% pure) | Orange | Orange, level 45 |
-| 8 | The Lands of the Dead: The City of the Dead | Gold | Radiant | Red (36% pure) | Red | Red, level 46 |
-| 9 | The Lands of the Dead: The Bone Throne | Gold | none here | Red (41% pure) | Red | none here |
-| 10 | The Sunken Mire: The Drowned Marsh | Radiant | Prismatic | Red (45% pure) | Red | Red, level 52 |
-| 11 | The Sunken Mire: The Goblin Warrens | Radiant | Prismatic | Gold (50% pure) | Red (at best Gold) | Gold, level 53 |
-| 12 | The Sunken Mire: The Orc War Camp | Radiant | Prismatic | Gold (55% pure) | Red (at best Gold) | Gold, level 54 |
-| 13 | The Sunken Mire: The Warlord's Hall | Prismatic | none here | Gold (59% pure) | Red (at best Gold) | none here |
-| 14 | The Silk Deeps: The Webbed Tunnels | Prismatic | Dark Matter | Gold (64% pure) | Red (at best Gold) | Gold, level 60 |
-| 15 | The Silk Deeps: The Hatchery | Prismatic | Dark Matter | Radiant (68% pure) | Red (at best Gold) | Radiant, level 61 |
-| 16 | The Silk Deeps: The City of Silk | Dark Matter | Dark Matter | Radiant (73% pure) | Red (at best Gold) | Radiant, level 62 |
-| 17 | The Silk Deeps: The Broodmother's Nest | Dark Matter | none here | Radiant (77% pure) | Red (at best Gold) | none here |
-| 18 | The Black Spire: The Spire Gardens | Dark Matter | Dark Matter | Prismatic (82% pure) | Red (at best Gold) | Prismatic, level 68 |
-| 19 | The Black Spire: The Apprentice Halls | Dark Matter | Dark Matter | Prismatic (86% pure) | Red (at best Gold) | Prismatic, level 69 |
-| 20 | The Black Spire: The Forbidden Library | Dark Matter | Dark Matter | Prismatic (91% pure) | Red (at best Gold) | Prismatic, level 70 |
-| 21 | The Black Spire: The Laboratory | Dark Matter | Dark Matter | Dark Matter (95% pure) | Red (at best Gold) | Prismatic (at best Dark Matter), level 71 |
+| 1 | The Demon Lands: The Demon Wilds | Orange | Red | Orange (25% pure) | Orange | Orange, level 36 |
+| 2 | The Demon Lands: The Demon Kingdom Outskirts | Orange | Red | Orange (27% pure) | Orange | Orange, level 37 |
+| 3 | The Demon Lands: The Demon Capital | Orange | Red | Orange (29% pure) | Orange | Orange, level 38 |
+| 4 | The Demon Lands: The Demon Palace | Red | Gold | Red (39% pure) | Red | Red, level 39 |
+| 5 | The Demon Lands: The Demon Throne Room | Red | none here | Red (41% pure) | Red | none here |
+| 6 | The Lands of the Dead: The Grave Wilds | Red | Gold | Red (43% pure) | Red | Red, level 46 |
+| 7 | The Lands of the Dead: The Necropolis Outskirts | Gold | Radiant | Gold (53% pure) | Red (at best Gold) | Gold, level 47 |
+| 8 | The Lands of the Dead: The City of the Dead | Gold | Radiant | Gold (55% pure) | Red (at best Gold) | Gold, level 48 |
+| 9 | The Lands of the Dead: The Bone Throne | Gold | none here | Gold (57% pure) | Red (at best Gold) | none here |
+| 10 | The Sunken Mire: The Drowned Marsh | Radiant | Prismatic | Radiant (68% pure) | Red (at best Gold) | Radiant, level 56 |
+| 11 | The Sunken Mire: The Goblin Warrens | Radiant | Prismatic | Radiant (70% pure) | Red (at best Gold) | Radiant, level 57 |
+| 12 | The Sunken Mire: The Orc War Camp | Radiant | Prismatic | Radiant (71% pure) | Red (at best Gold) | Radiant, level 58 |
+| 13 | The Sunken Mire: The Warlord's Hall | Prismatic | none here | Prismatic (82% pure) | Red (at best Gold) | none here |
+| 14 | The Silk Deeps: The Webbed Tunnels | Prismatic | Dark Matter | Prismatic (84% pure) | Red (at best Gold) | Prismatic, level 66 |
+| 15 | The Silk Deeps: The Hatchery | Prismatic | Dark Matter | Prismatic (86% pure) | Red (at best Gold) | Prismatic, level 67 |
+| 16 | The Silk Deeps: The City of Silk | Dark Matter | Dark Matter | Dark Matter (95% pure) | Red (at best Gold) | Prismatic (at best Dark Matter), level 68 |
+| 17 | The Silk Deeps: The Broodmother's Nest | Dark Matter | none here | Dark Matter (96% pure) | Red (at best Gold) | none here |
+| 18 | The Black Spire: The Spire Gardens | Dark Matter | Dark Matter | Dark Matter (97% pure) | Red (at best Gold) | Dark Matter, level 76 |
+| 19 | The Black Spire: The Apprentice Halls | Dark Matter | Dark Matter | Dark Matter (98% pure) | Red (at best Gold) | Dark Matter, level 77 |
+| 20 | The Black Spire: The Forbidden Library | Dark Matter | Dark Matter | Dark Matter (98% pure) | Red (at best Gold) | Dark Matter, level 78 |
+| 21 | The Black Spire: The Laboratory | Dark Matter | Dark Matter | Dark Matter (99% pure) | Red (at best Gold) | Dark Matter, level 79 |
 | 22 | The Black Spire: The Archmage's Sanctum | Dark Matter | none here | Dark Matter (100% pure) | Red (at best Gold) | none here |
 
 How to read it:
@@ -59,15 +59,15 @@ For each floor: the weapon kind that deals the most damage in a second at the be
 | 11 | The Bog Hag | 7,762 | Prismatic | Needle Storm, 3,300 a second | 2.4 s | 22 s | Twin Daggers, 3,248 a second | 2.4 s | 15 s |
 | 12 | The Orc Blademaster | 8,067 | Prismatic | Needle Storm, 3,300 a second | 2.4 s | 23 s | Twin Daggers, 3,248 a second | 2.5 s | 15 s |
 | 13 | THE ORC WARLORD | 12,690 | Prismatic | Needle Storm, 3,300 a second | 3.8 s | 36 s | Twin Daggers, 3,248 a second | 3.9 s | 24 s |
-| 14 | The Brood Warden | 6,745 | Dark Matter | Needle Storm, 12,948 a second | 0.5 s | 13 s | Twin Daggers, 11,916 a second | 0.6 s | 9.4 s |
-| 15 | The Silk Dancer | 9,698 | Dark Matter | Needle Storm, 12,948 a second | 0.7 s | 19 s | Twin Daggers, 11,916 a second | 0.8 s | 14 s |
-| 16 | The Venom Seer | 10,780 | Dark Matter | Needle Storm, 12,948 a second | 0.8 s | 22 s | Twin Daggers, 11,916 a second | 0.9 s | 15 s |
-| 17 | THE BROODMOTHER | 15,893 | Dark Matter | Needle Storm, 12,948 a second | 1.2 s | 32 s | Twin Daggers, 11,916 a second | 1.3 s | 22 s |
-| 18 | The Headmaster | 8,347 | Dark Matter | Needle Storm, 12,948 a second | 0.6 s | 17 s | Twin Daggers, 11,916 a second | 0.7 s | 12 s |
-| 19 | The Spellblade | 11,871 | Dark Matter | Needle Storm, 12,948 a second | 0.9 s | 24 s | Twin Daggers, 11,916 a second | 1.0 s | 17 s |
-| 20 | The Iron Librarian | 16,335 | Dark Matter | Needle Storm, 12,948 a second | 1.3 s | 33 s | Twin Daggers, 11,916 a second | 1.4 s | 23 s |
-| 21 | The Grand Alchemist | 11,185 | Dark Matter | Needle Storm, 12,948 a second | 0.9 s | 22 s | Twin Daggers, 11,916 a second | 0.9 s | 16 s |
-| 22 | THE ARCHMAGE | 17,054 | Dark Matter | Needle Storm, 12,948 a second | 1.3 s | 34 s | Twin Daggers, 11,916 a second | 1.4 s | 24 s |
+| 14 | The Brood Warden | 6,745 | Dark Matter | Needle Storm, 12,723 a second | 0.5 s | 11 s | Twin Daggers, 11,552 a second | 0.6 s | 7.5 s |
+| 15 | The Silk Dancer | 9,698 | Dark Matter | Needle Storm, 12,723 a second | 0.8 s | 15 s | Twin Daggers, 11,552 a second | 0.8 s | 11 s |
+| 16 | The Venom Seer | 10,780 | Dark Matter | Needle Storm, 12,723 a second | 0.8 s | 17 s | Twin Daggers, 11,552 a second | 0.9 s | 12 s |
+| 17 | THE BROODMOTHER | 15,893 | Dark Matter | Needle Storm, 12,723 a second | 1.2 s | 25 s | Twin Daggers, 11,552 a second | 1.4 s | 18 s |
+| 18 | The Headmaster | 8,347 | Dark Matter | Needle Storm, 12,723 a second | 0.7 s | 13 s | Twin Daggers, 11,552 a second | 0.7 s | 9.3 s |
+| 19 | The Spellblade | 11,871 | Dark Matter | Needle Storm, 12,723 a second | 0.9 s | 19 s | Twin Daggers, 11,552 a second | 1.0 s | 13 s |
+| 20 | The Iron Librarian | 16,335 | Dark Matter | Needle Storm, 12,723 a second | 1.3 s | 25 s | Twin Daggers, 11,552 a second | 1.4 s | 18 s |
+| 21 | The Grand Alchemist | 11,185 | Dark Matter | Needle Storm, 12,723 a second | 0.9 s | 17 s | Twin Daggers, 11,552 a second | 1.0 s | 12 s |
+| 22 | THE ARCHMAGE | 17,054 | Dark Matter | Needle Storm, 12,723 a second | 1.3 s | 27 s | Twin Daggers, 11,552 a second | 1.5 s | 19 s |
 
 For scale: the Grey Spirit Dart a new life starts with deals 52 a second on paper, and would need 41 s for the first floor's guardian.
 

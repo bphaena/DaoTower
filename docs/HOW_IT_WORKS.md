@@ -223,7 +223,7 @@ You carry two slots. You start with a Grey Spirit Dart and one empty slot.
 | Dark Matter | +50% |
 
 - A punch has no weapon to go through, so it gets nothing from one.
-- **A robe's art is an ability of the robe**: the art's own number, times the robe's rarity (Grey 1, Red 1.5, Dark Matter 3.1), times your body's share (+4% a level).
+- **A robe's art is an ability of the robe**: the art's own number, times the robe's rarity (Grey 1, Red 1.5, Dark Matter 3.6), times your body's share (+4% a level).
 - What you wear (a Fierce line) multiplies both, as before.
 - The parry returns a full hit of what you hold, as before. The dash and Frost Seal do no harm, so they have no sum.
 - "The body's numbers" are its cultivation level for now: stats are not built.
@@ -284,7 +284,7 @@ Lowest to highest. Higher is rarer and stronger. The third column is for one **p
 | Gold | x1.75 | 1 | 100% | 1,500 |
 | Radiant | x2.05 | 2 | 125% | 4,000 |
 | Prismatic | x2.5 | 2 | 160% | 10,000 |
-| Dark Matter | x3.1 | 3 | 200% | 25,000 |
+| Dark Matter | x3.6 | 3 | 175% | 25,000 |
 
 ### Traits (once called inscriptions)
 
@@ -703,9 +703,9 @@ The rules take a list of players and a list of inputs each step, and all randomn
 
 **Blacksmithing and the forge, on the alpha (2026-12-22; the owner's brief, archive N92, section 3; N95 to N97).** Rules in `src/sim/smithing.ts`, numbers in `src/data/smithing.ts` (`SMITHING`, all first guesses), the screen in `src/game/menus/smithMenu.ts`.
 - **The level.** Blacksmithing runs from 1 to 99. Nobody has it until a blacksmith teaches them: the first talk with any smith gives level 1 ("I'll teach ya to forge"). It is **kept across lives** (owner: "A"): it is stored on the world beside the true form (`World.kept.smith`, one number of experience for each player) and in the save even when no journey is in progress. A level asks 30 + 6 × the level in experience, about 32,000 in all.
-- **Free lessons** (owner: "after every floor you can talk to him for a free blacksmithing level (but only while you are lower level than him)"). Every floor you clear for the first time in a land, and each land's last, is one lesson owed (`Player.lessons`, for this life). Walking up to a smith gives them at once, one level each, while you are below his level; the rest wait for a better smith. There is nothing to press. The town's smith is level 30; one hidden in the tower is 36, + 8 for each land below him, + 1 for each floor of his land.
+- **Free lessons** (owner: "after every floor you can talk to him for a free blacksmithing level (but only while you are lower level than him)"). Every floor you clear for the first time in a land, and each land's last, is one lesson owed (`Player.lessons`, for this life). Walking up to a smith gives them at once, one level each, while you are below his level; the rest wait for a better smith. There is nothing to press. The town's smith is level 30; one hidden in the tower is 36, + 10 for each land below him, + 1 for each floor of his land (so he forges about what his floor drops).
 - **Your own work teaches**: forging a part gives 20 × (its tier + 1) experience; a part taken off whole 12 ×, a shattered one 4 ×. Work he does for gems teaches nothing.
-- **Purity** (owner: "the purity of materials increases as you go up"). A floor's purity is its place in the climb: (floors below it + its own) ÷ all the floors of the tower, so 100% on the last floor of the last land; 4% in the overworld. What you gather is that pure. A stack in the pack holds ONE purity (`Player.purity`): what goes in is blended with what was there. **Purity caps the tier** of what is forged (owner: "A"): cap = purity × 7, rounded (40% is Red, 100% Dark Matter).
+- **Purity** (owner: "the purity of materials increases as you go up"; 2026-12-23, archive N108: the forge keeps pace with the loot). A floor's material is as pure as it takes to be forged into the best tier that floor drops: 25% to 29% on floors 1 to 3 (Orange), about 40% on floors 4 to 6 (Red), and so on, a step with every step of the drops and a little more with every floor between, to 100% on the last floor of the last land; 4% in the overworld. What you gather is that pure. A stack in the pack holds ONE purity (`Player.purity`): what goes in is blended with what was there. **Purity caps the tier** of what is forged (owner: "A"): cap = purity × 7, rounded (40% is Red, 100% Dark Matter). `docs/STRONGEST_BY_FLOOR.md` shows it floor by floor.
 - **Forging** takes 3 of one material and makes one part of a kind you choose, for a weapon you carry. The material is its land (so its element and frame). The tier: (level, + 6 if the material's form is the one that kind of part likes best) ÷ 12, with the fraction as the chance of the tier above; 1 time in 20 a tier better; never above the cap. Passives, an ability (1 in 4) and the numbers are rolled as for a part from the slot machine. The part goes into the bag of loose parts (`Player.parts`, 6 fit, saved). Paid, the smith forges at his level for 40 gems × the tier's price mark.
 - **Fitting** a loose part puts it on the weapon in a hand in place of the part of the same kind, with the stat lines it carries; the old part comes off whole into the bag. Nothing is risked and it is free. An ability the weapon's kind cannot use is lost.
 - **Taking a part off** a spare weapon uses the weapon up. The part comes off whole with a chance of 50% at the level its tier asks (tier × 12), ± 2.5% for each level above or below, between 5% and 95%; else it shatters. The smith does it at his level and 25% surer, for 60 gems × the tier's price mark.

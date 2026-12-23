@@ -23,7 +23,11 @@ export const RARITIES: RarityDef[] = [
   { id: 'gold', name: 'Gold', color: 0xffd23e, glow: false, statMult: 1.75, dropWeight: 1.5, refineCostMult: 5, gemValue: 1500 },
   { id: 'radiant', name: 'Radiant', color: 0xffffff, color2: 0xfff0b0, glow: true, glowStrength: 0.55, statMult: 2.05, dropWeight: 0.4, refineCostMult: 7, gemValue: 4000 },
   { id: 'prismatic', name: 'Prismatic', color: 0x2ee6d6, glow: true, statMult: 2.5, dropWeight: 0.08, refineCostMult: 10, gemValue: 10000 },
-  { id: 'darkmatter', name: 'Dark Matter', color: 0x1a1022, color2: 0x8a4dff, glow: true, statMult: 3.1, dropWeight: 0.015, refineCostMult: 14, gemValue: 25000 },
+  // (owner, 2026-12-23, archive N108, on a perfect Dark Matter weapon dealing 25 times what it deals bare: "maybe buff
+  // the underlying stats to make it more like maxed out passives gives 20x dmg? Dark matter is already hard to get."
+  // So Dark Matter's own numbers are higher (was 3.1) and its passives a little weaker (TRAIT_TUNING.tierMult): a
+  // perfect one is as strong as it was, and more of that is the weapon itself. Fable's numbers, first guesses.)
+  { id: 'darkmatter', name: 'Dark Matter', color: 0x1a1022, color2: 0x8a4dff, glow: true, statMult: 3.6, dropWeight: 0.015, refineCostMult: 14, gemValue: 25000 },
 ];
 
 export const RARITY_MAX = RARITIES.length - 1;
