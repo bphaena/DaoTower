@@ -146,6 +146,19 @@ export function armorTier(a: Armor, holds: 'armor' | 'stat' | 'speed' | 'art'): 
 }
 /** The chance a Sash or a Binding of this tier comes with an art. */
 export const artChanceAt = (tier: number): number => ARMOR_TUNING.artChance + ARMOR_TUNING.artChancePerRarity * tier;
+/**
+ * A whole new part for a robe or boots, of this kind, at this tier, of this material: a Lining brings an extra stat;
+ * a Sash or a Binding brings an art its material can hold, or none. (What the slot machine lands a reel on, and what
+ * the blacksmith forges: src/sim/machine.ts, src/sim/smithing.ts.)
+ */
+export function rollArmorPart(rng: Rng, slot: ArmorSlot, part: string, tier: number, land: string | null): Part {
+  const kind = ARMOR_SLOTS[slot].find((k) => k.slot === part), q: Part = { slot: part, rarity: tier, land, els: rollPartElements(land, rng) };
+  if (kind?.holds === 'stat') q.stat = rng.pick(Object.keys(ROBE_STATS));
+  // (an art the new part's material can hold: its element must not conflict with the material's)
+  const arts = artsFor(slot, land);
+  if (kind?.holds === 'art') q.skill = rng.chance(artChanceAt(tier)) && arts.length ? { id: rng.pick(arts) } : null;
+  return q;
+}
 /** One roll of a robe's or boots' number. */
 export const rollArmorLine = (rng: Rng): number => Math.round(rng.range(ARMOR_TUNING.rollMin, ARMOR_TUNING.rollMax) * 100) / 100;
 

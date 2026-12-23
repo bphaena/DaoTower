@@ -41,7 +41,11 @@ export const SMITHING = {
 };
 
 /** The form each kind of part likes best (Fable's sorting): a part forged of it comes out as if you were a few levels better. */
-export const SLOT_FORM: Record<string, FormId> = { blade: 'ingot', hilt: 'clump', handle: 'logs', core: 'bucket', channel: 'sheet', grip: 'logs' };
+export const SLOT_FORM: Record<string, FormId> = {
+  blade: 'ingot', hilt: 'clump', handle: 'logs', core: 'bucket', channel: 'sheet', grip: 'logs',
+  // a robe's and boots' parts (owner, 2026-12-23, archive N110: "Yes we can add them to the forge")
+  cloth: 'sheet', lining: 'clump', sash: 'bucket', sole: 'logs', upper: 'sheet', binding: 'ingot',
+};
 
 /** What the blacksmith says. `learn`: the first time you talk to him. `lesson`: a free lesson. `done`: you have caught up with him. */
 export const SMITH_TALK = {

@@ -276,4 +276,26 @@ export const SCENARIOS: ScenarioDef[] = [
     enemies: [{ type: 'brute', n: 2 }, { type: 'imp', n: 3 }],
     enemyLevel: 4, again: 3,
   },
+  {
+    // robes and boots at the forge (owner, 2026-12-23, archive N110: "Yes we can add them to the forge")
+    id: 'wornforge', name: 'THE FORGE: ROBES AND BOOTS',
+    blurb: 'A blacksmith, Blacksmithing level 20, a Demon robe with Fire Blast, Silk boots, and materials. A part can be forged for what you wear, fitted onto it, and taken off it.',
+    lines: [
+      'The blacksmith stands bottom right: press E',
+      'FORGE: pick your robe or your boots,',
+      'then a part: a Lining brings an extra stat,',
+      'a Sash or a Binding an art, or none',
+      'FIT A PART: it goes onto what you wear',
+      'TAKE APART: what you wear is lost for a part',
+    ],
+    level: 10,
+    weapon: { base: 'sword', rarity: 2, mats: ['demons'] }, offhand: null,
+    pack: { brimstone: 12, rawsilk: 12, bogreed: 9, quicksilver: 6 }, purity: { brimstone: 1, rawsilk: 0.6, bogreed: 0.15, quicksilver: 0.7 }, gems: 9000,
+    smith: 20,
+    robe: { base: 'battle', rarity: 2, art: 'fire', mats: ['demons'], tiers: [2, 1, 3] },
+    boots: { base: 'leather', rarity: 2, art: 'windstep', mats: ['spiders'] },
+    prof: 1,
+    enemies: [{ type: 'hellhound', n: 1 }],
+    enemyLevel: 1, again: 60,
+  },
 ];

@@ -8,19 +8,38 @@
 //   - TAKE A PART OFF a spare weapon, which is lost in the doing: at a low level, or from a high tier, the part
 //     often shatters.
 // The smith will forge or take a part off for you at HIS level, for gems. The numbers: src/data/smithing.ts.
+//
+// ROBES AND BOOTS TOO (owner, 2026-12-23, archive N110: "Yes we can add them to the forge"). A part can be forged
+// for the robe or the boots you WEAR (a Cloth, a Lining, a Sash; a Sole, an Upper, a Binding), fitted onto them, and
+// taken off them: what you wear is then lost, as a spare weapon is. A Lining carries the robe's extra stat with it
+// and a Sash or a Binding its art, so both travel with the part.
 
 import { RARITIES, RARITY_MAX } from '../data/rarities';
 import { SEGMENTS } from '../data/floors';
+import { ARMOR_BASES, ARMOR_SLOTS, ARTS, ROBE_STATS } from '../data/armor';
 import { SLOT_FORM, SMITHING } from '../data/smithing';
-import { GEAR_TUNING } from '../data/weapons';
-import { rollPartElements } from './elements';
-import { effectiveStats, overallRarity, partSlots, partsOf, rarityCap, rollLine, rollTrait, traitSlots, traitsOf } from './gear';
+import { GEAR_TUNING, WEAPON_BASES } from '../data/weapons';
+import { cleanPartElements, rollPartElements } from './elements';
+import { armorParts, effectiveStats, isArmor, overallRarity, partSlots, partsOf, rarityCap, refreshMaxHp, rollArmorLine, rollArmorPart, rollLine, rollTrait, traitSlots, traitsOf, wear } from './gear';
 import { packCount, takeFromPack } from './inventory';
 import { formsOf, materialLand } from './materials';
 import { rollReelSkill, skillFits } from './partskills';
 import type { Rng } from './rng';
 import type { Hand } from './spares';
-import type { Gear, LoosePart, Part, Player, Trait, World } from './types';
+import type { Armor, ArmorSlot, Gear, LoosePart, Part, Player, Trait, World } from './types';
+
+// ------------------------------------------------------------------ what lies on the anvil
+/** What a part is forged for and fitted onto: a weapon you carry ready, or the robe or the boots you wear. */
+export type Anvil = Hand | ArmorSlot;
+/** Is this the kind of a robe or of boots (and which), and not of a weapon? */
+export const wornKind = (baseId: string): ArmorSlot | null => ARMOR_BASES[baseId]?.slot ?? null;
+/** The kinds of part a thing of this kind is made of, with the rolled numbers each carries (none: no such kind). */
+export function kindsOf(baseId: string): { slot: string; name: string; lines: readonly string[] }[] {
+  const worn = wornKind(baseId);
+  return worn ? ARMOR_SLOTS[worn] : WEAPON_BASES[baseId] ? partSlots(baseId) : [];
+}
+/** The parts of a weapon, a robe or boots, in order. */
+const partsIn = (g: Gear | Armor): Part[] => (isArmor(g) ? armorParts(g) : partsOf(g));
 
 // ------------------------------------------------------------------ the level
 /** Experience needed, in all, to be this level. */
@@ -131,7 +150,7 @@ export const forgeFee = (w: World, p: Player, id: string): number => fee(SMITHIN
 /** Why a part cannot be forged, or null when it can. */
 export function forgeBlock(w: World, p: Player, baseId: string, slot: string, id: string, paid: boolean): string | null {
   if (!knowsSmithing(w, p) && !paid) return 'the blacksmith has not taught you yet';
-  if (!partSlots(baseId).some((k) => k.slot === slot)) return 'that weapon has no such part';
+  if (!kindsOf(baseId).some((k) => k.slot === slot)) return 'it has no such part';
   if (!materialLand(id)) return 'that is not a material';
   if (packCount(p, id) < SMITHING.cost) return `it takes ${SMITHING.cost} of one material`;
   if (p.parts.length >= SMITHING.bag) return 'your bag of parts is full';
@@ -139,18 +158,23 @@ export function forgeBlock(w: World, p: Player, baseId: string, slot: string, id
   return null;
 }
 /**
- * Forge a part of this kind, for this kind of weapon, from a material in the pack. It goes into your bag of loose
- * parts. `paid`: the smith does it at his level, for gems, and you learn nothing. Null, and nothing spent, when it cannot be done.
+ * Forge a part of this kind, for this kind of weapon (or of robe, or of boots), from a material in the pack. It goes
+ * into your bag of loose parts. `paid`: the smith does it at his level, for gems, and you learn nothing. Null, and nothing spent, when it cannot be done.
  */
 export function forgePart(w: World, p: Player, rng: Rng, baseId: string, slot: string, id: string, paid: boolean): LoosePart | null {
   if (forgeBlock(w, p, baseId, slot, id, paid)) return null;
   const level = paid ? keeperLevel(w) : smithLevel(w, p), purity = purityOf(p, id), cost = paid ? forgeFee(w, p, id) : 0;
   takeFromPack(p, id, SMITHING.cost); p.gems -= cost;
   const tier = rollForgeTier(rng, level, purity, favoured(slot, id)), land = materialLand(id);
-  const traits: (Trait | null)[] = Array.from({ length: traitSlots(tier) }, () => (rng.chance(GEAR_TUNING.blankSlotChance) ? null : rollTrait(rng, baseId, tier)));
-  const part: Part = { slot, rarity: tier, land, els: rollPartElements(land, rng), traits, skill: rollReelSkill(rng, baseId) };
+  const worn = wornKind(baseId);
+  let part: Part;
+  if (worn) part = rollArmorPart(rng, worn, slot, tier, land); // a Lining with its extra stat; a Sash or a Binding with an art, or none
+  else {
+    const traits: (Trait | null)[] = Array.from({ length: traitSlots(tier) }, () => (rng.chance(GEAR_TUNING.blankSlotChance) ? null : rollTrait(rng, baseId, tier)));
+    part = { slot, rarity: tier, land, els: rollPartElements(land, rng), traits, skill: rollReelSkill(rng, baseId) };
+  }
   const rolls: Record<string, number> = {};
-  for (const line of partSlots(baseId).find((k) => k.slot === slot)?.lines ?? []) rolls[line] = rollLine(rng);
+  for (const line of kindsOf(baseId).find((k) => k.slot === slot)?.lines ?? []) rolls[line] = worn ? rollArmorLine(rng) : rollLine(rng);
   const loose: LoosePart = { part, rolls, baseId };
   p.parts.push(loose);
   if (!paid) gain(w, p, SMITHING.forgeXp * (tier + 1));
@@ -160,26 +184,50 @@ export function forgePart(w: World, p: Player, rng: Rng, baseId: string, slot: s
 
 // ------------------------------------------------------------------ loose parts: fitting one, throwing one away
 const copyPart = (q: Part): Part => ({ ...q, els: q.els ? { ...q.els } : undefined, traits: (q.traits ?? []).map((t) => (t ? { ...t } : null)), skill: q.skill ? { ...q.skill } : null });
-/** Lift a weapon's part number `i` out as a loose part (a copy: the weapon is not changed). */
-function lift(g: Gear, i: number): LoosePart | null {
+/** Lift part number `i` of a weapon, a robe or boots out as a loose part (a copy: the thing itself is not changed). */
+export function liftPart(g: Gear | Armor, i: number): LoosePart | null {
+  if (isArmor(g)) {
+    // a robe's or boots' part: its tier and material; a Lining takes the extra stat with it, a Sash or a Binding the art
+    const q = armorParts(g)[i], kind = ARMOR_SLOTS[g.slot].find((k) => k.slot === q?.slot);
+    if (!q || !kind) return null;
+    const part: Part = { slot: q.slot, rarity: q.rarity, land: q.land, els: q.els ? { ...q.els } : undefined };
+    if (kind.holds === 'stat') part.stat = g.stat;
+    if (kind.holds === 'art') part.skill = g.art ? { id: g.art } : null;
+    const lines: Record<string, number> = {};
+    for (const line of kind.lines) lines[line] = line === 'armor' ? g.roll : g.statRoll;
+    return { part, rolls: lines, baseId: g.baseId };
+  }
   const q = partsOf(g)[i];
   if (!q) return null;
   const rolls: Record<string, number> = {};
   for (const line of partSlots(g.baseId).find((k) => k.slot === q.slot)?.lines ?? []) rolls[line] = g.rolls[line];
   return { part: copyPart(q), rolls, baseId: g.baseId };
 }
-/** Which of a weapon's parts a loose part would replace, or -1 when it does not fit that kind of weapon. */
-export const fitsAt = (g: Gear | null | undefined, l: LoosePart | null | undefined): number => (g && l ? partsOf(g).findIndex((q) => q.slot === l.part.slot) : -1);
-/** Would the part's ability be lost on this weapon (its kind cannot use it)? */
-export const abilityLost = (g: Gear, l: LoosePart): boolean => !!l.part.skill && !skillFits(l.part.skill.id, g.baseId);
+/** Which part of a weapon, a robe or boots a loose part would replace, or -1 when it does not fit that kind of thing. */
+export const fitsAt = (g: Gear | Armor | null | undefined, l: LoosePart | null | undefined): number => (g && l ? partsIn(g).findIndex((q) => q.slot === l.part.slot) : -1);
+/** Would the part's ability be lost on this weapon (its kind cannot use it)? (A Sash's or a Binding's art is never lost: it fits every robe, or every pair of boots.) */
+export const abilityLost = (g: Gear | Armor, l: LoosePart): boolean => !isArmor(g) && !!l.part.skill && !skillFits(l.part.skill.id, g.baseId);
 /**
- * Fit loose part number `i` onto the weapon in that hand, in place of its part of the same kind, which comes off
- * whole and takes the loose part's place in the bag. Nothing is risked. An ability the weapon's kind cannot use is lost.
+ * Fit loose part number `i` onto the weapon in that hand, or onto the robe or the boots you wear, in place of its part
+ * of the same kind, which comes off whole and takes the loose part's place in the bag. Nothing is risked. An ability
+ * the weapon's kind cannot use is lost.
  */
-export function fitPart(p: Player, hand: Hand, i: number): boolean {
+export function fitPart(p: Player, hand: Anvil, i: number): boolean {
   const g = p[hand], l = p.parts[i], at = fitsAt(g, l);
   if (!g || !l || at < 0) return false;
-  const old = lift(g, at)!;
+  const old = liftPart(g, at)!;
+  if (isArmor(g)) {
+    // (as a reel of the slot machine is taken: the part is its tier and its material; the stat or the art it brings becomes the robe's or the boots' own)
+    const parts = (g.parts ??= armorParts(g)), kind = ARMOR_SLOTS[g.slot].find((k) => k.slot === parts[at].slot)!;
+    parts[at] = { slot: parts[at].slot, rarity: Math.max(0, Math.min(RARITY_MAX, l.part.rarity)), land: l.part.land, els: l.part.els ? { ...l.part.els } : undefined };
+    if (kind.holds === 'stat' && l.part.stat && ROBE_STATS[l.part.stat]) g.stat = l.part.stat;
+    if (kind.holds === 'art') g.art = l.part.skill && ARTS[l.part.skill.id]?.slot === g.slot ? l.part.skill.id : null;
+    for (const line of kind.lines) { const v = l.rolls[line]; if (typeof v === 'number') { if (line === 'armor') g.roll = v; else g.statRoll = v; } }
+    g.rarity = overallRarity(parts);
+    refreshMaxHp(p); // (a new Lining can change your health)
+    p.parts[i] = old;
+    return true;
+  }
   if (!g.parts) g.parts = partsOf(g);
   const q = copyPart(l.part);
   if (q.skill && !skillFits(q.skill.id, g.baseId)) q.skill = null;
@@ -206,9 +254,9 @@ export function extractChance(level: number, tier: number, paid = false): number
 }
 /** What the smith on this floor asks to take a part of this tier off. */
 export const extractFee = (tier: number): number => fee(SMITHING.extractFee, tier);
-/** Why a part cannot be taken off spare weapon number `spare`, or null when it can. */
-export function extractBlock(w: World, p: Player, spare: number, part: number, paid: boolean): string | null {
-  const g = p.spares[spare], q = g ? partsOf(g)[part] : undefined;
+/** Why a part cannot be taken off spare weapon number `spare` (or, with `worn`, off the robe or the boots you wear), or null when it can. */
+export function extractBlock(w: World, p: Player, spare: number, part: number, paid: boolean, worn?: ArmorSlot): string | null {
+  const g = worn ? p[worn] : p.spares[spare], q = g ? partsIn(g)[part] : undefined;
   if (!knowsSmithing(w, p) && !paid) return 'the blacksmith has not taught you yet';
   if (!g || !q) return 'no such part';
   if (p.parts.length >= SMITHING.bag) return 'your bag of parts is full';
@@ -218,14 +266,15 @@ export function extractBlock(w: World, p: Player, spare: number, part: number, p
 /**
  * Take part number `part` off spare weapon number `spare`. The weapon is lost in the doing. The part comes off
  * whole into your bag, or shatters. `paid`: the smith does it, at his level and with his surer hands, for gems.
- * Returns whether it came off whole, or null (and nothing lost) when it cannot be tried.
+ * `worn`: off the robe or the boots you are wearing instead, which are lost the same way (there are no spare robes
+ * in the pack). Returns whether it came off whole, or null (and nothing lost) when it cannot be tried.
  */
-export function extractPart(w: World, p: Player, rng: Rng, spare: number, part: number, paid: boolean): boolean | null {
-  if (extractBlock(w, p, spare, part, paid)) return null;
-  const g = p.spares[spare], l = lift(g, part)!, tier = l.part.rarity;
+export function extractPart(w: World, p: Player, rng: Rng, spare: number, part: number, paid: boolean, worn?: ArmorSlot): boolean | null {
+  if (extractBlock(w, p, spare, part, paid, worn)) return null;
+  const g = worn ? p[worn]! : p.spares[spare], l = liftPart(g, part)!, tier = l.part.rarity;
   const ok = rng.chance(extractChance(paid ? keeperLevel(w) : smithLevel(w, p), tier, paid));
   if (paid) p.gems -= extractFee(tier);
-  p.spares.splice(spare, 1);
+  if (worn) wear(p, null, worn); else p.spares.splice(spare, 1);
   if (ok) p.parts.push(l);
   if (!paid) gain(w, p, (ok ? SMITHING.extractXp : SMITHING.shatterXp) * (tier + 1));
   w.events.push({ type: 'extract', ok, tier, paid, playerId: p.id });
@@ -239,6 +288,20 @@ export function cleanLoose(raw: unknown, ok: (g: Gear) => boolean): LoosePart[] 
   const out: LoosePart[] = [];
   for (const l of raw as LoosePart[]) {
     if (!l || typeof l !== 'object' || !l.part || typeof l.part !== 'object' || typeof l.baseId !== 'string') continue;
+    if (out.length >= SMITHING.bag) break;
+    const worn = wornKind(l.baseId);
+    if (worn) {
+      // a robe's or boots' part: a real kind of part, a real tier, a material or none; the stat and the art it carries must be real ones
+      const kind = ARMOR_SLOTS[worn].find((k) => k.slot === l.part.slot), q = l.part;
+      if (!kind || !Number.isInteger(q.rarity) || q.rarity < 0 || q.rarity > RARITY_MAX || !(q.land === null || typeof q.land === 'string')) continue;
+      const part: Part = { slot: q.slot, rarity: q.rarity, land: q.land, els: cleanPartElements(q.els) };
+      if (kind.holds === 'stat') part.stat = typeof q.stat === 'string' && ROBE_STATS[q.stat] ? q.stat : 'health';
+      if (kind.holds === 'art') part.skill = q.skill && typeof q.skill === 'object' && ARTS[q.skill.id]?.slot === worn ? { id: q.skill.id } : null;
+      const lines: Record<string, number> = {};
+      for (const line of kind.lines) { const v = (l.rolls as Record<string, unknown> | undefined)?.[line]; lines[line] = typeof v === 'number' && Number.isFinite(v) ? v : 1; }
+      out.push({ part, rolls: lines, baseId: l.baseId });
+      continue;
+    }
     const kind = (() => { try { return partSlots(l.baseId).find((k) => k.slot === l.part.slot); } catch { return undefined; } })();
     if (!kind) continue;
     // (checked as the one part of a weapon of its kind: the same rules as any weapon's part)

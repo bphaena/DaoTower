@@ -37,9 +37,8 @@ import { RARITIES, RARITY_MAX } from '../data/rarities';
 import { GEAR_TUNING } from '../data/weapons';
 import { MATERIALS } from '../data/materials';
 import { rollPartElements } from './elements';
-import { artsFor } from './worn';
 import { ARMOR_SLOTS, ARTS, ROBE_STATS } from '../data/armor';
-import { armorParts, artChanceAt, effectiveStats, isArmor, overallRarity, partSlots, partsOf, rollArmorLine, rollLine, rollTrait, traitSlots, traitsOf } from './gear';
+import { armorParts, effectiveStats, isArmor, overallRarity, partSlots, partsOf, rollArmorLine, rollArmorPart, rollLine, rollTrait, traitSlots, traitsOf } from './gear';
 import { rollReelSkill } from './partskills';
 import type { Rng } from './rng';
 import type { Armor, Gear, Part, Player, SpinOffer, Trait } from './types';
@@ -170,15 +169,8 @@ function rollMaterial(rng: Rng, odds: MatOdds): string | null {
 /** A whole new part for this reel, at this tier: its material and elemental rolls, its passives, its ability if it comes with one. (Its numbers are the weapon's stat lines, rolled by the pull.) */
 export function reelPart(rng: Rng, g: Spun, q: Part, tier: number, odds: MatOdds): Part {
   const land = rollMaterial(rng, odds);
-  if (isArmor(g)) {
-    // a robe's or boots' part: its material; a Lining brings an extra stat; a Sash or a Binding brings an art, or none
-    const kind = ARMOR_SLOTS[g.slot].find((k) => k.slot === q.slot), part: Part = { slot: q.slot, rarity: tier, land, els: rollPartElements(land, rng) };
-    if (kind?.holds === 'stat') part.stat = rng.pick(Object.keys(ROBE_STATS));
-    // (an art the new part's material can hold: its element must not conflict with the material's)
-    const arts = artsFor(g.slot, land);
-    if (kind?.holds === 'art') part.skill = rng.chance(artChanceAt(tier)) && arts.length ? { id: rng.pick(arts) } : null;
-    return part;
-  }
+  // a robe's or boots' part: its material; a Lining brings an extra stat; a Sash or a Binding brings an art, or none
+  if (isArmor(g)) return rollArmorPart(rng, g.slot, q.slot, tier, land);
   const traits: (Trait | null)[] = Array.from({ length: traitSlots(tier) }, () => (rng.chance(GEAR_TUNING.blankSlotChance) ? null : rollTrait(rng, g.baseId, tier)));
   return { slot: q.slot, rarity: tier, land, els: rollPartElements(land, rng), traits, skill: rollReelSkill(rng, g.baseId) };
 }

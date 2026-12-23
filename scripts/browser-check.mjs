@@ -203,7 +203,7 @@ try {
   if (ALONE && ONLY === 'machine') await world((w) => { w.players[0].gems = 5000; }); // (as the overworld part leaves you)
   // ---- the forge (the owner's brief of 2026-12-22; Blacksmithing: archive N95 to N97). Everything it touches is set aside and put back
   await page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0];
-    window.__forge = JSON.stringify({ weapon: p.weapon, pack: p.pack, purity: p.purity, spares: p.spares, parts: p.parts, gems: p.gems, lessons: p.lessons, smith: w.kept.smith[p.id] ?? -1 });
+    window.__forge = JSON.stringify({ robe: p.robe, boots: p.boots, maxHp: p.maxHp, hp: p.hp, weapon: p.weapon, pack: p.pack, purity: p.purity, spares: p.spares, parts: p.parts, gems: p.gems, lessons: p.lessons, smith: w.kept.smith[p.id] ?? -1 });
     p.pack = { brimstone: 9, rawsilk: 6 }; p.purity = { brimstone: 1, rawsilk: 0.3 }; p.gems = 50000; p.parts = []; p.spares = []; })()`);
   await goTo('smith'); await sleep(200); await key('e'); await pastTalk(); await key('e');
   // a free lesson for every floor cleared, given as you walk up, while you are below his level
@@ -241,7 +241,28 @@ try {
   await click(968, 286); await sleep(300); await shot('smith-apart-done');
   check(await world(`(w) => { const p = w.players[0]; return p.spares.length === 5 && p.parts.length <= 1 && p.gems < ${gemsWas}; }`), 'HE DOES IT, clicked twice, should cost gems and use up the weapon, with its part in the bag or shattered');
   check(await page.evaluate('window.__dst.smith().news !== ""'), 'The blacksmith\'s screen should say what came of taking the part off');
-  await page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0], was = JSON.parse(window.__forge); p.weapon = was.weapon; p.pack = was.pack; p.purity = was.purity; p.spares = was.spares; p.parts = was.parts; p.gems = was.gems; p.lessons = was.lessons; w.kept.smith[p.id] = was.smith; })()`);
+  // ---- robes and boots at the forge (owner, 2026-12-23, archive N110): a part forged for what you wear, fitted onto it, and taken off it
+  await page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0]; p.parts = []; p.spares = []; p.pack.brimstone = 9; p.purity.brimstone = 1; p.gems = 50000;
+    const part = (slot, rarity, land) => ({ slot, rarity, land, els: land === 'demons' ? { fire: 1 } : { wood: 1 } });
+    p.robe = { id: w.nextId++, slot: 'robe', baseId: 'battle', rarity: 5, roll: 1.3, stat: 'regen', statRoll: 1.3, art: 'summon', durability: 100, parts: [part('cloth', 7, 'spiders'), part('lining', 5, 'spiders'), part('sash', 3, 'spiders')] };
+    p.boots = { id: w.nextId++, slot: 'boots', baseId: 'iron', rarity: 6, roll: 1.3, stat: null, statRoll: 1.3, art: 'windstep', durability: 100, parts: [part('sole', 6, 'spiders'), part('upper', 7, 'spiders'), part('binding', 5, 'spiders')] }; })()`);
+  await click(527, 173); await sleep(200); await click(262, 281); await sleep(200); await shot('smith-forge-worn');
+  check(await page.evaluate('window.__dst.smith().hand === "robe" && window.__dst.smith().slot === "cloth"'), 'At the forge, a click on your robe should make the part one of the robe\'s, starting with its Cloth');
+  await click(642, 510); await sleep(250);
+  check(await world((w) => { const p = w.players[0], l = p.parts[0]; return p.parts.length === 1 && l.baseId === 'battle' && l.part.slot === 'cloth' && l.part.land === 'demons' && typeof l.rolls.armor === 'number'; }), 'FORGE IT YOURSELF, with your robe picked, should put a Demon Cloth in the bag');
+  await click(406, 281); await sleep(200);
+  check(await page.evaluate('window.__dst.smith().hand === "boots" && window.__dst.smith().slot === "sole"'), 'At the forge, a click on your boots should make the part one of the boots\'');
+  await click(942, 510); await sleep(250);
+  check(await world((w) => { const p = w.players[0], l = p.parts[1]; return p.parts.length === 2 && l.baseId === 'iron' && l.part.slot === 'sole'; }), 'HE FORGES IT, with your boots picked, should put a Sole in the bag');
+  await click(753, 173); await sleep(200); await page.mouse.move(400, 245); await sleep(200); await shot('smith-fit-worn');
+  await click(922, 245); await sleep(250);
+  check(await world((w) => { const p = w.players[0]; return p.robe.parts[0].land === 'demons' && p.parts.length === 2 && p.parts[0].part.slot === 'cloth' && p.parts[0].part.rarity === 7 && p.parts[0].rolls.armor === 1.3; }), 'ON MY ROBE should fit the forged Cloth, and put the robe\'s old Cloth in the bag, whole, with its number');
+  await click(979, 173); await sleep(250); await shot('smith-apart-worn');
+  await click(740, 286); await sleep(150); await shot('smith-apart-worn-sure');
+  check(await page.evaluate('window.__dst.smith().sure !== ""') && await world((w) => !!w.players[0].robe), 'One click on taking a part off your robe should only ask whether you are sure');
+  await click(740, 286); await sleep(300);
+  check(await world((w) => { const p = w.players[0]; return p.robe === null && !!p.boots && p.parts.length >= 2 && p.parts.length <= 3; }), 'Taking a part off the robe you wear should use the robe up, with its part in the bag or shattered');
+  await page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0], was = JSON.parse(window.__forge); p.robe = was.robe; p.boots = was.boots; p.maxHp = was.maxHp; p.hp = was.hp; p.weapon = was.weapon; p.pack = was.pack; p.purity = was.purity; p.spares = was.spares; p.parts = was.parts; p.gems = was.gems; p.lessons = was.lessons; w.kept.smith[p.id] = was.smith; })()`);
   await key('e'); await sleep(200);
   // the furnace is a slot machine for weapons: lock a reel, spin the rest, watch them land
   await goTo('furnace'); await sleep(200); await key('e'); await shot('machine'); await key('2'); await shot('machine-locked');
@@ -738,6 +759,9 @@ try {
   }
   {
     // V3 stage 2: the way back down. Up a floor, step off the pad, come back, press E.
+    // (the search for a hidden market, above, may have walked higher in this land than its second floor: the climb is
+    // forgotten first, so that "the floor you had reached" is the one this part walks to. Found 2026-12-23, world 897713123.)
+    await world((w) => { w.run.reach = null; });
     await page.evaluate('window.__dst.enterTower(0, 1)'); await sleep(900);
     await key('e', 300);
     check(await world((w) => w.loc.floor === 1), 'The pad you arrive on should do nothing until you step away from it');

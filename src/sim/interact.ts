@@ -365,7 +365,7 @@ export function doAction(w: World, p: Player, a: Action): void {
       return done();
     }
     case 'forge': {
-      // the blacksmith's forge: a part of this kind for the weapon in that hand, of a material from the pack
+      // the blacksmith's forge: a part of this kind for the weapon in that hand (or the robe or boots you wear), of a material from the pack
       const g = menu === 'smith' ? p[a.hand] : null;
       if (!g) return;
       return forgePart(w, p, rngOf(w), g.baseId, a.slot, a.id, a.paid) ? done('menu') : deny();
@@ -382,7 +382,7 @@ export function doAction(w: World, p: Player, a: Action): void {
     }
     case 'extract': {
       if (menu !== 'smith') return;
-      return extractPart(w, p, rngOf(w), a.spare, a.part, a.paid) === null ? deny() : done('menu');
+      return extractPart(w, p, rngOf(w), a.spare, a.part, a.paid, a.worn === 'robe' || a.worn === 'boots' ? a.worn : undefined) === null ? deny() : done('menu');
     }
     case 'repair': {
       if (menu !== 'smith') return;

@@ -1,9 +1,11 @@
 // Tests for the game rules: Blacksmithing and the forge (owner, 2026-12-22, archive N95 to N97; the brief of N92, section 3).
 import { describe, expect, it } from 'vitest';
-import { SMITHING, SMITH_TALK } from '../src/data/smithing';
+import { ARMOR_TUNING, ROBE_STATS } from '../src/data/armor';
+import { SLOT_FORM, SMITHING, SMITH_TALK } from '../src/data/smithing';
 import { RARITY_MAX } from '../src/data/rarities';
 import { PART_SLOTS } from '../src/data/weapons';
-import { makeGear, overallRarity, rarityCap } from '../src/sim/gear';
+import { armorTier, makeArmor, makeGear, overallRarity, rarityCap, refreshMaxHp } from '../src/sim/gear';
+import { canHoldArt } from '../src/sim/worn';
 import { gatherNode } from '../src/sim/gather';
 import { addToPack } from '../src/sim/inventory';
 import { Rng } from '../src/sim/rng';
@@ -321,5 +323,126 @@ describe('taking a part off a weapon: "with risk"', () => {
     expect(p.spares.length).toBe(1);
     act(w, { type: 'extract', spare: 5, part: 0, paid: false }); act(w, { type: 'extract', spare: 0, part: 9, paid: false });
     expect(p.spares.length).toBe(1);
+  });
+});
+
+describe('robes and boots at the forge: "Yes we can add them to the forge" (owner, archive N110)', () => {
+  const dressed = (level = 30) => {
+    const { w, p } = taught(level);
+    p.robe = makeArmor(8000, 'battle', 2, new Rng(11), 'demons'); p.robe.stat = 'health'; p.robe.art = 'fire';
+    p.boots = makeArmor(8001, 'leather', 2, new Rng(12), 'spiders'); p.boots.art = 'windstep';
+    refreshMaxHp(p);
+    return { w, p };
+  };
+
+  it('a part is forged for the robe or the boots you wear: its kind, its land, the number it carries; a Lining brings a stat, a Sash or a Binding an art or none', () => {
+    const { w, p } = dressed(40);
+    const rng = new Rng(21);
+    addToPack(p, 'brimstone', 300, 1);
+    const cloth = forgePart(w, p, rng, 'battle', 'cloth', 'brimstone', false)!;
+    expect(cloth.baseId).toBe('battle'); expect(cloth.part.slot).toBe('cloth'); expect(cloth.part.land).toBe('demons');
+    expect(Object.keys(cloth.part.els ?? {})).toEqual(['fire']);
+    expect(Object.keys(cloth.rolls)).toEqual(['armor']); expect(cloth.part.traits).toBeUndefined(); expect(cloth.part.stat).toBeUndefined();
+    expect(cloth.rolls.armor).toBeGreaterThanOrEqual(ARMOR_TUNING.rollMin); expect(cloth.rolls.armor).toBeLessThanOrEqual(ARMOR_TUNING.rollMax);
+    const lining = forgePart(w, p, rng, 'battle', 'lining', 'brimstone', false)!;
+    expect(Object.keys(lining.rolls)).toEqual(['stat']); expect(ROBE_STATS[lining.part.stat!]).toBeTruthy();
+    const sole = forgePart(w, p, rng, 'leather', 'sole', 'brimstone', false)!;
+    expect(Object.keys(sole.rolls)).toEqual(['speed']); expect(sole.baseId).toBe('leather');
+    // a Sash: now and then an art, and only one its material can hold (a Demon part cannot hold water's Frost Seal)
+    const arts = new Set<string | null>();
+    for (let i = 0; i < 80; i++) { p.parts = []; const sash = forgePart(w, p, rng, 'battle', 'sash', 'brimstone', false)!; expect(sash.rolls).toEqual({}); arts.add(sash.part.skill?.id ?? null); }
+    expect(arts.has(null)).toBe(true); expect(arts.has('fire')).toBe(true); expect(arts.has('frost')).toBe(false);
+    for (const id of arts) if (id) expect(canHoldArt('demons', id)).toBe(true);
+    // the forms these parts like best (Fable's sorting): the same bonus as a weapon's
+    for (const slot of ['cloth', 'lining', 'sash', 'sole', 'upper', 'binding']) expect(SLOT_FORM[slot]).toBeTruthy();
+    // refused: a robe has no sole, boots have no sash
+    p.parts = [];
+    expect(forgePart(w, p, rng, 'battle', 'sole', 'brimstone', false)).toBeNull();
+    expect(forgePart(w, p, rng, 'leather', 'sash', 'brimstone', false)).toBeNull();
+    // at the blacksmith, by the action: for what you wear
+    open(w, 'smith'); w.events.length = 0;
+    act(w, { type: 'forge', hand: 'robe', slot: 'cloth', id: 'brimstone', paid: false });
+    expect(p.parts.length).toBe(1); expect(p.parts[0].baseId).toBe('battle');
+    act(w, { type: 'forge', hand: 'boots', slot: 'upper', id: 'brimstone', paid: true });
+    expect(p.parts.length).toBe(2); expect(p.parts[1].part.slot).toBe('upper');
+  });
+
+  it('fitted onto what you wear: the part, its number, its stat or its art; the old part comes off whole with its own, and goes back on exactly', () => {
+    const { w, p } = dressed();
+    const robe = p.robe!, was = JSON.parse(JSON.stringify(robe)) as typeof robe;
+    p.parts = [
+      { part: { slot: 'lining', rarity: 5, land: 'swamp', els: { water: 0.5, wood: 0.5 }, stat: 'speed' }, rolls: { stat: 1.25 }, baseId: 'silk' },
+      { part: { slot: 'sash', rarity: 4, land: 'spire', els: { metal: 0.5, water: 0.5 }, skill: { id: 'frost' } }, rolls: {}, baseId: 'daoist' },
+      { part: { slot: 'cloth', rarity: 6, land: null }, rolls: { armor: 1.3 }, baseId: 'daoist' },
+      { part: { slot: 'sole', rarity: 3, land: null }, rolls: { speed: 1.2 }, baseId: 'sandals' },
+    ];
+    expect(fitsAt(robe, p.parts[0])).toBe(1); expect(fitsAt(robe, p.parts[3])).toBe(-1); expect(fitsAt(p.boots, p.parts[3])).toBe(0);
+    expect(fitsAt(p.weapon, p.parts[0])).toBe(-1); // (a Lining fits no weapon)
+    open(w, 'smith'); w.events.length = 0;
+    const hp0 = p.maxHp;
+    act(w, { type: 'fitPart', hand: 'robe', loose: 0 });
+    expect(robe.stat).toBe('speed'); expect(robe.statRoll).toBe(1.25); expect(robe.parts![1]).toEqual({ slot: 'lining', rarity: 5, land: 'swamp', els: { water: 0.5, wood: 0.5 } });
+    expect(robe.rarity).toBe(overallRarity(robe.parts!)); expect(armorTier(robe, 'stat')).toBe(5);
+    expect(p.maxHp).toBeLessThan(hp0); // the Hale lining is gone, and your health with it
+    expect(p.parts[0]).toEqual({ part: { ...was.parts![1], stat: 'health' }, rolls: { stat: was.statRoll }, baseId: 'battle' });
+    expect(w.events.some((e) => e.type === 'fitted')).toBe(true);
+    act(w, { type: 'fitPart', hand: 'robe', loose: 1 });
+    expect(robe.art).toBe('frost'); expect(p.parts[1].part.skill).toEqual({ id: 'fire' }); expect(p.parts[1].rolls).toEqual({});
+    act(w, { type: 'fitPart', hand: 'robe', loose: 2 });
+    expect(robe.roll).toBe(1.3); expect(armorTier(robe, 'armor')).toBe(6); expect(p.parts[2].rolls).toEqual({ armor: was.roll });
+    // a robe's part on boots, or a boot's on a robe: nothing happens
+    const before = JSON.stringify([p.robe, p.boots, p.parts]);
+    act(w, { type: 'fitPart', hand: 'robe', loose: 3 }); act(w, { type: 'fitPart', hand: 'boots', loose: 0 }); act(w, { type: 'fitPart', hand: 'weapon', loose: 0 });
+    expect(JSON.stringify([p.robe, p.boots, p.parts])).toBe(before);
+    act(w, { type: 'fitPart', hand: 'boots', loose: 3 });
+    expect(p.boots!.statRoll).toBe(1.2); expect(armorTier(p.boots!, 'speed')).toBe(3);
+    // every old part back on: the robe is exactly as it was
+    act(w, { type: 'fitPart', hand: 'robe', loose: 0 }); act(w, { type: 'fitPart', hand: 'robe', loose: 1 }); act(w, { type: 'fitPart', hand: 'robe', loose: 2 });
+    expect(robe).toEqual(was); expect(p.maxHp).toBe(hp0);
+  });
+
+  it('taken apart: what you wear is lost, and the part comes off whole with its stat or its art, or shatters', () => {
+    const { w, p } = dressed(99);
+    const rng = new Rng(31);
+    let whole = 0;
+    for (let i = 0; i < 60; i++) {
+      p.robe = makeArmor(8100 + i, 'battle', 1, new Rng(40 + i), 'demons'); p.robe.art = 'fire'; p.parts = [];
+      const part = JSON.parse(JSON.stringify(p.robe.parts![2]));
+      const ok = extractPart(w, p, rng, -1, 2, false, 'robe')!;
+      expect(p.robe).toBeNull(); expect(p.parts.length).toBe(ok ? 1 : 0);
+      if (ok) { whole++; expect(p.parts[0]).toEqual({ part: { ...part, skill: { id: 'fire' } }, rolls: {}, baseId: 'battle' }); }
+    }
+    expect(whole).toBeGreaterThan(40); // level 99 on a Blue part: nearly always
+    // at the blacksmith, by the action; refused with nothing worn there, and the boots are untouched by a robe's taking apart
+    open(w, 'smith');
+    const boots = JSON.stringify(p.boots); p.parts = [];
+    act(w, { type: 'extract', spare: -1, part: 0, paid: false, worn: 'robe' });
+    expect(JSON.stringify(p.boots)).toBe(boots); expect(p.parts.length).toBe(0);
+    p.gems = 100000;
+    act(w, { type: 'extract', spare: -1, part: 0, paid: true, worn: 'boots' });
+    expect(p.boots).toBeNull(); expect(p.gems).toBe(100000 - extractFee(2));
+    // a spare weapon is still taken apart as before, and a worn piece is not touched by it
+    p.robe = makeArmor(8200, 'daoist', 0); p.spares = [makeGear(8201, 'sword', 0)];
+    act(w, { type: 'extract', spare: 0, part: 0, paid: false });
+    expect(p.spares.length).toBe(0); expect(p.robe).not.toBeNull();
+  });
+
+  it('loose parts of robes and boots are saved with what they carry, and nonsense among them is dropped', () => {
+    const { w, p } = dressed(5);
+    p.parts = [
+      { part: { slot: 'lining', rarity: 3, land: 'demons', els: { fire: 1 }, stat: 'crit' }, rolls: { stat: 1.1 }, baseId: 'silk' },
+      { part: { slot: 'binding', rarity: 2, land: null, els: undefined, skill: { id: 'ironleg' } }, rolls: {}, baseId: 'iron' },
+    ];
+    const data = JSON.parse(JSON.stringify(toSave(w)));
+    data.run.players[0].parts.push(
+      { part: { slot: 'sash', rarity: 2, land: null, skill: { id: 'ironleg' } }, rolls: {}, baseId: 'daoist' }, // a boots' art on a Sash: the part is kept, the art is not
+      { part: { slot: 'sole', rarity: 2, land: null }, rolls: {}, baseId: 'daoist' }, // a robe has no sole
+      { part: { slot: 'cloth', rarity: 99, land: null }, rolls: {}, baseId: 'daoist' },
+    );
+    const back = fromSave(migrate(data)!, 1)!, q = back.players[0];
+    expect(q.parts.length).toBe(3);
+    expect(q.parts[0]).toEqual(p.parts[0]);
+    expect(q.parts[1].part.skill).toEqual({ id: 'ironleg' }); expect(q.parts[1].baseId).toBe('iron');
+    expect(q.parts[2].part.skill).toBeNull(); expect(q.parts[2].part.slot).toBe('sash');
   });
 });

@@ -33,7 +33,7 @@ export interface BindSet { slots: (Bind | null)[]; passives: Record<string, bool
 /** What a pull of the slot machine offers: for each reel that spun, a new part, and the stat lines it would bring. Nothing of it is on the weapon until it is taken (owner's brief, archive N92: "Keep Old vs. Take New"). */
 export interface SpinOffer { gearId: number; parts: (Part | null)[]; rolls: Record<string, number> }
 
-/** A part that is on no weapon, in your bag of parts (src/sim/smithing.ts): the part, the stat lines it carries, and the kind of weapon it was made for or taken from. */
+/** A part that is on no weapon, in your bag of parts (src/sim/smithing.ts): the part, the stat lines it carries, and the kind of weapon (or of robe, or of boots) it was made for or taken from. A robe's Lining carries its extra stat (Part.stat) and a Sash or a Binding its art (Part.skill). */
 export interface LoosePart { part: Part; rolls: Record<string, number>; baseId: string }
 /** What a cultivator keeps across lives besides the true form (owner, archive N96, "A"). smith: Blacksmithing experience for each player, by id (absent or below 0: never taught). */
 export interface Kept { smith: number[]; wiki?: Record<string, number>[] } // wiki: what each player knows, as counts (src/sim/wiki.ts)
@@ -46,7 +46,7 @@ export interface Part {
   rarity: number; // its own: this is what multiplies the stat lines the part carries
   land: string | null; // the land it was found in
   els?: Partial<Record<Element, number>>; // its elemental rolls: how good it is at each element it is made of (src/sim/elements.ts, weaponElements turns them into the weapon's numbers). Absent or empty: none
-  stat?: string | null; // a robe's Lining, while it is OFFERED by the slot machine: the extra stat it would bring (on the robe itself the stat is Armor.stat)
+  stat?: string | null; // a robe's Lining, while it is OFFERED by the slot machine or lies loose in your bag of parts: the extra stat it would bring (on the robe itself the stat is Armor.stat)
   traits?: (Trait | null)[]; // its trait slots, null = empty. Always read through traitsOf (src/sim/gear.ts), which keeps it the right size for the part's tier
 }
 
@@ -533,10 +533,10 @@ export type Action =
   | { type: 'buy'; index: number } // from the stock of the shop (or hidden merchant) you are standing at
   | { type: 'buyQi' }
   | { type: 'repair' }
-  | { type: 'forge'; hand: 'weapon' | 'offhand'; slot: string; id: string; paid: boolean } // the blacksmith: forge a part of this kind, for the weapon in that hand, of this material (paid: he does it, at his level)
-  | { type: 'fitPart'; hand: 'weapon' | 'offhand'; loose: number } // the blacksmith: fit loose part number `loose` onto the weapon in that hand
+  | { type: 'forge'; hand: 'weapon' | 'offhand' | 'robe' | 'boots'; slot: string; id: string; paid: boolean } // the blacksmith: forge a part of this kind, for the weapon in that hand (or the robe or boots you wear), of this material (paid: he does it, at his level)
+  | { type: 'fitPart'; hand: 'weapon' | 'offhand' | 'robe' | 'boots'; loose: number } // the blacksmith: fit loose part number `loose` onto the weapon in that hand, or onto the robe or boots you wear
   | { type: 'scrapPart'; loose: number } // the blacksmith: throw a loose part away
-  | { type: 'extract'; spare: number; part: number; paid: boolean } // the blacksmith: take a part off a spare weapon, which is lost in the doing
+  | { type: 'extract'; spare: number; part: number; paid: boolean; worn?: 'robe' | 'boots' } // the blacksmith: take a part off a spare weapon, which is lost in the doing (worn: off the robe or the boots you wear instead, lost the same way)
   | { type: 'craft'; id: string } // at the workbench
   | { type: 'store'; slot: 'weapon' | 'offhand' | 'robe' | 'boots' }
   | { type: 'take'; index: number }

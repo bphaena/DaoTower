@@ -1520,3 +1520,22 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 **What was not checked.** Nothing in the plan is built, so every time and size in it is an estimate. Whether twenty seeds over a hundred years add only seconds to the tests is a guess until piece 2 exists.
 
 **For a reviewer to look at.** Five places where a rule's words meet an earlier decision or the code (section 10's last part): the plan follows the reading written there, and the owner has been told each one.
+
+## Robes and boots at the forge (2026-12-23, Fable; archive N110, N114)
+
+**What changed.** The owner's "Yes we can add them to the forge", built first on the alpha as the go for Phase 1 asked.
+
+- `src/sim/smithing.ts`: `Anvil` (a weapon in a hand, or the robe or boots worn), `wornKind`, `kindsOf`. `forgePart` makes a robe's or boots' part when the kind it is forged for is one (`rollArmorPart`, moved into `src/sim/gear.ts` from the slot machine's `reelPart`, which now calls it: the dice are thrown in the same order, so the machine rolls as it did). `liftPart` (was `lift`) lifts a part off a robe or boots with the number, the extra stat or the art it carries. `fitPart` fits one onto what you wear as a taken reel of the slot machine does. `extractBlock` and `extractPart` take a last argument `worn`: the part comes off the robe or the boots you wear, which are lost. `cleanLoose` checks a saved loose part of a robe or boots.
+- `src/sim/types.ts`: the actions `forge` and `fitPart` take `'robe' | 'boots'` as the hand; `extract` has an optional `worn`.
+- `src/sim/partnames.ts`: `slotName` and `partAbility` know a robe's and boots' parts and arts; `partStat`; `partPassives` no longer adds an empty trait list to a part that has none.
+- `src/data/smithing.ts`: `SLOT_FORM` for the six new kinds of part.
+- `src/game/menus/smithMenu.ts`: FORGE has four things to forge for (two weapons, robe, boots); FIT A PART has ON MY ROBE and ON MY BOOTS for their parts; TAKE APART lists spare weapons and what you wear.
+- `src/data/testroom.ts`: a thirteenth scene, THE FORGE: ROBES AND BOOTS.
+- `tests/smithing.test.ts`: four tests (forged for what you wear; fitted and back again exactly; taken apart; saved). `scripts/browser-check.mjs`: the forge part of the check forges a Cloth and a Sole, fits the Cloth and takes the robe apart, with pictures `smith-forge-worn`, `smith-fit-worn`, `smith-apart-worn`.
+- The testers' guide, `docs/HOW_IT_WORKS.md`, `docs/DECISIONS.md` ("Robes and boots at the forge"), `docs/CHECKLIST.md`.
+
+**How it was checked.** `npm test`; `npm run build`; the whole `npm run check:browser`; `npm run check:guide`; the pictures of the three tabs looked at.
+
+**What was not checked.** Nobody has played it. With a gamepad or keys alone the three new tabs still need the mouse, as before.
+
+**For a reviewer to look at.** Taking apart what you wear leaves you without a robe or boots, which also takes their health and armour from you on the spot: meant, and the screen says so before the second click. A Lining lifted off a robe from before robes had a stat always has one (every robe has had a stat since V2).
