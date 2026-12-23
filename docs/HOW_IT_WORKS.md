@@ -665,6 +665,14 @@ Built 2026-12-23 on the alpha (owner, archive N84: "It fills out as you find thi
 - **Nothing is learned in the test room.**
 - **KNOW ALL** (a test switch on the WIKI tab, `cheats.lore`): every page reads as filled in. Nothing is written into what you know, and it is off again when the game is loaded.
 
+## The printed list of the strongest thing on each floor
+
+`docs/STRONGEST_BY_FLOOR.md` is written by the game's own rules (`src/sim/ceiling.ts`), not by hand. `npm run list:strongest` prints it again, and a test fails when the printed copy no longer matches the game. It is a tool for balancing, not part of the game: nothing in play reads it.
+
+- **Section 1, the ceiling of each floor.** The best tier a floor's drops and chests can give (`rarityCap`: Orange on floors 1 to 3, a tier more every 3 floors); what its hidden market or its puzzle chest can (one tier more; never on a ruler's floor); what its material can be forged into (the purity's cap), and what the town smith (level 30) and a smith hidden on that floor make of it.
+- **Section 2, on paper.** For the best tier that can be found on the floor: the weapon kind that deals the most in a second with every number rolled as high as it goes and every passive slot holding the passive that adds most, and how long that takes to bring the floor's guardian down; the same with no passives. Only the weapon is counted, and every shot lands.
+- **Section 3, the slot machine.** It has no ceiling by floor, only a price: what a pull and a mending cost at each tier; what 1,000, 5,000 and 20,000 gems buy, found by playing the machine's rules 1,200 times for each line; and about how many gems each floor holds.
+
 ## Saving
 
 - Saved in this browser, automatically: on arriving at any floor, after coming back from a death, and after anything done in the overworld.

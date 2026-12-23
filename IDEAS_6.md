@@ -145,7 +145,7 @@ Rules:
 ## 6. The project
 
 - **Content:** pump it out once the systems work and people play. (N1; D73)
-- **The checks: part of STEP 3 (2026-12-22).** A printed list of the strongest thing that can be made on each floor; a test room behind the same test switch as GOD MODE, where you pick a scenario and are dropped straight into it, one for each step; focused tests for each feature. (N67)
+- **The checks: part of STEP 3 (2026-12-22).** Focused tests for each feature. (Built: the test room; the printed list of the strongest thing on each floor, `docs/STRONGEST_BY_FLOOR.md`, N107.) (N67)
 - **A wiki for testers (2026-12-21).** "Sooner than later need wiki and guides for testers". The first guide is built (`public/guide/index.html`, at `/DaoTower/beta/guide/`; N66). The wiki is not. Not asked yet: that page grown larger, the in-game Book of the Dao (section 4), or both. (N65)
 - **Art:** weapons, then the rest of the game, "a little nice at some point". (N16)
 - **Who it is for:** the owner and friends, 20 to 30 players. Maybe a publisher, console and iPad later. 3D is "Dao Tower 2". No worry about the Nemesis patent until then. (N25, N14, N5; D75, D76)

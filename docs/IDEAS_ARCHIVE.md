@@ -1647,3 +1647,11 @@ Sent while the wiki was being started. The owner, whole:
 > Do your building for this on alpha, feel free to test ideas and be creative. Good night
 
 - (Fable's note. **DONE the same night: the alpha as it stood (all of step 2, the way out of a land part way, the balance pass, the second charge) was moved to the beta**: the branch `alpha` merged into `main`, the testers' guide reworded so it no longer tells the alpha and the beta apart. **The go for the wiki:** built on the alpha overnight, with Fable's own calls written down as first guesses for the owner to judge on waking (`docs/DECISIONS.md`). Questions are kept for the morning, one at a time.)
+
+## N107. What the printed list counts: "A" (2026-12-23)
+
+Told on waking that the in-game wiki was built, and that the next thing in the order, "a printed list of the strongest thing that can be made on each floor" (the brief, N67), had not been built because the slot machine has no ceiling by floor ("a reel can rise a tier at any furnace, so with enough gems the strongest thing on floor 1 is Dark Matter. Drops, the hidden market, puzzle chests and the forge do have a ceiling."). Asked what the list should count (A, Fable's pick: "drops, the market, puzzle chests and the forge per floor, with the machine shown beside them as \"what about N gems of pulls gets you\""; B: "skip the list and go straight to the questions for the overworld's first phase"). The owner, whole:
+
+> A
+
+- (Fable's note. DECIDED: **the printed list counts what a floor's drops, hidden market, puzzle chest and forge can give, floor by floor, and shows the slot machine beside them as what a sum of gems buys.** Built the same day on the alpha: `src/sim/ceiling.ts`, printed to `docs/STRONGEST_BY_FLOOR.md`. The owner's "A" also confirms the order taken as read in N104: the wiki, then the list, then the overworld.)

@@ -42,8 +42,10 @@ export function smithAlong(w: World, p: Player): number {
 /** The level of the smith on this floor: the one in town, or one hidden in the tower, who is better the higher he hides. */
 export function keeperLevel(w: World): number {
   if (w.loc.kind !== 'tower') return SMITHING.townLevel;
-  return Math.min(SMITHING.top, SMITHING.hiddenLevel + SMITHING.hiddenPerLand * w.loc.segment + SMITHING.hiddenPerFloor * w.loc.floor);
+  return hiddenSmithLevel(w.loc.segment, w.loc.floor);
 }
+/** The level of a smith hidden in the tower: by the step of the climb his land stands at, and the floor of it he hides on. */
+export const hiddenSmithLevel = (segment: number, floor: number): number => Math.min(SMITHING.top, SMITHING.hiddenLevel + SMITHING.hiddenPerLand * segment + SMITHING.hiddenPerFloor * floor);
 function gain(w: World, p: Player, xp: number): void {
   const had = xpOf(w, p);
   if (had === null || xp <= 0) return;
@@ -82,9 +84,13 @@ export function visitSmith(w: World, p: Player): void {
 export function floorPurity(w: World): number {
   if (w.loc.kind === 'test') return 1;
   if (w.loc.kind !== 'tower') return SMITHING.purityLeast;
+  return purityAt(w.run.order, w.loc.segment, w.loc.floor);
+}
+/** The same for any floor of a climb through these lands in this order: the land at step `segment`, its floor `floor`. */
+export function purityAt(order: number[], segment: number, floor: number): number {
   let below = 0, all = 0;
-  w.run.order.forEach((land, step) => { const n = SEGMENTS[land].floors.length; all += n; if (w.loc.kind === 'tower' && step < w.loc.segment) below += n; });
-  return Math.max(SMITHING.purityLeast, Math.min(1, (below + w.loc.floor + 1) / Math.max(1, all)));
+  order.forEach((land, step) => { const n = SEGMENTS[land].floors.length; all += n; if (step < segment) below += n; });
+  return Math.max(SMITHING.purityLeast, Math.min(1, (below + floor + 1) / Math.max(1, all)));
 }
 /** How pure your stack of this material is, 0 to 1 (a stack holds one purity: what goes in is blended with what was there). */
 export const purityOf = (p: Player, id: string): number => Math.max(0, Math.min(1, p.purity[id] ?? SMITHING.purityLeast));

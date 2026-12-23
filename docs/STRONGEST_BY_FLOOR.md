@@ -1,0 +1,138 @@
+# The strongest thing on each floor
+
+**This page is written by the game, not by hand.** Every figure is read from the same tables and rules the game plays by. To print it again after a change: `npm run list:strongest`. The tests fail if this copy no longer matches the game.
+
+What it counts is the owner's choice (archive N107, "A"): what a floor's **drops**, its **hidden market**, its **puzzle chest** and the **forge** can give, floor by floor; with the **slot machine** shown apart, as what a sum of gems buys, because the machine has no ceiling by floor.
+
+The lands are listed in the order The Demon Lands, The Lands of the Dead, The Sunken Mire, The Silk Deeps, The Black Spire. Every world climbs them in an order of its own, but **the tiers depend only on how many floors up you are**, so the list holds for any world (the lands are not all the same length, so in another order a land's floors can sit a line higher or lower).
+
+The tiers, lowest first: Grey (numbers x1), Blue (numbers x1.15), Orange (numbers x1.3), Red (numbers x1.5), Gold (numbers x1.75), Radiant (numbers x2.05), Prismatic (numbers x2.5), Dark Matter (numbers x3.1).
+
+## 1. The ceiling of each floor
+
+| Floor | Where | Drops and chests | Hidden market or puzzle chest | Forge: its material can become | The town smith makes of it | A smith hidden here makes of it |
+|---|---|---|---|---|---|---|
+| 1 | The Demon Lands: The Demon Wilds | Orange | Red | Grey (5% pure) | Grey | Grey, level 36 |
+| 2 | The Demon Lands: The Demon Kingdom Outskirts | Orange | Red | Blue (9% pure) | Blue | Blue, level 37 |
+| 3 | The Demon Lands: The Demon Capital | Orange | Red | Blue (14% pure) | Blue | Blue, level 38 |
+| 4 | The Demon Lands: The Demon Palace | Red | Gold | Blue (18% pure) | Blue | Blue, level 39 |
+| 5 | The Demon Lands: The Demon Throne Room | Red | none here | Orange (23% pure) | Orange | none here |
+| 6 | The Lands of the Dead: The Grave Wilds | Red | Gold | Orange (27% pure) | Orange | Orange, level 44 |
+| 7 | The Lands of the Dead: The Necropolis Outskirts | Gold | Radiant | Orange (32% pure) | Orange | Orange, level 45 |
+| 8 | The Lands of the Dead: The City of the Dead | Gold | Radiant | Red (36% pure) | Red | Red, level 46 |
+| 9 | The Lands of the Dead: The Bone Throne | Gold | none here | Red (41% pure) | Red | none here |
+| 10 | The Sunken Mire: The Drowned Marsh | Radiant | Prismatic | Red (45% pure) | Red | Red, level 52 |
+| 11 | The Sunken Mire: The Goblin Warrens | Radiant | Prismatic | Gold (50% pure) | Red (at best Gold) | Gold, level 53 |
+| 12 | The Sunken Mire: The Orc War Camp | Radiant | Prismatic | Gold (55% pure) | Red (at best Gold) | Gold, level 54 |
+| 13 | The Sunken Mire: The Warlord's Hall | Prismatic | none here | Gold (59% pure) | Red (at best Gold) | none here |
+| 14 | The Silk Deeps: The Webbed Tunnels | Prismatic | Dark Matter | Gold (64% pure) | Red (at best Gold) | Gold, level 60 |
+| 15 | The Silk Deeps: The Hatchery | Prismatic | Dark Matter | Radiant (68% pure) | Red (at best Gold) | Radiant, level 61 |
+| 16 | The Silk Deeps: The City of Silk | Dark Matter | Dark Matter | Radiant (73% pure) | Red (at best Gold) | Radiant, level 62 |
+| 17 | The Silk Deeps: The Broodmother's Nest | Dark Matter | none here | Radiant (77% pure) | Red (at best Gold) | none here |
+| 18 | The Black Spire: The Spire Gardens | Dark Matter | Dark Matter | Prismatic (82% pure) | Red (at best Gold) | Prismatic, level 68 |
+| 19 | The Black Spire: The Apprentice Halls | Dark Matter | Dark Matter | Prismatic (86% pure) | Red (at best Gold) | Prismatic, level 69 |
+| 20 | The Black Spire: The Forbidden Library | Dark Matter | Dark Matter | Prismatic (91% pure) | Red (at best Gold) | Prismatic, level 70 |
+| 21 | The Black Spire: The Laboratory | Dark Matter | Dark Matter | Dark Matter (95% pure) | Red (at best Gold) | Prismatic (at best Dark Matter), level 71 |
+| 22 | The Black Spire: The Archmage's Sanctum | Dark Matter | none here | Dark Matter (100% pure) | Red (at best Gold) | none here |
+
+How to read it:
+- **Drops and chests**: the best tier any part of a dropped weapon, robe or boots can be. It starts at Orange and rises a tier every 3 floors. The shop in the overworld follows it: it sells up to what the first floor of your next land drops.
+- **Hidden market or puzzle chest**: 1 tier above the drops. About 1 floor in 3 hides a market and about 1 in 3 a puzzle room, never a ruler's floor.
+- **Forge**: a material's purity caps the tier, and purity rises with every floor. The smith's level decides how close he comes (12 levels for each tier; the town smith is level 30). The tier given is for the kind of part that likes the material best. **Your own Blacksmithing level is kept across lives**: at level 84 you reach every floor's cap yourself. In a first life you are about as many levels as floors you have cleared.
+
+## 2. What that is worth in a fight, on paper
+
+For each floor: the weapon kind that deals the most damage in a second at the best tier that can be **found** there, every number rolled as high as it goes and every passive slot holding the passive that adds most; and how long that takes to bring the floor's guardian down. "On paper" means every shot lands, and nothing is counted but the weapon: no elements, no skills or arts, not your level, your proficiency or what you wear. It is a yardstick for comparing floors with each other, not a forecast.
+
+| Floor | Guardian | Its health | Best find | Hardest-hitting spirit weapon | kills it in | with no passives | Hardest-hitting blade | kills it in | with no passives |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | The Horned Chieftain | 2,156 | Red | Spirit Dart, 522 a second | 4.1 s | 13 s | Twin Daggers, 404 a second | 5.3 s | 8.4 s |
+| 2 | The Crimson Blade | 3,476 | Red | Spirit Dart, 522 a second | 6.7 s | 21 s | Twin Daggers, 404 a second | 8.6 s | 14 s |
+| 3 | The Hellfire Priest | 3,939 | Red | Spirit Dart, 522 a second | 7.5 s | 24 s | Twin Daggers, 404 a second | 9.8 s | 15 s |
+| 4 | The Demon General | 3,543 | Gold | Spirit Dart, 740 a second | 4.8 s | 17 s | Twin Daggers, 756 a second | 4.7 s | 11 s |
+| 5 | THE DEMON KING | 6,786 | Red | Spirit Dart, 522 a second | 13 s | 41 s | Twin Daggers, 404 a second | 17 s | 27 s |
+| 6 | The Grave Warden | 3,542 | Gold | Spirit Dart, 740 a second | 4.8 s | 17 s | Twin Daggers, 756 a second | 4.7 s | 11 s |
+| 7 | The Wraith Blade | 5,350 | Radiant | Needle Storm, 1,790 a second | 3.0 s | 21 s | Twin Daggers, 1,802 a second | 3.0 s | 14 s |
+| 8 | The Bone Colossus | 7,755 | Radiant | Needle Storm, 1,790 a second | 4.3 s | 30 s | Twin Daggers, 1,802 a second | 4.3 s | 20 s |
+| 9 | THE LICH KING | 7,792 | Gold | Spirit Dart, 740 a second | 11 s | 38 s | Twin Daggers, 756 a second | 10 s | 25 s |
+| 10 | The Goblin King | 5,144 | Prismatic | Needle Storm, 3,300 a second | 1.6 s | 15 s | Twin Daggers, 3,248 a second | 1.6 s | 9.9 s |
+| 11 | The Bog Hag | 7,762 | Prismatic | Needle Storm, 3,300 a second | 2.4 s | 22 s | Twin Daggers, 3,248 a second | 2.4 s | 15 s |
+| 12 | The Orc Blademaster | 8,067 | Prismatic | Needle Storm, 3,300 a second | 2.4 s | 23 s | Twin Daggers, 3,248 a second | 2.5 s | 15 s |
+| 13 | THE ORC WARLORD | 12,690 | Prismatic | Needle Storm, 3,300 a second | 3.8 s | 36 s | Twin Daggers, 3,248 a second | 3.9 s | 24 s |
+| 14 | The Brood Warden | 6,745 | Dark Matter | Needle Storm, 12,948 a second | 0.5 s | 13 s | Twin Daggers, 11,916 a second | 0.6 s | 9.4 s |
+| 15 | The Silk Dancer | 9,698 | Dark Matter | Needle Storm, 12,948 a second | 0.7 s | 19 s | Twin Daggers, 11,916 a second | 0.8 s | 14 s |
+| 16 | The Venom Seer | 10,780 | Dark Matter | Needle Storm, 12,948 a second | 0.8 s | 22 s | Twin Daggers, 11,916 a second | 0.9 s | 15 s |
+| 17 | THE BROODMOTHER | 15,893 | Dark Matter | Needle Storm, 12,948 a second | 1.2 s | 32 s | Twin Daggers, 11,916 a second | 1.3 s | 22 s |
+| 18 | The Headmaster | 8,347 | Dark Matter | Needle Storm, 12,948 a second | 0.6 s | 17 s | Twin Daggers, 11,916 a second | 0.7 s | 12 s |
+| 19 | The Spellblade | 11,871 | Dark Matter | Needle Storm, 12,948 a second | 0.9 s | 24 s | Twin Daggers, 11,916 a second | 1.0 s | 17 s |
+| 20 | The Iron Librarian | 16,335 | Dark Matter | Needle Storm, 12,948 a second | 1.3 s | 33 s | Twin Daggers, 11,916 a second | 1.4 s | 23 s |
+| 21 | The Grand Alchemist | 11,185 | Dark Matter | Needle Storm, 12,948 a second | 0.9 s | 22 s | Twin Daggers, 11,916 a second | 0.9 s | 16 s |
+| 22 | THE ARCHMAGE | 17,054 | Dark Matter | Needle Storm, 12,948 a second | 1.3 s | 34 s | Twin Daggers, 11,916 a second | 1.4 s | 24 s |
+
+For scale: the Grey Spirit Dart a new life starts with deals 52 a second on paper, and would need 41 s for the first floor's guardian.
+
+## 3. The slot machine: no ceiling, only a price
+
+A reel that spins lands on a part one tier better 1 time in 33, at any furnace, on any floor; and when the True Fire wakes, a part can jump several tiers. So with enough gems any weapon reaches Dark Matter on floor 1. What holds it back is the price: a pull costs more for better parts and more the hotter the machine is, and the weapon wears out and has to be mended.
+
+| A weapon of | One pull of all three reels | The same on a full heat bar | Pulls until it would break | Mending it in town |
+|---|---|---|---|---|
+| Orange | 113 gems | 226 gems | 7 | 123 gems |
+| Red | 175 gems | 350 gems | 7 | 148 gems |
+| Gold | 250 gems | 500 gems | 7 | 173 gems |
+| Radiant | 350 gems | 700 gems | 7 | 198 gems |
+| Prismatic | 500 gems | 1,000 gems | 7 | 224 gems |
+
+What a sum of gems buys, found by playing the machine's own rules with 1,200 weapons for each line. The player spins all three reels every pull, takes a new part only when its tier is better, and has the weapon mended in town before the pull that would break it (mending is paid from the same gems). A weapon's first pull is free.
+
+| The weapon goes in as | Gems spent | Pulls | Parts better than before | Tiers gained by a part, on average | It comes out as (the usual case) | 1 weapon in 10 comes out at least |
+|---|---|---|---|---|---|---|
+| all Orange | 1,000 | 6 | at least one, 64 times in 100 | 0.4 | Orange | Red |
+| all Orange | 5,000 | 21 | at least one, 100 times in 100 | 1.5 | Red | Gold |
+| all Orange | 20,000 | 56 | at least one, 100 times in 100 | 2.9 | Radiant | Prismatic |
+| all Red | 1,000 | 5 | at least one, 43 times in 100 | 0.2 | Red | Gold |
+| all Red | 5,000 | 17 | at least one, 90 times in 100 | 0.8 | Gold | Gold |
+| all Red | 20,000 | 51 | at least one, 100 times in 100 | 2.0 | Radiant | Prismatic |
+| all Gold | 1,000 | 4 | at least one, 31 times in 100 | 0.1 | Gold | Gold |
+| all Gold | 5,000 | 13 | at least one, 74 times in 100 | 0.4 | Gold | Radiant |
+| all Gold | 20,000 | 43 | at least one, 99 times in 100 | 1.3 | Radiant | Prismatic |
+| all Radiant | 1,000 | 3 | at least one, 23 times in 100 | 0.1 | Radiant | Radiant |
+| all Radiant | 5,000 | 10 | at least one, 58 times in 100 | 0.3 | Radiant | Prismatic |
+| all Radiant | 20,000 | 34 | at least one, 96 times in 100 | 0.8 | Prismatic | Prismatic |
+| all Prismatic | 1,000 | 2 | at least one, 17 times in 100 | 0.1 | Prismatic | Prismatic |
+| all Prismatic | 5,000 | 8 | at least one, 50 times in 100 | 0.2 | Prismatic | Dark Matter |
+| all Prismatic | 20,000 | 25 | at least one, 90 times in 100 | 0.5 | Dark Matter | Dark Matter |
+
+And what those sums mean: about how many gems a floor holds as you arrive (what its enemies, its champions and its guardian carry and what lies in its chests; an ambush comes on top), in one world with the lands in the order above.
+
+| Floor | Where | Gems on the floor, about | Gems from the first floor to here, about |
+|---|---|---|---|
+| 1 | The Demon Lands: The Demon Wilds | 1,840 | 1,840 |
+| 2 | The Demon Lands: The Demon Kingdom Outskirts | 2,229 | 4,069 |
+| 3 | The Demon Lands: The Demon Capital | 2,515 | 6,584 |
+| 4 | The Demon Lands: The Demon Palace | 3,195 | 9,779 |
+| 5 | The Demon Lands: The Demon Throne Room | 1,080 | 10,859 |
+| 6 | The Lands of the Dead: The Grave Wilds | 5,588 | 16,447 |
+| 7 | The Lands of the Dead: The Necropolis Outskirts | 4,782 | 21,229 |
+| 8 | The Lands of the Dead: The City of the Dead | 4,769 | 25,998 |
+| 9 | The Lands of the Dead: The Bone Throne | 1,820 | 27,818 |
+| 10 | The Sunken Mire: The Drowned Marsh | 6,661 | 34,479 |
+| 11 | The Sunken Mire: The Goblin Warrens | 7,215 | 41,694 |
+| 12 | The Sunken Mire: The Orc War Camp | 6,113 | 47,807 |
+| 13 | The Sunken Mire: The Warlord's Hall | 2,040 | 49,847 |
+| 14 | The Silk Deeps: The Webbed Tunnels | 9,252 | 59,099 |
+| 15 | The Silk Deeps: The Hatchery | 7,782 | 66,881 |
+| 16 | The Silk Deeps: The City of Silk | 9,643 | 76,524 |
+| 17 | The Silk Deeps: The Broodmother's Nest | 2,730 | 79,254 |
+| 18 | The Black Spire: The Spire Gardens | 11,884 | 91,138 |
+| 19 | The Black Spire: The Apprentice Halls | 14,076 | 105,214 |
+| 20 | The Black Spire: The Forbidden Library | 10,522 | 115,736 |
+| 21 | The Black Spire: The Laboratory | 8,825 | 124,561 |
+| 22 | The Black Spire: The Archmage's Sanctum | 3,640 | 128,201 |
+
+## What this list leaves out
+
+- **What is carried in.** A weapon kept from an earlier floor, an echo of what the true form holds, and anything taken out of storage are as strong as they were.
+- **Robes and boots.** They follow the same tiers from the same sources (a robe's or boots' parts are found, bought and spun as a weapon's are). Only weapon parts can be forged so far.
+- **Elements, skills, arts, monster blood and forms, your level and proficiency.** Section 2 counts the weapon alone.
+- **Luck.** A ceiling is the best that can happen, not what usually does: on floor 1 about 1 dropped part in 10 is of the best tier, and on the last floor about 1 in 877.

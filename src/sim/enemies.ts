@@ -12,11 +12,14 @@ import { inBossRoom } from './map';
 import { clearLine, dirToPlayer } from './path';
 import type { Enemy, Player, Projectile, World, Zone } from './types';
 
+/** An enemy's health at this level, before what a floor walked back down to, a champion's size or a test rule does to it. */
+export const enemyHpAt = (type: string, level: number): number => { const def = ENEMIES[type]; return def.hp * (1 + (level - 1) * LEVEL_SCALING.hpPerLevel) * earlyMult(level, EARLY.hp) * TUNING.enemyHp * (def.boss ? TUNING.bossHp : 1); };
+
 export function spawnEnemy(w: World, type: string, x: number, y: number, level: number): Enemy {
   const def = ENEMIES[type];
   const rng = rngOf(w);
   const again = !!w.floor.again; // a floor walked back down to: everything on it is stronger
-  const hp = Math.round(def.hp * (1 + (level - 1) * LEVEL_SCALING.hpPerLevel) * earlyMult(level, EARLY.hp) * TUNING.enemyHp * (def.boss ? TUNING.bossHp : 1) * (again ? AWAKENED.hp : 1) * w.cheats.enemyHp);
+  const hp = Math.round(enemyHpAt(type, level) * (again ? AWAKENED.hp : 1) * w.cheats.enemyHp);
   const e: Enemy = {
     id: newId(w), type, level, x, y, hp, maxHp: hp,
     state: 'idle', stateT: 0,

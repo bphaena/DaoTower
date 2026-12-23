@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "check:browser": "node scripts/browser-check.mjs",
-    "check:guide": "node scripts/guide-check.mjs"
+    "check:guide": "node scripts/guide-check.mjs",
+    "list:strongest": "node scripts/strongest-list.mjs"
   },
   "dependencies": {
     "phaser": "^4.3.0"
