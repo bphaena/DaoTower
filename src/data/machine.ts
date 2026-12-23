@@ -48,6 +48,7 @@ export interface MachineDef {
   featureAll: number; // in the feature a first reel says which spinning part it takes: this is the chance of ALL of them (owner, 2026-12-21: "A is good for now")
   featureTiers: number[]; // what a part taken by the feature lands on: the weight of each tier, grey first. It takes the tier if it is better than its own
   leanMult: number; // the tier the machine leans toward weighs this many times more (so better tiers are crowded out)
+  riseOnPull: number; // outside the feature: the chance a spinning reel lands on a part one tier higher (owner, 2026-12-22: "maybe through a part upgrade on the reels as a 1 in 100 chance or something")
   // the pull that takes the weapon to 0 durability breaks it: each spinning part may drop one tier
   drop: number; // the chance, up to gold
   dropAboveGold: number; // "roll a part above gold should have a higher chance of regressing"
@@ -67,6 +68,7 @@ export const MACHINES = {
     featureAll: 0.25,
     featureTiers: [10, 22, 26, 20, 13, 5, 2, 0.6], // a grey part rises 9 times in 10; a gold part about 1 in 13 ("anything above being rare")
     leanMult: 4,
+    riseOnPull: 0.01,
     drop: 0.25, dropAboveGold: 0.5,
   },
 } satisfies Record<string, MachineDef>;

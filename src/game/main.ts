@@ -3,6 +3,7 @@ import { EndScene } from './EndScene';
 import { feedbackOpen, feedbackReady } from './feedback';
 import { GameScene } from './GameScene';
 import { TitleScene } from './TitleScene';
+import { textFaults } from './textcheck';
 
 export const GAME_W = 1280;
 export const GAME_H = 720;
@@ -33,4 +34,4 @@ const game = new Phaser.Game({
 });
 
 // handy for automated browser checks
-(window as unknown as Record<string, unknown>).__dst = { game, feedbackReady, feedbackOpen };
+(window as unknown as Record<string, unknown>).__dst = { game, feedbackReady, feedbackOpen, textFaults: () => textFaults(game) };

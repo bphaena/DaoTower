@@ -61,6 +61,7 @@ const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'previe
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const errors = [];
 let browser;
+const faults = []; // words that could not be read, on any picture taken
 try {
   for (let i = 0; i < 40; i++) { try { if ((await fetch(URL)).ok) break; } catch { /* not up yet */ } await sleep(250); }
   try { browser = await chromium.launch({ channel: 'msedge' }); } catch { browser = await chromium.launch({ channel: 'chrome' }); }
@@ -68,7 +69,13 @@ try {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e)));
   let n = 0;
-  const shot = (name) => page.screenshot({ path: `scripts/shots/${String(++n).padStart(2, '0')}-${name}.png` });
+  // every picture is also read for words that cannot be read: text over text, or off the screen (owner, 2026-12-22: "text sometimes overlap making them unreadable").
+  // They are gathered and told together at the end, so one run finds them all.
+  const shot = async (name) => {
+    const file = `${String(++n).padStart(2, '0')}-${name}`;
+    await page.screenshot({ path: `scripts/shots/${file}.png` });
+    for (const f of await page.evaluate('[...window.__dst.textFaults(), ...(window.__dst.buttonFaults ? window.__dst.buttonFaults() : [])]')) faults.push(`${file}: ${f}`);
+  };
   const world = (fn) => page.evaluate(`(${fn})(window.__dst.world())`);
   const scene = () => page.evaluate('window.__dst.scene()');
   const check = (ok, what) => { if (!ok) throw new Error(what); };
@@ -263,6 +270,12 @@ try {
       && g.parts.every((q) => Array.isArray(q.traits) && q.traits.every((t) => !t || t.tier <= q.rarity))
       && g.parts.slice(1).every((q) => q.land === null || q.land === 'swamp'); }`), 'A pull should cost gems and durability, leave the locked part as it is, and land each free reel on a whole new part of its tier (in the overworld, of the material it had)');
   await key('1'); await sleep(100);
+  // a part is framed by what it is made of (owner, 2026-12-22: "demons have a red fire border, undead have a bone border, spiders have a web background, etc")
+  const lands = await world((w) => w.players[0].weapon.parts.map((q) => q.land));
+  await world((w) => { const q = w.players[0].weapon.parts; q[0].land = 'undead'; q[1].land = 'spiders'; q[2].land = 'spire'; });
+  await sleep(250); await shot('machine-frames');
+  check(await page.evaluate('["card_plain", "card_demons", "card_spiders", "card_undead", "card_spire", "card_swamp"].every((k) => window.__dst.painted(k))'), 'Every material should have a card frame painted for the reels');
+  await world(`(w) => { const q = w.players[0].weapon.parts, l = ${JSON.stringify(lands)}; q.forEach((x, i) => { x.land = l[i]; }); }`);
   // (as it was: later steps expect the weapon you came with)
   await page.evaluate(`(() => { const p = window.__dst.world().players[0]; p.weapon = JSON.parse(window.__mine); p.weapon.durability = 100; p.spares = []; p.heat = {}; p.leans = {}; })()`);
   await key('t'); await shot('furnace-robe'); await key('e');
@@ -869,13 +882,39 @@ try {
     const before = await saved();
     check(before.includes('4321'), 'The journey should be saved before the test room is opened');
     // the pause screen: NO STRAIN, and the way into the test room
-    await key('Tab'); await click(135, 646);
+    // THE FULLEST PAUSE SCREENS THERE CAN BE (owner, 2026-12-22: "text sometimes overlap making them unreadable"): two
+    // weapons of the longest names with every part Dark Matter, nine passives, pieces of three skills, clashing
+    // materials, a breakthrough, a robe and boots with arts, a full pack of spares, every kind practised. Every tab
+    // is pictured, and every picture is read for text over text (the shot does that).
+    await page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0];
+      window.__was = JSON.stringify({ weapon: p.weapon, offhand: p.offhand, robe: p.robe, boots: p.boots, spares: p.spares, prof: p.prof, level: p.level });
+      const full = (baseId, skills) => { const x = JSON.parse(JSON.stringify(p.weapon ?? p.offhand)); x.id = w.nextId++; x.baseId = baseId; x.rarity = 7; x.breakthroughs = 2; x.durability = 3;
+        const ts = [['piercing', 'fortune', 'flow'], ['double', 'rebound', 'split'], ['beam', 'might', 'insight']], lands = ['demons', 'swamp', 'undead'];
+        x.parts.forEach((q, i) => { q.rarity = 7; q.land = lands[i]; q.els = i === 0 ? { fire: 1 } : i === 1 ? { water: 0.6, wood: 0.5 } : { earth: 0.5, metal: 0.5 }; q.traits = ts[i].map((t) => ({ id: t, tier: 7 })); q.skill = { id: skills[i], whole: false }; });
+        return x; };
+      p.weapon = full('breath', ['breath', 'lotus', 'seal']); p.offhand = full('talisman', ['talisman', 'needles', 'dart']);
+      p.spares = [0, 1, 2, 3, 4, 5].map((i) => full(i % 2 ? 'breath' : 'talisman', ['bow', 'lotus', 'seal']));
+      for (const k of ['sword', 'saber', 'spear', 'daggers', 'dart', 'seal', 'needles', 'breath', 'bow', 'lotus', 'talisman', 'intent']) p.prof[k] = 40;
+    })()`);
+    await page.evaluate("window.__dst.giveArmor('silk', 7, 'summon')"); await page.evaluate("window.__dst.giveArmor('leather', 7, 'windstep')");
+    await key('Tab'); await page.mouse.move(640, 700); await sleep(200); await shot('pause-fullest-gear');
+    await page.mouse.move(200, 500); await sleep(200); await shot('pause-fullest-gear-pointing'); // (pointing at a passive tells it in full where the blurb stands)
+    for (const [i, name] of [[1, 'pack'], [2, 'spares'], [3, 'controls'], [4, 'skills']]) { await click(802 + i * 106, 45); await page.mouse.move(640, 700); await sleep(200); await shot(`pause-fullest-${name}`); }
+    await click(580, 124); await page.mouse.move(640, 700); await sleep(200); await shot('pause-fullest-skills-second');
+    await click(802, 45);
+    await page.evaluate(`(() => { const p = window.__dst.world().players[0], was = JSON.parse(window.__was); Object.assign(p, was); })()`);
+    await sleep(150); await click(135, 646);
     check(await world((w) => w.cheats.calm === true), 'The NO STRAIN button should turn strain off');
     await click(135, 646);
     check(await world((w) => w.cheats.calm === false), 'The NO STRAIN button should turn strain back on');
     await click(1158, 672); await shot('test-room-list');
     check(await page.evaluate('window.__dst.testList()'), 'TEST ROOM on the pause screen should open the list of scenarios');
-    await click(960, 160); await sleep(1500); await shot('test-room');
+    // the list scrolls (owner, 2026-12-22: "Can't scroll in the test room screen"): the wheel turns it, and back
+    await page.mouse.move(640, 300); await page.mouse.wheel(0, 400); await sleep(300); await shot('test-room-list-scrolled');
+    check(await page.evaluate('window.__dst.testScroll()') > 0, 'The mouse wheel should scroll the list of scenarios');
+    await page.mouse.wheel(0, -2000); await sleep(300);
+    check(await page.evaluate('window.__dst.testScroll()') === 0, 'The mouse wheel should scroll the list of scenarios back to its top');
+    await click(948, 143); await sleep(1500); await shot('test-room');
     check(await world((w) => w.test === 'strain' && w.loc.kind === 'test' && w.players[0].weapon.baseId === 'sword' && w.players[0].offhand.baseId === 'daggers' && w.players[0].robe.art === 'fire' && w.enemies.length === 3), 'GO should drop you into the strain scenario, set up');
     await god();
     // daggers out, and hold: the bar fills, and then the blades wait
@@ -1077,6 +1116,8 @@ try {
   await browser?.close();
   server.kill();
 }
+if (faults.length) console.error(`UNREADABLE TEXT, ${faults.length} place${faults.length > 1 ? 's' : ''} (text over text, or off the screen; the picture named is in scripts/shots):\n` + faults.join('\n'));
+if (faults.length && !errors.length) errors.push('unreadable text: see the list above');
 if (errors.length) { console.error('BROWSER ERRORS:\n' + errors.join('\n') + `\n(world seed ${typedSeed}: ${ALONE ? `DST_ONLY=${ONLY} ` : ''}DST_SEED=${typedSeed} npm run check:browser plays it again)`); if (ALONE) console.error(`(That was one part only: "${ONLY}".)`); process.exit(1); }
 if (ALONE) console.log(`Part "${ONLY}" passed, with no console errors. Screenshots are in scripts/shots. THAT WAS ONE PART ONLY: a part is not enough before a push; run the whole check (npm run check:browser).`);
 else console.log('Browser check passed: everything in V1 and V2 worked and there were no console errors. Screenshots are in scripts/shots');

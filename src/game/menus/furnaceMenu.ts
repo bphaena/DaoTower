@@ -79,7 +79,7 @@ function drawArmorFurnace(m: MenuHost, prop: Prop, a: Armor | null, which: 'robe
       const f = live ? (Math.sin(time / 40 + i * 2) + 1) / 2 : r.frac;
       u.bar(X + 150, ly + 4, 160, 10, f, sealed ? 0x2e8ae6 : live ? 0xff7a2e : f > 0.66 ? 0x35d455 : f > 0.33 ? 0xffd23e : 0xff5a5a);
     }
-    u.text(r.frac !== null ? X + 326 : X + 150, ly, live ? '? ? ?' : r.value, 14, r.color ?? '#ffffff');
+    u.fit(r.frac !== null ? X + 326 : X + 150, ly, live ? '? ? ?' : r.value, 14, r.color ?? '#ffffff', X + 492 - (r.frac !== null ? X + 326 : X + 150)); // (it ends before the seal's box)
     if (id === 'art' && art && !live) u.text(X + 150, ly + 20, art.desc.charAt(0).toUpperCase() + art.desc.slice(1) + '.', 11, '#c8b8e0');
     const key = ['7', '8', '9'][idx], hot = u.mx >= X + 500 && u.mx <= X + 620 && u.my >= ly - 4 && u.my <= ly + 20;
     u.rect(X + 500, ly - 3, 116, 22, sealed ? 0x16364f : hot ? 0x4a2f66 : 0x2b1d3a);

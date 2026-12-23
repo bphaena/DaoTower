@@ -28,26 +28,39 @@ export function partPips(m: MenuHost, x: number, y: number, g: Gear, w = 14, h =
 /** A trait's line on a card, and how many rows it takes at this width (a long one wraps). */
 const traitLine = (g: Gear, t: Trait): string => `${traitLabel(t)}: ${traitText(t, g.baseId)}`;
 const traitRows = (g: Gear, wd: number): number => gearTraits(g).reduce((s, t) => s + wrapText(traitLine(g, t), (wd - 28) / 6.6).length, 0);
+// How a weapon's card is laid out, so that it stays inside a height whatever the weapon carries (owner, 2026-12-22,
+// archive N90: "The menu has gotten too busy, text sometimes overlap making them unreadable"): at most SKILL_ROWS
+// rows of skills (the rest are counted in the last), more than TRAITS_WIDE traits stand two to a row by name alone,
+// and the rows stand closer together when the card would otherwise be taller than it may be.
+const SKILL_ROWS = 3, TRAITS_WIDE = 4;
+const PITCHES: [number, number][] = [[17, 15], [16, 14], [15, 13]]; // a row of numbers, a row of traits
+const skillRowsOf = (g: Gear): number => Math.min(SKILL_ROWS, Math.max(1, heldRows(g)));
+const traitRowsOf = (g: Gear, bond: boolean, wd: number): number => { const n = gearTraits(g).length; return n > TRAITS_WIDE ? Math.ceil(n / 2) : bond ? n : traitRows(g, wd); };
+const cardRowsOf = (g: Gear, bond: boolean): number => 8 + (elementsIn(weaponElements(g)).length ? 1 : 0) + (elementsIn(washedOut(g)).length ? 1 : 0) + (g.breakthroughs > 0 ? 1 : 0) + skillRowsOf(g) + (bond ? 1 : 0);
+const heightAt = (g: Gear, bond: boolean, wd: number, rp: number, tp: number): number => { const n = gearTraits(g).length; return 117 + cardRowsOf(g, bond) * rp + traitRowsOf(g, bond, wd) * tp + (n ? 6 : 0) + (n < gearTraitSlots(g) ? 18 : 0); };
+/** The row pitches a weapon's card is drawn with: the roomiest that keeps it within `maxH`. */
+const pitchOf = (g: Gear, bond: boolean, wd: number, maxH: number): [number, number] => PITCHES.find(([rp, tp]) => heightAt(g, bond, wd, rp, tp) <= maxH) ?? PITCHES[PITCHES.length - 1];
 /** How tall a weapon's card is: its numbers, its traits, and one line for all the empty slots. */
-const gearCardHeight = (g: Gear, bond = false, wd = 320): number => { const n = gearTraits(g).length; return 253 + elementsIn(weaponElements(g)).length * 17 + (elementsIn(washedOut(g)).length ? 17 : 0) + (g.breakthroughs > 0 ? 17 : 0) + Math.max(1, heldRows(g)) * 17 + (bond ? 17 : 0) + (bond ? n : traitRows(g, wd)) * 15 + (n ? 6 : 0) + (n < gearTraitSlots(g) ? 18 : 0); }; // (yours: one row a trait)
+const gearCardHeight = (g: Gear, bond = false, wd = 320, maxH = 9999): number => { const [rp, tp] = pitchOf(g, bond, wd, maxH); return heightAt(g, bond, wd, rp, tp); };
 const armorCardHeight = (a: Armor): number => (a.art ? 218 : 166);
 /** How tall itemCard will draw this (so it can be stood on a line). */
 export const cardHeight = (it: Item, wd = 320): number => (isArmor(it) ? armorCardHeight(it) : gearCardHeight(it, false, wd));
 
 /** Returns how tall it was drawn. With bond (the pause screen: the weapon is yours), it also shows the holder's bond with
- *  this weapon and what it costs in strain, and its passives that can be switched are switched by a click. */
-export function gearCard(m: MenuHost, x: number, y: number, wd: number, g: Gear, title: string, bond = false): number {
+ *  this weapon and what it costs in strain, and its passives that can be switched are switched by a click. It is never
+ *  drawn taller than `maxH`. */
+export function gearCard(m: MenuHost, x: number, y: number, wd: number, g: Gear, title: string, bond = false, maxH = 9999): number {
   const u = m.hud, st = effectiveStats(g), base = WEAPON_BASES[g.baseId];
   const col = rarCol(g.rarity);
   const traits = gearTraits(g);
   const empty = gearTraitSlots(g) - traits.length;
-  const h = gearCardHeight(g, bond, wd);
+  const [rp, tp] = pitchOf(g, bond, wd, maxH), h = heightAt(g, bond, wd, rp, tp);
   u.panel(x, y, wd, h, col);
   u.text(x + 14, y + 10, title, 12, '#c8b8e0');
   partPips(m, x + wd - 14 - partsOf(g).length * 18, y + 7, g); // top right corner, above the picture
   const look = m.gearLook(g);
   u.image(x + wd - 50, y + 34, look.key, 4, look.tint);
-  u.text(x + 14, y + 28, gearName(g), 18, css(col));
+  u.fit(x + 14, y + 28, gearName(g), 18, css(col), wd - 14 - 84, 0, 0, 12); // (the picture stands to its right)
   const rows: [string, string][] = st.melee ? [
     ['Damage', st.damage.toFixed(1)],
     ['Speed', `${st.fireRate.toFixed(1)} swings / s`],
@@ -68,7 +81,9 @@ export function gearCard(m: MenuHost, x: number, y: number, wd: number, g: Gear,
   const elem = weaponElements(g), tints: Record<number, string> = {};
   // what its parts are made of (src/sim/partnames.ts): the material carries the element
   rows.push(['Made of', madeOf(g)]);
-  for (const el of elementsIn(elem)) { tints[rows.length] = css(ELEMENTS[el].color); rows.push([ELEMENTS[el].name[0] + ELEMENTS[el].name.slice(1).toLowerCase(), `${elem[el]}  (best on ${bestAgainst(el)})`]); }
+  // (one row for them all: one element says what it is best on, two are named side by side)
+  const els = elementsIn(elem), elName = (el: (typeof els)[number]) => ELEMENTS[el].name[0] + ELEMENTS[el].name.slice(1).toLowerCase();
+  if (els.length) { tints[rows.length] = css(ELEMENTS[els[0]].color); rows.push(els.length === 1 ? [elName(els[0]), `${elem[els[0]]}  (best on ${bestAgainst(els[0])})`] : ['Elements', els.map((el) => `${elName(el)} ${elem[el]}`).join('  ·  ')]); }
   // (parts of materials whose elements conflict wash each other out: owner, 2026-12-22, N83 and N87)
   const lost = washedOut(g);
   if (elementsIn(lost).length) { tints[rows.length] = '#ff9a6a'; rows.push(['Mixed', elementsIn(lost).map((el) => `-${lost[el]} ${ELEMENTS[el].name.toLowerCase()}`).join(', ') + '  (they clash)']); }
@@ -81,42 +96,62 @@ export function gearCard(m: MenuHost, x: number, y: number, wd: number, g: Gear,
   rows.push(['Strain', `${cost.toFixed(1)} a ${st.melee ? 'swing' : 'shot'}${hold > 0 ? `  ·  ${(hold * heavy).toFixed(1)} held` : ''}${heavy > 1.05 ? `  ·  HEAVY x${heavy.toFixed(1)}` : heavy < 0.95 ? `  ·  LIGHT x${heavy.toFixed(1)}` : ''}`]);
   // its skills in your hands: yours by practice, an ability of the weapon (whole, or weaker with two of three pieces),
   // one you do not know the weapon well enough for yet, or only pieces so far (src/sim/abilities.ts)
-  const held = heldFor(m.me, g);
+  // (at most SKILL_ROWS rows: what you can use comes first, and the last row counts whatever is left)
+  const ready = (s: { state: string }) => s.state === 'whole' || s.state === 'tree' || s.state === 'weak';
+  const all = heldFor(m.me, g), sorted = [...all.filter(ready), ...all.filter((s) => !ready(s))];
+  const held = sorted.length > SKILL_ROWS ? sorted.slice(0, SKILL_ROWS - 1) : sorted, more = sorted.length - held.length;
   held.forEach((s, i) => {
     const d = SKILLS[s.id], name = d.name.length > 16 ? d.short ?? d.name : d.name;
     tints[rows.length] = s.state === 'whole' || s.state === 'tree' ? '#ffd23e' : s.state === 'weak' ? '#c8e8d0' : s.state === 'locked' ? '#ff9a6a' : '#8a7aa0';
     if (s.state === 'later') { rows.push([i ? '' : held.length > 1 ? 'Skills' : 'Skill', `${d.short ?? name}: at prof ${s.prof}`]); return; }
     rows.push([i ? '' : held.length > 1 ? 'Skills' : 'Skill', s.state === 'whole' ? name : s.state === 'tree' ? `${name}  (yours)` : s.state === 'weak' ? `${name} (weaker)` : s.state === 'locked' ? `${d.short ?? name}: bond ${s.bond}, prof ${s.prof}` : `${name}  ${s.have} of ${s.need}`]);
   });
+  if (more) { tints[rows.length] = '#8a7aa0'; rows.push(['', `+${more} more, in pieces or not ready`]); }
   if (!held.length) { tints[rows.length] = '#8a7aa0'; rows.push(['Skill', 'none']); }
   if (bond) { const b = affinityLevel(m.me, g); rows.push(['Bond', `${b} of ${MASTERY.affLevels.length}  (+${Math.round((b - 1) * MASTERY.affDamage * 100)}% damage)`]); }
   let ry = y + 106;
   // yours (the pause screen): each trait is one short row, and the one you point at is told in full where the blurb stands
-  const top = ry + rows.length * 17 + 4, at = bond && u.mx >= x + 8 && u.mx <= x + wd - 8 && u.my >= top - 1 ? Math.floor((u.my - top + 1) / 15) : -1;
+  const wide = traits.length > TRAITS_WIDE; // two to a row, by name alone
+  const top = ry + rows.length * rp + 4, over = bond && u.mx >= x + 8 && u.mx <= x + wd - 8 && u.my >= top - 1;
+  const at = !over ? -1 : wide ? Math.floor((u.my - top + 1) / tp) * 2 + (u.mx >= x + wd / 2 ? 1 : 0) : Math.floor((u.my - top + 1) / tp);
   const hot = traits[at] ?? null;
-  if (hot) u.wrapped(x + 14, y + 54, wd - 28, `${traitLine(g, hot)}. ${passiveText(hot, st.melee)}.${canToggle(hot) ? ` Click to switch it ${hot.off ? 'on' : 'off'}.` : ''}`, 11, css(rarCol(hot.tier)));
+  // (three lines of it at most: the numbers start under them)
+  if (hot) { const told = wrapText(`${traitLine(g, hot)}. ${passiveText(hot, st.melee)}.${canToggle(hot) ? ` Click to switch it ${hot.off ? 'on' : 'off'}.` : ''}`, (wd - 28) / 6.6); u.text(x + 14, y + 54, (told.length > 3 ? [told[0], told[1], told[2].slice(0, -1) + '…'] : told).join('\n'), 11, css(rarCol(hot.tier))); }
   else {
     // the blurb, wrapped by hand
     const words = base.blurb.split(' '); let line = '', ty = y + 56;
-    for (const wd2 of words) { if ((line + ' ' + wd2).length > Math.floor((wd - 28) / 7.3)) { u.text(x + 14, ty, line, 12, '#ffffff'); ty += 15; line = wd2; } else line = line ? line + ' ' + wd2 : wd2; }
-    u.text(x + 14, ty, line, 12, '#ffffff');
+    for (const wd2 of words) { if ((line + ' ' + wd2).length > Math.floor((wd - 28) / 7.3)) { if (ty < y + 86) u.text(x + 14, ty, line, 12, '#ffffff'); ty += 15; line = wd2; } else line = line ? line + ' ' + wd2 : wd2; }
+    if (ty < y + 86) u.text(x + 14, ty, line, 12, '#ffffff'); // (three lines of it at most)
   }
-  rows.forEach(([k, val], i) => { u.text(x + 14, ry, k, 13, '#c8b8e0'); u.text(x + 136, ry, val, tints[i] ? 12 : 13, tints[i] ?? '#ffffff'); ry += 17; });
+  rows.forEach(([k, val], i) => { if (k) u.text(x + 14, ry, k, 13, '#c8b8e0'); u.fit(x + 136, ry, val, tints[i] ? 12 : 13, tints[i] ?? '#ffffff', wd - 136 - 12); ry += rp; });
   ry += 4;
   // each trait in the colour of its own tier
-  for (const t of traits) {
-    if (!bond) { const line = traitLine(g, t); u.wrapped(x + 14, ry, wd - 28, line, 11, css(rarCol(t.tier))); ry += wrapText(line, (wd - 28) / 6.6).length * 15; continue; }
+  if (wide) {
+    // many traits: two to a row, each by its name (yours: point at one for all of it, click one that can be switched)
+    const cw = (wd - 28) / 2;
+    traits.forEach((t, i) => {
+      const tx = x + 14 + (i % 2) * cw, ty = ry + Math.floor(i / 2) * tp;
+      if (t === hot) u.rect(tx - 4, ty - 2, cw, tp, 0x2b1d3a);
+      if (bond && canToggle(t)) {
+        m.spots.push({ x: tx + cw / 2, y: ty + 6, what: `${g.id}:${t.id}` });
+        if (t === hot && u.click) { toggleTrait(t); playSound(m, 'menu'); }
+      }
+      u.fit(tx, ty, `${bond && canToggle(t) ? (t.off ? '[OFF] ' : '[ON] ') : ''}${traitLabel(t)}`, 11, t.off ? '#7a6a90' : css(rarCol(t.tier)), cw - 8);
+    });
+    ry += Math.ceil(traits.length / 2) * tp;
+  } else for (const t of traits) {
+    if (!bond) { const line = traitLine(g, t); u.wrapped(x + 14, ry, wd - 28, line, 11, css(rarCol(t.tier))); ry += wrapText(line, (wd - 28) / 6.6).length * tp; continue; }
     // its name and what it does on the left (cut short if it must be: point at it for all of it), what it costs in strain on the right
     const price = passiveText(t, st.melee), room = Math.floor((wd - 40 - price.length * 6.6) / 6.6);
     const words = `${canToggle(t) ? (t.off ? '[OFF] ' : '[ON] ') : ''}${traitName(t)}: ${traitText(t, g.baseId)}`;
-    if (t === hot) u.rect(x + 8, ry - 2, wd - 16, 15, 0x2b1d3a);
+    if (t === hot) u.rect(x + 8, ry - 2, wd - 16, tp, 0x2b1d3a);
     if (canToggle(t)) {
       m.spots.push({ x: x + wd / 2, y: ry + 6, what: `${g.id}:${t.id}` });
       if (t === hot && u.click) { toggleTrait(t); playSound(m, 'menu'); }
     }
     u.text(x + 14, ry, words.length > room ? words.slice(0, room - 1) + '…' : words, 11, t.off ? '#7a6a90' : css(rarCol(t.tier)));
     u.text(x + wd - 14, ry, price, 11, t.off ? '#5a4a70' : '#c8b8e0', 1);
-    ry += 15;
+    ry += tp;
   }
   if (traits.length) ry += 6;
   if (empty) u.text(x + 14, ry, `${empty} empty trait slot${empty > 1 ? 's' : ''}`, 12, '#7a6a90');

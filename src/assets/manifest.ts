@@ -16,6 +16,8 @@ import { FLOOR_RESOURCE, LAND_FRUIT, RESOURCES } from '../data/resources';
 import { WEAPON_BASES } from '../data/weapons';
 import * as D from './draw';
 import * as T from './things';
+import { CARD_H, CARD_W, partCard } from './cards';
+import { MATERIALS } from '../data/materials';
 
 export type ImageAsset =
   | { kind: 'generated'; w: number; h: number; draw: (c: CanvasRenderingContext2D) => void }
@@ -173,6 +175,9 @@ function build(): Record<string, ImageAsset> {
   m.prop_rune_off = gen(16, 16, T.rune(false)); m.prop_rune_on = gen(16, 16, T.rune(true));
   m.prop_plate = gen(16, 16, T.plate); m.prop_stone = gen(18, 20, T.stone);
   for (const d of Object.values(THINGS)) m[`res_${d.id}`] = gen(12, 12, T.resIcon(d.kind, d.color));
+  // the slot machine's part cards: a frame for each material, and a plain one
+  m.card_plain = gen(CARD_W, CARD_H, partCard());
+  for (const d of Object.values(MATERIALS)) m[`card_${d.id}`] = gen(CARD_W, CARD_H, partCard(d.frame));
   for (const id of Object.values(FLOOR_RESOURCE)) m[`prop_node_${id}`] = gen(18, 18, T.nodeProp(RESOURCES[id].kind, RESOURCES[id].color));
   m.pick_pack = gen(14, 14, T.bundle);
   for (const [id, f] of Object.entries(T.FURNITURE_ART)) m[`furn_${id}`] = gen(f.w, f.h, f.draw);

@@ -7,6 +7,7 @@
 //   3. everything a menu does goes to the rules as an action.
 
 import Phaser from 'phaser';
+import { boxOf } from './textcheck';
 import { clampScroll, wrapText, type ListState } from './wrap';
 
 /** Call first thing in every scene: makes the scene draw in 1280 x 720 units on the bigger picture. */
@@ -22,8 +23,12 @@ export { clampScroll, wrapText, type ListState } from './wrap';
 export class Ui {
   private texts: Phaser.GameObjects.Text[] = [];
   private images: Phaser.GameObjects.Image[] = [];
+  private unders: Phaser.GameObjects.Image[] = [];
   private nt = 0;
   private ni = 0;
+  private nu = 0;
+  /** the buttons drawn this frame, each with its own label (for the automated check: no other words may lie on one) */
+  private pressed: { x: number; y: number; w: number; h: number; own: Phaser.GameObjects.Text }[] = [];
   readonly g: Phaser.GameObjects.Graphics;
   /** set by the scene each frame: did the left mouse button go down this frame, and where is the mouse */
   click = false;
@@ -36,11 +41,37 @@ export class Ui {
     this.g = scene.add.graphics().setDepth(depth).setScrollFactor(scroll);
   }
 
-  begin(): void { this.nt = 0; this.ni = 0; this.g.clear(); }
+  begin(): void { this.nt = 0; this.ni = 0; this.nu = 0; this.pressed.length = 0; this.g.clear(); }
+
+  /** For the automated check: words that lie on a button that is not theirs. Empty when all is well. */
+  buttonFaults(): string[] {
+    const out: string[] = [];
+    const texts = this.texts.slice(0, this.nt).filter((t) => t.visible && t.alpha >= 0.3 && t.text.trim());
+    for (const b of this.pressed) for (const t of texts) {
+      if (t === b.own || !b.own.text.trim()) continue; // (a button with no label of its own is a box a menu writes in)
+      const q = boxOf(t), ox = Math.min(q.r, b.x + b.w) - Math.max(q.x, b.x), oy = Math.min(q.b, b.y + b.h) - Math.max(q.y, b.y);
+      if (ox > 2 && oy > 2) out.push(`on a button: "${q.s}" lies on the button "${b.own.text.slice(0, 30)}" (at ${Math.round(Math.max(q.x, b.x))},${Math.round(Math.max(q.y, b.y))})`);
+    }
+    return out;
+  }
 
   end(): void {
     for (let i = this.nt; i < this.texts.length; i++) this.texts[i].setVisible(false);
     for (let i = this.ni; i < this.images.length; i++) this.images[i].setVisible(false);
+    for (let i = this.nu; i < this.unders.length; i++) this.unders[i].setVisible(false);
+  }
+
+  /** A picture over the shapes and under the words, placed by its top left corner. With cropH it shows only the
+   *  rows cropY to cropY + cropH of the picture (in the picture's own pixels): for things that roll through a window. */
+  under(x: number, y: number, key: string, scale = 2, tint = 0xffffff, alpha = 1, cropY = 0, cropH = -1): Phaser.GameObjects.Image {
+    let im = this.unders[this.nu++];
+    if (!im) {
+      im = this.scene.add.image(0, 0, key).setOrigin(0, 0).setDepth(this.depth + 0.5).setScrollFactor(this.scroll);
+      this.unders.push(im);
+    }
+    if (im.texture.key !== key) im.setTexture(key);
+    if (cropH >= 0) im.setCrop(0, cropY, im.width, cropH); else if (im.isCropped) im.setCrop();
+    return im.setPosition(x, y).setScale(scale).setTint(tint).setAlpha(alpha).setVisible(true);
   }
 
   text(x: number, y: number, s: string, size = 16, color = '#ffffff', ox = 0, oy = 0, alpha = 1): Phaser.GameObjects.Text {
@@ -85,8 +116,17 @@ export class Ui {
     const over = this.mx >= x && this.mx <= x + w && this.my >= y && this.my <= y + h;
     this.rect(x, y, w, h, enabled ? (over ? 0x4a2f66 : 0x2b1d3a) : 0x1c1420);
     this.frame(x, y, w, h, enabled ? color : 0x4a4a5a, 2);
-    this.text(x + w / 2, y + h / 2, label, 16, enabled ? '#ffffff' : '#777788', 0.5, 0.5);
+    this.pressed.push({ x, y, w, h, own: this.fit(x + w / 2, y + h / 2, label, 16, enabled ? '#ffffff' : '#777788', w - 12, 0.5, 0.5) });
     return enabled && over && this.click;
+  }
+
+  /** One line of text that must not be wider than `maxW`: it is written smaller (down to `min`), and past that cut
+   *  short with "…". For names and numbers of any length in a place of a fixed width. */
+  fit(x: number, y: number, s: string, size: number, color: string, maxW: number, ox = 0, oy = 0, min = 10): Phaser.GameObjects.Text {
+    // (the font is fixed-width: every letter is 0.6 of its size wide)
+    const fits = Math.max(min, Math.min(size, Math.floor(maxW / (Math.max(1, s.length) * 0.6))));
+    const room = Math.max(1, Math.floor(maxW / (fits * 0.6)));
+    return this.text(x, y, s.length > room ? s.slice(0, room - 1) + '…' : s, fits, color, ox, oy);
   }
 
   /** A row of tabs, the active one lit. Returns the index of the tab clicked this frame, or -1. */

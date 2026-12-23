@@ -66,6 +66,26 @@ const KEY_NAMES: Record<string, string> = { fire: 'ATTACK', kick: 'KICK', dash: 
 /** The key a weapon's nth skill is on in the set that is up ('-' if on none). */
 export const skillKeyOf = (p: Player, n: number): string => keyOf(p, `skill${n + 1}` as Bind) ?? '-';
 
+/** Whichever menu is open. */
+function drawMenu(m: HudHost, time: number, dt: number) {
+  switch (m.me.menu?.kind) {
+    case 'furnace': drawFurnaceMenu(m, time, dt); break;
+    case 'healer': drawHealerMenu(m); break;
+    case 'shop': case 'merchant': drawShopMenu(m); break;
+    case 'smith': drawSmithMenu(m); break;
+    case 'craft': drawCraftMenu(m); break;
+    case 'storage': drawStorageMenu(m); break;
+    case 'tower': drawTowerMenu(m); break;
+    case 'ascend': drawAscendMenu(m); break;
+    case 'stele': drawSteleMenu(m); break;
+    case 'rebirth': drawRebirthMenu(m); break;
+    case 'decorate': drawDecorateMenu(m); break;
+    case 'furniture': drawFurnitureMenu(m); break;
+    case 'mirror': drawMirrorMenu(m); break;
+    case 'altar': drawAltarMenu(m); break;
+  }
+}
+
 export function drawHud(m: HudHost, time: number, dt: number) {
   const u = m.hud, w = m.world, p = m.me, f = w.floor;
   const st = p.weapon ? effectiveStats(p.weapon) : null;
@@ -79,6 +99,18 @@ export function drawHud(m: HudHost, time: number, dt: number) {
   if (p.menu?.kind === 'furnace' && (p.menu.item ?? 'weapon') === 'weapon' && p.weapon) { m.miniG.clear(); m.miniImg?.setVisible(false); drawFurnaceMenu(m, time, dt); u.end(); return; }
 
   if (p.hp < 30 && !p.dead) u.frame(4, 4, W - 8, H - 8, 0xff3b3b, 8, 0.25 + Math.sin(time / 150) * 0.2);
+
+  // a menu is open: it has the screen to itself. The HUD's words are drawn over every shape, so they showed through a
+  // menu's panel and lay over its own words (owner, 2026-12-22: "text sometimes overlap making them unreadable"). The
+  // red frame of low health above still shows, and the clocks of what is hidden run on.
+  if (p.menu) {
+    m.miniG.clear(); m.miniImg?.setVisible(false);
+    if (m.banner.t > 0) m.banner.t -= dt;
+    if (m.savedT > 0) m.savedT -= dt;
+    drawMenu(m, time, dt);
+    u.end();
+    return;
+  }
 
   // health, cultivation, gems, momentum
   u.bar(24, 24, 280, 22, p.hp / p.maxHp, p.hp < 30 ? 0xff3b3b : 0x35d455);
@@ -122,7 +154,7 @@ export function drawHud(m: HudHost, time: number, dt: number) {
   }
   if (p.boon > 0) { u.text(24, ly, `True form: +${Math.round(p.boon * 100)}% strain tolerance`, 12, '#ffe89a'); ly += 20; }
   if (p.boostStacks > 0) {
-    u.text(24, ly, `BATTLE MOMENTUM x${p.boostStacks}  +speed +attack rate`, 14, '#5af0ff');
+    u.text(24, ly, `MOMENTUM x${p.boostStacks}  +speed +attack`, 14, '#5af0ff'); // (short: it ends before x 290, where a banner's big letters begin)
     u.bar(24, ly + 22, 200, 4, p.boostT / KILL_REWARD.boostTime, 0x5af0ff);
     ly += 44;
   }
@@ -210,7 +242,7 @@ export function drawHud(m: HudHost, time: number, dt: number) {
     if (!have.length) {
       const nm = (id: string) => SKILLS[id].short ?? SKILLS[id].name;
       const bits = heldFor(p, p.weapon).map((b) => (b.state === 'locked' ? `${nm(b.id)} needs bond ${b.bond}, proficiency ${b.prof}` : b.state === 'later' ? `${nm(b.id)} at proficiency ${b.prof}` : `${nm(b.id)} ${b.have}/${b.need}`));
-      u.text(450, H - 72, `no skill yet:  ${bits.join('  ·  ') || 'none on this weapon'}`, 12, dim);
+      u.fit(450, H - 72, `no skill yet:  ${bits.join('  ·  ') || 'none on this weapon'}`, 12, dim, 620); // (it ends before the belt, bottom right)
     }
     u.text(24, H - 62, st!.broken ? 'BROKEN! half damage' : 'DURABILITY', 12, st!.broken ? '#ff5a5a' : dim);
     u.bar(170, H - 58, 150, 6, p.weapon.durability / GEAR_TUNING.maxDurability, p.weapon.durability < 25 ? 0xff3b3b : 0xc8c8d0);
@@ -264,32 +296,15 @@ export function drawHud(m: HudHost, time: number, dt: number) {
   // pointers to things off screen (one that would stand on the card stands at its right edge)
   if (!p.menu) drawArrows(m, card);
 
-  // prompt / menus
-  switch (p.menu?.kind) {
-    case 'furnace': drawFurnaceMenu(m, time, dt); break;
-    case 'healer': drawHealerMenu(m); break;
-    case 'shop': case 'merchant': drawShopMenu(m); break;
-    case 'smith': drawSmithMenu(m); break;
-    case 'craft': drawCraftMenu(m); break;
-    case 'storage': drawStorageMenu(m); break;
-    case 'tower': drawTowerMenu(m); break;
-    case 'ascend': drawAscendMenu(m); break;
-    case 'stele': drawSteleMenu(m); break;
-    case 'rebirth': drawRebirthMenu(m); break;
-    case 'decorate': drawDecorateMenu(m); break;
-    case 'furniture': drawFurnitureMenu(m); break;
-    case 'mirror': drawMirrorMenu(m); break;
-    case 'altar': drawAltarMenu(m); break;
-    default:
-      if (target) {
-        u.text(640, H - 150, `[E] ${target.label}`, target.pickupId !== undefined ? 16 : 22, '#ffffff', 0.5, 0.5);
-        // what it is for, or what you would be leaving behind, in a smaller line under the prompt
-        if (target.note) u.text(640, H - 124, target.note, 15, '#ffe89a', 0.5, 0.5);
-        // E is down on a weapon with both hands full: the bar fills, and when it is full the weapon is swapped into your hand
-        if (p.holdE) { u.bar(540, H - 108, 200, 6, Math.min(1, p.holdE.t / SPARES.hold), 0xffd23e); u.text(640, H - 94, 'keep holding to swap  ·  let go to pack it', 11, '#c8b8e0', 0.5, 0.5); }
-        // standing on a weapon, a robe or boots: show what it is, so you can compare before swapping
-        if (found && card) itemCard(m, card.x, card.y, card.w, found, 'ON THE GROUND');
-      }
+  // the prompt (a menu, when one is open, was drawn above in the HUD's place)
+  if (target) {
+    u.text(640, H - 150, `[E] ${target.label}`, target.pickupId !== undefined ? 16 : 22, '#ffffff', 0.5, 0.5);
+    // what it is for, or what you would be leaving behind, in a smaller line under the prompt
+    if (target.note) u.text(640, H - 124, target.note, 15, '#ffe89a', 0.5, 0.5);
+    // E is down on a weapon with both hands full: the bar fills, and when it is full the weapon is swapped into your hand
+    if (p.holdE) { u.bar(540, H - 108, 200, 6, Math.min(1, p.holdE.t / SPARES.hold), 0xffd23e); u.text(640, H - 94, 'keep holding to swap  ·  let go to pack it', 11, '#c8b8e0', 0.5, 0.5); }
+    // standing on a weapon, a robe or boots: show what it is, so you can compare before swapping
+    if (found && card) itemCard(m, card.x, card.y, card.w, found, 'ON THE GROUND');
   }
 
   // strain: a ring to meet, a body that has given way, or a limit you are leaning on
@@ -395,8 +410,10 @@ function explore(m: HudHost) {
 function drawMinimap(m: HudHost, time: number, dt: number) {
   const g = m.miniG, w = m.world, f = w.floor, p = m.me, u = m.hud;
   g.clear();
-  m.miniImg?.setVisible(!m.paused);
-  if (!m.miniImg || m.paused) return;
+  // (not while paused; and not once you have fallen: the notes under the map ran over the words of the fall)
+  const hide = m.paused || p.dead;
+  m.miniImg?.setVisible(!hide);
+  if (!m.miniImg || hide) return;
   m.exploreT -= dt;
   if (m.exploreT <= 0) { m.exploreT = 0.15; explore(m); }
   const x0 = m.miniImg.x, y0 = m.miniImg.y, mk = m.miniK, k = mk / TILE;

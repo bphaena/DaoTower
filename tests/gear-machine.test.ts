@@ -872,7 +872,7 @@ describe('the machine heats, and a hot machine wakes the True Fire (owner, 2026-
       const r = rollSpin(g, [false, true, false], rng, p);
       expect(r.landings[1]).toBe('locked'); expect(r.tiers[1]).toBe(2); expect(r.landed[1]).toBeNull();
       expect(r.from).toEqual([3, 2, 1]);
-      if (!r.feature) { expect(r.tiers).toEqual([3, 2, 1]); expect(r.landed).toEqual([null, null, null]); expect(r.all).toBe(false); expect(r.heat).toBeCloseTo(heatFull(g)); continue; }
+      if (!r.feature) { expect(r.tiers[1]).toBe(2); expect([3, 4]).toContain(r.tiers[0]); expect([1, 2]).toContain(r.tiers[2]); expect(r.landed).toEqual([null, null, null]); expect(r.all).toBe(false); expect(r.heat).toBeCloseTo(heatFull(g)); continue; }
       fires++;
       expect(r.heat).toBe(0);
       expect(r.jackpot).toBe(false); // (a reel was locked)
@@ -1272,5 +1272,35 @@ describe('the slot machine: each reel lands on a whole named part (owner, 2026-1
     expect(p.fed).toEqual({});
     // there is no pull of the traits any more
     expect(JSON.stringify(w.events)).not.toContain('spinTraits');
+  });
+});
+
+describe('a regular pull, once in a long while, lands a reel on a part one tier better (owner, 2026-12-22, archive N89: "maybe through a part upgrade on the reels as a 1 in 100 chance or something")', () => {
+  it('about 1 spinning reel in 100, outside the True Fire; the new part is of that tier; never a locked reel, never past the best tier, never with nobody pulling', () => {
+    const w = createWorld(77, 'normal'), p = w.players[0];
+    const g = makeGear(9001, 'bow', 3); g.spun = 1; p.machines = [MACHINE.id]; p.weapon = g; p.gems = 1e6;
+    expect(MACHINE.riseOnPull).toBeCloseTo(0.01, 6);
+    const rng = new Rng(5); let ups = 0, n = 0;
+    for (let i = 0; i < 20000; i++) {
+      const r = rollSpin(g, [true, false, false], rng, p);
+      if (r.feature) continue;
+      expect(r.landings[0]).toBe('locked'); expect(r.tiers[0]).toBe(3);
+      for (const k of [1, 2]) {
+        n++;
+        if (r.landings[k] === 'up') { ups++; expect(r.tiers[k]).toBe(4); expect(r.parts[k]!.rarity).toBe(4); expect(r.parts[k]!.traits!.length).toBe(traitSlots(4)); }
+        else { expect(r.landings[k]).toBe('same'); expect(r.tiers[k]).toBe(3); expect(r.parts[k]!.rarity).toBe(3); }
+      }
+    }
+    expect(ups / n).toBeGreaterThan(0.007); expect(ups / n).toBeLessThan(0.013);
+    // applied: the part has its better tier
+    let r = rollSpin(g, [false, false, false], rng, p);
+    while (r.feature || !r.landings.includes('up')) r = rollSpin(g, [false, false, false], rng, p);
+    g.durability = 100; applySpin(g, r, p);
+    expect(g.parts!.map((q) => q.rarity)).toEqual(r.tiers);
+    expect(Math.max(...g.parts!.map((q) => q.rarity))).toBe(4);
+    // the best tier there is cannot rise; and with nobody pulling nothing rises
+    const top = makeGear(9002, 'bow', raritiesData.RARITY_MAX); top.spun = 1;
+    for (let i = 0; i < 3000; i++) expect(rollSpin(top, [false, false, false], rng, p).landings).not.toContain('up');
+    for (let i = 0; i < 3000; i++) expect(rollSpin(g, [false, false, false], rng).landings).not.toContain('up');
   });
 });

@@ -1114,3 +1114,37 @@ Asked "When a reel lands on a new part, what decides its material?" (A: the plac
 > A agree, though feeding the machine the right items can skew that to roll other things. I'm thinking I'll change the idea of JUST feeding guns to allow you to feed anything. And when multiple things are feed in at once they each contribute to the next roll.
 
 - (Fable's note. DECIDED: **A**, the place the machine stands in decides a new part's material, and what you feed the machine can skew it "to roll other things". AN IDEA, in the owner's words "I'm thinking": the machine can be fed anything, not only weapons, and several things fed at once "each contribute to the next roll". Not said: what each kind of thing skews. "guns" is the word of the game this one's code began from; here it is weapons.)
+
+## N89. Alpha notes on the machine of whole named parts: the animation, reels that show what you spin for, land-themed icons; robes and boots spin like weapons; fed materials: "that works for me" (2026-12-22)
+
+After playing the alpha with the three reels of whole named parts, and asked what a fed material should do (A: skew the next pull toward that material as a fed weapon's parts do, and add a little heat; a weapon also leans the True Fire toward its tier, a material does not. B: materials do more). The owner, whole:
+
+> Alpha notes - I hate the slot machine animation. The reels spin, and then it snaps to the top, it looks horrible.
+>
+> Do unlocked spins no longer fix weapons?
+>
+> "Parts still rise only in the True Fire. A regular pull keeps the tier; that is my reading of your earlier decision." If this is the case, then the reel shouldn't be scrolling through colors no? It should be going through whatever you are actually spinning for. And maybe through a part upgrade on the reels as a 1 in 100 chance or something.
+>
+> "Can you read a part at a glance on the reel?" Not really, if the scrolling reels showed what would change instead of the color (for no reason) it would make more sense.
+>
+> "On a tower floor, do the parts come up in that land's material often enough to feel like the land matters?" Yes? But the icons on the reels should be themed to the land, like demons have a red fire border, undead have a bone border, spiders have a web background, etc
+>
+> "and elements on robes, boots and forms" also I want robes and boots to spin the same as weapons.
+>
+> "A (my pick): it skews the next pull toward that material, the same way a fed weapon's parts do, and adds a little heat. A weapon also leans the True Fire toward its tier; a material does not." yeah that works for me.
+
+- (Fable's note. TO FIX: the reels' animation ("it snaps to the top, it looks horrible"). TO CHANGE: a turning reel shows "whatever you are actually spinning for", whole parts, not colours; the parts on the reels are "themed to the land" (a red fire border for demons, a bone border for undead, a web background for spiders, "etc": the other two are Fable's to draw). A SUGGESTION, "maybe ... or something": a part upgrade on the reels as a 1 in 100 chance; Fable reads "through" as "throw". A QUESTION: whether a spin with nothing locked still mends a weapon. A WISH, decided as far as it goes: "I want robes and boots to spin the same as weapons"; not said: what a robe's or a boot's parts are. DECIDED: **A**, a fed material skews the next pull toward that material as a fed weapon's parts do and adds a little heat, and does not lean the True Fire toward a tier.)
+
+## N90. More alpha notes: the test room's screen does not scroll, the pause screen is too busy and its text overlaps, "what tests are you even doing" (2026-12-22)
+
+With two screenshots of the pause screen on the alpha (the YOUR GEAR tab with two weapons, where the lines under the weapon cards run into the status line and the test switches; and the SKILLS tab, where the words at the top of the panel lie over each other and a line runs out of the panel on the right). The owner, whole:
+
+> A few more notes about the alpha.
+>
+> Can't scroll in the test room screen
+>
+> The menu has gotten too busy, text sometimes overlap making them unreadable, see screen shot.
+>
+> Just put a second screen shot, honestly a lot of the text looks bad, what tests are you even doing before pushing this garbage??
+
+- (Fable's note. TO FIX: the test room's list cannot be scrolled; text that overlaps on the pause screen (both tabs shown); "the menu has gotten too busy". A FAULT IN THE CHECKS, the owner's question: the automated checks play the rules and open the screens, and the pictures looked at were of tidy set-up weapons; nothing looked for words lying over words, and the pause screen was never looked at with the weapons a real climb gives (many skill rows, long names, two full cards). To add: a check that fails when any two pieces of text on the screen overlap or run off it, run on every picture the browser check takes, and a picture of each pause tab with the fullest weapons there can be.)

@@ -10,14 +10,15 @@
 export interface MaterialDef {
   id: string; // the land's id
   name: string; // in a part's name: "Gold Demon Core"
+  frame: 'fire' | 'bone' | 'web' | 'rune' | 'vine'; // how a part of it is framed on a reel (owner, 2026-12-22: "demons have a red fire border, undead have a bone border, spiders have a web background, etc"; the last two are Fable's)
 }
 
 export const MATERIALS: Record<string, MaterialDef> = {
-  demons: { id: 'demons', name: 'Demon' },
-  spiders: { id: 'spiders', name: 'Silk' },
-  undead: { id: 'undead', name: 'Death' },
-  spire: { id: 'spire', name: 'Arcane' },
-  swamp: { id: 'swamp', name: 'Mire' },
+  demons: { id: 'demons', name: 'Demon', frame: 'fire' },
+  spiders: { id: 'spiders', name: 'Silk', frame: 'web' },
+  undead: { id: 'undead', name: 'Death', frame: 'bone' },
+  spire: { id: 'spire', name: 'Arcane', frame: 'rune' },
+  swamp: { id: 'swamp', name: 'Mire', frame: 'vine' },
 };
 /** A part of no land's material. It has no word in a part's name: a "Grey Blade" is a plain one. */
 export const PLAIN = 'Plain';

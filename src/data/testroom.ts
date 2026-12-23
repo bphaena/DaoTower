@@ -73,7 +73,7 @@ export const SCENARIOS: ScenarioDef[] = [
   },
   {
     id: 'skills', name: 'SKILLS ON PARTS',
-    blurb: 'A sword whose parts carry two whole skills, and a dart with two of three pieces. No proficiency is needed. Every use is practice, and practice shortens the rest.',
+    blurb: 'A sword whose parts carry two whole skills, and a dart with two of three pieces. Every use is practice, and practice shortens the rest.',
     lines: [
       'C and X: this sword carries two whole skills',
       'X is well practised: it barely rests',

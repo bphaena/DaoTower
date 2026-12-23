@@ -1259,3 +1259,55 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - **The tier a fed weapon leans the True Fire to is unchanged**; only materials were added to feeding. Feeding things that are not weapons is not built.
 - The testers' guide describes the alpha's machine in one box at the top of its section; the pictures and the rest of that section still show the beta's machine.
 - A part with three passives (Dark Matter) and a long ability name was not looked at on the reel.
+
+## The machine's reels redone from the owner's play of the alpha (2026-12-22, Fable; on the branch `alpha`)
+
+**Why.** The owner, 2026-12-22 (archive N89): "I hate the slot machine animation. The reels spin, and then it snaps to the top, it looks horrible." "the reel shouldn't be scrolling through colors no? It should be going through whatever you are actually spinning for. And maybe through a part upgrade on the reels as a 1 in 100 chance or something." "the icons on the reels should be themed to the land, like demons have a red fire border, undead have a bone border, spiders have a web background, etc".
+
+**What was wrong.** A turning reel showed a strip of small coloured tiles, and when it stopped the strip was replaced at once by the part's card, a different picture: the snap. The words on a tile could not be cut at the window's edge, so tiles had no words while they moved.
+
+**What changed.**
+
+- `src/game/menus/machineMenu.ts`: one function, `drawCard`, draws a part's card both at rest and turning. A turning reel rolls whole cards down through its window (`stripOf`: the part it held, parts it could have landed on, the new part), at a steady speed and then eased to rest over the last 0.8 seconds with a small settle (`cardsLeft`; speed is continuous where the two meet). Shapes and the frame are cut at the window's edge; a line of words fades as it nears one. The old part is remembered while the reels stand still (`rest`).
+- `src/game/ui.ts`: `Ui.under`, a pool of pictures drawn over the shapes and under the words, with a crop.
+- `src/assets/cards.ts` (new), `src/assets/manifest.ts`, `src/data/materials.ts` (`MaterialDef.frame`): a painted frame for each material and a plain one.
+- `src/sim/machine.ts`, `src/data/machine.ts`: `riseOnPull` 0.01; `reelPart` (was the private `newPart`) is exported and takes the materials' odds, so the screen makes its passing cards the way the rules make a part.
+- Tests: one new (the 1 in 100), one older one loosened to allow it. `scripts/browser-check.mjs`: a picture of the bone, web and rune frames, and a check that every material's frame is painted (`hook.painted`).
+
+**How it was checked.** `npm test`: 322 passed. `npm run build` clean. The whole `npm run check:browser` passed (world seed 278523123), first by itself and again in the final run below. `npm run check:guide` passed. Looked at: a reel mid-roll (two cards in the window, cut cleanly at its edges), the reels at rest, and one card of each frame (fire, vines, plain, bones, web, runes). After the first look the flames along the bottom were lowered: they stood over the ability's line.
+
+**What was not checked, and what is rough.**
+
+- **The motion itself was judged from still pictures only** (one mid-roll, one at rest): nobody has watched it move. The owner's eye decides.
+- The cards that roll by show a better tier more often (about 1 in 16) than a pull gives one (1 in 100): for show. Said to the owner.
+- The True Fire's own screen still uses the old small tiles (its reels are tiers and fates, not parts).
+- A Dark Matter part with three passives was still not looked at on a card.
+
+## Text that overlapped on the pause screen, a list that would not scroll, and a check that looks for both (2026-12-22, Fable; on the branch `alpha`)
+
+**Why.** The owner, 2026-12-22, with two screenshots (archive N90): "Can't scroll in the test room screen", "The menu has gotten too busy, text sometimes overlap making them unreadable", "honestly a lot of the text looks bad, what tests are you even doing before pushing this garbage??"
+
+**What was wrong.**
+
+- **YOUR GEAR:** a weapon's card had grown by a row for every new thing (made of, each element, mixed, strain, each skill, each passive) with no limit, and the proficiency list was drawn under the taller card: into the status line and the test switches.
+- **SKILLS:** the two weapon buttons were 200 wide whatever the weapon's name, so "IN HAND: Dragon's Breath Gourd" ran out of its button over its neighbours; "as fast as the weapon goes" ran out of the panel.
+- **The test room's list** drew eight scenes at 92 high from the top: the last ones were below the screen.
+- **The checks:** the rule tests cannot see a screen; the browser check opened these screens and took pictures, and only failed on a rule or a console error. The pictures I looked at were of the tidy weapons the test scenes set up (one skill, few passives, short names). Nothing looked for words over words.
+
+**What changed.**
+
+- `src/game/textcheck.ts` (new), `src/game/main.ts` (`window.__dst.textFaults`), `scripts/browser-check.mjs`: after every picture the check asks for every piece of text on the screen (all scenes; in the game's scene, what is fixed to the screen), and gathers each pair that overlaps and each that runs off the screen; all are listed at the end, with the picture's name, and any fails the check.
+- `scripts/browser-check.mjs`, part `strain`: the fullest pause screens (two Dark Matter weapons of the longest names, nine passives each, pieces of three skills, clashing materials, a breakthrough, a robe and boots with arts, six spares, every kind practised), every tab pictured; and the test room's list scrolled by the wheel and back.
+- `src/game/ui.ts`: `Ui.fit` (one line within a width: smaller, then cut with "…"); every button's label uses it. `Ui.buttonFaults` (`window.__dst.buttonFaults`): words lying on a button that is not theirs, added to the check after I looked at the pictures and saw what the first version could not: the spares' names ran into their TO HANDS buttons, and a HUD line ran under the belt (both fixed).
+- `src/game/menus/itemCard.ts`: the weapon card's layout as written in `docs/HOW_IT_WORKS.md` ("The pause screen's room"); `gearCard` takes the room it has.
+- `src/game/menus/pauseMenu.ts`: proficiency is a panel on the SKILLS tab (the skills panel moved left to make room); the SKILLS tab's weapon buttons say HAND and 2ND; the test room's list is a scrolling list (`u.list`), 6 scenes showing.
+- **What the new check then found in the rest of the game on its first whole run: 49 faults in six places**, all fixed: (1) the HUD's line "no skill yet: ..." ran off the right edge of the screen on every floor (`Ui.fit`); (2) the HUD's words showed through an open menu's panel and lay over the menu's own (the altar's "[E] close" under the weapon's name; the map's notes over the shop's card): **an open menu now has the screen to itself**, the HUD and the map are not drawn under it (`drawMenu` in `src/game/hud.ts`; the red frame of low health still shows); (3) the map's notes lay over "YOU HAVE FALLEN": the map is hidden once you have fallen; (4) "BATTLE MOMENTUM x1 +speed +attack rate" reached under a floor's banner: it is now "MOMENTUM x1 +speed +attack"; (5) at the robe furnace a long stat ("heals 0.7 health a second") ran under its seal box (`Ui.fit`).
+
+**How it was checked.** The new check was first run on the part `strain`: 32 faults, all in the proficiency panel I had just moved; fixed. Then on the whole game: 49 faults in six places (listed above); fixed. Then, with the button check added: 17, all false alarms on the shop's rows, which are boxes the menu writes in itself; those are now skipped. **The final run on the tree as pushed: `npm test` 322 passed; `npm run build` clean; the whole `npm run check:browser` passed with no console errors and no unreadable text (world seed 278523123); `npm run check:guide` passed.** Looked at: every pause tab with the fullest weapons, the test room's list scrolled, the hidden merchant's shop and the altar with the HUD gone from under them, and the HUD in a fight.
+
+**What was not checked, and what is rough.**
+
+- **The text check sees text over text and text off the screen. It does not see** text over a picture, text running out of its own panel while still on the screen and over nothing, text too small to read, or a screen that is simply too busy. Those still need eyes on the pictures.
+- **It checks the screens the browser check opens, in the state it opens them.** A screen it never opens, or a state it never sets up, is not checked. The fullest case was set up for the pause screen only: not for the shop, storage, the blacksmith, the workbench or the heavenly menus.
+- On a maxed weapon the strain row and the "more skills" row are cut with "…".
+- "Too busy" was answered by taking rows away and moving proficiency; the owner has not seen it.

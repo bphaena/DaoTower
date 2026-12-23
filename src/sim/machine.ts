@@ -130,15 +130,15 @@ export function materialOdds(q: Part, place: string | null | undefined, p?: Play
   add(own, (1 - f) * (here ? 1 - MACHINE.placeChance : 1));
   return [...odds.entries()].map(([mat, chance]) => ({ mat, chance })).sort((a, b) => b.chance - a.chance);
 }
-function rollMaterial(rng: Rng, q: Part, place: string | null | undefined, p?: Player): string | null {
-  const odds = materialOdds(q, place, p);
+type MatOdds = { mat: string | null; chance: number }[];
+function rollMaterial(rng: Rng, odds: MatOdds): string | null {
   let x = rng.next();
   for (const o of odds) { x -= o.chance; if (x < 0) return o.mat; }
   return odds[0]?.mat ?? null;
 }
 /** A whole new part for this reel, at this tier: its material and elemental rolls, its passives, its ability or a piece of one. (Its numbers are the weapon's stat lines, rolled by the pull.) */
-function newPart(rng: Rng, g: Gear, q: Part, tier: number, place: string | null | undefined, p?: Player): Part {
-  const land = rollMaterial(rng, q, place, p);
+export function reelPart(rng: Rng, g: Gear, q: Part, tier: number, odds: MatOdds): Part {
+  const land = rollMaterial(rng, odds);
   const traits: (Trait | null)[] = Array.from({ length: traitSlots(tier) }, () => (rng.chance(GEAR_TUNING.blankSlotChance) ? null : rollTrait(rng, g.baseId, tier)));
   return { slot: q.slot, rarity: tier, land, els: rollPartElements(land, rng), traits, skill: rollReelSkill(rng, g.baseId) };
 }
@@ -177,10 +177,12 @@ export function rollSpin(g: Gear, locked: boolean[], rng: Rng, p?: Player, place
     if (broke && rng.chance(dropChance(q))) { tiers[i] = q.rarity - 1; return 'down'; }
     // a regular pull is numbers only; in the feature the part lands on a tier and takes it if it is better
     if (feature && (all || one === i)) { const t = landOn(rng, lean); landed[i] = t; if (t > q.rarity) { tiers[i] = t; return 'up'; } }
+    // ...and outside it, once in a long while, a reel lands on a part one tier better (somebody must be pulling, as for the feature)
+    if (!!p && !feature && !broke && q.rarity < RARITY_MAX && rng.chance(MACHINE.riseOnPull)) { tiers[i] = q.rarity + 1; return 'up'; }
     return 'same';
   });
   // each spinning reel lands on a whole new part, at the tier the pull left it
-  const fresh = parts.map((q, i) => (locked[i] ? null : newPart(rng, g, q, Math.max(0, Math.min(RARITY_MAX, tiers[i])), place, p)));
+  const fresh = parts.map((q, i) => (locked[i] ? null : reelPart(rng, g, q, Math.max(0, Math.min(RARITY_MAX, tiers[i])), materialOdds(q, place, p))));
   const spun = landings.filter((l) => l !== 'locked');
   const jackpot = spun.length === parts.length && parts.length > 0 && spun.every((l) => l === 'up');
   // a breakthrough never makes a line worse

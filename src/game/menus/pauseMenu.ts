@@ -13,7 +13,7 @@ import { drunk, drunk2, formNow, formOf } from '../../sim/sim';
 import type { Player } from '../../sim/types';
 import { feedbackOpen, feedbackReady, openFeedback } from '../feedback';
 import { CONTROLS } from '../TitleScene';
-import { css, type ListState } from '../ui';
+import { css, wrapText, type ListState } from '../ui';
 import { W, H, rarCol, type MenuHost } from './host';
 import { gearCard, armorCard, fistsCard, partPips } from './itemCard';
 import { MASTERY, SKILLS } from '../../data/mastery';
@@ -34,6 +34,9 @@ export const PAUSE_TABS = ['gear', 'pack', 'spares', 'controls', 'skills'] as co
 const TABS = PAUSE_TABS;
 const controlsList: ListState = { scroll: 0 };
 const packRows: ListState = { scroll: 0 };
+const testRows: ListState = { scroll: 0 };
+/** How far the test room's list is scrolled (for the automated check). */
+export const testListScroll = () => testRows.scroll;
 
 /**
  * The SKILLS tab: everything you can do right now, as rows of the one table of skills (src/data/skilltable.ts):
@@ -53,7 +56,7 @@ function drawSkills(m: MenuHost) {
   const u = m.hud, p = m.me, worn = wornStats(p);
   if (!p.offhand) skillsSecond = false;
   const g = skillsSecond ? p.offhand : p.weapon;
-  const X = 240, Y = 104, PW = 800, cols = [X + 18, X + 150, X + 420, X + 520, X + 640];
+  const X = 30, Y = 104, PW = 800, cols = [X + 18, X + 150, X + 420, X + 520, X + 640];
   // (bind: the thing a bind slot can hold, for the rows whose key is yours to choose)
   const rows: { key: string; id: string; name: string; note?: string; g?: typeof g; bind?: Bind }[] = [];
   const keyFor = (b: Bind) => keyOf(p, b) ?? '--';
@@ -69,7 +72,7 @@ function drawSkills(m: MenuHost) {
     if (!h && i) return;
     const bx = X + 122 + i * 208, on = skillsSecond === !!i;
     m.spots.push({ x: bx + 100, y: Y + 20, what: `hand:${i}` });
-    if (u.button(bx, Y + 8, 200, 24, `${on ? '▶ ' : ''}${i ? 'SECOND' : 'IN HAND'}: ${h ? WEAPON_BASES[h.baseId].name : 'Fists'}`, !on, 0xffd23e)) { skillsSecond = !!i; playSound(m, 'menu'); }
+    if (u.button(bx, Y + 8, 200, 24, `${i ? '2ND' : 'HAND'}: ${h ? WEAPON_BASES[h.baseId].name : 'Fists'}`, !on, 0xffd23e)) { skillsSecond = !!i; playSound(m, 'menu'); }
     if (on) u.frame(bx, Y + 8, 200, 24, 0x5af0ff, 2); // (the one whose skills are listed below)
   });
   // the two sets of binds: the one that is up, and a click for the other (T does the same in play)
@@ -102,7 +105,7 @@ function drawSkills(m: MenuHost) {
       return;
     }
     u.text(cols[2], y, strainCost(p, r.id, r.g).toFixed(1), 13, '#ff9a9a');
-    if (!practised(r.id)) { u.text(cols[3], y, row.kind === 'basic' ? 'none' : '-', 13, '#8a7aa0'); u.text(cols[4], y, 'as fast as the weapon goes', 11, '#8a7aa0'); return; }
+    if (!practised(r.id)) { u.text(cols[3], y, row.kind === 'basic' ? 'none' : '-', 13, '#8a7aa0'); u.text(cols[4], y, 'at the weapon\'s speed', 11, '#8a7aa0'); return; }
     const lv = practiceLevel(p, r.id), rest = restOf(p, r.id), top = lv >= PRACTICE.levels.length;
     u.text(cols[3], y, rest > 0.05 ? `${rest.toFixed(1)} s` : 'none', 13, lv > 1 ? '#7fe0a0' : '#ffffff');
     if (lv > 1) u.text(cols[3] + 56, y + 2, `was ${row.rest.toFixed(1)}`, 10, '#8a7aa0');
@@ -115,6 +118,9 @@ function drawSkills(m: MenuHost) {
   u.wrapped(X + 18, by, PW - 36, told && (told.note || sum) ? `${told.name}${told.note ? `: ${told.note}.` : '.'}${sum ? `\n${sum}` : ''}` : `${skillsSecond ? 'This is the weapon in your second slot: what its skills cost, and the keys they are on once it is in your hands (Q). Both weapons use the same four keys. ' : ''}Click a key's box to put that skill on it (a second click takes it off). [${BINDS.swapKey}] swaps your two sets in play. Each set keeps its own keys, and remembers which switched passives are on${ts.length ? ` (now: ${lit} on, ${ts.length - lit} off)` : ''}.`, 12, told && (told.note || sum) ? '#ffd23e' : '#c8b8e0');
   u.text(X + 18, Y + 396, 'Each use is practice. Every level takes some of the rest time away; at level 10 only your strain holds a skill back.', 11, '#8a7aa0');
   u.text(X + 18, Y + 414, `Strain  ${Math.round(p.strain)} of ${Math.round(tolerance(p))}   ·   light use wearies slowly, a heavy blow drains fast   ·   the first dash is free`, 11, '#8a7aa0');
+  // beside it: your proficiency with each kind of weapon (it stood under the weapon cards, where a tall card pushed it into the lines below)
+  u.panel(X + PW + 12, Y, W - 30 - (X + PW + 12), 440, 0xffd23e);
+  drawProficiency(m, X + PW + 26, Y + 12, W - 30 - (X + PW + 12) - 28, Y + 430);
 }
 
 /** The pause screen: everything you carry and wear, in full. [C] shows the controls instead. */
@@ -185,13 +191,13 @@ export function drawPause(m: MenuHost) {
       if (u.button(x + 179, 104, 171, 26, 'DROP', true, 0xff8a5a)) then = () => { dropHand(w, p, hand); playSound(m, 'menu'); };
     };
     handButtons(30, 'weapon'); handButtons(390, 'offhand');
-    let h1 = 150, h2 = 90;
-    if (p.weapon) h1 = gearCard(m, 30, CY2, 350, p.weapon, 'IN YOUR HANDS', true); else fistsCard(m, 30, CY2, 350, 'IN YOUR HANDS');
-    if (p.offhand) h2 = gearCard(m, 390, CY2, 350, p.offhand, 'SECOND SLOT — press Q to switch', true);
-    else if (p.weapon) { fistsCard(m, 390, CY2, 350, 'SECOND SLOT: EMPTY — press Q for fists'); h2 = 150; }
+    // (a card is never taller than the room it has: the lines at the bottom of the screen start under it)
+    const ROOM = 556 - CY2;
+    if (p.weapon) gearCard(m, 30, CY2, 350, p.weapon, 'IN YOUR HANDS', true, ROOM); else fistsCard(m, 30, CY2, 350, 'IN YOUR HANDS');
+    if (p.offhand) gearCard(m, 390, CY2, 350, p.offhand, 'SECOND SLOT — press Q to switch', true, ROOM);
+    else if (p.weapon) fistsCard(m, 390, CY2, 350, 'SECOND SLOT: EMPTY — press Q for fists');
     else { u.panel(390, CY2, 350, 90, 0x4a4a5a); u.text(565, CY2 + 45, 'SECOND SLOT: EMPTY\nThe next weapon you pick up goes in your hands.', 12, '#9a8ab0', 0.5, 0.5); }
     if (!p.weapon && !p.offhand && p.spares.length) u.text(30, 116, `Your hands are empty. ${p.spares.length} spare weapon${p.spares.length > 1 ? 's are' : ' is'} in your pack: SPARES, top right.`, 12, '#ffd23e');
-    drawProficiency(m, 30, CY2 + Math.max(h1, h2) + 8, 710, 556);
     (then as (() => void) | null)?.();
     // what you wear
     const none = (y: number, what: string) => { u.panel(750, y, 500, 90, 0x4a4a5a); u.text(1000, y + 45, `${what}: NONE\nLook in chests, on champions and rulers, and in the shop.`, 12, '#9a8ab0', 0.5, 0.5); };
@@ -205,7 +211,7 @@ export function drawPause(m: MenuHost) {
   u.text(640, 572, `${d.name}: ${d.blurb}   ·   ${realmName(p.level)}, level ${p.level} (+${Math.round(bodyGrowth(p) * SUMS.abilityFromBody * 100)}% weapon damage)   ·   Year ${w.run.year}   ·   ${w.run.kills} kills, ${w.run.deaths} deaths`, 13, '#ffffff', 0.5, 0.5);
   // test switches: off again every time the game is loaded. (The world stands still while paused, so the rules are asked directly instead of through an action.)
   const ch = w.cheats;
-  u.text(30, 566, 'TESTING', 12, '#c8b8e0');
+  u.text(30, 562, 'TESTING', 11, '#c8b8e0');
   if (u.button(30, 582, 210, 24, `[G] GOD MODE: ${ch.god ? 'ON' : 'off'}`, true, ch.god ? 0xff5ad8 : 0x6a5a8a)) setCheat(w, 'god', !ch.god);
   if (u.button(30, 608, 210, 24, `[K] INSTAKILL: ${ch.kill ? 'ON' : 'off'}`, true, ch.kill ? 0xff5ad8 : 0x6a5a8a)) setCheat(w, 'kill', !ch.kill);
   if (u.button(30, 634, 210, 24, `NO STRAIN: ${ch.calm ? 'ON' : 'off'}`, true, ch.calm ? 0xff5ad8 : 0x6a5a8a)) setCheat(w, 'calm', !ch.calm);
@@ -232,13 +238,17 @@ function drawTestList(m: MenuHost) {
   const u = m.hud, w = m.world;
   u.text(640, 40, 'THE TEST ROOM', 44, '#ff5ad8', 0.5, 0.5);
   u.text(640, 78, 'A set-up character in one room, to try one thing. Nothing in it is saved.', 14, '#c8b8e0', 0.5, 0.5);
-  SCENARIOS.forEach((sc, i) => {
-    const y = 120 + i * 92;
-    u.panel(240, y, 800, 80, w.test === sc.id ? 0xffd23e : 0xff5ad8);
-    u.text(260, y + 12, sc.name + (w.test === sc.id ? '   (you are in it: GO starts it over)' : ''), 20, '#ffffff');
-    u.wrapped(260, y + 42, 620, sc.blurb, 12, '#c8b8e0');
-    if (u.button(900, y + 20, 120, 40, 'GO', true, 0x35d455)) { m.ended = true; m.scene.start('Game', { mode: 'test', scenario: sc.id }); }
+  // a list that scrolls (owner, 2026-12-22: "Can't scroll in the test room screen"): the mouse wheel turns it, and its bar can be clicked
+  const shown = Math.floor(456 / 76);
+  u.list(230, 108, 820, 456, 76, SCENARIOS.length, testRows, (i, x, y, w2) => {
+    const sc = SCENARIOS[i];
+    u.rect(x, y, w2 - 6, 70, 0x120a1c, 0.94); u.frame(x, y, w2 - 6, 70, w.test === sc.id ? 0xffd23e : 0xff5ad8, 2);
+    u.fit(x + 16, y + 8, sc.name + (w.test === sc.id ? '   (you are in it: GO starts it over)' : ''), 18, '#ffffff', w2 - 180);
+    const words = wrapText(sc.blurb, (w2 - 180) / 6.6);
+    u.text(x + 16, y + 34, (words.length > 2 ? [words[0], words[1].slice(0, -1) + '…'] : words).join('\n'), 11, '#c8b8e0');
+    if (u.button(x + w2 - 146, y + 15, 120, 40, 'GO', true, 0x35d455)) { m.ended = true; m.scene.start('Game', { mode: 'test', scenario: sc.id }); }
   });
+  if (SCENARIOS.length > shown) u.text(640, 576, `${SCENARIOS.length} scenes: turn the mouse wheel over the list, or click its bar, for the rest`, 11, '#ff5ad8', 0.5, 0.5);
   u.text(640, 600, w.test ? 'You are in the test room now.' : w.loc.kind === 'tower' ? 'Your journey waits as it was saved at the start of this floor: CONTINUE on the title screen brings you back to it.' : 'Your journey is saved: CONTINUE on the title screen brings you back to it.', 12, '#c8b8e0', 0.5, 0.5);
   if (u.button(540, 630, 200, 40, 'BACK', true, 0xffd23e)) m.testList = false;
 }
@@ -260,33 +270,34 @@ function drawSpares(m: MenuHost) {
     u.rect(px + 10, y, pw - 20, 60, i === spareSel ? 0x3a2a4a : 0x1c1420);
     const look = m.gearLook(g);
     u.image(px + 44, y + 30, look.key, 3, look.tint);
-    u.text(px + 84, y + 8, gearName(g), 14, css(rarCol(g.rarity)));
+    u.fit(px + 84, y + 8, gearName(g), 14, css(rarCol(g.rarity)), 204); // (it ends before the buttons)
     partPips(m, px + 86, y + 34, g, 18, 6);
     u.text(px + 86, y + 44, `durability ${Math.round(g.durability)}%`, 10, g.durability < 25 ? '#ff5a5a' : '#9a8ab0');
     if (u.button(px + 296, y + 14, 104, 32, 'TO HANDS', true, 0x35d455)) then = () => { spareToHand(p, i); playSound(m, 'menu'); };
     if (u.button(px + 408, y + 14, 92, 32, 'DROP', true, 0xff8a5a)) then = () => { dropSpare(m.world, p, i); playSound(m, 'menu'); };
   });
   const sel = p.spares[spareSel];
-  if (sel) gearCard(m, 560, 104, 345, sel, 'SPARE', true);
-  if (p.weapon) gearCard(m, 915, 104, 345, p.weapon, 'IN YOUR HANDS', true); else fistsCard(m, 915, 104, 345, 'IN YOUR HANDS');
+  if (sel) gearCard(m, 560, 104, 345, sel, 'SPARE', true, 452);
+  if (p.weapon) gearCard(m, 915, 104, 345, p.weapon, 'IN YOUR HANDS', true, 452); else fistsCard(m, 915, 104, 345, 'IN YOUR HANDS');
   (then as (() => void) | null)?.();
 }
 
-/** Every kind of weapon you have practised: its proficiency and how far to the next level. Four to a row, between the weapon cards and the bottom of the screen. */
+/** Every kind of weapon you have practised: its proficiency and how far to the next level. Two to a row, in a panel of its own beside the skills. */
 function drawProficiency(m: MenuHost, x: number, top: number, wd: number, bottom: number) {
   const u = m.hud, p = m.me;
   const kinds = Object.keys(WEAPON_BASES).filter((id) => (p.prof[id] ?? 0) > 0);
-  const cols = 4, rows = Math.ceil(kinds.length / cols), cw = Math.floor(wd / cols);
-  const rh = rows ? Math.min(38, Math.floor((bottom - top - 18) / rows)) : 0;
-  u.text(x, top, kinds.length ? 'PROFICIENCY   ·   your skill with each kind of weapon: more damage with each level' : 'PROFICIENCY   ·   none yet: land hits with a weapon to practise its kind', 11, '#c8b8e0');
+  u.text(x, top, 'PROFICIENCY', 12, '#c8b8e0');
+  const told = u.wrapped(x, top + 20, wd, kinds.length ? 'Your skill with each kind of weapon: more damage with each level.' : 'None yet: land hits with a weapon to practise its kind.', 11, '#8a7aa0');
+  const cols = 2, rows = Math.ceil(kinds.length / cols), cw = Math.floor(wd / cols), y0 = top + 20 + told + 10;
+  const rh = rows ? Math.min(44, Math.floor((bottom - y0) / rows)) : 0;
   kinds.forEach((id, i) => {
-    const cx = x + (i % cols) * cw, cy = top + 18 + Math.floor(i / cols) * rh;
+    const cx = x + (i % cols) * cw, cy = y0 + Math.floor(i / cols) * rh;
     const lv = profLevel(p, id), top10 = lv >= MASTERY.profLevels.length;
     const here = p.weapon?.baseId === id;
-    // the name and level on one line, the bar to the next level under them, the skill under that
-    u.text(cx, cy, WEAPON_BASES[id].name, 11, here ? '#ffd23e' : '#ffffff');
+    // the name with its level at the end of the line, the bar to the next level under them
+    u.fit(cx, cy, WEAPON_BASES[id].name, 11, here ? '#ffd23e' : '#ffffff', cw - 50);
     u.text(cx + cw - 16, cy, `${lv}`, 12, '#ffd23e', 1, 0);
-    u.bar(cx, cy + 16, cw - 16, 4, top10 ? 1 : profAlong(p, id), 0xffd23e);
+    u.bar(cx, cy + 18, cw - 16, 4, top10 ? 1 : profAlong(p, id), 0xffd23e);
   });
 }
 
