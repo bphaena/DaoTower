@@ -170,7 +170,7 @@ export const NAMES = {
 export const HEALTH = {
   seeds: 20, // worlds looked at
   years: 100, // how long each is run on after it is handed over, with nobody acting in it
-  makeMs: 2000, // too slow to make: a world's whole pre-run takes longer than this (it takes about 50 ms)
+  makeMs: 2000, // too slow to make: a world's whole pre-run takes longer than this (it takes about 30 ms)
   settlements: 6, // dead: fewer settlements than this on the first day
   alive: 5, // dead: fewer than this after the hundred years
   people: 3000, // collapsed: fewer people than this in the whole world, on the first day or after the hundred years

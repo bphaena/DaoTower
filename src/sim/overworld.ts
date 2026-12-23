@@ -114,15 +114,41 @@ export interface WorldStub { seed: number; day: number }
 export type ShelvedWorld = Overworld | WorldStub;
 
 // ------------------------------------------------------------------ reading the graph
-export const settlementAt = (o: Overworld, node: number): Settlement | undefined => o.settlements.find((s) => s.node === node);
+// (Which settlement stands on a place is asked thousands of times a season: the answer is remembered beside the
+// list of settlements for as long as that list is the same list of the same length. A settlement never moves.)
+const standing = new WeakMap<Settlement[], { n: number; at: Map<number, Settlement> }>();
+export function settlementAt(o: Overworld, node: number): Settlement | undefined {
+  let ix = standing.get(o.settlements);
+  if (!ix || ix.n !== o.settlements.length) {
+    const at = new Map<number, Settlement>();
+    for (const s of o.settlements) if (s && !at.has(s.node)) at.set(s.node, s);
+    ix = { n: o.settlements.length, at };
+    standing.set(o.settlements, ix);
+  }
+  return ix.at.get(node);
+}
 export const settlementOf = (o: Overworld, id: number | null): Settlement | undefined => (id === null ? undefined : o.settlements.find((s) => s.id === id));
 /** The name of a settlement, living or gone. */
 export const nameOf = (o: Overworld, id: number): string => settlementOf(o, id)?.name ?? o.gone.find((g) => g.id === id)?.name ?? 'a lost place';
-/** The roads out of a place: where each leads and how many days it is. */
-export function roadsOf(o: Overworld, node: number): { to: number; days: number }[] {
-  const out: { to: number; days: number }[] = [];
-  for (const e of o.edges) { if (e.a === node) out.push({ to: e.b, days: e.days }); else if (e.b === node) out.push({ to: e.a, days: e.days }); }
-  return out;
+// A world's roads never change once it is made, and the season's rules ask about them thousands of times in a
+// world's history: so what is worked out from a list of roads is remembered beside that list while the game runs
+// (never saved, and gone with the world).
+interface Road { to: number; days: number }
+const graphs = new WeakMap<Edge[], { edges: number; roads: Road[][]; hops: (number[] | undefined)[] }>();
+function graphOf(o: Overworld): { edges: number; roads: Road[][]; hops: (number[] | undefined)[] } {
+  let g = graphs.get(o.edges);
+  if (!g || g.edges !== o.edges.length || g.roads.length !== o.nodes.length) {
+    const roads: Road[][] = o.nodes.map(() => []);
+    for (const e of o.edges) { roads[e.a]?.push({ to: e.b, days: e.days }); roads[e.b]?.push({ to: e.a, days: e.days }); }
+    g = { edges: o.edges.length, roads, hops: [] };
+    graphs.set(o.edges, g);
+  }
+  return g;
+}
+const NO_ROADS: readonly Road[] = [];
+/** The roads out of a place: where each leads and how many days it is. (Not to be changed by the caller.) */
+export function roadsOf(o: Overworld, node: number): readonly Road[] {
+  return graphOf(o).roads[node] ?? NO_ROADS;
 }
 /** Days on foot from one place to every other, by the shortest roads (Infinity: no road leads there). */
 export function daysFrom(o: Overworld, from: number): number[] {
@@ -137,11 +163,14 @@ export function daysFrom(o: Overworld, from: number): number[] {
   }
 }
 /** How many roads lie between one place and every other (Infinity: none lead there). */
-export function roadsFrom(o: Overworld, from: number): number[] {
+export function roadsFrom(o: Overworld, from: number): readonly number[] {
+  const g = graphOf(o), known = g.hops[from];
+  if (known) return known;
   const hops = o.nodes.map(() => Infinity);
   hops[from] = 0;
   const queue = [from];
   for (let q = 0; q < queue.length; q++) for (const r of roadsOf(o, queue[q])) if (hops[r.to] === Infinity) { hops[r.to] = hops[queue[q]] + 1; queue.push(r.to); }
+  g.hops[from] = hops;
   return hops;
 }
 /** The places along the shortest way from one place to another, both ends included (empty: no road leads there). */

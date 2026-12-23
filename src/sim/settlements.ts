@@ -337,7 +337,9 @@ function found(o: Overworld, rng: Rng): void {
 
 /** How the two kingdoms touch: roads that join a settlement of each, and belt places both can reach. */
 export function borders(o: Overworld): { contact: number; near: number; belt: number } {
-  const side = (node: number): number => settlementAt(o, node)?.faction ?? -1;
+  const sides = o.nodes.map(() => -1);
+  for (const s of o.settlements) sides[s.node] = s.faction;
+  const side = (node: number): number => sides[node];
   let contact = 0, near = 0, belt = 0;
   for (const e of o.edges) { const a = side(e.a), b = side(e.b); if ((a === KINGDOM_A && b === KINGDOM_B) || (a === KINGDOM_B && b === KINGDOM_A)) contact++; }
   // within two roads of a place: on it, beside it, or beside a place beside it

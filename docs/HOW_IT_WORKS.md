@@ -493,7 +493,7 @@ The world keeps a date by itself (`src/sim/clock.ts`; the numbers are `CLOCK` in
 
 Every season's dice come from the world's seed and the number of the season, so **a world nobody has acted in is its seed and its date**: the game can make it again exactly (`worldAt`).
 
-**A world's history** (`build` in `src/sim/worldgen.ts`; `WORLDGEN`). Two villages are placed, one at each end of the map, and the rules above run for at least 150 years. The world is handed over on the first day of a year, once the two kingdoms have been at war for a year; if they are still at peace in year 180 a war is sparked, and it never runs past 250 years. Making a world takes about 50 ms.
+**A world's history** (`build` in `src/sim/worldgen.ts`; `WORLDGEN`). Two villages are placed, one at each end of the map, and the rules above run for at least 150 years. The world is handed over on the first day of a year, once the two kingdoms have been at war for a year; if they are still at peace in year 180 a war is sparked, and it never runs past 250 years. Making a world takes about 30 ms.
 
 **Your home** (`chooseHome`; the owner, N114). The settlement on a belt place that lies most evenly between the two capitals: a village if there is one, else a settlement, else a town; if the wars have left none in the belt, a free village is founded on the best belt ground. It lives by the same rules as any other place (it can be raided, sacked and taken), but **the Tower Gate, your House and Storage are protected** (`PROTECTED`), it is never abandoned, and bandits never camp on it or overrun it.
 
