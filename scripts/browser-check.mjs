@@ -200,17 +200,32 @@ try {
     for (let i = 0; i < 60 && !(await page.evaluate('!!window.__dst.machine().fireOver')); i++) await sleep(250);
     await key('f'); await sleep(300);
   };
+  // a pull's new parts wait to be taken or left (the owner's brief of 2026-12-22, "Keep Old vs. Take New"; reel by reel):
+  // wait for the reels, mark these reels with their number keys, and answer with F
+  const choosing = async () => { for (let i = 0; i < 50 && (await page.evaluate('window.__dst.machine().busy')); i++) await sleep(150); await sleep(150); return page.evaluate('window.__dst.machine().choosing'); };
+  const answer = async (marks = []) => { if (!(await choosing())) return false; for (const k of marks) await key(String(k), 150); await key('f', 300); return true; };
   await key('f', 500); await shot('machine-spinning'); await sleep(550); await shot('machine-slowing'); await sleep(1500); await shot('machine-landed'); await sleep(1800); await shot('machine-after'); await pastFire();
   check(await world((w) => w.run.refines === 1), 'The machine did not spin');
+  // the choice: the weapon is as it was, each free reel offers a new part, the locked one offers nothing
+  const held = await world((w) => JSON.stringify(w.players[0].weapon.parts));
+  check(await choosing(), 'After a pull the machine should ask, reel by reel, whether to keep the old part or take the new one');
+  await shot('machine-choice');
+  const offered = await world((w) => { const p = w.players[0]; return { same: JSON.stringify(p.weapon.parts), parts: p.offer ? p.offer.parts : null }; });
+  check(offered.same === held && !!offered.parts && !!offered.parts[0] && offered.parts[1] === null && !!offered.parts[2], 'A pull should leave the weapon as it was and offer a new part for each free reel, and none for the locked one');
+  await key('1', 200); await shot('machine-choice-marked');
+  check(await page.evaluate('window.__dst.machine().picks.join() === "true,false,false"'), 'Key 1 while choosing should mark the first reel\'s new part to be taken');
+  await key('f', 400); await shot('machine-choice-taken');
+  check(await world(`(w) => { const p = w.players[0], q = p.weapon.parts, was = ${held}, o = ${JSON.stringify(offered.parts)}; return p.offer === null && q[0].land === o[0].land && q[0].rarity === o[0].rarity && JSON.stringify(q[0].skill) === JSON.stringify(o[0].skill) && JSON.stringify(q[1]) === JSON.stringify(was[1]) && JSON.stringify(q[2]) === JSON.stringify(was[2]); }`), 'F should take the marked new part and leave every other part exactly as it was');
+  check(!(await page.evaluate('window.__dst.machine().choosing')), 'Once answered, the machine should be ready for the next pull');
   check(await world(`(w) => { const g = w.players[0].weapon, b = ${JSON.stringify(before)}; return g.parts.length === 3 && g.spun === b.spun + 1 && g.rolls.fireRate === b.speed; }`), 'A spin should turn the free reels and leave the locked one alone');
   // a weapon's first pull is free and wears nothing (owner, 2026-12-21); the next is paid for in gems and in durability
   check(await world(`(w) => { const p = w.players[0], b = ${JSON.stringify(before)}; return b.spun > 0 || (p.gems === b.gems && p.weapon.durability === b.dur); }`), "A weapon's first pull should cost no gems and no durability");
-  await key('f', 500); await sleep(4000); await shot('machine-second-pull'); await pastFire();
+  await key('f', 500); await sleep(4000); await shot('machine-second-pull'); await pastFire(); await answer();
   check(await world(`(w) => { const p = w.players[0], b = ${JSON.stringify(before)}; return w.run.refines === 2 && p.gems < b.gems && p.weapon.durability < b.dur; }`), 'A second pull should cost gems and durability');
   // the pull that takes it to 0 breaks it, and a broken weapon is refused
   await world((w) => { w.players[0].weapon.durability = 4; });
   await sleep(200); await shot('machine-about-to-break');
-  await key('f', 500); await sleep(4000); await shot('machine-broken'); await pastFire();
+  await key('f', 500); await sleep(4000); await shot('machine-broken'); await pastFire(); await answer();
   check(await world((w) => w.run.refines === 3 && w.players[0].weapon.durability === 0), 'A pull that wears the weapon past 0 should break it');
   await key('f', 500); await sleep(300);
   check(await world((w) => w.run.refines === 3), 'A broken weapon should not be pulled again');
@@ -261,6 +276,7 @@ try {
       await shot('machine-after-fire');
     }
     else await sleep(4200);
+    await answer(); // (nothing marked: the old parts stay)
   }
   check(woke, 'Nine pulls at a full bar should wake the True Fire at least once');
   check(await world((w) => w.players[0].leans.furnace === undefined), 'The True Fire should use up what the furnace leaned toward');
@@ -275,7 +291,10 @@ try {
   check(await page.evaluate('(() => { const m = window.__dst.machine(), l = m.locks[window.__dst.world().players[0].weapon.id]; return !!l && l.join() === "true,false,false"; })()'), 'Key 1 at the machine should lock the first reel, and key 2 free the second');
   const tb = await world((w) => { const p = w.players[0]; return { gems: p.gems, dur: p.weapon.durability, refines: w.run.refines }; });
   await page.mouse.move(640, 60); await key('f', 500); await shot('machine-parts-spinning');
-  await sleep(3400); await pastFire(); await page.mouse.move(620, 292); await sleep(200); await shot('machine-parts-landed');
+  await sleep(2100); await pastFire(); await page.mouse.move(620, 292); await sleep(200); await shot('machine-parts-landed');
+  check(await choosing(), 'The pull of two reels should end in a choice');
+  await key('2', 150); await key('3', 150); await shot('machine-parts-choice');
+  await key('f', 400);
   check(await world(`(w) => { const p = w.players[0], g = p.weapon, b = ${JSON.stringify(tb)}; const q0 = g.parts[0], t0 = q0.traits[0];
     return w.run.refines === b.refines + 1 && p.gems < b.gems && g.durability === b.dur - 10
       && t0 && t0.id === 'might' && t0.tier === 5 && q0.rarity === 5 && q0.land === 'demons' && q0.skill && q0.skill.id === g.baseId
@@ -283,6 +302,18 @@ try {
       && g.parts.every((q) => Array.isArray(q.traits) && q.traits.every((t) => !t || t.tier <= q.rarity))
       && g.parts.slice(1).every((q) => q.land === null || q.land === 'swamp'); }`), 'A pull should cost gems and durability, leave the locked part as it is, and land each free reel on a whole new part of its tier (in the overworld, of the material it had)');
   await key('1'); await sleep(100);
+  // the fullest choice there can be: Dark Matter parts with three long passives and an ability each, the old ones and the new
+  await page.evaluate(`(() => { const p = window.__dst.world().players[0], g = p.weapon; window.__full = JSON.stringify({ weapon: g, gems: p.gems, heat: p.heat }); p.gems = 1e7; g.durability = 100;
+    const ts = [['piercing', 'fortune', 'flow'], ['double', 'rebound', 'split'], ['beam', 'might', 'insight']];
+    g.parts.forEach((q, i) => { q.rarity = 7; q.land = ['spire', 'undead', 'swamp'][i]; q.els = { metal: 0.5, water: 0.5 }; q.traits = ts[i].map((t) => ({ id: t, tier: 7 })); q.skill = { id: g.baseId }; }); })()`);
+  await sleep(200); await key('f', 500); await sleep(3000); await pastFire();
+  check(await choosing(), 'A pull of three Dark Matter parts should end in a choice');
+  await key('2', 150); await page.mouse.move(640, 60); await sleep(150); await shot('machine-choice-fullest');
+  await page.mouse.move(360, 400); await sleep(200); await shot('machine-choice-fullest-pointing');
+  await key('2', 150); await key('f', 400);
+  check(await world((w) => w.players[0].offer === null && w.players[0].weapon.parts.every((q) => q.traits.length === 3 && q.traits[0] && ['piercing', 'double', 'beam'].includes(q.traits[0].id))), 'Answering with nothing marked should leave every part as it was');
+  await page.evaluate(`(() => { const p = window.__dst.world().players[0], was = JSON.parse(window.__full); p.weapon = was.weapon; p.gems = was.gems; p.heat = was.heat; })()`);
+  await sleep(200);
   // a part is framed by what it is made of (owner, 2026-12-22: "demons have a red fire border, undead have a bone border, spiders have a web background, etc")
   const lands = await world((w) => w.players[0].weapon.parts.map((q) => q.land));
   await world((w) => { const q = w.players[0].weapon.parts; q[0].land = 'undead'; q[1].land = 'spiders'; q[2].land = 'spire'; });

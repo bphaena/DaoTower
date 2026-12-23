@@ -163,7 +163,7 @@ Also proposed, a note and not a cut: time slow and qi overload slow your movemen
 
 ## From the brief of 2026-12-22 on step 2's refinements (archive N92)
 
-- **Keep old or take new after a pull (decided, not built; whole pull or reel by reel still to ask).** Gems, wear and heat are spent either way; a pull can never ruin a weapon by accident.
+- **Keep old or take new after a pull: BUILT 2026-12-22 on the alpha, reel by reel (archive N92, N93, N94), with a pull's price rising with the heat.** Not yet played. The numbers (double at a full bar) are first guesses.
 - **The forge and risky part extraction (decided in outline, not built; one question owed before numbers and screen).** Material is identity, rarity is power; forge parts from forms, swap parts onto weapons at the blacksmith; pull a part off a dropped weapon at a risk that grows with its rarity, less with a paid specialist or Blacksmithing skill. Endgame gear about 30 to 50% luck, 50 to 70% intent. A forged part's tier: the owner "like[s] A as an idea" (the material's floor sets the base), not decided.
 - **A strain stun turns passives off (written down only).** "for 6 seconds total (2s stun + 4s after stun with no passives)".
 - **Overworld dojos and teachers of mechanics (written down only).** They teach Body Skills, some needing crafted gear like Spiked Boots (which also unlocks that smithing recipe), and the core mechanics: practising the parry and the Push Beyond press.

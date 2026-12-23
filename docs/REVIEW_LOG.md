@@ -1343,3 +1343,22 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 **How it was checked.** On the tree as pushed: `npm test` 325 passed; `npm run build` clean; the whole `npm run check:browser` passed with no console errors and no unreadable text (world seed 278523123); `npm run check:guide` passed. Looked at: the fullest pause screen (three abilities on each weapon: one ready, two saying what they need), and the machine's reels (a part with an ability, and parts with none).
 
 **Not done, on purpose.** The words "Gear Ability" and "Body Skill" are not yet on the screens (the card still says "Skill"): to settle with the screens of the forge. Body skills with an equipment requirement, dojos and teachers are written down only (archive N92, section 5).
+
+## Keep old or take new, reel by reel; a hot furnace costs more (2026-12-22, Fable; on the branch `alpha`)
+
+**Why.** The owner's brief on step 2's refinements (archive N92, section 1): "Right now a pull immediately overwrites unlocked parts (applySpin) ... a spin can wreck their build ... let the player choose KEEP OLD or TAKE NEW ... Gems, durability wear, and Heat are still spent/gained either way". Reel by reel: N93 ("I lean A"). The price: N94 ("each roll should already cost a bit more than the last (high heat spins should also cost more, so the heat meter could be used in some way to stop cheap fishing?) so i'm leaning A").
+
+**What changed.**
+- `src/sim/machine.ts`: `applySpin` is split. `settleSpin(g, r, p)` does what a pull costs at once (heat, wear, the break and the tier it takes from the parts held, a breakthrough's mending, the count of pulls) and returns the OFFER (`SpinOffer`: a new part for each spun reel, and the stat lines it would bring), kept on `Player.offer`. `takeSpin(g, offer, reels)` takes the marked reels: the part, and that part's stat lines. `previewTake` gives a copy for the screen. `offerFor` says whether an offer is for this weapon. `applySpin` remains as "settle and take everything" (the tests' shorthand). `heatPriceMult`; `spinCost` multiplies by it (`MACHINE.heatPrice`, 1).
+- `src/sim/interact.ts`: the action `spin` settles and leaves the offer; the new action `takeParts` answers it (same guards as a pull; a wrong weapon in the furnace drops the offer); the event `took`. `Player.offer` is not saved (`makePlayer` starts it at null).
+- `src/game/menus/machineMenu.ts`: while the reels turn they land on the offered part; when they have stopped, each spun reel's window is two halves (`drawHalf`): OLD above, NEW below, the marked one bright; a click or the reel's number key marks; the big button and F answer; FEED and the locks wait for the answer. The line under the pull says how much the heat adds.
+- Tests: a new block in `tests/gear-machine.test.ts` (six tests: paid either way; reel by reel with the numbers; nothing by accident; the break; a rise only if taken; the price follows the heat).
+- `scripts/browser-check.mjs`: every pull is answered; the first pull marks a reel and checks exactly that part changed; a fullest choice is pictured (Dark Matter parts, three passives and an ability each).
+
+**Fable's calls (in `docs/DECISIONS.md`).** The default is KEEP (nothing marked); a break's tier loss cannot be refused; a rise is on the new part only; a breakthrough mends at once whatever is taken; an offer is not saved.
+
+**How it was checked.** `npm test`: 331 passed (six new). `npm run build`: clean. The whole browser check (seed 278523123): passed, no console errors, no unreadable text. `npm run check:guide`: passed. Pictures looked at: `machine-choice-marked`, `machine-choice-fullest`, `machine-choice-fullest-pointing`, `machine-after-fire`. After the first look the unmarked half was made brighter (it was hard to read, and you are comparing the two).
+
+**Not checked.** How the price feels in play: the numbers are first guesses. The check cannot see whether the two halves are too small to read comfortably on a small screen: the passives of a Dark Matter part are in small type (8 to 10 px) and a long second line is cut short with dots.
+
+**Not done, on purpose.** Robes and boots still use the old furnace screen (they become parts in step 2's last piece). The True Fire's own screen is as it was: it shows the tiers the new parts landed on, and the choice follows it.

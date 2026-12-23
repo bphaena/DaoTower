@@ -23,7 +23,7 @@ import { applyArmorRefine, armorName, effectiveStats, equip, gearName, giveGear,
 import { center, portalOf, tileAt, tileAtWorld, tileHeight } from './map';
 import { T_FLOOR, T_SOLID, type Action, type Gear, type Item, type Pickup, type Player, type Prop, type World } from './types';
 import { allSegmentsCleared, ascend, canGoDown, cleanLook, goDown, enterHouse, enterTower, enterTown, imprint, leaveHouse, rebirth, revisit, segmentAt, toHeaven } from './world';
-import { applySpin, canSpin, ensureParts, feedMaterial, feedSpare, rollSpin, spinCost } from './machine';
+import { canSpin, ensureParts, feedMaterial, feedSpare, offerFor, rollSpin, settleSpin, spinCost, takeSpin } from './machine';
 import { addSpare, sparesFull } from './spares';
 
 // ---------------------------------------------------------------- using things
@@ -316,10 +316,20 @@ export function doAction(w: World, p: Player, a: Action): void {
       p.gems -= cost;
       run.refines++;
       const r = rollSpin(it, locked, rngOf(w), p, w.floor.def.theme); // (the land the machine stands in decides what a new part is made of)
-      applySpin(it, r, p);
+      settleSpin(it, r, p); // (what it costs happens now; its new parts wait on the player to be taken or left: the action 'takeParts')
       if (r.jackpot) run.breakthroughs++;
       w.events.push({ type: 'spin', gearId: it.id, landings: r.landings, jackpot: r.jackpot, free: r.free, broke: r.broke, feature: r.feature, all: r.all, landed: r.landed, from: r.from, playerId: p.id });
       // saved at once in town, like every other paid action there (a closed tab must not undo a spin)
+      if (w.floor.def.kind !== 'fight') w.events.push({ type: 'save' });
+      return;
+    }
+    case 'takeParts': {
+      // the slot machine: of the new parts the last pull offered, these are taken; the rest of the weapon stays as it was
+      const it = inFurnace(p), offer = p.offer;
+      if (menu !== 'furnace' || !it || isArmor(it) || !offerFor(it, offer)) { p.offer = null; return; }
+      const taken = takeSpin(it, offer, offer.parts.map((_, i) => !!a.reels[i]));
+      p.offer = null;
+      w.events.push({ type: 'took', gearId: it.id, taken, playerId: p.id });
       if (w.floor.def.kind !== 'fight') w.events.push({ type: 'save' });
       return;
     }

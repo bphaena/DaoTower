@@ -157,6 +157,7 @@ export { useSkill } from './skills';
 export { baseStrain, nextPush, restStrain, strainCost, strainWarning, tolerance, wouldStrain } from './strain';
 export { addSpare, dropHand, dropSpare, handToSpare, spareToHand, sparesFull } from './spares';
 export type { Hand } from './spares';
+export { heatPriceMult, offerFor, previewTake, settleSpin, takeSpin } from './machine';
 export { applySpin, canSpin, dropChance, ensureParts, featureChance, featureWeights, feedHeat, feedMaterial, feedSpare, freeSpin, heatAfterPull, heatFull, heatOf, heatShare, leanOf, riseChance, rollSpin, spinBreaks, spinCost, spinWear, type Landing, type SpinResult } from './machine';
 export { fedChance, fedOf, materialOdds, placeMaterial, reelPart } from './machine';
 export { overallRarity, partSlots, partsOf } from './gear';

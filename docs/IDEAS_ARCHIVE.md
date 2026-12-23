@@ -1229,3 +1229,19 @@ The attached brief, whole:
 - (Fable's note. The brief's claims were checked against the code at `5fb27b2` and hold: a pull does overwrite the spinning parts at once (`applySpin`, called straight after `rollSpin` in `src/sim/interact.ts`); `spike` does not touch `p.quiet`; a passed push leaves strain at half, two pushes at most; heft follows the tiers of a weapon's parts, and so its stats and traits, never its material.)
 - (Fable's note. DECIDED by the brief: **(1) keep old or take new after a pull**, with gems, wear and heat spent either way; whole pull or reel by reel is to be asked before coding. **(2) No pieces of skills on weapons: a part holds a whole Gear Ability or nothing.** This replaces what was liked on 2026-12-22 in N84 ("a partial skill giving a partial effect") for weapons. **(3) The forge's rules:** material is identity (element, frame, stat and craft identity), rarity with stats and traits is power, slot count and heft; parts are forged from forms and swapped onto weapons at the blacksmith; a part can be pulled off a dropped weapon at a risk that grows with its rarity, less with a paid specialist or a higher Blacksmithing skill; one question before the numbers and the screen. **(4) Strain: the half after a passed push, and `spike` leaving `p.quiet` alone, are approved as they are.** **(5) Written down only, not to build in step 2:** a strain stun turns passives off for 6 seconds; overworld dojos and teachers of body skills and of the core mechanics; a separate spin or feature that awakens abilities, and etching one on purpose; the hard scope line.)
 - (Fable's note. On the tier of a forged part, "I like A as an idea" is NOT yet a decision: the brief, written after it, gives the material identity and gives rarity the power, which leans the other way. To ask when the forge is drawn. The words "Gear Ability" and "Body Skill" are the brief's names for what N84 called an ability and a skill.)
+
+## N93. Keep old or take new: "I lean A, however where's the risk on the slots?" (2026-12-22)
+
+Asked, from the brief of N92, "after a pull, do you choose reel by reel (A, my pick) or for the whole pull (B)?" The owner, whole:
+
+> I lean A, however where's the risk on the slots? How do we balance this?
+
+- (Fable's note. A LEAN, not yet a go: reel by reel, with the question of what a pull still puts at risk once nothing can be lost by choice. Answered with what the machine risks today (gems, wear, the break that can drop a tier) and a proposal; nothing built.)
+
+## N94. Keep old or take new: the price is the risk, and heat raises it; "so i'm leaning A" (2026-12-22)
+
+Told what a pull risks today (gems, wear, the break that can drop a tier), with a proposal that the break's tier drop cannot be refused, and asked "Is the cost and the break enough risk for you, or do you want refusing itself to cost something?" (A: cost and the break only, tuned after play; B: each pull in a row where you take nothing costs 25% more gems, until you take a part). The owner, whole:
+
+> Nah each roll should already cost a bit more than the last (high heat spins should also cost more, so the heat meter could be used in some way to stop cheap fishing?) so i'm leaning A.
+
+- (Fable's note. TAKEN AS THE GO for keep old or take new, reel by reel (N93: "I lean A"), with cost and the break as the risk, and one thing added by the owner: **a pull costs more the hotter the machine is**, which makes each pull cost a bit more than the last until the True Fire wakes and the machine is cold again. Fable's reading: the two things said ("a bit more than the last", "high heat spins should also cost more") are one rule, the price following the heat bar. How much more is Fable's first guess.)

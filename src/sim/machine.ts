@@ -40,7 +40,7 @@ import { rollPartElements } from './elements';
 import { effectiveStats, overallRarity, partSlots, partsOf, rollLine, rollTrait, traitSlots, traitsOf } from './gear';
 import { rollReelSkill } from './partskills';
 import type { Rng } from './rng';
-import type { Gear, Part, Player, Trait } from './types';
+import type { Gear, Part, Player, SpinOffer, Trait } from './types';
 
 export type Landing = 'locked' | 'down' | 'same' | 'up';
 export interface SpinResult {
@@ -161,10 +161,13 @@ export function reelPart(rng: Rng, g: Gear, q: Part, tier: number, odds: MatOdds
 /** The chance a spinning part drops a tier when a pull breaks the weapon: clearly higher above gold. */
 export const dropChance = (q: Part): number => (q.rarity <= 0 ? 0 : q.rarity > GOLD ? MACHINE.dropAboveGold : MACHINE.drop);
 
-/** What a pull costs in gems: each spinning reel, by its part's rarity. */
+/** How much dearer the heat makes a pull: 1 on a cold machine, 1 + MACHINE.heatPrice at a full bar. So each pull costs a bit more than the last, until the feature wakes and the machine is cold again. */
+export const heatPriceMult = (g: Gear, p?: Player): number => 1 + MACHINE.heatPrice * (p ? heatShare(g, heatOf(p)) : 0);
+/** What a pull costs in gems: each spinning reel, by its part's rarity, and more the hotter the machine is. */
 export function spinCost(g: Gear, locked: boolean[], p?: Player): number {
   if (freeSpin(g, p)) return 0;
-  return Math.round(partsOf(g).reduce((s, q, i) => s + (locked[i] ? 0 : GEAR_TUNING.baseRefineCost * RARITIES[q.rarity].refineCostMult * MACHINE.costPerReel), 0));
+  const plain = partsOf(g).reduce((s, q, i) => s + (locked[i] ? 0 : GEAR_TUNING.baseRefineCost * RARITIES[q.rarity].refineCostMult * MACHINE.costPerReel), 0);
+  return Math.round(plain * heatPriceMult(g, p));
 }
 /** What a pull costs in durability: each spinning reel. */
 export const spinWear = (g: Gear, locked: boolean[], p?: Player): number => (freeSpin(g, p) ? 0 : spinning(g, locked) * MACHINE.wearPerReel);
@@ -205,23 +208,58 @@ export function rollSpin(g: Gear, locked: boolean[], rng: Rng, p?: Player, place
   return { landings, tiers, parts: fresh, feature, all, landed, from, heat: feature ? 0 : warm, rolls, jackpot, free, wear, broke };
 }
 
-export function applySpin(g: Gear, r: SpinResult, p?: Player): void {
+/**
+ * A pull has been rolled: what it COSTS happens now, whatever is chosen afterwards (the owner's brief, archive N92:
+ * "Gems, durability wear, and Heat are still spent/gained either way"): the machine's heat, the wear, the break and
+ * the tier it takes from a part (from the part held now, and the new part was rolled a tier lower too: a break
+ * cannot be refused), a breakthrough's mending. What it OFFERS is returned, and kept on the player if there is one:
+ * the new part of each spun reel and the stat lines it would bring. Nothing of that is on the weapon until takeSpin.
+ */
+export function settleSpin(g: Gear, r: SpinResult, p?: Player): SpinOffer {
   const parts = ensureParts(g);
   if (p && !p.machines.includes(MACHINE.id)) p.machines.push(MACHINE.id);
   if (p) { p.heat[MACHINE.id] = r.heat; if (r.feature) delete p.leans[MACHINE.id]; delete p.fed[MACHINE.id]; } // (the feature uses up the tier the machine leaned toward; any pull uses up the materials fed to it)
-  r.landings.forEach((l, i) => {
-    if (!parts[i] || l === 'locked') return;
-    const q = r.parts[i];
-    if (q) parts[i] = { ...q, els: q.els ? { ...q.els } : undefined, traits: (q.traits ?? []).map((t) => (t ? { ...t } : null)), skill: q.skill ? { ...q.skill } : null };
-    parts[i].rarity = Math.max(0, Math.min(RARITY_MAX, r.tiers[i] ?? parts[i].rarity));
-    traitsOf(parts[i]); // (the right number of trait slots for its tier, and no trait above it)
-  });
+  // (the offer first, from the parts as they were; a result that names no new part for a spun reel offers the part it held, at the tier it landed on)
+  const offer: SpinOffer = { gearId: g.id, rolls: { ...r.rolls }, parts: parts.map((q, i) => (r.landings[i] === 'locked' || r.landings[i] === undefined ? null : r.parts[i] ? copyPart(r.parts[i]!) : { ...copyPart(q), rarity: Math.max(0, Math.min(RARITY_MAX, r.tiers[i] ?? q.rarity)) })) };
+  r.landings.forEach((l, i) => { if (parts[i] && l === 'down') { parts[i].rarity = Math.max(0, parts[i].rarity - 1); traitsOf(parts[i]); } });
   g.spun = (g.spun ?? 0) + 1;
-  g.rolls = { ...r.rolls };
   g.rarity = overallRarity(parts);
   // a pull wears the weapon and never mends it (mending is the blacksmith's); only a breakthrough comes out whole
   g.durability = Math.max(0, g.durability - r.wear);
   if (r.jackpot) { g.breakthroughs += 1; g.durability = GEAR_TUNING.maxDurability; }
   g.mag = Math.min(g.mag, effectiveStats(g).magSize);
+  if (p) p.offer = offer;
+  return offer;
+}
+const copyPart = (q: Part): Part => ({ ...q, els: q.els ? { ...q.els } : undefined, traits: (q.traits ?? []).map((t) => (t ? { ...t } : null)), skill: q.skill ? { ...q.skill } : null });
+/** Is this offer for this weapon as it stands (the same weapon, with as many parts)? */
+export const offerFor = (g: Gear | null | undefined, o: SpinOffer | null | undefined): o is SpinOffer => !!g && !!o && o.gearId === g.id && o.parts.length === partsOf(g).length && o.parts.some((q) => q !== null);
+/** Take the offered new part of each reel marked true (with the stat lines it brings); every other part stays exactly as it is. Returns how many were taken. */
+export function takeSpin(g: Gear, o: SpinOffer, reels: boolean[]): number {
+  const parts = ensureParts(g), kinds = partSlots(g.baseId);
+  let taken = 0;
+  o.parts.forEach((q, i) => {
+    if (!q || !reels[i] || !parts[i]) return;
+    parts[i] = copyPart(q);
+    parts[i].rarity = Math.max(0, Math.min(RARITY_MAX, parts[i].rarity));
+    traitsOf(parts[i]); // (the right number of trait slots for its tier, and no trait above it)
+    for (const line of kinds.find((k) => k.slot === parts[i].slot)?.lines ?? []) if (typeof o.rolls[line] === 'number') g.rolls[line] = o.rolls[line];
+    taken++;
+  });
+  g.rarity = overallRarity(parts);
+  g.mag = Math.min(g.mag, effectiveStats(g).magSize);
+  return taken;
+}
+/** The weapon as it would be with those reels taken: a copy, for the screen to show before you choose. */
+export function previewTake(g: Gear, o: SpinOffer, reels: boolean[]): Gear {
+  const copy = JSON.parse(JSON.stringify(g)) as Gear;
+  takeSpin(copy, o, reels);
+  return copy;
+}
+/** The pull settled and every new part taken at once: what a pull was before there was a choice (the tests' shorthand, and the automated player's). */
+export function applySpin(g: Gear, r: SpinResult, p?: Player): void {
+  const offer = settleSpin(g, r, p);
+  takeSpin(g, offer, offer.parts.map((q) => q !== null));
+  if (p) p.offer = null;
 }
 

@@ -28,6 +28,7 @@
 export interface MachineDef {
   id: string;
   name: string;
+  heatPrice: number; // a pull costs this much more at a full heat bar, and in proportion below (owner, archive N94: "each roll should already cost a bit more than the last (high heat spins should also cost more, so the heat meter could be used in some way to stop cheap fishing?)")
   costPerReel: number; // gems: this much of the furnace's old price for a weapon of that part's rarity, for each spinning reel
   wearPerReel: number; // durability each spinning reel costs
   placeChance: number; // a spinning reel lands on a part made of the material of the land the machine stands in, this often (else the part keeps its material)
@@ -58,6 +59,7 @@ export interface MachineDef {
 export const MACHINES = {
   furnace: {
     id: 'furnace', name: 'Furnace of Nine Fortunes',
+    heatPrice: 1, // (double at a full bar; a grey weapon's pull of three reels: about 15% more each time)
     costPerReel: 1 / 3, // (so three reels cost what a refining did)
     wearPerReel: 5, // a pull of all three reels: 15 of a weapon's 100
     placeChance: 2 / 3, fedPerPart: 0.15, fedMost: 0.9, // (one fed weapon of three parts: 45%)

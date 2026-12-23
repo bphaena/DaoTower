@@ -30,6 +30,9 @@ export type Bind = 'skill1' | 'skill2' | 'skill3' | 'art' | 'form';
 export interface BindSet { slots: (Bind | null)[]; passives: Record<string, boolean> }
 
 /** What a part's skill place holds: a piece of a weapon skill (three matching ones make it), or the whole of one (src/data/mastery.ts, PART_SKILLS). */
+/** What a pull of the slot machine offers: for each reel that spun, a new part, and the stat lines it would bring. Nothing of it is on the weapon until it is taken (owner's brief, archive N92: "Keep Old vs. Take New"). */
+export interface SpinOffer { gearId: number; parts: (Part | null)[]; rolls: Record<string, number> }
+
 export interface PartSkill { id: string } // a whole ability (owner's brief, archive N92: no pieces of skills on weapons)
 
 export interface Part {
@@ -118,6 +121,7 @@ export interface Player {
   kickCd: number;
   prof: Record<string, number>; // proficiency: practice with each kind of weapon (src/data/mastery.ts)
   machines: string[]; // the slot machines pulled at in this life (the first pull at each is free: src/sim/machine.ts)
+  offer: SpinOffer | null; // the new parts of the last pull, waiting to be taken or left (src/sim/machine.ts). Not saved: a reloaded game kept the old parts
   heat: Record<string, number>; // how warm each slot machine is, for this player, in this life (src/sim/machine.ts)
   leans: Record<string, number>; // the tier each machine leans toward: the last weapon fed to it, until its feature next wakes
   fed: Record<string, string[]>; // what was fed to each machine since its last pull: the material of each fed part (a land's id). They skew what the NEXT pull's parts are made of, then are used up (src/sim/machine.ts)
@@ -475,6 +479,7 @@ export type SimEvent =
   | { type: 'pickup'; kind: string; value: number; playerId: number }
   | { type: 'refineStart'; propId: number }
   | { type: 'spin'; gearId: number; landings: ('locked' | 'down' | 'same' | 'up')[]; jackpot: boolean; free: boolean; broke: boolean; feature: boolean; all: boolean; landed: (number | null)[]; from: number[]; playerId: number }
+  | { type: 'took'; gearId: number; taken: number; playerId: number } // the offer of a pull was answered: how many new parts were taken
   | { type: 'feed'; tier: number | null; mats: string[]; playerId: number } // a spare weapon was fed to the slot machine: its tier, and what its parts were made of. A gathered material: no tier
   | { type: 'refineEnd'; propId: number; breakthrough: boolean }
   | { type: 'counter'; x: number; y: number }
@@ -519,6 +524,7 @@ export type SimEvent =
 export type Action =
   | { type: 'refine' }
   | { type: 'feed'; spare: number } // the slot machine: feed it spare weapon number `spare`
+  | { type: 'takeParts'; reels: boolean[] } // the slot machine: of the new parts the last pull offered, take these (true) and leave the rest as they were
   | { type: 'feedMaterial'; id: string } // the slot machine: feed it one of a material from the pack
   | { type: 'spin'; locked: boolean[] } // the slot machine: spin every part of the weapon in the furnace that is not locked
   | { type: 'furnaceItem'; item: FurnaceItem }

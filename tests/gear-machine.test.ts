@@ -17,7 +17,7 @@ import { MACHINE } from '../src/data/machine';
 import { MATERIAL_FORMS } from '../src/data/materials';
 import { FLOOR_RESOURCE, LAND_FRUIT, RESOURCES } from '../src/data/resources';
 import { formsOf, isMaterial, materialLand, materialNote, materialWords, packMaterials } from '../src/sim/materials';
-import { feedMaterial } from '../src/sim/machine';
+import { feedMaterial, heatPriceMult, offerFor, previewTake, settleSpin, takeSpin } from '../src/sim/machine';
 import { addToPack, packCount } from '../src/sim/inventory';
 import { SCENARIOS } from '../src/data/testroom';
 import { createTestWorld } from '../src/sim/testroom';
@@ -1373,5 +1373,145 @@ describe('materials you gather', () => {
     expect(p.gems).toBe(sc.gems);
     expect(packMaterials(p).map((m) => m.id).sort()).toEqual(['gravemoss', 'quicksilver', 'rawsilk']);
     expect(partsOf(p.weapon!).every((q) => q.land === 'demons')).toBe(true);
+  });
+});
+
+// The owner's brief on step 2's refinements (archive N92, section 1; reel by reel: N93, N94).
+describe('keep old or take new: a pull is paid for at once, and its new parts are taken reel by reel or left', () => {
+  const at = () => {
+    const w = createWorld(3, 'normal'), p = w.players[0];
+    const g = makeGear(9200, 'sword', 2);
+    g.parts!.forEach((q, i) => { q.rarity = [3, 2, 1][i]; q.land = 'demons'; q.els = { fire: 1 }; q.traits = [{ id: 'might', tier: 1 }]; q.skill = i === 0 ? { id: 'sword' } : null; });
+    p.weapon = g; p.gems = 1e6; p.machines = ['furnace']; g.spun = 1; // (not a free pull)
+    open(w, 'furnace'); w.events.length = 0;
+    return { w, p, g };
+  };
+
+  it('a pull changes nothing on the weapon but its wear: the new parts wait, and gems, wear and heat are spent either way', () => {
+    const { w, p, g } = at();
+    const before = JSON.stringify(g.parts), rolls = JSON.stringify(g.rolls), cost = spinCost(g, [false, true, false], p);
+    expect(p.offer).toBeNull();
+    act(w, { type: 'spin', locked: [false, true, false] });
+    expect(JSON.stringify(g.parts)).toBe(before); expect(JSON.stringify(g.rolls)).toBe(rolls);
+    expect(p.gems).toBe(1e6 - cost);
+    expect(g.durability).toBe(GEAR_TUNING.maxDurability - 2 * MACHINE.wearPerReel);
+    expect(heatOf(p)).toBeGreaterThan(0);
+    const o = p.offer!;
+    expect(offerFor(g, o)).toBe(true);
+    expect(o.parts[1]).toBeNull(); // the locked reel offers nothing
+    expect(o.parts[0]!.slot).toBe(g.parts![0].slot); expect(o.parts[2]!.rarity).toBe(1);
+    // left: the weapon is exactly as it was, and the offer is gone
+    act(w, { type: 'takeParts', reels: [false, false, false] });
+    expect(JSON.stringify(g.parts)).toBe(before); expect(JSON.stringify(g.rolls)).toBe(rolls);
+    expect(p.offer).toBeNull();
+    expect(w.events.some((e) => e.type === 'took' && e.taken === 0)).toBe(true);
+    expect(p.gems).toBe(1e6 - cost); // nothing comes back
+  });
+
+  it('reel by reel: a taken reel has the new part and the numbers it brings; every other part and number stays', () => {
+    const { w, p, g } = at();
+    act(w, { type: 'spin', locked: [false, false, false] });
+    const o = JSON.parse(JSON.stringify(p.offer!)) as NonNullable<typeof p.offer>, old = JSON.parse(JSON.stringify(g)) as typeof g;
+    // what the screen shows before you choose is what you get
+    const shown = previewTake(g, p.offer!, [false, false, true]);
+    expect(JSON.stringify(g)).toBe(JSON.stringify(old)); // (a copy: the weapon is not touched by looking)
+    w.events.length = 0;
+    act(w, { type: 'takeParts', reels: [false, false, true] });
+    expect(g.parts![0]).toEqual(old.parts![0]); expect(g.parts![1]).toEqual(old.parts![1]);
+    expect(g.parts![2].land).toBe(o.parts[2]!.land); expect(g.parts![2].skill).toEqual(o.parts[2]!.skill);
+    expect(g.parts).toEqual(shown.parts); expect(g.rolls).toEqual(shown.rolls);
+    const kinds = PART_SLOTS.melee;
+    for (const k of kinds) for (const line of k.lines) expect(g.rolls[line], line).toBe(k.slot === g.parts![2].slot ? o.rolls[line] : old.rolls[line]);
+    expect(w.events.some((e) => e.type === 'took' && e.taken === 1)).toBe(true);
+    expect(w.events.some((e) => e.type === 'save')).toBe(true); // in town: saved at once
+    expect(p.offer).toBeNull();
+    // answered once: a second answer does nothing
+    const now = JSON.stringify(g);
+    act(w, { type: 'takeParts', reels: [true, true, true] });
+    expect(JSON.stringify(g)).toBe(now);
+  });
+
+  it('nothing is taken by accident: another pull, another weapon, or a reload leaves the old parts', () => {
+    const { w, p, g } = at();
+    const before = JSON.stringify(g.parts);
+    act(w, { type: 'spin', locked: [false, false, false] });
+    const first = p.offer;
+    act(w, { type: 'spin', locked: [false, false, false] }); // pulled again without answering: the first offer is gone
+    expect(p.offer).not.toBe(first);
+    expect(JSON.stringify(g.parts)).toBe(before);
+    // an offer is for one weapon: with another in the furnace it is dropped, not put on it
+    const other = makeGear(9201, 'sword', 0); const otherBefore = JSON.stringify(other);
+    p.weapon = other;
+    act(w, { type: 'takeParts', reels: [true, true, true] });
+    expect(JSON.stringify(other)).toBe(otherBefore);
+    expect(p.offer).toBeNull();
+    // not saved: a game loaded again kept the old parts
+    p.weapon = g;
+    act(w, { type: 'spin', locked: [false, false, false] });
+    expect(p.offer).not.toBeNull();
+    const back = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 1)!.players[0];
+    expect(back.offer).toBeNull();
+    expect(JSON.stringify(back.weapon!.parts)).toBe(before);
+    // away from the furnace an answer does nothing
+    const w2 = createWorld(3, 'normal'), p2 = w2.players[0];
+    p2.weapon = makeGear(9202, 'sword', 1);
+    const o2 = settleSpin(p2.weapon, rollSpin(p2.weapon, [false, false, false], new Rng(4), p2), p2);
+    expect(p2.offer).toBe(o2);
+    const b2 = JSON.stringify(p2.weapon.parts);
+    act(w2, { type: 'takeParts', reels: [true, true, true] });
+    expect(JSON.stringify(p2.weapon.parts)).toBe(b2);
+  });
+
+  it('a break cannot be refused: the tier it takes is gone from the old part and the new one alike', () => {
+    const g = makeGear(9203, 'sword', 2);
+    g.parts!.forEach((q, i) => { q.rarity = [3, 2, 1][i]; });
+    g.durability = 10; g.spun = 1;
+    const r = { landings: ['down', 'same', 'locked'] as const, tiers: [2, 2, 1], parts: [], feature: false, heat: 0.3, all: false, landed: [], from: [3, 2, 1], rolls: { ...g.rolls }, jackpot: false, free: false, wear: 10, broke: true };
+    const o = settleSpin(g, { ...r, landings: [...r.landings] });
+    expect(g.durability).toBe(0);
+    expect(g.parts!.map((q) => q.rarity)).toEqual([2, 2, 1]); // the old first part has dropped already
+    expect(o.parts.map((q) => q?.rarity ?? null)).toEqual([2, 2, null]);
+    expect(takeSpin(g, o, [true, false, false])).toBe(1);
+    expect(g.parts!.map((q) => q.rarity)).toEqual([2, 2, 1]);
+  });
+
+  it('a part that rose rises only if it is taken; a breakthrough mends at once', () => {
+    const g = makeGear(9204, 'sword', 2);
+    g.parts!.forEach((q, i) => { q.rarity = [3, 2, 1][i]; });
+    g.durability = 40; g.spun = 1;
+    const o = settleSpin(g, { landings: ['up', 'up', 'up'], tiers: [4, 3, 2], parts: [], feature: true, heat: 0, all: true, landed: [4, 3, 2], from: [3, 2, 1], rolls: { ...g.rolls }, jackpot: true, free: false, wear: 15, broke: false });
+    expect(g.parts!.map((q) => q.rarity)).toEqual([3, 2, 1]);
+    expect(g.breakthroughs).toBe(1); expect(g.durability).toBe(GEAR_TUNING.maxDurability);
+    takeSpin(g, o, [true, false, true]);
+    expect(g.parts!.map((q) => q.rarity)).toEqual([4, 2, 2]);
+    expect(g.rarity).toBe(overallRarity(g.parts!));
+  });
+
+  it('"each roll should already cost a bit more than the last (high heat spins should also cost more ...)": the price follows the heat bar', () => {
+    const { w, p, g } = at();
+    const free = [false, false, false];
+    expect(heatPriceMult(g, p)).toBe(1);
+    const cold = spinCost(g, free, p);
+    const paid: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      g.durability = GEAR_TUNING.maxDurability;
+      const cost = spinCost(g, free, p), gems = p.gems, heat = heatOf(p);
+      act(w, { type: 'spin', locked: free });
+      if (heatOf(p) <= heat) break; // (the True Fire woke: the machine is cold again)
+      expect(gems - p.gems).toBe(cost);
+      paid.push(cost);
+    }
+    for (let i = 1; i < paid.length; i++) expect(paid[i]).toBeGreaterThan(paid[i - 1]);
+    expect(paid[0]).toBe(cold);
+    // a full bar: dearer by MACHINE.heatPrice; cold again: the plain price
+    p.heat.furnace = heatFull(g);
+    expect(heatPriceMult(g, p)).toBeCloseTo(1 + MACHINE.heatPrice);
+    expect(spinCost(g, free, p)).toBe(Math.round(cold * (1 + MACHINE.heatPrice)));
+    p.heat.furnace = 0;
+    expect(spinCost(g, free, p)).toBe(cold);
+    // a free pull is free at any heat, and nobody pulling pays the plain price
+    p.heat.furnace = heatFull(g);
+    expect(spinCost(makeGear(9205, 'sword', 2), free, p)).toBe(0);
+    expect(spinCost(g, free)).toBe(cold);
   });
 });
