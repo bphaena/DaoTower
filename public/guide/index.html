@@ -341,8 +341,9 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <!-- ================================================================ -->
 <section id="new">
 <h2 class="t"><span class="n">02</span>New on the beta</h2>
-<p>The main game is version 2.5. The beta has everything below on top of it, newest first. The first six are what most needs playing.</p>
+<p>The main game is version 2.5. The beta has everything below on top of it, newest first. The first seven are what most needs playing.</p>
 <ul>
+  <li><strong>The wiki.</strong> The pause screen has a sixth tab, <span class="ui">WIKI</span>. It starts empty and fills in as you fight, go places and find things: an enemy is listed from your first hit, and tells how it fights, then its numbers, then its weaknesses as you kill more of its kind. What it knows is kept when you die and in your next life. See <a href="#wiki">The wiki</a>.</li>
   <li><strong>Out of the tower part way, harder first floors, a second charge.</strong> The pad you arrive on now leads down a floor <em>or out to the overworld</em>, from any floor, and the tower gate brings you back to the floor you reached. The first floors of a journey are harder. The slot machine's True Fire comes sooner. A skill you have twice over has a second charge. See <a href="#way-back">The way back</a>, <a href="#charges">A second charge</a> and <a href="#machine">The slot machine</a>.</li>
   <li><strong>The forge.</strong> The blacksmith teaches you <strong>Blacksmithing</strong> the first time you talk to him, and a free level for every floor you clear. With it you forge weapon parts from the materials you gather, fit them onto your weapons, and take a part off a weapon you do not want, at a risk. See <a href="#town">The town</a>.</li>
   <li><strong>Robes and boots at the slot machine.</strong> A robe is Cloth, Lining and Sash; boots are Sole, Upper and Binding. Press <kbd>T</kbd> at a furnace and they spin like a weapon: three reels, keep or take. What they are made of makes some elements' hits hurt less and others more. See <a href="#worn">robes and boots</a>.</li>
@@ -388,7 +389,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td class="w">Eat or drink what is in that place on your belt</td></tr>
   <tr><td><kbd>Z</kbd> (hold)</td><td class="w">Awareness: stand still and the view pulls out so you see further. It grows with your level.</td></tr>
   <tr class="grp"><td colspan="2">Screens</td></tr>
-  <tr><td><kbd>Esc</kbd>, <kbd>P</kbd> or <kbd>Tab</kbd></td><td class="w">Pause, and see everything you carry and wear. <kbd>C</kbd> there switches tabs.</td></tr>
+  <tr><td><kbd>Esc</kbd>, <kbd>P</kbd> or <kbd>Tab</kbd></td><td class="w">Pause, and see everything you carry and wear, your skills and the wiki. <kbd>C</kbd> there switches tabs.</td></tr>
   <tr><td><kbd>M</kbd></td><td class="w">Sound on or off</td></tr>
 </table></div>
 <p class="soft">In menus, the number keys and <kbd>F</kbd> pick the options shown in [brackets]. The mouse works too.</p>
@@ -414,6 +415,29 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>What is ready.</strong> Your practice with this weapon, its skill, and bars for dash, parry, kick and your robe's art.</li>
   <li><strong>The belt.</strong> Keys 1, 2 and 3.</li>
 </ol>
+<h3 id="wiki">The wiki <span class="tag">NEW</span></h3>
+<p>The last tab of the pause screen is a book the game writes as you play. Nothing is in it when you start. Seven sections: enemies, lands, places, materials, gear, skills and elements. A page you have not found shows as <span class="ui">? ? ?</span>.</p>
+<div class="wrap"><table>
+  <tr><th>Section</th><th>A page is listed when</th><th>It fills in when</th></tr>
+  <tr><td>Enemies</td><td class="w">You hit one</td><td class="w">You kill its kind: 1 kill tells how it fights, 5 its numbers, 15 its weaknesses. A guardian or a ruler tells everything in two kills.</td></tr>
+  <tr><td>Lands</td><td class="w">You set foot in it</td><td class="w">Each floor you reach is added, with what is found there and who guards it</td></tr>
+  <tr><td>Places</td><td class="w">You walk into one: a camp, a shrine, a vault, the hidden market, a puzzle room, rich ground</td><td class="w">You clear one: what it gives. A puzzle is told once you have solved one of its kind.</td></tr>
+  <tr><td>Materials</td><td class="w">It has been in your pack</td><td class="w">At once: where it is found and what it makes</td></tr>
+  <tr><td>Gear</td><td class="w">You carry a weapon of that kind, a part of that material, or that passive</td><td class="w">At once</td></tr>
+  <tr><td>Skills</td><td class="w">A weapon you carry holds it, or you wear the art</td><td class="w">At once: its strain and its rest</td></tr>
+  <tr><td>Elements</td><td class="w">You enter a land made of it, or carry a weapon that has it</td><td class="w">At once: what it overcomes and what overcomes it</td></tr>
+</table></div>
+<figure>
+  <span class="shot"><img src="img/wiki.png" width="1280" height="720" alt="The pause screen's WIKI tab: seven sections on the left, a list of enemies with most rows showing question marks, and the Imp's page on the right with its weaknesses." loading="lazy"></span>
+  <figcaption>The Imp after fifteen kills. The three small squares on a row show how far its page has filled in.</figcaption>
+</figure>
+<ul>
+  <li>A line in blue with an arrow leads to another page: click it.</li>
+  <li>When the wiki learns something, a line in blue says so over your head, and the page is marked <span class="ui">NEW</span> until you open it. A yellow square on the WIKI tab means something in it is new.</li>
+  <li>What the wiki knows is yours, not the journey's: it is kept when you die, on Hardcore too, and in your next life.</li>
+  <li>Nothing is learned in the test room.</li>
+</ul>
+
 </section>
 
 <!-- ================================================================ -->
@@ -956,6 +980,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <tr><td>GOD MODE</td><td>Bottom left, or <kbd>G</kbd></td><td class="w">Nothing can hurt you</td></tr>
   <tr><td>INSTAKILL</td><td>Bottom left, or <kbd>K</kbd></td><td class="w">Everything you hit dies at once</td></tr>
   <tr><td>NO STRAIN</td><td>Bottom left</td><td class="w">Nothing you do costs strain</td></tr>
+  <tr><td>KNOW ALL</td><td>On the WIKI tab, bottom left</td><td class="w">Every page of the wiki reads as filled in. Nothing is written into what you really know.</td></tr>
   <tr><td>TEST ROOM</td><td>Bottom right</td><td class="w">Opens a list of set-up scenes. See below.</td></tr>
   <tr><td>NO DEATH COST</td><td>Bottom right</td><td class="w">A death costs nothing and does not end a Hardcore life</td></tr>
   <tr><td>ENEMY HEALTH</td><td>Bottom right</td><td class="w">Each click: x0.5, x2, x4, then back to x1</td></tr>
@@ -1013,6 +1038,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><label><input type="checkbox" data-id="blood"><span>Drink a land's whole set of blood and transform with <kbd>V</kbd>.</span></label></li>
   <li><label><input type="checkbox" data-id="down"><span>Walk back down to a floor you have cleared.</span></label></li>
   <li><label><input type="checkbox" data-id="out"><span>Leave a land part way from the pad you arrived on, shop, and come back by the tower gate. Was it clear where you would arrive?</span></label></li>
+  <li><label><input type="checkbox" data-id="wiki"><span>Play a floor, then open the pause screen's WIKI tab. Did you notice it filling in while you played? Is anything on a page wrong or missing?</span></label></li>
   <li><label><input type="checkbox" data-id="early"><span>Play the first three floors of a new journey. Too easy, about right, or too hard?</span></label></li>
   <li><label><input type="checkbox" data-id="spins"><span>Keep pulling one weapon at the slot machine. After how many pulls did you stop, and why?</span></label></li>
   <li><label><input type="checkbox" data-id="charges"><span>In the test room's A SECOND CHARGE scene, press <kbd>C</kbd> twice in a row, then switch to the saber with <kbd>Q</kbd>.</span></label></li>
@@ -1055,7 +1081,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Coming back to a floor from the overworld is free</strong>, and its enemies are back. That may change.</li>
   <li><strong>The card of a weapon on the ground</strong> can run under the PARRY CHAIN line when the weapon has many traits.</li>
   <li><strong>There is one slot machine so far.</strong> More are planned, with different games.</li>
-  <li><strong>Elements</strong> (fire, ice and so on) are not in the game yet.</li>
+  <li><strong>The wiki is brand new.</strong> How many kills fill a page in (1, 5 and 15) is a first guess. The numbers on an enemy's page are its numbers at level 1.</li>
   <li><strong>Robes and boots</strong> cannot be dropped or put in the pack. They cannot be forged or taken apart at the blacksmith yet.</li>
   <li><strong>The pack has no size limit</strong> for gathered things.</li>
 </ul>

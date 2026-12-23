@@ -19,6 +19,7 @@ import { lessonEarned } from './smithing';
 import { hitElements, wornHit } from './worn';
 import { Rng } from './rng';
 import { lootCap, lootLuck } from './testrules';
+import { wikiKill, wikiMet } from './wiki';
 import { T_BOSS, type Enemy, type Floor, type Gear, type Item, type Pickup, type Player, type Projectile, type World } from './types';
 
 // One random stream per world. Kept outside the World object so the World stays plain data.
@@ -308,6 +309,7 @@ export function hurtEnemy(w: World, e: Enemy, baseDamage: number, by: Player | n
   // guardian room enemies cannot be picked off from the doorway: the fight starts when you step inside
   if (e.bossRoom && !w.floor.bossAwake) return 0;
   if (e.state === 'morph') return 0;
+  if (by) wikiMet(w, e.type); // the wiki lists it from the first hit
   if (by && w.cheats.kill) baseDamage = Math.max(baseDamage, e.hp);
   if (by && by.weakT > 0 && !w.cheats.kill) baseDamage *= DEBUFFS.weakMult;
   if (by) baseDamage *= bloodDamage(by, w.floor.def.theme);
@@ -335,6 +337,7 @@ export function killEnemy(w: World, e: Enemy, by: Player | null): void {
   e.dead = true;
   e.hp = 0;
   w.run.kills++;
+  wikiKill(w, e);
   w.events.push({ type: 'kill', x: e.x, y: e.y, enemy: e.type });
 
   if (by) {

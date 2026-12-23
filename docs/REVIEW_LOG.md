@@ -1447,3 +1447,23 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 **How it was checked.** Each claim about the code was read in the code on the alpha at `5c79b97`: the year (`src/sim/world.ts`), `loadFloor` and the town, `Location`, `Run` and `beginLife`, the player's stats, awareness, floor sizes (`src/data/floors.ts`), the save's storage, the screen size, `MenuHost`, the test room, the files the phases name. Each item was read against the owner's earlier words (the brief's D and C items, the old V3 plan, archive N22, N25, N40 to N53, N67, N84, N92 to N100). A script confirmed that every line of both briefs stands in the archive and in section 9 of the V3 plan, and that all 31 headings are present in the plan and in `IDEAS_6.md`.
 
 **What was not checked.** The tests, the build and the browser check were not run: no file of the game or of the testers' guide changed. Claims about what the owner said to the other agent (for example that the owner was "generally fine" with the cuts) cannot be checked from this repo and were treated as things to confirm. Today's save size was not measured.
+
+## The in-game wiki (2026-12-23, Fable; on the branch `alpha`)
+
+**Asked for** by the owner (archive N84: "Before overworld I want to create the in-game wiki ... It fills out as you find things, go places, and fight enemies. It will have all data on things like enemies after you kill enough of them (like weaknesses and abilities)"; N101: "The in game wiki is the first step of stage three"; N105, "A": what it knows is kept across lives; N106: "build what you can and I'll answer questions when I wake up ... feel free to test ideas and be creative").
+
+**What changed.**
+
+- New: `src/data/wiki.ts` (the sections, the kill counts, a line for each of the ten ways an enemy fights), `src/sim/wiki.ts` (what is known: `loreOf`, `wikiMet`, `wikiKill`, `wikiFloor`, `stepWiki`, `wikiRead`; what a page says: `wikiEntries`, `wikiCount`, `wikiFresh`; the save's cleaning: `cleanLore`), `src/game/menus/wikiMenu.ts` (the tab), `tests/wiki.test.ts` (13 tests).
+- Hooks, one line each: `stepAreas` and `clearArea` in `src/sim/areas.ts` and `solve` in `src/sim/trials.ts` (a place walked into, cleared; a puzzle solved); `hurtEnemy` (a player's hit lists the enemy) and `killEnemy` in `src/sim/core.ts`; `loadFloor` in `src/sim/world.ts` (the land and the floor); `step` in `src/sim/sim.ts` (a look at what is carried, once a second).
+- `Kept.wiki` (one list of counts a player) in `src/sim/types.ts`, cleaned in `cleanKept` (`src/sim/save.ts`); **save version 12** (nothing to change in an old save).
+- A test switch `cheats.lore` (KNOW ALL), set like the others through `setCheat`.
+- The pause screen has six tabs: they are narrower (85 wide, 13-point words; `Ui.tabs` takes a size). A yellow square on the WIKI tab when a page is new.
+- The browser check: C goes round six tabs; the tab clicks use `TAB_X` and `TAB_STEP`; new steps in the part `floor` (the land and the weapon are known on arriving; the tab opens; rows, a link, sections, KNOW ALL and its fullest pages, the wheel, read marks), 17 pictures `wiki-*.png`.
+- The testers' guide: "The wiki" (a table, a picture, four points), the switch, a thing to try, a rough edge; the old rough edge "Elements are not in the game yet" was wrong and is gone.
+
+**How it was checked.** `npm test`; `npm run build`; the whole `npm run check:browser`; `npm run check:guide`. Every page was printed with KNOW ALL and read (144 pages). The pictures looked at: the tab as found on a first floor, an enemy known in full, part known and unknown, a land of five floors (the longest page), an enemy of two elements, the last material.
+
+**What was not checked.** Nobody has played it: whether 1, 5 and 15 kills feel right, and whether the blue line is noticed in a fight. Two players at once (the rules are tested with two; the screen is not). The wiki with a save from the beta loaded on the alpha (the two have save slots of their own, so this does not happen by itself).
+
+**For a reviewer to look at.** `wikiEntries` builds every page of a section each time it is asked, and the pause screen asks for all six sections every frame while it is open (for the counts and the yellow square): cheap now (144 short pages), worth a cache if pages grow with the overworld. `wikiRead` and `setCheat` are called by the screen directly, as the pause screen's other switches are: with a server these become actions.

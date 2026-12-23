@@ -1,0 +1,382 @@
+// THE IN-GAME WIKI (owner, archive N84: "It fills out as you find things, go places, and fight enemies. It will have
+// all data on things like enemies after you kill enough of them (like weaknesses and abilities)").
+//
+// What a player KNOWS is a plain list of counts, kept across lives beside the Blacksmithing level (World.kept.wiki,
+// one list a player: the owner's "A", archive N105). The party learns together: a kill, a new floor or a thing
+// carried is written into the list of every player in the world. Nothing is learned in the test room.
+// What a page SAYS is worked out here from the game's own tables every time it is asked for, so the wiki can never
+// disagree with the game. The screen is src/game/menus/wikiMenu.ts; the numbers are WIKI in src/data/wiki.ts.
+
+import { ARTS } from '../data/armor';
+import { EFFECTS, ELEMENTS, ELEMENT_IDS, LAND_ELEMENTS, beatenBy, type Element } from '../data/elements';
+import { ENEMIES } from '../data/enemies';
+import { SEGMENTS, THEMES } from '../data/floors';
+import { MASTERY, SKILLS } from '../data/mastery';
+import { MATERIALS } from '../data/materials';
+import { RARITIES } from '../data/rarities';
+import { USES, useText } from '../data/recipes';
+import { FLOOR_RESOURCE, RESOURCES } from '../data/resources';
+import { PASSIVES, SKILL_TABLE } from '../data/skilltable';
+import { TRAITS, WEAPON_BASES } from '../data/weapons';
+import { BEHAVIOR_WORDS, PLACE_WORDS, PUZZLE_WORDS, WIKI, WIKI_SECTIONS, type WikiSection } from '../data/wiki';
+import { LAND_AREAS, type AreaKind } from '../data/areas';
+import { skillsOf } from './abilities';
+import { goesInto } from './crafting';
+import { enemyElements, landElementLine, resistFactor, weaponElements, type ElemStats } from './elements';
+import { armorParts, traitsOf } from './gear';
+import { packCount } from './inventory';
+import { materialWords } from './materials';
+import { weaponSkills } from './partskills';
+import type { AreaState, Armor, Enemy, Gear, Player, World } from './types';
+
+export type Lore = Record<string, number>;
+export interface WikiLine { text: string; to?: string } // to: the page this line leads to, when it is clicked
+export interface WikiEntry {
+  key: string; // '<section>:<id>'
+  name: string;
+  known: boolean;
+  color: number;
+  icon?: string; // a picture's key, where the game has one
+  sub: string; // one line under the name
+  lines: WikiLine[];
+  next?: string; // what is still to come, and what brings it
+  stage: number; stages: number; // how far the page has filled in
+  fresh?: boolean; // it has been found, or has filled in further, since it was last read
+}
+
+/** What this player knows (made on first asking). */
+export function loreOf(w: World, p: Player): Lore {
+  const all = (w.kept.wiki ??= []);
+  return (all[p.id] ??= {});
+}
+const everything = (w: World): boolean => !!w.cheats.lore; // the test switch KNOW ALL: every page reads as filled in. Never saved, and nothing is written
+const count = (w: World, p: Player, key: string): number => (everything(w) ? 999 : loreOf(w, p)[key] ?? 0);
+
+/** The whole party learns it. Returns true if it was new to anyone. */
+function learn(w: World, key: string, n = 1, atMost = Infinity): boolean {
+  if (w.test) return false;
+  let fresh = false;
+  for (const p of w.players) {
+    const lore = loreOf(w, p), had = lore[key] ?? 0;
+    if (had >= atMost) continue;
+    if (!had && Object.keys(lore).length >= WIKI.maxKeys) continue;
+    lore[key] = Math.min(atMost, had + n);
+    if (!had) fresh = true;
+  }
+  return fresh;
+}
+const once = (w: World, key: string): boolean => learn(w, key, 1, 1);
+/** A small line over the players: something new is in the wiki. */
+function tell(w: World, text: string): void {
+  for (const p of w.players) if (!p.dead) w.events.push({ type: 'text', x: p.x, y: p.y - 96, text, color: 0x5af0ff });
+}
+
+const stepsOf = (type: string): number[] => (ENEMIES[type]?.boss ? WIKI.bossKills : WIKI.kills);
+const stageAt = (kills: number, steps: number[]): number => steps.filter((s) => kills >= s).length;
+
+/** An enemy was hurt by a player: it is listed from now on. */
+export function wikiMet(w: World, type: string): void {
+  if (ENEMIES[type] && once(w, `met:${type}`)) tell(w, `WIKI: ${ENEMIES[type].name}`);
+}
+/** An enemy fell: one more kill of its kind, and a word when its page fills in further. */
+export function wikiKill(w: World, e: Enemy): void {
+  if (w.test || !ENEMIES[e.type]) return;
+  const steps = stepsOf(e.type);
+  const best = () => Math.max(0, ...w.players.map((p) => stageAt(loreOf(w, p)[`kill:${e.type}`] ?? 0, steps))); // (the furthest any of the party has come)
+  const before = best();
+  once(w, `met:${e.type}`);
+  learn(w, `kill:${e.type}`);
+  const after = best();
+  if (after > before) tell(w, `WIKI: ${ENEMIES[e.type].name}, ${WIKI.killWords[after - 1]}`);
+}
+/** A floor of the tower was arrived on: its land, the floor, and the land's elements. */
+export function wikiFloor(w: World): void {
+  if (w.loc.kind !== 'tower') return;
+  const theme = w.floor.def.theme;
+  if (once(w, `land:${theme}`)) tell(w, `WIKI: ${landName(theme)}`);
+  once(w, `floor:${w.floor.def.tileset}`);
+  for (const el of LAND_ELEMENTS[theme] ?? []) once(w, `element:${el}`);
+}
+
+/** A place on a floor was walked into (or its seal was broken from afar): its kind is listed, with what this land calls it. */
+export function wikiPlace(w: World, a: AreaState): void {
+  if (!PLACE_WORDS[a.kind as AreaKind]) return;
+  const fresh = !w.players.some((p) => loreOf(w, p)[`place:${a.kind}`]);
+  learn(w, `place:${a.kind}`);
+  once(w, `at:${a.kind}:${w.floor.def.theme}`);
+  if (fresh && !w.test) tell(w, `WIKI: ${PLACE_WORDS[a.kind as AreaKind].name}`);
+}
+/** A puzzle was solved: its kind is told on the puzzle room's page. */
+export function wikiPuzzle(w: World, kind: string): void { once(w, `puzzle:${kind}`); }
+/** A place was cleared: the first time, its page tells what it gives. */
+export function wikiPlaceDone(w: World, a: AreaState): void {
+  if (!PLACE_WORDS[a.kind as AreaKind]) return;
+  if (!w.players.some((p) => loreOf(w, p)[`place:${a.kind}`])) wikiPlace(w, a);
+  const first = !w.players.some((p) => loreOf(w, p)[`cleared:${a.kind}`]);
+  learn(w, `cleared:${a.kind}`);
+  if (first && !w.test) tell(w, `WIKI: ${PLACE_WORDS[a.kind as AreaKind].name}, what it gives`);
+}
+
+/** Every second or so of the world's own time, what each player carries is looked over for things the wiki has not seen. */
+export function stepWiki(w: World, dt: number): void {
+  if (w.test) return;
+  if (Math.floor(w.time / WIKI.scanEvery) === Math.floor((w.time - dt) / WIKI.scanEvery)) return;
+  const found: string[] = [];
+  const see = (key: string, name: string) => { if (once(w, key)) found.push(name); };
+  for (const p of w.players) {
+    for (const g of [p.weapon, p.offhand, ...p.spares]) if (g) seeGear(p, g, see);
+    for (const a of [p.robe, p.boots]) if (a) seeArmor(a, see);
+    for (const id of Object.keys(RESOURCES)) if (packCount(p, id) > 0) see(`mat:${id}`, RESOURCES[id].name);
+  }
+  if (found.length) tell(w, `WIKI: ${found[0]}${found.length > 1 ? ` and ${found.length - 1} more` : ''}`);
+}
+const matKey = (land: string | null | undefined): string => (land && MATERIALS[land] ? land : 'plain');
+function seeGear(p: Player, g: Gear, see: (key: string, name: string) => void): void {
+  if (WEAPON_BASES[g.baseId]) see(`weapon:${g.baseId}`, WEAPON_BASES[g.baseId].name);
+  for (const q of g.parts ?? []) {
+    const m = matKey(q.land);
+    see(`material:${m}`, m === 'plain' ? 'Plain parts' : `${MATERIALS[m].name} parts`);
+    for (const t of traitsOf(q)) if (t && TRAITS[t.id]) see(`trait:${t.id}`, TRAITS[t.id].name);
+  }
+  for (const s of [...weaponSkills(g), ...skillsOf(p, g)]) if (SKILLS[s.id]) see(`skill:${s.id}`, SKILLS[s.id].name);
+  for (const el of Object.keys(weaponElements(g)) as Element[]) if (ELEMENTS[el]) see(`element:${el}`, ELEMENTS[el].name);
+}
+function seeArmor(a: Armor, see: (key: string, name: string) => void): void {
+  for (const q of armorParts(a)) { const m = matKey(q.land); see(`material:${m}`, m === 'plain' ? 'Plain parts' : `${MATERIALS[m].name} parts`); }
+  if (a.art && ARTS[a.art]) see(`art:${a.art}`, ARTS[a.art].name);
+}
+
+// ------------------------------------------------------------------ what the pages say
+
+const segmentOf = (theme: string) => SEGMENTS.find((s) => s.theme === theme);
+const landName = (theme: string): string => segmentOf(theme)?.name ?? THEMES[theme]?.name ?? theme;
+/** Which land an enemy belongs to: it wanders there, swarms there, or guards one of its floors. */
+function enemyLand(type: string): string | null {
+  for (const t of Object.values(THEMES)) if (t.enemyPool.includes(type) || t.swarmer === type) return t.id;
+  for (const s of SEGMENTS) if (s.floors.some((f) => f.boss === type || f.enemyPool?.includes(type))) return s.theme; // (a floor can have wanderers of its own)
+  return null;
+}
+const unknown = (key: string, sub: string, stages = 1): WikiEntry => ({ key, name: '? ? ?', known: false, color: 0x6a5a80, sub, lines: [], stage: 0, stages });
+const pct = (n: number) => `${Math.round(Math.abs(n) * 100)}%`;
+
+function enemyEntry(w: World, p: Player, type: string): WikiEntry {
+  const def = ENEMIES[type], key = `enemies:${type}`, land = enemyLand(type), steps = stepsOf(type);
+  const kills = count(w, p, `kill:${type}`), met = kills > 0 || count(w, p, `met:${type}`) > 0;
+  const where = land && count(w, p, `land:${land}`) > 0 ? `Somewhere in ${landName(land)}` : 'Not met yet';
+  if (!met) return unknown(key, where, steps.length);
+  const stage = stageAt(kills, steps), els = enemyElements(type);
+  const what = def.ruler ? 'The ruler of its land' : def.boss ? 'A guardian' : def.behavior === 'swarmer' ? 'Runs in packs' : 'Wanders its land';
+  const lines: WikiLine[] = [];
+  if (land) lines.push({ text: `Lives in ${landName(land)}.`, to: `lands:${land}` });
+  if (stage >= 1) {
+    lines.push({ text: BEHAVIOR_WORDS[def.behavior] });
+    if (def.hint) lines.push({ text: `"${def.hint}"` });
+  }
+  if (stage >= 2) lines.push({ text: `At level 1: ${def.hp} health, speed ${def.speed}${def.gems ? `, about ${def.gems} gems` : ''}, ${def.xp} cultivation. Each floor higher makes it tougher and its hits harder.` });
+  if (stage >= 3) {
+    if (!els.length) lines.push({ text: 'It is of no element: nothing is strong or weak against it.' });
+    else {
+      const aff: ElemStats = Object.fromEntries(els.map((el) => [el, 1 / els.length]));
+      const f = (el: Element) => resistFactor(aff, el);
+      const weak = ELEMENT_IDS.filter((el) => f(el) < 0.98), strong = ELEMENT_IDS.filter((el) => f(el) > 1.02);
+      lines.push({ text: `It is made of ${els.map((el) => ELEMENTS[el].name).join(' and ')}.`, to: `elements:${els[0]}` });
+      // (one of two elements leans to one of them, each by its own dice: the numbers are then the middle of what you will meet)
+      const about = els.length > 1 ? 'about ' : '';
+      if (weak.length) lines.push({ text: `WEAK to ${weak.map((el) => `${ELEMENTS[el].name} (resists it ${about}${pct(1 - f(el))} less)`).join(', ')}.`, to: `elements:${weak[0]}` });
+      if (strong.length) lines.push({ text: `RESISTS ${strong.map((el) => `${ELEMENTS[el].name} (${about}${pct(f(el) - 1)} more)`).join(', ')}.` });
+    }
+  }
+  const to = steps[stage];
+  return {
+    key, name: def.name, known: true, color: def.color, icon: `char_${type}_0`, lines, stage, stages: steps.length,
+    sub: `${what}  ·  ${kills >= 999 ? 'known in full' : `${kills} killed`}`,
+    next: stage < steps.length ? `${Math.max(1, to - kills)} more kill${to - kills > 1 ? 's' : ''}: ${WIKI.killWords[stage]}.` : undefined,
+  };
+}
+
+function landEntry(w: World, p: Player, theme: string): WikiEntry {
+  const seg = segmentOf(theme)!, key = `lands:${theme}`, col = THEMES[theme]?.color ?? 0xffffff;
+  if (count(w, p, `land:${theme}`) <= 0) return unknown(key, 'A land of the tower you have not set foot in');
+  const floors = seg.floors, reached = floors.filter((f) => count(w, p, `floor:${f.tileset}`) > 0).length;
+  const lines: WikiLine[] = [{ text: seg.blurb }];
+  const el = landElementLine(theme);
+  if (el) lines.push({ text: `${el}.`, to: `elements:${(LAND_ELEMENTS[theme] ?? [])[0]}` });
+  if (MATERIALS[theme]) lines.push({ text: `Parts and materials from here are ${MATERIALS[theme].name}.`, to: `gear:material:${theme}` });
+  if (THEMES[theme]?.twistLine) lines.push({ text: THEMES[theme].twistLine! });
+  floors.forEach((f, i) => {
+    if (count(w, p, `floor:${f.tileset}`) <= 0) { lines.push({ text: `Floor ${i + 1}: not reached yet.` }); return; }
+    const res = FLOOR_RESOURCE[f.tileset], boss = f.boss && ENEMIES[f.boss];
+    const find = res ? `  Found here: ${count(w, p, `mat:${res}`) > 0 ? RESOURCES[res].name : '? ? ?'}.` : '';
+    const who = boss ? `  ${boss.ruler ? 'Its ruler' : 'Its guardian'}: ${count(w, p, `met:${f.boss}`) > 0 ? boss.name : '? ? ?'}.` : '';
+    lines.push({ text: `Floor ${i + 1}: ${f.title}.${find}${who}` });
+  });
+  const folk = [...(THEMES[theme]?.enemyPool ?? []), THEMES[theme]?.swarmer].filter((t): t is string => !!t && !!ENEMIES[t]);
+  if (folk.length) lines.push({ text: `Who wanders it: ${folk.map((t) => (count(w, p, `met:${t}`) > 0 ? ENEMIES[t].name : '? ? ?')).join(', ')}.` });
+  return { key, name: seg.name, known: true, color: col, sub: `${reached} of ${floors.length} floors reached`, lines, stage: reached, stages: floors.length, next: reached < floors.length ? 'Each floor you reach is added here.' : undefined };
+}
+
+function placeEntry(w: World, p: Player, kind: AreaKind): WikiEntry {
+  const d = PLACE_WORDS[kind], key = `places:${kind}`, found = count(w, p, `place:${kind}`), done = count(w, p, `cleared:${kind}`);
+  const stages = kind === 'hideout' ? 1 : 2; // (nothing to clear in the hidden market: it tells all at once)
+  if (found <= 0) return unknown(key, 'A kind of place you have not walked into', stages);
+  const stage = Math.min(stages, 1 + (done > 0 ? 1 : 0));
+  const lines: WikiLine[] = [{ text: d.what }];
+  if (stage >= stages) lines.push({ text: d.gives });
+  if (kind === 'trial') {
+    // its four puzzles, each told once one of its kind has been solved
+    const solved = Object.entries(PUZZLE_WORDS).filter(([k]) => count(w, p, `puzzle:${k}`) > 0);
+    for (const [, words] of solved) lines.push({ text: `A puzzle you have solved. ${words}.` });
+    const left = Object.keys(PUZZLE_WORDS).length - solved.length;
+    if (left) lines.push({ text: `${left} kind${left > 1 ? 's' : ''} of puzzle you have not solved yet.` });
+  }
+  const lands = SEGMENTS.map((s) => s.theme).filter((t) => count(w, p, `at:${kind}:${t}`) > 0 && LAND_AREAS[t]?.[kind]);
+  if (lands.length) lines.push({ text: `What the lands call it: ${lands.map((t) => `${LAND_AREAS[t][kind].name} (${landName(t)})`).join(', ')}.`, to: `lands:${lands[0]}` });
+  const sub = found >= 999 ? 'known in full' : `${found} found${stages > 1 ? `  ·  ${done} cleared` : ''}`;
+  return { key, name: d.name, known: true, color: d.color, sub, lines, stage, stages, next: stage < stages ? 'Clear one: what it gives.' : undefined };
+}
+
+const KIND_WORDS: Record<string, string> = { plant: 'A plant', ore: 'An ore', part: 'Taken from a creature', fruit: 'A fruit', food: 'Cooked food', qifruit: 'A qi fruit', blood: 'Monster blood' };
+function materialEntry(w: World, p: Player, id: string): WikiEntry {
+  const def = RESOURCES[id], key = `materials:${id}`, landKnown = count(w, p, `land:${def.land}`) > 0;
+  if (count(w, p, `mat:${id}`) <= 0) return unknown(key, landKnown && segmentOf(def.land) ? `Somewhere in ${landName(def.land)}` : 'Not found yet');
+  const lines: WikiLine[] = [], words = materialWords(id), into = goesInto(id);
+  lines.push(segmentOf(def.land) ? { text: `Found: ${def.from}.`, to: `lands:${def.land}` } : { text: `From: ${def.from}.` });
+  if (words) lines.push({ text: `As a material it is ${words}: feed it to a furnace and the next pull leans to ${MATERIALS[def.land].name} parts, or forge a part from three of them at the blacksmith.`, to: `gear:material:${def.land}` });
+  if (USES[id]) lines.push({ text: `Eaten or drunk: ${useText(id)}.` });
+  if (into) lines.push({ text: `At the workbench it makes ${into}.` });
+  return { key, name: def.name, known: true, color: def.color, icon: `res_${id}`, sub: KIND_WORDS[def.kind] ?? 'A thing', lines, stage: 1, stages: 1 };
+}
+
+const PASSIVE_WORDS: Record<string, string> = {
+  base: 'Always on: it raises the base line of your strain while you hold the weapon.',
+  spike: 'It costs nothing until it triggers; each time it does, a spike of strain.',
+  toggle: 'It can be switched on and off on the pause screen. Off, it does nothing and costs no strain.',
+};
+function gearEntries(w: World, p: Player): WikiEntry[] {
+  const out: WikiEntry[] = [];
+  for (const b of Object.values(WEAPON_BASES)) {
+    const key = `gear:weapon:${b.id}`;
+    if (count(w, p, `weapon:${b.id}`) <= 0) { out.push(unknown(key, 'A kind of weapon you have not carried')); continue; }
+    const lines: WikiLine[] = [{ text: b.blurb }];
+    lines.push({ text: `Before its parts and your level: ${b.damage} damage a hit${b.pellets > 1 ? `, ${b.pellets} at once` : ''}, ${b.fireRate} attack${b.fireRate === 1 ? '' : 's'} a second.` });
+    if (SKILLS[b.id]) lines.push({ text: `Its own skill is ${SKILLS[b.id].name}: yours with any ${b.name} once your proficiency with the kind is ${MASTERY.skillAt}.`, to: `skills:skill:${b.id}` });
+    lines.push({ text: 'Every weapon is three parts. Each part has a tier and a material of its own, and may carry passives and an ability.' });
+    out.push({ key, name: b.name, known: true, color: 0xffffff, sub: `A kind of weapon  ·  ${b.melee ? 'melee' : 'ranged'}`, lines, stage: 1, stages: 1 });
+  }
+  for (const m of [...Object.keys(MATERIALS), 'plain']) {
+    const key = `gear:material:${m}`;
+    if (count(w, p, `material:${m}`) <= 0) { out.push(unknown(key, 'What a part can be made of')); continue; }
+    if (m === 'plain') { out.push({ key, name: 'Plain parts', known: true, color: 0xb8b8c8, sub: 'What a part is made of', lines: [{ text: 'A part of no land\'s material. It has no word in a part\'s name and carries no element.' }, { text: 'The overworld\'s shop and furnace deal in plain parts.' }], stage: 1, stages: 1 }); continue; }
+    const els = LAND_ELEMENTS[m] ?? [];
+    const lines: WikiLine[] = [{ text: `What parts found or forged in ${landName(m)} are made of.`, to: `lands:${m}` }];
+    if (els.length) lines.push({ text: `It carries ${els.map((el) => ELEMENTS[el].name).join(' and ')}: a weapon's part of it adds that to every hit${els.length > 1 ? ', about half of each' : ''}.`, to: `elements:${els[0]}` });
+    lines.push({ text: 'Two elements on one weapon wash each other out when one overcomes the other: the bigger keeps the difference.' });
+    lines.push({ text: 'Worn, it makes hits of the element it overcomes hurt less, and hits of the element that overcomes it hurt as much more.' });
+    out.push({ key, name: `${MATERIALS[m].name} parts`, known: true, color: THEMES[m]?.color ?? 0xffffff, sub: 'What a part is made of', lines, stage: 1, stages: 1 });
+  }
+  for (const t of Object.values(TRAITS)) {
+    const key = `gear:trait:${t.id}`;
+    if (count(w, p, `trait:${t.id}`) <= 0) { out.push(unknown(key, 'A passive you have not carried')); continue; }
+    const gold = t.per ? t.per[4] ?? t.at : t.at, kind = PASSIVES[t.id]?.kind;
+    const lines: WikiLine[] = [{ text: `On a Gold part: ${t.say(gold, t.only === 'melee')}.` }];
+    if (kind && PASSIVE_WORDS[kind]) lines.push({ text: PASSIVE_WORDS[kind] });
+    lines.push({ text: `A passive sits on a part and is never of a higher tier than its part${t.only ? `. Only on ${t.only} weapons` : ''}${t.min ? `. Found from ${RARITIES[t.min].name} parts up` : ''}.` });
+    out.push({ key, name: t.name, known: true, color: t.color, sub: 'A passive on a part', lines, stage: 1, stages: 1 });
+  }
+  return out;
+}
+
+function skillEntries(w: World, p: Player): WikiEntry[] {
+  const out: WikiEntry[] = [];
+  for (const [id, s] of Object.entries(SKILLS)) {
+    const key = `skills:skill:${id}`, row = SKILL_TABLE[`skill:${id}`], base = WEAPON_BASES[id];
+    if (count(w, p, `skill:${id}`) <= 0) { out.push(unknown(key, 'A weapon skill you have not had')); continue; }
+    const lines: WikiLine[] = [{ text: `${s.desc[0].toUpperCase()}${s.desc.slice(1)}.` }];
+    if (row) lines.push({ text: `One use costs ${row.strain} strain and it rests ${row.rest} seconds. Practice shortens the rest to nothing.` });
+    if (base) lines.push({ text: `The ${base.name}'s own skill: yours at proficiency ${MASTERY.skillAt} with the kind. A part of any weapon can carry it as an ability, to use before that.`, to: `gear:weapon:${id}` });
+    lines.push({ text: 'Have it twice (your own and on a part, or on two parts) and it has a second charge.' });
+    out.push({ key, name: s.name, known: true, color: 0xffd23e, sub: 'A weapon skill', lines, stage: 1, stages: 1 });
+  }
+  for (const a of Object.values(ARTS)) {
+    const key = `skills:art:${a.id}`;
+    if (count(w, p, `art:${a.id}`) <= 0) { out.push(unknown(key, `An art of ${a.slot === 'robe' ? 'a robe' : 'boots'} you have not worn`)); continue; }
+    const lines: WikiLine[] = [{ text: `${a.desc[0].toUpperCase()}${a.desc.slice(1)}.` }];
+    if (a.cooldown) lines.push({ text: `It rests ${a.cooldown} seconds between uses.` });
+    if (a.element) lines.push({ text: `Its element is ${ELEMENTS[a.element].name}: a part whose material clashes with that cannot hold it.`, to: `elements:${a.element}` });
+    out.push({ key, name: a.name, known: true, color: a.color, sub: a.slot === 'robe' ? 'An art of a robe: used with its key' : 'An art of boots: a passive', lines, stage: 1, stages: 1 });
+  }
+  return out;
+}
+
+function elementEntry(w: World, p: Player, el: Element): WikiEntry {
+  const d = ELEMENTS[el], key = `elements:${el}`;
+  if (count(w, p, `element:${el}`) <= 0) return unknown(key, 'One of the five elements');
+  const over = ELEMENTS[d.beats], under = ELEMENTS[beatenBy(el)];
+  const lands = Object.keys(LAND_ELEMENTS).filter((l) => LAND_ELEMENTS[l].includes(el) && segmentOf(l));
+  const lines: WikiLine[] = [
+    { text: `${d.name} ${d.how} ${over.name}: it gets past the resistance of ${over.name} things more easily.`, to: `elements:${d.beats}` },
+    { text: `${under.name} ${under.how} it: ${d.name} things are weak to ${under.name}.`, to: `elements:${under.id}` },
+    { text: `What gets past an enemy's resistance is added to the hit, and ${EFFECTS[d.effect].about}.` },
+    { text: `Worn, ${d.name} makes ${over.name} hits hurt less and ${under.name} hits hurt as much more.` },
+  ];
+  if (lands.length) lines.push({ text: `Lands made of it: ${lands.map((l) => (count(w, p, `land:${l}`) > 0 ? landName(l) : '? ? ?')).join(', ')}.`, to: count(w, p, `land:${lands[0]}`) > 0 ? `lands:${lands[0]}` : undefined });
+  return { key, name: d.name, known: true, color: d.color, sub: `Overcomes ${over.name}  ·  overcome by ${under.name}`, lines, stage: 1, stages: 1 };
+}
+
+/** Every page of a section, in a fixed order, the unknown ones too (as "? ? ?"). */
+export function wikiEntries(w: World, p: Player, section: WikiSection): WikiEntry[] {
+  const all = pagesOf(w, p, section);
+  // NEW: found, or filled in further, since it was last read (what was read is kept with what is known, as 'seen:<page>')
+  if (!everything(w)) { const lore = loreOf(w, p); for (const e of all) e.fresh = e.known && (lore[`seen:${e.key}`] ?? 0) < e.stage + 1; }
+  return all;
+}
+/** A page was opened: it is no longer new (until it fills in further). */
+export function wikiRead(w: World, p: Player, key: string): void {
+  const section = sectionOf(key);
+  if (!section || w.test || everything(w)) return;
+  const e = pagesOf(w, p, section).find((x) => x.key === key);
+  if (e?.known) loreOf(w, p)[`seen:${key}`] = e.stage + 1;
+}
+/** How many pages are new, in the whole wiki. */
+export const wikiFresh = (w: World, p: Player): number => WIKI_SECTIONS.reduce((n, s) => n + wikiCount(w, p, s.id).fresh, 0);
+
+function pagesOf(w: World, p: Player, section: WikiSection): WikiEntry[] {
+  switch (section) {
+    case 'enemies': {
+      // land by land in the order of the table, a land's wanderers before its guardians
+      const rank = (t: string) => (ENEMIES[t].ruler ? 2 : ENEMIES[t].boss ? 1 : 0);
+      const lands = [...Object.keys(THEMES), null] as (string | null)[];
+      const ids = Object.keys(ENEMIES);
+      return lands.flatMap((l) => ids.filter((t) => enemyLand(t) === l).sort((a, b) => rank(a) - rank(b))).map((t) => enemyEntry(w, p, t));
+    }
+    case 'lands': return SEGMENTS.map((s) => landEntry(w, p, s.theme));
+    case 'places': return (Object.keys(PLACE_WORDS) as AreaKind[]).map((k) => placeEntry(w, p, k));
+    case 'materials': return Object.keys(RESOURCES).map((id) => materialEntry(w, p, id));
+    case 'gear': return gearEntries(w, p);
+    case 'skills': return skillEntries(w, p);
+    case 'elements': return ELEMENT_IDS.map((el) => elementEntry(w, p, el));
+  }
+}
+/** How much of a section is known. */
+export function wikiCount(w: World, p: Player, section: WikiSection): { known: number; of: number; fresh: number } {
+  const all = wikiEntries(w, p, section);
+  return { known: all.filter((e) => e.known).length, of: all.length, fresh: all.filter((e) => e.fresh).length };
+}
+/** The section a page belongs to. */
+export const sectionOf = (key: string): WikiSection | null => WIKI_SECTIONS.find((s) => key.startsWith(s.id + ':'))?.id ?? null;
+
+/** What a save may hold of the wiki: plain counts under short keys. */
+export function cleanLore(raw: unknown): Lore[] {
+  const out: Lore[] = [];
+  if (!Array.isArray(raw)) return out;
+  raw.slice(0, 8).forEach((one, i) => {
+    const lore: Lore = {};
+    if (one && typeof one === 'object') {
+      for (const [k, v] of Object.entries(one as Record<string, unknown>).slice(0, WIKI.maxKeys)) {
+        if (/^[a-z]+(:[\w-]{1,30}){1,3}$/i.test(k) && typeof v === 'number' && Number.isFinite(v) && v > 0) lore[k] = Math.min(1e6, Math.floor(v));
+      }
+    }
+    out[i] = lore;
+  });
+  return out;
+}

@@ -6,7 +6,7 @@ import { DIFFICULTIES, SPARES } from '../../data/balance';
 import { realmName } from '../../sim/core';
 import { gearName, wornStats } from '../../sim/gear';
 import { dropHand, dropSpare, handToSpare, spareToHand, sparesFull, type Hand } from '../../sim/sim';
-import { materialWords, packList, setBelt, setCheat, turnDial } from '../../sim/sim';
+import { materialWords, packList, setBelt, setCheat, turnDial, wikiFresh } from '../../sim/sim';
 import { BELT, USES, useText } from '../../data/recipes';
 import { FORMS, bloodCount } from '../../data/blood';
 import { drunk, drunk2, formNow, formOf } from '../../sim/sim';
@@ -28,9 +28,10 @@ import { skillsOf } from '../../sim/abilities';
 import { practiceAlong, practiceLevel, practised, restOf } from '../../sim/practice';
 import { strainCost, tolerance } from '../../sim/strain';
 import { SCENARIOS } from '../../data/testroom';
+import { drawWiki } from './wikiMenu';
 
 // what this menu remembers (the tab itself is kept by the scene, because the C key changes it too)
-export const PAUSE_TABS = ['gear', 'pack', 'spares', 'controls', 'skills'] as const;
+export const PAUSE_TABS = ['gear', 'pack', 'spares', 'controls', 'skills', 'wiki'] as const;
 const TABS = PAUSE_TABS;
 const controlsList: ListState = { scroll: 0 };
 const packRows: ListState = { scroll: 0 };
@@ -131,8 +132,9 @@ export function drawPause(m: MenuHost) {
   if (m.testList) { drawTestList(m); return; }
   u.text(640, 40, 'PAUSED', 44, '#ffd23e', 0.5, 0.5);
   u.text(640, 78, 'Esc, P or Tab to carry on', 14, '#c8b8e0', 0.5, 0.5);
-  const tab = u.tabs(752, 28, ['YOUR GEAR', 'YOUR PACK', `SPARES ${p.spares.length}/${SPARES.max}`, 'CONTROLS', 'SKILLS'], TABS.indexOf(m.pauseTab), 0x5af0ff, 100);
+  const tab = u.tabs(730, 28, ['YOUR GEAR', 'YOUR PACK', `SPARES ${p.spares.length}/${SPARES.max}`, 'CONTROLS', 'SKILLS', 'WIKI'], TABS.indexOf(m.pauseTab), 0x5af0ff, 85, 34, 13); // (six tabs beside the title: a little narrower and smaller than a row of tabs is elsewhere)
   if (tab >= 0) m.pauseTab = TABS[tab];
+  if (m.pauseTab !== 'wiki' && wikiFresh(w, p) > 0) u.rect(730 + 5 * 91 + 85 - 12, 33, 7, 7, 0xffd23e); // something in the wiki is new
   u.text(1252, 74, '[C] switches', 11, '#9a8ab0', 1, 0.5);
   if (m.pauseTab === 'controls') {
     const cx = 380;
@@ -146,6 +148,8 @@ export function drawPause(m: MenuHost) {
     u.wrapped(cx + 24, 458, 472, 'PARRY sends shots back much harder and stuns anyone who swings at you. Purple attacks cannot be parried: dash instead.', 12, '#ffd23e');
   } else if (m.pauseTab === 'skills') {
     drawSkills(m);
+  } else if (m.pauseTab === 'wiki') {
+    drawWiki(m);
   } else if (m.pauseTab === 'spares') {
     drawSpares(m);
   } else if (m.pauseTab === 'pack') {

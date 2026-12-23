@@ -28,8 +28,10 @@ import { dropPack } from './inventory';
 import { tileAtWorld, tileHeight } from './map';
 import { stepPlayer } from './player';
 import { restartTestRoom, stepTestRoom } from './testroom';
+import { stepWiki } from './wiki';
 import { T_BOSS, type Armor, type Gear, type InputCmd, type World } from './types';
 import { STEP, clearMoment, makeRecord } from './world';
+export { loreOf, sectionOf, wikiCount, wikiEntries, wikiFresh, wikiRead, type Lore, type WikiEntry, type WikiLine } from './wiki';
 
 // ---------------------------------------------------------------- step
 
@@ -60,6 +62,7 @@ export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): voi
   stepBeams(w, dt);
   stepPickups(w, dt);
   stepProps(w, dt);
+  stepWiki(w, dt);
   if (w.deathT > 0) {
     w.deathT -= dt;
     if (w.deathT <= 0) { if (w.test) restartTestRoom(w); else resolveDeath(w); }

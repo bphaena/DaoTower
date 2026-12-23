@@ -638,13 +638,39 @@ After the fifth ruler, the portal asks whether to ascend. Ascending writes the l
 - **Return** to the world you left. Everything is as it was. From its tower gate you may climb any land again, or press F to come back up.
 - **Be born into a new world:** the same five lands in a new order, at a difficulty you pick. You start as a level 1 mortal with a Grey dart, as you did the first time, but with your true form's boon. You may also bring an **echo** of one thing on the altar: the same item, two rarity tiers weaker (a weapon made of parts: each part two tiers weaker, never below Grey, and the weapon's rarity is the average of those, as for any weapon). The old world, its house and its storage are let go.
 
+## The wiki
+
+Built 2026-12-23 on the alpha (owner, archive N84: "It fills out as you find things, go places, and fight enemies. It will have all data on things like enemies after you kill enough of them (like weaknesses and abilities)"; N105: what it knows is kept across lives). Every number is a first guess (`WIKI` in `src/data/wiki.ts`).
+
+- **Where.** The sixth tab of the pause screen, WIKI. Seven sections on the left with how much of each is known ("ENEMIES 6/53"), the pages of the section in the middle, the open page on the right. A page not found yet is "? ? ?".
+- **What lists a page, and what fills it in:**
+
+| Section | Listed when | Fills in |
+|---|---|---|
+| Enemies (53) | a player hits one | with kills of its kind: 1 kill tells how it fights (and its hint, for a guardian), 5 its health, speed, gems and cultivation at level 1, 15 what it is made of, what it is weak to and what it resists. A guardian or a ruler: 1, 1 and 2 kills |
+| Lands (5) | you arrive on any floor of it | each floor you reach adds a line: its name, what is found there (named once it has been in your pack) and who guards it (named once you have hit them) |
+| Places (9) | you walk into one (a war camp, a sealed shrine, an ambush, a ruined hall, a champion's ring, a locked vault, the hidden market, a puzzle room, rich ground), or break a puzzle room's seal | clearing one of the kind tells what it gives; the page also says what each land you found it in calls it, and tells each of the four puzzles once one of its kind is solved. The hidden market tells all at once |
+| Materials (22) | it has been in your pack | at once: where it is found, what material it is, what eating it does, what the workbench makes of it |
+| Gear (33) | you carry a weapon of that kind (in a hand or as a spare), a part of that material (weapon, robe or boots), or that passive | at once |
+| Skills (17) | a weapon you carry holds the ability, or the kind's own skill is yours; or you wear the art | at once: its strain, its rest, how to have it |
+| Elements (5) | you arrive in a land made of it, or carry a weapon that has it | at once: what it overcomes, what overcomes it, its effect, what wearing it does |
+
+- **The pages are written from the game's own tables** every time they are shown (`wikiEntries` in `src/sim/wiki.ts`), so a page cannot disagree with the game. An enemy's weaknesses are worked out by the same sum the fight uses (`resistFactor`); for an enemy of two elements, which leans to one of them by its own dice, the numbers say "about" and are the middle.
+- **Links.** A line in blue with an arrow leads to another page (an enemy to its land, a land to its element and its material, a skill to its weapon).
+- **Being told.** When something is learned, a blue line rises over the players ("WIKI: Imp", "WIKI: Imp, its weaknesses", "WIKI: Hidden market", "WIKI: Iron Sword and 3 more"). The page is marked NEW in its list until it is opened, its section has a yellow square, and so has the WIKI tab while another tab is up. A page is new again each time it fills in further.
+- **What you carry is looked over once a second** (`stepWiki`), not at the moment of picking up.
+- **The party learns together:** a kill, a floor or a find is written into every player's wiki.
+- **Kept.** What a player knows is a list of counts in `World.kept.wiki`, beside the Blacksmithing level: kept through a death (Hardcore too), a new game and a new life. Save version 12; a save from before knows nothing yet.
+- **Nothing is learned in the test room.**
+- **KNOW ALL** (a test switch on the WIKI tab, `cheats.lore`): every page reads as filled in. Nothing is written into what you know, and it is off again when the game is loaded.
+
 ## Saving
 
 - Saved in this browser, automatically: on arriving at any floor, after coming back from a death, and after anything done in the overworld.
 - Continue puts you where you were: the overworld, the Heavenly Realm, or the start of the tower floor you were on.
 - Each copy of the game (beta, main, each old version) has its own save.
 - The save has a version number so updates can upgrade old saves, one step per version: V1 saves gain the three new lands, V2 saves gain the count of areas cleared, V3 stage 1 saves gain an empty pack. Nothing is lost. A weapon in a save that carries a trait this version of the game does not know (renamed or removed by an update) is kept, with that one slot empty (2026-12-21). A weapon saved before traits had tiers keeps its traits: they move onto its parts in order, each at its part's tier, and one that finds no free slot is lost.
-- Your true form (the record of lives, and the altar) is kept apart from the journey, so a Hardcore death or a new game does not erase it.
+- Your true form (the record of lives, and the altar) is kept apart from the journey, so a Hardcore death or a new game does not erase it. So are your Blacksmithing level and what your wiki knows.
 - Clearing the browser's site data deletes the save.
 
 ## How the code is organized

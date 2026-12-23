@@ -26,6 +26,7 @@ import { practised } from './practice';
 import { cleanBinds } from './binds';
 import { blankWorld, cleanLook, landOrder, loadFloor, makePlayer, type FloorDrop } from './world';
 import { lifeValue } from './trueform';
+import { cleanLore } from './wiki';
 import { RESOURCES } from '../data/resources';
 import type { Armor, Gear, Item, Kept, Location, LoosePart, Part, PlayerLook, Run, RunRecord, Trait, World } from './types';
 
@@ -173,6 +174,8 @@ export function migrate(raw: unknown): SaveData | null {
   let run: SavedRun | null = d.run ?? null;
   if (run && !validRun(run)) run = null;
   oldSkills = false; oldPieces = false; oldArmor = false;
+  // version 12 (the in-game wiki): what each player knows, kept across lives beside the Blacksmithing level
+  // (cleanKept, below). A save from before knows nothing yet: nothing to change.
   // version 10 (the forge): the Blacksmithing level, kept across lives; loose parts, the purity of materials and the
   // lessons a smith owes, with each player (below). A save from before has none of them.
   return { version: SAVE.version, records, vault, kept: cleanKept(d.kept), run };
@@ -287,7 +290,7 @@ function validRun(s: SavedRun): boolean {
 export function cleanKept(raw: unknown): Kept {
   const smith: number[] = [], top = smithXpFor(SMITHING.top), list = (raw as Kept | undefined)?.smith;
   if (Array.isArray(list)) list.slice(0, 8).forEach((x, i) => { smith[i] = typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.min(top, Math.floor(x)) : -1; });
-  return { smith };
+  return { smith, wiki: cleanLore((raw as Kept | undefined)?.wiki) };
 }
 
 export function fromSave(data: SaveData, fightSeed: number): World | null {

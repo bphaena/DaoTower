@@ -90,7 +90,7 @@ describe('Blacksmithing: "a skill called blacksmithing that you get the first ti
     expect(smithLevel(next, next.players[0])).toBe(17);
     // a save from before the forge: nobody has been taught; nonsense is not a level
     const old = JSON.parse(JSON.stringify(toSave(createWorld(3, 'normal')))); delete old.kept; old.version = 9;
-    expect(migrate(old)!.kept).toEqual({ smith: [] });
+    expect(migrate(old)!.kept).toEqual({ smith: [], wiki: [] });
     const bad = JSON.parse(JSON.stringify(toSave(createWorld(3, 'normal')))); bad.kept = { smith: ['x', -5, 1e99] };
     expect(migrate(bad)!.kept!.smith).toEqual([-1, -1, smithXpFor(SMITHING.top)]);
   });

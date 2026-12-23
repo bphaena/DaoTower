@@ -16,6 +16,7 @@ import { dist, newId } from './core';
 import { inArea } from './layout';
 import { center, tileAt, tileHeight } from './map';
 import { Rng } from './rng';
+import { wikiPlace, wikiPuzzle } from './wiki';
 import { T_FLOOR, T_PATH, T_SOLID, type AreaState, type Floor, type Location, type Player, type Prop, type PropKind, type TrialState, type World } from './types';
 
 /** Does this floor of this world hide a puzzle room? 0 = no. Otherwise a number that decides where it is and which puzzle. */
@@ -126,7 +127,8 @@ function solve(w: World, a: AreaState): void {
   const t = a.trial!;
   if (t.solved) return;
   t.solved = true; t.showI = -1;
-  if (a.state === 'untouched') a.state = 'entered'; // it goes on the map, wherever you were when the seal broke
+  if (a.state === 'untouched') { a.state = 'entered'; wikiPlace(w, a); } // it goes on the map, wherever you were when the seal broke
+  wikiPuzzle(w, t.kind);
   w.events.push({ type: 'puzzle', what: 'solved', x: a.x, y: a.y, n: a.id });
 }
 

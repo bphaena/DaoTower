@@ -22,6 +22,7 @@ import { Rng } from './rng';
 import { lifeValue, trueForm } from './trueform';
 import { lessonEarned } from './smithing';
 import { T_FLOOR, type Item, type Kept, type Location, type Player, type PlayerLook, type Run, type RunRecord, type World } from './types';
+import { wikiFloor } from './wiki';
 
 export const STEP = 1 / 60;
 
@@ -181,6 +182,7 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): voi
     const pk = dropItem(w, d.x, d.y, d.item, 0);
     pk.vx = 0; pk.vy = 0; pk.keep = true;
   }
+  wikiFloor(w); // the wiki: this land and this floor are known from now on
   w.events.push({ type: 'floor' });
   w.events.push({ type: 'save' });
 }

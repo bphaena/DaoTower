@@ -34,6 +34,7 @@ import { resetSmith, smithEvent, smithKey, smithState } from './menus/smithMenu'
 import { testListScroll } from './menus/pauseMenu';
 import { H, rarCol, S, W, type Img } from './menus/host';
 import { PAUSE_TABS } from './menus/pauseMenu';
+import { resetWiki, wikiState } from './menus/wikiMenu';
 import { BINDS, PRACTICE, SKILL_TABLE } from '../data/skilltable';
 import { restOf } from '../sim/practice';
 import { LAND_FRUIT } from '../data/resources';
@@ -67,7 +68,7 @@ export class GameScene extends Phaser.Scene {
   private pickV = new Map<number, View>();
   private propV = new Map<number, View>();
   private allyV = new Map<number, View>();
-  pauseTab: 'gear' | 'pack' | 'spares' | 'controls' | 'skills' = 'gear';
+  pauseTab: 'gear' | 'pack' | 'spares' | 'controls' | 'skills' | 'wiki' = 'gear';
   testList = false;
   spots: { x: number; y: number; what: string }[] = [];
   echoPick = -1; // which of the true form's things to bring into a new life
@@ -103,7 +104,7 @@ export class GameScene extends Phaser.Scene {
   create() {
     createAssets(this);
     this.enemyV = new Map(); this.playerV = new Map(); this.projV = new Map(); this.pickV = new Map(); this.propV = new Map(); this.allyV = new Map();
-    this.pauseTab = 'gear'; this.testList = false; this.echoPick = -1; resetMachine(); resetSmith();
+    this.pauseTab = 'gear'; this.testList = false; this.echoPick = -1; resetMachine(); resetSmith(); resetWiki();
     this.floorImg = undefined; this.acc = 0; this.ended = false; this.actions = []; this.snapCamera = true; this.paused = false; this.hitstop = 0;
     this.edges = noEdges(); this.savedT = 0; this.saveFailed = false; this.banner.t = 0;
     this.floorG = this.add.graphics().setDepth(0.8);
@@ -185,6 +186,7 @@ export class GameScene extends Phaser.Scene {
     hook.pauseTab = () => this.pauseTab; // which tab of the pause screen is up
     hook.testScroll = () => testListScroll(); // how far the test room's list is scrolled
     hook.buttonFaults = () => (this.scene.isActive() ? this.hud.buttonFaults() : []); // words lying on a button that is not theirs
+    hook.wiki = () => wikiState(); // the wiki tab: which section is up and which page is open
     hook.spots = () => this.spots; // where the pause screen drew each passive that a click switches
     hook.aware = () => this.aware; // how far awareness has pulled the view out (1 = not at all)
     hook.mapShown = () => !!this.miniImg?.visible || this.miniG.commandBuffer.length > 0; // is the map on the screen: its picture, or any of the marks drawn over it

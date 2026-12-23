@@ -98,6 +98,7 @@ try {
   // Grave Wilds never counts as cleared. That failed the check once, 2026-12-20, on a world that began there)
   const emptyArea = (act) => page.evaluate(`(() => { const w = window.__dst.world(), a = ${areaOf(act)}; for (const e of w.enemies) if (e.area === a.id) e.dead = true; w.floor.risers = w.floor.risers.filter((r) => r.area !== a.id); })()`);
   const areaIs = (act, state) => page.evaluate(`(() => { const w = window.__dst.world(); return ${areaOf(act)}.state === '${state}'; })()`);
+  const TAB_X = 772, TAB_STEP = 91; // the middle of the pause screen's first tab, and from one tab to the next (pauseMenu.ts)
   const click = async (x, y) => { await page.mouse.move(x, y); await sleep(80); await page.mouse.down(); await sleep(120); await page.mouse.up(); await sleep(200); };
   // the first time you walk up to a blacksmith he teaches you Blacksmithing, and his talk stands on the screen until it is answered
   const pastTalk = async () => { await sleep(150); if (await page.evaluate('window.__dst.smith().teaching')) { await click(640, 533); return true; } return false; };
@@ -444,8 +445,8 @@ try {
   check(await world((w) => { const p = w.players[0]; return p.weapon.rarity === 3 && p.spares.length === 1 && p.spares[0].rarity !== 3; }), 'TO HANDS on the pause screen should swap the spare with the weapon in your hands');
   await shot('pause-spares-swapped');
   // the weapons you hold, on YOUR GEAR (owner, 2026-12-21: "No way to drop weapons, or move them to or from inventory"): TO PACK and DROP stand over each card
-  await key('c'); await key('c'); await key('c'); await sleep(150); await shot('pause-gear-buttons');
-  check(await page.evaluate("window.__dst.pauseTab() === 'gear'"), 'C on the pause screen should go round its five tabs and come back to YOUR GEAR');
+  await key('c'); await key('c'); await key('c'); await key('c'); await sleep(150); await shot('pause-gear-buttons');
+  check(await page.evaluate("window.__dst.pauseTab() === 'gear'"), 'C on the pause screen should go round its six tabs and come back to YOUR GEAR');
   const hb = await world((w) => { const p = w.players[0]; return { weapon: p.weapon.id, offhand: p.offhand.id, spares: p.spares.length }; });
   await click(475, 117); // TO PACK, over the second slot
   check(await world(`(w) => { const p = w.players[0], b = ${JSON.stringify(hb)}; return !p.offhand && p.weapon.id === b.weapon && p.spares.length === b.spares + 1 && p.spares[p.spares.length - 1].id === b.offhand; }`), 'TO PACK over the second slot should move that weapon into the pack');
@@ -633,6 +634,57 @@ try {
   await world((w) => { const p = w.players[0]; window.__profBefore = { ...p.prof }; Object.assign(p.prof, { saber: 1400, sword: 400, spear: 160, daggers: 85, dart: 40, bow: 12, intent: 3 }); });
   await key('Tab'); await shot('pause-gear'); await key('c'); await key('c'); await key('c'); await shot('pause-controls'); await key('Tab');
   await world((w) => { w.players[0].prof = window.__profBefore; })
+
+  // ---------------------------------------------------------------- the wiki (owner, archive N84, N105): the pause screen's sixth tab
+  {
+    const spot = async (what) => { const s = (await page.evaluate('window.__dst.spots()')).find((q) => q.what === what); check(s, `The wiki should draw "${what}"`); await click(s.x, s.y); await page.mouse.move(640, 700); await sleep(200); };
+    const wiki = () => page.evaluate('window.__dst.wiki()');
+    const land = await world((w) => w.floor.def.theme);
+    check(await world((w) => { const k = w.kept.wiki?.[0] ?? {}; return k['land:' + w.floor.def.theme] === 1 && k['floor:' + w.floor.def.tileset] === 1; }), 'Arriving on a floor should put its land and the floor in the wiki');
+    check(await world((w) => Object.keys(w.kept.wiki?.[0] ?? {}).some((k) => k.startsWith('weapon:'))), 'The weapon you carry should be in the wiki within a second or two');
+    // one kind of enemy killed often enough to know it in full, another only met (as a few floors of play would leave it)
+    await page.evaluate(`(() => { const w = window.__dst.world(), k = w.kept.wiki[0]; window.__wikiWas = JSON.stringify(k);
+      k['met:imp'] = 1; k['kill:imp'] = 15; k['met:hellhound'] = 1; k['kill:hellhound'] = 2; k['met:cultist'] = 1; })()`);
+    await key('Tab'); for (let i = 0; i < 5; i++) await key('c', 120);
+    check(await page.evaluate("window.__dst.pauseTab() === 'wiki'"), 'The pause screen should have a WIKI tab, the sixth');
+    await page.mouse.move(640, 700); await sleep(200); await shot('wiki-as-found');
+    check((await wiki()).section === 'enemies', 'The wiki should open on its first section');
+    await spot('wiki:row:enemies:imp'); await shot('wiki-enemy-known');
+    check((await wiki()).open === 'enemies:imp', 'A click on a row of the wiki should open that page');
+    check(await world((w) => w.kept.wiki[0]['seen:enemies:imp'] === 4 && !w.kept.wiki[0]['seen:enemies:hellhound']), 'A page of the wiki that has been opened should be marked as read, and one that has not should stay NEW');
+    await spot('wiki:row:enemies:hellhound'); await shot('wiki-enemy-part-known');
+    await spot('wiki:row:enemies:witch'); await shot('wiki-enemy-unknown');
+    await spot('wiki:row:enemies:imp'); await spot('wiki:link:lands:demons');
+    const led = await wiki();
+    check(led.section === 'lands' && led.open === 'lands:demons', 'A line of the wiki that names a land should lead to that land\'s page');
+    await shot('wiki-link-followed');
+    await spot('wiki:sec:lands'); await spot('wiki:row:lands:' + land); await shot('wiki-land-as-found');
+    await spot('wiki:sec:gear'); await shot('wiki-gear-as-found');
+    // KNOW ALL: every page as it reads when filled in, for the fullest pictures (nothing is written into what you know)
+    const before = await world((w) => JSON.stringify(w.kept.wiki[0]));
+    await spot('wiki:all');
+    check(await world((w) => w.cheats.lore === true), 'KNOW ALL should be a test switch');
+    for (const sec of ['enemies', 'lands', 'places', 'materials', 'gear', 'skills', 'elements']) { await spot('wiki:sec:' + sec); await shot('wiki-all-' + sec); }
+    await spot('wiki:sec:lands'); await spot('wiki:row:lands:demons'); await shot('wiki-all-land-five-floors');
+    await spot('wiki:row:lands:undead'); await shot('wiki-all-land-two-elements');
+    await spot('wiki:sec:places'); await spot('wiki:row:places:trial'); await shot('wiki-all-place-puzzle-room'); // (the longest page of the places)
+    await spot('wiki:row:places:hideout'); await shot('wiki-all-place-hidden-market');
+    await spot('wiki:sec:enemies'); await page.mouse.move(400, 300); for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 200); await sleep(60); } await sleep(200);
+    const rows = (await page.evaluate('window.__dst.spots()')).filter((q) => q.what.startsWith('wiki:row:'));
+    check(rows.length > 5 && !rows.some((q) => q.what === 'wiki:row:enemies:imp'), 'The mouse wheel should scroll the wiki\'s list of pages');
+    const ruler = rows.find((q) => /king|archmage|warlord|queen|matriarch/i.test(q.what)) ?? rows[rows.length - 1];
+    await click(ruler.x, ruler.y); await page.mouse.move(640, 700); await sleep(200); await shot('wiki-all-enemy-scrolled');
+    await spot('wiki:sec:materials'); await page.mouse.move(400, 300); for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 200); await sleep(60); } await sleep(200);
+    const mats = (await page.evaluate('window.__dst.spots()')).filter((q) => q.what.startsWith('wiki:row:'));
+    await click(mats[mats.length - 1].x, mats[mats.length - 1].y); await page.mouse.move(640, 700); await sleep(200); await shot('wiki-all-material-last');
+    check(await world((w) => JSON.stringify(w.kept.wiki[0])) === before, 'KNOW ALL should write nothing into what you know');
+    await spot('wiki:all');
+    check(await world((w) => !w.cheats.lore), 'KNOW ALL should switch off again');
+    await page.evaluate(`(() => { const w = window.__dst.world(); w.kept.wiki[0] = JSON.parse(window.__wikiWas); })()`);
+    await key('c', 120); // (round to YOUR GEAR again)
+    check(await page.evaluate("window.__dst.pauseTab() === 'gear'"), 'C from the WIKI tab should come back to YOUR GEAR');
+    await key('Tab');
+  }
 
   // ---------------------------------------------------------------- chests and champions
   await page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0], f = w.floor; const c = f.props.find((x) => x.kind === 'chest' && x.area === undefined);
@@ -1071,9 +1123,9 @@ try {
       p.boots.parts.forEach((q, i) => { q.land = ['swamp', 'spiders', 'undead'][i]; q.els = [{ water: 0.71, wood: 0.4 }, { wood: 1.3 }, { earth: 0.3, metal: 0.72 }][i]; }); })()`);
     await key('Tab'); await page.mouse.move(640, 700); await sleep(200); await shot('pause-fullest-gear');
     await page.mouse.move(200, 500); await sleep(200); await shot('pause-fullest-gear-pointing'); // (pointing at a passive tells it in full where the blurb stands)
-    for (const [i, name] of [[1, 'pack'], [2, 'spares'], [3, 'controls'], [4, 'skills']]) { await click(802 + i * 106, 45); await page.mouse.move(640, 700); await sleep(200); await shot(`pause-fullest-${name}`); }
+    for (const [i, name] of [[1, 'pack'], [2, 'spares'], [3, 'controls'], [4, 'skills']]) { await click(TAB_X + i * TAB_STEP, 45); await page.mouse.move(640, 700); await sleep(200); await shot(`pause-fullest-${name}`); }
     await click(580, 124); await page.mouse.move(640, 700); await sleep(200); await shot('pause-fullest-skills-second');
-    await click(802, 45);
+    await click(TAB_X, 45);
     await page.evaluate(`(() => { const p = window.__dst.world().players[0], was = JSON.parse(window.__was); Object.assign(p, was); })()`);
     await sleep(150); await click(135, 646);
     check(await world((w) => w.cheats.calm === true), 'The NO STRAIN button should turn strain off');

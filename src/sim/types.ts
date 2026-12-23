@@ -36,7 +36,7 @@ export interface SpinOffer { gearId: number; parts: (Part | null)[]; rolls: Reco
 /** A part that is on no weapon, in your bag of parts (src/sim/smithing.ts): the part, the stat lines it carries, and the kind of weapon it was made for or taken from. */
 export interface LoosePart { part: Part; rolls: Record<string, number>; baseId: string }
 /** What a cultivator keeps across lives besides the true form (owner, archive N96, "A"). smith: Blacksmithing experience for each player, by id (absent or below 0: never taught). */
-export interface Kept { smith: number[] }
+export interface Kept { smith: number[]; wiki?: Record<string, number>[] } // wiki: what each player knows, as counts (src/sim/wiki.ts)
 
 export interface PartSkill { id: string } // a whole ability (owner's brief, archive N92: no pieces of skills on weapons)
 
@@ -594,7 +594,7 @@ export interface World {
   enemies: Enemy[];
   allies: Ally[];
   /** Test switches (owner, 2026-12-18). Never saved: they are off again whenever the game is loaded. */
-  cheats: { god: boolean; kill: boolean; keep: boolean; calm: boolean; enemyHp: number; loot: number }; // test rules: never saved (src/sim/testrules.ts)
+  cheats: { god: boolean; kill: boolean; keep: boolean; calm: boolean; lore?: boolean; enemyHp: number; loot: number }; // test rules: never saved (src/sim/testrules.ts)
   projectiles: Projectile[];
   pickups: Pickup[];
   shockwaves: Shockwave[];

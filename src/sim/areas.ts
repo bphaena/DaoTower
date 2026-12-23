@@ -24,6 +24,7 @@ import { inArea } from './layout';
 import { randomOpenSpot } from './map';
 import type { Rng } from './rng';
 import { T_FLOOR, type AreaState, type Enemy, type Floor, type World } from './types';
+import { wikiPlace, wikiPlaceDone } from './wiki';
 
 /** Place every enemy the floor starts with: the guardian's room, the key areas, and a few wanderers between them. */
 export function populateFloor(w: World, rng: Rng): void {
@@ -130,6 +131,7 @@ function clearArea(w: World, a: AreaState): void {
   const f = w.floor, level = f.def.level ?? 1;
   a.state = 'cleared';
   w.run.areas++;
+  wikiPlaceDone(w, a);
   for (const q of f.props) if (q.area === a.id && q.kind === 'chest') q.locked = false;
   const shrine = f.props.find((q) => q.id === a.shrine);
   if (shrine) {
@@ -174,6 +176,7 @@ export function stepAreas(w: World, dt: number): void {
     if (a.state === 'cleared') continue;
     if (a.state === 'untouched' && w.players.some((p) => !p.dead && inArea1(a, p.x, p.y))) {
       a.state = 'entered';
+      wikiPlace(w, a);
       w.events.push({ type: 'area', id: a.id, what: 'entered' });
     }
     switch (a.activity) {

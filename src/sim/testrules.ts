@@ -7,7 +7,7 @@ import { TEST_RULES } from '../data/balance';
 import { RARITY_MAX } from '../data/rarities';
 import type { World } from './types';
 
-export type Switch = 'god' | 'kill' | 'keep' | 'calm';
+export type Switch = 'god' | 'kill' | 'keep' | 'calm' | 'lore'; // lore: the wiki reads as known in full (src/sim/wiki.ts)
 export type Dial = 'enemyHp' | 'loot';
 
 /** The switches a new session starts with: everything off, everything as the game is meant to be. */
@@ -42,6 +42,7 @@ export function cheatsOn(w: World): string[] {
   if (c.kill) out.push('instakill');
   if (c.keep) out.push('nothing lost on death');
   if (c.calm) out.push('no strain');
+  if (c.lore) out.push('wiki known in full');
   if (c.enemyHp !== 1) out.push(`enemy health x${c.enemyHp}`);
   if (c.loot) out.push(`loot +${c.loot} tier${c.loot > 1 ? 's' : ''}`);
   return out;

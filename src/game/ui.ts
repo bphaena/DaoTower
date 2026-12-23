@@ -130,7 +130,7 @@ export class Ui {
   }
 
   /** A row of tabs, the active one lit. Returns the index of the tab clicked this frame, or -1. */
-  tabs(x: number, y: number, labels: string[], active: number, color = 0xffd23e, w = 170, h = 34): number {
+  tabs(x: number, y: number, labels: string[], active: number, color = 0xffd23e, w = 170, h = 34, size = 14): number {
     let hit = -1;
     labels.forEach((label, i) => {
       const tx = x + i * (w + 6), on = i === active;
@@ -138,7 +138,7 @@ export class Ui {
       this.rect(tx, y, w, h, on ? 0x4a2f66 : over ? 0x2b1d3a : 0x1c1420);
       this.frame(tx, y, w, h, on ? color : 0x4a4a5a, 2);
       if (on) this.rect(tx, y + h - 3, w, 3, color);
-      this.text(tx + w / 2, y + h / 2, label, 14, on ? '#ffffff' : '#9a8ab0', 0.5, 0.5);
+      this.text(tx + w / 2, y + h / 2, label, size, on ? '#ffffff' : '#9a8ab0', 0.5, 0.5);
       if (over && this.click && !on) hit = i;
     });
     return hit;
