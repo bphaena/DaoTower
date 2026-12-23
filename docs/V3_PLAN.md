@@ -1,5 +1,7 @@
 # V3 plan — The overworld and its people
 
+**2026-12-23: the owner handed over a plan for the overworld, made with the outside reviewer (`docs/IDEAS_ARCHIVE.md`, N101 to N103): a design of nineteen items and an engineering plan of twelve rules and six phases. It is written down whole in section 9 below, with what was checked against the code and the questions it raises. It is not yet approved piece by piece, the owner has not said that it replaces stages 3 to 7 below, and nothing of it is built. Step 3 of the push comes first, and the owner has changed it (N101): the in-game wiki is its first step, and the bloods stay as they are.**
+
 **2026-12-22, the owner's brief (`docs/IDEAS_ARCHIVE.md`, N67): the overworld (stages 3 to 5 and 7 here) starts when a last push on loot and crafting is playable** (skills and strain; materials, the blacksmith and elements; bloods and the checks: top of `docs/ROADMAP.md`). The brief also says where the overworld is heading: "Villages farm (all materials) -> cities craft -> kings fight", two kingdoms with border villages that can change hands, resource nodes, wild forests and mountains with caves, and two stories (your ascension, and the struggle of the two kingdoms). **This plan has not been rewritten for it.** Stage 3 below still describes one city with a castle (C8): ask the owner when the overworld starts.
 
 **Status (2026-12-21): stages 1 and 2 are built and on the beta, and the owner has played both.** Stage 1 (2026-12-18; the owner keeps both floor styles) and the hidden market the owner agreed to; stage 2 (2026-12-18 to 19: gathering, the pack, the belt, the workbench, the way back down, monster blood and the five forms, puzzle rooms, elder blood), played by the owner on 2026-12-19. Before stage 3 the owner asked for three pieces, in this order: proficiency, affinity and weapon skills (built), weapons made of parts with the first slot machine (built; its second version is next), then elements (not started). **Stages 3 to 7 are not started, and each still waits for its own go.** `docs/ROADMAP.md` has the order.
@@ -276,3 +278,459 @@ Where Claude differs from the review:
 - **A, faster floor building.** Not adopted as a goal. Only the cave and pool floors use the slow method, the repair step usually finishes in a few passes, and building floors is not what makes the tests slow.
 - **D, web-page menus.** Not used (the owner agreed, on the condition that it can be changed later; see stage 2). They would sit outside the game's picture (which scales as one piece), the browser check's screenshots, and any later controller or console version. The review's other option, extending the game's own toolkit, is the default.
 - **D, "hardcoded 1280 x 720".** Not a fault: the game is drawn in 1280 x 720 units on purpose and scaled to fit.
+
+---
+
+## 9. The overworld plan of 2026-12-22 (two briefs, handed over 2026-12-23)
+
+**Status: written down only. Nothing in this section is built, and nothing of it starts before step 3 is done and the owner says go.** The owner planned the overworld at length with the outside reviewer (AGY) and handed over two briefs on 2026-12-23: the design, R1 to R19, and the engineering rules E1 to E12 with a build plan of six phases. Their words are whole in `docs/IDEAS_ARCHIVE.md`, N102 and N103; the owner's own message with them is N101. The short entries are section 9 of `IDEAS_6.md`.
+
+**How to read it.**
+
+- Under each heading below is the brief's own text, **unchanged**, so that no detail is lost between the archive and the plan.
+- **`[AGY proposal — confirm before coding]`** marks a recommendation of the outside reviewer. It is **not** the owner's decision. Each is asked of the owner, one at a time, when its phase begins, before any of it is coded. All twelve are listed in 9.4.
+- Plain bullets are the owner's intent and examples, as the briefs give them. The brief says so itself: "Plain bullets reflect the owner's stated intent/examples".
+- After each item, **"Checked (Fable, 2026-12-23)"** says what was checked against the code on the alpha (`5c79b97`) and what the item sits against in what the owner said before. Nothing is resolved there: every clash is a question in 9.5.
+- This section **does not yet replace** stages 3 to 7 above. How the six phases sit on them is in 9.3, and the owner has not yet said that the old stages are gone.
+
+**What the briefs got wrong about the repo, or could not know.**
+
+- They are "synced to `alpha` @ `d2465fa`". The alpha is one commit on, at `5c79b97`: the way out of a land part way, a balance pass and a second charge (archive N100). Nothing in the briefs depends on it, except that the way out touches E1 (no time passes when you walk out).
+- They say "Step 3 (bloods + checks) finishes first". The owner on 2026-12-23 (N101): "Bloods can stay as is for now", and "The in game wiki is the first step of stage three plus writing down the plans". So step 3 is now the in-game wiki first; what else it holds is a question (9.5).
+- R2's "~25x larger than today's biggest tower floor" is about 15 times (see R2).
+- E2's `w.run.overworld`: a `Run` is one life, not one world (see E2).
+- Part 1 tells Claude to update `docs/CUT_IDEAS.md`, while its own R19 says to check with the owner before moving anything there. The file was made and left empty.
+- Everything else they claim about the code is true (see each item).
+
+### 9.1 The design: R1 to R19 (the brief's text, then the check)
+
+#### R1. Three-Era "Xianxia Creation Myth" Rollout & The Economy ↔ Social Bridge
+
+- **Three-Era staged rollout (owner's words & unlock triggers):**
+  1. **Era 1 — Pre-Ascension Standalone:** Make the single-player 0 → Ascension experience stand completely on its own first.
+  2. **Era 2 — Early Multiplayer + Heavenly Kings:** Add MP for players who have run **10+ worlds** and want to test their mettle against other players and the busted endgame NPC Heavenly Kings.
+  3. **Era 3 — Orgs & Outer Worlds:** Once players can actually take those Heavenly Kings down, add the org/sect system and Outer Worlds—mirroring how worlds in Xianxia novels take shape from nothing as a few powerful individuals push each other and shape the realm in their wake.
+- **The magic is at the intersection of a SIMPLE Economy and a SIMPLE Social Sim** (neither needs to be an over-engineered silo):
+  - *Canonical example:* Demon Iron supply drops 50% (bandit raid or player buyout) → a **dumb** local smith panics, hikes prices 2x, and complains in the tavern → a **smart** rival merchant prince notices the shortage, secretly pays bandits to keep the mine closed, and sells stockpiled iron to the Castle at 3x profit → the player investigates, exposes him to the King, blackmails him for a cut, or robs his warehouse.
+
+**Checked (Fable, 2026-12-23).** Nothing in the code to check. The eras cut across the brief's versions (V3 the overworld, V4 online, V5 stakes): how they line up is not said. **Against D47:** the brief opens multiplayer after ONE cleared world ("Before you can hop worlds you have to clear one ... Then you can enter multiplayer"); R1 says 10+ worlds. To ask. The kings as strong end-game NPCs are the owner's (N45); orgs and outer worlds are N22 and N11.
+
+#### R2. Continent Scale: 20–30 Connected Map Nodes (10x–100x Total Space at 60 FPS)
+
+- **Never** build one giant continuous `1,280 × 860` tilemap (browser memory/pathfinding/FPS choke + boring empty walking).
+- Instead, build **20–30 connected Map Nodes** per continent (`[AGY proposal — confirm before coding]`, easily expandable to 50–100+ later), where **only the node the player stands in renders at 60 FPS** (`~80×60` to `140×100` tiles each = ~250,000+ total playable tiles = ~25x larger than today's biggest tower floor with zero FPS loss).
+- **Two seamless travel scales:**
+  - **Local (On Foot):** Walk around cities, villages, mines, bandit camps, mountain sects, ruins, and walk out edge gates.
+  - **Continent (World Map Travel):** Open the World Map (or exit a border gate) to travel roads in accelerated world time, viewing kingdom borders, vassal links, caravans, and smoke over active raids.
+  - **Speed matters:** Travel time scales with player movement/flight speed (on foot at Level 1, crossing from the Eastern Mine to the Capital takes real world time and risks road ambushes/encounters; late-game on a **Flying Sword**, you streak across the continent in seconds).
+- **Template reuse:** Future themed floor overworlds and the Heavenly Realm reuse this exact overworld/node architecture.
+
+**Checked (Fable, 2026-12-23).** **Numbers checked:** today's biggest tower floor is 156 x 104 tiles = 16,224 (`src/data/floors.ts`), so about 250,000 tiles is some 15 times it, not 25; and a node of 80 x 60 to 140 x 100 is no bigger than today's floors, which already run well. "1,280 x 860" is a 128 x 86 floor ten times each way. Only one place is ever loaded today (`World.floor`), which fits "only the node the player stands in". With two players (never assume one) two nodes can be stood in at once: to settle in Phase 1. The flying sword is an idea (N30), not built. Reuse of the template by the lands' own overworlds and the Heavenly Realm is the owner's own wish (N57, N53, N37). **The node count is a proposal.**
+
+#### R3. Unified Dynamic Settlement System (Replaces Fixed Cities & Static Plots)
+
+Move away from fixed, hardcoded cities/villages to **one unified `Settlement` system** built on pre-seeded geographic Map Nodes (valleys, iron ridges, river crossings, forest clearings, mountain passes) (`[AGY proposal — confirm before coding]` so nothing overlaps or breaks roads):
+- **Founding via Town Hall:** Building a **Town Hall** claims a Tier-0 Wild/Resource Map Node and caps the number of buildings allowed until the Town Hall is upgraded.
+- **Full Tier Hierarchy (4 settled tiers, matching the owner's progression):**
+  - **Tier 0 (Wild / Resource Site):** Unclaimed wilderness or resource deposit.
+  - **Tier 1 (Settlement / Outpost):** Newly founded camp/outpost started by a Town, an organic resource boom, or the Player (e.g., ~2–3 building slots). Grows into a Village.
+  - **Tier 2 (Village):** Upgraded Settlement (e.g., ~5 building slots). When sponsored by a Town, serves as a **vassal village** paying taxes in exchange for protection + trade rights—unless loyalty drops and it decides to **revolt**!
+  - **Tier 3 (Town):** Upgraded Village (e.g., ~9 building slots). Can **start new Settlements** that grow into vassal Villages under it.
+  - **Tier 4 (City):** Upgraded Town (e.g., ~14+ slots + Castle/keep), allowing it to **take in / vassalize other Towns**.
+- **Organic Resource Villages:** Settlements/villages can pop up naturally around a resource node if it is valuable enough to warrant it.
+- **Destruction & Downgrades:** If a settlement, village, town, or city is attacked enough and its **main building (Town Hall)** is destroyed, it **drops by 1 tier**; excess buildings beyond the lower cap become **Ruins** (lootable or rebuildable), and vassal loyalty takes a hit (potentially sparking revolts).
+- **Player Founding:** The player can found their own settlement or village on an empty node either **under an existing faction as a vassal** OR by **starting their own faction** and getting people to willingly leave their current place.
+
+**Checked (Fable, 2026-12-23).** Nothing of it exists. It **replaces** stage 3's fixed city, villages and plots, and with them D11 and D13 (plots open as you climb; "Player demand is 50% of what decides what gets built"): contradiction C8, to ask, with whether D13's rule survives. **Against the owner's own words:** N67 has "villages that always farm" and "a few border villages that can change hands" (here a village can grow into a town and a city, and any place can fall a tier); N46 has "village - town - capital - kingdom - empire" (here Settlement, Village, Town, City). The slot counts are examples ("e.g."). **Pre-seeded geographic nodes are a proposal.**
+
+#### R4. Organic 2-Kingdom War Worldgen (Real History, Not Fake Lore)
+
+- **No separate fake history script:** Worldgen uses the **actual Settlement + Economy macro rules** to generate a lived-in world with centuries of real history (*Caves of Qud* / *Dwarf Fortress* style, enabling dynamic stories across generations):
+  - Start by founding **2 seed cities** on opposite sides of a **contested high-value resource belt** (`[AGY proposal — confirm before coding]` to guarantee economic/territorial friction).
+  - Simulate forward (capped at **150–250 macro-years**, running in `<300 ms` on the lightweight node graph `[AGY proposal — confirm before coding]`) until **two rival kingdoms are at war**, naturally birthing vassal settlements/villages/towns, borders, ruins, lost named relic weapons, noble grudges, **bandits**, and **thieves guilds** along the way.
+  - **Safety rails `[AGY proposal — confirm before coding]`:** Neither founding capital can be wiped out completely during pre-sim; if peace holds all the way to Year ~180, a border incident or God Prayer sparks the war so Year 1 always drops the player into live tension.
+
+**Checked (Fable, 2026-12-23).** Nothing of it exists. The rules' randomness must come from the world's seed (section 4), so the same seed gives the same history. **Against N46:** "Two factions (good and evil) ... At first evil is just bandits": here two rival kingdoms, with bandits and thieves' guilds born along the way; whether either kingdom is "evil" is not said. N67 already has two kingdoms. **The resource belt, the 150 to 250 year cap, the 300 ms and the safety rails are proposals.**
+
+#### R5. Living Economy & NPC Market Makers as Soft Floor
+
+- **Core flow:** Resource nodes & Villages produce raw goods → Towns/Cities refine them → Castle/Capital acts as the ultimate resource sink; supply/demand moves prices and drives settlement upgrades.
+- **Keep V1 lean `[AGY proposal — confirm before coding]`:** Start with **4 core resource buckets** (`Food`, `Ore`, `Wood`, `Luxuries`) before ever expanding to dozens of commodities.
+- **NPC Market Makers ARE the soft floor in single-player worlds too:**
+  - Essential so a player doing a **non-crafting / pure combat run** is never soft-locked.
+  - NPC craftsmen, merchants, and floor-farming clans keep baseline goods/gear available.
+  - When a mine or supply line is disrupted, NPC market makers do **not** vanish—they import from farther away, causing **prices to spike (~2x) and selection to shrink** until the player fixes it or works around it (pressure without deadlock).
+- **Faucets vs. Sinks:** Match tower loot, harvests, and NPC farming with real sinks (Castle upkeep/sink, slot machine gem burns, gear durability/repairs, risky Blacksmith part extraction failures, building/settlement upkeep, wars).
+- **Visible in the world, not Excel:** Sparse smith racks, higher prices, tavern rumors/jobs, new buildings physically appearing on plots, wandering master smiths during booms.
+- **Era 1 vs. Era 2–3 Boundary:** Single-player NPC market makers stay simple and local; **do NOT over-engineer multiplayer population-scaled market makers or the Albion Black Market during Era 1 / V3** (keep those parked for Era 2–3).
+
+**Checked (Fable, 2026-12-23).** Fits D12 (villages farm, the city refines, the castle is the final sink). Of the sinks named, these exist today: the slot machine's gems, durability and repairs, the risk of taking a part off a weapon; castle upkeep, building upkeep and wars do not. **Not said:** how four buckets meet step 2's materials (five forms, each land's finds as skins) and N67's "Villages farm (all materials)". Floor-farming clans are N37; the black market is N22 and stays parked, as R5 says. **The four buckets are a proposal.**
+
+#### R6. Tiny Personality Engine & Background Crowd Promotion
+
+- **5–15 Named Important NPCs per world** run the full social engine (start with **~6 in V1** `[AGY proposal — confirm before coding]`: e.g., King, Chancellor, Bandit Chief, Smith, Baker's Daughter, Rival).
+- **~200 lightweight crowd townsfolk** track only aggregate mood/rumors/labor—and any background NPC can **awaken/promote** into a full Named NPC if something dramatic happens to them (`D34`).
+- **4 Personality Sliders (`-100` to `+100`) per Named NPC:**
+  1. `Greed ↔ Generosity` *(takes bribes? hoards? helps broke players?)*
+  2. `Bold ↔ Cautious` *(attacks head-on vs. plots/flees?)*
+  3. `Honorable ↔ Ruthless` *(keeps promises? betrays allies? hates framing?)*
+  4. `Sharp ↔ Gullible` *(the Smart vs. Dumb intelligence knob)*
+- **2–3 Flavor Tags per Named NPC:** e.g., `hates_small_talk`, `loyal_to_family`, `holds_grudges`, `vain`, `bloodthirsty`.
+
+**Checked (Fable, 2026-12-23).** D34 checked, its words: "Background NPCs can have awakenings into full NPCs if something crazy happens." Stage 5's "four extra facts" for named people (side, want, feeling toward you, flags) is replaced by sliders, tags and wants. **Against N46:** "actions taken define the NPC and their futures with only big events able to make big changes in people": whether a slider ever moves is not said. **About six named NPCs at first is a proposal.**
+
+#### R7. Smart vs. Dumb NPCs, Private Belief Tables & Scout Interception
+
+- Every Named NPC runs the **same clean loop** (`Want → Check Private Beliefs → Pick Plan`), differentiated by their sliders:
+  - **Private Belief Tables:** Each Named NPC stores `(fact, source, confidence)`—acting strictly on what they *believe*, **never** omniscient world truth.
+  - **Physical Information Propagation (Interceptable!):** If a scout or witness sees you, **only that witness knows** until they physically travel back and report it. The player can **intercept, kill, or bribe a witness/scout before they reach their boss**!
+  - **Gullibility / Trust Threshold:**
+    - *Dumb NPC:* Believes a single tavern rumor or bribe; easy to bait into an ambush.
+    - *Smart NPC:* Ignores rumors; demands **2 independent sources** or proof from a high-trust source (`trust >= 70`). To fool a smart NPC, the player must trick or corrupt *their own trusted scout* first.
+  - **Memory / Pattern Detection:**
+    - *Dumb NPC:* Short memory; falls for the same trick twice.
+    - *Smart NPC:* Notices cross-time patterns (*"Every merchant who visits this player disappears"*) and permanently caps trust if caught in a lie.
+  - **Planning Horizon:**
+    - *Dumb NPC:* 1-step greedy plans (*"want gold → raid closest farm"*).
+    - *Smart NPC:* 2-step conditional plans (*"leak fake monster sighting to lure player away, or bribe baker to poison gate → raid undefended farm"*).
+- **Outwitting Smart NPCs via Dilemmas (not just a Bluff roll):** Weaponize their known Wants (`X wants Y → does Z`)—e.g., expose the Chancellor's embezzlement to the King *while* the Chancellor's troops are pinned down fighting demons, or buy out local healing herbs before challenging a rival sect's tournament.
+
+**Checked (Fable, 2026-12-23).** Nothing of it exists. Fits N49 ("NPCs talk about each other using pre built and observable facts"; "who can know", "who can't know"). `trust >= 70` is on a scale that is not defined anywhere (the sliders run -100 to +100; trust is not one of the four). Written for one player throughout ("the player"): the rules must not assume one.
+
+#### R8. Parameterized Scheme "LEGO Bricks" (No Open-Ended GOAP Solver)
+
+- Do **NOT** build an open-ended general-purpose GOAP solver (fragile, causes bizarre loops).
+- Instead, build a tiny composable **Scheme Library** (~9 small pieces yielding 20+ conspiracies across *any* NPC, node, or resource):
+  - **6 Base 1-Step Actions (Dumb or Direct):** `Raid`, `Bribe`, `Threaten`, `Court/Ally`, `Hoard/Sell`, `Ambush/Assassinate`.
+  - **3 Smart 2-Step Wrappers (wrap any base action):** `Distract + [Action]`, `HireMiddleman + [Action]`, `Frame + [Action]` (plus `CornerMarket = Hire Raid → Hoard`).
+- **Start V1 with just 3 schemes** (`Raid`, `CornerMarket`, `ExposeSecret`) `[AGY proposal — confirm before coding]` and prove they feel awesome before expanding.
+
+**Checked (Fable, 2026-12-23).** **Against N49:** the owner asked "Can we build a custom GOAP?" and gave fourteen questions an NPC asks; Fable's design beside it was never approved. R8 says no open-ended solver. To ask: does R8 replace N49, and what becomes of the questions R8 and R7 do not cover ("do I have authority", "is this what the majority wants", "how can I justify it", the alignment system)? **Inside the brief:** six base actions and three wrappers make nine pieces; `ExposeSecret`, one of the three first schemes, is neither a base action nor a wrapper: what it is built from is not said. **Starting with three schemes is a proposal.**
+
+#### R9. Society Standing, Unified `Fact`s & Automatic Secret Double-Lives
+
+- **3 Separate Reputation Axes (not one Karma bar):** `Fame`, `Reverence`, and `Fear` (e.g., villages revere you while the Royal Court fears you, or everyone fears you like a Demonic Patriarch).
+- **Never hardcode every possible secret — a Secret is just a hidden `Fact`:**
+  - Every meaningful world action emits one unified **`Fact`**: `{ verb, actor, target, where, when, witnesses: [npcIds], tags: [...] }` (`married`, `led_raid`, `defended`, `killed`, `stole`, `hired`, `met_secretly`, etc.).
+  - **Two universal reaction rules** handle infinite combinations automatically:
+    1. *Relationship/Loyalty rule:* A spouse/ally turns hostile/heartbroken if they learn a Fact breaking loyalty (e.g., another `married` Fact or hurting their family).
+    2. *Faction/Law rule:* A faction reacts harshly if they learn a `raided` / `killed` / `stole` Fact against their people or property.
+- **Double-life example (must work naturally without special-case scripting):** Player marries the baker's daughter AND the princess at the same time while secretly running a bandit guild. It holds as long as those `Fact`s stay out of the King's and Princess's Belief Tables; active secrets carry **Exposure Risk** (jealous lieutenant defects, royal spy spots you in the village, smart Chancellor notices raids skip your shops); once evidence reaches the King/Princess → **Scandal Event** (princess confronts you, royal guard flips hostile, baker reacts, Reverence craters while Infamy spikes).
+
+**Checked (Fable, 2026-12-23).** **Against N22:** the two pillars, Combat Power and Influence, which everything feeds; here three axes of standing. How they meet is not said. **Inside the brief:** "Infamy spikes" names a fourth thing that is not one of the three axes (N7 has "supporters or infamy"): is it Fear? **Marriage:** the owner kept families and marriage out of V3 (C9; "Not in V3" above), and proposed cut 1 is about marriage; here marrying is an ordinary `Fact` from Phase 5. To ask.
+
+#### R10. 100% Procedural Evidence — ZERO Cartoon "Business Cards"
+
+- **Hard anti-pattern:** NEVER spawn handmade quest clues, guaranteed guild logos stamped at every raid, or dead bandits magically carrying signed confession orders by default.
+- **4 Universal Procedural Trace Rules** applied equally to **EVERYONE** (merchants, hunters, guards, bandits, named NPCs, AND the player):
+  1. **Combat Marks:** Read directly from the actual weapon kind + element used (e.g., Demon Fire Sword → *"Deep blade cuts with scorched edges"* = `sword + fire`; Silk Wood Daggers → *"Twin narrow punctures, wood splinters"* = `daggers + wood`). **Player counter-play:** Gives a real reason to equip a plain Grey throwaway weapon for secret crimes instead of your famous signature blade!
+  2. **Fading Area Transit Logs (Tracks & Real False Leads):** No per-tile footstep spam. Each Map Node keeps a tiny rolling log (~100 bytes) of recent exits/movements: `{ groupSize, heavyCargo, rushed, exit, age }`, fading over ~2–3 days (or faster with heavy road traffic / rain). Because merchants, hunters, patrols, bandits, AND the player all write to it, scenes naturally have **red herrings** (e.g., yesterday's neat iron wagon heading west, today's 2 light-booted hunters heading north, and 5–6 fresh scuffed boots dragging heavy crates north). **Works both ways:** Smart bounty hunters/trackers can follow *the player's* fresh tracks unless the player travels light, blends into busy city roads, or waits for tracks to fade.
+  3. **Economic / Inventory Trail:** Stolen goods physically move into the culprit's stash or appear in a crooked merchant's market inventory while the mine is shut.
+  4. **Imperfect Witnesses & Dumb-vs-Smart Paper Trails:** Witnesses record only 1–2 plausible observable traits (group size, robe/headband color, weapon style, mask, or name if known). Secret meetings/marriages leave **zero items**—only witnesses. Paper trails/sloppy orders **only** exist when a **Dumb** patron hires clumsily or pays openly; a **Smart** mastermind pays through an untraceable **middleman** (crooked innkeeper/courier), so catching them requires following stolen inventory, shortage profiteers, or courier/witness trails.
+
+**Checked (Fable, 2026-12-23).** What a mark reads from exists: a weapon's kind (`baseId`) and its elements (`weaponElements`, `src/sim/elements.ts`); the two examples agree with the confirmed table (Demon is fire, Silk is wood). Headband and robe colours exist as looks (`src/data/looks.ts`). There is no weather, so "rain" is new. An enemy has no gear of its own today, only a kind: a bandit that carries "actual weapons" (E4) is new.
+
+#### R11. Real-Time Intervenable Events & Travel-Speed Arrival Scaling
+
+- World events (like a mine raid) are **real, intervenable events**:
+  - **Defend the mine** (arrived early / already there): emits `{ defended }` → miners witness it (`Reverence` up), Bandit Chief gains a personal grudge.
+  - **Ignore it:** bandits win off-screen → real weapon/element marks, transit logs, stolen goods moved, surviving miner witnesses.
+  - **Join the bandits:** if a miner escapes alive, they become a live witness; if you leave **zero witnesses**, nobody magically knows—only combat marks, transit tracks, and stolen-goods trails exist!
+- **Macro Tick + On-Screen Hydration with Phased Timelines:**
+  - Off-screen parties carry their real `members[]`, actual weapons/elements, origin, and cargo so off-screen resolution emits the exact same traces as live combat.
+  - Active events run a world-clock timeline (`startTime`, `duration`, `phase: 'approaching' | 'fighting' | 'looting' | 'fleeing'`, `defenderHpPct`, `lootLoaded`).
+  - Traveling advances the world clock by your actual travel time:
+    - **Flying Master (arrives in ~3s, `approaching`):** Full bandit squad at the edge, zero miners hurt, zero crates touched.
+    - **Foot Fighter (arrives in ~70s, `looting/fleeing`):** Wounded surviving bandits dragging crates toward the exit, downed miners, fires burning.
+    - **Late Arrival (~120s, finished):** Smoldering aftermath, surviving witnesses, combat marks, fresh tracks.
+
+**Checked (Fable, 2026-12-23).** **Against the clock:** these timings are in seconds (3, 70, 120) and E1's clock is in days; how many seconds a day is, and whether the clock runs in a menu, in the tower (N100: "For now, no time passes until you beat the last floor") or while one of two players is elsewhere, is not said. To ask at Phase 1 with E1.
+
+#### R12. 2nd / 3rd-Person Contextual Narrative Dialogue
+
+- **Start in 2nd / 3rd-person narration** (*CK3 / Wildermyth / Caves of Qud* style) instead of wooden quoted templates:
+  - *Example:* Click `"Ask about family"` → *"Intrigued by your question, he tells you he has two brothers and a mother."*
+- **Context-driven willingness & follow-ups:**
+  - Driven by **conversation context, their perception of you, the topic, and the current situation at hand** (e.g., asking at a raided mine vs. a festival):
+    `trust + charisma + smallTalkBonus + situationContext >= topicSensitivity`.
+  - **Two-step questioning for strangers / sensitive topics:** NPCs can ask **"why do you want to know?"** before telling you → you answer, deflect, or lie → *then* they decide whether to open up.
+  - **Small talk + high Charisma** warms NPCs up in conversation—**unless** they have a tag like `hates_small_talk` (*"Annoyed by your small talk, she cuts you off"*), which visibly telegraphs their personality!
+- **Topic + Intent UI:** **Ask About** (events, shortages, rumors, NPCs), **Act** (Trade, Bribe, Threaten, Flatter, Propose, Confront with Evidence), **React** (to their current Want). Cleanly ready for an optional LLM voice rewrite layer far later, while deterministic code owns all logic.
+
+**Checked (Fable, 2026-12-23).** **Against N25, N5:** "First a large library of written lines" (spoken lines); here the game tells you what they said. The far-later voice layer fits the brief's default "No AI inside the rules". `charisma` waits for R14; `trust` and `topicSensitivity` are new numbers. Stage 7's "one shape for every conversation" is the kin of Topic + Intent.
+
+#### R13. Investigations & 3-Step Interrogations
+
+- **Investigate:** Inspect scene marks/transit logs, talk to witnesses, check economic/warehouse spikes, tail scouts/couriers on the map.
+- **3-Step Interrogation Loop:**
+  1. **Present Evidence:** Lowers denial; Smart NPCs reject weak/unrelated claims and demand contradictions to their alibi.
+  2. **Pick Leverage:** *Bribe* (beats greedy), *Intimidate / Qi Aura* (beats lower willpower), *Appeal to Honor/Loyalty* (beats righteous), or *Bluff* (beats dumb NPCs; backfires hard on smart ones!).
+  3. **Outcome:** Spill a Secret, reveal a hideout/patron, flip into an informant, or flee/attack and warn their master.
+
+**Checked (Fable, 2026-12-23).** The Qi Aura is an idea (N43), not built. "lower willpower" is not a slider, a tag or a stat anywhere in the two briefs: to ask what it reads.
+
+#### R14. Player Stats (`Perception`, `Mind`, `Charisma`) & The "3 Doors" Guarantee
+
+- **Note for planning:** `Perception / Spirit Sense`, `Mind / INT`, and `Charisma / Presence` do **not** exist on `Player` yet—decide and record explicitly when they enter (recommended `[AGY proposal]`: introduced cleanly alongside **Phase 4 / Phase 6**, or with simple defaults earlier).
+- **Perception / Spirit Sense** (connects directly to existing `Z` Awareness):
+  - Controls how much detail and how far back you can read an area's **Transit Log** and **Combat Marks** (Low = vague tracks; Mid = group size, cargo, rushed, weapon/element; High = older fading tracks, estimated realm/rarity, faint Qi residue).
+  - Spots **dialogue tells and contradictions** (*"He swears he was home all night, but his eyes flick to the cellar and his boots are caked in Eastern Mine mud"*)—hands the clue to the player rather than auto-winning.
+  - Combat synergy: wider `Z` Awareness, spotting traps/hidden doors, resisting future illusions/reality-bending slows.
+  - *(Optional **Mind/INT**: auto-flags clashing testimonies in notes, faster skill practice, better Blacksmith extraction, elemental/formation power. **Charisma/Presence**: small talk, persuasion, Influence, aura intimidation.)*
+- **"3 Doors" Guarantee (Both High-Perception AND Low-Perception Runs Fully Playable):**
+  1. **Sharp Door (High Perception/Mind):** Solo detective reads faint tracks, catches lies, connects witness/economic clues.
+  2. **Influence / Delegate Door (Hire Someone Smart!):** Bring a high-Perception companion/scout/advisor (`max(player.perception, companion.perception)`), bribe informants, or pay a faction to investigate. **Xianxia twist:** You must keep your hired genius paid, alive, and loyal—a disloyal ruthless advisor might hide clues or steer you toward their own rival!
+  3. **Martial / Direct Door:** Camp/ambush a mine or site directly to catch raids red-handed, storm suspect camps, or use **Qi Aura / Intimidation** (raises Fear, hurts Reverence) to make witnesses crack.
+
+**Checked (Fable, 2026-12-23).** **True:** `Player` has none of the three (`src/sim/types.ts`), and awareness exists (hold Z; `AWARENESS` in `src/data/balance.ts`). **Against the parked stats:** N67 has strength/damage, dexterity/stamina, spirit/qi; N42 "strength, dexterity, and magic"; N47 values. One list or two, and is "Perception / Spirit Sense" the owner's spirit? Companions come in Phase 4, so the second door needs Phase 4. **When the stats enter is a proposal.**
+
+#### R15. Smart NPC Info Hubs (In-World Maps, Logs & Boards)
+
+- Solve "how does the player see what's going on in the world?" in-world: create **stationary Info Hubs** run by specific Smart NPCs who maintain live maps, logs, and rumor boards:
+  - *Examples:* **Knight's Strategist** (Kingdom War Map: troops, raids, bounties), **Wise Bandit Chief** (Underworld Board: smuggling routes, rich caravans, corrupt officials), **Demon of Seduction** (Whisper Ledger: affairs, blackmail, noble scandals).
+- **Network-accurate:** Each hub only displays what *its own* network knows (not omniscient!).
+- Visiting them lets you watch the world unfold in near real-time; **reporting fresh info/evidence to them** makes them grateful (trust up) and can pay gems/favors.
+
+**Checked (Fable, 2026-12-23).** Nothing of it exists. Kin to "information on everything" (N56) and the in-game wiki (N84, N101), which shows what YOU have learned; a hub shows what ITS network knows. Where a Demon of Seduction lives in a mortal overworld is not said.
+
+#### R16. Gods / Heavenly Kings Answering Unfulfilled NPC Prayers (Lore + Deadlock Breaker)
+
+- When an NPC's or settlement's Want goes unfulfilled for a long time (starving village, deadlocked war, trapped minor clan), a **Prayer Event** can fire—answered by one of the world's **Gods / future Heavenly Kings**:
+  - **Good / Fair Gods:** Grant a clean boon (wandering merchant, bumper harvest, protective blessing).
+  - **Evil / Chaotic Gods (Monkey's Paw):** Grant the wish at a terrible twist (*starving village prays for food → Demon King grants cursed blood-grain that saves them from famine, turning half the village into demon cultists*; *losing general prays for victory → Martial God grants a cursed divine spear that breaks the deadlock and spawns a legendary boss/weapon for the player*).
+- Serves **two purposes at once:** spices up Xianxia lore (foreshadowing the actual Heavenly Kings post-ascension) AND acts as a tiny, lore-friendly **AI Director that automatically breaks economy/war deadlocks**.
+
+**Checked (Fable, 2026-12-23).** **Beside N50** (the director: the NPC heavenly kings to start; in an incarnation world "a subtle hand that stirs the pot"): R16 gives the director a face and a rule for when it acts. The brief's default "No AI inside the rules" stands: plain rules. The "Demon King" who answers here shares a name with a ruler in the tower's demon land: same being or not is not said. The court of kings is N45.
+
+#### R17. Making the World *FEEL* Alive, NPC Attachment & True Form Chronicles
+
+- **4 Attachment Mechanics (so players actually care about 2D NPCs):**
+  1. **Shared Scar Tissue:** Named NPCs remember 2–3 specific moments lived through *together* (*saved on Demon Floor 3 at 10 HP, forged first Blue sword, spared brother*)—not "click Give Gift 10x."
+  2. **Asymmetric Need:** Let NPCs help *you* when you're weak/broke in Year 1 (e.g., baker's daughter slips you free food) so you care when they need you in Year 3.
+  3. **Recurring Rivals Who Escape & Grow:** Xianxia "Young Master" rivals who flee with a grudge, return stronger, or send their furious Uncle.
+  4. **Physical World Echoes:** Guards salute when revered; wanted posters with your sprite appear when exposed as a Bandit King; invested shops visibly upgrade.
+- **True Form Chronicles (Turning-Point Legend Scrolls + Epithets):**
+  - Instead of dry stat sheets, save **5–8 Turning-Point Beats** + an earned **Epithet** (e.g., *"The Two-Faced Demon Consort"*) that grants a real True Form bonus and displays on your Heavenly Realm stele for friends to read.
+
+**Checked (Fable, 2026-12-23).** A life's record exists (`World.records`, shown on the Stele of Incarnations; the true form's worth comes from a life's deeds, `src/sim/trueform.ts`). An epithet with "a real True Form bonus" adds to that sum (D52 to D55, C13): its size is not said. **Beside:** N45, N48 (a god's moniker "drawn from your stories and stats"), N40 (one of your top 5 stories at stake), N52 (the dead rival's uncle). The Demon Floor 3 example needs a companion who climbs with you (Phase 4).
+
+#### R18. Post-Ascension Immortal Return, Generations & 100-Year Cave Seclusion
+
+- **Owner's intent:** Eventually players can **return to a cleared world after ascending** to have kids/heirs and keep playing/nurturing their world as an immortal, **OR** hole up in a **cultivation cave they've been upgrading** and not come out for **100 in-world years** (owner's example: *maybe ~12 hrs real time*), giving high-level players a real reason to cultivate in late game AND some control over how quickly time passes in their worlds.
+- **Era 1 vs. Era 2–3 Pacing `[AGY proposal — confirm with owner before coding]`:**
+  - **Era 1 (Single-Player):** Offer selectable **fast-forward seclusion** (`1 / 10 / 50 / 100 years`) with an accelerated Chronicle montage showing kingdoms rising, vassals revolting, and eras passing outside your cave while your cultivation surges (requires automatic heir/leader succession when NPCs die of old age).
+  - **Era 2–3 (Multiplayer Persistent Worlds):** Support **real-time offline seclusion** (~12 hours real time = 100 in-world years while friends actively play in the shared timeline).
+
+**Checked (Fable, 2026-12-23).** A simple form is built: after ascending you can walk back down into the world you left (`revisit` in `src/sim/world.ts`, D48). Kids, heirs and aging are D29 to D33, which the owner kept out of V3 ("when we do all the social stuff"): here they are late Era 1 (Phase 6). The 12 hours is the owner's "maybe". The rules use no real clock today (section 4): offline seclusion would be the first, and is Era 2 to 3. **The pacing of both eras is a proposal.**
+
+#### R19. Carry-Overs From Earlier in This Conversation Thread (Log Only — Not for Step 3)
+
+1. **Reality-Bending Ability:** Keep an expensive endgame ability that feels *almost* like a lag switch—call it a **Reality-Bending** ability, and **invert colors inside its AoE** so it reads clearly as an intentional reality warp instead of broken Wi-Fi.
+2. **Cut Content Reference File (`docs/CUT_IDEAS.md`):** The owner confirmed earlier that nothing should ever be deleted permanently, and wants a separate **`docs/CUT_IDEAS.md`** personal reference file (that agents do NOT read regularly). The owner was generally fine with moving the proposed cuts listed in `IDEAS_6.md` Section 8 there—confirm the exact 4–5 items in `IDEAS_6.md` Section 8 with the owner in one quick check before moving them out of `IDEAS_6.md` into `docs/CUT_IDEAS.md`.
+
+**Checked (Fable, 2026-12-23).** (1) Kin to N9 and N35 ("Input lag for those without a counter"); the outside reviewer's own earlier note (section 8 of `IDEAS_6.md`) proposed the opposite, no delay of keys: this carry-over keeps the lag-like feel and marks it with inverted colours. Filed with COOL POWERS in `IDEAS_6.md`. (2) `docs/CUT_IDEAS.md` was created on 2026-12-23, empty but for its heading. **Nothing was moved:** the brief itself says to check the items with the owner first, and nothing in this repo records the owner approving any cut (`CLAUDE.md`: "the owner approved neither"). Section 8 has five items and one note.
+
+### 9.2 The engineering rules: E1 to E12 (the brief's text, then the check)
+
+**E1 to E5, "Codebase Integration & Architectural Guardrails".** The brief: Must be respected from **Day 1 of Overworld Phase 1** so later phases never force a rewrite:
+
+#### E1. Finer World Clock (`day / season / year`)
+
+Today `w.run.year` (`src/sim/world.ts`) only advances when a whole tower land is cleared (4–5 ticks per life—far too coarse for raids, tracks, prices, or scandals). Add a finer clock (`day`, or `hour/day/season`) driven by overworld travel time, tower floor clears, resting, and cave seclusion; `year` rolls over every N days (`[AGY proposal — confirm before coding]`: e.g., 30 or 60 days).
+
+**Checked (Fable, 2026-12-23).** **True:** `run.year` is the start year plus the lands cleared (`src/sim/world.ts`), so five ticks in a life. **Against what stands:** D25 and C12 (a year per cleared land, "for now"); N100 ("For now, no time passes until you beat the last floor"); and question 10 of this plan, which says a payout "must be tied to something you do, so that resting cannot print money", while E1 lists resting as something that moves the clock. Not said: how many real seconds a day is (R11 counts in seconds). **Days per year is a proposal.**
+
+#### E2. Zero Persistent Overworld State on `Floor`
+
+Today `loadFloor()` rebuilds `town` from scratch every visit. ALL persistent overworld state (Map Nodes, Settlements, Town Halls, Buildings, Ruins, Economy inventories/prices, Crops, Named NPCs, Active Events, Combat Marks, Transit Logs, Major Facts) **must live as plain JSON on `w.run.overworld`**. `loadFloor()` is strictly a hydrator that renders/spawns from `w.run.overworld`.
+
+**Checked (Fable, 2026-12-23).** **True:** `loadFloor` builds the town anew from `TOWN_FLOOR` on every arrival; stage 3 already said the same ("kept on the run, not on the place"). **A hole, Fable's:** a `Run` is one LIFE. `beginLife` makes a new `Run` at every new life, and only `revisit` keeps it. A world's history that must outlive a life (an heir taking over, R18; getting back in after a death, D58; replaying a world) cannot live on `w.run` alone: it needs a home that outlives the life (on `World`, by the world's seed). To settle before Phase 1's save format. The save is at version 11; this is a new version with an upgrade step.
+
+#### E3. Strategic Node Graph Separate From Tilemaps
+
+Store the continent as a lightweight **Node & Edge Graph** (20–30 geographic nodes + road edges with distance/terrain). Worldgen, Economy, Off-Screen Parties, Transit Logs, Schemes, Vassals, and 100-Year Seclusion ALL tick on that graph—never on 200×200 tile arrays. Extend `Location` (`src/sim/types.ts`) with `{ kind: 'overworld', nodeId: string }`.
+
+**Checked (Fable, 2026-12-23).** **True:** `Location` is `town`, `tower`, `house`, `test` or `heaven`. Stage 3 said the same ("`Location` gains an overworld area id").
+
+#### E4. Stable Persistent Actor IDs & Real Gear Across Off-Screen and On-Screen
+
+Every Named NPC and off-screen party member keeps the same `npcId`, faction, weapon (`baseId` + element), and inventory whether ticking off-screen on the graph OR hydrated onto the tilemap in the player's current node.
+
+**Checked (Fable, 2026-12-23).** Nothing like it yet: enemies and allies get an id from `World.nextId` and are wiped whenever a floor loads, and an enemy has a kind, not gear. A weapon is a real `Gear` object (three parts, elements): keeping one for every party member costs save size (E11).
+
+#### E5. Unbreakable Tower Path for Automated Tests
+
+Ensure the starting settlement always keeps a clean, reachable path to the Tower Gate so `tests/bot.ts` and `scripts/browser-check.mjs` remain green across every Overworld phase.
+
+**Checked (Fable, 2026-12-23).** **True** that both exist and both walk from the town to the tower gate, which stands in the one town screen today.
+
+**E6 to E12, "Anti-Screwup Engineering Rules".** The brief: Complex interacting simulations fail silently (all unit tests pass while the world feels dead, chaotic, or unreadable). Enforce these **7 ironclad engineering rules**:
+
+#### E6. Ruthless "80/20" Thin Verticals First
+
+Prove every layer is fun in its smallest possible form before widening it:
+- Economy V1: **4 resource buckets** (`Food`, `Ore`, `Wood`, `Luxuries`), not 25 goods.
+- Named NPCs V1: **~6 Named NPCs** (King, Chancellor, Bandit Chief, Smith, Baker's Daughter, Rival), not 30.
+- Schemes V1: **3 schemes** (`Raid`, `CornerMarket`, `ExposeSecret`), not 20.
+- Traces V1: **Transit Logs + Combat Marks** before middleman ledgers.
+
+**Checked (Fable, 2026-12-23).** Restates the proposals of R5, R6 and R8, which are still to be confirmed one at a time. New here: traces start with transit logs and combat marks, before any middleman ledger.
+
+#### E7. Build a Dev-Only "World Sim Inspector" With Phases 1–2 (NON-NEGOTIABLE)
+
+Just like the in-game Test Room unlocked fast combat tuning, build a dev-only **Sim Inspector** (in-game test switch and/or CLI reporter) that lets the owner click **"Step 1 Year / 10 Years"** and read a plain-English ticker (`Yr 12: Red Hand raids East Mine → Iron 2.1x → Merchant Vane hoards → Scout reports to King`), plus 1-click inspection of any Settlement's tier/vassals/prices and any Named NPC's Belief Table, Sliders, and Active Scheme.
+
+**Checked (Fable, 2026-12-23).** The test room exists (`src/sim/testroom.ts`, twelve scenes, behind the pause screen's test switches). A printed reporter fits `scripts/`. The inspector reads the rules and never writes to them.
+
+#### E8. Automated "Health & Fun" Simulation Invariant Tests
+
+In Vitest, simulate **20 random seeds across 50–100 years** and **FAIL** the suite if:
+- Worldgen fails to produce 2 warring kingdoms within cap (`150–250 yrs`, `<300 ms`).
+- All settlements die out OR grow unchecked to max tier everywhere.
+- Prices stay flat at `1.0x` forever *(dead economy)* OR stay stuck at max cap forever *(collapsed economy)*.
+- A non-crafting player cannot buy basic gear during a mine disruption *(soft-lock check)*.
+- Zero raids/schemes/prayers/scandals fire over 10 years *(boring world)*.
+- Over 50% of Named NPCs die by Year 3 *(too chaotic)*.
+- Save JSON exceeds `500 KB` after 100 simulated years *(save bloat)*.
+
+**Checked (Fable, 2026-12-23).** `npm test` takes about 3 minutes today (365 tests); 20 seeds over 50 to 100 years each must fit in that, which is one more reason for E3's small graph. The thresholds are the brief's numbers, to be tuned.
+
+#### E9. Strict One-Way Layer Dependencies
+
+`World Graph & Clock` → `Settlements & Economy` → `Macro Events & Traces` → `NPCs, Beliefs, Schemes & Prayers` → `Dialogue, Info Hubs & UI`. Higher layers only read lower layers; a dialogue or UI bug can never corrupt saves or economy math.
+
+**Checked (Fable, 2026-12-23).** Fits the four code layers (the first four sit in `src/sim`, the last is drawn in `src/game`) and "every new system gets its own file".
+
+#### E10. Hard Playtest "Fun Gate" Between Phases
+
+Never start Phase N+1 until the owner has played Phase N and confirmed it feels fun (never pile Social Sim onto a boring Economy hoping Social will rescue it).
+
+**Checked (Fable, 2026-12-23).** The same rule this project already has (top of `docs/ROADMAP.md`: no stage starts until the one before is playable, live, and the owner has said go), with "fun" added to it.
+
+#### E11. Save Size Pruning Now — Expandable Later
+
+Browser `localStorage` has a **~5 MB limit**. For now:
+- Auto-expire `Transit Logs` after ~2–3 days.
+- Prune minor trade/gossip `Fact`s after 1–2 years.
+- Keep **major `Fact`s** (wars, city founding/falling, marriages, murders, raids, scandals, legendary deeds) permanently in History/Chronicles.
+- **Design for expansion:** Keep pruning thresholds as clean config constants so history/fact retention can be expanded cleanly once local PC file export / `IndexedDB` (hundreds of MB) or Era 2 online server saves are added.
+
+**Checked (Fable, 2026-12-23).** **True:** the save is in the browser's `localStorage` (`src/game/storage.ts`). Not measured: how big today's save is.
+
+#### E12. Text-Heavy Social UI Strategy (Canvas vs. HTML/DOM Overlays) `[AGY proposal — confirm before coding]`
+
+Recent review logs show Phaser `1280×720` pixel-math menus repeatedly suffer from text overlaps and clipping—and Overworld Maps, Info Hub boards, contextual Dialogue, and Clue Journals are far more text-heavy than weapon cards. Keep all new social/world screens strictly decoupled behind `MenuHost`, and **ask the owner cleanly in plain language before Phase 4** (with a clear pros/cons recommendation, since the owner doesn't code) whether text-heavy social/map/dialogue panels should render as **HTML/DOM overlays** (CSS flexbox/scrolling, vastly faster & cleaner) while combat stays 100% in Phaser.
+
+**Checked (Fable, 2026-12-23).** **Against a decision.** Question 7 of this plan, answered 2026-12-18: "the game's own toolkit is extended; no web-page menus", which the owner agreed to on the condition "make sure we can change it later without breaking things"; the three rules of stage 2 were built for exactly such a swap, so the door is open. The faults E12 names are real (archive N90). The costs written down in section 8 still hold: web-page panels sit outside the game's scaled picture, outside the browser check's pictures and its text check (`textFaults` reads the game's own text only), and outside any later controller version. **A proposal: to ask before Phase 4, with both sides laid out.**
+
+### 9.3 The six phases (the brief's table, unchanged; "Starts After Step 3 Finishes")
+
+Each phase ships playable on `alpha`, passes its tests + Sim Inspector checks, and waits for the owner's go:
+
+| Phase | Exact Modules & Scope | Verification & Playable Exit Gate |
+|---|---|---|
+| **Phase 1: World Graph, Clock, Dynamic Settlements & 2-Kingdom Worldgen** | `src/data/overworld.ts`, `src/sim/overworld.ts`, `src/sim/settlements.ts`, `src/sim/worldgen.ts`, `src/game/menus/worldMapMenu.ts` + **Sim Inspector v1**. 20–30 geographic Map Nodes + road edges, `day/season/year` clock, unified `Settlement` (`tier 0..4`: Wild → Settlement → Village → Town → City, Town Hall cap, `parentId`, `factionId`), **2-seed-city macro worldgen** into 2 warring kingdoms + vassals + bandits (`<300 ms`), walkable hydrated nodes, edge gates, signposts, World Map travel (speed-scaled travel time), save migration. | **Tests:** All nodes connected; 20 seeds finish worldgen `<300 ms` with 2 warring kingdoms & >=6 settlements; leaving/returning preserves state; old saves migrate; `tests/bot.ts` ascends. **Playtest:** Walk across nodes, open World Map, step years in Sim Inspector. |
+| **Phase 2: Living Economy, NPC Market Makers, Buildings, Farming & Player Founding** | `src/sim/economy.ts`, `src/sim/buildings.ts`, `src/sim/farming.ts`. 4 core resource buckets, Village→Town→City→Castle sink, dynamic prices, **NPC market makers as single-player soft floor** (~2x import spike during shortages, never deadlocks), buying/rebuilding buildings, useful house furniture, farming, organic resource settlements/villages, and **Player founding a Tier-1 settlement** (as faction vassal OR new faction recruiting settlers). *Step 2 tie-ins:* connect Overworld mines/nodes to **material purity (`N96–N97`)** and keep room for the parked **reincarnated forging-strain dial (`N98`)**. | **Tests:** 50-year Health Test (bounded prices, zero `NaN`, non-crafting player never soft-locked, settlements upgrade/downgrade cleanly). **Playtest:** Buy out Ore, watch smith prices spike, farm, own a shop, found a settlement. |
+| **Phase 3: Macro Parties, Phased Events, Hydration & Procedural Traces** | `src/sim/events.ts`, `src/sim/traces.ts`. Off-screen parties (`bandits`, `merchants`, `patrols`) with real gear/inventory, phased timelines (`approaching → fighting → looting → fleeing`), live hydration on player arrival (Flying Master vs. Foot Fighter vs. aftermath), defend/ignore/join-bandits outcomes, **Combat Marks** (weapon + element), **Fading Area Transit Logs** (including normal merchant/hunter red herrings), stolen goods moved in economy. | **Tests:** Arrival tests at `t=3s`, `t=70s`, `t=120s`; off-screen raid leaves identical weapon/element marks + transit logs + moves stolen goods; Transit Logs fade after 3 days. **Playtest:** Rush to a raid early vs. late; tell bandit tracks apart from hunters & wagons. |
+| **Phase 4: Named NPCs, Personality Engine, Contextual Dialogue, Companions, Dojos & Starter Stories** | `src/sim/npcs.ts`, `src/sim/facts.ts`, `src/sim/dialogue.ts`, `src/sim/companions.ts`, `src/game/menus/dialogueMenu.ts`. ~6–15 Named NPCs (4 sliders + tags + Shared Scar Tissue memories + crowd awakening), unified `Fact` log + pruning (`E11`), **2nd/3rd-person contextual Topic+Intent dialogue** (small talk, Charisma, situation context, `"why do you ask?"` two-step follow-up, `hates_small_talk` telegraphs), employees & fighting companions (pathfinding, health, boss-room pull-in, saved), **Overworld Dojos & Teachers (`N92`: Body Skills including gear-specific recipes like Spiked Boots, plus Parry & Push Beyond QTE practice)**, 3–5 handmade starter stories, **HTML/DOM vs. Canvas UI decision (`E12`)**. | **Tests:** Willingness gate, `hates_small_talk`, `"why do you ask?"` flow, companion follows across floors/boss rooms, 100-yr `Fact` pruning `<500 KB`. **Playtest:** Chat, build a bond, visit a dojo, hire a companion, run a starter story. |
+| **Phase 5: Beliefs, Propagation, Secrets, Schemes, Vassal Wars, God Prayers & Info Hubs** | `src/sim/beliefs.ts`, `src/sim/schemes.ts`, `src/sim/reputation.ts`, `src/sim/prayers.ts`, `src/sim/infohubs.ts`. Private Belief Tables, **interceptable scout/witness propagation**, `Fame/Reverence/Fear`, universal loyalty/faction Secret exposure + **Scandals** (bigamy + secret bandit guild!), **6×3 Scheme LEGO bricks** (starting with 3 schemes, Dumb 1-step vs. Smart 2-step + middlemen), Vassal taxes/revolts + Town Hall attack downgrades (spawning Ruins), **God / Heavenly King Prayers** (fair + monkey's paw deadlock breaker), **Smart NPC Info Hubs** (Strategist / Bandit Chief / Seduction Demon boards + intel rewards). | **Tests:** Zero-witness raid stays hidden; intercepting scout stops exposure; exposed bigamy/bandit secret triggers Scandal; Smart patron uses middleman while Dumb patron leaves sloppy clue; God Prayer breaks forced starvation deadlock; Info Hub only shows its own network's beliefs. **Playtest:** Run a double life, dismantle a conspiracy, visit an Info Hub. |
+| **Phase 6: Perception/Stats, Interrogations, Chronicles & (Late Era 1) Generations + 100-Yr Seclusion** | `src/sim/investigate.ts`, `src/sim/chronicle.ts`, `src/sim/seclusion.ts`, `src/game/menus/journalMenu.ts`. `Perception / Mind / Charisma` stats (`Z` Awareness + trace depth + dialogue tells), **3-step Interrogations**, **"3 Doors" companion delegation** (`max(player, companion)` + loyalty twist), Turning-Point **Legend Scrolls & Epithets** on True Form stele. Then (Late Era 1 / Social Generations): aging/heirs/automatic succession, **Post-Ascension Immortal Return**, and **Upgradable Cave 100-Year Seclusion** (fast-forward montage in Era 1; offline real-time option in Era 2–3). | **Tests:** 3-Doors test proves both 1-Perception brute + companion/force AND 10-Perception solo detective solve a conspiracy; 100-year cave fast-forward keeps world alive across 3–4 generations with `<500 KB` save; Chronicles & Epithets record cleanly. **Playtest:** Full 0 → Ascension life, inspect Legend Scroll in Heaven, test multi-decade cave seclusion! |
+
+**Checked (Fable, 2026-12-23), the six phases.** None of the files named exists yet; their names agree with the ones this plan already used (`overworld.ts`, `economy.ts`, `buildings.ts`, `farming.ts`, `npcs.ts`, `companions.ts`). The pointers are right: N96 and N97 are purity, N98 the forging-strain dial (parked), N92 the dojos and teachers with the Spiked Boots. What Phase 4 lists for companions (path-finding, health, being pulled into a ruler's room, being saved) is stage 5's list above.
+
+**How the six phases sit on the old stages 3 to 7 (Fable's reading; the owner has not said the old stages are replaced):**
+
+| Old stage (section 3) | In the six phases | What changes |
+|---|---|---|
+| Stage 3, the overworld (one city, villages, plots, gates, signposts) | Phase 1 | Much bigger: a graph of 20 to 30 nodes, settlements that rise and fall, a world made by running the rules, a World Map. Gates and signposts stay. |
+| Stage 4, the economy, growth, buildings, farming, furniture | Phase 2 | NPC market makers as the soft floor, four buckets, founding a settlement. D13's "player demand is 50%" is not mentioned. |
+| Stage 5, people you hire | Phase 4 (companions, employees), Phases 4 and 5 (named people) | The "four extra facts" become sliders, tags, wants and belief tables. |
+| Stage 6, wild segments (D17, D18) | **Not in the six phases** | To ask. |
+| Stage 7, stories and the tribulation | Phase 4 has "3–5 handmade starter stories"; the life record's deeds are Phase 6's chronicles | **The tribulation (D20, C14) is not in the six phases.** To ask. |
+| (nothing) | Phase 3 (events and traces), Phase 5 (beliefs, schemes, prayers, info hubs), Phase 6 (stats, interrogations, generations, seclusion) | New. |
+
+**Also not in the six phases, though the owner has asked for them around the overworld:** the path of ascension (N41); a land's first floor as that land's overworld (N53; R2 only says the template is reused); the overworld's own slot machines (N57: "the basic ones you can find in the overworld"); the in-game wiki, which the owner has placed before all of this (N84, N101).
+
+### 9.4 The twelve proposals of the outside reviewer (each to confirm with the owner before coding, when its phase begins)
+
+| # | Where | The proposal | Asked when |
+|---|---|---|---|
+| P1 | R2 | 20 to 30 map nodes a continent (50 to 100+ later) | Phase 1 |
+| P2 | R3 | Settlements stand on pre-seeded geographic nodes, so nothing overlaps or breaks roads | Phase 1 |
+| P3 | R4 | The two seed cities start on opposite sides of a contested high-value resource belt | Phase 1 |
+| P4 | R4 | The pre-run is capped at 150 to 250 macro-years and under 300 ms | Phase 1 |
+| P5 | R4 | Safety rails: neither capital can be wiped out in the pre-run; a war is sparked by about year 180 | Phase 1 |
+| P6 | R5, E6 | Four resource buckets first: Food, Ore, Wood, Luxuries | Phase 2 |
+| P7 | R6, E6 | About six named NPCs first (King, Chancellor, Bandit Chief, Smith, Baker's Daughter, Rival) | Phase 4 |
+| P8 | R8, E6 | Three schemes first: Raid, CornerMarket, ExposeSecret | Phase 5 |
+| P9 | R14 | Perception, Mind and Charisma enter with Phase 4 or Phase 6, or with simple defaults earlier | Phase 4 |
+| P10 | R18 | Era 1: chosen fast-forward seclusion (1, 10, 50, 100 years) with a montage and automatic succession; Eras 2 to 3: real-time offline seclusion | Phase 6 |
+| P11 | E1 | A year rolls over every N days (30 or 60) | Phase 1 |
+| P12 | E12 | Text-heavy social, map and dialogue panels drawn as web-page overlays; combat stays in Phaser | Before Phase 4 |
+
+### 9.5 Questions and contradictions (ask ONE AT A TIME; none is resolved here)
+
+**Now, before anything is built** (the order they are asked in is at the top of `docs/ROADMAP.md`):
+
+1. **What is step 3 now?** The briefs say bloods and the checks. The owner (N101): bloods stay as they are; the in-game wiki is its first step. Still wanted before the overworld, or not: the printed list of the strongest thing per floor, and the focused tests?
+2. **The cut list (R19).** May the five proposed cuts of section 8 of `IDEAS_6.md` (and its one note) move to `docs/CUT_IDEAS.md`, all of them or only some?
+3. **Do the six phases replace stages 3 to 7 of this plan?** And with them: are wild segments (D17, D18), the tribulation (D20, C14) and the path of ascension (N41) dropped, later, or simply missing from the six?
+4. **The in-game wiki's own questions** (what it shows first, where it opens), when it starts.
+
+**Where the briefs sit against what the owner said before** (each when its phase begins, or sooner if the owner wishes):
+
+5. **Multiplayer after how many worlds?** D47: after one cleared world. R1: for players who have run 10+ worlds. (Era 2.)
+6. **Time.** D25 and N100 ("For now, no time passes until you beat the last floor") against E1 (travel, floor clears, resting and seclusion all move the clock). And this plan's question 10: "resting cannot print money". What moves a day, how many real seconds a day is (R11 counts raids in seconds), and whether the clock runs while you are in the tower or in a menu. (Phase 1.)
+7. **C8, and D13.** One city with a castle (D11) and plots that open as you climb, half by player demand (D13), against R3's settlements with Town Hall caps and R4's two kingdoms. Is D13's 50% rule kept in some form? (Phase 1 and 2.)
+8. **Villages.** N67: "villages that always farm" and "a few border villages that can change hands". R3: a village can become a town and a city, and anything can fall a tier. (Phase 1.)
+9. **Good and evil.** N46: two factions, good and evil, "At first evil is just bandits". R4: two rival kingdoms, with bandits and thieves' guilds as by-products. Is either kingdom the evil one? (Phase 1.)
+10. **Where a world's history lives across lives (E2).** A `Run` is one life. Does a world keep its overworld when its player dies and comes back, replays it, or hands it to an heir? (Phase 1; it decides the save's shape.)
+11. **Two players.** The briefs speak of "the player" and of drawing "only the node the player stands in". The rules must never assume one player: may two players stand in different nodes? (Phase 1.)
+12. **The GOAP.** N49: "Can we build a custom GOAP?", with fourteen questions. R8: no open-ended solver, small scheme bricks. Does R8 replace N49, and what of "do I have authority", "is this what the majority wants", "how can I justify it" and the alignment system? Also: what `ExposeSecret` is built from, since it is none of the nine bricks. (Phase 5.)
+13. **Marriage and heirs.** The owner kept families, marriage, aging and heirs out of V3 ("when we do all the social stuff"); proposed cut 1 is about marriage. R9 makes marrying an ordinary Fact (Phase 5) and R18 brings heirs and aging (Phase 6). Is this plan where the social simulation goes (question 24 above)?
+14. **Standing.** The two pillars, Combat Power and Influence (N22), against Fame, Reverence and Fear (R9). And "Infamy", which R9 names once: is it Fear? (Phase 5.)
+15. **Stats.** Strength, dexterity and spirit (N67, N42; parked) against Perception, Mind and Charisma (R14). One list or two? Is "Spirit Sense" the owner's spirit? What "willpower" in R13 reads from. (Phase 4 or 6: P9.)
+16. **The director.** N50 (the NPC heavenly kings to start; a subtle hand that injects drama) and R16 (gods who answer prayers): one and the same, or both? Is the "Demon King" who answers a prayer the ruler in the tower? (Phase 5.)
+17. **Spoken lines or narration.** N25: "a large library of written lines". R12: the game tells you what was said. (Phase 4.)
+18. **The epithet's bonus.** How big next to the worth of a life's deeds (D52 to D55, C13)? And the god's moniker of N45 and N48: the same thing as an epithet? (Phase 6.)
+19. **Web-page panels (P12)** against the decision of 2026-12-18. (Before Phase 4.)
+20. **Four buckets and step 2's materials.** How Food, Ore, Wood and Luxuries meet the five forms, each land's finds and N67's "Villages farm (all materials)". (Phase 2: P6.)
+
+### 9.6 The verification checklist: where each of the 31 items is recorded
+
+Every row: the brief's words whole in `docs/IDEAS_ARCHIVE.md`; the working copy with the check in this file; the short entry in `IDEAS_6.md`; and the phase that carries it in `docs/ROADMAP.md` ("Now", the bullet "THE OVERWORLD PLAN").
+
+| Item | `docs/IDEAS_ARCHIVE.md` | `docs/V3_PLAN.md` | `IDEAS_6.md` | `docs/ROADMAP.md` |
+|---|---|---|---|---|
+| R1 three eras; economy meets social | N102, "R1" | 9.1, "R1" | section 9, R1 | all phases (Era 1 only) |
+| R2 map nodes, scale, travel speed | N102, "R2" | 9.1, "R2" | section 9, R2 | Phase 1 |
+| R3 one Settlement system, tiers 0 to 4 | N102, "R3" | 9.1, "R3" | section 9, R3 | Phases 1, 2, 5 |
+| R4 two-seed-city war worldgen | N102, "R4" | 9.1, "R4" | section 9, R4 | Phase 1 |
+| R5 economy, NPC market makers | N102, "R5" | 9.1, "R5" | section 9, R5 | Phase 2 |
+| R6 sliders, tags, named NPCs, crowd | N102, "R6" | 9.1, "R6" | section 9, R6 | Phase 4 |
+| R7 smart and dumb, beliefs, scouts | N102, "R7" | 9.1, "R7" | section 9, R7 | Phase 5 |
+| R8 scheme bricks, no open GOAP | N102, "R8" | 9.1, "R8" | section 9, R8 | Phase 5 |
+| R9 Fame, Reverence, Fear; Facts; secrets | N102, "R9" | 9.1, "R9" | section 9, R9 | Phase 5 |
+| R10 four procedural trace rules | N102, "R10" | 9.1, "R10" | section 9, R10 | Phases 3, 5 |
+| R11 intervenable events, arrival | N102, "R11" | 9.1, "R11" | section 9, R11 | Phase 3 |
+| R12 narrated contextual dialogue | N102, "R12" | 9.1, "R12" | section 9, R12 | Phase 4 |
+| R13 investigations, interrogations | N102, "R13" | 9.1, "R13" | section 9, R13 | Phase 6 |
+| R14 Perception, Mind, Charisma; 3 doors | N102, "R14" | 9.1, "R14" | section 9, R14 | Phase 6 |
+| R15 info hubs | N102, "R15" | 9.1, "R15" | section 9, R15 | Phase 5 |
+| R16 gods answering prayers | N102, "R16" | 9.1, "R16" | section 9, R16 | Phase 5 |
+| R17 attachment; chronicles, epithets | N102, "R17" | 9.1, "R17" | section 9, R17 | Phases 4, 5, 6 |
+| R18 immortal return, cave seclusion | N102, "R18" | 9.1, "R18" | section 9, R18 | Phase 6 |
+| R19 reality-bending; the cut file | N102, "R19" | 9.1, "R19" | section 9, R19; section 3, COOL POWERS; `docs/CUT_IDEAS.md` | logged only; question 2 |
+| E1 finer clock | N103, "E1" | 9.2, "E1" | section 9, E1 | Phase 1 |
+| E2 no lasting state on a floor | N103, "E2" | 9.2, "E2" | section 9, E2 | Phase 1 |
+| E3 node graph apart from maps | N103, "E3" | 9.2, "E3" | section 9, E3 | Phase 1 |
+| E4 stable actor ids, real gear | N103, "E4" | 9.2, "E4" | section 9, E4 | Phase 3 |
+| E5 the tower path for the tests | N103, "E5" | 9.2, "E5" | section 9, E5 | every phase |
+| E6 thin slices first | N103, "E6" | 9.2, "E6" | section 9, E6 | every phase |
+| E7 World Sim Inspector | N103, "E7" | 9.2, "E7" | section 9, E7 | Phases 1, 2 |
+| E8 health-and-fun tests | N103, "E8" | 9.2, "E8" | section 9, E8 | every phase |
+| E9 one-way layers | N103, "E9" | 9.2, "E9" | section 9, E9 | every phase |
+| E10 fun gate between phases | N103, "E10" | 9.2, "E10" | section 9, E10 | every phase |
+| E11 save pruning, expandable | N103, "E11" | 9.2, "E11" | section 9, E11 | Phase 4 |
+| E12 web-page panels (proposal) | N103, "E12" | 9.2, "E12" | section 9, E12 | before Phase 4 |
+| The six-phase plan | N103, section 3 | 9.3 | section 9, last entry | "THE OVERWORLD PLAN" |
