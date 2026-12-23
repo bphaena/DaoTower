@@ -115,14 +115,14 @@
 <circle cx="298" cy="563" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
 <text x="298" y="584" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Fox Plain (plain)</text>
 <circle cx="482" cy="489" r="14" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="482" y="520" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Jade Court</text>
-<text x="482" y="535" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">settlement, 95</text>
+<text x="482" y="520" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Amber Wharf</text>
+<text x="482" y="535" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">settlement, 133</text>
 <circle cx="688" cy="554" r="19" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
 <text x="688" y="590" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Cedar Market</text>
 <text x="688" y="605" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 434</text>
 <circle cx="888" cy="575" r="19" fill="#e0584a" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
 <text x="888" y="611" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Snow Well</text>
-<text x="888" y="626" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 378</text>
+<text x="888" y="626" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 301</text>
 <circle cx="1171" cy="490" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
 <text x="1171" y="511" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Ash Banks (river crossing)</text>
 <circle cx="106" cy="704" r="24" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
@@ -133,18 +133,18 @@
 <text x="294" y="760" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 427</text>
 <circle cx="535" cy="707" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
 <text x="535" y="728" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Hidden Vale (valley)</text>
-<circle cx="700" cy="741" r="28" fill="none" stroke="#b8860b" stroke-width="4"/>
-<circle cx="700" cy="741" r="19" fill="#e0584a" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="700" y="777" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Tiger Shade (home)</text>
-<text x="700" y="792" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 166</text>
+<circle cx="700" cy="741" r="19" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="700" y="777" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Reed Terrace</text>
+<text x="700" y="792" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 236</text>
 <circle cx="877" cy="763" r="24" fill="#e0584a" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
 <text x="877" y="804" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">River Watch</text>
 <text x="877" y="819" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 1,080</text>
 <rect x="1129" y="750" width="58" height="58" fill="#e0584a" stroke="#2c2418" stroke-width="3"/>
 <text x="1158" y="825" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Frost Pavilion</text>
 <text x="1158" y="840" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">city, 3,447</text>
+<circle cx="90" cy="971" r="28" fill="none" stroke="#b8860b" stroke-width="4"/>
 <circle cx="90" cy="971" r="19" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="90" y="1007" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Pearl Spring</text>
+<text x="90" y="1007" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Pearl Spring (home)</text>
 <text x="90" y="1022" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 379</text>
 <circle cx="331" cy="956" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
 <text x="331" y="977" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Quiet Fields (plain)</text>
@@ -170,5 +170,5 @@
 <text x="688.8" y="1105" font-size="13" fill="#2c2418">your home, with the tower</text>
 <circle cx="877.8" cy="1100" r="11" fill="#e6d39a"/>
 <text x="893.8" y="1105" font-size="13" fill="#2c2418">the rich belt</text>
-<text x="24" y="1128" font-size="12" fill="#6b5d44">World 7919, Spring, Year 159. A bigger mark is a bigger place. A number on a road is the days it takes; a dotted road is a slow one.</text>
+<text x="24" y="1128" font-size="12" fill="#6b5d44">World 7919, Spring, Year 151. A bigger mark is a bigger place. A number on a road is the days it takes; a dotted road is a slow one.</text>
 </svg>

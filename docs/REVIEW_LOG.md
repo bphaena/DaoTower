@@ -1585,3 +1585,21 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 **What was not checked.** Nobody has played it, and there is nothing of it to play yet. The numbers were tuned by reading twenty worlds in one line each over six passes, not by play. Worlds were looked at to 100 years after the handover (400 for the size of the save), not beyond.
 
 **For a reviewer to look at.** (1) Two or three worlds in twenty are quiet: their kingdoms do not touch, the one sparked war does nothing (no army reaches), and little happens afterwards (seed 23757 is in the samples for this reason). The health test lets five in twenty be so. (2) The home village is often a vassal with low loyalty at the border: in some worlds it is taken three or four times in a century. (3) `tickSeason` is one long file (about 480 lines); its thirteen steps are functions of their own, in order. (4) A world is regenerated from seed and date only if nobody acted in it: from piece 4 a player's deeds are state, and a world that was acted in must be among the whole ones or its deeds are lost when it is pruned to a stub. `WORLDS.kept` is 6: to settle before piece 4 (keep whole every world a life was lived in, or accept the loss). (5) `soundWorld` checks shapes, not sense (a saved world with 10 million people passes).
+
+
+## 2026-12-23 — The printed worlds, revised from the owner's reading: reasons, three blows, a home in the boonies (Fable; archive N117, N118)
+
+**What changed.** The owner read the three printed worlds and found them "a touch hollow ... a list of WHAT happened with zero on WHY", and asked what the tension was based on. Piece 2 of Phase 1 was revised; nothing is on screen yet.
+
+- `src/sim/overworld.ts`: `Why` and `WhyKind`; `Fact.why`; `Settlement.blows` and `.lost`; `Ruin.by` and `.cause`; `Overworld.grudge`; the fact `struck`.
+- `src/sim/settlements.ts`: `note` takes a reason; `hungerWhy`, `lossWhy`, `bestGood`; `borders` also names a pair, a wild place and a prize; `heldByForce`, `tensionParts`; `feud` keeps the ledger and tells a war with its shares; `lure` and the weighted choice of a target; a Town Hall falls at the third blow in five years; a liege helps raise one; a taken place is left alone longer.
+- `src/sim/worldgen.ts`: `homeScore`, `chooseHome` (the most out-of-the-way settlement); `src/data/overworld.ts`: `RULES.tension.lost`, `grudgeYears`, `RULES.war.blows`, `blowYears`, `spareBlow`, `spareTaken`, `lossStruck`, `lure`, `repair.afterYears`, `WORLDGEN.home`, `WORLDGEN.version` 2.
+- `src/sim/inspect.ts`: `whyWords`, `causeWords`, `tensionWords`, `storyOf`, `ruinsWords` (in place of `ruinWords`); the report's History is a line a fact with its reason in italics; "Why here" under where you start.
+- `tests/worldgen.test.ts`: a new block, "why things happen" (five tests); the home's test asks for the highest `homeScore`.
+- `docs/worlds/`: the three worlds printed again.
+
+**How it was checked.** `npm test`, `npm run build`, the whole browser check (results in the commit's message). A measuring test, written and deleted, counted over twenty worlds and a hundred years each, before and after (numbers in `docs/DECISIONS.md`). One reprinted world was read from top to bottom twice; the first reading showed villages traded back and forth every few years by armies "winning back" what was lost, which the longer rest after a taking and the smaller pull now damp.
+
+**What was not checked.** Nobody has played it; there is still nothing of it to play. The new numbers were set in two passes, not six.
+
+**For a reviewer to look at.** (1) `Why` is one loose bag of optional fields for every kind of reason: simple to save, easy to misuse; a field means different things for different facts (`n`, `m`). (2) `attackedLately` and the peace's length scan the chronicle, which forgets: a reason can be less exact in a very old world. (3) A war sparked by rule B4 is told with the same causes as any other. (4) `homeScore` can still pick a place within an army's reach when a kingdom is small (world 63352: 3 roads). (5) Wars and takings are more frequent than before the change.

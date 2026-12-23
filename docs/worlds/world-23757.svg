@@ -73,8 +73,9 @@
 <text x="1023.5" y="916" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3.5d</text>
 <circle cx="110" cy="173" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
 <text x="110" y="194" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Cold Stair (pass)</text>
+<circle cx="328" cy="130" r="23" fill="none" stroke="#b8860b" stroke-width="4"/>
 <circle cx="328" cy="130" r="14" fill="#4a8fe0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="328" y="161" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">River Cross</text>
+<text x="328" y="161" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">River Cross (home)</text>
 <text x="328" y="176" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">settlement, 148</text>
 <circle cx="559" cy="90" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
 <text x="559" y="111" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Grey Meadows (plain)</text>
@@ -125,9 +126,8 @@
 <circle cx="288" cy="712" r="19" fill="#4a8fe0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
 <text x="288" y="748" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Cloud Rest</text>
 <text x="288" y="763" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 426</text>
-<circle cx="462" cy="680" r="23" fill="none" stroke="#b8860b" stroke-width="4"/>
 <circle cx="462" cy="680" r="14" fill="#4a8fe0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="462" y="711" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Silver Haven (home)</text>
+<text x="462" y="711" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Silver Haven</text>
 <text x="462" y="726" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">settlement, 156</text>
 <text x="446" y="668" font-size="12" fill="#555" text-anchor="end" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">ruins</text>
 <circle cx="721" cy="740" r="6" fill="#b9ad8f" stroke="#6b5d44"/>

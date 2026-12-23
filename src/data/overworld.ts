@@ -116,7 +116,9 @@ export const RULES = {
   drought: { chance: 0.12, food: 0.35 }, // a year in ten is a year of drought: every harvest is this much of itself
   loyalty: { base: 0.75, perRoad: 0.1, war: 0.1, hungry: 0.25, broken: 0.15, aided: 0.1, market: 0.05, drift: 0.12, breakBelow: 0.3, breakChance: 0.06, start: 0.7, taken: 0.35 }, // a vassal's loyalty drifts toward: this, less for each road past the first to its capital, less in a war, hungry or with a broken Town Hall, more when its liege fed it and for a market
   swear: { tier: 3, times: 2.5, chance: 0.02 }, // a free settlement beside a far bigger town of a kingdom swears to it
-  tension: { contact: 0.002, near: 0.001, belt: 0.0015, rivalry: 0.0015, truce: 0.1 }, // a season of: each road joining the two kingdoms; each pair of their places two roads apart; each belt place both can reach in two roads; two kingdoms merely being there. And what a truce leaves
+  tension: { contact: 0.002, near: 0.001, belt: 0.0015, rivalry: 0.0015, lost: 0.001, truce: 0.1 }, // (lost: each place one kingdom holds that it took from the other)
+  grudgeYears: 30, // how long a kingdom wants back a place that was taken from it
+  // the above, in full: // a season of: each road joining the two kingdoms; each pair of their places two roads apart; each belt place both can reach in two roads; two kingdoms merely being there. And what a truce leaves
   war: {
     raidsBase: 1, raidsPer: 4, // raids a kingdom tries each season: one, and one more for every four settlements
     march: 0.5, barracks: 0.4, wall: 0.5, homeGround: 1.2, luck: [0.6, 1.4] as [number, number],
@@ -126,24 +128,33 @@ export const RULES = {
     truceAfterYears: 3, truceChance: 0.08, // a war this old ends in a truce with this chance each season
     campaign: 1, // armies march in summer: the season raids are made in
     reach: 3, // an army marches this many roads, through wild places and its own kingdom's
-    spareYears: 4, // a place that was sacked or taken is left alone this long
+    spareYears: 4, // a place whose Town Hall fell, or that was taken, is left alone this long
+    blows: 3, blowYears: 5, // a Town Hall falls at this many blows within this many years (the owner's numbers, archive N117); an older blow is mended and forgotten
+    spareBlow: 0, // after a blow that did not fell it, a place is left alone this many years (0: it may be struck again the next summer)
+    lossStruck: 0.1, // the share of its people a place loses to a blow that does not fell its Town Hall
+    spareTaken: 8, // a place that was taken is left alone this long (so a village is not traded back and forth within one war)
+    lure: { back: 2.5, finish: 2.5, rich: 1.5, weak: 1.5 }, // how much more an army wants a place: one its kingdom lost; one already struck; one in the rich belt; one with no wall
   },
   camp: { chance: 0.003, hungry: 2, war: 2, start: 20, grow: 3, max: 80, most: 4, rob: 0.05, clearTimes: 3, clearChance: 0.08, guard: 0.3, clearRoads: 3, overrunAt: 60, overrunTimes: 2.5, overrunChance: 0.03 }, // bandit camps: how they come, grow, rob, and are cleared (by the strongest place within so many roads); and a big camp may overrun a small settlement beside it
-  repair: { wood: 60, ore: 20 }, // to mend a broken Town Hall, for each tier (and not while armies still spare the place: war.spareYears)
+  repair: { wood: 60, ore: 20, afterYears: 1 }, // to mend a broken Town Hall, for each tier (and not while armies still spare the place: war.spareYears)
   ruinsKept: 3, // ruins remembered in one place
 };
 
 // ------------------------------------------------------------------ worldgen (src/sim/worldgen.ts)
 // The owner's rule B4: 150 to 250 years at most, capitals cannot die in the pre-run, a war sparked by about year 180.
 export const WORLDGEN = {
-  version: 1, // raised when worldgen changes: a world made by an older one is made again (the plan's hole 3)
+  version: 2, // raised when worldgen changes: a world made by an older one is made again (the plan's hole 3)
   seed: { tier: 2, people: 150, food: 400, wood: 80, ore: 20 }, // each of the two seed cities, on the first day
   minYears: 150, // the pre-run is at least this long...
   sparkYear: 180, // ...if the kingdoms are at peace by then, a war is sparked...
   maxYears: 250, // ...and it never runs past this
   warAge: 1, // it ends once a war is on and this many years old (after minYears)
   capitalFloor: 3, // in the pre-run a capital never falls below this tier and never changes hands
-  homeTiers: [2, 1, 3], // the home village: a village in the belt if there is one, else a settlement, else a town
+  // the home village: the settlement most out of the way (owner, archive N117: "one that starts out in the boonies").
+  // Its score: for each road between it and the nearest place of the other kingdom (counted up to `far`; a free place
+  // has no enemy); more at the top or bottom edge of the map and for a village or smaller; a little for each day from
+  // its own capital; less for every road that meets there, and for a place struck, sacked or taken in the last years
+  home: { perEnemyRoad: 1.5, far: 6, edge: 3, small: 2, perDay: 0.25, perRoad: 1, loud: 6, quietYears: 20 },
 };
 
 // ------------------------------------------------------------------ what a world remembers (the owner's rule B5: prune from day one)

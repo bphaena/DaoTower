@@ -13,7 +13,7 @@
 
 import { CLOCK, GRAPH, GROUNDS, NAMES, WORLDGEN, WORLDS, YEAR_DAYS, type GroundId } from '../data/overworld';
 import { dateOf, seasonCount } from './clock';
-import { BANDITS, FREE, KINGDOM_A, KINGDOM_B, atWar, daysFrom, settlementAt, type Edge, type MapNode, type Overworld, type Settlement } from './overworld';
+import { BANDITS, FREE, KINGDOM_A, KINGDOM_B, atWar, daysFrom, roadsFrom, roadsOf, settlementAt, type Edge, type MapNode, type Overworld, type Settlement } from './overworld';
 import { Rng } from './rng';
 import { addSettlement, freshName, isCapital, landWorth, note, tickSeason } from './settlements';
 
@@ -126,24 +126,28 @@ function build(seed: number): Overworld {
 }
 
 /**
- * The home village (owner, archive N114: "a border village in the contested belt between the two kingdoms, with the
- * Tower beside it"): the settlement on a belt place that lies most evenly between the two capitals; a village if
- * there is one, else a settlement, else a town (WORLDGEN.homeTiers). If the wars have left none in the belt, a free
- * village is founded on the best belt ground.
+ * The home village. The owner, archive N117: "lets pick one that starts out in the boonies (makes it easier to
+ * introduce systems)". So: the settlement most out of the way (`homeScore`): out of the armies' reach, at the map's
+ * edge, where few roads meet, small, and left in peace of late. It replaces N114's "border village in the contested
+ * belt": the belt is where the armies go, and a home there changed hands every few years. The tower stands beside
+ * it, wherever it is.
  */
+export function homeScore(o: Overworld, s: Settlement): number {
+  const H = WORLDGEN.home, row = Math.floor(s.node / GRAPH.cols), roads = roadsFrom(o, s.node);
+  const other = s.faction === KINGDOM_A ? KINGDOM_B : s.faction === KINGDOM_B ? KINGDOM_A : -1;
+  const enemy = Math.min(H.far, ...o.settlements.filter((x) => x.faction === other).map((x) => roads[x.node]));
+  const capital = o.settlements.find((x) => x.id === o.factions[s.faction]?.capital);
+  const loud = !s.hall || !!s.blows?.length || !!s.lost || o.chronicle.some((f) => f.day > o.day - H.quietYears * YEAR_DAYS && f.whom?.kind === 'settlement' && f.whom.id === s.id && (f.what === 'struck' || f.what === 'sacked' || f.what === 'took'));
+  return enemy * H.perEnemyRoad + (row === 0 || row === GRAPH.rows - 1 ? H.edge : 0) + (s.tier <= 2 ? H.small : 0) + (capital ? daysFrom(o, capital.node)[s.node] * H.perDay : 0) - H.perRoad * roadsOf(o, s.node).length - (loud ? H.loud : 0);
+}
 function chooseHome(o: Overworld, rng: Rng): void {
   const capA = o.settlements.find((s) => s.id === o.factions[KINGDOM_A].capital)!, capB = o.settlements.find((s) => s.id === o.factions[KINGDOM_B].capital)!;
   const dA = daysFrom(o, capA.node), dB = daysFrom(o, capB.node);
-  const even = (node: number): number => Math.abs(dA[node] - dB[node]);
-  const inBelt = o.settlements.filter((s) => o.nodes[s.node].belt && !isCapital(o, s));
-  let home: Settlement | undefined;
-  for (const tier of [...WORLDGEN.homeTiers, 4]) {
-    home = inBelt.filter((s) => s.tier === tier).sort((x, y) => even(x.node) - even(y.node) || dA[x.node] + dB[x.node] - (dA[y.node] + dB[y.node]) || x.id - y.id)[0];
-    if (home) break;
-  }
+  let home: Settlement | undefined = o.settlements.filter((s) => !isCapital(o, s) && s.tier <= 3).sort((x, y) => homeScore(o, y) - homeScore(o, x) || x.id - y.id)[0];
   if (!home) {
-    const free = o.nodes.filter((n) => n.belt && !settlementAt(o, n.id)).sort((x, y) => landWorth(y) - landWorth(x) || x.id - y.id);
-    const node = free[0] ?? o.nodes.filter((n) => !settlementAt(o, n.id)).sort((x, y) => even(x.id) - even(y.id) || x.id - y.id)[0];
+    const edge = (n: MapNode): number => (Math.floor(n.id / GRAPH.cols) % (GRAPH.rows - 1) === 0 ? 1 : 0);
+    const free = o.nodes.filter((n) => n.belt && !settlementAt(o, n.id)).sort((x, y) => edge(y) - edge(x) || landWorth(y) - landWorth(x) || x.id - y.id);
+    const node = free[0] ?? o.nodes.filter((n) => !settlementAt(o, n.id)).sort((x, y) => Math.abs(dA[x.id] - dB[x.id]) - Math.abs(dA[y.id] - dB[y.id]) || x.id - y.id)[0];
     node.camp = null;
     home = addSettlement(o, node.id, freshName(o, rng), FREE, null, 2, 120, { food: 300, wood: 60, ore: 20 });
     note(o, 'founded', { kind: 'settlement', id: home.id }, null, node.id);

@@ -7,11 +7,11 @@ import { describe, expect, it } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { CHRONICLE, GRAPH, HEALTH, PROTECTED, RULES, TIERS, TIER_MAX, WORLDGEN, WORLDS, YEAR_DAYS } from '../src/data/overworld';
 import { dateOf, seasonCount } from '../src/sim/clock';
-import { factWords, settlementCard, ticker, worldLines, worldReport, worldSvg } from '../src/sim/inspect';
+import { factWords, ruinsWords, settlementCard, storyOf, tensionWords, ticker, whyWords, worldLines, worldReport, worldSvg } from '../src/sim/inspect';
 import { FREE, KINGDOM_A, KINGDOM_B, atWar, daysFrom, headsOf, holdingsOf, isBig, roadsFrom, settlementAt, settlementOf, type Overworld } from '../src/sim/overworld';
-import { isCapital, tickSeason, tierCeiling } from '../src/sim/settlements';
+import { isCapital, lure, tensionParts, tickSeason, tierCeiling } from '../src/sim/settlements';
 import { soundWorld } from '../src/sim/worlds';
-import { advanceWorld, makeGraph, makeWorld, pastOf, worldAt } from '../src/sim/worldgen';
+import { advanceWorld, homeScore, makeGraph, makeWorld, pastOf, worldAt } from '../src/sim/worldgen';
 
 const SEEDS = Array.from({ length: HEALTH.seeds }, (_, i) => (i + 1) * 7919);
 const people = (o: Overworld): number => o.settlements.reduce((n, s) => n + s.people, 0);
@@ -78,14 +78,16 @@ describe('a world\'s history (the owner\'s rule B4: two cities across a conteste
       expect(soundWorld(o)).toBe(true);
     }
   });
-  it('the home village stands in the belt between the kingdoms, with the Tower Gate, the House and Storage protected (owner, archive N114)', () => {
+  it('the home village is the settlement most out of the way (owner, archive N117: "in the boonies"), with the Tower Gate, the House and Storage protected (N114)', () => {
     expect([...PROTECTED].sort()).toEqual(['house', 'storage', 'towerGate']);
     for (const seed of SEEDS) {
       const o = makeWorld(seed), h = home(o)!;
       expect(h, `seed ${seed}: no home`).toBeTruthy();
       expect(o.settlements.filter((s) => s.home).length).toBe(1);
       expect(o.home).toBe(h.node);
-      expect(o.nodes[h.node].belt).toBe(true);
+      // (no other place that could be home is more out of the way, and it is no town's worth of trouble: small, or at least no city)
+      for (const s of o.settlements) if (!isCapital(o, s) && s.tier <= 3) expect(homeScore(o, s), `seed ${seed}: ${s.name} is more out of the way than ${h.name}`).toBeLessThanOrEqual(homeScore(o, h));
+      expect(h.tier).toBeLessThanOrEqual(3);
       expect(isCapital(o, h)).toBe(false);
       expect(o.nodes[h.node].camp).toBe(null);
       expect(settlementCard(o, h).join('\n')).toMatch(/Tower Gate, your House, Storage/);
@@ -148,6 +150,105 @@ describe('the season\'s rules', () => {
     expect([...o.chronicle].sort((a, b) => a.day - b.day)).toEqual(o.chronicle); // (in order of time)
     expect(JSON.stringify(o).length).toBeLessThan(60_000);
     expect(soundWorld(o)).toBe(true);
+  });
+});
+
+describe('why things happen (owner, archive N117 and N118: "zero on WHY those things happened"; "What is the tension % even based on? A dice roll?")', () => {
+  /** Every fact of some worlds over a hundred years, season by season (the chronicle forgets, so they are gathered as they are written). */
+  const lived = SEEDS.slice(0, 6).map((seed) => {
+    const o = makeWorld(seed), facts = [...o.chronicle], end = o.day + YEAR_DAYS * 100;
+    let last = o.day;
+    while (o.day < end) { advanceWorld(o, o.day + 15); facts.push(...o.chronicle.filter((f) => f.day > last)); last = o.day; }
+    return { seed, o, facts };
+  });
+  it('everything that shapes the world is written down with its reason, and the reason has words', () => {
+    const must = ['founded', 'shrank', 'abandoned', 'war', 'truce', 'struck', 'sacked', 'took', 'raided', 'broke', 'swore', 'famine', 'camp', 'overrun'];
+    const seen = new Set<string>();
+    for (const { seed, o, facts } of lived) {
+      for (const f of facts) {
+        if (!must.includes(f.what) || (f.what === 'founded' && f.whom === null)) continue; // (the first two cities and a home founded by the world's maker have no reason)
+        expect(f.why, `seed ${seed}: no reason for ${JSON.stringify(f)}`).toBeTruthy();
+        const words = whyWords(o, f);
+        expect(words, JSON.stringify(f)).toBeTruthy();
+        expect(words).not.toMatch(/undefined|NaN|null|\[object|\?/);
+        seen.add(f.what);
+      }
+    }
+    for (const what of ['founded', 'war', 'truce', 'took', 'struck', 'raided', 'famine', 'camp']) expect(seen.has(what), `no ${what} in six worlds`).toBe(true);
+  });
+  it('tension is no die: it is the sum of its named causes, and a war is told with the share of each', () => {
+    for (const { seed, facts } of lived) {
+      for (const f of facts.filter((x) => x.what === 'war' && x.why)) {
+        const parts = f.why!.parts!;
+        expect(parts.length, `seed ${seed}`).toBeGreaterThan(0);
+        expect(parts.reduce((n, p) => n + p[1], 0)).toBeGreaterThan(85); // (shares in percent; causes under 5% are not told)
+        expect(parts.reduce((n, p) => n + p[1], 0)).toBeLessThan(105);
+        for (let i = 1; i < parts.length; i++) expect(parts[i - 1][1]).toBeGreaterThanOrEqual(parts[i][1]);
+        expect(f.why!.k).toBe(parts[0][0]);
+      }
+    }
+    // a world at peace: its tension is what its causes have added, and it rises by exactly their sum each season
+    const o = makeWorld(63352);
+    for (let i = 0; i < 400 && atWar(o); i++) advanceWorld(o, o.day + 15);
+    expect(atWar(o)).toBe(false);
+    advanceWorld(o, o.day + 15 * 4);
+    if (!atWar(o)) {
+      const sum = Object.values(o.grudge!).reduce((n, v) => n + (v ?? 0), 0);
+      expect(Math.abs(sum - o.tension)).toBeLessThan(0.005);
+      const before = o.tension, rise = tensionParts(o).reduce((n, p) => n + p[1], 0);
+      expect(rise).toBeGreaterThan(0);
+      const copy = JSON.parse(JSON.stringify(o)) as Overworld;
+      advanceWorld(copy, copy.day + 15);
+      // (the causes are counted after the season's other rules, so the rise is that of the world as it then stands)
+      if (!atWar(copy)) expect(copy.tension - before).toBeGreaterThan(0);
+      expect(tensionWords(o)).toMatch(/no dice/);
+      expect(tensionWords(o)).not.toMatch(/undefined|NaN|lost place/);
+    }
+  });
+  it('one attack does not fell a Town Hall: it falls at the third blow within five years, and is raised again (owner, archive N117)', () => {
+    expect(RULES.war.blows).toBe(3);
+    expect(RULES.war.blowYears).toBe(5);
+    let falls = 0, struck = 0;
+    for (const { seed, o, facts } of lived) {
+      for (const f of facts) {
+        if (f.what === 'struck') { struck++; expect(f.n).toBeLessThan(RULES.war.blows); }
+        if (f.what !== 'sacked') continue;
+        falls++;
+        // (the two blows before it, on the same place, within the years that count)
+        const before = facts.filter((x) => x.what === 'struck' && x.whom?.id === f.whom?.id && x.day < f.day && x.day > f.day - RULES.war.blowYears * YEAR_DAYS);
+        expect(before.length, `seed ${seed}: a Town Hall fell with ${before.length} blows before it`).toBeGreaterThanOrEqual(RULES.war.blows - 1);
+      }
+      for (const s of o.settlements) {
+        expect((s.blows ?? []).length).toBeLessThan(RULES.war.blows);
+        for (const day of s.blows ?? []) expect(day).toBeGreaterThan(o.day - RULES.war.blowYears * YEAR_DAYS);
+      }
+    }
+    expect(struck).toBeGreaterThan(0);
+    expect(falls).toBeLessThan(struck);
+  });
+  it('an army picks its target for a reason: to win back a lost place first, then to finish one it has struck', () => {
+    const o = makeWorld(63352);
+    const a = settlementOf(o, o.factions[KINGDOM_A].capital)!, d = holdingsOf(o, KINGDOM_B).find((s) => !isCapital(o, s))!;
+    delete d.lost; delete d.blows;
+    const plain = lure(o, a, d);
+    expect(['rich', 'weak', 'reach']).toContain(plain.k);
+    d.blows = [o.day - 30];
+    expect(lure(o, a, d)).toEqual({ k: 'finish', weight: RULES.war.lure.finish });
+    d.lost = { from: KINGDOM_A, day: o.day - 300 };
+    expect(lure(o, a, d)).toEqual({ k: 'back', weight: RULES.war.lure.back });
+    expect(lure(o, a, d).weight).toBeGreaterThan(plain.weight);
+  });
+  it('what the past left on a place is told once, with who and why; and a settlement has a story', () => {
+    const words = ruinsWords([
+      { name: 'Dragon Well', day: YEAR_DAYS * 93 + 20, why: 'sacked', by: 'Moon Watch' },
+      { name: 'Dragon Well', day: YEAR_DAYS * 118 + 20, why: 'sacked', by: 'Moon Watch' },
+      { name: 'Old Ford', day: YEAR_DAYS * 40, why: 'abandoned', cause: 'drought' },
+    ], 'Dragon Well');
+    expect(words).toEqual(['the ruins of Old Ford, emptied by the drought in Year 41', 'its Town Hall has been burnt to the ground twice, in Year 94 by Moon Watch and in Year 119 by Moon Watch']);
+    const o = makeWorld(63352);
+    const told = o.settlements.filter((s) => storyOf(o, s).length > 0);
+    expect(told.length).toBeGreaterThan(o.settlements.length / 2);
+    for (const s of told) for (const line of storyOf(o, s)) expect(line).toMatch(/^Year \d+: /);
   });
 });
 
@@ -223,7 +324,7 @@ describe('THE HEALTH TESTS: twenty worlds, each run a hundred years on with nobo
   it('none is too deadly: the home village is not sacked or taken year after year', () => {
     for (const { seed, start, end } of made) {
       const id = home(start)!.id;
-      const blows = end.chronicle.filter((f) => f.day > start.day && (f.what === 'sacked' || f.what === 'took') && f.whom?.id === id).length;
+      const blows = end.chronicle.filter((f) => f.day > start.day && (f.what === 'struck' || f.what === 'sacked' || f.what === 'took') && f.whom?.id === id).length;
       expect(blows, `seed ${seed}: blows on the home in ${HEALTH.years} years`).toBeLessThanOrEqual(HEALTH.homeBlows);
     }
   });

@@ -74,6 +74,8 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 - **Health tests** (`tests/worldgen.test.ts`), over 20 seeds: every place can be reached; two kingdoms at war and at least 6 settlements; the same seed always gives the same world; over 50 and 100 more years not everything dies and not everything becomes a city; the save stays under 500 KB after 100 years. The time worldgen takes is printed and fails only past a generous limit (see section 6, hole 4).
 - **What this piece leaves out of history, on purpose:** named people, their grudges, lost relic weapons and thieves' guilds. They need the people of Phases 3 to 5 and are added to the pre-run then.
 
+**REVISED 2026-12-23 from the owner's reading of the printed worlds (archive N117, N118; `docs/DECISIONS.md`, "The printed worlds, revised"):** every fact is written down with its reason; tension is a sum of named causes and the report says what it is made of; an army picks its target for a reason; a Town Hall falls at the third blow within five years (the owner's numbers), not at one; what the past left on a place is told once, with who and why; **the home is the settlement most out of the way ("in the boonies"), no longer a village in the belt.** The three worlds were printed again. The owner's other points wait for their piece: fast travel ("a must have": piece 4), a chain from wheat to bread to a sandwich (Phase 2), more kinds of places (a content pass).
+
 **THE STOP (the owner, N114: "stop after Piece 2 and show me 3 printed worlds (`npm run world:report`) before drawing the maps"):** three printed worlds to read. Changing the rules here costs minutes; after the maps are drawn it costs hours. Nothing of piece 3 is started before the owner has read them and said so.
 
 ### Piece 3. The world map and the inspector in the game (about 4 hours)
@@ -156,6 +158,7 @@ Only four need an answer; for the rest I have picked and said so above. **ALL FO
 - ~~**Before piece 4 (asked 2026-12-23 with the three printed worlds):** when you die inside the tower, do you come back at your home and bed as in the overworld, or at the start of the floor as now?~~ **Answered 2026-12-23 (N115): "I think for now it should be wake up in your home."** One rule for a death anywhere; built in piece 4. For later: other ways to wake ("an old sage found you and brought you to his cave to train you").
 - **At the start of piece 3 (from the six pillars, N116; `docs/V3_PLAN.md`, 9.7):** which cues the world map shows (crossed swords on the war's border, smoke over a place raided or sacked lately, a glint on a place that grew), and whether the world's seed gets its copy button now.
 - **At piece 4, with the death in the tower:** on Hard, the gear you dropped on a tower floor must be kept with the climb, since a floor is made again each time it is entered; is the floor you died on as you left it or full again; does any time pass before you wake. (Fable's holes, N115.)
+- **At piece 4 (N117):** the hired carriage between towns, now "a must have": in piece 4 or after it; its price and how many days it saves.
 - **At piece 4:** does the way home after a death in the overworld cost days on the clock? Can a bed in another settlement become your spawn point?
 
 ## 8. What is not in Phase 1
