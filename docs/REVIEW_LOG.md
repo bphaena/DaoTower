@@ -1510,3 +1510,13 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 **How it was checked.** The quoted words of each cut idea were compared with the archive (N6, N11, N13, N31). Three claims in the note under N112 were checked in the code and one was wrong and corrected before it was written (a dash does not pass through shots; nothing made at the workbench is a bomb). The game's code is as it was at `4fe79a9`, which passed `npm test`, the build, the whole browser check and the guide check; nothing was run again for a change of documents. After the push: the Alpha tests on GitHub, then the beta's page read for the new build.
 
 **What was not checked.** The owner says their outside reviewer reviewed the wiki, the printed list and the forge's change ("I had Agy review it"); no written findings were handed over, so nothing of that review is in this log.
+
+## The standing rules and the plan for Phase 1 of the overworld (2026-12-23, Fable; documents only)
+
+**What changed.** No code. The owner's standing engineering and build rules (archive N111) are whole in `docs/V3_PLAN.md`, section 10, taken line for line from the archive text by the patch script and not retyped, and in short in `CLAUDE.md`. `docs/OVERWORLD_PHASE1.md` is new: the full plan for Phase 1 (what it is, five pieces in order with files and tests, the holes, four questions). Section 9.4 of the V3 plan now says which of the reviewer's proposals became the owner's through the rules.
+
+**How it was checked.** What the plan says about today's code was read in the code first: a `Run` is one life and `beginLife` makes a new one; `loadFloor` builds the town anew from `TOWN_FLOOR` (36 by 24 tiles); `Location` has five kinds; the year is the start year plus the lands cleared (`enterTown`), and the shop restocks when it moves; the save is at version 12.
+
+**What was not checked.** Nothing in the plan is built, so every time and size in it is an estimate. Whether twenty seeds over a hundred years add only seconds to the tests is a guess until piece 2 exists.
+
+**For a reviewer to look at.** Five places where a rule's words meet an earlier decision or the code (section 10's last part): the plan follows the reading written there, and the owner has been told each one.

@@ -655,6 +655,8 @@ Each phase ships playable on `alpha`, passes its tests + Sim Inspector checks, a
 
 ### 9.4 The twelve proposals of the outside reviewer (each to confirm with the owner before coding, when its phase begins)
 
+**2026-12-23 (archive N111): through the standing rules of section 10 the owner took as their own P1 (rule A3), P3, P4 and P5 (rule B4), and P6, P7 and P8 (rule B1). P12 is asked before Phase 4, as rule B6 says. Still the reviewer's proposals, to confirm: P2, P9, P10, P11 (Fable's picks for P2 and P11 are in `docs/OVERWORLD_PHASE1.md`).**
+
 | # | Where | The proposal | Asked when |
 |---|---|---|---|
 | P1 | R2 | 20 to 30 map nodes a continent (50 to 100+ later) | Phase 1 |
@@ -688,7 +690,7 @@ Each phase ships playable on `alpha`, passes its tests + Sim Inspector checks, a
 9. **Good and evil.** N46: two factions, good and evil, "At first evil is just bandits". R4: two rival kingdoms, with bandits and thieves' guilds as by-products. Is either kingdom the evil one? (Phase 1.) **Answered 2026-12-23 (N104): "evil is subjective": neither kingdom is the evil one.**
 10. **Where a world's history lives across lives (E2).** A `Run` is one life. Does a world keep its overworld when its player dies and comes back, replays it, or hands it to an heir? (Phase 1; it decides the save's shape.) **Answered 2026-12-23 (N104): "Yes? Right?": a world keeps its history across lives.** So the overworld's lasting state is stored with the world, apart from the life. To settle at Phase 1: how many whole worlds one browser can hold (about eight to ten at 500 KB each), and what an older world shrinks to.
 11. **Two players.** The briefs speak of "the player" and of drawing "only the node the player stands in". The rules must never assume one player: may two players stand in different nodes? (Phase 1.) **Answered 2026-12-23 (N104).** The owner: "why not?" Fable: because of cost; the rules hold one live place for the whole party today. Fable's pick, unless the owner says otherwise: Phase 1 keeps the party together and stores everything by node, so splitting up can come with online play.
-12. **The GOAP.** N49: "Can we build a custom GOAP?", with fourteen questions. R8: no open-ended solver, small scheme bricks. Does R8 replace N49, and what of "do I have authority", "is this what the majority wants", "how can I justify it" and the alignment system? Also: what `ExposeSecret` is built from, since it is none of the nine bricks. (Phase 5.)
+12. **The GOAP.** N49: "Can we build a custom GOAP?", with fourteen questions. R8: no open-ended solver, small scheme bricks. Does R8 replace N49, and what of "do I have authority", "is this what the majority wants", "how can I justify it" and the alignment system? Also: what `ExposeSecret` is built from, since it is none of the nine bricks. (Phase 5.) **2026-12-23 (N111): the owner's standing rule B1 says "NEVER build an open-ended general-purpose GOAP solver". Read as R8's bricks taking the place of N49's solver, and said to the owner. What becomes of the fourteen questions (they can live on as what each brick checks) is still to ask at Phase 5.**
 13. **Marriage and heirs.** The owner kept families, marriage, aging and heirs out of V3 ("when we do all the social stuff"); proposed cut 1 is about marriage. R9 makes marrying an ordinary Fact (Phase 5) and R18 brings heirs and aging (Phase 6). Is this plan where the social simulation goes (question 24 above)?
 14. **Standing.** The two pillars, Combat Power and Influence (N22), against Fame, Reverence and Fear (R9). And "Infamy", which R9 names once: is it Fear? (Phase 5.)
 15. **Stats.** Strength, dexterity and spirit (N67, N42; parked) against Perception, Mind and Charisma (R14). One list or two? Is "Spirit Sense" the owner's spirit? What "willpower" in R13 reads from. (Phase 4 or 6: P9.)
@@ -736,3 +738,46 @@ Every row: the brief's words whole in `docs/IDEAS_ARCHIVE.md`; the working copy 
 | E11 save pruning, expandable | N103, "E11" | 9.2, "E11" | section 9, E11 | Phase 4 |
 | E12 web-page panels (proposal) | N103, "E12" | 9.2, "E12" | section 9, E12 | before Phase 4 |
 | The six-phase plan | N103, section 3 | 9.3 | section 9, last entry | "THE OVERWORLD PLAN" |
+
+## 10. The standing engineering and build rules (the owner's, 2026-12-23, archive N111)
+
+**Status: the owner's rules, to be followed strictly in all overworld, economy and social work.** The owner wrote them with the outside reviewer and handed them over with the words "I think they're worth writing down and sticking to". They restate E1 to E12 (9.2) as rules. Their text is below, unchanged. After it: what Fable said about them to the owner the same day. **The plan for Phase 1 that follows them is `docs/OVERWORLD_PHASE1.md`.**
+
+Their heading: "Standing Engineering & Build Rules — Overworld, Economy & Social Sim. Add these standing rules to `CLAUDE.md` and `docs/V3_PLAN.md` for all Overworld, Economy, and Social Simulation work (starting after Step 3 finishes on `alpha`). Follow every rule strictly:"
+
+### A. Six Non-Negotiable Architecture Locks (From Phase 1 Day 1)
+1. **Finer World Clock First:** Never run Economy or Social sims on the coarse `year` tick alone. Build a `day / season / year` clock driven by overworld travel time, tower floor clears, resting, and seclusion.
+2. **Zero Persistent State on `Floor`:** All persistent overworld state (Map Nodes, Settlements, Town Halls, Buildings, Ruins, Economy inventories/prices, Crops, Named NPCs, Active Events, Combat Marks, Transit Logs, Major Facts) MUST live as plain JSON on `w.run.overworld`. `loadFloor()` only hydrates the current node from `w.run.overworld`.
+3. **Node Graph Separate From Tilemaps:** Never build one giant continuous tilemap. Use a lightweight strategic Node & Edge Graph (20–30 geographic nodes); only the node the player stands in renders at 60 FPS, while all off-screen worldgen, economy, parties, vassals, and schemes tick on the graph.
+4. **Stable Actor IDs & Real Gear Everywhere:** Every Named NPC and moving party keeps the same `npcId`, faction, weapon (`baseId` + element), and inventory off-screen and on-screen so procedural traces and mid-event arrivals stay 100% consistent.
+5. **Strict One-Way Layer Dependencies:** `World Graph & Clock` → `Settlements & Economy` → `Events & Traces` → `NPCs, Beliefs, Schemes & Prayers` → `Dialogue, Info Hubs & UI`. Higher layers may read lower layers; never create circular dependencies.
+6. **Keep the Automated Bot Path Alive:** The starting settlement must always keep a clean, reachable path to the Tower Gate so `tests/bot.ts` and `scripts/browser-check.mjs` stay green on every commit.
+
+### B. Six Anti-Screwup Engineering Guardrails
+1. **Ruthless 80/20 Thin Verticals First:** Prove each system is fun at its smallest scope before expanding:
+   - Economy V1: 4 resource buckets (`Food`, `Ore`, `Wood`, `Luxuries`), not 25 commodities.
+   - Named NPCs V1: ~6 Named NPCs (5–15 max per world) + lightweight crowd townsfolk.
+   - Schemes V1: 3 starter schemes (`Raid`, `CornerMarket`, `ExposeSecret`) built as composable LEGO bricks (`6 base actions × 3 smart wrappers`). **NEVER** build an open-ended general-purpose GOAP solver.
+   - Traces V1: Universal **Transit Logs + Combat Marks** first. **NEVER** hardcode per-quest clues or cartoon "business card" confession letters.
+2. **Build a Dev-Only "World Sim Inspector" With Phases 1–2:** Include a test-only inspector ("Step 1 Year / 10 Years" plain-English ticker + 1-click view of any settlement's tier/vassals/prices and any Named NPC's Belief Table, Sliders, and active Scheme) so sim bugs are visible in seconds.
+3. **Automated 50–100 Year "Health & Fun" Sim Tests:** In Vitest, run 20 random seeds across 50–100 simulated years and FAIL if: worldgen takes `>300 ms` or fails to produce 2 warring kingdoms + ≥6 settlements; prices stay stuck at `1.0x` (dead) or maxed out (collapsed); a non-crafting player gets soft-locked during a mine disruption; zero raids/schemes/prayers/scandals fire in 10 years; >50% of Named NPCs die by Year 3; or save JSON exceeds `500 KB` after 100 years.
+4. **Bound 2-Kingdom Worldgen Strictly:** Seed the 2 cities on opposite sides of a contested high-value resource belt, cap pre-sim at `150–250` macro-years (`<300 ms`), protect founding capitals from extinction during pre-sim, and trigger a border incident / God Prayer around Year ~180 if peace stalls.
+5. **Prune Saves From Day 1 (Behind Expandable Config):** Auto-expire Transit Logs after ~2–3 days, prune minor trade/gossip Facts after 1–2 years, keep major Chronicle/History Facts permanently—behind clean config constants so retention expands easily once local PC/IndexedDB or online server saves arrive.
+6. **Decoupled Social UI (Canvas vs. HTML/DOM):** Keep all text-heavy Overworld/Social screens (World Map, Info Hub boards, Dialogue, Clue Journal) strictly decoupled behind `MenuHost`. Before Phase 4, ask the owner (with plain-English pros/cons) whether to render text-heavy social panels as clean HTML/DOM overlays while keeping combat in Phaser.
+
+### C. Process & Scope Discipline (Hard Stops)
+- **Hard Fun Gate Between Phases:** NEVER start Phase N+1 until the owner has playtested Phase N (and seen Sim Inspector output) and given an explicit go.
+- **Hold the Era 1 Scope Line:** Finish Step 3 first, then build Era 1 (pre-ascension single-player) one phase at a time. Keep all Era 2–3 multiplayer features (population-scaled market makers, Albion Black Market, real-time offline seclusion, extra slot machines) parked until Era 1 stands alone.
+- **One Question at a Time:** Never silently lock in `[AGY proposal]` items or resolve design contradictions without asking the owner one question at a time.
+- **In-World Solutions Over HUD Bloat:** Deliver world intel through Smart NPC Info Hubs and break deadlocks through God/Heavenly King Prayers rather than cluttering the HUD.
+
+### What Fable said about them (2026-12-23; holes, each with a fix; none changes a rule's aim)
+
+Good, and worth keeping whole: every one of them guards against a way this kind of game usually fails (a simulation that passes its tests and feels dead; a save that grows without end; layers that reach into each other; a plan that outruns the playing). Five places where a rule's words meet something already decided or already in the code:
+
+- **A1, the clock.** The rule's clock is "driven by overworld travel time, tower floor clears, resting, and seclusion". The owner's own answer (N104) is a clock that runs: "Time moves at half speed while you are in the tower. Otherwise it just runs on a clock". *How both hold:* the clock runs by itself (half speed in the tower), and travel on the world map, resting and seclusion skip it forward. A cleared floor does not jump it.
+- **A2, where the state lives.** The rule says `w.run.overworld`. A `Run` is one life (9.2, E2), and the owner decided a world keeps its history across lives (N104). *How both hold:* the lasting state lives with the world (`World.overworld`, saved by the world's seed); the rule's aim, nothing lasting on a `Floor`, is kept to the letter.
+- **A4, real gear.** "weapon (`baseId` + element)": a weapon here is three parts, and their materials carry its elements. *How it is kept:* a named NPC holds a real weapon; a member of the rank and file holds a small recipe (kind, material, tier) that always makes the same weapon, so the marks agree on and off screen and the save stays small (rule B5).
+- **B3, the tests.** A test that fails at 300 ms on the clock fails by chance on a slow machine (the tests also run on GitHub). *How it is kept:* count the work done (years, steps), which never varies, and hold that to a hard cap; print the time on every run and fail only past a generous limit. And each check is switched on by the phase that builds what it checks: Phase 1 can test worlds, kingdoms, settlements and save size; prices from Phase 2; raids from Phase 3; named NPCs from Phase 4; schemes, prayers and scandals from Phase 5.
+- **B1, no GOAP solver.** This reverses the owner's own "Can we build a custom GOAP?" (N49). Taken as the owner's newer word. The fourteen questions of N49 are not lost: they are what a brick checks before an NPC uses it ("who can know", "who would report or block").
+- **C, "Finish Step 3 first".** Done as the owner redrew it (N101): the wiki and the printed list are built, and the bloods stay as they are.
