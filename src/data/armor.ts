@@ -26,6 +26,20 @@ const list: ArmorBase[] = [
 ];
 export const ARMOR_BASES: Record<string, ArmorBase> = Object.fromEntries(list.map((b) => [b.id, b]));
 
+/**
+ * The three parts a robe or a pair of boots is made of (owner, 2026-12-22, archive N91, "A is good": "a robe is
+ * Cloth, Lining and Sash; boots are Sole, Upper and Binding; the robe's art sits on one part like a weapon's ability,
+ * and the robe's extra stat or the boots' speed on another"). `holds`: what the part carries, and so what its own
+ * tier multiplies. `lines`: the rolled number it brings with it (the art part brings none: it brings an art, or none).
+ * Which part holds what is Fable's sorting. Each part is a reel at the slot machine (N89: "I want robes and boots to
+ * spin the same as weapons").
+ */
+export interface ArmorPartSlot { slot: string; name: string; holds: 'armor' | 'stat' | 'speed' | 'art'; lines: string[] }
+export const ARMOR_SLOTS: Record<'robe' | 'boots', ArmorPartSlot[]> = {
+  robe: [{ slot: 'cloth', name: 'Cloth', holds: 'armor', lines: ['armor'] }, { slot: 'lining', name: 'Lining', holds: 'stat', lines: ['stat'] }, { slot: 'sash', name: 'Sash', holds: 'art', lines: [] }],
+  boots: [{ slot: 'sole', name: 'Sole', holds: 'speed', lines: ['speed'] }, { slot: 'upper', name: 'Upper', holds: 'armor', lines: ['armor'] }, { slot: 'binding', name: 'Binding', holds: 'art', lines: [] }],
+};
+
 // The extra stat a robe carries (one of these, picked at random). `per` is its size at Grey rarity with statMult 1.
 export interface RobeStat { id: string; name: string; per: number; desc: (v: number) => string }
 export const ROBE_STATS: Record<string, RobeStat> = {
@@ -62,6 +76,7 @@ export const ARMOR_TUNING = {
   rollMin: 0.85, rollMax: 1.3,
   artChance: 0.12, artChancePerRarity: 0.07, // "occasionally"
   bootSpeedRarity: 0.5, // how much of a rarity's strength goes into boot speed
+  bootSpeedRoll: 0.5, // how much of a Sole's roll goes into boot speed (boots made before they had parts have a roll of 1)
   brokenMult: 0.5, // at 0 durability: half armour, half stat, and its art sleeps
   ironlegDamage: 2, ironlegRange: 1.3,
   // Wear (durability is 0 to 100). Robes and boots also wear when you die: see DIFFICULTIES.

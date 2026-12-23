@@ -1,5 +1,7 @@
-// THE FURNACE OF NINE FORTUNES: the refining furnace, for weapons, as a slot machine (owner, 2026-12-19: "take up
-// the whole screen", "obvious that the parts are reels", "cultivation themed"). Each part of the weapon is a reel,
+// THE FURNACE OF NINE FORTUNES: the refining furnace as a slot machine (owner, 2026-12-19: "take up
+// the whole screen", "obvious that the parts are reels", "cultivation themed"), for a weapon, and for a robe or a pair
+// of boots just the same (owner, 2026-12-22, archive N89: "I want robes and boots to spin the same as weapons"; their
+// parts, N91: Cloth, Lining and Sash; Sole, Upper and Binding). Each part of the thing in it is a reel,
 // and each reel lands on a WHOLE NAMED PART (owner, 2026-12-22, archive N84, "I agree with A": "Three reels. Each
 // lands on a whole part, for example "Gold Demon Core · Split Shot · Fireball piece". You lock the parts you like and
 // spin the rest."): what it is made of, its passives, its ability if it has one (a whole ability or nothing: archive N92), its numbers. The small trait and
@@ -12,20 +14,20 @@
 import { playSound } from '../../assets/loader';
 import { MACHINE } from '../../data/machine';
 import { RARITIES } from '../../data/rarities';
-import { PART_SLOTS, WEAPON_BASES, type StatLine } from '../../data/weapons';
+import { ARMOR_SLOTS, ARTS, ROBE_STATS } from '../../data/armor';
 import { ELEMENTS, LAND_ELEMENTS } from '../../data/elements';
 import { RARITY_MAX } from '../../data/rarities';
-import { effectiveStats, gearName, partsOf, traitLabel, traitText, traitsOf } from '../../sim/gear';
-import { madeOf, materialName, materialOf, partAbility, partName, partTitle, slotName } from '../../sim/partnames';
-import { canSpin, dropChance, featureChance, feedHeat, freeSpin, heatAfterPull, heatOf, heatShare, leanOf, riseChance, spinBreaks, spinCost, spinWear, fedChance, fedOf, materialOdds, heatPriceMult, offerFor, previewTake, reelPart, type Landing } from '../../sim/machine';
+import { armorName, armorStats, effectiveStats, gearName, isArmor, traitLabel, traitText, traitsOf } from '../../sim/gear';
+import { inFurnace } from '../../sim/interact';
+import { madeOf, materialName, materialOf, partAbility } from '../../sim/partnames';
+import { canSpin, dropChance, featureChance, feedHeat, freeSpin, heatAfterPull, heatOf, heatShare, leanOf, riseChance, spinBreaks, spinCost, spinWear, fedChance, fedOf, materialOdds, heatPriceMult, offerFor, previewTake, reelPart, spunKinds, spunParts, type Landing, type Spun } from '../../sim/machine';
 import { SKILLS } from '../../data/mastery';
 import { weaponSkills } from '../../sim/partskills';
-import type { Action, Gear, Part, SimEvent, SpinOffer, Trait } from '../../sim/types';
+import type { Action, Part, SimEvent, SpinOffer, Trait } from '../../sim/types';
 import { Rng } from '../../sim/rng';
 import { css, type ListState } from '../ui';
 import { RESOURCES } from '../../data/resources';
 import { materialLand, materialWords, packMaterials } from '../../sim/materials';
-import { partPips } from './itemCard';
 import { H, W, rarCol, type MenuHost } from './host';
 
 // what the screen remembers between frames (the rules know nothing of it). It outlives a journey, so a new one empties it: resetMachine
@@ -59,7 +61,7 @@ let rest: { gearId: number; sig: string; parts: Part[]; odds: { mat: string | nu
 const WAKE = 1.0; // a pull that wakes the feature: the reels turn this long, then its own screen takes over
 const FATE_STOP = 1.9, TIER_FIRST = FATE_STOP + 1.3, TIER_GAP = 0.9; // on that screen: when the fate reel stops, then each tier reel
 const ROLL_SPEED = 16, SLOW = 0.6, SLOW_TILES = 3; // tiles a second at full roll; the last seconds, and the tiles rolled in them, slowing
-const locksOf = (g: Gear): boolean[] => { const n = partsOf(g).length; const l = (locks[g.id] ??= []); while (l.length < n) l.push(false); l.length = n; return l; };
+const locksOf = (g: Spun): boolean[] => { const n = spunParts(g).length; const l = (locks[g.id] ??= []); while (l.length < n) l.push(false); l.length = n; return l; };
 const busy = () => !!pending || !!fx;
 /** Forget everything: no reel locked, nothing turning (a new journey, or one continued). */
 export function resetMachine() { for (const id of Object.keys(locks)) delete locks[Number(id)]; pending = null; fx = null; after = null; rest = null; feeding = false; sure = -1; shown = 0; picks = []; picksOf = null; choosingNow = false; }
@@ -70,11 +72,13 @@ export function machineSpun(ev: Extract<SimEvent, { type: 'spin' }>) {
   pending = null;
 }
 /** What the screen remembers now, for the automated browser check (a copy: nothing can be changed through it). */
+/** The reels are turning, or a pull was just asked for. */
+export const machineBusy = (): boolean => busy();
 export const machineState = () => ({ locks: JSON.parse(JSON.stringify(locks)) as Record<number, boolean[]>, busy: busy(), feeding, sure, fire: !!fx && fx.feature, fireOver: !!fx && fx.over, choosing: choosingNow, picks: [...picks] });
 
 /** The number keys lock and free the reels; F (n = 0) pulls. (Returns what the rules must do, if anything.) */
 export function machineKey(m: MenuHost, n: number): Action | null {
-  const g = m.me.weapon;
+  const g = inFurnace(m.me); // the weapon, the robe or the boots that lie in it
   if (fx && fx.feature && fx.over) { if (n === 0) endFire(m); return null; } // F leaves the True Fire's screen
   if (!g || busy() || feeding) return null;
   // a pull's new parts are waiting: the number keys mark a reel's new part to be taken (or not), and F answers
@@ -89,7 +93,7 @@ export function machineKey(m: MenuHost, n: number): Action | null {
   return n === 0 ? pull(m, g) : null;
 }
 
-function pull(m: MenuHost, g: Gear): Action | null {
+function pull(m: MenuHost, g: Spun): Action | null {
   const l = locksOf(g);
   if (l.every(Boolean) || !canSpin(g, m.me) || m.me.gems < spinCost(g, l, m.me)) { playSound(m, 'deny'); return null; }
   pending = { gearId: g.id, t: 0 };
@@ -100,6 +104,52 @@ function pull(m: MenuHost, g: Gear): Action | null {
 const matColor = (land: string | null): number => { const els = land ? LAND_ELEMENTS[land] : undefined; return els?.length ? ELEMENTS[els[0]].color : 0x9a9aa8; };
 /** What a part is made of, as its elements: "FIRE", "EARTH · METAL", or nothing for a plain one. */
 const matElements = (land: string | null): string => (land ? (LAND_ELEMENTS[land] ?? []).map((el) => ELEMENTS[el].name).join(' · ') : '');
+
+/** Which part of the thing it is, in words: "Blade", "Core", "Cloth", "Sole"... */
+const placeOf = (g: Spun, q: Part): string => spunKinds(g).find((k) => k.slot === q.slot)?.name ?? q.slot;
+/** "Gold Demon Core", "Blue Silk Sash": its tier, what it is made of (nothing for a plain one), its place. */
+const titleOf = (g: Spun, q: Part): string => { const mat = materialOf(q); return `${RARITIES[q.rarity]?.name ?? ''} ${mat ? materialName(mat) + ' ' : ''}${placeOf(g, q)}`.trim(); };
+/** What a part says of itself on its card: the lines under its name (a weapon's passives; what a robe's or boots'
+ *  part carries), and the ability or the art it holds. A robe's part OFFERED by a pull names the stat or the art it
+ *  would bring; one that is held has none of its own, and the robe's own is shown. */
+interface Says { rows: { text: string; color: string; fine: boolean }[]; ability: string | null; word: string; none: string; tip: string[] }
+function saysOf(g: Spun, q: Part): Says {
+  if (!isArmor(g)) {
+    const ts = traitsOf(q), sk = q.skill ? SKILLS[q.skill.id] : null;
+    return {
+      rows: ts.map((t) => ({ text: t ? traitLabel(t) : '· no passive ·', color: t ? css(rarCol(t.tier)) : '#6a6078', fine: !!t })),
+      ability: partAbility(q), word: 'an ability', none: '· no ability ·',
+      tip: [...ts.filter((t): t is Trait => t !== null).map((t) => `${traitLabel(t)}: ${traitText(t, g.baseId)}`), sk ? `${sk.name}: ${sk.desc}` : ''],
+    };
+  }
+  const holds = ARMOR_SLOTS[g.slot].find((k) => k.slot === q.slot)?.holds, mult = RARITIES[q.rarity]?.statMult ?? 1;
+  const row = (text: string) => [{ text, color: '#ffffff', fine: true }];
+  if (holds === 'stat') { const id = q.stat ?? g.stat, d = id ? ROBE_STATS[id] : null; return { rows: row(d ? `gives the robe: ${d.name}` : 'no extra stat'), ability: null, word: '', none: '', tip: [d ? `${d.name}: the robe's extra stat, as strong as this part's tier` : ''] }; }
+  if (holds === 'art') {
+    const id = q.skill !== undefined ? q.skill?.id ?? null : g.art, a = id ? ARTS[id] : null;
+    return { rows: row(a && g.slot === 'robe' ? `its art's power  x${mult.toFixed(2)}` : 'holds the art'), ability: a ? a.name : null, word: 'an art', none: '· no art ·', tip: [a ? `${a.name}: ${a.desc}` : 'no art'] };
+  }
+  const what = holds === 'speed' ? "the boots' speed" : `the ${g.slot === 'robe' ? "robe's" : "boots'"} armour`;
+  return { rows: row(`gives ${what}`), ability: null, word: '', none: '', tip: [`${what}, as strong as this part's tier`] };
+}
+/** The numbers the thing in the furnace has, by the line a part rolls. `worth`: more is better. `of`: what the number is (a robe's extra stat can change to another: then two are not compared). */
+interface Num { label: string; value: string; worth: number; of: string }
+function numsOf(g: Spun): Record<string, Num> {
+  if (isArmor(g)) {
+    const s = armorStats(g), out: Record<string, Num> = { armor: { label: 'ARMOUR', value: s.armor.toFixed(1), worth: s.armor, of: 'armor' } };
+    if (s.stat) out.stat = { label: ROBE_STATS[s.stat.id].name.toUpperCase(), value: ROBE_STATS[s.stat.id].desc(s.stat.value), worth: s.stat.value, of: s.stat.id };
+    if (g.slot === 'boots') out.speed = { label: 'SPEED', value: `+${(s.speed * 100).toFixed(1)}%`, worth: s.speed, of: 'speed' };
+    return out;
+  }
+  const s = effectiveStats(g);
+  return {
+    damage: { label: 'DAMAGE', value: s.damage.toFixed(1), worth: s.damage, of: 'damage' },
+    fireRate: { label: 'SPEED', value: `${s.fireRate.toFixed(1)} / s`, worth: s.fireRate, of: 'fireRate' },
+    magSize: s.melee ? { label: 'REACH', value: `${Math.round(s.reach)}`, worth: s.reach, of: 'magSize' } : { label: 'QI CHARGE', value: `${s.magSize}`, worth: s.magSize, of: 'magSize' },
+    // (a ranged weapon's recharge: less is better)
+    reloadTime: s.melee ? { label: 'FORCE', value: `${Math.round(s.knockback)}`, worth: s.knockback, of: 'reloadTime' } : { label: 'RECHARGE', value: `${s.reloadTime.toFixed(2)} s`, worth: -s.reloadTime, of: 'reloadTime' },
+  };
+}
 
 /** How many whole cards a reel rolls through when it turns for `total` seconds. */
 const cardsRolled = (total: number) => Math.max(1, Math.round(REEL_EASED + (total - REEL_SLOW) * REEL_SPEED));
@@ -112,7 +162,7 @@ function cardsLeft(until: number, total: number): number {
 }
 /** The cards on a turning reel, from the top: [0] is one past the part it lands on, [1] stands for that part, and the
  *  last is the part it held. Between them: parts it could have come up as, made as the rules make one. */
-function stripOf(g: Gear, q: Part, i: number, total: number): Part[] {
+function stripOf(g: Spun, q: Part, i: number, total: number): Part[] {
   const old = rest && rest.gearId === g.id && rest.parts[i] ? rest.parts[i] : q;
   const odds = rest && rest.gearId === g.id && rest.odds[i]?.length ? rest.odds[i] : [{ mat: materialOf(q), chance: 1 }];
   const rng = new Rng(g.id * 7919 + (g.spun ?? 0) * 104729 + i * 31 + 1), count = cardsRolled(total);
@@ -121,26 +171,26 @@ function stripOf(g: Gear, q: Part, i: number, total: number): Part[] {
 
 /** While you choose: one part in half a reel's window, the old one above and the new one below. Its tier and name,
  *  what it is made of, its passives, its ability, and the numbers it gives the weapon. The one marked is bright. */
-function drawHalf(m: MenuHost, g: Gear, q: Part, x: number, y: number, w: number, h: number, isNew: boolean, chosen: boolean, numbers: string) {
+function drawHalf(m: MenuHost, g: Spun, q: Part, x: number, y: number, w: number, h: number, isNew: boolean, chosen: boolean, numbers: string) {
   const u = m.hud, mat = materialOf(q), mc = matColor(mat), c = (s: string) => (chosen ? s : '#a59cba'), cx = x + w / 2 + 3; // (the one not marked is plainer, but must still be read: you are comparing the two)
   u.rect(x, y, w, h, chosen ? 0x1a1024 : 0x0a0610);
   u.rect(x, y, 6, h, mc, chosen ? 1 : 0.35);
   u.frame(x, y, w, h, chosen ? (isNew ? 0x9af0a0 : 0xffd23e) : 0x3a3048, chosen ? 3 : 1);
   u.text(x + 12, y + 10, isNew ? 'NEW' : 'OLD', 9, c('#f0d8a0'), 0, 0.5);
   if (chosen) u.text(x + w - 8, y + 10, isNew ? 'TAKING' : 'KEEPING', 9, isNew ? '#9af0a0' : '#ffd23e', 1, 0.5);
-  u.fit(cx, y + 25, partTitle(q, g.baseId).toUpperCase(), 12, c(css(rarCol(q.rarity))), w - 22, 0.5, 0.5, 9);
+  u.fit(cx, y + 25, titleOf(g, q).toUpperCase(), 12, c(css(rarCol(q.rarity))), w - 22, 0.5, 0.5, 9);
   u.text(cx, y + 39, matElements(mat) || 'no element', 9, c(css(mc)), 0.5, 0.5);
-  const ps = traitsOf(q).filter((t): t is Trait => t !== null).map(traitLabel), ab = partAbility(q);
+  const says = saysOf(g, q), ps = says.rows.filter((r) => r.fine).map((r) => r.text), ab = says.ability;
   u.fit(cx, y + 53, ps[0] ?? '· no passive ·', 10, c(ps[0] ? '#ffffff' : '#8a7aa0'), w - 22, 0.5, 0.5, 8);
   if (ps.length > 1) u.fit(cx, y + 66, ps.slice(1).join(' · '), 10, c('#ffffff'), w - 22, 0.5, 0.5, 8);
-  u.fit(cx, y + 80, ab ? ab.toUpperCase() : '· no ability ·', 10, c(ab ? '#ffd23e' : '#8a7aa0'), w - 22, 0.5, 0.5, 8);
+  if (ab || says.none) u.fit(cx, y + 80, ab ? ab.toUpperCase() : says.none, 10, c(ab ? '#ffd23e' : '#8a7aa0'), w - 22, 0.5, 0.5, 8);
   u.fit(cx, y + 95, numbers, 10, c('#c8e8d0'), w - 22, 0.5, 0.5, 8);
 }
 
 /** One part as a card, its top at `y`, seen through a window from `top` down `h`: its frame by what it is made of,
  *  its tier, its name, its passives, its ability. The same picture turning and at rest, so nothing jumps when a reel
  *  stops. (Shapes and the frame are cut at the window's edge; a line of words fades out as it nears one.) */
-function drawCard(m: MenuHost, g: Gear, q: Part, x: number, y: number, w: number, h: number, top: number, locked = false) {
+function drawCard(m: MenuHost, g: Spun, q: Part, x: number, y: number, w: number, h: number, top: number, locked = false) {
   const u = m.hud, bottom = top + h, mat = materialOf(q), mc = matColor(mat), col = rarCol(q.rarity);
   const box = (bx: number, by: number, bw: number, bh: number, color: number, alpha = 1) => { const y1 = Math.max(top, by), y2 = Math.min(bottom, by + bh); if (y2 > y1) u.rect(bx, y1, bw, y2 - y1, color, alpha); };
   // (a line is always asked for, seen or not: the words keep their places in the pool, and are not written afresh every frame)
@@ -150,28 +200,22 @@ function drawCard(m: MenuHost, g: Gear, q: Part, x: number, y: number, w: number
   if (y2 > y1) u.under(x, y, `card_${mat ?? 'plain'}`, 2, locked ? 0x8a8a9a : 0xffffff, 1, (y1 - y) / 2, (y2 - y1) / 2);
   box(x + 20, y + 18, w - 40, 28, col, 0.92);
   word(y + 32, (RARITIES[q.rarity]?.name ?? '').toUpperCase(), 16, '#ffffff');
-  word(y + 62, `${materialName(mat).toUpperCase()} ${slotName(q, g.baseId).toUpperCase()}`, 16, css(mc));
+  word(y + 62, `${materialName(mat).toUpperCase()} ${placeOf(g, q).toUpperCase()}`, 16, css(mc));
   word(y + 80, mat ? matElements(mat) : 'no element', 10, mat ? css(mc) : '#6a6078');
   box(x + 26, y + 92, w - 52, 1, 0x5a3410);
-  const ts = traitsOf(q), th = ts.length > 2 ? 17 : 22;
-  for (let s2 = 0; s2 < 3; s2++) { const t = ts[s2]; word(y + 106 + s2 * th, s2 >= ts.length ? '' : t ? traitLabel(t) : '· no passive ·', t ? 13 : 11, t ? css(rarCol(t.tier)) : '#6a6078'); }
+  const says = saysOf(g, q), ts = says.rows, th = ts.length > 2 ? 17 : 22;
+  for (let s2 = 0; s2 < 3; s2++) { const t = ts[s2]; word(y + 106 + s2 * th, t ? t.text : '', t?.fine ? 13 : 11, t ? t.color : '#6a6078'); }
   box(x + 26, y + h - 60, w - 52, 1, 0x5a3410);
-  const ab = partAbility(q);
-  word(y + h - 46, ab ? ab.toUpperCase() : '· no ability ·', ab ? (ab.length > 22 ? 11 : 13) : 11, ab ? '#ffd23e' : '#6a6078');
-  word(y + h - 29, ab ? 'an ability' : '', 9, '#8a7aa0');
+  const ab = says.ability;
+  word(y + h - 46, ab ? ab.toUpperCase() : says.none, ab ? (ab.length > 22 ? 11 : 13) : 11, ab ? '#ffd23e' : '#6a6078');
+  word(y + h - 29, ab ? says.word : '', 9, '#8a7aa0');
 }
 
 /** Draws the machine. True when the True Fire's own screen is up in its place. */
-export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boolean {
-  const u = m.hud, p = m.me, parts = partsOf(g), l = locksOf(g);
-  const kinds = PART_SLOTS[WEAPON_BASES[g.baseId].melee ? 'melee' : 'ranged'];
-  const st = effectiveStats(g);
-  const labels: Record<StatLine, string> = st.melee ? { damage: 'DAMAGE', fireRate: 'SPEED', magSize: 'REACH', reloadTime: 'FORCE' } : { damage: 'DAMAGE', fireRate: 'SPEED', magSize: 'QI CHARGE', reloadTime: 'RECHARGE' };
-  type Stats = typeof st;
-  const valuesOf = (s: Stats): Record<StatLine, string> => ({ damage: s.damage.toFixed(1), fireRate: `${s.fireRate.toFixed(1)} / s`, magSize: s.melee ? `${Math.round(s.reach)}` : `${s.magSize}`, reloadTime: s.melee ? `${Math.round(s.knockback)}` : `${s.reloadTime.toFixed(2)} s` });
-  /** each line as a number where more is better (a ranged weapon's recharge: less is better) */
-  const worthOf = (s: Stats): Record<StatLine, number> => ({ damage: s.damage, fireRate: s.fireRate, magSize: s.melee ? s.reach : s.magSize, reloadTime: s.melee ? s.knockback : -s.reloadTime });
-  const values = valuesOf(st);
+export function drawMachine(m: MenuHost, g: Spun, time: number, dt: number): boolean {
+  const u = m.hud, p = m.me, parts = spunParts(g), l = locksOf(g);
+  const kinds = spunKinds(g), worn = isArmor(g);
+  const nums = numsOf(g);
   // a pull's new parts, waiting to be taken or left: once the reels have stopped, you choose reel by reel
   const offer = offerFor(g, p.offer) ? p.offer : null;
   const marks = offer ? picksFor(offer) : [];
@@ -194,7 +238,7 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boo
     const pStopped = fx.landings.filter((x, i) => x !== 'locked' && fx!.t >= stopAt(i)).length;
     if (pStopped > fx.told) {
       const i = fx.landings.findIndex((x, k) => x !== 'locked' && spun[k] === pStopped - 1), q = offer?.parts[i] ?? parts[i];
-      const fine = !!q && (!!q.skill || traitsOf(q).some((t) => t && t.tier >= q.rarity && t.tier >= 2));
+      const fine = !!q && (!!q.skill || (!worn && traitsOf(q).some((t) => t && t.tier >= q.rarity && t.tier >= 2)));
       playSound(m, fx.landings[i] === 'up' || (fx.landings[i] === 'same' && fine) ? 'levelUp' : fx.landings[i] === 'down' ? 'deny' : 'menu');
       fx.told = pStopped;
       if (fx.jackpot && pStopped === fx.landings.length) { playSound(m, 'ascend'); m.cameras.main.flash(500, 255, 210, 62); }
@@ -238,7 +282,7 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boo
   let tip = ''; // what the mouse is on
   parts.forEach((q, i) => {
     if (feeding) return; // (the list of spare weapons stands here: words would show through it)
-    const x = x0 + i * (RW + GAP), kind = kinds.find((k) => k.slot === q.slot), place2 = slotName(q, g.baseId).toUpperCase();
+    const x = x0 + i * (RW + GAP), kind = kinds.find((k) => k.slot === q.slot), place2 = placeOf(g, q).toUpperCase();
     const col = rarCol(q.rarity), spin = turning(i), hot = u.mx >= x && u.mx <= x + RW && u.my >= RY && u.my <= RY + HH;
     const np = offer?.parts[i] ?? null; // the new part this reel's pull offers, if it spun
     const nq = fx && np ? np : q; // while the reels turn, and for the moment after: the part this reel lands on
@@ -253,10 +297,11 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boo
       for (const c of k % 2 === 0 ? [k, k + 1] : [k + 1, k]) if (c <= count) drawCard(m, g, card(c), x, RY + (c - left) * HH, RW, HH, RY);
     } else if (pick && np) {
       // the choice: the part it holds above, the new one below, each with the numbers it gives; a click marks one
-      const only = parts.map((_, k) => k === i), was = worthOf(st), stNew = effectiveStats(previewTake(g, offer!, only)), now = worthOf(stNew), newValues = valuesOf(stNew);
-      const lines = kind?.lines ?? [];
-      const numsOld = lines.map((line) => `${labels[line]} ${values[line]}`).join('   ');
-      const numsNew = lines.map((line) => `${labels[line]} ${newValues[line]}${now[line] > was[line] + 1e-9 ? ' ▲' : now[line] < was[line] - 1e-9 ? ' ▼' : ''}`).join('   ');
+      const only = parts.map((_, k) => k === i), now = numsOf(previewTake(g, offer!, only));
+      const lines = (kind?.lines ?? []).filter((line) => nums[line] && now[line]);
+      const numsOld = lines.map((line) => `${nums[line].label} ${nums[line].value}`).join('   ');
+      // (an arrow only where the two are the same kind of number: a robe's new Lining may bring another stat)
+      const numsNew = lines.map((line) => { const a = nums[line], b = now[line]; return `${b.label} ${b.value}${a.of !== b.of ? '' : b.worth > a.worth + 1e-9 ? ' ▲' : b.worth < a.worth - 1e-9 ? ' ▼' : ''}`; }).join('   ');
       drawHalf(m, g, q, x, RY, RW, HH / 2, false, !marks[i], numsOld);
       drawHalf(m, g, np, x, RY + HH / 2, RW, HH / 2, true, marks[i], numsNew);
       if (hot && u.click) { marks[i] = u.my >= RY + HH / 2; playSound(m, 'menu'); }
@@ -264,11 +309,10 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boo
     if (!pick) u.frame(x, RY, RW, HH, l[i] ? 0x8a8a9a : spin ? flick : col, 3);
     if (hot && !busy()) {
       const seen = pick && np && u.my >= RY + HH / 2 ? np : q; // (while you choose: the half the mouse is on)
-      const held = traitsOf(seen).filter((t): t is Trait => t !== null), sk = seen.skill ? SKILLS[seen.skill.id] : null;
-      tip = [partName(seen, g.baseId), ...held.map((t) => `${traitLabel(t)}: ${traitText(t, g.baseId)}`), sk ? `${sk.name}: ${sk.desc}` : ''].filter(Boolean).join('.   ');
+      tip = [titleOf(g, seen), ...saysOf(g, seen).tip].filter(Boolean).join('.   ');
     }
 
-    // what this part gives the weapon, and what the next pull would make it of
+    // what this part gives the thing it is part of, and what the next pull would make it of
     const done = !fx || fx.landings[i] === 'locked' || fx.t >= stopAt(i);
     const by = RY + HH + 10;
     if (choosing) {
@@ -283,7 +327,7 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boo
       }
       return;
     }
-    (kind?.lines ?? []).forEach((line, k) => u.text(x + RW / 2, by + 6 + k * 15, done ? `${labels[line]}  ${values[line]}` : `${labels[line]}  ...`, 12, '#ffffff', 0.5, 0.5));
+    (kind?.lines ?? []).filter((line) => nums[line]).forEach((line, k) => u.text(x + RW / 2, by + 6 + k * 15, done ? `${nums[line].label}  ${nums[line].value}` : `${nums[line].label}  ...`, 12, '#ffffff', 0.5, 0.5));
     const odds = materialOdds(q, place, p).map((o) => `${materialName(o.mat)} ${Math.round(o.chance * 100)}%`).join('  ·  ');
     u.text(x + RW / 2, by + 38, l[i] ? 'locked: it stays as it is' : `a pull makes it of:  ${odds}`, 10, l[i] ? '#8a7aa0' : '#c8b8e0', 0.5, 0.5);
     const risk = !l[i] && canSpin(g, p) && spinBreaks(g, l, p) && dropChance(q) > 0;
@@ -353,13 +397,16 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boo
   const free = freeSpin(g, p), broken = !canSpin(g, p), wear = spinWear(g, l, p), breaks = spinBreaks(g, l, p);
   const newHere = !p.machines.includes(MACHINE.id);
   const hotter = Math.round((heatPriceMult(g, p) - 1) * 100); // how much dearer the heat makes this pull
-  const look = m.gearLook(g), gname = gearName(g);
-  u.image(190, by + 40, look.key, 5, look.tint);
+  const look = worn ? { key: `arm_${g.baseId}`, tint: rarCol(g.rarity) } : m.gearLook(g), gname = worn ? armorName(g) : gearName(g);
+  u.image(190, by + 40, look.key, worn ? 4 : 5, look.tint);
   u.text(240, by + 12, allDone ? gname : '...', Math.max(11, Math.min(20, Math.floor(370 / gname.length))), allDone ? css(rarCol(g.rarity)) : '#c8b8e0');
-  if (allDone) partPips(m, 242, by + 40, g, 22, 8);
+  if (allDone) parts.forEach((q, i) => { u.rect(242 + i * 26 - 1, by + 39, 24, 10, 0x0b0710); u.rect(242 + i * 26, by + 40, 22, 8, rarCol(q.rarity)); }); // a pip for each part, in its tier's colour
   u.text(240, by + 54, `Durability ${Math.round(g.durability)}%`, 11, g.durability < 25 ? '#ff5a5a' : '#c8b8e0');
   // the abilities its parts give it now
-  if (allDone) {
+  if (allDone && worn) {
+    const art = g.art ? ARTS[g.art] : null;
+    u.text(240, by + 67, art ? `Art: ${art.name}` : `No art on its ${g.slot === 'robe' ? 'Sash' : 'Binding'}`, 11, art ? '#ffd23e' : '#8a7aa0');
+  } else if (allDone && !isArmor(g)) {
     const has = weaponSkills(g), nm = (id: string) => SKILLS[id].short ?? SKILLS[id].name;
     const line = has.length ? `Abilit${has.length > 1 ? 'ies' : 'y'}: ${has.map((o) => nm(o.id)).join(', ')}` : 'No ability on its parts';
     u.text(240, by + 67, line.length > 36 ? line.slice(0, 35) + '…' : line, 11, has.length ? '#ffd23e' : '#8a7aa0');
@@ -373,7 +420,7 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boo
   } else if (u.button(560, by + 4, 330, 46, label, can, free && !none ? 0x9af0a0 : 0xffd23e)) { const a = pull(m, g); if (a) m.actions.push(a); }
   const why = (none2: boolean, poor2: boolean, breaks2: boolean, wear2: number, what: string, gives: string) => none2 ? `free a ${what} to spin it`
     : broken ? 'the blacksmith must mend it before another pull'
-    : free ? (newHere ? 'first pull at this machine: free, no risk' : "this weapon's first pull: free, no risk")
+    : free ? (newHere ? 'first pull at this machine: free, no risk' : `${!worn ? "this weapon's" : g.slot === 'robe' ? "this robe's" : "these boots'"} first pull: free, no risk`)
     : poor2 ? 'not enough gems'
     : breaks2 ? 'this pull BREAKS it: parts may drop a tier'
     : `${gives} · wears it by ${wear2}${hotter > 0 ? ` · the heat adds ${hotter}% to the price` : ''}`;
@@ -382,7 +429,7 @@ export function drawMachine(m: MenuHost, g: Gear, time: number, dt: number): boo
   else u.text(725, by + 60, why(none, poor, breaks, wear, 'part', 'a new part on every reel that is not locked'), 10, bad(none, poor, breaks) ? '#ff5a5a' : free && !none ? '#9af0a0' : '#c8b8e0', 0.5, 0.5);
   u.text(1100, by + 10, `${p.gems} gems`, 18, '#ffd23e', 1, 0);
   u.text(735, by + 92, `After a pull you keep or take each new part. It keeps its tier (1 in ${Math.round(1 / MACHINE.riseOnPull)}: a tier better). A hot furnace costs more. At 0 durability it breaks, and parts may drop a tier.`, 10, '#8a7aa0', 0.5, 0.5);
-  u.text(640, H - 12, '[T] robe or boots     [Q] switch weapon     [E] close', 12, '#8a7aa0', 0.5, 0.5);
+  u.text(640, H - 12, worn ? '[T] weapon, robe or boots     [E] close' : '[T] robe or boots     [Q] switch weapon     [E] close', 12, '#8a7aa0', 0.5, 0.5);
 
   // ---- feeding, over the cabinet: the spare weapons in your pack (one click chooses, a second click feeds), then
   // the materials you gathered (a click feeds one). The owner, archive N88: "allow you to feed anything".
@@ -460,9 +507,9 @@ function strip(m: MenuHost, x: number, y: number, w: number, th: number, roll: R
  *  "A is good for now"). The rules settled it at the pull (src/sim/machine.ts): this shows it. First the fate reel:
  *  which part the fire takes, or all of them. Then a tier reel for each part taken: the part has the tier it lands
  *  on if that is better than its own. It stays until you go back to the furnace. */
-function drawFire(m: MenuHost, g: Gear, time: number) {
-  const u = m.hud, f = fx!, t = f.t - WAKE, parts = partsOf(g), n = parts.length;
-  const kinds = PART_SLOTS[WEAPON_BASES[g.baseId].melee ? 'melee' : 'ranged'];
+function drawFire(m: MenuHost, g: Spun, time: number) {
+  const u = m.hud, f = fx!, t = f.t - WAKE, parts = spunParts(g), n = parts.length;
+  const kinds = spunKinds(g);
   const names = parts.map((q) => (kinds.find((k) => k.slot === q.slot)?.name ?? q.slot).toUpperCase());
   const taken = parts.map((_, i) => f.landed[i] !== null && f.landed[i] !== undefined);
   const order = taken.map((x, i) => (x ? i : -1)).filter((i) => i >= 0);

@@ -7,7 +7,7 @@ import { ARTS } from '../data/armor';
 import { UNARMED } from '../data/balance';
 import { RARITIES } from '../data/rarities';
 import { SKILL_TABLE, SUMS } from '../data/skilltable';
-import { wornStats } from './gear';
+import { armorTier, wornStats } from './gear';
 import type { Player } from './types';
 
 /** How far the body has grown: 0 at level 1, 0.9 at level 10. */
@@ -32,7 +32,7 @@ export function skillMult(p: Player, focus = true): number {
 
 /** A robe's art: the art's own number, the robe's rarity, and the ability's sum. */
 export function artPower(p: Player): number {
-  return RARITIES[p.robe?.rarity ?? 0].statMult * abilityMult(p);
+  return RARITIES[p.robe ? armorTier(p.robe, 'art') : 0].statMult * abilityMult(p); // (the tier of the Sash, which holds the art)
 }
 
 /** Where a row of the table gets its power, for the screens. (item, body and worn are shares: 0.36 is +36%.) */
@@ -45,7 +45,7 @@ export function sumOf(p: Player, rowId: string): Sum | null {
   const worn = wornStats(p).damage;
   if (row.of === 'ability') {
     if (row.from === 'robe' && !ARTS[rowId.slice(4)]?.damage) return null;
-    const item = row.from === 'robe' ? RARITIES[p.robe?.rarity ?? 0].statMult - 1 : 0, body = bodyGrowth(p) * SUMS.abilityFromBody;
+    const item = row.from === 'robe' ? RARITIES[p.robe ? armorTier(p.robe, 'art') : 0].statMult - 1 : 0, body = bodyGrowth(p) * SUMS.abilityFromBody;
     return { of: 'ability', from: row.from, item, body, worn, total: (1 + item) * (1 + body) * (1 + worn) };
   }
   const item = row.id === 'fists' ? 0 : focusShare(p), body = bodyGrowth(p);

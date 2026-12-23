@@ -232,8 +232,7 @@ export class GameScene extends Phaser.Scene {
     const p = this.me, kind = p.menu?.kind;
     if (!kind || this.paused) return null;
     switch (kind) {
-      case 'furnace': if ((p.menu!.item ?? 'weapon') === 'weapon' && p.weapon) return machineKey(this, n);
-        return n === 0 ? { type: 'refine' } : n >= 7 ? { type: 'seal', what: 'line', index: n - 7 } : null;
+      case 'furnace': return machineKey(this, n); // (whatever lies in it: a weapon, a robe or boots)
       case 'healer': return n <= 1 ? { type: 'heal' } : null;
       case 'smith': return smithKey(n);
       case 'shop': return n === 0 ? { type: 'buyQi' } : n <= this.world.run.shop.length ? { type: 'buy', index: n - 1 } : null;
@@ -439,11 +438,6 @@ export class GameScene extends Phaser.Scene {
       case 'fitted': if (ev.playerId === this.me.id) smithEvent(this, ev); break;
       case 'took': if (ev.playerId === this.me.id) playSound(this, ev.taken ? 'levelUp' : 'menu'); break; // a pull's offer was answered
       case 'spin': if (ev.playerId === this.me.id) machineSpun(ev); break; // the slot machine's screen turns its reels
-      case 'refineStart': playSound(this, 'menu'); break;
-      case 'refineEnd':
-        playSound(this, ev.breakthrough ? 'breakthrough' : 'refineEnd');
-        if (ev.breakthrough) { this.say('BREAKTHROUGH!', '+1 inscription slot, better lines, higher rarity, fully restored', '#2ee6d6', 3.5); cam.flash(400, 46, 230, 214); }
-        break;
       case 'counterStance': playSound(this, 'counterStance'); break;
       case 'counter':
         playSound(this, 'counter'); this.float(ev.x, ev.y - 120, 'COUNTER!', '#ffd23e', 30); cam.shake(120, 0.006);
@@ -972,7 +966,7 @@ export class GameScene extends Phaser.Scene {
           this.wui.text(p.x, p.y + 30, !p.open ? 'SEALED' : !f.def.final ? '▲ THE WAY UP ▲' : allSegmentsCleared(w) && !w.run.ascended ? '✦ ASCEND ✦' : '▼ THE WAY HOME ▼', 14, p.open ? '#35d455' : '#ff5a5a', 0.5, 0, p.open ? pulse : 0.8);
           break;
         case 'furnace': {
-          const busy = (p.refineT ?? 0) > 0;
+          const busy = machineState().busy && this.me.menu?.propId === p.id; // its reels are turning
           v.glow!.setAlpha(busy ? 0.95 : 0.35 + Math.sin(time / 300 + p.id) * 0.15).setTint(busy ? [0xff7a2e, 0xffd23e, 0x2ee6d6][Math.floor(time / 90) % 3] : 0xff7a2e);
           this.wui.text(p.x, p.y - 84, 'REFINING FURNACE', 12, '#ffb42e', 0.5, 1);
           break;

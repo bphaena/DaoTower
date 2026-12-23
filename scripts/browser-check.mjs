@@ -371,7 +371,60 @@ try {
   await world(`(w) => { const q = w.players[0].weapon.parts, l = ${JSON.stringify(lands)}; q.forEach((x, i) => { x.land = l[i]; }); }`);
   // (as it was: later steps expect the weapon you came with)
   await page.evaluate(`(() => { const p = window.__dst.world().players[0]; p.weapon = JSON.parse(window.__mine); p.weapon.durability = 100; p.spares = []; p.heat = {}; p.leans = {}; })()`);
-  await key('t'); await shot('furnace-robe'); await key('e');
+  // robes and boots at the slot machine (owner, 2026-12-22: "I want robes and boots to spin the same as weapons"): three parts each, keep or take
+  await page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0];
+    window.__worn = JSON.stringify({ robe: p.robe, boots: p.boots, gems: p.gems, heat: p.heat });
+    const part = (slot, rarity, land, els) => ({ slot, rarity, land, els });
+    p.gems = 1e7; p.heat = {};
+    p.robe = { id: w.nextId++, slot: 'robe', baseId: 'battle', rarity: 2, roll: 1.1, stat: 'health', statRoll: 1.2, art: 'fire', durability: 100, spun: 1,
+      parts: [part('cloth', 2, 'demons', { fire: 1 }), part('lining', 1, 'demons', { fire: 1 }), part('sash', 3, 'demons', { fire: 1 })] };
+    p.boots = { id: w.nextId++, slot: 'boots', baseId: 'leather', rarity: 2, roll: 1, stat: null, statRoll: 1.1, art: 'windstep', durability: 100, spun: 1,
+      parts: [part('sole', 2, 'spiders', { wood: 1 }), part('upper', 2, 'spiders', { wood: 1 }), part('binding', 2, 'spiders', { wood: 1 })] }; })()`);
+  await key('t'); await page.mouse.move(640, 60); await sleep(200); await shot('machine-robe');
+  check(await world((w) => w.players[0].menu && w.players[0].menu.item === 'robe'), 'T at the furnace should put your robe in it');
+  await page.mouse.move(360, 292); await sleep(250); await shot('machine-robe-pointing');
+  await key('1', 200);
+  const rb = await world((w) => { const p = w.players[0]; return { gems: p.gems, cloth: JSON.stringify(p.robe.parts[0]), roll: p.robe.roll }; });
+  await page.mouse.move(640, 60); await key('f', 500); await shot('machine-robe-spinning');
+  await sleep(2400); await pastFire();
+  check(await choosing(), 'A pull of a robe should end in a choice, reel by reel');
+  await page.evaluate('window.__offer = JSON.stringify(window.__dst.world().players[0].offer)');
+  await shot('machine-robe-choice');
+  check(await world(`(w) => { const p = w.players[0], b = ${JSON.stringify(rb)}, o = p.offer; return p.gems < b.gems && p.robe.durability < 100 && o && o.parts[0] === null && o.parts[1].slot === 'lining' && typeof o.parts[1].stat === 'string' && o.parts[2].slot === 'sash' && p.robe.stat === 'health' && p.robe.art === 'fire'; }`), 'A pull of a robe should cost gems and durability, leave the locked Cloth out, and offer a Lining with a stat and a Sash, changing nothing yet');
+  await key('2', 150); await key('3', 150); await shot('machine-robe-choice-marked');
+  await key('f', 400);
+  check(await world(`(w) => { const p = w.players[0], r = p.robe, b = ${JSON.stringify(rb)}, o = JSON.parse(window.__offer);
+    return p.offer === null && JSON.stringify(r.parts[0]) === b.cloth && r.roll === b.roll && r.stat === o.parts[1].stat && r.statRoll === o.rolls.stat
+      && r.art === (o.parts[2].skill ? o.parts[2].skill.id : null) && r.parts[1].land === o.parts[1].land && r.parts[2].rarity === o.parts[2].rarity; }`), 'Taking a robe\'s new Lining and Sash should bring their stat and their art (or none), and leave the locked Cloth as it was');
+  await key('1', 150);
+  // the fullest choice a robe can show: Dark Matter parts, the longest stat, an art on the old Sash and the new
+  await page.evaluate(`(() => { const p = window.__dst.world().players[0], r = p.robe; r.baseId = 'silk'; r.durability = 100; r.stat = 'regen'; r.art = 'summon'; p.heat = {};
+    r.parts.forEach((q, i) => { q.rarity = 7; q.land = ['spire', 'undead', 'swamp'][i]; q.els = { metal: 0.5, water: 0.5 }; }); r.rarity = 7; })()`);
+  await sleep(200); await key('f', 500); await sleep(3000); await pastFire();
+  check(await choosing(), 'A pull of three Dark Matter parts of a robe should end in a choice');
+  await page.evaluate(`(() => { const o = window.__dst.world().players[0].offer; o.parts.forEach((q, i) => { q.rarity = 7; q.land = ['swamp', 'spire', 'undead'][i]; }); o.parts[1].stat = 'crit'; o.parts[2].skill = { id: 'frost' }; })()`);
+  await key('2', 150); await page.mouse.move(640, 60); await sleep(200); await shot('machine-robe-choice-fullest');
+  await page.mouse.move(620, 400); await sleep(200); await shot('machine-robe-choice-fullest-pointing');
+  await key('2', 150); await key('f', 400);
+  check(await world((w) => { const p = w.players[0]; return p.offer === null && p.robe.stat === 'regen' && p.robe.art === 'summon' && p.robe.parts.every((q, i) => q.land === ['spire', 'undead', 'swamp'][i]); }), 'Answering with nothing marked should leave every part of the robe as it was');
+  await page.mouse.move(640, 60); await sleep(200); await shot('machine-robe-fullest');
+  // boots: Sole, Upper and Binding
+  await key('t'); await sleep(200); await shot('machine-boots');
+  check(await world((w) => w.players[0].menu && w.players[0].menu.item === 'boots'), 'T again should put your boots in the furnace');
+  await world((w) => { w.players[0].heat = {}; });
+  await key('f', 500); await sleep(3000); await pastFire();
+  check(await choosing(), 'A pull of boots should end in a choice');
+  await page.evaluate('window.__offer = JSON.stringify(window.__dst.world().players[0].offer)');
+  await shot('machine-boots-choice');
+  await key('1', 150); await key('2', 150); await key('3', 150); await key('f', 400);
+  check(await world(`(w) => { const p = w.players[0], b = p.boots, o = JSON.parse(window.__offer);
+    return p.offer === null && b.statRoll === o.rolls.speed && b.roll === o.rolls.armor && b.stat === null && b.art === (o.parts[2].skill ? o.parts[2].skill.id : null)
+      && b.parts.every((q, i) => q.land === o.parts[i].land && q.rarity === o.parts[i].rarity && q.stat === undefined && q.skill === undefined); }`), 'Taking all three new parts of the boots should bring their speed, their armour and their art (or none)');
+  await shot('machine-boots-taken');
+  await page.evaluate(`(() => { const p = window.__dst.world().players[0], was = JSON.parse(window.__worn); p.robe = was.robe; p.boots = was.boots; p.gems = was.gems; p.heat = was.heat; })()`);
+  await key('t'); await sleep(200);
+  check(await world((w) => w.players[0].menu && w.players[0].menu.item === 'weapon'), 'T a third time should put your weapon back in the furnace');
+  await key('e');
   // spare weapons (owner, 2026-12-21): with a weapon in each hand, a tap of E puts a find in the pack, holding E swaps it in
   const lay = (rarity) => page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0]; p.menu = null;
     const copy = (r) => { const g = JSON.parse(JSON.stringify(p.weapon)); g.id = w.nextId++; g.rarity = r; for (const q of g.parts ?? []) q.rarity = r; return g; };

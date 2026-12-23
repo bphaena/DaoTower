@@ -765,7 +765,7 @@ describe('the two sums: an ability draws mainly from the item, a skill mainly fr
   it('a robe\'s art is an ability: the robe\'s rarity counts most, and the body adds its share', () => {
     const fire = (level: number, rarity: number) => least((seed) => {
       const { w, p } = at(level, null, seed), e = target(w);
-      p.robe = { ...makeArmor(9002, 'daoist', 0), rarity, art: 'fire' };
+      p.robe = { ...makeArmor(9002, 'daoist', rarity), art: 'fire' };
       run(w, { art: true });
       return (e.maxHp - e.hp) / (1 + wornStats(p).damage);
     });
@@ -832,7 +832,7 @@ describe('the two sums: an ability draws mainly from the item, a skill mainly fr
     const before = skillMult(p);
     run(w, { switchWeapon: true });
     expect(skillMult(p) / before).toBeCloseTo(1 + SUMS.skillFromItemMost, 6);
-    expect(SCENARIOS.map((s) => s.id)).toEqual(['strain', 'passives', 'skills', 'binds', 'sums', 'elements', 'heavy', 'parts', 'materials', 'forge']);
+    expect(SCENARIOS.map((s) => s.id)).toEqual(['strain', 'passives', 'skills', 'binds', 'sums', 'elements', 'heavy', 'parts', 'materials', 'forge', 'worn']);
   });
 });
 

@@ -376,7 +376,7 @@ export function killEnemy(w: World, e: Enemy, by: Player | null): void {
     const plain = (def.ruler ? DROPS.rulerLuck : DROPS.guardianLuck) * (again ? AWAKENED.luck : 1), luck = lootLuck(w, plain);
     dropItem(w, e.x, e.y, rollGear(newId(w), rng, levelLuck(e.level, luck), Math.min(RARITY_MAX, cap + (again ? AWAKENED.capBonus : 0)), w.floor.def.theme), 60);
     dropBlood(w, e);
-    if (def.ruler) { for (let i = 0; i < DROPS.rulerExtraGear; i++) drop(plain, 110); dropItem(w, e.x, e.y, rollArmor(newId(w), rng, levelLuck(e.level, luck), cap), 110); }
+    if (def.ruler) { for (let i = 0; i < DROPS.rulerExtraGear; i++) drop(plain, 110); dropItem(w, e.x, e.y, rollArmor(newId(w), rng, levelLuck(e.level, luck), cap, undefined, w.floor.def.theme), 110); }
     for (let i = 0; i < 3; i++) spawnPickup(w, 'health', e.x, e.y, DROPS.healthAmount, undefined, 200);
     if (def.lines?.death) w.events.push({ type: 'text', x: e.x, y: e.y - 50, text: def.lines.death, color: 0xffffff });
     // the warband fights on, faster, without its leader

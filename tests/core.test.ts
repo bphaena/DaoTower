@@ -413,28 +413,21 @@ describe('fixes from the code review (2026-12-18)', () => {
     expect(p.hp).toBe(p.maxHp);
   });
 
-  it('the furnace gives its result to the robe that went in: if you wear another when the fire dies down, that one is not touched', () => {
-    // (weapons are pulled at the slot machine now; the furnace refines robes and boots)
+  it('a pull\'s new parts are for the robe that was pulled: with another robe on when you answer, that one is not touched', () => {
     const w = createWorld(3, 'normal');
     const p = w.players[0];
     p.gems = 100000;
-    const cheap = makeArmor(w.nextId++, 'daoist', 1, new Rng(3)); cheap.durability = 40;
+    const cheap = makeArmor(w.nextId++, 'daoist', 1, new Rng(3));
     p.robe = cheap;
     const prized = makeArmor(w.nextId++, 'daoist', 5, new Rng(4)), before = JSON.stringify(prized);
     open(w, 'furnace');
     act(w, { type: 'furnaceItem', item: 'robe' });
-    act(w, { type: 'refine' });
-    expect(w.floor.props.find((q) => q.kind === 'furnace')!.refineT).toBeGreaterThan(0);
-    run(w, {}, Math.ceil(GEAR_TUNING.refineTime * 60) + 30);
-    expect(cheap.durability).toBe(GEAR_TUNING.maxDurability); // (nothing sealed: it came out whole)
-    // and if the robe is gone when the fire dies down, nothing else is touched
-    cheap.durability = 40;
-    act(w, { type: 'refine' });
+    act(w, { type: 'spin', locked: [false, false, false] });
+    expect(p.offer?.gearId).toBe(cheap.id);
     p.robe = prized;
-    run(w, {}, Math.ceil(GEAR_TUNING.refineTime * 60) + 30);
+    act(w, { type: 'takeParts', reels: [true, true, true] });
     expect(JSON.stringify(prized)).toBe(before);
-    expect(cheap.durability).toBe(40);
-    expect(w.floor.props.find((q) => q.kind === 'furnace')!.refineT).toBe(0);
+    expect(p.offer).toBeNull();
   });
 
   it('nothing you can pick up lands in, or slides into, a pool or onto a crate', () => {

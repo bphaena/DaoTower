@@ -2,7 +2,8 @@
 // (Split out of tests/sim.test.ts, handoff task 23, 2026-12-21: the blocks are as they were, in the same order.)
 import { describe, expect, it } from 'vitest';
 import * as armorData from '../src/data/armor';
-import { ARMOR_TUNING, ARTS } from '../src/data/armor';
+import { ARMOR_TUNING, ARTS, ROBE_STATS } from '../src/data/armor';
+import { artPower } from '../src/sim/sums';
 import { DIFFICULTIES, DROPS, SPARES, UNARMED } from '../src/data/balance';
 import * as raritiesData from '../src/data/rarities';
 import { RARITIES } from '../src/data/rarities';
@@ -10,7 +11,7 @@ import * as weaponsData from '../src/data/weapons';
 import { GEAR_TUNING, PART_SLOTS, STAT_LINES, TRAITS, WEAPON_BASES } from '../src/data/weapons';
 import { echoOf, overallRarity, partsOf, rollGear } from '../src/sim/gear';
 import { spawnEnemy } from '../src/sim/enemies';
-import { applyArmorRefine, armorSeals, armorStats, effectiveStats, gearTraits, isArmor, makeArmor, makeGear, refineCostOf, rollArmorRefine, rollTrait, traitLabel, traitName, traitPool, traitPower, traitSlots, traitText, traitsOf, wornStats } from '../src/sim/gear';
+import { armorStats, armorTier, effectiveStats, gearTraits, isArmor, makeArmor, makeGear, rollArmor, rollTrait, traitLabel, traitName, traitPool, traitPower, traitSlots, traitText, traitsOf, wornStats } from '../src/sim/gear';
 import { Rng } from '../src/sim/rng';
 import { fromSave, migrate, toSave } from '../src/sim/save';
 import { MACHINE } from '../src/data/machine';
@@ -46,184 +47,14 @@ describe('4b. gear and the refining furnace', () => {
     for (const id of traitPool('sword')) expect(TRAITS[id].only).not.toBe('ranged');
     for (const id of traitPool('dart')) expect(TRAITS[id].only).not.toBe('melee');
   });
-  it('a weapon is not refined at the old furnace any more (the slot machine took its place): refine and seal leave it be', () => {
-    const w = createWorld(3, 'normal');
-    const p = w.players[0];
-    p.weapon = makeGear(w.nextId++, 'bow', 3, new Rng(9));
-    p.gems = 100000;
-    const before = JSON.stringify(p.weapon);
-    open(w, 'furnace');
-    act(w, { type: 'seal', what: 'line', index: 0 });
-    act(w, { type: 'refine' });
-    run(w, {}, Math.ceil(GEAR_TUNING.refineTime * 60) + 2);
-    expect(p.gems).toBe(100000);
-    expect(JSON.stringify(p.weapon)).toBe(before);
-    expect(w.run.refines).toBe(0);
-  });
-});
-
-describe('V2: robes, boots and their arts', () => {
-  const arena = () => { const w = openArena(); const p = w.players[0]; p.invuln = 0; return { w, p }; };
-  const hitFor = (w: World, dmg: number) => {
-    const p = w.players[0], before = p.hp;
-    p.invuln = 0;
-    w.projectiles.push({ id: w.nextId++, kind: 'bolt', look: 'fireball', spin: false, fromPlayer: false, ownerId: -1, x: p.x, y: p.y, vx: 0, vy: 0, damage: dmg, radius: 6, life: 1, pierce: 0, bounces: 0, charged: false, homing: 0, explode: 0, knockback: 0, critBonus: 0, lifesteal: 0, effect: '', effectTime: 0, leave: 0, unblockable: true, parried: false, hit: [], dead: false });
-    run(w);
-    return before - p.hp;
-  };
-  it('armour takes a share off every hit; rarer is better; broken is half as good', () => {
-    const { w, p } = arena();
-    const bare = hitFor(w, 40);
-    p.robe = makeArmor(w.nextId++, 'battle', 0);
-    const grey = hitFor(w, 40);
-    expect(grey).toBeLessThan(bare);
-    p.hp = p.maxHp;
-    p.robe = makeArmor(w.nextId++, 'battle', 5);
-    const rare = hitFor(w, 40);
-    expect(rare).toBeLessThan(grey);
-    expect(armorStats(p.robe).armor).toBeGreaterThan(armorStats(makeArmor(1, 'battle', 0)).armor);
-    const whole = armorStats(p.robe).armor;
-    p.robe.durability = 0;
-    expect(armorStats(p.robe).armor).toBeCloseTo(whole * ARMOR_TUNING.brokenMult);
-    // never more than the cap
-    p.robe = makeArmor(w.nextId++, 'battle', RARITIES.length - 1); p.robe.roll = 50;
-    expect(wornStats(p).armor).toBe(ARMOR_TUNING.cap);
-  });
-  it('a robe carries one extra stat; boots carry speed', () => {
-    const { w, p } = arena();
-    const baseHp = p.maxHp;
-    const robe = makeArmor(w.nextId++, 'daoist', 3); robe.stat = 'health';
-    p.x = w.floor.spawn.x; p.y = w.floor.spawn.y;
-    w.pickups.push({ id: w.nextId++, kind: 'armor', x: p.x, y: p.y, vx: 0, vy: 0, value: 0, armor: robe, age: 0, dead: false });
-    run(w, { interact: true });
-    expect(p.robe).toBe(robe);
-    expect(p.maxHp).toBeGreaterThan(baseHp);
-    for (const stat of ['speed', 'damage', 'crit', 'regen'] as const) { robe.stat = stat; expect(wornStats(p)[stat]).toBeGreaterThan(0); }
-    // boots: walk further in the same time
-    const walk = () => { const x0 = p.x; run(w, { moveX: 1 }, 30); const d = p.x - x0; p.x = x0; return d; };
-    robe.stat = 'health';
-    const slow = walk();
-    p.boots = makeArmor(w.nextId++, 'sandals', 4);
-    expect(walk()).toBeGreaterThan(slow * 1.05);
-    // picking up another robe drops the one you had on
-    const other = makeArmor(w.nextId++, 'silk', 1);
-    w.pickups.push({ id: w.nextId++, kind: 'armor', x: p.x, y: p.y, vx: 0, vy: 0, value: 0, armor: other, age: 0, dead: false });
-    run(w, { interact: true });
-    expect(p.robe).toBe(other);
-    expect(w.pickups.some((k) => k.armor === robe && !k.dead)).toBe(true);
-  });
-  it('Frost Seal freezes everything near you for 2.5 seconds, but not guardians', () => {
-    const { w, p } = arena();
-    p.robe = makeArmor(w.nextId++, 'daoist', 2); p.robe.art = 'frost';
-    const near = spawnEnemy(w, 'imp', p.x + 100, p.y, 1), far = spawnEnemy(w, 'imp', p.x + 900, p.y, 1);
-    const boss = spawnEnemy(w, 'chieftain', p.x - 120, p.y, 1);
-    run(w, { art: true });
-    expect(ARTS.frost.time).toBe(2.5);
-    expect(near.frozenT).toBeGreaterThan(2.4);
-    expect(far.frozenT).toBe(0);
-    expect(boss.frozenT).toBe(0);
-    const at = { x: near.x, y: near.y };
-    run(w, {}, 120);
-    expect(near.x).toBe(at.x); expect(near.y).toBe(at.y);
-    run(w, {}, 40);
-    expect(near.frozenT).toBeLessThanOrEqual(0);
-    // it needs time to gather again
-    expect(p.artCd).toBeGreaterThan(0);
-    near.frozenT = 0;
-    run(w, { art: true });
-    expect(near.frozenT).toBeLessThanOrEqual(0);
-  });
-  it('Fire Blast burns everything near you', () => {
-    const { w, p } = arena();
-    p.robe = makeArmor(w.nextId++, 'daoist', 2); p.robe.art = 'fire';
-    const near = dummy(w, 'brute', 100, 0), far = dummy(w, 'brute', 900, 0);
-    run(w, { art: true });
-    expect(near.hp).toBeLessThan(near.maxHp);
-    expect(far.hp).toBe(far.maxHp);
-  });
-  it('Bone Call raises friendly skeletons that fight for you, grow with the robe and a little with your level, and fade', () => {
-    const { w, p } = arena();
-    p.robe = makeArmor(w.nextId++, 'daoist', 2); p.robe.art = 'summon';
-    const foe = dummy(w, 'brute', 120, 0);
-    run(w, { art: true });
-    expect(w.allies.length).toBe(ARTS.summon.count);
-    const weak = w.allies[0].damage;
-    run(w, {}, 60 * 4);
-    expect(foe.hp).toBeLessThan(foe.maxHp);
-    expect(p.hp).toBe(p.maxHp); // they never hurt you
-    run(w, {}, 60 * (ARTS.summon.time! + 1));
-    expect(w.allies.length).toBe(0);
-    // an ability of the robe (the two sums, 2026-12-22): four tenths of the body's growth, so +4% a level, where it was +10%
-    p.level = 20; p.artCd = 0;
-    run(w, { art: true });
-    expect(w.allies[0].damage).toBeCloseTo(weak * (1 + 19 * 0.04), 4);
-    // ...and the robe's rarity, which counted for nothing before
-    w.allies = []; p.level = 1; p.artCd = 0; p.robe.rarity = 5;
-    run(w, { art: true });
-    expect(w.allies[0].damage).toBeGreaterThan(weak * 1.25);
-  });
-  it('boots: Wind Step gives a second dash, Iron Leg a much harder kick', () => {
-    const { w, p } = arena();
-    const dashes = () => { let n = 0; for (let i = 0; i < 3; i++) { const t = p.dashT; run(w, { dash: true, moveX: 1 }); if (p.dashT > t) n++; run(w, {}, 14); } return n; };
-    expect(dashes()).toBe(1);
-    run(w, {}, 300);
-    p.boots = makeArmor(w.nextId++, 'leather', 2); p.boots.art = 'windstep';
-    run(w, {}, 300);
-    expect(dashes()).toBe(2);
-    const kick = (iron: boolean) => {
-      p.boots = makeArmor(w.nextId++, 'leather', 2); p.boots.art = iron ? 'ironleg' : null;
-      p.kickCd = 0; w.enemies = [];
-      const e = dummy(w, 'brute', 0, -40);
-      run(w, { kick: true });
-      return e.maxHp - e.hp;
-    };
-    // (the least of a few kicks: a critical hit now and then would spoil the comparison)
-    const least = (iron: boolean) => Math.min(...[0, 1, 2, 3, 4, 5].map(() => { run(w, {}, 2); p.strain = 0; p.linger = 0; return kick(iron); })); // (rested each time: this is about the boots, not strain)
-    const plain = least(false);
-    expect(plain).toBeGreaterThan(0);
-    expect(least(true)).toBeGreaterThanOrEqual(plain * 1.9);
-  });
-  it('the smith mends robes and boots, storage holds them, and Hard leaves them where you fell', () => {
-    const w = createWorld(6, 'hard');
-    const p = w.players[0];
-    p.robe = makeArmor(w.nextId++, 'silk', 2); p.boots = makeArmor(w.nextId++, 'iron', 2);
-    const robe = p.robe, boots = p.boots;
-    open(w, 'storage'); act(w, { type: 'store', slot: 'robe' });
-    expect(p.robe).toBeNull();
-    expect(w.run.storage).toContain(robe);
-    act(w, { type: 'take', index: 0 });
-    expect(p.robe).toBe(robe);
-    enterTower(w, 0, 1); p.x += 200; p.y -= 100;
-    die(w);
-    expect(p.robe).toBeNull(); expect(p.boots).toBeNull();
-    expect(w.pickups.filter((k) => k.keep && k.armor).map((k) => k.armor)).toEqual(expect.arrayContaining([robe, boots]));
-    expect(robe.durability).toBe(GEAR_TUNING.maxDurability - DIFFICULTIES.hard.durabilityLoss);
-    const w2 = fromSave(toSave(w), 2)!;
-    expect(w2.pickups.filter((k) => k.keep && k.armor).length).toBe(2);
-    // back in town with them on: the smith charges for them too
-    p.robe = robe;
-    w.loc = { kind: 'town' }; enterTower(w, 0, 0);
-    expect(repairCost(p)).toBeGreaterThan(0);
-  });
-  it('the shop sells a robe and boots; buying one puts it on', () => {
-    const w = createWorld(1, 'normal');
-    const p = w.players[0];
-    p.gems = 100000;
-    const i = w.run.shop.findIndex((e) => isArmor(e.item) && e.item.slot === 'robe');
-    expect(i).toBeGreaterThanOrEqual(0);
-    expect(w.run.shop.some((e) => isArmor(e.item) && e.item.slot === 'boots')).toBe(true);
-    const robe = w.run.shop[i].item;
-    open(w, 'shop'); act(w, { type: 'buy', index: i });
-    expect(p.robe).toBe(robe);
-  });
-  it('arts are occasional, and more likely on rarer pieces', () => {
-    const rng = new Rng(5);
-    const share = (rarity: number) => { let n = 0; for (let i = 0; i < 2000; i++) if (makeArmor(i, i % 2 ? 'daoist' : 'leather', rarity, rng).art) n++; return n / 2000; };
-    const low = share(0), high = share(6);
-    expect(low).toBeGreaterThan(0.05); expect(low).toBeLessThan(0.25);
-    expect(high).toBeGreaterThan(low * 2);
-    for (let i = 0; i < 200; i++) {
-      const robe = makeArmor(i, 'silk', 5, rng), boots = makeArmor(i, 'iron', 5, rng);
+  it('robes and boots are made with parts (found ones too)', () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const rng = new Rng(seed);
+      const robe = rollArmor(seed, rng, 1, 7, 'robe', 'demons'), boots = rollArmor(seed + 100, rng, 1, 7, 'boots');
+      expect(robe.parts!.map((q) => q.slot)).toEqual(['cloth', 'lining', 'sash']);
+      expect(boots.parts!.map((q) => q.slot)).toEqual(['sole', 'upper', 'binding']);
+      for (const q of robe.parts!) { expect(q.rarity).toBe(robe.rarity); expect(q.land).toBe('demons'); expect(Object.keys(q.els ?? {})).toEqual(['fire']); }
+      for (const q of boots.parts!) { expect(q.rarity).toBe(boots.rarity); expect(q.land).toBeNull(); }
       if (robe.art) expect(ARTS[robe.art].slot).toBe('robe');
       if (boots.art) expect(ARTS[boots.art].slot).toBe('boots');
       expect(robe.stat).not.toBeNull();
@@ -231,54 +62,196 @@ describe('V2: robes, boots and their arts', () => {
   });
 });
 
-describe('the furnace: robes and boots, and repairs (owner, 2026-12-18)', () => {
-  const burn = (w: World) => run(w, {}, Math.ceil(GEAR_TUNING.refineTime * 60) + 2);
-  it('a robe or boots can go in the furnace: re-rolled, repaired, and seals keep what you sealed', () => {
+// Robes and boots are made of three parts and go to the slot machine (owner, 2026-12-22: "I want robes and boots to
+// spin the same as weapons", archive N89; their parts: "A is good", N91). The old refining of them is gone.
+describe('robes and boots: three parts each, spun at the slot machine like a weapon', () => {
+  const robed = () => {
     const w = createWorld(3, 'normal'), p = w.players[0];
-    p.gems = 1000000;
-    p.robe = makeArmor(w.nextId++, 'battle', 3, new Rng(2));
-    p.boots = makeArmor(w.nextId++, Object.values(armorData.ARMOR_BASES).find((b) => b.slot === 'boots')!.id, 2, new Rng(3));
-    const robe = p.robe, boots = p.boots, weapon = JSON.stringify(p.weapon);
-    robe.durability = 0; boots.durability = 30;
-    open(w, 'furnace');
-    act(w, { type: 'furnaceItem', item: 'robe' });
-    const cost = refineCostOf(robe), gems = p.gems;
-    const seen = new Set<string>();
-    for (let i = 0; i < 12; i++) { act(w, { type: 'refine' }); burn(w); seen.add(`${robe.roll}/${robe.stat}/${robe.statRoll}/${robe.art}`); }
-    expect(seen.size).toBeGreaterThan(6);
-    expect(p.gems).toBeLessThanOrEqual(gems - cost * 12);
-    expect(robe.durability).toBe(GEAR_TUNING.maxDurability);
-    expect(JSON.stringify(p.weapon)).toBe(weapon);
-    expect(w.run.refines).toBe(12);
-    // seal the stat: it stays, it costs more, and there is no repair
-    act(w, { type: 'seal', what: 'line', index: 1 });
-    expect(armorSeals(robe)).toBe(1);
-    expect(refineCostOf(robe)).toBeGreaterThan(refineCostOf({ ...robe, locks: [] }));
-    const kept = [robe.stat, robe.statRoll], rarity = robe.rarity;
-    robe.durability = 40;
-    for (let i = 0; i < 6; i++) { act(w, { type: 'refine' }); burn(w); if (robe.rarity === rarity) expect([robe.stat, robe.statRoll]).toEqual(kept); }
-    if (robe.rarity === rarity) expect(robe.durability).toBe(40);
-    // boots have no stat to seal
-    act(w, { type: 'furnaceItem', item: 'boots' });
-    act(w, { type: 'seal', what: 'line', index: 1 });
-    expect(armorSeals(boots)).toBe(0);
-    act(w, { type: 'refine' }); burn(w);
-    expect(boots.durability).toBe(GEAR_TUNING.maxDurability);
-    expect(boots.stat).toBeNull();
-    // a wrecked robe that survives a save keeps its seals
-    const w2 = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 1)!;
-    expect(w2.players[0].robe!.locks).toEqual(['stat']);
+    p.gems = 1e6; p.machines = ['furnace'];
+    p.robe = makeArmor(w.nextId++, 'battle', 3, new Rng(2)); p.robe.spun = 1;
+    p.boots = makeArmor(w.nextId++, 'sandals', 2, new Rng(3)); p.boots.spun = 1;
+    open(w, 'furnace'); w.events.length = 0;
+    return { w, p, robe: p.robe, boots: p.boots };
+  };
+
+  it('each number is multiplied by the tier of the part that holds it: Cloth or Upper the armour, Lining the stat, Sole the speed, Sash the art', () => {
+    const robe = makeArmor(1, 'battle', 2), boots = makeArmor(2, 'sandals', 2);
+    const base = armorStats(robe), feet = armorStats(boots);
+    expect(armorTier(robe, 'armor')).toBe(2);
+    robe.parts![0].rarity = 5; // the Cloth
+    expect(armorStats(robe).armor).toBeGreaterThan(base.armor); expect(armorStats(robe).stat!.value).toBe(base.stat!.value);
+    robe.parts![0].rarity = 2; robe.parts![1].rarity = 5; // the Lining
+    expect(armorStats(robe).armor).toBe(base.armor); expect(armorStats(robe).stat!.value).toBeGreaterThan(base.stat!.value);
+    boots.parts![0].rarity = 5; // the Sole
+    expect(armorStats(boots).speed).toBeGreaterThan(feet.speed); expect(armorStats(boots).armor).toBe(feet.armor);
+    boots.parts![0].rarity = 2; boots.parts![1].rarity = 5; // the Upper
+    expect(armorStats(boots).speed).toBe(feet.speed); expect(armorStats(boots).armor).toBeGreaterThan(feet.armor);
+    // the Sash's tier is the art's power
+    const w = createWorld(3, 'normal'), p = w.players[0];
+    p.robe = makeArmor(3, 'daoist', 2); p.robe.art = 'fire';
+    const power = artPower(p);
+    p.robe.parts![2].rarity = 6;
+    expect(artPower(p)).toBeGreaterThan(power);
+    p.robe.parts![2].rarity = 2; p.robe.parts![0].rarity = 6;
+    expect(artPower(p)).toBe(power);
+    // a Sole's roll moves the speed a little; boots from before have a roll of 1
+    boots.parts![1].rarity = 2; boots.statRoll = 1.3;
+    expect(armorStats(boots).speed).toBeCloseTo(feet.speed * (1 + 0.3 * ARMOR_TUNING.bootSpeedRoll));
   });
-  it('a breakthrough on a robe raises its rarity and never makes it worse', () => {
-    for (let seed = 1; seed < 30; seed++) {
-      const a = makeArmor(1, 'battle', 2, new Rng(seed));
-      const before = { ...a };
-      applyArmorRefine(a, rollArmorRefine(a, new Rng(seed * 7), true));
-      expect(a.rarity).toBe(3);
-      expect(a.roll).toBeGreaterThanOrEqual(before.roll);
-      if (before.art) expect(a.art).toBeTruthy();
-      expect(a.breakthroughs).toBe(1);
+
+  it('a pull of a robe is paid for, wears it, and changes nothing until its new parts are taken, reel by reel', () => {
+    const { w, p, robe } = robed();
+    act(w, { type: 'furnaceItem', item: 'robe' });
+    const before = JSON.stringify(robe), cost = spinCost(robe, [false, true, false], p), weapon = JSON.stringify(p.weapon);
+    expect(cost).toBeGreaterThan(0);
+    act(w, { type: 'spin', locked: [false, true, false] });
+    expect(p.gems).toBe(1e6 - cost);
+    expect(robe.durability).toBe(GEAR_TUNING.maxDurability - 2 * MACHINE.wearPerReel);
+    const o = p.offer!;
+    expect(offerFor(robe, o)).toBe(true);
+    expect(o.parts[1]).toBeNull(); expect(o.parts[0]!.slot).toBe('cloth'); expect(o.parts[2]!.slot).toBe('sash');
+    expect({ ...JSON.parse(JSON.stringify(robe)), durability: 100, spun: 1 }).toEqual({ ...JSON.parse(before), durability: 100, spun: 1 });
+    expect(w.events.some((e) => e.type === 'spin' && e.gearId === robe.id && e.landings[1] === 'locked')).toBe(true);
+    // take the Cloth only: its tier, its material and its armour roll come; the stat and the art stay
+    const stat = [robe.stat, robe.statRoll], art = robe.art, lining = JSON.stringify(robe.parts![1]), sash = JSON.stringify(robe.parts![2]);
+    act(w, { type: 'takeParts', reels: [true, false, false] });
+    expect(robe.roll).toBe(o.rolls.armor);
+    expect(robe.parts![0].land).toBe(o.parts[0]!.land); expect(robe.parts![0].rarity).toBe(o.parts[0]!.rarity);
+    expect([robe.stat, robe.statRoll]).toEqual(stat); expect(robe.art).toBe(art);
+    expect(JSON.stringify(robe.parts![1])).toBe(lining); expect(JSON.stringify(robe.parts![2])).toBe(sash);
+    expect(robe.rarity).toBe(overallRarity(robe.parts!));
+    expect(JSON.stringify(p.weapon)).toBe(weapon);
+    expect(p.offer).toBeNull();
+  });
+
+  it('a new Lining brings an extra stat, a new Sash or Binding an art or none, a new Sole a speed roll', () => {
+    const { w, p, robe, boots } = robed();
+    act(w, { type: 'furnaceItem', item: 'robe' });
+    const stats = new Set<string>(), arts = new Set<string | null>();
+    for (let i = 0; i < 60; i++) {
+      robe.durability = 100; p.heat = {};
+      act(w, { type: 'spin', locked: [true, false, false] });
+      const o = p.offer!;
+      expect(o.parts[0]).toBeNull();
+      expect(ROBE_STATS[o.parts[1]!.stat!]).toBeDefined();
+      const offered = o.parts[2]!.skill?.id ?? null;
+      if (offered) expect(ARTS[offered].slot).toBe('robe');
+      act(w, { type: 'takeParts', reels: [false, true, true] });
+      expect(robe.stat).toBe(o.parts[1]!.stat); expect(robe.statRoll).toBe(o.rolls.stat); expect(robe.art).toBe(offered);
+      // (on the robe itself the part is only its tier and its material: the stat and the art are the robe's)
+      expect(robe.parts![1].stat).toBeUndefined(); expect(robe.parts![2].skill).toBeUndefined();
+      stats.add(robe.stat!); arts.add(robe.art);
     }
+    expect(stats.size).toBeGreaterThan(2); expect(arts.has(null)).toBe(true); expect(arts.size).toBeGreaterThan(1);
+    // boots: the Sole brings a speed roll, the Binding an art of boots
+    act(w, { type: 'furnaceItem', item: 'boots' });
+    const seen = new Set<number>(), feet = new Set<string | null>();
+    for (let i = 0; i < 60; i++) {
+      boots.durability = 100; p.heat = {};
+      act(w, { type: 'spin', locked: [false, true, false] });
+      const o = p.offer!;
+      act(w, { type: 'takeParts', reels: [true, false, true] });
+      expect(boots.statRoll).toBe(o.rolls.speed); expect(boots.stat).toBeNull();
+      if (boots.art) expect(ARTS[boots.art].slot).toBe('boots');
+      seen.add(boots.statRoll); feet.add(boots.art);
+    }
+    expect(seen.size).toBeGreaterThan(10); expect(feet.has(null)).toBe(true);
+  });
+
+  it('the land the machine stands in, and what was fed, decide what a robe\'s new parts are made of; feeding works with a robe in the furnace', () => {
+    const { w, p, robe } = robed();
+    act(w, { type: 'furnaceItem', item: 'robe' });
+    p.pack = { rawsilk: 12 };
+    for (let i = 0; i < 6; i++) act(w, { type: 'feedMaterial', id: 'rawsilk' });
+    expect(p.pack.rawsilk).toBe(6);
+    expect(fedChance(p)).toBeCloseTo(Math.min(MACHINE.fedMost, 6 * MACHINE.fedPerPart));
+    expect(heatOf(p)).toBeGreaterThan(0);
+    act(w, { type: 'spin', locked: [false, false, false] });
+    const silk = p.offer!.parts.filter((q) => q!.land === 'spiders').length;
+    expect(silk).toBeGreaterThanOrEqual(1);
+    act(w, { type: 'takeParts', reels: [true, true, true] });
+    expect(robe.parts!.filter((q) => q.land === 'spiders').length).toBe(silk);
+  });
+
+  it('a robe\'s first pull is free; a broken one is refused; the pull that breaks it can drop a part a tier, old and new alike', () => {
+    const w = createWorld(3, 'normal'), p = w.players[0];
+    p.gems = 500; p.machines = ['furnace'];
+    p.robe = makeArmor(w.nextId++, 'daoist', 3, new Rng(5));
+    open(w, 'furnace'); act(w, { type: 'furnaceItem', item: 'robe' });
+    expect(freeSpin(p.robe, p)).toBe(true);
+    act(w, { type: 'spin', locked: [false, false, false] });
+    expect(p.gems).toBe(500); expect(p.robe.durability).toBe(GEAR_TUNING.maxDurability); expect(p.robe.spun).toBe(1);
+    p.offer = null; p.gems = 1e6;
+    let dropped = false;
+    for (let i = 0; i < 200 && !dropped; i++) {
+      const a = makeArmor(w.nextId++, 'daoist', 3, new Rng(i + 1)); a.spun = 1; a.durability = 4; p.robe = a; p.heat = {};
+      act(w, { type: 'spin', locked: [false, false, false] });
+      expect(a.durability).toBe(0);
+      const o = p.offer!;
+      a.parts!.forEach((q, k) => { if (q.rarity === 2) { dropped = true; expect(o.parts[k]!.rarity).toBe(2); } });
+      const gems = p.gems;
+      act(w, { type: 'takeParts', reels: [false, false, false] });
+      act(w, { type: 'spin', locked: [false, false, false] }); // broken: refused, nothing paid
+      expect(p.gems).toBe(gems);
+    }
+    expect(dropped).toBe(true);
+  });
+
+  it('a robe or boots from before they had parts gets plain parts of its own rarity, and boots are as fast as they were; nonsense parts are replaced', () => {
+    const w = createWorld(3, 'normal'), p = w.players[0];
+    p.robe = makeArmor(w.nextId++, 'battle', 4, new Rng(2)); p.boots = makeArmor(w.nextId++, 'sandals', 3, new Rng(3));
+    const data = JSON.parse(JSON.stringify(toSave(w)));
+    data.version = 10;
+    const r = data.run.players[0].robe, b = data.run.players[0].boots;
+    delete r.parts; delete b.parts; r.locks = ['stat']; b.statRoll = 1.3;
+    const plain = { ...makeArmor(1, 'sandals', 3), statRoll: 1 };
+    const back = fromSave(migrate(data)!, 1)!.players[0];
+    expect(back.robe!.parts).toEqual([{ slot: 'cloth', rarity: 4, land: null }, { slot: 'lining', rarity: 4, land: null }, { slot: 'sash', rarity: 4, land: null }].map((q) => ({ ...q, els: undefined })));
+    expect(back.robe!.locks).toBeUndefined();
+    expect(back.boots!.statRoll).toBe(1);
+    expect(armorStats(back.boots!).speed).toBeCloseTo(armorStats(plain).speed);
+    expect(migrate(data)!.version).toBe(11);
+    // saved again and loaded: the parts stay as they are
+    back.robe!.parts![0] = { slot: 'cloth', rarity: 6, land: 'swamp', els: { water: 0.5, wood: 0.4 } };
+    const w2 = fromSave(migrate(JSON.parse(JSON.stringify(toSave({ ...w, players: [back] } as World))))!, 1)!;
+    expect(w2.players[0].robe!.parts![0]).toEqual({ slot: 'cloth', rarity: 6, land: 'swamp', els: { water: 0.5, wood: 0.4 } });
+    // nonsense
+    const bad = JSON.parse(JSON.stringify(toSave(w)));
+    bad.run.players[0].robe.parts = [{ slot: 'sash', rarity: 1, land: null }, null, 7];
+    expect(fromSave(migrate(bad)!, 1)!.players[0].robe!.parts!.map((q) => q.slot)).toEqual(['cloth', 'lining', 'sash']);
+  });
+
+  it('while a pull\'s new parts wait for an answer, the furnace does not let you put something else in', () => {
+    const { w, p, robe } = robed();
+    act(w, { type: 'furnaceItem', item: 'robe' });
+    act(w, { type: 'spin', locked: [false, false, false] });
+    act(w, { type: 'furnaceItem', item: 'weapon' });
+    expect(p.menu!.item).toBe('robe');
+    act(w, { type: 'takeParts', reels: [false, false, false] });
+    act(w, { type: 'furnaceItem', item: 'weapon' });
+    expect(p.menu!.item).toBe('weapon');
+    expect(robe.spun).toBe(2);
+  });
+
+  it('the test room has a scene for it: a Demon robe of three tiers with Fire Blast, Silk boots, and a furnace to spin them at', () => {
+    const w = createTestWorld(7, 'worn'), p = w.players[0];
+    expect(p.robe!.parts!.map((q) => [q.slot, q.rarity, q.land])).toEqual([['cloth', 2, 'demons'], ['lining', 1, 'demons'], ['sash', 3, 'demons']]);
+    expect(p.robe!.art).toBe('fire'); expect(p.robe!.rarity).toBe(2);
+    expect(p.boots!.parts!.every((q) => q.land === 'spiders')).toBe(true);
+    open(w, 'furnace');
+    act(w, { type: 'furnaceItem', item: 'boots' });
+    act(w, { type: 'spin', locked: [false, false, false] });
+    expect(p.offer!.gearId).toBe(p.boots!.id);
+    expect(p.offer!.parts.map((q) => q!.slot)).toEqual(['sole', 'upper', 'binding']);
+  });
+
+  it('an echo of a robe is two tiers weaker in every part', () => {
+    const robe = makeArmor(1, 'battle', 5, new Rng(2));
+    robe.parts![0].rarity = 7; robe.parts![2].rarity = 1;
+    const e = echoOf(robe, 2) as typeof robe;
+    expect(e.parts!.map((q) => q.rarity)).toEqual([5, 3, 0]);
+    expect(e.rarity).toBe(overallRarity(e.parts!));
+    expect((e.parts![0] as { traits?: unknown }).traits).toBeUndefined();
   });
 });
 
@@ -1265,7 +1238,7 @@ describe('the slot machine: each reel lands on a whole named part (owner, 2026-1
     expect(p.fed).toEqual({ furnace: ['demons', 'demons', 'demons'] });
     // saved, and nonsense dropped
     const data = JSON.parse(JSON.stringify(toSave(w)));
-    expect(data.version).toBe(10);
+    expect(data.version).toBe(11);
     const load = (d: unknown) => fromSave(migrate(JSON.parse(JSON.stringify(d)))!, 1)!.players[0];
     expect(load(data).fed).toEqual({ furnace: ['demons', 'demons', 'demons'] });
     const old = JSON.parse(JSON.stringify(data)); delete old.run.players[0].fed; old.version = 7;

@@ -1,17 +1,17 @@
-// Gear: weapons made of parts, each with a rarity, stat "lines" and trait slots; robes and boots, and the refining
-// furnace that re-rolls those two. (Weapons are re-rolled at the slot machine: src/sim/machine.ts.)
+// Gear: weapons made of parts, each with a rarity, stat "lines" and trait slots; robes and boots, made of three
+// parts too. (All of them are re-rolled at the slot machine: src/sim/machine.ts.)
 
-import { rollElements } from './elements';
+import { rollElements, rollPartElements } from './elements';
 import { RARITIES, RARITY_MAX } from '../data/rarities';
 import { bloodHealth } from './blood';
 import { PASSIVES } from '../data/skilltable';
 import { GEAR_TUNING, STAT_LINES, TRAITS, TRAIT_IDS, TRAIT_TUNING, WEAPON_BASES, type StatLine } from '../data/weapons';
 import type { Rng } from './rng';
 import { ownSkill, rollFoundSkills } from './partskills';
-import { ARMOR_BASES, ARMOR_TUNING, ARTS, ROBE_STATS } from '../data/armor';
+import { ARMOR_BASES, ARMOR_SLOTS, ARMOR_TUNING, ARTS, ROBE_STATS } from '../data/armor';
 import { CULTIVATION, DROPS, PLAYER, WEAPON_SLOTS } from '../data/balance';
 import { PART_SLOTS } from '../data/weapons';
-import type { Armor, ArmorSlot, Gear, Item, Part, Player, RefineResult, Trait } from './types';
+import type { Armor, ArmorSlot, Gear, Item, Part, Player, Trait } from './types';
 
 export const isMelee = (baseId: string): boolean => !!WEAPON_BASES[baseId].melee;
 
@@ -133,25 +133,42 @@ export function gearName(g: Gear | null): string {
 
 export const isArmor = (it: Item): it is Armor => 'slot' in it;
 
-export function makeArmor(id: number, baseId: string, rarity: number, rng?: Rng): Armor {
-  const base = ARMOR_BASES[baseId], t = ARMOR_TUNING;
-  const roll = () => (rng ? Math.round(rng.range(t.rollMin, t.rollMax) * 100) / 100 : 1);
+/** A fresh set of parts for a robe or boots, all of one rarity. */
+export const makeArmorParts = (slot: ArmorSlot, rarity: number, land: string | null = null, rng?: Rng): Part[] =>
+  ARMOR_SLOTS[slot].map((s) => ({ slot: s.slot, rarity, land, els: rng ? rollPartElements(land, rng) : undefined }));
+/** A robe's or boots' parts (one from before they had parts reads as all of its own rarity). */
+export const armorParts = (a: Armor): Part[] => a.parts ?? makeArmorParts(a.slot, a.rarity);
+/** The tier of the part that holds this: what multiplies it. */
+export function armorTier(a: Armor, holds: 'armor' | 'stat' | 'speed' | 'art'): number {
+  const kind = ARMOR_SLOTS[a.slot].find((k) => k.holds === holds), q = kind && a.parts?.find((x) => x.slot === kind.slot);
+  return q ? Math.max(0, Math.min(RARITY_MAX, q.rarity)) : a.rarity;
+}
+/** The chance a Sash or a Binding of this tier comes with an art. */
+export const artChanceAt = (tier: number): number => ARMOR_TUNING.artChance + ARMOR_TUNING.artChancePerRarity * tier;
+/** One roll of a robe's or boots' number. */
+export const rollArmorLine = (rng: Rng): number => Math.round(rng.range(ARMOR_TUNING.rollMin, ARMOR_TUNING.rollMax) * 100) / 100;
+
+/** `land`: what its parts are made of (the land it was found in). */
+export function makeArmor(id: number, baseId: string, rarity: number, rng?: Rng, land: string | null = null): Armor {
+  const base = ARMOR_BASES[baseId];
+  const roll = () => (rng ? rollArmorLine(rng) : 1);
   const arts = Object.values(ARTS).filter((a) => a.slot === base.slot).map((a) => a.id);
   return {
     id, slot: base.slot, baseId, rarity, roll: roll(),
     stat: base.slot === 'robe' ? (rng ? rng.pick(Object.keys(ROBE_STATS)) : 'health') : null,
     statRoll: roll(),
-    art: rng && rng.chance(t.artChance + t.artChancePerRarity * rarity) ? rng.pick(arts) : null,
+    art: rng && rng.chance(artChanceAt(rarity)) ? rng.pick(arts) : null,
     durability: GEAR_TUNING.maxDurability,
+    parts: makeArmorParts(base.slot, rarity, land, rng),
   };
 }
-export function rollArmor(id: number, rng: Rng, luck = 1, cap = RARITY_MAX, slot?: ArmorSlot): Armor {
+export function rollArmor(id: number, rng: Rng, luck = 1, cap = RARITY_MAX, slot?: ArmorSlot, land: string | null = null): Armor {
   const base = rng.weighted(Object.values(ARMOR_BASES).filter((b) => !slot || b.slot === slot), (b) => b.dropWeight);
-  return makeArmor(id, base.id, rollRarity(rng, luck, cap), rng);
+  return makeArmor(id, base.id, rollRarity(rng, luck, cap), rng, land);
 }
 /** A weapon, or now and then a robe or a pair of boots. */
 export function rollItem(id: number, rng: Rng, luck = 1, cap = RARITY_MAX, land: string | null = null): Item {
-  return rng.chance(DROPS.armorShare) ? rollArmor(id, rng, luck, cap) : rollGear(id, rng, luck, cap, land);
+  return rng.chance(DROPS.armorShare) ? rollArmor(id, rng, luck, cap, undefined, land) : rollGear(id, rng, luck, cap, land);
 }
 
 export function armorName(a: Armor): string {
@@ -161,12 +178,13 @@ export const itemName = (it: Item): string => (isArmor(it) ? armorName(it) : gea
 
 export interface ArmorStats { armor: number; speed: number; stat: { id: string; value: number } | null; art: string | null; broken: boolean }
 export function armorStats(a: Armor): ArmorStats {
-  const base = ARMOR_BASES[a.baseId], t = ARMOR_TUNING, mult = RARITIES[a.rarity].statMult;
+  // each number is multiplied by the tier of the part that carries it (N91): the Cloth or the Upper its armour, the Lining its extra stat, the Sole its speed
+  const base = ARMOR_BASES[a.baseId], t = ARMOR_TUNING, mult = (holds: 'armor' | 'stat' | 'speed') => RARITIES[armorTier(a, holds)].statMult;
   const broken = a.durability <= 0, k = broken ? t.brokenMult : 1;
   return {
-    armor: base.armor * mult * a.roll * k,
-    speed: (base.speed ?? 0) * (1 + (mult - 1) * t.bootSpeedRarity) * k,
-    stat: a.stat ? { id: a.stat, value: ROBE_STATS[a.stat].per * (base.statMult ?? 1) * mult * a.statRoll * k } : null,
+    armor: base.armor * mult('armor') * a.roll * k,
+    speed: (base.speed ?? 0) * (1 + (mult('speed') - 1) * t.bootSpeedRarity) * (a.slot === 'boots' ? 1 + (a.statRoll - 1) * t.bootSpeedRoll : 1) * k,
+    stat: a.stat ? { id: a.stat, value: ROBE_STATS[a.stat].per * (base.statMult ?? 1) * mult('stat') * a.statRoll * k } : null,
     art: broken ? null : a.art,
     broken,
   };
@@ -202,10 +220,10 @@ export function echoOf(it: Item, id: number): Item {
   const c = JSON.parse(JSON.stringify(it)) as Item;
   c.id = id;
   c.rarity = Math.max(0, c.rarity - ARMOR_TUNING.echoTiers);
-  for (const q of (c as Gear).parts ?? []) { q.rarity = Math.max(0, q.rarity - ARMOR_TUNING.echoTiers); traitsOf(q); } // every part of a weapon is weaker too, and its traits with it
+  for (const q of c.parts ?? []) { q.rarity = Math.max(0, q.rarity - ARMOR_TUNING.echoTiers); if (!isArmor(c)) traitsOf(q); } // every part is weaker too, and a weapon's traits with it
   // and the weapon is what its lowered parts average, as a found one is (lowering each by two apart can disagree:
   // outside review, 2026-12-20, bug 7). Its bond and its pulls at the machine are left alone: questions for the owner
-  if (!isArmor(c) && c.parts?.length) c.rarity = overallRarity(c.parts);
+  if (c.parts?.length) c.rarity = overallRarity(c.parts);
   c.durability = GEAR_TUNING.maxDurability;
   if (!isArmor(c)) {
     c.breakthroughs = 0;
@@ -286,50 +304,6 @@ export function effectiveStats(g: Gear): EffectiveStats {
     arc: b.melee?.arc ?? 0,
     broken,
   };
-}
-
-// ---- robes and boots at the furnace (owner, 2026-12-18: "I want a way to roll gear")
-/** The three things a refining re-rolls on a robe or boots. Boots have no stat. */
-export const ARMOR_LINES = ['armor', 'stat', 'art'] as const;
-export const armorLines = (a: Armor): string[] => ARMOR_LINES.filter((l) => l !== 'stat' || a.slot === 'robe');
-export const armorSeals = (a: Armor): number => (a.locks ?? []).filter((l) => armorLines(a).includes(l)).length;
-export function toggleArmorSeal(a: Armor, index: number): void {
-  const l = ARMOR_LINES[index];
-  if (!l || !armorLines(a).includes(l)) return;
-  const locks = a.locks ?? [];
-  a.locks = locks.includes(l) ? locks.filter((x) => x !== l) : [...locks, l];
-}
-/** What a refining of a robe or boots costs (base x rarity x 1.5 for every sealed line), and its chance of a breakthrough. */
-export function refineCostOf(a: Armor): number {
-  return Math.round(GEAR_TUNING.baseRefineCost * RARITIES[a.rarity].refineCostMult * Math.pow(GEAR_TUNING.sealCostMult, armorSeals(a)));
-}
-export function breakthroughChanceOf(a: Armor): number {
-  return GEAR_TUNING.breakthroughChance * Math.pow(GEAR_TUNING.breakthroughDecay, a.breakthroughs ?? 0);
-}
-export function rollArmorRefine(a: Armor, rng: Rng, forceBreakthrough = false): RefineResult {
-  const t = ARMOR_TUNING, locks = a.locks ?? [];
-  const roll = () => Math.round(rng.range(t.rollMin, t.rollMax) * 100) / 100;
-  const arts = Object.values(ARTS).filter((x) => x.slot === a.slot).map((x) => x.id);
-  const out = { roll: a.roll, stat: a.stat, statRoll: a.statRoll, art: a.art };
-  if (!locks.includes('armor')) out.roll = roll();
-  if (a.slot === 'robe' && !locks.includes('stat')) { out.stat = rng.pick(Object.keys(ROBE_STATS)); out.statRoll = roll(); }
-  if (!locks.includes('art')) out.art = rng.chance(t.artChance + t.artChancePerRarity * a.rarity) ? rng.pick(arts) : null;
-  const breakthrough = forceBreakthrough || rng.chance(breakthroughChanceOf(a));
-  let newRarity = a.rarity;
-  if (breakthrough) {
-    // a breakthrough never makes it worse, and never takes an art away
-    out.roll = Math.max(out.roll, a.roll);
-    if (out.stat === a.stat) out.statRoll = Math.max(out.statRoll, a.statRoll);
-    if (!out.art) out.art = a.art;
-    if (a.rarity < RARITY_MAX) newRarity = a.rarity + 1;
-  }
-  return { breakthrough, newRarity, repair: armorSeals(a) === 0, armor: out };
-}
-export function applyArmorRefine(a: Armor, r: RefineResult): void {
-  if (!r.armor) return;
-  a.roll = r.armor.roll; a.stat = r.armor.stat; a.statRoll = r.armor.statRoll; a.art = r.armor.art;
-  if (r.breakthrough) { a.breakthroughs = (a.breakthroughs ?? 0) + 1; a.rarity = r.newRarity; }
-  if (r.breakthrough || r.repair) a.durability = GEAR_TUNING.maxDurability;
 }
 
 // ------------------------------------------------------------------ putting things in hands and on backs

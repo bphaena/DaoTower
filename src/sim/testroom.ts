@@ -4,14 +4,14 @@ import { TILE, type DifficultyId } from '../data/balance';
 import { LAND_ELEMENTS, type Element } from '../data/elements';
 import { MASTERY } from '../data/mastery';
 import { PRACTICE } from '../data/skilltable';
-import { SCENARIOS, type ScenarioDef } from '../data/testroom';
+import { SCENARIOS, type ScenarioArmor, type ScenarioDef } from '../data/testroom';
 import { newId, rngOf } from './core';
 import { spawnEnemy } from './enemies';
 import { freshBinds } from './binds';
 import { addToPack } from './inventory';
 import { smithXpFor } from './smithing';
-import { makeArmor, makeGear, refreshMaxHp, traitsOf } from './gear';
-import type { Player, PlayerLook, World } from './types';
+import { makeArmor, makeGear, overallRarity, refreshMaxHp, traitsOf } from './gear';
+import type { Armor, Player, PlayerLook, World } from './types';
 import { blankWorld, clearMoment, loadFloor, makePlayer } from './world';
 
 export const scenarioOf = (w: World): ScenarioDef | undefined => SCENARIOS.find((s) => s.id === w.test);
@@ -52,8 +52,24 @@ function dress(w: World, p: Player, sc: ScenarioDef): void {
   };
   p.weapon = arm(sc.weapon);
   p.offhand = arm(sc.offhand);
-  p.robe = sc.robe ? { ...makeArmor(newId(w), sc.robe.base, sc.robe.rarity), art: sc.robe.art } : null;
-  p.boots = sc.boots ? { ...makeArmor(newId(w), sc.boots.base, sc.boots.rarity), art: sc.boots.art } : null;
+  const dress = (d: ScenarioArmor | null): Armor | null => {
+    if (!d) return null;
+    const a = makeArmor(newId(w), d.base, d.rarity);
+    a.art = d.art;
+    a.parts!.forEach((q, k) => {
+      if (d.tiers) q.rarity = d.tiers[Math.min(k, d.tiers.length - 1)];
+      if (!d.mats) return;
+      const land = d.mats[Math.min(k, d.mats.length - 1)], els = land ? LAND_ELEMENTS[land] ?? [] : [];
+      q.land = land;
+      const share: Partial<Record<Element, number>> = {};
+      for (const el of els) share[el] = 1 / els.length;
+      q.els = els.length ? share : undefined;
+    });
+    a.rarity = overallRarity(a.parts!);
+    return a;
+  };
+  p.robe = dress(sc.robe);
+  p.boots = dress(sc.boots);
   p.prof = {};
   for (const g of [p.weapon, p.offhand]) if (g) p.prof[g.baseId] = MASTERY.profLevels[Math.min(MASTERY.profLevels.length, sc.prof) - 1] ?? 0;
   p.practice = {}; p.binds = freshBinds();

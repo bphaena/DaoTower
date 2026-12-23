@@ -6,14 +6,14 @@
 // the start of the floor you were on.
 
 import { cleanPartElements, isElement, rollElements } from './elements';
-import { ARMOR_BASES, ARTS, ROBE_STATS } from '../data/armor';
+import { ARMOR_BASES, ARMOR_SLOTS, ARTS, ROBE_STATS } from '../data/armor';
 import { DIFFICULTIES, SAVE, type DifficultyId } from '../data/balance';
 import { SEGMENTS } from '../data/floors';
 import { MACHINES } from '../data/machine';
 import { MATERIALS } from '../data/materials';
 import { RARITY_MAX } from '../data/rarities';
 import { STAT_LINES, TRAITS, WEAPON_BASES } from '../data/weapons';
-import { isArmor, makeParts, refreshMaxHp, traitsOf } from './gear';
+import { isArmor, makeArmorParts, makeParts, refreshMaxHp, traitsOf } from './gear';
 import { FORMS, bloodCount } from '../data/blood';
 import { cleanBelt } from './belt';
 import { hasAllBlood } from './blood';
@@ -161,6 +161,10 @@ export function migrate(raw: unknown): SaveData | null {
   // version 9 (a part holds a whole ability or nothing: archive N92): a weapon saved with thirds of skills keeps
   // every skill it could use, as a whole ability on one part; a lone piece is gone (settlePieces, in validGear below).
   oldPieces = d.version < 9;
+  // version 11 (robes and boots are made of three parts and go to the slot machine): one from before gets parts all of
+  // its own rarity, of no material; boots' speed did not use their roll, so it reads as 1 and they are as fast as they were;
+  // what was sealed at the old furnace is forgotten (validArmor, below)
+  oldArmor = d.version < 11;
   // version 8 (each reel of the slot machine lands on a whole named part; what was fed to a machine skews its next
   // pull): nothing to change. A part's material is the land it was found in, which was always saved; a save from
   // before has fed nothing (below).
@@ -168,7 +172,7 @@ export function migrate(raw: unknown): SaveData | null {
   const vault: Item[] = Array.isArray(d.vault) ? d.vault.filter((it: any) => validItem(it) && it !== null) : [];
   let run: SavedRun | null = d.run ?? null;
   if (run && !validRun(run)) run = null;
-  oldSkills = false; oldPieces = false;
+  oldSkills = false; oldPieces = false; oldArmor = false;
   // version 10 (the forge): the Blacksmithing level, kept across lives; loose parts, the purity of materials and the
   // lessons a smith owes, with each player (below). A save from before has none of them.
   return { version: SAVE.version, records, vault, kept: cleanKept(d.kept), run };
@@ -179,6 +183,7 @@ const validRarity = (r: unknown) => Number.isInteger(r) && (r as number) >= 0 &&
 const validNumber = (n: unknown) => typeof n === 'number' && Number.isFinite(n);
 let oldPieces = false; // migrate() is bringing up a save from when a part could hold a third of a skill
 let oldSkills = false; // migrate() is bringing up a save from before skills sat on parts
+let oldArmor = false; // migrate() is bringing up a save from before robes and boots had parts
 function validGear(g: Gear | null): boolean {
   if (g === null) return true;
   if (typeof g !== 'object' || !(g.baseId in WEAPON_BASES) || !g.rolls || typeof g.rolls !== 'object') return false;
@@ -245,7 +250,16 @@ function validArmor(a: Armor | null | undefined, slot?: string): boolean {
   if (typeof a !== 'object' || !(a.baseId in ARMOR_BASES) || (slot && a.slot !== slot)) return false;
   if (a.slot !== ARMOR_BASES[a.baseId].slot || !validRarity(a.rarity) || !validNumber(a.durability) || !validNumber(a.id) || !validNumber(a.roll)) return false;
   if (a.art !== null && a.art !== undefined && !(a.art in ARTS)) return false;
-  return a.stat === null || a.stat === undefined || a.stat in ROBE_STATS;
+  if (!(a.stat === null || a.stat === undefined || a.stat in ROBE_STATS)) return false;
+  if (!validNumber(a.statRoll)) a.statRoll = 1;
+  // its three parts: the right kinds in the right order, each with a tier and a material; else it is given plain ones of its own rarity
+  const kinds = ARMOR_SLOTS[a.slot];
+  if (Array.isArray(a.parts) && a.parts.length === kinds.length && a.parts.every((q, i) => q && typeof q === 'object' && q.slot === kinds[i].slot && validRarity(q.rarity) && (q.land === null || typeof q.land === 'string')))
+    a.parts = a.parts.map((q) => ({ slot: q.slot, rarity: q.rarity, land: q.land, els: cleanPartElements(q.els) }));
+  else { a.parts = makeArmorParts(a.slot, a.rarity); if (oldArmor && a.slot === 'boots') a.statRoll = 1; }
+  delete a.locks;
+  if (a.spun !== undefined && !(validNumber(a.spun) && a.spun >= 0)) delete a.spun;
+  return true;
 }
 function validItem(it: Item | null): boolean {
   return it === null || (typeof it === 'object' && (isArmor(it) ? validArmor(it) : validGear(it)));

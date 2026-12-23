@@ -45,7 +45,6 @@ export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number },
   const props: Prop[] = [];
   const addProp = (kind: PropKind, tx: number, ty: number, solid = true): Prop => {
     const p: Prop = { id: ids.next(), kind, x: center(tx), y: center(ty) };
-    if (kind === 'furnace') { p.refineT = 0; p.pending = null; p.lastBreakthrough = false; }
     if (kind === 'portal' || kind === 'chest') p.open = false;
     if (solid) set(tx, ty, T_SOLID);
     props.push(p);

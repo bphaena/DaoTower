@@ -46,6 +46,7 @@ export interface Part {
   rarity: number; // its own: this is what multiplies the stat lines the part carries
   land: string | null; // the land it was found in
   els?: Partial<Record<Element, number>>; // its elemental rolls: how good it is at each element it is made of (src/sim/elements.ts, weaponElements turns them into the weapon's numbers). Absent or empty: none
+  stat?: string | null; // a robe's Lining, while it is OFFERED by the slot machine: the extra stat it would bring (on the robe itself the stat is Armor.stat)
   traits?: (Trait | null)[]; // its trait slots, null = empty. Always read through traitsOf (src/sim/gear.ts), which keeps it the right size for the part's tier
 }
 
@@ -77,7 +78,9 @@ export interface Armor {
   art: string | null; // the art woven into it, if any (see ARTS)
   artOff?: boolean; // boots: their art is a passive, and it is switched off (src/sim/passives.ts)
   durability: number;
-  locks?: string[]; // what is sealed at the furnace: 'armor', 'stat', 'art' (absent = nothing)
+  parts?: Part[]; // its three parts (src/data/armor.ts, ARMOR_SLOTS), each with a tier and a material of its own. Always read through armorParts (src/sim/gear.ts): one from before they had parts reads as all of its own rarity
+  spun?: number; // pulls of the slot machine it has had (absent = 0: its first is free)
+  locks?: string[]; // (from before robes and boots went to the slot machine: dropped when a save is loaded)
   breakthroughs?: number; // absent = 0
 }
 export type Item = Gear | Armor;
@@ -319,14 +322,6 @@ export interface Beam {
   dead: boolean;
 }
 
-/** What one refining does to a robe or a pair of boots (weapons go to the slot machine: src/sim/machine.ts). */
-export interface RefineResult {
-  breakthrough: boolean;
-  newRarity: number;
-  repair: boolean; // refined with nothing sealed: it comes out whole again
-  armor?: { roll: number; stat: string | null; statRoll: number; art: string | null }; // set when a robe or boots went in
-}
-
 export type PropKind =
   | 'portal' // the way up, inside a guardian room (or out of the tower from a ruler's throne room)
   | 'arrival' // where you arrive on a floor
@@ -355,12 +350,6 @@ export interface Prop {
   rich?: boolean; // a vault's chest: luckier
   grand?: boolean; // the chest behind a puzzle room's warden: luckier still, and it may hold a tier the floor cannot drop
   look?: string; // npc: which character picture. furniture: which piece. node: which resource
-  // refining furnace state
-  refineT?: number;
-  refinePlayer?: number;
-  pending?: RefineResult | null;
-  refineGearId?: number; // the weapon that went into the furnace: the result goes to that one and no other
-  lastBreakthrough?: boolean;
 }
 
 // The puzzle of a puzzle room (src/sim/trials.ts). Plain numbers, like everything on a floor.
@@ -485,7 +474,6 @@ export type SimEvent =
   | { type: 'element'; effect: EffectId; el: Element; x: number; y: number } // an element's effect took hold of an enemy
   | { type: 'kill'; x: number; y: number; enemy: string }
   | { type: 'pickup'; kind: string; value: number; playerId: number }
-  | { type: 'refineStart'; propId: number }
   | { type: 'spin'; gearId: number; landings: ('locked' | 'down' | 'same' | 'up')[]; jackpot: boolean; free: boolean; broke: boolean; feature: boolean; all: boolean; landed: (number | null)[]; from: number[]; playerId: number }
   | { type: 'smith'; what: 'learned' | 'lesson' | 'done' | 'level'; level: number; gained: number; playerId: number } // Blacksmithing: taught for the first time, a free lesson, nothing left to teach here, a level from your own work
   | { type: 'fitted'; playerId: number } // a loose part was fitted onto a weapon
@@ -493,7 +481,6 @@ export type SimEvent =
   | { type: 'extract'; ok: boolean; tier: number; paid: boolean; playerId: number } // a part was taken off a weapon: whole, or shattered
   | { type: 'took'; gearId: number; taken: number; playerId: number } // the offer of a pull was answered: how many new parts were taken
   | { type: 'feed'; tier: number | null; mats: string[]; playerId: number } // a spare weapon was fed to the slot machine: its tier, and what its parts were made of. A gathered material: no tier
-  | { type: 'refineEnd'; propId: number; breakthrough: boolean }
   | { type: 'counter'; x: number; y: number }
   | { type: 'counterStance'; x: number; y: number }
   | { type: 'text'; x: number; y: number; text: string; color: number }
@@ -534,13 +521,11 @@ export type SimEvent =
   | { type: 'save' }; // a good moment to write the save
 
 export type Action =
-  | { type: 'refine' }
   | { type: 'feed'; spare: number } // the slot machine: feed it spare weapon number `spare`
   | { type: 'takeParts'; reels: boolean[] } // the slot machine: of the new parts the last pull offered, take these (true) and leave the rest as they were
   | { type: 'feedMaterial'; id: string } // the slot machine: feed it one of a material from the pack
   | { type: 'spin'; locked: boolean[] } // the slot machine: spin every part of the weapon in the furnace that is not locked
   | { type: 'furnaceItem'; item: FurnaceItem }
-  | { type: 'seal'; what: 'line'; index: number }
   | { type: 'heal' }
   | { type: 'buy'; index: number } // from the stock of the shop (or hidden merchant) you are standing at
   | { type: 'buyQi' }

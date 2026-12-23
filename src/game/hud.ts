@@ -19,6 +19,7 @@ import { affinityLevel, profAlong, profLevel, keyOf, restOf, skillsOf, heldFor, 
 import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Bind, type Player } from '../sim/types';
 import { css } from './ui';
 import { drawFurnaceMenu } from './menus/furnaceMenu';
+import { inFurnace as inFurnaceOf } from '../sim/interact';
 import { drawAltarMenu, drawAscendMenu, drawRebirthMenu, drawSteleMenu } from './menus/heavenMenus';
 import { H, rarCol, W, type Img, type MenuHost } from './menus/host';
 import { drawDecorateMenu, drawFurnitureMenu, drawMirrorMenu } from './menus/houseMenus';
@@ -97,7 +98,7 @@ export function drawHud(m: HudHost, time: number, dt: number) {
   // the slot machine takes the whole screen: nothing of the HUD shows through it (the map is a picture of its own with
   // its marks drawn over it, both shown and hidden by drawMinimap; it is not called here, so they are hidden here. Owner, 2026-12-22:
   // "The map isn't disappearing when I open the furnace")
-  if (p.menu?.kind === 'furnace' && (p.menu.item ?? 'weapon') === 'weapon' && p.weapon) { m.miniG.clear(); m.miniImg?.setVisible(false); drawFurnaceMenu(m, time, dt); u.end(); return; }
+  if (p.menu?.kind === 'furnace' && inFurnaceOf(p)) { m.miniG.clear(); m.miniImg?.setVisible(false); drawFurnaceMenu(m, time, dt); u.end(); return; }
 
   if (p.hp < 30 && !p.dead) u.frame(4, 4, W - 8, H - 8, 0xff3b3b, 8, 0.25 + Math.sin(time / 150) * 0.2);
 

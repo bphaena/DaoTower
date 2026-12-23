@@ -220,7 +220,7 @@ export const TEST_RULES = {
 
 // Saving (browser for now; a server in V4). Bump `version` when the save's shape changes and add a step in src/sim/save.ts.
 export const SAVE = {
-  version: 10,
+  version: 11,
   maxRecords: 200,
 };
 

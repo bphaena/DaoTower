@@ -19,7 +19,7 @@ import { trialLabel, useTrialProp } from './trials';
 import { lootCap, lootLuck, setCheat } from './testrules';
 import { addToPack, takeBundle } from './inventory';
 import { THINGS } from '../data/recipes';
-import { applyArmorRefine, armorName, effectiveStats, equip, gearName, giveGear, isArmor, levelLuck, rarityCap, refineCostOf, refreshMaxHp, rollArmorRefine, rollItem, toggleArmorSeal, wear } from './gear';
+import { armorName, effectiveStats, equip, gearName, giveGear, isArmor, levelLuck, rarityCap, refreshMaxHp, rollItem, wear } from './gear';
 import { center, portalOf, tileAt, tileAtWorld, tileHeight } from './map';
 import { T_FLOOR, T_SOLID, type Action, type Gear, type Item, type Pickup, type Player, type Prop, type World } from './types';
 import { allSegmentsCleared, ascend, canGoDown, cleanLook, goDown, enterHouse, enterTower, enterTown, imprint, leaveHouse, rebirth, revisit, segmentAt, toHeaven } from './world';
@@ -258,39 +258,16 @@ export function doAction(w: World, p: Player, a: Action): void {
   switch (a.type) {
     case 'furnaceItem':
       // choose what lies in the furnace: the weapon in your hands, your robe or your boots
-      if (menu !== 'furnace' || (prop.refineT ?? 0) > 0) return;
+      // (a pull's new parts are answered first: another pull would throw them away, and they were paid for)
+      if (menu !== 'furnace' || offerFor(inFurnace(p), p.offer)) return;
       p.menu.item = a.item;
       w.events.push({ type: 'sound', name: 'menu' });
       return;
-    case 'seal': {
-      const it = inFurnace(p);
-      // (robes and boots only: a weapon's reels are locked on the slot machine's own screen)
-      if (menu !== 'furnace' || !it || !isArmor(it) || (prop.refineT ?? 0) > 0) return;
-      toggleArmorSeal(it, a.index);
-      w.events.push({ type: 'sound', name: 'seal' });
-      return;
-    }
-    case 'refine': {
-      // a robe or boots in the furnace is refined: pay gems, and it is re-rolled. With nothing sealed it also comes out whole.
-      // (A weapon is pulled at the slot machine: 'spin' below.)
-      const it = inFurnace(p);
-      if (menu !== 'furnace' || !it || !isArmor(it) || (prop.refineT ?? 0) > 0) return;
-      const cost = refineCostOf(it);
-      if (p.gems < cost) return deny();
-      p.gems -= cost;
-      run.refines++;
-      prop.pending = rollArmorRefine(it, rngOf(w));
-      prop.refineGearId = it.id;
-      prop.refineT = GEAR_TUNING.refineTime;
-      prop.refinePlayer = p.id;
-      w.events.push({ type: 'refineStart', propId: prop.id });
-      return;
-    }
     case 'feed': {
       // the slot machine: a spare weapon from the pack is given to it. It warms the machine and makes it lean toward that weapon's tier
       const it = inFurnace(p);
-      if (menu !== 'furnace' || !it || isArmor(it) || (prop.refineT ?? 0) > 0) return;
-      const fed = feedSpare(p, a.spare);
+      if (menu !== 'furnace' || !it) return;
+      const fed = feedSpare(p, a.spare, it);
       if (!fed) return deny();
       w.events.push({ type: 'feed', tier: fed.tier, mats: fed.mats, playerId: p.id });
       if (w.floor.def.kind !== 'fight') w.events.push({ type: 'save' });
@@ -299,17 +276,17 @@ export function doAction(w: World, p: Player, a: Action): void {
     case 'feedMaterial': {
       // the slot machine: one of a gathered material is given to it. It skews what the next pull's parts are made of
       const it = inFurnace(p);
-      if (menu !== 'furnace' || !it || isArmor(it) || (prop.refineT ?? 0) > 0) return;
-      const fed = feedMaterial(p, a.id);
+      if (menu !== 'furnace' || !it) return;
+      const fed = feedMaterial(p, a.id, it);
       if (!fed) return deny();
       w.events.push({ type: 'feed', tier: null, mats: fed.mats, playerId: p.id });
       if (w.floor.def.kind !== 'fight') w.events.push({ type: 'save' });
       return;
     }
     case 'spin': {
-      // the slot machine: the weapon in the furnace, its unlocked parts. Paid and settled at once (the screen shows the reels turning)
+      // the slot machine: what lies in the furnace (a weapon, a robe or boots), its unlocked parts. Paid and settled at once (the screen shows the reels turning)
       const it = inFurnace(p);
-      if (menu !== 'furnace' || !it || isArmor(it) || (prop.refineT ?? 0) > 0) return;
+      if (menu !== 'furnace' || !it) return;
       const locked = ensureParts(it).map((_, i) => !!a.locked[i]);
       if (locked.every(Boolean) || !canSpin(it, p)) return deny(); // (a broken weapon is mended before it is pulled again)
       const cost = spinCost(it, locked, p);
@@ -318,6 +295,7 @@ export function doAction(w: World, p: Player, a: Action): void {
       run.refines++;
       const r = rollSpin(it, locked, rngOf(w), p, w.floor.def.theme); // (the land the machine stands in decides what a new part is made of)
       settleSpin(it, r, p); // (what it costs happens now; its new parts wait on the player to be taken or left: the action 'takeParts')
+      refreshMaxHp(p); // (a robe that broke gives half its health)
       if (r.jackpot) run.breakthroughs++;
       w.events.push({ type: 'spin', gearId: it.id, landings: r.landings, jackpot: r.jackpot, free: r.free, broke: r.broke, feature: r.feature, all: r.all, landed: r.landed, from: r.from, playerId: p.id });
       // saved at once in town, like every other paid action there (a closed tab must not undo a spin)
@@ -327,8 +305,9 @@ export function doAction(w: World, p: Player, a: Action): void {
     case 'takeParts': {
       // the slot machine: of the new parts the last pull offered, these are taken; the rest of the weapon stays as it was
       const it = inFurnace(p), offer = p.offer;
-      if (menu !== 'furnace' || !it || isArmor(it) || !offerFor(it, offer)) { p.offer = null; return; }
+      if (menu !== 'furnace' || !it || !offerFor(it, offer)) { p.offer = null; return; }
       const taken = takeSpin(it, offer, offer.parts.map((_, i) => !!a.reels[i]));
+      refreshMaxHp(p); // (a robe's new Lining may give more or less health)
       p.offer = null;
       w.events.push({ type: 'took', gearId: it.id, taken, playerId: p.id });
       if (w.floor.def.kind !== 'fight') w.events.push({ type: 'save' });
@@ -512,25 +491,6 @@ export function stepProps(w: World, dt: number): void {
     // the way back down only works once everyone has stepped off the pad they arrived on,
     // so the E that brought you up can never take you straight back down
     if (prop.kind === 'arrival' && !prop.open && w.players.every((q) => dist(q.x, q.y, prop.x, prop.y) > WAY_DOWN.stepAway)) prop.open = true;
-    if (prop.kind !== 'furnace' || !prop.refineT || prop.refineT <= 0) continue;
-    prop.refineT -= dt;
-    if (prop.refineT <= 0) {
-      prop.refineT = 0;
-      const p = w.players.find((q) => q.id === prop.refinePlayer);
-      const r = prop.pending;
-      prop.pending = null;
-      // the weapon that went in, wherever it is now in your hands. If you no longer carry it, the fire burns for nothing
-      const g = p ? [p.robe, p.boots].find((x) => x && x.id === prop.refineGearId) : null;
-      prop.refineGearId = undefined;
-      if (p && r && !g) w.events.push({ type: 'refineEnd', propId: prop.id, breakthrough: false });
-      if (p && r && g) {
-        applyArmorRefine(g, r);
-        prop.lastBreakthrough = r.breakthrough;
-        if (r.breakthrough) w.run.breakthroughs++;
-        w.events.push({ type: 'refineEnd', propId: prop.id, breakthrough: r.breakthrough });
-        if (w.floor.def.kind !== 'fight') w.events.push({ type: 'save' });
-      }
-    }
   }
 }
 

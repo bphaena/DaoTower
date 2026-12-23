@@ -14,6 +14,8 @@ export const TEST_FLOOR: FloorDef = {
 /** traits: one for each trait slot, part by part. skills: the ability each part holds: a skill's id, or null for nothing (said nothing: the kind's own skill, on the first part). */
 export interface ScenarioWeapon { base: string; rarity: number; traits?: string[]; skills?: (string | null)[]; els?: Element[]; mats?: (string | null)[] } // els: the element of each part, in order (one: all of them), each at a plain roll
 
+/** `mats`: what its three parts are made of, by land (said nothing: plain). `tiers`: a tier for each part (said nothing: all of `rarity`). */
+export interface ScenarioArmor { base: string; rarity: number; art: string | null; mats?: string[]; tiers?: number[] }
 export interface ScenarioDef {
   id: string;
   name: string;
@@ -29,8 +31,8 @@ export interface ScenarioDef {
   purity?: Record<string, number>; // how pure each material in the pack is, 0 to 1 (said nothing: 100%)
   spares?: ScenarioWeapon[]; // spare weapons in the pack
   practice?: Record<string, number>; // practice LEVELS you start with, by row of the table of skills ('dash', 'skill:saber'...)
-  robe: { base: string; rarity: number; art: string | null } | null;
-  boots: { base: string; rarity: number; art: string | null } | null;
+  robe: ScenarioArmor | null;
+  boots: ScenarioArmor | null;
   prof: number; // proficiency level with the weapons you are given
   bond?: number; // bond level with each of them (said nothing: 1)
   enemies: { type: string; n: number }[];
@@ -232,5 +234,25 @@ export const SCENARIOS: ScenarioDef[] = [
     prof: 1,
     enemies: [{ type: 'hellhound', n: 1 }],
     enemyLevel: 1, again: 60,
+  },
+  {
+    id: 'worn', name: 'ROBES AND BOOTS',
+    blurb: 'A Demon robe with Fire Blast and a pair of Silk boots, each made of three parts, gems, and silk to feed. They go in the furnace like a weapon.',
+    lines: [
+      'The furnace stands bottom left: press E',
+      'Press T: your robe lies in it, then your boots',
+      'A robe is Cloth, Lining and Sash',
+      'A new Lining brings another extra stat',
+      'A new Sash brings an art, or none: G uses it',
+      'Each reel: keep the old part or take the new',
+    ],
+    level: 8,
+    weapon: { base: 'sword', rarity: 2, mats: ['demons'] }, offhand: null,
+    pack: { rawsilk: 6, brimstone: 4 }, gems: 9000,
+    robe: { base: 'battle', rarity: 2, art: 'fire', mats: ['demons'], tiers: [2, 1, 3] },
+    boots: { base: 'leather', rarity: 2, art: 'windstep', mats: ['spiders'] },
+    prof: 1,
+    enemies: [{ type: 'hellhound', n: 3 }],
+    enemyLevel: 2, again: 8,
   },
 ];
