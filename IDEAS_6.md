@@ -169,3 +169,5 @@ Also proposed, a note and not a cut: time slow and qi overload slow your movemen
 - **Overworld dojos and teachers of mechanics (written down only).** They teach Body Skills, some needing crafted gear like Spiked Boots (which also unlocks that smithing recipe), and the core mechanics: practising the parry and the Push Beyond press.
 - **A separate spin to awaken abilities, and etching one on purpose (written down only).** Its own furnace tab or feature screen, with keep old or take new; later Inscription Scrolls or Ability Cores from the overworld. Never beside the part reels.
 - **The hard scope line.** Finish step 2 (keep or take, no skill pieces, the forge with extraction) and step 3 (bloods and the checks), then start the overworld; parked items stay parked.
+
+- **The forge: tier from a Blacksmithing level (archive N95; under discussion, not decided, not built).** Learned from the blacksmith, a free level after every floor while below his, pay him to forge at his level, levels like runescape. Open: is the level kept across lives.

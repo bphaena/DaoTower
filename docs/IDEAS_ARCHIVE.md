@@ -1245,3 +1245,19 @@ Told what a pull risks today (gems, wear, the break that can drop a tier), with 
 > Nah each roll should already cost a bit more than the last (high heat spins should also cost more, so the heat meter could be used in some way to stop cheap fishing?) so i'm leaning A.
 
 - (Fable's note. TAKEN AS THE GO for keep old or take new, reel by reel (N93: "I lean A"), with cost and the break as the risk, and one thing added by the owner: **a pull costs more the hotter the machine is**, which makes each pull cost a bit more than the last until the True Fire wakes and the machine is cold again. Fable's reading: the two things said ("a bit more than the last", "high heat spins should also cost more") are one rule, the price following the heat bar. How much more is Fable's first guess.)
+
+## N95. The forge: a forged part's tier comes from "Blacksmithing level" (2026-12-22)
+
+Asked, for the forge of the brief (N92, section 3): "when you forge a part from materials, where does its tier (Grey up to Dark Matter) come from?" (A, Fable's pick: from your climb, the deepest floor you have reached this life; B: from the material, which remembers the floor it was gathered on). The owner answered with neither, whole:
+
+> Blacksmithing level. What do you think about that? There's a skill called blacksmithing that you get the first time you talk to the blacksmith (write a short dialog where he's like "I'll teach ya to forge" and after every floor you can talk to him for a free blacksmithing level (but only while you are lower level than him), you can also pay him to forge things for you using his level, I plan to make levels like runescape but where certain special things can push you beyond 99.)
+>
+> Hows that as an idea for this?
+
+- (Fable's note. TAKEN AS THE ANSWER to the brief's one question before the forge. What is the owner's: a skill called Blacksmithing; you get it the first time you talk to the blacksmith, with a short dialog ("I'll teach ya to forge"); after every floor he gives one free level, only while your level is below his; you can pay him to forge for you at his level; levels are "like runescape", and "certain special things can push you beyond 99". What is NOT said and is Fable's first guess, in `docs/DECISIONS.md`: how a level becomes a tier, the luck around it, the smith's own level, how you gain levels by your own forging, what a forging costs, and that the same level decides the risk of taking a part off a weapon (the brief: "Low Blacksmithing skill / DIY extraction has a high chance to shatter"). What pushes a level past 99 is not said: nothing does yet. This replaces "I like A as an idea" of N92 (the material's floor sets the base): the material is identity only, as the brief has it.)
+
+A little later the same day, before anything of it was built, the owner asked:
+
+> Is that a good idea tho? Can you see issues?
+
+- (Fable's note. So N95 is an idea under discussion, not yet a go. Nothing of the forge is built. The issues Fable sees were told to the owner and are in `docs/DECISIONS.md`, "The forge, 2026-12-22".)
