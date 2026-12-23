@@ -1770,3 +1770,39 @@ Shown what was recorded, the beta moved, Fable's view of the standing rules and 
 > I'm about to / clear before giving you the go so make sure everything is written down.
 
 - (Fable's note. The go for Phase 1 is coming in a new chat. The first question is not answered yet. Where a new session picks up is written at the top of `docs/ROADMAP.md`, in `CLAUDE.md` ("THE PHASE IS CLOSED AND THE OVERWORLD IS NEXT") and in `docs/OVERWORLD_PHASE1.md`, section 7. Everything is committed and pushed to `alpha`; the beta (`main`) is at the commit of the cuts, `38999e2`.)
+
+## N114. The go for Phase 1: the plan approved, its four questions answered, three adjustments (the clock's pace and pausing, tighter settlements, death in the overworld), and where to stop (2026-12-23)
+
+In a new chat, as said in N113. The owner, whole:
+
+> Make sure we are on the `alpha` branch. Read `CLAUDE.md`, `GAME_BRIEF.md`, `IDEAS_6.md`, and `docs/OVERWORLD_PHASE1.md` in full first.
+>
+> I approve `docs/OVERWORLD_PHASE1.md` with these answers to Section 7 and a few adjustments:
+>
+> ### Answers to Section 7 (Questions 1–4)
+> 1. **Before Phase 1:** Only build **robes and boots at the forge** (~2 hours), then go straight into Phase 1. Keep everything else parked.
+> 2. **Starting spot:** Yes — a **border village in the contested belt** between the two kingdoms, with the Tower beside it. **Adjustment:** Mark the Tower Gate, my House, and Storage as permanent/protected so a war raid or Town Hall fall can never soft-lock the tower or destroy my stash.
+> 3. **Wild beasts & bandits in Phase 1:** Yes, add them so exploring isn't empty.
+> 4. **Year jump on ruler kill:** No — let the clock alone move time.
+>
+> ### Adjustments to Bake Into Phase 1
+> 1. **Clock pace & pausing:** `30s/day` feels too twitchy while walking around town. Start slower for local walking (e.g., **1–2 minutes per day** in the overworld, half speed in the tower — I'll tune it with the speed slider) so World Map road travel and climbs move most of the calendar. **Pause the clock whenever ANY menu is open** (`p.menu !== null`), not only full-screen menus.
+> 2. **City size / travel feel:** Start settlement maps slightly tighter for Phase 1 (e.g., `Village ~48×36`, `Town ~68×50`, `City ~90×66`) or include a Town Square signpost shortcut so big empty cities don't feel like a slog. *(Log for later: hired carriages between towns and eventual flying/teleporting skills.)*
+> 3. **Overworld death & Hard drops:** Dying in an overworld node respawns you at **your home/bed/spawn point**, and on **Hard** your dropped gear stays saved on **that specific overworld node** so you can go back and recover it. *(Ask me one quick question before changing Tower death: whether dying inside the Tower should also send you back to your home/bed or stay at the start of the floor for now so it doesn't break the automated bot.)*
+>
+> Record these answers/adjustments cleanly in the docs, then build **robes & boots at the forge**, then start **Phase 1 — stop after Piece 2 and show me 3 printed worlds (`npm run world:report`)** before drawing the maps!
+>
+> Make sure to ask me any questions that are needed along the way!
+
+- (Fable's note. **THE GO FOR PHASE 1, with a stop after piece 2.** What is decided, one by one, and where each is written into the plan (`docs/OVERWORLD_PHASE1.md`):
+  - **Question 1: robes and boots at the forge first, then Phase 1; "Keep everything else parked."** The other four leftovers of N110 (the full-set bonus and skill requirements; a bind for every skill and the SKILLS tab in two halves; the too-strong attack; feeding the machine anything) stay unbuilt.
+  - **Question 2: "a border village in the contested belt between the two kingdoms, with the Tower beside it."** And new: **the Tower Gate, the owner's House and Storage are "permanent/protected so a war raid or Town Hall fall can never soft-lock the tower or destroy my stash".** Read as: the three stand apart from the settlement's building slots, and no rule of the world can remove, close or empty them. Fable's picks where the words stop, said to the owner: (a) the home village can be raided, lose its Town Hall, drop a tier and change hands, but is never abandoned altogether (it never falls below tier 1): a ruin with a working gate beside it would be a place with nobody in it; (b) in Phase 1 the other services of today's town (shop, blacksmith, furnace, healer, workbench) also keep working there whatever happens, because nowhere else sells or mends yet; they become real buildings that can fall in Phase 2, when the economy gives a second place to go.
+  - **Question 3: beasts and bandits in Phase 1, "so exploring isn't empty."** Piece 5.
+  - **Question 4: "No — let the clock alone move time."** Felling a land's ruler no longer moves the year. This settles the reading left open in N104 (D25's year for each land cleared is replaced by the clock).
+  - **The clock's pace:** "1–2 minutes per day in the overworld, half speed in the tower", tuned by the owner with the slider, "so World Map road travel and climbs move most of the calendar". First numbers, Fable's: 90 seconds a day in the overworld and 180 in the tower. **A hole, said to the owner:** at that pace a year of 60 days is an hour and a half of walking or three hours of climbing, so a whole climb moves the calendar about a year where today it moves five, and the world would hardly change in one life. Two things answer it without touching the owner's numbers: the rules of settlements run every SEASON (15 days) and not once a year, so something moves about every twenty minutes; and the slider. If the world still feels frozen in play, the next thing to turn is how long the roads are.
+  - **Pausing:** "Pause the clock whenever ANY menu is open (`p.menu !== null`), not only full-screen menus." Done so. With more than one player (the rules never assume one), Fable's pick: the clock stands still only while EVERY player has a menu open, so one player reading a shop does not freeze the world for another. In single player that is the owner's rule exactly.
+  - **Sizes:** tighter for Phase 1: a village about 48 by 36 tiles, a town about 68 by 50, a city about 90 by 66 (the plan had 60 by 44, 90 by 64, 120 by 84). Taken as given. A wild place, not named by the owner: about 64 by 48 (was 80 by 60), Fable's pick. The Town Square signpost shortcut was the owner's other way ("or"): kept in the plan as what to add if a city still feels like a slog once it can be walked. **Logged for later (`IDEAS_6.md`, section 1): "hired carriages between towns and eventual flying/teleporting skills".**
+  - **Death in the overworld:** you come back at "your home/bed/spawn point", and on Hard "your dropped gear stays saved on that specific overworld node so you can go back and recover it". So what a death leaves in a place is lasting state and lives with the world, not on a floor (the owner's rule A2). Piece 4. Not said, to ask when piece 4 is reached: whether the walk home costs days on the clock, and whether a bed in another settlement can become the spawn point (buying buildings is Phase 2).
+  - **Death in the tower: NOT to be changed before one question is put to the owner** (home and bed, or the start of the floor as now, "so it doesn't break the automated bot").
+  - **The stop:** after piece 2, three printed worlds (`npm run world:report`) are shown to the owner "before drawing the maps". Pieces 3 to 5 wait for the owner's word on those worlds.
+  The owner's standing instruction of N96 (assess an idea and poke holes before building) was followed for the adjustments: the holes are the ones marked above.)

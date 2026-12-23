@@ -1,6 +1,6 @@
 # The overworld, Phase 1: the full plan
 
-Written 2026-12-23 by Fable at the owner's word ("Write up the full plan for this", archive N111). **Nothing in it is built. It starts only on the owner's go.** It follows the design and the phases the owner made with the outside reviewer (`docs/V3_PLAN.md`, section 9: R2, R3, R4, E1, E2, E3, E5, E7) and the owner's standing rules (`docs/V3_PLAN.md`, section 10). Where this plan chooses something those do not say, it is marked **Fable's pick** and can be changed by a word from the owner.
+Written 2026-12-23 by Fable at the owner's word ("Write up the full plan for this", archive N111). **APPROVED by the owner the same day, with answers to its four questions and three adjustments (archive N114; all written in below, each marked "N114"). The go covers pieces 1 and 2: after piece 2 the work STOPS and three printed worlds are shown to the owner "before drawing the maps". Pieces 3 to 5 wait for the owner's word on those worlds.** It follows the design and the phases the owner made with the outside reviewer (`docs/V3_PLAN.md`, section 9: R2, R3, R4, E1, E2, E3, E5, E7) and the owner's standing rules (`docs/V3_PLAN.md`, section 10). Where this plan chooses something those do not say, it is marked **Fable's pick** and can be changed by a word from the owner.
 
 ## 1. What Phase 1 is, in one paragraph
 
@@ -32,6 +32,15 @@ Today the overworld is one small town screen with a tower gate. After Phase 1 it
 | A test-only World Sim Inspector, from this phase | the owner's rule B2, N111 |
 | The starting settlement always has a clear path to the tower gate | the owner's rule A6, N111 |
 | The party stays together in Phase 1 (two players cannot stand in different places yet) | Fable's pick, said to the owner, N104 |
+| Before Phase 1 only robes and boots at the forge are built; the other leftovers of N110 stay parked | the owner, N114 |
+| You start in a border village in the contested belt between the two kingdoms, with the tower beside it | the owner, N114 |
+| The Tower Gate, your House and Storage are permanent and protected: no raid and no fallen Town Hall can close the tower or destroy the stash | the owner, N114 |
+| Beasts and bandits in the wild in Phase 1 | the owner, N114 |
+| The clock alone moves time: felling a land's ruler no longer jumps the year | the owner, N114 |
+| A day is 1 to 2 minutes in the overworld, half speed in the tower, tuned with the slider; the clock stands still whenever any menu is open | the owner, N114 |
+| Tighter maps: a village about 48 by 36 tiles, a town about 68 by 50, a city about 90 by 66 | the owner, N114 |
+| Dying in the overworld brings you back at your home, bed or spawn point; on Hard the dropped gear stays saved in the place where you died | the owner, N114 |
+| Death inside the tower is not changed before one question is put to the owner | the owner, N114 |
 
 ## 4. The pieces, in the order they would be built
 
@@ -39,12 +48,14 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 
 ### Piece 1. The clock, and a home for the world (about 2 hours)
 
-- **The clock.** A count of days with a fraction. A season is 15 days and a year is 4 seasons, 60 days (**Fable's pick**; the reviewer proposed 30 or 60). A day lasts 30 real seconds in the overworld and 60 in the tower (**first guess**, to be found by feel with the slider). With those numbers a year is half an hour of overworld time or an hour of tower time, so a climb of a few hours is a handful of years, near the five it is today.
-- The clock stands still while the game is paused or a full-screen menu is open, in the test room, and in the Heavenly Realm (**Fable's pick**).
+- **The clock.** A count of days with a fraction. A season is 15 days and a year is 4 seasons, 60 days (**Fable's pick**; the reviewer proposed 30 or 60). **A day lasts 90 real seconds in the overworld and 180 in the tower (the owner, N114: "1–2 minutes per day in the overworld, half speed in the tower — I'll tune it with the speed slider"; 90 is Fable's first number inside that).** With those numbers a year is an hour and a half of walking or three hours of climbing: the calendar is moved mostly by the roads of the world map and by long climbs, as the owner wants. *(The plan first had 30 and 60 seconds: "too twitchy while walking around town".)*
+- **The clock stands still whenever any menu is open (the owner, N114: "`p.menu !== null`, not only full-screen menus")**, while the game is paused, in the test room, and in the Heavenly Realm. With more than one player, only while every player has a menu open (**Fable's pick**; in single player it is the owner's rule exactly).
+- **Felling a land's ruler no longer moves the year (the owner, N114: "let the clock alone move time").**
+- **The rules of the world run every season, not once a year (Fable's pick, from the hole in N114):** at 90 seconds a day a year is long, and a world that only changes once a year would look frozen for a whole evening of play. A season is about 22 minutes of walking.
 - The date is shown on the HUD in the overworld and on the pause screen.
 - **Where the world lives.** Today everything about a journey is on `Run`, and a `Run` is one life. The overworld's lasting state gets a home of its own that outlives a life: `World.overworld`, saved by the world's seed. A new life in the same world finds it as the last life left it. (The owner's rule A2 says `w.run.overworld`; its aim, nothing lasting on a `Floor`, is kept, and the home is moved so the owner's own decision of N104 holds.)
 - **Save version 13.** An old save gets a clock set to its year. A life in progress gets its world made from its seed the first time it loads (piece 2).
-- What a year does today (the shop restocks) is tied to the new year on the clock.
+- What a year does today (the shop restocks) is tied to the clock: the shop restocks each new season (**Fable's pick**: with a year this long, once a year would be far rarer than today's once a land).
 - Files: `src/data/overworld.ts` (the numbers), `src/sim/clock.ts`, `src/sim/save.ts`, `src/game/hud.ts`. Tests: the clock's speed in and out of the tower, stopped where it should be, old saves load.
 
 ### Piece 2. The graph, settlements, and a world with a history (about 5 hours; no change on screen)
@@ -52,13 +63,14 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 - **The graph.** About 24 places (`MapNode`): a name, what kind of ground it is (plain, forest, ridge, pass, river crossing, valley, marsh), where it sits on the map, and how rich it is in each of the four goods. Roads (`Edge`) join them, each with a length in days on foot. Made from the world's seed: the two capitals far apart, a belt of the richest places between them, every place reachable.
 - **A settlement** (`Settlement`): its place, name, tier (1 Settlement, 2 Village, 3 Town, 4 City), which faction it belongs to, which settlement it answers to, its people, its stores of the four goods, its Town Hall (standing or broken), its building slots (3, 5, 9, 14 by tier: the brief's examples) and what stands in them, its ruins, its loyalty to its liege. A place with no settlement is tier 0: wild, or a resource site.
 - **A faction:** a name, a colour, a capital, who it is at war with. Kingdoms, free settlements, bandits.
-- **The yearly rules** (`src/sim/settlements.ts`), the same rules before you arrive and while you play: a settlement makes goods from its ground and its people, eats, and grows on what is left over; with enough people and stores it raises its Town Hall a tier; a town founds an outpost on the best free place beside it; a city takes towns under it; a place that starves shrinks, and one that starves for years is abandoned and becomes ruins; two factions that want the same ground grow tense, and tension becomes war; in a war, border settlements are raided, a Town Hall that is broken drops its settlement a tier and leaves ruins; bandit camps appear in wild places near rich roads when times are hard; a vassal whose loyalty falls far enough breaks away.
+- **Your home (the owner, N114).** When the pre-run ends, the settlement in the contested belt that lies most evenly between the two capitals becomes the home village, with the tower beside it (if the wars have left none there, a free village is founded on the best belt ground). The place is marked `home`, and three things in it are marked protected and stand outside the Town Hall's building slots: **the Tower Gate, your House, Storage.** No rule of the world can remove, close or empty them. The village itself lives by the same rules as any other: it can be raided, lose its Town Hall, drop a tier, change hands. **Fable's picks:** it is never abandoned altogether (never below tier 1), and in Phase 1 its shop, blacksmith, furnace, healer and workbench also keep working whatever happens, since nowhere else sells or mends until Phase 2.
+- **The rules of the world** (`src/sim/settlements.ts`), run each season, the same rules before you arrive and while you play: a settlement makes goods from its ground and its people, eats, and grows on what is left over; with enough people and stores it raises its Town Hall a tier; a town founds an outpost on the best free place beside it; a city takes towns under it; a place that starves shrinks, and one that starves for years is abandoned and becomes ruins; two factions that want the same ground grow tense, and tension becomes war; in a war, border settlements are raided, a Town Hall that is broken drops its settlement a tier and leaves ruins; bandit camps appear in wild places near rich roads when times are hard; a vassal whose loyalty falls far enough breaks away.
 - **Worldgen** (`src/sim/worldgen.ts`): place the two seed cities, run the yearly rules forward until two kingdoms are at war (250 years at most, a war sparked at about year 180), and hand over the world as it stands: kingdoms, vassals, borders, ruins, bandit camps, and a **chronicle** of what happened (founded, grew, fell, war declared, raided, broke away), each entry in the one shape later phases use for facts (who did what to whom, where, when).
 - **The printed inspector** (`npm run world:report`): prints a world's history and its state by seed, and the same world stepped on some years. The owner and the outside reviewer can read worlds before anything is drawn.
 - **Health tests** (`tests/worldgen.test.ts`), over 20 seeds: every place can be reached; two kingdoms at war and at least 6 settlements; the same seed always gives the same world; over 50 and 100 more years not everything dies and not everything becomes a city; the save stays under 500 KB after 100 years. The time worldgen takes is printed and fails only past a generous limit (see section 6, hole 4).
 - **What this piece leaves out of history, on purpose:** named people, their grudges, lost relic weapons and thieves' guilds. They need the people of Phases 3 to 5 and are added to the pre-run then.
 
-**A good place to stop and show the owner:** three printed worlds to read. Changing the rules here costs minutes; after the maps are drawn it costs hours.
+**THE STOP (the owner, N114: "stop after Piece 2 and show me 3 printed worlds (`npm run world:report`) before drawing the maps"):** three printed worlds to read. Changing the rules here costs minutes; after the maps are drawn it costs hours. Nothing of piece 3 is started before the owner has read them and said so.
 
 ### Piece 3. The world map and the inspector in the game (about 4 hours)
 
@@ -70,10 +82,11 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 ### Piece 4. Walking it (about 8 hours; the biggest piece)
 
 - **`Location` gains `{ kind: 'overworld', nodeId }`**; today's `town` becomes the starting settlement's place, and old saves standing in the town wake up there.
-- **A place is built when you arrive**, from its ground, its seed and what the world's state says stands there (the rule: nothing lasting is kept on the floor). A building slot is always at the same spot, so a house that stood there last visit stands there now, and a slot whose building fell shows a ruin. Sizes within the brief's range (first guesses: a wild place 80 by 60 tiles, a village 60 by 44, a town 90 by 64, a city 120 by 84; today's town is 36 by 24).
+- **A place is built when you arrive**, from its ground, its seed and what the world's state says stands there (the rule: nothing lasting is kept on the floor). A building slot is always at the same spot, so a house that stood there last visit stands there now, and a slot whose building fell shows a ruin. **Sizes, tighter for Phase 1 (the owner, N114): a village about 48 by 36 tiles, a town about 68 by 50, a city about 90 by 66**; a wild place about 64 by 48 (**Fable's pick**; today's town is 36 by 24). The owner's other way, kept for if a city still feels like a slog once it can be walked: a signpost in the Town Square that takes you straight to any gate or service of that settlement.
 - **The starting settlement** holds everything today's town holds, whatever its tier (**Fable's pick**, so nothing playable is lost), with a clear road from where you appear to the tower gate. The automated player and the browser check are moved onto it in this piece and must stay green.
 - **Edge gates and signposts:** one gate for each road, on the side that faces where it leads; a signpost names the place and the days on foot.
 - **Travel:** through a gate, or by picking a place on the world map. The trip is shown in a few seconds while the clock moves on by the road's length divided by your speed (boots count). You arrive at the gate you came by. No ambushes yet (Phase 3).
+- **Dying in the overworld (the owner, N114):** you come back at your home (your bed: your spawn point). On Hard, what you dropped stays saved in the place where you died, kept with the world and not on a floor, so you can go back for it. **To ask when this piece is reached:** whether the way home costs days on the clock; whether a bed elsewhere can become the spawn point. **Dying inside the tower stays as it is (the start of the floor) until the owner has answered one question: home and bed there too, or as now.**
 - **What you know of the map:** your own settlement and its neighbours at the start; a place is added when a signpost names it or you stand in it (**Fable's pick**).
 - **Other settlements:** a town or a city has a shop and a blacksmith that work as today's; a village has houses and its Town Hall and nothing to use yet. Prices that move are Phase 2.
 - **New pictures** (painters in `src/assets`): Town Hall by tier, houses, a farm, a mine head, a lumber camp, walls and a keep, ruins, an edge gate, a signpost, trees and rocks for the wild kinds of ground.
@@ -81,7 +94,7 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 
 ### Piece 5. Life in the wild, the wiki, the guide, a pass over the numbers (about 4 hours)
 
-- **If the owner says yes to question 3:** a few beasts in forests and marshes and bandits at their camps, with the fights and drops of low floors, so that walking is not empty. Made as data: new rows in the enemy tables and new painters.
+- **The owner said yes (N114: "Yes, add them so exploring isn't empty"):** a few beasts in forests and marshes and bandits at their camps, with the fights and drops of low floors, so that walking is not empty. Made as data: new rows in the enemy tables and new painters.
 - Things to gather in wild places, by what the ground is rich in.
 - The wiki gains a section for the places of the overworld (a page when you first stand in one).
 - The testers' guide: the map, travel, the date, the inspector.
@@ -118,15 +131,22 @@ Rules kept throughout: no rules in `src/game`; no `w.players[0]` shortcuts; all 
 6. **How many worlds a browser can hold.** The browser gives about 5 MB. *Fix (**Fable's pick**):* the 8 newest worlds are kept whole; an older one shrinks to its seed and its chronicle, and if you return to it, it is made again from the seed with the chronicle on top. The number is one constant.
 7. **The starting place gets bigger, and the automated player walks it on every test.** Today's town is tiny. *Fix:* the path from where you appear to the tower gate is laid first and everything else is built around it; a test fails if that path is ever blocked (rule A6).
 8. **Two players.** Everything is stored by place, and the rules never read "the player"; but in Phase 1 the party travels together. Splitting up comes with the second game.
+9. **A slow clock and a world that must still move (from the owner's pace, N114).** At 90 seconds a day a whole climb of some three hours moves the calendar about a year, where today it moves five; so in one life the world changes little unless you travel. *Fix:* the rules of the world run every season (about 22 minutes of walking), the roads of the world map are measured in days, and the slider is on the pause screen. If the world still feels frozen when played, the next number to turn is the length of the roads, then the day.
+10. **A home that cannot be lost in a world where everything else can.** Protected things invite an exploit later (a stash no army can touch, beside a gate no army can close). *Fix for now:* in Phase 1 nothing can be stolen or besieged anyway; when raids become things you can walk into (Phase 3), ask the owner whether the village around the protected three can be occupied.
 
 ## 7. Questions for the owner, one at a time, in this order
 
-Only four need an answer; for the rest I have picked and said so above. **Question 1 was asked on 2026-12-23 and is not yet answered; the owner will give the go in a new chat (archive N113).**
+Only four need an answer; for the rest I have picked and said so above. **ALL FOUR WERE ANSWERED on 2026-12-23 (archive N114): 1, only robes and boots at the forge, then Phase 1; 2, yes, a border village in the contested belt with the tower beside it, and the Tower Gate, the House and Storage protected; 3, yes; 4, no, the clock alone moves time.** The questions as they were asked:
 
 1. **What comes first on the alpha?** Your answers of 2026-12-23 leave five pieces of work outside the overworld (`docs/ROADMAP.md`, top). Which of them, if any, are built before Phase 1 starts? My pick: only robes and boots at the forge (small, about 2 hours); the others need skill trees or people that do not exist yet.
 2. **Where do the tower and your first settlement stand?** My pick: a border village in the contested belt between the two kingdoms, with the tower beside it, so both kingdoms want the ground you start on and year 1 drops you into the tension. The other way: inside one kingdom, safe, with the war far off at first.
 3. **Is there anything to fight in the overworld in Phase 1?** My pick: yes, a little (beasts in the wild, bandits at their camps), so walking is not empty. The other way: nothing until Phase 3 brings raids and parties.
 4. **Does a year still jump when a land's ruler falls?** Today that is the only way time moves. My pick: no, the clock alone moves time now, and a climb takes a handful of years by itself.
+
+**Questions that have come up since, one at a time, each before the piece that needs it:**
+
+- **Before piece 4 (asked 2026-12-23 with the three printed worlds):** when you die inside the tower, do you come back at your home and bed as in the overworld, or at the start of the floor as now? (The automated player and the browser check both die in the tower and expect the floor's start.)
+- **At piece 4:** does the way home after a death in the overworld cost days on the clock? Can a bed in another settlement become your spawn point?
 
 ## 8. What is not in Phase 1
 
