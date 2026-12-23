@@ -675,7 +675,7 @@ Each phase ships playable on `alpha`, passes its tests + Sim Inspector checks, a
 **Now, before anything is built** (the order they are asked in is at the top of `docs/ROADMAP.md`):
 
 1. **What is step 3 now?** The briefs say bloods and the checks. The owner (N101): bloods stay as they are; the in-game wiki is its first step. Still wanted before the overworld, or not: the printed list of the strongest thing per floor, and the focused tests? **Taken as read 2026-12-23 (the owner did not answer; N104): the wiki, then the printed list (the owner's own brief asks for it), then the overworld. The owner can still say otherwise.**
-2. **The cut list (R19).** May the five proposed cuts of section 8 of `IDEAS_6.md` (and its one note) move to `docs/CUT_IDEAS.md`, all of them or only some?
+2. **The cut list (R19).** May the five proposed cuts of section 8 of `IDEAS_6.md` (and its one note) move to `docs/CUT_IDEAS.md`, all of them or only some? **Answered 2026-12-23 (N109): "cut the top 4 and leave the 5th one for later". The four were moved the same day; the note was not spoken of and stays a note.**
 3. **Do the six phases replace stages 3 to 7 of this plan?** And with them: are wild segments (D17, D18), the tribulation (D20, C14) and the path of ascension (N41) dropped, later, or simply missing from the six? **Answered 2026-12-23 (N104).** The owner: "should they?" Fable: yes, they cover all that stages 3, 4, 5 and the stories of 7 held; read as replaced unless the owner says otherwise. **The owner: "those three can go in that order at the end of the overworld": after Phase 6, wild segments, then the tribulation, then the path of ascension.**
 4. **The in-game wiki's own questions** (what it shows first, where it opens), when it starts.
 

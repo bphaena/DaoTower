@@ -80,7 +80,7 @@ Last updated: 2026-12-21 (V2.1 on the main link; V3 stages 1 and 2, the owner's 
 | D26 | NPCs are basic sprites you hire into a role | V3 | not started (V1 has three townsfolk who only say a line) |
 | D27 | Companions | V3 | not started |
 | D28 | Employees | V3 | not started |
-| D29 | Marriage as a chore, for now | social | not started |
+| D29 | Marriage as a chore, for now | social | the yearly "love" click was cut 2026-12-23 (archive N109, `docs/CUT_IDEAS.md`); marriage itself not started |
 | D30 | Bloodlines | social | not started |
 | D31 | The talented child | social, V5 for the player part | not started |
 | D32 | Going back to a cleared world | #6 | not started |
@@ -128,7 +128,7 @@ Last updated: 2026-12-21 (V2.1 on the main link; V3 stages 1 and 2, the owner's 
 | D59 | V1's Heavenly Realm: arrive after ascension, replay the world | V1 | done (now three things in the room: the stele, the altar, the world gate) |
 | D60 | The hub | V4 | not started |
 | D61 | Logging out (after ascending you are in the Heavenly Realm; before, you sleep where you are) | always | done (V1 part: continuing after ascension puts you in the Heavenly Realm; before it, in the overworld or at the start of your tower floor) |
-| D62 | PvP and mini games | V4 | not started |
+| D62 | PvP and mini games | V4 | not started; parkour and shooting mini games in the base realm were cut 2026-12-23 (archive N109) |
 | D63 | The inner world | #6 | not started |
 | D64 | The forge and heavenly gear | V4 and V5 | not started |
 | D65 | Heavenly materials | V5 | not started |
@@ -145,7 +145,7 @@ Last updated: 2026-12-21 (V2.1 on the main link; V3 stages 1 and 2, the owner's 
 
 | Item | What | Version | Status |
 |---|---|---|---|
-| D69 | Invading | V4 tinker. V5 real | not started |
+| D69 | Invading | V4 tinker. V5 real | not started; the invader's lock-out was cut 2026-12-23 (archive N109) |
 | D70 | Invaders weaken | V5 | not started |
 | D71 | Player-driven economy | V5 or later | not started |
 | D72 | PvP | V4 flat-stat. V5 full | not started |
