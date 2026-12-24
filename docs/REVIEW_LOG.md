@@ -1963,3 +1963,4 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - The whole browser check was not run (a part is enough for the alpha: the owner's rule, N123). Ascension, the Heavenly Realm and the deaths were not played.
 - `npm run list:strongest` was not printed again: `tests/ceiling.test.ts` passes, so the printed copy still matches the game.
 - The bed's rule of half a day awake (answer 6 of N130) is not built: a night can be bought again at once, for gems. It belongs with piece 4.
+- After the push (`4a046ba`): "Alpha tests" passed on the first run, the site was published, and the alpha was confirmed to serve the new build (`assets/index-C8NmGwDO.js` holds the market's screen; `node scripts/live-check.mjs alpha`: running, no errors).
