@@ -207,26 +207,33 @@ export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: 
     floor.spawn = { x: center(cx), y: center(3) };
   }
 
-  // the roads out: a gate in the edge for each, a way to it along the inside of the edge from the place's own road, and
-  // a signpost that names where it leads, in the edge beside the gate (so it never stands in anybody's way)
+  // the roads out: a gate in the edge for each, and a way to it along the inside of the edge from the place's own road
+  // (its signpost is set further down, once everything else stands)
   const gates = gatesOf(o, nodeId, w, h), walls = def.walls ?? 0;
+  /** The tile just inside a gate; whether its side runs east to west; and which way along the edge leads away from the place's middle. */
+  const inside = (g: RoadGate) => {
+    const flat = g.side === 'n' || g.side === 's';
+    const ix = g.side === 'w' ? 1 : g.side === 'e' ? w - 2 : g.tx, iy = g.side === 'n' ? 1 : g.side === 's' ? h - 2 : g.ty;
+    return { flat, ix, iy, away: (flat ? ix >= cx : iy >= cy) ? 1 : -1 };
+  };
+  /** Open ground to stand a picture on (never a road, unless `road`). */
+  const ground = (x: number, y: number, road = false) => {
+    if (x < 1 || y < 1 || x > w - 2 || y > h - 2) return false;
+    const t = get(x, y);
+    return t === T_FLOOR || t === T_ALT || (road && t === T_PATH);
+  };
   for (const g of gates) {
     const gate = addProp('roadGate', g.tx, g.ty, false);
     gate.to = g.to; gate.days = g.days;
-    const flat = g.side === 'n' || g.side === 's';
-    const ix = g.side === 'w' ? 1 : g.side === 'e' ? w - 2 : g.tx, iy = g.side === 'n' ? 1 : g.side === 's' ? h - 2 : g.ty;
+    const { flat, ix, iy } = inside(g);
     if (flat) for (let x = Math.min(ix, cx - 1); x <= Math.max(ix, cx); x++) path(x, iy);
     else for (let y = Math.min(iy, cy - 1); y <= Math.max(iy, cy); y++) path(ix, y);
-    // the signpost: two tiles along the edge from a gate in the north or south side (clear of a gatehouse), two tiles below one in the west or east side (clear of it too)
-    const away = ix >= cx ? 2 : -2;
-    const post = addProp('signpost', flat ? Math.max(0, Math.min(w - 1, g.tx + away)) : g.tx, flat ? g.ty : Math.min(h - 1, g.ty + 2), false);
-    post.to = g.to; post.days = g.days;
   }
   // a wild place is walked into by a road: where you stand when nothing says otherwise is inside its first gate, never
   // in the middle, where a bandit camp may be (src/sim/wild.ts)
   if (!s && !tower && gates.length) {
-    const g = gates[0];
-    floor.spawn = { x: center(g.side === 'w' ? 1 : g.side === 'e' ? w - 2 : g.tx), y: center(g.side === 'n' ? 1 : g.side === 's' ? h - 2 : g.ty) };
+    const { ix, iy } = inside(gates[0]);
+    floor.spawn = { x: center(ix), y: center(iy) };
   }
   // a heavy wall has a tower at each corner (on the edge itself: to look at)
   if (walls > 1) for (const [tx, ty] of [[0, 2], [w - 1, 2], [0, h - 1], [w - 1, h - 1]]) addProp('rampart', tx, ty, false);
@@ -278,6 +285,20 @@ export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: 
   scatter(PLACES.trees * (s ? 1 : tower ? 3 : (PLACES.wildTrees[o.nodes[nodeId]?.ground ?? ''] ?? 2)), (tx, ty) => { addProp('decor', tx, ty); });
   scatter(G.low * thin, (tx, ty) => set(tx, ty, T_LOW));
 
+  // THE SIGNPOSTS: one for each road, a tile inside the edge and two along it from the gate, on the side away from the
+  // place's middle: beside the way in, never in it, and never in the stone of a wall (the review of piece 5: it stood
+  // in the edge itself, and a rampart swallowed it). Before a heavy wall it stands a tile further along, clear of the
+  // second guard. Set after everything else, on open ground nothing took; it stops nobody. (Were there no such ground,
+  // it would stand in the edge, as it did.)
+  for (const g of gates) {
+    const { flat, ix, iy, away } = inside(g), first = walls > 1 ? 3 : 2;
+    const tries = [first, -first, first + 1, -first - 1].map((k): [number, number] => (flat ? [ix + k * away, iy] : [ix, iy + k * away]));
+    const [px, py] = tries.find(([x, y]) => ground(x, y)) ?? tries.find(([x, y]) => ground(x, y, true))
+      ?? (flat ? [Math.max(0, Math.min(w - 1, g.tx + 2 * away)), g.ty] : [g.tx, Math.max(0, Math.min(h - 1, g.ty + 2 * away))]);
+    const post = addProp('signpost', px, py, false);
+    post.to = g.to; post.days = g.days;
+  }
+
   // THE PEOPLE IN THE STREETS (owner, archive N128): pictures that stroll along the roads, and guards. Nothing stops at
   // them and nothing is said: a settlement's own people come with Phase 4.
   if (s) {
@@ -293,11 +314,22 @@ export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: 
       const p = folk(market && i % 5 === 4 ? PLACES.merchantLook : rng.pick(PLACES.folkLooks), tx, ty);
       if (far > 0) p.walk = { x: p.x + (along ? far * dir * TILE : 0), y: p.y + (along ? 0 : far * dir * TILE) };
     }
-    // guards: beside each gate of a walled place, and on the square of a place with a barracks
+    // guards: one at each gate of a walled place, two at a heavy wall's; and on the square of a place with a barracks.
+    // A gate's guards stand a step further in than the gatehouse, one to each side of the way in, on the first open
+    // ground beside it (the first on the side the signpost is not): so they never stand in the gatehouse's picture or
+    // on each other (the review of piece 5: both stood on the gate's own tile, 0.7 of a tile apart)
     if (walls > 0) for (const g of gates) {
-      const flat = g.side === 'n' || g.side === 's';
-      const ix = g.side === 'w' ? 1 : g.side === 'e' ? w - 2 : g.tx, iy = g.side === 'n' ? 1 : g.side === 's' ? h - 2 : g.ty;
-      for (let k = 0; k < walls; k++) folk('guard', ix, iy, flat ? (k ? -1 : 1) * TILE * 0.7 : 0, flat ? 0 : (k ? -1 : 1) * TILE * 0.7);
+      const { flat, ix, iy, away } = inside(g), inX = g.side === 'w' ? 1 : g.side === 'e' ? -1 : 0, inY = g.side === 'n' ? 1 : g.side === 's' ? -1 : 0;
+      for (let k = 0; k < walls; k++) {
+        const dir = k ? away : -away;
+        let at: [number, number] | null = null;
+        for (const deep of [1, 0]) for (let j = 1; j <= 3 && !at; j++) {
+          const x = flat ? ix + dir * j : ix + inX * deep, y = flat ? iy + inY * deep : iy + dir * j;
+          if (ground(x, y)) at = [x, y];
+        }
+        if (at) folk('guard', at[0], at[1]);
+        else folk('guard', ix, iy, flat ? dir * TILE : 0, flat ? 0 : dir * TILE); // (no open ground beside the gate: a full tile to its side, on the way itself)
+      }
     }
     if (s.buildings.includes('barracks')) for (let k = 0; k < PLACES.squareGuards; k++) {
       // (they pace the east-west road, one to each side of the square)

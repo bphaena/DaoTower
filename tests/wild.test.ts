@@ -19,7 +19,7 @@ import { tileAt, tileHeight } from '../src/sim/map';
 import { roadsFrom, settlementAt, towerOf, type Overworld } from '../src/sim/overworld';
 import { fromSave, migrate, toSave } from '../src/sim/save';
 import { BAND, bandSize, banditLevel, beastsOf, createWorld, enterHome, enterPlace, headlineOf, isWild, passTime, wikiEntries, wildLevel } from '../src/sim/sim';
-import { T_ALT, T_FLOOR, type World } from '../src/sim/types';
+import { T_ALT, T_FLOOR, T_PATH, type World } from '../src/sim/types';
 import { run } from './helpers';
 
 const SEEDS = [11, 2024, 77123, 1739456708, 500600, 9];
@@ -185,6 +185,33 @@ describe('bandits at the camps and strongholds: "if the player wipes out all ban
     expect(bandSize({ since: 0, size: 48 })).toBe(6);
   });
 
+  it('the whole band has room to stand on every ground, a river crossing and a marsh too: on the road if need be, further out if need be, never where you walk in (the review of piece 5)', () => {
+    let onRoad = 0;
+    for (const seed of SEEDS) {
+      const w = createWorld(seed), o = w.overworld;
+      for (const n of wilds(o)) {
+        // the largest band the world can count, camped on every wild place in turn
+        n.camp = { since: o.day - 100, size: 80 };
+        enterPlace(w, n.id);
+        const mine = band(w), tag = `${seed} ${n.name} (${n.ground})`;
+        const prop = w.floor.props.find((q) => q.kind === 'building' && q.look === 'camp')!;
+        const gates = w.floor.props.filter((q) => q.kind === 'roadGate').map(tile);
+        expect(mine.length, tag).toBe(WILDS.bandits.most);
+        expect(w.floor.band, tag).toBe(WILDS.bandits.most);
+        expect(new Set(mine.map((e) => tile(e).join())).size, tag).toBe(mine.length); // (no two on one tile)
+        for (const e of mine) {
+          const [tx, ty] = tile(e), far = Math.hypot(e.x - prop.x, e.y - prop.y) / TILE;
+          expect(tileHeight(tileAt(w.floor, tx, ty)), tag).toBe(0);
+          expect(far, tag).toBeLessThanOrEqual(WILDS.bandits.ringMost + 1.5);
+          if (tileAt(w.floor, tx, ty) === T_PATH) onRoad++;
+          for (const [gx, gy] of gates) expect(Math.hypot(tx - gx, ty - gy), tag).toBeGreaterThanOrEqual(WILDS.bandits.gateClear);
+        }
+        n.camp = null;
+      }
+    }
+    expect(onRoad).toBeGreaterThan(0); // (some of them hold the road itself)
+  });
+
   it('beating a few of them does not break the camp, and they are back over the days; the camp stands in the world', () => {
     const { w, node } = atCamp(2024), o = w.overworld, p = w.players[0], full = band(w).length;
     for (const e of band(w).slice(0, 2)) killEnemy(w, e, p);
@@ -308,6 +335,28 @@ describe('things to gather in the wilds: "matched to what that ground is rich in
     enterPlace(w, o.home); passTime(w, WILDS.nodeDays + 1); enterPlace(w, node);
     expect(spots(w).every((q) => !q.open)).toBe(true);
     expect(spots(w).map((q) => q.look)).toEqual(where.map((s) => s.split(':')[0]));
+  });
+
+  it('a spot\'s day of regrowth belongs to the tile it stands on: it is remembered by tile, and passes to no other spot when the place is built differently (the review of piece 5)', () => {
+    for (const seed of SEEDS) {
+      const { w, node } = atCamp(seed), o = w.overworld, p = w.players[0], fw = w.floor.w;
+      const picked = [spots(w)[2], spots(w)[5]];
+      for (const q of picked) gatherNode(w, p, q);
+      const keys = picked.map((q) => tile(q)[0] + tile(q)[1] * fw).sort((a, b) => a - b);
+      enterPlace(w, o.home);
+      expect(Object.keys(w.run.wilds![node].got!).map(Number).sort((a, b) => a - b), String(seed)).toEqual(keys);
+      // other hands break the camp while you are away: its lot is open ground now, the trees and the beasts stand elsewhere
+      o.nodes[node].camp = null;
+      enterPlace(w, node);
+      expect(band(w).length).toBe(0);
+      // whatever stands where now: a spot is bare only if it stands on a tile that was gathered
+      for (const q of spots(w)) expect(!!q.open, `${seed}: the spot at ${tile(q)}`).toBe(keys.includes(tile(q)[0] + tile(q)[1] * fw));
+      // and all of it has grown back in time
+      enterPlace(w, o.home); passTime(w, WILDS.nodeDays + 1); enterPlace(w, node);
+      expect(spots(w).every((q) => !q.open)).toBe(true);
+      enterPlace(w, o.home);
+      expect(w.run.wilds?.[node]?.got).toBe(undefined);
+    }
   });
 
   it('each of the four has a use at the workbench now: bread, and two qi fruits', () => {

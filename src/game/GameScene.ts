@@ -29,7 +29,7 @@ import { RES } from './main';
 import { loadLook, loadSave, saveLook, writeSave } from './storage';
 import { css, fitCamera, FONT, Ui } from './ui';
 import { filterCameras, updateAwareness, updateCamera } from './camera';
-import { drawHud } from './hud';
+import { drawHud, NOTICES } from './hud';
 import { machineKey, machineSpun, machineState, resetMachine } from './menus/machineMenu';
 import { resetSmith, smithEvent, smithKey, smithState } from './menus/smithMenu';
 import { testListScroll } from './menus/pauseMenu';
@@ -50,6 +50,8 @@ import { enemyElements } from '../sim/elements';
 interface View { spr: Img; shadow?: Img; glow?: Img; gun?: Img; extra?: Img }
 /** How fast somebody strolls along a settlement's street, in pixels a millisecond (a picture's pace: no rule reads it). */
 const FOLK_SPEED = 0.042;
+/** How far over a road's gate its words stand (TO <PLACE>), in pixels from the gate's tile: just clear of the top of a plain gate, a wall's gatehouse, a heavy wall's (its turrets and banners are taller). */
+const GATE_LABEL = [80, 88, 116];
 type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean; art: boolean; belt: number; form: boolean; skill: number; slot: number; swapSet: boolean; map: boolean };
 const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, reload: false, interact: false, art: false, belt: 0, form: false, skill: 0, slot: 0, swapSet: false, map: false });
 
@@ -98,6 +100,7 @@ export class GameScene extends Phaser.Scene {
   miniG!: Phaser.GameObjects.Graphics;
   explored = new Uint8Array(0);
   keyNote = 0; // seconds left of the 'you have the vault key' note
+  notices: { text: string; color: string; t: number }[] = []; // short lines waiting for, or standing in, the HUD's notice lane (src/game/hud.ts)
   bossFound = false;
   private chimeLit = new Map<number, number>(); // a puzzle's chimes: which are ringing, and until when
   exploreT = 0;
@@ -112,7 +115,7 @@ export class GameScene extends Phaser.Scene {
     this.enemyV = new Map(); this.playerV = new Map(); this.projV = new Map(); this.pickV = new Map(); this.propV = new Map(); this.allyV = new Map();
     this.pauseTab = 'gear'; this.testList = false; this.inspect = false; this.echoPick = -1; resetMachine(); resetSmith(); resetWiki(); resetWorldMap(); resetInspector();
     this.floorImg = undefined; this.acc = 0; this.ended = false; this.actions = []; this.snapCamera = true; this.paused = false; this.hitstop = 0;
-    this.edges = noEdges(); this.savedT = 0; this.saveFailed = false; this.banner.t = 0;
+    this.edges = noEdges(); this.savedT = 0; this.saveFailed = false; this.banner.t = 0; this.notices = [];
     this.floorG = this.add.graphics().setDepth(0.8);
     fitCamera(this, RES);
     // The HUD, the map and the menus get a camera of their own, so the world's camera can pull out for awareness while
@@ -231,6 +234,7 @@ export class GameScene extends Phaser.Scene {
       };
       hook.goHeaven = () => toHeaven(this.world);
       hook.banner = () => this.banner; // the big words in the middle of the screen, with a place's line of news
+      hook.notices = () => this.notices; // the short lines in the notice lane (a new page in the wiki, a place put on your map)
       hook.headline = (id: number) => headlineOf(this.world, id);
       hook.rides = () => ridesFrom(this.world); // what the carriage post where you stand offers
       hook.enterPlace = (id: number) => enterPlace(this.world, id); // stand in any place of the world (the roads are walked in the part "overworld")
@@ -480,6 +484,7 @@ export class GameScene extends Phaser.Scene {
       case 'cut': playSound(this, 'parry'); this.burst(ev.x, ev.y, 0xffffff, 5, 160); break;
       case 'element': this.float(ev.x, ev.y - 54, EFFECTS[ev.effect].name, css(ELEMENTS[ev.el].color), 15, 1100); break; // an element's effect took hold
       case 'text': this.float(ev.x, ev.y, ev.text, css(ev.color), 20, 1400); break;
+      case 'notice': if (this.notices.length < NOTICES.most) this.notices.push({ text: ev.text, color: css(ev.color), t: NOTICES.show }); break;
       // the clock has passed into a new season: a quiet word over your head (a new year: a louder one)
       case 'camp': this.say(ev.name ? `${ev.name.toUpperCase()} HAS FALLEN` : 'THE BANDIT CAMP IS BROKEN', 'Its band is gone from the world, and its loot is yours. The chronicle will say who did it', '#ffd23e', 5.5); playSound(this, 'chest'); cam.shake(260, 0.008); break;
       case 'travel': this.float(this.me.x, this.me.y - 120, ev.by === 'carriage' ? `${daysWords(ev.days)} by carriage.` : `${daysWords(ev.days)} on the road.`, '#e8d09a', 18, 2600); break;
@@ -1056,7 +1061,8 @@ export class GameScene extends Phaser.Scene {
           v.shadow?.setPosition(x, by - 1);
           break;
         }
-        case 'roadGate': if (p.to !== undefined) this.wui.text(p.x, p.y - (f.def.walls ? 140 : 104), `TO ${placeTitle(w.overworld, p.to).toUpperCase()}`, 11, '#e8d09a', p.x < TILE ? 0 : p.x > (f.w - 1) * TILE ? 1 : 0.5, 1); break;
+        // (not while the big words of an arrival stand: at a north gate they are just where these would be)
+        case 'roadGate': if (p.to !== undefined && this.banner.t <= 0) this.wui.text(p.x, p.y - GATE_LABEL[Math.min(2, f.def.walls ?? 0)], `TO ${placeTitle(w.overworld, p.to).toUpperCase()}`, 11, '#e8d09a', p.x < TILE ? 0 : p.x > (f.w - 1) * TILE ? 1 : 0.5, 1); break;
         case 'building':
           if (v.spr.texture.key !== `prop_building_${p.look}`) v.spr.setTexture(`prop_building_${p.look}`); // (a camp broken while you stand there lies in ruins)
           this.wui.text(p.x, p.y - 172, (p.name ?? buildingName(p.look)).toUpperCase(), 12, p.look === 'hallRuin' || p.look === 'ruin' ? '#c89a8a' : p.look === 'camp' ? '#ff8a7a' : p.look?.startsWith('mark_') ? '#c0a0ff' : '#e8dcc0', 0.5, 1); break;

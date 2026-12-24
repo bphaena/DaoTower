@@ -168,6 +168,6 @@ export function stepTravel(w: World): void {
     if (q.kind !== 'signpost' || q.to === undefined || (w.run.seen ?? []).includes(q.to)) continue;
     if (!w.players.some((p) => !p.dead && Math.hypot(p.x - q.x, p.y - q.y) < near)) continue;
     const fresh = !knownPlaces(w).has(q.to);
-    if (learnPlace(w, q.to) && fresh) w.events.push({ type: 'text', x: q.x, y: q.y - 60, text: `On your map: ${placeTitle(w.overworld, q.to)}`, color: 0xffd23e });
+    if (learnPlace(w, q.to) && fresh) w.events.push({ type: 'notice', text: `On your map: ${placeTitle(w.overworld, q.to)}`, color: 0xffd23e });
   }
 }

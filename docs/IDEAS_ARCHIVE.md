@@ -2371,3 +2371,60 @@ The owner's message, whole:
 > When Piece 5 is built and pushed to `alpha`, **STOP at the Phase 1 Fun Gate** (`Rule E10`) and summarize what's ready so I can playtest the finished Phase 1 overworld (wilds, beasts, bandits, perimeter walls, terrain looks, and ambient town life) before deciding what comes next!
 
 (Fable's note. **The owner's own words on piece 4, quoted inside the brief:** "it's just a very empty world, walls are a building in the middle of town called 'walls', I don't love that you can't walk the full 2.5 days on the road and rob a carriage you run across or start your own bandit camp." **THE GO FOR PIECE 5**, with three fixes to build now: walls round a settlement's edge and not a building; the seven kinds of ground each with a look of its own; townsfolk and guards to look at in every settlement. **Piece 5 as planned:** beasts by terrain, bandits at camps and strongholds, a camp you wipe out is cleared in the world with a `cleared` fact ("bonus if clean"), things to gather by what the ground is rich in, the wiki's section for the overworld, the guide, a pass over the numbers. **Written down only, for Phases 2 and 3:** meeting and ambushing traffic on a road, with a roadway map to fight on; founding your own bandit camp. Both are in `docs/V3_PLAN.md`, 9.10, with Fable's holes, and in `IDEAS_6.md`, section 15. **Then the stop at the fun gate of Phase 1.** Checked against the code: `'wall'` was indeed drawn as a building in a lot; every place used the town's grass; no place but the home had anybody in it.)
+
+## N129. The Phase 1 fun gate: "big but shallow, like a worse version of the tower"; approved to move on to Phase 2; four small fixes to piece 5; three decisions for Phase 2 locked; "write `docs/OVERWORLD_PHASE2.md`" (owner, with the outside reviewer, 2026-12-24)
+
+The owner's message, whole:
+
+> Make sure we are on the `alpha` branch (at `1c6f528`).
+>
+> **Phase 1 Fun Gate Result:** APPROVED to move on to **Overworld Phase 2** (staying on `alpha`—do NOT promote to Beta yet).
+> Log the owner's verbatim Phase 1 Fun Gate note in `docs/IDEAS_ARCHIVE.md`:
+> > "the world is fine, big but shallow, like a worse version of the tower, but the stuff I want too add is in the plan already, so what's next?"
+>
+> This prompt has **TWO steps** — finish both, push to `alpha`, and then **STOP for my quick review & GO on Phase 2 Piece 1**:
+>
+> ---
+>
+> ## STEP 1 — Fix 4 Small Piece 5 Polish Bugs First (Quick Cleanup Push)
+> Before Phase 2 builds on top of Phase 1, clean up these 4 small bugs found in the Piece 5 code & screenshot review:
+>
+> 1. **Gathering-spot timers can drift (`src/sim/wild.ts:123, 135`):** Gathering spots currently check `taken.has(i)` against the shared beast-spawn set and store regrowth timers in `memo.got` by array index (`0..7`). If a beast or camp shifts a tile, regrowth timers can map onto the wrong spot. **Fix:** Use a separate `nodeTaken` set for gathering spots (or key `memo.got` by tile coordinate `tx + ty * f.w`).
+> 2. **Cramped bandit camp spawn ring (`src/sim/wild.ts:101–115`):** Bandits only spawn on `T_FLOOR`/`T_ALT` inside `ring: [2, 6]` (not `T_PATH` or `T_POOL`). On a river crossing or dense marsh beside the crossroads, `spots.length` can shrink below `bandSize` or hit `0` (leaving an empty, unbreakable camp). **Fix:** Allow bandits to also spawn on `T_PATH` road tiles around their camp (guarding the road) and widen the ring if `spots.length < count`.
+> 3. **Signpost embedded inside stone rampart + cramped gate guards (`src/sim/nodes.ts:222, 300`, visible in `walls.png`):** Place signposts 1 tile *inside* the perimeter wall beside the road (`ix`, `iy ± 2`) so they aren't stuck inside the stone wall, space the two gate guards cleanly on either side of the road instead of overlapping at the gatehouse, and tighten the `TO <PLACE>` label height.
+> 4. **Banner vs. Wiki toast overlap (`src/game/GameScene.ts`, visible in `camp.png`):** Offset/stagger the Wiki discovery toast so it never collides with center-screen event banners (`<STRONGHOLD> HAS FALLEN`) or landmark labels underneath.
+>
+> Run `npm test`, `npm run build`, and the `overworld` browser check, then commit & push Step 1 to `alpha`.
+>
+> ---
+>
+> ## STEP 2 — Lock In My 3 Phase 2 Decisions & Write `docs/OVERWORLD_PHASE2.md` (Do NOT Code Phase 2 Yet)
+>
+> Record these **3 locked Phase 2 decisions** in `docs/IDEAS_ARCHIVE.md`, `docs/V3_PLAN.md` (§9.5 Q20, Q26, Q30), and the new `docs/OVERWORLD_PHASE2.md`:
+>
+> 1. **4 Buckets + Concrete Crafting Chains (`wheat → bread → meat → sandwich`):** Keep town-to-town macro stockpiles, trade, and dynamic prices on the **4 core buckets** (`Food / Ore / Wood / Luxuries`) so the macro economy stays fast and rock-solid, while **player farming, cooking, and town shops** support concrete chains (`wheat → bread → meat → sandwich` + equipment/building crafting inputs) tied cleanly into those 4 buckets.
+> 2. **Tower Clears Feeding Overworld Markets:** Floor 1 gear is the ceiling of common overworld market loot initially; as **the player** clears deeper Lands in the Tower, higher-tier loot and ingredients gradually enter that world's markets (persisting on `World.overworld` across lives). Leave off-screen NPC Tower climbers for Phase 4.
+> 3. **Settlement Founding in Phase 2; Bandit Camp Founding in Phase 3:** Build **Player Founding a Tier-1 Settlement** (as a kingdom's vassal OR starting your own independent faction) in Phase 2, and save **Founding your own Bandit Camp** for **Phase 3** (when live carriages and patrols actually exist on the roads to rob).
+>
+> ### Write `docs/OVERWORLD_PHASE2.md` (Same Clear Structure as `docs/OVERWORLD_PHASE1.md`)
+> Plan **Overworld Phase 2** covering all deliverables from `docs/V3_PLAN.md` §9.3 (`src/sim/economy.ts`, `src/sim/buildings.ts`, `src/sim/farming.ts`):
+> - **Dynamic Settlement Prices, Trade & Shortages:** Prices react to real stores, ground richness, wars, blights, raids, and player buying/selling (without allowing trivial infinite-money arbitrage exploits); Village → Town → City → Capital sinks.
+> - **NPC Market Makers (Single-Player Soft Floor):** Automatic shortage imports (at ~2× markup) so a pure-combat / non-crafting run is never hard-blocked.
+> - **Tower-Clear Market Progression** (per decision #2 above) + connecting overworld mines/nodes to **material purity (`N96–N97`)** (leaving a clean hook for the parked forging-strain dial `N98`).
+> - **Farming, Concrete Cooking/Crafting Chains** (`wheat → bread → meat → sandwich` + crafting inputs), **Buying/Owning/Rebuilding Town Buildings**, and **Useful House Furniture**.
+> - **Player Founding a Tier-1 Settlement** on a wild node (vassal to a kingdom OR founding your own independent faction that integrates cleanly with Phase 1's `Settlement` and rising-nations rules!).
+> - **World Sim Inspector v2** (live prices, shortages, and market inspection) + **50-Year & 1,000-Year Economy Health Tests** (bounded prices, zero `NaN`, non-crafter never soft-locked, player demand moves prices cleanly).
+>
+> Break Phase 2 into clear, playable **Pieces** (each ending playable on `alpha` with tests, build, and changed browser checks), make pragmatic **Fable's picks** for initial numbers, list any real holes you spot, commit & push `docs/OVERWORLD_PHASE2.md` to `alpha`, and **STOP so I can review the Phase 2 plan before giving the GO on Piece 1!**
+
+(Fable's note. **The owner's own words at the fun gate of Phase 1, quoted inside the brief:** "the world is fine, big but shallow, like a worse version of the tower, but the stuff I want too add is in the plan already, so what's next?" **THE FUN GATE OF PHASE 1 IS PASSED: approved to move on to Phase 2, on the alpha; the beta is not moved.** What "shallow" asks of Phase 2: things to do in the world that the tower does not have. It says nothing against a single piece of Phase 1, and no piece was singled out.
+
+**Step 1, built the same day (`docs/REVIEW_LOG.md`, "The review of piece 5: four fixes").** Each claim was checked against the code first:
+1. *Gathering timers.* True as told: the spots shared the beasts' list of taken tiles, and a day of regrowth was kept by the spot's place in the list. There is a second cause the brief does not name: a camp's lot is solid ground, so when a camp comes or goes the trees and pools of the whole place are laid differently, and a spot can stand elsewhere. Both fixes of the brief were made: a list of their own, and the day kept by the tile.
+2. *The bandits' ring.* The danger is real in the code; **it was not found to happen**: in 234 wild places of twelve worlds, each given the largest band, the old ring never had fewer than 50 places to stand for 10 bandits (a camp's lot lies by the square, and the river runs nine tiles south of it). Built all the same, as a guard: a bandit may stand on the road, and the ring widens a tile at a time to 14.
+3. *Signposts and guards.* True: the signpost stood in the edge itself, which a wall turns to stone, and both guards stood on the gate's own tile, 0.7 of a tile apart.
+4. *The wiki's line.* True, and wider than told: the line rose from the player's head, which is where the banner's big words are; "On your map: ..." did the same at a signpost (it lay over a town's name on arriving). Both are now notices in a lane of their own.
+
+**Step 2: three decisions LOCKED for Phase 2.** (1) **Four buckets and concrete chains:** stockpiles, trade between settlements and prices stay on Food, Ore, Wood and Luxuries; the player's farming and cooking and the towns' shops have concrete things (wheat, bread, meat, a sandwich; what equipment and buildings are made of), each tied to one bucket. This answers questions 20 and 26 of `docs/V3_PLAN.md`, 9.5. (2) **The player's climb feeds the markets:** the Tower's first floor is the top of what common markets sell at first; as the player clears deeper lands, better loot and ingredients come into that world's markets step by step, kept with the world across lives; NPC climbers wait for Phase 4. This answers question 30. (3) **Founding a settlement is Phase 2; founding a bandit camp is Phase 3**, when there are carriages and patrols on the roads to rob. This answers the "Phase 2 or 3" of question 39.
+
+**The plan asked for is `docs/OVERWORLD_PHASE2.md`**: six pieces, Fable's picks for the first numbers, the holes found, and the questions that need the owner. **Nothing of Phase 2 is built: the work stops for the owner's review of that plan and their go for piece 1.**)

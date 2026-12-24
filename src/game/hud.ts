@@ -53,6 +53,8 @@ export type HudHost = MenuHost & {
   readonly saveFailed: boolean;
   /** seconds left of the 'you have the vault key' note */
   keyNote: number;
+  /** short lines for the notice lane, the oldest first, each with the seconds it has left once it is shown */
+  notices: { text: string; color: string; t: number }[];
   bossFound: boolean;
   // the map: its picture, how big a tile is on it, what is drawn over it, and which tiles have been seen
   readonly miniTex?: Phaser.Textures.CanvasTexture;
@@ -62,6 +64,17 @@ export type HudHost = MenuHost & {
   readonly explored: Uint8Array;
   exploreT: number;
 };
+
+/**
+ * THE NOTICE LANE: short lines that belong to no spot in the world (a new page in the wiki, a place put on your map).
+ * They stand just over the prompt at the bottom of the screen, each on a dark plate of its own, `rows` at a time, the
+ * newer over the older; the rest wait their turn. Until the review of piece 5 such a line rose from the player's head,
+ * straight into the banner's big words and over the names of buildings. The lane keeps clear of every other word of
+ * the HUD (the banner ends at y 276, the words of a death at 380, "AT YOUR LIMIT" at 455; the prompt begins at 559;
+ * the card of a thing on the ground ends at x 364) and of the player, who is never this low on the screen; and the
+ * plate keeps a line readable over whatever of the world lies under it.
+ */
+export const NOTICES = { y: 534, step: 20, rows: 2, show: 2.6, hurry: 1.6, most: 8, size: 13, width: 500 };
 
 /** The longest line under a banner, in letters, before it is split in two (about 12 px a letter at 20 px: 58 fit between x 290 and 990). */
 const BANNER_LINE = 58;
@@ -358,6 +371,17 @@ export function drawHud(m: HudHost, time: number, dt: number) {
       u.text(640, 216, cut < 0 ? sub : sub.slice(0, cut), 20, '#ffffff', 0.5, 0.5, a);
       if (cut >= 0) u.text(640, 240, sub.slice(cut + 1), 20, '#ffffff', 0.5, 0.5, a);
     } else if (sub) u.text(640, 216, sub, 20, '#ffffff', 0.5, 0.5, a);
+  }
+  // the notice lane: the first lines of the queue stand, and count down (faster while others wait behind them)
+  {
+    const N = NOTICES, late = m.notices.length > N.rows ? N.hurry : 1;
+    m.notices.slice(0, N.rows).forEach((n, i) => {
+      n.t -= dt * late;
+      const a = Math.max(0, Math.min(1, n.t / 0.4, (N.show - n.t) / 0.15)), y = N.y - i * N.step;
+      const t = u.fit(640, y, n.text, N.size, n.color, N.width, 0.5, 0.5).setAlpha(a);
+      u.rect(640 - t.width / 2 - 10, y - N.step / 2 + 1, t.width + 20, N.step - 2, 0x0b0710, 0.7 * a);
+    });
+    for (let i = m.notices.length - 1; i >= 0; i--) if (m.notices[i].t <= 0) m.notices.splice(i, 1);
   }
   if (p.dead) {
     u.text(640, 310, 'YOU HAVE FALLEN', 72, '#ff3b3b', 0.5, 0.5);

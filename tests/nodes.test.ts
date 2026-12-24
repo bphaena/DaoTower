@@ -12,7 +12,7 @@ import { fromSave, migrate, toSave } from '../src/sim/save';
 import { bedOf, createWorld, enterTower, nightLeft, partyNode, passTime, shopStock, sleep, useWaystone, waystoneTo, wildPlan } from '../src/sim/sim';
 import { enterHouse } from '../src/sim/world';
 import { CLOCK } from '../src/data/overworld';
-import { T_ALT, T_PATH, T_POOL, T_SOLID, T_WALL, type Floor, type World } from '../src/sim/types';
+import { T_ALT, T_FLOOR, T_PATH, T_POOL, T_SOLID, T_WALL, type Floor, type World } from '../src/sim/types';
 import { enterHome, enterPlace, floorSeed } from '../src/sim/world';
 import { act, open, run } from './helpers';
 
@@ -315,6 +315,46 @@ describe('the look of a place: "walls are a building in the middle of town calle
       }
     }
     for (const g of GROUND_IDS) expect(met[g] ?? 0, `six worlds have a ${g}`).toBeGreaterThan(0);
+  });
+
+  it('a signpost stands a tile inside the edge beside its gate, on open ground: never in the stone of a wall, never in the way in; a gate\'s guards stand apart, clear of the gate, of each other and of the signpost (the review of piece 5)', () => {
+    for (const seed of SEEDS) {
+      const w = createWorld(seed), o = w.overworld;
+      for (const n of o.nodes) {
+        const s = settlementAt(o, n.id), was = s?.buildings;
+        for (const walls of s ? [0, 1, 2] : [0]) {
+          if (s) s.buildings = Array(walls).fill('wall') as typeof s.buildings;
+          const f = placeOf(w, n.id), tag = `${seed} ${n.name}, ${walls} walls`;
+          const at = (q: { x: number; y: number }) => [Math.floor(q.x / TILE), Math.floor(q.y / TILE)] as const;
+          const gates = f.props.filter((q) => q.kind === 'roadGate'), posts = f.props.filter((q) => q.kind === 'signpost');
+          const guards = f.props.filter((q) => q.kind === 'folk' && q.look === 'guard');
+          expect(posts.length, tag).toBe(gates.length);
+          expect(guards.length, tag).toBe(walls * gates.length);
+          for (const g of gates) {
+            const post = posts.find((q) => q.to === g.to)!, [px, py] = at(post), [gx, gy] = at(g);
+            // just inside the gate: the tile you arrive on
+            const ix = gx === 0 ? 1 : gx === f.w - 1 ? f.w - 2 : gx, iy = gy === 0 ? 1 : gy === f.h - 1 ? f.h - 2 : gy;
+            expect(px > 0 && py > 0 && px < f.w - 1 && py < f.h - 1, tag).toBe(true); // inside the edge
+            expect([T_FLOOR, T_ALT], tag).toContain(tileAt(f, px, py)); // open ground: no wall, no road, no water
+            expect(px === ix || py === iy, tag).toBe(true); // along the edge from the gate
+            const far = Math.abs(px - ix) + Math.abs(py - iy);
+            expect(far, tag).toBeGreaterThanOrEqual(2);
+            expect(far, tag).toBeLessThanOrEqual(PLACES.signRead); // (read as you walk in)
+            expect(post.days, tag).toBe(g.days);
+          }
+          const all = [...guards, ...posts].map(at);
+          expect(new Set(all.map((t) => t.join())).size, tag).toBe(all.length); // no two on one tile
+          for (const q of guards) {
+            const [tx, ty] = at(q);
+            expect(tileHeight(tileAt(f, tx, ty)), tag).toBe(0);
+            // never on a gate's own tile or the one inside it (the way in), and never under the gatehouse: a step further in
+            for (const g of gates) expect(Math.abs(tx - at(g)[0]) + Math.abs(ty - at(g)[1]), tag).toBeGreaterThanOrEqual(2);
+            expect(q.x % TILE, tag).toBe(TILE / 2); // (on a tile's middle: not pushed half a tile into another)
+          }
+        }
+        if (s) s.buildings = was!;
+      }
+    }
   });
 
   it('people walk a settlement\'s streets, more of them the larger it is; guards stand at the gates of a walled place and pace the road by a barracks', () => {

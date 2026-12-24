@@ -68,9 +68,12 @@ function learn(w: World, key: string, n = 1, atMost = Infinity): boolean {
   return fresh;
 }
 const once = (w: World, key: string): boolean => learn(w, key, 1, 1);
-/** A small line over the players: something new is in the wiki. */
+/**
+ * A small line for the party: something new is in the wiki. A notice, not words over a head: until the review of piece 5
+ * it rose from the player's head, into the big words in the middle of the screen ("THE BANDIT CAMP IS BROKEN").
+ */
 function tell(w: World, text: string): void {
-  for (const p of w.players) if (!p.dead) w.events.push({ type: 'text', x: p.x, y: p.y - 96, text, color: 0x5af0ff });
+  if (w.players.some((p) => !p.dead)) w.events.push({ type: 'notice', text, color: 0x5af0ff });
 }
 
 const stepsOf = (type: string): number[] => (ENEMIES[type]?.boss ? WIKI.bossKills : WIKI.kills);

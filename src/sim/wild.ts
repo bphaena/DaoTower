@@ -23,7 +23,7 @@ import { center, tileHeight } from './map';
 import { roadsFrom, settlementAt, towerOf, type Camp, type Overworld } from './overworld';
 import { Rng } from './rng';
 import { note } from './settlements';
-import { T_ALT, T_FLOOR, type Floor, type World } from './types';
+import { T_ALT, T_FLOOR, T_PATH, type Floor, type World } from './types';
 import { wikiBroke } from './wiki';
 
 /** A camp's bandits are numbered from here (`Enemy.slot`); a place's beasts from 0. So the two are never taken for each other. */
@@ -47,6 +47,13 @@ export const banditLevel = (o: Overworld, nodeId: number): number => wildLevel(o
 export const bandSize = (camp: Camp): number => Math.max(WILDS.bandits.least, Math.min(WILDS.bandits.most, Math.round(camp.size / WILDS.bandits.per)));
 /** The beasts that live on this place's ground. */
 export const beastsOf = (o: Overworld, nodeId: number): readonly string[] => WILDS.beasts[o.nodes[nodeId]?.ground ?? 'plain'] ?? [];
+
+/**
+ * A gathering spot's name in what the life remembers (`WildMemo.got`): the tile it stands on. A day of regrowth
+ * belongs to that tile, so it can never pass to another spot when the place is built a little differently (a camp
+ * that came or went moves the trees). Until the review of piece 5 it was the spot's place in the list, 0 to 7.
+ */
+const spotKey = (f: Floor, q: { x: number; y: number }): number => Math.floor(q.x / TILE) + Math.floor(q.y / TILE) * f.w;
 
 /** Every tile that can be walked to from where you arrive. */
 function reachOf(f: Floor): Uint8Array {
@@ -99,12 +106,25 @@ export function populateWild(w: World, rng: Rng): void {
 
   // the bandits of the camp the world's rules made here, round it. A stronghold has a chief
   if (n.camp && camp) {
-    const spots: [number, number][] = [], R = B.ring[1];
-    for (let y = camp[1] - R; y <= camp[1] + R; y++) for (let x = camp[0] - R; x <= camp[0] + R; x++) {
-      const d = Math.hypot(x - camp[0], y - camp[1]);
-      if (d >= B.ring[0] && d <= R && open(x, y) && !taken.has(x + y * f.w)) spots.push([x, y]);
+    // a bandit stands on open ground or on the road itself (they hold the road), never right where you walk in. Where a
+    // river or a marsh leaves too little room round the camp, the ring is widened until the whole band has a place: so
+    // no camp is ever found empty, which could not be broken (the review of piece 5)
+    const post = (x: number, y: number) => {
+      const t = f.tiles[x + y * f.w];
+      return x > 1 && y > 1 && x < f.w - 2 && y < f.h - 2 && !!can[x + y * f.w] && (t === T_FLOOR || t === T_ALT || t === T_PATH)
+        && gates.every(([gx, gy]) => Math.hypot(x - gx, y - gy) >= B.gateClear);
+    };
+    const want = bandSize(n.camp);
+    let spots: [number, number][] = [];
+    for (let R = B.ring[1]; R <= B.ringMost; R++) {
+      spots = [];
+      for (let y = camp[1] - R; y <= camp[1] + R; y++) for (let x = camp[0] - R; x <= camp[0] + R; x++) {
+        const d = Math.hypot(x - camp[0], y - camp[1]);
+        if (d >= B.ring[0] && d <= R && post(x, y) && !taken.has(x + y * f.w)) spots.push([x, y]);
+      }
+      if (spots.length >= want) break;
     }
-    const hold = !!n.camp.name, count = Math.min(bandSize(n.camp), spots.length), lvl = banditLevel(o, n.id);
+    const hold = !!n.camp.name, count = Math.min(want, spots.length), lvl = banditLevel(o, n.id);
     for (let i = 0; i < count; i++) {
       const [x, y] = spots.splice(rng.int(0, spots.length - 1), 1)[0];
       const chief = hold && i === 0;
@@ -115,16 +135,17 @@ export function populateWild(w: World, rng: Rng): void {
   }
 
   // things to gather: a few spots, each one of the world's four goods, by what this ground is rich in
-  // (with dice of their own, from the world's seed and the place: so a camp that comes or goes moves no spot)
+  // (with dice of their own, from the world's seed and the place, and a list of their own of the tiles taken: where
+  // the beasts and the bandits happen to stand moves no spot. Until the review of piece 5 they shared the beasts' list)
   const dice = new Rng((((w.run.seed ^ 0x51ed270b) + (n.id + 1) * 0x9e3779b1) >>> 0) || 1);
-  const rich = GROUNDS[n.ground].rich, total = GOODS.reduce((sum, g) => sum + rich[g], 0);
+  const rich = GROUNDS[n.ground].rich, total = GOODS.reduce((sum, g) => sum + rich[g], 0), nodeTaken = new Set<number>();
   for (let k = 0, tries = 0; k < W.nodes && tries < W.nodes * 40; tries++) {
     const tx = dice.int(3, f.w - 4), ty = dice.int(3, f.h - 4), i = tx + ty * f.w;
-    if (!open(tx, ty) || taken.has(i)) continue;
+    if (!open(tx, ty) || nodeTaken.has(i)) continue;
     let roll = dice.range(0, total), good: (typeof GOODS)[number] = GOODS[0];
     for (const g of GOODS) { good = g; roll -= rich[g]; if (roll < 0) break; }
     const id = WILD_RESOURCE[good];
-    taken.add(i); k++;
+    nodeTaken.add(i); k++;
     if (RESOURCES[id]) f.props.push({ id: newId(w), kind: 'node', x: center(tx), y: center(ty), look: id, open: false });
   }
 
@@ -132,7 +153,7 @@ export function populateWild(w: World, rng: Rng): void {
   const memo = w.run.wilds?.[n.id], now = o.day;
   if (memo) {
     // (and a spot gathered not long ago is still bare)
-    f.props.filter((q) => q.kind === 'node').forEach((q, i) => { if ((memo.got?.[i] ?? -Infinity) > now) q.open = true; });
+    for (const q of f.props) if (q.kind === 'node' && (memo.got?.[spotKey(f, q)] ?? -Infinity) > now) q.open = true;
     // (a camp made after the one remembered is another band: nothing is remembered of it)
     const known = (s: number) => s < BAND || (!!n.camp && memo.band === n.camp.since);
     w.enemies = w.enemies.filter((e) => !(known(e.slot!) && (memo.away[e.slot!] ?? -Infinity) > now));
@@ -164,10 +185,11 @@ export function noteWild(w: World): void {
   for (const [s, e] of alive) if (e.hp < e.maxHp && (s < BAND || band !== undefined)) hurt[s] = Math.round((e.hp / e.maxHp) * 1000) / 1000;
   // the gathering spots emptied: each has grown back WILDS.nodeDays after it was gathered (counted from when you leave)
   const got: Record<number, number> = {};
-  f.props.filter((q) => q.kind === 'node').forEach((q, i) => {
-    const was = old?.got?.[i] ?? -Infinity;
-    if (q.open) got[i] = was > now ? was : now + W.nodeDays;
-  });
+  for (const q of f.props) {
+    if (q.kind !== 'node' || !q.open) continue;
+    const key = spotKey(f, q), was = old?.got?.[key] ?? -Infinity;
+    got[key] = was > now ? was : now + W.nodeDays;
+  }
   const some = (x: object) => Object.keys(x).length > 0;
   const all = (w.run.wilds ??= {});
   if (some(away) || some(hurt) || some(got)) all[n.id] = { day: now, away, ...(some(hurt) ? { hurt } : {}), ...(band !== undefined ? { band } : {}), ...(some(got) ? { got } : {}) };

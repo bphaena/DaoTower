@@ -143,8 +143,8 @@ export const WILDS = {
     blade: 'bandit', archer: 'banditarcher', brute: 'banditbrute', chief: 'banditchief',
     /** One bandit on the ground for this many of the band the world counts (Camp.size, 20 to 80), never fewer or more than these. */
     per: 8, least: 4, most: 10,
-    /** They stand this many tiles from their camp, at least and at most. */
-    ring: [2, 6] as readonly [number, number],
+    /** They stand this many tiles from their camp, at least and at most; where the ground leaves too little room for the whole band (a river, a marsh), the ring is widened a tile at a time as far as `ringMost`. None stands within `gateClear` tiles of a road's gate. */
+    ring: [2, 6] as readonly [number, number], ringMost: 14, gateClear: 5,
     /** Their level above the place's beasts: a camp's, a stronghold's. */
     level: 1, holdLevel: 2,
     /** A broken camp's loot: gems for each of the band the world counted, and one find (luckier from a stronghold). */

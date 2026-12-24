@@ -502,7 +502,7 @@ export interface Run {
  */
 export interface FloorMemo { day: number; away: Record<number, number>; hurt?: Record<number, number>; cleared?: Record<number, number> }
 /** What a life remembers of a wild place (src/sim/wild.ts): as a floor's, and `band`: the day the bandit camp it remembers was made (another camp is another band). */
-export interface WildMemo { day: number; away: Record<number, number>; hurt?: Record<number, number>; band?: number; got?: Record<number, number> } // got: for each gathering spot emptied (by its place among the spots), the day it has grown back
+export interface WildMemo { day: number; away: Record<number, number>; hurt?: Record<number, number>; band?: number; got?: Record<number, number> } // got: for each gathering spot emptied (by the tile it stands on, x + y * the map's width), the day it has grown back
 /** A thing a death left on a floor: a piece of gear, or a whole pack. */
 export interface FloorDrop { x: number; y: number; item?: Item; pack?: Record<string, number> }
 
@@ -528,6 +528,7 @@ export type SimEvent =
   | { type: 'counter'; x: number; y: number }
   | { type: 'counterStance'; x: number; y: number }
   | { type: 'text'; x: number; y: number; text: string; color: number }
+  | { type: 'notice'; text: string; color: number } // a short line for the party that belongs to no spot in the world (a new page in the wiki, a place put on your map): the screen shows it in a lane of its own, clear of the big words in the middle
   | { type: 'sound'; name: string }
   | { type: 'floor' }
   | { type: 'shockwave'; x: number; y: number }

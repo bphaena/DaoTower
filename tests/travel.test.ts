@@ -62,9 +62,9 @@ describe('the roads out of a place: "edge gates with signposts ... walking throu
           for (const q of f.props) if (q.kind === 'towerGate') expect(Math.abs(q.x - g.x) + Math.abs(q.y - g.y)).toBeGreaterThan(TILE * 4);
           const [tx, ty] = inside(f, g);
           expect(can[tx + ty * f.w], `${seed}/${n.id} gate to ${g.to}`).toBe(1);
-          // its signpost stands beside it, in the edge (two tiles along, clear of a gatehouse: owner, N128)
+          // its signpost stands beside it, a tile inside the edge (two to four tiles along it: tests/nodes.test.ts has the rest)
           const post = posts.find((q) => q.to === g.to)!;
-          expect(Math.hypot(post.x - g.x, post.y - g.y)).toBeLessThan(TILE * 2.5);
+          expect(Math.hypot(post.x - g.x, post.y - g.y)).toBeLessThan(TILE * 4.2);
         }
       }
     }
@@ -191,10 +191,10 @@ describe('what a life learns of the map: "the fog map learns what you pass" (the
         w.events.length = 0;
         run(w);
         expect(knownPlaces(w).has(post.to!), `${seed}: ${post.to}`).toBe(true);
-        expect(w.events.some((e) => e.type === 'text' && e.text.includes(placeTitle(o, post.to!)))).toBe(true);
+        expect(w.events.some((e) => e.type === 'notice' && e.text.includes(placeTitle(o, post.to!)))).toBe(true);
         // told once
         w.events.length = 0; run(w);
-        expect(w.events.some((e) => e.type === 'text' && e.text.startsWith('On your map'))).toBe(false);
+        expect(w.events.some((e) => e.type === 'notice' && e.text.startsWith('On your map'))).toBe(false);
       }
       expect(PLACES.signRead).toBeGreaterThan(1.5);
     }

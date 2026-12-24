@@ -89,7 +89,7 @@ describe('the wiki: it fills in as you fight, go places and find things', () => 
     expect(pg.known).toBe(true); expect(pg.name).toBe(ENEMIES.imp.name); expect(pg.stage).toBe(0);
     expect(words(w, 'enemies:imp')).not.toContain(BEHAVIOR_WORDS[ENEMIES.imp.behavior]);
     expect(pg.next).toContain('1 more kill');
-    expect(w.events.some((ev) => ev.type === 'text' && ev.text === `WIKI: ${ENEMIES.imp.name}`)).toBe(true);
+    expect(w.events.some((ev) => ev.type === 'notice' && ev.text === `WIKI: ${ENEMIES.imp.name}`)).toBe(true);
     // a hit that is not a player's teaches nothing
     hurtEnemy(w, dummy(w, 'hellhound'), 1, null);
     expect(page(w, 'enemies:hellhound').known).toBe(false);
@@ -112,7 +112,7 @@ describe('the wiki: it fills in as you fight, go places and find things', () => 
     // an imp is of fire: water overcomes it, and it shrugs off metal (fire melts metal)
     expect(words(w, 'enemies:imp')).toMatch(/WEAK to WATER/);
     expect(words(w, 'enemies:imp')).toMatch(/RESISTS .*METAL/);
-    expect(w.events.some((ev) => ev.type === 'text' && ev.text.includes('its weaknesses'))).toBe(true);
+    expect(w.events.some((ev) => ev.type === 'notice' && ev.text.includes('its weaknesses'))).toBe(true);
     expect(pg.sub).toContain(`${c} killed`);
   });
   it('a guardian tells everything sooner: it is met far less often', () => {
@@ -157,7 +157,7 @@ describe('the wiki: it fills in as you fight, go places and find things', () => 
     expect(words(w, `places:${kind}`)).toContain(PLACE_WORDS[kind].what);
     expect(words(w, `places:${kind}`)).not.toContain(PLACE_WORDS[kind].gives);
     expect(words(w, `places:${kind}`)).toContain(LAND_AREAS[theme][kind].name); // what this land calls it
-    expect(w.events.some((ev) => ev.type === 'text' && ev.text === `WIKI: ${PLACE_WORDS[kind].name}`)).toBe(true);
+    expect(w.events.some((ev) => ev.type === 'notice' && ev.text === `WIKI: ${PLACE_WORDS[kind].name}`)).toBe(true);
     // (in the land of the dead some rise again: kill until nothing of the place is left)
     for (let i = 0; i < 900 && a.state !== 'cleared'; i++) { for (const e of w.enemies.filter((q) => q.area === a.id && !q.dead)) killEnemy(w, e, p); run(w); }
     expect(a.state).toBe('cleared');
@@ -189,7 +189,7 @@ describe('the wiki: it fills in as you fight, go places and find things', () => 
     run(w, {}, 62); // (a look every second)
     for (const k of ['gear:weapon:sword', 'gear:material:demons', 'gear:trait:might', 'skills:skill:saber', 'skills:art:fire', 'materials:brimstone', 'elements:fire']) expect(page(w, k).known, k).toBe(true);
     expect(page(w, 'skills:skill:spear').known).toBe(false);
-    expect(w.events.some((ev) => ev.type === 'text' && ev.text.startsWith('WIKI: ') && ev.text.includes('more'))).toBe(true); // (one line for the lot, not a line each)
+    expect(w.events.some((ev) => ev.type === 'notice' && ev.text.startsWith('WIKI: ') && ev.text.includes('more'))).toBe(true); // (one line for the lot, not a line each)
     expect(page(w, 'gear:trait:reach').known).toBe(false);
     expect(words(w, 'materials:brimstone')).toContain('Demon');
   });
