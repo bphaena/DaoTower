@@ -289,7 +289,7 @@ describe('skills sit on a weapon\'s parts, and every skill has a practice level 
     const w = createWorld(31, 'normal'), p = w.players[0];
     p.weapon = makeGear(9001, 'bow', 2);
     const data = JSON.parse(JSON.stringify(toSave(w)));
-    expect(data.version).toBe(14);
+    expect(data.version).toBe(15);
     data.version = 8;
     data.run.players[0].weapon.parts.forEach((q: { skill: Old }, i: number) => { q.skill = [{ id: 'dart', whole: true }, { id: 'bow' }, { id: 'bow' }][i]; });
     data.vault = [JSON.parse(JSON.stringify(data.run.players[0].weapon))];

@@ -2300,3 +2300,17 @@ After the report on N124 (the map of 48 places, the 1,000 and 10,000 year result
 > I'm about to say "Go on 4" are you ready? I'd like to / clear before too, so make sure everything is written down.
 
 (Fable's note. **Decided: Town Halls fall as often as they now do** (18 worlds of 20 in a century); the number of N120, about 1 world in 2 to 3, is replaced, and `HEALTH.fallWorlds` stays at 8 to 20. **Not yet said: the go for piece 4.** The owner's words are "I'm about to say": piece 4 starts only when they say it. Not spoken of: whether a kingdom rising or falling every 50 to 80 years is too lively (the dials are `RULES.realms`), and the question of N122 (whether who holds a place should follow the news on the map). Written down for a session that starts from nothing: `docs/OVERWORLD_PHASE1.md`, "Piece 4: where to start", with the order of the work, Fable's picks for every hole, and what must stay green; `CLAUDE.md` and `docs/HANDOFF_TASKS.md` point at it.)
+
+---
+
+## N126. The go for piece 4, with every default pick approved and one guard for the spawn bed (owner, 2026-12-23)
+
+After the session was cleared, the owner's first message:
+
+> We are on `alpha` (`28610a6`). **Go on Piece 4** — follow the 8-step plan in `docs/OVERWORLD_PHASE1.md` ("Piece 4: where to start"). All of your default picks (waystone both ways/free, 30-day tower refill, free inn beds in towns/cities, carriages between towns/cities) are good with me.
+>
+> One tiny edge-case guard for Step 5: if my last spawn bed was an inn in another town and that town gets abandoned/overrun or shrinks below a town while I'm away, fall back safely to my home bed on death.
+>
+> Build cleanly step-by-step on `alpha` (pushing each step with tests + changed browser checks green) and let me know when Piece 4 is playable!
+
+(Fable's note. **THE GO FOR PIECE 4.** **Approved, so no longer holes to raise:** the waystone leads both ways and costs nothing; a tower floor is full again 30 days after it was last fought on; an inn's bed in every town and city, free; carriages between towns and cities. **New, for step 5:** a spawn bed at an inn is good only while its settlement stands and is still a town or a city; if it was abandoned, overrun, or shrank below a town, a death wakes you at your home bed. **How to work:** each of the eight steps is pushed to `alpha` with the tests, the build and the parts of the browser check for what it touched; the owner is told when piece 4 is playable. Piece 5 and Phase 2 still need their own go. Holes still to say, one at a time, as their steps are reached: at step 3, that with the waystone at home nothing makes a player walk the roads; at step 5, that a day of recovery in a world at war can cost a home its Town Hall; at step 8, the one question before a headline is shown on entering a settlement.)

@@ -233,7 +233,7 @@ export const THEMES: Record<string, ThemeDef> = {
 // fight  = enemies, and a sealed guardian room whose guardian holds the way up
 // town   = the overworld: safe, with the services
 // heaven = the Heavenly Realm: safe, where you can replay the world
-export type FloorKind = 'fight' | 'town' | 'heaven' | 'house' | 'test'; // test: the test room (src/data/testroom.ts)
+export type FloorKind = 'fight' | 'place' | 'heaven' | 'house' | 'test'; // place: a place of the overworld (src/sim/nodes.ts writes its FloorDef from the world's state); test: the test room (src/data/testroom.ts)
 
 // How a tower floor is laid out. This ONE WORD picks the floor's style (owner, 2026-12-18: build both, compare).
 // NATURAL floors: the key areas are stamped into a natural land and joined by roads.
@@ -355,9 +355,6 @@ export const SEGMENTS: SegmentDef[] = [
   },
 ];
 
-export const TOWN_FLOOR: FloorDef = {
-  kind: 'town', theme: 'overworld', tileset: 'town', title: 'The Overworld', objective: 'Safe. Heal, shop, repair and store here, then enter the TOWER', width: 36, height: 24,
-};
 export const HEAVEN_FLOOR: FloorDef = {
   kind: 'heaven', theme: 'heaven', tileset: 'heaven', title: 'The Heavenly Realm', objective: 'The Heavenly Realm. Your true form rests here', width: 28, height: 18,
 };

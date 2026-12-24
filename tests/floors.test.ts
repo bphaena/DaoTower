@@ -121,7 +121,7 @@ describe('5–7. the tower', () => {
     clearFloor(w);
     expect(w.run.segmentsCleared).toBe(1);
     usePortal(w);
-    expect(w.loc.kind).toBe('town');
+    expect(w.loc.kind).toBe('overworld');
     expect(w.run.year).toBe(yearBefore);
     // Q11: the shop has new, better stock
     expect(w.run.shop.map((s) => s.item.id)).not.toEqual(shopBefore);

@@ -24,7 +24,7 @@ describe('8. ascension and the Heavenly Realm', () => {
     const w = createWorld(4, d);
     firstYear = w.run.year;
     for (let s = 0; s < w.run.order.length; s++) {
-      if (s) expect(w.loc.kind).toBe('town');
+      if (s) expect(w.loc.kind).toBe('overworld');
       clearSegment(w, s);
     }
     return w;
@@ -35,7 +35,7 @@ describe('8. ascension and the Heavenly Realm', () => {
     expect(allSegmentsCleared(w)).toBe(true);
     expect(p.menu?.kind).toBe('ascend');
     act(w, { type: 'returnTown' });
-    expect(w.loc.kind).toBe('town');
+    expect(w.loc.kind).toBe('overworld');
     expect(w.run.year).toBe(firstYear); // (five rulers fell, and no year passed for them: the clock alone moves time)
     expect(interactTarget(w, Object.assign(p, { x: w.floor.props.find((q) => q.kind === 'towerGate')!.x, y: TILE * 1.5 }))!.label).toMatch(/ASCEND/);
     open(w, 'towerGate');
@@ -49,7 +49,7 @@ describe('8. ascension and the Heavenly Realm', () => {
     open(w, 'towerGate');
     expect(p.menu?.kind).toBe('tower');
     act(w, { type: 'ascend' });
-    expect(w.loc.kind).toBe('town');
+    expect(w.loc.kind).toBe('overworld');
   });
   it('the Heavenly Realm is one room with nothing to fight; the finished life is recorded with its difficulty', () => {
     for (const d of ['normal', 'hard', 'hardcore'] as const) {
@@ -73,7 +73,7 @@ describe('8. ascension and the Heavenly Realm', () => {
     open(w, 'worldGate');
     expect(p.menu?.kind).toBe('rebirth');
     act(w, { type: 'revisit' });
-    expect(w.loc.kind).toBe('town');
+    expect(w.loc.kind).toBe('overworld');
     expect(w.run).toMatchObject({ seed, ascended: true, segmentsCleared: 5 });
     open(w, 'towerGate');
     expect(p.menu?.kind).toBe('tower');
@@ -88,7 +88,7 @@ describe('8. ascension and the Heavenly Realm', () => {
     clearFloor(w);
     expect(w.records.length).toBe(1);
     enterTower(w, 3, segmentAt(w.run, 3).floors.length - 1); clearFloor(w); usePortal(w);
-    expect(w.loc.kind).toBe('town');
+    expect(w.loc.kind).toBe('overworld');
     open(w, 'towerGate'); act(w, { type: 'toHeaven' });
     expect(w.loc.kind).toBe('heaven');
     expect(w.records.length).toBe(1);
@@ -102,7 +102,7 @@ describe('8. ascension and the Heavenly Realm', () => {
     open(w, 'worldGate');
     act(w, { type: 'rebirth', difficulty: 'hard', echo: -1 });
     const p = w.players[0];
-    expect(w.loc.kind).toBe('town');
+    expect(w.loc.kind).toBe('overworld');
     expect(w.run.seed).not.toBe(oldSeed);
     expect(w.run).toMatchObject({ difficulty: 'hard', segmentsCleared: 0, year: dateOf(w.overworld.day).year, ascended: false, incarnation: 2 });
     expect(w.overworld.seed).toBe(w.run.seed); // (the new life's world is a world of its own, with its own history)
@@ -251,7 +251,7 @@ describe('V2: your house (D10) and how you look', () => {
     const door = w.floor.props.find((q) => q.kind === 'door')!;
     p.menu = null; p.x = door.x; p.y = door.y - TILE;
     run(w, { interact: true });
-    expect(w.loc.kind).toBe('town');
+    expect(w.loc.kind).toBe('overworld');
     const home = w.floor.props.find((q) => q.kind === 'home')!;
     expect(Math.hypot(p.x - home.x, p.y - home.y)).toBeLessThan(TILE * 2);
     run(w, { interact: true });

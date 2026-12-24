@@ -423,7 +423,7 @@ describe('V3 stage 2: the way back down', () => {
     act(w, { type: 'leave', to: 'down' }); // (refused: still here)
     expect(w.loc).toEqual({ kind: 'tower', segment: 0, floor: 0 });
     act(w, { type: 'leave', to: 'town' });
-    expect(w.loc.kind).toBe('town');
+    expect(w.loc.kind).toBe('overworld');
     expect(w.run.year).toBe(year);
     expect(w.run.segmentsCleared).toBe(0);
     expect(gateFloor(w.run, 0)).toBe(0);
@@ -435,12 +435,12 @@ describe('V3 stage 2: the way back down', () => {
     run(w, { interact: true });
     act(w, { type: 'leave', to: 'town' });
     expect(pad.open).toBe(true);
-    expect(w.loc.kind).toBe('town');
+    expect(w.loc.kind).toBe('overworld');
     expect(w.run.reach).toEqual({ segment: 0, floor: 2 });
     expect(w.run.year).toBe(year);
     expect(p.hp).toBeGreaterThan(0);
     const w2 = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 2)!;
-    expect(w2.loc.kind).toBe('town');
+    expect(w2.loc.kind).toBe('overworld');
     expect(w2.run.reach).toEqual({ segment: 0, floor: 2 });
     // the gate says where it leads, and takes you there: the floor you reached, as a floor you arrive on (not one walked back down to)
     expect(gateFloor(w.run, 0)).toBe(2);
@@ -509,7 +509,7 @@ describe('V3 stage 2: the way back down', () => {
     const w = createWorld(3, 'normal');
     const year = w.run.year;
     clearSegment(w, 0);
-    expect(w.loc.kind).toBe('town');
+    expect(w.loc.kind).toBe('overworld');
     expect(w.run.segmentsCleared).toBe(1);
     expect(w.run.reach).toBe(null);
     expect(w.run.year).toBe(year);

@@ -19,7 +19,7 @@ import { armorName, effectiveStats, gearName, itemName, makeArmor } from '../sim
 import { T_PATH } from '../sim/map';
 import { fromSave } from '../sim/save';
 import { shade } from '../assets/draw';
-import { dateWords, createTestWorld, formTimeOf, allSegmentsCleared, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, trialOf, spendPresses } from '../sim/sim';
+import { buildingName, placeWords, createTestWorld, formTimeOf, allSegmentsCleared, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, trialOf, spendPresses } from '../sim/sim';
 import { CHIME_COLORS } from '../data/trials';
 import { TEST_HOOKS } from './env';
 import { T_BOSS, T_LOW, T_POOL, T_WALL, type Action, type Ally, type Enemy, type Gear, type InputCmd, type Player, type PlayerLook, type Prop, type SimEvent, type World } from '../sim/types';
@@ -354,7 +354,7 @@ export class GameScene extends Phaser.Scene {
         this.buildFloor();
         const theme = THEMES[w.floor.def.theme];
         const seg = w.loc.kind === 'tower' ? segmentAt(w.run, w.loc.segment) : null;
-        const sub = w.loc.kind === 'tower' ? `${seg!.name}  ·  floor ${w.loc.floor + 1} of ${seg!.floors.length}  ·  ${floorLevel(w.run, w.loc.segment, w.loc.floor)} of ${totalFloors(w.run)} in all` : w.loc.kind === 'town' ? dateWords(w.overworld.day) : w.loc.kind === 'house' ? 'Press E on an empty spot to put furniture there' : w.loc.kind === 'test' ? 'Nothing here is saved. What to try is on the left' : 'You have ascended';
+        const sub = w.loc.kind === 'tower' ? `${seg!.name}  ·  floor ${w.loc.floor + 1} of ${seg!.floors.length}  ·  ${floorLevel(w.run, w.loc.segment, w.loc.floor)} of ${totalFloors(w.run)} in all` : w.loc.kind === 'overworld' ? placeWords(w.overworld, w.loc.nodeId) : w.loc.kind === 'house' ? 'Press E on an empty spot to put furniture there' : w.loc.kind === 'test' ? 'Nothing here is saved. What to try is on the left' : 'You have ascended';
         this.say(w.floor.def.title, sub, css(theme.color), 4);
         cam.fadeIn(400, 11, 7, 16);
         playSound(this, 'portal');
@@ -671,6 +671,7 @@ export class GameScene extends Phaser.Scene {
         return { spr: standing(`prop_${f.def.tileset}_decor`), extra: p.fruit && this.textures.exists(key) ? standing(key, base - 1.5) : undefined };
       }
       case 'house': return { spr: standing(`prop_house_${p.id % 2}`) };
+      case 'building': return { spr: standing(`prop_building_${p.look}`) };
       case 'npc': return { spr: standing(`char_${p.look ?? 'villager'}_0`, base), shadow: this.add.image(p.x, base - 1, 'fx_shadow').setDepth(1).setScale(S) };
       case 'furnace': return { spr: standing('prop_furnace'), glow: this.add.image(p.x, p.y - 12, 'fx_glow').setScale(2.2).setTint(0xff7a2e).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
       case 'node': return { spr: standing(`prop_node_${p.look}`) };
@@ -1009,6 +1010,7 @@ export class GameScene extends Phaser.Scene {
           this.wui.text(p.x, p.y - 108, p.open ? 'SEAL BROKEN' : 'SEALED SHRINE', 12, p.open ? '#7affc8' : '#ff8a8a', 0.5, 1);
           break;
         case 'home': this.wui.text(p.x, p.y - 172, 'YOUR HOUSE', 14, '#7fe0a0', 0.5, 1); break;
+        case 'building': this.wui.text(p.x, p.y - 172, buildingName(p.look).toUpperCase(), 12, p.look === 'hallRuin' ? '#c89a8a' : '#e8dcc0', 0.5, 1); break;
         case 'door': this.wui.text(p.x, p.y - 62, '▼ OUTSIDE ▼', 12, '#ffd23e', 0.5, 1, pulse); break;
         case 'mirror': this.wui.text(p.x, p.y - 80, 'MIRROR', 12, '#a8d8f0', 0.5, 1); break;
         case 'altar':

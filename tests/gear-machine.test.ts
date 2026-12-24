@@ -208,7 +208,7 @@ describe('robes and boots: three parts each, spun at the slot machine like a wea
     expect(back.robe!.locks).toBeUndefined();
     expect(back.boots!.statRoll).toBe(1);
     expect(armorStats(back.boots!).speed).toBeCloseTo(armorStats(plain).speed);
-    expect(migrate(data)!.version).toBe(14);
+    expect(migrate(data)!.version).toBe(15);
     // saved again and loaded: the parts stay as they are
     back.robe!.parts![0] = { slot: 'cloth', rarity: 6, land: 'swamp', els: { water: 0.5, wood: 0.4 } };
     const w2 = fromSave(migrate(JSON.parse(JSON.stringify(toSave({ ...w, players: [back] } as World))))!, 1)!;
@@ -1262,7 +1262,7 @@ describe('the slot machine: each reel lands on a whole named part (owner, 2026-1
     expect(p.fed).toEqual({ furnace: ['demons', 'demons', 'demons'] });
     // saved, and nonsense dropped
     const data = JSON.parse(JSON.stringify(toSave(w)));
-    expect(data.version).toBe(14);
+    expect(data.version).toBe(15);
     const load = (d: unknown) => fromSave(migrate(JSON.parse(JSON.stringify(d)))!, 1)!.players[0];
     expect(load(data).fed).toEqual({ furnace: ['demons', 'demons', 'demons'] });
     const old = JSON.parse(JSON.stringify(data)); delete old.run.players[0].fed; old.version = 7;

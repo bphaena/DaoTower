@@ -125,7 +125,7 @@ try {
   await shot('look-changed');
   await key('Enter', 1500);
   check((await scene()) === 'game', 'Choosing a look did not start the game');
-  check(await world((w) => w.loc.kind === 'town' && w.run.difficulty === 'normal'), 'A new game should start in the overworld on Normal');
+  check(await world((w) => w.loc.kind === 'overworld' && w.run.difficulty === 'normal'), 'A new game should start in the overworld on Normal');
   check(await world((w) => w.run.seed) === Number(typedSeed), 'The world should have the seed typed on the title screen');
   check(await world((w) => JSON.stringify(w.players[0].look) === JSON.stringify({ hair: 2, hairColor: 4, band: 1, skin: 1, robe: 1 })), 'The look chosen on the title screen was not the one you got');
   await shot('overworld');
@@ -543,7 +543,7 @@ try {
   await key('e');
   await world((w) => { const q = w.floor.props.find((x) => x.kind === 'door'); const p = w.players[0]; p.menu = null; p.x = q.x; p.y = q.y - 48; });
   await sleep(200); await key('e', 1200);
-  check(await world((w) => w.loc.kind === 'town'), 'The door did not lead back outside');
+  check(await world((w) => w.loc.kind === 'overworld'), 'The door did not lead back outside');
 
   const before = await world((w) => JSON.stringify({ g: w.players[0].gems, s: w.run.storage.map((x) => x.id), w: w.players[0].weapon.rolls, d: w.run.difficulty, r: w.players[0].robe.id, h: w.run.house.length, l: w.players[0].look }));
   await reload();
@@ -555,7 +555,7 @@ try {
   } // (end of part "title")
 
   if (part('overworld')) { // ==================================== part "overworld" (DST_ONLY=overworld): the world map and the World Sim Inspector
-    check(await world((w) => w.loc.kind === 'town'), 'The world map part begins in the overworld');
+    check(await world((w) => w.loc.kind === 'overworld'), 'The world map part begins in the overworld');
     const spotsOf = (tag) => page.evaluate(`window.__dst.spots().filter((s) => s.what.startsWith('${tag}:'))`);
     const menuKind = () => world((w) => w.players[0].menu?.kind ?? null);
     const faultsNow = async (what) => { for (const f of await page.evaluate('[...window.__dst.textFaults(), ...(window.__dst.buttonFaults ? window.__dst.buttonFaults() : [])]')) faults.push(`${what}: ${f}`); };
@@ -913,7 +913,7 @@ try {
     await key('1', 500);
     check(await world((w) => w.loc.kind === 'tower' && w.loc.floor === 0), 'On a land\'s first floor [1] should do nothing: nothing lies below');
     await key('2', 1500); await shot('way-out-overworld');
-    check(await world((w) => w.loc.kind === 'town' && w.run.reach && w.run.reach.floor === 1 && w.run.segmentsCleared === 0), '[2] at the pad should lead out to the overworld, and how far you climbed should be kept');
+    check(await world((w) => w.loc.kind === 'overworld' && w.run.reach && w.run.reach.floor === 1 && w.run.segmentsCleared === 0), '[2] at the pad should lead out to the overworld, and how far you climbed should be kept');
     check((await world((w) => w.run.year)) === yearWas, 'No time should pass when you leave a land part way');
     await goTo('towerGate'); await sleep(300); await shot('tower-gate-return-prompt'); await key('e'); await shot('tower-gate-return'); await key('1', 1500);
     check(await world((w) => w.loc.kind === 'tower' && w.loc.segment === 0 && w.loc.floor === 1 && !w.floor.again), 'The tower gate should lead back to the floor you had reached');
@@ -1145,7 +1145,7 @@ try {
   for (let s = 0; s < lands; s++) {
     if (s > 0) {
       const t = await where();
-      check(t.kind === 'town' && t.year === firstYear && t.cleared === s, `Beating the ruler of land ${s} should lead home, and no year should pass for it`);
+      check(t.kind === 'overworld' && t.year === firstYear && t.cleared === s, `Beating the ruler of land ${s} should lead home, and no year should pass for it`);
       if (s === 1) { await shot('overworld-year-2'); await goTo('shop'); await sleep(200); await key('e'); await shot('shop-year-2'); await key('e'); }
       await goTo('towerGate'); await sleep(200); await key('e'); await shot(`tower-gate-land-${s + 1}`); await key('1', 1500);
     }
@@ -1191,7 +1191,7 @@ try {
   check(await world((w) => w.loc.kind === 'heaven' && w.records.length === 1 && typeof w.records[0].at === 'number' && w.vault.length === 1), 'Continue should bring you back to the Heavenly Realm with the record and the true form kept');
   // D48: back down to the world you left
   await goTo('worldGate'); await sleep(200); await key('e'); await shot('world-gate'); await key('4', 1500);
-  check(await world((w) => w.loc.kind === 'town' && w.run.ascended && w.run.house.length === 9), 'The world gate should lead back to the world you left, as you left it');
+  check(await world((w) => w.loc.kind === 'overworld' && w.run.ascended && w.run.house.length === 9), 'The world gate should lead back to the world you left, as you left it');
   await shot('back-in-the-world-you-left');
   await goTo('towerGate'); await sleep(200); await key('e'); await shot('tower-gate-conquered'); await key('f', 1500);
   check(await world((w) => w.loc.kind === 'heaven'), 'The tower gate of a conquered world should lead back up to the Heavenly Realm');
@@ -1207,7 +1207,7 @@ try {
   check(await world((w) => w.loc.kind === 'heaven'), 'There should be a way back up to the Heavenly Realm');
   const firstHp = await world((w) => w.players[0].maxHp - 0);
   await goTo('worldGate'); await sleep(200); await key('e'); await key('5'); await sleep(200); await shot('world-gate-echo'); await key('2', 1500);
-  check(await world((w) => w.loc.kind === 'town' && w.run.difficulty === 'hard' && w.players[0].level === 1 && w.records.length === 1 && w.run.incarnation === 2 && !w.run.ascended && w.run.boon > 0 && w.run.house.length === 0), 'The world gate should start a new incarnation on the chosen difficulty, with the true form\'s boon');
+  check(await world((w) => w.loc.kind === 'overworld' && w.run.difficulty === 'hard' && w.players[0].level === 1 && w.records.length === 1 && w.run.incarnation === 2 && !w.run.ascended && w.run.boon > 0 && w.run.house.length === 0), 'The world gate should start a new incarnation on the chosen difficulty, with the true form\'s boon');
   check(await world((w) => !!w.players[0].offhand && w.vault.length === 1), 'The new life should carry an echo of what the true form holds');
   check(firstHp > 0, 'health should be a number');
   await shot('reborn-on-hard');

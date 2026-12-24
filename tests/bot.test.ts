@@ -28,7 +28,7 @@ function playRun(seed: number, difficulty: DifficultyId, unkillable: boolean, mi
     if (here !== last) {
       last = here;
       const p = w.players[0];
-      if (w.loc.kind === 'town' && w.run.segmentsCleared === 1) sawHomeAfterALand = true;
+      if (w.loc.kind === 'overworld' && w.run.segmentsCleared === 1) sawHomeAfterALand = true;
       log.push(`${here}@${Math.round(steps / 60)}s hp${Math.round(p.hp)} lv${p.level} ${p.weapon ? RARITIES[p.weapon.rarity].name + ' ' + p.weapon.baseId : 'fists'} gems${p.gems}`);
     }
   }

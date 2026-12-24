@@ -72,7 +72,7 @@ describe('the world\'s clock: "1–2 minutes per day in the overworld, half spee
     const w = createWorld(5, 'normal');
     w.loc = { kind: 'heaven' };
     expect(clockRuns(w)).toBe(false);
-    w.loc = { kind: 'town' }; w.status = 'lost';
+    w.loc = { kind: 'overworld', nodeId: w.overworld.home }; w.status = 'lost';
     expect(clockRuns(w)).toBe(false);
   });
   it('the test dial makes it run faster ("I\'ll tune it with the speed slider")', () => {
@@ -142,7 +142,7 @@ describe('what a season brings', () => {
     const w = createWorld(3, 'normal');
     const shop = w.run.shop.map((s) => s.item.id), y = w.run.year;
     clearSegment(w, 0);
-    expect(w.loc.kind).toBe('town');
+    expect(w.loc.kind).toBe('overworld');
     expect(w.run.year).toBe(y);
     expect(dateOf(w.overworld.day).year).toBe(y);
     expect(w.run.shop.map((s) => s.item.id)).not.toEqual(shop);

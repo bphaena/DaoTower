@@ -330,6 +330,7 @@ export type PropKind =
   | 'decor' // tall scenery
   | 'sealSign' // marks a guardian room's door
   | 'towerGate' | 'healer' | 'shop' | 'smith' | 'storage' // the overworld
+  | 'building' // a settlement's Town Hall or one of its buildings (look: 'hall', 'hallRuin', or a building of BUILDINGS): to look at
   | 'house' | 'npc' // overworld scenery
   | 'chest' // treasure, out on a tower floor
   | 'shrine' // the sealed shrine of a key area
@@ -416,7 +417,7 @@ export interface Floor {
 
 // Where the party is.
 export type Location =
-  | { kind: 'town' }
+  | { kind: 'overworld'; nodeId: number } // a place of the world's graph (Overworld.nodes): built from the world's state each time you arrive (src/sim/nodes.ts)
   | { kind: 'tower'; segment: number; floor: number } // segment = how far up the climb (0 = the first land of this world)
   | { kind: 'house' }
   | { kind: 'test' } // the test room: a world of its own, never saved (src/sim/testroom.ts)
@@ -467,6 +468,8 @@ export interface Run {
   shop: ShopItem[];
   ascended: boolean;
   kills: number; deaths: number; seconds: number; refines: number; breakthroughs: number; parries: number; gemsEarned: number;
+  /** which making of its world this life last stood in (Overworld.made). A world made again by a newer worldgen is another world under the same seed: the life then wakes at its (new) home (src/sim/save.ts) */
+  made?: number;
 }
 
 // A world's lasting state (the overworld: its clock, places, settlements, factions and chronicle) is src/sim/overworld.ts.

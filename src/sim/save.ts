@@ -160,6 +160,9 @@ export function migrate(raw: unknown): SaveData | null {
   if (d.version < 3) v2to3(d);
   if (d.version < 4) v3to4(d);
   if (d.version < 5) v4to5(d);
+  // version 15 (Phase 1 of the overworld, piece 4: a place you stand in): the one fixed town is gone. A journey saved
+  // standing in it wakes in its home's place, which fromSave finds once the world is open (a place of -1 is "home").
+  if (d.version < 15 && d.run && typeof d.run === 'object' && d.run.loc && d.run.loc.kind === 'town') d.run.loc = { kind: 'overworld', nodeId: -1 };
   // (version 6, proficiency: nothing to change. A save without any reads as no practice, below)
   // version 7 (skills sit on parts; each skill has a practice level): a weapon from before carries its kind's own
   // skill, whole, so nobody loses the skill they had (validGear, below). Nobody has practised anything yet.
@@ -289,7 +292,8 @@ function validRun(s: SavedRun): boolean {
   const loc = s.loc;
   if (!loc) return false;
   if (loc.kind === 'tower') return !!SEGMENTS[run.order[loc.segment]]?.floors[loc.floor];
-  return loc.kind === 'town' || loc.kind === 'heaven' || loc.kind === 'house';
+  if (loc.kind === 'overworld') return typeof loc.nodeId === 'number'; // (which place, and whether it still is one: fromSave)
+  return loc.kind === 'heaven' || loc.kind === 'house';
 }
 
 /**
@@ -310,6 +314,11 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
   const w = blankWorld(fightSeed, c.run.difficulty as DifficultyId, copy(data.records), copy(data.vault ?? []), cleanKept(data.kept), cleanWorlds(copy(data.worlds ?? [])), c.run.seed);
   w.run = c.run;
   w.run.year = dateOf(w.overworld.day).year; // (the year is the clock's)
+  // Where the life stands in its world. A world keeps its places for as long as it is the same making of it; one made
+  // again by a newer worldgen is another world under the same seed, and the life wakes at its (new) home, never at a
+  // place that is gone (Phase 1, piece 4). So does a journey from before places could be stood in.
+  if (c.loc.kind === 'overworld' && (w.run.made !== w.overworld.made || !Number.isInteger(c.loc.nodeId) || !w.overworld.nodes[c.loc.nodeId])) c.loc = { kind: 'overworld', nodeId: w.overworld.home };
+  w.run.made = w.overworld.made;
   { const r = w.run.reach as unknown; if (!r || typeof r !== 'object' || !Number.isInteger((r as { segment: unknown }).segment) || !Number.isInteger((r as { floor: unknown }).floor)) w.run.reach = null; }
   // (what was taken from that floor: two plain lists, or nothing)
   { const t = w.run.reach?.taken as unknown as { chests?: unknown; rooms?: unknown } | undefined; if (t && w.run.reach) { if (!t || typeof t !== 'object' || !Array.isArray(t.chests) || !Array.isArray(t.rooms)) delete w.run.reach.taken; else w.run.reach.taken = { chests: t.chests.filter((x): x is string => typeof x === 'string'), rooms: t.rooms.filter((x): x is number => Number.isInteger(x)) }; } }

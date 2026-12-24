@@ -556,6 +556,14 @@ The owner watched one world (seed 1739456708) stand still for 300 years: "only b
 - **STEP A SEASON, A YEAR, 10 YEARS** (`stepWorld` in `src/sim/calendar.ts`): the clock moves on by the same road as when the days are lived, so a stepped year and a lived year give the same world (a test holds this). The step is for good and the world is saved after it; on a tower floor it is saved when the game next saves. Of the seasons that turned only the last is told over your head.
 - **CLOCK** (the dial of piece 1) and **YOUR OWN MAP** (`cheats.map`: the player's map shows every place) are on the same screen. Neither is saved.
 
+### Places you stand in (Phase 1 of the overworld, piece 4; on the alpha, 2026-12-23)
+
+- **Where you are is a place of the world's graph** (`Location` is `{ kind: 'overworld', nodeId }`). Its map is built each time you arrive, by `src/sim/nodes.ts`, from what the world's state says stands there. Nothing of the map is saved: a place you come back to is as you left it unless the world changed it.
+- **Sizes** (`PLACES.size` in `src/data/overworld.ts`): a settlement of the first tier 40 by 30 tiles, a village 48 by 36, a town 68 by 50, a city 90 by 66, a wild place 64 by 48.
+- **A settlement's layout:** two roads cross at a square in the middle. You arrive on the square. Round the roads the ground is cut into building lots, counted outward from the square. The four lots round the square hold services; then the Town Hall (a ruin where it stood, when it has fallen); then a house (your own, in your home); then one lot for each building slot, so a building always stands on its slot's lot; then houses for the people (one for every 45, at least 2). A lane runs from each to the road.
+- **Your home** has the healer, the shop, the blacksmith and storage round the square, the furnace and the workbench beside them, and your house, whatever its tier. The Tower Gate, your House and Storage are never lost (the owner, N114).
+- **Buildings are to look at** in Phase 1: each has its name over it.
+
 ### Your house
 
 One room of your own. Face an empty spot and press E to choose a piece of furniture; it costs gems. Press E on a piece to take it away and get half back. Up to 60 pieces.
@@ -808,6 +816,7 @@ Built 2026-12-23 on the alpha (owner, archive N84: "It fills out as you find thi
 - Your true form (the record of lives, and the altar) is kept apart from the journey, so a Hardcore death or a new game does not erase it. So are your Blacksmithing level and what your wiki knows.
 - **Save version 13 (the world's clock):** a save also holds the lasting state of every world it has known, the one you are in first, whether or not a journey is in progress: 6 worlds whole and 40 more by their seed and date alone (`WORLDS` in `src/data/overworld.ts`).
 - **Save version 14 (a world with a history):** a saved world holds its places, settlements, factions and chronicle (20 to 30 KB each). A save from before has its world made from its seed, with its history, the first time it loads; so is any saved world that is not whole and sound (`cleanWorlds` in `src/sim/worlds.ts`): a save is never refused for it.
+- **Save version 15 (a place you stand in):** the journey remembers which place of the world it stands in. A journey saved in the old town wakes in its home's place. A journey whose world has been made again by a newer version of the map maker wakes at its new home.
 - Clearing the browser's site data deletes the save.
 
 ## How the code is organized

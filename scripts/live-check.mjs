@@ -22,7 +22,7 @@ await page.keyboard.press('1'); // Normal
 await new Promise((r) => setTimeout(r, 800));
 await page.keyboard.press('Enter'); // V2 on: the look screen (V1 has none, where this does nothing)
 await new Promise((r) => setTimeout(r, 2500));
-const ok = await page.evaluate('!!(window.__dst && window.__dst.world && window.__dst.world().players[0].hp > 0 && window.__dst.world().loc.kind === "town")');
+const ok = await page.evaluate('!!(window.__dst && window.__dst.world && window.__dst.world().players[0].hp > 0 && ["town", "overworld"].includes(window.__dst.world().loc.kind))');
 await page.screenshot({ path: 'scripts/shots/live.png' });
 await browser.close();
 console.log(`${URL}  HTTP ${res.status()}, game running: ${ok}, errors: ${errors.length ? errors.join(' | ') : 'none'}`);

@@ -368,7 +368,7 @@ function drawArrows(m: HudHost, card: Box | null) {
   if (br && (m.bossFound || f.def.final) && !f.objectiveDone && !f.bossAwake) edgeArrow(br.doorX, br.doorY, f.def.final ? 'THRONE ROOM' : 'SEALED CHAMBER', THEMES[f.def.theme].color);
   const portal = f.props.find((q) => q.kind === 'portal');
   if (portal?.open) edgeArrow(portal.x, portal.y, f.def.final ? 'PORTAL' : 'WAY UP', 0x35d455);
-  if (f.def.kind === 'town') { const gate = f.props.find((q) => q.kind === 'towerGate'); if (gate) edgeArrow(gate.x, gate.y, 'TOWER', 0xc0b4ff); }
+  if (f.def.kind === 'place') { const gate = f.props.find((q) => q.kind === 'towerGate'); if (gate) edgeArrow(gate.x, gate.y, 'TOWER', 0xc0b4ff); }
   for (const k of w.pickups) if (k.keep && !p.weapon) edgeArrow(k.x, k.y, 'YOUR GEAR', 0xffa23e);
   if (f.def.kind === 'heaven') { const gate = f.props.find((q) => q.kind === 'worldGate'); if (gate) edgeArrow(gate.x, gate.y, 'WORLD GATE', 0x6ab0ff); }
 }

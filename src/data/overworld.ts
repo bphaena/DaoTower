@@ -110,6 +110,24 @@ export const BUILDINGS: Record<BuildingId, { name: string; good?: Good; wood: nu
 /** What can never be removed, closed or emptied (owner, archive N114): your House and Storage in the home village, outside its building slots; and the Tower Gate, which since N120 stands at the Tower, a place of its own in the middle of the map. */
 export const PROTECTED = ['towerGate', 'house', 'storage'] as const;
 
+// ------------------------------------------------------------------ the maps you walk on (src/sim/nodes.ts)
+// Phase 1, piece 4: a place of the graph is a map to walk on, built each time you arrive from what the world's state
+// says stands there. Nothing here is saved: a building's spot comes from its slot, so it stands where it stood.
+export const PLACES = {
+  /** Tiles wide and high, by tier: wild, settlement, village, town, city. The last three are the owner's (archive N114: "tighter maps"); the first two are Fable's picks. */
+  size: [[64, 48], [40, 30], [48, 36], [68, 50], [90, 66]] as [number, number][],
+  /** A building lot: room for one building (6 tiles by 3), its yard and the lane in front of it. */
+  lot: { w: 8, h: 6 },
+  /** What the lots hold, counted outward from the square: the four round the square are for services, then the Town Hall, then a house (yours, in your home), then one lot for each building slot of the tier, then houses. */
+  serviceLots: 4, hallLot: 4, ownLot: 5, firstSlot: 6,
+  /** The services of your home, whatever its tier (owner, archive N114: nothing playable is lost). */
+  homeServices: ['healer', 'shop', 'smith', 'storage'] as const,
+  /** One house for this many people, and never fewer houses than this (while lots are free). */
+  peoplePerHouse: 45, housesMin: 2,
+  /** Trees and crates: this many for every tile of the map, each only on open grass with open grass all round it (so they never close a way). */
+  trees: 0.012, crates: 0.003,
+};
+
 // ------------------------------------------------------------------ the rules of a season (src/sim/settlements.ts)
 // The coarse form of the economy (the plan's hole 2): goods made and eaten by the season, no prices. Phase 2 adds
 // prices and trade by the day on top of the same stores.

@@ -1,4 +1,5 @@
-// Builds the floors: tower floors (with a sealed guardian room), the overworld and the Heavenly Realm.
+// Builds the floors: tower floors (with a sealed guardian room), your house, the test room and the Heavenly Realm.
+// (A place of the overworld is built by src/sim/nodes.ts, from the world's state.)
 
 import { TILE } from '../data/balance';
 import { ENEMIES } from '../data/enemies';
@@ -35,7 +36,12 @@ export function inBossRoom(f: Floor, x: number, y: number): boolean {
   return tx >= b.tx && tx < b.tx + b.tw && ty >= b.ty && ty < b.ty + b.th;
 }
 
-export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number }, furniture: Furniture[] = []): Floor {
+/**
+ * The bare ground of a floor (a wall all round, open inside) and the hands to build on it. Every builder of a floor
+ * starts here: buildFloor below (the tower, your house, the test room, the Heavenly Realm) and src/sim/nodes.ts (a
+ * place of the overworld).
+ */
+export function floorKit(def: FloorDef, ids: { next: () => number }) {
   const w = def.width, h = def.height;
   const tiles = new Uint8Array(w * h);
   const set = (x: number, y: number, t: number) => { tiles[y * w + x] = t; };
@@ -59,6 +65,11 @@ export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number },
   };
   const midX = Math.floor(w / 2);
   const floor: Floor = { def, w, h, tiles, props, spawn: { x: center(midX), y: center(h - 3) }, time: 0, mercyT: 0, webs: [], objectiveDone: false, bossAwake: false, gate: [], gateClosed: false, fightT: 0, areas: [], keys: 0, risers: [], stock: [] };
+  return { w, h, tiles, set, get, props, addProp, addStall, midX, floor };
+}
+
+export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number }, furniture: Furniture[] = []): Floor {
+  const { w, h, tiles, set, get, addProp, midX, floor } = floorKit(def, ids);
 
   if (def.kind === 'fight') {
     // a floor of rooms starts as solid rock, and the rooms are cut into it
@@ -255,41 +266,6 @@ export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number },
     scatter('chest', def.chests ?? 0, 14, 16);
     // a vault's door is shut until the key comes (see src/sim/areas.ts)
     for (const a of floor.areas) for (const i of a.door) tiles[i] = T_SOLID;
-  } else if (def.kind === 'town') {
-    // D9 — the overworld: a small safe village. The tower stands at the north end.
-    floor.spawn = { x: center(midX), y: center(5) };
-    addProp('towerGate', midX, 0, false);
-    // paths: from the gate down the middle, and across to the four services
-    for (let y = 1; y < h - 3; y++) { set(midX - 1, y, T_PATH); set(midX, y, T_PATH); }
-    for (const py of [8, 17]) for (let x = 6; x < w - 6; x++) if (get(x, py) === T_FLOOR) set(x, py, T_PATH);
-    // houses behind each service, then the service itself facing the path
-    for (const [hx, hy] of [[4, 3], [w - 10, 3], [4, 12], [w - 10, 12]]) {
-      for (let y = hy; y < hy + 3; y++) for (let x = hx; x < hx + 6; x++) set(x, y, T_SOLID);
-      const house = addProp('house', hx + 2, hy + 2, false);
-      house.x += TILE / 2;
-    }
-    addStall('healer', 5, 6);
-    addStall('shop', w - 9, 6);
-    addStall('smith', 5, 15);
-    addStall('storage', w - 9, 15);
-    addProp('furnace', 12, 15);
-    addProp('workbench', 13, 6); // V3 stage 2: food and qi fruits are made here
-    // D10 — your own house, at the south end of the village
-    {
-      const hx = midX + 4, hy = h - 5;
-      for (let y = hy; y < hy + 3; y++) for (let x = hx; x < hx + 6; x++) set(x, y, T_SOLID);
-      const home = addProp('home', hx + 2, hy + 2, false);
-      home.x += TILE / 2;
-      for (let y = 18; y < h - 1; y++) if (get(midX + 2, y) === T_FLOOR) set(midX + 2, y, T_PATH);
-      for (let x = midX + 2; x < hx + 7; x++) if (get(x, h - 2) === T_FLOOR) set(x, h - 2, T_PATH);
-    }
-    // scenery: blossom trees round the edge, crates, a few villagers
-    for (const [tx, ty] of [[2, 2], [2, 10], [2, 20], [w - 3, 2], [w - 3, 10], [w - 3, 20], [11, 21], [13, 3], [w - 14, 3], [7, 21], [w - 3, 15]]) addProp('decor', tx, ty);
-    for (const [tx, ty] of [[11, 6], [w - 12, 6], [w - 12, 15], [14, 12], [w - 15, 12]]) set(tx, ty, T_LOW);
-    const npc = (look: string, tx: number, ty: number) => { addProp('npc', tx, ty).look = look; };
-    npc('elder', midX + 3, 4);
-    npc('villager', 13, 10);
-    npc('child', w - 14, 19);
   } else if (def.kind === 'house') {
     // D10 — inside your house: one room. The door is in the south wall; a mirror stands by the north one.
     floor.spawn = { x: center(midX), y: center(h - 3) };

@@ -59,7 +59,7 @@ export function botInput(w: World, bot: Bot): InputCmd {
 
   // where are we heading?
   let goal = { x: p.x, y: p.y }, key = 'none', use = false;
-  if (w.loc.kind === 'town') {
+  if (w.loc.kind === 'overworld') {
     const healer = prop('healer')!, gate = prop('towerGate')!;
     const smith = prop('smith');
     const worn = [p.weapon, p.offhand, p.robe, p.boots].some((g) => g && g.durability < 60);

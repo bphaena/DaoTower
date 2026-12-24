@@ -42,7 +42,7 @@ describe('1. starting a journey', () => {
     for (const d of ['normal', 'hard', 'hardcore'] as const) {
       const w = createWorld(1, d);
       const p = w.players[0];
-      expect(w.loc.kind).toBe('town');
+      expect(w.loc.kind).toBe('overworld');
       expect(w.run.difficulty).toBe(d);
       expect(p.weapon!.baseId).toBe('dart');
       expect(p.offhand).toBeNull();

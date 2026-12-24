@@ -1719,3 +1719,15 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - **The soak is not run by GitHub** on a push (it would take about a minute there). Run it by hand after a change to the world's rules.
 - **A world a player has acted in** still cannot be made again from its seed and date (known since piece 2; to settle before piece 4).
 - **The whole browser check was not run** (the owner's rule, N123: a part is enough for the alpha).
+
+## 2026-12-23: Phase 1, piece 4, step 1: a place you stand in (Fable; the owner's go, archive N126)
+
+**What changed.** The one fixed town is gone. Where you are in the overworld is a place of the world's graph (`Location`: `{ kind: 'overworld', nodeId }`), and its map is built each time you arrive, from the world's lasting state, by the new `src/sim/nodes.ts` (rule A2: nothing lasting on a `Floor`). A settlement is two roads crossing at a square, with building lots counted outward from it: services round the square, the Town Hall (or its ruin), a house (yours, at home), one lot for each building slot, then houses for the people. The home holds everything the old town held, whatever its tier. New pictures for the Town Hall, its ruin and the eight buildings (`src/assets/places.ts`). Save version 15: a journey saved in the old town wakes in its home's place; a journey whose world was made again by a newer worldgen wakes at its new home (`Run.made`). `buildFloor`'s helpers were split out as `floorKit` so both builders use the same hands. The automated player, the tests and the browser check now start from the home's place.
+
+**How it was checked.** `npm test` (509 passed, 2 skipped as before; 14 new in `tests/nodes.test.ts`: the home in six worlds with every service walked to and used, every settlement of six worlds built with every open tile reachable, a building on its slot's lot before and after the world builds more, a fallen Hall's ruin where the Hall stood, the lots of every tier, a wild place, and five on the save), `npm run build`, and the part `title` of the browser check (world 456671123: passed, no console errors, no text faults; I looked at the pictures of the home and of the house's door).
+
+**Not checked, and to watch.**
+- Only the home can be reached in this step. Other settlements and wild places are built by the tests, not yet walked on a screen: towns and cities have not been looked at.
+- A home that is a town or a city (it can grow over a long life) has the same four services on a bigger map: built by the same code, not looked at.
+- The whole browser check was not run (the owner's rule, N123).
+- The buildings' pictures are first drafts, seen at one size on one screen.

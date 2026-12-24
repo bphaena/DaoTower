@@ -2,7 +2,7 @@
 // filling it with enemies, going to the overworld, your house and the Heavenly Realm, ascending, being reborn.
 
 import { DROPS, PARRY, PLAYER, TILE, type DifficultyId } from '../data/balance';
-import { HEAVEN_FLOOR, HOUSE_FLOOR, SEGMENTS, TIME, TOWN_FLOOR, type FloorDef, type SegmentDef } from '../data/floors';
+import { HEAVEN_FLOOR, HOUSE_FLOOR, SEGMENTS, TIME, type FloorDef, type SegmentDef } from '../data/floors';
 import { DEFAULT_LOOK, LOOK_SIZES } from '../data/looks';
 import { GEAR_TUNING } from '../data/weapons';
 import { TEST_FLOOR } from '../data/testroom';
@@ -18,6 +18,7 @@ import { restStrain, restedStrain } from './strain';
 import { dropPack, type Pack } from './inventory';
 
 import { buildFloor } from './map';
+import { buildPlace, placeDef } from './nodes';
 import { Rng } from './rng';
 import { lifeValue, trueForm } from './trueform';
 import { lessonEarned } from './smithing';
@@ -49,7 +50,7 @@ export function newRun(seed: number, difficulty: DifficultyId, boon = 0, incarna
 /** An empty world with no floor yet. Used by createWorld and by loading a save. */
 export function blankWorld(seed: number, difficulty: DifficultyId, records: RunRecord[], vault: Item[] = [], kept: Kept = { smith: [] }, worlds: ShelvedWorld[] = [], worldSeed = seed): World { // worldSeed: the world lived in, when the fights' dice have a seed of their own (a loaded save)
   const w: World = {
-    seed, time: 0, nextId: 1, loc: { kind: 'town' }, floor: null as never, run: newRun(seed, difficulty), records, vault, kept,
+    seed, time: 0, nextId: 1, loc: { kind: 'overworld', nodeId: 0 }, floor: null as never, run: newRun(seed, difficulty), records, vault, kept,
     overworld: null as never, shelf: worlds, // (the world's lasting state is taken off the shelf, or made, just below)
     players: [], enemies: [], allies: [], cheats: noCheats(), projectiles: [], pickups: [], shockwaves: [], zones: [], beams: [],
     events: [], status: 'playing', deathT: 0, endT: 0,
@@ -76,6 +77,7 @@ export function beginLife(w: World, seed: number, difficulty: DifficultyId, play
   w.run = newRun(seed, difficulty, tf.boon, tf.lives + 1);
   // the world this life is lived in: as the last life in it left it, or new (a world keeps its history across lives)
   w.run.year = dateOf(openOverworld(w, seed).day).year;
+  w.run.made = w.overworld.made;
   w.players = [];
   for (let i = 0; i < playerCount; i++) {
     const p = makePlayer(w, i, looks[i]);
@@ -83,7 +85,7 @@ export function beginLife(w: World, seed: number, difficulty: DifficultyId, play
     w.players.push(p);
   }
   restockShop(w);
-  enterTown(w);
+  enterHome(w);
 }
 
 export function makePlayer(w: World, id: number, look?: PlayerLook): Player {
@@ -113,7 +115,7 @@ export function cleanLook(look?: Partial<PlayerLook> | null): PlayerLook {
 
 /** Every floor of a world is laid out from the world's seed, so it is the same each time you come back to it. */
 export function floorSeed(seed: number, loc: Location): number {
-  const a = loc.kind === 'tower' ? (loc.segment + 1) * 0x9e3779b1 + (loc.floor + 1) * 0x85ebca6b : loc.kind === 'town' ? 0x51ed270b : loc.kind === 'house' ? 0x40053e11 : 0x7ea7beef;
+  const a = loc.kind === 'tower' ? (loc.segment + 1) * 0x9e3779b1 + (loc.floor + 1) * 0x85ebca6b : loc.kind === 'overworld' ? 0x51ed270b + loc.nodeId * 0x27d4eb2f : loc.kind === 'house' ? 0x40053e11 : 0x7ea7beef;
   return ((seed ^ a) >>> 0) || 1;
 }
 
@@ -132,7 +134,7 @@ export function totalFloors(run: Run): number {
 }
 
 export function floorDefAt(w: World, loc: Location): FloorDef {
-  if (loc.kind === 'town') return TOWN_FLOOR;
+  if (loc.kind === 'overworld') return placeDef(w.overworld, loc.nodeId);
   if (loc.kind === 'house') return HOUSE_FLOOR;
   if (loc.kind === 'heaven') return HEAVEN_FLOOR;
   if (loc.kind === 'test') return TEST_FLOOR;
@@ -159,7 +161,8 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): voi
   // (in the overworld the climb is remembered: you can walk out of a land part way and come back to the floor you had
   // reached (leaveTower). A land that is finished forgets it: landDone.)
   w.loc = loc;
-  w.floor = buildFloor(def, rng, { next: () => newId(w) }, loc.kind === 'house' ? w.run.house : []);
+  // (a place of the overworld is drawn from the world's lasting state: src/sim/nodes.ts. Nothing lasting is kept on it)
+  w.floor = loc.kind === 'overworld' ? buildPlace(w.overworld, loc.nodeId, rng, { next: () => newId(w) }) : buildFloor(def, rng, { next: () => newId(w) }, loc.kind === 'house' ? w.run.house : []);
   w.enemies = []; w.allies = []; w.projectiles = []; w.pickups = []; w.shockwaves = []; w.zones = []; w.beams = [];
   w.deathT = 0;
   const f = w.floor;
@@ -200,15 +203,19 @@ export function clearMoment(p: Player): void {
   p.reloadT = 0; p.drawing = false; p.parryCd = Math.min(p.parryCd, 0); p.swingT = 0; p.riposteT = 0; p.rootT = 0; p.swingBuf = 0; p.flurryT = 0; restStrain(p);
 }
 
-/** D8 — back to the overworld. (D25's year for each land cleared is gone: "let the clock alone move time", owner, archive N114. The clock is src/sim/clock.ts.) */
-export function enterTown(w: World): void {
-  loadFloor(w, { kind: 'town' });
+/** Into a place of the overworld (Phase 1, piece 4): the party stands on its square. A place that is not on the map leads home. */
+export function enterPlace(w: World, nodeId: number): void {
+  loadFloor(w, { kind: 'overworld', nodeId: w.overworld.nodes[nodeId] ? nodeId : w.overworld.home });
+}
+/** D8 — back to your home in the overworld. (D25's year for each land cleared is gone: "let the clock alone move time", owner, archive N114. The clock is src/sim/clock.ts.) */
+export function enterHome(w: World): void {
+  enterPlace(w, w.overworld.home);
 }
 /** A land's ruler has fallen and you go home: the climb is forgotten, and the shop has better stock (Q11), as it always had when you came home from a land. */
 export function homeFromLand(w: World): void {
   landDone(w);
   restockShop(w);
-  enterTown(w);
+  enterHome(w);
 }
 
 /**
@@ -220,7 +227,7 @@ export function homeFromLand(w: World): void {
 export function leaveTower(w: World): void {
   if (w.loc.kind !== 'tower') return;
   noteTaken(w);
-  enterTown(w);
+  enterHome(w);
 }
 type Taken = NonNullable<NonNullable<Run['reach']>['taken']>;
 const spotOf = (q: { x: number; y: number }): string => `${Math.round(q.x)},${Math.round(q.y)}`;
@@ -262,7 +269,7 @@ export function enterHouse(w: World): void {
   loadFloor(w, { kind: 'house' });
 }
 export function leaveHouse(w: World): void {
-  enterTown(w);
+  enterHome(w);
   const home = w.floor.props.find((q) => q.kind === 'home');
   if (home) w.players.forEach((p, i) => { p.x = home.x + (i - (w.players.length - 1) / 2) * 40; p.y = home.y + TILE; });
 }
@@ -295,7 +302,7 @@ export function ascend(w: World): void {
 /** D48 — from the Heavenly Realm, back down into the world you left (and up again). Nothing is recorded twice. */
 export function revisit(w: World): void {
   if (w.loc.kind !== 'heaven' || !w.run.ascended) return;
-  enterTown(w);
+  enterHome(w);
 }
 export function toHeaven(w: World): void {
   if (!w.run.ascended) return;

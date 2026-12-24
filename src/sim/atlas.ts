@@ -62,9 +62,10 @@ export interface Atlas {
   headline: string[]; // the date, where you are, and war or peace
 }
 
-/** The place the party is in. Until places can be walked (piece 4): the home village, and inside the tower, the Tower. */
+/** The place the party is in: the place it stands in; inside the tower, the Tower; in your house (and anywhere else), your home. */
 export function partyNode(w: World): number {
   const t = towerOf(w.overworld);
+  if (w.loc.kind === 'overworld' && w.overworld.nodes[w.loc.nodeId]) return w.loc.nodeId;
   return w.loc.kind === 'tower' && t >= 0 ? t : w.overworld.home;
 }
 
