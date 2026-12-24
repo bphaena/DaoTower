@@ -696,6 +696,50 @@ try {
       check(await world(`(w) => { const p = w.players[0], q = w.floor.props.find((x) => x.kind === 'roadGate' && x.to === ${g.to}); return Math.hypot(p.x - q.x, p.y - q.y) < 48 * 1.7; }`), 'You should arrive by the gate of the road you walked');
       await page.evaluate('(() => { const w = window.__dst.world(), p = w.players[0]; p.x = w.floor.spawn.x; p.y = w.floor.spawn.y; })()');
     }
+    // ---------------------------------------------- other places (Phase 1, piece 4, step 4): a town's shop, blacksmith and inn; the wilds
+    {
+      const places = await world((w) => { const o = w.overworld, at = (id) => o.settlements.find((s) => s.node === id); return {
+        home: o.home,
+        town: (o.settlements.find((s) => !s.home && s.tier === 3) ?? o.settlements.find((s) => !s.home && s.tier >= 3)).node,
+        city: (o.settlements.find((s) => !s.home && s.tier === 4) ?? { node: -1 }).node,
+        village: (o.settlements.find((s) => !s.home && s.tier < 3) ?? { node: -1 }).node,
+        camp: (o.nodes.find((n) => n.camp && !at(n.id)) ?? { id: -1 }).id,
+        mark: (o.nodes.find((n) => n.mark && n.mark.kind !== 'tower' && !at(n.id)) ?? { id: -1 }).id,
+        ruin: (o.nodes.find((n) => n.ruins.some((r) => r.why === 'abandoned') && !at(n.id)) ?? { id: -1 }).id,
+      }; });
+      const go = async (id, name) => { await page.evaluate(`window.__dst.enterPlace(${id})`); await sleep(3200); await shot(name); await faultsNow(name); };
+      const near = async (kind, name) => { await goTo(kind); await sleep(500); await shot(name); await faultsNow(name); };
+      // a town: everything it holds, walked up to
+      await go(places.town, 'town');
+      check(await world((w) => ['shop', 'smith', 'inn'].every((k) => w.floor.props.some((q) => q.kind === k)) && !w.floor.props.some((q) => q.kind === 'healer' || q.kind === 'waystone')), 'A town should have a shop, a blacksmith and an inn, and no healer or waystone');
+      await near('shop', 'town-shop-prompt'); await key('e', 400); await shot('town-shop'); await faultsNow('a town\'s shop');
+      check((await menuKind()) === 'shop' && await world((w) => (w.run.stock?.[w.loc.nodeId]?.items.length ?? 0) >= 3), 'A town\'s shop should have shelves of its own');
+      await key('e', 300);
+      await near('smith', 'town-smith-prompt');
+      await near('inn', 'town-inn-prompt');
+      await world((w) => { w.players[0].hp = 9; });
+      const before = await world((w) => w.overworld.day);
+      await key('e', 400); await shot('town-inn'); await faultsNow('the inn');
+      check((await menuKind()) === 'inn', 'E at the inn should open it');
+      await key('1', 1200); await shot('town-inn-slept');
+      const slept = await world((w) => ({ day: w.overworld.day, hp: w.players[0].hp, max: w.players[0].maxHp, bed: w.run.bed, at: w.loc.nodeId, menu: w.players[0].menu }));
+      check(slept.hp === slept.max && !slept.menu && slept.bed === slept.at, 'Sleeping at the inn should mend you and make its bed the one you wake in');
+      check(slept.day > before + 0.2 && slept.day - Math.floor(slept.day) < 0.05, `You should wake in the morning (day ${before.toFixed(2)} to ${slept.day.toFixed(2)})`);
+      // every gate of the town, the town hall, and the other kinds of place: for the pictures and the words
+      await near('building', 'town-hall');
+      if (places.city >= 0) { await go(places.city, 'city'); await near('inn', 'city-inn'); await near('shop', 'city-shop'); }
+      if (places.village >= 0) await go(places.village, 'village');
+      for (const [what, id] of [['camp', places.camp], ['landmark', places.mark], ['ruins', places.ruin]]) {
+        if (id < 0) continue;
+        await go(id, `wild-${what}`);
+        check(await world((w) => w.floor.props.some((q) => q.kind === 'building' && q.name) && w.enemies.length === 0), `A wild place should show its ${what}, and hold nothing to fight yet`);
+        await near('building', `wild-${what}-near`);
+      }
+      // home again, and its bed is the one to wake in (the rest of the check begins at home)
+      await page.evaluate(`window.__dst.enterPlace(${places.home})`); await sleep(1500);
+      await world((w) => { delete w.run.bed; });
+      check(await world((w) => w.loc.nodeId === w.overworld.home), 'The part should end at home');
+    }
   } // (end of part "overworld")
 
   if (part('floor')) { // ======================================== part "floor" (DST_ONLY=floor)

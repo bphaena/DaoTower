@@ -8,7 +8,9 @@ import { buildPlace, lotsOf, placePlan, placeSize } from '../src/sim/nodes';
 import { settlementAt, towerOf } from '../src/sim/overworld';
 import { Rng } from '../src/sim/rng';
 import { fromSave, migrate, toSave } from '../src/sim/save';
-import { createWorld, enterTower, partyNode, useWaystone, waystoneTo } from '../src/sim/sim';
+import { bedOf, createWorld, enterTower, nightLeft, partyNode, passTime, shopStock, sleep, useWaystone, waystoneTo, wildPlan } from '../src/sim/sim';
+import { enterHouse } from '../src/sim/world';
+import { CLOCK } from '../src/data/overworld';
 import type { Floor, World } from '../src/sim/types';
 import { enterHome, enterPlace, floorSeed } from '../src/sim/world';
 import { act, open, run } from './helpers';
@@ -140,7 +142,7 @@ describe('a place you stand in: "Location gains { kind: \'overworld\', nodeId }"
         const f = placeOf(w, s.node), built = f.props.filter((q) => q.kind === 'building');
         const lots = lotsOf(f.w, f.h).length, fit = Math.min(s.buildings.length, Math.max(0, lots - PLACES.firstSlot));
         expect(built.filter((q) => q.look === 'hall' || q.look === 'hallRuin').map((q) => q.look)).toEqual([s.hall ? 'hall' : 'hallRuin']);
-        expect(built.filter((q) => q.look !== 'hall' && q.look !== 'hallRuin').map((q) => q.look)).toEqual(s.buildings.slice(0, fit));
+        expect(built.filter((q) => q.look !== 'hall' && q.look !== 'hallRuin' && !q.look!.startsWith('mark_')).map((q) => q.look)).toEqual(s.buildings.slice(0, fit));
         expect(fit, `every building of ${s.name} (tier ${s.tier}) has a lot`).toBe(s.buildings.length);
         // houses for its people
         expect(f.props.filter((q) => q.kind === 'house').length).toBeGreaterThanOrEqual(PLACES.housesMin);
@@ -196,23 +198,184 @@ describe('a place you stand in: "Location gains { kind: \'overworld\', nodeId }"
     const plan = placePlan(home, 99);
     expect(plan.filter((u) => u.kind === 'stall').map((u) => u.look)).toEqual([...PLACES.homeServices]);
     expect(plan.filter((u) => u.kind === 'home').map((u) => u.lot)).toEqual([PLACES.ownLot]);
-    const other = o.settlements.find((s) => !s.home)!;
+    const other = o.settlements.find((s) => !s.home && s.tier < PLACES.townTier)!;
     const theirs = placePlan(other, 99);
-    expect(theirs.some((u) => u.kind === 'stall' || u.kind === 'home')).toBe(false);
+    expect(theirs.some((u) => u.kind === 'stall' || u.kind === 'home' || u.kind === 'inn')).toBe(false);
+    // a town or a city that is not your home: a shop, a blacksmith, an inn; the fourth lot is kept free
+    const town = placePlan({ ...other, tier: 3 }, 99);
+    expect(town.filter((u) => u.kind === 'stall').map((u) => u.look)).toEqual(['shop', 'smith']);
+    expect(town.filter((u) => u.kind === 'inn').map((u) => u.lot)).toEqual([2]);
+    expect(town.some((u) => u.lot === 3)).toBe(false);
+    // your home keeps its own four, whatever it grows to, and has no inn: your bed is in your house
+    expect(placePlan({ ...home, tier: 4 }, 99).filter((u) => u.kind === 'stall' || u.kind === 'inn').map((u) => u.look)).toEqual([...PLACES.homeServices]);
     const houses = (people: number) => placePlan({ ...other, people }, 99).filter((u) => u.kind === 'house').length;
     expect(houses(900)).toBeGreaterThan(houses(90));
   });
 
-  it('a wild place has a map too, of its own size, with no building on it', () => {
+  it('a wild place has a map too, of its own size, with nobody living on it', () => {
     const w = createWorld(11), o = w.overworld, wild = o.nodes.find((n) => !settlementAt(o, n.id) && n.id !== towerOf(o))!;
     enterPlace(w, wild.id);
     expect(w.loc).toEqual({ kind: 'overworld', nodeId: wild.id });
     expect([w.floor.w, w.floor.h]).toEqual(PLACES.size[0]);
-    expect(w.floor.props.some((q) => q.kind === 'building' || q.kind === 'house' || q.kind === 'healer')).toBe(false);
+    expect(w.floor.props.some((q) => q.kind === 'house' || q.kind === 'healer' || q.kind === 'shop' || q.kind === 'inn')).toBe(false);
+    expect(w.enemies.length).toBe(0);
     expect(partyNode(w)).toBe(wild.id);
     // a place that is not on the map leads home
     enterPlace(w, 9999);
     expect(w.loc).toEqual({ kind: 'overworld', nodeId: o.home });
+  });
+});
+
+describe('other places: "a town or a city also a shop, a blacksmith and an inn with a bed ... a wild place is its ground, with its ruins, its landmark or its camp shown" (the plan of piece 4, step 4)', () => {
+  const towns = (w: World) => w.overworld.settlements.filter((s) => !s.home && s.tier >= PLACES.townTier);
+
+  it('every town and city that is not your home has a shop, a blacksmith and an inn, each walked up to and opened; a village has none', () => {
+    for (const seed of SEEDS) {
+      const w = createWorld(seed), o = w.overworld, p = w.players[0];
+      expect(towns(w).length).toBeGreaterThan(0);
+      for (const s of o.settlements) {
+        if (s.home) continue;
+        enterPlace(w, s.node);
+        const has = (k: string) => w.floor.props.some((q) => q.kind === k);
+        if (s.tier < PLACES.townTier) { expect(has('shop') || has('smith') || has('inn'), s.name).toBe(false); continue; }
+        const can = reach(w.floor);
+        for (const kind of ['shop', 'smith', 'inn']) {
+          const q = w.floor.props.find((x) => x.kind === kind)!;
+          expect(q, `${s.name} has no ${kind}`).toBeTruthy();
+          expect(can[below(w.floor, q)], `${s.name}: the ${kind} cannot be walked to`).toBe(1);
+          open(w, kind);
+          expect(p.menu?.kind, `${s.name}: ${kind}`).toBe(kind);
+          act(w, { type: 'closeMenu' });
+        }
+        // no healer, no storage, no waystone, no house of yours: those are your home's
+        expect(has('healer') || has('storage') || has('waystone') || has('home')).toBe(false);
+      }
+      // your home has no inn: your bed is in your house
+      enterPlace(w, o.home);
+      expect(w.floor.props.some((q) => q.kind === 'inn')).toBe(false);
+    }
+  });
+
+  it('a town\'s shop has shelves of its own: filled when you walk in, kept for the season, new with the next, and saved', () => {
+    const w = createWorld(2024), o = w.overworld, p = w.players[0], town = towns(w)[0];
+    const home = w.run.shop.map((e) => e.item.id);
+    expect(shopStock(w)).toBe(w.run.shop); // (at home: the home's shop)
+    enterPlace(w, town.node);
+    const shelves = shopStock(w);
+    expect(shelves).not.toBe(w.run.shop);
+    expect(shelves.length).toBeGreaterThanOrEqual(3);
+    expect(shelves.some((e) => home.includes(e.item.id))).toBe(false);
+    for (const e of shelves) expect(e.price).toBeGreaterThan(0);
+    // buying takes it off these shelves, and not off your home's
+    p.gems = 99999;
+    const first = shelves[0].item.id, n = shelves.length;
+    open(w, 'shop'); act(w, { type: 'buy', index: 0 });
+    expect(shopStock(w).length).toBe(n - 1);
+    expect(shopStock(w).some((e) => e.item.id === first)).toBe(false);
+    expect(w.run.shop.map((e) => e.item.id)).toEqual(home);
+    // away and back in the same season: the shelves are as you left them
+    const left = shopStock(w).map((e) => e.item.id);
+    enterPlace(w, o.home); enterPlace(w, town.node);
+    expect(shopStock(w).map((e) => e.item.id)).toEqual(left);
+    // saved with the life
+    const back = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 3)!;
+    expect(shopStock(back).map((e) => e.item.id)).toEqual(left);
+    // a season on: new shelves here (the season turned while you stood in the shop)
+    passTime(w, CLOCK.seasonDays);
+    expect(shopStock(w).length).toBe(n);
+    expect(shopStock(w).some((e) => left.includes(e.item.id))).toBe(false);
+    // shelves of seasons gone by are forgotten: only this season's are kept
+    expect(Object.keys(w.run.stock ?? {})).toEqual([String(town.node)]);
+    // a damaged list of shelves is dropped, not the save
+    const raw = JSON.parse(JSON.stringify(toSave(w)));
+    raw.run.run.stock = { [town.node]: { season: 'x', items: 3 }, 9999: { season: 1, items: [] } };
+    raw.run.run.bed = 9999;
+    const safe = fromSave(migrate(raw)!, 3)!;
+    expect(safe.run.bed).toBeUndefined();
+    expect(shopStock(safe).length).toBe(n); // (filled again on waking there)
+  });
+
+  it('the inn: you sleep until morning, wake mended, and that bed is where you wake from now on; your own bed takes it back', () => {
+    const w = createWorld(77123), o = w.overworld, p = w.players[0], town = towns(w)[0];
+    expect(bedOf(w)).toBe(o.home);
+    enterPlace(w, town.node);
+    passTime(w, 0.4);
+    p.hp = 7;
+    const day = o.day, night = nightLeft(w);
+    expect(night).toBeGreaterThanOrEqual(0.25);
+    expect(night).toBeLessThanOrEqual(1.25);
+    open(w, 'inn');
+    expect(p.menu?.kind).toBe('inn');
+    act(w, { type: 'sleep' });
+    expect(p.hp).toBe(p.maxHp);
+    expect(p.menu).toBeNull();
+    expect(o.day).toBeCloseTo(day + night, 6);
+    expect(Math.abs(o.day - Math.round(o.day))).toBeLessThan(1e-6); // (it is morning)
+    expect(w.run.bed).toBe(town.node);
+    expect(bedOf(w)).toBe(town.node);
+    // no bed here: nothing happens
+    const village = o.settlements.find((s) => !s.home && s.tier < PLACES.townTier)!;
+    enterPlace(w, village.node);
+    expect(sleep(w)).toBe(false);
+    expect(bedOf(w)).toBe(town.node);
+    // THE OWNER'S GUARD (archive N126): the inn's town shrinks below a town, or is gone: you wake at home
+    const tier = town.tier;
+    town.tier = 2;
+    expect(bedOf(w)).toBe(o.home);
+    town.tier = tier;
+    expect(bedOf(w)).toBe(town.node);
+    const all = o.settlements;
+    o.settlements = all.filter((s) => s !== town);
+    expect(bedOf(w)).toBe(o.home);
+    o.settlements = all;
+    // your own bed, in your house: home is where you wake again
+    enterHouse(w);
+    expect(sleep(w)).toBe(true);
+    expect(w.run.bed).toBe(o.home);
+    expect(bedOf(w)).toBe(o.home);
+    // saved with the life
+    enterPlace(w, town.node); open(w, 'inn'); act(w, { type: 'sleep' });
+    expect(bedOf(fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 3)!)).toBe(town.node);
+  });
+
+  it('a wild place shows what the world says is there: its landmark, its bandit camp, its ruins, each with its name and a clear walk to it', () => {
+    let marks = 0, camps = 0, ruins = 0;
+    for (const seed of SEEDS) {
+      const w = createWorld(seed), o = w.overworld;
+      for (const n of o.nodes) {
+        if (settlementAt(o, n.id) || n.id === towerOf(o)) continue;
+        const f = placeOf(w, n.id), shown = f.props.filter((q) => q.kind === 'building');
+        const want: string[] = [];
+        if (n.mark) { want.push(n.mark.name); marks++; }
+        if (n.camp) { want.push(n.camp.name ?? 'A bandit camp'); camps++; }
+        for (const r of n.ruins.filter((x) => x.why === 'abandoned').slice(-PLACES.ruinsShown)) { want.push(`The ruins of ${r.name}`); ruins++; }
+        expect(shown.map((q) => q.name), `${seed}/${n.id}`).toEqual(want);
+        expect(wildPlan(o, n.id, 99).map((u) => u.name)).toEqual(want);
+        const can = reach(f);
+        for (const q of shown) expect(can[below(f, q)]).toBe(1);
+        for (let i = 0; i < f.tiles.length; i++) if (tileHeight(f.tiles[i]) === 0) expect(can[i], `${seed}/${n.id}: tile ${i}`).toBe(1);
+        expect(f.props.some((q) => q.kind === 'house' || q.kind === 'inn' || q.kind === 'shop')).toBe(false);
+      }
+    }
+    expect(marks).toBeGreaterThan(0);
+    expect(camps).toBeGreaterThan(0);
+    expect(ruins).toBeGreaterThanOrEqual(0);
+  });
+
+  it('a settled place with a landmark shows it past its houses, and the Tower\'s place shows nothing but the Tower', () => {
+    let seen = 0;
+    for (const seed of SEEDS) {
+      const w = createWorld(seed), o = w.overworld;
+      for (const s of o.settlements) {
+        const n = o.nodes[s.node];
+        if (!n.mark) continue;
+        const f = placeOf(w, s.node), mark = f.props.filter((q) => q.kind === 'building' && q.look?.startsWith('mark_'));
+        expect(mark.length).toBeLessThanOrEqual(1);
+        if (mark.length) { expect(mark[0].name).toBe(n.mark.name); expect(mark[0].look).toBe(`mark_${n.mark.kind}`); seen++; }
+      }
+      expect(placeOf(w, towerOf(o)).props.some((q) => q.kind === 'building')).toBe(false);
+    }
+    expect(seen).toBeGreaterThan(0);
   });
 });
 

@@ -6,7 +6,7 @@ import { TOWN } from '../../data/balance';
 import { THEMES } from '../../data/floors';
 import { GEAR_TUNING } from '../../data/weapons';
 import { armorStats, effectiveStats, gearTraitSlots, gearTraits, isArmor, itemName } from '../../sim/gear';
-import { gateFloor, healCost, keeperName, repairPrice, segmentAt } from '../../sim/sim';
+import { gateFloor, healCost, keeperName, repairPrice, segmentAt, shopStock } from '../../sim/sim';
 import { type Item } from '../../sim/types';
 import { css } from '../ui';
 import { W, rarCol, type MenuHost } from './host';
@@ -26,11 +26,11 @@ export function drawHealerMenu(m: MenuHost) {
 export function drawShopMenu(m: MenuHost) {
   const u = m.hud, p = m.me, w = m.world;
   const hidden = p.menu?.kind === 'merchant'; // the merchant hidden inside the tower, with a stock of their own
-  const stock = hidden ? w.floor.stock : w.run.shop;
+  const stock = hidden ? w.floor.stock : shopStock(w); // (your home's shop, or the one of the town you stand in)
   const rows = stock.length, CX = 420, PW = 760;
   const { X, Y } = menuPanel(m, hidden ? keeperName(w, 'merchant').toUpperCase() : 'SHOP', hidden ? THEMES[w.floor.def.theme].color : 0xffb48a, PW, 230 + Math.max(1, rows) * 50, hidden ? `You have ${p.gems} gems. "Better than anything they sell down in the town."` : `You have ${p.gems} gems`, CX);
   let hover: Item | null = null;
-  if (!rows) u.text(CX, Y + 100, hidden ? 'Sold out. "Look for me on another floor."' : 'Sold out. New stock arrives when the years turn.', 14, '#c8b8e0', 0.5, 0.5);
+  if (!rows) u.text(CX, Y + 100, hidden ? 'Sold out. "Look for me on another floor."' : 'Sold out. New stock arrives when the season turns.', 14, '#c8b8e0', 0.5, 0.5);
   stock.forEach((entry, i) => {
     const y = Y + 80 + i * 50, g = entry.item;
     if (u.button(X + 30, y, 300, 42, '', p.gems >= entry.price, rarCol(g.rarity))) m.actions.push({ type: 'buy', index: i });

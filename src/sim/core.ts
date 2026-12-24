@@ -20,7 +20,7 @@ import { hitElements, wornHit } from './worn';
 import { Rng } from './rng';
 import { lootCap, lootLuck } from './testrules';
 import { wikiKill, wikiMet } from './wiki';
-import { T_BOSS, type Enemy, type Floor, type Gear, type Item, type Pickup, type Player, type Projectile, type World } from './types';
+import { T_BOSS, type Enemy, type Floor, type Gear, type Item, type Pickup, type Player, type Projectile, type ShopItem, type World } from './types';
 
 // One random stream per world. Kept outside the World object so the World stays plain data.
 const rngs = new WeakMap<World, Rng>();
@@ -430,12 +430,17 @@ export function climbLevel(w: World): number {
 
 /** Q11 — re-roll what the overworld shop sells. Better stock each time a land is cleared. */
 export function restockShop(w: World, rng: Rng = rngOf(w)): void {
+  w.run.shop = rollStock(w, rng);
+}
+/** A shop's shelves, filled: weapons, a robe and boots. `step`: this many steps luckier than your home's shop (a city's: src/sim/shops.ts). */
+export function rollStock(w: World, rng: Rng, step = 0): ShopItem[] {
   const tiers = TOWN.shopTiers;
-  const tier = tiers[Math.min(tiers.length - 1, w.run.segmentsCleared)];
+  const tier = tiers[Math.min(tiers.length - 1, w.run.segmentsCleared + step)];
   const cap = rarityCap(climbLevel(w));
-  w.run.shop = [];
-  const add = (item: Item) => w.run.shop.push({ item, price: Math.round(itemValue(item) * TOWN.shopPriceMult) });
+  const out: ShopItem[] = [];
+  const add = (item: Item) => out.push({ item, price: Math.round(itemValue(item) * TOWN.shopPriceMult) });
   for (let i = 0; i < tier.count; i++) add(rollGear(newId(w), rng, tier.luck, cap));
   add(rollArmor(newId(w), rng, tier.luck, cap, 'robe'));
   for (let i = 1; i < TOWN.shopArmor; i++) add(rollArmor(newId(w), rng, tier.luck, cap, 'boots'));
+  return out;
 }

@@ -320,6 +320,11 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
   if (c.loc.kind === 'overworld' && (w.run.made !== w.overworld.made || !Number.isInteger(c.loc.nodeId) || !w.overworld.nodes[c.loc.nodeId])) c.loc = { kind: 'overworld', nodeId: w.overworld.home };
   // (what the life had learned of the map: places of this making of the world only, each once)
   w.run.seen = w.run.made === w.overworld.made && Array.isArray(w.run.seen) ? [...new Set(w.run.seen.filter((id) => Number.isInteger(id) && !!w.overworld.nodes[id]))] : [];
+  // (the shelves of other places' shops, and the bed this life wakes in: of this making of the world only)
+  { const st = w.run.stock, same = w.run.made === w.overworld.made, ok: NonNullable<Run['stock']> = {};
+    if (same && st && typeof st === 'object') for (const [id, e] of Object.entries(st)) if (w.overworld.nodes[+id] && e && Number.isInteger(e.season) && Array.isArray(e.items) && e.items.every((x) => x && x.item && validItem(x.item) && Number.isFinite(x.price))) ok[+id] = e;
+    w.run.stock = ok;
+    if (!same || !Number.isInteger(w.run.bed) || !w.overworld.nodes[w.run.bed!]) delete w.run.bed; }
   w.run.made = w.overworld.made;
   { const r = w.run.reach as unknown; if (!r || typeof r !== 'object' || !Number.isInteger((r as { segment: unknown }).segment) || !Number.isInteger((r as { floor: unknown }).floor)) w.run.reach = null; }
   // (what was taken from that floor: two plain lists, or nothing)

@@ -124,6 +124,15 @@ export const PLACES = {
   serviceLots: 4, hallLot: 4, ownLot: 5, firstSlot: 6,
   /** The services of your home, whatever its tier (owner, archive N114: nothing playable is lost). */
   homeServices: ['healer', 'shop', 'smith', 'storage'] as const,
+  /** What a town or a city that is not your home holds, lot by lot: a shop and a blacksmith (stalls) and an inn with a bed (a house). The fourth lot is the carriage post's. */
+  townServices: ['shop', 'smith', 'inn'] as const,
+  townTier: 3, // from this tier up a settlement has them
+  /** A city's shop is this many steps luckier than your home's (the steps of TOWN.shopTiers). */
+  cityLuck: 1,
+  /** A wild place: how thick its trees stand, by its ground, against a settlement's (which is 1). */
+  wildTrees: { plain: 1.5, valley: 3, crossing: 2, forest: 7, ridge: 1, pass: 0.5, marsh: 2.5 } as Record<string, number>,
+  /** How many of a place's old ruins are shown at most. */
+  ruinsShown: 2,
   /** One house for this many people, and never fewer houses than this (while lots are free). */
   peoplePerHouse: 45, housesMin: 2,
   /** A signpost is read from this many tiles away: the place it names is on your map from then on. */

@@ -20,7 +20,7 @@ import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Bind, type Player } from '
 import { css } from './ui';
 import { drawFurnaceMenu } from './menus/furnaceMenu';
 import { drawWayMenu } from './menus/wayMenu';
-import { drawRoadMenu, drawWaystoneMenu } from './menus/travelMenus';
+import { drawInnMenu, drawRoadMenu, drawWaystoneMenu } from './menus/travelMenus';
 import { inFurnace as inFurnaceOf } from '../sim/interact';
 import { drawAltarMenu, drawAscendMenu, drawRebirthMenu, drawSteleMenu } from './menus/heavenMenus';
 import { H, rarCol, W, type Img, type MenuHost } from './menus/host';
@@ -85,6 +85,7 @@ function drawMenu(m: HudHost, time: number, dt: number) {
     case 'way': drawWayMenu(m); break;
     case 'waystone': drawWaystoneMenu(m); break;
     case 'road': drawRoadMenu(m); break;
+    case 'inn': drawInnMenu(m); break;
     case 'stele': drawSteleMenu(m); break;
     case 'rebirth': drawRebirthMenu(m); break;
     case 'decorate': drawDecorateMenu(m); break;

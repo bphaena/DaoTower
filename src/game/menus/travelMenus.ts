@@ -1,6 +1,6 @@
 // The menus of travel (Phase 1 of the overworld, piece 4). The rules: src/sim/travel.ts.
 
-import { dateWords, daysWords, placeLines, placeTitle, placeDef, tripTo, waystoneTo } from '../../sim/sim';
+import { bedOf, nightLeft, dateWords, daysWords, placeLines, placeTitle, placeDef, tripTo, waystoneTo } from '../../sim/sim';
 import { wrapText } from '../wrap';
 import type { MenuHost } from './host';
 import { menuPanel } from './panel';
@@ -34,4 +34,14 @@ export function drawRoadMenu(m: MenuHost) {
   u.fit(640, Y + PH - 128, `${daysWords(trip.days)} on foot${quick ? ` (${daysWords(trip.road)} by the signpost: your boots are quick)` : ''}. You would arrive on ${dateWords(w.overworld.day + trip.days)}.`, 13, '#ffd23e', PW - 60, 0.5, 0.5);
   if (u.button(X + 100, Y + PH - 106, PW - 200, 46, '[1] Set out', true, 0xd8bc80)) m.actions.push({ type: 'travel', to });
   u.text(640, Y + PH - 42, 'The world does not wait while you walk.', 12, '#a8a0b8', 0.5, 0.5);
+}
+
+/** An inn: a bed for the night. */
+export function drawInnMenu(m: MenuHost) {
+  const u = m.hud, w = m.world, o = w.overworld, here = w.loc.kind === 'overworld' ? w.loc.nodeId : -1;
+  const { X, Y } = menuPanel(m, 'THE INN', 0xe0b0ff, 680, 300, 'A bed for the night');
+  if (u.button(X + 80, Y + 86, 520, 46, '[1] Sleep until morning (free)', true, 0xe0b0ff)) m.actions.push({ type: 'sleep' });
+  u.fit(640, Y + 156, `You wake fully healed on ${dateWords(o.day + nightLeft(w))}.`, 13, '#e8e0f0', 620, 0.5, 0.5);
+  u.fit(640, Y + 182, 'The last bed you slept in is where you wake after a death.', 13, '#e8e0f0', 620, 0.5, 0.5);
+  u.fit(640, Y + 216, bedOf(w) === here ? 'You wake here as it is.' : `As it is you would wake in ${placeTitle(o, bedOf(w))}${bedOf(w) === o.home ? ', your home' : ''}.`, 12, '#a8a0b8', 620, 0.5, 0.5);
 }

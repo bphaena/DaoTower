@@ -1752,3 +1752,14 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - A gate in the west or east edge is drawn as the same front-facing gate, half over the edge: it reads, but it is no side view.
 - Walking from the map needs no gate, so gates matter only for roads to places not yet known (my call, said to the owner).
 - Nothing on the road yet: no meeting, no border, no toll.
+
+## 2026-12-23: Phase 1, piece 4, step 4: other places (Fable; the owner's go, archive N126)
+
+**What changed.** A town or a city that is not your home has a shop, a blacksmith and an inn round its square. The shop has shelves of its own for the season, kept with the life by place (`src/sim/shops.ts`, `Run.stock`); a city's are a step luckier. The inn (`src/sim/rest.ts`): sleep until morning, mended, and its bed is where you wake after a death (`Run.bed`, `bedOf` with the owner's guard); your own bed in your house now takes the night too. A wild place shows its landmark, its bandit camp and its ruins as pictures with their names (`wildPlan`); trees by the ground. New pictures: an inn, ruins, a camp, five landmarks. The shop's "sold out" words said the years; they say the season now.
+
+**How it was checked.** `npm test` (526 passed, 2 skipped; five new tests in `tests/nodes.test.ts`: every town and city of six worlds has its three services, walked up to and opened, and no village has; a town's shelves through a purchase, a visit home, a save, a new season and a damaged save; the inn with the guard for a town that shrinks or is gone; every wild place of six worlds shows exactly what the world says, with every open tile reachable; a settled landmark), `npm run build`, and the part `overworld` of the browser check, which now stands in a town (shop, smith, inn, a night slept), a city, a village and wild places with a camp, a landmark and ruins.
+
+**Not checked, and to watch.**
+- A place is drawn on arrival: what the world changes there while you stand in it shows the next time you come.
+- A city's luckier shelves were not measured, only that the rule picks the next step.
+- Nothing can be done at a camp, a landmark or ruins yet (piece 5).

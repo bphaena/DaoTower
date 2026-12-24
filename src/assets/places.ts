@@ -214,5 +214,9 @@ export const landmark = (kind: string): Painter => outlined(W, H, (c) => {
 });
 
 /** Every building's painter, by the name src/sim/nodes.ts gives its prop (`look`). */
-export const BUILDING_ART: Record<string, Painter> = { hall, hallRuin, farm, mine, sawmill, workshop, granary, wall, barracks, market };
+export const BUILDING_ART: Record<string, Painter> = {
+  hall, hallRuin, farm, mine, sawmill, workshop, granary, wall, barracks, market,
+  // what a wild place shows (src/sim/nodes.ts, `wildPlan`)
+  ruin, camp, mark_vein: landmark('vein'), mark_peak: landmark('peak'), mark_deep: landmark('deep'), mark_temple: landmark('temple'), mark_sect: landmark('sect'),
+};
 export const BUILDING_SIZE = { w: W, h: H };

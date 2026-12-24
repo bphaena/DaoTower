@@ -91,7 +91,7 @@ export interface PlayerLook { hair: number; hairColor: number; band: number; ski
 /** One piece of furniture in your house. */
 export interface Furniture { id: string; tx: number; ty: number; solid: boolean }
 
-export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'worldMap'; // worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
+export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'worldMap'; // worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
 /** what lies in the furnace: the weapon in your hands, or the robe or boots you wear */
 export type FurnaceItem = 'weapon' | 'robe' | 'boots';
 export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number; item?: FurnaceItem };
@@ -330,6 +330,7 @@ export type PropKind =
   | 'decor' // tall scenery
   | 'sealSign' // marks a guardian room's door
   | 'towerGate' | 'healer' | 'shop' | 'smith' | 'storage' // the overworld
+  | 'inn' // a town's or a city's inn: a bed for the night (src/sim/rest.ts)
   | 'roadGate' // a road's gate in a place's edge (to: the place it leads to; days: the road's length on foot)
   | 'signpost' // beside a road's gate: it names the place the road leads to, and the party learns of it by coming near
   | 'waystone' // a temporary stone between your home and the Tower (src/sim/travel.ts)
@@ -355,6 +356,7 @@ export interface Prop {
   rich?: boolean; // a vault's chest: luckier
   grand?: boolean; // the chest behind a puzzle room's warden: luckier still, and it may hold a tier the floor cannot drop
   look?: string; // npc: which character picture. furniture: which piece. node: which resource
+  name?: string; // building: the name written over it, when it has one of its own (a stronghold, a landmark)
   to?: number; days?: number; // a road's gate and its signpost: the place the road leads to, and its length in days on foot
 }
 
@@ -476,6 +478,10 @@ export interface Run {
   made?: number;
   /** the places this life has learned of: stood in, or named by a signpost it came near (beside what every life knows: src/sim/atlas.ts). Kept with the life, so it outlives a world made again from its seed and date */
   seen?: number[];
+  /** the shelves of the shops of other places this season, by place (src/sim/shops.ts): the home's shop is `shop` */
+  stock?: Record<number, { season: number; items: ShopItem[] }>;
+  /** the place of the last bed slept in: where this life wakes after a death (src/sim/rest.ts). None: its home */
+  bed?: number;
 }
 
 // A world's lasting state (the overworld: its clock, places, settlements, factions and chronicle) is src/sim/overworld.ts.
@@ -559,6 +565,7 @@ export type Action =
   | { type: 'ascend' }
   | { type: 'returnTown' }
   | { type: 'waystone' } // at a waystone: step through (src/sim/travel.ts)
+  | { type: 'sleep' } // at an inn: sleep until morning (src/sim/rest.ts)
   | { type: 'travel'; to: number } // at a road's gate (the place it leads to), or on the world map (a place you know): walk there
   | { type: 'leave'; to: 'down' | 'town' } // at the pad you arrive on: back down a floor, or out of the tower to the overworld (the way back up is the tower gate)
   | { type: 'rebirth'; difficulty: DifficultyId; echo: number } // a new incarnation. echo = which vault item to bring (-1 = none)

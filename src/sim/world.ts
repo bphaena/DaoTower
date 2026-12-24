@@ -25,6 +25,7 @@ import { lessonEarned } from './smithing';
 import { dateOf } from './clock';
 import { openOverworld } from './worlds';
 import { towerOf } from './overworld';
+import { stockPlace } from './shops';
 import { T_FLOOR, type PropKind, type Item, type Kept, type Location, type Player, type ShelvedWorld, type PlayerLook, type Run, type RunRecord, type World } from './types';
 import { wikiFloor } from './wiki';
 
@@ -194,6 +195,7 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): voi
     pk.vx = 0; pk.vy = 0; pk.keep = true;
   }
   wikiFloor(w); // the wiki: this land and this floor are known from now on
+  if (loc.kind === 'overworld') stockPlace(w); // (a town's or a city's shop fills its shelves for the season: src/sim/shops.ts)
   w.events.push({ type: 'floor' });
   w.events.push({ type: 'save' });
 }

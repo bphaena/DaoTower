@@ -11,6 +11,8 @@ import { WAY_DOWN } from '../data/balance';
 import { floorLeft } from './areas';
 import { daysWords, travel, tripTo, useWaystone, waystoneTo } from './travel';
 import { placeTitle } from './nodes';
+import { sleep } from './rest';
+import { shopStock } from './shops';
 import { craft, craftable, goesInto, recipeOf } from './crafting';
 import { materialNote } from './materials';
 import { gatherNode } from './gather';
@@ -58,7 +60,7 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
   const labels: Partial<Record<Prop['kind'], string>> = {
     furnace: 'use the REFINING FURNACE', healer: 'see the HEALER', shop: 'browse the SHOP', smith: 'see the BLACKSMITH', storage: 'open your STORAGE',
     stele: 'read the STELE OF INCARNATIONS', worldGate: 'step up to the WORLD GATE', altar: 'kneel at the ALTAR OF THE TRUE FORM',
-    home: 'go into YOUR HOUSE', door: 'go outside', mirror: 'look in the MIRROR',
+    inn: 'the INN: a bed for the night', home: 'go into YOUR HOUSE', door: 'go outside', mirror: 'look in the MIRROR',
     waystone: waystoneTo(w) === w.overworld.home ? 'the WAYSTONE: step through to your HOME' : 'the WAYSTONE: step through to the TOWER',
   };
   const done = w.run.ascended;
@@ -155,6 +157,7 @@ export function interact(w: World, p: Player): void {
     case 'workbench': openMenu(w, p, 'craft', prop); break;
     case 'waystone': if (waystoneTo(w) !== null) openMenu(w, p, 'waystone', prop); break;
     case 'roadGate': if (prop.to !== undefined) openMenu(w, p, 'road', prop); break;
+    case 'inn': openMenu(w, p, 'inn', prop); break;
     case 'arrival': if (prop.open && w.loc.kind === 'tower') openMenu(w, p, 'way', prop); break; // (down a floor, or out to the overworld: the action 'leave')
     case 'node': gatherNode(w, p, prop); break;
     case 'brazier': case 'chime': case 'stone': useTrialProp(w, p, prop); break;
@@ -365,7 +368,7 @@ export function doAction(w: World, p: Player, a: Action): void {
         return done();
       }
       if (menu !== 'shop') return;
-      const entry = run.shop[a.index];
+      const shelves = shopStock(w), entry = shelves[a.index]; // (your home's shop, or the one of the town you stand in)
       if (!entry || p.gems < entry.price) return deny();
       const it = entry.item;
       if (isArmor(it)) {
@@ -378,7 +381,7 @@ export function doAction(w: World, p: Player, a: Action): void {
         run.storage.push(it); // hands full: it is sent to your storage
       }
       p.gems -= entry.price;
-      run.shop.splice(a.index, 1);
+      shelves.splice(a.index, 1);
       return done();
     }
     case 'forge': {
@@ -439,6 +442,13 @@ export function doAction(w: World, p: Player, a: Action): void {
       enterTower(w, seg, gateFloor(run, seg)); // (a land you walked out of part way: back to the floor you had reached)
       return;
     }
+    case 'sleep':
+      // an inn's bed: the night goes by, everybody is mended, and this is the bed you wake in from now on
+      if (menu !== 'inn' || prop.kind !== 'inn') return;
+      if (!sleep(w)) return deny();
+      for (const q of w.players) q.menu = null;
+      w.events.push({ type: 'text', x: p.x, y: p.y - 60, text: 'You wake rested. This bed is where you will wake.', color: 0x7fe0a0 });
+      return done('respawn');
     case 'waystone':
       if (menu !== 'waystone') return;
       p.menu = null;
@@ -508,9 +518,9 @@ export function doAction(w: World, p: Player, a: Action): void {
       return done('switch');
     }
     case 'rest':
-      // sleeping in your own bed mends you
+      // sleeping in your own bed mends you, and the night goes by (src/sim/rest.ts)
       if (menu !== 'furniture' || !FURNITURE[prop.look ?? '']?.rest) return;
-      healPlayer(p, p.maxHp);
+      if (!sleep(w)) healPlayer(p, p.maxHp);
       p.menu = null;
       w.events.push({ type: 'text', x: p.x, y: p.y - 60, text: 'You wake rested.', color: 0x7fe0a0 });
       return done('respawn');

@@ -47,5 +47,5 @@ export function drawFurnitureMenu(m: MenuHost) {
   if (!def) return;
   const { X, Y } = menuPanel(m, def.name.toUpperCase(), 0x7fe0a0, 520, def.rest ? 250 : 190);
   if (u.button(X + 40, Y + 70, 440, 46, `[1] Take it away (+${Math.floor(def.price * HOUSE.refund)} gems)`, true, 0xe8c890)) m.actions.push({ type: 'removeFurniture' });
-  if (def.rest && u.button(X + 40, Y + 130, 440, 46, p.hp < p.maxHp ? '[2] Sleep: wake fully healed' : '[2] Sleep (you are in perfect health)', true, 0x7fe0a0)) m.actions.push({ type: 'rest' });
+  if (def.rest && u.button(X + 40, Y + 130, 440, 46, p.hp < p.maxHp ? '[2] Sleep until morning: wake fully healed' : '[2] Sleep until morning', true, 0x7fe0a0)) m.actions.push({ type: 'rest' });
 }

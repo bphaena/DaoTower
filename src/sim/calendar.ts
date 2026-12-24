@@ -11,6 +11,7 @@
 import { dateOf, daysIn, passDays, seasonCount } from './clock';
 import { restockShop } from './core';
 import { tickSeason } from './settlements';
+import { stockPlace } from './shops';
 import { Rng } from './rng';
 import type { World } from './types';
 
@@ -22,6 +23,7 @@ function turnSeason(w: World): void {
   // the shop has new stock each season, rolled with dice of the season's own: a season can turn in the middle of a
   // fight, and the fight's dice must fall as they would have
   restockShop(w, new Rng((((w.run.seed ^ 0x5a17) + seasonCount(w.overworld.day) * 0x9e3779b1) >>> 0) || 1));
+  stockPlace(w); // (and so has the shop of the town you stand in: src/sim/shops.ts)
   w.events.push({ type: 'calendar', year: d.year, season: d.season, newYear });
 }
 

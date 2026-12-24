@@ -19,7 +19,7 @@ import { armorName, effectiveStats, gearName, itemName, makeArmor } from '../sim
 import { T_PATH } from '../sim/map';
 import { fromSave } from '../sim/save';
 import { shade } from '../assets/draw';
-import { buildingName, placeTitle, placeWords, tripTo, daysWords, createTestWorld, formTimeOf, allSegmentsCleared, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, trialOf, spendPresses } from '../sim/sim';
+import { buildingName, placeTitle, placeWords, tripTo, daysWords, shopStock, enterPlace, createTestWorld, formTimeOf, allSegmentsCleared, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, trialOf, spendPresses } from '../sim/sim';
 import { CHIME_COLORS } from '../data/trials';
 import { TEST_HOOKS } from './env';
 import { T_BOSS, T_LOW, T_POOL, T_WALL, type Action, type Ally, type Enemy, type Gear, type InputCmd, type Player, type PlayerLook, type Prop, type SimEvent, type World } from '../sim/types';
@@ -228,6 +228,7 @@ export class GameScene extends Phaser.Scene {
         this.me[a.slot] = a;
       };
       hook.goHeaven = () => toHeaven(this.world);
+      hook.enterPlace = (id: number) => enterPlace(this.world, id); // stand in any place of the world (the roads are walked in the part "overworld")
       hook.testRoom = (scenario: string) => { this.ended = true; this.scene.start('Game', { mode: 'test', scenario }); };
       hook.killMe = () => { const p = this.me; p.invuln = 0; p.dashT = 0; p.hp = 1; damagePlayer(this.world, p, 999); };
     }
@@ -246,7 +247,8 @@ export class GameScene extends Phaser.Scene {
       case 'furnace': return machineKey(this, n); // (whatever lies in it: a weapon, a robe or boots)
       case 'healer': return n <= 1 ? { type: 'heal' } : null;
       case 'smith': return smithKey(n);
-      case 'shop': return n === 0 ? { type: 'buyQi' } : n <= this.world.run.shop.length ? { type: 'buy', index: n - 1 } : null;
+      case 'shop': return n === 0 ? { type: 'buyQi' } : n <= shopStock(this.world).length ? { type: 'buy', index: n - 1 } : null;
+      case 'inn': return n === 1 ? { type: 'sleep' } : null;
       case 'merchant': return n === 0 ? { type: 'buyQi' } : n <= this.world.floor.stock.length ? { type: 'buy', index: n - 1 } : null;
       case 'storage': return n >= 1 && n <= 4 ? { type: 'store', slot: (['weapon', 'offhand', 'robe', 'boots'] as const)[n - 1] } : null;
       case 'tower':
@@ -677,6 +679,7 @@ export class GameScene extends Phaser.Scene {
       case 'house': return { spr: standing(`prop_house_${p.id % 2}`) };
       case 'building': return { spr: standing(`prop_building_${p.look}`) };
       case 'roadGate': return { spr: standing('prop_roadgate') };
+      case 'inn': return { spr: standing('prop_inn') };
       case 'signpost': return { spr: standing('prop_signpost') };
       case 'waystone': return { spr: standing('prop_waystone'), glow: this.add.image(p.x, p.y - 30, 'fx_glow').setScale(2.2).setTint(0x7ad8ff).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
       case 'npc': return { spr: standing(`char_${p.look ?? 'villager'}_0`, base), shadow: this.add.image(p.x, base - 1, 'fx_shadow').setDepth(1).setScale(S) };
@@ -1019,7 +1022,8 @@ export class GameScene extends Phaser.Scene {
         case 'home': this.wui.text(p.x, p.y - 172, 'YOUR HOUSE', 14, '#7fe0a0', 0.5, 1); break;
         case 'waystone': v.glow!.setAlpha(0.45 + Math.sin(time / 240 + p.id) * 0.2); this.wui.text(p.x, p.y - 104, 'WAYSTONE', 12, '#7ad8ff', 0.5, 1); break;
         case 'roadGate': if (p.to !== undefined) this.wui.text(p.x, p.y - 104, `TO ${placeTitle(w.overworld, p.to).toUpperCase()}`, 11, '#e8d09a', p.x < TILE ? 0 : p.x > (f.w - 1) * TILE ? 1 : 0.5, 1); break;
-        case 'building': this.wui.text(p.x, p.y - 172, buildingName(p.look).toUpperCase(), 12, p.look === 'hallRuin' ? '#c89a8a' : '#e8dcc0', 0.5, 1); break;
+        case 'building': this.wui.text(p.x, p.y - 172, (p.name ?? buildingName(p.look)).toUpperCase(), 12, p.look === 'hallRuin' || p.look === 'ruin' ? '#c89a8a' : p.look === 'camp' ? '#ff8a7a' : p.look?.startsWith('mark_') ? '#c0a0ff' : '#e8dcc0', 0.5, 1); break;
+        case 'inn': this.wui.text(p.x, p.y - 172, 'INN', 14, '#e0b0ff', 0.5, 1); break;
         case 'door': this.wui.text(p.x, p.y - 62, '▼ OUTSIDE ▼', 12, '#ffd23e', 0.5, 1, pulse); break;
         case 'mirror': this.wui.text(p.x, p.y - 80, 'MIRROR', 12, '#a8d8f0', 0.5, 1); break;
         case 'altar':

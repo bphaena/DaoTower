@@ -23,7 +23,7 @@ import { T_FLOOR, T_LOW, T_PATH, T_SOLID, type Floor, type PropKind } from './ty
 export interface Lot { x: number; y: number; q: number; c: number; r: number }
 
 /** What stands in a lot. `look`: which building ('hall', 'hallRuin', or a building of BUILDINGS); for a stall, which service. */
-export interface LotUse { lot: number; kind: 'stall' | 'building' | 'home' | 'house'; look?: string }
+export interface LotUse { lot: number; kind: 'stall' | 'building' | 'home' | 'house' | 'inn'; look?: string; name?: string }
 
 /** How big the map of a place of this tier is (0 = a wild place). */
 export const placeSize = (tier: number): { w: number; h: number } => {
@@ -83,8 +83,8 @@ export function gatesOf(o: Overworld, nodeId: number, w: number, h: number): Roa
 export function placePlan(s: Settlement, lots: number): LotUse[] {
   const uses: LotUse[] = [];
   const put = (lot: number, kind: LotUse['kind'], look?: string) => { if (lot < lots) uses.push({ lot, kind, look }); };
-  const services: readonly string[] = s.home ? PLACES.homeServices : [];
-  services.slice(0, PLACES.serviceLots).forEach((id, i) => put(i, 'stall', id));
+  const services: readonly string[] = s.home ? PLACES.homeServices : s.tier >= PLACES.townTier ? PLACES.townServices : [];
+  services.slice(0, PLACES.serviceLots).forEach((id, i) => put(i, id === 'inn' ? 'inn' : 'stall', id));
   put(PLACES.hallLot, 'building', s.hall ? 'hall' : 'hallRuin');
   if (s.home) put(PLACES.ownLot, 'home'); else put(PLACES.ownLot, 'house');
   // a building's spot comes from its slot: slot 0 is always the first lot after these, whatever else stands
@@ -93,6 +93,27 @@ export function placePlan(s: Settlement, lots: number): LotUse[] {
   const houses = Math.max(PLACES.housesMin, Math.round(s.people / PLACES.peoplePerHouse));
   for (let i = 0; i < houses; i++) put(first + i, 'house');
   return uses;
+}
+
+/**
+ * What a wild place shows, lot by lot, from the world's state: its landmark, its bandit camp, the ruins of what once
+ * stood there. To look at: nothing fights here yet (piece 5).
+ */
+export function wildPlan(o: Overworld, nodeId: number, lots: number): LotUse[] {
+  const n = o.nodes[nodeId], uses: LotUse[] = [];
+  if (!n || nodeId === towerOf(o)) return uses;
+  const put = (kind: string, name: string) => { if (uses.length < lots) uses.push({ lot: uses.length, kind: 'building', look: kind, name }); };
+  if (n.mark) put(`mark_${n.mark.kind}`, n.mark.name);
+  if (n.camp) put('camp', n.camp.name ?? 'A bandit camp');
+  n.ruins.filter((r) => r.why === 'abandoned').slice(-PLACES.ruinsShown).forEach((r) => put('ruin', `The ruins of ${r.name}`));
+  return uses;
+}
+/** A settled place's landmark (a spirit vein, a peak): it stands in the first lot past the settlement's houses, if there is one. */
+export function markPlan(o: Overworld, nodeId: number, s: Settlement, lots: number): LotUse[] {
+  const n = o.nodes[nodeId];
+  if (!n?.mark || n.mark.kind === 'tower') return [];
+  const lot = Math.max(-1, ...placePlan(s, lots).map((u) => u.lot)) + 1;
+  return lot < lots ? [{ lot, kind: 'building', look: `mark_${n.mark.kind}`, name: n.mark.name }] : [];
 }
 
 /** The words over a place as you arrive: what it is, and whose. */
@@ -117,7 +138,7 @@ export function placeDef(o: Overworld, nodeId: number): FloorDef {
   const { w, h } = tower ? { w: PLACES.towerSize[0], h: PLACES.towerSize[1] } : placeSize(s ? s.tier : 0);
   return {
     kind: 'place', theme: 'overworld', tileset: 'town', title: placeTitle(o, nodeId),
-    objective: tower ? 'The TOWER. Its gate is at the north end; the WAYSTONE leads home' : s?.home ? 'Safe. Heal, shop, repair and store here; the WAYSTONE leads to the TOWER' : s ? 'Safe. A settlement of this world' : 'The wilds between settlements',
+    objective: tower ? 'The TOWER. Its gate is at the north end; the WAYSTONE leads home' : s?.home ? 'Safe. Heal, shop, repair and store here; the WAYSTONE leads to the TOWER' : s && s.tier >= PLACES.townTier ? 'Safe. A shop, a blacksmith, and an inn with a bed' : s ? 'Safe. A quiet place: no shop and no inn' : 'The wilds. Roads lead on from the gates in the edge',
     width: w, height: h,
   };
 }
@@ -133,24 +154,25 @@ export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: 
   for (let x = 1; x < w - 1; x++) { path(x, cy - 1); path(x, cy); }
   floor.spawn = { x: center(cx), y: center(cy) };
 
-  if (s) {
-    for (let y = cy - 3; y <= cy + 2; y++) for (let x = cx - 3; x <= cx + 2; x++) path(x, y);
+  const tower = nodeId === towerOf(o);
+  if (s || !tower) {
+    if (s) for (let y = cy - 3; y <= cy + 2; y++) for (let x = cx - 3; x <= cx + 2; x++) path(x, y);
     const lots = lotsOf(w, h);
-    for (const u of placePlan(s, lots.length)) {
+    for (const u of s ? [...placePlan(s, lots.length), ...markPlan(o, nodeId, s, lots.length)] : wildPlan(o, nodeId, lots.length)) {
       const lot = lots[u.lot];
       if (u.kind === 'stall') addStall(u.look as PropKind, lot.x + 2, lot.y + 3);
       else {
         // a building: six tiles by three, its picture standing on the middle of its front
         for (let y = lot.y + 1; y <= lot.y + 3; y++) for (let x = lot.x + 1; x <= lot.x + 6; x++) set(x, y, T_SOLID);
-        const p = addProp(u.kind === 'building' ? 'building' : u.kind === 'home' ? 'home' : 'house', lot.x + 3, lot.y + 3, false);
+        const p = addProp(u.kind === 'building' ? 'building' : u.kind === 'home' ? 'home' : u.kind === 'inn' ? 'inn' : 'house', lot.x + 3, lot.y + 3, false);
         p.x += TILE / 2;
-        if (u.kind === 'building') p.look = u.look;
+        if (u.kind === 'building') { p.look = u.look; if (u.name) p.name = u.name; }
       }
       // the lane in front of it, as far as the north-south road
       const lane = lot.y + 4;
       for (let x = Math.min(lot.x + 1, cx - 1); x <= Math.max(lot.x + L.w - 2, cx); x++) path(x, lane);
     }
-    if (s.home) {
+    if (s?.home) {
       // what your home has beside its services (owner, archive N114: everything the old town held)
       addProp('workbench', cx - 3, cy - 2);
       addProp('furnace', cx - 3, cy + 4);
@@ -160,7 +182,7 @@ export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: 
       npc('villager', cx - 3, cy + 1);
       npc('child', cx + 1, cy + 8);
     }
-  } else if (nodeId === towerOf(o)) {
+  } else {
     // THE TOWER'S OWN PLACE (owner, archive N120): its gate in the north wall, a paved court before it, the waystone home
     for (let y = 1; y <= 7; y++) for (let x = cx - 5; x <= cx + 4; x++) path(x, y);
     addProp('towerGate', cx, 0, false);
@@ -195,10 +217,10 @@ export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: 
       place(tx, ty); n++;
     }
   };
-  scatter(PLACES.trees * (s ? 1 : 3), (tx, ty) => { addProp('decor', tx, ty); });
+  scatter(PLACES.trees * (s ? 1 : tower ? 3 : (PLACES.wildTrees[o.nodes[nodeId]?.ground ?? ''] ?? 2)), (tx, ty) => { addProp('decor', tx, ty); });
   scatter(s ? PLACES.crates : 0, (tx, ty) => set(tx, ty, T_LOW));
   return floor;
 }
 
 /** The name of what stands in a building's lot, for the words over it. */
-export const buildingName = (look: string | undefined): string => (look === 'hall' ? 'Town Hall' : look === 'hallRuin' ? 'Town Hall, in ruins' : look && look in BUILDINGS ? BUILDINGS[look as keyof typeof BUILDINGS].name : '');
+export const buildingName = (look: string | undefined): string => (look === 'hall' ? 'Town Hall' : look === 'hallRuin' ? 'Town Hall, in ruins' : look === 'ruin' ? 'Ruins' : look === 'camp' ? 'A bandit camp' : look && look in BUILDINGS ? BUILDINGS[look as keyof typeof BUILDINGS].name : '');
