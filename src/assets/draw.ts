@@ -180,9 +180,63 @@ export function tileFloor(t: TilesetDef['floor']): Painter {
       case 'brick': for (let y = 0; y < 16; y += 4) { r(c, 0, y + 3, 16, 1, alt); r(c, (y * 2 + 3) % 16, y, 1, 3, alt); r(c, (y * 2 + 11) % 16, y, 1, 3, alt); } r(c, 6, 6, 2, 1, speck); break;
       case 'carpet': r(c, 0, 0, 16, 1, alt); r(c, 0, 0, 1, 16, alt); r(c, 7, 7, 2, 2, speck); r(c, 3, 3, 1, 1, speck); r(c, 12, 12, 1, 1, speck); r(c, 3, 12, 1, 1, alt); r(c, 12, 3, 1, 1, alt); break;
       case 'cloud': r(c, 1, 2, 6, 2, alt); r(c, 3, 1, 3, 1, alt); r(c, 9, 9, 6, 2, alt); r(c, 10, 8, 3, 1, alt); r(c, 12, 3, 1, 1, speck); r(c, 4, 12, 1, 1, speck); break;
+      // the overworld's grounds (owner, archive N128)
+      case 'furrows': for (let y = 0; y < 16; y += 4) { r(c, 0, y + 2, 16, 1, alt); r(c, (y * 3 + 2) % 14, y, 2, 1, speck); r(c, (y * 5 + 9) % 14, y + 1, 1, 1, speck); } break;
+      case 'flowers': r(c, 2, 2, 1, 2, shade(t.base, 1.15)); r(c, 11, 3, 1, 2, shade(t.base, 1.15)); r(c, 6, 9, 1, 2, shade(t.base, 1.15)); r(c, 4, 5, 2, 2, alt); r(c, 12, 9, 2, 2, alt); r(c, 8, 13, 2, 2, alt); r(c, 9, 2, 2, 2, speck); r(c, 1, 11, 2, 2, speck); r(c, 14, 14, 1, 1, '#ffffff'); r(c, 6, 1, 1, 1, '#ffffff'); break;
+      case 'rock': { const d = shade(t.base, 0.74); r(c, 1, 1, 6, 3, alt); r(c, 11, 7, 4, 3, alt); r(c, 2, 12, 5, 2, alt); r(c, 0, 5, 9, 1, d); r(c, 9, 5, 1, 6, d); r(c, 9, 11, 7, 1, d); r(c, 4, 6, 1, 5, d); r(c, 13, 2, 1, 1, speck); r(c, 6, 14, 1, 1, speck); break; }
+      case 'litter': r(c, 1, 2, 5, 3, alt); r(c, 9, 8, 6, 3, alt); r(c, 3, 11, 4, 2, alt); r(c, 7, 4, 2, 1, speck); r(c, 12, 13, 2, 1, speck); r(c, 2, 8, 1, 1, speck); r(c, 13, 2, 1, 1, speck); r(c, 10, 3, 3, 1, shade(t.base, 0.6)); r(c, 5, 14, 3, 1, shade(t.base, 0.6)); break;
+      case 'mud': r(c, 2, 3, 6, 1, alt); r(c, 9, 9, 5, 1, alt); r(c, 1, 12, 4, 1, alt); r(c, 10, 3, 4, 2, shade(t.base, 0.7)); r(c, 4, 7, 3, 2, shade(t.base, 0.7)); r(c, 11, 4, 2, 1, shade(t.base, 1.5)); r(c, 6, 13, 1, 2, speck); r(c, 13, 12, 1, 2, speck); r(c, 1, 6, 1, 2, speck); break;
     }
   };
 }
+/** The edge of a place of the overworld with no wall built round it (16 x 16): a hedge, a treeline, a cliff, reeds. `face`: its front, seen from inside the place. */
+export function tileEdge(kind: 'hedge' | 'canopy' | 'cliff' | 'reeds', t: TilesetDef['wall'], face: boolean): Painter {
+  return (c) => {
+    const base = hex(t.base), light = hex(t.light), dark = hex(t.dark);
+    r(c, 0, 0, 16, 16, base);
+    switch (kind) {
+      case 'hedge': case 'canopy':
+        r(c, 1, 1, 4, 3, light); r(c, 8, 2, 5, 3, light); r(c, 4, 7, 5, 3, light); r(c, 11, 9, 4, 3, light); r(c, 1, 11, 4, 3, light);
+        r(c, 5, 4, 2, 1, dark); r(c, 13, 6, 2, 1, dark); r(c, 2, 9, 1, 1, dark); r(c, 9, 13, 3, 1, dark); r(c, 0, 5, 2, 1, dark);
+        if (face) { r(c, 0, 12, 16, 4, dark); if (kind === 'canopy') { r(c, 3, 9, 2, 7, '#3a2412'); r(c, 11, 8, 2, 8, '#3a2412'); r(c, 3, 9, 1, 7, '#5a3a20'); } else { r(c, 2, 12, 3, 2, base); r(c, 9, 13, 4, 1, base); } }
+        break;
+      case 'cliff':
+        r(c, 0, 0, 16, 2, light); r(c, 0, 5, 16, 1, dark); r(c, 0, 10, 16, 1, dark); r(c, 4, 2, 1, 3, dark); r(c, 11, 6, 1, 4, dark); r(c, 6, 11, 1, 5, dark); r(c, 13, 1, 2, 1, light); r(c, 1, 7, 3, 1, light); r(c, 8, 12, 4, 1, light);
+        if (face) { r(c, 0, 13, 16, 3, dark); r(c, 2, 3, 1, 9, dark); r(c, 9, 2, 1, 10, dark); r(c, 14, 4, 1, 8, dark); }
+        break;
+      case 'reeds':
+        r(c, 0, 0, 16, 16, dark);
+        for (const [x, y] of [[2, 2], [5, 0], [8, 3], [11, 1], [14, 4]] as [number, number][]) { r(c, x, y, 1, 16 - y, light); r(c, x - 1, y + 4, 1, 12 - y, base); r(c, x, y, 1, 3, '#8a5a2a'); }
+        if (face) r(c, 0, 14, 16, 2, shade(t.dark, 0.6));
+        break;
+    }
+  };
+}
+/** A stone rampart round a settlement that built a wall (16 x 16). `level` 2 is the heavier one. `face`: its front, seen from inside. */
+export function tileRampart(level: number, face: boolean): Painter {
+  return (c) => {
+    const s = level > 1 ? '#74747f' : '#8a8a96', d = level > 1 ? '#4e4e5a' : '#5e5e6c', l = level > 1 ? '#9494a0' : '#a8a8b4';
+    r(c, 0, 0, 16, 16, s);
+    if (face) {
+      // the battlements, then courses of stone with an arrow slit
+      r(c, 0, 0, 16, 4, d); r(c, 0, 0, 3, 4, l); r(c, 6, 0, 4, 4, l); r(c, 13, 0, 3, 4, l); r(c, 0, 4, 16, 1, l);
+      r(c, 0, 8, 16, 1, d); r(c, 0, 12, 16, 1, d); r(c, 5, 5, 1, 3, d); r(c, 12, 5, 1, 3, d); r(c, 2, 9, 1, 3, d); r(c, 9, 9, 1, 3, d); r(c, 6, 13, 1, 3, d); r(c, 13, 13, 1, 3, d);
+      r(c, 7, 6, 2, 5, '#1c1420');
+      if (level > 1) { r(c, 0, 5, 16, 1, '#8a2a24'); r(c, 0, 15, 16, 1, '#3a3a44'); }
+    } else {
+      // seen from above: the walk along the top, between two parapets
+      r(c, 0, 0, 16, 1, l); r(c, 0, 0, 1, 16, l); r(c, 15, 0, 1, 16, d); r(c, 0, 15, 16, 1, d);
+      r(c, 3, 3, 10, 10, shade(level > 1 ? 0x74747f : 0x8a8a96, 0.86)); r(c, 3, 7, 10, 1, d); r(c, 7, 3, 1, 4, d); r(c, 10, 8, 1, 5, d);
+      r(c, 1, 1, 3, 3, l); r(c, 12, 1, 3, 3, l); r(c, 1, 12, 3, 3, l); r(c, 12, 12, 3, 3, l);
+      if (level > 1) { r(c, 6, 1, 4, 2, l); r(c, 6, 13, 4, 2, l); r(c, 1, 6, 2, 4, l); r(c, 13, 6, 2, 4, l); }
+    }
+  };
+}
+/** A road where it crosses water: the planks of a bridge (16 x 16). */
+export const tileBridge: Painter = (c) => {
+  r(c, 0, 0, 16, 16, '#9a6e3c'); for (let y = 3; y < 16; y += 4) r(c, 0, y, 16, 1, '#5a3a20');
+  r(c, 0, 0, 2, 16, '#c89a58'); r(c, 14, 0, 2, 16, '#6a4a26'); r(c, 5, 1, 1, 1, '#c89a58'); r(c, 10, 9, 1, 1, '#c89a58'); r(c, 7, 13, 2, 1, '#6a4a26');
+};
 /** A tower floor's road: the land's own ground, worn pale and set with flat stones. */
 export function tileRoad(t: TilesetDef['floor']): Painter {
   return (c) => {
@@ -232,6 +286,9 @@ export function tileLow(t: TilesetDef['low']): Painter {
         r(c, 7, 1, 1, 14, b); r(c, 1, 7, 14, 1, b);
         r(c, 4, 4, 8, 1, a); r(c, 4, 11, 8, 1, a); r(c, 4, 4, 1, 8, a); r(c, 11, 4, 1, 8, a);
         r(c, 6, 6, 4, 4, a); r(c, 7, 7, 2, 2, k); break;
+      case 'hay': r(c, 2, 6, 12, 8, a); r(c, 4, 3, 8, 4, a); r(c, 5, 4, 6, 2, b); r(c, 3, 8, 10, 1, b); r(c, 3, 11, 10, 1, k); r(c, 6, 6, 1, 7, k); r(c, 10, 6, 1, 7, k); r(c, 2, 14, 12, 1, 'rgba(0,0,0,0.4)'); break;
+      case 'reeds': for (const [x, y] of [[3, 4], [6, 2], [9, 5], [12, 3]] as [number, number][]) { r(c, x, y, 1, 14 - y, x % 2 ? a : b); r(c, x + 1, y + 3, 1, 11 - y, a); r(c, x, y - 1, 1, 3, k); } r(c, 2, 13, 12, 1, 'rgba(0,0,0,0.35)'); break;
+      case 'stump': r(c, 4, 7, 8, 7, a); r(c, 4, 6, 8, 2, b); r(c, 6, 6, 4, 1, k); r(c, 7, 7, 2, 1, a); r(c, 2, 12, 2, 2, a); r(c, 12, 12, 2, 2, a); r(c, 5, 9, 1, 4, k); r(c, 9, 10, 1, 3, k); r(c, 3, 14, 10, 1, 'rgba(0,0,0,0.4)'); break;
       case 'books':
         r(c, 2, 11, 12, 3, a); r(c, 2, 11, 12, 1, shade(t.a, 1.3)); r(c, 11, 12, 2, 1, k);
         r(c, 3, 8, 10, 3, b); r(c, 3, 8, 10, 1, shade(t.b, 1.3)); r(c, 4, 9, 2, 1, k);
@@ -279,6 +336,17 @@ export function decor(t: TilesetDef['decor']): Painter {
         r(c, 2, 6, 14, 8, b); r(c, 4, 3, 10, 4, b); r(c, 1, 9, 16, 4, b); r(c, 3, 13, 12, 1, shade(t.b, 0.6));
         r(c, 5, 5, 2, 2, k); r(c, 11, 7, 2, 2, k); r(c, 8, 9, 2, 2, k); r(c, 3, 10, 1, 1, k); r(c, 14, 10, 1, 1, k);
         r(c, 2, 24, 3, 6, a); r(c, 1, 21, 5, 4, b); r(c, 2, 22, 1, 1, k); break;
+      case 'pine':
+        r(c, 8, 26, 3, 7, a); r(c, 6, 31, 7, 2, a);
+        r(c, 7, 2, 4, 4, b); r(c, 5, 6, 8, 5, b); r(c, 3, 11, 12, 6, b); r(c, 1, 17, 16, 7, b); r(c, 3, 24, 12, 2, b);
+        r(c, 8, 4, 2, 1, k); r(c, 6, 9, 2, 1, k); r(c, 5, 14, 3, 1, k); r(c, 4, 20, 3, 1, k); r(c, 11, 19, 2, 1, k); r(c, 10, 12, 2, 1, k); break;
+      case 'boulder':
+        r(c, 2, 14, 14, 18, a); r(c, 4, 9, 10, 6, a); r(c, 6, 6, 6, 4, a);
+        r(c, 5, 10, 5, 8, b); r(c, 7, 7, 3, 3, b); r(c, 3, 16, 4, 6, b); r(c, 6, 11, 2, 2, k); r(c, 11, 18, 2, 1, k); r(c, 4, 24, 3, 1, k);
+        r(c, 10, 14, 1, 9, shade(t.a, 0.7)); r(c, 6, 22, 5, 1, shade(t.a, 0.7)); r(c, 2, 31, 14, 2, shade(t.a, 0.6)); break;
+      case 'deadtree':
+        r(c, 8, 10, 3, 23, a); r(c, 6, 31, 7, 2, a); r(c, 4, 12, 4, 1, a); r(c, 3, 8, 1, 5, a); r(c, 11, 15, 5, 1, a); r(c, 15, 10, 1, 6, a); r(c, 9, 4, 1, 7, a); r(c, 6, 6, 3, 1, a); r(c, 6, 3, 1, 4, a);
+        r(c, 9, 12, 1, 18, b); r(c, 4, 13, 2, 2, k); r(c, 12, 16, 2, 2, k); r(c, 8, 24, 2, 1, k); r(c, 2, 7, 2, 1, k); break;
       case 'lantern':
         r(c, 8, 12, 2, 20, a); r(c, 5, 31, 8, 2, a); r(c, 4, 2, 10, 10, b); r(c, 3, 1, 12, 2, a); r(c, 6, 4, 6, 6, k); r(c, 8, 5, 2, 4, '#ffffff'); break;
     }
@@ -295,6 +363,9 @@ const FRUIT_SPOTS: Record<TilesetDef['decor']['kind'], [number, number][]> = {
   spike: [[3, 14], [11, 19], [3, 25]],
   lantern: [[2, 13], [13, 13]],
   shelf: [[4, 8], [12, 15], [6, 22]],
+  pine: [[4, 12], [11, 17], [6, 21]],
+  boulder: [[3, 12], [12, 16]],
+  deadtree: [[3, 9], [14, 12]],
 };
 export function fruitOn(kind: TilesetDef['decor']['kind'], color: number): Painter {
   return outlined(18, 34, (c) => {

@@ -15,6 +15,7 @@ export const T_SOLID = 5; // invisible solid under a tall prop (furnace, pillar,
 export const T_BOSS = 6; // guardian room floor
 export const T_PATH = 7; // a road: walkable, and kept clear of obstacles
 export const T_POOL = 8; // water, lava or bog: blocks walking, shots fly over it
+export const T_ALT = 9; // a place's second open ground (a field, a meadow, bare rock, snow): walked on like the floor
 
 /** A trait in one of a part's slots (src/data/weapons.ts, TRAITS). */
 export interface Trait {
@@ -338,6 +339,8 @@ export type PropKind =
   | 'waystone' // a temporary stone between your home and the Tower (src/sim/travel.ts)
   | 'building' // a settlement's Town Hall or one of its buildings (look: 'hall', 'hallRuin', or a building of BUILDINGS): to look at
   | 'house' | 'npc' // overworld scenery
+  | 'folk' // somebody in a settlement's streets, or a guard: to look at only (look: the character picture; walk: where their stroll ends)
+  | 'rampart' // a corner tower of a settlement's heavy wall: to look at
   | 'chest' // treasure, out on a tower floor
   | 'shrine' // the sealed shrine of a key area
   | 'workbench' // in town: turns what you gathered into food and qi fruits
@@ -359,6 +362,7 @@ export interface Prop {
   grand?: boolean; // the chest behind a puzzle room's warden: luckier still, and it may hold a tier the floor cannot drop
   look?: string; // npc: which character picture. furniture: which piece. node: which resource
   name?: string; // building: the name written over it, when it has one of its own (a stronghold, a landmark)
+  walk?: { x: number; y: number }; // folk: the far end of their stroll (the screen walks them there and back); none = they stand
   to?: number; days?: number; // a road's gate and its signpost: the place the road leads to, and its length in days on foot
 }
 

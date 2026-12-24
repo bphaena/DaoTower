@@ -654,3 +654,21 @@ The owner: "the world stayed like this for like 300 years in this run, only band
 - **When:** "this spring", "last summer" (up to a year back), then "in Year 149".
 - **To say to the owner:** in a world at war many quiet places open with the same line, "At war with ... since ...".
 - Nothing saved.
+
+## Piece 5, first step: walls round the place, seven grounds, people in the streets (owner, 2026-12-23, archive N128)
+
+The owner, from their play of piece 4: "it's just a very empty world, walls are a building in the middle of town called 'walls'". Their brief asked for three fixes; these are Fable's calls inside them.
+
+- **A wall is round the place, never in a lot.** `wallsOf` in `src/sim/nodes.ts`: no wall built, the ground's own edge; one, a stone wall with a gatehouse at every road; two or more, a heavier wall with a tower at each corner and banners on its gatehouses. `FloorDef.walls` carries it to the screen.
+- **A house stands in the lot the wall's slot had** (Fable's call: an empty lot in the middle of a town would look like a mistake, and every other building keeps its spot).
+- **The wall is a picture of what the world's rules already count** (a wall's defence in a raid or a siege, `BUILDINGS.wall`): it stops nothing on foot yet, because nothing attacks a place you stand in yet.
+- **A guard stands beside every gate of a walled place** (two at a heavy wall's), and two pace the road beside the square of a place with a barracks.
+- **Each of the seven grounds is a tileset of its own** (`ground_<id>` in `src/data/floors.ts`): colours, a second open ground (`alt`, the new tile `T_ALT`, walked on like the floor), an edge of its own (a hedge, a treeline, a cliff, reeds), low things and tall scenery. Every place is painted with its ground's, the home and the Tower's place too.
+- **What is laid on each ground** (`PLACES.grounds`, first guesses): a plain has fields and hay; a valley flowers and bushes; a river crossing a river with a bridge at every road; a forest dark litter, pines, stumps and grassy glades; a ridge rock, boulders, clumps of cliff and grass; a pass grey rock, boulders, more cliff, and snow; a marsh mud, pools, reeds, dead trees and firm hummocks.
+- **Two rules keep every way open:** anything that stops a walker (a pool, a clump of rock, a tree, a low thing) is laid only where the ground all round it is open, so no two ever touch; and a river is laid on open ground alone, so a road it meets stays a road and the screen draws a bridge there (a road tile with water beside it). `tests/nodes.test.ts` walks every open tile of every place of six worlds.
+- **Through a settlement the river is two tiles wide and straight**, between the first and second rows of lots south of the square, so no building ever stands in it. In the wild it is three wide and sways, with pebble banks.
+- **In a settlement the low things, rock and pools are half as thick** (`PLACES.settledClutter`): people cleared them.
+- **The people in the streets are pictures, not people** (`PLACES.folk`: 3 in a hamlet, 5 in a village, 8 in a town, 12 in a city; first guesses). They stroll a stretch of road and back; nothing stops at them, they say nothing, and the rules know only where each starts (the screen walks them). They are not the plan's actors (rule A4): a settlement's own people come with Phase 4 and replace them. From a town up, or with a market, one in five is a merchant.
+- **A signpost stands two tiles along the edge from its gate** (it was one), clear of a gatehouse.
+- Nothing is saved and no save version changes: a place is built from the world's state each time, as before.
+- **To say to the owner:** the patches of field, snow and pool are plain rectangles (a first look); people walk through you; a wall does not yet keep anything out on foot.

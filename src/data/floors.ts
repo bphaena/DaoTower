@@ -8,13 +8,17 @@ import type { Behavior } from './enemies';
 
 // ------------------------------------------------------------------ tile sets (art descriptions)
 
-export type FloorPattern = 'cracks' | 'flagstones' | 'brick' | 'carpet' | 'grass' | 'soil' | 'cloud';
-export type LowKind = 'rock' | 'bush' | 'tomb' | 'brazier' | 'bones' | 'crate' | 'cloud' | 'pool' | 'web' | 'books';
-export type DecorKind = 'tree' | 'pillar' | 'statue' | 'spike' | 'lantern' | 'shelf' | 'mushroom';
+export type FloorPattern = 'cracks' | 'flagstones' | 'brick' | 'carpet' | 'grass' | 'soil' | 'cloud' | 'furrows' | 'flowers' | 'rock' | 'litter' | 'mud';
+export type LowKind = 'rock' | 'bush' | 'tomb' | 'brazier' | 'bones' | 'crate' | 'cloud' | 'pool' | 'web' | 'books' | 'hay' | 'reeds' | 'stump';
+export type DecorKind = 'tree' | 'pillar' | 'statue' | 'spike' | 'lantern' | 'shelf' | 'mushroom' | 'pine' | 'boulder' | 'deadtree';
+/** The edge of a place of the overworld that has no wall built round it: what the ground itself closes it with. */
+export type EdgeKind = 'hedge' | 'canopy' | 'cliff' | 'reeds';
 
 export interface TilesetDef {
   id: string;
   floor: { pattern: FloorPattern; base: number; alt: number; speck: number };
+  alt?: { pattern: FloorPattern; base: number; alt: number; speck: number }; // a second open ground (T_ALT): a field, a meadow, bare rock, snow. Walked on like the floor
+  edge?: EdgeKind; // a place of the overworld: its edge is the ground's own (painted in the wall's colours), not masonry
   wall: { base: number; light: number; dark: number };
   face: { base: number; trim: number; detail: number; glow?: number }; // the front of a wall, seen from below
   bossFloor: { base: number; alt: number; line: number; rune: number };
@@ -163,6 +167,60 @@ export const TILESETS: Record<string, TilesetDef> = {
     low: { kind: 'crate', a: 0x7a5230, b: 0x9a6a3c, c: 0x5a3a20 }, decor: { kind: 'tree', a: 0x4a2e16, b: 0x2f6a34, c: 0xff9ac8 },
     minimap: { floor: '#3f7a3a', wall: '#8a6238', low: '#7a5230', boss: '#3f7a3a' },
   }),
+  // --- THE SEVEN KINDS OF GROUND of the overworld (owner, 2026-12-23, archive N128: "distinct visual identity"): a place of
+  // the world is painted with its ground's own colours, second ground (`alt`: a field, a meadow, bare rock, snow), edge
+  // (`edge`: a hedge, a treeline, a cliff, reeds), low things and tall scenery. What is laid where: src/sim/nodes.ts.
+  ground_plain: ts({
+    id: 'ground_plain', floor: { pattern: 'grass', base: 0x86a644, alt: 0x97b650, speck: 0xf2e27a }, alt: { pattern: 'furrows', base: 0xd0b050, alt: 0xb08c34, speck: 0xf4e08a },
+    wall: { base: 0x4f7a2e, light: 0x6a9a3c, dark: 0x355a20 }, face: { base: 0x4f7a2e, trim: 0x6a9a3c, detail: 0x355a20 }, edge: 'hedge',
+    bossFloor: { base: 0x86a644, alt: 0x97b650, line: 0x86a644, rune: 0xf2e27a },
+    low: { kind: 'hay', a: 0xd8b450, b: 0xf0d478, c: 0xa88430 }, decor: { kind: 'tree', a: 0x5a3a1c, b: 0x5c9a34, c: 0xf2e27a },
+    minimap: { floor: '#86a644', wall: '#4f7a2e', low: '#d8b450', boss: '#86a644' },
+  }),
+  ground_valley: ts({
+    id: 'ground_valley', floor: { pattern: 'grass', base: 0x3f8a46, alt: 0x4c9a52, speck: 0xff9ac8 }, alt: { pattern: 'flowers', base: 0x469448, alt: 0xffd23e, speck: 0xff7ab0 },
+    wall: { base: 0x2f6a34, light: 0x3f8a46, dark: 0x1e4a24 }, face: { base: 0x2f6a34, trim: 0x3f8a46, detail: 0x1e4a24 }, edge: 'hedge',
+    bossFloor: { base: 0x3f8a46, alt: 0x4c9a52, line: 0x3f8a46, rune: 0xff9ac8 },
+    low: { kind: 'bush', a: 0x2f6a34, b: 0x4c9a52, c: 0xff9ac8 }, decor: { kind: 'tree', a: 0x4a2e16, b: 0x2f7a3a, c: 0xff9ac8 },
+    minimap: { floor: '#3f8a46', wall: '#2f6a34', low: '#2f6a34', boss: '#3f8a46' },
+  }),
+  ground_crossing: ts({
+    id: 'ground_crossing', floor: { pattern: 'grass', base: 0x5a9a5a, alt: 0x6aaa66, speck: 0xe8f0c0 }, alt: { pattern: 'rock', base: 0xb8b49a, alt: 0xcac6ae, speck: 0x8a866e },
+    wall: { base: 0x3f7a40, light: 0x58985a, dark: 0x285a2c }, face: { base: 0x3f7a40, trim: 0x58985a, detail: 0x285a2c }, edge: 'hedge',
+    bossFloor: { base: 0x5a9a5a, alt: 0x6aaa66, line: 0x5a9a5a, rune: 0xe8f0c0 },
+    low: { kind: 'reeds', a: 0x6a8a3a, b: 0x9ab85a, c: 0x8a5a2a }, decor: { kind: 'tree', a: 0x5a4a2a, b: 0x6aa84a, c: 0xc8e08a },
+    pool: { a: 0x2a6ab8, b: 0x5a9ae0, c: 0xe8f8ff },
+    minimap: { floor: '#5a9a5a', wall: '#3f7a40', low: '#6a8a3a', boss: '#5a9a5a' },
+  }),
+  ground_forest: ts({
+    id: 'ground_forest', floor: { pattern: 'litter', base: 0x24482a, alt: 0x2c5632, speck: 0x9a7a32 }, alt: { pattern: 'grass', base: 0x356a34, alt: 0x418040, speck: 0xc8e06a },
+    wall: { base: 0x14301c, light: 0x1e4428, dark: 0x0c1e12 }, face: { base: 0x14301c, trim: 0x1e4428, detail: 0x0c1e12 }, edge: 'canopy',
+    bossFloor: { base: 0x24482a, alt: 0x2c5632, line: 0x24482a, rune: 0x9a7a32 },
+    low: { kind: 'stump', a: 0x6a4a26, b: 0x8a6a3a, c: 0x3a2412 }, decor: { kind: 'pine', a: 0x3a2412, b: 0x1a4a2a, c: 0x2c6a3a },
+    minimap: { floor: '#24482a', wall: '#14301c', low: '#6a4a26', boss: '#24482a' },
+  }),
+  ground_ridge: ts({
+    id: 'ground_ridge', floor: { pattern: 'rock', base: 0x8a8272, alt: 0x9a9282, speck: 0x6a6456 }, alt: { pattern: 'grass', base: 0x7a8a52, alt: 0x8a9a5e, speck: 0xd8d0a0 },
+    wall: { base: 0x5e584c, light: 0x7a7466, dark: 0x3e3a32 }, face: { base: 0x5e584c, trim: 0x7a7466, detail: 0x3e3a32 }, edge: 'cliff',
+    bossFloor: { base: 0x8a8272, alt: 0x9a9282, line: 0x8a8272, rune: 0x6a6456 },
+    low: { kind: 'rock', a: 0x6e6a60, b: 0x8e8a80, c: 0x4e4a42 }, decor: { kind: 'boulder', a: 0x5e5a52, b: 0x82807a, c: 0xa8a69e },
+    minimap: { floor: '#8a8272', wall: '#5e584c', low: '#6e6a60', boss: '#8a8272' },
+  }),
+  ground_pass: ts({
+    id: 'ground_pass', floor: { pattern: 'rock', base: 0x767a86, alt: 0x868a96, speck: 0x565a66 }, alt: { pattern: 'cloud', base: 0xe4eaf4, alt: 0xf6f9fd, speck: 0xb8c4d8 },
+    wall: { base: 0x4a4e5a, light: 0x666a78, dark: 0x2e323c }, face: { base: 0x4a4e5a, trim: 0x666a78, detail: 0x2e323c }, edge: 'cliff',
+    bossFloor: { base: 0x767a86, alt: 0x868a96, line: 0x767a86, rune: 0x565a66 },
+    low: { kind: 'rock', a: 0x5a5e6a, b: 0x7a7e8a, c: 0x3a3e4a }, decor: { kind: 'boulder', a: 0x4e525e, b: 0x747886, c: 0xe8eef8 },
+    minimap: { floor: '#767a86', wall: '#4a4e5a', low: '#5a5e6a', boss: '#767a86' },
+  }),
+  ground_marsh: ts({
+    id: 'ground_marsh', floor: { pattern: 'mud', base: 0x3a4a34, alt: 0x46583c, speck: 0x8aa04a }, alt: { pattern: 'grass', base: 0x4a6a3a, alt: 0x587a44, speck: 0xb8d06a },
+    wall: { base: 0x2a3a22, light: 0x4a6030, dark: 0x182214 }, face: { base: 0x2a3a22, trim: 0x4a6030, detail: 0x182214 }, edge: 'reeds',
+    bossFloor: { base: 0x3a4a34, alt: 0x46583c, line: 0x3a4a34, rune: 0x8aa04a },
+    low: { kind: 'reeds', a: 0x5a7030, b: 0x8a9a4a, c: 0x6a4a22 }, decor: { kind: 'deadtree', a: 0x3a3226, b: 0x56503c, c: 0x8aa04a },
+    pool: { a: 0x1e3a34, b: 0x2e5448, c: 0x8ad0a0 },
+    minimap: { floor: '#3a4a34', wall: '#2a3a22', low: '#5a7030', boss: '#3a4a34' },
+  }),
   house: ts({
     id: 'house', floor: { pattern: 'flagstones', base: 0xa87a4a, alt: 0x8a6238, speck: 0xc89a62 },
     wall: { base: 0x3a2412, light: 0x5a3a20, dark: 0x1e1208 }, face: { base: 0xe8dcc0, trim: 0x8a2a24, detail: 0xb8a888, glow: 0xffd23e },
@@ -252,6 +310,7 @@ export interface FloorDef {
   objective: string;
   width: number; // in tiles
   height: number;
+  walls?: number; // a place of the overworld: how many walls its settlement has built (0: the ground's own edge; 1: a stone wall with gatehouses; 2: a heavier one with corner towers)
   level?: number; // enemy level on this floor. Tower floors get theirs from how far up the climb they are (see floorDefAt in src/sim/sim.ts)
   shape?: FloorShape;
   chests?: number; // loose treasure chests hidden off the roads (the rest are in the key areas)

@@ -22,7 +22,7 @@ import { shade } from '../assets/draw';
 import { buildingName, headlineOf, placeTitle, placeWords, ridesFrom, tripTo, daysWords, shopStock, enterPlace, createTestWorld, formTimeOf, allSegmentsCleared, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, trialOf, spendPresses } from '../sim/sim';
 import { CHIME_COLORS } from '../data/trials';
 import { TEST_HOOKS } from './env';
-import { T_BOSS, T_LOW, T_POOL, T_WALL, type Action, type Ally, type Enemy, type Gear, type InputCmd, type Player, type PlayerLook, type Prop, type SimEvent, type World } from '../sim/types';
+import { T_ALT, T_BOSS, T_LOW, T_POOL, T_WALL, type Action, type Ally, type Enemy, type Gear, type InputCmd, type Player, type PlayerLook, type Prop, type SimEvent, type World } from '../sim/types';
 import type { EndData } from './EndScene';
 import { setFeedbackInfo } from './feedback';
 import { RES } from './main';
@@ -48,6 +48,8 @@ import { EFFECTS, ELEMENTS } from '../data/elements';
 import { enemyElements } from '../sim/elements';
 
 interface View { spr: Img; shadow?: Img; glow?: Img; gun?: Img; extra?: Img }
+/** How fast somebody strolls along a settlement's street, in pixels a millisecond (a picture's pace: no rule reads it). */
+const FOLK_SPEED = 0.042;
 type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean; art: boolean; belt: number; form: boolean; skill: number; slot: number; swapSet: boolean; map: boolean };
 const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, reload: false, interact: false, art: false, belt: 0, form: false, skill: 0, slot: 0, swapSet: false, map: false });
 
@@ -232,6 +234,7 @@ export class GameScene extends Phaser.Scene {
       hook.headline = (id: number) => headlineOf(this.world, id);
       hook.rides = () => ridesFrom(this.world); // what the carriage post where you stand offers
       hook.enterPlace = (id: number) => enterPlace(this.world, id); // stand in any place of the world (the roads are walked in the part "overworld")
+      hook.ground = () => (this.textures.get('floor_bg').getSourceImage() as HTMLCanvasElement).toDataURL(); // the ground painted under the place you stand in, whole (a tile to 16 pixels)
       hook.testRoom = (scenario: string) => { this.ended = true; this.scene.start('Game', { mode: 'test', scenario }); };
       hook.killMe = () => { const p = this.me; p.invuln = 0; p.dashT = 0; p.hp = 1; damagePlayer(this.world, p, 999); };
     }
@@ -638,8 +641,14 @@ export class GameScene extends Phaser.Scene {
       if (t === T_WALL && deep(tx, ty)) { c.fillStyle = rock; c.fillRect(tx * A, ty * A, A, A); }
       else if (t === T_WALL) {
         const below = ty + 1 < f.h ? f.tiles[(ty + 1) * f.w + tx] : T_WALL;
-        put(`tile_${ts.id}_${below === T_WALL ? 'wall' : 'face'}`, tx, ty);
-      } else if (t === T_PATH) put(f.def.kind === 'fight' ? `tile_${ts.id}_road` : 'tile_path', tx, ty);
+        // a settlement that built a wall has it round its edge, in stone; anything else is the ground's own (a hedge, a cliff)
+        const rim = !!f.def.walls && (tx === 0 || ty === 0 || tx === f.w - 1 || ty === f.h - 1);
+        put(`tile_${rim ? `rampart${f.def.walls}` : ts.id}_${below === T_WALL ? 'wall' : 'face'}`, tx, ty);
+      } else if (t === T_PATH) {
+        // a road with water beside it is a bridge
+        const wet = f.def.kind === 'place' && ((tx > 0 && f.tiles[ty * f.w + tx - 1] === T_POOL) || (tx + 1 < f.w && f.tiles[ty * f.w + tx + 1] === T_POOL));
+        put(wet ? 'tile_bridge' : f.def.kind === 'fight' ? `tile_${ts.id}_road` : 'tile_path', tx, ty);
+      } else if (t === T_ALT) put(ts.alt ? `tile_${ts.id}_alt` : `tile_${ts.id}_floor`, tx, ty);
       else if (t === T_POOL) {
         // water, lava or bog; with a dark lip where the bank is
         if (ts.pool) put(`tile_${ts.id}_pool`, tx, ty); else { put(`tile_${ts.id}_floor`, tx, ty); put(`tile_${ts.id}_low`, tx, ty); }
@@ -690,7 +699,9 @@ export class GameScene extends Phaser.Scene {
       }
       case 'house': return { spr: standing(`prop_house_${p.id % 2}`) };
       case 'building': return { spr: standing(`prop_building_${p.look}`) };
-      case 'roadGate': return { spr: standing('prop_roadgate') };
+      case 'roadGate': return { spr: standing(f.def.walls ? `prop_gatehouse${f.def.walls}` : 'prop_roadgate') };
+      case 'rampart': return { spr: standing('prop_rampart') };
+      case 'folk': return { spr: standing(`char_${p.look ?? 'villager'}_0`, base), shadow: this.add.image(p.x, base - 1, 'fx_shadow').setDepth(1).setScale(S) };
       case 'inn': return { spr: standing('prop_inn') };
       case 'signpost': return { spr: standing('prop_signpost') };
       case 'waystone': return { spr: standing('prop_waystone'), glow: this.add.image(p.x, p.y - 30, 'fx_glow').setScale(2.2).setTint(0x7ad8ff).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
@@ -1033,7 +1044,18 @@ export class GameScene extends Phaser.Scene {
           break;
         case 'home': this.wui.text(p.x, p.y - 172, 'YOUR HOUSE', 14, '#7fe0a0', 0.5, 1); break;
         case 'waystone': v.glow!.setAlpha(0.45 + Math.sin(time / 240 + p.id) * 0.2); this.wui.text(p.x, p.y - 104, 'WAYSTONE', 12, '#7ad8ff', 0.5, 1); break;
-        case 'roadGate': if (p.to !== undefined) this.wui.text(p.x, p.y - 104, `TO ${placeTitle(w.overworld, p.to).toUpperCase()}`, 11, '#e8d09a', p.x < TILE ? 0 : p.x > (f.w - 1) * TILE ? 1 : 0.5, 1); break;
+        case 'folk': {
+          // somebody in the street: there and back along their stroll, with a rest at each end (a picture only: the rules know where they started)
+          if (!p.walk) break;
+          const len = Math.hypot(p.walk.x - p.x, p.walk.y - p.y), go = len / FOLK_SPEED, rest = 1600 + (p.id % 5) * 500, lap = 2 * (go + rest);
+          const at = (time + p.id * 977) % lap, back = at >= go + rest, u = Math.min(1, (back ? at - go - rest : at) / go), k = back ? 1 - u : u;
+          const x = p.x + (p.walk.x - p.x) * k, y = p.y + (p.walk.y - p.y) * k, by = y + TILE / 2;
+          v.spr.setPosition(x, by).setDepth(by).setTexture(`char_${p.look ?? 'villager'}_${u < 1 ? 1 + (Math.floor(time / 180) % 2) : 0}`);
+          if (p.walk.x !== p.x) v.spr.setFlipX((p.walk.x < p.x) !== back);
+          v.shadow?.setPosition(x, by - 1);
+          break;
+        }
+        case 'roadGate': if (p.to !== undefined) this.wui.text(p.x, p.y - (f.def.walls ? 140 : 104), `TO ${placeTitle(w.overworld, p.to).toUpperCase()}`, 11, '#e8d09a', p.x < TILE ? 0 : p.x > (f.w - 1) * TILE ? 1 : 0.5, 1); break;
         case 'building': this.wui.text(p.x, p.y - 172, (p.name ?? buildingName(p.look)).toUpperCase(), 12, p.look === 'hallRuin' || p.look === 'ruin' ? '#c89a8a' : p.look === 'camp' ? '#ff8a7a' : p.look?.startsWith('mark_') ? '#c0a0ff' : '#e8dcc0', 0.5, 1); break;
         case 'inn': this.wui.text(p.x, p.y - 172, 'INN', 14, '#e0b0ff', 0.5, 1); break;
         case 'carriage': this.wui.text(p.x, p.y - 118, 'CARRIAGES', 14, '#e8d09a', 0.5, 1); break;

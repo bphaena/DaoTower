@@ -2,16 +2,17 @@
 // world's lasting state each time you arrive (src/sim/nodes.ts).
 import { describe, expect, it } from 'vitest';
 import { SAVE, TILE } from '../src/data/balance';
-import { PLACES, TIERS, WORLDGEN } from '../src/data/overworld';
+import { TILESETS } from '../src/data/floors';
+import { GROUNDS, PLACES, TIERS, WORLDGEN, type GroundId } from '../src/data/overworld';
 import { tileAt, tileHeight } from '../src/sim/map';
-import { buildPlace, lotsOf, placePlan, placeSize } from '../src/sim/nodes';
+import { buildPlace, gatesOf, lotsOf, placeDef, placePlan, placeSize, wallsOf } from '../src/sim/nodes';
 import { settlementAt, towerOf } from '../src/sim/overworld';
 import { Rng } from '../src/sim/rng';
 import { fromSave, migrate, toSave } from '../src/sim/save';
 import { bedOf, createWorld, enterTower, nightLeft, partyNode, passTime, shopStock, sleep, useWaystone, waystoneTo, wildPlan } from '../src/sim/sim';
 import { enterHouse } from '../src/sim/world';
 import { CLOCK } from '../src/data/overworld';
-import type { Floor, World } from '../src/sim/types';
+import { T_ALT, T_PATH, T_POOL, T_SOLID, T_WALL, type Floor, type World } from '../src/sim/types';
 import { enterHome, enterPlace, floorSeed } from '../src/sim/world';
 import { act, open, run } from './helpers';
 
@@ -142,7 +143,7 @@ describe('a place you stand in: "Location gains { kind: \'overworld\', nodeId }"
         const f = placeOf(w, s.node), built = f.props.filter((q) => q.kind === 'building');
         const lots = lotsOf(f.w, f.h).length, fit = Math.min(s.buildings.length, Math.max(0, lots - PLACES.firstSlot));
         expect(built.filter((q) => q.look === 'hall' || q.look === 'hallRuin').map((q) => q.look)).toEqual([s.hall ? 'hall' : 'hallRuin']);
-        expect(built.filter((q) => q.look !== 'hall' && q.look !== 'hallRuin' && !q.look!.startsWith('mark_')).map((q) => q.look)).toEqual(s.buildings.slice(0, fit));
+        expect(built.filter((q) => q.look !== 'hall' && q.look !== 'hallRuin' && !q.look!.startsWith('mark_')).map((q) => q.look)).toEqual(s.buildings.slice(0, fit).filter((b) => b !== 'wall'));
         expect(fit, `every building of ${s.name} (tier ${s.tier}) has a lot`).toBe(s.buildings.length);
         // houses for its people
         expect(f.props.filter((q) => q.kind === 'house').length).toBeGreaterThanOrEqual(PLACES.housesMin);
@@ -171,9 +172,15 @@ describe('a place you stand in: "Location gains { kind: \'overworld\', nodeId }"
     expect(spots(struck).hallRuin).toBe(spots(before).hall);
     expect(spots(struck).hall).toBeUndefined();
     for (const kind of ['waystone', 'home', 'storage']) expect(struck.props.some((q) => q.kind === kind)).toBe(true);
-    // a building replaced in its slot (a second farm becomes a wall) stands on the same lot
+    // a building replaced in its slot stands on the same lot
+    s.buildings[1] = 'mine';
+    expect(spots(placeOf(w, s.node)).mine).toBe(spots(grown).granary);
+    // a wall is no building in a lot (owner, N128): a house stands where its slot is, and the wall is round the place
     s.buildings[1] = 'wall';
-    expect(spots(placeOf(w, s.node)).wall).toBe(spots(grown).granary);
+    const walled = placeOf(w, s.node);
+    expect(spots(walled).wall).toBeUndefined();
+    expect(walled.props.filter((q) => q.kind === 'house').map((q) => `${q.x},${q.y}`)).toContain(spots(grown).granary);
+    expect(walled.def.walls).toBe(1);
   });
 
   it('the lots never overlap, lie inside the map and off the two roads, and every tier has a lot for the Hall, a house and each of its building slots', () => {
@@ -207,7 +214,7 @@ describe('a place you stand in: "Location gains { kind: \'overworld\', nodeId }"
     expect(town.filter((u) => u.kind === 'inn').map((u) => u.lot)).toEqual([2]);
     expect(town.filter((u) => u.lot === 3).map((u) => u.look)).toEqual(['carriage']);
     // a home that grew into a town: its four services stay, the post takes the first lot after its buildings, the houses follow
-    const grown = placePlan({ ...home, tier: 3 }, 99), slots = PLACES.firstSlot + 99;
+    const grown = placePlan({ ...home, tier: 3, buildings: home.buildings.filter((b) => b !== 'wall') }, 99), slots = PLACES.firstSlot + 99;
     expect(grown.filter((u) => u.kind === 'stall').slice(0, 4).map((u) => u.look)).toEqual([...PLACES.homeServices]);
     const post = grown.find((u) => u.look === 'carriage')!;
     expect(post.lot).toBeGreaterThanOrEqual(PLACES.firstSlot);
@@ -231,6 +238,109 @@ describe('a place you stand in: "Location gains { kind: \'overworld\', nodeId }"
     // a place that is not on the map leads home
     enterPlace(w, 9999);
     expect(w.loc).toEqual({ kind: 'overworld', nodeId: o.home });
+  });
+});
+
+describe('the look of a place: "walls are a building in the middle of town called \'walls\'", "a very empty world" (owner, archive N128)', () => {
+  const GROUND_IDS = Object.keys(GROUNDS) as GroundId[];
+  const inside = (f: Floor, g: { side: string; tx: number; ty: number }) => (g.side === 'w' ? 1 : g.side === 'e' ? f.w - 2 : g.tx) + (g.side === 'n' ? 1 : g.side === 's' ? f.h - 2 : g.ty) * f.w;
+
+  it('a wall is built round the place and never in a lot: one wall is a stone wall, two a heavy one with a tower at each corner', () => {
+    let seen = 0;
+    for (const seed of SEEDS) {
+      const w = createWorld(seed), o = w.overworld;
+      for (const s of o.settlements) {
+        const f = placeOf(w, s.node), n = s.buildings.filter((b) => b === 'wall').length;
+        expect(f.props.some((q) => q.kind === 'building' && q.look === 'wall')).toBe(false);
+        expect(f.def.walls).toBe(Math.min(2, n));
+        expect(wallsOf(s)).toBe(Math.min(2, n));
+        expect(f.props.filter((q) => q.kind === 'rampart').length).toBe(n >= 2 ? 4 : 0);
+        // (the towers stand on the edge itself, in nobody's way)
+        for (const q of f.props.filter((x) => x.kind === 'rampart')) expect(tileAt(f, Math.floor(q.x / TILE), Math.floor(q.y / TILE))).toBe(T_WALL);
+        if (n) seen++;
+      }
+      // a wild place and the Tower's have none
+      const wild = o.nodes.find((x) => !settlementAt(o, x.id) && x.id !== towerOf(o))!;
+      expect(placeOf(w, wild.id).def.walls).toBe(0);
+    }
+    expect(seen).toBeGreaterThan(0);
+    // and by hand: none, one, two
+    const w = createWorld(11), s = settlementAt(w.overworld, w.overworld.home)!;
+    for (const [built, want] of [[['farm'], 0], [['wall', 'farm'], 1], [['wall', 'wall'], 2], [['wall', 'wall', 'wall'], 2]] as [string[], number][]) {
+      s.buildings = built as typeof s.buildings;
+      expect(placeDef(w.overworld, s.node).walls).toBe(want);
+    }
+  });
+
+  it('each of the seven grounds has colours, a second ground, an edge and scenery of its own, and every place is painted with its ground\'s', () => {
+    const looks = new Set<string>();
+    for (const g of GROUND_IDS) {
+      const ts = TILESETS[`ground_${g}`];
+      expect(ts, g).toBeDefined();
+      expect(ts.alt, g).toBeDefined();
+      expect(ts.edge, g).toBeDefined();
+      expect(PLACES.grounds[g], g).toBeDefined();
+      looks.add(`${ts.floor.pattern}:${ts.floor.base}`);
+    }
+    expect(looks.size).toBe(GROUND_IDS.length);
+    for (const seed of SEEDS) {
+      const o = createWorld(seed).overworld;
+      for (const n of o.nodes) expect(placeDef(o, n.id).tileset).toBe(`ground_${n.ground}`);
+    }
+  });
+
+  it('what a ground lays down: fields, a river with a bridge at every road, pools, rock; and nothing of it closes a way, in any place of six worlds', () => {
+    const met: Record<string, number> = {};
+    for (const seed of SEEDS) {
+      const w = createWorld(seed), o = w.overworld;
+      for (const n of o.nodes) {
+        const f = placeOf(w, n.id), can = reach(f), s = settlementAt(o, n.id);
+        // every open tile can be walked to, and so can the inside of every road's gate
+        for (let i = 0; i < f.tiles.length; i++) if (tileHeight(f.tiles[i]) === 0) expect(can[i], `tile ${i % f.w},${Math.floor(i / f.w)} of place ${n.id} (${n.ground}), world ${seed}`).toBe(1);
+        for (const g of gatesOf(o, n.id, f.w, f.h)) expect(can[inside(f, g)], `a gate of place ${n.id}`).toBe(1);
+        const count = (tile: number) => f.tiles.reduce((k, x, i) => k + (x === tile && i % f.w > 0 && i % f.w < f.w - 1 && i >= f.w && i < f.tiles.length - f.w ? 1 : 0), 0);
+        met[n.ground] = (met[n.ground] ?? 0) + 1;
+        if (n.ground === 'crossing') {
+          // the river runs from edge to edge, and the place's own road crosses it as a road (the screen draws the bridge)
+          const cx = Math.floor(f.w / 2), wet: number[] = [];
+          for (let y = 1; y < f.h - 1; y++) if (tileAt(f, cx - 3, y) === T_POOL || tileAt(f, cx + 3, y) === T_POOL) wet.push(y);
+          expect(wet.length, `a river in place ${n.id}`).toBeGreaterThan(0);
+          for (const y of wet) { expect(tileAt(f, cx, y)).toBe(T_PATH); expect(tileAt(f, cx - 1, y)).toBe(T_PATH); }
+          // no building stands in it: through a settlement it runs between two rows of lots
+          if (s) for (const y of wet) for (let x = 1; x < f.w - 1; x++) expect(tileAt(f, x, y) === T_SOLID, `a building in the river of ${s.name}`).toBe(false);
+        }
+        if (n.ground === 'marsh' && !s) expect(count(T_POOL), 'pools in a marsh').toBeGreaterThan(0);
+        if ((n.ground === 'pass' || n.ground === 'ridge') && !s) expect(count(T_WALL), 'rock in a pass or on a ridge').toBeGreaterThan(0);
+        if (n.ground !== 'crossing' && !s) expect(count(T_ALT), `a second ground in a wild ${n.ground}`).toBeGreaterThan(0);
+      }
+    }
+    for (const g of GROUND_IDS) expect(met[g] ?? 0, `six worlds have a ${g}`).toBeGreaterThan(0);
+  });
+
+  it('people walk a settlement\'s streets, more of them the larger it is; guards stand at the gates of a walled place and pace the road by a barracks', () => {
+    for (const seed of SEEDS) {
+      const w = createWorld(seed), o = w.overworld;
+      for (const s of o.settlements) {
+        const f = placeOf(w, s.node), folk = f.props.filter((q) => q.kind === 'folk'), guards = folk.filter((q) => q.look === 'guard');
+        const gates = gatesOf(o, s.node, f.w, f.h).length, walls = wallsOf(s);
+        expect(folk.length - guards.length, s.name).toBe(PLACES.folk[s.tier]);
+        expect(guards.length, s.name).toBe(walls * gates + (s.buildings.includes('barracks') ? PLACES.squareGuards : 0));
+        for (const q of folk) {
+          const tx = Math.floor(q.x / TILE), ty = Math.floor(q.y / TILE);
+          // they stand on open ground, are in nobody's way (the tile under them is still open), and stroll in a straight line along a road
+          expect(tileHeight(tileAt(f, tx, ty)), `${q.look} in ${s.name}`).toBe(0);
+          if (!q.walk) continue;
+          expect(q.walk.x === q.x || q.walk.y === q.y).toBe(true);
+          const ex = Math.floor(q.walk.x / TILE), ey = Math.floor(q.walk.y / TILE);
+          for (let x = Math.min(tx, ex); x <= Math.max(tx, ex); x++) for (let y = Math.min(ty, ey); y <= Math.max(ty, ey); y++) expect(tileAt(f, x, y)).toBe(T_PATH);
+        }
+        // the same place is the same each time you come
+        expect(shape(placeOf(w, s.node))).toBe(shape(f));
+      }
+      // nobody walks a wild place, or the Tower's
+      for (const n of o.nodes) if (!settlementAt(o, n.id)) expect(placeOf(w, n.id).props.some((q) => q.kind === 'folk')).toBe(false);
+    }
+    expect([...PLACES.folk]).toEqual([...PLACES.folk].sort((a, b) => a - b));
   });
 });
 

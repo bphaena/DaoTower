@@ -17,7 +17,7 @@ import { BUILDINGS, PLACES, TIERS } from '../data/overworld';
 import { center, floorKit } from './map';
 import { roadsOf, settlementAt, towerOf, type Overworld, type Settlement } from './overworld';
 import type { Rng } from './rng';
-import { T_FLOOR, T_LOW, T_PATH, T_SOLID, type Floor, type PropKind } from './types';
+import { T_ALT, T_FLOOR, T_LOW, T_PATH, T_POOL, T_SOLID, T_WALL, type Floor, type PropKind } from './types';
 
 /** A building lot: its top left tile, and where it lies (quadrant, column and row counted outward from the square). */
 export interface Lot { x: number; y: number; q: number; c: number; r: number }
@@ -93,8 +93,9 @@ export function placePlan(s: Settlement, lots: number): LotUse[] {
   if (post && !far) put(services.length, 'stall', 'carriage');
   put(PLACES.hallLot, 'building', s.hall ? 'hall' : 'hallRuin');
   if (s.home) put(PLACES.ownLot, 'home'); else put(PLACES.ownLot, 'house');
-  // a building's spot comes from its slot: slot 0 is always the first lot after these, whatever else stands
-  s.buildings.forEach((b, i) => put(PLACES.firstSlot + i, 'building', b));
+  // a building's spot comes from its slot: slot 0 is always the first lot after these, whatever else stands. A wall is
+  // no building in a lot (owner, archive N128): it is built round the whole place (`wallsOf`), and a house stands in its lot
+  s.buildings.forEach((b, i) => (b === 'wall' ? put(PLACES.firstSlot + i, 'house') : put(PLACES.firstSlot + i, 'building', b)));
   const first = PLACES.firstSlot + TIERS[s.tier].slots + (far ? 1 : 0);
   if (far) put(first - 1, 'stall', 'carriage');
   const houses = Math.max(PLACES.housesMin, Math.round(s.people / PLACES.peoplePerHouse));
@@ -139,12 +140,21 @@ export function placeTitle(o: Overworld, nodeId: number): string {
   return nodeId === towerOf(o) ? 'The Tower' : s ? s.name : n?.mark ? n.mark.name : n ? `The ${n.name}` : 'The wilds';
 }
 
+/** How strong a wall stands round a settlement: none, a stone wall with gatehouses (one wall built), a heavy one with corner towers (two). */
+export const wallsOf = (s: Settlement | undefined): number => Math.min(2, s ? s.buildings.filter((b) => b === 'wall').length : 0);
+
+/** The tileset of a place: its ground's own (src/data/floors.ts, `ground_<id>`). */
+export const groundSet = (o: Overworld, nodeId: number): string => {
+  const g = o.nodes[nodeId]?.ground;
+  return g && g in PLACES.grounds ? `ground_${g}` : 'ground_plain';
+};
+
 /** The floor definition of a place: its size by its tier, its name. Written from the world's state each time. */
 export function placeDef(o: Overworld, nodeId: number): FloorDef {
   const s = settlementAt(o, nodeId), tower = nodeId === towerOf(o);
   const { w, h } = tower ? { w: PLACES.towerSize[0], h: PLACES.towerSize[1] } : placeSize(s ? s.tier : 0);
   return {
-    kind: 'place', theme: 'overworld', tileset: 'town', title: placeTitle(o, nodeId),
+    kind: 'place', theme: 'overworld', tileset: groundSet(o, nodeId), walls: wallsOf(s), title: placeTitle(o, nodeId),
     objective: tower ? 'The TOWER. Its gate is at the north end; the WAYSTONE leads home' : s?.home ? 'Safe. Heal, shop, repair and store here; the WAYSTONE leads to the TOWER' : s && s.tier >= PLACES.townTier ? 'Safe. A shop, a blacksmith, an inn with a bed, and CARRIAGES for hire' : s ? 'Safe. A quiet place: no shop and no inn' : 'The wilds. Roads lead on from the gates in the edge',
     width: w, height: h,
   };
@@ -199,23 +209,58 @@ export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: 
 
   // the roads out: a gate in the edge for each, a way to it along the inside of the edge from the place's own road, and
   // a signpost that names where it leads, in the edge beside the gate (so it never stands in anybody's way)
-  for (const g of gatesOf(o, nodeId, w, h)) {
+  const gates = gatesOf(o, nodeId, w, h), walls = def.walls ?? 0;
+  for (const g of gates) {
     const gate = addProp('roadGate', g.tx, g.ty, false);
     gate.to = g.to; gate.days = g.days;
     const flat = g.side === 'n' || g.side === 's';
     const ix = g.side === 'w' ? 1 : g.side === 'e' ? w - 2 : g.tx, iy = g.side === 'n' ? 1 : g.side === 's' ? h - 2 : g.ty;
     if (flat) for (let x = Math.min(ix, cx - 1); x <= Math.max(ix, cx); x++) path(x, iy);
     else for (let y = Math.min(iy, cy - 1); y <= Math.max(iy, cy); y++) path(ix, y);
-    const away = flat ? (ix >= cx ? 1 : -1) : (iy >= cy ? 1 : -1);
-    const post = addProp('signpost', flat ? g.tx + away : g.tx, flat ? g.ty : g.ty + away, false);
+    // the signpost: two tiles along the edge from a gate in the north or south side (clear of a gatehouse), two tiles below one in the west or east side (clear of it too)
+    const away = ix >= cx ? 2 : -2;
+    const post = addProp('signpost', flat ? Math.max(0, Math.min(w - 1, g.tx + away)) : g.tx, flat ? g.ty : Math.min(h - 1, g.ty + 2), false);
     post.to = g.to; post.days = g.days;
   }
+  // a heavy wall has a tower at each corner (on the edge itself: to look at)
+  if (walls > 1) for (const [tx, ty] of [[0, 2], [w - 1, 2], [0, h - 1], [w - 1, h - 1]]) addProp('rampart', tx, ty, false);
 
-  // scenery: trees and crates, each only where there is open grass all round, so that they never close a way
-  const open = (tx: number, ty: number) => {
-    for (let y = ty - 1; y <= ty + 1; y++) for (let x = tx - 1; x <= tx + 1; x++) if (get(x, y) !== T_FLOOR) return false;
+  // THE GROUND'S OWN FEATURES (owner, archive N128). Laid after everything built, and only on open ground, so that no
+  // building, road or gate is ever touched. Two rules keep every way open: anything that stops a walker goes only where
+  // the ground all round it is open (so no two such things ever touch, and nothing can be walled in); and a river is
+  // laid on open ground alone, so that every road it meets stays a road: the screen draws a bridge there.
+  const G = PLACES.grounds[o.nodes[nodeId]?.ground ?? ''] ?? PLACES.grounds.plain, thin = s ? PLACES.settledClutter : 1;
+  const free = (x0: number, y0: number, x1: number, y1: number) => {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (get(x, y) !== T_FLOOR) return false;
     return true;
   };
+  if (G.river) {
+    const R = PLACES.river, town = !!s;
+    for (let x = 1; x < w - 1; x++) {
+      const mid = town ? cy + R.town : cy + R.wild + Math.round(Math.sin(x / 5 + nodeId) * R.sway);
+      const from = town ? mid : mid - R.half, to = town ? mid + 1 : mid + R.half;
+      for (let y = from; y <= to; y++) if (y > 1 && y < h - 2 && get(x, y) === T_FLOOR) set(x, y, T_POOL);
+      // its banks: pebbles (never in a street)
+      for (const y of [from - 1, to + 1]) if (!town && y > 1 && y < h - 2 && get(x, y) === T_FLOOR) set(x, y, T_ALT);
+    }
+  }
+  /** Lay `share` of the map's tiles in patches: `place` is given a patch's corner and size once the ground it needs is open. */
+  const patches = (share: number, size: readonly [number, number], ring: number, place: (x: number, y: number, pw: number, ph: number) => void) => {
+    const want = Math.round(w * h * share);
+    for (let n = 0, tries = 0; n < want && tries < 60 + want * 4; tries++) {
+      const pw = rng.int(size[0], size[1]), ph = rng.int(size[0], size[1]);
+      const x = rng.int(2, w - 2 - pw), y = rng.int(2, h - 2 - ph);
+      if (x < 2 || y < 2 || !free(x - ring, y - ring, x + pw - 1 + ring, y + ph - 1 + ring)) continue;
+      place(x, y, pw, ph); n += pw * ph;
+    }
+  };
+  const fill = (tile: number) => (x: number, y: number, pw: number, ph: number) => { for (let ty = y; ty < y + ph; ty++) for (let tx = x; tx < x + pw; tx++) set(tx, ty, tile); };
+  patches(G.pools * thin * 6, [2, 3], 1, fill(T_POOL)); // (a pool is about six tiles)
+  patches(G.spires * thin * 4, [2, 2], 1, fill(T_WALL));
+  patches(G.alt, G.size, 0, fill(T_ALT));
+
+  // scenery: tall things and low things, each only where there is open ground all round, so that they never close a way
+  const open = (tx: number, ty: number) => free(tx - 1, ty - 1, tx + 1, ty + 1);
   const scatter = (share: number, place: (tx: number, ty: number) => void) => {
     const want = Math.round(w * h * share);
     for (let n = 0, tries = 0; n < want && tries < want * 30; tries++) {
@@ -225,7 +270,35 @@ export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: 
     }
   };
   scatter(PLACES.trees * (s ? 1 : tower ? 3 : (PLACES.wildTrees[o.nodes[nodeId]?.ground ?? ''] ?? 2)), (tx, ty) => { addProp('decor', tx, ty); });
-  scatter(s ? PLACES.crates : 0, (tx, ty) => set(tx, ty, T_LOW));
+  scatter(G.low * thin, (tx, ty) => set(tx, ty, T_LOW));
+
+  // THE PEOPLE IN THE STREETS (owner, archive N128): pictures that stroll along the roads, and guards. Nothing stops at
+  // them and nothing is said: a settlement's own people come with Phase 4.
+  if (s) {
+    const roads: [number, number][] = [];
+    for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) if (get(x, y) === T_PATH) roads.push([x, y]);
+    const folk = (look: string, tx: number, ty: number, ox = 0, oy = 0) => { const p = addProp('folk', tx, ty, false); p.look = look; p.x += ox; p.y += oy; return p; };
+    const market = s.tier >= PLACES.townTier || s.buildings.includes('market');
+    for (let i = 0; i < (PLACES.folk[s.tier] ?? 0) && roads.length; i++) {
+      const [tx, ty] = rng.pick(roads), along = rng.chance(0.5), dir = rng.chance(0.5) ? 1 : -1;
+      let far = 0;
+      const want = rng.int(PLACES.stroll[0], PLACES.stroll[1]);
+      while (far < want && get(along ? tx + (far + 1) * dir : tx, along ? ty : ty + (far + 1) * dir) === T_PATH) far++;
+      const p = folk(market && i % 5 === 4 ? PLACES.merchantLook : rng.pick(PLACES.folkLooks), tx, ty);
+      if (far > 0) p.walk = { x: p.x + (along ? far * dir * TILE : 0), y: p.y + (along ? 0 : far * dir * TILE) };
+    }
+    // guards: beside each gate of a walled place, and on the square of a place with a barracks
+    if (walls > 0) for (const g of gates) {
+      const flat = g.side === 'n' || g.side === 's';
+      const ix = g.side === 'w' ? 1 : g.side === 'e' ? w - 2 : g.tx, iy = g.side === 'n' ? 1 : g.side === 's' ? h - 2 : g.ty;
+      for (let k = 0; k < walls; k++) folk('guard', ix, iy, flat ? (k ? -1 : 1) * TILE * 0.7 : 0, flat ? 0 : (k ? -1 : 1) * TILE * 0.7);
+    }
+    if (s.buildings.includes('barracks')) for (let k = 0; k < PLACES.squareGuards; k++) {
+      // (they pace the east-west road, one to each side of the square)
+      const p = folk('guard', k ? cx + 8 : cx - 9, k ? cy : cy - 1);
+      p.walk = { x: p.x + (k ? -1 : 1) * 5 * TILE, y: p.y };
+    }
+  }
   return floor;
 }
 

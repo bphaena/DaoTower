@@ -163,8 +163,41 @@ export const PLACES = {
   peoplePerHouse: 45, housesMin: 2,
   /** A signpost is read from this many tiles away: the place it names is on your map from then on. */
   signRead: 3.5,
-  /** Trees and crates: this many for every tile of the map, each only on open grass with open grass all round it (so they never close a way). */
-  trees: 0.012, crates: 0.003,
+  /** Tall scenery (trees, pines, boulders): this many for every tile of the map, each only on open ground with open ground all round it (so they never close a way). */
+  trees: 0.012,
+  /**
+   * WHAT EACH GROUND LOOKS LIKE (owner, 2026-12-23, archive N128: "distinct visual identity"). Its colours and pictures
+   * are the tileset `ground_<id>` in src/data/floors.ts; these are what is laid on it (src/sim/nodes.ts):
+   * `alt`: the share of the map covered by its second ground (fields on a plain, flowers in a valley, glades in a
+   * forest, grass on a ridge, snow in a pass, firm hummocks in a marsh), in patches `size` tiles a side;
+   * `low`: low things for every tile (hay, bushes, reeds, stumps, rocks); `spires`: clumps of rock for every tile;
+   * `pools`: pools of water for every tile; `river`: a river runs across it, with a bridge wherever a road meets it.
+   * All first guesses.
+   */
+  grounds: {
+    plain: { alt: 0.16, size: [4, 8], low: 0.004, spires: 0, pools: 0, river: false },
+    valley: { alt: 0.14, size: [2, 5], low: 0.006, spires: 0, pools: 0, river: false },
+    crossing: { alt: 0, size: [2, 3], low: 0.005, spires: 0, pools: 0, river: true },
+    forest: { alt: 0.07, size: [3, 6], low: 0.008, spires: 0, pools: 0, river: false },
+    ridge: { alt: 0.08, size: [2, 4], low: 0.012, spires: 0.004, pools: 0, river: false },
+    pass: { alt: 0.12, size: [2, 5], low: 0.01, spires: 0.008, pools: 0, river: false },
+    marsh: { alt: 0.08, size: [2, 4], low: 0.012, spires: 0, pools: 0.012, river: false },
+  } as Record<string, { alt: number; size: [number, number]; low: number; spires: number; pools: number; river: boolean }>,
+  /** In a settlement the low things, rocks and pools are this much thinner than in the wild (people cleared them). */
+  settledClutter: 0.5,
+  /** A river: how many tiles south of the square its middle runs, and how far it reaches to each side of that. Through a settlement it is two tiles, between the first and the second row of lots. */
+  river: { wild: 9, half: 1, sway: 1, town: 6 },
+  /**
+   * THE PEOPLE IN THE STREETS (owner, archive N128: "ambient background life", "scaled loosely by settlement tier"):
+   * how many walk a settlement's roads, by its tier (0 a wild place, 1 a hamlet ... 4 a city); pictures only, until
+   * Phase 4 gives a settlement people of its own. `stroll`: how many tiles a walk is long, at least and at most.
+   * Guards: one beside each road's gate of a walled place (two when the wall is a heavy one), and this many on the
+   * square of a place with a barracks.
+   */
+  folk: [0, 3, 5, 8, 12], stroll: [3, 8], squareGuards: 2,
+  folkLooks: ['townsman', 'townswoman', 'farmer', 'villager', 'child', 'townsman', 'townswoman', 'farmer', 'elder'],
+  /** From a town up, and wherever there is a market, a merchant or two walk among them. */
+  merchantLook: 'merchant',
 };
 
 // ------------------------------------------------------------------ the rules of a season (src/sim/settlements.ts)

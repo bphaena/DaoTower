@@ -16,7 +16,7 @@ import { FLOOR_RESOURCE, LAND_FRUIT, RESOURCES } from '../data/resources';
 import { WEAPON_BASES } from '../data/weapons';
 import * as D from './draw';
 import * as T from './things';
-import { BUILDING_ART, BUILDING_SIZE, carriage, inn, roadGate, signpost, waystone } from './places';
+import { BUILDING_ART, BUILDING_SIZE, carriage, gatehouse, inn, rampartTower, roadGate, signpost, waystone } from './places';
 import { CARD_H, CARD_W, partCard } from './cards';
 import { MATERIALS } from '../data/materials';
 
@@ -45,6 +45,12 @@ export const LOOKS: Record<string, D.Look> = {
   elder: { skin: '#e8c4a8', hair: '#e8e8f0', head: 'long', top: '#7a5ab0', top2: '#ffd23e', pants: '#3a2a5a', shoes: '#2a1a0a', extra: ['robe', 'beard', 'staff', 'sash'], hunch: true, eye: '#1a1020' },
   villager: { skin: '#e0b088', hair: '#c8a05a', head: 'hat', top: '#5a8a4a', pants: '#6a5a3a', shoes: '#3a2a1a' },
   child: { skin: '#f0c8a0', hair: '#2a1a0a', head: 'messy', top: '#e0603a', pants: '#3a4a7a', shoes: '#3a2a1a' },
+  // the people you see in a settlement's streets, and the guards of one with a wall or a barracks (owner, archive N128: "ambient background life")
+  townsman: { skin: '#e0b088', hair: '#2a1a0a', head: 'topknot', top: '#4a6a9a', pants: '#3a3a4a', shoes: '#2a1a0a' },
+  townswoman: { skin: '#f0c8a0', hair: '#1a1420', head: 'long', top: '#b84a6a', top2: '#ffd23e', pants: '#6a2a3a', shoes: '#2a1a0a', extra: ['robe', 'sash'] },
+  farmer: { skin: '#d8a070', hair: '#c8a05a', head: 'hat', top: '#9a8a4a', pants: '#5a4a2a', shoes: '#3a2a1a', extra: ['apron'] },
+  merchant: { skin: '#e8c4a8', hair: '#3a2a1a', head: 'hat', top: '#7a3a8a', top2: '#ffd23e', pants: '#3a2a4a', shoes: '#1a1020', extra: ['robe', 'sash'], wide: true },
+  guard: { skin: '#e0b088', hair: '#3a3a44', head: 'helm', top: '#5a6a7a', top2: '#b8302a', pants: '#3a4450', shoes: '#1a1a22', extra: ['pauldrons', 'blade'] },
   // demons: super red
   imp: { skin: '#e0452e', hair: '#7a1410', head: 'horns', top: '#8a1a12', pants: '#5a100c', shoes: '#2a0806', eye: '#ffe14a', extra: ['wings'], top2: '#5a100c' },
   cultist: { skin: '#3a0a0a', hair: '#b81e14', head: 'hood', top: '#b81e14', top2: '#ffb42e', pants: '#5a100c', shoes: '#1c0606', eye: '#ffb42e', extra: ['robe', 'sash'] },
@@ -144,8 +150,9 @@ function build(): Record<string, ImageAsset> {
   for (const t of Object.values(TILESETS)) {
     m[`tile_${t.id}_floor`] = gen(16, 16, D.tileFloor(t.floor));
     m[`tile_${t.id}_road`] = gen(16, 16, D.tileRoad(t.floor));
-    m[`tile_${t.id}_wall`] = gen(16, 16, D.tileWall(t.wall));
-    m[`tile_${t.id}_face`] = gen(16, 16, D.tileFace(t.face));
+    m[`tile_${t.id}_wall`] = gen(16, 16, t.edge ? D.tileEdge(t.edge, t.wall, false) : D.tileWall(t.wall));
+    m[`tile_${t.id}_face`] = gen(16, 16, t.edge ? D.tileEdge(t.edge, t.wall, true) : D.tileFace(t.face));
+    if (t.alt) m[`tile_${t.id}_alt`] = gen(16, 16, D.tileFloor(t.alt));
     m[`tile_${t.id}_boss`] = gen(16, 16, D.tileBoss(t.bossFloor));
     m[`tile_${t.id}_low`] = gen(16, 16, D.tileLow(t.low));
     if (t.pool) m[`tile_${t.id}_pool`] = gen(16, 16, D.tilePool(t.pool));
@@ -172,6 +179,14 @@ function build(): Record<string, ImageAsset> {
   for (const [id, paint] of Object.entries(BUILDING_ART)) m[`prop_building_${id}`] = gen(BUILDING_SIZE.w, BUILDING_SIZE.h, paint);
   m.prop_waystone = gen(20, 34, waystone);
   m.prop_roadgate = gen(26, 32, roadGate);
+  // a settlement's stone wall (owner, archive N128): its tiles, its gatehouses, the corner towers of a heavy one; and a bridge
+  for (const level of [1, 2]) {
+    m[`tile_rampart${level}_wall`] = gen(16, 16, D.tileRampart(level, false));
+    m[`tile_rampart${level}_face`] = gen(16, 16, D.tileRampart(level, true));
+    m[`prop_gatehouse${level}`] = gen(34, 44, gatehouse(level));
+  }
+  m.prop_rampart = gen(22, 46, rampartTower);
+  m.tile_bridge = gen(16, 16, D.tileBridge);
   m.prop_signpost = gen(16, 26, signpost);
   m.prop_inn = gen(BUILDING_SIZE.w, BUILDING_SIZE.h, inn);
   m.prop_carriage = gen(66, 44, carriage);

@@ -135,6 +135,30 @@ export const roadGate: Painter = outlined(26, 32, (c) => {
   r(c, 11, 9, 4, 5, '#ff9a3a'); r(c, 12, 10, 2, 3, '#ffe8a0');
 });
 
+/** A fortified gatehouse in a settlement's stone wall (34 x 44): two turrets and a span over the road. `level` 2 is taller, with banners. */
+export const gatehouse = (level: number): Painter => outlined(34, 44, (c) => {
+  const s = level > 1 ? '#74747f' : STONE, sd = level > 1 ? '#4e4e5a' : STONE_D, sl = level > 1 ? '#9494a0' : STONE_L, top = level > 1 ? 3 : 9;
+  r(c, 9, 20, 16, 24, '#c8a86a'); r(c, 11, 20, 12, 24, '#d8bc80'); r(c, 15, 20, 4, 24, '#e8d09a'); // the road through the arch
+  r(c, 0, top + 4, 10, 40 - top, s); r(c, 24, top + 4, 10, 40 - top, s); r(c, 0, top + 4, 2, 40 - top, sl); r(c, 32, top + 4, 2, 40 - top, sd);
+  for (const x of [0, 4, 8, 24, 28, 32]) r(c, x, top, 2, 4, s);
+  r(c, 0, top + 4, 10, 1, sl); r(c, 24, top + 4, 10, 1, sl);
+  r(c, 8, 12, 18, 9, s); r(c, 8, 12, 18, 1, sl); r(c, 10, 9, 3, 3, s); r(c, 15, 9, 4, 3, s); r(c, 21, 9, 3, 3, s);
+  r(c, 9, 20, 16, 1, sd); r(c, 9, 21, 2, 3, sd); r(c, 23, 21, 2, 3, sd);
+  r(c, 4, top + 12, 2, 5, '#1c1420'); r(c, 28, top + 12, 2, 5, '#1c1420');
+  for (let y = top + 9; y < 44; y += 6) { r(c, 0, y, 10, 1, sd); r(c, 24, y, 10, 1, sd); }
+  r(c, 11, 22, 2, 3, '#ff9a3a'); r(c, 21, 22, 2, 3, '#ff9a3a');
+  if (level > 1) { r(c, 14, 13, 6, 7, RED); r(c, 16, 15, 2, 3, GOLD); r(c, 4, 0, 1, top + 1, WOOD_D); r(c, 5, 0, 4, 3, RED); r(c, 28, 0, 1, top + 1, WOOD_D); r(c, 29, 0, 4, 3, RED); }
+});
+
+/** A corner tower of a heavy wall (22 x 46): stone, battlements, a pennant. */
+export const rampartTower: Painter = outlined(22, 46, (c) => {
+  r(c, 3, 14, 16, 32, '#74747f'); r(c, 3, 14, 3, 32, '#9494a0'); r(c, 16, 14, 3, 32, '#4e4e5a');
+  r(c, 1, 10, 20, 5, '#74747f'); for (const x of [1, 6, 11, 16]) r(c, x, 7, 4, 4, '#74747f'); r(c, 1, 10, 20, 1, '#9494a0');
+  r(c, 10, 20, 2, 6, '#1c1420'); r(c, 10, 32, 2, 6, '#1c1420');
+  for (let y = 19; y < 46; y += 6) r(c, 3, y, 16, 1, '#4e4e5a');
+  r(c, 10, 0, 1, 8, WOOD_D); r(c, 11, 0, 6, 4, RED);
+});
+
 /** A signpost (16 x 26): a post with two boards pointing down the road. */
 export const signpost: Painter = outlined(16, 26, (c) => {
   r(c, 7, 4, 2, 22, WOOD_D); r(c, 6, 24, 4, 2, STONE_D);

@@ -14,7 +14,7 @@
 // below). It starts a new game at the title screen, sets up what the earlier parts would have left behind, and plays
 // only that part. A part is enough before a push to the alpha; the whole check is run before the alpha moves to the beta (the owner, 2026-12-23).
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 
 const PORT = 4179;
@@ -766,6 +766,33 @@ try {
         await go(id, `wild-${what}`);
         check(await world((w) => w.floor.props.some((q) => q.kind === 'building' && q.name) && w.enemies.length === 0), `A wild place should show its ${what}, and hold nothing to fight yet`);
         await near('building', `wild-${what}-near`);
+      }
+      // THE LOOK OF A PLACE (owner, archive N128): each ground, wild and settled, as you walk in and as a whole map
+      // (scripts/shots/NN-ground-*-map.png is the ground painted under the place, a tile to 16 pixels: look at them)
+      {
+        const whole = async (name) => {
+          const url = await page.evaluate('window.__dst.ground()');
+          writeFileSync(`scripts/shots/${String(++n).padStart(2, '0')}-${name}-map.png`, Buffer.from(url.split(',')[1], 'base64'));
+        };
+        const looks = await world((w) => { const o = w.overworld, out = {}; for (const n of o.nodes) { if (n.mark && n.mark.kind === 'tower') continue; const k = (o.settlements.some((s) => s.node === n.id) ? 'settled-' : 'wild-') + n.ground; if (!(k in out)) out[k] = n.id; } return out; });
+        for (const [k, id] of Object.entries(looks)) {
+          await go(id, `ground-${k}`); await whole(`ground-${k}`);
+          const seen = await world((w) => ({ set: w.floor.def.tileset, want: 'ground_' + w.overworld.nodes[w.loc.nodeId].ground, folk: w.floor.props.filter((q) => q.kind === 'folk').length, settled: w.overworld.settlements.some((s) => s.node === w.loc.nodeId) }));
+          check(seen.set === seen.want, `A place should be painted with its own ground (${k}: ${seen.set})`);
+          check(seen.settled ? seen.folk > 0 : seen.folk === 0, `People should walk a settlement's streets, and nobody a wild place (${k}: ${seen.folk})`);
+        }
+        // walls: none in a lot; one wall is a stone wall with gatehouses and a guard at each, two a heavy one with corner towers
+        const was = await world(`(w) => { const s = w.overworld.settlements.find((x) => x.node === ${places.town}); const b = [...s.buildings]; s.buildings = [...b.filter((x) => x !== 'wall' && x !== 'barracks').slice(0, 6), 'wall', 'barracks']; return b; }`);
+        for (const level of [1, 2]) {
+          if (level === 2) await world(`(w) => { w.overworld.settlements.find((x) => x.node === ${places.town}).buildings.push('wall'); }`);
+          await go(places.town, `walls-${level}`); await whole(`walls-${level}`);
+          const got = await world((w) => ({ walls: w.floor.def.walls, lot: w.floor.props.some((q) => q.kind === 'building' && q.look === 'wall'), gates: w.floor.props.filter((q) => q.kind === 'roadGate').length, guards: w.floor.props.filter((q) => q.kind === 'folk' && q.look === 'guard').length, towers: w.floor.props.filter((q) => q.kind === 'rampart').length }));
+          check(got.walls === level && !got.lot, `A wall should stand round the place and never in a lot (level ${got.walls}, in a lot: ${got.lot})`);
+          check(got.guards === level * got.gates + 2 && got.towers === (level === 2 ? 4 : 0), `A walled place should have guards at its gates and by its barracks, and corner towers on a heavy wall (${JSON.stringify(got)})`);
+          await near('roadGate', `walls-${level}-gate`);
+          await world((w) => { const p = w.players[0]; p.x = 48 * 4; p.y = w.floor.h * 48 - 48 * 4; }); await sleep(900); await shot(`walls-${level}-corner`);
+        }
+        await world(`(w) => { w.overworld.settlements.find((x) => x.node === ${places.town}).buildings = ${JSON.stringify(was)}; }`);
       }
       // home again, and its bed is the one to wake in (the rest of the check begins at home)
       await page.evaluate(`window.__dst.enterPlace(${places.home})`); await sleep(1500);
