@@ -9,7 +9,7 @@
 
 import { CLOCK, HEADLINE, TIERS } from '../data/overworld';
 import { dateOf, seasonCount, seasonWords } from './clock';
-import { isBig, isKingdom, nameOf, settlementAt, type Fact, type Overworld, type Ref, type Settlement } from './overworld';
+import { isBig, isKingdom, nameOf, roadsFrom, settlementAt, type Fact, type Overworld, type Ref, type Settlement } from './overworld';
 import type { World } from './types';
 
 /** When a thing happened, as someone in the street would say it: "this spring", "last summer", "in Year 157". */
@@ -23,7 +23,7 @@ const aTier = (tier: number | undefined): string => `a ${TIERS[tier ?? 0]?.name 
 /** A fact told from this settlement's own side, or null if it is not this settlement's news. */
 function told(o: Overworld, s: Settlement, f: Fact, when: string): string | null {
   const is = (r: Ref | null): boolean => !!r && r.kind === 'settlement' && r.id === s.id;
-  const name = (r: Ref | null): string => (!r ? 'nobody' : r.kind === 'faction' ? (o.factions[r.id]?.name ?? 'a lost realm') : r.kind === 'place' ? `the ${o.nodes[r.id]?.name ?? 'lost place'}` : nameOf(o, r.id));
+  const name = (r: Ref | null): string => (!r ? 'nobody' : r.kind === 'party' ? 'a wandering cultivator' : r.kind === 'faction' ? (o.factions[r.id]?.name ?? 'a lost realm') : r.kind === 'place' ? `the ${o.nodes[r.id]?.name ?? 'lost place'}` : nameOf(o, r.id));
   const me = is(f.who), mine = is(f.whom), who = name(f.who), whom = name(f.whom), hit = !!f.why?.hit?.includes(s.id);
   switch (f.what) {
     case 'sacked': return mine ? `Sacked ${when} by ${who}: its Town Hall fell.` : me ? `Its soldiers sacked ${whom} ${when}.` : null;
@@ -43,7 +43,9 @@ function told(o: Overworld, s: Settlement, f: Fact, when: string): string | null
     case 'swore': return me ? `Swore itself to ${whom} ${when}.` : null;
     case 'crowned': return me ? `Became the capital of ${whom} ${when}.` : null;
     case 'proclaimed': return me ? `Proclaimed ${whom} ${when}, with itself as its capital.` : null;
-    case 'cleared': return !me ? null : f.why?.name ? `Its soldiers stormed ${f.why.name}, the bandit stronghold, ${when}.` : `Its soldiers cleared a bandit camp ${when}.`;
+    // (a camp the party broke on foot is the news of every settlement near it)
+    case 'cleared': if (f.who?.kind === 'party') return f.where !== null && roadsFrom(o, s.node)[f.where] <= HEADLINE.near ? (f.why?.name ? `A wandering cultivator broke ${f.why.name}, the bandit stronghold, ${when}.` : `A wandering cultivator broke the bandit camp on its road ${when}.`) : null;
+      return !me ? null : f.why?.name ? `Its soldiers stormed ${f.why.name}, the bandit stronghold, ${when}.` : `Its soldiers cleared a bandit camp ${when}.`;
     case 'blight': return me || hit ? `A blight took its fields ${when}.` : null;
     case 'awakening': return hit ? `Struck ${when} by the beasts of the ${(f.where !== null ? o.nodes[f.where]?.mark?.name : undefined) ?? 'deep'}.` : null;
     case 'tide': return hit ? `Struck ${when} by a tide of beasts out of the Tower.` : null;

@@ -407,6 +407,7 @@ export interface AreaState {
 export interface Floor {
   def: FloorDef;
   dealt?: number[]; // the ids of the vault and the puzzle rooms that were emptied before you left this floor and came back (Run.reach.taken)
+  band?: number; // a wild place, for this visit only: how many bandits of its camp stood there when you arrived and still stand (src/sim/wild.ts)
   slots?: number[]; roomSlots?: number[]; // a tower floor, for this visit only: the numbers of the enemies that were there when you arrived, and of those of the guardian's room (src/sim/refill.ts)
   again?: boolean; // you have cleared this floor before in this climb and walked back down: its chests are already empty
   w: number; h: number;
@@ -489,6 +490,8 @@ export interface Run {
   stock?: Record<number, { season: number; items: ShopItem[] }>;
   /** the place of the last bed slept in: where this life wakes after a death (src/sim/rest.ts). None: its home */
   bed?: number;
+  /** what this life remembers of the wild places it fought in, by place (src/sim/wild.ts): who is beaten and when each is back */
+  wilds?: Record<number, WildMemo>;
   /** on Hard: what a death dropped on floors the party is not on, by place (src/sim/left.ts) */
   left?: { at: string; drops: FloorDrop[] }[];
 }
@@ -498,6 +501,8 @@ export interface Run {
  * to each enemy that was wounded and lives (0 to 1). cleared: for each key area cleared, the day until which it stays so.
  */
 export interface FloorMemo { day: number; away: Record<number, number>; hurt?: Record<number, number>; cleared?: Record<number, number> }
+/** What a life remembers of a wild place (src/sim/wild.ts): as a floor's, and `band`: the day the bandit camp it remembers was made (another camp is another band). */
+export interface WildMemo { day: number; away: Record<number, number>; hurt?: Record<number, number>; band?: number }
 /** A thing a death left on a floor: a piece of gear, or a whole pack. */
 export interface FloorDrop { x: number; y: number; item?: Item; pack?: Record<string, number> }
 
@@ -558,6 +563,7 @@ export type SimEvent =
   | { type: 'props' } // the furniture changed: redraw it
   | { type: 'imprint'; name: string }
   | { type: 'travel'; to: number; days: number; by?: 'carriage' } // the party walked a road to this place, in this many days, or rode there in a hired carriage (src/sim/travel.ts)
+  | { type: 'camp'; name: string | null; x: number; y: number } // the party beat the last bandit of the camp where it stands: the camp is gone from the world (name: a stronghold's)
   | { type: 'calendar'; year: number; season: number; newYear: boolean } // the clock passed into a new season (src/sim/calendar.ts)
   | { type: 'save' }; // a good moment to write the save
 

@@ -155,7 +155,7 @@ export function placeDef(o: Overworld, nodeId: number): FloorDef {
   const { w, h } = tower ? { w: PLACES.towerSize[0], h: PLACES.towerSize[1] } : placeSize(s ? s.tier : 0);
   return {
     kind: 'place', theme: 'overworld', tileset: groundSet(o, nodeId), walls: wallsOf(s), title: placeTitle(o, nodeId),
-    objective: tower ? 'The TOWER. Its gate is at the north end; the WAYSTONE leads home' : s?.home ? 'Safe. Heal, shop, repair and store here; the WAYSTONE leads to the TOWER' : s && s.tier >= PLACES.townTier ? 'Safe. A shop, a blacksmith, an inn with a bed, and CARRIAGES for hire' : s ? 'Safe. A quiet place: no shop and no inn' : 'The wilds. Roads lead on from the gates in the edge',
+    objective: tower ? 'The TOWER. Its gate is at the north end; the WAYSTONE leads home' : s?.home ? 'Safe. Heal, shop, repair and store here; the WAYSTONE leads to the TOWER' : s && s.tier >= PLACES.townTier ? 'Safe. A shop, a blacksmith, an inn with a bed, and CARRIAGES for hire' : s ? 'Safe. A quiet place: no shop and no inn' : o.nodes[nodeId]?.camp ? 'The wilds. BANDITS hold a camp here: beat every one of them and it is broken' : 'The wilds. Beasts roam here; roads lead on from the gates in the edge',
     width: w, height: h,
   };
 }
@@ -221,6 +221,12 @@ export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: 
     const away = ix >= cx ? 2 : -2;
     const post = addProp('signpost', flat ? Math.max(0, Math.min(w - 1, g.tx + away)) : g.tx, flat ? g.ty : Math.min(h - 1, g.ty + 2), false);
     post.to = g.to; post.days = g.days;
+  }
+  // a wild place is walked into by a road: where you stand when nothing says otherwise is inside its first gate, never
+  // in the middle, where a bandit camp may be (src/sim/wild.ts)
+  if (!s && !tower && gates.length) {
+    const g = gates[0];
+    floor.spawn = { x: center(g.side === 'w' ? 1 : g.side === 'e' ? w - 2 : g.tx), y: center(g.side === 'n' ? 1 : g.side === 's' ? h - 2 : g.ty) };
   }
   // a heavy wall has a tower at each corner (on the edge itself: to look at)
   if (walls > 1) for (const [tx, ty] of [[0, 2], [w - 1, 2], [0, h - 1], [w - 1, h - 1]]) addProp('rampart', tx, ty, false);

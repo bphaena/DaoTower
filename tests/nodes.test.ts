@@ -233,7 +233,7 @@ describe('a place you stand in: "Location gains { kind: \'overworld\', nodeId }"
     expect(w.loc).toEqual({ kind: 'overworld', nodeId: wild.id });
     expect([w.floor.w, w.floor.h]).toEqual(PLACES.size[0]);
     expect(w.floor.props.some((q) => q.kind === 'house' || q.kind === 'healer' || q.kind === 'shop' || q.kind === 'inn')).toBe(false);
-    expect(w.enemies.length).toBe(0);
+    expect(w.enemies.length).toBeGreaterThan(0); // (its beasts: piece 5, tests/wild.test.ts)
     expect(partyNode(w)).toBe(wild.id);
     // a place that is not on the map leads home
     enterPlace(w, 9999);

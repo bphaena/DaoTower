@@ -329,6 +329,12 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
     const left = (Array.isArray(w.run.left) ? w.run.left : []).filter((e) => e && typeof e.at === 'string' && (same || !e.at.startsWith('o')) && Array.isArray(e.drops)
       && e.drops.every((d) => d && Number.isFinite(d.x) && Number.isFinite(d.y) && ((d.item && validItem(d.item)) || (!d.item && d.pack && typeof d.pack === 'object'))));
     if (left.length) w.run.left = left.map((e) => ({ at: e.at, drops: e.drops.map((d) => (d.pack ? { ...d, pack: cleanPack(d.pack) } : d)) })); else delete w.run.left; }
+  // (what the life remembers of the wild places it fought in: numbers only, of this making of the world, or it is forgotten)
+  { const wl = w.run.wilds as unknown, ok: NonNullable<Run['wilds']> = {};
+    const nums = (o: unknown): boolean => !o || (typeof o === 'object' && Object.entries(o as object).every(([k, v]) => Number.isInteger(+k) && Number.isFinite(v)));
+    if (w.run.made === w.overworld.made && wl && typeof wl === 'object') for (const [k, m] of Object.entries(wl as NonNullable<Run['wilds']>))
+      if (Number.isInteger(+k) && w.overworld.nodes[+k] && m && Number.isFinite(m.day) && m.away && typeof m.away === 'object' && nums(m.away) && nums(m.hurt) && (m.band === undefined || Number.isFinite(m.band))) ok[+k] = m;
+    if (Object.keys(ok).length) w.run.wilds = ok; else delete w.run.wilds; }
   w.run.made = w.overworld.made;
   { const r = w.run.reach as unknown; if (!r || typeof r !== 'object' || !Number.isInteger((r as { segment: unknown }).segment) || !Number.isInteger((r as { floor: unknown }).floor)) w.run.reach = null; }
   // (what the climb remembers of its floors: numbers only, or it is forgotten and the floors are full again)

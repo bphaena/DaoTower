@@ -481,6 +481,7 @@ export class GameScene extends Phaser.Scene {
       case 'element': this.float(ev.x, ev.y - 54, EFFECTS[ev.effect].name, css(ELEMENTS[ev.el].color), 15, 1100); break; // an element's effect took hold
       case 'text': this.float(ev.x, ev.y, ev.text, css(ev.color), 20, 1400); break;
       // the clock has passed into a new season: a quiet word over your head (a new year: a louder one)
+      case 'camp': this.say(ev.name ? `${ev.name.toUpperCase()} HAS FALLEN` : 'THE BANDIT CAMP IS BROKEN', 'Its band is gone from the world, and its loot is yours. The chronicle will say who did it', '#ffd23e', 5.5); playSound(this, 'chest'); cam.shake(260, 0.008); break;
       case 'travel': this.float(this.me.x, this.me.y - 120, ev.by === 'carriage' ? `${daysWords(ev.days)} by carriage.` : `${daysWords(ev.days)} on the road.`, '#e8d09a', 18, 2600); break;
       case 'calendar': this.float(this.me.x, this.me.y - 90, ev.newYear ? `Year ${ev.year} begins.` : `${CLOCK.seasons[ev.season]} has come.`, '#ffd23e', ev.newYear ? 22 : 16, 2200); break;
       case 'sound': playSound(this, ev.name); break;
@@ -1056,7 +1057,9 @@ export class GameScene extends Phaser.Scene {
           break;
         }
         case 'roadGate': if (p.to !== undefined) this.wui.text(p.x, p.y - (f.def.walls ? 140 : 104), `TO ${placeTitle(w.overworld, p.to).toUpperCase()}`, 11, '#e8d09a', p.x < TILE ? 0 : p.x > (f.w - 1) * TILE ? 1 : 0.5, 1); break;
-        case 'building': this.wui.text(p.x, p.y - 172, (p.name ?? buildingName(p.look)).toUpperCase(), 12, p.look === 'hallRuin' || p.look === 'ruin' ? '#c89a8a' : p.look === 'camp' ? '#ff8a7a' : p.look?.startsWith('mark_') ? '#c0a0ff' : '#e8dcc0', 0.5, 1); break;
+        case 'building':
+          if (v.spr.texture.key !== `prop_building_${p.look}`) v.spr.setTexture(`prop_building_${p.look}`); // (a camp broken while you stand there lies in ruins)
+          this.wui.text(p.x, p.y - 172, (p.name ?? buildingName(p.look)).toUpperCase(), 12, p.look === 'hallRuin' || p.look === 'ruin' ? '#c89a8a' : p.look === 'camp' ? '#ff8a7a' : p.look?.startsWith('mark_') ? '#c0a0ff' : '#e8dcc0', 0.5, 1); break;
         case 'inn': this.wui.text(p.x, p.y - 172, 'INN', 14, '#e0b0ff', 0.5, 1); break;
         case 'carriage': this.wui.text(p.x, p.y - 118, 'CARRIAGES', 14, '#e8d09a', 0.5, 1); break;
         case 'door': this.wui.text(p.x, p.y - 62, '▼ OUTSIDE ▼', 12, '#ffd23e', 0.5, 1, pulse); break;

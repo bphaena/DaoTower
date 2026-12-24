@@ -117,11 +117,45 @@ export const BUILDINGS: Record<BuildingId, { name: string; good?: Good; wood: nu
 /** What can never be removed, closed or emptied (owner, archive N114): your House and Storage in the home village, outside its building slots; and the Tower Gate, which since N120 stands at the Tower, a place of its own in the middle of the map. */
 export const PROTECTED = ['towerGate', 'house', 'storage'] as const;
 
+// ------------------------------------------------------------------ the wilds (src/sim/wild.ts)
+// Beasts in the wild places and bandits at the camps (Phase 1, piece 5; the owner's brief, archive N128: "low-floor
+// style combat and drops"). All first guesses.
+export const WILDS = {
+  /** Which beasts live on which ground (ids of ENEMIES in src/data/enemies.ts). */
+  beasts: {
+    plain: ['jackal', 'boar'], valley: ['jackal', 'boar', 'wolf'], crossing: ['boar', 'fenlurker'], forest: ['wolf', 'thicketspider', 'boar'],
+    ridge: ['stalker', 'cliffspitter'], pass: ['frosthound', 'stalker'], marsh: ['fenlurker', 'mirecrawler'],
+  } as Record<GroundId, string[]>,
+  /** How many packs roam a wild place, by its ground, and how many beasts a pack is (a pack that swarms has one more). */
+  packs: { plain: 4, valley: 4, crossing: 4, forest: 6, ridge: 5, pass: 5, marsh: 6 } as Record<GroundId, number>,
+  pack: [2, 3] as readonly [number, number],
+  /** A wild place's level: `base` beside your home, `perRoad` more for every road further from it, `most` at most; a monsters' deep is `deep` higher and has `deepPacks` times the packs. */
+  level: { base: 1, perRoad: 1.5, most: 8, deep: 2 },
+  deepPacks: 1.5,
+  /** No beast stands within this many tiles of a road's gate (you walk in unseen), or of a bandit camp. */
+  clear: 10, campClear: 9,
+  /** The beaten are back, and the wounded mended, this many days after you leave. */
+  days: 20,
+  bandits: {
+    blade: 'bandit', archer: 'banditarcher', brute: 'banditbrute', chief: 'banditchief',
+    /** One bandit on the ground for this many of the band the world counts (Camp.size, 20 to 80), never fewer or more than these. */
+    per: 8, least: 4, most: 10,
+    /** They stand this many tiles from their camp, at least and at most. */
+    ring: [2, 6] as readonly [number, number],
+    /** Their level above the place's beasts: a camp's, a stronghold's. */
+    level: 1, holdLevel: 2,
+    /** A broken camp's loot: gems for each of the band the world counted, and one find (luckier from a stronghold). */
+    gems: 3, luck: 2, holdLuck: 2,
+  },
+};
+
 // ------------------------------------------------------------------ the headline (src/sim/headline.ts)
 // The one line of news under a settlement's name as you walk in (the owner, archive N127: "A"). First guesses.
 export const HEADLINE = {
   /** For how many years a thing stays news: one that shaped the world (BIG_FACTS), and a small one. The fresher wins, and a big one beats a small one that is less than a year newer. */
   big: 2, small: 1,
+  /** A camp the party broke on foot is news in every settlement within this many roads of it. */
+  near: 2,
 };
 
 // ------------------------------------------------------------------ hired carriages (src/sim/travel.ts)

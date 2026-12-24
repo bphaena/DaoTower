@@ -66,6 +66,12 @@ export const ENEMY_ELEMENTS: Record<string, Element[]> = Object.fromEntries([
   // the Sunken Mire: goblins of the bog lean to water; beasts and clubs to wood
   ...of(['water', 'wood'], 'slinger', 'shaman', 'sapper', 'boghag', 'orcwarlord'),
   ...of(['wood', 'water'], 'warg', 'crusher', 'runt', 'goblinking', 'blademaster'),
+  // the wilds of the overworld: a beast is of its ground, and bandits of the steel they carry
+  ...of(['earth'], 'jackal', 'boar', 'stalker', 'cliffspitter'),
+  ...of(['wood'], 'wolf', 'thicketspider'),
+  ...of(['water'], 'frosthound', 'fenlurker'),
+  ...of(['water', 'wood'], 'mirecrawler'),
+  ...of(['metal'], 'bandit', 'banditarcher', 'banditbrute', 'banditchief'),
 ]);
 
 export interface EffectDef {

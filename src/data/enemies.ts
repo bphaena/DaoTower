@@ -267,6 +267,22 @@ const list: EnemyDef[] = [
     lines: { morph1: 'YOU FIGHT A MAN...', morph2: '...NOW FIGHT A STORM.' },
     hint: 'Pillars block his spells... and his lightning.',
   }),
+  // ================================================================== THE WILDS of the overworld (Phase 1, piece 5; owner, archive N128)
+  // Beasts, by the ground they live on (WILDS.beasts in src/data/overworld.ts), and the bandits of the camps. They are
+  // in no land's pool: they are met in the wild places of the world, never in the tower. A beast carries little.
+  enemy('jackal', 'Plains Jackal', 'swarmer', '', 0xd8b450, { gems: 4 }),
+  enemy('boar', 'Tusked Boar', 'lunger', '', 0xc87a3a, { gems: 5, hp: 56 }),
+  enemy('wolf', 'Grey Wolf', 'swarmer', '', 0xb8b8c8, { gems: 4, hp: 44 }),
+  enemy('thicketspider', 'Thicket Spider', 'lobber', 'silk', 0x9ad832, { gems: 5 }),
+  enemy('stalker', 'Ridge Stalker', 'lunger', '', 0x7affc8, { gems: 5, speed: 116 }),
+  enemy('cliffspitter', 'Cliff Spitter', 'lobber', 'stone', 0xc8c8d4, { gems: 5 }),
+  enemy('frosthound', 'Frost Hound', 'swarmer', '', 0x5ac8ff, { gems: 4 }),
+  enemy('fenlurker', 'Fen Lurker', 'lunger', '', 0xd8ff6a, { gems: 5 }),
+  enemy('mirecrawler', 'Mire Crawler', 'bomber', '', 0x9aff3a, { gems: 5, minLevel: 1 }),
+  enemy('bandit', 'Bandit Cutthroat', 'lunger', '', 0xff8a7a, { gems: 16 }),
+  enemy('banditarcher', 'Bandit Archer', 'lobber', 'arrow', 0xe8d09a, { gems: 16, ai: { shotSpeed: 320, range: 330 } }),
+  enemy('banditbrute', 'Bandit Bruiser', 'ringer', 'stone', 0xc8a06a, { minLevel: 1, hp: 120, gems: 40 }),
+  enemy('banditchief', 'Bandit Chief', 'fanner', 'arrow', 0xffd23e, { hp: 70, gems: 60, xp: 20, scale: 1.1, lines: { death: 'THE BAND IS BROKEN!' } }),
 ];
 
 export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries(list.map((e) => [e.id, e]));

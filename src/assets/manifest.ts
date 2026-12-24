@@ -51,6 +51,11 @@ export const LOOKS: Record<string, D.Look> = {
   farmer: { skin: '#d8a070', hair: '#c8a05a', head: 'hat', top: '#9a8a4a', pants: '#5a4a2a', shoes: '#3a2a1a', extra: ['apron'] },
   merchant: { skin: '#e8c4a8', hair: '#3a2a1a', head: 'hat', top: '#7a3a8a', top2: '#ffd23e', pants: '#3a2a4a', shoes: '#1a1020', extra: ['robe', 'sash'], wide: true },
   guard: { skin: '#e0b088', hair: '#3a3a44', head: 'helm', top: '#5a6a7a', top2: '#b8302a', pants: '#3a4450', shoes: '#1a1a22', extra: ['pauldrons', 'blade'] },
+  // the bandits of the world's camps and strongholds: leather, a red rag, whatever they stole
+  bandit: { skin: '#d8a070', hair: '#2a1a0a', head: 'hood', top: '#5a3a2a', top2: '#8a2a24', pants: '#3a2a1a', shoes: '#1a1008', eye: '#1a1020', extra: ['blade', 'sash'] },
+  banditarcher: { skin: '#e0b088', hair: '#3a2a1a', head: 'hat', top: '#4a5a3a', top2: '#8a2a24', pants: '#3a3a2a', shoes: '#1a1008', eye: '#1a1020', extra: ['bow'] },
+  banditbrute: { skin: '#c89060', hair: '#1a1410', head: 'bald', top: '#4a3020', top2: '#8a8a8a', pants: '#2a1a10', shoes: '#140c06', eye: '#1a1020', extra: ['pauldrons', 'club'], wide: true },
+  banditchief: { skin: '#d8a070', hair: '#3a3a44', head: 'helm', top: '#2a2a33', top2: '#c8a03a', pants: '#1c1c22', shoes: '#000', eye: '#ffe14a', extra: ['pauldrons', 'cape', 'blade', 'sash'], wide: true },
   // demons: super red
   imp: { skin: '#e0452e', hair: '#7a1410', head: 'horns', top: '#8a1a12', pants: '#5a100c', shoes: '#2a0806', eye: '#ffe14a', extra: ['wings'], top2: '#5a100c' },
   cultist: { skin: '#3a0a0a', hair: '#b81e14', head: 'hood', top: '#b81e14', top2: '#ffb42e', pants: '#5a100c', shoes: '#1c0606', eye: '#ffb42e', extra: ['robe', 'sash'] },
@@ -114,6 +119,16 @@ export const BEASTS: Record<string, { body: string; dark: string; eye: string; b
   cavespider: { body: '#2a2233', dark: '#0e0a16', eye: '#ff3a5a', spider: true },
   spiderling: { body: '#4a3a6a', dark: '#1a1026', eye: '#c84dff', spider: true },
   broodmother: { body: '#2a1a3a', dark: '#0e0816', eye: '#ff3a5a', spider: true },
+  // the beasts of the overworld's wild places, by their ground
+  jackal: { body: '#c8a05a', dark: '#7a5a2a', eye: '#ffe14a' },
+  boar: { body: '#5a4030', dark: '#2a1a10', eye: '#ff5a3a' },
+  wolf: { body: '#8a8a96', dark: '#4a4a56', eye: '#ffe14a' },
+  thicketspider: { body: '#3a5a2a', dark: '#1a2a10', eye: '#ffd23e', spider: true },
+  stalker: { body: '#b89a6a', dark: '#6a5230', eye: '#7affc8' },
+  cliffspitter: { body: '#7a7a86', dark: '#3a3a44', eye: '#ff7a2e', spider: true },
+  frosthound: { body: '#e0ecf8', dark: '#8aa0c0', eye: '#5ac8ff' },
+  fenlurker: { body: '#4a6a3a', dark: '#22341a', eye: '#d8ff6a' },
+  mirecrawler: { body: '#5a4a2a', dark: '#2a2210', eye: '#9aff3a', spider: true },
 };
 
 function build(): Record<string, ImageAsset> {

@@ -31,6 +31,7 @@ import { restartTestRoom, stepTestRoom } from './testroom';
 import { stepWiki } from './wiki';
 import { stepClock } from './calendar';
 import { stepTravel } from './travel';
+import { stepWild } from './wild';
 import { wakeInBed } from './rest';
 import { T_BOSS, type Armor, type Gear, type InputCmd, type World } from './types';
 import { STEP, clearMoment, makeRecord } from './world';
@@ -68,6 +69,7 @@ export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): voi
   stepPickups(w, dt);
   stepProps(w, dt);
   stepWiki(w, dt);
+  stepWild(w); // a bandit camp whose last bandit has fallen is broken, in the world itself (src/sim/wild.ts)
   if (w.deathT > 0) {
     w.deathT -= dt;
     if (w.deathT <= 0) { if (w.test) restartTestRoom(w); else resolveDeath(w); }
@@ -161,6 +163,7 @@ export { groveOf, groveSeed } from './grove';
 export { braziersLit, trialOf } from './trials';
 export { floorResource } from './gather';
 export { canGoDown, gateFloor, goDown, leaveTower } from './world';
+export { BAND, bandSize, banditLevel, beastsOf, breakCamp, isWild, wildLevel } from './wild';
 export { chargesLeft, skillCharges, skillCopies } from './abilities';
 export { setBelt, useBelt, worthEating } from './belt';
 export { bloodDamage, drunk, drunk2, tier2, formCooldownOf, formTimeOf, formOf, formNow, hasAllBlood, inForm } from './blood';

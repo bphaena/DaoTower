@@ -121,7 +121,7 @@ export type FactKind =
   | 'withered' // a bandit camp is no more, and nobody cleared it; where; n: the years it had stood (a stronghold: why.name, and it is one of the big facts)
   | 'fell' // who: the kingdom
   | 'home'; // who: the home village
-export interface Ref { kind: 'settlement' | 'faction' | 'place'; id: number } // (later: a named person)
+export interface Ref { kind: 'settlement' | 'faction' | 'place' | 'party'; id: number } // party: the player's own party, on foot (id 0). (Later: a named person)
 /**
  * WHY a thing happened (owner, archive N117: "it's hard to judge it by reading a list of WHAT happened with zero on WHY").
  * The rules know the reason at the moment they act, and write it down with the fact: `k` says which reason, the rest
@@ -135,6 +135,7 @@ export type WhyKind =
   | 'vein' // a spirit vein: a cause of tension, the reason for a march, the reason settlers came
   | 'defect' // a cause of tension: a place that went over to the other kingdom
   | 'alone' // what weighed on a vassal: it was attacked and no help came
+  | 'hero' // a bandit camp broken by the player's party on foot (m: the band the world counted)
   | 'relief' | 'walls' | 'numbers' // why a defence held
   | 'war' | 'dwindled' // why a place shrank that was not hungry
   | 'border' | 'belt' | 'near' | 'rivalry' // what set the two kingdoms against each other

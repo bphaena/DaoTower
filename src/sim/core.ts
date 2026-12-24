@@ -364,7 +364,9 @@ export function killEnemy(w: World, e: Enemy, by: Player | null): void {
   }
   // what can drop depends on how far up the climb this floor is
   const cap = lootCap(w, rarityCap(e.level));
-  const drop = (luck: number, burst = 60) => dropItem(w, e.x, e.y, rollItem(newId(w), rng, levelLuck(e.level, lootLuck(w, luck)), cap, w.floor.def.theme), burst);
+  // (what is found in the wilds of the overworld is of no land's material)
+  const land = w.loc.kind === 'overworld' ? null : w.floor.def.theme;
+  const drop = (luck: number, burst = 60) => dropItem(w, e.x, e.y, rollItem(newId(w), rng, levelLuck(e.level, lootLuck(w, luck)), cap, land), burst);
   if (big) {
     // a champion always leaves something behind
     w.run.champions++;

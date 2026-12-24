@@ -764,8 +764,27 @@ try {
       for (const [what, id] of [['camp', places.camp], ['landmark', places.mark], ['ruins', places.ruin]]) {
         if (id < 0) continue;
         await go(id, `wild-${what}`);
-        check(await world((w) => w.floor.props.some((q) => q.kind === 'building' && q.name) && w.enemies.length === 0), `A wild place should show its ${what}, and hold nothing to fight yet`);
+        check(await world((w) => w.floor.props.some((q) => q.kind === 'building' && q.name) && w.enemies.length > 0), `A wild place should show its ${what}, and its beasts should roam it`);
+        await god(); // (the pictures are taken among what lives there)
         await near('building', `wild-${what}-near`);
+        if (what === 'camp') {
+          // THE WILDS (Phase 1, piece 5; owner, archive N128): the camp's band stands round it; the last one beaten, the camp is gone from the world
+          const band = await world((w) => ({ n: w.enemies.filter((e) => e.slot >= 1000).length, camp: !!w.overworld.nodes[w.loc.nodeId].camp, facts: w.overworld.chronicle.length }));
+          check(band.n >= 4 && band.camp, `A bandit camp should have its band standing round it (${band.n})`);
+          await sleep(1500); await shot('wild-camp-fight');
+          await world((w) => { for (const e of w.enemies) if (e.slot >= 1000) e.dead = true; });
+          await sleep(900); await shot('wild-camp-broken'); await faultsNow('a camp broken');
+          const after = await world((w) => { const o = w.overworld, f = o.chronicle[o.chronicle.length - 1]; return { camp: !!o.nodes[w.loc.nodeId].camp, what: f.what, who: f.who && f.who.kind, ruin: w.floor.props.some((q) => q.look === 'ruin' && /broken/i.test(q.name || '')), loot: w.pickups.length }; });
+          check(!after.camp && after.what === 'cleared' && after.who === 'party' && after.ruin && after.loot > 0, `Beating the last bandit should break the camp in the world, write it in the chronicle and leave its loot (${JSON.stringify(after)})`);
+          const banner = await page.evaluate('window.__dst.banner().text');
+          check(/BROKEN|FALLEN/.test(banner), `The screen should say the camp is broken (it says "${banner}")`);
+        } else {
+          // a pack of the place's beasts, close up (they notice you)
+          await world((w) => { const e = w.enemies[0], p = w.players[0]; p.x = e.x + 150; p.y = e.y; });
+          await sleep(1400); await shot(`wild-${what}-beasts`); await faultsNow(`beasts at a ${what}`);
+        }
+        await mortal();
+        await world((w) => { const p = w.players[0]; p.maxHp = 100; p.hp = 100; });
       }
       // THE LOOK OF A PLACE (owner, archive N128): each ground, wild and settled, as you walk in and as a whole map
       // (scripts/shots/NN-ground-*-map.png is the ground painted under the place, a tile to 16 pixels: look at them)

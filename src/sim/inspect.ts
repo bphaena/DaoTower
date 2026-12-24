@@ -21,6 +21,7 @@ function refName(o: Overworld, r: Ref | null): string {
   if (!r) return 'nobody';
   if (r.kind === 'faction') return o.factions[r.id]?.name ?? 'a lost realm';
   if (r.kind === 'place') return o.nodes[r.id]?.name ?? 'a lost place';
+  if (r.kind === 'party') return 'A wandering cultivator';
   return nameOf(o, r.id);
 }
 const placeName = (o: Overworld, node: number | null): string => (node === null ? 'nowhere' : `the ${o.nodes[node]?.name ?? 'lost place'}`);
@@ -112,7 +113,7 @@ export function whyWords(o: Overworld, f: Fact): string {
     case 'blight': return `It began where the fields feed the most mouths${w.y ? `, after ${w.y} years in which nothing had shaken the land` : ''}.`;
     case 'awakening': return w.y ? `Nothing had thinned them in ${w.y} quiet years.` : '';
     case 'tide': return w.y ? `It came after ${w.y} years in which nothing had shaken the land.` : '';
-    case 'cleared': return w.name ? `${who} had ${num(w.n ?? 0)} people${w.x ? ` and ${w.x === 1 ? 'a barracks' : `${w.x} barracks`}` : ''}${w.t ? `, and the soldiers of ${w.t === 1 ? 'one other place' : `${w.t} other places`} of its realm marched with it` : ''}${w.far ? '; it had marched far to reach it' : ''}${w.y ? `; the stronghold had robbed the roads for ${w.y} years, and more marched on it for every one of them` : ''}; the stronghold held ${w.m ?? 'its'} bandits.` : '';
+    case 'cleared': return w.k === 'hero' ? `They went in on foot and left none of its ${w.m ?? 'many'} bandits standing.` : w.name ? `${who} had ${num(w.n ?? 0)} people${w.x ? ` and ${w.x === 1 ? 'a barracks' : `${w.x} barracks`}` : ''}${w.t ? `, and the soldiers of ${w.t === 1 ? 'one other place' : `${w.t} other places`} of its realm marched with it` : ''}${w.far ? '; it had marched far to reach it' : ''}${w.y ? `; the stronghold had robbed the roads for ${w.y} years, and more marched on it for every one of them` : ''}; the stronghold held ${w.m ?? 'its'} bandits.` : '';
     case 'withered': return w.k === 'settled' ? 'A settlement stands on its ground now.' : 'Nobody was left within its reach to rob.';
     case 'proclaimed': return w.k === 'crisis'
       ? `${cap(o.factions[w.x ?? -1]?.name ?? 'the old kingdom')} held ${w.n ?? 'many'} places, and ${who} lay ${w.m === 1 ? 'a road' : `${w.m ?? 'some'} roads`} from its capital${w.y ? `; nothing had changed the map in ${w.y} years` : ''}.`

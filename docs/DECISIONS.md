@@ -672,3 +672,22 @@ The owner, from their play of piece 4: "it's just a very empty world, walls are 
 - **A signpost stands two tiles along the edge from its gate** (it was one), clear of a gatehouse.
 - Nothing is saved and no save version changes: a place is built from the world's state each time, as before.
 - **To say to the owner:** the patches of field, snow and pool are plain rectangles (a first look); people walk through you; a wall does not yet keep anything out on foot.
+
+## Piece 5, second step: beasts in the wilds, bandits at the camps, a camp broken on foot (owner, 2026-12-23, archive N128)
+
+The brief: "beasts in wild places (matched to terrain ...) and active bandits at bandit camps & strongholds, with low-floor style combat and drops", and, as a bonus if clean, that wiping out a camp on foot clears it in the world and logs a `cleared` fact. Built in `src/sim/wild.ts`; every number is `WILDS` in `src/data/overworld.ts` and a first guess.
+
+- **Nine beasts, by ground** (rows of `ENEMIES`, each one of the behaviours the tower's enemies already have, so no new fighting code): a plain has jackals and boars; a valley jackals, boars and wolves; a river crossing boars and fen lurkers; a forest wolves, thicket spiders and boars; a ridge stalkers and cliff spitters; a pass frost hounds and stalkers; a marsh fen lurkers and mire crawlers. They are drawn with the two beast shapes the game has (a hound and a spider), in their own colours: Fable's call, to keep to one step. A beast drops few gems.
+- **Four bandits**: a cutthroat (lunges), an archer (arrows), and at a stronghold a bruiser (rings of thrown stones) and a chief (a champion: tougher, and always leaves a find).
+- **4 to 6 packs of 2 or 3 in a wild place** (a pack that swarms has one more; a monsters' deep has half as many again). None stands within 10 tiles of a road's gate, so nothing sees you walk in.
+- **A wild place's level is 1 beside your home and 1.5 more for every road further from it, 8 at most** (a monsters' deep is 2 higher). Fable's call for "low-floor style": the world grows wilder away from home, and never past what a low floor of the tower holds. **To say to the owner:** this means the wilds stop being a fight once you are strong; nothing in them grows with you.
+- **A camp's band on the ground is one bandit for every 8 the world counts** (4 at least, 10 at most), standing round the camp, a level above the place's beasts (a stronghold's two above).
+- **What is found in the wilds is of no land's material** ("Made of: Plain"), and of a tier its level allows, like a low floor's.
+- **A wild place is walked into by a road**: where nothing says otherwise (a save loaded, a test) you stand inside its first gate, not in its middle, where a camp may be.
+- **What the life remembers** (`Run.wilds`, by place, kept with the life as the bed and the learned places are: rule A2, nothing on a `Floor`): the beaten are back one by one over 20 days, the wounded mend over the same time, and a place is forgotten once it is whole again. A camp made after the one remembered is another band (`WildMemo.band`).
+- **Beating the last bandit of a camp breaks it in the world itself** (`breakCamp`): `MapNode.camp` is cleared, the chronicle gets the same fact the world's own soldiers leave (`cleared`), with **who: the party** (a new kind of `Ref`, `party`; told as "A wandering cultivator"; the reason `hero`). A stronghold broken this way is one of the big facts, as when a town storms it. The band's loot lies where the camp stood: 3 gems for each of the band the world counted, and one find (luckier from a stronghold).
+- **It is the news of every settlement within two roads** as you walk in ("A wandering cultivator broke the bandit camp on its road this summer.").
+- **Bandits beaten but not all of them are back over the 20 days**: only the whole band beaten ends the camp. A band you thin over two visits and then finish is ended too.
+- **Nothing else in the world's rules was changed**: the world can still make a new camp there later, and its own soldiers can still clear one before you do.
+- No new save version: `Run.wilds` is optional, cleaned on load, and forgotten in a world made again.
+- **To say to the owner:** a camp near the middle of its place stands beside the crossroads, so walking through such a place by the road means passing the band; killing bandits earns no thanks or reward from anybody yet (that is Phase 3's reputation); the chronicle calls you "a wandering cultivator", not by a name.

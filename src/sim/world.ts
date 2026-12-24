@@ -28,6 +28,7 @@ import { towerOf } from './overworld';
 import { stockPlace } from './shops';
 import { stashDrops, takeLeft } from './left';
 import { noteFloor, recallFloor } from './refill';
+import { noteWild, populateWild } from './wild';
 import { T_FLOOR, type PropKind, type FloorDrop, type Item, type Kept, type Location, type Player, type ShelvedWorld, type PlayerLook, type Run, type RunRecord, type World } from './types';
 import { wikiFloor } from './wiki';
 
@@ -154,7 +155,7 @@ export type { FloorDrop } from './types';
 export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): void {
   // the floor being left: what a death dropped there stays where it lies, written down with the life (src/sim/left.ts)
   // and, of a floor of the tower, what was taken from it and who was beaten on it (noteTaken, src/sim/refill.ts)
-  if (w.floor) { noteTaken(w); noteFloor(w); stashDrops(w); }
+  if (w.floor) { noteTaken(w); noteFloor(w); noteWild(w); stashDrops(w); }
   const def = floorDefAt(w, loc);
   const rng = new Rng(floorSeed(w.run.seed, loc));
   // how far this climb has got: a floor below that has been cleared before (owner, 2026-12-18: a way back down)
@@ -184,6 +185,7 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): voi
   f.dealt = taken?.rooms;
   if (def.kind === 'fight') { populateFloor(w, rng); recallFloor(w); }
   else f.objectiveDone = true;
+  populateWild(w, rng); // (a wild place of the overworld: its beasts, and the bandits of its camp: src/sim/wild.ts)
   if (again || taken) {
     for (const q of f.props) if (q.kind === 'chest' && (again || taken!.chests.includes(spotOf(q)))) { q.open = true; q.locked = false; }
     // its vault was emptied the first time too: it stands open and cleared, with no XP, no count and no event (outside
