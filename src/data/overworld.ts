@@ -293,6 +293,6 @@ export const HEALTH = {
   quietYears: 30, // asleep: a stretch this long with nothing that shaped the world
   // (added with the owner's brief of 2026-12-23, archive N120: "~1 in 2–3 worlds per century ... so wars actually reshape borders without wiping the map")
   battleWars: 0.8, // phony wars: fewer than this share of the wars that lasted a summer had a battle (with three or four kingdoms, two at war may have no road to each other)
-  // (moved with the owner's brief of 2026-12-23, archive N124, from 4 to 16: the map is 60% bigger, a king's host is meant to crack a border, and kingdoms fall. Said to the owner)
+  // (moved with the owner's brief of 2026-12-23, archive N124, from 4 to 16: the map is 60% bigger, a king's host is meant to crack a border, and kingdoms fall. The owner, archive N125: "That's fine as is")
   fallWorlds: [8, 20] as [number, number], // wars that change nothing, or that wipe the map: fewer or more than this many of the worlds see a Town Hall fall in the hundred years
 };
