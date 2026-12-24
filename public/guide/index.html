@@ -317,7 +317,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <ol class="steps">
   <li><strong>Open the beta.</strong> The top right of the title screen says <span class="ui">BETA test build</span> and the time it was built. That time is how you know which build you are on.</li>
   <li><strong>Click <span class="ui">NEW GAME</span>.</strong> Choose what death costs (pick <span class="ui">NORMAL</span> the first time), then choose how you look.</li>
-  <li><strong>You wake in the town.</strong> It is safe. Walk north to the tower gate and press <kbd>E</kbd>.</li>
+  <li><strong>You wake in the town.</strong> It is safe. Walk north to the tower gate and press <kbd>E</kbd>. <em>On the alpha the Tower stands in a place of its own:</em> press <kbd>E</kbd> at the glowing <span class="ui">WAYSTONE</span> by the square, then <kbd>1</kbd>, and walk north to the gate.</li>
   <li><strong>On each floor, find the sealed chamber.</strong> Step in, beat its guardian, and take the portal up. The top right of the screen always says what the goal is, with the map under it.</li>
   <li><strong>The last floor of a land is its ruler.</strong> Beat the ruler and you are back in town, one year later, with better things in the shop.</li>
 </ol>
@@ -343,10 +343,11 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <h2 class="t"><span class="n">02</span>New on the beta</h2>
 <p>The main game is version 2.5. The beta has everything below on top of it, newest first. The first seven are what most needs playing.</p>
 <ul>
+  <li><strong>Walking the world (on the alpha only).</strong> Your home is now one place of the world's 48, and you can walk to the others. The Tower stands in a place of its own in the middle of the map: a <span class="ui">WAYSTONE</span> in your home takes you there and back. Roads leave every place by gates in its edge. Towns and cities have a shop, a blacksmith, an inn with a bed, and carriages for hire. <strong>Dying now wakes you in your bed a day later</strong>, and <strong>a tower floor no longer fills up again at once</strong>: what you beat comes back over 30 days. See <a href="#travel">Walking the world</a>, <a href="#death">Death</a> and <a href="#way-back">The way back</a>.</li>
   <li><strong>A bigger world, where kingdoms rise and fall (on the alpha only).</strong> The world has 48 places (it had 30). It still begins with two kingdoms at war, but from then on a free town can crown itself, a large kingdom can split in two, and a kingdom that is beaten yields and is gone: up to four stand at once. A war that goes nowhere brings out the king's own host, and no bandit stronghold stands for ever. The world's seed has a <span class="ui">COPY SEED</span> button on the map and the inspector. See <a href="#inspector">The world inspector</a>.</li>
   <li><strong>The slot machine no longer wears your gear (on the alpha only).</strong> A pull costs no durability and can no longer break anything. It mends a little instead, and a worn weapon's pull is cheaper. A whole weapon's pull costs about a third more than before. See <a href="#machine-price">what a pull costs</a>.</li>
   <li><strong>The map shows what you have heard (on the alpha only).</strong> Crossed swords on a border at war, smoke over a place attacked lately, a glint on a place that grew. Each appears only once word of it could have reached you by road.</li>
-  <li><strong>The map of the world (on the alpha only).</strong> <kbd>M</kbd> opens a map of the world your life is in: your home, the places its roads lead to, and the Tower, which now stands in the middle of the map. It only shows for now; you cannot travel yet. Sound on and off moved from <kbd>M</kbd> to <kbd>N</kbd>. See <a href="#worldmap">The map of the world</a>.</li>
+  <li><strong>The map of the world (on the alpha only).</strong> <kbd>M</kbd> opens a map of the world your life is in: your home, the places its roads lead to, and the Tower, which now stands in the middle of the map. Sound on and off moved from <kbd>M</kbd> to <kbd>N</kbd>. See <a href="#worldmap">The map of the world</a>.</li>
   <li><strong>The world inspector (on the alpha only).</strong> A testing screen on the pause screen: the whole world, what has happened in it and why, and buttons that move it on by a season, a year or ten years. See <a href="#inspector">The world inspector</a>.</li>
   <li><strong>The world's clock (on the alpha only).</strong> The world now keeps a date: days, four seasons, years. It is at the top right of the screen. A day lasts about a minute and a half in the town and twice that in the tower, and the clock stands still while any menu is open. A fallen ruler no longer moves the year. See <a href="#clock">The world's clock</a>.</li>
   <li><strong>The wiki.</strong> The pause screen has a sixth tab, <span class="ui">WIKI</span>. It starts empty and fills in as you fight, go places and find things: an enemy is listed from your first hit, and tells how it fights, then its numbers, then its weaknesses as you kill more of its kind. What it knows is kept when you die and in your next life. See <a href="#wiki">The wiki</a>.</li>
@@ -851,7 +852,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 </table></div>
 <details>
   <summary>Elder blood, the second tier</summary>
-  <div class="in"><p>Once you are a land's true monster, its guardians leave their blood again. At the workbench, that potion plus three of the thing found on its floor makes that floor's Elder Blood. The whole set doubles your true monster's bonus and makes the form last twice as long. To get the potions again you walk back down the land, where everything is stronger.</p></div>
+  <div class="in"><p>Once you are a land's true monster, its guardians leave their blood again. At the workbench, that potion plus three of the thing found on its floor makes that floor's Elder Blood. The whole set doubles your true monster's bonus and makes the form last twice as long. To get the potions again you walk back down the land, where everything is stronger. On the alpha a guardian is back 30 days after you left its floor.</p></div>
 </details>
 </section>
 
@@ -868,8 +869,26 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <tr><td>Workbench</td><td class="w">Makes food and qi fruits from what you gathered</td></tr>
   <tr><td>Refining Furnace</td><td class="w">The slot machine</td></tr>
   <tr><td>Your house</td><td class="w">One room to furnish. The bed heals for free. The mirror changes how you look.</td></tr>
-  <tr><td>Tower gate</td><td class="w">Enters the next land</td></tr>
+  <tr><td>Tower gate</td><td class="w">Enters the next land. On the alpha it is not in town: it stands at the Tower, a place of its own.</td></tr>
+  <tr><td>Waystone (alpha)</td><td class="w">Takes you to the Tower and back. Free, and no time passes. It is there for testing: the Tower can also be reached by road.</td></tr>
 </table></div>
+
+<h3 id="travel">Walking the world <span class="tag">NEW</span></h3>
+<p>On the alpha only for now. Your home is one place of the world. Every other place can be walked to.</p>
+<figure>
+  <span class="shot"><img src="img/carriage.png" width="1280" height="720" alt="The carriage post of a town: a list of towns and cities, the days each ride takes, the days on foot, and its price in gems." loading="lazy"></span>
+  <figcaption>A town's carriage post. Each ride takes a third of the days on foot.</figcaption>
+</figure>
+<ul>
+  <li><strong>The Tower.</strong> Press <kbd>E</kbd> at the <span class="ui">WAYSTONE</span> by your home's square, then <kbd>1</kbd>. You stand in the Tower's court; its gate is in the north wall. The stone there leads home. Leaving the tower by the pad puts you before the gate. A fallen ruler's portal takes you straight home.</li>
+  <li><strong>Roads.</strong> Every road out of a place has a gate in the edge of the place, on the side the road leads to, with a signpost beside it. Walk near a signpost and the place it names is on your map. Press <kbd>E</kbd> at a gate to read where it leads and how many days the walk is, then <kbd>1</kbd> to set out.</li>
+  <li><strong>The days pass while you walk</strong>, and the world lives them: a season can turn, a war can start. Quick boots make the walk shorter.</li>
+  <li><strong>Walking from the map.</strong> Press <kbd>M</kbd>, click a place you know, and press <kbd>1</kbd>: you walk there by the shortest way over places you know, from wherever you stand in a place.</li>
+  <li><strong>Towns and cities</strong> have a shop with its own shelves (new each season, a little better in a city), a blacksmith, an inn and a carriage post. Villages have none of them. The healer, your storage and the waystone are only at home.</li>
+  <li><strong>The inn.</strong> <kbd>E</kbd>, then <kbd>1</kbd>: you sleep until morning and wake healed, for free. The last bed you slept in is where you wake after a death. Your own bed, in your house, makes that your home again.</li>
+  <li><strong>Carriages.</strong> <kbd>E</kbd> at the post lists up to six towns and cities, nearest first; press its number. A ride takes a third of the days on foot and costs gems by the days it saves. The town does not have to be on your map. A carriage does not cross a border at war, so in wartime it may offer only towns of its own kingdom.</li>
+  <li><strong>The wilds</strong> show their landmark, a bandit camp, or the ruins of a place that fell, each with its name. Nothing fights there yet.</li>
+</ul>
 
 <h3 id="clock">The world's clock <span class="tag">NEW</span></h3>
 <p>On the alpha only for now. The first piece of the overworld that is being built: the world keeps time by itself.</p>
@@ -891,14 +910,15 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <figcaption>The map at the start of a life. You know your home, the places its roads lead to, and the way to the Tower.</figcaption>
 </figure>
 <ul>
-  <li><strong>What you know.</strong> A new life knows its home (ringed in gold), the places at the end of its roads, and the Tower with the way to it. A road that ends in a small ring leads to a place you have not learned of yet. Learning more comes with travel, which is not built yet.</li>
+  <li><strong>What you know.</strong> A new life knows its home (ringed in gold), the places at the end of its roads, and the Tower with the way to it. A road that ends in a small ring leads to a place you have not learned of yet. You learn more by walking: a signpost you come near, a place you stand in, the places a carriage passes.</li>
   <li><strong>Click a place</strong> to read of it on the right: what it is, whose it is, about how many people live there, its roads and how many days away it is.</li>
   <li><strong>The marks.</strong> A colour for each kingdom, a square for a capital, bigger dots for bigger places, a red flag for bandits (a named one is a stronghold), a diamond for a landmark, grey stones for ruins, a red road where two places at war touch, a dashed road for a slow one. The key is at the bottom right of the map.</li>
   <li><strong>What you have heard.</strong> Three marks change as the world does: crossed swords on a border at war, grey smoke over a place attacked lately, a pale star on a place that grew lately ("lately" is half a year). You see each only once word of it could have reached you: news travels the roads at walking pace, so a raid next door shows the next day and one a week away shows a week later. News of a war or a truce comes from the nearer capital.</li>
   <li><strong>The top line</strong> says the date, where you are, and which kingdoms you have heard are at war.</li>
   <li><strong>The seed.</strong> The world's number is at the top right, with a <span class="ui">COPY SEED</span> button. A friend who types or pastes that number on the title screen (press <kbd>S</kbd> where you choose what death costs, then <kbd>Ctrl</kbd>+<kbd>V</kbd>) starts in the same world.</li>
   <li><strong>The clock stands still</strong> while the map is open. A hit closes it, so it cannot get you killed in the tower.</li>
-  <li><strong>It only shows.</strong> You cannot travel yet: the town is still the one small town. Walking the roads is the next piece.</li>
+  <li><strong><kbd>1</kbd> walks there.</strong> Click a place you know and the right side says how many days the walk is. Press <kbd>1</kbd> to set out. See <a href="#travel">Walking the world</a>.</li>
+  <li><strong>On Hard</strong>, the place where you died says that your gear lies there.</li>
 </ul>
 <h3 id="inspector">The world inspector, for testing <span class="tag">NEW</span></h3>
 <p>Pause, then <span class="ui">WORLD INSPECTOR</span> at the bottom left. It shows the whole world as the game's rules see it.</p>
@@ -972,9 +992,10 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <h3 id="way-back">The way back: down, or out <span class="tag">NEW</span></h3>
 <p>The pad you arrive on is also the way back. Walk a few steps away, come back, and press <kbd>E</kbd>. It opens a small screen with two ways:</p>
 <ul>
-  <li><kbd>1</kbd> <strong>Down a floor.</strong> The floor below has its enemies, guardian and gathering spots back, and all of them are much stronger. Its chests stay empty. Not on a land's first floor.</li>
+  <li><kbd>1</kbd> <strong>Down a floor.</strong> The floor below has its enemies, guardian and gathering spots back, and all of them are much stronger. Its chests stay empty. Not on a land's first floor. <em>On the alpha</em> only its gathering spots are back at once: see below.</li>
   <li><kbd>2</kbd> <strong>Out to the overworld</strong>, from any floor. Going out costs no time (the world has a clock of its own now: see "The world's clock"). Heal, repair, shop, use your house.</li>
   <li><strong>Coming back.</strong> The tower gate says <span class="ui">RETURN TO FLOOR 3</span> and takes you to the highest floor you reached, at its start. Its enemies and guardian are back at their usual strength. The chests you opened there are still empty.</li>
+  <li><strong>On the alpha, a floor remembers.</strong> The enemies you beat on a floor do not come back when you walk out and in. They return one by one over 30 days from the day you left. A guardian and its room come back all together after those 30 days; until then the way up stands open. An enemy you wounded keeps its wounds and mends over the same time. An area you cleared stays cleared for 30 days. This holds after a death, after walking out, and for a floor you walk back down to.</li>
 </ul>
 </section>
 
@@ -1013,6 +1034,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <tr><td>Hardcore</td><td class="w">The journey is over and its save is deleted.</td></tr>
 </table></div>
 <p>On Normal and Hard, enemies keep the wounds you gave them.</p>
+<p><strong>On the alpha you no longer wake on the floor.</strong> A day passes, and you wake before your house, or before the inn you last slept at. If that inn's town was abandoned, overrun, or shrank to a village while you were away, you wake at home. On Hard your gear still lies where you fell: go back to that floor, or that place, to pick it up (the world map says where). What you had beaten on the floor is still beaten when you come back.</p>
 </section>
 
 <!-- ================================================================ -->
@@ -1095,6 +1117,11 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><label><input type="checkbox" data-id="worldmap"><span>On the alpha: press <kbd>M</kbd> and click the places on the map. Could you tell where you are, whose each place is, and where the Tower stands?</span></label></li>
   <li><label><input type="checkbox" data-id="inspector"><span>On the alpha, in a journey you do not mind changing: pause, open the WORLD INSPECTOR, step ten years and read what happened. Does the world's story make sense? Is anything in it dull, or hard to believe?</span></label></li>
   <li><label><input type="checkbox" data-id="longrun"><span>On the alpha, in a throwaway journey: in the WORLD INSPECTOR press STEP 10 YEARS ten or twenty times. Does the map keep changing? Does a third kingdom appear, or one fall? If it ever stands still for a long while, press COPY SEED and send the number with the year.</span></label></li>
+  <li><label><input type="checkbox" data-id="waystone"><span>On the alpha: take the waystone to the Tower, climb a floor, leave by the pad, and go home. Was it clear where everything is?</span></label></li>
+  <li><label><input type="checkbox" data-id="road"><span>On the alpha: walk a road from your home to the next place and on to a town. Did the days it cost feel right? Was anything worth the walk?</span></label></li>
+  <li><label><input type="checkbox" data-id="inn"><span>On the alpha: sleep at a town's inn, then die in the tower. Did you wake where you expected?</span></label></li>
+  <li><label><input type="checkbox" data-id="carriage"><span>On the alpha: hire a carriage. Is the price fair for the days it saves?</span></label></li>
+  <li><label><input type="checkbox" data-id="refill"><span>On the alpha: clear half a floor, walk out, and come straight back. Then stay away a while. Does a floor that fills up slowly feel better or worse than one that is full each time?</span></label></li>
   <li><label><input type="checkbox" data-id="aware"><span>Stand still and hold <kbd>Z</kbd>.</span></label></li>
   <li><label><input type="checkbox" data-id="blood"><span>Drink a land's whole set of blood and transform with <kbd>V</kbd>.</span></label></li>
   <li><label><input type="checkbox" data-id="down"><span>Walk back down to a floor you have cleared.</span></label></li>
@@ -1139,7 +1166,9 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Strain is brand new</strong> and has not been played by anyone yet. Every cost, the length of the ring and the two-second stuns are first guesses.</li>
   <li><strong>Every number is a first guess.</strong> Prices, chances and damage have not been balanced yet. Say so when something feels far off.</li>
   <li><strong>A floor is not saved partway.</strong> Close the browser in the middle of a floor and you start that floor again.</li>
-  <li><strong>Coming back to a floor from the overworld is free</strong>, and its enemies are back. That may change.</li>
+  <li><strong>Coming back to a floor from the overworld is free</strong>, and its enemies are back. That may change. (On the alpha it has: a floor fills up again over 30 days.)</li>
+  <li><strong>Walking the world is brand new (alpha).</strong> There is little to do on the roads yet: nothing fights in the wilds, and other places' buildings are only to look at. The days a road, a death and a carriage cost, and the carriage's price, are first guesses.</li>
+  <li><strong>The waystone is temporary (alpha).</strong> It is there so testers can reach the Tower at once.</li>
   <li><strong>The card of a weapon on the ground</strong> can run under the PARRY CHAIN line when the weapon has many traits.</li>
   <li><strong>There is one slot machine so far.</strong> More are planned, with different games.</li>
   <li><strong>The wiki is brand new.</strong> How many kills fill a page in (1, 5 and 15) is a first guess. The numbers on an enemy's page are its numbers at level 1.</li>

@@ -1777,3 +1777,22 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - Balance: a death now costs the walk back (waystone, gate) and a day; a floor's beaten enemies staying gone makes the second try easier than before. Not measured.
 - A day of recovery in a world at war can cost a home its Town Hall (said to the owner).
 - Walking back down for a land's blood now waits 30 days for the guardian (said to the owner).
+
+## 2026-12-23: Phase 1, piece 4, step 7: hired carriages (Fable; the owner's go, archive N126)
+
+**What changed.** A carriage post stands in every town and city (`postIn`, `placePlan` in `src/sim/nodes.ts`; the picture `prop_carriage` was drawn with step 4). `ridesFrom`, `ridesShut` and `ride` in `src/sim/travel.ts`: the six nearest towns and cities, a third of the days on foot, a price by the days saved, no place of a kingdom at war with the post's kingdom entered or passed. The menu `carriage` (`drawCarriageMenu` in `src/game/menus/travelMenus.ts`), the action `ride`, the numbers `CARRIAGE` in `src/data/overworld.ts`.
+
+**How it was checked.** `npm test` (546 passed, 2 skipped; eight new tests in `tests/travel.test.ts`: a post in every town and city of six worlds and in no smaller place, each walkable to; a home grown into a town; days and price; paying and arriving; a town not on the map; too few gems, wrong places, wrong menu; the war rule over every post of six worlds; none from inside the tower), `npm run build`, and the part `overworld` of the browser check (the post, its menu with too few gems and with enough, a ride, stepping down).
+
+**Not checked, and to watch.**
+- The price against what a player earns: a first guess, not played.
+- In a new world at war a post offers only its own kingdom's towns: whether that is too few to be of use.
+- More than six towns in reach: the farther ones are not offered (a second page was not built).
+
+## 2026-12-23: Phase 1, piece 4, step 8: the close of the piece (Fable)
+
+**What changed.** The testers' guide (`public/guide/index.html`: a new part "Walking the world", the first ten minutes, the town's table, the world map, the way back, death, elder blood, five things to try, three known rough edges; a new picture `img/carriage.png`). `docs/ROADMAP.md`, `docs/CHECKLIST.md`, `IDEAS_6.md`, `docs/OVERWORLD_PHASE1.md` (the list "Piece 4: what to say to the owner") and `CLAUDE.md`. **Not built: the headline on entering a settlement**, which waits for the owner's answer (question 21 of the V3 plan's 9.5).
+
+**How it was checked.** `npm run check:guide` passed. **The whole browser check passed** (world 667216123), with the death scenes rewritten in steps 5 and 6: a death in a conquered world, on Hard (waking at home, the gear remembered by place, told on the world map, lying on the floor on return), on Normal (waking at home, a day gone) and on Hardcore. Their pictures were looked at. `npm test` (546 passed) and `npm run build` on the final code.
+
+**Not checked.** Piece 4 has not been played by a person. No balance of the days and prices was measured.

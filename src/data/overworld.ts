@@ -117,6 +117,18 @@ export const BUILDINGS: Record<BuildingId, { name: string; good?: Good; wood: nu
 /** What can never be removed, closed or emptied (owner, archive N114): your House and Storage in the home village, outside its building slots; and the Tower Gate, which since N120 stands at the Tower, a place of its own in the middle of the map. */
 export const PROTECTED = ['towerGate', 'house', 'storage'] as const;
 
+// ------------------------------------------------------------------ hired carriages (src/sim/travel.ts)
+// Phase 1, piece 4, step 7 (the owner, archive N117: "a must have"; N124: "fast travel for coin; the clock still moves,
+// by less than on foot"; N126: between towns and cities). Every number is Fable's first guess.
+export const CARRIAGE = {
+  /** A carriage covers the roads in this share of the days they take on foot in plain shoes. */
+  share: 1 / 3,
+  /** Its price: gems for each day it saves you, and never less than `least`. */
+  perDay: 8, least: 10,
+  /** A post offers at most this many places: the nearest (the menu's keys are 1 to 6). */
+  most: 6,
+};
+
 // ------------------------------------------------------------------ the maps you walk on (src/sim/nodes.ts)
 // Phase 1, piece 4: a place of the graph is a map to walk on, built each time you arrive from what the world's state
 // says stands there. Nothing here is saved: a building's spot comes from its slot, so it stands where it stood.
@@ -131,7 +143,7 @@ export const PLACES = {
   serviceLots: 4, hallLot: 4, ownLot: 5, firstSlot: 6,
   /** The services of your home, whatever its tier (owner, archive N114: nothing playable is lost). */
   homeServices: ['healer', 'shop', 'smith', 'storage'] as const,
-  /** What a town or a city that is not your home holds, lot by lot: a shop and a blacksmith (stalls) and an inn with a bed (a house). The fourth lot is the carriage post's. */
+  /** What a town or a city that is not your home holds, lot by lot: a shop and a blacksmith (stalls) and an inn with a bed (a house). The fourth lot is the carriage post's (`postIn` in src/sim/nodes.ts). */
   townServices: ['shop', 'smith', 'inn'] as const,
   townTier: 3, // from this tier up a settlement has them
   /** A city's shop is this many steps luckier than your home's (the steps of TOWN.shopTiers). */

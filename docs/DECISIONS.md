@@ -630,3 +630,15 @@ The owner: "the world stayed like this for like 300 years in this run, only band
 - **This changes the way back down, to say to the owner:** a floor you walk back down to no longer has its guardian and its enemies back at once (it had, awakened and stronger). They are back a month after you left it. Getting a land's blood again by walking down now takes that month. Things to gather are back at once, as before.
 - **Forgotten with the land:** when a land is finished or another is begun, the climb and what it remembered go. A save made on a tower floor restarts that floor as you found it on arriving, as it always has.
 - No new save version: the memory is optional and made safe on loading.
+
+**Step 7: hired carriages (built 2026-12-23, on the alpha; the owner, N117 "a must have", N124, N126).**
+
+- **Every town and city has a carriage post** (`postIn` in `src/sim/nodes.ts`): the fourth lot by the square, the one step 4 kept free. A village has none, and neither has the Tower. **A home that has grown into a town** keeps its four services and gets its post in the first lot after its buildings (its houses move one lot on: they are only to look at).
+- **The rides** (`ridesFrom` in `src/sim/travel.ts`): the six nearest towns and cities (`CARRIAGE.most`; keys 1 to 6), nearest first. **A third of the days on foot** in plain shoes (`CARRIAGE.share`); your boots do not make a carriage faster.
+- **The price: 8 gems for each day saved, never less than 10** (`CARRIAGE.perDay`, `least`). A road of 6 days is 2 days by carriage and costs 32 gems. First guesses: a new life has 100 gems, and a qi refill costs 30.
+- **Who pays:** the one who asks, for the whole party.
+- **The driver knows the roads:** a town need not be on your map to ride there. The places passed, and the town, are on your map afterwards. (Fable's call: it makes the post a way to find towns. To say to the owner.)
+- **A carriage does not cross a border at war** (the approved pick), read as: it enters no place held by a kingdom at war with the kingdom of the post it leaves from, neither as its goal nor on the way. It takes a longer way round if there is one. A free town's carriages go anywhere. Bandit strongholds on the road do not stop it (nothing fights in the wilds until piece 5).
+- **The clock:** the ride's days pass and the world lives them, as on foot. You step down at the post of the town you rode to.
+- **A hole, to say to the owner:** with two kingdoms at war from the first day, the towns across the belt are out of a carriage's reach for as long as the war lasts, so in a new world a post often has only its own kingdom's towns to offer.
+- No new save version: nothing of a carriage is saved.

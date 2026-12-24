@@ -19,7 +19,7 @@ import { armorName, effectiveStats, gearName, itemName, makeArmor } from '../sim
 import { T_PATH } from '../sim/map';
 import { fromSave } from '../sim/save';
 import { shade } from '../assets/draw';
-import { buildingName, placeTitle, placeWords, tripTo, daysWords, shopStock, enterPlace, createTestWorld, formTimeOf, allSegmentsCleared, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, trialOf, spendPresses } from '../sim/sim';
+import { buildingName, placeTitle, placeWords, ridesFrom, tripTo, daysWords, shopStock, enterPlace, createTestWorld, formTimeOf, allSegmentsCleared, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, trialOf, spendPresses } from '../sim/sim';
 import { CHIME_COLORS } from '../data/trials';
 import { TEST_HOOKS } from './env';
 import { T_BOSS, T_LOW, T_POOL, T_WALL, type Action, type Ally, type Enemy, type Gear, type InputCmd, type Player, type PlayerLook, type Prop, type SimEvent, type World } from '../sim/types';
@@ -228,6 +228,7 @@ export class GameScene extends Phaser.Scene {
         this.me[a.slot] = a;
       };
       hook.goHeaven = () => toHeaven(this.world);
+      hook.rides = () => ridesFrom(this.world); // what the carriage post where you stand offers
       hook.enterPlace = (id: number) => enterPlace(this.world, id); // stand in any place of the world (the roads are walked in the part "overworld")
       hook.testRoom = (scenario: string) => { this.ended = true; this.scene.start('Game', { mode: 'test', scenario }); };
       hook.killMe = () => { const p = this.me; p.invuln = 0; p.dashT = 0; p.hp = 1; damagePlayer(this.world, p, 999); };
@@ -249,6 +250,7 @@ export class GameScene extends Phaser.Scene {
       case 'smith': return smithKey(n);
       case 'shop': return n === 0 ? { type: 'buyQi' } : n <= shopStock(this.world).length ? { type: 'buy', index: n - 1 } : null;
       case 'inn': return n === 1 ? { type: 'sleep' } : null;
+      case 'carriage': { const r = ridesFrom(this.world)[n - 1]; return r ? { type: 'ride', to: r.to } : null; }
       case 'merchant': return n === 0 ? { type: 'buyQi' } : n <= this.world.floor.stock.length ? { type: 'buy', index: n - 1 } : null;
       case 'storage': return n >= 1 && n <= 4 ? { type: 'store', slot: (['weapon', 'offhand', 'robe', 'boots'] as const)[n - 1] } : null;
       case 'tower':
@@ -472,7 +474,7 @@ export class GameScene extends Phaser.Scene {
       case 'element': this.float(ev.x, ev.y - 54, EFFECTS[ev.effect].name, css(ELEMENTS[ev.el].color), 15, 1100); break; // an element's effect took hold
       case 'text': this.float(ev.x, ev.y, ev.text, css(ev.color), 20, 1400); break;
       // the clock has passed into a new season: a quiet word over your head (a new year: a louder one)
-      case 'travel': this.float(this.me.x, this.me.y - 120, `${daysWords(ev.days)} on the road.`, '#e8d09a', 18, 2600); break;
+      case 'travel': this.float(this.me.x, this.me.y - 120, ev.by === 'carriage' ? `${daysWords(ev.days)} by carriage.` : `${daysWords(ev.days)} on the road.`, '#e8d09a', 18, 2600); break;
       case 'calendar': this.float(this.me.x, this.me.y - 90, ev.newYear ? `Year ${ev.year} begins.` : `${CLOCK.seasons[ev.season]} has come.`, '#ffd23e', ev.newYear ? 22 : 16, 2200); break;
       case 'sound': playSound(this, ev.name); break;
       case 'shockwave': playSound(this, 'shockwave'); cam.shake(250, 0.012); break;
@@ -1029,6 +1031,7 @@ export class GameScene extends Phaser.Scene {
         case 'roadGate': if (p.to !== undefined) this.wui.text(p.x, p.y - 104, `TO ${placeTitle(w.overworld, p.to).toUpperCase()}`, 11, '#e8d09a', p.x < TILE ? 0 : p.x > (f.w - 1) * TILE ? 1 : 0.5, 1); break;
         case 'building': this.wui.text(p.x, p.y - 172, (p.name ?? buildingName(p.look)).toUpperCase(), 12, p.look === 'hallRuin' || p.look === 'ruin' ? '#c89a8a' : p.look === 'camp' ? '#ff8a7a' : p.look?.startsWith('mark_') ? '#c0a0ff' : '#e8dcc0', 0.5, 1); break;
         case 'inn': this.wui.text(p.x, p.y - 172, 'INN', 14, '#e0b0ff', 0.5, 1); break;
+        case 'carriage': this.wui.text(p.x, p.y - 118, 'CARRIAGES', 14, '#e8d09a', 0.5, 1); break;
         case 'door': this.wui.text(p.x, p.y - 62, '▼ OUTSIDE ▼', 12, '#ffd23e', 0.5, 1, pulse); break;
         case 'mirror': this.wui.text(p.x, p.y - 80, 'MIRROR', 12, '#a8d8f0', 0.5, 1); break;
         case 'altar':

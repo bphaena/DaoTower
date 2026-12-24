@@ -79,17 +79,24 @@ export function gatesOf(o: Overworld, nodeId: number, w: number, h: number): Roa
   return out;
 }
 
+/** Does a carriage post stand in this settlement? Every town and city has one (src/sim/travel.ts). */
+export const postIn = (s: Settlement | undefined | null): boolean => !!s && s.tier >= PLACES.townTier;
+
 /** What stands in each lot of a settlement's place, by the world's state (and nothing else). */
 export function placePlan(s: Settlement, lots: number): LotUse[] {
   const uses: LotUse[] = [];
   const put = (lot: number, kind: LotUse['kind'], look?: string) => { if (lot < lots) uses.push({ lot, kind, look }); };
   const services: readonly string[] = s.home ? PLACES.homeServices : s.tier >= PLACES.townTier ? PLACES.townServices : [];
   services.slice(0, PLACES.serviceLots).forEach((id, i) => put(i, id === 'inn' ? 'inn' : 'stall', id));
+  // the carriage post: the fourth lot by the square; in a home that has grown into a town (its four are taken) the first lot after its buildings
+  const post = postIn(s), far = post && services.length >= PLACES.serviceLots;
+  if (post && !far) put(services.length, 'stall', 'carriage');
   put(PLACES.hallLot, 'building', s.hall ? 'hall' : 'hallRuin');
   if (s.home) put(PLACES.ownLot, 'home'); else put(PLACES.ownLot, 'house');
   // a building's spot comes from its slot: slot 0 is always the first lot after these, whatever else stands
   s.buildings.forEach((b, i) => put(PLACES.firstSlot + i, 'building', b));
-  const first = PLACES.firstSlot + TIERS[s.tier].slots;
+  const first = PLACES.firstSlot + TIERS[s.tier].slots + (far ? 1 : 0);
+  if (far) put(first - 1, 'stall', 'carriage');
   const houses = Math.max(PLACES.housesMin, Math.round(s.people / PLACES.peoplePerHouse));
   for (let i = 0; i < houses; i++) put(first + i, 'house');
   return uses;
@@ -138,7 +145,7 @@ export function placeDef(o: Overworld, nodeId: number): FloorDef {
   const { w, h } = tower ? { w: PLACES.towerSize[0], h: PLACES.towerSize[1] } : placeSize(s ? s.tier : 0);
   return {
     kind: 'place', theme: 'overworld', tileset: 'town', title: placeTitle(o, nodeId),
-    objective: tower ? 'The TOWER. Its gate is at the north end; the WAYSTONE leads home' : s?.home ? 'Safe. Heal, shop, repair and store here; the WAYSTONE leads to the TOWER' : s && s.tier >= PLACES.townTier ? 'Safe. A shop, a blacksmith, and an inn with a bed' : s ? 'Safe. A quiet place: no shop and no inn' : 'The wilds. Roads lead on from the gates in the edge',
+    objective: tower ? 'The TOWER. Its gate is at the north end; the WAYSTONE leads home' : s?.home ? 'Safe. Heal, shop, repair and store here; the WAYSTONE leads to the TOWER' : s && s.tier >= PLACES.townTier ? 'Safe. A shop, a blacksmith, an inn with a bed, and CARRIAGES for hire' : s ? 'Safe. A quiet place: no shop and no inn' : 'The wilds. Roads lead on from the gates in the edge',
     width: w, height: h,
   };
 }

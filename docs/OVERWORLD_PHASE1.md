@@ -98,7 +98,21 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 
 ### Piece 4. Walking it (about 8 hours; the biggest piece)
 
-**PIECE 4 IS BEING BUILT (the owner's go, 2026-12-23, archive N126: every default pick below approved; one guard added for step 5, written there).** Built so far, on the alpha: **step 1** (a place you stand in: `src/sim/nodes.ts`, `PLACES`, save version 15, `tests/nodes.test.ts`; Fable's calls in `docs/DECISIONS.md`, "Piece 4"); **step 2** (the waystone and the Tower's own place: `src/sim/travel.ts`, `src/game/menus/travelMenus.ts`, `PLACES.towerSize`); **step 3** (a gate and a signpost for each road, `gatesOf`; walking through a gate or from the world map, `tripTo`, `travel`; what a life learns, `Run.seen`, `learnPlace`, `stepTravel`; `tests/travel.test.ts`); **step 4** (a shop, a blacksmith and an inn in towns and cities, `PLACES.townServices`; shelves by place, `src/sim/shops.ts`; the inn and sleep, `src/sim/rest.ts`; what a wild place shows, `wildPlan`, `markPlan`); **steps 5 and 6** (a death wakes you at your last bed a day later, `wakeInBed`, `bedOf` with the owner's guard; Hard's dropped gear by place, `src/sim/left.ts`, `Run.left`; floors that refill over 30 days, `src/sim/refill.ts`, `Run.reach.floors`, `REFILL`; `tests/rest.test.ts`; the browser check's part `rest`).
+**PIECE 4 IS BUILT, on the alpha, not yet played (2026-12-23): steps 1 to 7, and step 8 but for the headline, which waits for the owner's answer to one question (question 21 of the V3 plan's 9.5). The testers' guide is brought up to date. PIECE 5 NEEDS THE OWNER'S GO.**
+
+**Piece 4: what to say to the owner, one at a time (none blocks play):**
+1. *The headline.* Do you want a line of news under a settlement's name as you walk in ("Sacked last summer by Amber Ford"), a notice board in the square, or neither in Phase 1? (Rule C says no more HUD.)
+2. *A walking tour.* With the waystone at home nothing makes a player walk the roads until piece 5 puts something on them.
+3. *Walking from the map needs no gate* (Fable's call): from anywhere in a place, [1] on the map walks.
+4. *A ruler's portal still leads straight home* (Fable's call), not to the Tower's court.
+5. *A day of recovery in a world at war* can cost your home its Town Hall while you lie in bed.
+6. *Hard's dropped gear, the places you learned and your bed are kept with the life*, by place; your words (N114) were "kept with the world".
+7. *A floor you walk back down to no longer has its guardian back at once* (30 days): getting a land's blood again takes that month.
+8. *On Hard you now wake far from your gear* (at home, not on the floor).
+9. *A carriage will take you to a town that is not on your map* (Fable's call), and in a world at war it often offers only its own kingdom's towns.
+10. *What replaces the waystone* when it goes.
+
+**As it was while being built: PIECE 4 IS BEING BUILT (the owner's go, 2026-12-23, archive N126: every default pick below approved; one guard added for step 5, written there).** Built so far, on the alpha: **step 1** (a place you stand in: `src/sim/nodes.ts`, `PLACES`, save version 15, `tests/nodes.test.ts`; Fable's calls in `docs/DECISIONS.md`, "Piece 4"); **step 2** (the waystone and the Tower's own place: `src/sim/travel.ts`, `src/game/menus/travelMenus.ts`, `PLACES.towerSize`); **step 3** (a gate and a signpost for each road, `gatesOf`; walking through a gate or from the world map, `tripTo`, `travel`; what a life learns, `Run.seen`, `learnPlace`, `stepTravel`; `tests/travel.test.ts`); **step 4** (a shop, a blacksmith and an inn in towns and cities, `PLACES.townServices`; shelves by place, `src/sim/shops.ts`; the inn and sleep, `src/sim/rest.ts`; what a wild place shows, `wildPlan`, `markPlan`); **steps 5 and 6** (a death wakes you at your last bed a day later, `wakeInBed`, `bedOf` with the owner's guard; Hard's dropped gear by place, `src/sim/left.ts`, `Run.left`; floors that refill over 30 days, `src/sim/refill.ts`, `Run.reach.floors`, `REFILL`; `tests/rest.test.ts`; the browser check's part `rest`); **step 7** (hired carriages between towns and cities: `postIn` in `src/sim/nodes.ts`, `ridesFrom`, `ride`, `ridesShut` in `src/sim/travel.ts`, `CARRIAGE` in `src/data/overworld.ts`, the menu `carriage`, the action `ride`).
 
 **PIECE 4: WHERE TO START (written 2026-12-23 for a session that begins from nothing; the owner, archive N125: "I'd like to / clear before too, so make sure everything is written down").**
 

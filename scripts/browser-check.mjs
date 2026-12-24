@@ -726,6 +726,28 @@ try {
       const slept = await world((w) => ({ day: w.overworld.day, hp: w.players[0].hp, max: w.players[0].maxHp, bed: w.run.bed, at: w.loc.nodeId, menu: w.players[0].menu }));
       check(slept.hp === slept.max && !slept.menu && slept.bed === slept.at, 'Sleeping at the inn should mend you and make its bed the one you wake in');
       check(slept.day > before + 0.2 && slept.day - Math.floor(slept.day) < 0.05, `You should wake in the morning (day ${before.toFixed(2)} to ${slept.day.toFixed(2)})`);
+      // the carriage post (Phase 1, piece 4, step 7): its list with too few gems, then a ride
+      check(await world((w) => w.floor.props.filter((q) => q.kind === 'carriage').length === 1), 'A town should have a carriage post');
+      await near('carriage', 'town-carriage-prompt');
+      const gemsWas = await world((w) => { const g = w.players[0].gems; w.players[0].gems = 3; return g; });
+      await key('e', 400); await shot('town-carriage-poor'); await faultsNow('the carriage post, too poor to ride');
+      check((await menuKind()) === 'carriage', 'E at the carriage post should open it');
+      await key('1', 500);
+      check((await menuKind()) === 'carriage' && await world(`(w) => w.loc.nodeId === ${places.town}`), 'With too few gems the carriage should not leave');
+      await world((w) => { w.players[0].gems = 5000; }); await sleep(200);
+      const offer = await page.evaluate(`(() => { const w = window.__dst.world(); return { rides: window.__dst.rides(), day: w.overworld.day }; })()`);
+      await shot('town-carriage'); await faultsNow('the carriage post');
+      if (offer.rides.length) {
+        await key('1', 3200); await shot('town-carriage-arrived'); await faultsNow('stepping down from the carriage');
+        const rode = await world((w) => ({ at: w.loc.nodeId, day: w.overworld.day, gems: w.players[0].gems, menu: w.players[0].menu, post: w.floor.props.some((q) => q.kind === 'carriage') }));
+        const r = offer.rides[0];
+        check(rode.at === r.to && !rode.menu && rode.gems === 5000 - r.price, `The carriage should take you to the first place on its list for its price (${JSON.stringify(r)}, ${JSON.stringify(rode)})`);
+        check(Math.abs(rode.day - offer.day - r.days) < 0.2 && r.days < r.foot, `A carriage should take a third of the days on foot (${r.days} of ${r.foot}; ${(rode.day - offer.day).toFixed(2)} passed)`);
+        check(rode.post, 'You should step down in a place with a carriage post');
+      } else console.log('(this world\'s first town has no carriage ride to offer: the ride is not played)');
+      if ((await menuKind()) !== null) await key('e', 300);
+      await world(`(w) => { w.players[0].gems = ${gemsWas}; }`);
+      await go(places.town, 'town-again');
       // every gate of the town, the town hall, and the other kinds of place: for the pictures and the words
       await near('building', 'town-hall');
       if (places.city >= 0) { await go(places.city, 'city'); await near('inn', 'city-inn'); await near('shop', 'city-shop'); }

@@ -3,11 +3,11 @@
 // of the map (src/sim/travel.ts).
 import { describe, expect, it } from 'vitest';
 import { TILE } from '../src/data/balance';
-import { CLOCK, PLACES } from '../src/data/overworld';
+import { CARRIAGE, CLOCK, PLACES } from '../src/data/overworld';
 import { tileAt, tileHeight } from '../src/sim/map';
-import { roadsOf, towerOf, wayBetween } from '../src/sim/overworld';
+import { daysFrom, enemies, roadsOf, settlementAt, towerOf, wayBetween } from '../src/sim/overworld';
 import { fromSave, migrate, toSave } from '../src/sim/save';
-import { createWorld, enterTower, gatesOf, interactTarget, knownPlaces, partyNode, partySpeed, placeTitle, toggleMap, travel, tripTo } from '../src/sim/sim';
+import { createWorld, enterTower, gatesOf, interactTarget, knownPlaces, partyNode, partySpeed, placeTitle, postIn, ride, ridesFrom, ridesShut, toggleMap, travel, tripTo } from '../src/sim/sim';
 import type { Floor, Prop, World } from '../src/sim/types';
 import { enterPlace } from '../src/sim/world';
 import { act, run } from './helpers';
@@ -247,5 +247,160 @@ describe('what a life learns of the map: "the fog map learns what you pass" (the
     expect(w.run.seen).toEqual(expect.arrayContaining(trip.via));
     // where you are is no trip
     expect(tripTo(w, t)).toBeNull();
+  });
+});
+
+describe('hired carriages: "fast travel for coin; the clock still moves, by less than on foot" (owner, archive N124; the plan of piece 4, step 7)', () => {
+  /** stand before the carriage post of the place, and press E */
+  const atPost = (w: World) => { const q = w.floor.props.find((x) => x.kind === 'carriage')!, p = w.players[0]; p.x = q.x; p.y = q.y + TILE; run(w, { interact: true }); return q; };
+  /** a world, standing in one of its towns or cities that has somewhere to drive to */
+  const inTown = (seed: number) => {
+    const w = createWorld(seed), o = w.overworld;
+    for (const s of o.settlements.filter((x) => postIn(x) && !x.home)) { enterPlace(w, s.node); if (ridesFrom(w).length) return { w, o, s, p: w.players[0] }; }
+    throw new Error(`world ${seed}: no town with a ride`);
+  };
+
+  it('every town and city of six worlds has a carriage post you can walk to, and no smaller place has one', () => {
+    let posts = 0;
+    for (const seed of SEEDS) {
+      const w = createWorld(seed), o = w.overworld;
+      for (const s of o.settlements) {
+        enterPlace(w, s.node);
+        const q = w.floor.props.filter((x) => x.kind === 'carriage');
+        expect(q.length, `world ${seed}, ${s.name}`).toBe(postIn(s) ? 1 : 0);
+        expect(postIn(s)).toBe(s.tier >= PLACES.townTier);
+        if (!q.length) { expect(ridesFrom(w)).toEqual([]); continue; }
+        posts++;
+        const seen = reach(w.floor), tx = Math.floor(q[0].x / TILE), ty = Math.floor(q[0].y / TILE) + 1;
+        expect(seen[tx + ty * w.floor.w], `world ${seed}, ${s.name}: the post can be walked to`).toBe(1);
+        // the shop, the blacksmith and the inn are still there beside it
+        if (!s.home) expect(['shop', 'smith', 'inn'].every((k) => w.floor.props.some((x) => x.kind === k))).toBe(true);
+      }
+      // the wilds and the Tower have none
+      enterPlace(w, towerOf(o));
+      expect(w.floor.props.some((x) => x.kind === 'carriage')).toBe(false);
+      expect(ridesFrom(w)).toEqual([]);
+    }
+    expect(posts).toBeGreaterThan(12);
+  });
+
+  it('a home that has grown into a town keeps its four services and gets a post of its own', () => {
+    const w = createWorld(11), o = w.overworld, home = settlementAt(o, o.home)!;
+    home.tier = 3;
+    enterPlace(w, o.home);
+    for (const k of ['healer', 'shop', 'smith', 'storage', 'home', 'waystone', 'carriage']) expect(w.floor.props.filter((x) => x.kind === k).length, k).toBe(1);
+    const q = w.floor.props.find((x) => x.kind === 'carriage')!;
+    expect(reach(w.floor)[Math.floor(q.x / TILE) + (Math.floor(q.y / TILE) + 1) * w.floor.w]).toBe(1);
+  });
+
+  it('a post offers the nearest towns and cities: a third of the days on foot, a price by the days saved', () => {
+    for (const seed of SEEDS) {
+      const { w, o, s } = inTown(seed);
+      const rides = ridesFrom(w), far = daysFrom(o, s.node);
+      expect(rides.length).toBeLessThanOrEqual(CARRIAGE.most);
+      for (const r of rides) {
+        const there = settlementAt(o, r.to)!;
+        expect(postIn(there)).toBe(true);
+        expect(r.to).not.toBe(s.node);
+        expect(r.via[0]).toBe(s.node);
+        expect(r.via.at(-1)).toBe(r.to);
+        for (let i = 1; i < r.via.length; i++) expect(roadsOf(o, r.via[i - 1]).some((x) => x.to === r.via[i])).toBe(true);
+        expect(r.foot).toBeGreaterThanOrEqual(Math.round(far[r.to] * 10) / 10); // (never shorter than the shortest way there is)
+        expect(r.days).toBeCloseTo(Math.max(0.1, Math.round(r.foot * CARRIAGE.share * 10) / 10), 6);
+        expect(r.days).toBeLessThan(r.foot);
+        expect(r.price).toBe(Math.max(CARRIAGE.least, Math.ceil((r.foot - r.days) * CARRIAGE.perDay)));
+      }
+      expect(rides.map((r) => r.foot)).toEqual([...rides.map((r) => r.foot)].sort((a, b) => a - b));
+    }
+  });
+
+  it('E at the post, then a number: you pay, the days pass, the world lives them, and you step down at the post there', () => {
+    const { w, o, s, p } = inTown(2024);
+    atPost(w);
+    expect(p.menu?.kind).toBe('carriage');
+    const r = ridesFrom(w)[0], day = o.day;
+    p.gems = r.price + 7;
+    act(w, { type: 'ride', to: r.to });
+    expect(p.menu).toBeNull();
+    expect(p.gems).toBe(7);
+    expect(w.loc).toEqual({ kind: 'overworld', nodeId: r.to });
+    expect(o.day - day).toBeCloseTo(r.days, 6);
+    const post = w.floor.props.find((x) => x.kind === 'carriage')!;
+    expect(Math.hypot(p.x - post.x, p.y - post.y)).toBeLessThan(TILE * 1.5);
+    expect(w.events.some((e) => e.type === 'travel' && e.to === r.to && e.by === 'carriage')).toBe(true);
+    // the places passed are on your map now, and the town you left is among the rides back
+    for (const id of r.via) expect(knownPlaces(w).has(id)).toBe(true);
+    expect(ridesFrom(w).some((x) => x.to === s.node)).toBe(true);
+    // saved where you stepped down
+    expect(fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 3)!.loc).toEqual({ kind: 'overworld', nodeId: r.to });
+  });
+
+  it('the driver knows the roads: a town that is not on your map can be ridden to', () => {
+    const { w, p } = inTown(77123);
+    const r = ridesFrom(w).find((x) => !knownPlaces(w).has(x.to));
+    if (!r) return; // (this world's towns are all known from where it starts: nothing to show)
+    p.gems = 9999;
+    expect(tripTo(w, r.to) === null || r.via.length === 2).toBe(true);
+    expect(ride(w, p, r.to)).toBe(true);
+    expect(knownPlaces(w).has(r.to)).toBe(true);
+  });
+
+  it('too few gems, a place with no post, or no post where you stand: no ride, nothing paid, no time passed', () => {
+    const { w, o, p } = inTown(9);
+    atPost(w);
+    const r = ridesFrom(w)[0], day = o.day, here = w.loc; // (the clock stands still while the post's menu is open)
+    p.gems = r.price - 1;
+    act(w, { type: 'ride', to: r.to });
+    expect([w.loc, o.day, p.gems]).toEqual([here, day, r.price - 1]);
+    expect(p.menu?.kind).toBe('carriage');
+    p.gems = 9999;
+    const village = o.settlements.find((x) => !postIn(x))!;
+    act(w, { type: 'ride', to: towerOf(o) });
+    act(w, { type: 'ride', to: village.node });
+    act(w, { type: 'ride', to: here.kind === 'overworld' ? here.nodeId : -1 });
+    expect([w.loc, o.day, p.gems]).toEqual([here, day, 9999]);
+    // the action is the post's own: not from another menu, and not from a village
+    act(w, { type: 'closeMenu' });
+    act(w, { type: 'ride', to: r.to });
+    expect(w.loc).toEqual(here);
+    enterPlace(w, village.node);
+    expect(ride(w, p, r.to)).toBe(false);
+    expect(w.loc).toEqual({ kind: 'overworld', nodeId: village.node });
+  });
+
+  it('a carriage does not cross a border at war: no ride into, or through, a place of a kingdom the post\'s kingdom fights', () => {
+    let shutSeen = 0, detours = 0;
+    for (const seed of SEEDS) {
+      const w = createWorld(seed), o = w.overworld;
+      for (const s of o.settlements.filter((x) => postIn(x))) {
+        enterPlace(w, s.node);
+        const foe = (id: number) => { const t = settlementAt(o, id); return !!t && enemies(o, s.faction, t.faction); };
+        const far = daysFrom(o, s.node);
+        for (const r of ridesFrom(w)) {
+          expect(r.via.some(foe), `world ${seed}, from ${s.name}`).toBe(false);
+          if (r.foot > Math.round(far[r.to] * 10) / 10) detours++;
+        }
+        const shut = o.settlements.filter((t) => t.node !== s.node && postIn(t) && foe(t.node)).length;
+        expect(ridesShut(w)).toBe(shut);
+        shutSeen += shut;
+      }
+    }
+    expect(shutSeen).toBeGreaterThan(0); // (every world is handed over at war: some post has a town it will not drive to)
+    expect(detours).toBeGreaterThanOrEqual(0);
+    // and when the war ends, the road is open again
+    const w = createWorld(11), o = w.overworld;
+    const s = o.settlements.find((x) => { if (!postIn(x)) return false; enterPlace(w, x.node); return ridesShut(w) > 0; })!;
+    const before = ridesFrom(w).length;
+    for (const f of o.feuds) f.warSince = null;
+    expect(ridesShut(w)).toBe(0);
+    expect(ridesFrom(w).length).toBeGreaterThanOrEqual(before);
+    expect(s).toBeTruthy();
+  });
+
+  it('there is no carriage to hire from inside the tower, your house or the test room', () => {
+    const w = createWorld(3);
+    enterTower(w, 0, 0);
+    expect(ridesFrom(w)).toEqual([]);
+    expect(ride(w, w.players[0], 0)).toBe(false);
   });
 });

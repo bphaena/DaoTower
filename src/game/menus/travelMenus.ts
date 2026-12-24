@@ -1,6 +1,6 @@
 // The menus of travel (Phase 1 of the overworld, piece 4). The rules: src/sim/travel.ts.
 
-import { bedOf, nightLeft, dateWords, daysWords, placeLines, placeTitle, placeDef, tripTo, waystoneTo } from '../../sim/sim';
+import { bedOf, nightLeft, dateWords, daysWords, placeLines, placeTitle, placeDef, placeWords, ridesFrom, ridesShut, tripTo, waystoneTo } from '../../sim/sim';
 import { wrapText } from '../wrap';
 import type { MenuHost } from './host';
 import { menuPanel } from './panel';
@@ -34,6 +34,27 @@ export function drawRoadMenu(m: MenuHost) {
   u.fit(640, Y + PH - 128, `${daysWords(trip.days)} on foot${quick ? ` (${daysWords(trip.road)} by the signpost: your boots are quick)` : ''}. You would arrive on ${dateWords(w.overworld.day + trip.days)}.`, 13, '#ffd23e', PW - 60, 0.5, 0.5);
   if (u.button(X + 100, Y + PH - 106, PW - 200, 46, '[1] Set out', true, 0xd8bc80)) m.actions.push({ type: 'travel', to });
   u.text(640, Y + PH - 42, 'The world does not wait while you walk.', 12, '#a8a0b8', 0.5, 0.5);
+}
+
+/** A carriage post: the towns and cities a carriage will take you to, the days and the price of each. */
+export function drawCarriageMenu(m: MenuHost) {
+  const u = m.hud, w = m.world, o = w.overworld, rides = ridesFrom(w), shut = ridesShut(w), PW = 860, ROW = 50;
+  const PH = 196 + Math.max(1, rides.length) * ROW;
+  const { X, Y } = menuPanel(m, 'THE CARRIAGE POST', 0xe8d09a, PW, PH, 'A ride to another town or city');
+  u.text(X + PW - 40, Y + 58, `You have ${m.me.gems} gems`, 13, '#ffd23e', 1, 0.5);
+  let y = Y + 84;
+  if (!rides.length) u.fit(640, y + ROW / 2, 'No carriage leaves from here now.', 15, '#c8c0d8', PW - 80, 0.5, 0.5);
+  rides.forEach((r, i) => {
+    const can = m.me.gems >= r.price;
+    if (u.button(X + 40, y, PW - 80, ROW - 8, '', can, 0xe8d09a)) m.actions.push({ type: 'ride', to: r.to });
+    u.fit(X + 56, y + (ROW - 8) / 2, `[${i + 1}] ${placeTitle(o, r.to)}, ${placeWords(o, r.to)}`, 14, can ? '#ffffff' : '#777788', PW - 80 - 330, 0, 0.5);
+    u.fit(X + PW - 56, y + (ROW - 8) / 2, `${daysWords(r.days)} (${r.foot} on foot)  ·  ${r.price} gems`, 13, can ? '#ffd23e' : '#8a6a6a', 300, 1, 0.5);
+    y += ROW;
+  });
+  y = Y + PH - 100;
+  u.fit(640, y, 'The whole party rides. The world does not wait while you ride.', 12, '#e8e0f0', PW - 80, 0.5, 0.5);
+  u.fit(640, y + 22, shut ? `A carriage does not cross a border at war: ${shut === 1 ? '1 town is' : `${shut} towns are`} out of reach from here.` : 'A carriage does not cross a border at war.', 12, '#a8a0b8', PW - 80, 0.5, 0.5);
+  if (rides.length) u.fit(640, y + 44, `The soonest you would arrive: ${dateWords(o.day + rides[0].days)}.`, 12, '#a8a0b8', PW - 80, 0.5, 0.5);
 }
 
 /** An inn: a bed for the night. */

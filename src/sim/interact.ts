@@ -9,7 +9,7 @@ import { GEAR_TUNING } from '../data/weapons';
 import { dist, dropGems, dropItem, healPlayer, newId, rngOf, spawnPickup } from './core';
 import { WAY_DOWN } from '../data/balance';
 import { floorLeft } from './areas';
-import { daysWords, travel, tripTo, useWaystone, waystoneTo } from './travel';
+import { daysWords, ride, travel, tripTo, useWaystone, waystoneTo } from './travel';
 import { placeTitle } from './nodes';
 import { sleep } from './rest';
 import { shopStock } from './shops';
@@ -60,7 +60,7 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
   const labels: Partial<Record<Prop['kind'], string>> = {
     furnace: 'use the REFINING FURNACE', healer: 'see the HEALER', shop: 'browse the SHOP', smith: 'see the BLACKSMITH', storage: 'open your STORAGE',
     stele: 'read the STELE OF INCARNATIONS', worldGate: 'step up to the WORLD GATE', altar: 'kneel at the ALTAR OF THE TRUE FORM',
-    inn: 'the INN: a bed for the night', home: 'go into YOUR HOUSE', door: 'go outside', mirror: 'look in the MIRROR',
+    inn: 'the INN: a bed for the night', carriage: 'hire a CARRIAGE', home: 'go into YOUR HOUSE', door: 'go outside', mirror: 'look in the MIRROR',
     waystone: waystoneTo(w) === w.overworld.home ? 'the WAYSTONE: step through to your HOME' : 'the WAYSTONE: step through to the TOWER',
   };
   const done = w.run.ascended;
@@ -158,6 +158,7 @@ export function interact(w: World, p: Player): void {
     case 'waystone': if (waystoneTo(w) !== null) openMenu(w, p, 'waystone', prop); break;
     case 'roadGate': if (prop.to !== undefined) openMenu(w, p, 'road', prop); break;
     case 'inn': openMenu(w, p, 'inn', prop); break;
+    case 'carriage': openMenu(w, p, 'carriage', prop); break;
     case 'arrival': if (prop.open && w.loc.kind === 'tower') openMenu(w, p, 'way', prop); break; // (down a floor, or out to the overworld: the action 'leave')
     case 'node': gatherNode(w, p, prop); break;
     case 'brazier': case 'chime': case 'stone': useTrialProp(w, p, prop); break;
@@ -442,6 +443,14 @@ export function doAction(w: World, p: Player, a: Action): void {
       enterTower(w, seg, gateFloor(run, seg)); // (a land you walked out of part way: back to the floor you had reached)
       return;
     }
+    case 'ride':
+      // a hired carriage: the one who asks pays, and the whole party rides
+      if (menu !== 'carriage' || prop.kind !== 'carriage') return;
+      for (const q of w.players) if (q !== p) q.menu = null;
+      if (!ride(w, p, a.to)) return deny();
+      p.menu = null;
+      w.events.push({ type: 'sound', name: 'buy' }, { type: 'save' });
+      return;
     case 'sleep':
       // an inn's bed: the night goes by, everybody is mended, and this is the bed you wake in from now on
       if (menu !== 'inn' || prop.kind !== 'inn') return;

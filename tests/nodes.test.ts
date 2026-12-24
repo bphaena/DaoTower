@@ -201,13 +201,21 @@ describe('a place you stand in: "Location gains { kind: \'overworld\', nodeId }"
     const other = o.settlements.find((s) => !s.home && s.tier < PLACES.townTier)!;
     const theirs = placePlan(other, 99);
     expect(theirs.some((u) => u.kind === 'stall' || u.kind === 'home' || u.kind === 'inn')).toBe(false);
-    // a town or a city that is not your home: a shop, a blacksmith, an inn; the fourth lot is kept free
+    // a town or a city that is not your home: a shop, a blacksmith, an inn, and the carriage post in the fourth lot
     const town = placePlan({ ...other, tier: 3 }, 99);
-    expect(town.filter((u) => u.kind === 'stall').map((u) => u.look)).toEqual(['shop', 'smith']);
+    expect(town.filter((u) => u.kind === 'stall').map((u) => u.look)).toEqual(['shop', 'smith', 'carriage']);
     expect(town.filter((u) => u.kind === 'inn').map((u) => u.lot)).toEqual([2]);
-    expect(town.some((u) => u.lot === 3)).toBe(false);
+    expect(town.filter((u) => u.lot === 3).map((u) => u.look)).toEqual(['carriage']);
+    // a home that grew into a town: its four services stay, the post takes the first lot after its buildings, the houses follow
+    const grown = placePlan({ ...home, tier: 3 }, 99), slots = PLACES.firstSlot + 99;
+    expect(grown.filter((u) => u.kind === 'stall').slice(0, 4).map((u) => u.look)).toEqual([...PLACES.homeServices]);
+    const post = grown.find((u) => u.look === 'carriage')!;
+    expect(post.lot).toBeGreaterThanOrEqual(PLACES.firstSlot);
+    expect(post.lot).toBeLessThan(slots);
+    expect(new Set(grown.map((u) => u.lot)).size).toBe(grown.length); // (no two things in one lot)
+    expect(grown.filter((u) => u.kind === 'house').every((u) => u.lot > post.lot)).toBe(true);
     // your home keeps its own four, whatever it grows to, and has no inn: your bed is in your house
-    expect(placePlan({ ...home, tier: 4 }, 99).filter((u) => u.kind === 'stall' || u.kind === 'inn').map((u) => u.look)).toEqual([...PLACES.homeServices]);
+    expect(placePlan({ ...home, tier: 4 }, 99).filter((u) => u.kind === 'stall' || u.kind === 'inn').map((u) => u.look)).toEqual([...PLACES.homeServices, 'carriage']);
     const houses = (people: number) => placePlan({ ...other, people }, 99).filter((u) => u.kind === 'house').length;
     expect(houses(900)).toBeGreaterThan(houses(90));
   });

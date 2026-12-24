@@ -5,13 +5,13 @@
 // passes (Fable's picks, approved by the owner at N126): it is a testing aid, and the Tower is also reached by road.
 
 import { TILE } from '../data/balance';
-import { PLACES } from '../data/overworld';
+import { CARRIAGE, PLACES } from '../data/overworld';
 import { knownPlaces } from './atlas';
 import { passTime } from './calendar';
 import { wornStats } from './gear';
-import { placeTitle } from './nodes';
-import { roadsOf, towerOf } from './overworld';
-import type { World } from './types';
+import { placeTitle, postIn } from './nodes';
+import { enemies, roadsOf, settlementAt, towerOf } from './overworld';
+import type { Player, World } from './types';
 import { enterPlace } from './world';
 
 /** Where the waystone of the place the party stands in leads: from your home to the Tower, from the Tower home. None elsewhere. */
@@ -98,6 +98,64 @@ export function travel(w: World, to: number): boolean {
   for (const id of t.via) learnPlace(w, id);
   w.events.push({ type: 'travel', to, days: t.days });
   enterPlace(w, to, 'roadGate', t.via[t.via.length - 2]);
+  return true;
+}
+
+// HIRED CARRIAGES (step 7 of piece 4; the owner, archive N117: "a must have"; N124: "fast travel for coin; the clock
+// still moves, by less than on foot"). Every town and city has a carriage post (`postIn`). From one, a carriage takes
+// the party to another post in a third of the days the roads take on foot, for a price by the days it saves. The
+// driver knows the roads, so the place need not be on your map. A carriage does not cross a border at war: it enters
+// no place held by a kingdom at war with the kingdom of the post it leaves from (Fable's picks, approved at N126).
+
+/** A ride a post offers: where to, the places passed, the days it takes, the days the same way takes on foot in plain shoes, its price in gems. */
+export interface Ride { to: number; via: number[]; days: number; foot: number; price: number }
+
+/** The rides the carriage post of the place the party stands in offers now: the nearest first. None where there is no post. */
+export function ridesFrom(w: World): Ride[] {
+  if (w.loc.kind !== 'overworld' || w.status !== 'playing') return [];
+  const o = w.overworld, from = w.loc.nodeId, here = settlementAt(o, from);
+  if (!here || !postIn(here)) return [];
+  const shut = (id: number) => { const s = settlementAt(o, id); return !!s && enemies(o, here.faction, s.faction); };
+  const dist = o.nodes.map(() => Infinity), prev = o.nodes.map(() => -1), done = o.nodes.map(() => false);
+  dist[from] = 0;
+  for (;;) {
+    let at = -1;
+    for (let i = 0; i < dist.length; i++) if (!done[i] && dist[i] < Infinity && (at < 0 || dist[i] < dist[at])) at = i;
+    if (at < 0) break;
+    done[at] = true;
+    for (const r of roadsOf(o, at)) if (!shut(r.to) && dist[at] + r.days < dist[r.to]) { dist[r.to] = dist[at] + r.days; prev[r.to] = at; }
+  }
+  const rides: Ride[] = [];
+  for (const s of o.settlements) {
+    if (s.node === from || !postIn(s) || dist[s.node] === Infinity) continue;
+    const via = [s.node];
+    while (via[0] !== from) via.unshift(prev[via[0]]);
+    const foot = Math.round(dist[s.node] * 10) / 10, days = Math.max(0.1, Math.round(foot * CARRIAGE.share * 10) / 10);
+    rides.push({ to: s.node, via, days, foot, price: Math.max(CARRIAGE.least, Math.ceil((foot - days) * CARRIAGE.perDay)) });
+  }
+  return rides.sort((a, b) => a.foot - b.foot || a.to - b.to).slice(0, CARRIAGE.most);
+}
+
+/** How many towns and cities the post where the party stands does not drive to because of a war (for the menu's words). */
+export function ridesShut(w: World): number {
+  if (w.loc.kind !== 'overworld') return 0;
+  const o = w.overworld, here = settlementAt(o, w.loc.nodeId);
+  if (!here || !postIn(here)) return 0;
+  return o.settlements.filter((s) => s.node !== here.node && postIn(s) && enemies(o, here.faction, s.faction)).length;
+}
+
+/**
+ * `p` hires the carriage to `to` for the whole party: the gems are theirs to pay, the clock moves on by the ride's
+ * days (the world lives them), the places passed are learned, and the party steps down at the post there.
+ */
+export function ride(w: World, p: Player, to: number): boolean {
+  const r = ridesFrom(w).find((x) => x.to === to);
+  if (!r || p.gems < r.price) return false;
+  p.gems -= r.price;
+  passTime(w, r.days);
+  for (const id of r.via) learnPlace(w, id);
+  w.events.push({ type: 'travel', to, days: r.days, by: 'carriage' });
+  enterPlace(w, to, 'carriage');
   return true;
 }
 
