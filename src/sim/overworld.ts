@@ -52,6 +52,8 @@ export interface Settlement {
   alone?: number; // the day it was struck with no help from its liege or capital: it weighs on its loyalty for some years
   storms?: number; // how often it has been stormed in all (struck, felled or taken), and
   stood?: number; // how often it threw an army back: together its earned name (`epithetOf`, src/sim/inspect.ts)
+  burnt?: number; // how often its Town Hall has fallen, and
+  scars?: number; // how many beast tides and awakenings it has lived through (owner, archive N124: they count toward its earned name too)
   home?: true; // the home village: where a new life begins, out of the way (owner, archive N117). The Tower is a place of its own (N120)
 }
 export interface Faction {
@@ -60,9 +62,32 @@ export interface Faction {
   name: string;
   color: number;
   capital: number | null; // a kingdom's capital (a settlement's id); null once a kingdom has fallen
+  since?: number; // a kingdom that rose after the first day: the day it was proclaimed
+  fell?: number; // a kingdom that has fallen: the day
 }
-/** The ids of the factions every world has. */
+/**
+ * The ids of the factions every world begins with: its two seed kingdoms, the free settlements and the bandits.
+ * KINGDOMS RISE AND FALL (owner, 2026-12-23, archive N124): a kingdom that rises later has an id of its own, from 4
+ * up, or takes the place in the list of one that fell so long ago that nothing speaks of it any more (so the list
+ * stays short over thousands of years). So never ask "is it kingdom A or B": ask `isKingdom` and `kingdomsOf`.
+ */
 export const KINGDOM_A = 0, KINGDOM_B = 1, FREE = 2, BANDITS = 3;
+/**
+ * HOW TWO KINGDOMS STAND WITH EACH OTHER: there is one of these for every pair of living kingdoms (`a` is the smaller
+ * id). Diplomacy is no more than this in Phase 1 (owner, archive N124: "pair-wise tension/wars between active
+ * kingdoms; save deep diplomacy/alliances for Phases 4–5").
+ */
+export interface Feud {
+  a: number; b: number;
+  tension: number; // 0 to 1: at 1 it is war. Never a die: it is the sum of `grudge`
+  grudge?: Partial<Record<WhyKind, number>>; // what the tension is made of, since the last truce: how much each cause has added (owner, archive N118: "WHY are they tense?")
+  warSince: number | null; // the day the war now on began
+  warName?: string; // the name of the war now on (`Why.name` of its declaration)
+  wars: number; // how many wars these two have fought
+  truce?: number; // the day of their last truce
+  gain?: [number, number]; // in the war now on: the day `a`, and the day `b`, last landed a blow (struck, felled or took a place). A side with none for long sends its king's host
+  took?: [number, number]; // in the war now on: the places `a` has taken from `b`, and `b` from `a`
+}
 
 /**
  * A FACT: who did what to whom, where, when. The chronicle is a list of these, and later phases use the same shape
@@ -91,6 +116,9 @@ export type FactKind =
   | 'cleared' // who: the settlement that cleared a camp; where: the camp; n: the years it had stood (a stronghold: why.name, and it is one of the big facts)
   | 'overrun' // who: the camp's place; whom: the settlement the bandits overran (it is abandoned)
   | 'crowned' // who: the new capital; whom: its kingdom
+  | 'proclaimed' // a new kingdom: who: its capital; whom: the kingdom; n: the places that follow it. why.k 'crisis': it split from the kingdom why.x in a succession crisis
+  | 'annexed' // who: the settlement of a kingdom that marched in; whom: the free settlement it claimed
+  | 'withered' // a bandit camp is no more, and nobody cleared it; where; n: the years it had stood (a stronghold: why.name, and it is one of the big facts)
   | 'fell' // who: the kingdom
   | 'home'; // who: the home village
 export interface Ref { kind: 'settlement' | 'faction' | 'place'; id: number } // (later: a named person)
@@ -114,13 +142,26 @@ export type WhyKind =
   | 'back' | 'finish' | 'rich' | 'weak' | 'reach' // why an army chose this place
   | 'taken' | 'far' | 'hungry' | 'broken' // why a vassal broke away
   | 'shelter' // why a free place swore itself to a kingdom
+  | 'crisis' | 'split' // a succession crisis: why a kingdom was proclaimed, and what set it and the kingdom it left against each other
+  | 'risen' // why a free place proclaimed itself a kingdom: it had grown, and others followed it
+  | 'claim' // why a kingdom marched into a free place: it could
+  | 'prey' | 'settled' // why a bandit camp withered: nobody was left to rob; a settlement stands there now
   | 'hunger' | 'quiet' | 'grown'; // why bandits came, and how they overran a place
-export interface Why { k: WhyKind; k2?: WhyKind; s?: number; t?: number; x?: number; at?: number; g?: Good; n?: number; m?: number; y?: number; parts?: [WhyKind, number][]; name?: string; far?: 1; alone?: 1 } // name: a war's own name, given from its greatest cause when it is declared // parts: a war's causes, each with its share in percent, the greatest first
+export interface Why { k: WhyKind; k2?: WhyKind; s?: number; t?: number; x?: number; at?: number; g?: Good; n?: number; m?: number; y?: number; parts?: [WhyKind, number][]; name?: string; far?: 1; alone?: 1; host?: 1; hit?: number[]; gone?: number[] } // host: the king's own host marched; hit: the settlements a tide, an awakening or a blight struck that lived (their ids), gone: those it emptied // name: a war's own name, given from its greatest cause when it is declared // parts: a war's causes, each with its share in percent, the greatest first
 export interface Fact { day: number; what: FactKind; who: Ref | null; whom: Ref | null; where: number | null; n?: number; why?: Why }
 /** The facts that shaped the world; the rest are small and are forgotten sooner (CHRONICLE). */
-export const BIG_FACTS: FactKind[] = ['founded', 'grew', 'shrank', 'abandoned', 'overrun', 'war', 'truce', 'struck', 'sacked', 'took', 'defected', 'stronghold', 'blight', 'awakening', 'tide', 'broke', 'swore', 'crowned', 'fell', 'home'];
+export const BIG_FACTS: FactKind[] = ['founded', 'grew', 'shrank', 'abandoned', 'overrun', 'war', 'truce', 'struck', 'sacked', 'took', 'defected', 'stronghold', 'blight', 'awakening', 'tide', 'broke', 'swore', 'crowned', 'proclaimed', 'annexed', 'fell', 'home'];
 /** Is this one of the facts that shaped the world? (A place growing into a village is a small thing; into a town or a city, a big one.) */
-export const isBig = (f: Fact): boolean => (f.what === 'held' ? f.why?.k === 'relief' : f.what === 'cleared' ? !!f.why?.name : BIG_FACTS.includes(f.what) && !(f.what === 'grew' && (f.n ?? 0) < 3)); // (a defence is told with the big things when a relief army won it; a camp cleared, when it was a stronghold with a name: owner, archive N120)
+export const isBig = (f: Fact): boolean => (f.what === 'held' ? f.why?.k === 'relief' : f.what === 'cleared' || f.what === 'withered' ? !!f.why?.name : BIG_FACTS.includes(f.what) && !(f.what === 'grew' && (f.n ?? 0) < 3)); // (a defence is told with the big things when a relief army won it; a camp cleared, when it was a stronghold with a name: owner, archive N120)
+/**
+ * THE FACTS THAT CHANGE THE MAP (owner, archive N124: "the world stayed like this for like 300 years in this run,
+ * only bandits changed"): a place founded or lost, a place that changed hands or sides, a Town Hall that rose or
+ * fell a tier, a kingdom risen or fallen. Bandits coming and going, wars declared and blows struck are not among them.
+ * A world in which none of these happens for a long time has gone still: the rare shocks count their quiet years
+ * from the last of them (src/sim/omens.ts), and the long tests fail a world without them (tests/longevity.test.ts).
+ */
+export const SHIFT_FACTS: FactKind[] = ['founded', 'abandoned', 'overrun', 'took', 'annexed', 'defected', 'broke', 'swore', 'sacked', 'shrank', 'crowned', 'proclaimed', 'fell'];
+export const isShift = (f: Fact): boolean => SHIFT_FACTS.includes(f.what) || (f.what === 'grew' && (f.n ?? 0) >= 3);
 /** A settlement that is no more: its name, for as long as the chronicle speaks of it. */
 export interface Gone { id: number; name: string; node: number; day: number }
 
@@ -138,12 +179,12 @@ export interface Overworld {
   edges: Edge[];
   settlements: Settlement[]; // the living ones
   factions: Faction[];
-  tension: number; // between the two kingdoms, 0 to 1: at 1 it is war. Never a die: it is the sum of `grudge`
-  warName?: string; // the name of the war now on (`Why.name` of its declaration)
+  feuds: Feud[]; // how each pair of living kingdoms stands: their tension, and their war if there is one
   blight?: { at: number; until: number }; // a blight on the fields: the place it began, and the day it ends
-  grudge?: Partial<Record<WhyKind, number>>; // what the tension is made of, since the last truce: how much each cause has added (owner, archive N118: "WHY are they tense?")
-  warSince: number | null; // the day the war now on began
-  wars: number; // how many wars there have been
+  wars: number; // how many wars there have been, between any two kingdoms
+  risen?: number; // how many kingdoms have been proclaimed since the first day, and
+  fallen?: number; // how many have fallen
+  shift?: number; // the day of the last thing that changed the map (`isShift`): the rare shocks count their quiet years from it
   home: number; // the place of the home village
   lairs?: string[]; // every name a bandit stronghold of this world has had: none is given twice (owner, archive N120)
   chronicle: Fact[]; // oldest first
@@ -230,10 +271,20 @@ export function wayBetween(o: Overworld, from: number, to: number): number[] {
 }
 /** The place the Tower stands on (owner, archive N120: "its own landmark node in the MIDDLE of the map"), or -1 in a world without one. */
 export const towerOf = (o: Overworld): number => o.nodes.findIndex((n) => n.mark?.kind === 'tower');
-/** Is the war between the two kingdoms on? */
-export const atWar = (o: Overworld): boolean => o.warSince !== null;
-/** Are these two factions fighting each other? (Only the two kingdoms make war on each other, in Phase 1.) */
-export const enemies = (o: Overworld, a: number, b: number): boolean => atWar(o) && a !== b && a <= KINGDOM_B && b <= KINGDOM_B;
+/** Is this faction a kingdom (living or fallen)? */
+export const isKingdom = (o: Overworld, faction: number): boolean => o.factions[faction]?.kind === 'kingdom';
+/** The kingdoms that stand: each has a capital. */
+export const kingdomsOf = (o: Overworld): number[] => o.factions.filter((f) => f.kind === 'kingdom' && f.capital !== null).map((f) => f.id);
+/** How two kingdoms stand with each other, if both live. */
+export const feudOf = (o: Overworld, a: number, b: number): Feud | undefined => o.feuds.find((f) => (f.a === a && f.b === b) || (f.a === b && f.b === a));
+/** The wars now on, the oldest first. */
+export const warsOn = (o: Overworld): Feud[] => o.feuds.filter((f) => f.warSince !== null).sort((x, y) => x.warSince! - y.warSince! || x.a - y.a || x.b - y.b);
+/** Is there a war on anywhere? */
+export const atWar = (o: Overworld): boolean => o.feuds.some((f) => f.warSince !== null);
+/** Is this kingdom at war with anybody? */
+export const warring = (o: Overworld, faction: number): boolean => o.feuds.some((f) => f.warSince !== null && (f.a === faction || f.b === faction));
+/** Are these two factions fighting each other? (Only kingdoms make war on each other, in Phase 1.) */
+export const enemies = (o: Overworld, a: number, b: number): boolean => a !== b && o.feuds.some((f) => f.warSince !== null && ((f.a === a && f.b === b) || (f.a === b && f.b === a)));
 /** How many people a faction has, and how many settlements. */
 export const headsOf = (o: Overworld, faction: number): number => o.settlements.reduce((n, s) => n + (s.faction === faction ? s.people : 0), 0);
 export const holdingsOf = (o: Overworld, faction: number): Settlement[] => o.settlements.filter((s) => s.faction === faction);

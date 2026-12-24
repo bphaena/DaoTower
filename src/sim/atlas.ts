@@ -23,7 +23,7 @@
 import { ATLAS, GROUNDS, TIERS } from '../data/overworld';
 import { dateWords, seasonWords } from './clock';
 import { epithetOf, factWords, markWords, ruinsWords, settlementCard, towerWords, worldLines } from './inspect';
-import { FREE, KINGDOM_A, KINGDOM_B, atWar, daysFrom, isBig, roadsOf, settlementAt, settlementOf, towerOf, wayBetween } from './overworld';
+import { FREE, daysFrom, isBig, kingdomsOf, roadsOf, settlementAt, settlementOf, towerOf, wayBetween, type Feud } from './overworld';
 import { isCapital } from './settlements';
 import type { FactKind, Overworld } from './overworld';
 import type { Player, World } from './types';
@@ -80,23 +80,29 @@ export function knownPlaces(w: World, whole = !!w.cheats.map): Set<number> {
   return known;
 }
 
-/** Days until word of something that happened at a place reaches the party (0: it is where the party is). `node` null: a thing of the two kingdoms, told from the nearer capital. */
-function wordDays(o: Overworld, dist: number[], node: number | null): number {
+/** Days until word of something that happened at a place reaches the party (0: it is where the party is). `node` null: a thing between kingdoms (these, or all that stand), told from the nearest of their capitals. */
+function wordDays(o: Overworld, dist: number[], node: number | null, of: number[] = kingdomsOf(o)): number {
   if (node !== null) return (Number.isFinite(dist[node]) ? dist[node] : 0) * ATLAS.news;
-  const caps = [KINGDOM_A, KINGDOM_B].map((k) => o.factions[k].capital).map((id) => settlementOf(o, id)?.node).filter((n): n is number => n !== undefined);
+  const caps = of.map((k) => o.factions[k].capital).map((id) => settlementOf(o, id)?.node).filter((n): n is number => n !== undefined);
   const near = Math.min(...caps.map((n) => dist[n]).filter(Number.isFinite));
   return (Number.isFinite(near) ? near : 0) * ATLAS.news;
 }
 /**
- * Are the two kingdoms at war, as far as the party has heard? The truth, unless the war or the truce is so new that
- * word of it is still on the road: then the party still believes what was true before. `whole`: the truth.
+ * The wars the party has heard of. Each pair of kingdoms: the truth, unless their war or their truce is so new that
+ * word of it is still on the road (from the nearer of their two capitals): then the party still believes what was
+ * true before. `whole`: the truth.
  */
-export function warKnown(w: World, whole = !!w.cheats.map): boolean {
-  const o = w.overworld, truth = atWar(o);
-  if (whole || o.home < 0) return truth;
-  const turned = truth ? o.warSince! : (o.chronicle.filter((f) => f.what === 'truce').pop()?.day ?? -Infinity);
-  return o.day - turned >= wordDays(o, daysFrom(o, partyNode(w)), null) ? truth : !truth;
+export function warsKnown(w: World, whole = !!w.cheats.map): Feud[] {
+  const o = w.overworld;
+  if (whole || o.home < 0) return o.feuds.filter((f) => f.warSince !== null);
+  const dist = daysFrom(o, partyNode(w));
+  return o.feuds.filter((f) => {
+    const truth = f.warSince !== null, turned = truth ? f.warSince! : (f.truce ?? -Infinity);
+    return o.day - turned >= wordDays(o, dist, null, [f.a, f.b]) ? truth : !truth;
+  });
 }
+/** Is there a war anywhere, as far as the party has heard? */
+export const warKnown = (w: World, whole = !!w.cheats.map): boolean => warsKnown(w, whole).length > 0;
 const SMOKE: FactKind[] = ['raided', 'struck', 'sacked', 'took', 'robbed', 'overrun'];
 /** The places smoke stands over and the places that glint, by what the party has heard (see the top of this file). */
 export function cuesOf(w: World, whole = !!w.cheats.map): { smoke: Set<number>; glint: Set<number> } {
@@ -126,8 +132,8 @@ export function toggleMap(w: World, p: Player): void {
 /** The world's map, as much of it as the party knows. `whole`: all of it. */
 export function atlasOf(w: World, whole = !!w.cheats.map): Atlas {
   const o = w.overworld, known = knownPlaces(w, whole), here = partyNode(w), tower = towerOf(o);
-  const cues = cuesOf(w, whole), war = warKnown(w, whole), truth = atWar(o);
-  const foes = (a: number, b: number): boolean => war && a !== b && a <= KINGDOM_B && b <= KINGDOM_B; // (the two kingdoms: as `enemies`, by the war the party has word of)
+  const cues = cuesOf(w, whole), wars = warsKnown(w, whole);
+  const foes = (a: number, b: number): boolean => wars.some((f) => (f.a === a && f.b === b) || (f.a === b && f.b === a)); // (as `enemies`, by the wars the party has word of)
   const xs = o.nodes.map((n) => n.x), ys = o.nodes.map((n) => n.y);
   const places: AtlasPlace[] = [];
   for (const n of o.nodes) {
@@ -153,9 +159,13 @@ export function atlasOf(w: World, whole = !!w.cheats.map): Atlas {
     if (off >= 0) spots.set(off, { id: off, x: o.nodes[off].x, y: o.nodes[off].y });
   }
   const at = settlementAt(o, here), headline = [dateWords(o.day), `You are ${here === tower ? 'in the Tower' : `in ${at?.name ?? `the ${o.nodes[here].name}`}`}.`];
-  const a = o.factions[KINGDOM_A], b = o.factions[KINGDOM_B];
   // (war or peace as the party has heard it: word of a new war or a new truce may still be on the road)
-  if (a.capital !== null && b.capital !== null) headline.push(war !== truth ? `${cap(a.name)} and ${b.name} are ${war ? 'at war' : 'at peace'}, by the last word to reach you.` : war ? `${cap(a.name)} and ${b.name} are at war since ${seasonWords(o.warSince!)}${o.warName ? `: ${o.warName}` : ''}.` : `${cap(a.name)} and ${b.name} are at peace.`);
+  const both = (f: Feud): string => `${cap(o.factions[f.a].name)} and ${o.factions[f.b].name}`;
+  // (the oldest war is told in full, and the rest counted: a headline is one line)
+  const told = [...wars].sort((x, y) => (x.warSince ?? o.day) - (y.warSince ?? o.day) || x.a - y.a || x.b - y.b)[0];
+  const more = wars.length > 1 ? ` ${wars.length - 1 === 1 ? 'One more war is' : `${wars.length - 1} more wars are`} being fought.` : '';
+  if (told) headline.push(`${told.warSince === null ? `${both(told)} are at war, by the last word to reach you.` : `${both(told)} are at war since ${seasonWords(told.warSince)}${told.warName ? `: ${told.warName}` : ''}.`}${more}`);
+  else if (o.feuds.length) headline.push(o.feuds.some((f) => f.warSince !== null) ? 'The kingdoms are at peace, by the last word to reach you.' : o.feuds.length === 1 ? `${both(o.feuds[0])} are at peace.` : 'The kingdoms are at peace.');
   return { whole, bounds: { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }, places, roads, spots: [...spots.values()], here, headline };
 }
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);

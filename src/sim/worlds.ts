@@ -9,7 +9,7 @@
 // from them when a life comes back to it (src/sim/worldgen.ts: a world nobody has acted in is its seed and its date).
 
 import { BUILDINGS, GOODS, GRAPH, GROUNDS, TIER_MAX, WORLDGEN, WORLDS, YEAR_DAYS } from '../data/overworld';
-import type { Fact, Overworld, ShelvedWorld } from './overworld';
+import { BANDITS, FREE, type Fact, type Overworld, type ShelvedWorld } from './overworld';
 import type { World } from './types';
 import { makeWorld, worldAt } from './worldgen';
 
@@ -36,13 +36,15 @@ export function worldsToSave(w: World): ShelvedWorld[] {
   return all.slice(0, WORLDS.kept + WORLDS.remembered).map((o, i) => (i < WORLDS.kept ? o : { seed: o.seed, day: o.day }));
 }
 
+/** The most factions a sound world lists: the four it begins with, the kingdoms that may stand at once, and the fallen ones its chronicle can still speak of. */
+const FACTIONS_MOST = 64;
 const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 const whole = (x: unknown, min: number, max: number): x is number => Number.isInteger(x) && (x as number) >= min && (x as number) <= max;
 /** Is a saved world's state whole and sensible? (One that is not is made again from its seed and its date: never is a save refused for it.) */
 export function soundWorld(o: Overworld): boolean {
   const N = GRAPH.cols * GRAPH.rows;
-  if (o.made !== WORLDGEN.version || !num(o.born) || !num(o.tension) || !(o.warSince === null || num(o.warSince)) || !num(o.wars) || !whole(o.nextId, 1, 1e9)) return false;
-  if (!Array.isArray(o.nodes) || o.nodes.length !== N || !Array.isArray(o.edges) || !Array.isArray(o.settlements) || !Array.isArray(o.factions) || o.factions.length !== 4 || !Array.isArray(o.chronicle) || !Array.isArray(o.gone)) return false;
+  if (o.made !== WORLDGEN.version || !num(o.born) || !num(o.wars) || !whole(o.nextId, 1, 1e9)) return false;
+  if (!Array.isArray(o.nodes) || o.nodes.length !== N || !Array.isArray(o.edges) || !Array.isArray(o.settlements) || !Array.isArray(o.factions) || o.factions.length < 4 || o.factions.length > FACTIONS_MOST || !Array.isArray(o.feuds) || !Array.isArray(o.chronicle) || !Array.isArray(o.gone)) return false;
   if (!whole(o.home, 0, N - 1)) return false;
   const goods = (r: unknown): boolean => !!r && typeof r === 'object' && GOODS.every((g) => num((r as Record<string, unknown>)[g]) && (r as Record<string, number>)[g] >= 0);
   for (let i = 0; i < N; i++) {
@@ -52,12 +54,19 @@ export function soundWorld(o: Overworld): boolean {
     if (!n.ruins.every((r) => r && typeof r.name === 'string' && num(r.day))) return false;
   }
   if (!o.edges.every((e) => e && whole(e.a, 0, N - 1) && whole(e.b, 0, N - 1) && num(e.days) && e.days > 0)) return false;
-  if (!o.factions.every((f, i) => f && f.id === i && typeof f.name === 'string' && num(f.color) && (f.capital === null || num(f.capital)))) return false;
+  if (!o.factions.every((f, i) => f && f.id === i && typeof f.name === 'string' && num(f.color) && (f.capital === null || num(f.capital)) && (i === FREE ? f.kind === 'free' : i === BANDITS ? f.kind === 'bandits' : f.kind === 'kingdom'))) return false;
+  // (how every two kingdoms stand: each a pair of kingdoms that stand, the smaller id first, and no pair twice)
+  const stands = (k: unknown): boolean => whole(k, 0, o.factions.length - 1) && o.factions[k as number].kind === 'kingdom' && o.factions[k as number].capital !== null;
+  const pairs = new Set<string>();
+  for (const f of o.feuds) {
+    if (!f || !stands(f.a) || !stands(f.b) || f.a >= f.b || pairs.has(`${f.a}:${f.b}`) || !num(f.tension) || !(f.warSince === null || num(f.warSince)) || !num(f.wars)) return false;
+    pairs.add(`${f.a}:${f.b}`);
+  }
   const seen = new Set<number>(), on = new Set<number>();
   for (const s of o.settlements) {
     if (!s || !whole(s.id, 1, o.nextId - 1) || seen.has(s.id) || !whole(s.node, 0, N - 1) || on.has(s.node) || typeof s.name !== 'string') return false;
     seen.add(s.id); on.add(s.node);
-    if (!whole(s.tier, 1, TIER_MAX) || !whole(s.faction, 0, 3) || !(s.liege === null || num(s.liege)) || !num(s.people) || s.people < 1 || !goods(s.stores)) return false;
+    if (!whole(s.tier, 1, TIER_MAX) || !whole(s.faction, 0, o.factions.length - 1) || s.faction === BANDITS || !(s.liege === null || num(s.liege)) || !num(s.people) || s.people < 1 || !goods(s.stores)) return false;
     if (typeof s.hall !== 'boolean' || !Array.isArray(s.buildings) || !s.buildings.every((b) => b in BUILDINGS) || !num(s.loyalty) || !num(s.founded) || !num(s.hungry) || !(s.spared === undefined || num(s.spared))) return false;
   }
   if (!o.settlements.some((s) => s.home && s.node === o.home)) return false;

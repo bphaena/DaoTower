@@ -8,10 +8,10 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { CHRONICLE, EPITHET, GRAPH, HEALTH, LANDMARKS, NAMES, PROTECTED, RULES, TIERS, TIER_MAX, WORLDGEN, WORLDS, YEAR_DAYS } from '../src/data/overworld';
 import { dateOf, seasonCount } from '../src/sim/clock';
 import { epithetOf, factWords, ruinsWords, settlementCard, storyOf, tensionWords, ticker, towerWords, whyWords, worldLines, worldReport, worldSvg } from '../src/sim/inspect';
-import { FREE, KINGDOM_A, KINGDOM_B, atWar, daysFrom, headsOf, holdingsOf, isBig, roadsFrom, roadsOf, settlementAt, settlementOf, towerOf, type Fact, type Overworld } from '../src/sim/overworld';
+import { FREE, KINGDOM_A, KINGDOM_B, atWar, daysFrom, feudOf, headsOf, holdingsOf, isBig, kingdomsOf, roadsFrom, roadsOf, settlementAt, settlementOf, towerOf, warsOn, type Fact, type Overworld } from '../src/sim/overworld';
 import { blighted, borders, isCapital, lure, tensionParts, tickSeason, tierCeiling, warName } from '../src/sim/settlements';
 import { soundWorld } from '../src/sim/worlds';
-import { advanceWorld, homeScore, makeGraph, makeWorld, pastOf, worldAt } from '../src/sim/worldgen';
+import { advanceWorld, homeScore, makeGraph, makeWorld, pastOf, weakCut, worldAt } from '../src/sim/worldgen';
 
 const SEEDS = Array.from({ length: HEALTH.seeds }, (_, i) => (i + 1) * 7919);
 const people = (o: Overworld): number => o.settlements.reduce((n, s) => n + s.people, 0);
@@ -43,13 +43,29 @@ const BATTLES = new Set(['raided', 'struck', 'sacked', 'took', 'held']);
 /** Places that stand empty with the ruins of a place that was abandoned (not sacked and lived in still). */
 const emptyRuins = (o: Overworld) => o.nodes.filter((n) => !settlementAt(o, n.id) && n.ruins.some((r) => r.why === 'abandoned'));
 
-describe('the graph of places (the owner\'s rule A3: 20 to 30 nodes, apart from the tile maps)', () => {
-  it('has 20 to 30 places, every one reachable by road from every other', () => {
+describe('the graph of places (the owner\'s rule A3, apart from the tile maps; about 42 to 48 of them: archive N124)', () => {
+  it('no group of places hangs from the rest of the map by one road or one place: every side has several ways into the belt (owner, archive N124)', () => {
+    for (const seed of [...SEEDS, 1739456708]) {
+      const g = makeGraph(seed), tower = g.nodes.findIndex((n) => n.mark?.kind === 'tower');
+      const key = new Set<number>([g.a, g.b, tower, ...g.nodes.filter((n) => n.belt).map((n) => n.id)]);
+      expect(weakCut(g.nodes.length, g.edges, GRAPH.bridgeSide, key), `seed ${seed}: a chokepoint`).toBe(null);
+      // (so no capital, belt place or the Tower's ground lies at the end of a single road)
+      for (const id of key) expect(g.edges.filter((e) => e.a === id || e.b === id).length, `seed ${seed}: place ${id}`).toBeGreaterThanOrEqual(2);
+      // and with any one place gone (but a capital itself), each capital still has a road to the Tower and to the other
+      for (let gone = 0; gone < g.nodes.length; gone++) {
+        if (gone === g.a || gone === g.b || gone === tower) continue;
+        const seen = new Set<number>([g.a]), list = [g.a];
+        for (let i = 0; i < list.length; i++) for (const e of g.edges) { const to = e.a === list[i] ? e.b : e.b === list[i] ? e.a : -1; if (to >= 0 && to !== gone && !seen.has(to)) { seen.add(to); list.push(to); } }
+        expect(seen.has(g.b) && seen.has(tower), `seed ${seed}: with place ${gone} closed`).toBe(true);
+      }
+    }
+  });
+  it('has 42 to 48 places, every one reachable by road from every other', () => {
     for (const seed of SEEDS) {
       const g = makeGraph(seed);
       expect(g.nodes.length).toBe(GRAPH.cols * GRAPH.rows);
-      expect(g.nodes.length).toBeGreaterThanOrEqual(20);
-      expect(g.nodes.length).toBeLessThanOrEqual(30);
+      expect(g.nodes.length).toBeGreaterThanOrEqual(42);
+      expect(g.nodes.length).toBeLessThanOrEqual(48);
       const o = makeWorld(seed);
       expect(roadsFrom(o, 0).every((d) => Number.isFinite(d))).toBe(true);
       expect(daysFrom(o, 0).every((d) => Number.isFinite(d))).toBe(true);
@@ -92,7 +108,10 @@ describe('a world\'s history (the owner\'s rule B4: two cities across a conteste
       const o = makeWorld(seed);
       expect(atWar(o)).toBe(true);
       expect(o.wars).toBeGreaterThanOrEqual(1);
-      expect(dateOf(o.warSince!).year).toBeLessThanOrEqual(WORLDGEN.sparkYear + 1);
+      expect(dateOf(warsOn(o)[0].warSince!).year).toBeLessThanOrEqual(WORLDGEN.sparkYear + 1);
+      // (the owner's rule B4: a world is handed over with its two seed kingdoms, and how they stand is its one feud)
+      expect(kingdomsOf(o)).toEqual([KINGDOM_A, KINGDOM_B]);
+      expect(o.feuds.map((f) => [f.a, f.b])).toEqual([[KINGDOM_A, KINGDOM_B]]);
       for (const k of [KINGDOM_A, KINGDOM_B]) {
         const cap = settlementOf(o, o.factions[k].capital)!;
         expect(cap, `seed ${seed}: kingdom ${k} has no capital`).toBeTruthy();
@@ -220,16 +239,21 @@ describe('why things happen (owner, archive N117 and N118: "zero on WHY those th
     expect(atWar(o)).toBe(false);
     advanceWorld(o, o.day + 15 * 4);
     if (!atWar(o)) {
-      const sum = Object.values(o.grudge!).reduce((n, v) => n + (v ?? 0), 0);
-      expect(Math.abs(sum - o.tension)).toBeLessThan(0.005);
-      const before = o.tension, rise = tensionParts(o).reduce((n, p) => n + p[1], 0);
-      expect(rise).toBeGreaterThan(0);
-      const copy = JSON.parse(JSON.stringify(o)) as Overworld;
-      advanceWorld(copy, copy.day + 15);
-      // (the causes are counted after the season's other rules, so the rise is that of the world as it then stands)
-      if (!atWar(copy)) expect(copy.tension - before).toBeGreaterThan(0);
-      expect(tensionWords(o)).toMatch(/no dice/);
-      expect(tensionWords(o)).not.toMatch(/undefined|NaN|lost place/);
+      // (every two kingdoms that stand have a feud of their own, and each one's tension is the sum of its own causes)
+      expect(o.feuds.length).toBe((kingdomsOf(o).length * (kingdomsOf(o).length - 1)) / 2);
+      for (const f of o.feuds) {
+        const sum = Object.values(f.grudge!).reduce((n: number, v) => n + (v ?? 0), 0);
+        expect(Math.abs(sum - f.tension)).toBeLessThan(0.005);
+        const before = f.tension, rise = tensionParts(o, f).reduce((n, p) => n + p[1], 0);
+        expect(rise).toBeGreaterThan(0);
+        const copy = JSON.parse(JSON.stringify(o)) as Overworld;
+        advanceWorld(copy, copy.day + 15);
+        // (the causes are counted after the season's other rules, so the rise is that of the world as it then stands)
+        const then = feudOf(copy, f.a, f.b);
+        if (then && then.warSince === null) expect(then.tension - before).toBeGreaterThan(0);
+        expect(tensionWords(o, f)).toMatch(/no dice/);
+        expect(tensionWords(o, f)).not.toMatch(/undefined|NaN|lost place/);
+      }
     }
   });
   it('one attack does not fell a Town Hall: it falls at the third blow within five years, and is raised again (owner, archive N117)', () => {
@@ -319,7 +343,12 @@ describe('THE HEALTH TESTS: twenty worlds, each run a hundred years on with nobo
       expect(end.settlements.length, `seed ${seed}: settlements after`).toBeGreaterThanOrEqual(HEALTH.alive);
       expect(people(start), `seed ${seed}: people at the start`).toBeGreaterThanOrEqual(HEALTH.people);
       expect(people(end), `seed ${seed}: people after`).toBeGreaterThanOrEqual(HEALTH.people);
-      for (const o of [start, end]) for (const k of [KINGDOM_A, KINGDOM_B]) expect(headsOf(o, k), `seed ${seed}: kingdom ${k} has nobody`).toBeGreaterThan(0);
+      // (on the first day both seed kingdoms stand: the owner's rule B4. A hundred years on a kingdom may have fallen
+      // and others risen: owner, archive N124. But a kingdom stands, and every one that stands has people and a capital)
+      for (const k of [KINGDOM_A, KINGDOM_B]) expect(headsOf(start, k), `seed ${seed}: kingdom ${k} has nobody`).toBeGreaterThan(0);
+      expect(kingdomsOf(end).length, `seed ${seed}: no kingdom stands`).toBeGreaterThanOrEqual(1);
+      expect(kingdomsOf(end).length).toBeLessThanOrEqual(RULES.realms.most);
+      for (const k of kingdomsOf(end)) { expect(headsOf(end, k), `seed ${seed}: kingdom ${k} has nobody`).toBeGreaterThan(0); expect(settlementOf(end, end.factions[k].capital)?.faction).toBe(k); }
       expect(soundWorld(end), `seed ${seed}: the world after is not sound`).toBe(true);
     }
   });
@@ -370,22 +399,27 @@ describe('THE HEALTH TESTS: twenty worlds, each run a hundred years on with nobo
   });
   // ---- the owner's brief of 2026-12-23 (archive N119, B4)
   it('none is a phony war: the kingdoms always meet somewhere, and every war has a battle (owner, archive N119)', () => {
+    let wars = 0, fought = 0;
     for (const { seed, start, end, told } of made) {
+      // (on the first day the two seed kingdoms meet. A hundred years on, with up to four kingdoms, not every two need
+      // touch, and one beaten back to its far corner may touch nobody: but where two or more stand, some two meet)
       for (const o of [start, end]) {
-        if (o.factions[KINGDOM_A].capital === null || o.factions[KINGDOM_B].capital === null) continue; // (a fallen kingdom has no border)
-        const b = borders(o);
-        expect(b.contact + b.near + b.belt, `seed ${seed}: the kingdoms meet nowhere`).toBeGreaterThan(0);
+        const meet = o.feuds.some((f) => { const b = borders(o, f.a, f.b); return b.contact + b.near + b.belt > 0; });
+        if (kingdomsOf(o).length > 1) expect(meet, `seed ${seed}: no two kingdoms meet`).toBe(true);
       }
       // the war it was handed over in has had its battles
-      expect(start.chronicle.some((f) => f.day >= start.warSince! && BATTLES.has(f.what)), `seed ${seed}: the war on the first day has had no battle`).toBe(true);
-      // every war of the hundred years that lasted a summer has one
-      const wars = told.filter((f) => f.what === 'war');
-      for (const w of wars) {
-        const over = told.find((f) => f.day > w.day && (f.what === 'truce' || f.what === 'fell'))?.day ?? end.day;
+      expect(start.chronicle.some((f) => f.day >= warsOn(start)[0].warSince! && BATTLES.has(f.what)), `seed ${seed}: the war on the first day has had no battle`).toBe(true);
+      // nearly every war of the hundred years that lasted a summer has one (with three or four kingdoms, two at war may have no road to each other)
+      for (const w of told.filter((f) => f.what === 'war')) {
+        const pair = [w.who!.id, w.whom!.id];
+        const over = told.find((f) => f.day > w.day && ((f.what === 'truce' && pair.includes(f.who!.id) && pair.includes(f.whom!.id)) || (f.what === 'fell' && pair.includes(f.who!.id))))?.day ?? end.day;
         if (over - w.day < YEAR_DAYS) continue;
-        expect(told.some((f) => f.day >= w.day && f.day <= over && BATTLES.has(f.what)), `seed ${seed}: the war of year ${dateOf(w.day).year} had no battle`).toBe(true);
+        wars++;
+        if (told.some((f) => f.day >= w.day && f.day <= over && BATTLES.has(f.what))) fought++;
       }
     }
+    console.log(`the wars of the hundred years that lasted a summer: ${wars}, with a battle: ${fought}`);
+    expect(fought / Math.max(1, wars)).toBeGreaterThanOrEqual(HEALTH.battleWars);
   });
   it('the first day has its hooks: bandits on a road somewhere, an ancient ruin, and in most worlds the ruins of a place that was abandoned', () => {
     let withRuins = 0;
@@ -480,8 +514,7 @@ describe('substance (owner, archive N119): landmarks, names, what is built, two 
   });
   it('a revolt goes one of two ways: independence, sworn to nobody for five to ten years; or a defection, told in one line with its reason', () => {
     let broke = 0, defected = 0;
-    for (const { seed, told } of runs()) {
-      const o = makeWorld(seed);
+    for (const { seed, told, end: o } of runs()) {
       for (const f of told) {
         if (f.what === 'broke') {
           broke++;
@@ -495,9 +528,10 @@ describe('substance (owner, archive N119): landmarks, names, what is built, two 
           defected++;
           expect(f.why, `seed ${seed}: a defection with no reason`).toBeTruthy();
           const line = factWords(o, f);
-          expect(line).toMatch(/ defects from the [\w ]+ Kingdom to the [\w ]+ Kingdom/);
           expect(whyWords(o, f).length, `seed ${seed}: ${line}`).toBeGreaterThan(10);
-          expect(line).not.toMatch(/undefined|NaN|its lords|their rivals/);
+          expect(line).not.toMatch(/undefined|NaN/);
+          // (told with both kingdoms' names, for as long as the world still speaks of both)
+          if (o.chronicle.includes(f)) { expect(line).toMatch(/ defects from the [\w ]+ to the [\w ]+, under the wing of /); expect(line).not.toMatch(/its lords|their rivals/); }
         }
       }
     }
@@ -585,12 +619,14 @@ describe('substance (owner, archive N119): landmarks, names, what is built, two 
         // (the name is of a cause that weighed: never the vein's when there was no vein in it)
         if (/Vein|Lode|Seam/.test(f.why!.name!) && !f.why!.name!.includes(' War')) expect(f.why!.parts!.some((p) => p[0] === 'vein')).toBe(true);
       }
-      if (atWar(start)) expect(worldLines(start).join('\n')).toContain(start.warName!);
+      if (atWar(start)) expect(worldLines(start).join('\n')).toContain(warsOn(start)[0].warName!);
       for (const o of [start, end]) for (const s of o.settlements) {
         const e = epithetOf(o, s);
         if (!e) continue;
         earned++;
-        expect((s.storms ?? 0) >= EPITHET.thrice || (!s.storms && (s.stood ?? 0) >= EPITHET.unbroken)).toBe(true);
+        // (a name is earned: by storms, a Town Hall burnt twice, beast tides, or armies thrown back)
+        const storms = s.storms ?? 0, scars = s.scars ?? 0, burnt = s.burnt ?? 0, stood = s.stood ?? 0;
+        expect(storms >= EPITHET.thrice || burnt >= EPITHET.burnt || scars >= EPITHET.scarred || storms + scars + burnt >= EPITHET.tried || (storms + scars >= EPITHET.unbowed && stood >= EPITHET.unbowed) || (!storms && stood >= EPITHET.unbroken)).toBe(true);
         expect(settlementCard(o, s)[0]).toContain(e);
       }
     }

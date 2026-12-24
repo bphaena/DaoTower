@@ -1678,3 +1678,44 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 **A bug found on the way and fixed:** after the True Fire woke, its message stayed on the screen under the FEED list (text over text; `machineMenu.ts`, the lines `after` and `fx.free` now stand back while feeding). It was there before: the browser check's pull at that spot used to break the weapon, and a breaking pull never woke the fire, so the check never saw it. Found in world 364750123, which passes now.
 
 **Not checked, and to watch.** Whether +35% and the 30% discount feel right (first guesses). Whether players keep gear worn on purpose to spin cheaply. The cues in a lived world over years: the tests plant their facts; the browser check plants two.
+
+
+## 2026-12-23: The world no longer freezes: a bigger map, kingdoms that rise and fall, the long-run tests (Fable; the owner's brief with the outside reviewer, archive N124)
+
+**Why.** The owner watched world 1739456708 in the World Inspector: "the world stayed like this for like 300 years in this run, only bandits changed." The brief names five locks and asks for a 1,000-year test, a 10,000-year soak, a bigger map, a Copy Seed button and three chronicle fixes. Its five claims about the code were checked first and all hold (the archive's note under N124).
+
+**What changed.**
+- **Numbers** (`src/data/overworld.ts`): `GRAPH` 8 by 6 with `capitalInset` 1; `RULES.realms` (new), `RULES.war.host*` (new), `RULES.lair.wrath*`, `RULES.camp.clearRoadsCapital`, `muster`, `most` 5; `RULES.found.most`, `holdPerTier` 3; `RULES.swear.roads` 3; `RULES.tension.apart`, `split`; `RULES.omens.calmMost`; `EPITHET` (five new names, `fade`); `CHRONICLE.lairs`; `NAMES.risenColors`, `crown`; `WORLDS.farthest` 12,000; `WORLDGEN.version` 5; `HEALTH.cities` 6, `battleWars`, `fallWorlds` [8, 20]; `LONGEVITY` (new).
+- **Types** (`src/sim/overworld.ts`): `Feud` and `Overworld.feuds` replace the world's one `tension`, `warSince`, `warName` and `grudge`; `Faction.since`, `fell`; `Overworld.risen`, `fallen`, `shift`; `isKingdom`, `kingdomsOf`, `feudOf`, `warsOn`, `atWar`, `warring`, `enemies`, `isShift`; the facts `proclaimed`, `annexed`, `withered`; `Why.host`, `hit`, `gone`; `Settlement.burnt`, `scars`.
+- **Rules:** `src/sim/realms.ts` (new: `claims`, `proclaim`, `crisis`, `newKingdom`, `tidyFactions`, `spokenOf`, `stillYears`, `calmOf`); `src/sim/settlements.ts` (every kingdom loops over `kingdomsOf`; `feud` keeps one `Feud` a pair; `yieldTo`, `loseCapital`, `hostDue` and the king's host in `raids`; camps: wrath, muster, the far capital, `wither`); `src/sim/omens.ts` (who was struck; the quiet from `Overworld.shift`); `src/sim/worldgen.ts` (`weakCut` and the roads it adds; the inset capitals); `src/sim/worlds.ts` (`soundWorld` knows the new shape).
+- **Words** (`src/sim/inspect.ts`, `src/sim/atlas.ts`): sentences for the new facts, a line per kingdom and per feud, fallen kingdoms with their year, the new earned names, a struck place's story; the map's cues by each war the party has word of.
+- **Screens:** `src/game/clipboard.ts` (new) and `drawSeed` in `worldMapMenu.ts` (COPY SEED on the world map and the inspector); the inspector's world card writes each kingdom's line in its colour. The map itself needed no change for 48 places.
+- **Tests:** `tests/longevity.test.ts` (new), `tests/realms.test.ts` (new, 15), `tests/worldgen.test.ts` (the graph's size, no weak cut, kingdoms by `kingdomsOf`, tension per feud, the bands), `tests/atlas.test.ts`; `scripts/world-soak.mjs` and `npm run world:soak` (new); the browser check's part `overworld` clicks COPY SEED on both screens.
+- **Documents:** the archive (N124 whole, with a note), `IDEAS_6.md` (section 14: Part 2), `docs/OVERWORLD_PHASE1.md` (Part 3: locked for piece 4), `docs/HOW_IT_WORKS.md` ("The long run"), `docs/DECISIONS.md` ("The long run"), `docs/V3_PLAN.md`, the roadmap, the checklist, the guide, `CLAUDE.md`; the three sample worlds printed again.
+
+**The long run, measured.**
+- **1,000 years, six worlds, in `npm test`** (about 0.8 to 1.2 seconds a world on this machine). Wars / kingdoms risen / fallen / places taken / longest stretch with nothing that changed the map (and with no place changing hands) / oldest stronghold / saved:
+  - world 7919: 58 wars, 20 risen, 19 fallen, 148 taken, 20 years (24), 71 years, 54 KB
+  - world 23757: 66 wars, 17 risen, 17 fallen, 166 taken, 24 years (32), 79 years, 54 KB
+  - world 63352: 62 wars, 22 risen, 20 fallen, 176 taken, 24 years (31), 82 years, 52 KB
+  - **world 1739456708 (the owner's stuck world): 99 wars, 13 risen, 11 fallen, 194 taken, 22 years (35), 72 years, 56 KB**
+  - world 101: 98 wars, 12 risen, 11 fallen, 186 taken, 20 years (23), 77 years, 54 KB
+  - world 202: 84 wars, 18 risen, 18 fallen, 130 taken, 22 years (24), 63 years, 53 KB
+  - In every one: 1 to 4 kingdoms standing at a time, 27 to 29 settlements throughout, at most 10 factions in the list, no camp vanished untold.
+- **10,000 years, two worlds, `npm run world:soak`:**
+  - world 7919: 8.7 seconds; 827 wars; 158 kingdoms risen, 156 fallen; 1,519 places taken, 358 claimed, 622 broke away or went over; longest quiet 26 years (no change of hands: 31); oldest stronghold 96 years; saved 58 KB.
+  - world 1739456708: 8.3 seconds; 814 wars; 154 risen, 153 fallen; 1,517 places taken; longest quiet 33 years (35); oldest stronghold 91 years; saved 58 KB.
+  - The soak's first run failed, and was right to: world 7919 went 155 years with no place changing hands (one empire had won everything) and a save grew to 84 KB (the list of old strongholds' names had no end). Fixed: a kingdom alone in the world is 6 times likelier to split, and the names are kept to the newest 60.
+- **The twenty health-test worlds, first century:** a world is made in 76 ms on average (90 at worst); 52 KB saved at most; 115 wars that lasted a summer, all with a battle; 80 places broke away and 22 went over; relief armies won in 20 of 20 worlds; **a Town Hall fell in 18 of 20 worlds** (the band was 4 to 16, now 8 to 20).
+
+**How it was checked.** `npm test` (495 passed, 2 skipped: the soak, which has its own command, and one that was skipped before), `npm run build`, `npm run world:soak`, `npm run world:report` (the three samples printed again; world 23757 read through its first fifty years, world 7919 at its first day and a hundred years on), `npm run check:guide`, and the part `overworld` of the browser check, three times (worlds 784021123 and 63352, then the owner's world 1739456708 once the title screen could take its ten digits). The pictures of the world map, the map whole, the inspector and the copied seed were looked at: 48 places with their names clear of each other.
+
+**A bug found on the way and fixed.** A random world's seed runs to ten digits (the owner's stuck world is 1739456708), and the title screen took only nine, so that world could not be played again from its number, and COPY SEED would have had nowhere to go. `src/game/TitleScene.ts` takes any seed up to 2147483646 now, typed or pasted (Ctrl+V). The browser check's `DST_SEED` had the same limit and takes them too; the part `overworld` was then played in world 1739456708, typed on the title screen.
+
+**Not checked, and to watch.**
+- **Nobody has looked at a world with three or four kingdoms on the screen but me, in pictures.** The colours of risen kingdoms are picked to be unlike the standing ones; whether four read apart at a glance is the owner's to say.
+- **The pace.** 12 to 22 kingdoms rise and fall in a thousand years. Whether that is a living world or a restless one is a matter of taste: `RULES.realms`.
+- **Town Halls fall in 18 worlds of 20 in a century**; the owner's number was 1 in 2 to 3 (N120). The band was moved; said to the owner.
+- **The soak is not run by GitHub** on a push (it would take about a minute there). Run it by hand after a change to the world's rules.
+- **A world a player has acted in** still cannot be made again from its seed and date (known since piece 2; to settle before piece 4).
+- **The whole browser check was not run** (the owner's rule, N123: a part is enough for the alpha).

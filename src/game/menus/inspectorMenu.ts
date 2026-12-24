@@ -8,7 +8,7 @@ import { CLOCK, YEAR_DAYS } from '../../data/overworld';
 import { atlasOf, dateWords, inspectCard, setCheat, stepWorld, tickerRows, turnDial } from '../../sim/sim';
 import { css, wrapText, type ListState } from '../ui';
 import type { MenuHost } from './host';
-import { drawAtlas, type MapView } from './worldMapMenu';
+import { drawAtlas, drawSeed, type MapView } from './worldMapMenu';
 
 type Row = { s: string; color: string };
 const view: MapView = { sel: -1 }; // the place picked on the map (-1: the world as a whole)
@@ -32,7 +32,8 @@ export function drawInspector(m: MenuHost) {
   const u = m.hud, w = m.world, o = w.overworld;
   u.rect(0, 0, 1280, 720, 0x0b0710, 0.97); // (a screen full of words: nothing of the world shows through it)
   u.text(30, 12, 'WORLD INSPECTOR', 26, css(PINK));
-  u.text(1250, 16, `World seed ${w.run.seed}   ·   ${dateWords(o.day)}`, 13, '#e8e0f0', 1, 0);
+  drawSeed(m, 1250, 10);
+  u.text(936, 22, dateWords(o.day), 13, '#e8e0f0', 1, 0.5);
   u.text(30, 46, 'A testing screen: the whole world as the rules see it. Click a place for its card. A step moves the world on for good, as if those days had been lived.', 11, '#9a8ab0');
 
   // the whole map
@@ -51,7 +52,9 @@ export function drawInspector(m: MenuHost) {
     cardRows = [];
     lines.forEach((line, i) => {
       if (i === 0) return;
-      for (const part of wrapText(view.sel < 0 ? `· ${line}` : line, perLine)) cardRows.push({ s: part, color: '#e8e0f0' });
+      // (the world's own card: the line of each kingdom that stands is written in that kingdom's colour, which is the key to the map beside it)
+      const realm = view.sel < 0 ? o.factions.find((f) => f.kind === 'kingdom' && f.capital !== null && line.toLowerCase().startsWith(`${f.name.toLowerCase()}`) && line.includes('capital')) : undefined;
+      for (const part of wrapText(view.sel < 0 ? `· ${line}` : line, perLine)) cardRows.push({ s: part, color: realm ? css(realm.color) : '#e8e0f0' });
       cardRows.push({ s: '', color: '#e8e0f0' });
     });
     cardRows.pop();

@@ -7,7 +7,7 @@ import { atlasOf, cuesOf, inspectCard, knownPlaces, mapOpens, partyNode, placeLi
 import { stepWorld } from '../src/sim/calendar';
 import { clockRuns, dateOf } from '../src/sim/clock';
 import { damagePlayer } from '../src/sim/core';
-import { KINGDOM_A, KINGDOM_B, atWar, daysFrom, isBig, roadsOf, settlementAt, settlementOf, towerOf, wayBetween } from '../src/sim/overworld';
+import { KINGDOM_A, KINGDOM_B, atWar, daysFrom, feudOf, isBig, roadsOf, settlementAt, settlementOf, towerOf, wayBetween } from '../src/sim/overworld';
 import { createTestWorld, createWorld, enterTower, setCheat } from '../src/sim/sim';
 import { STEP } from '../src/sim/world';
 import { act, open, run } from './helpers';
@@ -301,7 +301,8 @@ describe('the map\'s live cues, by what you know ("I guess A for now but shouldn
       const borders = atlasOf(w, true).roads.filter((r) => r.border).length;
       seen += borders;
       // a truce, this very day
-      o.warSince = null;
+      const f = feudOf(o, KINGDOM_A, KINGDOM_B)!;
+      f.warSince = null; f.truce = o.day;
       o.chronicle.push({ day: o.day, what: 'truce', who: null, whom: null, where: null });
       expect(warKnown(w)).toBe(true); expect(warKnown(w, true)).toBe(false);
       expect(atlasOf(w).headline.join(' ')).toContain('at war, by the last word to reach you');
@@ -311,7 +312,7 @@ describe('the map\'s live cues, by what you know ("I guess A for now but shouldn
       expect(atlasOf(w).headline.join(' ')).toContain('at peace.');
       expect(atlasOf(w).roads.some((r) => r.border)).toBe(false);
       // and a new war
-      o.warSince = o.day;
+      f.warSince = o.day;
       expect(warKnown(w)).toBe(false); expect(warKnown(w, true)).toBe(true);
       expect(atlasOf(w).headline.join(' ')).toContain('at peace, by the last word to reach you');
       expect(atlasOf(w, true).roads.filter((r) => r.border).length).toBe(borders);

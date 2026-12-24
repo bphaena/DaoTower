@@ -99,13 +99,26 @@ export class TitleScene extends Phaser.Scene {
     // the world's seed (owner, 2026-12-18: "Seed picker for seeded runs"): leave it alone for a new world, or type one to play a world again
     let seedText = '', typing = false, typedAt = -1000;
     const seedLine = this.add.text(cx, 636, '', { fontFamily: FONT, fontSize: '15px', color: '#c8b8e0' }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-    const showSeed = () => seedLine.setText(typing ? `World seed:  ${seedText}_     (type numbers, then ENTER)` : seedText ? `World seed:  ${seedText}     [S] change` : 'World seed:  a new random world     [S] type a seed to play a world again').setColor(typing ? '#ffd23e' : '#c8b8e0');
+    const showSeed = () => seedLine.setText(typing ? `World seed:  ${seedText}_     (type or paste numbers, then ENTER)` : seedText ? `World seed:  ${seedText}     [S] change` : 'World seed:  a new random world     [S] type a seed to play a world again').setColor(typing ? '#ffd23e' : '#c8b8e0');
     const setTyping = (on: boolean) => { typing = on; typedAt = this.time.now; showSeed(); };
     seedLine.on('pointerdown', () => { if (pick.visible) setTyping(!typing); });
+    // (every seed the game itself gives a world can be typed: they run to ten digits. Before 2026-12-23 only nine could be, so a world's own seed,
+    // read off the pause screen or copied with COPY SEED, could not always be played again)
+    const SEED_MOST = 2147483646;
+    const takeDigits = (s: string) => { for (const ch of s) if (ch >= '0' && ch <= '9') { const n = Number(seedText + ch); if (n <= SEED_MOST) seedText = String(n || ''); } showSeed(); };
+    // a seed copied with COPY SEED is pasted here (Ctrl+V), in place of whatever was typed
+    const onPaste = (ev: ClipboardEvent) => {
+      const s = ev.clipboardData?.getData('text') ?? '';
+      if (!pick.visible || !/[0-9]/.test(s)) return;
+      if (!typing) setTyping(true);
+      seedText = ''; takeDigits(s);
+    };
+    window.addEventListener('paste', onPaste);
+    this.events.once('shutdown', () => window.removeEventListener('paste', onPaste));
     this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => {
       if (!pick.visible) return;
       if (!typing) { if (ev.key === 's' || ev.key === 'S') setTyping(true); return; }
-      if (ev.key >= '0' && ev.key <= '9') { if (seedText.length < 9) seedText = String(Number(seedText + ev.key) || ''); showSeed(); }
+      if (ev.key >= '0' && ev.key <= '9') takeDigits(ev.key);
       else if (ev.key === 'Backspace') { seedText = seedText.slice(0, -1); showSeed(); }
       else if (ev.key === 'Enter' || ev.key === 'Escape' || ev.key === 's' || ev.key === 'S') setTyping(false);
     });

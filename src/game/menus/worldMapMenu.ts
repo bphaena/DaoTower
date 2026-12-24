@@ -6,6 +6,7 @@
 // `drawAtlas` is the map itself, and is also what the World Sim Inspector draws (inspectorMenu.ts), whole.
 
 import { playSound } from '../../assets/loader';
+import { copyCount, copyText, justCopied, lastCopied } from '../clipboard';
 import { atlasOf, placeLines, type Atlas, type AtlasPlace } from '../../sim/sim';
 import { css, wrapText } from '../ui';
 import type Phaser from 'phaser';
@@ -15,7 +16,18 @@ import type { MenuHost } from './host';
 export interface MapView { sel: number }
 const mine: MapView = { sel: -1 };
 /** For the browser check: the place picked on the world map. */
-export const worldMapState = () => ({ sel: mine.sel });
+export const worldMapState = () => ({ sel: mine.sel, copied: lastCopied(), copies: copyCount() });
+
+/**
+ * THE SEED, AND A BUTTON THAT COPIES IT (the owner, archive N116: "Copy Seed"; asked for with N124): a world is its
+ * seed, so the number is all a friend needs to stand in the same world. Its right edge is `right`. Drawn on the
+ * world map and on the World Sim Inspector.
+ */
+export function drawSeed(m: MenuHost, right: number, y: number): void {
+  const u = m.hud, seed = String(m.world.run.seed), done = justCopied(seed);
+  if (u.button(right - 132, y, 132, 24, done ? 'COPIED' : 'COPY SEED', true, done ? 0x7ad87a : GOLD)) { copyText(seed); playSound(m, 'menu'); }
+  u.text(right - 142, y + 12, `World seed ${seed}`, 12, '#c8b8e0', 1, 0.5);
+}
 /** Forget what was picked (a new game starts with the map on where you are). */
 export function resetWorldMap(): void { mine.sel = -1; }
 
@@ -197,9 +209,9 @@ export function drawWorldMap(m: MenuHost) {
   m.spots = [];
   u.rect(0, 0, 1280, 720, 0x0b0710, 0.97);
   u.text(30, 14, 'THE WORLD', 26, css(GOLD));
-  u.fit(210, 22, a.headline.join('   ·   '), 13, '#e8e0f0', a.whole ? 800 : 1040);
-  if (a.whole) u.text(1250, 22, 'TESTING: THE WHOLE MAP', 12, '#ff5ad8', 1, 0);
-  u.fit(30, 54, a.whole ? 'Every place of this world.' : 'The places you know. Roads that end in a small ring lead on to places you have not learned of yet.', 12, '#9a8ab0', 820);
+  u.fit(210, 22, a.headline.join('   ·   '), 13, '#e8e0f0', 1040);
+  drawSeed(m, 1250, 48); // (on the second line: the first is the headline's, which grows with every war it has to tell)
+  u.fit(30, 54, a.whole ? 'TESTING, THE WHOLE MAP: every place of this world.' : 'The places you know. Roads that end in a small ring lead on to places you have not learned of yet.', 12, a.whole ? '#ff5ad8' : '#9a8ab0', 820);
   if (!a.places.some((p) => p.id === mine.sel)) mine.sel = a.here;
   drawAtlas(m, a, { x: 30, y: 78, w: 826, h: 620 }, mine, 'map');
   // beside it: the place picked, in a traveller's words

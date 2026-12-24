@@ -6,7 +6,7 @@
 
 import { BUILDINGS, CLOCK, EPITHET, GOODS, GOOD_NAMES, GRAPH, GROUNDS, PROTECTED, RULES, TIERS, TIER_MAX, WORLDGEN, YEAR_DAYS, type Good, type MarkKind } from '../data/overworld';
 import { dateOf, dateWords, seasonWords } from './clock';
-import { BANDITS, FREE, isBig, KINGDOM_A, KINGDOM_B, atWar, daysFrom, headsOf, holdingsOf, nameOf, roadsOf, settlementAt, settlementOf, roadsFrom, towerOf, wayBetween, type Fact, type MapNode, type Overworld, type Ref, type Ruin, type Settlement, type Why, type WhyKind } from './overworld';
+import { BANDITS, FREE, isBig, isKingdom, daysFrom, headsOf, holdingsOf, kingdomsOf, nameOf, roadsOf, settlementAt, settlementOf, roadsFrom, towerOf, wayBetween, type Fact, type Feud, type MapNode, type Overworld, type Ref, type Ruin, type Settlement, type Why, type WhyKind } from './overworld';
 import { borders, heldByForce, isCapital, peopleCap, tensionParts } from './settlements';
 import { advanceWorld, homeScore } from './worldgen';
 
@@ -26,6 +26,9 @@ function refName(o: Overworld, r: Ref | null): string {
 const placeName = (o: Overworld, node: number | null): string => (node === null ? 'nowhere' : `the ${o.nodes[node]?.name ?? 'lost place'}`);
 
 const times = (n: number): string => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+/** Names in a row: "a", "a and b", "a, b and c". */
+const listed = (names: string[]): string => (names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+const yearsWords = (n: number): string => (n === 1 ? 'a year' : `${n} years`);
 const places = (n: number): string => (n === 0 ? 'no place' : n === 1 ? '1 place' : `${n} places`);
 /** What a place's ground gives, as the thing people go there for. */
 const GOOD_FOR: Record<Good, string> = { food: 'good farmland', ore: 'ore', wood: 'timber', lux: 'luxuries' };
@@ -51,20 +54,21 @@ function causeWords(o: Overworld, k: WhyKind, w: Why = { k }): string {
     case 'defect': return 'a place that went over to the other side';
     case 'back': return `places that changed hands and were not given back${w.x !== undefined ? ` (${nameOf(o, w.x)}${(w.m ?? 1) > 1 ? ` and ${(w.m ?? 1) - 1} more` : ''})` : ''}`;
     case 'near': return 'only wild ground between their outposts';
+    case 'split': return 'one crown broken in two by a succession crisis';
     default: return 'old rivalry: two crowns in one land';
   }
 }
-/** What the tension between the two kingdoms is made of right now, and what feeds it: for a world at peace. */
-export function tensionWords(o: Overworld): string {
-  const b = borders(o), held = heldByForce(o), w: Why = { k: 'rivalry', n: b.contact, m: held.length };
-  if (o.grudge?.defect) w.k2 = 'defect';
+/** What the tension between two kingdoms is made of right now, and what feeds it: for two at peace. */
+export function tensionWords(o: Overworld, f: Feud): string {
+  const b = borders(o, f.a, f.b), held = heldByForce(o, f.a, f.b), w: Why = { k: 'rivalry', n: b.contact, m: held.length };
+  if (f.grudge?.defect) w.k2 = 'defect';
   if (b.pair) { w.s = b.pair[0]; w.t = b.pair[1]; }
   if (b.prize !== null) w.at = b.prize;
   if (held.length) w.x = held[0].id;
-  const rates = tensionParts(o, b).filter((p) => p[1] > 0).sort((x, y) => y[1] - x[1]);
+  const rates = tensionParts(o, f, b).filter((p) => p[1] > 0).sort((x, y) => y[1] - x[1]);
   const perYear = rates.reduce((n, p) => n + p[1], 0) * (YEAR_DAYS / CLOCK.seasonDays) * 100;
-  const left = perYear > 0 ? Math.ceil(((1 - o.tension) * 100) / perYear) : Infinity;
-  return `Tension ${Math.round(o.tension * 100)}% (at 100% it is war; no dice are thrown for it). It rises by about ${perYear.toFixed(1)}% a year, fed by: ${rates.map(([k, v]) => `${causeWords(o, k, w)} (+${(v * (YEAR_DAYS / CLOCK.seasonDays) * 100).toFixed(1)}%)`).join('; ')}. At this pace, war in about ${Number.isFinite(left) ? left : '?'} years.`;
+  const left = perYear > 0 ? Math.ceil(((1 - f.tension) * 100) / perYear) : Infinity;
+  return `Tension ${Math.round(f.tension * 100)}% (at 100% it is war; no dice are thrown for it). It rises by about ${perYear.toFixed(1)}% a year, fed by: ${rates.map(([k, v]) => `${causeWords(o, k, w)} (+${(v * (YEAR_DAYS / CLOCK.seasonDays) * 100).toFixed(1)}%)`).join('; ')}. At this pace, war in about ${Number.isFinite(left) ? left : '?'} years.`;
 }
 /**
  * WHY a fact happened, as a sentence of its own, or '' where the rules wrote no reason down (owner, archive N117).
@@ -92,7 +96,7 @@ export function whyWords(o: Overworld, f: Fact): string {
         : w.k === 'vein' ? `They came for the ${(w.at !== undefined ? o.nodes[w.at]?.mark?.name : undefined) ?? 'spirit vein'}.`
         : w.k === 'rich' ? `They came for the ${GOOD_FOR[w.g ?? 'food']} of the rich belt.`
         : w.k === 'weak' ? 'They came because it had no wall.' : 'It lay within their reach.';
-      const march = w.far ? ' They had marched far to reach it.' : '';
+      const march = `${w.host ? " It was the king's own host: the war had brought the kingdom nothing for a year and more." : ''}${w.far ? ' They had marched far to reach it.' : ''}`;
       if (f.what === 'raided') return `${came}${march}${(w.n ?? 0) > 0 ? ' Its wall kept them from the Town Hall.' : ''}`;
       const wall = (w.n ?? 0) > 0 ? 'Its wall did not hold' : w.k === 'weak' ? '' : 'It had no wall';
       const size = (w.m ?? 0) >= 1.5 ? `${who} has ${w.m} times its people` : '';
@@ -108,7 +112,13 @@ export function whyWords(o: Overworld, f: Fact): string {
     case 'blight': return `It began where the fields feed the most mouths${w.y ? `, after ${w.y} years in which nothing had shaken the land` : ''}.`;
     case 'awakening': return w.y ? `Nothing had thinned them in ${w.y} quiet years.` : '';
     case 'tide': return w.y ? `It came after ${w.y} years in which nothing had shaken the land.` : '';
-    case 'cleared': return w.name ? `${who} had ${num(w.n ?? 0)} people${w.x ? ` and ${w.x === 1 ? 'a barracks' : `${w.x} barracks`}` : ''}; the stronghold held ${w.m ?? 'its'} bandits.` : '';
+    case 'cleared': return w.name ? `${who} had ${num(w.n ?? 0)} people${w.x ? ` and ${w.x === 1 ? 'a barracks' : `${w.x} barracks`}` : ''}${w.t ? `, and the soldiers of ${w.t === 1 ? 'one other place' : `${w.t} other places`} of its realm marched with it` : ''}${w.far ? '; it had marched far to reach it' : ''}${w.y ? `; the stronghold had robbed the roads for ${w.y} years, and more marched on it for every one of them` : ''}; the stronghold held ${w.m ?? 'its'} bandits.` : '';
+    case 'withered': return w.k === 'settled' ? 'A settlement stands on its ground now.' : 'Nobody was left within its reach to rob.';
+    case 'proclaimed': return w.k === 'crisis'
+      ? `${cap(o.factions[w.x ?? -1]?.name ?? 'the old kingdom')} held ${w.n ?? 'many'} places, and ${who} lay ${w.m === 1 ? 'a road' : `${w.m ?? 'some'} roads`} from its capital${w.y ? `; nothing had changed the map in ${w.y} years` : ''}.`
+      : `It had grown into ${aTier(w.m ?? 0)} and answered to no kingdom; ${num(w.n ?? 0)} people stand behind it.`;
+    case 'fell': return w.k === 'tired' ? `After ${yearsWords(w.y ?? 0)} of war it held ${w.n === 1 ? 'one place' : `${w.n ?? 'few'} places`} against its enemy's ${w.m ?? 'many'}, and had lost ${w.t === 1 ? 'one' : (w.t ?? 'some')} to it in that war.` : w.n ? 'What was left of it was too little to crown another capital against its conqueror.' : '';
+    case 'annexed': return `${who} has ${w.m ?? 'many'} times its people, and it had no lord to call on.`;
     case 'stronghold': return w.m ? 'Every band of this land has had its lair by now: this is an old one, broken once and come back.' : '';
     case 'camp': return w.k === 'hunger' && w.s !== undefined ? `Hunger in ${nameOf(o, w.s)} drove people to the roads.` : w.k === 'war' ? 'The war left the roads unwatched.' : 'Nobody was watching that road.';
     case 'overrun': return `${w.name ? 'The stronghold' : 'The camp'} had grown to ${w.n} in ${w.y === 1 ? 'a year' : `${w.y ?? 0} years`}, and no army had marched on it; ${whom} had ${num(w.m ?? 0)} people.`;
@@ -133,9 +143,9 @@ function whatWords(o: Overworld, f: Fact): string {
     case 'held': return f.why?.k === 'relief' && f.why.s !== undefined ? `Soldiers of ${nameOf(o, f.why.s)} march to the relief of ${who} and throw back the army of ${whom}.` : f.why?.k === 'walls' ? `The walls of ${who} hold off the assault of ${whom}.` : `${who} throws back the soldiers of ${whom}.`;
     case 'defected': return `${who} defects from ${o.factions[f.n ?? -1]?.name ?? 'its lords'} to ${o.factions[f.why?.x ?? -1]?.name ?? 'their rivals'}, under the wing of ${whom}.`;
     case 'stronghold': return `The bandits on ${at} have held it ${f.n} years: it is a stronghold now, ${f.why?.name ?? 'with a name'}.`;
-    case 'blight': return `A blight takes the fields around ${who}: for ${f.n === 1 ? 'a year' : `${f.n} years`} the harvests rot within ${RULES.omens.blight.roads} roads of it.`;
-    case 'awakening': return `The beasts of the ${(f.where !== null ? o.nodes[f.where]?.mark?.name : undefined) ?? 'deep'} come out: ${f.why?.n === 1 ? 'the one place' : `the ${f.why?.n ?? 'few'} places`} within ${RULES.omens.awakening.roads} roads lose ${Math.round(RULES.omens.awakening.loss * 100)}% of their people${f.n ? `, and ${f.n === 1 ? 'one is' : `${f.n} are`} emptied` : ''}.`;
-    case 'tide': return `A tide of beasts pours out of the Tower: ${f.why?.n === 1 ? 'the one place' : `the ${f.why?.n ?? 'few'} places`} within ${RULES.omens.tide.roads} roads lose ${Math.round(RULES.omens.tide.loss * 100)}% of their people${f.n ? `, and ${f.n === 1 ? 'one is' : `${f.n} are`} emptied` : ''}.`;
+    case 'blight': return `A blight takes the fields around ${who}: for ${f.n === 1 ? 'a year' : `${f.n} years`} the harvests rot within ${RULES.omens.blight.roads} roads of it${f.why?.hit?.length ? `, in ${listed(f.why.hit.map((id) => nameOf(o, id)))} too` : ''}.`;
+    case 'awakening': return `The beasts of the ${(f.where !== null ? o.nodes[f.where]?.mark?.name : undefined) ?? 'deep'} come out: ${struckWords(o, f, RULES.omens.awakening.roads, RULES.omens.awakening.loss)}.`;
+    case 'tide': return `A tide of beasts pours out of the Tower: ${struckWords(o, f, RULES.omens.tide.roads, RULES.omens.tide.loss)}.`;
     case 'raided': return `Soldiers of ${who} raid ${whom} and carry off its stores.`;
     case 'struck': return `Soldiers of ${who} storm ${whom} and set fire to its Town Hall: the ${nth(f.n ?? 1)} blow of the ${RULES.war.blows} that would fell it.`;
     case 'sacked': return `Soldiers of ${who} storm ${whom} once more: its Town Hall falls, and it is ${aTier(f.n ?? 0)} now.`;
@@ -147,12 +157,29 @@ function whatWords(o: Overworld, f: Fact): string {
     case 'rebuilt': return `${who} raises its Town Hall again${f.whom ? `, with wood and ore from ${whom}` : ''}.`;
     case 'camp': return `Bandits make a camp on ${at}.`;
     case 'robbed': return f.why?.name ? `The bandits of ${f.why.name}, on ${at}, rob ${whom}.` : `Bandits from ${at} rob ${whom}.`;
+    case 'withered': return `${f.why?.name ? `${f.why.name}, the bandit stronghold on ${at}, is no more: its bandits drift away` : `The bandit camp on ${at} breaks up`}${f.n === undefined ? '' : f.n < 1 ? ', in its first year' : `, ${yearsWords(f.n)} after it was made`}.`;
+    case 'proclaimed': return f.why?.k === 'crisis'
+      ? `A succession crisis splits ${o.factions[f.why.x ?? -1]?.name ?? 'the kingdom'}: ${who} proclaims ${whom}${(f.n ?? 1) > 1 ? `, and ${(f.n ?? 1) - 1 === 1 ? 'one place follows' : `${(f.n ?? 1) - 1} places follow`} it` : ''}.`
+      : `${who} proclaims itself the capital of a new kingdom: ${whom}${(f.n ?? 1) > 1 ? `, with ${(f.n ?? 1) - 1 === 1 ? 'one free place' : `${(f.n ?? 1) - 1} free places`} behind it` : ''}.`;
+    case 'annexed': return `${who} marches into ${whom}, which had no lord, and claims it for ${o.factions[f.n ?? -1]?.name ?? 'its kingdom'}. No battle is fought.`;
     case 'cleared': return `${who} ${f.why?.name ? `storms ${f.why.name}, the bandit stronghold on ${at}` : `clears the bandit camp on ${at}`}${f.n === undefined ? '' : f.n < 1 ? ', in its first year' : `, ${f.n === 1 ? 'a year' : `${f.n} years`} after it was made`}.`;
     case 'overrun': return `${f.why?.name ? `The bandits of ${f.why.name}, the stronghold on the ${who},` : `Bandits from the camp on the ${who}`} overrun ${whom}. Its people flee, and its ruins stand on ${at}.`;
     case 'crowned': return `${who} becomes the capital of ${whom}.`;
-    case 'fell': return `${cap(who)} falls: it holds no place any more.`;
+    case 'fell': return f.whom && f.why?.k === 'tired'
+      ? `${cap(who)} yields to ${whom}${f.why.name ? ` at the end of ${f.why.name}` : ''} and is no more${f.n ? `, ${yearsWords(f.n)} after it began` : ''}: ${f.why.n === 1 ? 'the one place it held is' : `the ${f.why.n ?? 'few'} places it held are`} the victor's now.`
+      : f.whom
+      ? `${cap(who)} falls to ${whom}${f.n ? `, ${yearsWords(f.n)} after it began` : ''}: its capital is taken${f.why?.n ? `, and the ${f.why.n === 1 ? 'one place' : `${f.why.n} places`} it still held ${f.why.n === 1 ? 'stands' : 'stand'} alone now` : ', and it holds no place any more'}.`
+      : `${cap(who)} falls: it holds no place any more${f.n ? `, ${yearsWords(f.n)} after it began` : ''}.`;
     case 'home': return `${who} is where a new life begins.`;
   }
+}
+/** Whom a tide or an awakening struck, by name (owner, archive N124): those that lived, and those it emptied. */
+function struckWords(o: Overworld, f: Fact, roads: number, loss: number): string {
+  const w = f.why, pct = Math.round(loss * 100);
+  if (!w?.hit) return `${w?.n === 1 ? 'the one place' : `the ${w?.n ?? 'few'} places`} within ${roads} roads lose ${pct}% of their people${f.n ? `, and ${f.n === 1 ? 'one is' : `${f.n} are`} emptied` : ''}`;
+  const lived = w.hit.map((id) => nameOf(o, id)), gone = (w.gone ?? []).map((id) => nameOf(o, id));
+  const first = lived.length ? `${listed(lived)}, within ${roads} roads, ${lived.length === 1 ? 'loses' : 'lose'} ${pct}% of ${lived.length === 1 ? 'its' : 'their'} people` : `every place within ${roads} roads is struck`;
+  return `${first}${gone.length ? `, and ${listed(gone)} ${gone.length === 1 ? 'is' : 'are'} emptied` : ''}`;
 }
 /** The ticker: what happened from one day to another (after `from`, up to `to`), one line a fact, with its date. `bigOnly`: only what shaped the world. */
 export function ticker(o: Overworld, from = -Infinity, to = Infinity, bigOnly = false): string[] {
@@ -160,6 +187,8 @@ export function ticker(o: Overworld, from = -Infinity, to = Infinity, bigOnly = 
 }
 
 const short = (o: Overworld, faction: number): string => (faction === FREE ? 'free' : faction === BANDITS ? 'bandits' : (o.factions[faction]?.name ?? '').replace(/^the /, '').replace(/ Kingdom$/, ''));
+/** A kingdom's name in a word or two, for a small place on a screen: "Jade", "Loom Realm". */
+export const realmShort = short;
 /** A settlement in a few words: "Jade Court (city, Jade)". */
 export const settlementWords = (o: Overworld, s: Settlement): string => `${s.name} (${TIERS[s.tier].name}, ${short(o, s.faction)})`;
 
@@ -183,13 +212,22 @@ export function settlementCard(o: Overworld, s: Settlement): string[] {
   return lines;
 }
 
-/** The name a settlement has earned (the owner, archive N119: "Dragon Well — 'The Thrice-Stormed Crossing'"): for the storms it has lived through, or the armies it has thrown back. */
+/**
+ * The name a settlement has earned (the owner, archive N119: "Dragon Well — 'The Thrice-Stormed Crossing'"): for the
+ * storms it has lived through, the times its Town Hall was burnt, the beast tides that broke over it, or the armies it
+ * has thrown back (owner, archive N124: a place that survived "multiple Town Hall burnings + relieved sieges + Beast
+ * Tides" earns one). The heaviest of what it has borne names it. What earned it fades with living memory (EPITHET.fade).
+ */
 export function epithetOf(o: Overworld, s: Settlement): string {
   const noun = ({ plain: 'Plain', valley: 'Vale', crossing: 'Crossing', forest: 'Wood', ridge: 'Ridge', pass: 'Pass', marsh: 'Fen' } as Record<string, string>)[o.nodes[s.node].ground] ?? 'Place';
-  const storms = s.storms ?? 0, stood = s.stood ?? 0;
+  const storms = s.storms ?? 0, stood = s.stood ?? 0, burnt = s.burnt ?? 0, scars = s.scars ?? 0;
   if (storms >= EPITHET.ever) return `the Ever-Besieged ${noun}`;
   if (storms >= EPITHET.oft) return `the Oft-Stormed ${noun}`;
+  if (burnt >= EPITHET.burnt) return `the ${burnt === 2 ? 'Twice' : 'Oft'}-Burnt ${noun}`;
   if (storms >= EPITHET.thrice) return `the Thrice-Stormed ${noun}`;
+  if (scars >= EPITHET.scarred) return `the Beast-Scarred ${noun}`;
+  if (storms + scars >= EPITHET.unbowed && stood >= EPITHET.unbowed) return `the Unbowed ${noun}`;
+  if (storms + scars + burnt >= EPITHET.tried) return `the Much-Tried ${noun}`;
   if (!storms && stood >= EPITHET.unbroken) return `the Unbroken ${noun}`;
   return '';
 }
@@ -210,7 +248,8 @@ export function towerWords(o: Overworld, from: number): string {
 /** A settlement's own story: the newest things that shaped it, a sentence each with its year and its reason. */
 export function storyOf(o: Overworld, s: Settlement, most = 4): string[] {
   const mine = (r: Ref | null): boolean => r?.kind === 'settlement' && r.id === s.id;
-  return o.chronicle.filter((f) => isBig(f) && f.what !== 'home' && (mine(f.who) || mine(f.whom))).slice(-most).map((f) => `Year ${dateOf(f.day).year}: ${factWords(o, f)}`);
+  // (a tide, an awakening or a blight that struck it is part of its story too: owner, archive N124)
+  return o.chronicle.filter((f) => isBig(f) && f.what !== 'home' && (mine(f.who) || mine(f.whom) || !!f.why?.hit?.includes(s.id))).slice(-most).map((f) => `Year ${dateOf(f.day).year}: ${factWords(o, f)}`);
 }
 /**
  * What the past has left on a place, in words. A place that was abandoned leaves ruins, told with what emptied it; a
@@ -234,19 +273,20 @@ const capOf = (o: Overworld, k: number): Settlement | undefined => settlementOf(
 /** The state of the world in a few lines: each realm, and whether there is war. */
 export function worldLines(o: Overworld): string[] {
   const out: string[] = [];
-  for (const k of [KINGDOM_A, KINGDOM_B]) {
+  for (const k of o.factions.filter((x) => x.kind === 'kingdom').map((x) => x.id)) {
     const f = o.factions[k], c = settlementOf(o, f.capital), mine = holdingsOf(o, k);
-    if (!c) { out.push(`${cap(f.name)} has fallen.`); continue; }
+    if (!c) { out.push(`${cap(f.name)} has fallen${f.fell !== undefined ? `, in Year ${dateOf(f.fell).year}` : ''}.`); continue; }
     const tiers = [4, 3, 2, 1].map((t) => { const n = mine.filter((s) => s.tier === t).length; return n ? `${n} ${t === 4 ? (n > 1 ? 'cities' : 'city') : TIERS[t].name + (n > 1 ? 's' : '')}` : ''; }).filter(Boolean).join(', ');
-    out.push(`${cap(f.name)}: capital ${c.name}; ${mine.length} places (${tiers}); ${num(headsOf(o, k))} people.`);
+    out.push(`${cap(f.name)}${f.since ? ` (proclaimed in Year ${dateOf(f.since).year})` : ''}: capital ${c.name}; ${mine.length} places (${tiers}); ${num(headsOf(o, k))} people.`);
   }
+  if (o.risen || o.fallen) out.push(`Since Year 1, ${o.risen ?? 0} ${(o.risen ?? 0) === 1 ? 'kingdom has' : 'kingdoms have'} been proclaimed and ${o.fallen ?? 0} ${(o.fallen ?? 0) === 1 ? 'has' : 'have'} fallen.`);
   const free = holdingsOf(o, FREE);
   out.push(free.length ? `Free settlements: ${free.map((s) => `${s.name} (${TIERS[s.tier].name})`).join(', ')}; ${num(headsOf(o, FREE))} people.` : 'No free settlements.');
   const tower = towerOf(o);
   if (tower >= 0) {
     const d = daysFrom(o, tower), tides = o.chronicle.filter((f) => f.what === 'tide');
     const rim = o.nodes.filter((n) => roadsFrom(o, tower)[n.id] <= RULES.omens.tide.roads && n.ruins.some((r) => r.cause === 'tide')).length;
-    out.push(`The Tower stands on the ${o.nodes[tower].name}, in the middle of the map${capOf(o, KINGDOM_A) && capOf(o, KINGDOM_B) ? `: ${days(d[capOf(o, KINGDOM_A)!.node])} from ${capOf(o, KINGDOM_A)!.name} and ${days(d[capOf(o, KINGDOM_B)!.node])} from ${capOf(o, KINGDOM_B)!.name}` : ''}. ${tides.length ? `A tide of beasts last poured out of it in Year ${dateOf(tides[tides.length - 1].day).year}${rim ? `; ${rim === 1 ? 'one place' : `${rim} places`} near it ${rim === 1 ? 'holds' : 'hold'} the ruins of an outpost a tide emptied` : ''}.` : 'No tide of beasts has come out of it that anyone remembers.'}`);
+    out.push(`The Tower stands on the ${o.nodes[tower].name}, in the middle of the map${kingdomsOf(o).length ? `: ${listed(kingdomsOf(o).map((k) => `${days(d[capOf(o, k)!.node])} from ${capOf(o, k)!.name}`))}` : ''}. ${tides.length ? `A tide of beasts last poured out of it in Year ${dateOf(tides[tides.length - 1].day).year}${rim ? `; ${rim === 1 ? 'one place' : `${rim} places`} near it ${rim === 1 ? 'holds' : 'hold'} the ruins of an outpost a tide emptied` : ''}.` : 'No tide of beasts has come out of it that anyone remembers.'}`);
   }
   const camps = o.nodes.filter((n) => n.camp);
   out.push(camps.length ? `Bandits: ${camps.map((n) => `${n.camp!.name ? `${n.camp!.name}, a stronghold on the ${n.name}${n.camp!.back ? ' (an old band, broken once and come back)' : ''}` : `a camp on the ${n.name}`} (${n.camp!.size} strong, there since Year ${dateOf(n.camp!.since).year})`).join('; ')}.` : 'No bandit camps.');
@@ -254,9 +294,14 @@ export function worldLines(o: Overworld): string[] {
   out.push(ruins.length ? `Ruins: ${ruins.join('; ')}.` : 'No ruins of places that were abandoned.');
   const marks = o.nodes.filter((n) => n.mark && n.mark.kind !== 'tower');
   if (marks.length) out.push(`Landmarks: ${marks.map((n) => `${markWords(n)}, on the ${n.name}${settlementAt(o, n.id) ? ` (held by ${settlementAt(o, n.id)!.name})` : ''}`).join('; ')}.`);
-  if (o.factions[KINGDOM_A].capital !== null && o.factions[KINGDOM_B].capital !== null) {
-    out.push(atWar(o) ? `The two kingdoms are AT WAR, since ${seasonWords(o.warSince!)}: ${o.warName ? `${o.warName}, their ${nth(o.wars)}` : `their ${nth(o.wars)} war`}.` : `The two kingdoms are at peace. They have fought ${o.wars} war${o.wars === 1 ? '' : 's'}. ${tensionWords(o)}`);
+  // how every two kingdoms stand: the wars first
+  const pairs = [...o.feuds].sort((x, y) => (x.warSince === null ? 1 : 0) - (y.warSince === null ? 1 : 0) || x.a - y.a || x.b - y.b);
+  for (const f of pairs) {
+    const both = `${cap(o.factions[f.a].name)} and ${o.factions[f.b].name}`;
+    out.push(f.warSince !== null ? `${both} are AT WAR, since ${seasonWords(f.warSince)}: ${f.warName ? `${f.warName}, their ${nth(f.wars)}` : `their ${nth(f.wars)} war`}.` : `${both} are at peace. They have fought ${f.wars} war${f.wars === 1 ? '' : 's'}. ${tensionWords(o, f)}`);
   }
+  if (kingdomsOf(o).length === 1) out.push(`${cap(o.factions[kingdomsOf(o)[0]].name)} stands alone: no other kingdom is left to make war on it.`);
+  if (!kingdomsOf(o).length) out.push('No kingdom stands.');
   return out;
 }
 
@@ -282,18 +327,19 @@ export function worldReport(world: Overworld, later: number[] = [10, 25, 50], pi
   const o = JSON.parse(JSON.stringify(world)) as Overworld; // (the world handed in is not touched)
   const L: string[] = [];
   const home = o.settlements.find((s) => s.home)!;
-  const capA = settlementOf(o, o.factions[KINGDOM_A].capital), capB = settlementOf(o, o.factions[KINGDOM_B].capital);
+  const caps = kingdomsOf(o).map((k) => settlementOf(o, o.factions[k].capital)!);
   L.push(`# World ${o.seed}`, '', `**${dateWords(o.day)}.** This is the world as a new life finds it, after ${dateOf(o.born).year - 1} years of history that the game ran by its own rules.`, '');
   L.push('## The world today', '', ...worldLines(o).map((x) => `- ${x}`), '');
   L.push('## Where you start', '');
   const dH = daysFrom(o, home.node);
   L.push(`**${home.name}**, ${aTier(home.tier)} of ${o.factions[home.faction].name}, with ${num(home.people)} people, on ${placeName(o, home.node)} (${GROUNDS[o.nodes[home.node].ground].name}${o.nodes[home.node].belt ? ', in the rich belt between the kingdoms' : ''}).`);
-  if (capA && capB) {
-    L.push(`It is ${days(dH[capA.node])} by road from ${capA.name} and ${days(dH[capB.node])} from ${capB.name}.`);
+  if (caps.length) {
+    L.push(`It is ${listed(caps.map((c, i) => `${days(dH[c.node])} ${i === 0 ? 'by road ' : ''}from ${c.name}`))}.`);
     // why here: the most out-of-the-way settlement on the border (owner, archive N117)
-    const H = WORLDGEN.home, other = home.faction === KINGDOM_A ? KINGDOM_B : home.faction === KINGDOM_B ? KINGDOM_A : -1;
+    const H = WORLDGEN.home, fromHome = roadsFrom(o, home.node);
     const others = o.settlements.filter((s) => !isCapital(o, s) && s.tier <= 3).sort((x, y) => homeScore(o, y) - homeScore(o, x) || x.id - y.id);
-    const far = Math.min(...o.settlements.filter((s) => s.faction === other).map((s) => roadsFrom(o, home.node)[s.node]));
+    const rival = o.settlements.filter((s) => s.faction !== home.faction && isKingdom(o, s.faction)).sort((x, y) => fromHome[x.node] - fromHome[y.node] || x.id - y.id)[0];
+    const far = rival ? fromHome[rival.node] : Infinity, other = rival ? rival.faction : -1;
     const row = Math.floor(home.node / GRAPH.cols), edge = row === 0 ? 'at the northern edge of the map' : row === GRAPH.rows - 1 ? 'at the southern edge of the map' : 'not at the edge of the map';
     const last = o.chronicle.filter((f) => f.whom?.kind === 'settlement' && f.whom.id === home.id && (f.what === 'struck' || f.what === 'sacked' || f.what === 'took')).pop();
     const quiet = !last ? 'no army has ever struck or taken it' : o.day - last.day > H.quietYears * YEAR_DAYS ? `no army has struck or taken it since Year ${dateOf(last.day).year}` : `an army was last here in Year ${dateOf(last.day).year}`;
@@ -336,8 +382,8 @@ export function worldReport(world: Overworld, later: number[] = [10, 25, 50], pi
     if (h) L.push(`- Your home, ${h.name}: ${aTier(h.tier)} of ${o.factions[h.faction].name}, ${num(h.people)} people${h.hall ? '' : ', its Town Hall broken'}.`, '');
     before = o.day;
   }
-  const b = borders(world);
-  L.push('---', `For the builder: seed ${o.seed}; pre-run ${dateOf(world.born).year - 1} years (${Math.round(world.born / CLOCK.seasonDays)} seasons); ${world.settlements.length} settlements on ${world.nodes.length} places; ${world.edges.length} roads; where the kingdoms touch: ${b.contact} roads, ${b.near} wild places between, ${b.belt} belt places both reach; saved size ${num(JSON.stringify(world).length / 1024)} KB.`);
+  const touch = world.feuds.map((f) => { const b = borders(world, f.a, f.b); return `${realmShort(world, f.a)} and ${realmShort(world, f.b)}: ${b.contact} roads, ${b.near} wild places between, ${b.belt} belt places both reach`; }).join('; ') || 'nowhere';
+  L.push('---', `For the builder: seed ${o.seed}; pre-run ${dateOf(world.born).year - 1} years (${Math.round(world.born / CLOCK.seasonDays)} seasons); ${world.settlements.length} settlements on ${world.nodes.length} places; ${world.edges.length} roads; where the kingdoms touch: ${touch}; saved size ${num(JSON.stringify(world).length / 1024)} KB.`);
   return L.join('\n');
 }
 
@@ -388,7 +434,7 @@ export function worldSvg(o: Overworld): string {
   const ky = Math.round(H) - 38;
   let kx = 24;
   const key = (mark: string, words: string, w: number): void => { out.push(mark.replace(/KX/g, String(kx + 10)).replace(/KY/g, String(ky)), `<text x="${kx + 26}" y="${ky + 5}" font-size="13" fill="#2c2418">${esc(words)}</text>`); kx += w; };
-  for (const k of [KINGDOM_A, KINGDOM_B, FREE]) key(`<circle cx="KX" cy="KY" r="9" fill="${hex(o.factions[k].color)}" stroke="#2c2418" stroke-width="2"/>`, o.factions[k].name, 40 + o.factions[k].name.length * 7.2);
+  for (const k of [...kingdomsOf(o), FREE]) key(`<circle cx="KX" cy="KY" r="9" fill="${hex(o.factions[k].color)}" stroke="#2c2418" stroke-width="2"/>`, o.factions[k].name, 40 + o.factions[k].name.length * 7.2);
   key(`<rect x="${kx + 2}" y="${ky - 8}" width="16" height="16" fill="#ddd" stroke="#2c2418" stroke-width="2"/>`, 'a capital city', 130);
   key('<circle cx="KX" cy="KY" r="10" fill="none" stroke="#b8860b" stroke-width="4"/>', 'your home', 105);
   key(`<polygon points="${kx + 5},${ky + 9} ${kx + 7},${ky - 6} ${kx + 10},${ky - 11} ${kx + 13},${ky - 6} ${kx + 15},${ky + 9}" fill="#2c2440" stroke="#7d6cff" stroke-width="1.5"/>`, 'the Tower', 105);

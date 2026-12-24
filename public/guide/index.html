@@ -343,6 +343,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <h2 class="t"><span class="n">02</span>New on the beta</h2>
 <p>The main game is version 2.5. The beta has everything below on top of it, newest first. The first seven are what most needs playing.</p>
 <ul>
+  <li><strong>A bigger world, where kingdoms rise and fall (on the alpha only).</strong> The world has 48 places (it had 30). It still begins with two kingdoms at war, but from then on a free town can crown itself, a large kingdom can split in two, and a kingdom that is beaten yields and is gone: up to four stand at once. A war that goes nowhere brings out the king's own host, and no bandit stronghold stands for ever. The world's seed has a <span class="ui">COPY SEED</span> button on the map and the inspector. See <a href="#inspector">The world inspector</a>.</li>
   <li><strong>The slot machine no longer wears your gear (on the alpha only).</strong> A pull costs no durability and can no longer break anything. It mends a little instead, and a worn weapon's pull is cheaper. A whole weapon's pull costs about a third more than before. See <a href="#machine-price">what a pull costs</a>.</li>
   <li><strong>The map shows what you have heard (on the alpha only).</strong> Crossed swords on a border at war, smoke over a place attacked lately, a glint on a place that grew. Each appears only once word of it could have reached you by road.</li>
   <li><strong>The map of the world (on the alpha only).</strong> <kbd>M</kbd> opens a map of the world your life is in: your home, the places its roads lead to, and the Tower, which now stands in the middle of the map. It only shows for now; you cannot travel yet. Sound on and off moved from <kbd>M</kbd> to <kbd>N</kbd>. See <a href="#worldmap">The map of the world</a>.</li>
@@ -886,7 +887,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <h3 id="worldmap">The map of the world <span class="tag">NEW</span></h3>
 <p>On the alpha only for now. Press <kbd>M</kbd> anywhere but the test room and the Heavenly Realm.</p>
 <figure>
-  <span class="shot"><img src="img/world-map.png" width="1280" height="720" alt="The map of the world at the start of a life: the home village ringed in gold, four places near it, the Tower, and roads that end in small rings." loading="lazy"></span>
+  <span class="shot"><img src="img/world-map.png" width="1280" height="720" alt="The map of the world at the start of a life: the home village ringed in gold, the places near it, the Tower, roads that end in small rings, and the world's seed with its COPY SEED button at the top right." loading="lazy"></span>
   <figcaption>The map at the start of a life. You know your home, the places its roads lead to, and the way to the Tower.</figcaption>
 </figure>
 <ul>
@@ -894,7 +895,8 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Click a place</strong> to read of it on the right: what it is, whose it is, about how many people live there, its roads and how many days away it is.</li>
   <li><strong>The marks.</strong> A colour for each kingdom, a square for a capital, bigger dots for bigger places, a red flag for bandits (a named one is a stronghold), a diamond for a landmark, grey stones for ruins, a red road where two places at war touch, a dashed road for a slow one. The key is at the bottom right of the map.</li>
   <li><strong>What you have heard.</strong> Three marks change as the world does: crossed swords on a border at war, grey smoke over a place attacked lately, a pale star on a place that grew lately ("lately" is half a year). You see each only once word of it could have reached you: news travels the roads at walking pace, so a raid next door shows the next day and one a week away shows a week later. News of a war or a truce comes from the nearer capital.</li>
-  <li><strong>The top line</strong> says the date, where you are, and whether the two kingdoms are at war.</li>
+  <li><strong>The top line</strong> says the date, where you are, and which kingdoms you have heard are at war.</li>
+  <li><strong>The seed.</strong> The world's number is at the top right, with a <span class="ui">COPY SEED</span> button. A friend who types or pastes that number on the title screen (press <kbd>S</kbd> where you choose what death costs, then <kbd>Ctrl</kbd>+<kbd>V</kbd>) starts in the same world.</li>
   <li><strong>The clock stands still</strong> while the map is open. A hit closes it, so it cannot get you killed in the tower.</li>
   <li><strong>It only shows.</strong> You cannot travel yet: the town is still the one small town. Walking the roads is the next piece.</li>
 </ul>
@@ -908,6 +910,8 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Click any place</strong> for its card: people, stores, Town Hall, buildings, who it answers to, its story. <span class="ui">THE WORLD TODAY</span> puts the summary of the whole world back.</li>
   <li><strong>What happened</strong>, the newest first, each with the reason the rules had for it. <span class="ui">TICKER</span> switches between the big things and everything. The mouse wheel scrolls either list.</li>
   <li><strong>STEP A SEASON, STEP A YEAR, STEP 10 YEARS</strong> move the world on at once, exactly as if you had lived those days. <strong>This is for good:</strong> there is no way back, and the world is saved after it. Use a throwaway journey if you care about the one you have.</li>
+  <li><strong>Whose is what.</strong> On the card of the world, each kingdom's line is written in that kingdom's colour on the map. A world begins with two kingdoms; step far enough and others are proclaimed, and some fall. The card counts both.</li>
+  <li><strong>COPY SEED</strong>, top right, copies the world's number, to send with a bug or a good story.</li>
   <li><strong>YOUR OWN MAP</strong> makes the map you open with <kbd>M</kbd> show every place. Like the other test switches it is off again when the game is loaded.</li>
 </ul>
 
@@ -1090,6 +1094,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><label><input type="checkbox" data-id="practice"><span>Dash until the game says DASH: PRACTICE 2. Is a practice level a thing you would chase?</span></label></li>
   <li><label><input type="checkbox" data-id="worldmap"><span>On the alpha: press <kbd>M</kbd> and click the places on the map. Could you tell where you are, whose each place is, and where the Tower stands?</span></label></li>
   <li><label><input type="checkbox" data-id="inspector"><span>On the alpha, in a journey you do not mind changing: pause, open the WORLD INSPECTOR, step ten years and read what happened. Does the world's story make sense? Is anything in it dull, or hard to believe?</span></label></li>
+  <li><label><input type="checkbox" data-id="longrun"><span>On the alpha, in a throwaway journey: in the WORLD INSPECTOR press STEP 10 YEARS ten or twenty times. Does the map keep changing? Does a third kingdom appear, or one fall? If it ever stands still for a long while, press COPY SEED and send the number with the year.</span></label></li>
   <li><label><input type="checkbox" data-id="aware"><span>Stand still and hold <kbd>Z</kbd>.</span></label></li>
   <li><label><input type="checkbox" data-id="blood"><span>Drink a land's whole set of blood and transform with <kbd>V</kbd>.</span></label></li>
   <li><label><input type="checkbox" data-id="down"><span>Walk back down to a floor you have cleared.</span></label></li>

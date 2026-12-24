@@ -21,7 +21,7 @@ const PORT = 4179;
 // the world to play: DST_SEED if given, otherwise a new one (ending in 123, so typing it also proves the digits 1 to 3
 // do not choose a difficulty while a seed is being typed)
 const SEED_ASKED = process.env.DST_SEED;
-if (SEED_ASKED !== undefined && !/^[1-9][0-9]{0,8}$/.test(SEED_ASKED)) { console.error(`DST_SEED must be a whole number from 1 to 999999999, not "${SEED_ASKED}"`); process.exit(1); }
+if (SEED_ASKED !== undefined && (!/^[1-9][0-9]{0,9}$/.test(SEED_ASKED) || Number(SEED_ASKED) > 2147483646)) { console.error(`DST_SEED must be a whole number from 1 to 2147483646, not "${SEED_ASKED}"`); process.exit(1); }
 const typedSeed = SEED_ASKED ?? String(100000 + Math.floor(Math.random() * 899999)) + '123';
 // one part only (handoff task 24, 2026-12-21). With no DST_ONLY every part is played, exactly as before. The title
 // screen and the new game are played in every run; then each part, in this order:
@@ -570,6 +570,11 @@ try {
     check((await page.evaluate('window.__dst.worldMap().sel')) === facts.home, 'The map should open on the place you are in');
     await sleep(700);
     check(await world((w) => w.overworld.day) === facts.day, 'The clock should stand still while the map is open');
+    // the seed, and the button that copies it (owner, archive N116 and N124)
+    const seedNow = String(await world((w) => w.run.seed));
+    await click(1184, 60); await sleep(200); await shot('world-map-seed-copied');
+    check((await page.evaluate('window.__dst.worldMap().copied')) === seedNow, `COPY SEED on the world map should copy the world's seed (${seedNow})`);
+    await faultsNow('world map, seed copied');
     // a click on a place tells of it: every place known, each read for words that cannot be read
     for (const s of known) { await click(s.x, s.y); check((await page.evaluate('window.__dst.worldMap().sel')) === Number(s.what.split(':')[1]), `A click on a place of the map should pick it (${s.what})`); await faultsNow(`world map, place ${s.what}`); }
     const tw = known.find((s) => s.what === `map:${facts.tower}`);
@@ -594,6 +599,10 @@ try {
     await click(128, 698); await sleep(300);
     check(await page.evaluate('window.__dst.inspect()'), 'WORLD INSPECTOR on the pause screen should open the inspector');
     await shot('inspector');
+    const copies = await page.evaluate('window.__dst.worldMap().copies');
+    await click(1184, 22); await sleep(200);
+    check((await page.evaluate('window.__dst.worldMap().copies')) === copies + 1 && (await page.evaluate('window.__dst.worldMap().copied')) === seedNow, 'COPY SEED in the inspector should copy the world\'s seed');
+    await faultsNow('inspector, seed copied');
     const every = await spotsOf('inspect');
     check(every.length === facts.all, `The inspector should show every place of the world (${every.length} of ${facts.all})`);
     check((await page.evaluate('window.__dst.inspector().ticker')) > 0, 'The inspector\'s ticker should tell the history of the world');

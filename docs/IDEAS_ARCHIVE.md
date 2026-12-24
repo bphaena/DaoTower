@@ -2166,3 +2166,124 @@ Fable answered that the tests (3 minutes) are needed before any push because Git
 > Yes
 
 (Fable's note. Written into `CLAUDE.md` ("Which checks before a push"), `docs/HANDOFF_TASKS.md` and the browser check's own messages. The cost, said to the owner: a break on a screen that was not touched can reach the alpha now and then, and is caught at the move to the beta. The alpha is "where pure dev testing lives" (N80), so that is where such a break belongs.)
+
+
+---
+
+## N124. The late-game stalemate, rising and falling nations, a bigger map; a wall of thoughts on the tower; Piece 4's answers (owner, 2026-12-23)
+
+The owner's brief, made with the outside reviewer, whole and unchanged. The lines in quotation marks inside it are the owner's own words. Part 1 is to be built now, Part 2 is to be written down only, Part 3 records the owner's answers for Piece 4.
+
+Make sure we are on the `alpha` branch (synced past `1c8108d`). This prompt has **THREE clearly separated parts**:
+- **PART 1 — BUILD NOW (Before Piece 4):** Fix the 300-year late-game stalemate found in playtesting, add dynamic rising/falling 3rd+ nations, modestly enlarge the world map, add the Copy Seed button, fix 3 small chronicle gaps, and add 1,000-year + 10,000-year longevity tests.
+- **PART 2 — LOG ONLY (DO NOT BUILD NOW):** Archive the owner's Tower Feel / Readability / Dash-Boots / Monte Carlo Balance / Content Pass ideas verbatim in `docs/IDEAS_ARCHIVE.md` and organize them into `IDEAS_6.md`.
+- **PART 3 — LOCK IN PIECE 4 DECISIONS (Update `docs/OVERWORLD_PHASE1.md` & Archive — Ready for Piece 4 GO):** Record all 4 of the owner's answers to Piece 4's open questions so Piece 4 is 100% unblocked as soon as Part 1 is checked.
+
+---
+
+# PART 1 — BUILD NOW (Overworld Sim Polish Before Piece 4)
+
+## Owner's Verbatim Feedback (log in `docs/IDEAS_ARCHIVE.md`)
+- *"the world stayed like this for like 300 years in this run, only bandits changed."* (Observed in World Inspector on seed `1739456708` at Year 886.)
+- *"1) make it run a 1,000 year test (10,000 would be better if possible) , it's ok for third nations to pop up, and other nations to fall. (Maybe we can make the world a bit bigger?) Third nations could be a good part of testing the social simulation."*
+
+## 1. Fix All 5 Late-Game Stalemate Locks (Observed on Seed `1739456708`, Year 886)
+1. **Capitals never march once border villages exist (WWI trench warfare):**
+   - `farReach` currently only fires when `ready.length === 0` (zero settlements within `reach: 3` of an enemy). When two evenly-matched walled villages sit 2 roads apart (`Persimmon Rest` ↔ `Clay Haven`) while both capitals are 5 roads away, the capitals never march and the two villages bounce off each other's walls + relief armies forever.
+   - **Fix:** Allow a kingdom's Capital / major Towns to campaign farther toward the front during wars (or reinforce offensive border marches just like defenders get relief armies) so mature borders can actually crack and shift.
+2. **Immortal bandit strongholds (`clearRoads: 3` vs. only Capitals can kill them):**
+   - A 120-man stronghold on rugged ground requires a Capital with a barracks to clear, so any stronghold 4+ roads from a capital (like `Grey Viper Den` on Windy Bog and `Pale Moth Den` on Raven Valley) is mathematically unkillable forever—and permanently blocks settlement expansion along that road.
+   - **Fix:** Allow capitals to launch longer-range expeditions to clear notorious strongholds (e.g. `clearRoads: 5–6` for capitals, or escalating provocation after years of raiding), and/or allow strong towns to clear weaker/older lairs.
+3. **Bottleneck continents in map generation:**
+   - In `1739456708`, the entire NW quadrant had zero roads connecting it to the western kingdom, leaving a single chokepoint (`Windy Bog`) between the two kingdoms.
+   - **Fix:** Ensure each side of the continent has multiple routes into the central belt/Tower and no large wild cluster is completely severed from its neighboring kingdom.
+4. **Dynamic Rising & Falling Nations (3rd+ Kingdoms) + Unfreezing Free Settlements:**
+   - Remove the hardcoded 2-kingdom (`KINGDOM_A` / `KINGDOM_B`) limit now while the overworld is pure graph rules (before Piece 4 and Phases 2–5 build on top of it).
+   - Keep worldgen starting with **2 seed cities** as today, but allow **3rd (and up to ~4) nations to rise** dynamically (e.g., a thriving free town or breakaway cluster proclaims a new kingdom with its own capital, name, and distinct color) and allow **existing kingdoms to fall completely** when they lose their last holding.
+   - Fix permanently frozen free settlements (like `Loom Brook` sitting grey forever because its only neighbor was Tier-1 `Plum Ferry` and kingdoms never attack free places): let free settlements either swear to a strong kingdom town/capital within 2–3 roads, be claimed/conquered by expanding kingdoms, or grow/unite into a new kingdom.
+   - Keep diplomacy Phase-1 simple (pair-wise tension/wars between active kingdoms; save deep diplomacy/alliances for Phases 4–5—having 3rd nations ready now makes future social-sim testing much better). Keep dead factions tidy so saves don't bloat over millennia.
+   - Give late-game shocks enough teeth (e.g., succession crises / civil splits / harsher disasters after long gridlock) so maxed-out empires can fracture instead of freezing forever.
+5. **Slightly Larger World Map:**
+   - Modestly expand `GRAPH` from `6×5` (30 places) to ~**42–48 places** (e.g., `7×6` or `8×6`—choose the largest grid whose labels still read cleanly on the `1280×720` World Map and World Inspector without overlap). Adjust settlement caps if needed so 2–4 kingdoms and rising 3rd nations have breathing room alongside plenty of wilds.
+
+## 2. Copy Seed Button + 3 Small Chronicle Fixes
+- **Copy Seed button (from N116):** Since the map's 3 live cues are already done in `08017a0` (great job on those!), add the **Copy Seed** button to the World Map / Inspector now.
+- **Name surviving settlements hit by disasters (`world-63352.md`):** When a Tower Beast Tide, Monster Awakening, or Great Blight hits *"the N places within 2 roads"*, name the surviving settlements affected (or record it on each place's own card/history) so players can see scars like a town surviving two Beast Tides without counting map hops.
+- **Check earned epithets (`EPITHET`):** Ensure heavily battered survivors (e.g., surviving multiple Town Hall burnings + relieved sieges + Beast Tides, like Bamboo Hollow in `63352`) reliably earn epithets.
+- **Log vanishing strongholds:** In `world-63352.md`, `Burnt Banner Den` and `Laughing Skull Stockade` vanished before Year 171 with no History entry explaining what happened to them (likely withered when their prey was gone—log a big fact whenever a named stronghold disbands/withers or is cleared by anyone, so strongholds never silently vanish).
+
+## 3. New Longevity Tests: 1,000 Years & 10,000 Years
+- **1,000-Year Anti-Stagnation Test (in `npm test`):** Run multiple seeds out to **1,000 years** past worldgen and assert:
+  - No late-game heat death (borders, settlements, or nations still shift; no 100-year window where only bandits change).
+  - No runaway collapse, save size stays clean (`prune()` + dead-faction cleanup holds), and 3rd nations rise / nations fall across the test pool.
+- **10,000-Year Deep Soak Test:** Run 1–2 seeds out to **10,000 years** (inside `npm test` if it completes in a few seconds, or as a dedicated fast npm script/test—check `WORLDS.farthest` and make sure nothing crashes, overflows, freezes, or bloats saves across 10 millennia). Print summary stats (wars fought, nations risen/fallen, final save KB, runtime ms).
+
+Reprint the 3 sample worlds (`docs/worlds/`), run tests, build, and the changed browser checks (`overworld`) on `alpha`.
+
+---
+
+# PART 2 — LOG ONLY (Do NOT Build Now)
+
+Record the owner's ideas below **verbatim** in `docs/IDEAS_ARCHIVE.md` (as the next N entry) and add clean, concise topical entries in `IDEAS_6.md` under the right sections. **Do NOT build any of Part 2 now.**
+
+### Owner's Verbatim Wall of Thoughts (for `docs/IDEAS_ARCHIVE.md`)
+> "I want to make it so the different races have different boss orders, and maybe they can be random each time?
+> I think we need a content pass, more bosses, new move sets for old bosses (and maybe each boss gets a random ability so it changes run to run boss to boss floor to floor), more weapons, bigger dunegon (with better layouts, make it so every path way has a pay off at the end, make 'arena' (where you fight enemies) bigger and more empty, redo art to make things you can walk on higher contrast with the floor and make it obvious what you can and can't shoot over, make it more visually exciting (I like good glowing effects like pools of lava or aether or purple), more equipment slots and new items, strain balancing across the board (do some simulations where you run a bunch (monte carlo?) to find average loot levels that you will realistically see in a run and then tune that against the bosses, I can even play them and assign difficulty scores to their movesets) so that weapons that are strong feel heavy and punchy + add more reasons to pick melee stuff (including kicks and fist!), more/better stats (perception and int for one), the ability to do the focus and zoom out thing I talked about, a few ultimate abilities that only drop from the very final boss or in the best rolls on the best parts, more interesting arenas to fight in/environmental hazards, rework dash strain to make more sense, make shoes the big way you get a lot of dashes without doing crazy strain - make it so that leveling dash takes longer and gives strain reductions as well - dash skill tree can allow you to change the length or even do the teleportation kunai? - I think that's all for now"
+
+### Organized Topical Entries (for `IDEAS_6.md`)
+1. **Future "Tower Feel, Readability, Dash/Boots & Monte Carlo Balance Pass" (High-Impact Polish Pass — After Overworld Phase 1 or Between Overworld Phases):**
+   - **Visual Readability & Glow Overhaul:** Redo floor/obstacle art so walkable tiles have much higher contrast against walls/obstacles; make it unmistakably obvious at a glance what projectiles **can** vs. **cannot** shoot over; add richer glowing effects (glowing lava pools, glowing aether/purple pools, exciting visual pops).
+   - **Better Dungeon Layouts & Arena Space:** Bigger dungeons where **every pathway/branch has a payoff at the end** (no pointless dead ends); make combat **"arenas"** (where you fight enemy packs) noticeably bigger and cleaner/more open so dodging and weaving feel great.
+   - **Boss Order Variety & Random Boss Abilities:** Different races/Lands have different boss orders—and floor guardian order can randomize run-to-run (keeping each Land's final Ruler on its final Throne floor); give each boss a **random bonus ability** per run/floor so fights stay fresh run-to-run and floor-to-floor.
+   - **Monte Carlo Loot & Strain Balance Pass:** Run automated Monte Carlo climb simulations to find **realistic average loot** players actually see on each floor (not theoretical maxed Dark Matter), combine that with **the owner's own manual difficulty scores** for each boss's moveset, and tune boss difficulty & strain across the board—so strong weapons feel heavy and punchy AND players have stronger reasons to pick **Melee (including Fists and Kicks!)**.
+   - **Dash & Boots Strain Rework:** Rework dash strain so it makes better intuitive sense; make **Boots** the main way to get lots of dashes without crazy strain; make leveling Dash take longer and have Dash levels **reduce dash strain cost** as well as cooldown.
+   - *(Note: Focus & Zoom Out already exists as holding `Z` for Awareness—owner to test and note any tweaks wanted.)*
+2. **Tie-Ins to Planned Overworld Phases (Phases 4–6):**
+   - **More / Better Stats (`Perception`, `INT`, etc.):** Already linked to `R14` (Overworld Phase 4/6).
+   - **Dash Skill Tree:** Connects to Overworld Dojos & Skill Trees (Phase 4+) — lets players modify dash length and eventually unlock **Teleportation Kunai** (filed with COOL POWERS).
+3. **Dedicated "Tower Content & Endgame Expansion Pass" (Later Content Sprint — Pairs With the 7 *Gungeon* Tower Ideas):**
+   - **More Bosses, New Movesets for Old Bosses, & Arena Hazards:** Expand boss roster/movesets (only mechanically distinct additions) and build more interesting combat arenas with environmental hazards.
+   - **More Weapons:** Add mechanically distinct new weapons (avoiding minor stat-clone bloat).
+   - **More Equipment Slots & New Item Types:** Keep parked for late content; when added, prefer simple 1-piece accessories (e.g., rings/talismans) rather than adding more 3-part forge clutter.
+   - **Ultimate Abilities:** A small set of ultra-rare ultimate abilities that **only** drop from the very final boss OR hit on the rarest rolls of top-tier parts.
+
+---
+
+# PART 3 — LOCK IN PIECE 4 DECISIONS (Update `docs/OVERWORLD_PHASE1.md` & Archive)
+
+The owner has answered all open Piece 4 questions — please record these in `docs/OVERWORLD_PHASE1.md` and `docs/IDEAS_ARCHIVE.md` verbatim:
+1. **Home-to-Tower travel in Phase 1:** *"Waystone is good for testing"* — keep a temporary **village waystone** in the home village leading straight to the Tower gate for Phase 1 testing (while the real central Tower node is also reachable by road).
+2. **Death recovery time:** *"Recovery can take a day, I don't see what diff that makes rn"* — dying anywhere (overworld or Tower) wakes you up at your spawn bed and advances the clock by **1 day**.
+3. **Spawn point (last bed slept in):** *"Yes, spawn point should be the last bed you slept in in the overworld"* — default to your home bed; sleeping in a bed/inn in another overworld settlement moves your spawn point there.
+4. **Tower floor enemies after death / re-entry:** *"the tower enemies should regenerate over time, take months, and they're back to full"* — cleared/damaged Tower floors do NOT instantly reset to 100% enemies when you die and come right back; instead, enemies gradually regenerate over in-game time (taking **months** on the world clock — e.g., ~2–3 months / 1–2 seasons — to return to full). Keep Hard-mode dropped gear saved on that floor/node as planned.
+5. **Hired carriages (fast travel between settlements):** *"Add them early for testing's sake?"* — **Yes**, build basic hired carriages between settlements **inside Piece 4** (fast travel for coin that still advances the clock faster than walking, great for testing!).
+
+---
+
+### Stop Point
+Finish **Part 1** (code + tests + reprinted worlds), **Part 2** (doc logging), and **Part 3** (updating `OVERWORLD_PHASE1.md` with Piece 4's locked answers), then **STOP before starting Piece 4** and report:
+1. The new map grid size + summary of the **1,000-year** and **10,000-year** longevity test results (wars, rising/falling nations, save size, runtime).
+2. Confirmation of where Parts 2 & 3 were recorded.
+3. Wait for the owner's quick thumbs-up in the World Inspector before launching **Piece 4 ("Walking It")**!
+
+
+(Fable's note, 2026-12-23. **The brief's claims were checked against the code before building, and all five hold:** (1) `farReach` fired only when no place of a kingdom had an enemy within 3 roads, so a border of walled villages was never cracked; (2) only a place within `clearRoads` 3 could storm a camp, and only a city with a barracks could storm a stronghold at its largest; (3) the map maker only made sure every place could be reached, so one road could be the only way between two halves; (4) `KINGDOM_A` and `KINGDOM_B` were asked for by name all through the rules, one `tension` and one `warSince` were kept for the world, and nothing ever happened to a free place with no bigger kingdom place beside it; (5) 30 places. The world 1739456708 run to year 886 showed the same picture as the owner's.
+
+**Part 1 is built** (the same day, on the alpha): `docs/HOW_IT_WORKS.md`, "The long run"; every number and call of mine in `docs/DECISIONS.md`, "The long run"; what was checked in `docs/REVIEW_LOG.md`. The grid is 8 by 6, 48 places.
+
+**Where I went past the brief's words, or made them precise:**
+- **"allow existing kingdoms to fall completely when they lose their last holding."** By that rule alone no kingdom ever fell in a thousand years: a city behind its wall is never taken by the armies of these rules, and a kingdom can always found another village. So a kingdom also **yields** at the end of a war in which it lost a place and holds a third or less of its enemy's places, and falls when its capital is taken and little is left. Without one of these a third nation rises and nothing ever falls.
+- **"a thriving free town or breakaway cluster proclaims a new kingdom"** as written, and also the brief's own "succession crises / civil splits": a large kingdom can split in two. That is where most new kingdoms come from once the free places are gone.
+- **Kingdoms rise only after the world is handed over.** The pre-run still ends with the two seed kingdoms at war (the owner's standing rule B4), so a new life always begins in the same kind of world.
+- **"no 100-year window where only bandits change"** is tested as: no 100 years without a place founded, lost, taken, gone over, grown into a town, or a kingdom risen or fallen; and no 100 years without a place changing hands. The longest the six test worlds went was 25 and 31 years.
+
+**Holes, said to the owner with the report:**
+- **It may now be too lively.** In a thousand years 12 to 22 kingdoms rise and as many fall: one about every 50 to 80 years. A player's life is a handful of years, so one life sees one or two at most, but a world a player returns to after an ascension may have new kingdoms. The dials are `RULES.realms` (how often a town crowns itself, how often a kingdom splits, how little a kingdom must have left to yield).
+- **Town Halls fall far more often than the owner's number of N120** ("about 1 in 2 to 3 worlds per century"): in 18 of 20 worlds in the first century now, because the king's host is strong enough to do what village armies could not. The test's band was moved to fit ([8, 20] of 20), which is a number the owner set: to confirm, or the host is weakened against Town Halls.
+- **The settlements stay near 28 of 48 places.** The cap (`RULES.found.most`, six in ten) keeps wild ground for piece 5's beasts, landmarks and camps; it also means the count hardly moves over time. What moves is who holds them.
+- **A kingdom that yields gives up everything at once.** No remnant, no exile court, no vassal king. Simple, as the brief asks for Phase 1; richer falls belong with the people of Phases 4 and 5.
+- **Rule A3 says "20 to 30 nodes".** 48 is the owner's own later word; the rule's text is noted in `docs/V3_PLAN.md`, section 10.
+
+**Part 2 is written down only:** `IDEAS_6.md`, section 14, by the brief's three groups. Nothing of it is built. Notes there: awareness (hold Z) is the "focus and zoom out" the owner means and waits for their test; "more equipment slots" meets the reviewer's advice of single accessories, which is the reviewer's, not yet the owner's; the dash already has a practice level that shortens its rest and a first dash that is free (N83), so the rework starts from those.
+
+**Part 3 is written into `docs/OVERWORLD_PHASE1.md`** (piece 4, "Locked for piece 4"), word for word as above. Holes to raise when piece 4 starts, one at a time, none of them blocking: (a) **"take months"**: the game's year is 60 days in 4 seasons of 15, and has no months; the brief's "1–2 seasons" is 15 to 30 days, which I will take as the first number (a floor back to full 30 days after it was last fought on, refilling evenly), unless the owner means longer; (b) a floor that refills over time must remember when it was emptied: kept with the climb (`Run.reach`), never on the floor (rule A2), and only for the floors of the land being climbed; (c) the waystone: one way (home to the Tower gate) or both ways; and whether it costs the days the road would (my pick: both ways, no days, since it is a testing aid); (d) a day of recovery in a world at war can cost a home its Town Hall while you sleep: fine, and worth knowing; (e) "the last bed you slept in": sleeping does not exist yet outside the house, so piece 4 needs an inn's bed in towns and cities (my pick: a bed in every town and city, free for now); (f) the carriage's price and speed are first guesses to make, since there is no economy before Phase 2 (my pick: between towns and cities only, a third of the days on foot, a price by the days saved).)

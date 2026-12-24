@@ -1,4 +1,4 @@
-// HOW A WORLD COMES TO BE (Phase 1 of the overworld, piece 2). From a seed: a map of about 24 places and the roads
+// HOW A WORLD COMES TO BE (Phase 1 of the overworld, piece 2). From a seed: a map of 48 places and the roads
 // between them, two seed cities on opposite sides of a rich belt, and then the world's own rules
 // (src/sim/settlements.ts) run forward season by season until two kingdoms are at war. What is handed over is a
 // world with a past: kingdoms, vassals, borders, ruins, bandit camps, and a chronicle of how it came to be so.
@@ -13,7 +13,7 @@
 
 import { CLOCK, GRAPH, GROUNDS, LANDMARKS, NAMES, WORLDGEN, WORLDS, YEAR_DAYS, type GroundId, type MarkKind } from '../data/overworld';
 import { dateOf, nextSeason, seasonCount } from './clock';
-import { BANDITS, FREE, KINGDOM_A, KINGDOM_B, atWar, daysFrom, roadsFrom, roadsOf, settlementAt, type Edge, type MapNode, type Overworld, type Settlement } from './overworld';
+import { BANDITS, FREE, KINGDOM_A, KINGDOM_B, atWar, daysFrom, isKingdom, roadsFrom, roadsOf, settlementAt, warsOn, type Edge, type MapNode, type Overworld, type Settlement } from './overworld';
 import { Rng } from './rng';
 import { addSettlement, freshName, isCapital, landWorth, note, tickSeason } from './settlements';
 
@@ -24,8 +24,8 @@ const GROUND_IDS = Object.keys(GROUNDS) as GroundId[];
 export function makeGraph(seed: number): { nodes: MapNode[]; edges: Edge[]; a: number; b: number } {
   const rng = new Rng(((seed ^ 0x0a57c0de) >>> 0) || 1), G = GRAPH;
   const at = (col: number, row: number): number => row * G.cols + col;
-  // where the two seed cities stand: the first and the last column, in one of the middle rows
-  const a = at(0, rng.int(1, G.rows - 2)), b = at(G.cols - 1, rng.int(1, G.rows - 2));
+  // where the two seed cities stand: a column in from the west edge and from the east (GRAPH.capitalInset), in one of the middle rows
+  const a = at(G.capitalInset, rng.int(1, G.rows - 2)), b = at(G.cols - 1 - G.capitalInset, rng.int(1, G.rows - 2));
   // the belt: one place in every row, in one of the two middle columns
   const belt = new Set<number>();
   for (let row = 0; row < G.rows; row++) belt.add(at(Math.floor(G.cols / 2) - 1 + rng.int(0, 1), row));
@@ -67,11 +67,30 @@ export function makeGraph(seed: number): { nodes: MapNode[]; edges: Edge[]; a: n
   // the bridges (owner, archive N119): every belt place has a road toward each kingdom, so both always have a way into the belt
   const joined = (p: number, q: number): boolean => edges.some((e) => e.a === Math.min(p, q) && e.b === Math.max(p, q));
   for (const id of belt) { const col = id % G.cols; for (const to of [id - 1, id + 1]) if (to >= 0 && Math.floor(to / G.cols) === Math.floor(id / G.cols) && col + (to - id) >= 0 && col + (to - id) < G.cols && !joined(id, to)) road(id, to); }
+  // NO CHOKEPOINTS (owner, archive N124: a whole quarter of the map with "zero roads connecting it to the western
+  // kingdom, leaving a single chokepoint"). A random tree of roads joins every place to every other, but by one way
+  // only. So: while one road, or one place, is all that holds a group of places to the rest of the map, another road
+  // is laid between the group and the rest. What is left hanging by a single road is a lone dead end, never a
+  // capital, a belt place or the Tower's own ground.
+  const mid = Math.floor(G.rows / 2), left = Math.floor(G.cols / 2) - 1, tower = belt.has(at(left, mid)) ? at(left + 1, mid) : at(left, mid);
+  const key = new Set<number>([a, b, tower, ...belt]);
+  const lay = (cut: Set<number>): boolean => {
+    // (a road between a place of the cut-off group and a place of the rest that lie beside each other on the grid: the shortest there is)
+    const open: [number, number, number][] = [];
+    for (const [p, q] of [...straight, ...across]) if (cut.has(p) !== cut.has(q) && !joined(p, q)) open.push([p, q, Math.hypot(nodes[p].x - nodes[q].x, nodes[p].y - nodes[q].y)]);
+    if (!open.length) return false;
+    open.sort((x, y) => x[2] - y[2] || x[0] - y[0] || x[1] - y[1]);
+    road(open[0][0], open[0][1]);
+    return true;
+  };
+  for (let pass = 0; pass < 200; pass++) {
+    const cut = weakCut(nodes.length, edges, G.bridgeSide, key);
+    if (!cut || !lay(cut)) break;
+  }
   edges.sort((x, y) => x.a - y.a || x.b - y.b);
   // THE TOWER (owner, archive N120: "its own landmark node in the MIDDLE of the map (the contested heart between the
   // two kingdoms) from Year 1 of worldgen"): in the middle row, in the middle column the belt did not take, so the
   // heart of the belt lies one road from it (the bridges above made that road)
-  const mid = Math.floor(G.rows / 2), left = Math.floor(G.cols / 2) - 1, tower = belt.has(at(left, mid)) ? at(left + 1, mid) : at(left, mid);
   nodes[tower].mark = { kind: 'tower', name: LANDMARKS.tower.names[0] };
   // THE LANDMARKS (owner, archive N119): tags on places as they are, three to five and a sect or two
   const taken = new Set<number>([a, b, tower]);
@@ -96,6 +115,36 @@ export function makeGraph(seed: number): { nodes: MapNode[]; edges: Edge[]; a: n
   const sects = rng.int(G.marks.sects[0], G.marks.sects[1]), firsts = [...NAMES.sectFirst];
   for (let i = 0; i < sects; i++) mark('sect', away, `${firsts.splice(rng.int(0, firsts.length - 1), 1)[0]} ${rng.pick(NAMES.sectLast)}`);
   return { nodes, edges, a, b };
+}
+
+/**
+ * A group of places that hangs from the rest of the map by one road, or by one place: the first there is, or null.
+ * A lone place at the end of one road is let be, unless it is one of the `key` places (a capital, the belt, the
+ * Tower). Used while the roads are laid, and by the tests that hold a map to it.
+ */
+export function weakCut(count: number, edges: readonly Edge[], side: number, key: ReadonlySet<number>): Set<number> | null {
+  const groups = (skipEdge: number, skipNode: number): number[][] => {
+    const seen = new Array<boolean>(count).fill(false), out: number[][] = [];
+    for (let start = 0; start < count; start++) {
+      if (seen[start] || start === skipNode) continue;
+      const group = [start];
+      seen[start] = true;
+      for (let i = 0; i < group.length; i++) for (let e = 0; e < edges.length; e++) {
+        if (e === skipEdge) continue;
+        const to = edges[e].a === group[i] ? edges[e].b : edges[e].b === group[i] ? edges[e].a : -1;
+        if (to < 0 || to === skipNode || seen[to]) continue;
+        seen[to] = true; group.push(to);
+      }
+      out.push(group);
+    }
+    return out.sort((x, y) => y.length - x.length || x[0] - y[0]);
+  };
+  const bad = (g: number[]): boolean => g.length >= side || g.some((id) => key.has(id));
+  // one road...
+  for (let e = 0; e < edges.length; e++) { const parts = groups(e, -1); if (parts.length > 1 && bad(parts[parts.length - 1]) && bad(parts[0])) return new Set(parts.slice(1).flat()); }
+  // ...or one place
+  for (let v = 0; v < count; v++) { const parts = groups(-1, v); for (const g of parts.slice(1)) if (bad(g)) return new Set(g); }
+  return null;
 }
 
 // ------------------------------------------------------------------ the world, and its pre-run
@@ -130,7 +179,7 @@ function build(seed: number): Overworld {
       { id: FREE, kind: 'free', name: 'the free settlements', color: 0xc8c8c8, capital: null },
       { id: BANDITS, kind: 'bandits', name: 'bandits', color: 0x6a5a5a, capital: null },
     ],
-    tension: 0, warSince: null, wars: 0, home: -1, chronicle: [], gone: [], nextId: 1,
+    feuds: [], wars: 0, home: -1, chronicle: [], gone: [], nextId: 1,
   };
   // the two seed cities, each a kingdom's first place. A kingdom is named for its capital ("Jade Court": the Jade Kingdom)
   // (only a capital has a grand name: owner, archive N119)
@@ -149,7 +198,7 @@ function build(seed: number): Overworld {
     const d = dateOf(o.day);
     if (d.season !== 0) continue; // (a world is handed over on the first day of a year)
     if (d.year > W.maxYears) break;
-    if (d.year > W.minYears && atWar(o) && o.day - o.warSince! >= W.warAge * YEAR_DAYS && o.nodes.filter((n) => n.camp).length >= W.camps) break;
+    if (d.year > W.minYears && atWar(o) && o.day - warsOn(o)[0].warSince! >= W.warAge * YEAR_DAYS && o.nodes.filter((n) => n.camp).length >= W.camps) break;
   }
   o.born = o.day;
   chooseHome(o, rng);
@@ -165,13 +214,14 @@ function build(seed: number): Overworld {
  */
 export function homeScore(o: Overworld, s: Settlement): number {
   const H = WORLDGEN.home, row = Math.floor(s.node / GRAPH.cols), roads = roadsFrom(o, s.node);
-  const other = s.faction === KINGDOM_A ? KINGDOM_B : s.faction === KINGDOM_B ? KINGDOM_A : -1;
-  const enemy = Math.min(H.far, ...o.settlements.filter((x) => x.faction === other).map((x) => roads[x.node]));
+  // (how far the nearest place of another kingdom lies: for a free place, of any kingdom)
+  const enemy = Math.min(H.far, ...o.settlements.filter((x) => x.faction !== s.faction && isKingdom(o, x.faction)).map((x) => roads[x.node]));
   const capital = o.settlements.find((x) => x.id === o.factions[s.faction]?.capital);
   const loud = !s.hall || !!s.blows?.length || !!s.lost || o.chronicle.some((f) => f.day > o.day - H.quietYears * YEAR_DAYS && f.whom?.kind === 'settlement' && f.whom.id === s.id && (f.what === 'struck' || f.what === 'sacked' || f.what === 'took'));
   return enemy * H.perEnemyRoad + (row === 0 || row === GRAPH.rows - 1 ? H.edge : 0) + (s.tier <= 2 ? H.small : 0) + (capital ? daysFrom(o, capital.node)[s.node] * H.perDay : 0) - H.perRoad * roadsOf(o, s.node).length - (loud ? H.loud : 0);
 }
 function chooseHome(o: Overworld, rng: Rng): void {
+  // (in a world's pre-run no capital can die, so its two seed kingdoms stand on its first day)
   const capA = o.settlements.find((s) => s.id === o.factions[KINGDOM_A].capital)!, capB = o.settlements.find((s) => s.id === o.factions[KINGDOM_B].capital)!;
   const dA = daysFrom(o, capA.node), dB = daysFrom(o, capB.node);
   let home: Settlement | undefined = o.settlements.filter((s) => !isCapital(o, s) && s.tier <= 3).sort((x, y) => homeScore(o, y) - homeScore(o, x) || x.id - y.id)[0];

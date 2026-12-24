@@ -1,202 +1,306 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1261 1138" font-family="Georgia, serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1682 1314" font-family="Georgia, serif">
 <rect width="100%" height="100%" fill="#f3ecd9"/>
-<circle cx="480" cy="96" r="62" fill="#e6d39a" opacity="0.55"/>
-<circle cx="472" cy="297" r="62" fill="#e6d39a" opacity="0.55"/>
-<circle cx="482" cy="489" r="62" fill="#e6d39a" opacity="0.55"/>
-<circle cx="700" cy="741" r="62" fill="#e6d39a" opacity="0.55"/>
-<circle cx="477" cy="880" r="62" fill="#e6d39a" opacity="0.55"/>
-<line x1="150" y1="138" x2="365" y2="173" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="257.5" y="151.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
-<line x1="150" y1="138" x2="155" y2="293" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="152.5" y="211.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">1.5d</text>
-<line x1="365" y1="173" x2="480" y2="96" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="422.5" y="130.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2d</text>
-<line x1="365" y1="173" x2="363" y2="308" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="364" y="236.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">1.5d</text>
-<line x1="480" y1="96" x2="669" y2="178" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="574.5" y="133" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
-<line x1="480" y1="96" x2="472" y2="297" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="476" y="192.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
-<line x1="669" y1="178" x2="959" y2="90" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
-<text x="814" y="130" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3.5d</text>
-<line x1="669" y1="178" x2="732" y2="361" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="700.5" y="265.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2d</text>
-<line x1="959" y1="90" x2="1096" y2="135" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="1027.5" y="108.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">1.5d</text>
-<line x1="959" y1="90" x2="872" y2="307" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="915.5" y="194.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
-<line x1="1096" y1="135" x2="1098" y2="313" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="1097" y="220" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
-<line x1="155" y1="293" x2="363" y2="308" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="259" y="296.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
-<line x1="363" y1="308" x2="472" y2="297" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="417.5" y="298.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">1.5d</text>
-<line x1="363" y1="308" x2="151" y2="567" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
-<text x="257" y="433.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">4d</text>
-<line x1="363" y1="308" x2="298" y2="563" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
-<text x="330.5" y="431.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3d</text>
-<line x1="472" y1="297" x2="732" y2="361" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="602" y="325" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
-<line x1="472" y1="297" x2="298" y2="563" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
-<text x="385" y="426" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3d</text>
-<line x1="472" y1="297" x2="482" y2="489" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="477" y="389" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
-<line x1="732" y1="361" x2="688" y2="554" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="710" y="453.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2d</text>
-<line x1="1098" y1="313" x2="1171" y2="490" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="1134.5" y="397.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
-<line x1="151" y1="567" x2="106" y2="704" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="128.5" y="631.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">1.5d</text>
-<line x1="298" y1="563" x2="482" y2="489" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="390" y="522" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
-<line x1="482" y1="489" x2="688" y2="554" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="585" y="517.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
-<line x1="482" y1="489" x2="535" y2="707" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="508.5" y="594" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
-<line x1="688" y1="554" x2="888" y2="575" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="788" y="560.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2d</text>
-<line x1="688" y1="554" x2="535" y2="707" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="611.5" y="626.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2d</text>
-<line x1="688" y1="554" x2="700" y2="741" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="694" y="643.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2d</text>
-<line x1="888" y1="575" x2="877" y2="763" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="882.5" y="665" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
-<line x1="106" y1="704" x2="294" y2="709" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="200" y="702.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2d</text>
-<line x1="106" y1="704" x2="90" y2="971" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
-<text x="98" y="833.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3d</text>
-<line x1="294" y1="709" x2="535" y2="707" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="414.5" y="704" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
-<line x1="294" y1="709" x2="331" y2="956" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="312.5" y="828.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
-<line x1="535" y1="707" x2="700" y2="741" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="617.5" y="720" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">1.5d</text>
-<line x1="700" y1="741" x2="877" y2="763" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="788.5" y="748" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2d</text>
-<line x1="700" y1="741" x2="709" y2="978" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
-<text x="704.5" y="855.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3d</text>
-<line x1="877" y1="763" x2="1158" y2="779" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
-<text x="1017.5" y="767" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3d</text>
-<line x1="877" y1="763" x2="877" y2="877" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="877" y="816" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">1.5d</text>
-<line x1="877" y1="763" x2="1079" y2="919" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
-<text x="978" y="837" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3d</text>
-<line x1="1158" y1="779" x2="1079" y2="919" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="1118.5" y="845" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">1.5d</text>
-<line x1="90" y1="971" x2="331" y2="956" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="210.5" y="959.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
-<line x1="331" y1="956" x2="477" y2="880" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="404" y="914" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2d</text>
-<line x1="477" y1="880" x2="709" y2="978" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
-<text x="593" y="925" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3.5d</text>
-<line x1="877" y1="877" x2="1079" y2="919" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
-<text x="978" y="894" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
-<circle cx="150" cy="138" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
-<text x="150" y="159" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Ash Dale (valley)</text>
-<text x="150" y="126" font-size="12" font-weight="bold" fill="#5a3a8a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">✦ Ancient Sunken Temple</text>
-<circle cx="365" cy="173" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
-<text x="365" y="194" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Long Wood (forest)</text>
-<text x="365" y="161" font-size="13" font-weight="bold" fill="#8b1a1a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Rust Chain Stockade 120</text>
-<circle cx="480" cy="96" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
-<text x="480" y="117" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Far Pass (pass)</text>
-<text x="480" y="84" font-size="13" font-weight="bold" fill="#8b1a1a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">bandits 35</text>
-<text x="480" y="69" font-size="12" font-weight="bold" fill="#5a3a8a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">✦ Dragon Vein</text>
-<text x="468" y="100" font-size="12" fill="#555" text-anchor="end" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">ruins</text>
-<circle cx="669" cy="178" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
-<text x="669" y="199" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">White Banks (river crossing)</text>
-<text x="669" y="166" font-size="13" font-weight="bold" fill="#8b1a1a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">bandits 71</text>
-<text x="657" y="182" font-size="12" fill="#555" text-anchor="end" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">ruins</text>
-<circle cx="959" cy="90" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
-<text x="959" y="111" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Twin Ford (river crossing)</text>
-<circle cx="1096" cy="135" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
-<text x="1096" y="156" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">High Forest (forest)</text>
-<circle cx="155" cy="293" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
-<text x="155" y="314" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Windy Grove (forest)</text>
-<text x="155" y="281" font-size="12" font-weight="bold" fill="#5a3a8a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">✦ Cursed Mire</text>
-<circle cx="363" cy="308" r="24" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="363" y="349" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Cicada Brook</text>
-<text x="363" y="364" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 1,035</text>
-<circle cx="472" cy="297" r="24" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="472" y="338" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Sparrow Shade</text>
-<text x="472" y="353" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 1,281</text>
-<circle cx="732" cy="361" r="19" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="732" y="397" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Lacquer Stead</text>
-<text x="732" y="412" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 388</text>
-<text x="707" y="365" font-size="12" fill="#555" text-anchor="end" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">ruins</text>
-<circle cx="872" cy="307" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
-<text x="872" y="328" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Burnt Shallows (river crossing)</text>
-<circle cx="1098" cy="313" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
-<text x="1098" y="334" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Red Gap (pass)</text>
-<text x="1098" y="301" font-size="12" font-weight="bold" fill="#5a3a8a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">✦ Iron Fist Sect</text>
-<rect x="122" y="538" width="58" height="58" fill="#3fb8b0" stroke="#2c2418" stroke-width="3"/>
-<text x="151" y="613" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Amber Palace</text>
-<text x="151" y="628" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">city, 3,321</text>
-<circle cx="298" cy="563" r="19" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="298" y="599" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Dusk Gate</text>
-<text x="298" y="614" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 393</text>
-<circle cx="482" cy="489" r="19" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="482" y="525" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Quail Cross</text>
-<text x="482" y="540" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 389</text>
-<circle cx="688" cy="546" r="30" fill="#7d6cff" opacity="0.18"/>
-<polygon points="679,562 682,524 688,514 694,524 697,562" fill="#2c2440" stroke="#7d6cff" stroke-width="2"/>
-<text x="688" y="578" font-size="15" font-weight="bold" fill="#3a2c6a" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">THE TOWER</text>
-<text x="688" y="592" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Silent Plain (plain)</text>
-<circle cx="888" cy="575" r="19" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="888" y="611" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Peony Market</text>
-<text x="888" y="626" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 378</text>
-<circle cx="1171" cy="490" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
-<text x="1171" y="511" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Ash Banks (river crossing)</text>
-<circle cx="106" cy="704" r="24" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="106" y="745" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Old Stone Garden</text>
-<text x="106" y="760" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 1,089</text>
-<circle cx="294" cy="709" r="19" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="294" y="745" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Clay Meadow</text>
-<text x="294" y="760" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 427</text>
-<circle cx="535" cy="707" r="19" fill="#e0584a" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="535" y="743" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Three Pines Bank</text>
-<text x="535" y="758" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 417</text>
-<text x="510" y="711" font-size="12" fill="#555" text-anchor="end" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">ruins</text>
-<circle cx="700" cy="741" r="24" fill="#e0584a" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="700" y="782" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Lantern Spring</text>
-<text x="700" y="797" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 1,300</text>
-<circle cx="877" cy="763" r="24" fill="#e0584a" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="877" y="804" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Heron Orchard</text>
-<text x="877" y="819" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 1,080</text>
-<rect x="1129" y="750" width="58" height="58" fill="#e0584a" stroke="#2c2418" stroke-width="3"/>
-<text x="1158" y="825" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Peach Citadel</text>
-<text x="1158" y="840" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">city, 3,447</text>
-<circle cx="90" cy="971" r="19" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="90" y="1007" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Pine Steps</text>
-<text x="90" y="1022" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 379</text>
-<circle cx="331" cy="956" r="24" fill="#c8c8c8" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="331" y="997" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Badger Ferry</text>
-<text x="331" y="1012" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 1,036</text>
-<circle cx="477" cy="880" r="19" fill="#e0584a" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="477" y="916" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Loom Fields</text>
-<text x="477" y="931" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 402</text>
-<circle cx="709" cy="978" r="28" fill="none" stroke="#b8860b" stroke-width="4"/>
-<circle cx="709" cy="978" r="19" fill="#e0584a" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="709" y="1014" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Maple Watch (home)</text>
-<text x="709" y="1029" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 363</text>
-<circle cx="877" cy="877" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
-<text x="877" y="898" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Twin Hills (ridge)</text>
-<text x="877" y="865" font-size="12" font-weight="bold" fill="#5a3a8a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">✦ Silent Crane School</text>
-<circle cx="1079" cy="919" r="24" fill="#e0584a" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="1079" y="960" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Crane Hamlet</text>
-<text x="1079" y="975" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 1,236</text>
-<circle cx="34" cy="1100" r="9" fill="#3fb8b0" stroke="#2c2418" stroke-width="2"/>
-<text x="50" y="1105" font-size="13" fill="#2c2418">the Amber Kingdom</text>
-<circle cx="196.4" cy="1100" r="9" fill="#e0584a" stroke="#2c2418" stroke-width="2"/>
-<text x="212.4" y="1105" font-size="13" fill="#2c2418">the Peach Kingdom</text>
-<circle cx="358.8" cy="1100" r="9" fill="#c8c8c8" stroke="#2c2418" stroke-width="2"/>
-<text x="374.8" y="1105" font-size="13" fill="#2c2418">the free settlements</text>
-<rect x="534.8" y="1092" width="16" height="16" fill="#ddd" stroke="#2c2418" stroke-width="2"/>
-<text x="558.8" y="1105" font-size="13" fill="#2c2418">a capital city</text>
-<circle cx="672.8" cy="1100" r="10" fill="none" stroke="#b8860b" stroke-width="4"/>
-<text x="688.8" y="1105" font-size="13" fill="#2c2418">your home</text>
-<polygon points="772.8,1109 774.8,1094 777.8,1089 780.8,1094 782.8,1109" fill="#2c2440" stroke="#7d6cff" stroke-width="1.5"/>
-<text x="793.8" y="1105" font-size="13" fill="#2c2418">the Tower</text>
-<circle cx="882.8" cy="1100" r="11" fill="#e6d39a"/>
-<text x="898.8" y="1105" font-size="13" fill="#2c2418">the rich belt</text>
-<text x="24" y="1128" font-size="12" fill="#6b5d44">World 7919, Spring, Year 151. A bigger mark is a bigger place. A number on a road is the days it takes; a dotted road is a slow one. Red: bandits and how many (a name is a stronghold). ✦ a landmark.</text>
+<circle cx="790" cy="90" r="62" fill="#e6d39a" opacity="0.55"/>
+<circle cx="725" cy="344" r="62" fill="#e6d39a" opacity="0.55"/>
+<circle cx="721" cy="483" r="62" fill="#e6d39a" opacity="0.55"/>
+<circle cx="984" cy="661" r="62" fill="#e6d39a" opacity="0.55"/>
+<circle cx="733" cy="880" r="62" fill="#e6d39a" opacity="0.55"/>
+<circle cx="692" cy="1093" r="62" fill="#e6d39a" opacity="0.55"/>
+<line x1="150" y1="99" x2="385" y2="140" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
+<text x="267.5" y="115.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3.5d</text>
+<line x1="150" y1="99" x2="90" y2="262" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="120" y="176.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2d</text>
+<line x1="385" y1="140" x2="508" y2="90" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="446.5" y="111" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">1.5d</text>
+<line x1="385" y1="140" x2="373" y2="290" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="379" y="211" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2d</text>
+<line x1="508" y1="90" x2="790" y2="90" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
+<text x="649" y="86" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3d</text>
+<line x1="790" y1="90" x2="902" y2="109" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="846" y="95.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">1.5d</text>
+<line x1="790" y1="90" x2="979" y2="265" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
+<text x="884.5" y="173.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3d</text>
+<line x1="902" y1="109" x2="1147" y2="96" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
+<text x="1024.5" y="98.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3d</text>
+<line x1="902" y1="109" x2="979" y2="265" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="940.5" y="183" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2d</text>
+<line x1="1147" y1="96" x2="1175" y2="355" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="1161" y="221.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
+<line x1="1305" y1="125" x2="1586" y2="129" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
+<text x="1445.5" y="123" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3.5d</text>
+<line x1="1305" y1="125" x2="1301" y2="264" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="1303" y="190.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">1.5d</text>
+<line x1="1586" y1="129" x2="1566" y2="309" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="1576" y="215" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
+<line x1="90" y1="262" x2="187" y2="491" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
+<text x="138.5" y="372.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3d</text>
+<line x1="373" y1="290" x2="302" y2="480" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="337.5" y="381" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2d</text>
+<line x1="519" y1="343" x2="725" y2="344" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="622" y="339.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
+<line x1="519" y1="343" x2="516" y2="466" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="517.5" y="400.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">1.5d</text>
+<line x1="725" y1="344" x2="979" y2="265" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
+<text x="852" y="300.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3d</text>
+<line x1="725" y1="344" x2="721" y2="483" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="723" y="409.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">1.5d</text>
+<line x1="979" y1="265" x2="1175" y2="355" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="1077" y="306" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2d</text>
+<line x1="979" y1="265" x2="919" y2="447" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="949" y="352" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2d</text>
+<line x1="1175" y1="355" x2="1301" y2="264" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="1238" y="305.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">1.5d</text>
+<line x1="1175" y1="355" x2="919" y2="447" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
+<text x="1047" y="397" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3d</text>
+<line x1="1175" y1="355" x2="1153" y2="510" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="1164" y="428.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">1.5d</text>
+<line x1="1301" y1="264" x2="1566" y2="309" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
+<text x="1433.5" y="282.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3d</text>
+<line x1="1566" y1="309" x2="1592" y2="542" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
+<text x="1579" y="421.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3.5d</text>
+<line x1="187" y1="491" x2="302" y2="480" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="244.5" y="481.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">1.5d</text>
+<line x1="187" y1="491" x2="185" y2="674" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="186" y="578.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
+<line x1="302" y1="480" x2="516" y2="466" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="409" y="469" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2d</text>
+<line x1="516" y1="466" x2="721" y2="483" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="618.5" y="470.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
+<line x1="516" y1="466" x2="559" y2="661" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="537.5" y="559.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
+<line x1="721" y1="483" x2="919" y2="447" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="820" y="461" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
+<line x1="919" y1="447" x2="1153" y2="510" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
+<text x="1036" y="474.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3d</text>
+<line x1="919" y1="447" x2="984" y2="661" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
+<text x="951.5" y="550" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3d</text>
+<line x1="1153" y1="510" x2="1321" y2="461" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="1237" y="481.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
+<line x1="1153" y1="510" x2="1169" y2="663" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="1161" y="582.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">1.5d</text>
+<line x1="1321" y1="461" x2="1347" y2="737" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
+<text x="1334" y="595" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3.5d</text>
+<line x1="1592" y1="542" x2="1555" y2="667" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="1573.5" y="600.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2d</text>
+<line x1="185" y1="674" x2="175" y2="929" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
+<text x="180" y="797.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3.5d</text>
+<line x1="326" y1="715" x2="343" y2="882" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="334.5" y="794.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2d</text>
+<line x1="559" y1="661" x2="695" y2="693" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="627" y="673" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">1.5d</text>
+<line x1="559" y1="661" x2="512" y2="880" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
+<text x="535.5" y="766.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3d</text>
+<line x1="695" y1="693" x2="984" y2="661" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
+<text x="839.5" y="673" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3.5d</text>
+<line x1="984" y1="661" x2="1169" y2="663" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="1076.5" y="658" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2d</text>
+<line x1="984" y1="661" x2="908" y2="866" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="946" y="759.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
+<line x1="984" y1="661" x2="1181" y2="934" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
+<text x="1082.5" y="793.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">4.5d</text>
+<line x1="1169" y1="663" x2="1347" y2="737" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="1258" y="696" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2d</text>
+<line x1="1169" y1="663" x2="1181" y2="934" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
+<text x="1175" y="794.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3.5d</text>
+<line x1="1347" y1="737" x2="1555" y2="667" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="1451" y="698" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
+<line x1="1555" y1="667" x2="1532" y2="905" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
+<text x="1543.5" y="782" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3d</text>
+<line x1="175" y1="929" x2="343" y2="882" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="259" y="901.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2d</text>
+<line x1="175" y1="929" x2="100" y2="1100" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="137.5" y="1010.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
+<line x1="343" y1="882" x2="512" y2="880" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="427.5" y="877" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2d</text>
+<line x1="343" y1="882" x2="283" y2="1120" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="313" y="997" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
+<line x1="512" y1="880" x2="733" y2="880" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
+<text x="622.5" y="876" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3d</text>
+<line x1="512" y1="880" x2="526" y2="1154" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
+<text x="519" y="1013" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3.5d</text>
+<line x1="733" y1="880" x2="908" y2="866" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="820.5" y="869" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2d</text>
+<line x1="733" y1="880" x2="692" y2="1093" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
+<text x="712.5" y="982.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3d</text>
+<line x1="908" y1="866" x2="1181" y2="934" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
+<text x="1044.5" y="896" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3.5d</text>
+<line x1="1181" y1="934" x2="1345" y2="847" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="1263" y="886.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
+<line x1="1181" y1="934" x2="1161" y2="1067" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="1171" y="996.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2d</text>
+<line x1="1345" y1="847" x2="1532" y2="905" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="1438.5" y="872" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
+<line x1="1345" y1="847" x2="1286" y2="1130" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
+<text x="1315.5" y="984.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">4d</text>
+<line x1="1532" y1="905" x2="1492" y2="1122" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="1512" y="1009.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
+<line x1="100" y1="1100" x2="283" y2="1120" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="191.5" y="1106" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2d</text>
+<line x1="283" y1="1120" x2="526" y2="1154" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="404.5" y="1133" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
+<line x1="526" y1="1154" x2="692" y2="1093" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="609" y="1119.5" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2d</text>
+<line x1="692" y1="1093" x2="929" y2="1063" stroke="#8a7a5c" stroke-width="3" stroke-dasharray="3 5"/>
+<text x="810.5" y="1074" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">3d</text>
+<line x1="929" y1="1063" x2="1161" y2="1067" stroke="#8a7a5c" stroke-width="3" stroke-dasharray=""/>
+<text x="1045" y="1061" font-size="12" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">2.5d</text>
+<circle cx="150" cy="99" r="19" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="150" y="135" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Yellow Reed Gate</text>
+<text x="150" y="150" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 361</text>
+<circle cx="385" cy="140" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
+<text x="385" y="161" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Old Stair (pass)</text>
+<text x="385" y="128" font-size="13" font-weight="bold" fill="#8b1a1a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Yellow Scarf Hold 120</text>
+<text x="373" y="144" font-size="12" fill="#555" text-anchor="end" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">ruins</text>
+<circle cx="508" cy="90" r="19" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="508" y="126" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Cedar Ford</text>
+<text x="508" y="141" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 437</text>
+<circle cx="790" cy="90" r="19" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="790" y="126" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Nine Bends Rest</text>
+<text x="790" y="141" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 395</text>
+<circle cx="902" cy="109" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
+<text x="902" y="130" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Grey Bog (marsh)</text>
+<text x="902" y="97" font-size="13" font-weight="bold" fill="#8b1a1a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Broken Oath Nest 86</text>
+<circle cx="1147" cy="96" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
+<text x="1147" y="117" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">White Fields (plain)</text>
+<circle cx="1305" cy="125" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
+<text x="1305" y="146" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Fox Hollow (valley)</text>
+<text x="1305" y="113" font-size="12" font-weight="bold" fill="#5a3a8a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">✦ Drowned Pagoda</text>
+<circle cx="1586" cy="129" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
+<text x="1586" y="150" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Green Marsh (marsh)</text>
+<text x="1586" y="117" font-size="13" font-weight="bold" fill="#8b1a1a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">bandits 20</text>
+<circle cx="90" cy="262" r="19" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="90" y="298" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Cicada Hollow</text>
+<text x="90" y="313" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 428</text>
+<circle cx="373" cy="290" r="24" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="373" y="331" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Hemp Hearth</text>
+<text x="373" y="346" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 1,143</text>
+<circle cx="519" cy="343" r="14" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="519" y="374" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">River Meadow</text>
+<text x="519" y="389" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">settlement, 123</text>
+<circle cx="725" cy="344" r="19" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="725" y="380" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Peony Market</text>
+<text x="725" y="395" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 434</text>
+<circle cx="979" cy="265" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
+<text x="979" y="286" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Burnt Hollow (valley)</text>
+<text x="967" y="269" font-size="12" fill="#555" text-anchor="end" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">ruins</text>
+<circle cx="1175" cy="355" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
+<text x="1175" y="376" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Broken Fields (plain)</text>
+<text x="1163" y="359" font-size="12" fill="#555" text-anchor="end" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">ruins</text>
+<circle cx="1301" cy="264" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
+<text x="1301" y="285" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Raven Valley (valley)</text>
+<text x="1301" y="252" font-size="13" font-weight="bold" fill="#8b1a1a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">One Eye Den 120</text>
+<circle cx="1566" cy="309" r="19" fill="#e0584a" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="1566" y="345" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Catalpa Well</text>
+<text x="1566" y="360" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 362</text>
+<circle cx="187" cy="491" r="14" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="187" y="522" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Otter Mill</text>
+<text x="187" y="537" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">settlement, 119</text>
+<text x="167" y="495" font-size="12" fill="#555" text-anchor="end" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">ruins</text>
+<rect x="273" y="451" width="58" height="58" fill="#3fb8b0" stroke="#2c2418" stroke-width="3"/>
+<text x="302" y="526" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Amber Palace</text>
+<text x="302" y="541" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">city, 3,672</text>
+<circle cx="516" cy="466" r="24" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="516" y="507" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Rain Ferry</text>
+<text x="516" y="522" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 1,164</text>
+<circle cx="721" cy="483" r="24" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="721" y="524" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Cloud Fields</text>
+<text x="721" y="539" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 1,116</text>
+<text x="721" y="451" font-size="12" font-weight="bold" fill="#5a3a8a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">✦ Spirit Stone Vein</text>
+<circle cx="919" cy="447" r="19" fill="#e0584a" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="919" y="483" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Egret Steps</text>
+<text x="919" y="498" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 363</text>
+<text x="894" y="451" font-size="12" fill="#555" text-anchor="end" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">ruins</text>
+<circle cx="1153" cy="510" r="19" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="1153" y="546" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Dawn Landing</text>
+<text x="1153" y="561" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 399</text>
+<circle cx="1321" cy="461" r="14" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="1321" y="492" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Millet Spring</text>
+<text x="1321" y="507" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">settlement, 119</text>
+<circle cx="1592" cy="542" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
+<text x="1592" y="563" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Long Stair (pass)</text>
+<text x="1592" y="530" font-size="12" font-weight="bold" fill="#5a3a8a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">✦ Thousand Leaf Clan</text>
+<circle cx="185" cy="674" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
+<text x="185" y="695" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Fox Bog (marsh)</text>
+<circle cx="326" cy="715" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
+<text x="326" y="736" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Thorn Bog (marsh)</text>
+<circle cx="559" cy="661" r="24" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="559" y="702" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Drum Garden</text>
+<text x="559" y="717" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 957</text>
+<circle cx="695" cy="685" r="30" fill="#7d6cff" opacity="0.18"/>
+<polygon points="686,701 689,663 695,653 701,663 704,701" fill="#2c2440" stroke="#7d6cff" stroke-width="2"/>
+<text x="695" y="717" font-size="15" font-weight="bold" fill="#3a2c6a" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">THE TOWER</text>
+<text x="695" y="731" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Green Plain (plain)</text>
+<circle cx="984" cy="661" r="19" fill="#e0584a" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="984" y="697" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Salt Rest</text>
+<text x="984" y="712" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 407</text>
+<text x="959" y="665" font-size="12" fill="#555" text-anchor="end" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">ruins</text>
+<circle cx="1169" cy="663" r="24" fill="#e0584a" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="1169" y="704" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Heron Orchard</text>
+<text x="1169" y="719" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 541</text>
+<rect x="1318" y="708" width="58" height="58" fill="#e0584a" stroke="#2c2418" stroke-width="3"/>
+<text x="1347" y="783" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Peach Citadel</text>
+<text x="1347" y="798" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">city, 3,591</text>
+<circle cx="1555" cy="667" r="24" fill="#e0584a" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="1555" y="708" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Clay Steps</text>
+<text x="1555" y="723" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 1,077</text>
+<circle cx="175" cy="929" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
+<text x="175" y="950" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Raven Bog (marsh)</text>
+<circle cx="343" cy="882" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
+<text x="343" y="903" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Deep Banks (river crossing)</text>
+<text x="343" y="870" font-size="13" font-weight="bold" fill="#8b1a1a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">bandits 32</text>
+<circle cx="512" cy="880" r="19" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="512" y="916" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Dusk Cross</text>
+<text x="512" y="931" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 354</text>
+<circle cx="733" cy="880" r="24" fill="#3fb8b0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="733" y="921" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Willow Wharf</text>
+<text x="733" y="936" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 1,185</text>
+<circle cx="908" cy="866" r="24" fill="#e0584a" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="908" y="907" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Tea Bend</text>
+<text x="908" y="922" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 1,004</text>
+<circle cx="1181" cy="934" r="19" fill="#e0584a" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="1181" y="970" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Egret Rise</text>
+<text x="1181" y="985" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 356</text>
+<circle cx="1345" cy="847" r="19" fill="#e0584a" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="1345" y="883" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Crane Haven</text>
+<text x="1345" y="898" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 355</text>
+<circle cx="1532" cy="905" r="14" fill="#e0584a" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="1532" y="936" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Maple Watch</text>
+<text x="1532" y="951" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">settlement, 126</text>
+<circle cx="100" cy="1100" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
+<text x="100" y="1121" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Black Bog (marsh)</text>
+<text x="100" y="1088" font-size="12" font-weight="bold" fill="#5a3a8a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">✦ Wailing Fen</text>
+<circle cx="283" cy="1120" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
+<text x="283" y="1141" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Burnt Fields (plain)</text>
+<circle cx="526" cy="1154" r="24" fill="#c8c8c8" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="526" y="1195" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Hemp Bridge</text>
+<text x="526" y="1210" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 1,143</text>
+<circle cx="692" cy="1093" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
+<text x="692" y="1114" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Cold Bog (marsh)</text>
+<circle cx="929" cy="1063" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
+<text x="929" y="1084" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Red Fields (plain)</text>
+<text x="917" y="1067" font-size="12" fill="#555" text-anchor="end" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">ruins</text>
+<circle cx="1161" cy="1067" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
+<text x="1161" y="1088" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Twin Hills (ridge)</text>
+<circle cx="1286" cy="1130" r="23" fill="none" stroke="#b8860b" stroke-width="4"/>
+<circle cx="1286" cy="1130" r="14" fill="#e0584a" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="1286" y="1161" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Swallow Wharf (home)</text>
+<text x="1286" y="1176" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">settlement, 53</text>
+<circle cx="1492" cy="1122" r="19" fill="#e0584a" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="1492" y="1158" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Quail Brook</text>
+<text x="1492" y="1173" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 432</text>
+<circle cx="34" cy="1276" r="9" fill="#3fb8b0" stroke="#2c2418" stroke-width="2"/>
+<text x="50" y="1281" font-size="13" fill="#2c2418">the Amber Kingdom</text>
+<circle cx="196.4" cy="1276" r="9" fill="#e0584a" stroke="#2c2418" stroke-width="2"/>
+<text x="212.4" y="1281" font-size="13" fill="#2c2418">the Peach Kingdom</text>
+<circle cx="358.8" cy="1276" r="9" fill="#c8c8c8" stroke="#2c2418" stroke-width="2"/>
+<text x="374.8" y="1281" font-size="13" fill="#2c2418">the free settlements</text>
+<rect x="534.8" y="1268" width="16" height="16" fill="#ddd" stroke="#2c2418" stroke-width="2"/>
+<text x="558.8" y="1281" font-size="13" fill="#2c2418">a capital city</text>
+<circle cx="672.8" cy="1276" r="10" fill="none" stroke="#b8860b" stroke-width="4"/>
+<text x="688.8" y="1281" font-size="13" fill="#2c2418">your home</text>
+<polygon points="772.8,1285 774.8,1270 777.8,1265 780.8,1270 782.8,1285" fill="#2c2440" stroke="#7d6cff" stroke-width="1.5"/>
+<text x="793.8" y="1281" font-size="13" fill="#2c2418">the Tower</text>
+<circle cx="882.8" cy="1276" r="11" fill="#e6d39a"/>
+<text x="898.8" y="1281" font-size="13" fill="#2c2418">the rich belt</text>
+<text x="24" y="1304" font-size="12" fill="#6b5d44">World 7919, Spring, Year 151. A bigger mark is a bigger place. A number on a road is the days it takes; a dotted road is a slow one. Red: bandits and how many (a name is a stronghold). ✦ a landmark.</text>
 </svg>

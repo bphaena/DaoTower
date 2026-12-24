@@ -24,7 +24,7 @@ export const YEAR_DAYS = CLOCK.seasonDays * CLOCK.seasons.length;
 export const WORLDS = {
   kept: 6, // this many worlds, the last lived in first, are kept whole
   remembered: 40, // and this many more are remembered by their seed and their date only (a life that comes back to one finds a world of that age)
-  farthest: 3000, // no world's clock is ever taken to stand past this year (a save with a nonsense date must not cost an hour of history)
+  farthest: 12000, // no world's clock is ever taken to stand past this year (a save with a nonsense date must not cost an hour of history; ten thousand years cost some seconds: `npm run world:soak`)
 };
 
 // ------------------------------------------------------------------ the map's live cues (Phase 1, piece 3; owner, archive N116 and N122)
@@ -55,10 +55,12 @@ export const GROUNDS: Record<GroundId, GroundDef> = {
 };
 
 // ------------------------------------------------------------------ the map of places
-// About 20 to 30 places on a graph, never one giant map (the owner's rule A3). Two seed cities on opposite sides of
-// a contested rich belt (rule B4).
+// Places on a graph, never one giant map (the owner's rule A3: "20 to 30"; then, 2026-12-23, archive N124: "Maybe we
+// can make the world a bit bigger?", about 42 to 48). Two seed cities on opposite sides of a contested rich belt (rule B4).
 export const GRAPH = {
-  cols: 6, rows: 5, // 30 places, laid on a loose grid: the first capital in the first column, the second in the last
+  cols: 8, rows: 6, // 48 places, laid on a loose grid. (Six rows set the scale of the map on the screen, so eight columns cost no more than seven.)
+  capitalInset: 1, // the two seed cities stand this many columns in from the map's west and east edges: so they lie as near the belt as on the old, narrower map (the kingdoms still meet within the pre-run), and each has a hinterland at its back
+  bridgeSide: 2, // no chokepoints (owner, archive N124): no group of this many places or more hangs from the rest of the map by a single road, and no capital, belt place or the Tower ever does
   cell: 200, jitter: 55, // map units from one place to the next, and how far a place may stray from its square
   bridges: 2, // every belt place has at least this many roads: one toward each kingdom, so both always have a way into the belt (owner, archive N119)
   marks: { peak: 0.5, sects: [1, 2] as [number, number], veinOre: 2.5 }, // landmarks: always a vein (in the belt, its ore this much richer), a monsters' deep and an ancient temple; a peak this often; and so many sects
@@ -130,19 +132,37 @@ export const RULES = {
   famineAt: 3, // seasons of hunger in a row before the chronicle calls it a famine
   shrinkBelow: 0.6, // it drops a tier when its people fall below this share of what that tier needed
   abandonBelow: 25, // and is abandoned when fewer than this many are left
-  found: { tier: 2, full: 0.6, chance: 0.06, people: 50, food: 120, wood: 20, holdBase: 0, holdPerTier: 2, toBelt: 1.5, vein: 3 }, // who may found an outpost (a village or more, of a kingdom), how often, what the settlers take; and the most places a kingdom founds: two for each tier of its capital
+  found: { tier: 2, full: 0.6, chance: 0.06, people: 50, food: 120, wood: 20, holdBase: 0, holdPerTier: 3, toBelt: 1.5, vein: 3, most: 0.6 }, // who may found an outpost (a village or more, of a kingdom), how often, what the settlers take; the most places a kingdom founds: so many for each tier of its capital; and nobody founds once this share of the map's places is lived in (the wilds stay wild)
   peers: 3, // of the places that answer to one liege, this many at most stand a tier below it (a city has three towns, a town three villages); the rest stay smaller
   freeTier: 3, // a free settlement that answers to nobody grows into a town at most; a vassal stays a tier below its liege; only a capital becomes a city
   harvest: [0.75, 1.25] as [number, number], // each settlement's harvest is this lucky, season by season
   drought: { chance: 0.12, food: 0.35 }, // a year in ten is a year of drought: every harvest is this much of itself
   loyalty: { base: 0.75, perRoad: 0.1, war: 0.1, hungry: 0.25, broken: 0.15, aided: 0.1, market: 0.05, drift: 0.12, breakBelow: 0.3, breakChance: 0.06, start: 0.7, taken: 0.35, alone: 0.2, aloneYears: 8, aloneHit: 0.15 }, // a vassal's loyalty drifts toward: this, less for each road past the first to its capital, less in a war, hungry or with a broken Town Hall, more when its liege fed it and for a market
-  swear: { tier: 3, times: 2.5, chance: 0.02 }, // a free settlement beside a far bigger town of a kingdom swears to it
-  tension: { contact: 0.0007, near: 0.0007, belt: 0.0005, rivalry: 0.0035, lost: 0.0007, vein: 0.002, defect: 0.06, truce: 0.1, nameAt: 10 }, // (lost: each place one kingdom holds that it took from the other)
+  swear: { tier: 3, times: 2.5, chance: 0.02, roads: 3 }, // a free settlement within so many roads of a far bigger town of a kingdom swears to it (owner, archive N124: no free place frozen for ever)
+  // (apart: two kingdoms that touch nowhere feel only this share of the old rivalry; split: the tension two halves of a kingdom begin with after a succession crisis)
+  tension: { contact: 0.0007, near: 0.0007, belt: 0.0005, rivalry: 0.0035, apart: 0.25, split: 0.5, lost: 0.0007, vein: 0.002, defect: 0.06, truce: 0.1, nameAt: 10 }, // (lost: each place one kingdom holds that it took from the other)
+  // KINGDOMS RISE AND FALL (owner, archive N124: "it's ok for third nations to pop up, and other nations to fall"). All first guesses.
+  realms: {
+    most: 4, // kingdoms alive at one time, at most
+    // HOW A KINGDOM FALLS. One whose capital is taken, and that has fewer places left than this share of its conqueror's, does not crown another: it falls, and its places stand alone.
+    // And one that comes to the end of a war holding no more places than this share of an enemy that took a place from it in that war gets no truce: it yields, and all it holds is the victor's
+    yield: 0.34,
+    // a free place proclaims a kingdom: a town, or one that this many free places follow or that leads this many people; with this chance a season; the free places within so many roads that answer to nobody join it
+    // (never a kingdom of one place: at least one other must follow it or join it)
+    proclaim: { tier: 3, followers: 2, people: 700, chance: 0.03, roads: 2 },
+    // a kingdom claims a free place: once a summer with this chance, a place of its own within an army's march that has this many times the free place's people marches in without a battle
+    claim: { chance: 0.3, times: 2.5 },
+    // a succession crisis splits a kingdom that holds this many places or more: this chance a year for one that holds just so many, more for a bigger one and for every stretch of quiet years (RULES.omens.calmYears). The pretender is a place this many roads or more from the capital, and takes every place nearer to itself than to the capital
+    // (alone: a kingdom with no rival left is so many times likelier to split: an empire that has won everything does not stand for a century)
+    crisis: { holdings: 6, chance: 0.002, roads: 2, alone: 6 },
+  },
   free: { years: [5, 10] as [number, number] }, // a place that broke away to stand alone swears itself to nobody for so many years
   ruin: { years: [5, 15] as [number, number], camp: 3 }, // nobody settles an abandoned place's ruins for so many years; and bandits are this much likelier to camp in ruins
   // rare things that shake a quiet world (owner, archive N119): each has this chance a year, more for every `calmYears` in which nothing shaped the world
   // (tide: a beast tide from the Tower, which stands in the middle of the map: owner, archive N120)
-  omens: { calmYears: 5, blight: { chance: 0.0024, years: 2, roads: 2, food: 0.45 }, awakening: { chance: 0.0024, roads: 2, loss: 0.25 }, tide: { chance: 0.0024, roads: 2, loss: 0.2, breaks: 2 } }, // (breaks: beside the Tower itself a place up to this tier is emptied; further off, only a settlement)
+  // (calmMost: however long the quiet, a shock is never likelier than so many times its chance)
+  // (what is "quiet" is counted from the last thing that changed the map: a place founded, lost, taken, gone over; bandits coming and going do not count. Owner, archive N124: "only bandits changed")
+  omens: { calmYears: 5, calmMost: 30, blight: { chance: 0.0024, years: 2, roads: 2, food: 0.45 }, awakening: { chance: 0.004, roads: 2, loss: 0.25 }, tide: { chance: 0.003, roads: 2, loss: 0.2, breaks: 2 } }, // (breaks: beside the Tower itself a place up to this tier is emptied; further off, only a settlement)
   grudgeYears: 30, // how long a kingdom wants back a place that was taken from it
   // the above, in full: // a season of: each road joining the two kingdoms; each pair of their places two roads apart; each belt place both can reach in two roads; two kingdoms merely being there. And what a truce leaves
   war: {
@@ -162,14 +182,20 @@ export const RULES = {
     spareRelief: 1, // a place whose relief threw an army back is left alone this long (the beaten army does not come straight back)
     spareTaken: 8, // a place that was taken is left alone this long (so a village is not traded back and forth within one war)
     lure: { back: 2.5, finish: 2.5, vein: 2, rich: 1.5, weak: 1.5 }, // (vein: a place on a landmark worth having)
+    // THE KING'S HOST (owner, archive N124: two walled villages "bounce off each other's walls + relief armies forever" while both capitals sit five roads away). A kingdom whose war has brought it nothing for so many years sends its capital's own host: it marches so many roads, and arrives at this share of its strength
+    // (and where a border army takes only a village, the king's host takes a town: `hostTakeTier`)
+    // (hostLevy: the host is the capital's own people and this share of the people of every other place of the kingdom: so an empire's host breaks a city that a single town's never could)
+    hostAfter: 1, hostReach: 7, hostMarch: 0.85, hostTakeTier: 3, hostLevy: 0.25,
     farReach: 12, farMarch: 0.6, // a kingdom with no enemy place within reach marches from its strongest place as far as this, and arrives at this share of its strength: a war is never without a battle (owner, archive N119)
     relief: { reach: 3, share: 0.2, chance: 0.4 }, // a liege or the capital within so many roads sends this share of its strength to a place attacked: always to one already struck, in the belt or on a landmark, else this often
  // how much more an army wants a place: one its kingdom lost; one already struck; one in the rich belt; one with no wall
   },
   // (rugged ground hides a camp: it comes likelier there and is so many times harder to clear; one that has stood `holdYears` and grown to `holdAt` is a stronghold with a name, bigger and harder still)
   rugged: ['pass', 'marsh', 'forest'] as GroundId[],
-  lair: { come: 2, clear: 2, holdYears: 6, holdAt: 50, holdMax: 120, holdClear: 1.5, holdChance: 0.3 }, // (so a town cannot clear a stronghold, and a city with a barracks can)
-  camp: { chance: 0.005, hungry: 2, war: 2, start: 20, grow: 3, max: 80, most: 4, none: 6, rob: 0.05, clearTimes: 3, clearChance: 0.035, guard: 0.3, clearRoads: 3, overrunAt: 60, overrunTimes: 2.5, overrunChance: 0.015 }, // bandit camps: how they come, grow, rob, and are cleared (by the strongest place within so many roads); and a big camp may overrun a small settlement beside it
+  // NO STRONGHOLD IS FOR EVER (owner, archive N124). For every `wrathYears` a stronghold has stood, those who march on it bring this much more (up to `wrathMost` times), and march this much more readily; and once it has stood that long, the capital of the kingdom it robs marches on it from anywhere on the map (at RULES.war.farMarch of its strength)
+  lair: { come: 2, clear: 2, holdYears: 6, holdAt: 50, holdMax: 120, holdClear: 1.5, holdChance: 0.3, wrathYears: 20, wrathMore: 0.5, wrathMost: 3 }, // (so a town cannot clear a young stronghold, and a city with a barracks can)
+  // (clearRoadsCapital: a capital marches this far to clear a camp; muster: the other places of its kingdom within clearRoads of the camp add this share of their strength)
+  camp: { chance: 0.005, hungry: 2, war: 2, start: 20, grow: 3, max: 80, most: 5, none: 6, rob: 0.05, clearTimes: 3, clearChance: 0.035, guard: 0.3, clearRoads: 3, clearRoadsCapital: 6, muster: 0.5, overrunAt: 60, overrunTimes: 2.5, overrunChance: 0.015 }, // bandit camps: how they come, grow, rob, and are cleared (by the strongest place within so many roads); and a big camp may overrun a small settlement beside it
   repair: { wood: 60, ore: 20, afterYears: 1 }, // to mend a broken Town Hall, for each tier (and not while armies still spare the place: war.spareYears)
   ruinsKept: 3, // ruins remembered in one place
 };
@@ -177,7 +203,7 @@ export const RULES = {
 // ------------------------------------------------------------------ worldgen (src/sim/worldgen.ts)
 // The owner's rule B4: 150 to 250 years at most, capitals cannot die in the pre-run, a war sparked by about year 180.
 export const WORLDGEN = {
-  version: 4, // raised when worldgen changes: a world made by an older one is made again (the plan's hole 3)
+  version: 5, // raised when worldgen changes: a world made by an older one is made again (the plan's hole 3)
   seed: { tier: 2, people: 150, food: 400, wood: 80, ore: 20 }, // each of the two seed cities, on the first day
   minYears: 150, // the pre-run is at least this long...
   sparkYear: 180, // ...if the kingdoms are at peace by then, a war is sparked...
@@ -194,11 +220,14 @@ export const WORLDGEN = {
 
 // ------------------------------------------------------------------ what a world remembers (the owner's rule B5: prune from day one)
 /** The name a settlement earns (owner, archive N119): stormed this often (a blow to its Town Hall, or taken), or never stormed and its attackers thrown back this often. */
-export const EPITHET = { thrice: 3, oft: 4, ever: 7, unbroken: 10 };
+// (owner, archive N124: "Ensure heavily battered survivors ... reliably earn epithets". Burnt: its Town Hall fell so often; scarred: it lived through so many beast tides or awakenings; unbowed: stormed or scarred so often AND threw back so many armies; tried: so many storms, scars and burnings together)
+// (fade: a name is earned within living memory: every so many years each of a place's counts drops by one, so a world a thousand years old is not all "Ever-Besieged")
+export const EPITHET = { thrice: 3, oft: 4, ever: 7, unbroken: 6, burnt: 2, scarred: 2, unbowed: 2, tried: 3, fade: 40 };
 export const CHRONICLE = {
   big: 140, // the newest of the facts that shaped the world (founded, grew, fell, war, taken, broke away) are kept
   small: 60, // and the newest of the small ones (raids, robberies, camps, famines, repairs)
   gone: 60, // names of settlements that are no more, kept while the chronicle still speaks of them
+  lairs: 60, // the names of strongholds past that a world remembers, so that none is given twice within memory
 };
 
 // ------------------------------------------------------------------ names
@@ -216,8 +245,28 @@ export const NAMES = {
   sectLast: ['Sect', 'Sect', 'Clan', 'Hall', 'School'],
   wild: ['Grey', 'Black', 'Red', 'White', 'Long', 'Broken', 'Silent', 'Windy', 'Old', 'Cold', 'Green', 'Crow', 'Wolf', 'Thorn', 'Ash', 'Salt', 'Deep', 'High', 'Far', 'Lonely', 'Whispering', 'Sunken', 'Burnt', 'Fox', 'Raven', 'Bitter', 'Hidden', 'Twin', 'Last', 'Quiet'],
   kingdomColors: { cool: [0x4a8fe0, 0x9a6ad8, 0x3fb8b0], warm: [0xe0584a, 0xd9a840, 0xe08a3a] }, // one kingdom's colour is cool and the other's warm, so the two are never alike on a map
+  // a kingdom that rises later takes, of these, the colour least like those of the kingdoms that stand (and never the grey of the free)
+  risenColors: [0x4a8fe0, 0xe0584a, 0x5fbf4a, 0xd9a840, 0x9a6ad8, 0x3fb8b0, 0xe07ab8, 0xe08a3a, 0x8a5a3a, 0xf0f0a0],
+  // ...and is named for its capital ("Loom Brook": the Loom Kingdom); if that name was ever another's, with the next of these
+  crown: ['Kingdom', 'Realm', 'Dominion', 'League', 'Marches'],
 };
 
+
+// THE LONG RUN (owner, 2026-12-23, archive N124: "make it run a 1,000 year test (10,000 would be better if possible)").
+// What tests/longevity.test.ts holds a world to, a thousand years past its first day with nobody acting in it; and
+// the deep soak (`npm run world:soak`), which runs ten thousand. All first guesses.
+export const LONGEVITY = {
+  seeds: [7919, 23757, 63352, 1739456708, 101, 202], // the worlds run a thousand years (the three printed samples, the owner's world that stood still, and two more)
+  years: 1000,
+  still: 100, // heat death: so many years in a row in which nothing changed the map (`isShift`: bandits coming and going do not count)
+  hands: 100, // ...or in which no place changed hands or sides and no kingdom rose or fell
+  lairYears: 250, // a stronghold for ever: one that has stood longer than this
+  settlements: 8, people: 5000, // runaway collapse: fewer settlements, or fewer people, than this in any year
+  saveBytes: 150_000, // bloat: a world saved after the thousand years is bigger than this (one is about 55 KB)
+  factions: 24, // bloat: the list of factions, dead kingdoms included, is ever longer than this
+  risen: 2, fallen: 1, // frozen nations: fewer kingdoms than this rise, or fall, in a world's thousand years
+  soakSeeds: [7919, 1739456708], soakYears: 10000, // the deep soak
+};
 
 /**
  * What the health tests hold every world to (tests/worldgen.test.ts; the owner's standing rule B3: "failing on a
@@ -231,7 +280,7 @@ export const HEALTH = {
   settlements: 6, // dead: fewer settlements than this on the first day
   alive: 5, // dead: fewer than this after the hundred years
   people: 3000, // collapsed: fewer people than this in the whole world, on the first day or after the hundred years
-  cities: 2, // not a world of cities: more cities than this (only a capital becomes one)
+  cities: 6, // not a world of cities: more cities than this (only a capital becomes one; a kingdom that yields leaves its own behind, and up to four kingdoms stand)
   wild: 5, // not a full map: fewer wild places than this (there must be somewhere to go that nobody holds)
   past: 12, // boring: fewer than this many things that shaped the world in its history
   lively: { big: 5, worlds: 15 }, // boring: fewer than this many of the worlds have this many things that shape them in the hundred years after
@@ -243,5 +292,7 @@ export const HEALTH = {
   reliefWorlds: 15, // nobody helps anybody: fewer than this many of the worlds see a relief army win in the hundred years
   quietYears: 30, // asleep: a stretch this long with nothing that shaped the world
   // (added with the owner's brief of 2026-12-23, archive N120: "~1 in 2–3 worlds per century ... so wars actually reshape borders without wiping the map")
-  fallWorlds: [4, 16] as [number, number], // wars that change nothing, or that wipe the map: fewer or more than this many of the worlds see a Town Hall fall in the hundred years
+  battleWars: 0.8, // phony wars: fewer than this share of the wars that lasted a summer had a battle (with three or four kingdoms, two at war may have no road to each other)
+  // (moved with the owner's brief of 2026-12-23, archive N124, from 4 to 16: the map is 60% bigger, a king's host is meant to crack a border, and kingdoms fall. Said to the owner)
+  fallWorlds: [8, 20] as [number, number], // wars that change nothing, or that wipe the map: fewer or more than this many of the worlds see a Town Hall fall in the hundred years
 };
