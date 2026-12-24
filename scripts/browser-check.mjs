@@ -12,7 +12,7 @@
 // fights and drops can still go differently from one run to the next.
 // To play one part only (quicker, while working on it):  DST_ONLY=floor npm run check:browser  (the names are in PARTS
 // below). It starts a new game at the title screen, sets up what the earlier parts would have left behind, and plays
-// only that part. A part is not enough before a push: the whole check is.
+// only that part. A part is enough before a push to the alpha; the whole check is run before the alpha moves to the beta (the owner, 2026-12-23).
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
 import { chromium } from 'playwright-core';
@@ -50,7 +50,7 @@ if (ONLY !== undefined && !Object.prototype.hasOwnProperty.call(PARTS, ONLY)) {
 /** should this part be played? (all of them when no part was asked for) */
 const part = (name) => ONLY === undefined || ONLY === name;
 const ALONE = ONLY !== undefined; // (playing one part only: set up what the parts before it would have left)
-if (ALONE) console.log(`PLAYING ONE PART ONLY: "${ONLY}" (${PARTS[ONLY]}). A part is not enough before a push: run the whole check.`);
+if (ALONE) console.log(`PLAYING ONE PART ONLY: "${ONLY}" (${PARTS[ONLY]}). Enough for a push to the alpha; before the alpha moves to the beta, run the whole check.`);
 console.log(`World seed: ${typedSeed}${SEED_ASKED ? ' (asked for)' : ''}.  To play this world again:  ${ALONE ? `DST_ONLY=${ONLY} ` : ''}DST_SEED=${typedSeed} npm run check:browser`);
 const URL = `http://localhost:${PORT}/DaoTower/`;
 rmSync('scripts/shots', { recursive: true, force: true });
@@ -1510,5 +1510,5 @@ try {
 if (faults.length) console.error(`UNREADABLE TEXT, ${faults.length} place${faults.length > 1 ? 's' : ''} (text over text, or off the screen; the picture named is in scripts/shots):\n` + faults.join('\n'));
 if (faults.length && !errors.length) errors.push('unreadable text: see the list above');
 if (errors.length) { console.error('BROWSER ERRORS:\n' + errors.join('\n') + `\n(world seed ${typedSeed}: ${ALONE ? `DST_ONLY=${ONLY} ` : ''}DST_SEED=${typedSeed} npm run check:browser plays it again)`); if (ALONE) console.error(`(That was one part only: "${ONLY}".)`); process.exit(1); }
-if (ALONE) console.log(`Part "${ONLY}" passed, with no console errors. Screenshots are in scripts/shots. THAT WAS ONE PART ONLY: a part is not enough before a push; run the whole check (npm run check:browser).`);
+if (ALONE) console.log(`Part "${ONLY}" passed, with no console errors. Screenshots are in scripts/shots. THAT WAS ONE PART ONLY: enough for a push to the alpha; before the alpha moves to the beta, run the whole check (npm run check:browser).`);
 else console.log('Browser check passed: everything in V1 and V2 worked and there were no console errors. Screenshots are in scripts/shots');

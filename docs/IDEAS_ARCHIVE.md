@@ -2151,3 +2151,18 @@ And while it was being built, on Fable's estimate of an hour and a half:
 - **Word travels by itself.** Nobody carries it yet: no traveller, no messenger, no info hub. When people and hubs exist (Phases 3 to 5) the rule should become "somebody told you", and news could then be late, wrong or withheld. Until then this is the honest stand-in.
 - **Only the three cues and the war follow the rule.** Who holds a place, its size, its fallen Town Hall and its bandits are still the truth of this very day. To be consistent they would need what the party last heard of each place to be kept (a small saved table). Not built unasked: the one question below.
 - **"Lately" is half a year** (30 days). A first guess.)
+
+
+---
+
+## N123. Which checks before a push (owner, 2026-12-23)
+
+While N122 was being built the owner asked:
+
+> Do those long ass checks need to be ran for each little change? Is that necessary?
+
+Fable answered that the tests (3 minutes) are needed before any push because GitHub runs them and will not publish the alpha if they fail, that the whole browser play-through (10 minutes) before every push was a rule of our own, and asked: "Do you want that as the rule from now on: for pushes to the alpha, the tests plus only the screens I changed, and the whole play-through only before the alpha moves to the beta?" The owner:
+
+> Yes
+
+(Fable's note. Written into `CLAUDE.md` ("Which checks before a push"), `docs/HANDOFF_TASKS.md` and the browser check's own messages. The cost, said to the owner: a break on a screen that was not touched can reach the alpha now and then, and is caught at the move to the beta. The alpha is "where pure dev testing lives" (N80), so that is where such a break belongs.)

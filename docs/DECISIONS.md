@@ -528,3 +528,9 @@ The owner, on the three cues offered for the world map: "I guess A for now but s
 - **Nothing is saved:** worked out from the chronicle each time. A cue older than the chronicle keeps cannot happen (30 days against the newest 60 small facts).
 - **Not covered, and said to the owner:** who holds a place, its size, its Town Hall and its bandits are still the truth of the day. Making them follow the news needs a saved table of what was last heard of each place: asked, not built.
 - **Word travels by itself** until there are people and info hubs to carry it (standing rule C): then the rule should become "somebody told you".
+
+
+## Which checks before a push (owner, 2026-12-23, archive N123)
+
+- **A push to the alpha:** the tests, the build, and only the parts of the browser check for the screens that were changed. **The move of the alpha to the beta, and a release:** the whole browser check. The owner: "Yes". Before this the whole check (10 minutes) ran before every push.
+- **Fable's reading:** a change to documents only needs neither; the report always says which checks were run.
