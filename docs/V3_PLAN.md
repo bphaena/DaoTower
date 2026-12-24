@@ -728,6 +728,7 @@ Each phase ships playable on `alpha`, passes its tests + Sim Inspector checks, a
 
 38. **The road as a place (N128, feature 1).** When walking a road meets a party: always a stop, a choice (pass, greet, rob), or only when one side wants something? Can your own hired carriage be stopped by bandits? How long may you lie in wait? (Phase 3.)
 39. **Your own bandit camp (N128, feature 2).** Found a new one, or take over one you have beaten? Named recruits or a crowd? Lost off screen, or defended by you when an expedition comes? A second home with a bed? (Phase 2 or 3.) **ANSWERED IN PART 2026-12-24 (N129, decision 3): Phase 3**, "when live carriages and patrols actually exist on the roads to rob". The questions themselves are still to ask, when Phase 3 begins.
+40. **The first dojo and the thin Technique Table (N131 and its follow-up).** Where the dojo of the tutorial stands (a new life wakes in a home in the boonies, with no dojo); whether a wrong build at the table fails or works badly; whether a later life can skip it; and whether a table belongs in Phase 4 at all beside everything else that phase holds. (Phase 4; see 9.11.)
 
 ### 9.6 The verification checklist: where each of the 31 items is recorded
 
@@ -837,6 +838,24 @@ The owner, after playing piece 4: "I don't love that you can't walk the full 2.5
 - The kingdoms already storm camps while you are away (`RULES.lair`). Is your camp lost off screen while you climb the Tower, or are you called to defend it, and how does word reach you (rule C: in the world, not on the HUD)?
 - Your House and Storage stay protected at your home (N114). Is the camp a second home with a bed?
 - It leans on Phase 2's player-founded settlement, which is itself still to confirm with the owner. *(Confirmed 2026-12-24, N129: founding a settlement, under a kingdom or on your own, is built in Phase 2.)*
+
+### 9.11 The forge of techniques, and a thin table in Phase 4's dojo (the owner with the outside reviewer, 2026-12-24, archive N131 with its follow-up). WRITTEN DOWN ONLY
+
+**Status: "LOG ONLY ... do NOT build now".** The owner's words are whole in N131 and in short in `IDEAS_6.md`, section 3. A first addendum was taken back by the owner (N132) and is not to be read.
+
+**The idea.** A technique is put together in a line from parts that mastering skill trees gives you: a form, a motion, an effect, and later a finisher and a material. The owner: "when you master a skill tree you can then make a new ultimate skill for it."
+
+**Where the brief places it:**
+
+| When | What |
+| --- | --- |
+| **Phase 4**, in an early dojo tutorial | A thin first Technique Table: three slots, Form → Motion → Effect. Learned by "Watch Master → Recreate at Table (with a 'Show me slower' hint option) → Brief Courtyard Practice Drill". The owner: "learning a skill at a dojo involves watching someone use it, recreating it at the spell making table, and training with it a bit, and making spells/skills can be part of the early tutorial sections of the world". |
+| **Late Era 1 / Phase 6** | The deep forge: ultimates from many schools, finishers, elemental creatures (a phoenix of fire, a dragon of water), the material that sets stats and stability. High Perception helps read rare glyphs faster. |
+| **Era 2** | Visiting a friend's world to learn at its schools. |
+
+*What it meets in the code today:* every skill is a row of one table with a strain cost (`SKILL_TABLE`); practice is counted by use (`PRACTICE`); gear is made of three named parts put together at the machine and the forge; a sect is a tag on a place (`MapNode.mark`), with nobody in it; there is no dojo, no teacher and no tutorial.
+
+*Fable's holes, to ask one at a time when Phase 4 begins (question 40 of 9.5):* where the first dojo stands; Phase 4 is already the heaviest phase, and the table is a new screen with a rule of its own; a master's technique must be made of the same parts the table offers; what a wrong build does; Perception does not exist yet (P9); a second life should not sit through the tutorial again; and, for the deep forge, its balance (the printed list of the strongest thing per floor cannot count free combinations, so a technique's strain has to follow from its parts by rule).
 
 ## 10. The standing engineering and build rules (the owner's, 2026-12-23, archive N111)
 

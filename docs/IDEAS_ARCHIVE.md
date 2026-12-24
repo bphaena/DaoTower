@@ -2492,6 +2492,26 @@ Record this new S-tier idea **verbatim** in `docs/IDEAS_ARCHIVE.md` (as the next
 
 **Holes to raise when it is placed, one at a time:** (a) **balance:** five slots of free choices multiply, and the printed list of the strongest thing per floor cannot count them the way it counts loot; the strain cost of a made technique has to be worked out from its parts by rule, never set by hand; (b) **a summoned creature that fights is the costly part** (a phoenix or a dragon needs a mind of its own); crows and shapes are cheap, so they could come first; (c) **"master a tree" needs trees:** today a weapon kind has a proficiency and a practice level, and schools and teachers are Phase 4; (d) **visiting a friend's world to learn a school** rests on multiplayer, which is parked until after 1.0 (the owner's road, N109 to N112); a school seeded by world can be built before that and is then already the reason to roll a new world; (e) the screen is a text-heavy one: the web-page panels question (rule B6) comes before it.
 
+### The follow-up to N131, sent later the same day (owner, with the outside reviewer, 2026-12-24; after the first addendum was taken back, N132)
+
+The message, whole:
+
+"Here's the correct one
+
+**LOG ONLY (addendum to the Combinatorial Dao Technique idea — do NOT build now):**
+
+Please append this follow-up to the same `docs/IDEAS_ARCHIVE.md` entry and update the `IDEAS_6.md` / `docs/V3_PLAN.md` (Phase 4) note:
+
+> "We could make it so learning a skill at a dojo involves watching someone use it, recreating it at the spell making table, and training with it a bit, and making spells/skills can be part of the early tutorial sections of the world"
+
+**Update to phased rollout:** Introduce a **thin v1 of the Technique Table (basic 3-slot `Form → Motion → Effect`) inside Phase 4's early overworld Dojo tutorial** using a **"Watch Master → Recreate at Table (with a 'Show me slower' hint option) → Brief Courtyard Practice Drill"** loop, instead of waiting until late game to introduce skill-making. (Deep multi-school ultimates, Finishers, Elemental Construct Summons, and Material Catalysts/Stability stay in Late Era 1 / Phase 6; high `Perception` later helps read/glimpse rare glyphs faster.)"
+
+**Fable's note (2026-12-24). Nothing built: written here, in `IDEAS_6.md`, section 3, and in `docs/V3_PLAN.md`, 9.11 with question 40 of its 9.5.** The quoted line is the owner's own; the "update to phased rollout" is the brief's. It changes N131's placing in one way: the table comes early and thin, in Phase 4, where N131 had only a "Mastered Glyph" hook there and the whole forge late.
+
+**What is good in it:** the table is learned at the start, with three slots, when there is little to get wrong, so the deep version late in Era 1 needs no tutorial of its own; "watch, recreate, train" makes a dojo a place where something is done, where a menu would have sold a skill; and the game already counts practice by use (`PRACTICE`, `src/sim/practice.ts`), so "training with it a bit" has rules to stand on.
+
+**Holes to raise when Phase 4 begins, one at a time:** (a) **there is no early dojo today, and no tutorial section of the world:** a new life wakes in a home in the boonies, and sects are tags on far places; where the first dojo stands (in the home, at the Tower's place, in the nearest town) is to be asked; (b) **Phase 4 is already the heaviest phase** (named NPCs, the personality engine, dialogue, companions, dojos, starter stories): a table, even thin, is a new screen and a rule that turns three parts into a working skill; (c) **what a master shows must be made of the same three parts** the table offers, so the first techniques are written as form, motion and effect from the start; (d) **recreating wrongly:** does a wrong build fail, or work badly? The withdrawn addendum is not to be read for this; it is the owner's to say; (e) **"Perception"** is one of the three stats that do not exist yet (P9 of the V3 plan's 9.4; question 15 of 9.5); (f) every later life passes the same dojo: the tutorial has to be skippable, or short, for a second life.
+
 ## N132. An addendum on the forge of techniques, handed over and taken back the same day (owner, 2026-12-24)
 
 A document headed "Addendum — Piece Two: Dojo Learning Loop & Tutorial Integration" was pasted in while piece 1 of Phase 2 was being checked. A few minutes later the owner wrote:
