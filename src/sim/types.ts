@@ -91,7 +91,7 @@ export interface PlayerLook { hair: number; hairColor: number; band: number; ski
 /** One piece of furniture in your house. */
 export interface Furniture { id: string; tx: number; ty: number; solid: boolean }
 
-export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'worldMap'; // worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
+export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'worldMap'; // worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
 /** what lies in the furnace: the weapon in your hands, or the robe or boots you wear */
 export type FurnaceItem = 'weapon' | 'robe' | 'boots';
 export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number; item?: FurnaceItem };
@@ -330,6 +330,7 @@ export type PropKind =
   | 'decor' // tall scenery
   | 'sealSign' // marks a guardian room's door
   | 'towerGate' | 'healer' | 'shop' | 'smith' | 'storage' // the overworld
+  | 'waystone' // a temporary stone between your home and the Tower (src/sim/travel.ts)
   | 'building' // a settlement's Town Hall or one of its buildings (look: 'hall', 'hallRuin', or a building of BUILDINGS): to look at
   | 'house' | 'npc' // overworld scenery
   | 'chest' // treasure, out on a tower floor
@@ -551,6 +552,7 @@ export type Action =
   | { type: 'enterTower'; segment?: number } // segment: only in a world you have already ascended from, where any land can be climbed again
   | { type: 'ascend' }
   | { type: 'returnTown' }
+  | { type: 'waystone' } // at a waystone: step through (src/sim/travel.ts)
   | { type: 'leave'; to: 'down' | 'town' } // at the pad you arrive on: back down a floor, or out of the tower to the overworld (the way back up is the tower gate)
   | { type: 'rebirth'; difficulty: DifficultyId; echo: number } // a new incarnation. echo = which vault item to bring (-1 = none)
   | { type: 'revisit' } // from the Heavenly Realm, back to the world you left

@@ -65,15 +65,15 @@ describe('1. starting a journey', () => {
 });
 
 describe('3. the overworld', () => {
-  it('has the tower entrance, a healer, storage, a shop and a walk-up blacksmith, and nothing to fight', () => {
+  it('has the way to the tower (a waystone, since the Tower is a place of its own), a healer, storage, a shop and a walk-up blacksmith, and nothing to fight', () => {
     const w = createWorld(1, 'normal');
-    for (const k of ['towerGate', 'healer', 'storage', 'shop', 'smith']) expect(w.floor.props.some((q) => q.kind === k)).toBe(true);
+    for (const k of ['waystone', 'healer', 'storage', 'shop', 'smith']) expect(w.floor.props.some((q) => q.kind === k)).toBe(true);
     expect(w.enemies.length).toBe(0);
   });
   it('you can walk up to every service', () => {
     const w = createWorld(1, 'normal');
     const p = w.players[0];
-    for (const k of ['towerGate', 'healer', 'storage', 'shop', 'smith', 'furnace']) {
+    for (const k of ['waystone', 'healer', 'storage', 'shop', 'smith', 'furnace', 'towerGate']) { // (the gate last: it is at the Tower)
       open(w, k);
       expect(p.menu, k).not.toBeNull();
     }

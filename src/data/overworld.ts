@@ -116,6 +116,8 @@ export const PROTECTED = ['towerGate', 'house', 'storage'] as const;
 export const PLACES = {
   /** Tiles wide and high, by tier: wild, settlement, village, town, city. The last three are the owner's (archive N114: "tighter maps"); the first two are Fable's picks. */
   size: [[64, 48], [40, 30], [48, 36], [68, 50], [90, 66]] as [number, number][],
+  /** The Tower's own place: a court before the gate, and little else (nobody settles at its foot). Fable's pick. */
+  towerSize: [40, 30] as [number, number],
   /** A building lot: room for one building (6 tiles by 3), its yard and the lane in front of it. */
   lot: { w: 8, h: 6 },
   /** What the lots hold, counted outward from the square: the four round the square are for services, then the Town Hall, then a house (yours, in your home), then one lot for each building slot of the tier, then houses. */

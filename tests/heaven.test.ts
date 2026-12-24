@@ -37,6 +37,7 @@ describe('8. ascension and the Heavenly Realm', () => {
     act(w, { type: 'returnTown' });
     expect(w.loc.kind).toBe('overworld');
     expect(w.run.year).toBe(firstYear); // (five rulers fell, and no year passed for them: the clock alone moves time)
+    open(w, 'towerGate'); act(w, { type: 'closeMenu' }); // (the gate is at the Tower: the waystone's way)
     expect(interactTarget(w, Object.assign(p, { x: w.floor.props.find((q) => q.kind === 'towerGate')!.x, y: TILE * 1.5 }))!.label).toMatch(/ASCEND/);
     open(w, 'towerGate');
     expect(p.menu?.kind).toBe('ascend');

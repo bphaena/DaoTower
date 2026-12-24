@@ -24,7 +24,8 @@ import { lifeValue, trueForm } from './trueform';
 import { lessonEarned } from './smithing';
 import { dateOf } from './clock';
 import { openOverworld } from './worlds';
-import { T_FLOOR, type Item, type Kept, type Location, type Player, type ShelvedWorld, type PlayerLook, type Run, type RunRecord, type World } from './types';
+import { towerOf } from './overworld';
+import { T_FLOOR, type PropKind, type Item, type Kept, type Location, type Player, type ShelvedWorld, type PlayerLook, type Run, type RunRecord, type World } from './types';
 import { wikiFloor } from './wiki';
 
 export const STEP = 1 / 60;
@@ -203,9 +204,19 @@ export function clearMoment(p: Player): void {
   p.reloadT = 0; p.drawing = false; p.parryCd = Math.min(p.parryCd, 0); p.swingT = 0; p.riposteT = 0; p.rootT = 0; p.swingBuf = 0; p.flurryT = 0; restStrain(p);
 }
 
-/** Into a place of the overworld (Phase 1, piece 4): the party stands on its square. A place that is not on the map leads home. */
-export function enterPlace(w: World, nodeId: number): void {
+/**
+ * Into a place of the overworld (Phase 1, piece 4): the party stands where you arrive there (a settlement's square),
+ * or, with `at`, before the first thing of that kind (the waystone you stepped through, the gate you came out of).
+ * A place that is not on the map leads home.
+ */
+export function enterPlace(w: World, nodeId: number, at?: PropKind): void {
   loadFloor(w, { kind: 'overworld', nodeId: w.overworld.nodes[nodeId] ? nodeId : w.overworld.home });
+  if (at) standAt(w, at);
+}
+/** Stand the party just below the first thing of this kind on the floor (if there is one). */
+export function standAt(w: World, kind: PropKind): void {
+  const q = w.floor.props.find((x) => x.kind === kind);
+  if (q) w.players.forEach((p, i) => { p.x = q.x + (i - (w.players.length - 1) / 2) * 40; p.y = q.y + TILE; });
 }
 /** D8 — back to your home in the overworld. (D25's year for each land cleared is gone: "let the clock alone move time", owner, archive N114. The clock is src/sim/clock.ts.) */
 export function enterHome(w: World): void {
@@ -227,7 +238,9 @@ export function homeFromLand(w: World): void {
 export function leaveTower(w: World): void {
   if (w.loc.kind !== 'tower') return;
   noteTaken(w);
-  enterHome(w);
+  // out of the gate: you stand before it, in the Tower's own place (a world with no Tower on its map: home)
+  const t = towerOf(w.overworld);
+  if (t >= 0) enterPlace(w, t, 'towerGate'); else enterHome(w);
 }
 type Taken = NonNullable<NonNullable<Run['reach']>['taken']>;
 const spotOf = (q: { x: number; y: number }): string => `${Math.round(q.x)},${Math.round(q.y)}`;
@@ -269,9 +282,7 @@ export function enterHouse(w: World): void {
   loadFloor(w, { kind: 'house' });
 }
 export function leaveHouse(w: World): void {
-  enterHome(w);
-  const home = w.floor.props.find((q) => q.kind === 'home');
-  if (home) w.players.forEach((p, i) => { p.x = home.x + (i - (w.players.length - 1) / 2) * 40; p.y = home.y + TILE; });
+  enterPlace(w, w.overworld.home, 'home');
 }
 
 export function allSegmentsCleared(w: World): boolean {

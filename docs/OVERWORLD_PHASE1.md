@@ -98,7 +98,7 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 
 ### Piece 4. Walking it (about 8 hours; the biggest piece)
 
-**PIECE 4 IS BEING BUILT (the owner's go, 2026-12-23, archive N126: every default pick below approved; one guard added for step 5, written there).** Built so far, on the alpha: **step 1** (a place you stand in: `src/sim/nodes.ts`, `PLACES`, save version 15, `tests/nodes.test.ts`; Fable's calls in `docs/DECISIONS.md`, "Piece 4").
+**PIECE 4 IS BEING BUILT (the owner's go, 2026-12-23, archive N126: every default pick below approved; one guard added for step 5, written there).** Built so far, on the alpha: **step 1** (a place you stand in: `src/sim/nodes.ts`, `PLACES`, save version 15, `tests/nodes.test.ts`; Fable's calls in `docs/DECISIONS.md`, "Piece 4"); **step 2** (the waystone and the Tower's own place: `src/sim/travel.ts`, `src/game/menus/travelMenus.ts`, `PLACES.towerSize`).
 
 **PIECE 4: WHERE TO START (written 2026-12-23 for a session that begins from nothing; the owner, archive N125: "I'd like to / clear before too, so make sure everything is written down").**
 

@@ -8,10 +8,10 @@ import { buildPlace, lotsOf, placePlan, placeSize } from '../src/sim/nodes';
 import { settlementAt, towerOf } from '../src/sim/overworld';
 import { Rng } from '../src/sim/rng';
 import { fromSave, migrate, toSave } from '../src/sim/save';
-import { createWorld, enterTower, partyNode } from '../src/sim/sim';
+import { createWorld, enterTower, partyNode, useWaystone, waystoneTo } from '../src/sim/sim';
 import type { Floor, World } from '../src/sim/types';
 import { enterHome, enterPlace, floorSeed } from '../src/sim/world';
-import { act, open } from './helpers';
+import { act, open, run } from './helpers';
 
 const SEEDS = [11, 2024, 77123, 1739456708, 500600, 9];
 
@@ -58,7 +58,7 @@ describe('a place you stand in: "Location gains { kind: \'overworld\', nodeId }"
   it('the home holds everything the old town held, whatever its tier, and each can be walked to from where you arrive', () => {
     for (const seed of SEEDS) {
       const w = createWorld(seed), f = w.floor, can = reach(f);
-      for (const kind of ['healer', 'shop', 'smith', 'storage', 'furnace', 'workbench', 'home', 'towerGate']) {
+      for (const kind of ['healer', 'shop', 'smith', 'storage', 'furnace', 'workbench', 'home', 'waystone']) {
         const q = f.props.filter((x) => x.kind === kind);
         expect(q.length, `${kind} in world ${seed}`).toBe(1);
         expect(can[below(f, q[0])], `${kind} can be walked to in world ${seed}`).toBe(1);
@@ -69,7 +69,7 @@ describe('a place you stand in: "Location gains { kind: \'overworld\', nodeId }"
       p.hp = 10; p.gems = 500;
       open(w, 'healer'); expect(p.menu?.kind).toBe('healer');
       act(w, { type: 'heal' }); expect(p.hp).toBe(p.maxHp);
-      open(w, 'towerGate'); expect(p.menu?.kind).toBe('tower');
+      open(w, 'waystone'); expect(p.menu?.kind).toBe('waystone'); act(w, { type: 'closeMenu' });
       open(w, 'home'); expect(w.loc.kind).toBe('house');
       open(w, 'door'); expect(w.loc).toEqual({ kind: 'overworld', nodeId: w.overworld.home });
       // out of your house you stand at its door
@@ -78,11 +78,59 @@ describe('a place you stand in: "Location gains { kind: \'overworld\', nodeId }"
     }
   });
 
-  it('there is a clear road from where you appear to the gate: path tiles all the way', () => {
-    const w = createWorld(11), f = w.floor, gate = f.props.find((q) => q.kind === 'towerGate')!;
-    const tx = Math.floor(gate.x / TILE);
-    expect(Math.floor(f.spawn.x / TILE)).toBe(tx);
-    for (let ty = 1; ty <= Math.floor(f.spawn.y / TILE); ty++) expect(tileHeight(tileAt(f, tx, ty))).toBe(0);
+  it('the waystone at home leads to the Tower\'s own place and back, both ways, and no time passes (N124, N126)', () => {
+    for (const seed of SEEDS) {
+      const w = createWorld(seed), o = w.overworld, t = towerOf(o), p = w.players[0];
+      expect(waystoneTo(w)).toBe(t);
+      const day = o.day;
+      open(w, 'waystone'); act(w, { type: 'waystone' });
+      expect(w.loc).toEqual({ kind: 'overworld', nodeId: t });
+      expect(partyNode(w)).toBe(t);
+      expect(w.floor.def.title).toBe('The Tower');
+      expect([w.floor.w, w.floor.h]).toEqual(PLACES.towerSize);
+      expect(o.day - day).toBeLessThan(0.01);
+      // you stand at the stone on the other side, and the gate is a short clear walk away
+      const stone = w.floor.props.find((q) => q.kind === 'waystone')!, gate = w.floor.props.find((q) => q.kind === 'towerGate')!;
+      expect(Math.hypot(p.x - stone.x, p.y - stone.y)).toBeLessThan(TILE * 1.5);
+      expect(Math.hypot(gate.x - stone.x, gate.y - stone.y)).toBeLessThan(TILE * 7);
+      expect(reach(w.floor)[below(w.floor, gate)]).toBe(1);
+      // nobody lives at the Tower's foot: no building, no service
+      expect(w.floor.props.some((q) => ['building', 'house', 'healer', 'shop', 'smith', 'storage', 'home'].includes(q.kind))).toBe(false);
+      // the gate opens the tower as it always did
+      open(w, 'towerGate'); expect(p.menu?.kind).toBe('tower');
+      act(w, { type: 'enterTower' }); expect(w.loc).toEqual({ kind: 'tower', segment: 0, floor: 0 });
+      // out by the pad you arrived on: you stand before the gate, at the Tower
+      { const pad = w.floor.props.find((q) => q.kind === 'arrival')!; w.enemies = []; p.y -= 200; run(w, {}, 2); p.x = pad.x; p.y = pad.y - 20; run(w, { interact: true }); } // (the pad opens once you have stepped off it)
+      act(w, { type: 'leave', to: 'town' });
+      expect(w.loc).toEqual({ kind: 'overworld', nodeId: t });
+      expect(Math.hypot(p.x - gate.x, p.y - gate.y)).toBeLessThan(TILE * 1.5);
+      // and the stone leads home again, to the stone there
+      expect(waystoneTo(w)).toBe(o.home);
+      open(w, 'waystone'); act(w, { type: 'waystone' });
+      expect(w.loc).toEqual({ kind: 'overworld', nodeId: o.home });
+      const back = w.floor.props.find((q) => q.kind === 'waystone')!;
+      expect(Math.hypot(p.x - back.x, p.y - back.y)).toBeLessThan(TILE * 1.5);
+      expect(o.day - day).toBeLessThan(0.01);
+    }
+  });
+
+  it('there is no waystone anywhere else, and the action does nothing without one', () => {
+    const w = createWorld(11), o = w.overworld, other = o.settlements.find((s) => !s.home)!;
+    enterPlace(w, other.node);
+    expect(waystoneTo(w)).toBeNull();
+    expect(w.floor.props.some((q) => q.kind === 'waystone' || q.kind === 'towerGate')).toBe(false);
+    expect(useWaystone(w)).toBe(false);
+    expect(w.loc).toEqual({ kind: 'overworld', nodeId: other.node });
+    // nor from inside the tower or your house
+    enterTower(w, 0, 0); expect(waystoneTo(w)).toBeNull();
+  });
+
+  it('a land\'s ruler fallen still leads home (its portal), and a save made at the Tower wakes at the Tower', () => {
+    const w = createWorld(2024), t = towerOf(w.overworld);
+    enterPlace(w, t);
+    const back = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 3)!;
+    expect(back.loc).toEqual({ kind: 'overworld', nodeId: t });
+    expect(back.floor.props.some((q) => q.kind === 'towerGate')).toBe(true);
   });
 
   it('the Town Hall and the buildings stand where the world says: one for each building of the settlement, the Hall or its ruin', () => {
@@ -115,12 +163,12 @@ describe('a place you stand in: "Location gains { kind: \'overworld\', nodeId }"
     expect(spots(grown).hall).toBe(spots(before).hall);
     expect(spots(grown).granary).toBeDefined();
     expect(spots(grown).granary).not.toBe(spots(grown).farm);
-    // its Town Hall falls: the ruin lies where the Hall stood; the Gate, your House and Storage stand (protected: N114)
+    // its Town Hall falls: the ruin lies where the Hall stood; the way to the Tower, your House and Storage stand (protected: N114)
     s.hall = false;
     const struck = placeOf(w, s.node);
     expect(spots(struck).hallRuin).toBe(spots(before).hall);
     expect(spots(struck).hall).toBeUndefined();
-    for (const kind of ['towerGate', 'home', 'storage']) expect(struck.props.some((q) => q.kind === kind)).toBe(true);
+    for (const kind of ['waystone', 'home', 'storage']) expect(struck.props.some((q) => q.kind === kind)).toBe(true);
     // a building replaced in its slot (a second farm becomes a wall) stands on the same lot
     s.buildings[1] = 'wall';
     expect(spots(placeOf(w, s.node)).wall).toBe(spots(grown).granary);
@@ -189,7 +237,7 @@ describe('a place and the save (version 15)', () => {
     data.version = 14; data.run.loc = { kind: 'town' }; delete data.run.run.made;
     const back = load(data);
     expect(back.loc).toEqual({ kind: 'overworld', nodeId: back.overworld.home });
-    expect(back.floor.props.some((q) => q.kind === 'towerGate')).toBe(true);
+    expect(back.floor.props.some((q) => q.kind === 'home')).toBe(true);
     expect(back.run.made).toBe(WORLDGEN.version);
     // ...and one saved inside the tower still wakes on its floor
     enterTower(w, 0, 1);

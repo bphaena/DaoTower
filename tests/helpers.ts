@@ -7,6 +7,8 @@ import { killEnemy } from '../src/sim/core';
 import { spawnEnemy } from '../src/sim/enemies';
 import { portalOf } from '../src/sim/map';
 import { createWorld, enterTower, segmentAt, step } from '../src/sim/sim';
+import { towerOf } from '../src/sim/overworld';
+import { enterPlace } from '../src/sim/world';
 import { makeParts, traitsOf } from '../src/sim/gear';
 import { emptyInput, type Action, type Gear, type InputCmd, type World } from '../src/sim/types';
 
@@ -20,6 +22,8 @@ export const run = (w: World, cmd: Partial<InputCmd> = {}, steps = 1) => {
 export const act = (w: World, ...actions: Action[]) => run(w, { actions });
 /** stand next to a prop of the overworld / heaven and open it */
 export function open(w: World, kind: string) {
+  // (the tower gate stands at the Tower, a place of its own: a test that asks for it from anywhere else in the overworld is taken there, as the waystone would)
+  if (kind === 'towerGate' && w.loc.kind === 'overworld' && !w.floor.props.some((q) => q.kind === kind)) enterPlace(w, towerOf(w.overworld), 'towerGate');
   const p = w.players[0], prop = w.floor.props.find((q) => q.kind === kind)!;
   p.menu = null;
   p.x = prop.x; p.y = prop.y + TILE;

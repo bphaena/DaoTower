@@ -20,6 +20,7 @@ import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Bind, type Player } from '
 import { css } from './ui';
 import { drawFurnaceMenu } from './menus/furnaceMenu';
 import { drawWayMenu } from './menus/wayMenu';
+import { drawWaystoneMenu } from './menus/travelMenus';
 import { inFurnace as inFurnaceOf } from '../sim/interact';
 import { drawAltarMenu, drawAscendMenu, drawRebirthMenu, drawSteleMenu } from './menus/heavenMenus';
 import { H, rarCol, W, type Img, type MenuHost } from './menus/host';
@@ -82,6 +83,7 @@ function drawMenu(m: HudHost, time: number, dt: number) {
     case 'tower': drawTowerMenu(m); break;
     case 'ascend': drawAscendMenu(m); break;
     case 'way': drawWayMenu(m); break;
+    case 'waystone': drawWaystoneMenu(m); break;
     case 'stele': drawSteleMenu(m); break;
     case 'rebirth': drawRebirthMenu(m); break;
     case 'decorate': drawDecorateMenu(m); break;
@@ -368,7 +370,11 @@ function drawArrows(m: HudHost, card: Box | null) {
   if (br && (m.bossFound || f.def.final) && !f.objectiveDone && !f.bossAwake) edgeArrow(br.doorX, br.doorY, f.def.final ? 'THRONE ROOM' : 'SEALED CHAMBER', THEMES[f.def.theme].color);
   const portal = f.props.find((q) => q.kind === 'portal');
   if (portal?.open) edgeArrow(portal.x, portal.y, f.def.final ? 'PORTAL' : 'WAY UP', 0x35d455);
-  if (f.def.kind === 'place') { const gate = f.props.find((q) => q.kind === 'towerGate'); if (gate) edgeArrow(gate.x, gate.y, 'TOWER', 0xc0b4ff); }
+  if (f.def.kind === 'place') {
+    // the way to the Tower: its gate where it stands, else the waystone that leads to it
+    const gate = f.props.find((q) => q.kind === 'towerGate'), stone = f.props.find((q) => q.kind === 'waystone');
+    if (gate) edgeArrow(gate.x, gate.y, 'TOWER', 0xc0b4ff); else if (stone) edgeArrow(stone.x, stone.y, 'WAYSTONE', 0x7ad8ff);
+  }
   for (const k of w.pickups) if (k.keep && !p.weapon) edgeArrow(k.x, k.y, 'YOUR GEAR', 0xffa23e);
   if (f.def.kind === 'heaven') { const gate = f.props.find((q) => q.kind === 'worldGate'); if (gate) edgeArrow(gate.x, gate.y, 'WORLD GATE', 0x6ab0ff); }
 }

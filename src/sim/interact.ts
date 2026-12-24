@@ -9,6 +9,7 @@ import { GEAR_TUNING } from '../data/weapons';
 import { dist, dropGems, dropItem, healPlayer, newId, rngOf, spawnPickup } from './core';
 import { WAY_DOWN } from '../data/balance';
 import { floorLeft } from './areas';
+import { useWaystone, waystoneTo } from './travel';
 import { craft, craftable, goesInto, recipeOf } from './crafting';
 import { materialNote } from './materials';
 import { gatherNode } from './gather';
@@ -57,6 +58,7 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
     furnace: 'use the REFINING FURNACE', healer: 'see the HEALER', shop: 'browse the SHOP', smith: 'see the BLACKSMITH', storage: 'open your STORAGE',
     stele: 'read the STELE OF INCARNATIONS', worldGate: 'step up to the WORLD GATE', altar: 'kneel at the ALTAR OF THE TRUE FORM',
     home: 'go into YOUR HOUSE', door: 'go outside', mirror: 'look in the MIRROR',
+    waystone: waystoneTo(w) === w.overworld.home ? 'the WAYSTONE: step through to your HOME' : 'the WAYSTONE: step through to the TOWER',
   };
   const done = w.run.ascended;
   // in your house: the tile you are facing
@@ -147,6 +149,7 @@ export function interact(w: World, p: Player): void {
     case 'furnace': case 'healer': case 'shop': case 'smith': case 'storage': case 'stele': case 'altar': case 'mirror': case 'furniture':
       openMenu(w, p, prop.kind, prop); if (prop.kind === 'smith') visitSmith(w, p); break; // (the blacksmith teaches, and gives the lessons he owes, as you walk up)
     case 'workbench': openMenu(w, p, 'craft', prop); break;
+    case 'waystone': if (waystoneTo(w) !== null) openMenu(w, p, 'waystone', prop); break;
     case 'arrival': if (prop.open && w.loc.kind === 'tower') openMenu(w, p, 'way', prop); break; // (down a floor, or out to the overworld: the action 'leave')
     case 'node': gatherNode(w, p, prop); break;
     case 'brazier': case 'chime': case 'stone': useTrialProp(w, p, prop); break;
@@ -422,6 +425,11 @@ export function doAction(w: World, p: Player, a: Action): void {
       enterTower(w, seg, gateFloor(run, seg)); // (a land you walked out of part way: back to the floor you had reached)
       return;
     }
+    case 'waystone':
+      if (menu !== 'waystone') return;
+      p.menu = null;
+      if (!useWaystone(w)) deny();
+      return;
     case 'leave':
       // the pad you arrived on: back down a floor, or out of the tower to the overworld
       if (menu !== 'way' || w.loc.kind !== 'tower' || !prop.open) return;

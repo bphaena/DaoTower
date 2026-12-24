@@ -1731,3 +1731,13 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - A home that is a town or a city (it can grow over a long life) has the same four services on a bigger map: built by the same code, not looked at.
 - The whole browser check was not run (the owner's rule, N123).
 - The buildings' pictures are first drafts, seen at one size on one screen.
+
+## 2026-12-23: Phase 1, piece 4, step 2: the waystone and the Tower's own place (Fable; the owner's go, archive N126)
+
+**What changed.** The Tower's place in the middle of the map can be stood in: its gate in the north wall, a paved court, a waystone. The gate is gone from the home, where a temporary waystone now stands; E and then 1 at either stone puts you at the other, with no time passed (`src/sim/travel.ts`, the menu in `src/game/menus/travelMenus.ts`). Leaving the tower by the pad you arrived on puts you before the gate at the Tower. A ruler's portal and the World Gate still lead home. The edge arrow points at the gate or, at home, at the stone. The automated player takes the stone.
+
+**How it was checked.** `npm test` (511 passed, 2 skipped; three new in `tests/nodes.test.ts`: the stone both ways in six worlds with the clock unmoved, the gate a short clear walk from the stone, out by the pad to the Tower, no stone anywhere else, a save made at the Tower), `npm run build`, and the parts `floor` and `stage2` of the browser check (see the commit's message for their worlds; I looked at the pictures of the stone's prompt, its menu and the Tower's place).
+
+**Not checked, and to watch.**
+- The steps of the browser check that go to the gate after a land's ruler has fallen, and in a conquered world, are played only in the whole check: they were changed to take the stone (`toGate`) and not yet run.
+- Whether a ruler's portal should lead home or out at the Tower is my call, said to the owner.

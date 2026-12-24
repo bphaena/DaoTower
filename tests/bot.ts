@@ -41,7 +41,7 @@ export function botInput(w: World, bot: Bot): InputCmd {
   // menus: always take the way forward
   if (p.menu) {
     const k = p.menu.kind;
-    cmd.actions = [k === 'tower' ? { type: 'enterTower' } : k === 'ascend' ? { type: 'ascend' } : k === 'healer' ? { type: 'heal' } : k === 'smith' ? { type: 'repair' } : { type: 'closeMenu' }];
+    cmd.actions = [k === 'tower' ? { type: 'enterTower' } : k === 'waystone' ? { type: 'waystone' } : k === 'ascend' ? { type: 'ascend' } : k === 'healer' ? { type: 'heal' } : k === 'smith' ? { type: 'repair' } : { type: 'closeMenu' }];
     if (k === 'healer') { bot.healed = true; cmd.actions.push({ type: 'closeMenu' }); }
     if (k === 'smith') { bot.mended = true; cmd.actions.push({ type: 'closeMenu' }); }
     return cmd;
@@ -60,12 +60,14 @@ export function botInput(w: World, bot: Bot): InputCmd {
   // where are we heading?
   let goal = { x: p.x, y: p.y }, key = 'none', use = false;
   if (w.loc.kind === 'overworld') {
-    const healer = prop('healer')!, gate = prop('towerGate')!;
+    // at home: the healer and the blacksmith if they are needed, then the waystone to the Tower; at the Tower: its gate
+    const healer = prop('healer'), gate = prop('towerGate'), stone = prop('waystone');
     const smith = prop('smith');
     const worn = [p.weapon, p.offhand, p.robe, p.boots].some((g) => g && g.durability < 60);
-    if (!bot.healed && p.hp < p.maxHp) { goal = { x: healer.x, y: healer.y + TILE }; key = 'healer'; }
+    if (healer && !bot.healed && p.hp < p.maxHp) { goal = { x: healer.x, y: healer.y + TILE }; key = 'healer'; }
     else if (!bot.mended && worn && smith) { goal = { x: smith.x, y: smith.y + TILE }; key = 'smith'; }
-    else { goal = { x: gate.x, y: gate.y + TILE }; key = 'gate'; }
+    else if (gate) { goal = { x: gate.x, y: gate.y + TILE }; key = 'gate'; }
+    else if (stone) { goal = { x: stone.x, y: stone.y + TILE }; key = 'stone'; }
     use = d(goal) < 30;
   } else if (w.loc.kind === 'tower') {
     bot.healed = false; bot.mended = false;

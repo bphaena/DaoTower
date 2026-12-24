@@ -253,6 +253,7 @@ export class GameScene extends Phaser.Scene {
         if (!this.world.run.ascended) return n <= 1 ? { type: 'enterTower' } : null;
         return n === 0 ? { type: 'toHeaven' } : n <= this.world.run.order.length ? { type: 'enterTower', segment: n - 1 } : null;
       case 'ascend': return n === 1 ? { type: 'ascend' } : n === 2 ? { type: 'returnTown' } : null;
+      case 'waystone': return n === 1 ? { type: 'waystone' } : null;
       case 'way': return n === 1 ? { type: 'leave', to: 'down' } : n === 2 ? { type: 'leave', to: 'town' } : null;
       case 'rebirth':
         if (n >= 1 && n <= 3) return { type: 'rebirth', difficulty: (['normal', 'hard', 'hardcore'] as const)[n - 1], echo: this.echoPick };
@@ -672,6 +673,7 @@ export class GameScene extends Phaser.Scene {
       }
       case 'house': return { spr: standing(`prop_house_${p.id % 2}`) };
       case 'building': return { spr: standing(`prop_building_${p.look}`) };
+      case 'waystone': return { spr: standing('prop_waystone'), glow: this.add.image(p.x, p.y - 30, 'fx_glow').setScale(2.2).setTint(0x7ad8ff).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
       case 'npc': return { spr: standing(`char_${p.look ?? 'villager'}_0`, base), shadow: this.add.image(p.x, base - 1, 'fx_shadow').setDepth(1).setScale(S) };
       case 'furnace': return { spr: standing('prop_furnace'), glow: this.add.image(p.x, p.y - 12, 'fx_glow').setScale(2.2).setTint(0xff7a2e).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
       case 'node': return { spr: standing(`prop_node_${p.look}`) };
@@ -1010,6 +1012,7 @@ export class GameScene extends Phaser.Scene {
           this.wui.text(p.x, p.y - 108, p.open ? 'SEAL BROKEN' : 'SEALED SHRINE', 12, p.open ? '#7affc8' : '#ff8a8a', 0.5, 1);
           break;
         case 'home': this.wui.text(p.x, p.y - 172, 'YOUR HOUSE', 14, '#7fe0a0', 0.5, 1); break;
+        case 'waystone': v.glow!.setAlpha(0.45 + Math.sin(time / 240 + p.id) * 0.2); this.wui.text(p.x, p.y - 104, 'WAYSTONE', 12, '#7ad8ff', 0.5, 1); break;
         case 'building': this.wui.text(p.x, p.y - 172, buildingName(p.look).toUpperCase(), 12, p.look === 'hallRuin' ? '#c89a8a' : '#e8dcc0', 0.5, 1); break;
         case 'door': this.wui.text(p.x, p.y - 62, '▼ OUTSIDE ▼', 12, '#ffd23e', 0.5, 1, pulse); break;
         case 'mirror': this.wui.text(p.x, p.y - 80, 'MIRROR', 12, '#a8d8f0', 0.5, 1); break;

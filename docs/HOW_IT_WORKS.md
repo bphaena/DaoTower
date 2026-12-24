@@ -427,7 +427,8 @@ Hair style (5), hair colour (8), headband colour (7, or none), skin (6) and clot
 | Storage | keeps up to 12 weapons, robes or boots safe | free |
 | Your house | see below | |
 | Refining Furnace | see above | |
-| Tower gate | enters the next land. After you have ascended from this world: any land you like, or back up to the Heavenly Realm | |
+| Waystone | leads to the Tower's own place, where the tower gate stands, and back. Free; no time passes | |
+| Tower gate (at the Tower) | enters the next land. After you have ascended from this world: any land you like, or back up to the Heavenly Realm | |
 
 ### Time: the world's clock (Phase 1 of the overworld, piece 1; on the alpha, 2026-12-23)
 
@@ -563,6 +564,8 @@ The owner watched one world (seed 1739456708) stand still for 300 years: "only b
 - **A settlement's layout:** two roads cross at a square in the middle. You arrive on the square. Round the roads the ground is cut into building lots, counted outward from the square. The four lots round the square hold services; then the Town Hall (a ruin where it stood, when it has fallen); then a house (your own, in your home); then one lot for each building slot, so a building always stands on its slot's lot; then houses for the people (one for every 45, at least 2). A lane runs from each to the road.
 - **Your home** has the healer, the shop, the blacksmith and storage round the square, the furnace and the workbench beside them, and your house, whatever its tier. The Tower Gate, your House and Storage are never lost (the owner, N114).
 - **Buildings are to look at** in Phase 1: each has its name over it.
+- **The Tower is a place of its own**, in the middle of the world: its gate in the north wall, a paved court, a waystone. Nobody lives there. Its map is 40 by 30 tiles.
+- **The waystone** (a temporary stone, for testing): one stands in your home, by the square, and one at the Tower. Press E at it, then 1: you stand at the other stone. Both ways, free, and no time passes. Out of the tower by the pad you arrived on, you stand before the gate at the Tower. A land's ruler fallen, its portal leads home, as before.
 
 ### Your house
 

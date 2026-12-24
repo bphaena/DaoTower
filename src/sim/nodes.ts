@@ -15,7 +15,7 @@ import { TILE } from '../data/balance';
 import type { FloorDef } from '../data/floors';
 import { BUILDINGS, PLACES, TIERS } from '../data/overworld';
 import { center, floorKit } from './map';
-import { settlementAt, type Overworld, type Settlement } from './overworld';
+import { settlementAt, towerOf, type Overworld, type Settlement } from './overworld';
 import type { Rng } from './rng';
 import { T_FLOOR, T_LOW, T_PATH, T_SOLID, type Floor, type PropKind } from './types';
 
@@ -69,6 +69,7 @@ export function placePlan(s: Settlement, lots: number): LotUse[] {
 export function placeWords(o: Overworld, nodeId: number): string {
   const n = o.nodes[nodeId], s = settlementAt(o, nodeId);
   if (!n) return '';
+  if (nodeId === towerOf(o)) return `in the ${n.name}, in the middle of the world`;
   if (!s) return n.mark ? `${n.mark.name}, in the ${n.name}` : `wild ${n.ground === 'crossing' ? 'river crossing' : n.ground}`;
   const whose = o.factions[s.faction];
   return `${s.home ? 'your home, ' : ''}a ${TIERS[s.tier].name}${whose && whose.kind === 'kingdom' ? ` of ${whose.name}` : ' that answers to nobody'}`;
@@ -76,11 +77,11 @@ export function placeWords(o: Overworld, nodeId: number): string {
 
 /** The floor definition of a place: its size by its tier, its name. Written from the world's state each time. */
 export function placeDef(o: Overworld, nodeId: number): FloorDef {
-  const n = o.nodes[nodeId], s = settlementAt(o, nodeId);
-  const { w, h } = placeSize(s ? s.tier : 0);
+  const n = o.nodes[nodeId], s = settlementAt(o, nodeId), tower = nodeId === towerOf(o);
+  const { w, h } = tower ? { w: PLACES.towerSize[0], h: PLACES.towerSize[1] } : placeSize(s ? s.tier : 0);
   return {
-    kind: 'place', theme: 'overworld', tileset: 'town', title: s ? s.name : n?.mark ? n.mark.name : n ? `The ${n.name}` : 'The wilds',
-    objective: s?.home ? 'Safe. Heal, shop, repair and store here, then enter the TOWER' : s ? 'Safe. A settlement of this world' : 'The wilds between settlements',
+    kind: 'place', theme: 'overworld', tileset: 'town', title: tower ? 'The Tower' : s ? s.name : n?.mark ? n.mark.name : n ? `The ${n.name}` : 'The wilds',
+    objective: tower ? 'The TOWER. Its gate is at the north end; the WAYSTONE leads home' : s?.home ? 'Safe. Heal, shop, repair and store here; the WAYSTONE leads to the TOWER' : s ? 'Safe. A settlement of this world' : 'The wilds between settlements',
     width: w, height: h,
   };
 }
@@ -117,12 +118,18 @@ export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: 
       // what your home has beside its services (owner, archive N114: everything the old town held)
       addProp('workbench', cx - 3, cy - 2);
       addProp('furnace', cx - 3, cy + 4);
-      addProp('towerGate', cx, 0, false); // (until the waystone: step 2 of piece 4)
+      addProp('waystone', cx + 2, cy - 3); // (a temporary stone to the Tower: src/sim/travel.ts)
       const npc = (look: string, tx: number, ty: number) => { addProp('npc', tx, ty).look = look; };
-      npc('elder', cx + 2, cy - 3);
+      npc('elder', cx + 2, cy + 2);
       npc('villager', cx - 3, cy + 1);
-      npc('child', cx + 2, cy + 2);
+      npc('child', cx + 1, cy + 8);
     }
+  } else if (nodeId === towerOf(o)) {
+    // THE TOWER'S OWN PLACE (owner, archive N120): its gate in the north wall, a paved court before it, the waystone home
+    for (let y = 1; y <= 7; y++) for (let x = cx - 5; x <= cx + 4; x++) path(x, y);
+    addProp('towerGate', cx, 0, false);
+    addProp('waystone', cx + 3, 4);
+    floor.spawn = { x: center(cx), y: center(3) };
   }
 
   // scenery: trees and crates, each only where there is open grass all round, so that they never close a way

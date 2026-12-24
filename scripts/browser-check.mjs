@@ -92,6 +92,11 @@ try {
   const reload = async () => { await page.reload(); await sleep(1800); };
   // (the helpers below were written beside the step that first used them; they live here so a part played alone has
   // them too. Handoff task 24, 2026-12-21)
+  // the tower gate stands at the Tower, a place of its own (Phase 1, piece 4): from anywhere else the waystone leads there first
+  const toGate = async () => {
+    if (!(await world((w) => w.floor.props.some((q) => q.kind === 'towerGate')))) { await goTo('waystone'); await sleep(200); await key('e'); await key('1', 1500); }
+    await goTo('towerGate');
+  };
   const face = async (tx, ty) => { await page.evaluate(`(() => { const p = window.__dst.world().players[0]; p.menu = null; p.x = ${tx - 0.5} * 48; p.y = ${ty + 0.5} * 48; })()`); await page.mouse.move(1100, 345); await sleep(250); };
   const areaOf = (act) => `w.floor.areas.find((a) => a.activity === '${act}')`;
   const toArea = (act, dy = 70) => page.evaluate(`(() => { const w = window.__dst.world(), a = ${areaOf(act)}, p = w.players[0]; p.x = a.x; p.y = a.y + ${dy}; })()`);
@@ -661,7 +666,21 @@ try {
   // (the overworld part leaves you wearing a robe and boots from the shop; a robe found on the ground drops the old one)
   if (ALONE) { await page.evaluate('window.__dst.giveArmor("silk", 1, null)'); await page.evaluate('window.__dst.giveArmor("leather", 1, null)'); }
   // ---------------------------------------------------------------- into the tower: the first land, combat
-  await goTo('towerGate'); await sleep(200); await key('e'); await shot('tower-gate'); await key('1', 1500);
+  // the waystone at home leads to the Tower's own place (Phase 1, piece 4, step 2), and no time passes
+  {
+    const home = await world((w) => w.overworld.home), day = await world((w) => w.overworld.day);
+    check(await world((w) => w.loc.kind === 'overworld' && w.loc.nodeId === w.overworld.home && !w.floor.props.some((q) => q.kind === 'towerGate')), 'The floor part should begin at home, where there is no tower gate any more');
+    await goTo('waystone'); await sleep(250); await shot('waystone-prompt'); await key('e'); await shot('waystone');
+    check(await world((w) => w.players[0].menu?.kind === 'waystone'), 'E at the waystone should open it');
+    await key('1', 1500); await shot('tower-place');
+    check(await world((w) => w.loc.kind === 'overworld' && w.loc.nodeId !== w.overworld.home && w.floor.def.title === 'The Tower' && w.floor.props.some((q) => q.kind === 'towerGate')), 'The waystone should lead to the Tower\'s own place, where the gate stands');
+    check((await world((w) => w.overworld.day)) - day < 0.2, 'Stepping through the waystone should take no time');
+    // ...and back: the stone at the Tower leads home
+    await goTo('waystone'); await sleep(250); await key('e'); await shot('waystone-home'); await key('1', 1500);
+    check((await world((w) => w.loc.nodeId)) === home, 'The waystone at the Tower should lead home');
+    await shot('home-by-waystone');
+  }
+  await toGate(); await sleep(200); await key('e'); await shot('tower-gate'); await key('1', 1500);
   check(await world((w) => w.loc.kind === 'tower' && w.loc.segment === 0 && w.loc.floor === 0 && w.floor.def.level === 1), 'The tower gate did not lead to the first floor of the first land');
   // ---------------------------------------------------------------- V3 stage 1: the floor's key areas
   await shot('tower-arrive');
@@ -915,7 +934,8 @@ try {
     await key('2', 1500); await shot('way-out-overworld');
     check(await world((w) => w.loc.kind === 'overworld' && w.run.reach && w.run.reach.floor === 1 && w.run.segmentsCleared === 0), '[2] at the pad should lead out to the overworld, and how far you climbed should be kept');
     check((await world((w) => w.run.year)) === yearWas, 'No time should pass when you leave a land part way');
-    await goTo('towerGate'); await sleep(300); await shot('tower-gate-return-prompt'); await key('e'); await shot('tower-gate-return'); await key('1', 1500);
+    check(await world((w) => w.floor.def.title === 'The Tower'), 'Out by the pad you should stand at the Tower, before its gate');
+    await toGate(); await sleep(300); await shot('tower-gate-return-prompt'); await key('e'); await shot('tower-gate-return'); await key('1', 1500);
     check(await world((w) => w.loc.kind === 'tower' && w.loc.segment === 0 && w.loc.floor === 1 && !w.floor.again), 'The tower gate should lead back to the floor you had reached');
     await page.evaluate('window.__dst.enterTower(0, 0)'); await sleep(900);
     check(await world((w) => w.loc.floor === 0 && w.floor.again === true), 'Back on the first floor, as a floor walked back down to');
@@ -1147,7 +1167,7 @@ try {
       const t = await where();
       check(t.kind === 'overworld' && t.year === firstYear && t.cleared === s, `Beating the ruler of land ${s} should lead home, and no year should pass for it`);
       if (s === 1) { await shot('overworld-year-2'); await goTo('shop'); await sleep(200); await key('e'); await shot('shop-year-2'); await key('e'); }
-      await goTo('towerGate'); await sleep(200); await key('e'); await shot(`tower-gate-land-${s + 1}`); await key('1', 1500);
+      await toGate(); await sleep(200); await key('e'); await shot(`tower-gate-land-${s + 1}`); await key('1', 1500);
     }
     for (let f = 0; ; f++) {
       const t = await where();
@@ -1193,10 +1213,10 @@ try {
   await goTo('worldGate'); await sleep(200); await key('e'); await shot('world-gate'); await key('4', 1500);
   check(await world((w) => w.loc.kind === 'overworld' && w.run.ascended && w.run.house.length === 9), 'The world gate should lead back to the world you left, as you left it');
   await shot('back-in-the-world-you-left');
-  await goTo('towerGate'); await sleep(200); await key('e'); await shot('tower-gate-conquered'); await key('f', 1500);
+  await toGate(); await sleep(200); await key('e'); await shot('tower-gate-conquered'); await key('f', 1500);
   check(await world((w) => w.loc.kind === 'heaven'), 'The tower gate of a conquered world should lead back up to the Heavenly Realm');
   await goTo('worldGate'); await sleep(200); await key('e'); await key('4', 1500);
-  await goTo('towerGate'); await sleep(200); await key('e'); await key('3', 1500);
+  await toGate(); await sleep(200); await key('e'); await key('3', 1500);
   check(await world((w) => w.loc.kind === 'tower' && w.loc.segment === 2 && w.loc.floor === 0), 'A conquered world should let you climb any land again');
   await page.evaluate('window.__dst.killMe()'); await sleep(2800);
   check(await world((w) => !w.players[0].dead && !!w.players[0].weapon && w.records.length === 1), 'Dying in a world you already ascended from should only wear your gear');

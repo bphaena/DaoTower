@@ -180,4 +180,5 @@ export { clockRuns, dateOf, dateWords, dayOfYear, daySeconds, seasonWords, today
 export { openOverworld } from './worlds';
 export { passTime, stepWorld } from './calendar';
 export { atlasOf, cuesOf, warKnown, inspectCard, knownPlaces, mapOpens, partyNode, placeLines, tickerRows, toggleMap, type Atlas, type AtlasPlace, type AtlasRoad, type TickerRow } from './atlas';
+export { useWaystone, waystoneTo } from './travel';
 export { buildingName, lotsOf, placeDef, placePlan, placeSize, placeWords, type Lot, type LotUse } from './nodes';

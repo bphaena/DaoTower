@@ -120,6 +120,13 @@ export const market: Painter = outlined(W, H, (c) => {
   r(c, 46, 8, 2, 14, WOOD_D); r(c, 40, 6, 14, 4, GOLD); r(c, 44, 2, 6, 4, '#b8302a');
 });
 
+/** The waystone (20 x 34): a standing stone on a step, a rune of cold light cut into it. */
+export const waystone: Painter = outlined(20, 34, (c) => {
+  r(c, 1, 29, 18, 4, STONE_D); r(c, 3, 26, 14, 4, STONE); r(c, 3, 26, 14, 1, STONE_L);
+  r(c, 5, 4, 10, 23, '#6a7488'); r(c, 6, 2, 8, 3, '#6a7488'); r(c, 8, 1, 4, 2, '#6a7488'); r(c, 5, 4, 2, 23, '#8a94a8'); r(c, 13, 4, 2, 23, '#4a5266');
+  r(c, 9, 7, 2, 14, '#7ad8ff'); r(c, 7, 10, 6, 2, '#7ad8ff'); r(c, 7, 17, 6, 2, '#7ad8ff'); r(c, 9, 12, 2, 4, '#e8f8ff');
+});
+
 /** Every building's painter, by the name src/sim/nodes.ts gives its prop (`look`). */
 export const BUILDING_ART: Record<string, Painter> = { hall, hallRuin, farm, mine, sawmill, workshop, granary, wall, barracks, market };
 export const BUILDING_SIZE = { w: W, h: H };
