@@ -4,6 +4,8 @@ import { ARMOR_TUNING } from '../data/armor';
 import { BUFFS } from '../data/recipes';
 import { AWAKENED } from '../data/blood';
 import { RARITY_MAX } from '../data/rarities';
+import { CLIMB } from '../data/economy';
+import { landsHeard, noteClimb } from './climb';
 import { bloodDamage, bloodHealing, bloodTaken, inForm } from './blood';
 import { abilityMult, skillMult } from './sums';
 import { elementEffects, elementHit, elementTaken, weaponElements, type ElemStats } from './elements';
@@ -408,6 +410,7 @@ export function killEnemy(w: World, e: Enemy, by: Player | null): void {
       // D3: the segment's ruler is beaten: the way home is open at last
       if (w.loc.segment + 1 > w.run.segmentsCleared) lessonEarned(w); // (a land's last floor: a smith owes a lesson for it too)
       w.run.segmentsCleared = Math.max(w.run.segmentsCleared, w.loc.segment + 1);
+      noteClimb(w.overworld, w.loc.segment); // (the world remembers it, for every life lived there: its markets follow. src/sim/climb.ts)
       w.events.push({ type: 'segmentCleared', segment: w.loc.segment });
     }
   }
@@ -430,15 +433,20 @@ export function climbLevel(w: World): number {
   return floors + 1;
 }
 
-/** Q11 — re-roll what the overworld shop sells. Better stock each time a land is cleared. */
+/** Q11 — re-roll what the shop of your home sells. Better stock once the news of a cleared land has reached it (src/sim/climb.ts). */
 export function restockShop(w: World, rng: Rng = rngOf(w)): void {
-  w.run.shop = rollStock(w, rng);
+  w.run.shop = rollStock(w, rng, landsHeard(w.overworld, w.overworld.settlements.find((s) => s.home)));
 }
-/** A shop's shelves, filled: weapons, a robe and boots. `step`: this many steps luckier than your home's shop (a city's: src/sim/shops.ts). */
-export function rollStock(w: World, rng: Rng, step = 0): ShopItem[] {
+/**
+ * A shop's shelves, filled: weapons, a robe and boots. `heard`: how many cleared lands of the Tower its place has
+ * heard of. THE TOWER FEEDS THE MARKETS (Phase 2, piece 3; the owner, archive N129): with none, a shop sells up to
+ * what the Tower's first floor drops; each land heard of is a tier more and a luckier shelf. (Until then a shop
+ * followed the climb of the life that walked in.) `step`: this many steps luckier again (a city's: src/sim/shops.ts).
+ */
+export function rollStock(w: World, rng: Rng, heard: number, step = 0): ShopItem[] {
   const tiers = TOWN.shopTiers;
-  const tier = tiers[Math.min(tiers.length - 1, w.run.segmentsCleared + step)];
-  const cap = rarityCap(climbLevel(w));
+  const tier = tiers[Math.min(tiers.length - 1, Math.max(0, heard) + step)];
+  const cap = Math.min(RARITY_MAX, CLIMB.shopCap + Math.max(0, heard));
   const out: ShopItem[] = [];
   const add = (item: Item) => out.push({ item, price: Math.round(itemValue(item) * TOWN.shopPriceMult) });
   for (let i = 0; i < tier.count; i++) add(rollGear(newId(w), rng, tier.luck, cap));

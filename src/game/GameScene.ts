@@ -15,7 +15,7 @@ import { RARITIES } from '../data/rarities';
 import { WEAPON_BASES } from '../data/weapons';
 import { MASTERY, SKILLS } from '../data/mastery';
 import { damagePlayer, gemIdxForValue, killEnemy, realmName } from '../sim/core';
-import { armorName, effectiveStats, gearName, itemName, makeArmor } from '../sim/gear';
+import { armorName, effectiveStats, gearName, itemName, makeArmor, makeGear, partsOf } from '../sim/gear';
 import { T_PATH } from '../sim/map';
 import { fromSave } from '../sim/save';
 import { shade } from '../assets/draw';
@@ -32,7 +32,7 @@ import { filterCameras, updateAwareness, updateCamera } from './camera';
 import { drawHud, NOTICES } from './hud';
 import { machineKey, machineSpun, machineState, resetMachine } from './menus/machineMenu';
 import { resetSmith, smithEvent, smithKey, smithState } from './menus/smithMenu';
-import { marketKey } from './menus/marketMenu';
+import { marketKey, marketState, resetMarket, setMarketTab } from './menus/marketMenu';
 import { testListScroll } from './menus/pauseMenu';
 import { H, rarCol, S, W, type Img } from './menus/host';
 import { PAUSE_TABS } from './menus/pauseMenu';
@@ -114,7 +114,7 @@ export class GameScene extends Phaser.Scene {
   create() {
     createAssets(this);
     this.enemyV = new Map(); this.playerV = new Map(); this.projV = new Map(); this.pickV = new Map(); this.propV = new Map(); this.allyV = new Map();
-    this.pauseTab = 'gear'; this.testList = false; this.inspect = false; this.echoPick = -1; resetMachine(); resetSmith(); resetWiki(); resetWorldMap(); resetInspector();
+    this.pauseTab = 'gear'; this.testList = false; this.inspect = false; this.echoPick = -1; resetMachine(); resetSmith(); resetMarket(); resetWiki(); resetWorldMap(); resetInspector();
     this.floorImg = undefined; this.acc = 0; this.ended = false; this.actions = []; this.snapCamera = true; this.paused = false; this.hitstop = 0;
     this.edges = noEdges(); this.savedT = 0; this.saveFailed = false; this.banner.t = 0; this.notices = [];
     this.floorG = this.add.graphics().setDepth(0.8);
@@ -209,6 +209,7 @@ export class GameScene extends Phaser.Scene {
     hook.smith = () => smithState(); // the blacksmith's screen: its tab, what is picked
     // the market where the party stands (read only): its board, its purse, what the smith asks here; and every market's shelf of ore
     hook.market = () => { const w = this.world, s = counterAt(w); return s ? { name: s.name, node: s.node, purse: purseLeft(w.overworld, s), rows: boardOf(w.overworld, s), smith: serviceMult(w, 'smith'), repair: repairPrice(w, this.me) } : null; };
+    hook.marketTab = (i?: number) => { if (typeof i === 'number') setMarketTab(i); return marketState().tab; }; // the board's tab: read it, or turn to one
     hook.markets = () => this.world.overworld.settlements.filter(hasCounter).map((s) => ({ node: s.node, tier: s.tier, home: !!s.home, ore: shelfOpen(this.world.overworld, s, 'ore'), smith: serviceAt(this.world.overworld, s, 'smith') }));
     hook.machine = () => machineState(); // the slot machine's screen: which reels are locked, for each weapon, and whether it is spinning
     // what the two cameras are doing (read only): [world, HUD] for each
@@ -236,6 +237,9 @@ export class GameScene extends Phaser.Scene {
         const a = makeArmor(this.world.nextId++, baseId, rarity); a.art = art;
         this.me[a.slot] = a;
       };
+      // a spare weapon into the pack, and a loose part into the bag (the market's SELL GEAR tab)
+      hook.giveSpare = (baseId: string, rarity: number) => { this.me.spares.push(makeGear(this.world.nextId++, baseId, rarity)); };
+      hook.giveLoose = (baseId: string, rarity: number) => { const g = makeGear(this.world.nextId++, baseId, rarity); this.me.parts.push({ part: partsOf(g)[0], rolls: {}, baseId }); };
       hook.goHeaven = () => toHeaven(this.world);
       hook.banner = () => this.banner; // the big words in the middle of the screen, with a place's line of news
       hook.notices = () => this.notices; // the short lines in the notice lane (a new page in the wiki, a place put on your map)

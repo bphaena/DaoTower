@@ -19,7 +19,13 @@ export const SMITHING = {
   cost: 3, // how many of one material a part takes
   forgeXp: 20, // experience for a part you forged yourself: this, times (its tier + 1)
   // ---- purity (owner, N96: "the purity of materials increases as you go up"; N97: it caps the tier)
-  purityLeast: 0.04, // what the ground of the overworld gives
+  purityLeast: 0.04, // what the poorest ground of the overworld gives
+  // PURITY FROM THE GROUND (Phase 2, piece 3; owner, archive N96, N97): what is gathered, mined or bought in a place of
+  // the overworld is as pure as its ground is rich in that good: this at the richest (it can be forged into Blue)...
+  purityRich: 0.16,
+  purityVein: 0.25, // ...and this at a spirit vein, whatever is gathered there: the purity of the Tower's first floor (Orange). The overworld never out-forges the Tower's first floor
+  smelt: 3, // ironstone for one Iron Ingot, smelted at any blacksmith
+  smeltFee: 4, // gems an ingot, where ore costs the usual
   // (owner, 2026-12-23, archive N108: the forge keeps pace with the loot. A floor's material can become the best tier
   // that floor drops; among the floors that drop the same best tier, the first is this much of a tier short of full)
   purityBand: 0.4,
@@ -32,7 +38,10 @@ export const SMITHING = {
   shatterXp: 4, // and when it shatters (you learn from that too)
   // ---- the smith who does it for you ("Paying a specialist Blacksmith NPC ... sharply raises extraction success odds for a fee")
   edge: 0.25, // a smith's hands: this much surer than his level alone
-  townLevel: 30, // the blacksmith in town
+  // (owner, archive N129, decision 2: the Tower's first floor is the ceiling of the overworld at a world's start. He
+  // was level 30 everywhere until Phase 2, piece 3.)
+  townLevel: 24, // a blacksmith of the overworld where no land of the Tower has been heard of: he forges Orange
+  townPerLand: 12, // and a tier better for each land his place has heard was cleared (src/sim/climb.ts)
   hiddenLevel: 36, // a smith hidden in the tower, on the first land's first floor
   hiddenPerLand: 10, // and this much better for each land below him (was 8: with 10 he forges about what his floor drops, N108)
   hiddenPerFloor: 1, // and for each floor of his own land

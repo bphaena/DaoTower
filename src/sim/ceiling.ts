@@ -12,6 +12,7 @@
 // docs/STRONGEST_BY_FLOOR.md fails when a change to the game has made the printed copy untrue.
 
 import { HIDEOUT } from '../data/areas';
+import { CLIMB } from '../data/economy';
 import { PLAYER, TOWN } from '../data/balance';
 import { CHAMPION, ENEMIES, LEVEL_SCALING } from '../data/enemies';
 import { SEGMENTS } from '../data/floors';
@@ -26,7 +27,7 @@ import { effectiveStats, levelLuck, makeGear, overallRarity, partsOf, rarityCap,
 import { repairCostOf } from './interact';
 import { rollSpin, settleSpin, spinCost, takeSpin } from './machine';
 import { Rng } from './rng';
-import { forgeOdds, hiddenSmithLevel, purityAt, purityCap } from './smithing';
+import { forgeOdds, hiddenSmithLevel, purityAt, purityCap, townSmithLevel } from './smithing';
 import type { Gear, Player, World } from './types';
 
 // ------------------------------------------------------------------ what each floor can give
@@ -70,7 +71,7 @@ export function floorCeilings(order: number[]): FloorCeiling[] {
         n, step, floor, land: seg.name, title: def.title, final: !!def.final,
         drop, market, chest, found: Math.max(drop, market ?? 0, chest ?? 0),
         purity, forge: purityCap(purity),
-        townSmith: forgedBy(SMITHING.townLevel, purity),
+        townSmith: forgedBy(townSmithLevel(step), purity), // (a blacksmith of the overworld who has heard of every land below this one: src/sim/climb.ts)
         hiddenSmith: hides ? { level: his, ...forgedBy(his, purity) } : null,
         guardian: ENEMIES[boss]?.name ?? '', guardianHp: boss && ENEMIES[boss] ? Math.round(enemyHpAt(boss, n)) : 0,
       });
@@ -241,7 +242,7 @@ export function ceilingReport(inp: ReportInput): string {
   // ---- 1
   say('## 1. The ceiling of each floor');
   say(table(
-    ['Floor', 'Where', 'Drops and chests', 'Hidden market or puzzle chest', 'Forge: its material can become', 'The town smith makes of it', 'A smith hidden here makes of it'],
+    ['Floor', 'Where', 'Drops and chests', 'Hidden market or puzzle chest', 'Forge: its material can become', 'A blacksmith of the overworld makes of it', 'A smith hidden here makes of it'],
     rows.map((r) => [
       `${r.n}`, `${r.land}: ${r.title}`, tierName(r.drop),
       r.market === null ? 'none here' : tierName(Math.max(r.market, r.chest ?? 0)),
@@ -249,9 +250,9 @@ export function ceilingReport(inp: ReportInput): string {
       made(r.townSmith), r.hiddenSmith ? `${made(r.hiddenSmith)}, level ${r.hiddenSmith.level}` : 'none here',
     ])));
   say('How to read it:',
-    `- **Drops and chests**: the best tier any part of a dropped weapon, robe or boots can be. It starts at ${tierName(rarityCap(1))} and rises a tier every ${DROPS.rarityCapEvery} floors. The shop in the overworld follows it: it sells up to what the first floor of your next land drops.`,
+    `- **Drops and chests**: the best tier any part of a dropped weapon, robe or boots can be. It starts at ${tierName(rarityCap(1))} and rises a tier every ${DROPS.rarityCapEvery} floors. **The shops of the overworld follow the world's climb, not yours**: where no land has been heard of they sell up to ${tierName(CLIMB.shopCap)} (what the first floor drops), and a tier more for each land the place has heard was cleared, in any life lived in that world. A capital hears at once, a city ${CLIMB.seasons.city} season later, a town ${CLIMB.seasons.town}, a village or your home ${CLIMB.seasons.other}.`,
     `- **Hidden market or puzzle chest**: ${HIDEOUT.capBonus} tier above the drops. About 1 floor in ${Math.round(1 / HIDEOUT.chance)} hides a market and about 1 in ${Math.round(1 / TRIAL.chance)} a puzzle room, never a ruler's floor.`,
-    `- **Forge**: a material's purity caps the tier, and purity rises with every floor. The smith's level decides how close he comes (${SMITHING.perTier} levels for each tier; the town smith is level ${SMITHING.townLevel}). The tier given is for the kind of part that likes the material best. **Your own Blacksmithing level is kept across lives**: at level ${Math.min(SMITHING.top, RARITY_MAX * SMITHING.perTier)} you reach every floor's cap yourself. In a first life you are about as many levels as floors you have cleared.`);
+    `- **Forge**: a material's purity caps the tier, and purity rises with every floor. The smith's level decides how close he comes (${SMITHING.perTier} levels for each tier; a blacksmith of the overworld is level ${SMITHING.townLevel} where no land has been heard of, and ${SMITHING.townPerLand} more for each land his place has heard was cleared: the column takes one who has heard of every land below the floor). The tier given is for the kind of part that likes the material best. **Your own Blacksmithing level is kept across lives**: at level ${Math.min(SMITHING.top, RARITY_MAX * SMITHING.perTier)} you reach every floor's cap yourself. In a first life you are about as many levels as floors you have cleared.`);
 
   // ---- 2
   say('## 2. What that is worth in a fight, on paper');

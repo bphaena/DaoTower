@@ -61,7 +61,7 @@ export interface Settlement {
   home?: true; // the home village: where a new life begins, out of the way (owner, archive N117). The Tower is a place of its own (N120)
 }
 /** A market's dealings with the party in one season (src/sim/market.ts): the units of each good the party has put into the place's stores (taken out: below zero), and the gems the place has paid the party beyond what the party paid it. `last`: the units of the season before, kept for the reasons of a price. */
-export interface Counter { season: number; net: Record<Good, number>; out: number; last?: Record<Good, number> }
+export interface Counter { season: number; net: Record<Good, number>; out: number; last?: Record<Good, number>; wares?: Record<string, number> } // wares: how many of each thing come down from the Tower the party has bought here this season (src/sim/climb.ts)
 /** A good's line in a settlement's books for a season: made, used, bought, sold, dues (tribute: got from vassals +, sent to a liege -), taken (by raiders or bandits). */
 export type Book = [number, number, number, number, number, number];
 /** What moved between two settlements in a season (their ids): so much of a good, by a wild place between them (`via`), or from further off at twice the price (`far`). */
@@ -202,13 +202,14 @@ export interface Overworld {
   lairs?: string[]; // every name a bandit stronghold of this world has had: none is given twice (owner, archive N120)
   flows?: Flow[]; // what moved along the roads in the last season (Phase 2, piece 1): shown by the inspector, and what Phase 3 turns into caravans
   notes?: MarketNote[]; // shortages begun and eased, the newest (ECON.notesKept)
+  climb?: number[]; // THE WORLD REMEMBERS THE CLIMB (Phase 2, piece 3; src/sim/climb.ts): for each step of the climb, the day its land was first cleared, by the party, in any life. What its markets sell follows
   chronicle: Fact[]; // oldest first
   gone: Gone[];
   nextId: number;
 }
 
 /** A world a save remembers only by its seed and its date: it is made again from them (src/sim/worlds.ts). */
-export interface WorldStub { seed: number; day: number }
+export interface WorldStub { seed: number; day: number; climb?: number[] } // climb: the party's mark on it that is never lost (the plan's hole 3): the days its lands were cleared
 export type ShelvedWorld = Overworld | WorldStub;
 
 // ------------------------------------------------------------------ reading the graph

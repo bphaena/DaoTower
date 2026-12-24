@@ -349,6 +349,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>The slot machine no longer wears your gear (on the alpha only).</strong> A pull costs no durability and can no longer break anything. It mends a little instead, and a worn weapon's pull is cheaper. A whole weapon's pull costs about a third more than before. See <a href="#machine-price">what a pull costs</a>.</li>
   <li><strong>The map shows what you have heard (on the alpha only).</strong> Crossed swords on a border at war, smoke over a place attacked lately, a glint on a place that grew. Each appears only once word of it could have reached you by road.</li>
   <li><strong>The map of the world (on the alpha only).</strong> <kbd>M</kbd> opens a map of the world your life is in: your home, the places its roads lead to, and the Tower, which now stands in the middle of the map. Sound on and off moved from <kbd>M</kbd> to <kbd>N</kbd>. See <a href="#worldmap">The map of the world</a>.</li>
+  <li><strong>The Tower feeds the markets, and gear can be sold (on the alpha only).</strong> A world now remembers which lands of the Tower were cleared, in every life lived there. With none cleared, shops sell up to Orange and a blacksmith is level 24. Each cleared land brings a better shop, a better blacksmith, a deeper market purse, and that land's materials and fruit onto the market boards: <strong>in a capital at once, in your home three seasons later</strong>. The board has two new tabs: WARES and SELL GEAR. See <a href="#markets-tower">The Tower and the markets</a>.</li>
   <li><strong>Markets (on the alpha only).</strong> Your home, every town and every city has a market board on its square. Press <kbd>E</kbd> at it to buy and sell food, ore, wood and luxuries at that place's prices. What the healer, the blacksmith, the shops and the inn ask now follows those prices, and <strong>a bed at an inn costs a few gems</strong>. See <a href="#markets">The market</a>.</li>
   <li><strong>Prices and trade (on the alpha only).</strong> Every settlement has a price for food, ore, wood and luxuries, and settlements trade along the roads each season. Read it at a market board, or in the world inspector, on a place's card and on the map. See <a href="#inspector">The world inspector</a>.</li>
   <li><strong>The world inspector (on the alpha only).</strong> A testing screen on the pause screen: the whole world, what has happened in it and why, and buttons that move it on by a season, a year or ten years. See <a href="#inspector">The world inspector</a>.</li>
@@ -868,7 +869,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <div class="wrap"><table>
   <tr><th>Place</th><th>What it does</th></tr>
   <tr><td>Healer</td><td class="w">Fills your health, for gems</td></tr>
-  <tr><td>Shop</td><td class="w">Sells weapons, robes, boots and spare qi. Its stock gets better after every land you clear, and changes with every season.</td></tr>
+  <tr><td>Shop</td><td class="w">Sells weapons, robes, boots and spare qi. Its stock changes with every season. On the alpha it gets better once the place has heard that a land of the Tower was cleared (see <a href="#markets-tower">The Tower and the markets</a>).</td></tr>
   <tr><td>Blacksmith</td><td class="w">Repairs your weapons and what you wear. He teaches Blacksmithing and runs the forge, below.</td></tr>
   <tr><td>Storage</td><td class="w">Keeps up to 12 weapons, robes or boots safe, free</td></tr>
   <tr><td>Workbench</td><td class="w">Makes food and qi fruits from what you gathered</td></tr>
@@ -921,6 +922,33 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>A stack bought at a board holds 99.</strong> Nothing in the tower follows a market: prices there are as before.</li>
 </ul>
 
+<h3 id="markets-tower">The Tower and the markets <span class="tag">NEW</span></h3>
+<p>On the alpha only for now. The board has three tabs: <span class="ui">GOODS</span> (above), <span class="ui">WARES</span> and <span class="ui">SELL GEAR</span>. Click a tab to turn to it.</p>
+<figure>
+  <span class="shot"><img src="img/market-wares.png" width="1280" height="720" alt="The WARES tab of a capital's market: on the left what the market sells beside the four goods, with hemp cloth and the materials and fruit of cleared lands; on the right what in the pack it buys." loading="lazy"></span>
+  <figcaption>The WARES tab in a capital that has heard of every cleared land.</figcaption>
+</figure>
+<ul>
+  <li><strong>The world remembers the climb.</strong> When a land's ruler falls, the world writes it down. A new life born into the same world finds its markets as the last life left them.</li>
+  <li><strong>The news travels.</strong> A capital hears of a cleared land at once, a city one season later, a town two, a village or your home three. The line at the top right of the board says what the place has heard, and how many days the next news is away.</li>
+  <li><strong>Shops.</strong> Where no cleared land has been heard of, a shop sells up to Orange: what the Tower's first floor drops. Each land heard of is one tier more and a longer shelf. It no longer matters how far <em>you</em> have climbed in this life.</li>
+  <li><strong>Blacksmiths.</strong> Level 24 where no land has been heard of, and 12 more for each. A smith hidden in the tower is as before.</li>
+  <li><strong>WARES, left side.</strong> Hemp Cloth, and what has come down from the Tower: the materials and the fruit of every land the place has heard was cleared. Only a few of each a season (8 in a capital, 2 in a village), as pure as that land's first floor gives them.</li>
+  <li><strong>WARES, right side.</strong> What else in your pack the market buys. <strong>A material of the Tower sells for more the purer it is</strong>: the line under it says which tier it can be forged into, and that is what you are paid for.</li>
+  <li><strong>The purse grows.</strong> A market's purse is multiplied by one more for each land the place has heard of.</li>
+</ul>
+<figure>
+  <span class="shot"><img src="img/market-gear.png" width="1280" height="720" alt="The SELL GEAR tab: a row for each spare weapon, what is worn and each loose part, with its worth, a SELL button for gems and four buttons to trade it for food, ore, wood or luxuries." loading="lazy"></span>
+  <figcaption>The SELL GEAR tab. Each row has a price in gems and four trades.</figcaption>
+</figure>
+<ul>
+  <li><strong>What is listed.</strong> Spare weapons from your pack, the robe and boots you wear, and loose parts from your bag. The weapons in your hands are not: move one <span class="ui">TO PACK</span> on the pause screen first.</li>
+  <li><strong>SELL.</strong> A market gives a third of what a shop would ask, out of its purse. A thing worth more than the purse has left is not bought for gems. What you wear asks for a second click.</li>
+  <li><strong>Trade for a good.</strong> The four buttons to the right trade the thing straight for food, ore, wood or luxuries off the shelf. This is outside the purse. The second line says what change you get in gems, and how much of the worth is lost when the shelf and the purse cannot cover it.</li>
+  <li><strong>The overworld's own materials.</strong> Ironstone, Iron Ingots, Seasoned Pinewood, Hemp Cloth and Pine Resin can now be forged into plain parts at a blacksmith. <strong>Smelt</strong> 3 Ironstone into an Iron Ingot on the blacksmith's MEND tab (<kbd>2</kbd>). Boil 4 Pinewood down to Pine Resin at your workbench.</li>
+  <li><strong>Purity from the ground.</strong> What you gather or buy in a place is as pure as its ground is rich: plain ground forges Grey or Blue, a spirit vein forges Orange.</li>
+</ul>
+
 <h3 id="wilds">The wilds <span class="tag">NEW</span></h3>
 <p>On the alpha only for now. A wild place is any place of the world with no settlement on it. Each kind of ground looks different, and has its own beasts and its own things to gather.</p>
 <figure>
@@ -956,7 +984,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>A world has a history now.</strong> Your first life no longer begins in year 1 but around year 150 to 180: the game has run two kingdoms through that many years before you arrive. You can see it on the map of the world (<kbd>M</kbd>, below); the town itself is still the same small town, and the places to walk to come next.</li>
   <li><strong>A day lasts 90 seconds in the town and 3 minutes in the tower</strong> (time runs at half speed in there).</li>
   <li><strong>It stands still</strong> while any menu is open (a shop, storage, the furnace), while the game is paused, in the test room and in the Heavenly Realm.</li>
-  <li><strong>A fallen ruler no longer moves the year.</strong> Only the clock does. The shop still gets better stock when you come home from a land, and it also changes its stock each new season. A few words over your head say when a season turns.</li>
+  <li><strong>A fallen ruler no longer moves the year.</strong> Only the clock does. The shop changes its stock when you come home from a land and each new season. A few words over your head say when a season turns.</li>
   <li><strong>A world remembers its date.</strong> If you start a new life in the same world (the same seed), it is as late there as when you left it.</li>
   <li><strong>To make it run faster:</strong> the <span class="ui">CLOCK</span> switch on the pause screen, bottom left. See <a href="#tools">Tester's tools</a>.</li>
 </ul>
@@ -998,7 +1026,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <h3>The blacksmith's forge <span class="tag">NEW</span></h3>
 <p>The blacksmith's screen has four tabs. <strong>MEND</strong> is the repair it always was (<kbd>1</kbd>). The other three are new, and use the mouse.</p>
 <ul>
-  <li><strong>Blacksmithing.</strong> The first time you talk to any blacksmith he teaches you, at level 1. After that he gives you one free level for every floor you have cleared, the moment you walk up to him, as long as you are below his own level. The town's blacksmith is level 30. A smith hidden in the tower knows more, and more the higher he hides. Your own forging and taking apart also teach you. The level goes to 99 and <strong>you keep it in every life</strong>.</li>
+  <li><strong>Blacksmithing.</strong> The first time you talk to any blacksmith he teaches you, at level 1. After that he gives you one free level for every floor you have cleared, the moment you walk up to him, as long as you are below his own level. The town's blacksmith is level 30 (on the alpha: level 24, and 12 more for each cleared land his place has heard of). A smith hidden in the tower knows more, and more the higher he hides. Your own forging and taking apart also teach you. The level goes to 99 and <strong>you keep it in every life</strong>.</li>
   <li><strong>Purity.</strong> A material is as pure as it takes to be forged into the best tier its floor drops: about 25% on the first floor (enough for Orange), 100% on the last floors (Dark Matter). So <strong>the forge keeps pace with what you find</strong>, if the smith is good enough: the town's blacksmith stops at about Red, and a smith hidden in the tower forges about what his floor drops. A stack in your pack holds one purity, so adding poor material to good material waters it down.</li>
   <li><strong>FORGE.</strong> Pick a weapon you carry, or the robe or boots you wear (new on the alpha), then one of its three parts, and a material: it takes 3. The material decides what the part is (Demon is fire, and so on). <strong>Its purity caps the tier</strong>, and your level decides how close to that cap you get: about one tier for every 12 levels. The screen shows your chances and his. You can pay him to do it at his level. Passives and an ability are luck. A robe's Lining comes with an extra stat, and a Sash or a Binding now and then with an art its material can hold. The new part goes into your bag of loose parts (6 fit).</li>
   <li><strong>FIT A PART.</strong> Puts a loose part onto the weapon in your hands or your second slot, or a robe's or boots' part onto what you wear, in place of the part of the same kind. Nothing is risked: the old part comes off whole into the bag. An ability the weapon's kind cannot use is lost. A Lining takes its extra stat with it and a Sash or a Binding its art, so the part that comes off carries the old one.</li>
@@ -1150,6 +1178,8 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <h2 class="t"><span class="n">16</span>Things to try</h2>
 <p>Tick these off as you go. The ticks are kept in this browser. <span class="count" id="count"></span></p>
 <ul class="try" id="trylist">
+  <li><label><input type="checkbox" data-id="sellgear"><span>(Alpha) Sell a spare weapon at a market board, then trade another for food. Was it clear what you would get before you clicked?</span></label></li>
+  <li><label><input type="checkbox" data-id="climbnews"><span>(Alpha) Clear a land, then visit a capital and your home. Is it clear why the capital's shop is better, and when your home's will be?</span></label></li>
   <li><label><input type="checkbox" data-id="strain"><span>In the test room, hold attack with the daggers until the strain bar is full. Is it clear why they stop?</span></label></li>
   <li><label><input type="checkbox" data-id="push"><span>Push beyond your limit: let go, press, and press again as the ring closes. Is the moment fair? Then use up both pushes and keep going.</span></label></li>
   <li><label><input type="checkbox" data-id="passives"><span>In the test room's PASSIVES scene, shoot until the bar is full, then pause and switch Split Shot and Double Shot off. Was it clear how, and what it changed?</span></label></li>
@@ -1238,7 +1268,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Coming back to a floor from the overworld is free</strong>, and its enemies are back. That may change. (On the alpha it has: a floor fills up again over 30 days.)</li>
   <li><strong>Walking the world is brand new (alpha).</strong> Other places' buildings are only to look at. The days a road, a death and a carriage cost, and the carriage's price, are first guesses.</li>
   <li><strong>The wilds are brand new (alpha).</strong> Nobody has fought the beasts or the bandits by hand yet: their numbers are guesses. Nothing happens on a road itself: you walk it in one step. Nobody thanks or pays you for breaking a camp yet. The people in the streets are only pictures. A wall keeps nothing out. The wilds stop being a fight once you are strong.</li>
-  <li><strong>Markets are brand new (alpha).</strong> Nobody has traded by hand yet: the spread, the size of a shelf and of a purse are first guesses. Gear cannot be sold yet. The four goods have almost no use but to be sold: farming, cooking and building come later. One good trip between two markets earns about as many gems as half a tower floor, once a season.</li>
+  <li><strong>Markets are brand new (alpha).</strong> Nobody has traded by hand yet: the spread, the size of a shelf and of a purse are first guesses. Selling gear is brand new too: a third of a shop's price is a first guess, and so is how long the news of a cleared land takes to reach your home (three seasons). The four goods have almost no use but to be sold: farming, cooking and building come later. One good trip between two markets earns about as many gems as half a tower floor, once a season.</li>
   <li><strong>The waystone is temporary (alpha).</strong> It is there so testers can reach the Tower at once.</li>
   <li><strong>The card of a weapon on the ground</strong> can run under the PARRY CHAIN line when the weapon has many traits.</li>
   <li><strong>There is one slot machine so far.</strong> More are planned, with different games.</li>

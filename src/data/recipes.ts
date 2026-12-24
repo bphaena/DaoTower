@@ -83,6 +83,8 @@ export const RECIPES: RecipeDef[] = [
   recipe('mooncake', { starplum: 2, moonpetal: 1 }), recipe('chalkfruit', { starplum: 1, runechalk: 2 }), recipe('inkfruit', { starplum: 1, blackink: 2 }), recipe('silverfruit', { starplum: 1, quicksilver: 2 }),
   // the wilds of the world: bread from millet baked over pinewood; a qi fruit from millet and ironstone, and one from millet and jade
   recipe('travelbread', { wildmillet: 2, pinewood: 1 }), recipe('ironfruit', { wildmillet: 1, ironstone: 2 }), recipe('jadefruit', { wildmillet: 1, riverjade: 2 }),
+  // a material of the overworld (Phase 2, piece 3): pinewood boiled down to resin, the "bucket" a Core or a Sash likes best
+  recipe('pineresin', { pinewood: 4 }),
   // tier 2 blood: a guardian's potion and a few of the thing found only on its floor (a ruler's throne room has none: the land's fruit)
   ...SEGMENTS.flatMap((s) => s.floors.map((f, i): RecipeDef => ({ id: blood2Id(s.theme, i), needs: { [bloodId(s.theme, i)]: 1, [(!f.final && FLOOR_RESOURCE[f.tileset]) || LAND_FRUIT[s.theme]]: BLOOD2.need }, makes: 1, form: s.theme }))),
 ];

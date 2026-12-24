@@ -10,7 +10,7 @@ The tiers, lowest first: Grey (numbers x1), Blue (numbers x1.15), Orange (number
 
 ## 1. The ceiling of each floor
 
-| Floor | Where | Drops and chests | Hidden market or puzzle chest | Forge: its material can become | The town smith makes of it | A smith hidden here makes of it |
+| Floor | Where | Drops and chests | Hidden market or puzzle chest | Forge: its material can become | A blacksmith of the overworld makes of it | A smith hidden here makes of it |
 |---|---|---|---|---|---|---|
 | 1 | The Demon Lands: The Demon Wilds | Orange | Red | Orange (25% pure) | Orange | Orange, level 36 |
 | 2 | The Demon Lands: The Demon Kingdom Outskirts | Orange | Red | Orange (27% pure) | Orange | Orange, level 37 |
@@ -18,27 +18,27 @@ The tiers, lowest first: Grey (numbers x1), Blue (numbers x1.15), Orange (number
 | 4 | The Demon Lands: The Demon Palace | Red | Gold | Red (39% pure) | Red | Red, level 39 |
 | 5 | The Demon Lands: The Demon Throne Room | Red | none here | Red (41% pure) | Red | none here |
 | 6 | The Lands of the Dead: The Grave Wilds | Red | Gold | Red (43% pure) | Red | Red, level 46 |
-| 7 | The Lands of the Dead: The Necropolis Outskirts | Gold | Radiant | Gold (53% pure) | Red (at best Gold) | Gold, level 47 |
-| 8 | The Lands of the Dead: The City of the Dead | Gold | Radiant | Gold (55% pure) | Red (at best Gold) | Gold, level 48 |
-| 9 | The Lands of the Dead: The Bone Throne | Gold | none here | Gold (57% pure) | Red (at best Gold) | none here |
-| 10 | The Sunken Mire: The Drowned Marsh | Radiant | Prismatic | Radiant (68% pure) | Red (at best Gold) | Radiant, level 56 |
-| 11 | The Sunken Mire: The Goblin Warrens | Radiant | Prismatic | Radiant (70% pure) | Red (at best Gold) | Radiant, level 57 |
-| 12 | The Sunken Mire: The Orc War Camp | Radiant | Prismatic | Radiant (71% pure) | Red (at best Gold) | Radiant, level 58 |
-| 13 | The Sunken Mire: The Warlord's Hall | Prismatic | none here | Prismatic (82% pure) | Red (at best Gold) | none here |
-| 14 | The Silk Deeps: The Webbed Tunnels | Prismatic | Dark Matter | Prismatic (84% pure) | Red (at best Gold) | Prismatic, level 66 |
-| 15 | The Silk Deeps: The Hatchery | Prismatic | Dark Matter | Prismatic (86% pure) | Red (at best Gold) | Prismatic, level 67 |
-| 16 | The Silk Deeps: The City of Silk | Dark Matter | Dark Matter | Dark Matter (95% pure) | Red (at best Gold) | Prismatic (at best Dark Matter), level 68 |
-| 17 | The Silk Deeps: The Broodmother's Nest | Dark Matter | none here | Dark Matter (96% pure) | Red (at best Gold) | none here |
-| 18 | The Black Spire: The Spire Gardens | Dark Matter | Dark Matter | Dark Matter (97% pure) | Red (at best Gold) | Dark Matter, level 76 |
-| 19 | The Black Spire: The Apprentice Halls | Dark Matter | Dark Matter | Dark Matter (98% pure) | Red (at best Gold) | Dark Matter, level 77 |
-| 20 | The Black Spire: The Forbidden Library | Dark Matter | Dark Matter | Dark Matter (98% pure) | Red (at best Gold) | Dark Matter, level 78 |
-| 21 | The Black Spire: The Laboratory | Dark Matter | Dark Matter | Dark Matter (99% pure) | Red (at best Gold) | Dark Matter, level 79 |
-| 22 | The Black Spire: The Archmage's Sanctum | Dark Matter | none here | Dark Matter (100% pure) | Red (at best Gold) | none here |
+| 7 | The Lands of the Dead: The Necropolis Outskirts | Gold | Radiant | Gold (53% pure) | Gold | Gold, level 47 |
+| 8 | The Lands of the Dead: The City of the Dead | Gold | Radiant | Gold (55% pure) | Gold | Gold, level 48 |
+| 9 | The Lands of the Dead: The Bone Throne | Gold | none here | Gold (57% pure) | Gold | none here |
+| 10 | The Sunken Mire: The Drowned Marsh | Radiant | Prismatic | Radiant (68% pure) | Radiant | Radiant, level 56 |
+| 11 | The Sunken Mire: The Goblin Warrens | Radiant | Prismatic | Radiant (70% pure) | Radiant | Radiant, level 57 |
+| 12 | The Sunken Mire: The Orc War Camp | Radiant | Prismatic | Radiant (71% pure) | Radiant | Radiant, level 58 |
+| 13 | The Sunken Mire: The Warlord's Hall | Prismatic | none here | Prismatic (82% pure) | Radiant (at best Prismatic) | none here |
+| 14 | The Silk Deeps: The Webbed Tunnels | Prismatic | Dark Matter | Prismatic (84% pure) | Prismatic | Prismatic, level 66 |
+| 15 | The Silk Deeps: The Hatchery | Prismatic | Dark Matter | Prismatic (86% pure) | Prismatic | Prismatic, level 67 |
+| 16 | The Silk Deeps: The City of Silk | Dark Matter | Dark Matter | Dark Matter (95% pure) | Prismatic (at best Dark Matter) | Prismatic (at best Dark Matter), level 68 |
+| 17 | The Silk Deeps: The Broodmother's Nest | Dark Matter | none here | Dark Matter (96% pure) | Prismatic (at best Dark Matter) | none here |
+| 18 | The Black Spire: The Spire Gardens | Dark Matter | Dark Matter | Dark Matter (97% pure) | Dark Matter | Dark Matter, level 76 |
+| 19 | The Black Spire: The Apprentice Halls | Dark Matter | Dark Matter | Dark Matter (98% pure) | Dark Matter | Dark Matter, level 77 |
+| 20 | The Black Spire: The Forbidden Library | Dark Matter | Dark Matter | Dark Matter (98% pure) | Dark Matter | Dark Matter, level 78 |
+| 21 | The Black Spire: The Laboratory | Dark Matter | Dark Matter | Dark Matter (99% pure) | Dark Matter | Dark Matter, level 79 |
+| 22 | The Black Spire: The Archmage's Sanctum | Dark Matter | none here | Dark Matter (100% pure) | Dark Matter | none here |
 
 How to read it:
-- **Drops and chests**: the best tier any part of a dropped weapon, robe or boots can be. It starts at Orange and rises a tier every 3 floors. The shop in the overworld follows it: it sells up to what the first floor of your next land drops.
+- **Drops and chests**: the best tier any part of a dropped weapon, robe or boots can be. It starts at Orange and rises a tier every 3 floors. **The shops of the overworld follow the world's climb, not yours**: where no land has been heard of they sell up to Orange (what the first floor drops), and a tier more for each land the place has heard was cleared, in any life lived in that world. A capital hears at once, a city 1 season later, a town 2, a village or your home 3.
 - **Hidden market or puzzle chest**: 1 tier above the drops. About 1 floor in 3 hides a market and about 1 in 3 a puzzle room, never a ruler's floor.
-- **Forge**: a material's purity caps the tier, and purity rises with every floor. The smith's level decides how close he comes (12 levels for each tier; the town smith is level 30). The tier given is for the kind of part that likes the material best. **Your own Blacksmithing level is kept across lives**: at level 84 you reach every floor's cap yourself. In a first life you are about as many levels as floors you have cleared.
+- **Forge**: a material's purity caps the tier, and purity rises with every floor. The smith's level decides how close he comes (12 levels for each tier; a blacksmith of the overworld is level 24 where no land has been heard of, and 12 more for each land his place has heard was cleared: the column takes one who has heard of every land below the floor). The tier given is for the kind of part that likes the material best. **Your own Blacksmithing level is kept across lives**: at level 84 you reach every floor's cap yourself. In a first life you are about as many levels as floors you have cleared.
 
 ## 2. What that is worth in a fight, on paper
 

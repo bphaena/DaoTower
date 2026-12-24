@@ -25,13 +25,20 @@
 // follow ore; robes, boots and spare qi follow luxuries; each between half and twice what it cost before. Inside the
 // tower nothing follows a market.
 
-import { ECON, GOODS_OF, GOOD_THING, MARKET, SERVICE_GOOD, type Service } from '../data/economy';
+import { TOWN } from '../data/balance';
+import { COUNTER_WARES, ECON, FORM_GOOD, FRUIT_WARE, GOODS_OF, GOOD_THING, MARKET, SERVICE_GOOD, type Service } from '../data/economy';
 import { GOODS, PLACES, type Good } from '../data/overworld';
+import { RARITIES, RARITY_MAX } from '../data/rarities';
+import { LAND_FRUIT } from '../data/resources';
+import { landsHeard, towerWares } from './climb';
 import { seasonCount } from './clock';
 import { crownOf, multOf, useOf, wantAll } from './economy';
+import { itemValue, wear } from './gear';
 import { addToPack, packCount, takeFromPack } from './inventory';
+import { formsOf, isMaterial } from './materials';
 import { settlementAt, type Counter, type Overworld, type Settlement } from './overworld';
-import type { Player, World } from './types';
+import { groundPurity, purityAt, purityCap, purityOf } from './purity';
+import type { ArmorSlot, Item, LoosePart, Player, World } from './types';
 
 const none = (): Record<Good, number> => ({ food: 0, ore: 0, wood: 0, lux: 0 });
 
@@ -65,8 +72,12 @@ const spreadOf = (s: Settlement) => (s.buildings.includes('market') ? MARKET.spr
 /** The most a unit of anything costs at this counter, as a share of the usual: what it comes in for from further off; less at your home (the owner, archive N130). */
 export const capOf = (s: Settlement): number => (s.home ? Math.min(MARKET.homeCap, MARKET.importMult) : MARKET.importMult);
 
-/** A market's purse for the season, in gems: what it can pay the party beyond what the party has paid it. */
-export const purseOf = (_o: Overworld, s: Settlement): number => Math.floor(s.people * MARKET.purseHead);
+/**
+ * A market's purse for the season, in gems: what it can pay the party beyond what the party has paid it. Half a gem
+ * a head, times one more for each land of the Tower the place has heard was cleared (the owner, archive N130, fix 2:
+ * "richer Tower trade brings richer markets"; src/sim/climb.ts).
+ */
+export const purseOf = (o: Overworld, s: Settlement): number => Math.floor(s.people * MARKET.purseHead * (1 + landsHeard(o, s)));
 /** What is left of it. */
 export const purseLeft = (o: Overworld, s: Settlement): number => Math.max(0, purseOf(o, s) - counterOf(o, s).out);
 
@@ -95,8 +106,8 @@ export interface Deal { n: number; gems: number; shelf: number } // so many thin
  * price of what comes from further off. No more than the buyer can pay for, and no more than fit in the pack
  * (`room`). Gems are rounded up.
  */
-export function buyDeal(o: Overworld, s: Settlement, g: Good, n: number, gems = Infinity, room = Infinity): Deal {
-  const want = wantAll(o, s)[g], sp = spreadOf(s).buy, units = GOODS_OF[GOOD_THING[g]].units, far = ECON.base[g] * capOf(s);
+export function buyDeal(o: Overworld, s: Settlement, g: Good, n: number, gems = Infinity, room = Infinity, ware?: Ware): Deal { // ware: a thing other than the good's own (hemp cloth for luxuries): its units and how fine it is
+  const want = wantAll(o, s)[g], sp = spreadOf(s).buy * (ware?.fine ?? 1), units = ware?.units ?? GOODS_OF[GOOD_THING[g]].units, far = ECON.base[g] * capOf(s);
   let net = counterOf(o, s).net[g], left = shelfLeft(o, s, g), sum = 0;
   const deal: Deal = { n: 0, gems: 0, shelf: 0 };
   for (let i = 0; i < Math.min(n, room); i++) {
@@ -114,10 +125,10 @@ export function buyDeal(o: Overworld, s: Settlement, g: Good, n: number, gems = 
  * What selling `n` of a thing would bring here: unit by unit, each for less than the last, and no more in all than
  * the market's purse still holds. Gems are rounded down.
  */
-export function sellDeal(o: Overworld, s: Settlement, id: string, n: number): Deal {
-  const def = GOODS_OF[id], deal: Deal = { n: 0, gems: 0, shelf: 0 };
+export function sellDeal(o: Overworld, s: Settlement, id: string, n: number, purity?: number): Deal { // purity: of the stack sold, for a material (a purer one is worth more)
+  const def = wareOf(id, purity), deal: Deal = { n: 0, gems: 0, shelf: 0 };
   if (!def) return deal;
-  const want = wantAll(o, s)[def.g], sp = spreadOf(s).sell, purse = purseLeft(o, s);
+  const want = wantAll(o, s)[def.g], sp = spreadOf(s).sell * def.fine, purse = purseLeft(o, s);
   let net = counterOf(o, s).net[def.g], sum = 0;
   for (let i = 0; i < n; i++) {
     let pay = 0;
@@ -141,28 +152,179 @@ export function buyGood(w: World, p: Player, g: Good, n: number): number {
   if (!s || !(n >= 1)) return 0;
   const deal = buyDeal(o, s, g, Math.floor(n), p.gems, packRoom(p, g));
   if (deal.n < 1) return 0;
-  const c = openCounter(o, s), units = deal.n * GOODS_OF[GOOD_THING[g]].units;
+  takeOff(o, s, g, deal, deal.n * GOODS_OF[GOOD_THING[g]].units);
+  p.gems -= deal.gems;
+  addToPack(p, GOOD_THING[g], deal.n, groundPurity(o, s.node, g)); // (what a place sells is as pure as its ground gives it: piece 3)
+  return deal.n;
+}
+/** A deal struck: the units leave the place's stores as far as its shelf went, the gems are counted into its purse, and what the party asked for is remembered. */
+function takeOff(o: Overworld, s: Settlement, g: Good, deal: Deal, units: number): void {
+  const c = openCounter(o, s);
   s.stores[g] = Math.max(0, s.stores[g] - deal.shelf);
   c.net[g] -= deal.shelf; c.out -= deal.gems;
-  p.gems -= deal.gems;
-  addToPack(p, GOOD_THING[g], deal.n);
   (s.demand ??= {})[g] = (s.demand[g] ?? 0) + units; // (what the party asks for is remembered: `nextBuilding`)
-  return deal.n;
 }
 /**
  * Sell up to `n` of a thing from the pack at the counter the party stands at: as many as the purse still pays for.
  * They go into the place's stores. Returns how many were sold.
  */
 export function sellGood(w: World, p: Player, id: string, n: number): number {
-  const s = counterAt(w), o = w.overworld, def = GOODS_OF[id];
+  const s = counterAt(w), o = w.overworld, def = wareOf(id, purityOf(p, id));
   if (!s || !def || !(n >= 1)) return 0;
-  const deal = sellDeal(o, s, id, Math.min(Math.floor(n), packCount(p, id)));
+  const deal = sellDeal(o, s, id, Math.min(Math.floor(n), packCount(p, id)), purityOf(p, id));
   if (deal.n < 1 || !takeFromPack(p, id, deal.n)) return 0;
   const c = openCounter(o, s);
   s.stores[def.g] += deal.shelf;
   c.net[def.g] += deal.shelf; c.out += deal.gems;
   p.gems += deal.gems;
   return deal.n;
+}
+
+// ------------------------------------------------------------------ what a thing is to a market (Phase 2, piece 3)
+/** A thing a counter trades: the good it belongs to, how many units of it one is, and how many times its units' price it sells for. */
+export interface Ware { g: Good; units: number; fine: number }
+/**
+ * What a material of the Tower this pure is worth, in gems, where its bucket costs the usual: a share
+ * (MARKET.materialShare) of what a weapon of the best tier it can be forged into is worth. So a counter pays for
+ * purity by the tier it opens, and bought materials always cost more than what is forged of them sells for.
+ */
+export const materialWorth = (purity: number): number => MARKET.materialShare * RARITIES[purityCap(purity)].gemValue;
+const FRUITS = new Set(Object.values(LAND_FRUIT));
+/**
+ * What this thing is to a market, or null when no counter trades it: one of the four goods' own things; a thing of
+ * the overworld made of them (an ingot, resin, hemp cloth), which trades as the goods it is; a land's fruit; or a
+ * material of the Tower, which goes into the bucket of its form and is worth more the purer it is (`purity`: of
+ * the stack it comes from).
+ */
+export function wareOf(id: string, purity = 0): Ware | null {
+  const d = GOODS_OF[id];
+  if (d) return { g: d.g, units: d.units, fine: d.fine ?? 1 };
+  if (FRUITS.has(id)) return { g: FRUIT_WARE.g, units: FRUIT_WARE.units, fine: FRUIT_WARE.fine ?? 1 };
+  if (isMaterial(id)) { const f = FORM_GOOD[formsOf(id)[0]]; return { g: f.g, units: f.units, fine: Math.max(1, materialWorth(purity) / (f.units * ECON.base[f.g])) }; }
+  return null;
+}
+
+/** One more thing on a market's board beside the four goods: what it is, how pure, how many are left this season (Infinity: off the shelf of its good), and whether it came down from the Tower. */
+export interface WareRow { id: string; purity: number; left: number; tower: boolean; step: number }
+/**
+ * WHAT ELSE THIS MARKET SELLS: hemp cloth, off its shelf of luxuries; and what has come down from the Tower (the
+ * materials and the fruit of each land the place has heard was cleared: src/sim/climb.ts), a few of each a season,
+ * as pure as that land's first floor gives them. `order`: the order this world's lands stand in.
+ */
+export function waresOf(o: Overworld, s: Settlement, order: number[]): WareRow[] {
+  const c = counterOf(o, s);
+  const own = COUNTER_WARES.map((id): WareRow => ({ id, purity: groundPurity(o, s.node, GOODS_OF[id].g), left: Infinity, tower: false, step: -1 }));
+  const tower = towerWares(o, s, order).map((x): WareRow => ({ id: x.id, purity: x.fruit ? 0 : purityAt(order, x.step, 0), left: Math.max(0, x.stock - (c.wares?.[x.id] ?? 0)), tower: true, step: x.step }));
+  return [...own, ...tower];
+}
+/** The room a pack has for more of a thing. */
+export const roomFor = (p: Player, id: string): number => Math.max(0, MARKET.stack - packCount(p, id));
+/**
+ * What buying `n` of one of those would cost here. Hemp cloth comes off the shelf of luxuries like the good itself.
+ * A thing of the Tower is not the place's own: it costs what it is worth at the counter's price of its bucket as it
+ * stands (never under the usual: what comes down from the Tower is never cheap), the same for each, and there are
+ * only so many a season. Buying one moves no price; so one bought can never be sold back here for more.
+ */
+export function wareDeal(o: Overworld, s: Settlement, row: WareRow, n: number, gems = Infinity, room = Infinity): Deal {
+  const ware = wareOf(row.id, row.purity);
+  if (!ware) return { n: 0, gems: 0, shelf: 0 };
+  if (!row.tower) return buyDeal(o, s, ware.g, n, gems, room, ware);
+  const mid = midPrice(o, s, ware.g, counterOf(o, s).net[ware.g], wantAll(o, s)[ware.g]); // (the counter's price right now, as the party's own dealings this season have left it)
+  const each = ware.fine * ware.units * spreadOf(s).buy * Math.max(ECON.base[ware.g], Math.min(ECON.base[ware.g] * capOf(s), mid));
+  const most = Math.max(0, Math.min(Math.floor(n), row.left, room, Math.floor((gems + 1e-9) / Math.max(1e-9, each))));
+  return { n: most, gems: Math.ceil(most * each - 1e-9), shelf: 0 };
+}
+/** Buy up to `n` of one of the other things on the board the party stands at. Returns how many were bought. */
+export function buyWare(w: World, p: Player, id: string, n: number): number {
+  const s = counterAt(w), o = w.overworld;
+  if (!s || !(n >= 1)) return 0;
+  const row = waresOf(o, s, w.run.order).find((r) => r.id === id), ware = row ? wareOf(id, row.purity) : null;
+  if (!row || !ware) return 0;
+  const deal = wareDeal(o, s, row, Math.floor(n), p.gems, roomFor(p, id));
+  if (deal.n < 1) return 0;
+  if (row.tower) { const c = openCounter(o, s); c.out -= deal.gems; (c.wares ??= {})[id] = (c.wares[id] ?? 0) + deal.n; }
+  else takeOff(o, s, ware.g, deal, deal.n * ware.units);
+  p.gems -= deal.gems;
+  addToPack(p, id, deal.n, row.tower && FRUITS.has(id) ? undefined : row.purity);
+  return deal.n;
+}
+/** What in this pack a counter would buy, beside the four goods' own things: materials, fruit, things made of goods. In the order of the pack. */
+export const packWares = (p: Player): { id: string; n: number }[] => Object.keys(p.pack).filter((id) => packCount(p, id) > 0 && !Object.values(GOOD_THING).includes(id) && !!wareOf(id)).map((id) => ({ id, n: packCount(p, id) }));
+
+// ------------------------------------------------------------------ selling loot, and trading it for goods (Phase 2, piece 3)
+/**
+ * SELLING GEAR (the owner, archive N130, answer 2: "Yes ... at ~1/3 shop value inside the purse"; fix 2: "gear can
+ * be traded straight for goods"). What can be sold at a counter: a spare weapon from the pack, the robe or the boots
+ * you wear, a loose part from your bag. (The weapons in your hands are not: move one TO PACK first, on the pause
+ * screen. A sale is one click, and nobody should sell the blade they fight with by a slip.)
+ */
+export type LootRef = { kind: 'spare'; i: number } | { kind: 'worn'; slot: ArmorSlot } | { kind: 'part'; i: number };
+/** The thing a reference points at, or null. */
+export function lootAt(p: Player, ref: LootRef): Item | LoosePart | null {
+  if (ref.kind === 'spare') return p.spares[ref.i] ?? null;
+  if (ref.kind === 'worn') return ref.slot === 'robe' || ref.slot === 'boots' ? p[ref.slot] : null;
+  return p.parts[ref.i] ?? null;
+}
+const isLoose = (x: Item | LoosePart): x is LoosePart => 'part' in x && 'baseId' in x && !('durability' in x);
+/** What a counter gives for it, in gems: a third of what a shop would ask; a loose part, a third of that again. */
+export function lootWorth(x: Item | LoosePart): number {
+  if (isLoose(x)) return Math.max(1, Math.round((RARITIES[Math.max(0, Math.min(RARITY_MAX, x.part.rarity))].gemValue * TOWN.shopPriceMult * MARKET.gearShare) / 3));
+  return Math.max(1, Math.round(itemValue(x) * TOWN.shopPriceMult * MARKET.gearShare));
+}
+/** Everything this player could sell at a counter, in a fixed order: spare weapons, what is worn, loose parts. */
+export function lootOf(p: Player): { ref: LootRef; worth: number }[] {
+  const out: { ref: LootRef; worth: number }[] = [];
+  p.spares.forEach((g, i) => out.push({ ref: { kind: 'spare', i }, worth: lootWorth(g) }));
+  for (const slot of ['robe', 'boots'] as const) { const a = p[slot]; if (a) out.push({ ref: { kind: 'worn', slot }, worth: lootWorth(a) }); }
+  p.parts.forEach((l, i) => out.push({ ref: { kind: 'part', i }, worth: lootWorth(l) }));
+  return out;
+}
+function takeLoot(p: Player, ref: LootRef): void {
+  if (ref.kind === 'spare') p.spares.splice(ref.i, 1);
+  else if (ref.kind === 'worn') wear(p, null, ref.slot);
+  else p.parts.splice(ref.i, 1);
+}
+/** Can this be sold here for gems: only when the purse still holds all it is worth (a market never pays a part of a price). */
+export const canSellLoot = (o: Overworld, s: Settlement, worth: number): boolean => worth <= purseLeft(o, s);
+/** Sell a piece of gear or a loose part at the counter the party stands at, for gems out of the purse. Returns the gems paid (0: not sold). */
+export function sellLoot(w: World, p: Player, ref: LootRef): number {
+  const s = counterAt(w), o = w.overworld, x = lootAt(p, ref);
+  if (!s || !x) return 0;
+  const worth = lootWorth(x);
+  if (!canSellLoot(o, s, worth)) return 0;
+  takeLoot(p, ref);
+  openCounter(o, s).out += worth;
+  p.gems += worth;
+  return worth;
+}
+/** What a piece of loot worth so many gems brings when it is traded for a good: so many of the good's thing, off the shelf only, and the change in gems as far as the purse goes (what is beyond both is lost). */
+export interface Barter { n: number; cost: number; change: number; lost: number }
+export function barterDeal(o: Overworld, s: Settlement, worth: number, g: Good, room = Infinity): Barter {
+  // as many as the worth pays for, at the counter's own prices, and no more than the shelf holds: a place cannot hand over more than it has to spare
+  const units = GOODS_OF[GOOD_THING[g]].units, most = Math.min(room, Math.floor(shelfLeft(o, s, g) / units));
+  let deal = buyDeal(o, s, g, most, worth, most);
+  while (deal.n > 0 && deal.shelf < deal.n * units) deal = buyDeal(o, s, g, deal.n - 1, worth, most); // (never a unit from afar)
+  const over = Math.max(0, worth - deal.gems), change = Math.min(over, purseLeft(o, s));
+  return { n: deal.n, cost: deal.gems, change, lost: over - change };
+}
+/**
+ * TRADE a piece of gear or a loose part straight for a good, OUTSIDE THE PURSE (the owner, archive N130, fix 2:
+ * "great for funding a Town Hall!"): its worth in the good's thing off the shelf, at the counter's prices; the change
+ * comes in gems as far as the purse goes. Returns how many things were handed over (0: no trade).
+ */
+export function barterLoot(w: World, p: Player, ref: LootRef, g: Good): number {
+  const s = counterAt(w), o = w.overworld, x = lootAt(p, ref);
+  if (!s || !x) return 0;
+  const worth = lootWorth(x), b = barterDeal(o, s, worth, g, packRoom(p, g));
+  if (b.n < 1) return 0;
+  const units = b.n * GOODS_OF[GOOD_THING[g]].units, c = openCounter(o, s);
+  takeLoot(p, ref);
+  s.stores[g] = Math.max(0, s.stores[g] - units);
+  c.net[g] -= units; c.out += b.change; // (the goods are paid for with the gear: they do not fill the purse, and only the change is drawn from it)
+  (s.demand ??= {})[g] = (s.demand[g] ?? 0) + units;
+  p.gems += b.change;
+  addToPack(p, GOOD_THING[g], b.n, groundPurity(o, s.node, g));
+  return b.n;
 }
 
 /** One line of a market's board: a good, what it costs here today and at the counter, and what the party could do. */

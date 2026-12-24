@@ -9,7 +9,8 @@
 // from them when a life comes back to it (src/sim/worldgen.ts: a world nobody has acted in is its seed and its date).
 
 import { BUILDINGS, GOODS, GRAPH, GROUNDS, TIER_MAX, WORLDGEN, WORLDS, YEAR_DAYS } from '../data/overworld';
-import { BANDITS, FREE, type Fact, type Overworld, type ShelvedWorld } from './overworld';
+import { cleanClimb } from './climb';
+import { BANDITS, FREE, type Fact, type Overworld, type ShelvedWorld, type WorldStub } from './overworld';
 import type { World } from './types';
 import { makeWorld, worldAt } from './worldgen';
 
@@ -26,14 +27,28 @@ export function openOverworld(w: World, seed: number): Overworld {
   if (w.overworld) w.shelf.unshift(w.overworld);
   const at = w.shelf.findIndex((o) => o.seed === seed);
   const known = at >= 0 ? w.shelf.splice(at, 1)[0] : null;
-  w.overworld = !known ? makeWorld(seed) : isWhole(known) ? known : worldAt(seed, known.day);
+  w.overworld = !known ? makeWorld(seed) : isWhole(known) ? known : remade(known);
   return w.overworld;
 }
+
+/**
+ * A world remembered by its seed and its date, made again. THE PARTY'S MARK ON IT THAT IS NEVER LOST (the plan's hole
+ * 3: "a world you have changed cannot be made again from its seed and its date"): the days its lands were cleared,
+ * so its markets are still the ones the climb opened. (What else the party did there, a camp broken, a building
+ * owned, is gone with the whole world: so a world is kept whole for as long as the save has the room.)
+ */
+function remade(known: WorldStub): Overworld {
+  const o = worldAt(known.seed, known.day), climb = cleanClimb(known.climb, o.day);
+  if (climb) o.climb = climb;
+  return o;
+}
+/** What is kept of a world remembered by its seed and its date alone. */
+const stubOf = (o: ShelvedWorld): WorldStub => ({ seed: o.seed, day: o.day, ...(o.climb?.length ? { climb: o.climb } : {}) });
 
 /** The worlds to write into a save, the one being lived in first: WORLDS.kept of them whole, the rest by seed and date. */
 export function worldsToSave(w: World): ShelvedWorld[] {
   const all: ShelvedWorld[] = [w.overworld, ...w.shelf].filter((o) => !!o);
-  return all.slice(0, WORLDS.kept + WORLDS.remembered).map((o, i) => (i < WORLDS.kept ? o : { seed: o.seed, day: o.day }));
+  return all.slice(0, WORLDS.kept + WORLDS.remembered).map((o, i) => (i < WORLDS.kept ? o : stubOf(o)));
 }
 
 /** The most factions a sound world lists: the four it begins with, the kingdoms that may stand at once, and the fallen ones its chronicle can still speak of. */
@@ -85,7 +100,9 @@ export function cleanWorlds(raw: unknown): ShelvedWorld[] {
     const day = num(o.day) && o.day >= 0 ? Math.min(o.day, WORLDS.farthest * YEAR_DAYS) : 0;
     let ok = false;
     try { ok = isWhole(o) && soundWorld(o); } catch { ok = false; }
-    out.push(ok ? { ...(o as Overworld), day } : { seed: o.seed, day });
+    const climb = cleanClimb(o.climb, day);
+    if (ok) { const whole = { ...(o as Overworld), day }; if (climb) whole.climb = climb; else delete whole.climb; out.push(whole); }
+    else out.push({ seed: o.seed, day, ...(climb ? { climb } : {}) });
     if (out.length >= WORLDS.kept + WORLDS.remembered) break;
   }
   return out;

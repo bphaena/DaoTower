@@ -27,7 +27,7 @@ import type { Action, Part, SimEvent, SpinOffer, Trait } from '../../sim/types';
 import { Rng } from '../../sim/rng';
 import { css, type ListState } from '../ui';
 import { RESOURCES } from '../../data/resources';
-import { materialLand, materialWords, packMaterials } from '../../sim/materials';
+import { materialLand, materialWords, towerMaterials } from '../../sim/materials';
 import { H, W, rarCol, type MenuHost } from './host';
 
 // what the screen remembers between frames (the rules know nothing of it). It outlives a journey, so a new one empties it: resetMachine
@@ -370,7 +370,7 @@ export function drawMachine(m: MenuHost, g: Spun, time: number, dt: number): boo
   u.text(RX, RY + 23, lean === null ? 'nothing' : RARITIES[lean].name.toUpperCase().replace(' ', '\n'), 11, lean === null ? '#8a7aa0' : '#ffffff', 0.5, 0.5);
   u.text(RX, RY + 60, lean === null ? 'feed it a' : 'until the', 10, '#c8b8e0', 0.5, 0.5);
   u.text(RX, RY + 73, lean === null ? 'spare weapon' : 'fire wakes', 10, '#c8b8e0', 0.5, 0.5);
-  const mats = packMaterials(p), toFeed = p.spares.length + mats.length;
+  const mats = towerMaterials(p), toFeed = p.spares.length + mats.length;
   if (u.button(RX - 36, RY + 96, 72, 34, 'FEED', !busy() && !feeding && !choosing && toFeed > 0, 0xff8a2e)) { feeding = true; sure = -1; feedRows.scroll = 0; playSound(m, 'menu'); }
   u.fit(RX, RY + 144, toFeed ? `${toFeed} to feed` : 'none to feed', 10, toFeed ? '#ffffff' : '#8a7aa0', 80, 0.5, 0.5, 8);
   // what was fed since the last pull: it skews what the next pull's parts are made of, then is used up

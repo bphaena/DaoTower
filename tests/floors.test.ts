@@ -124,9 +124,9 @@ describe('5–7. the tower', () => {
     usePortal(w);
     expect(w.loc.kind).toBe('overworld');
     expect(w.run.year).toBe(yearBefore);
-    // Q11: the shop has new, better stock
+    // Q11: the shop has new stock. (It is BETTER only once the news of the cleared land has reached the place: Phase 2, piece 3, tests/climb.test.ts)
     expect(w.run.shop.map((s) => s.item.id)).not.toEqual(shopBefore);
-    expect(w.run.shop.length).toBe(TOWN.shopTiers[1].count + TOWN.shopArmor);
+    expect(w.run.shop.length).toBe(TOWN.shopTiers[0].count + TOWN.shopArmor);
     // and the tower gate now leads to the next land of this world
     open(w, 'towerGate'); act(w, { type: 'enterTower' });
     expect(w.loc).toEqual({ kind: 'tower', segment: 1, floor: 0 });

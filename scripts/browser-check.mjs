@@ -959,6 +959,57 @@ try {
     await goTo('smith'); await sleep(200); await key('e', 500); await shot('market-smith-after'); await faultsNow('the smith in a town short of ore'); await key('e', 400);
     await goTo('shop'); await sleep(200); await key('e', 500); await shot('market-shop-town'); await faultsNow('the shop of a town'); await key('e', 400);
     await goTo('inn'); await sleep(200); await key('e', 500); await shot('market-inn-price'); await faultsNow('the inn with its price'); await key('e', 400);
+    // ---- piece 3: the Tower feeds the markets, selling loot, smelting. A capital of a world whose five lands were
+    // cleared long ago, with the fullest pack, bag and spares a board can be asked to show.
+    const kept = await world((w) => { const p = w.players[0]; return { climb: w.overworld.climb ?? null, spares: p.spares, parts: p.parts, robe: p.robe, boots: p.boots, purity: { ...p.purity } }; });
+    const capital = await world((w) => { const o = w.overworld, f = o.factions.find((x) => x.kind === 'kingdom'); return o.settlements.find((s) => s.id === f.capital).node; });
+    await world((w) => { w.overworld.climb = [1, 1, 1, 1, 1].map(() => w.overworld.day - 400); });
+    await page.evaluate(`window.__dst.enterPlace(${capital})`); await sleep(1200);
+    await world((w) => {
+      const p = w.players[0];
+      p.gems = 250000; p.spares = []; p.parts = [];
+      p.pack = { ironstone: 30, pinewood: 30, wildmillet: 10, riverjade: 10, ironingot: 4, pineresin: 3, hempcloth: 7, emberroot: 9, brimstone: 12, hornfiling: 5, royalash: 3, demonfruit: 6, gravemoss: 8, tombdust: 4, soulwax: 6, rawsilk: 2, moonpetal: 3, runechalk: 5, quicksilver: 2, bogreed: 4 };
+      for (const id of Object.keys(p.pack)) p.purity[id] = 0.61;
+    });
+    for (let i = 0; i < 6; i++) await page.evaluate(`window.__dst.giveSpare(['needles', 'bow', 'dart', 'seal', 'breath', 'needles'][${i}], ${[7, 6, 5, 4, 2, 0][i]})`);
+    for (let i = 0; i < 6; i++) await page.evaluate(`window.__dst.giveLoose(['needles', 'bow', 'dart', 'seal', 'breath', 'bow'][${i}], ${[7, 6, 5, 3, 1, 0][i]})`);
+    await page.evaluate("window.__dst.giveArmor('daoist', 6, null)");
+    await goTo('board'); await sleep(300); await key('e', 500);
+    check(await menu() === 'market', 'E at a capital\'s board should open its market');
+    await shot('market-capital-goods'); await faultsNow('the market of a capital');
+    check(await page.evaluate('window.__dst.marketTab(1)') === 1, 'The board should turn to its WARES tab');
+    await sleep(400); await shot('market-wares-fullest'); await faultsNow('the wares of a capital, the fullest');
+    const packKinds = await world((w) => Object.keys(w.players[0].pack).filter((id) => w.players[0].pack[id] > 0));
+    const real = ['emberroot', 'brimstone', 'gravemoss', 'rawsilk', 'moonpetal', 'bogreed'].filter((id) => packKinds.includes(id));
+    check(real.length >= 3, `The test's materials should be real things of this game (found: ${real.join(', ')})`);
+    const g2 = await world((w) => w.players[0].gems);
+    await page.evaluate("window.__dst.act({ type: 'buyWare', id: 'hempcloth', n: 1 })"); await sleep(300);
+    check(await world((w) => w.players[0].pack.hempcloth === 8), 'Hemp cloth should be bought at the board');
+    check((await world((w) => w.players[0].gems)) < g2, 'Hemp cloth should cost gems');
+    const g3 = await world((w) => w.players[0].gems);
+    await page.evaluate(`window.__dst.act({ type: 'sellGood', id: '${real[0]}', n: 1 })`); await sleep(300);
+    check((await world((w) => w.players[0].gems)) > g3, 'A material of the Tower should sell for gems');
+    check(await page.evaluate('window.__dst.marketTab(2)') === 2, 'The board should turn to its SELL GEAR tab');
+    await sleep(400); await shot('market-sell-gear-fullest'); await faultsNow('selling gear in a capital, the fullest');
+    const g4 = await world((w) => w.players[0].gems);
+    await page.evaluate("window.__dst.act({ type: 'sellLoot', ref: { kind: 'spare', i: 5 } })"); await sleep(300);
+    check(await world((w) => w.players[0].spares.length === 5), 'A spare weapon should be sold at the board');
+    check((await world((w) => w.players[0].gems)) > g4, 'A sold weapon should bring gems');
+    await world((w) => { delete w.players[0].pack.wildmillet; });
+    await page.evaluate("window.__dst.act({ type: 'sellLoot', ref: { kind: 'spare', i: 4 }, for: 'food' })"); await sleep(300);
+    check(await world((w) => w.players[0].spares.length === 4 && (w.players[0].pack.wildmillet ?? 0) > 0), 'A spare weapon should be traded for food off the shelf');
+    await sleep(300); await shot('market-sell-gear-after'); await faultsNow('selling gear, after two sales');
+    await page.evaluate('window.__dst.marketTab(0)'); await key('e', 400);
+    // the blacksmith of a capital that has heard of all five lands: his level, and smelting
+    await goTo('smith'); await sleep(200); await key('e', 500); await pastTalk(); // (in this part alone the blacksmith has not taught yet: his first talk is answered)
+    check(await world((w) => w.players[0].menu && w.players[0].menu.kind) === 'smith', 'E at a capital\'s blacksmith should open him');
+    await sleep(300); await shot('market-smith-smelt'); await faultsNow('the smith with smelting');
+    const ingots = await world((w) => w.players[0].pack.ironingot ?? 0);
+    await key('2', 400);
+    check(await world((w) => (w.players[0].pack.ironingot ?? 0)) === ingots + 1, 'The key 2 at the smith should smelt one Iron Ingot');
+    await key('e', 400);
+    await goTo('shop'); await sleep(200); await key('e', 500); await shot('market-shop-capital-climbed'); await faultsNow('the shop of a capital that has heard of five lands'); await key('e', 400);
+    await world(`(w) => { const p = w.players[0], k = ${JSON.stringify(kept)}; if (k.climb) w.overworld.climb = k.climb; else delete w.overworld.climb; p.spares = k.spares; p.parts = k.parts; p.robe = k.robe; p.boots = k.boots; p.purity = k.purity; }`);
     // as it was found
     await world(`(w) => { const p = w.players[0], was = ${JSON.stringify(was)}; p.gems = was.gems; p.pack = was.pack; p.menu = null;
       [p.weapon, p.offhand, p.robe, p.boots].forEach((g, i) => { if (g && was.dur[i] !== null) g.durability = was.dur[i]; }); }`);

@@ -10,6 +10,7 @@
 // (Food, Ore, Wood, Luxuries). Concrete things (wheat, bread, an ingot) come with the later pieces, each tied to one
 // bucket.
 
+import type { FormId } from './materials';
 import type { Good } from './overworld';
 
 export const ECON = {
@@ -149,8 +150,14 @@ export const MARKET = {
   importMult: 2,
   /** A full shelf: the place pays this times the usual price at the least, for as long as its purse lasts. */
   glutMult: 0.5,
-  /** A market's purse for a season, in gems a head: what it can pay the party for all it sells there, beyond what the party paid it. (Piece 3 multiplies it by the lands of the Tower cleared.) */
+  /** A market's purse for a season, in gems a head: what it can pay the party for all it sells there, beyond what the party paid it. It is this, times one more for each land of the Tower the place has heard was cleared (the owner, archive N130, fix 2: "richer Tower trade brings richer markets"; `landsHeard` in src/sim/climb.ts). */
   purseHead: 0.5,
+  /** SELLING GEAR (the owner, archive N130, answer 2: "at ~1/3 shop value inside the purse"): a weapon, a robe or boots sells for this share of what a shop would ask for it; a loose part for a third of that (a weapon is three parts). */
+  gearShare: 1 / 3,
+  /** A MATERIAL OF THE TOWER'S WORTH at a counter, where its bucket costs the usual: this share of what a weapon of the tier it can be forged into is worth. Nine of them make a whole weapon, which sells for a third of a shop's price (0.53 of that worth): bought materials cost 0.9 of it or more, so forging them to sell what they make never pays. */
+  materialShare: 0.1,
+  /** A thing made of others (an ingot, a jar of resin) sells for at least this many times the goods that went into it. */
+  madeWorth: 1.2,
   /** THE OWNER'S (archive N130, answer 5): at your home nothing costs more than this times the usual, goods or services, "so a fresh Level 1 isn't punished on Day 1". */
   homeCap: 1.5,
   /**
@@ -176,11 +183,46 @@ export const MARKET = {
  * of it one is worth. Piece 2: what the wilds give (WILD_RESOURCE in src/data/resources.ts). What is bought at a
  * counter comes as these. (Wheat, bread, an ingot: piece 4, each carrying the units of what went into it.)
  */
-export const GOODS_OF: Record<string, { g: Good; units: number }> = {
+export interface WareDef { g: Good; units: number; fine?: number } // fine: it sells for this many times its units' price (1 if not given)
+export const GOODS_OF: Record<string, WareDef> = {
   wildmillet: { g: 'food', units: 1 },
   ironstone: { g: 'ore', units: 1 },
   pinewood: { g: 'wood', units: 1 },
   riverjade: { g: 'lux', units: 1 },
+  // PIECE 3 (the overworld's own materials): an ingot is three ironstone smelted, a jar of resin four pinewood boiled
+  // down at the workbench, a bolt of hemp cloth is bought at a counter. Each carries the units of what went into it.
+  // They trade as the goods they are, whatever their purity: only a material of the Tower is paid for by its purity
+  // (else ironstone bought for one unit of ore at a spirit vein would sell as an ingot worth an Orange part).
+  ironingot: { g: 'ore', units: 3, fine: MARKET.madeWorth },
+  pineresin: { g: 'wood', units: 4, fine: MARKET.madeWorth },
+  hempcloth: { g: 'lux', units: 1 },
+};
+/**
+ * A MATERIAL OF THE TOWER at a counter (piece 3): by its form, the bucket it goes into when it is sold and how many
+ * units of it one is (the plan: "an ingot or a clump: Ore; logs: Wood; a sheet or a bucket: Luxuries"). Its price is
+ * set by its form and its purity, never by which land it is from (the plan's hole 10).
+ */
+export const FORM_GOOD: Record<FormId, { g: Good; units: number }> = {
+  ingot: { g: 'ore', units: 3 }, clump: { g: 'ore', units: 3 }, logs: { g: 'wood', units: 5 }, sheet: { g: 'lux', units: 1 }, bucket: { g: 'lux', units: 1 },
+};
+/** A land's fruit at a counter: food, and dearer than grain. */
+export const FRUIT_WARE: WareDef = { g: 'food', units: 1, fine: 3 };
+/** What a counter sells beside the four goods wherever it stands, off the shelf of the good each belongs to. */
+export const COUNTER_WARES: string[] = ['hempcloth'];
+
+/**
+ * THE TOWER FEEDS THE MARKETS (Phase 2, piece 3; the owner's decision 2, archive N129: "Floor 1 gear is the ceiling
+ * of common overworld market loot initially; as the player clears deeper Lands in the Tower, higher-tier loot and
+ * ingredients gradually enter that world's markets (persisting on `World.overworld` across lives)"). The rules are
+ * src/sim/climb.ts. Every number is a first guess of Fable's (the plan's section 5).
+ */
+export const CLIMB = {
+  /** How many seasons after a land is cleared the news of it has reached a place: a capital at once, a city, a town, and anywhere else (your home, a village). */
+  seasons: { capital: 0, city: 1, town: 2, other: 3 },
+  /** The best tier a shop of the overworld sells where no land has been heard of: what the Tower's first floor drops (Orange). One tier more for each land heard of. */
+  shopCap: 2,
+  /** Of each material and fruit of a land heard of, a market has this many to sell in a season: in a capital, a city, a town, and anywhere else. They come down from the Tower: they are not taken from the place's stores. */
+  stock: { capital: 8, city: 6, town: 4, other: 2 },
 };
 /** The thing a counter hands over for each good. */
 export const GOOD_THING: Record<Good, string> = { food: 'wildmillet', ore: 'ironstone', wood: 'pinewood', lux: 'riverjade' };

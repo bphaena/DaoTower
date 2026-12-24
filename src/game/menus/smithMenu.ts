@@ -12,7 +12,7 @@ import { ARMOR_BASES, ARMOR_SLOTS } from '../../data/armor';
 import { armorParts, isArmor, itemName, partsOf } from '../../sim/gear';
 import { materialWords, packMaterials } from '../../sim/materials';
 import { madeOf, materialName, partAbility, partPassives, partStat, partTitle } from '../../sim/partnames';
-import { abilityLost, extractBlock, extractChance, extractFee, favoured, fitsAt, forgeBlock, forgeFee, forgeOdds, keeperLevel, keeperName, kindsOf, liftPart, purityCap, purityOf, repairPrice, smithAlong, smithLevel, wornKind, type Anvil } from '../../sim/sim';
+import { abilityLost, extractBlock, extractChance, extractFee, favoured, fitsAt, forgeBlock, forgeFee, forgeOdds, keeperLevel, keeperName, kindsOf, liftPart, packCount, purityCap, purityOf, repairPrice, smeltFee, smeltMost, smithAlong, smithLevel, wornKind, type Anvil } from '../../sim/sim';
 import type { Action, Armor, ArmorSlot, Gear, Item, LoosePart, SimEvent } from '../../sim/types';
 import { itemIcon } from './itemCard';
 import { css, type ListState } from '../ui';
@@ -37,7 +37,7 @@ export function resetSmith() { tab = 'mend'; teaching = false; said = null; hand
 /** For the automated check. */
 export const smithState = () => ({ tab, teaching, hand, slot, mat, chosen, sure, news: news?.text ?? '' });
 /** A number key at the blacksmith: 1 mends, as it always did (on the MEND tab). */
-export const smithKey = (n: number): Action | null => (!teaching && tab === 'mend' && n <= 1 ? { type: 'repair' } : null);
+export const smithKey = (n: number): Action | null => (teaching || tab !== 'mend' ? null : n <= 1 ? { type: 'repair' } : n === 2 ? { type: 'smelt', n: 1 } : null);
 
 const tierName = (t: number) => RARITIES[t].name;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -126,6 +126,13 @@ export function drawSmithMenu(m: MenuHost, dt = 1 / 60) {
     });
     if (u.button(X + 40, C0 + 190, 480, 48, cost <= 0 ? 'Nothing needs repair' : `[1] Repair everything — ${cost} gems`, cost > 0 && p.gems >= cost, 0xc8c8d8)) m.actions.push({ type: 'repair' });
     u.text(640, C0 + 266, 'The furnace changes what it touches. I do not.', 12, '#8a7aa0', 0.5, 0.5);
+    // smelting (Phase 2, piece 3): ironstone into ingots, at a blacksmith of the overworld only
+    if (!tower) {
+      const stone = packCount(p, 'ironstone'), most = smeltMost(w, p), each = smeltFee(w);
+      u.fit(640, C0 + 312, `SMELTING  ·  ${SMITHING.smelt} Ironstone make 1 Iron Ingot, as pure as the stone  ·  you carry ${stone} Ironstone and ${packCount(p, 'ironingot')} Iron Ingot${packCount(p, 'ironingot') === 1 ? '' : 's'}`, 12, '#f0d8a0', IW, 0.5, 0.5, 9);
+      if (u.button(X + 40, C0 + 330, 236, 40, most >= 1 ? `[2] Smelt 1 — ${each} gems` : stone < SMITHING.smelt ? `Needs ${SMITHING.smelt} Ironstone` : 'Not enough gems', most >= 1, 0xc8c8d8)) m.actions.push({ type: 'smelt', n: 1 });
+      if (u.button(X + 284, C0 + 330, 236, 40, most > 1 ? `Smelt ${most} — ${most * each} gems` : 'Smelt all', most > 1, 0xc8c8d8)) m.actions.push({ type: 'smelt', n: most });
+    }
     return;
   }
 

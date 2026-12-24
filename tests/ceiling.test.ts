@@ -14,7 +14,7 @@ import { spawnEnemy } from '../src/sim/enemies';
 import { makeGear, partsOf, rollRarity, traitsOf } from '../src/sim/gear';
 import { stockHideout } from '../src/sim/hideout';
 import { Rng } from '../src/sim/rng';
-import { createWorld, enterTower, floorDefAt, floorPurity, forgeOdds, keeperLevel, purityCap, segmentAt } from '../src/sim/sim';
+import { createWorld, enterTower, floorDefAt, floorPurity, forgeOdds, keeperLevel, purityCap, segmentAt, townSmithLevel } from '../src/sim/sim';
 import type { World } from '../src/sim/types';
 import { FLOOR_TEST_TIME } from './helpers';
 
@@ -95,7 +95,7 @@ describe('the strongest thing on each floor', () => {
   it('the forge: what a smith makes of a floor\'s material is what the forge\'s own odds say, and never above the purity\'s cap', () => {
     for (const r of floorCeilings(ORDER)) {
       expect(r.forge).toBe(purityCap(r.purity));
-      const odds = forgeOdds(SMITHING.townLevel, r.purity, true);
+      const odds = forgeOdds(townSmithLevel(r.step), r.purity, true); // (a blacksmith of the overworld who has heard of every land below this floor: piece 3 of Phase 2)
       expect(r.townSmith.best).toBe(Math.max(...odds.map((o) => o.tier)));
       expect(r.townSmith.best).toBeLessThanOrEqual(r.forge);
       expect(r.townSmith.usual).toBeLessThanOrEqual(r.townSmith.best);

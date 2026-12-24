@@ -594,6 +594,9 @@ export type Action =
   | { type: 'sleep' } // at an inn: sleep until morning (src/sim/rest.ts)
   | { type: 'buyGood'; g: Good; n: number } // at a market's board: buy so many of a good (src/sim/market.ts)
   | { type: 'sellGood'; id: string; n: number } // at a market's board: sell so many of a thing from your pack
+  | { type: 'buyWare'; id: string; n: number } // at a market's board: buy so many of one of its other things (hemp cloth; what came down from the Tower)
+  | { type: 'sellLoot'; ref: import('./market').LootRef; for?: Good } // at a market's board: sell a spare weapon, what you wear or a loose part for gems; or, with `for`, trade it for that good
+  | { type: 'smelt'; n: number } // at a blacksmith of the overworld: so many Iron Ingots from your ironstone
   | { type: 'ride'; to: number } // at a carriage post: hire a carriage to this town or city (src/sim/travel.ts)
   | { type: 'travel'; to: number } // at a road's gate (the place it leads to), or on the world map (a place you know): walk there
   | { type: 'leave'; to: 'down' | 'town' } // at the pad you arrive on: back down a floor, or out of the tower to the overworld (the way back up is the tower gate)

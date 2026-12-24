@@ -165,6 +165,20 @@ Each piece ends committed and pushed to the alpha with the tests, the build, and
 
 ### Piece 3. The Tower feeds the markets; purity from the ground (about 4 hours)
 
+**BUILT 2026-12-24, on the alpha, not yet played (the owner's go for pieces 3 to 6, archive N135). How it works: `docs/HOW_IT_WORKS.md`, "The Tower feeds the markets, selling loot, purity from the ground"; Fable's calls: `docs/DECISIONS.md`, "Phase 2, piece 3"; what was checked: `docs/REVIEW_LOG.md`.** Everything in the list below is built, with these differences:
+
+- **Gear is sold at the market's board, on a tab of its own, not "at a shop"**: the purse is the board's, and a village with a market has no shop. The board has three tabs now: GOODS, WARES, SELL GEAR.
+- **The rules are in files of their own**: `src/sim/climb.ts` (the world's memory of the climb, the news, what comes down from the Tower) and `src/sim/purity.ts` (`groundPurity` is there, not in `src/sim/smithing.ts`, which still hands it out). The tests are `tests/climb.test.ts`.
+- **The plan's `marketTier(o, s)` is `landsHeard(o, s)`.**
+- **Gear is traded for the four goods only**, not "goods and materials".
+- **Only a material of the Tower is paid for by its purity.** The overworld's own (ironstone, an ingot, pinewood, resin, hemp cloth) trade as plain goods: else ironstone from a spirit vein would be a money loop through the smelter.
+- **Purity from the ground is by the good gathered** (ore, wood or luxuries), not by ore alone.
+- **"What a mine you own gives"** waits for piece 5, where mines can be owned.
+- **The weapons in your hands cannot be sold**, and what you wear asks twice.
+- **No new save version: it stays 15.**
+
+*The plan as it was written:*
+
 - **The world remembers the climb** (`Overworld.climb`: the day each land was cleared in this world, by anyone of the party, in any life). `marketTier(o, s)` counts the lands whose news has reached a place of that size. The shop's stock and its best tier (`rollStock`) and the smith's level (`keeperLevel`) read it; today they read the life. **A new life in a world its predecessor climbed starts with that world's markets** (the owner's decision 2).
 - **Floor 1 is the ceiling at first:** shops sell up to Orange and the town's smith is level 24, where he is level 30 today. Each land cleared raises both. Nothing else about loot changes.
 - **Ingredients follow:** once a land is cleared, its materials (the five forms' skins of that land) and its fruit come onto the markets' shelves, a few a season, at the purity of that land's first floor. The Tower's later floors stay the only source of the best.

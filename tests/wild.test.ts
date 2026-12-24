@@ -12,7 +12,7 @@ import { killEnemy } from '../src/sim/core';
 import { canCraft } from '../src/sim/crafting';
 import { gatherNode } from '../src/sim/gather';
 import { addToPack, packCount } from '../src/sim/inventory';
-import { isMaterial } from '../src/sim/materials';
+import { isMaterial, materialLand } from '../src/sim/materials';
 import { isArmor, rarityCap } from '../src/sim/gear';
 import { factWords, whyWords } from '../src/sim/inspect';
 import { tileAt, tileHeight } from '../src/sim/map';
@@ -371,8 +371,10 @@ describe('things to gather in the wilds: "matched to what that ground is rich in
     addToPack(p, WILD_RESOURCE.food, 2); addToPack(p, WILD_RESOURCE.wood, 1);
     expect(canCraft(p, bread)).toBe(true);
     for (const id of ['travelbread', 'ironfruit', 'jadefruit']) { expect(THINGS[id]).toBeDefined(); expect(USES[id]).toBeDefined(); }
-    // none of them is a material for the forge or the slot machine: they are of no land of the tower
-    for (const id of Object.values(WILD_RESOURCE)) expect(isMaterial(id)).toBe(false);
+    // since Phase 2, piece 3, ironstone and pinewood are materials of the overworld (plain: of no land of the Tower); millet and jade are not
+    expect(isMaterial(WILD_RESOURCE.ore)).toBe(true); expect(isMaterial(WILD_RESOURCE.wood)).toBe(true);
+    expect(isMaterial(WILD_RESOURCE.food)).toBe(false); expect(isMaterial(WILD_RESOURCE.lux)).toBe(false);
+    for (const id of Object.values(WILD_RESOURCE)) expect(materialLand(id)).toBeNull(); // (so the slot machine has no use for any of them)
   });
 });
 

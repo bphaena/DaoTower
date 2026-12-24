@@ -3,6 +3,7 @@
 
 import { RECIPES, THINGS, useText, type RecipeDef } from '../data/recipes';
 import { addToPack, packCount, takeFromPack } from './inventory';
+import { isMaterial } from './materials';
 import type { Player } from './types';
 
 export const recipeOf = (id: string): RecipeDef | undefined => RECIPES.find((r) => r.id === id);
@@ -16,8 +17,10 @@ export function canCraft(p: Player, r: RecipeDef): boolean {
 export function craft(p: Player, id: string): boolean {
   const r = recipeOf(id);
   if (!r || !canCraft(p, r)) return false;
+  // (a thing made of one material is as pure as that material was: pine resin from pinewood)
+  const from = Object.keys(r.needs), purity = isMaterial(r.id) && from.length === 1 && isMaterial(from[0]) ? p.purity[from[0]] : undefined;
   for (const [need, n] of Object.entries(r.needs)) takeFromPack(p, need, n);
-  addToPack(p, r.id, r.makes);
+  addToPack(p, r.id, r.makes, purity);
   return true;
 }
 

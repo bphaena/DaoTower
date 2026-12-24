@@ -16,13 +16,19 @@
 
 import { RARITIES, RARITY_MAX } from '../data/rarities';
 import { SEGMENTS } from '../data/floors';
+import type { Good } from '../data/overworld';
+import { RESOURCES, WILD_RESOURCE } from '../data/resources';
 import { ARMOR_BASES, ARMOR_SLOTS, ARTS, ROBE_STATS } from '../data/armor';
 import { SLOT_FORM, SMITHING } from '../data/smithing';
 import { GEAR_TUNING, WEAPON_BASES } from '../data/weapons';
 import { cleanPartElements, rollPartElements } from './elements';
 import { armorParts, effectiveStats, isArmor, overallRarity, partSlots, partsOf, rarityCap, refreshMaxHp, rollArmorLine, rollArmorPart, rollLine, rollTrait, traitSlots, traitsOf, wear } from './gear';
-import { packCount, takeFromPack } from './inventory';
-import { formsOf, materialLand } from './materials';
+import { addToPack, packCount, takeFromPack } from './inventory';
+import { landsHeard } from './climb';
+import { groundPurity, purityAt, purityCap, purityOf } from './purity';
+export { groundPurity, purityAt, purityCap, purityOf } from './purity';
+import { formsOf, isMaterial, materialLand } from './materials';
+import { settlementAt, type Overworld } from './overworld';
 import { serviceMult } from './market';
 import { rollReelSkill, skillFits } from './partskills';
 import type { Rng } from './rng';
@@ -53,17 +59,29 @@ const xpOf = (w: World, p: Player): number | null => { const x = w.kept.smith[p.
 /** Has this cultivator been taught? */
 export const knowsSmithing = (w: World, p: Player): boolean => xpOf(w, p) !== null;
 /** Your Blacksmithing level: 1 to 99, or 0 before the blacksmith has taught you. */
-export const smithLevel = (w: World, p: Player): number => { const x = xpOf(w, p); return x === null ? 0 : levelOfXp(x); };
+export const smithLevel = (w: World, p: Player): number => { const x = xpOf(w, p); return x === null ? 0 : Math.min(levelOfXp(x), vesselCap(w, p)); };
 /** How far along the present level, 0 to 1 (1 at the top). */
 export function smithAlong(w: World, p: Player): number {
   const x = xpOf(w, p) ?? 0, l = levelOfXp(x);
   return l >= SMITHING.top ? 1 : (x - smithXpFor(l)) / (smithXpFor(l + 1) - smithXpFor(l));
 }
-/** The level of the smith on this floor: the one in town, or one hidden in the tower, who is better the higher he hides. */
+/**
+ * The level of the smith on this floor: one hidden in the tower, who is better the higher he hides; or a blacksmith
+ * of the overworld, who forges what the Tower's first floor drops at a world's start and a tier better for each
+ * land his place has heard was cleared (Phase 2, piece 3; the owner's decision 2, archive N129).
+ */
 export function keeperLevel(w: World): number {
-  if (w.loc.kind !== 'tower') return SMITHING.townLevel;
-  return hiddenSmithLevel(w.loc.segment, w.loc.floor);
+  if (w.loc.kind === 'tower') return hiddenSmithLevel(w.loc.segment, w.loc.floor);
+  return townSmithLevel(w.loc.kind === 'overworld' ? landsHeard(w.overworld, settlementAt(w.overworld, w.loc.nodeId)) : 0);
 }
+/** The level of a blacksmith of the overworld whose place has heard of so many cleared lands. */
+export const townSmithLevel = (heard: number): number => Math.min(SMITHING.top, SMITHING.townLevel + SMITHING.townPerLand * Math.max(0, heard));
+/**
+ * HOW MUCH OF A BLACKSMITHING LEVEL A BODY CAN USE: all of it, today. THE HOOK for the owner's forging-strain dial
+ * (archive N96, N98: after a first incarnation, a level you SET against the body's strain; parked until the
+ * overworld is built): it plugs in here, and nothing else has to change.
+ */
+export const vesselCap = (_w: World, _p: Player): number => SMITHING.top;
 /** The level of a smith hidden in the tower: by the step of the climb his land stands at, and the floor of it he hides on. */
 export const hiddenSmithLevel = (segment: number, floor: number): number => Math.min(SMITHING.top, SMITHING.hiddenLevel + SMITHING.hiddenPerLand * segment + SMITHING.hiddenPerFloor * floor);
 function gain(w: World, p: Player, xp: number): void {
@@ -99,7 +117,7 @@ export function visitSmith(w: World, p: Player): void {
   } else if (p.lessons > 0) w.events.push({ type: 'smith', what: 'done', level, gained: 0, playerId: p.id });
 }
 
-// ------------------------------------------------------------------ purity
+// ------------------------------------------------------------------ purity (the sums are src/sim/purity.ts)
 /**
  * How pure the materials of this floor are, 0 to 1. THE FORGE KEEPS PACE WITH THE LOOT (owner, 2026-12-23, archive
  * N108: "Go with A, let them keep pace ... making the forge run about even with the loot you can find"): a floor's
@@ -107,25 +125,20 @@ export function visitSmith(w: World, p: Player): void {
  * every floor (owner, N96: "the purity of materials increases as you go up"), a little within the floors that drop
  * the same best tier and a step where the drops step, to 1 on the last floor of the last land.
  */
-export function floorPurity(w: World): number {
+export function floorPurity(w: World, id?: string): number {
   if (w.loc.kind === 'test') return 1;
+  if (w.loc.kind === 'overworld') return groundPurity(w.overworld, w.loc.nodeId, goodOfThing(id));
   if (w.loc.kind !== 'tower') return SMITHING.purityLeast;
   return purityAt(w.run.order, w.loc.segment, w.loc.floor);
 }
-/** The same for any floor of a climb through these lands in this order: the land at step `segment`, its floor `floor`. */
-export function purityAt(order: number[], segment: number, floor: number): number {
-  let below = 0, all = 0;
-  order.forEach((land, step) => { const n = SEGMENTS[land].floors.length; all += n; if (step < segment) below += n; });
-  const n = below + floor + 1, cap = rarityCap(n);
-  // the floors of this climb that drop the same best tier: this one is number `at` of `band` of them
-  let band = 0, at = 0;
-  for (let k = 1; k <= Math.max(all, n); k++) if (rarityCap(k) === cap) { band++; if (k <= n) at++; }
-  return Math.max(SMITHING.purityLeast, Math.min(1, (cap - SMITHING.purityBand * (1 - at / band)) / RARITY_MAX));
+/** The good a thing of the overworld is gathered as (ironstone and an ingot: ore; pinewood and resin: wood; ...): ore when it is none of them. */
+function goodOfThing(id?: string): Good {
+  if (id === 'ironingot') return 'ore';
+  if (id === 'pineresin') return 'wood';
+  if (id === 'hempcloth') return 'lux';
+  for (const g of Object.keys(WILD_RESOURCE) as Good[]) if (WILD_RESOURCE[g] === id) return g;
+  return 'ore';
 }
-/** How pure your stack of this material is, 0 to 1 (a stack holds one purity: what goes in is blended with what was there). */
-export const purityOf = (p: Player, id: string): number => Math.max(0, Math.min(1, p.purity[id] ?? SMITHING.purityLeast));
-/** The best tier a material this pure can become. */
-export const purityCap = (purity: number): number => Math.max(0, Math.min(RARITY_MAX, Math.round(purity * RARITY_MAX)));
 
 // ------------------------------------------------------------------ forging
 /** Does this kind of part like this material's form best? */
@@ -152,7 +165,7 @@ export const forgeFee = (w: World, p: Player, id: string): number => Math.round(
 export function forgeBlock(w: World, p: Player, baseId: string, slot: string, id: string, paid: boolean): string | null {
   if (!knowsSmithing(w, p) && !paid) return 'the blacksmith has not taught you yet';
   if (!kindsOf(baseId).some((k) => k.slot === slot)) return 'it has no such part';
-  if (!materialLand(id)) return 'that is not a material';
+  if (!isMaterial(id)) return 'that is not a material';
   if (packCount(p, id) < SMITHING.cost) return `it takes ${SMITHING.cost} of one material`;
   if (p.parts.length >= SMITHING.bag) return 'your bag of parts is full';
   if (paid && p.gems < forgeFee(w, p, id)) return 'not enough gems';
@@ -181,6 +194,25 @@ export function forgePart(w: World, p: Player, rng: Rng, baseId: string, slot: s
   if (!paid) gain(w, p, SMITHING.forgeXp * (tier + 1));
   w.events.push({ type: 'forged', tier, land, paid, playerId: p.id });
   return loose;
+}
+
+// ------------------------------------------------------------------ smelting (Phase 2, piece 3)
+/** What a blacksmith asks to smelt one Iron Ingot, where he works (his fees follow the price of ore). Inside the tower nobody smelts. */
+export const smeltFee = (w: World): number => Math.max(1, Math.round(SMITHING.smeltFee * serviceMult(w, 'smith')));
+/** How many ingots this player could have smelted right now: by the ironstone carried and the gems. */
+export const smeltMost = (w: World, p: Player): number => (w.loc.kind === 'tower' || !RESOURCES.ironingot ? 0 : Math.min(Math.floor(packCount(p, 'ironstone') / SMITHING.smelt), Math.floor(p.gems / smeltFee(w))));
+/**
+ * Have ironstone smelted into Iron Ingots at a blacksmith of the overworld: SMITHING.smelt of it for each, and a
+ * small fee. An ingot is as pure as the ironstone it came from. Returns how many were made.
+ */
+export function smelt(w: World, p: Player, n: number): number {
+  const made = Math.min(Math.floor(n), smeltMost(w, p));
+  if (!(made >= 1)) return 0;
+  const purity = purityOf(p, 'ironstone');
+  takeFromPack(p, 'ironstone', made * SMITHING.smelt);
+  p.gems -= made * smeltFee(w);
+  addToPack(p, 'ironingot', made, purity);
+  return made;
 }
 
 // ------------------------------------------------------------------ loose parts: fitting one, throwing one away

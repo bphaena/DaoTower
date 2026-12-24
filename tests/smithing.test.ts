@@ -101,7 +101,8 @@ describe('Blacksmithing: "a skill called blacksmithing that you get the first ti
 describe('purity: "the purity of materials increases as you go up", and it caps the tier of what is forged ("A")', () => {
   it('a floor higher in the climb gives purer material, up to 100% on the last floor of the last land', () => {
     const w = createWorld(3, 'normal');
-    expect(floorPurity(w)).toBe(SMITHING.purityLeast);
+    // (at home, in the overworld, a thing is as pure as the ground is rich: between the least and the richest, or a spirit vein's. Phase 2, piece 3)
+    expect(floorPurity(w)).toBeGreaterThanOrEqual(SMITHING.purityLeast); expect(floorPurity(w)).toBeLessThanOrEqual(SMITHING.purityVein);
     let last = 0;
     for (let s = 0; s < w.run.order.length; s++) for (let f = 0; f < segmentAt(w.run, s).floors.length; f++) {
       enterTower(w, s, f);

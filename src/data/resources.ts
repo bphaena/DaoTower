@@ -53,12 +53,17 @@ export const RESOURCES: Record<string, ResourceDef> = Object.fromEntries([
   res('quicksilver', 'Quicksilver', 'ore', 0xc8d8e8, 'spire', 'The Laboratory', 'ingot', 'bucket'),
   res('starplum', 'Star Plum', 'fruit', 0x5ac8ff, 'spire', 'kicked out of the scenery of the Black Spire'),
   // THE WILDS of the overworld (Phase 1, piece 5; owner, archive N128): one thing for each of the world's four goods,
-  // gathered where the ground is rich in it (WILD_RESOURCE). They are of no land of the tower, so they are no material
-  // for the forge; they are cooked at the workbench (src/data/recipes.ts) until the economy of Phase 2 gives them more.
+  // gathered where the ground is rich in it (WILD_RESOURCE). They are cooked at the workbench (src/data/recipes.ts) and
+  // traded at a market's board (GOODS_OF in src/data/economy.ts).
   res('wildmillet', 'Wild Millet', 'plant', 0xe8d06a, 'overworld', 'gathered in the wild places of the world, most where the ground is rich in food'),
-  res('ironstone', 'Ironstone', 'ore', 0xb86a4a, 'overworld', 'gathered in the wild places of the world, most where the ground is rich in ore'),
-  res('pinewood', 'Seasoned Pinewood', 'plant', 0xa8743a, 'overworld', 'gathered in the wild places of the world, most where the ground is rich in wood'),
+  // (Phase 2, piece 3: the overworld's own materials. They are of no land, so a part forged of them is a plain one,
+  // with no element; how pure they are follows the ground they came from: `groundPurity` in src/sim/smithing.ts)
+  res('ironstone', 'Ironstone', 'ore', 0xb86a4a, 'overworld', 'gathered in the wild places of the world, most where the ground is rich in ore', 'clump'),
+  res('pinewood', 'Seasoned Pinewood', 'plant', 0xa8743a, 'overworld', 'gathered in the wild places of the world, most where the ground is rich in wood', 'logs'),
   res('riverjade', 'River Jade', 'ore', 0x5ad8a0, 'overworld', 'gathered in the wild places of the world, most where the ground is rich in fine things'),
+  res('ironingot', 'Iron Ingot', 'ore', 0xc8c8d8, 'overworld', 'smelted from ironstone by any blacksmith of the overworld', 'ingot'),
+  res('hempcloth', 'Hemp Cloth', 'part', 0xd8c8a0, 'overworld', 'bought at a market\'s board', 'sheet'),
+  res('pineresin', 'Pine Resin', 'part', 0xd89a3a, 'overworld', 'boiled down from pinewood at the workbench', 'bucket'),
 ].map((d) => [d.id, d]));
 
 /** What is gathered in the wild places of the world, for each of the four goods a ground can be rich in (GROUNDS in src/data/overworld.ts). */

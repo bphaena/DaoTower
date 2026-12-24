@@ -25,6 +25,7 @@ import { BLOOD2, blood2Id } from '../src/data/blood';
 import { bloodHealing, bloodTaken, formCooldownOf, formTimeOf, tier2 } from '../src/sim/blood';
 import { useBelt, wantsBlood } from '../src/sim/sim';
 import { braziersLit, trialOf } from '../src/sim/sim';
+import { isMaterial } from '../src/sim/materials';
 import { addToPack, canCraft, canGoDown, floorResource, packCount, packList, setBelt, takeFromPack } from '../src/sim/sim';
 import { areaHint, createWorld, enterTower, interactTarget, questAreas, segmentAt } from '../src/sim/sim';
 import { T_FLOOR, T_SOLID, type World } from '../src/sim/types';
@@ -218,12 +219,12 @@ describe('V3 stage 2: things to gather, and the pack', () => {
 describe('V3 stage 2: food, qi fruits, the belt and the workbench', () => {
   it('every recipe is made of real things, every gathered thing has a use, and everything made can be eaten', () => {
     const used = new Set<string>();
-    for (const r of RECIPES.filter((q) => !q.form)) { // (elder blood has its own tests)
+    for (const r of RECIPES.filter((q) => !q.form && !isMaterial(q.id))) { // (elder blood has its own tests; and so has a material made at the workbench, pine resin: tests/market.test.ts)
       expect(MADE[r.id], r.id).toBeTruthy();
       expect(USES[r.id], r.id).toBeTruthy();
       for (const [id, n] of Object.entries(r.needs)) { expect(RESOURCES[id], `${r.id} needs ${id}`).toBeTruthy(); expect(n).toBeGreaterThan(0); expect(RESOURCES[id].land).toBe(MADE[r.id].land); used.add(id); }
     }
-    for (const id of Object.keys(RESOURCES)) expect(used.has(id), `${id} is used in a recipe`).toBe(true);
+    for (const id of Object.keys(RESOURCES)) expect(used.has(id) || isMaterial(id), `${id} is used in a recipe, or is a material`).toBe(true);
     for (const id of Object.keys(MADE)) expect(RECIPES.some((r) => r.id === id), id).toBe(true);
     for (const id of Object.values(LAND_FRUIT)) expect(USES[id].heal, 'fruit can be eaten raw').toBeGreaterThan(0);
     for (const id of Object.keys(USES)) { expect(THINGS[id], id).toBeTruthy(); expect(useText(id).length).toBeGreaterThan(5); }

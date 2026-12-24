@@ -28,6 +28,7 @@ import { armorParts, traitsOf } from './gear';
 import { packCount } from './inventory';
 import { settlementAt } from './overworld';
 import { materialWords } from './materials';
+import { wareOf } from './market';
 import { weaponSkills } from './partskills';
 import type { AreaState, Armor, Enemy, Gear, Player, World } from './types';
 
@@ -331,7 +332,9 @@ function materialEntry(w: World, p: Player, id: string): WikiEntry {
   if (count(w, p, `mat:${id}`) <= 0) return unknown(key, landKnown && segmentOf(def.land) ? `Somewhere in ${landName(def.land)}` : 'Not found yet');
   const lines: WikiLine[] = [], words = materialWords(id), into = goesInto(id);
   lines.push(segmentOf(def.land) ? { text: `Found: ${def.from}.`, to: `lands:${def.land}` } : { text: `From: ${def.from}.` });
-  if (words) lines.push({ text: `As a material it is ${words}: feed it to a furnace and the next pull leans to ${MATERIALS[def.land].name} parts, or forge a part from three of them at the blacksmith.`, to: `gear:material:${def.land}` });
+  if (words && MATERIALS[def.land]) lines.push({ text: `As a material it is ${words}: feed it to a furnace and the next pull leans to ${MATERIALS[def.land].name} parts, or forge a part from three of them at the blacksmith.`, to: `gear:material:${def.land}` });
+  else if (words) lines.push({ text: `As a material it is ${words}: a blacksmith forges a plain part from three of them, with no element. It is as pure as the ground it came from is rich, and purest at a spirit vein.` }); // (the overworld's own: Phase 2, piece 3)
+  if (wareOf(id)) lines.push({ text: 'A market buys it at its board, and pays more the purer it is.' });
   if (USES[id]) lines.push({ text: `Eaten or drunk: ${useText(id)}.` });
   if (into) lines.push({ text: `At the workbench it makes ${into}.` });
   return { key, name: def.name, known: true, color: def.color, icon: `res_${id}`, sub: KIND_WORDS[def.kind] ?? 'A thing', lines, stage: 1, stages: 1 };

@@ -15,7 +15,7 @@ import { sleep } from './rest';
 import { shopPrice, shopStock } from './shops';
 import { ECON } from '../data/economy';
 import { GOOD_NAMES } from '../data/overworld';
-import { bedPrice, boardOf, buyGood, counterAt, sellGood, serviceMult } from './market';
+import { barterLoot, bedPrice, boardOf, buyGood, buyWare, counterAt, sellGood, sellLoot, serviceMult } from './market';
 import { craft, craftable, goesInto, recipeOf } from './crafting';
 import { materialNote } from './materials';
 import { gatherNode } from './gather';
@@ -32,7 +32,7 @@ import { T_FLOOR, T_SOLID, type Action, type Gear, type Item, type Pickup, type 
 import { allSegmentsCleared, ascend, canGoDown, cleanLook, gateFloor, goDown, enterHouse, enterTower, homeFromLand, imprint, leaveHouse, leaveTower, rebirth, revisit, segmentAt, toHeaven } from './world';
 import { ensureParts, feedMaterial, feedSpare, offerFor, rollSpin, settleSpin, spinCost, takeSpin } from './machine';
 import { addSpare, sparesFull } from './spares';
-import { extractPart, fitPart, floorPurity, forgePart, scrapPart, visitSmith } from './smithing';
+import { extractPart, fitPart, floorPurity, forgePart, scrapPart, smelt, visitSmith } from './smithing';
 
 // ---------------------------------------------------------------- using things
 
@@ -483,6 +483,19 @@ export function doAction(w: World, p: Player, a: Action): void {
       // a market's board: so many of a good, as many as you can pay for and carry
       if (menu !== 'market' || prop.kind !== 'board') return;
       return buyGood(w, p, a.g, a.n) > 0 ? done() : deny();
+    case 'buyWare':
+      if (menu !== 'market' || prop.kind !== 'board') return;
+      return buyWare(w, p, a.id, a.n) > 0 ? done() : deny();
+    case 'sellLoot': {
+      if (menu !== 'market' || prop.kind !== 'board' || !a.ref) return;
+      const ok = a.for ? barterLoot(w, p, a.ref, a.for) > 0 : sellLoot(w, p, a.ref) > 0;
+      if (!ok) return deny();
+      refreshMaxHp(p); // (a robe sold may have held health)
+      return done();
+    }
+    case 'smelt':
+      if (menu !== 'smith' || w.loc.kind === 'tower') return;
+      return smelt(w, p, a.n) > 0 ? done('menu') : deny();
     case 'sellGood':
       if (menu !== 'market' || prop.kind !== 'board') return;
       return sellGood(w, p, a.id, a.n) > 0 ? done() : deny();

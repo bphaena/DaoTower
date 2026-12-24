@@ -8,7 +8,7 @@ Every number below lives in `src/data/` and can be changed without touching the 
 1. **Title screen.** NEW GAME opens the difficulty box (Normal, Hard, Hardcore), then a screen to choose how you look. CONTINUE appears when a journey is saved.
 2. **The Overworld**. Safe. Heal, shop, repair, store, refine, visit your house, then walk into the tower gate.
 3. **The tower: five lands**, in an order that is different in every world. You cannot go home from a land until its ruler is dead.
-4. **The Overworld** again after each ruler, one year later each time, with better stock in the shop.
+4. **The Overworld** again after each ruler, one year later each time, with new stock in the shop (better once the news of the cleared land has reached the place: "The Tower feeds the markets").
 5. Killing the fifth ruler opens ascension.
 6. **The Heavenly Realm.** The life is written on the Stele of Incarnations and makes your true form stronger. From the World Gate you go back down to the world you left, or are born into a new one.
 
@@ -422,7 +422,7 @@ Hair style (5), hair colour (8), headband colour (7, or none), skin (6) and clot
 | Place | What it does | Price |
 |---|---|---|
 | Healer | fills your health | 0.5 gems per missing point |
-| Shop | sells 3 to 5 weapons and 2 robes or boots, better after every land you clear, and spare qi | weapon: its worth x 1.6. Qi: 30 gems for 3 full charges per ranged weapon |
+| Shop | sells 3 to 5 weapons and 2 robes or boots, better for every cleared land the place has heard of ("The Tower feeds the markets"), and spare qi | weapon: its worth x 1.6. Qi: 30 gems for 3 full charges per ranged weapon |
 | Blacksmith | repairs the weapons you carry and what you wear | 0.8 gems per missing point, more for higher rarity |
 | Storage | keeps up to 12 weapons, robes or boots safe | free |
 | Your house | see below | |
@@ -443,7 +443,7 @@ The world keeps a date by itself (`src/sim/clock.ts`; the numbers are `CLOCK` in
 
 - **The clock stands still** while any menu is open (with more than one player: while every one of them has a menu open), while the game is paused, in the test room, in the Heavenly Realm, and once a journey is lost.
 - **Felling a land's ruler moves no year** (the owner, N114: "let the clock alone move time"). It used to: one year a land.
-- **What a season brings** (`src/sim/calendar.ts`): the shop has new stock (rolled with dice of the season's own, so a season that turns in the middle of a fight changes nothing in the fight), and a few words float over your head ("Summer has come.", "Year 2 begins."). The shop also still gets its better stock when you come home from a land. The rules of settlements run here too, every season and not once a year (the next section).
+- **What a season brings** (`src/sim/calendar.ts`): the shop has new stock (rolled with dice of the season's own, so a season that turns in the middle of a fight changes nothing in the fight), and a few words float over your head ("Summer has come.", "Year 2 begins."). The shop also still gets new stock when you come home from a land (better only once the news of the land has reached the place: "The Tower feeds the markets"). The rules of settlements run here too, every season and not once a year (the next section).
 - **The date** ("Day 4 of Spring, Year 151") is at the top right of the screen and on the pause screen.
 - **A world remembers its date.** The lasting state of a world is `World.overworld`, kept by the world's seed and apart from the life lived in it. A new life in the same world (the same seed) finds it as late as the last life left it; a world nobody has lived in starts on the first day of the year its history ends in, between about year 151 and 181 (the next section). The worlds a save has known that you are not in wait on a shelf (`World.shelf`).
 - **To test:** the CLOCK switch on the pause screen makes the clock run x3, x10, x30, x120 or x0.5. The World Sim Inspector (below) steps a season, a year or ten years at once.
@@ -657,6 +657,50 @@ The owner's go: archive N134. The numbers are `MARKET`, `GOODS_OF`, `GOOD_THING`
 **The soft floor** (the owner: "non-crafter never soft-locked"; tested over twenty worlds and four seasons each): at your home and at the nearest town a heal, a repair, spare qi and at least one weapon can always be bought, none for more than twice what it cost before prices (one and a half times at home); no good at any counter costs more than its cap and the spread; and the gems the first floor of the Tower holds pay for a full heal and a full repair at the worst price.
 
 **Not in this piece:** selling gear, a purse that grows with the climb, and purity from the ground (piece 3); farming, cooking and furniture (piece 4); the rule of half a day awake before sleeping again (with piece 4's beds). The save version is still 15: `counter` and `demand` are fields a settlement may or may not have.
+
+### The Tower feeds the markets, selling loot, purity from the ground (Phase 2 of the overworld, piece 3; on the alpha, 2026-12-24)
+
+The owner's go: archive N135; the decision it builds: N129, decision 2 ("Floor 1 gear is the ceiling of common overworld market loot initially; as the player clears deeper Lands in the Tower, higher-tier loot and ingredients gradually enter that world's markets (persisting on `World.overworld` across lives)"). The numbers are `CLIMB`, `MARKET`, `GOODS_OF`, `FORM_GOOD` in `src/data/economy.ts` and `SMITHING` in `src/data/smithing.ts`, all first guesses; the rules are `src/sim/climb.ts`, `src/sim/market.ts`, `src/sim/purity.ts`; the tests are `tests/climb.test.ts`.
+
+**The world remembers the climb.** When a land's ruler falls, the world writes down the day (`Overworld.climb`, by step of the climb: the first land of this world, the second, ...), the first time only. It is kept with the world, so **a new life in a world an earlier life climbed starts with that world's markets**. A world's lands stand in an order of its own, so a step is the same land in every life lived there. A world the save keeps only by its seed and its date keeps its climb too.
+
+**The news travels.** A capital hears of a cleared land at once, a city a season later, a town two, and anywhere else (a village, your home while it is one) three (`CLIMB.seasons`, `landsHeard`). The top of a market's board says what the place has heard and how many days the next news is away. **So the first place to sell what a cleared land opened is a capital, and your home is the last.**
+
+**What follows what a place has heard:**
+
+- **Its shop.** With no land heard of, a shop sells up to Orange (what the Tower's first floor drops) and has the shortest shelf. Each land heard of is a tier more and a longer, luckier shelf (`rollStock`, `shopCapOf`). Until this piece a shop followed the climb of the life that walked in; now it follows the world's.
+- **Its blacksmith.** Level 24 with no land heard of, and 12 more for each (`SMITHING.townLevel`, `townPerLand`, `townSmithLevel`; he was level 30 everywhere). He teaches free levels only while you are below him, so a first life is taught to 24 at home. A smith hidden in the tower is as before.
+- **Its market's purse.** Half a gem a head a season, times one more for each land heard of (`purseOf`): a capital of 3,600 pays 1,800 gems a season at a world's start and 10,800 when all five lands are known.
+- **What has come down from the Tower.** For each land heard of, that land's materials (the thing found only on each of its floors) and its fruit are on the board's second tab: 8 of each a season in a capital, 6 in a city, 4 in a town, 2 elsewhere (`CLIMB.stock`, `towerWares`), as pure as that land's first floor gives them. They are not taken from the place's stores. The Tower's higher floors stay the only source of anything purer.
+
+**The board has three tabs** (`src/game/menus/marketMenu.ts`): GOODS (piece 2's four goods, with the keys 1 to 8), WARES, and SELL GEAR.
+
+**WARES: what else a market sells and buys.** Left: Hemp Cloth, off its shelf of luxuries, and what came down from the Tower. Right: whatever else in your pack a counter buys. A thing is a ware by one of four rules (`wareOf`): one of the four goods' own things; a thing of the overworld made of them (an Iron Ingot is 3 units of ore, a jar of Pine Resin 4 of wood, each sold for 1.2 times its units; Hemp Cloth is 1 unit of luxuries); a land's fruit (food, 3 times a unit); or **a material of the Tower, which goes into the bucket of its form** (an ingot or a clump: Ore; logs: Wood; a sheet or a bucket: Luxuries) **and is paid for by its purity**: a tenth of what a weapon of the best tier it can be forged into is worth (`materialWorth`: 30 gems for one that forges Orange, 150 for Gold, 2,500 for Dark Matter, where its bucket costs the usual). Its price is set by its form and its purity, never by the land it is from. A thing of the Tower bought at a board costs what it is worth at the counter's price of its bucket as it stands, never under the usual, and buying one moves no price.
+
+**SELL GEAR.** Spare weapons from the pack, the robe and the boots you wear, loose parts from your bag (`lootOf`). The weapons in your hands are not listed: move one TO PACK on the pause screen first. A weapon, a robe or boots is worth **a third of what a shop would ask** (the owner, N130), a loose part a third of that (`lootWorth`; its wear does not count). Two ways:
+
+- **SELL, for gems out of the purse.** Only when the purse still holds all it is worth: a market never pays a part of a price. What you wear asks for a second click.
+- **Trade it for a good, outside the purse** (the owner, N130, fix 2). Its worth in Food, Ore, Wood or Luxuries off the shelf, at the counter's own buying prices, and no more than the shelf holds; the change comes in gems as far as the purse goes, and what is beyond both is lost (the button says how much). The goods leave the place's stores as if bought.
+
+**Purity from the ground** (the owner, N96, N97; `groundPurity` in `src/sim/purity.ts`). What you gather in a place of the overworld, and what you buy at its board, is as pure as its ground is rich in that good: 4% on the poorest ground, 16% on the richest (it forges Blue), and **25% at a spirit vein** whatever the good (it forges Orange, as the Tower's first floor does). The overworld never out-forges the Tower's first floor.
+
+**The overworld's own materials.** Every form has one, each of no land: a part forged of one is a plain part with no element.
+
+| Thing | Form | Where it comes from |
+|---|---|---|
+| Ironstone | clump | gathered in the wilds; bought as Ore |
+| Iron Ingot | ingot | smelted from 3 Ironstone at any blacksmith of the overworld (MEND tab, key 2): 4 gems each where ore costs the usual; as pure as the stone |
+| Seasoned Pinewood | logs | gathered in the wilds; bought as Wood |
+| Hemp Cloth | sheet | bought at a board, off the shelf of luxuries |
+| Pine Resin | bucket | boiled down from 4 Seasoned Pinewood at your workbench; as pure as the wood |
+
+They trade as the goods they are, whatever their purity. The slot machine takes none of them (they are of no land).
+
+**What stops free money here**, each tested: a thing of the Tower bought at a board can never be sold back there for as much, whatever was done to the counter first; nine bought materials always cost more than the weapon they could become sells for, in every market of a world; smelting bought ironstone, boiling bought pinewood and selling hemp cloth back all lose at one counter; gear bought in a shop and sold or traded at a board loses at the best prices a place can have; a trade never takes more than the shelf holds. Everything sold for gems is bounded by the purse.
+
+**The hooks left open, with nothing built on them:** `vesselCap` (how much Blacksmithing a body can use: all of it; the owner's forging-strain dial, N96 and N98, plugs in there) and the `mining` level `groundPurity` takes, which is always 0 (N96).
+
+**Not in this piece:** a mine you own giving ore of its ground's purity (piece 5); trading gear for materials or wares (only for the four goods). The save version is still 15: `Overworld.climb` and `Counter.wares` are fields that may or may not be there.
 
 ### Your house
 
@@ -900,7 +944,7 @@ Built 2026-12-23 on the alpha (owner, archive N84: "It fills out as you find thi
 
 `docs/STRONGEST_BY_FLOOR.md` is written by the game's own rules (`src/sim/ceiling.ts`), not by hand. `npm run list:strongest` prints it again, and a test fails when the printed copy no longer matches the game. It is a tool for balancing, not part of the game: nothing in play reads it.
 
-- **Section 1, the ceiling of each floor.** The best tier a floor's drops and chests can give (`rarityCap`: Orange on floors 1 to 3, a tier more every 3 floors); what its hidden market or its puzzle chest can (one tier more; never on a ruler's floor); what its material can be forged into (the purity's cap), and what the town smith (level 30) and a smith hidden on that floor make of it.
+- **Section 1, the ceiling of each floor.** The best tier a floor's drops and chests can give (`rarityCap`: Orange on floors 1 to 3, a tier more every 3 floors); what its hidden market or its puzzle chest can (one tier more; never on a ruler's floor); what its material can be forged into (the purity's cap), and what a blacksmith of the overworld (level 24, and 12 more for each cleared land his place has heard of; the column takes one who has heard of every land below the floor) and a smith hidden on that floor make of it.
 - **Section 2, on paper.** For the best tier that can be found on the floor: the weapon kind that deals the most in a second with every number rolled as high as it goes and every passive slot holding the passive that adds most, and how long that takes to bring the floor's guardian down; the same with no passives. Only the weapon is counted, and every shot lands.
 - **Section 3, the slot machine.** It has no ceiling by floor, only a price: what a pull and a mending cost at each tier; what 1,000, 5,000 and 20,000 gems buy, found by playing the machine's rules 1,200 times for each line; and about how many gems each floor holds.
 
@@ -937,7 +981,7 @@ The rules take a list of players and a list of inputs each step, and all randomn
 
 **Blacksmithing and the forge, on the alpha (2026-12-22; the owner's brief, archive N92, section 3; N95 to N97).** Rules in `src/sim/smithing.ts`, numbers in `src/data/smithing.ts` (`SMITHING`, all first guesses), the screen in `src/game/menus/smithMenu.ts`.
 - **The level.** Blacksmithing runs from 1 to 99. Nobody has it until a blacksmith teaches them: the first talk with any smith gives level 1 ("I'll teach ya to forge"). It is **kept across lives** (owner: "A"): it is stored on the world beside the true form (`World.kept.smith`, one number of experience for each player) and in the save even when no journey is in progress. A level asks 30 + 6 × the level in experience, about 32,000 in all.
-- **Free lessons** (owner: "after every floor you can talk to him for a free blacksmithing level (but only while you are lower level than him)"). Every floor you clear for the first time in a land, and each land's last, is one lesson owed (`Player.lessons`, for this life). Walking up to a smith gives them at once, one level each, while you are below his level; the rest wait for a better smith. There is nothing to press. The town's smith is level 30; one hidden in the tower is 36, + 10 for each land below him, + 1 for each floor of his land (so he forges about what his floor drops).
+- **Free lessons** (owner: "after every floor you can talk to him for a free blacksmithing level (but only while you are lower level than him)"). Every floor you clear for the first time in a land, and each land's last, is one lesson owed (`Player.lessons`, for this life). Walking up to a smith gives them at once, one level each, while you are below his level; the rest wait for a better smith. There is nothing to press. A blacksmith of the overworld is level 24, and 12 more for each cleared land his place has heard of (Phase 2, piece 3; he was level 30); one hidden in the tower is 36, + 10 for each land below him, + 1 for each floor of his land (so he forges about what his floor drops).
 - **Your own work teaches**: forging a part gives 20 × (its tier + 1) experience; a part taken off whole 12 ×, a shattered one 4 ×. Work he does for gems teaches nothing.
 - **Purity** (owner: "the purity of materials increases as you go up"; 2026-12-23, archive N108: the forge keeps pace with the loot). A floor's material is as pure as it takes to be forged into the best tier that floor drops: 25% to 29% on floors 1 to 3 (Orange), about 40% on floors 4 to 6 (Red), and so on, a step with every step of the drops and a little more with every floor between, to 100% on the last floor of the last land; 4% in the overworld. What you gather is that pure. A stack in the pack holds ONE purity (`Player.purity`): what goes in is blended with what was there. **Purity caps the tier** of what is forged (owner: "A"): cap = purity × 7, rounded (40% is Red, 100% Dark Matter). `docs/STRONGEST_BY_FLOOR.md` shows it floor by floor.
 - **Forging** takes 3 of one material and makes one part of a kind you choose, for a weapon you carry. The material is its land (so its element and frame). The tier: (level, + 6 if the material's form is the one that kind of part likes best) ÷ 12, with the fraction as the chance of the tier above; 1 time in 20 a tier better; never above the cap. Passives, an ability (1 in 4) and the numbers are rolled as for a part from the slot machine. The part goes into the bag of loose parts (`Player.parts`, 6 fit, saved). Paid, the smith forges at his level for 40 gems × the tier's price mark.

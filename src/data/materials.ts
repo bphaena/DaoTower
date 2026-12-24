@@ -20,6 +20,8 @@ export const MATERIALS: Record<string, MaterialDef> = {
   spire: { id: 'spire', name: 'Arcane', frame: 'rune' },
   swamp: { id: 'swamp', name: 'Mire', frame: 'vine' },
 };
+/** The "land" of the overworld's own materials (ironstone, an iron ingot, pinewood, hemp cloth, pine resin): of no land of the Tower. A part forged of one is plain. */
+export const OVERWORLD = 'overworld';
 /** A part of no land's material. It has no word in a part's name: a "Grey Blade" is a plain one. */
 export const PLAIN = 'Plain';
 
