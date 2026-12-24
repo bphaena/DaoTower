@@ -2588,7 +2588,18 @@ Record these minimalist sandbox principles + the owner's Era 1 North-Star Playth
 Follow `docs/OVERWORLD_PHASE2.md` straight through **Pieces 3 → 4 → 5 → 6** unattended:
 - Commit and push each piece cleanly to `alpha` once `npm test`, `npm run build`, and its changed browser checks pass (plus `npm run world:so"
 
-**How Fable read the cut (2026-12-24):** the sentence is taken to end as the plan itself does ("after every change to a rule of the world: `npm run world:report` ..., `npm run world:soak`"), and the rest of the go as the plan's own close for Phase 2: the wiki, the guide, a pass over the numbers, the whole browser check, the new self-audit, then the stop at the fun gate of Phase 2. Nothing of Phase 3 is started. If the lost lines said something else, the owner says so and it is put right.
+**The rest of the message, sent by the owner a little later the same day ("rEST OF THE MESSAGE"):**
+
+"3. AUTOPILOT GO: Build ALL Remaining Pieces of Phase 2 (Pieces 3, 4, 5, and 6)
+Follow `docs/OVERWORLD_PHASE2.md` straight through Pieces 3 → 4 → 5 → 6 unattended:
+
+* Commit and push each piece cleanly to `alpha` once `npm test`, `npm run build`, and its changed browser checks pass (plus `npm run world:soak` and `npm run list:strongest` where applicable).
+* Use your approved `Fable's picks` + my locked answers from N130 (no stopping for minor numeric questions).
+* After Piece 6 finishes, run the whole browser check + your End-of-Phase Self-Audit, fix any Medium/High issues, and STOP at the Phase 2 Fun Gate (Playtest Gate #1) with a short summary of what's ready to play on `alpha`!"
+
+So the cut was read rightly, with two things added by the owner's own words: `npm run list:strongest` where it applies, and "no stopping for minor numeric questions".
+
+**How Fable read the cut (2026-12-24), before the rest came:** the sentence is taken to end as the plan itself does ("after every change to a rule of the world: `npm run world:report` ..., `npm run world:soak`"), and the rest of the go as the plan's own close for Phase 2: the wiki, the guide, a pass over the numbers, the whole browser check, the new self-audit, then the stop at the fun gate of Phase 2. Nothing of Phase 3 is started. If the lost lines said something else, the owner says so and it is put right.
 
 **What part 1 changes, and what it does not (Fable's reading):** inside a phase the stops between pieces are gone, and a choice the plan marks "Fable's pick" is taken and written down in `docs/DECISIONS.md` without a question. Unchanged: the fun gate between phases (standing rule C), never settling a contradiction between two things the owner has said, never locking in a proposal of the outside reviewer unasked, the beta moving only on the owner's word. A choice Fable makes on the way is still said to the owner at the gate, one at a time.
 
