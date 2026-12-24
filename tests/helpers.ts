@@ -73,6 +73,13 @@ export function die(w: World) {
   run(w, {}, Math.ceil(balance.DEATH.delay * 60) + 2);
 }
 
+/** Die on a floor of the tower, wake in your bed a day later (the rule for a death, piece 4), and walk back onto the floor you fell on. */
+export function dieThere(w: World) {
+  const at = { ...w.loc };
+  die(w);
+  if (at.kind === 'tower') enterTower(w, at.segment, at.floor);
+}
+
 /** Give a weapon these traits and no others: the first on its first part, the next on the next, and round again, each
  *  at its part's own tier (the best it may be there). A null leaves that turn out. */
 export function setTraits(g: Gear, ids: (string | null)[]): void {

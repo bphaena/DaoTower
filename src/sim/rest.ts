@@ -3,11 +3,13 @@
 // (the owner, archive N124: "the spawn point is the last bed slept in"). Where a life sleeps is kept with the life
 // (`Run.bed`, a place of the world; none: its home).
 
+import { REST } from '../data/overworld';
 import { passTime } from './calendar';
 import { healPlayer } from './core';
 import { settlementAt } from './overworld';
 import { restStrain } from './strain';
 import type { World } from './types';
+import { enterPlace } from './world';
 
 /** The place of the bed this life wakes in: the last one slept in, as long as it still stands; else the home's. */
 export function bedOf(w: World): number {
@@ -25,7 +27,7 @@ export const innHere = (w: World): boolean => w.loc.kind === 'overworld' && w.fl
 /** How long the night is from now: until the next morning (a day begins in the morning). Never less than a quarter of a day. */
 export function nightLeft(w: World): number {
   const left = Math.ceil(w.overworld.day + 1e-9) - w.overworld.day;
-  return left < 0.25 ? left + 1 : left;
+  return left < REST.nightMin ? left + 1 : left;
 }
 
 /**
@@ -39,4 +41,18 @@ export function sleep(w: World): boolean {
   for (const p of w.players) { if (p.dead) continue; healPlayer(p, p.maxHp); restStrain(p); }
   w.run.bed = at;
   return true;
+}
+
+/**
+ * A DEATH ANYWHERE IN THE WORLD (the owner, archive N115, N124): the clock moves on a day, which the world lives, and
+ * the party wakes at the bed it last slept in: before its house, or before the inn. The bed is looked up after the
+ * day has passed, so an inn lost in that very day already falls back to the home (the guard: `bedOf`). Returns the
+ * place it woke in.
+ */
+export function wakeInBed(w: World): number {
+  passTime(w, REST.deathDays);
+  const at = bedOf(w), home = at === w.overworld.home;
+  if (home) delete w.run.bed; // (a lost inn is forgotten: the home's bed is the one from now on)
+  enterPlace(w, at, home ? 'home' : 'inn');
+  return at;
 }

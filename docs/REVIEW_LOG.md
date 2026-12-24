@@ -1763,3 +1763,17 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - A place is drawn on arrival: what the world changes there while you stand in it shows the next time you come.
 - A city's luckier shelves were not measured, only that the rule picks the next step.
 - Nothing can be done at a camp, a landmark or ruins yet (piece 5).
+
+## 2026-12-23: Phase 1, piece 4, steps 5 and 6: death, the bed and a day; floors that refill (Fable; the owner's go, archive N126)
+
+**Why together.** Step 5 takes a death off the floor (you wake in your bed). Without step 6 the floor was built full again on every return, and the automated player, which wears a guardian down over several deaths, stopped climbing. With a floor that remembers, it climbs as before.
+
+**What changed.** `resolveDeath`: a death in the world moves the clock on a day and wakes the party before its house, or before the inn it last slept at (`wakeInBed`; the owner's guard in `bedOf`). On Hard, what was dropped is written down with the life by place when the floor is left, and laid out again on arriving there (`src/sim/left.ts`, `Run.left`). A tower floor numbers its enemies and the climb remembers who was beaten, who was wounded and which key areas were cleared (`src/sim/refill.ts`, `Run.reach.floors`): full again after 30 days. The screen's words after a death say where you woke and that a day has passed. The world map says where dropped gear lies.
+
+**How it was checked.** `npm test` (538 passed, 2 skipped; the new file `tests/rest.test.ts`, 11 tests; the death tests of `core`, `gear-machine`, `stage2` and `heaven` rewritten to the new rule; tests that walked straight back onto a floor and expected it full now let a month pass), `npm run build`, and the new part `rest` of the browser check (a death in the tower, the floor on return, a night at an inn and a death, the inn lost and a death). The automated player on Normal and Hard still clears lands through its deaths.
+
+**Not checked, and to watch.**
+- The death scenes of the whole browser check (Hard, Normal, Hardcore, a conquered world) were rewritten and are played only in the whole check: not yet run.
+- Balance: a death now costs the walk back (waystone, gate) and a day; a floor's beaten enemies staying gone makes the second try easier than before. Not measured.
+- A day of recovery in a world at war can cost a home its Town Hall (said to the owner).
+- Walking back down for a land's blood now waits 30 days for the guardian (said to the owner).

@@ -507,7 +507,12 @@ export class GameScene extends Phaser.Scene {
       }
       case 'respawn':
         playSound(this, 'respawn'); this.snapCamera = true; cam.fadeIn(500, 11, 7, 16);
-        if (ev.mode === 'kept') this.say('YOU WAKE AT THE START OF THE FLOOR', 'Testing: nothing was lost.', '#ff5ad8', 4);
+        if (ev.at !== undefined) {
+          // a death anywhere in the world: you wake in the last bed you slept in, a day later (src/sim/rest.ts)
+          const where = ev.at === w.overworld.home ? 'YOU WAKE IN YOUR BED AT HOME' : 'YOU WAKE IN YOUR BED AT THE INN';
+          if (ev.mode === 'drop') this.say(where, 'A day has passed. Your gear lies where you fell, damaged.', '#ffa23e', 6);
+          else this.say(where, `A day has passed. Your gear lost ${deathRule(w).durabilityLoss} durability.`, '#35d455', 6);
+        } else if (ev.mode === 'kept') this.say('YOU WAKE AT THE START OF THE FLOOR', 'Testing: nothing was lost.', '#ff5ad8', 4);
         else if (ev.mode === 'drop') this.say('YOU WAKE WITH EMPTY HANDS', 'Your gear lies where you fell, damaged. Go and get it.', '#ffa23e', 5);
         else this.say('YOU WAKE AT THE START OF THE FLOOR', `Everything you carry lost ${deathRule(w).durabilityLoss} durability.`, '#35d455', 5);
         break;

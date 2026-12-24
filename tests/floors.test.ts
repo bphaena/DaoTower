@@ -16,7 +16,8 @@ import { inBossRoom, portalOf, tileAt, tileHeight } from '../src/sim/map';
 import { Rng } from '../src/sim/rng';
 import { fromSave, migrate, toSave } from '../src/sim/save';
 import { floorLeft, floorResource } from '../src/sim/sim';
-import { groveOf } from '../src/sim/sim';
+import { groveOf, passTime } from '../src/sim/sim';
+import { REFILL } from '../src/data/balance';
 import { areaHint, createWorld, enterTower, floorLevel, hideoutOf, interactTarget, keeperName, landOrder, questAreas, repairCost, repairPrice, segmentAt, totalFloors } from '../src/sim/sim';
 import { T_FLOOR, T_PATH, T_SOLID, T_WALL, type World } from '../src/sim/types';
 import { FLOOR_TEST_TIME, run, act, open, clearFloor, usePortal } from './helpers';
@@ -746,10 +747,18 @@ describe('rich ground, guarded (handoff task 13, 2026-12-20)', () => {
     w!.enemies = w!.enemies.filter((e) => !e.dead);
     run(w!, {}, 2);
     expect(g.state).toBe('cleared');
-    // gather them all, walk down a floor and back: full again
+    // gather them all, walk down a floor and back: the spots are full again at once, and the ground stands cleared,
+    // its guards not yet back (a floor of the tower fills again over REFILL.days: src/sim/refill.ts)
     for (const q of w!.floor.props.filter((x) => x.kind === 'node' && x.area === g.id)) q.open = true;
     enterTower(w!, at[0], at[1] - 1); enterTower(w!, at[0], at[1]);
+    const soon = groveOf(w!.floor)!;
+    expect(w!.floor.props.filter((x) => x.kind === 'node' && x.area === soon.id).every((x) => !x.open)).toBe(true);
+    expect(w!.enemies.some((e) => e.area === soon.id)).toBe(false);
+    expect(soon.state).toBe('cleared');
+    // a month on: its guards are back, and it is to be cleared again
+    enterTower(w!, at[0], at[1] - 1); passTime(w!, REFILL.days); enterTower(w!, at[0], at[1]);
     const g2 = groveOf(w!.floor)!;
+    expect(g2.state).not.toBe('cleared');
     expect(w!.floor.props.filter((x) => x.kind === 'node' && x.area === g2.id).every((x) => !x.open)).toBe(true);
     expect(w!.enemies.some((e) => e.area === g2.id)).toBe(true);
   });

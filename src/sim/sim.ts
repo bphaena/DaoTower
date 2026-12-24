@@ -31,6 +31,7 @@ import { restartTestRoom, stepTestRoom } from './testroom';
 import { stepWiki } from './wiki';
 import { stepClock } from './calendar';
 import { stepTravel } from './travel';
+import { wakeInBed } from './rest';
 import { T_BOSS, type Armor, type Gear, type InputCmd, type World } from './types';
 import { STEP, clearMoment, makeRecord } from './world';
 export { loreOf, sectionOf, wikiCount, wikiEntries, wikiFresh, wikiRead, type Lore, type WikiEntry, type WikiLine } from './wiki';
@@ -102,6 +103,10 @@ function resolveDeath(w: World): void {
     return;
   }
   const f = w.floor;
+  // ONE RULE FOR A DEATH ANYWHERE IN THE WORLD (the owner, archive N115, N124): you wake in the last bed you slept
+  // in, and a day has gone by. Not in the Heavenly Realm, and not under the test rule "nothing lost", which keeps
+  // you on the floor to try again.
+  const wake = !kept && (w.loc.kind === 'tower' || w.loc.kind === 'overworld' || w.loc.kind === 'house');
   for (const p of w.players) {
     const carried = [p.weapon, p.offhand, p.robe, p.boots].filter((g): g is Gear | Armor => !!g);
     for (const g of carried) g.durability = Math.max(0, g.durability - diff.durabilityLoss);
@@ -122,12 +127,19 @@ function resolveDeath(w: World): void {
       p.spares = [];
     }
     refreshMaxHp(p);
-    // Q9: you come back at the start of the floor you died on
+    // (where you come back is settled below: your bed, or the start of the floor)
     p.dead = false;
     p.hp = p.maxHp;
     p.x = f.spawn.x + (p.id - (w.players.length - 1) / 2) * 40; p.y = f.spawn.y;
     p.invuln = PLAYER.respawnInvuln; p.boostStacks = 0; p.boostT = 0;
     clearMoment(p);
+  }
+  if (wake) {
+    // what you dropped lies where you fell: leaving the floor writes it down with the life (src/sim/left.ts)
+    const at = wakeInBed(w);
+    w.events.push({ type: 'respawn', mode: diff.onDeath, at });
+    w.events.push({ type: 'save' });
+    return;
   }
   // the floor settles: everything still alive goes back to where it started, and an unfinished guardian fight starts over
   w.projectiles = []; w.shockwaves = []; w.zones = []; w.beams = []; w.allies = [];
@@ -182,7 +194,9 @@ export { clockRuns, dateOf, dateWords, dayOfYear, daySeconds, seasonWords, today
 export { openOverworld } from './worlds';
 export { passTime, stepWorld } from './calendar';
 export { atlasOf, cuesOf, warKnown, inspectCard, knownPlaces, mapOpens, partyNode, placeLines, tickerRows, toggleMap, type Atlas, type AtlasPlace, type AtlasRoad, type TickerRow } from './atlas';
-export { bedOf, innHere, nightLeft, sleep } from './rest';
+export { bedOf, innHere, nightLeft, sleep, wakeInBed } from './rest';
+export { liesAt, locKey } from './left';
+export { emptied } from './refill';
 export { enterHome, enterPlace } from './world';
 export { shopStock, stockPlace } from './shops';
 export { daysWords, learnPlace, partySpeed, travel, tripTo, useWaystone, waystoneTo, type Trip } from './travel';

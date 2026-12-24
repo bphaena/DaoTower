@@ -26,7 +26,9 @@ import { dateOf } from './clock';
 import { openOverworld } from './worlds';
 import { towerOf } from './overworld';
 import { stockPlace } from './shops';
-import { T_FLOOR, type PropKind, type Item, type Kept, type Location, type Player, type ShelvedWorld, type PlayerLook, type Run, type RunRecord, type World } from './types';
+import { stashDrops, takeLeft } from './left';
+import { noteFloor, recallFloor } from './refill';
+import { T_FLOOR, type PropKind, type FloorDrop, type Item, type Kept, type Location, type Player, type ShelvedWorld, type PlayerLook, type Run, type RunRecord, type World } from './types';
 import { wikiFloor } from './wiki';
 
 export const STEP = 1 / 60;
@@ -146,10 +148,13 @@ export function floorDefAt(w: World, loc: Location): FloorDef {
 }
 
 /** Something a death left lying on this floor (Hard), so a loaded save can put it back. */
-export interface FloorDrop { x: number; y: number; item?: Item; pack?: Pack } // a piece of gear, or a whole pack
+export type { FloorDrop } from './types';
 
 /** Build the floor at `loc` and put the party at its start. */
 export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): void {
+  // the floor being left: what a death dropped there stays where it lies, written down with the life (src/sim/left.ts)
+  // and, of a floor of the tower, what was taken from it and who was beaten on it (noteTaken, src/sim/refill.ts)
+  if (w.floor) { noteTaken(w); noteFloor(w); stashDrops(w); }
   const def = floorDefAt(w, loc);
   const rng = new Rng(floorSeed(w.run.seed, loc));
   // how far this climb has got: a floor below that has been cleared before (owner, 2026-12-18: a way back down)
@@ -177,7 +182,7 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): voi
   // things to gather are back; its chests were emptied the first time
   f.again = again;
   f.dealt = taken?.rooms;
-  if (def.kind === 'fight') populateFloor(w, rng);
+  if (def.kind === 'fight') { populateFloor(w, rng); recallFloor(w); }
   else f.objectiveDone = true;
   if (again || taken) {
     for (const q of f.props) if (q.kind === 'chest' && (again || taken!.chests.includes(spotOf(q)))) { q.open = true; q.locked = false; }
@@ -188,7 +193,7 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): voi
       for (const i of a.door) f.tiles[i] = T_FLOOR;
     }
   }
-  for (const d of drops) {
+  for (const d of [...drops, ...(w.test ? [] : takeLeft(w, loc))]) {
     if (d.pack) dropPack(w, d.x, d.y, d.pack);
     if (!d.item) continue;
     const pk = dropItem(w, d.x, d.y, d.item, 0);

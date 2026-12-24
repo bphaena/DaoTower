@@ -197,6 +197,7 @@ export interface Ally {
 
 export interface Enemy {
   id: number;
+  slot?: number; // a tower floor's own: its place in the floor's first filling, the same on every visit (src/sim/refill.ts)
   burnT?: number; burnDps?: number; burnTick?: number; // set alight by a demon form
   burnBy?: number; // the id of the player who lit it: a kill by the fire is theirs (enemies are never saved)
   webbed?: boolean; // standing in a web this step
@@ -401,6 +402,7 @@ export interface AreaState {
 export interface Floor {
   def: FloorDef;
   dealt?: number[]; // the ids of the vault and the puzzle rooms that were emptied before you left this floor and came back (Run.reach.taken)
+  slots?: number[]; roomSlots?: number[]; // a tower floor, for this visit only: the numbers of the enemies that were there when you arrived, and of those of the guardian's room (src/sim/refill.ts)
   again?: boolean; // you have cleared this floor before in this climb and walked back down: its chests are already empty
   w: number; h: number;
   tiles: Uint8Array;
@@ -466,7 +468,7 @@ export interface Run {
   areas: number; // key areas cleared in this life (V3)
   gathered: number; // things gathered in this life (V3 stage 2)
   /** the highest floor reached in the land being climbed (kept in the overworld, so you can leave part way and come back; null once a land is finished): floors below it have been cleared before. taken: what you took from that floor before leaving it, down or out (the spots of the chests you opened, the vault and the puzzle rooms you emptied), so that coming back does not fill them again */
-  reach: { segment: number; floor: number; taken?: { chests: string[]; rooms: number[] } } | null;
+  reach: { segment: number; floor: number; taken?: { chests: string[]; rooms: number[] }; floors?: Record<number, FloorMemo> } | null;
   difficulty: DifficultyId;
   segmentsCleared: number;
   year: number;
@@ -482,7 +484,17 @@ export interface Run {
   stock?: Record<number, { season: number; items: ShopItem[] }>;
   /** the place of the last bed slept in: where this life wakes after a death (src/sim/rest.ts). None: its home */
   bed?: number;
+  /** on Hard: what a death dropped on floors the party is not on, by place (src/sim/left.ts) */
+  left?: { at: string; drops: FloorDrop[] }[];
 }
+/**
+ * What the climb remembers of a floor of the tower it has fought on (src/sim/refill.ts). day: when the party left it.
+ * away: for each enemy beaten (by its place in the floor's first filling), the day it is back. hurt: the health left
+ * to each enemy that was wounded and lives (0 to 1). cleared: for each key area cleared, the day until which it stays so.
+ */
+export interface FloorMemo { day: number; away: Record<number, number>; hurt?: Record<number, number>; cleared?: Record<number, number> }
+/** A thing a death left on a floor: a piece of gear, or a whole pack. */
+export interface FloorDrop { x: number; y: number; item?: Item; pack?: Record<string, number> }
 
 // A world's lasting state (the overworld: its clock, places, settlements, factions and chronicle) is src/sim/overworld.ts.
 export type { Overworld, ShelvedWorld } from './overworld';
@@ -516,7 +528,7 @@ export type SimEvent =
   | { type: 'levelUp'; x: number; y: number; level: number }
   | { type: 'death'; playerId: number }
   | { type: 'strain'; what: 'ring' | 'pass' | 'miss' | 'faint' | 'health' | 'super' | 'rested'; playerId: number } // src/sim/strain.ts
-  | { type: 'respawn'; mode: 'wear' | 'drop' | 'kept' } // kept: the test rule that death costs nothing
+  | { type: 'respawn'; mode: 'wear' | 'drop' | 'kept'; at?: number } // at: the place of the bed you wake in (none: the start of the floor) // kept: the test rule that death costs nothing
   | { type: 'segmentCleared'; segment: number }
   | { type: 'ascended' }
   | { type: 'bossRoomCleared' }

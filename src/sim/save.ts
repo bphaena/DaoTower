@@ -32,7 +32,7 @@ import { dateOf } from './clock';
 import { cleanWorlds, worldsToSave } from './worlds';
 import { RESOURCES } from '../data/resources';
 import type { ShelvedWorld } from './overworld';
-import type { Armor, Gear, Item, Kept, Location, LoosePart, Part, PlayerLook, Run, RunRecord, Trait, World } from './types';
+import type { Armor, FloorMemo, Gear, Item, Kept, Location, LoosePart, Part, PlayerLook, Run, RunRecord, Trait, World } from './types';
 
 export interface SavedPlayer {
   weapon: Gear | null; offhand: Gear | null;
@@ -324,9 +324,20 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
   { const st = w.run.stock, same = w.run.made === w.overworld.made, ok: NonNullable<Run['stock']> = {};
     if (same && st && typeof st === 'object') for (const [id, e] of Object.entries(st)) if (w.overworld.nodes[+id] && e && Number.isInteger(e.season) && Array.isArray(e.items) && e.items.every((x) => x && x.item && validItem(x.item) && Number.isFinite(x.price))) ok[+id] = e;
     w.run.stock = ok;
-    if (!same || !Number.isInteger(w.run.bed) || !w.overworld.nodes[w.run.bed!]) delete w.run.bed; }
+    if (!same || !Number.isInteger(w.run.bed) || !w.overworld.nodes[w.run.bed!]) delete w.run.bed;
+    // (what a death left on other floors: only lists that can be laid out again; a place of the overworld only in this making of the world)
+    const left = (Array.isArray(w.run.left) ? w.run.left : []).filter((e) => e && typeof e.at === 'string' && (same || !e.at.startsWith('o')) && Array.isArray(e.drops)
+      && e.drops.every((d) => d && Number.isFinite(d.x) && Number.isFinite(d.y) && ((d.item && validItem(d.item)) || (!d.item && d.pack && typeof d.pack === 'object'))));
+    if (left.length) w.run.left = left.map((e) => ({ at: e.at, drops: e.drops.map((d) => (d.pack ? { ...d, pack: cleanPack(d.pack) } : d)) })); else delete w.run.left; }
   w.run.made = w.overworld.made;
   { const r = w.run.reach as unknown; if (!r || typeof r !== 'object' || !Number.isInteger((r as { segment: unknown }).segment) || !Number.isInteger((r as { floor: unknown }).floor)) w.run.reach = null; }
+  // (what the climb remembers of its floors: numbers only, or it is forgotten and the floors are full again)
+  if (w.run.reach?.floors !== undefined) {
+    const nums = (o: unknown): boolean => !o || (typeof o === 'object' && Object.entries(o as object).every(([k, v]) => Number.isInteger(+k) && Number.isFinite(v)));
+    const fl = w.run.reach.floors, ok: Record<number, FloorMemo> = {};
+    if (fl && typeof fl === 'object') for (const [k, m] of Object.entries(fl)) if (Number.isInteger(+k) && m && Number.isFinite(m.day) && m.away && typeof m.away === 'object' && nums(m.away) && nums(m.hurt) && nums(m.cleared)) ok[+k] = m;
+    if (Object.keys(ok).length) w.run.reach.floors = ok; else delete w.run.reach.floors;
+  }
   // (what was taken from that floor: two plain lists, or nothing)
   { const t = w.run.reach?.taken as unknown as { chests?: unknown; rooms?: unknown } | undefined; if (t && w.run.reach) { if (!t || typeof t !== 'object' || !Array.isArray(t.chests) || !Array.isArray(t.rooms)) delete w.run.reach.taken; else w.run.reach.taken = { chests: t.chests.filter((x): x is string => typeof x === 'string'), rooms: t.rooms.filter((x): x is number => Number.isInteger(x)) }; } }
   w.nextId = Math.max(1, c.nextId | 0);

@@ -25,6 +25,7 @@ import { dateWords, seasonWords } from './clock';
 import { epithetOf, factWords, markWords, ruinsWords, settlementCard, towerWords, worldLines } from './inspect';
 import { FREE, daysFrom, isBig, kingdomsOf, roadsOf, settlementAt, settlementOf, towerOf, wayBetween, type Feud } from './overworld';
 import { isCapital } from './settlements';
+import { liesAt } from './left';
 import type { FactKind, Overworld } from './overworld';
 import type { Player, World } from './types';
 
@@ -197,6 +198,7 @@ export function placeLines(w: World, id: number, whole = !!w.cheats.map): string
   if (cues.smoke.has(id)) lines.push('Smoke: word has come that it was attacked not long ago.');
   if (cues.glint.has(id)) lines.push('Word has come that it has grown not long ago.');
   if (n.mark && id !== tower) lines.push(`${cap(markWords(n))}.`);
+  if (liesAt(w, id, id === tower)) lines.push(id === tower ? 'What you dropped when you died lies inside the Tower, on the floor where you fell.' : 'What you dropped when you died lies here.');
   if (n.camp) lines.push(n.camp.name ? `${n.camp.name}, a bandit stronghold, stands here: about ${about(n.camp.size)} strong.` : `Bandits camp here: about ${about(n.camp.size)} of them.`);
   const past = ruinsWords(n.ruins, s?.name);
   if (past.length) lines.push(`${cap(past.join('; '))}.`);

@@ -28,8 +28,9 @@ import { braziersLit, trialOf } from '../src/sim/sim';
 import { addToPack, canCraft, canGoDown, floorResource, packCount, packList, setBelt, takeFromPack } from '../src/sim/sim';
 import { areaHint, createWorld, enterTower, interactTarget, questAreas, segmentAt } from '../src/sim/sim';
 import { T_FLOOR, T_SOLID, type World } from '../src/sim/types';
-import { FLOOR_TEST_TIME, run, act, open, clearFloor, clearSegment, openArena, die } from './helpers';
-import { gateFloor } from '../src/sim/sim';
+import { FLOOR_TEST_TIME, run, act, open, clearFloor, clearSegment, openArena, die, dieThere } from './helpers';
+import { gateFloor, leaveTower, passTime } from '../src/sim/sim';
+import { REFILL } from '../src/data/balance';
 
 describe('V3 stage 2: the menu toolkit (wrapped text and scrolling lists)', () => {
   it('text wraps at spaces, keeps its own line breaks, and cuts a word too long for a line', () => {
@@ -192,7 +193,8 @@ describe('V3 stage 2: things to gather, and the pack', () => {
     addToPack(p, 'emberroot', 4); addToPack(p, 'demonfruit', 2);
     p.y -= 200;
     const at = { x: p.x, y: p.y };
-    die(h);
+    dieThere(h); // (you wake at home, and walk back onto the floor: it lies where you fell)
+    h.enemies = h.enemies.filter((e) => e.bossRoom); h.floor.areas = [];
     expect(p.pack).toEqual({});
     const bag = h.pickups.find((k) => k.kind === 'pack')!;
     expect(bag.keep).toBe(true);
@@ -347,7 +349,7 @@ describe('V3 stage 2: the way back down', () => {
   it('the arrival pad leads to the floor below: its guardian and gathering are back, its chests are not', () => {
     const w = createWorld(3, 'normal'), p = w.players[0];
     enterTower(w, 0, 0);
-    expect(w.run.reach).toEqual({ segment: 0, floor: 0 });
+    expect(w.run.reach).toMatchObject({ segment: 0, floor: 0 });
     expect(canGoDown(w)).toBe(false);
     const pad0 = w.floor.props.find((q) => q.kind === 'arrival')!;
     p.x = pad0.x; p.y = pad0.y - 20;
@@ -356,7 +358,7 @@ describe('V3 stage 2: the way back down', () => {
     expect(chests0).toBeGreaterThan(0);
     expect(w.floor.props.filter((q) => q.kind === 'chest').every((q) => !q.open)).toBe(true);
     enterTower(w, 0, 1);
-    expect(w.run.reach).toEqual({ segment: 0, floor: 1 });
+    expect(w.run.reach).toMatchObject({ segment: 0, floor: 1 });
     expect(w.floor.again).toBeFalsy();
     // the pad you arrive on does nothing until you have stepped away from it (so E at a portal cannot bounce you back)
     const pad = w.floor.props.find((q) => q.kind === 'arrival')!;
@@ -378,7 +380,7 @@ describe('V3 stage 2: the way back down', () => {
     act(w, { type: 'leave', to: 'down' });
     expect(p.menu).toBe(null);
     expect(w.loc).toEqual({ kind: 'tower', segment: 0, floor: 0 });
-    expect(w.run.reach).toEqual({ segment: 0, floor: 1 });
+    expect(w.run.reach).toMatchObject({ segment: 0, floor: 1 });
     expect(w.floor.again).toBe(true);
     expect(Math.hypot(p.x - w.floor.spawn.x, p.y - w.floor.spawn.y)).toBeLessThan(30);
     expect(w.enemies.some((e) => e.bossRoom && ENEMIES[e.type].boss)).toBe(true);
@@ -395,7 +397,7 @@ describe('V3 stage 2: the way back down', () => {
     // saved and loaded part way: still a floor you have cleared before
     const w2 = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 2)!;
     expect(w2.floor.again).toBe(true);
-    expect(w2.run.reach).toEqual({ segment: 0, floor: 1 });
+    expect(w2.run.reach).toMatchObject({ segment: 0, floor: 1 });
     // climbing back up: the next floor is the one you had reached, so it is as it was (chests and all)
     enterTower(w, 0, 1);
     expect(w.floor.again).toBeFalsy();
@@ -403,7 +405,7 @@ describe('V3 stage 2: the way back down', () => {
     // home again, and the next climb starts fresh
     act(w, { type: 'closeMenu' });
     enterTower(w, 0, 2); enterTower(w, 1, 0);
-    expect(w.run.reach).toEqual({ segment: 1, floor: 0 });
+    expect(w.run.reach).toMatchObject({ segment: 1, floor: 0 });
     expect(w.floor.again).toBeFalsy();
   });
 
@@ -436,12 +438,12 @@ describe('V3 stage 2: the way back down', () => {
     act(w, { type: 'leave', to: 'town' });
     expect(pad.open).toBe(true);
     expect(w.loc.kind).toBe('overworld');
-    expect(w.run.reach).toEqual({ segment: 0, floor: 2 });
+    expect(w.run.reach).toMatchObject({ segment: 0, floor: 2 });
     expect(w.run.year).toBe(year);
     expect(p.hp).toBeGreaterThan(0);
     const w2 = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 2)!;
     expect(w2.loc.kind).toBe('overworld');
-    expect(w2.run.reach).toEqual({ segment: 0, floor: 2 });
+    expect(w2.run.reach).toMatchObject({ segment: 0, floor: 2 });
     // the gate says where it leads, and takes you there: the floor you reached, as a floor you arrive on (not one walked back down to)
     expect(gateFloor(w.run, 0)).toBe(2);
     expect(gateFloor(w.run, 1)).toBe(0);
@@ -453,7 +455,7 @@ describe('V3 stage 2: the way back down', () => {
     act(w, { type: 'enterTower' });
     expect(w.loc).toEqual({ kind: 'tower', segment: 0, floor: 2 });
     expect(w.floor.again).toBeFalsy();
-    expect(w.run.reach).toEqual({ segment: 0, floor: 2 });
+    expect(w.run.reach).toMatchObject({ segment: 0, floor: 2 });
     // the action is only for the pad's menu, and only inside the tower
     p.menu = null;
     act(w, { type: 'leave', to: 'town' });
@@ -486,9 +488,9 @@ describe('V3 stage 2: the way back down', () => {
     const same = (q: { x: number; y: number }) => Math.abs(q.x - spot.x) < 1 && Math.abs(q.y - spot.y) < 1;
     expect(chests().filter((q) => q.open).length).toBe(1);
     expect(chests().find(same)!.open).toBe(true);
-    // its monsters are back (it is a floor you arrive on, not one walked back down to)
+    // its monsters are not back yet: the ones beaten come back over REFILL.days (src/sim/refill.ts)
     expect(w.floor.again).toBeFalsy();
-    expect(w.enemies.length).toBeGreaterThan(0);
+    expect(w.enemies.length).toBe(0);
     // down a floor and up again by its portal: the same
     goDown(w);
     expect(w.floor.again).toBe(true);
@@ -497,12 +499,12 @@ describe('V3 stage 2: the way back down', () => {
     expect(chests().find(same)!.open).toBe(true);
     // a higher floor is a new floor: nothing of it is taken yet
     enterTower(w, 0, 2);
-    expect(w.run.reach).toEqual({ segment: 0, floor: 2 });
+    expect(w.run.reach).toMatchObject({ segment: 0, floor: 2 });
     expect(chests().every((q) => !q.open)).toBe(true);
     // a broken note in a save is dropped
     const data = JSON.parse(JSON.stringify(toSave(w)));
     data.run.run.reach.taken = { chests: 'all', rooms: 7 };
-    expect(fromSave(migrate(data)!, 1)!.run.reach).toEqual({ segment: 0, floor: 2 });
+    expect(fromSave(migrate(data)!, 1)!.run.reach).toMatchObject({ segment: 0, floor: 2 });
   });
 
   it('a land that is finished forgets the climb: the next land starts at its first floor (and no year passes for it: owner, archive N114)', () => {
@@ -525,10 +527,10 @@ describe('V3 stage 2: the way back down', () => {
     const data = JSON.parse(JSON.stringify(toSave(w)));
     delete data.run.run.reach;
     const w2 = fromSave(migrate(data)!, 1)!;
-    expect(w2.run.reach).toEqual({ segment: 0, floor: 2 });
+    expect(w2.run.reach).toMatchObject({ segment: 0, floor: 2 });
     expect(w2.floor.again).toBeFalsy();
     data.run.run.reach = { segment: 'x', floor: 99 };
-    expect(fromSave(migrate(data)!, 1)!.run.reach).toEqual({ segment: 0, floor: 2 });
+    expect(fromSave(migrate(data)!, 1)!.run.reach).toMatchObject({ segment: 0, floor: 2 });
   });
 });
 
@@ -576,6 +578,7 @@ describe('V3 stage 2: monster blood and the true monster', () => {
     run(w, {}, 120); run(w, { belt: 1 });
     expect(packCount(p, id)).toBe(1);
     takeFromPack(p, id);
+    leaveTower(w); passTime(w, REFILL.days); // (a guardian that fell is back a month after you left: src/sim/refill.ts)
     enterTower(w, 0, 1); clearFloor(w);
     expect(w.pickups.some((k) => k.res === id)).toBe(false);
     // the real thing: a hit on this land's kind is that much bigger
@@ -1121,6 +1124,7 @@ describe('V3 stage 2: tier 2 (elder) blood, made at the workbench by a true mons
     expect(w.pickups.filter((k) => k.res === id1).length).toBe(1);
     // carrying it (or the elder blood made from it): no second one
     addToPack(p, id1);
+    leaveTower(w); passTime(w, REFILL.days); // (a guardian that fell is back a month after you left: src/sim/refill.ts)
     enterTower(w, 0, 1); clearFloor(w);
     expect(w.pickups.some((k) => k.res === id1)).toBe(false);
     // at the workbench in town
@@ -1132,14 +1136,14 @@ describe('V3 stage 2: tier 2 (elder) blood, made at the workbench by a true mons
     expect(packCount(p, id2)).toBe(1);
     expect(packCount(p, id1)).toBe(0);
     expect(p.belt).toContain(id2); // this one is to drink
-    enterTower(w, 0, 1); clearFloor(w);
+    leaveTower(w); passTime(w, REFILL.days); enterTower(w, 0, 1); clearFloor(w);
     expect(w.pickups.some((k) => k.res === id1)).toBe(false);
     // drunk from the belt, once and for good
     p.beltCd = 0;
     run(w, { belt: p.belt.indexOf(id2) + 1 });
     expect(p.blood2[theme]).toEqual([1]);
     expect(packCount(p, id2)).toBe(0);
-    enterTower(w, 0, 1); clearFloor(w);
+    leaveTower(w); passTime(w, REFILL.days); enterTower(w, 0, 1); clearFloor(w);
     expect(w.pickups.some((k) => k.res === id1)).toBe(false);
     // the floor below still has its own to give
     enterTower(w, 0, 0); clearFloor(w);

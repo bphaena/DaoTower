@@ -18,6 +18,13 @@ export const CLOCK = {
 /** Days in a year. */
 export const YEAR_DAYS = CLOCK.seasonDays * CLOCK.seasons.length;
 
+// ------------------------------------------------------------------ rest and death (Phase 1, piece 4)
+export const REST = {
+  nightMin: 0.25, // sleeping takes at least this much of a day: lie down just before dawn and you sleep through to the next one
+  deathDays: 1, // "a death anywhere costs a day" (the owner, archive N124): the clock moves on this much, and the world lives it
+  leftMax: 8, // on Hard: how many places a life remembers dropped gear in. The oldest is forgotten, with what lay there
+};
+
 // ------------------------------------------------------------------ how many worlds a save holds
 // A world keeps its history across lives (owner, archive N104), so a save holds every world it has known. The
 // browser gives about 5 MB (the owner's rule B5: prune from day one, behind named constants).

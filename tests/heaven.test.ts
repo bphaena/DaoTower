@@ -16,7 +16,7 @@ import { fromSave, toSave } from '../src/sim/save';
 import { allSegmentsCleared, createWorld, enterTower, interactTarget, segmentAt } from '../src/sim/sim';
 import { lifeValue, trueForm } from '../src/sim/trueform';
 import { T_FLOOR, type RunRecord, type World } from '../src/sim/types';
-import { run, act, open, clearFloor, usePortal, clearSegment, die } from './helpers';
+import { run, act, open, clearFloor, usePortal, clearSegment, die, dieThere } from './helpers';
 
 describe('8. ascension and the Heavenly Realm', () => {
   let firstYear = 0; // the year the life began in
@@ -81,7 +81,7 @@ describe('8. ascension and the Heavenly Realm', () => {
     act(w, { type: 'enterTower', segment: 3 });
     expect(w.loc).toEqual({ kind: 'tower', segment: 3, floor: 0 });
     // dying there only wears your gear, even though this life was lived on Hard
-    die(w);
+    dieThere(w);
     expect(w.status).toBe('playing');
     expect(p.weapon).not.toBeNull();
     // nothing more is written on the stele, and the way back up is at the tower gate

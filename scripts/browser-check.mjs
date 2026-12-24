@@ -29,6 +29,7 @@ const PARTS = {
   title: 'the overworld and every service in it, the slot machine, your house, and saving (close the browser, continue)',
   machine: 'the slot machine at the furnace (lock a reel, spin)',
   overworld: 'the world map (M) and the World Sim Inspector on the pause screen: every place clicked, a season, a year and ten years stepped',
+  rest: 'a death and the bed (wake at home a day later; after a night at an inn, wake at the inn; an inn that is lost falls back to home), and a tower floor that remembers who was beaten on it',
   floor: "the first land's first floor: its key areas, gathering, the test rules, fights, dashing, parrying, fists, a sword, robes and boots and their arts, chests, the champion and the vault",
   stage2: 'the hidden market, the way back down, monster blood and forms, the weapon skill, daggers held to the limit of your strain, fruit trees, awareness, rich ground, the hints under the map, all four puzzle rooms',
   lands: 'all five lands and every guardian, to the last ruler',
@@ -742,6 +743,55 @@ try {
     }
   } // (end of part "overworld")
 
+  if (part('rest')) { // ========================================= part "rest" (DST_ONLY=rest): Phase 1, piece 4, steps 5 and 6
+    // (it leaves the journey as it found it: at home, no death counted, gear whole, the climb forgotten, the home bed)
+    const was = await world((w) => { const p = w.players[0]; const s = { god: w.cheats.god, deaths: w.run.deaths, dur: [p.weapon, p.offhand, p.robe, p.boots].map((g) => (g ? g.durability : null)) }; w.cheats.god = false; return s; });
+    const faultsNow = async (what) => { for (const x of await page.evaluate('[...window.__dst.textFaults(), ...(window.__dst.buttonFaults ? window.__dst.buttonFaults() : [])]')) faults.push(`${what}: ${x}`); };
+    const at = () => world((w) => ({ kind: w.loc.kind, node: w.loc.nodeId, home: w.overworld.home, day: w.overworld.day, dead: w.players[0].dead, hp: w.players[0].hp, max: w.players[0].maxHp }));
+    const nearProp = (kind) => world(`(w) => { const p = w.players[0], q = w.floor.props.find((x) => x.kind === '${kind}'); return !!q && Math.hypot(p.x - q.x, p.y - q.y) < 48 * 1.6; }`);
+    // a floor of the tower: six of its wanderers are beaten, then you fall
+    await page.evaluate('window.__dst.enterTower(0, 0)'); await sleep(900);
+    const full = await world((w) => w.enemies.length);
+    await world((w) => { w.players[0].invuln = 5; for (const e of w.enemies.filter((q) => !q.bossRoom).slice(0, 6)) e.dead = true; });
+    await sleep(300);
+    const d0 = (await at()).day;
+    await page.evaluate('window.__dst.killMe()'); await sleep(700); await shot('rest-death'); await sleep(2300);
+    const woke = await at();
+    await shot('rest-wake-home'); await faultsNow('waking at home');
+    check(woke.kind === 'overworld' && woke.node === woke.home && !woke.dead && woke.hp === woke.max, 'A death in the tower should wake you at home, mended');
+    check(await nearProp('home'), 'You should wake before your house');
+    check(woke.day - d0 >= 1 && woke.day - d0 < 1.3, `A death should cost a day (it took ${(woke.day - d0).toFixed(2)})`);
+    // back on the floor at once: the six are still gone (they come back over 30 days)
+    await sleep(3500);
+    await page.evaluate('window.__dst.enterTower(0, 0)'); await sleep(900);
+    check((await world((w) => w.enemies.length)) === full - 6, `A floor should remember who was beaten on it (${full} at first, six beaten)`);
+    await shot('rest-floor-remembers');
+    // a night at an inn, and the next death wakes you there
+    const town = await world((w) => (w.overworld.settlements.find((s) => !s.home && s.tier === 3) ?? w.overworld.settlements.find((s) => !s.home && s.tier >= 3)).node);
+    await page.evaluate(`window.__dst.enterPlace(${town})`); await sleep(1200);
+    await goTo('inn'); await sleep(300); await key('e', 400); await key('1', 1200);
+    check(await world((w) => w.run.bed === w.loc.nodeId), 'A night at the inn should make its bed the one you wake in');
+    await page.evaluate('window.__dst.enterTower(0, 0)'); await sleep(900);
+    await world((w) => { w.cheats.god = false; });
+    await page.evaluate('window.__dst.killMe()'); await sleep(3000);
+    const inn = await at();
+    await shot('rest-wake-inn'); await faultsNow('waking at the inn');
+    check(inn.kind === 'overworld' && inn.node === town && await nearProp('inn'), 'After a night at an inn, a death should wake you before that inn');
+    // THE OWNER'S GUARD (archive N126): the inn's town shrinks below a town while you are away: you wake at home
+    await page.evaluate('window.__dst.enterTower(0, 0)'); await sleep(900);
+    await world(`(w) => { w.cheats.god = false; w.overworld.settlements.find((s) => s.node === ${town}).tier = 2; }`);
+    await page.evaluate('window.__dst.killMe()'); await sleep(3000);
+    const safe = await at();
+    await shot('rest-wake-home-inn-lost');
+    check(safe.kind === 'overworld' && safe.node === safe.home && !safe.dead && await nearProp('home'), 'An inn whose town shrank below a town should fall back to your home bed');
+    check(await world((w) => w.run.bed === undefined), 'The lost inn should be forgotten as the bed to wake in');
+    await world(`(w) => { w.overworld.settlements.find((s) => s.node === ${town}).tier = 3; }`);
+    // as it was found
+    await world(`(w) => { const p = w.players[0], was = ${JSON.stringify(was)}; w.cheats.god = was.god; w.run.deaths = was.deaths; w.run.reach = null; delete w.run.bed; delete w.run.left;
+      [p.weapon, p.offhand, p.robe, p.boots].forEach((g, i) => { if (g && was.dur[i] !== null) g.durability = was.dur[i]; }); }`);
+    await sleep(3000);
+  } // (end of part "rest")
+
   if (part('floor')) { // ======================================== part "floor" (DST_ONLY=floor)
   // (the overworld part leaves you wearing a robe and boots from the shop; a robe found on the ground drops the old one)
   if (ALONE) { await page.evaluate('window.__dst.giveArmor("silk", 1, null)'); await page.evaluate('window.__dst.giveArmor("leather", 1, null)'); }
@@ -1300,9 +1350,10 @@ try {
   check(await world((w) => w.loc.kind === 'tower' && w.loc.segment === 2 && w.loc.floor === 0), 'A conquered world should let you climb any land again');
   await page.evaluate('window.__dst.killMe()'); await sleep(2800);
   check(await world((w) => !w.players[0].dead && !!w.players[0].weapon && w.records.length === 1), 'Dying in a world you already ascended from should only wear your gear');
+  check(await world((w) => w.loc.kind === 'overworld' && w.loc.nodeId === w.overworld.home), 'A death should wake you at home (Phase 1, piece 4, step 5)');
   // close the browser there, come back, and go up again: on to a new incarnation, on Hard, carrying an echo
   await reload(); await key('Enter', 1500);
-  check(await world((w) => w.loc.kind === 'tower' && w.run.ascended), 'Continue should carry on in the conquered world');
+  check(await world((w) => w.loc.kind === 'overworld' && w.run.ascended), 'Continue should carry on in the conquered world, at home where you woke');
   await page.evaluate('window.__dst.goHeaven()'); await sleep(1500);
   check(await world((w) => w.loc.kind === 'heaven'), 'There should be a way back up to the Heavenly Realm');
   const firstHp = await world((w) => w.players[0].maxHp - 0);
@@ -1316,11 +1367,20 @@ try {
   // ---------------------------------------------------------------- 9. death on HARD
   await page.evaluate('window.__dst.enterTower(0, 0)'); await sleep(900);
   await page.keyboard.down('w'); await sleep(1500); await page.keyboard.up('w');
+  const towerId = await world((w) => w.overworld.nodes.findIndex((n) => n.mark && n.mark.kind === 'tower'));
   await page.evaluate('window.__dst.killMe()'); await sleep(700); await shot('death-hard'); await sleep(2200);
-  check(await world((w) => !w.players[0].dead && w.players[0].weapon === null && w.players[0].offhand === null && w.pickups.filter((k) => k.keep).length === 2 && w.pickups.find((k) => k.keep).gear.durability === 70), 'Hard: gear should be left where you died, damaged');
+  // (one rule for a death anywhere, Phase 1, piece 4, step 5: you wake before your house a day later; on Hard what you
+  // dropped lies where you fell, written down with the life by place)
+  check(await world((w) => !w.players[0].dead && w.players[0].weapon === null && w.players[0].offhand === null && w.loc.kind === 'overworld' && w.loc.nodeId === w.overworld.home), 'Hard: you should wake at home with empty hands');
+  check(await world((w) => (w.run.left ?? []).length === 1 && w.run.left[0].at === 't0:0' && w.run.left[0].drops.length === 2 && w.run.left[0].drops[0].item.durability === 70), 'Hard: gear should be left where you died, damaged, and remembered by place');
   await shot('respawn-hard');
+  await key('m', 500);
+  { const tw = (await page.evaluate('window.__dst.spots()')).find((s) => s.what === 'map:' + towerId); if (tw) { await click(tw.x, tw.y); await sleep(200); } }
+  await shot('world-map-dropped-gear'); await key('m', 300);
   await reload(); await key('Enter', 1500);
-  check(await world((w) => w.loc.kind === 'tower' && w.players[0].weapon === null && w.pickups.filter((k) => k.keep).length === 2), 'Hard: the dropped gear should still be there after closing the browser');
+  check(await world((w) => w.loc.kind === 'overworld' && w.players[0].weapon === null && (w.run.left ?? []).length === 1), 'Hard: the dropped gear should still be remembered after closing the browser');
+  await page.evaluate('window.__dst.enterTower(0, 0)'); await sleep(900);
+  check(await world((w) => w.pickups.filter((k) => k.keep).length === 2 && !w.run.left), 'Hard: back on the floor, the gear should lie where you fell');
   await page.keyboard.down('w'); await sleep(1500); await page.keyboard.up('w'); await sleep(200); await shot('dropped-gear'); await key('e');
   check(await world((w) => !!w.players[0].weapon), 'Hard: you should be able to pick your gear back up');
 
@@ -1334,8 +1394,10 @@ try {
   await page.evaluate('window.__dst.start("new", "normal")'); await sleep(1500);
   check(await page.evaluate('(() => { const m = window.__dst.machine(); return Object.keys(m.locks).length === 0 && !m.busy; })()'), 'A new journey should start with no reel locked at the machine');
   await page.evaluate('window.__dst.enterTower(0, 0)'); await sleep(900);
+  const dayOfDeath = await world((w) => w.overworld.day);
   await page.evaluate('window.__dst.killMe()'); await sleep(2600);
-  check(await world((w) => !w.players[0].dead && w.players[0].weapon?.durability === 60 && w.loc.kind === 'tower'), 'Normal: gear should take heavy durability damage and you wake on the same floor');
+  check(await world((w) => !w.players[0].dead && w.players[0].weapon?.durability === 60 && w.loc.kind === 'overworld' && w.loc.nodeId === w.overworld.home), 'Normal: gear should take heavy durability damage and you wake at home');
+  check((await world((w) => w.overworld.day)) - dayOfDeath >= 1, 'A death should cost a day');
   await shot('respawn-normal');
 
   // ---------------------------------------------------------------- 9. death on HARDCORE

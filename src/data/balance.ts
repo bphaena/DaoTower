@@ -58,6 +58,12 @@ export const DIFFICULTIES: Record<DifficultyId, DifficultyDef> = {
     detail: ['Permadeath. One life.', 'When you die the journey is over', 'and its save is gone for good.', ''],
   },
 };
+// A floor of the tower that was fought on is full again this many days after you left it (the owner, archive N124:
+// the Tower's enemies come back over "months", read as 1 to 2 seasons; approved N126). The rules: src/sim/refill.ts.
+export const REFILL = {
+  days: 30,
+};
+
 export const DEATH = {
   delay: 1.6, // seconds between the last player falling and what happens next
 };

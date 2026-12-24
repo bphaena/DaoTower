@@ -651,7 +651,7 @@ The forms were made stronger and louder on 2026-12-19 (owner, after playing the 
 - **Tier 2: elder blood** (owner, 2026-12-19: made by crafting).
   - Once you are a land's true monster, **its guardians leave their blood again** when you beat them (one at a time: not while you carry that potion or the elder blood made from it). A potion you have already drunk does not go on your belt: it is kept for the workbench.
   - At the **workbench in town**, a true monster sees one more recipe for each floor of its land: **that floor's guardian potion + 3 of the thing found only on that floor** makes that floor's **Elder Blood**. (A ruler's throne room has nothing to gather: its recipe takes 3 of the land's fruit.) Nobody else can make it or drink it.
-  - To get the potions again you walk back down from the ruler's floor: those floors are awakened (much stronger), their guardians are back, and so are their things to gather.
+  - To get the potions again you walk back down from the ruler's floor: those floors are awakened (much stronger), and their things to gather are back. Their guardians are back 30 days after you left each floor (floors that refill, under "Death").
   - Each elder blood drunk is for good and gives its share (the first far less than the last, as with tier 1). The whole set: your true monster's always-on bonus is **doubled** (its drawback is not), the bonus against its own kind goes from +10% to **+40%**, the transformation lasts **20 seconds instead of 10** and is ready again after **40 seconds instead of 60**. A banner names you ELDER.
   - The numbers are `BLOOD2` in `src/data/blood.ts`.
 - **Not built yet:** changing resistances and weaknesses; potions earned through stories. (The extra-hard fights of a first climb hidden behind puzzles are built: see "Puzzle rooms".)
@@ -753,11 +753,13 @@ Every enemy and guardian in a land carries that land's twist. The floor tells yo
 
 There is a 1.6 s pause, then what the difficulty box says:
 
-- **Normal:** you wake at the start of the floor with full health. Every weapon you carry, and your robe and boots, lose 40 durability.
-- **Hard:** you wake at the start of the floor with empty hands. Both weapons, your robe and your boots lie where you died, each with 30 durability gone. They wait there for as long as it takes.
+- **Normal:** you wake in your bed with full health, a day later. Every weapon you carry, and your robe and boots, lose 40 durability.
+- **Hard:** you wake in your bed with empty hands, a day later. Both weapons, your robe, your boots, your pack and your spares lie where you died, each piece with 30 durability gone. They wait there for as long as it takes (a life remembers 8 such places): go back to that floor or that place and they lie where you fell. The world map says where.
 - **Hardcore:** the journey is over and its save is deleted. The life goes on the record as fallen.
 
-On Normal and Hard: enemies keep the wounds you gave them, the guardian's chamber reopens, and you are safe for 2 s.
+**Your bed** (`src/sim/rest.ts`) is the last one you slept in: your own, at home, until you sleep at an inn. You wake before your house, or before that inn. If the inn's town was abandoned, overrun or shrank below a town, you wake at home. The day you lose is lived by the world. In the Heavenly Realm, and with the test rule "nothing lost on death", you wake at the start of the floor as before.
+
+**A floor of the tower remembers** (`src/sim/refill.ts`). The enemies you beat on it do not come back at once: they return one by one over 30 days from the day you left it, and a guardian's room comes back all together after those 30 days (until then the way up is open). An enemy you wounded and left keeps its wounds and mends over the same time. A key area you cleared stays cleared for 30 days. Chests, the vault and puzzle rooms stay emptied as before. This holds for a floor you come back to after a death, after walking out, and for one you walk back down to.
 
 In a world you have already ascended from, death is always the Normal kind, whatever the world's difficulty.
 

@@ -39,7 +39,7 @@ import { createWorld, enterTower, repairCost } from '../src/sim/sim';
 import { addSpare, dropHand, dropSpare, handToSpare, interactTarget, spareToHand, sparesFull } from '../src/sim/sim';
 import { tileAtWorld, tileHeight } from '../src/sim/map';
 import { type World } from '../src/sim/types';
-import { run, act, open, dummy, openArena, die, setTraits } from './helpers';
+import { run, act, open, dummy, openArena, die, dieThere, setTraits } from './helpers';
 
 describe('4b. gear and the refining furnace', () => {
   it('rarer weapons are stronger, and melee weapons only get inscriptions that make sense for them', () => {
@@ -763,7 +763,7 @@ describe('spare weapons in the pack: tap E to pack, hold E to swap (owner, 2026-
     const h = standing('hard');
     const a = makeGear(h.w.nextId++, 'dart', 2), b = makeGear(h.w.nextId++, 'sword', 3);
     addSpare(h.p, a); addSpare(h.p, b);
-    die(h.w);
+    dieThere(h.w); // (you wake at home, and walk back onto the floor: they lie where you fell)
     expect(h.p.spares).toEqual([]);
     expect(h.w.pickups.filter((k) => k.keep && (k.gear === a || k.gear === b)).length).toBe(2);
     const back = fromSave(toSave(h.w), 9)!;

@@ -35,7 +35,10 @@ import { addToPack, packCount } from '../src/sim/sim';
 import { spendPresses } from '../src/sim/sim';
 import { createWorld, enterTower, healCost, repairCost, step } from '../src/sim/sim';
 import { emptyInput, T_FLOOR, T_POOL, T_WALL, type InputCmd, type World } from '../src/sim/types';
-import { run, act, open, dummy, openArena, die } from './helpers';
+import { run, act, open, dummy, openArena, die, dieThere } from './helpers';
+import { REFILL } from '../src/data/balance';
+import { leaveTower, passTime, placeLines, setCheat } from '../src/sim/sim';
+import { towerOf } from '../src/sim/overworld';
 
 describe('1. starting a journey', () => {
   it('a new journey starts in the overworld with a Grey Spirit Dart, bare fists in the other slot, and the chosen difficulty', () => {
@@ -309,15 +312,23 @@ describe('9. death follows the difficulty box', () => {
     p.x += 200; p.y -= 100;
     return w;
   }
-  it('Normal: all your gear takes a lot of durability damage and you come back at the start of the floor', () => {
+  it('Normal: all your gear takes a lot of durability damage, and you wake before your house a day later (owner, archive N115, N124)', () => {
     const w = inTower('normal');
-    const p = w.players[0];
+    const p = w.players[0], day = w.overworld.day;
     die(w);
     expect(p.dead).toBe(false);
     expect(p.hp).toBe(p.maxHp);
     expect(w.status).toBe('playing');
+    expect(w.loc).toEqual({ kind: 'overworld', nodeId: w.overworld.home });
+    const house = w.floor.props.find((q) => q.kind === 'home')!;
+    expect(Math.hypot(p.x - house.x, p.y - house.y)).toBeLessThan(TILE * 1.5);
+    expect(w.overworld.day - day).toBeGreaterThanOrEqual(1);
+    expect(w.overworld.day - day).toBeLessThan(1.1);
+    expect(w.events.some((e) => e.type === 'respawn' && e.at === w.overworld.home)).toBe(true);
+    // the climb is where it was: the gate leads back to the floor you fell on
+    expect(w.run.reach).toMatchObject({ segment: 0, floor: 1 });
+    open(w, 'towerGate'); act(w, { type: 'enterTower' });
     expect(w.loc).toEqual({ kind: 'tower', segment: 0, floor: 1 });
-    expect(Math.hypot(p.x - w.floor.spawn.x, p.y - w.floor.spawn.y)).toBeLessThan(60);
     expect(p.weapon!.durability).toBe(GEAR_TUNING.maxDurability - DIFFICULTIES.normal.durabilityLoss);
     expect(p.offhand!.durability).toBe(GEAR_TUNING.maxDurability - DIFFICULTIES.normal.durabilityLoss);
     expect(w.run.deaths).toBe(1);
@@ -330,8 +341,20 @@ describe('9. death follows the difficulty box', () => {
     die(w);
     expect(p.weapon).toBeNull();
     expect(p.offhand).toBeNull();
+    // you wake at home; what you dropped lies where you fell, written down with the life by place (never on a floor)
+    expect(w.loc.kind).toBe('overworld');
+    expect(w.pickups.some((k) => k.keep)).toBe(false);
+    expect(w.run.left!.map((e) => [e.at, e.drops.map((d) => d.item!.id).sort()])).toEqual([['t0:1', [dart.id, sword.id].sort()]]);
+    // it is saved with the life while you are away, and it is told on the world map at the Tower
+    const away = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 9)!;
+    expect(away.run.left![0].drops.map((d) => d.item!.id).sort()).toEqual([dart.id, sword.id].sort());
+    expect(placeLines(w, towerOf(w.overworld)).some((l) => l.includes('What you dropped'))).toBe(true);
+    // back on the floor: it lies where you fell, and is no longer on the list
+    enterTower(w, 0, 1);
+    expect(w.run.left).toBeUndefined();
     const drops = w.pickups.filter((k) => k.kind === 'gear' && k.keep);
-    expect(drops.map((k) => k.gear).sort((a, b) => a!.id - b!.id)).toEqual([dart, sword].sort((a, b) => a.id - b.id));
+    expect(drops.map((k) => k.gear!.id).sort()).toEqual([dart.id, sword.id].sort());
+    w.enemies = [];
     for (const k of drops) expect(Math.hypot(k.x - at.x, k.y - at.y)).toBeLessThan(30);
     expect(dart.durability).toBe(GEAR_TUNING.maxDurability - DIFFICULTIES.hard.durabilityLoss);
     // it does not fade away, and it is remembered by the save
@@ -340,10 +363,17 @@ describe('9. death follows the difficulty box', () => {
     const w2 = fromSave(toSave(w), 9)!;
     expect(w2.pickups.filter((k) => k.keep).map((k) => k.gear!.id).sort()).toEqual([dart.id, sword.id].sort());
     expect(w2.players[0].weapon).toBeNull();
+    // leave it lying and walk off the floor: it is written down again, and lies there the next time
+    leaveTower(w);
+    expect(w.run.left!.length).toBe(1);
+    enterTower(w, 0, 1);
+    w.enemies = [];
+    const again = w.pickups.filter((k) => k.kind === 'gear' && k.keep);
+    expect(again.length).toBe(2);
     // walk over and pick one up
-    p.x = drops[0].x; p.y = drops[0].y;
+    p.x = again[0].x; p.y = again[0].y;
     run(w, { interact: true });
-    expect(p.weapon).toBe(drops[0].gear);
+    expect(p.weapon).toBe(again[0].gear);
   });
   it('Hardcore: death is final. The journey ends, is recorded as fallen, and there is nothing to continue', () => {
     const w = inTower('hardcore');
@@ -355,20 +385,39 @@ describe('9. death follows the difficulty box', () => {
     expect(data.run).toBeNull();
     expect(data.records.length).toBe(1);
   });
-  it('after a death the guardian fight starts over (door open, guardian asleep) but its wounds stay', () => {
+  it('after a death the guardian fight starts over (door open, guardian asleep) but its wounds stay, mending a little each day', () => {
     const w = createWorld(6, 'normal');
     enterTower(w, 0, 0);
     const p = w.players[0], br = w.floor.bossRoom!;
     p.x = (br.tx + br.tw / 2) * TILE; p.y = (br.ty + br.th - 3) * TILE;
     run(w);
+    const first = w.enemies.find((e) => e.bossRoom && ENEMIES[e.type].boss)!;
+    first.hp = Math.round(first.maxHp * 0.7);
+    dieThere(w); // (you wake at home a day later, and walk back in)
     const boss = w.enemies.find((e) => e.bossRoom && ENEMIES[e.type].boss)!;
-    boss.hp = Math.round(boss.maxHp * 0.7);
-    die(w);
     expect(w.floor.bossAwake).toBe(false);
     expect(w.floor.gateClosed).toBe(false);
+    expect(w.floor.objectiveDone).toBe(false);
     expect(boss.state).toBe('idle');
-    expect(boss.hp).toBe(Math.round(boss.maxHp * 0.7));
+    expect(boss.hp / boss.maxHp).toBeCloseTo(0.7, 2);
     expect(Math.hypot(boss.x - boss.spawnX, boss.y - boss.spawnY)).toBeLessThan(1);
+    // away for half the time a floor takes to fill: half of what it had lost is mended
+    leaveTower(w); passTime(w, REFILL.days / 2); enterTower(w, 0, 0);
+    const later = w.enemies.find((e) => e.bossRoom && ENEMIES[e.type].boss)!;
+    expect(later.hp / later.maxHp).toBeCloseTo(0.85, 2);
+    // and for all of it: whole again
+    leaveTower(w); passTime(w, REFILL.days); enterTower(w, 0, 0);
+    const whole = w.enemies.find((e) => e.bossRoom && ENEMIES[e.type].boss)!;
+    expect(whole.hp).toBe(whole.maxHp);
+  });
+  it('the test rule "nothing lost on death" keeps you on the floor, at its start, and no day passes', () => {
+    const w = inTower('normal');
+    const p = w.players[0], day = w.overworld.day;
+    setCheat(w, 'keep', true);
+    die(w);
+    expect(w.loc).toEqual({ kind: 'tower', segment: 0, floor: 1 });
+    expect(Math.hypot(p.x - w.floor.spawn.x, p.y - w.floor.spawn.y)).toBeLessThan(60);
+    expect(w.overworld.day - day).toBeLessThan(0.1);
   });
 });
 
