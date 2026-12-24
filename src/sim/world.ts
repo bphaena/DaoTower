@@ -209,14 +209,20 @@ export function clearMoment(p: Player): void {
  * or, with `at`, before the first thing of that kind (the waystone you stepped through, the gate you came out of).
  * A place that is not on the map leads home.
  */
-export function enterPlace(w: World, nodeId: number, at?: PropKind): void {
+export function enterPlace(w: World, nodeId: number, at?: PropKind, to?: number): void {
   loadFloor(w, { kind: 'overworld', nodeId: w.overworld.nodes[nodeId] ? nodeId : w.overworld.home });
-  if (at) standAt(w, at);
+  if (at) standAt(w, at, to);
 }
-/** Stand the party just below the first thing of this kind on the floor (if there is one). */
-export function standAt(w: World, kind: PropKind): void {
-  const q = w.floor.props.find((x) => x.kind === kind);
-  if (q) w.players.forEach((p, i) => { p.x = q.x + (i - (w.players.length - 1) / 2) * 40; p.y = q.y + TILE; });
+/**
+ * Stand the party just below the first thing of this kind on the floor (if there is one), and inside the floor's
+ * edge whichever wall the thing is in. `to`: the road's gate that leads to that place (the gate you came in by).
+ */
+export function standAt(w: World, kind: PropKind, to?: number): void {
+  const f = w.floor, q = f.props.find((x) => x.kind === kind && (to === undefined || x.to === to));
+  if (!q) return;
+  const side = q.x < TILE || q.x > (f.w - 1) * TILE; // (in the west or east edge: stand beside it, not below it)
+  const lo = TILE * 1.5, x = Math.max(lo, Math.min((f.w - 1.5) * TILE, q.x)), y = Math.max(lo, Math.min((f.h - 1.5) * TILE, side ? q.y : q.y + TILE));
+  w.players.forEach((p, i) => { p.x = Math.max(lo, Math.min((f.w - 1.5) * TILE, x + (i - (w.players.length - 1) / 2) * 40)); p.y = y; });
 }
 /** D8 — back to your home in the overworld. (D25's year for each land cleared is gone: "let the clock alone move time", owner, archive N114. The clock is src/sim/clock.ts.) */
 export function enterHome(w: World): void {

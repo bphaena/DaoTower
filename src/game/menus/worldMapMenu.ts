@@ -7,7 +7,7 @@
 
 import { playSound } from '../../assets/loader';
 import { copyCount, copyText, justCopied, lastCopied } from '../clipboard';
-import { atlasOf, placeLines, type Atlas, type AtlasPlace } from '../../sim/sim';
+import { atlasOf, daysWords, placeLines, tripTo, type Atlas, type AtlasPlace } from '../../sim/sim';
 import { css, wrapText } from '../ui';
 import type Phaser from 'phaser';
 import type { MenuHost } from './host';
@@ -217,17 +217,19 @@ export function drawWorldMap(m: MenuHost) {
   // beside it: the place picked, in a traveller's words
   const px = 868, pw = 382, top = 78, high = 620, keyTop = top + high - 167;
   const lines = placeLines(w, mine.sel), picked = a.places.find((p) => p.id === mine.sel);
+  const trip = tripTo(w, mine.sel), walkTop = keyTop - 54, textEnd = trip ? walkTop - 8 : keyTop - 10; // (a place you can walk to: the button stands over the key)
   u.panel(px, top, pw, high, picked && picked.kind === 'settlement' ? picked.color : picked?.kind === 'tower' ? TOWER : 0x6a5a8a);
   u.fit(px + 16, top + 14, lines[0], 20, picked?.home ? css(GOLD) : '#ffffff', pw - 32);
   let y = top + 48;
   for (const line of lines.slice(1)) {
     const tall = Math.ceil(wrapText(line, (pw - 32) / (12 * 0.6)).length * 12 * 1.25);
-    if (y + tall > keyTop - 10) { u.text(px + 16, y, '…', 12, '#9a8ab0'); break; }
+    if (y + tall > textEnd) { u.text(px + 16, y, '…', 12, '#9a8ab0'); break; }
     u.wrapped(px + 16, y, pw - 32, line, 12, '#e8e0f0');
     y += tall + 7;
   }
   u.rect(px + 12, keyTop - 4, pw - 24, 1, 0x4a4a5a);
   drawKey(m, px + 14, keyTop + 6, pw - 28);
   u.text(px + pw / 2, top + high - 26, 'Click a place to read of it.   [M] or [E] closes the map.', 11, '#c8b8e0', 0.5, 0.5);
-  u.text(px + pw / 2, top + high - 11, 'The roads cannot be travelled yet: that comes next.', 11, '#9a8ab0', 0.5, 0.5);
+  u.text(px + pw / 2, top + high - 11, 'To walk to a place you know, pick it and press [1].', 11, '#9a8ab0', 0.5, 0.5);
+  if (trip && u.button(px + 16, walkTop, pw - 32, 40, `[1] WALK THERE: ${daysWords(trip.days)}${trip.via.length > 2 ? `, by ${trip.via.length - 1} roads` : ''}`, true, 0xd8bc80)) m.actions.push({ type: 'travel', to: mine.sel });
 }

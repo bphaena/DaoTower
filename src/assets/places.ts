@@ -127,6 +127,92 @@ export const waystone: Painter = outlined(20, 34, (c) => {
   r(c, 9, 7, 2, 14, '#7ad8ff'); r(c, 7, 10, 6, 2, '#7ad8ff'); r(c, 7, 17, 6, 2, '#7ad8ff'); r(c, 9, 12, 2, 4, '#e8f8ff');
 });
 
+/** A road's gate in a place's edge (26 x 32): two posts, a beam, a lantern. The open road shows through it. */
+export const roadGate: Painter = outlined(26, 32, (c) => {
+  r(c, 5, 8, 16, 24, '#c8a86a'); r(c, 7, 8, 12, 24, '#d8bc80'); r(c, 11, 8, 4, 24, '#e8d09a');
+  r(c, 1, 4, 5, 28, WOOD); r(c, 20, 4, 5, 28, WOOD); r(c, 1, 4, 2, 28, WOOD_L); r(c, 23, 4, 2, 28, WOOD_D);
+  r(c, 0, 2, 26, 5, RED); r(c, 0, 1, 26, 2, GOLD); r(c, 3, 7, 20, 2, WOOD_D);
+  r(c, 11, 9, 4, 5, '#ff9a3a'); r(c, 12, 10, 2, 3, '#ffe8a0');
+});
+
+/** A signpost (16 x 26): a post with two boards pointing down the road. */
+export const signpost: Painter = outlined(16, 26, (c) => {
+  r(c, 7, 4, 2, 22, WOOD_D); r(c, 6, 24, 4, 2, STONE_D);
+  r(c, 1, 5, 13, 5, '#d8bc80'); r(c, 1, 5, 13, 1, '#e8d09a'); r(c, 14, 6, 1, 3, '#d8bc80'); r(c, 15, 7, 1, 1, '#d8bc80'); for (let x = 3; x < 12; x += 3) r(c, x, 7, 2, 1, WOOD_D);
+  r(c, 3, 12, 11, 4, '#c8a86a'); r(c, 2, 13, 1, 2, '#c8a86a'); for (let x = 5; x < 13; x += 3) r(c, x, 13, 2, 1, WOOD_D);
+});
+
+/** An inn: a wide house with a lantern at the door, a sign with a bed, light in every window. */
+export const inn: Painter = outlined(W, H, (c) => {
+  r(c, 4, 24, 90, 36, PLASTER); r(c, 4, 56, 90, 4, '#8a7a5c'); r(c, 4, 40, 90, 2, WOOD_D);
+  roof(c, 1, 6, 96, '#6a3a7a'); r(c, 0, 16, 4, 3, GOLD); r(c, 94, 16, 4, 3, GOLD);
+  for (const x of [8, 26, 68, 86]) r(c, x, 24, 3, 36, WOOD_D);
+  for (const x of [13, 73]) { r(c, x, 27, 10, 10, WOOD_D); r(c, x + 1, 28, 8, 8, '#ffe8a0'); r(c, x + 4, 28, 2, 8, WOOD_D); r(c, x, 44, 10, 10, WOOD_D); r(c, x + 1, 45, 8, 8, '#ffd27a'); r(c, x + 4, 45, 2, 8, WOOD_D); }
+  r(c, 38, 36, 22, 24, '#3a2412'); r(c, 40, 38, 18, 22, '#7a4a22'); r(c, 48, 38, 2, 22, '#3a2412'); r(c, 36, 33, 26, 3, GOLD);
+  r(c, 31, 40, 4, 7, '#ff9a3a'); r(c, 32, 41, 2, 4, '#ffe8a0'); r(c, 63, 40, 4, 7, '#ff9a3a'); r(c, 64, 41, 2, 4, '#ffe8a0');
+  r(c, 40, 20, 18, 11, '#2a1c16'); r(c, 42, 25, 14, 3, '#e8e0f0'); r(c, 42, 23, 4, 3, '#b8302a'); r(c, 42, 28, 1, 2, WOOD_L); r(c, 55, 28, 1, 2, WOOD_L);
+});
+
+/** A carriage post (66 x 44, a stall's size): a covered cart, its horse, a board of fares. */
+export const carriage: Painter = outlined(66, 44, (c) => {
+  r(c, 4, 12, 34, 20, '#8a2a24'); r(c, 4, 12, 34, 3, '#b8302a'); r(c, 2, 8, 38, 5, GOLD); r(c, 8, 17, 10, 9, '#2a1c16'); r(c, 9, 18, 8, 7, '#ffe8a0'); r(c, 24, 17, 10, 15, '#5a1c18'); r(c, 31, 24, 2, 2, GOLD);
+  r(c, 6, 30, 12, 12, '#2a2430'); r(c, 9, 33, 6, 6, WOOD_L); r(c, 11, 35, 2, 2, '#2a2430'); r(c, 26, 30, 12, 12, '#2a2430'); r(c, 29, 33, 6, 6, WOOD_L); r(c, 31, 35, 2, 2, '#2a2430');
+  r(c, 38, 28, 8, 2, WOOD_D);
+  r(c, 44, 20, 16, 10, '#8a6238'); r(c, 56, 14, 6, 9, '#8a6238'); r(c, 60, 12, 2, 3, '#5a3a20'); r(c, 59, 17, 1, 1, '#0c0810'); r(c, 55, 13, 3, 8, '#3a2412');
+  r(c, 45, 30, 3, 12, '#6a4a2a'); r(c, 56, 30, 3, 12, '#6a4a2a'); r(c, 42, 22, 3, 8, '#3a2412');
+});
+
+/** The ruins of a settlement that was abandoned (98 x 62): a few broken walls in the grass. */
+export const ruin: Painter = outlined(W, H, (c) => {
+  r(c, 8, 42, 14, 18, '#9a9484'); r(c, 8, 36, 6, 6, '#9a9484'); r(c, 30, 50, 22, 10, '#9a9484'); r(c, 60, 38, 8, 22, '#9a9484'); r(c, 68, 48, 20, 12, '#9a9484'); r(c, 82, 42, 6, 6, '#9a9484');
+  r(c, 8, 36, 6, 1, '#b8b2a0'); r(c, 30, 50, 22, 1, '#b8b2a0'); r(c, 60, 38, 8, 1, '#b8b2a0');
+  for (const [x, y, w] of [[24, 56, 6], [46, 46, 5], [54, 56, 7], [74, 44, 5], [14, 50, 5]]) r(c, x, y, w, 4, '#7e786a');
+  for (const [x, y] of [[20, 40], [40, 46], [70, 34], [90, 52], [4, 54]]) { r(c, x, y, 2, 6, '#4a8a42'); r(c, x - 1, y + 2, 4, 2, '#2f6a34'); }
+});
+
+/** A bandit camp (98 x 62): two patched tents, a fire, a rack of stolen things. */
+export const camp: Painter = outlined(W, H, (c) => {
+  const tent = (x: number, col: string, dark: string) => { for (let i = 0; i < 14; i++) r(c, x + 14 - i, 24 + i * 2, i * 2 + 2, 2, col); r(c, x + 13, 22, 4, 4, WOOD_D); r(c, x + 11, 38, 8, 14, '#1c1008'); for (let i = 0; i < 14; i += 3) r(c, x + 14 + i, 26 + i * 2, 2, 2, dark); r(c, x + 6, 40, 4, 4, dark); };
+  tent(2, '#6a5a3a', '#4a3a22'); tent(62, '#5a4a4a', '#3a2a2a');
+  r(c, 42, 48, 14, 4, '#3a3440'); r(c, 46, 42, 6, 6, '#ff7a2e'); r(c, 48, 40, 2, 4, '#ffd23e'); r(c, 44, 52, 10, 2, '#1c1008');
+  r(c, 36, 28, 2, 20, WOOD_D); r(c, 58, 28, 2, 20, WOOD_D); r(c, 36, 30, 24, 2, WOOD_D); r(c, 40, 32, 3, 8, '#c8c8d8'); r(c, 46, 32, 4, 6, RED); r(c, 53, 32, 3, 9, '#c8c8d8');
+  r(c, 47, 14, 1, 14, WOOD_D); r(c, 48, 14, 10, 6, '#1c1420'); r(c, 51, 16, 3, 2, '#e8e0f0');
+});
+
+/** A landmark of the cultivation world (98 x 62), by its kind (LANDMARKS): to look at. */
+export const landmark = (kind: string): Painter => outlined(W, H, (c) => {
+  if (kind === 'vein') {
+    // a spirit vein: an outcrop of rock split by bright ore
+    r(c, 10, 40, 78, 20, STONE_D); r(c, 20, 26, 56, 16, STONE_D); r(c, 34, 14, 30, 14, STONE_D); r(c, 22, 28, 20, 4, STONE); r(c, 50, 16, 12, 4, STONE);
+    for (const [x, y, h] of [[30, 30, 26], [46, 18, 38], [62, 34, 22], [74, 44, 14]]) { r(c, x, y, 4, h, '#4affc8'); r(c, x + 1, y + 2, 2, h - 4, '#e8fff8'); }
+    r(c, 26, 44, 6, 3, '#4affc8'); r(c, 52, 50, 8, 3, '#4affc8');
+  } else if (kind === 'peak') {
+    // a peak where the qi is dense: a crag in cloud, a hermit's shrine on it
+    for (let i = 0; i < 26; i++) r(c, 48 - i, 8 + i * 2, i * 2 + 2, 2, i < 6 ? '#e8f0fa' : STONE);
+    for (let i = 0; i < 14; i++) r(c, 78 - i, 32 + i * 2, i * 2 + 2, 2, STONE_D);
+    r(c, 10, 34, 30, 5, 'rgba(255,255,255,0.75)'); r(c, 54, 26, 34, 5, 'rgba(255,255,255,0.75)'); r(c, 30, 46, 40, 4, 'rgba(255,255,255,0.5)');
+    r(c, 44, 20, 10, 8, PLASTER); r(c, 42, 17, 14, 4, RED); r(c, 47, 23, 4, 5, '#3a2412');
+  } else if (kind === 'deep') {
+    // a monsters' deep: a pit with teeth of rock, eyes in the dark
+    r(c, 8, 34, 82, 26, '#3a3440'); r(c, 16, 38, 66, 20, '#16101c'); r(c, 24, 42, 50, 14, '#08050c');
+    for (const x of [14, 28, 44, 60, 76]) { r(c, x, 26, 6, 12, STONE_D); r(c, x + 1, 22, 4, 5, STONE_D); r(c, x + 2, 19, 2, 4, STONE); }
+    for (const [x, y] of [[34, 46], [52, 50], [64, 45]]) { r(c, x, y, 2, 2, '#ff3a5a'); r(c, x + 5, y, 2, 2, '#ff3a5a'); }
+    r(c, 20, 56, 8, 2, '#e8e8d0'); r(c, 70, 55, 6, 2, '#e8e8d0');
+  } else if (kind === 'temple') {
+    // an ancient temple, half sunk: broken pillars, a stair going down
+    r(c, 6, 50, 86, 10, '#7a8a7a'); r(c, 6, 50, 86, 2, '#a0b0a0');
+    for (const [x, h] of [[12, 34], [28, 22], [62, 30], [80, 16]]) { r(c, x, 50 - h, 8, h, '#9aa89a'); r(c, x, 50 - h, 2, h, '#c0ccc0'); r(c, x - 1, 50 - h - 3, 10, 3, '#7a8a7a'); }
+    r(c, 40, 32, 18, 18, '#0c1410'); r(c, 38, 28, 22, 5, '#7a8a7a'); for (let i = 0; i < 4; i++) r(c, 42 + i * 2, 46 - i * 4, 14 - i * 4, 4, '#4a5a4a');
+    r(c, 46, 22, 6, 6, '#3aff7a'); r(c, 16, 44, 6, 3, '#3a7a5a'); r(c, 70, 46, 10, 3, '#3a7a5a');
+  } else {
+    // a sect's seat: a gate of honour before a hall on a terrace
+    r(c, 4, 48, 90, 12, STONE); r(c, 4, 48, 90, 2, STONE_L); for (let x = 30; x < 68; x += 6) r(c, x, 52, 38 - (x - 30) / 2, 2, STONE_D);
+    r(c, 26, 26, 46, 22, PLASTER); roof(c, 20, 8, 58, '#1c5a4a'); r(c, 42, 32, 14, 16, '#3a2412'); r(c, 44, 34, 10, 14, '#7a4a22');
+    r(c, 8, 20, 4, 28, '#b8302a'); r(c, 86, 20, 4, 28, '#b8302a'); r(c, 4, 16, 90, 4, '#1c5a4a'); r(c, 2, 14, 94, 2, GOLD);
+    r(c, 44, 0, 10, 6, '#1c1420'); r(c, 46, 1, 6, 4, GOLD);
+  }
+});
+
 /** Every building's painter, by the name src/sim/nodes.ts gives its prop (`look`). */
 export const BUILDING_ART: Record<string, Painter> = { hall, hallRuin, farm, mine, sawmill, workshop, granary, wall, barracks, market };
 export const BUILDING_SIZE = { w: W, h: H };

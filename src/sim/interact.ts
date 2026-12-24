@@ -9,7 +9,8 @@ import { GEAR_TUNING } from '../data/weapons';
 import { dist, dropGems, dropItem, healPlayer, newId, rngOf, spawnPickup } from './core';
 import { WAY_DOWN } from '../data/balance';
 import { floorLeft } from './areas';
-import { useWaystone, waystoneTo } from './travel';
+import { daysWords, travel, tripTo, useWaystone, waystoneTo } from './travel';
+import { placeTitle } from './nodes';
 import { craft, craftable, goesInto, recipeOf } from './crafting';
 import { materialNote } from './materials';
 import { gatherNode } from './gather';
@@ -99,6 +100,9 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
       if (mat) note2 = mat; // a line of its own: one line holding both ran under the weapon's name
     } else if (q.kind === 'brazier' || q.kind === 'chime' || q.kind === 'stone') {
       label = trialLabel(w, q);
+    } else if (q.kind === 'roadGate' && q.to !== undefined) {
+      label = `the ROAD to ${placeTitle(w.overworld, q.to)}`;
+      note = `${daysWords(tripTo(w, q.to)?.days ?? q.days ?? 1)} on foot`;
     } else if (q.kind === 'towerSmith') {
       label = `see the ${keeperName(w, 'smith').toUpperCase()}`;
     } else if (q.kind === 'towerShop') {
@@ -150,6 +154,7 @@ export function interact(w: World, p: Player): void {
       openMenu(w, p, prop.kind, prop); if (prop.kind === 'smith') visitSmith(w, p); break; // (the blacksmith teaches, and gives the lessons he owes, as you walk up)
     case 'workbench': openMenu(w, p, 'craft', prop); break;
     case 'waystone': if (waystoneTo(w) !== null) openMenu(w, p, 'waystone', prop); break;
+    case 'roadGate': if (prop.to !== undefined) openMenu(w, p, 'road', prop); break;
     case 'arrival': if (prop.open && w.loc.kind === 'tower') openMenu(w, p, 'way', prop); break; // (down a floor, or out to the overworld: the action 'leave')
     case 'node': gatherNode(w, p, prop); break;
     case 'brazier': case 'chime': case 'stone': useTrialProp(w, p, prop); break;
@@ -254,6 +259,15 @@ export function doAction(w: World, p: Player, a: Action): void {
   if (!p.menu) return;
   const menu = p.menu.kind;
   const prop = w.floor.props.find((q) => q.id === p.menu!.propId) ?? ({ id: -1 } as Prop);
+  if (a.type === 'travel') {
+    // walk a road: through its gate (to the place the gate leads to), or by picking a place you know on the world map
+    if (!(menu === 'road' && prop.kind === 'roadGate' && prop.to === a.to) && menu !== 'worldMap') return;
+    if (!tripTo(w, a.to)) { w.events.push({ type: 'sound', name: 'deny' }); return; }
+    for (const q of w.players) q.menu = null;
+    travel(w, a.to);
+    w.events.push({ type: 'sound', name: 'buy' }, { type: 'save' });
+    return;
+  }
   if (prop.id < 0 && menu !== 'decorate') return;
   const deny = () => { w.events.push({ type: 'sound', name: 'deny' }); };
   // (nothing is saved part way through a tower floor: a save there restarts the floor, chests and all)

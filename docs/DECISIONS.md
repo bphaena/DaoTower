@@ -590,3 +590,13 @@ The owner: "the world stayed like this for like 300 years in this run, only band
 - **A save made at the Tower wakes at the Tower**, before the gate.
 - **The edge arrow** points at the gate where it stands (TOWER), and at home at the stone (WAYSTONE).
 - **The automated player** heals and mends at home, steps through the stone and walks to the gate; **the tests' helper** `open(w, 'towerGate')` takes a test to the Tower first, as the stone would.
+
+**Step 3: road gates, signposts and travel on foot (built 2026-12-23, on the alpha).**
+
+- **A gate for each road**, in the place's edge on the side that faces where the road leads (by where the two places lie on the world's map; `gatesOf` in `src/sim/nodes.ts`). A side with one gate has it in the middle, at the end of the place's own road; with more, they are spread along it. At the Tower the road gates keep clear of the Tower's own gate.
+- **A signpost beside each gate**, standing in the edge so it is in nobody's way. Coming within 3.5 tiles of it (`PLACES.signRead`) puts the place it names on your map, with a line of words over the post.
+- **Walking a road**: E at the gate, then [1]. The world's clock moves on by the road's days divided by your speed (boots count; of a party the slowest sets the pace; to a tenth of a day), and the world lives those days: a season can turn on the road. You arrive at the gate that leads back.
+- **From the world map**: pick a place you know and press [1] (or the button): you walk the shortest way over places you know, all of it at once, from wherever you stand in a place. Fable's call, **to say to the owner: with this the gates are needed only for a road to a place you do not know yet**; walking 40 tiles to a gate for every trip seemed a chore. Places passed on the way are learned.
+- **What a life has learned of the map** is kept with the life (`Run.seen`), beside what every life knows (home, its neighbours, the Tower and the way to it). A new life knows only that again. A world made again by a newer worldgen clears it. No new save version (the list is optional).
+- **Nothing stops a walk yet**: no border at war, no bandits, no toll. What the road holds comes with piece 5 and later.
+- **A hole, to say to the owner (it was listed in the plan):** with the waystone at home, nothing in the game makes a player walk the roads yet. Until piece 5 puts things to do in the places, the roads are a walking tour.

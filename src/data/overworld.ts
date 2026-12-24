@@ -126,6 +126,8 @@ export const PLACES = {
   homeServices: ['healer', 'shop', 'smith', 'storage'] as const,
   /** One house for this many people, and never fewer houses than this (while lots are free). */
   peoplePerHouse: 45, housesMin: 2,
+  /** A signpost is read from this many tiles away: the place it names is on your map from then on. */
+  signRead: 3.5,
   /** Trees and crates: this many for every tile of the map, each only on open grass with open grass all round it (so they never close a way). */
   trees: 0.012, crates: 0.003,
 };

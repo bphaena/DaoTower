@@ -16,7 +16,7 @@ import { FLOOR_RESOURCE, LAND_FRUIT, RESOURCES } from '../data/resources';
 import { WEAPON_BASES } from '../data/weapons';
 import * as D from './draw';
 import * as T from './things';
-import { BUILDING_ART, BUILDING_SIZE, waystone } from './places';
+import { BUILDING_ART, BUILDING_SIZE, roadGate, signpost, waystone } from './places';
 import { CARD_H, CARD_W, partCard } from './cards';
 import { MATERIALS } from '../data/materials';
 
@@ -171,6 +171,8 @@ function build(): Record<string, ImageAsset> {
   // a settlement's Town Hall and what stands in its building slots (src/sim/nodes.ts)
   for (const [id, paint] of Object.entries(BUILDING_ART)) m[`prop_building_${id}`] = gen(BUILDING_SIZE.w, BUILDING_SIZE.h, paint);
   m.prop_waystone = gen(20, 34, waystone);
+  m.prop_roadgate = gen(26, 32, roadGate);
+  m.prop_signpost = gen(16, 26, signpost);
   // things to gather: each one's small picture, the spot it is gathered from, and a pack left on the ground
   m.prop_workbench = gen(26, 22, T.workbench);
   // the pieces of a puzzle room's puzzle

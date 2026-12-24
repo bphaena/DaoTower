@@ -660,6 +660,42 @@ try {
     check((await spotsOf('map')).length < facts.all / 2, 'With the switch off again, the map should show only what you know');
     await key('m', 300);
     check((await menuKind()) === null, 'The world map should be closed at the end of its part');
+    // ---------------------------------------------- the roads (Phase 1, piece 4, step 3): a gate for each road, a signpost, the walk
+    {
+      const from = await world((w) => ({ node: w.loc.nodeId, day: w.overworld.day, home: w.overworld.home }));
+      check(from.node === from.home, 'The roads are walked from home');
+      const gates = await world((w) => w.floor.props.filter((q) => q.kind === 'roadGate').map((g) => ({ to: g.to, days: g.days })));
+      const roads = await world((w) => w.overworld.edges.filter((e) => e.a === w.loc.nodeId || e.b === w.loc.nodeId).length);
+      check(gates.length === roads && roads > 0, `Your home should have a gate for each of its ${roads} roads, not ${gates.length}`);
+      // stand inside the edge at a gate: the prompt names where the road leads and how long it is
+      const stand = (to) => page.evaluate(`(() => { const w = window.__dst.world(), f = w.floor, T = 48, g = f.props.find((q) => q.kind === 'roadGate' && q.to === ${to}), p = w.players[0]; p.menu = null; p.x = Math.max(T * 1.5, Math.min((f.w - 1.5) * T, g.x)); p.y = Math.max(T * 1.5, Math.min((f.h - 1.5) * T, g.y)); })()`);
+      for (const g of gates) { await stand(g.to); await sleep(500); await shot(`road-gate-${gates.indexOf(g) + 1}`); await faultsNow(`the gate of the road to place ${g.to}`); }
+      const g = gates[0];
+      await stand(g.to); await sleep(300); await key('e', 400); await shot('road-menu'); await faultsNow('the road\'s menu');
+      check((await menuKind()) === 'road', 'E at a road\'s gate should open the road');
+      await sleep(600);
+      const dayAtMenu = await world((w) => w.overworld.day);
+      await key('1', 1800); await shot('road-arrived');
+      const there = await world((w) => ({ node: w.loc.nodeId, day: w.overworld.day, seen: w.run.seen ?? [], back: w.floor.props.some((q) => q.kind === 'roadGate' && q.to === w.overworld.home) }));
+      check(there.node === g.to, `[1] at the gate should walk the road to place ${g.to} (now in ${there.node})`);
+      check(there.day - dayAtMenu > g.days * 0.5 && there.day - dayAtMenu < g.days + 0.5, `A road of ${g.days} days should take about that long, not ${(there.day - dayAtMenu).toFixed(2)}`);
+      check(there.seen.includes(g.to) && there.back, 'The place you walked to should be on your map, with a gate that leads back');
+      await sleep(2800); await shot('road-place'); await faultsNow('the place at the end of the road');
+      // every gate of this place, for the pictures and the words
+      const gates2 = await world((w) => w.floor.props.filter((q) => q.kind === 'roadGate').map((q) => q.to));
+      for (const to of gates2) { await stand(to); await sleep(500); await shot(`road-place-gate-${gates2.indexOf(to) + 1}`); await faultsNow(`a gate of place ${g.to}, to ${to}`); }
+      // and back by the world map: pick your home, [1] walks there
+      await key('m', 500);
+      const hm = (await spotsOf('map')).find((s) => s.what === `map:${from.home}`);
+      check(hm, 'The map should still show your home');
+      await click(hm.x, hm.y); await sleep(200); await shot('world-map-walk'); await faultsNow('world map, a place to walk to');
+      await key('1', 1800);
+      check(await world((w) => w.loc.nodeId === w.overworld.home && !w.players[0].menu), '[1] on the world map should walk to the place picked, and close the map');
+      await shot('home-by-road');
+      // home again, by the gate of the road you came by
+      check(await world(`(w) => { const p = w.players[0], q = w.floor.props.find((x) => x.kind === 'roadGate' && x.to === ${g.to}); return Math.hypot(p.x - q.x, p.y - q.y) < 48 * 1.7; }`), 'You should arrive by the gate of the road you walked');
+      await page.evaluate('(() => { const w = window.__dst.world(), p = w.players[0]; p.x = w.floor.spawn.x; p.y = w.floor.spawn.y; })()');
+    }
   } // (end of part "overworld")
 
   if (part('floor')) { // ======================================== part "floor" (DST_ONLY=floor)

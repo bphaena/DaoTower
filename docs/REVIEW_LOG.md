@@ -1741,3 +1741,14 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 **Not checked, and to watch.**
 - The steps of the browser check that go to the gate after a land's ruler has fallen, and in a conquered world, are played only in the whole check: they were changed to take the stone (`toGate`) and not yet run.
 - Whether a ruler's portal should lead home or out at the Tower is my call, said to the owner.
+
+## 2026-12-23: Phase 1, piece 4, step 3: road gates, signposts and travel on foot (Fable; the owner's go, archive N126)
+
+**What changed.** Every road out of a place has a gate in the place's edge, on the side facing where the road leads, and a signpost beside it (`gatesOf` in `src/sim/nodes.ts`). E at a gate opens the road (where it leads, what you know of that place, the days at your pace, the date you would arrive); [1] walks it: the clock moves on by the road's days divided by the party's speed, the world lives those days, and you arrive at the gate that leads back (`src/sim/travel.ts`: `tripTo`, `travel`). On the world map, [1] or the button WALK THERE walks to the place picked over places you know. A life learns the place it stands in and any place whose signpost it comes near (`Run.seen`, read by `knownPlaces`); it is saved with the life, made safe on loading, and cleared when the world is made again. No new save version.
+
+**How it was checked.** `npm test` (521 passed, 2 skipped; the new file `tests/travel.test.ts`, 10 tests: a gate and a signpost for every road of every place of six worlds with a clear walk to each, gates on the side their road leads, the walk there and back with the days passed, home to the Tower by road, boots, a season turning on the road, signposts, the save, the map's walk and what it refuses), `npm run build`, and the part `overworld` of the browser check (world 973557123), which now walks a road, reads every gate of two places and comes home by the map. Pictures looked at: a west gate with its prompt, the road's menu, a north gate in the next village with "On your map: Peony Rise", the map with WALK THERE.
+
+**Not checked, and to watch.**
+- A gate in the west or east edge is drawn as the same front-facing gate, half over the edge: it reads, but it is no side view.
+- Walking from the map needs no gate, so gates matter only for roads to places not yet known (my call, said to the owner).
+- Nothing on the road yet: no meeting, no border, no toll.

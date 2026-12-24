@@ -15,7 +15,7 @@ import { TILE } from '../data/balance';
 import type { FloorDef } from '../data/floors';
 import { BUILDINGS, PLACES, TIERS } from '../data/overworld';
 import { center, floorKit } from './map';
-import { settlementAt, towerOf, type Overworld, type Settlement } from './overworld';
+import { roadsOf, settlementAt, towerOf, type Overworld, type Settlement } from './overworld';
 import type { Rng } from './rng';
 import { T_FLOOR, T_LOW, T_PATH, T_SOLID, type Floor, type PropKind } from './types';
 
@@ -49,6 +49,36 @@ export function lotsOf(w: number, h: number): Lot[] {
   return out.sort((a, b) => (a.c + a.r) - (b.c + b.r) || a.r - b.r || a.q - b.q);
 }
 
+/** A road's gate in a place's edge: where it stands (a tile of the wall), which side that is, where the road leads and how long it is. */
+export interface RoadGate { to: number; days: number; side: 'n' | 'e' | 's' | 'w'; tx: number; ty: number }
+
+/**
+ * The gates of a place: one for each road, on the side that faces where it leads (by where the two places lie on the
+ * world's map). A side with one gate has it in the middle, at the end of the place's own road; with more, they are
+ * spread along it in the order the places lie.
+ */
+export function gatesOf(o: Overworld, nodeId: number, w: number, h: number): RoadGate[] {
+  const n = o.nodes[nodeId];
+  if (!n) return [];
+  const cx = Math.floor(w / 2), cy = Math.floor(h / 2), tower = nodeId === towerOf(o);
+  const sides: Record<RoadGate['side'], { to: number; days: number; along: number }[]> = { n: [], e: [], s: [], w: [] };
+  for (const r of roadsOf(o, nodeId)) {
+    const m = o.nodes[r.to], dx = m.x - n.x, dy = m.y - n.y;
+    const side: RoadGate['side'] = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : dy > 0 ? 's' : 'n';
+    sides[side].push({ to: r.to, days: r.days, along: side === 'n' || side === 's' ? m.x : m.y });
+  }
+  const out: RoadGate[] = [];
+  for (const side of ['n', 'e', 's', 'w'] as const) {
+    const list = sides[side].sort((a, b) => a.along - b.along || a.to - b.to), flat = side === 'n' || side === 's', len = flat ? w : h;
+    list.forEach((g, i) => {
+      let at = list.length === 1 ? (flat ? cx : cy) : Math.max(4, Math.min(len - 5, Math.round((len * (i + 1)) / (list.length + 1))));
+      if (tower && side === 'n' && Math.abs(at - cx) < 8) at = cx + (i % 2 ? -10 : 10); // (the Tower's own gate has the middle of its north wall)
+      out.push({ to: g.to, days: g.days, side, tx: side === 'w' ? 0 : side === 'e' ? w - 1 : at, ty: side === 'n' ? 0 : side === 's' ? h - 1 : at });
+    });
+  }
+  return out;
+}
+
 /** What stands in each lot of a settlement's place, by the world's state (and nothing else). */
 export function placePlan(s: Settlement, lots: number): LotUse[] {
   const uses: LotUse[] = [];
@@ -75,12 +105,18 @@ export function placeWords(o: Overworld, nodeId: number): string {
   return `${s.home ? 'your home, ' : ''}a ${TIERS[s.tier].name}${whose && whose.kind === 'kingdom' ? ` of ${whose.name}` : ' that answers to nobody'}`;
 }
 
+/** The name of a place: its settlement's, the Tower's, a landmark's, or the ground's own. */
+export function placeTitle(o: Overworld, nodeId: number): string {
+  const n = o.nodes[nodeId], s = settlementAt(o, nodeId);
+  return nodeId === towerOf(o) ? 'The Tower' : s ? s.name : n?.mark ? n.mark.name : n ? `The ${n.name}` : 'The wilds';
+}
+
 /** The floor definition of a place: its size by its tier, its name. Written from the world's state each time. */
 export function placeDef(o: Overworld, nodeId: number): FloorDef {
-  const n = o.nodes[nodeId], s = settlementAt(o, nodeId), tower = nodeId === towerOf(o);
+  const s = settlementAt(o, nodeId), tower = nodeId === towerOf(o);
   const { w, h } = tower ? { w: PLACES.towerSize[0], h: PLACES.towerSize[1] } : placeSize(s ? s.tier : 0);
   return {
-    kind: 'place', theme: 'overworld', tileset: 'town', title: tower ? 'The Tower' : s ? s.name : n?.mark ? n.mark.name : n ? `The ${n.name}` : 'The wilds',
+    kind: 'place', theme: 'overworld', tileset: 'town', title: placeTitle(o, nodeId),
     objective: tower ? 'The TOWER. Its gate is at the north end; the WAYSTONE leads home' : s?.home ? 'Safe. Heal, shop, repair and store here; the WAYSTONE leads to the TOWER' : s ? 'Safe. A settlement of this world' : 'The wilds between settlements',
     width: w, height: h,
   };
@@ -130,6 +166,20 @@ export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: 
     addProp('towerGate', cx, 0, false);
     addProp('waystone', cx + 3, 4);
     floor.spawn = { x: center(cx), y: center(3) };
+  }
+
+  // the roads out: a gate in the edge for each, a way to it along the inside of the edge from the place's own road, and
+  // a signpost that names where it leads, in the edge beside the gate (so it never stands in anybody's way)
+  for (const g of gatesOf(o, nodeId, w, h)) {
+    const gate = addProp('roadGate', g.tx, g.ty, false);
+    gate.to = g.to; gate.days = g.days;
+    const flat = g.side === 'n' || g.side === 's';
+    const ix = g.side === 'w' ? 1 : g.side === 'e' ? w - 2 : g.tx, iy = g.side === 'n' ? 1 : g.side === 's' ? h - 2 : g.ty;
+    if (flat) for (let x = Math.min(ix, cx - 1); x <= Math.max(ix, cx); x++) path(x, iy);
+    else for (let y = Math.min(iy, cy - 1); y <= Math.max(iy, cy); y++) path(ix, y);
+    const away = flat ? (ix >= cx ? 1 : -1) : (iy >= cy ? 1 : -1);
+    const post = addProp('signpost', flat ? g.tx + away : g.tx, flat ? g.ty : g.ty + away, false);
+    post.to = g.to; post.days = g.days;
   }
 
   // scenery: trees and crates, each only where there is open grass all round, so that they never close a way

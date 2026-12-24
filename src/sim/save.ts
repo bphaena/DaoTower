@@ -318,6 +318,8 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
   // again by a newer worldgen is another world under the same seed, and the life wakes at its (new) home, never at a
   // place that is gone (Phase 1, piece 4). So does a journey from before places could be stood in.
   if (c.loc.kind === 'overworld' && (w.run.made !== w.overworld.made || !Number.isInteger(c.loc.nodeId) || !w.overworld.nodes[c.loc.nodeId])) c.loc = { kind: 'overworld', nodeId: w.overworld.home };
+  // (what the life had learned of the map: places of this making of the world only, each once)
+  w.run.seen = w.run.made === w.overworld.made && Array.isArray(w.run.seen) ? [...new Set(w.run.seen.filter((id) => Number.isInteger(id) && !!w.overworld.nodes[id]))] : [];
   w.run.made = w.overworld.made;
   { const r = w.run.reach as unknown; if (!r || typeof r !== 'object' || !Number.isInteger((r as { segment: unknown }).segment) || !Number.isInteger((r as { floor: unknown }).floor)) w.run.reach = null; }
   // (what was taken from that floor: two plain lists, or nothing)

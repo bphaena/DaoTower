@@ -30,6 +30,7 @@ import { stepPlayer } from './player';
 import { restartTestRoom, stepTestRoom } from './testroom';
 import { stepWiki } from './wiki';
 import { stepClock } from './calendar';
+import { stepTravel } from './travel';
 import { T_BOSS, type Armor, type Gear, type InputCmd, type World } from './types';
 import { STEP, clearMoment, makeRecord } from './world';
 export { loreOf, sectionOf, wikiCount, wikiEntries, wikiFresh, wikiRead, type Lore, type WikiEntry, type WikiLine } from './wiki';
@@ -41,6 +42,7 @@ export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): voi
   if (w.status !== 'playing') { w.endT -= dt; return; }
   w.floor.time += dt;
   w.run.seconds += dt;
+  stepTravel(w); // the place you stand in, and what its signposts name, are learned (src/sim/travel.ts)
   stepClock(w, dt); // the world's clock (it stands still while a menu is open: src/sim/clock.ts)
   for (const p of w.players) {
     const cmd = inputs[p.id];
@@ -180,5 +182,5 @@ export { clockRuns, dateOf, dateWords, dayOfYear, daySeconds, seasonWords, today
 export { openOverworld } from './worlds';
 export { passTime, stepWorld } from './calendar';
 export { atlasOf, cuesOf, warKnown, inspectCard, knownPlaces, mapOpens, partyNode, placeLines, tickerRows, toggleMap, type Atlas, type AtlasPlace, type AtlasRoad, type TickerRow } from './atlas';
-export { useWaystone, waystoneTo } from './travel';
-export { buildingName, lotsOf, placeDef, placePlan, placeSize, placeWords, type Lot, type LotUse } from './nodes';
+export { daysWords, learnPlace, partySpeed, travel, tripTo, useWaystone, waystoneTo, type Trip } from './travel';
+export { buildingName, gatesOf, lotsOf, placeDef, placePlan, placeSize, placeTitle, placeWords, type Lot, type LotUse, type RoadGate } from './nodes';

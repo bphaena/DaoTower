@@ -78,6 +78,8 @@ export function knownPlaces(w: World, whole = !!w.cheats.map): Set<number> {
   for (const r of roadsOf(o, o.home)) known.add(r.to);
   const t = towerOf(o);
   if (t >= 0) { known.add(t); for (const id of wayBetween(o, o.home, t)) known.add(id); }
+  // ...and what this life has learned: the places it has stood in, and those a signpost named (src/sim/travel.ts)
+  for (const id of w.run.seen ?? []) if (o.nodes[id]) known.add(id);
   return known;
 }
 
