@@ -715,3 +715,25 @@ The owner's brief: "Add gatherable nodes in wild places matched to what that gro
 - **A walled place's one guard stands on the side the signpost is not; a heavy wall's second on the signpost's side.** Both a step further in than the gatehouse.
 - **The words over a gate are not drawn while an arrival's big words stand** (Fable's call: tightened, they sit exactly where the banner's lines are when you arrive by a north gate).
 - **Notices are a new kind of event (`notice`), one for the party, shown in a lane just above the prompt** (Fable's call; the brief asked for an offset or a stagger). "On your map: ..." goes there too: it had the same fault. Words that belong to a spot in the world ("WEAPON BROKEN!", "CHAMPION SLAIN") still rise where they happen.
+
+## Phase 2 of the overworld: three decisions locked, and the plan's picks (owner with the outside reviewer, 2026-12-24, archive N129)
+
+**The owner's, locked:**
+- **Four buckets, and concrete chains tied to them.** Stockpiles, trade between settlements and prices stay on Food, Ore, Wood and Luxuries; the player's farming and cooking and the towns' shops have concrete things (wheat, bread, meat, a sandwich; what equipment and buildings are made of).
+- **The player's climb feeds the markets.** The Tower's first floor is the top of common market loot at first; each land the player clears brings better loot and ingredients into that world's markets, kept with the world across lives. NPC climbers wait for Phase 4.
+- **Founding a settlement is Phase 2; founding a bandit camp is Phase 3.**
+- **The alpha is not moved to the beta** until the owner says so.
+
+**Fable's picks in `docs/OVERWORLD_PHASE2.md`, none approved yet (each can be changed by a word):**
+- A concrete thing belongs to one bucket and is worth so many units of it; buying and selling move the settlement's own stores. A crafted thing carries the units of what went into it and a mark-up on its price: so cooking makes gems, never goods out of nothing.
+- A price is worked out from what a place holds and wants, each time it is asked: nothing is saved for it, and its reasons are the terms the rule weighed.
+- Wars, blights, raids and bandits reach prices only through what they already do (shut roads, empty stores, cut harvests): no number of their own.
+- The counter reads a small shelf, not the whole store, so a player can buy a town out; an empty shelf sells imports at twice the price (the soft floor); a season's purse caps all selling.
+- Settlements hold no gems: the world trades goods for goods.
+- Each season's trade along each road is written down (last season only), for the inspector now and for Phase 3's caravans later.
+- The shop's best tier and the smith's level are read from the world's climb, where today they read the life's; the smith starts at level 24, not 30.
+- The overworld's own materials fill all five forms, at a purity by the ground (4% to 16%, 25% at a spirit vein): never past the Tower's first floor.
+- Plots are kept with the world and grow by the days gone by, with nothing ticking; the world's weather is the field's.
+- A bed can be slept in again only after half a day awake (today: at once), because crops and purses now pay by the day.
+- Deeds stay honoured when a place changes kingdom; a founded place is an ordinary settlement with one mark; one a world; a claim on it waits a season for the player's answer; it cannot crown itself.
+- The same stop as in Phase 1 is proposed: after piece 1, three printed worlds with their markets, before the market's screens are drawn.

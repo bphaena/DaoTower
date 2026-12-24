@@ -193,6 +193,8 @@ Fable's calls: `docs/DECISIONS.md`, "Piece 5, first step", "second step", "third
 
 **Then the fun gate (the owner's rule C):** the owner plays it and looks at the inspector, and Phase 2 does not start without an explicit go.
 
+**THE FUN GATE IS PASSED (2026-12-24, archive N129).** The owner: "the world is fine, big but shallow, like a worse version of the tower, but the stuff I want too add is in the plan already, so what's next?" Approved to move on to Phase 2, on the alpha (the beta is not moved). Four small faults found in the review of piece 5 were mended first (`docs/REVIEW_LOG.md`, "The review of piece 5: four fixes"). **The plan for Phase 2 is `docs/OVERWORLD_PHASE2.md`.**
+
 **All five together: about 23 hours of my working time, over several sessions.** I will say at the start of each piece how long it should take and report as it goes; `/cost` shows the spend.
 
 ## 5. What the code will look like
