@@ -1,8 +1,14 @@
 // THE SLOT MACHINES' NUMBERS, second version (owner, 2026-12-20 and 2026-12-21). You lock the reels you want to
 // keep and spin the rest. A pull re-rolls the numbers of each spinning part ("regular spins should just give you
-// stats"), and is paid for in gems and in durability ("part of what you pay with is durability and if you hit 0
-// durability there's a chance for each part to downgrade"). A weapon's first pull is free and safe ("the first
-// roll should always be free and have no chance of regression").
+// stats"), and is paid for in gems. A weapon's first pull is free ("the first roll should always be free and have
+// no chance of regression").
+//
+// A PULL WEARS NOTHING, AND MENDS A LITTLE (owner, 2026-12-23, archive N122: "Spinning a weapon should not use
+// durability anymore, in fact it should repair it, very slowly, and the cost of spinning should be discounted based
+// on how damaged your weapon is (up to like 30% if it's under 30%) but over all should be a bit more expensive to
+// spin, esp with a full health weapon."). Before that a pull was also paid for in durability (2026-12-20: "part of
+// what you pay with is durability and if you hit 0 durability there's a chance for each part to downgrade"): that
+// price, the pull that broke a weapon and the tier a part could drop are gone with it.
 //
 // The owner wants about ten machines, "from the basic ones you can find in the overworld to super specific and
 // advanced ones you can find in the dungeons": EACH MACHINE IS ONE ROW HERE. A new machine is a new row, not new
@@ -30,11 +36,13 @@ export interface MachineDef {
   name: string;
   heatPrice: number; // a pull costs this much more at a full heat bar, and in proportion below (owner, archive N94: "each roll should already cost a bit more than the last (high heat spins should also cost more, so the heat meter could be used in some way to stop cheap fishing?)")
   costPerReel: number; // gems: this much of the furnace's old price for a weapon of that part's rarity, for each spinning reel
-  wearPerReel: number; // durability each spinning reel costs
+  mendPerReel: number; // durability each spinning reel gives back: "it should repair it, very slowly"
+  wornOff: number; // the most a worn item takes off the price of a pull...
+  wornAt: number; // ...which it does at this durability and below; from there up to a whole item the discount shrinks evenly to nothing
   placeChance: number; // a spinning reel lands on a part made of the material of the land the machine stands in, this often (else the part keeps its material)
   fedPerPart: number; // each part of a fed weapon adds this to the chance that a reel of the next pull lands on a fed material...
   fedMost: number; // ...up to this
-  firstFree: boolean; // a weapon's first pull, and your first pull at this machine in a life, cost nothing, wear nothing and risk nothing (owner: "C both")
+  firstFree: boolean; // a weapon's first pull, and your first pull at this machine in a life, cost nothing (owner: "C both")
   // heat
   heatPerReel: number; // each spinning reel warms the machine this much
   heatFull: number; // the bar is full at this much heat, for a grey weapon...
@@ -51,17 +59,19 @@ export interface MachineDef {
   featureTiers: number[]; // what a part taken by the feature lands on: the weight of each tier, grey first. It takes the tier if it is better than its own
   leanMult: number; // the tier the machine leans toward weighs this many times more (so better tiers are crowded out)
   riseOnPull: number; // outside the feature: the chance a spinning reel lands on a part one tier higher (owner, 2026-12-22: "maybe through a part upgrade on the reels as a 1 in 100 chance or something")
-  // the pull that takes the weapon to 0 durability breaks it: each spinning part may drop one tier
-  drop: number; // the chance, up to gold
-  dropAboveGold: number; // "roll a part above gold should have a higher chance of regressing"
 }
 
 export const MACHINES = {
   furnace: {
     id: 'furnace', name: 'Furnace of Nine Fortunes',
     heatPrice: 1, // (double at a full bar; a grey weapon's pull of three reels: about 15% more each time)
-    costPerReel: 1 / 3, // (so three reels cost what a refining did)
-    wearPerReel: 5, // a pull of all three reels: 15 of a weapon's 100
+    // (owner, archive N122: "over all should be a bit more expensive to spin, esp with a full health weapon". Fable's
+    // first guesses: a whole item's pull costs 35% more than it did (three reels cost a third of the old refining
+    // each: 1/3; now 0.45), and an item at 30% durability or less pays 30% less than that, so about 5% less than
+    // before; in between the discount shrinks evenly. A pull of all three reels mends 3 of an item's 100.)
+    costPerReel: 0.45,
+    mendPerReel: 1,
+    wornOff: 0.3, wornAt: 30,
     placeChance: 2 / 3, fedPerPart: 0.15, fedMost: 0.9, // (one fed weapon of three parts: 45%)
     firstFree: true,
     // (owner, 2026-12-22, archive N100: the machine "stop[s] giving a reason to spin after 2-3 spins maybe 5 at most per
@@ -76,7 +86,6 @@ export const MACHINES = {
     featureTiers: [10, 22, 26, 20, 13, 5, 2, 0.6], // a grey part rises 9 times in 10; a gold part about 1 in 13 ("anything above being rare")
     leanMult: 4,
     riseOnPull: 0.03,
-    drop: 0.25, dropAboveGold: 0.5,
   },
 } satisfies Record<string, MachineDef>;
 

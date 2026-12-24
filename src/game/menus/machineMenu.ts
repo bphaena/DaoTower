@@ -5,8 +5,8 @@
 // and each reel lands on a WHOLE NAMED PART (owner, 2026-12-22, archive N84, "I agree with A": "Three reels. Each
 // lands on a whole part, for example "Gold Demon Core · Split Shot · Fireball piece". You lock the parts you like and
 // spin the rest."): what it is made of, its passives, its ability if it has one (a whole ability or nothing: archive N92), its numbers. The small trait and
-// skill reels that stood beside each part are gone. A pull costs gems and durability; a weapon's
-// first pull is free. Pulls and fed spare weapons heat the furnace (the bar on the left), and a hot furnace wakes
+// skill reels that stood beside each part are gone. A pull costs gems (less for a worn item), wears nothing and
+// mends a little (owner, 2026-12-23, archive N122); a weapon's first pull is free. Pulls and fed spare weapons heat the furnace (the bar on the left), and a hot furnace wakes
 // the True Fire, in which parts rise. What a new part is made of follows the land the furnace stands in, and what
 // you fed it (owner, archive N88). The rules are src/sim/machine.ts; this only draws, and asks for a spin or a feeding.
 // It is this game's own machine: every picture here is drawn from the game's own shapes and colours.
@@ -20,7 +20,7 @@ import { RARITY_MAX } from '../../data/rarities';
 import { armorName, armorStats, effectiveStats, gearName, isArmor, traitLabel, traitText, traitsOf } from '../../sim/gear';
 import { inFurnace } from '../../sim/interact';
 import { madeOf, materialName, materialOf, partAbility } from '../../sim/partnames';
-import { canSpin, dropChance, featureChance, feedHeat, freeSpin, heatAfterPull, heatOf, heatShare, leanOf, riseChance, spinBreaks, spinCost, spinWear, fedChance, fedOf, materialOdds, heatPriceMult, offerFor, previewTake, reelPart, spunKinds, spunParts, type Landing, type Spun } from '../../sim/machine';
+import { featureChance, feedHeat, freeSpin, heatAfterPull, heatOf, heatShare, leanOf, riseChance, spinCost, spinMend, wornDiscount, fedChance, fedOf, materialOdds, heatPriceMult, offerFor, previewTake, reelPart, spunKinds, spunParts, type Landing, type Spun } from '../../sim/machine';
 import { SKILLS } from '../../data/mastery';
 import { weaponSkills } from '../../sim/partskills';
 import type { Action, Part, SimEvent, SpinOffer, Trait } from '../../sim/types';
@@ -34,7 +34,7 @@ import { H, W, rarCol, type MenuHost } from './host';
 const locks: Record<number, boolean[]> = {}; // which part reels are locked, for each weapon
 let pending: { gearId: number; t: number } | null = null; // a spin was asked for: no second pull until the rules answer (or 0.6 s pass)
 // the reels are turning
-let fx: { gearId: number; t: number; landings: Landing[]; jackpot: boolean; free: boolean; broke: boolean; feature: boolean; all: boolean; landed: (number | null)[]; from: number[]; told: number; over: boolean; strips?: Part[][] } | null = null;
+let fx: { gearId: number; t: number; landings: Landing[]; jackpot: boolean; free: boolean; feature: boolean; all: boolean; landed: (number | null)[]; from: number[]; told: number; over: boolean; strips?: Part[][] } | null = null;
 let after: { gearId: number; rose: number; t: number } | null = null; // the True Fire has just been: the furnace says what it did
 let feeding = false; // the list of things to feed is open: spare weapons, then the materials in your pack
 const feedRows: ListState = { scroll: 0 };
@@ -67,7 +67,7 @@ const busy = () => !!pending || !!fx;
 export function resetMachine() { for (const id of Object.keys(locks)) delete locks[Number(id)]; pending = null; fx = null; after = null; rest = null; feeding = false; sure = -1; shown = 0; picks = []; picksOf = null; choosingNow = false; }
 /** The rules say a spin of the local player's happened (settled at once): start the reels turning. */
 export function machineSpun(ev: Extract<SimEvent, { type: 'spin' }>) {
-  fx = { gearId: ev.gearId, t: 0, landings: [...ev.landings], jackpot: ev.jackpot, free: ev.free, broke: ev.broke, feature: ev.feature, all: ev.all, landed: [...ev.landed], from: [...ev.from], told: 0, over: false };
+  fx = { gearId: ev.gearId, t: 0, landings: [...ev.landings], jackpot: ev.jackpot, free: ev.free, feature: ev.feature, all: ev.all, landed: [...ev.landed], from: [...ev.from], told: 0, over: false };
   after = null;
   pending = null;
 }
@@ -95,7 +95,7 @@ export function machineKey(m: MenuHost, n: number): Action | null {
 
 function pull(m: MenuHost, g: Spun): Action | null {
   const l = locksOf(g);
-  if (l.every(Boolean) || !canSpin(g, m.me) || m.me.gems < spinCost(g, l, m.me)) { playSound(m, 'deny'); return null; }
+  if (l.every(Boolean) || m.me.gems < spinCost(g, l, m.me)) { playSound(m, 'deny'); return null; }
   pending = { gearId: g.id, t: 0 };
   return { type: 'spin', locked: [...l] };
 }
@@ -239,10 +239,9 @@ export function drawMachine(m: MenuHost, g: Spun, time: number, dt: number): boo
     if (pStopped > fx.told) {
       const i = fx.landings.findIndex((x, k) => x !== 'locked' && spun[k] === pStopped - 1), q = offer?.parts[i] ?? parts[i];
       const fine = !!q && (!!q.skill || (!worn && traitsOf(q).some((t) => t && t.tier >= q.rarity && t.tier >= 2)));
-      playSound(m, fx.landings[i] === 'up' || (fx.landings[i] === 'same' && fine) ? 'levelUp' : fx.landings[i] === 'down' ? 'deny' : 'menu');
+      playSound(m, fx.landings[i] === 'up' || (fx.landings[i] === 'same' && fine) ? 'levelUp' : 'menu');
       fx.told = pStopped;
       if (fx.jackpot && pStopped === fx.landings.length) { playSound(m, 'ascend'); m.cameras.main.flash(500, 255, 210, 62); }
-      else if (fx.broke && fx.told === partsSpun) { playSound(m, 'deny'); m.cameras.main.flash(300, 255, 60, 60); }
     }
     if (fx.t > lastStop + LINGER) fx = null;
   }
@@ -330,16 +329,15 @@ export function drawMachine(m: MenuHost, g: Spun, time: number, dt: number): boo
     (kind?.lines ?? []).filter((line) => nums[line]).forEach((line, k) => u.text(x + RW / 2, by + 6 + k * 15, done ? `${nums[line].label}  ${nums[line].value}` : `${nums[line].label}  ...`, 12, '#ffffff', 0.5, 0.5));
     const odds = materialOdds(q, place, p).map((o) => `${materialName(o.mat)} ${Math.round(o.chance * 100)}%`).join('  ·  ');
     u.text(x + RW / 2, by + 38, l[i] ? 'locked: it stays as it is' : `a pull makes it of:  ${odds}`, 10, l[i] ? '#8a7aa0' : '#c8b8e0', 0.5, 0.5);
-    const risk = !l[i] && canSpin(g, p) && spinBreaks(g, l, p) && dropChance(q) > 0;
-    u.text(x + RW / 2, by + 54, !done ? '...' : risk ? `may drop a tier ${Math.round(dropChance(q) * 100)}%` : l[i] ? 'the fire leaves it be' : `if the fire takes it: ${Math.round(riseChance(q, leanOf(p)) * 100)}% to rise`, 10, risk ? '#ff5a5a' : '#8a7aa0', 0.5, 0.5);
+    u.text(x + RW / 2, by + 54, !done ? '...' : l[i] ? 'the fire leaves it be' : `if the fire takes it: ${Math.round(riseChance(q, leanOf(p)) * 100)}% to rise`, 10, '#8a7aa0', 0.5, 0.5);
     // locked: dimmed, with a grey frame, and the word beside its name above (a plate over the part would hide what you chose to keep)
     if (l[i]) u.rect(x, RY, RW, HH, 0x05030a, 0.3);
     // how it landed
     if (fx && fx.landings[i] !== 'locked' && fx.t >= stopAt(i)) {
       const how = fx.landings[i], since = fx.t - stopAt(i), pop = Math.max(0, 1 - since * 2);
-      u.rect(x, RY, RW, HH, how === 'up' ? 0xffd23e : how === 'down' ? 0xff3b3b : matColor(mat), (how === 'same' ? 0.25 : 0.35) * pop);
-      const text = how === 'up' ? `▲ ${RARITIES[nq.rarity].name.toUpperCase()}!` : how === 'down' ? '▼ DROPPED A TIER' : 'A NEW PART';
-      u.text(x + RW / 2, RY + HH + 2, text, 11, how === 'up' ? '#ffd23e' : how === 'down' ? '#ff5a5a' : '#c8b8e0', 0.5, 0.5);
+      u.rect(x, RY, RW, HH, how === 'up' ? 0xffd23e : matColor(mat), (how === 'same' ? 0.25 : 0.35) * pop);
+      const text = how === 'up' ? `▲ ${RARITIES[nq.rarity].name.toUpperCase()}!` : 'A NEW PART';
+      u.text(x + RW / 2, RY + HH + 2, text, 11, how === 'up' ? '#ffd23e' : '#c8b8e0', 0.5, 0.5);
     }
     const lb = u.button(x, by + 78, RW, 30, l[i] ? `[${i + 1}]  FREE THIS PART` : `[${i + 1}]  LOCK THIS PART`, !busy() && !feeding, l[i] ? 0xc8c8d0 : col);
     if (lb || (hot && u.click && !busy() && !feeding)) { l[i] = !l[i]; playSound(m, 'menu'); }
@@ -359,7 +357,7 @@ export function drawMachine(m: MenuHost, g: Spun, time: number, dt: number): boo
   }
   u.frame(HX, RY, HW, HH, full ? flick : 0xc8922e, 3);
   u.text(HC, RY + HH + 16, `${Math.round(shown * 100)}%`, 16, full ? '#ffd23e' : '#ffffff', 0.5, 0.5);
-  const next = l.every(Boolean) || !canSpin(g, p) || spinBreaks(g, l, p) ? 0 : featureChance(heatShare(g, heatAfterPull(g, l, p)));
+  const next = l.every(Boolean) ? 0 : featureChance(heatShare(g, heatAfterPull(g, l, p)));
   u.text(HC, RY + HH + 40, MACHINE.feature.toUpperCase(), 10, '#f0d8a0', 0.5, 0.5);
   u.text(HC, RY + HH + 54, 'next pull', 10, '#c8b8e0', 0.5, 0.5);
   u.text(HC, RY + HH + 84, `${Math.round(next * 100)}%`, 16, next >= MACHINE.featureFull ? '#ffd23e' : '#ffb060', 0.5, 0.5);
@@ -384,17 +382,16 @@ export function drawMachine(m: MenuHost, g: Spun, time: number, dt: number): boo
   }
   if (jack) u.text(640, CY + 44, 'BREAKTHROUGH!   EVERY PART ROSE AT ONCE', 26, ['#ffd23e', '#ffffff', '#ff7a2e'][Math.floor(time / 80) % 3], 0.5, 0.5);
   else if (fire && !allDone) u.text(640, CY + 44, `THE ${MACHINE.feature.toUpperCase()} WAKES!`, 26, css(flick), 0.5, 0.5);
-  else if (fx && allDone && fx.broke) u.text(640, CY + 44, 'IT BROKE!   The blacksmith must mend it before it is pulled again.', 20, '#ff5a5a', 0.5, 0.5);
   else if (tip && !feeding) u.text(640, CY + 44, tip.length > 136 ? tip.slice(0, 135) + '…' : tip, tip.length > 100 ? 11 : tip.length > 70 ? 13 : 16, '#ffffff', 0.5, 0.5);
-  else if (after) u.text(640, CY + 44, after.rose ? `The ${MACHINE.feature} woke:   ${after.rose} new part${after.rose > 1 ? 's' : ''} a tier higher, yours to take.   The furnace is cold again.` : `The ${MACHINE.feature} woke, and nothing rose.   The furnace is cold again.`, 17, '#ffb060', 0.5, 0.5);
-  else if (fx && allDone && fx.free) u.text(640, CY + 44, 'That pull was free. From here a pull costs gems and durability.', 16, '#9af0a0', 0.5, 0.5);
+  else if (after && !feeding) u.text(640, CY + 44, after.rose ? `The ${MACHINE.feature} woke:   ${after.rose} new part${after.rose > 1 ? 's' : ''} a tier higher, yours to take.   The furnace is cold again.` : `The ${MACHINE.feature} woke, and nothing rose.   The furnace is cold again.`, 17, '#ffb060', 0.5, 0.5);
+  else if (fx && allDone && fx.free && !feeding) u.text(640, CY + 44, 'That pull was free. From here a pull costs gems.', 16, '#9af0a0', 0.5, 0.5);
   else if (fx && !allDone) u.text(640, CY + 44, 'the reels turn...', 18, '#f0d8a0', 0.5, 0.5);
   else if (choosing) u.text(640, CY + 44, 'For each reel: keep the old part (above) or take the new one (below). The pull is paid for either way.', 14, '#9af0a0', 0.5, 0.5);
   else if (!feeding) u.text(640, CY + 44, 'Each reel lands on a whole new part. Lock the parts you like, then spin the rest.', 14, '#f0d8a0', 0.5, 0.5); // (the feed list stands over this line)
 
   // ---- below the cabinet: the weapon, the pull, your gems
   const by = CY + CH + 14, cost = spinCost(g, l, p), none = l.every(Boolean), poor = p.gems < cost;
-  const free = freeSpin(g, p), broken = !canSpin(g, p), wear = spinWear(g, l, p), breaks = spinBreaks(g, l, p);
+  const free = freeSpin(g, p), mend = spinMend(g, l), off = Math.round(wornDiscount(g) * 100); // (what this pull mends, and how much its wear takes off the price)
   const newHere = !p.machines.includes(MACHINE.id);
   const hotter = Math.round((heatPriceMult(g, p) - 1) * 100); // how much dearer the heat makes this pull
   const look = worn ? { key: `arm_${g.baseId}`, tint: rarCol(g.rarity) } : m.gearLook(g), gname = worn ? armorName(g) : gearName(g);
@@ -411,24 +408,23 @@ export function drawMachine(m: MenuHost, g: Spun, time: number, dt: number): boo
     const line = has.length ? `Abilit${has.length > 1 ? 'ies' : 'y'}: ${has.map((o) => nm(o.id)).join(', ')}` : 'No ability on its parts';
     u.text(240, by + 67, line.length > 36 ? line.slice(0, 35) + '…' : line, 11, has.length ? '#ffd23e' : '#8a7aa0');
   }
-  const can = !busy() && !none && !poor && !broken && !feeding;
-  const label = none ? 'ALL LOCKED' : broken ? 'BROKEN' : free ? '[F] SPIN · FREE' : `[F] SPIN · ${cost} gems`;
+  const can = !busy() && !none && !poor && !feeding;
+  const label = none ? 'ALL LOCKED' : free ? '[F] SPIN · FREE' : `[F] SPIN · ${cost} gems`;
   const takes = marks.filter(Boolean).length;
   if (choosing) {
     // the answer to a pull's offer stands where the pull was: nothing new is taken unless it is marked
     if (u.button(560, by + 4, 330, 46, takes ? `[F] TAKE ${takes} NEW PART${takes > 1 ? 'S' : ''}` : '[F] KEEP IT AS IT WAS', true, takes ? 0x9af0a0 : 0xffd23e)) m.actions.push({ type: 'takeParts', reels: [...marks] });
   } else if (u.button(560, by + 4, 330, 46, label, can, free && !none ? 0x9af0a0 : 0xffd23e)) { const a = pull(m, g); if (a) m.actions.push(a); }
-  const why = (none2: boolean, poor2: boolean, breaks2: boolean, wear2: number, what: string, gives: string) => none2 ? `free a ${what} to spin it`
-    : broken ? 'the blacksmith must mend it before another pull'
-    : free ? (newHere ? 'first pull at this machine: free, no risk' : `${!worn ? "this weapon's" : g.slot === 'robe' ? "this robe's" : "these boots'"} first pull: free, no risk`)
+  // (owner, 2026-12-23, archive N122: a pull wears nothing and mends a little; a worn item's pull costs less)
+  const why = (none2: boolean, poor2: boolean, what: string, gives: string) => none2 ? `free a ${what} to spin it`
+    : free ? (newHere ? 'first pull at this machine: free' : `${!worn ? "this weapon's" : g.slot === 'robe' ? "this robe's" : "these boots'"} first pull: free`)
     : poor2 ? 'not enough gems'
-    : breaks2 ? 'this pull BREAKS it: parts may drop a tier'
-    : `${gives} · wears it by ${wear2}${hotter > 0 ? ` · the heat adds ${hotter}% to the price` : ''}`;
-  const bad = (none2: boolean, poor2: boolean, breaks2: boolean) => !none2 && (broken || poor2 || breaks2);
+    : `${gives}${mend > 0 ? ` · mends it by ${mend}` : ''}${off > 0 ? ` · worn: ${off}% off` : ''}${hotter > 0 ? ` · heat: +${hotter}%` : ''}`;
+  const bad = (none2: boolean, poor2: boolean) => !none2 && poor2;
   if (choosing) u.text(725, by + 60, 'mark the new parts you want with a click or 1 2 3, then answer  ·  the rest stay as they were', 10, '#c8b8e0', 0.5, 0.5);
-  else u.text(725, by + 60, why(none, poor, breaks, wear, 'part', 'a new part on every reel that is not locked'), 10, bad(none, poor, breaks) ? '#ff5a5a' : free && !none ? '#9af0a0' : '#c8b8e0', 0.5, 0.5);
+  else u.text(725, by + 60, why(none, poor, 'part', 'a new part on every reel that is not locked'), 10, bad(none, poor) ? '#ff5a5a' : free && !none ? '#9af0a0' : '#c8b8e0', 0.5, 0.5);
   u.text(1100, by + 10, `${p.gems} gems`, 18, '#ffd23e', 1, 0);
-  u.text(735, by + 92, `After a pull you keep or take each new part. It keeps its tier (1 in ${Math.round(1 / MACHINE.riseOnPull)}: a tier better). A hot furnace costs more. At 0 durability it breaks, and parts may drop a tier.`, 10, '#8a7aa0', 0.5, 0.5);
+  u.text(735, by + 92, `After a pull you keep or take each new part. It keeps its tier (1 in ${Math.round(1 / MACHINE.riseOnPull)}: a tier better). A hot furnace costs more, a worn item less. A pull mends it a little.`, 10, '#8a7aa0', 0.5, 0.5);
   u.text(640, H - 12, worn ? '[T] weapon, robe or boots     [E] close' : '[T] robe or boots     [Q] switch weapon     [E] close', 12, '#8a7aa0', 0.5, 0.5);
 
   // ---- feeding, over the cabinet: the spare weapons in your pack (one click chooses, a second click feeds), then

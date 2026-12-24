@@ -73,35 +73,35 @@ For scale: the Grey Spirit Dart a new life starts with deals 52 a second on pape
 
 ## 3. The slot machine: no ceiling, only a price
 
-A reel that spins lands on a part one tier better 1 time in 33, at any furnace, on any floor; and when the True Fire wakes, a part can jump several tiers. So with enough gems any weapon reaches Dark Matter on floor 1. What holds it back is the price: a pull costs more for better parts and more the hotter the machine is, and the weapon wears out and has to be mended.
+A reel that spins lands on a part one tier better 1 time in 33, at any furnace, on any floor; and when the True Fire wakes, a part can jump several tiers. So with enough gems any weapon reaches Dark Matter on floor 1. What holds it back is the price: a pull costs more for better parts and more the hotter the machine is. A pull wears nothing and mends the weapon a little (3 of its 100 for all three reels), and a worn weapon's pull costs less: up to 30% less at 30% durability and below.
 
-| A weapon of | One pull of all three reels | The same on a full heat bar | Pulls until it would break | Mending it in town |
-|---|---|---|---|---|
-| Orange | 113 gems | 226 gems | 7 | 123 gems |
-| Red | 175 gems | 350 gems | 7 | 148 gems |
-| Gold | 250 gems | 500 gems | 7 | 173 gems |
-| Radiant | 350 gems | 700 gems | 7 | 198 gems |
-| Prismatic | 500 gems | 1,000 gems | 7 | 224 gems |
+| A weapon of | One pull of all three reels, the weapon whole | The same on a full heat bar | The same pull with the weapon at 30% durability or less |
+|---|---|---|---|
+| Orange | 152 gems | 304 gems | 106 gems |
+| Red | 236 gems | 472 gems | 165 gems |
+| Gold | 338 gems | 676 gems | 236 gems |
+| Radiant | 473 gems | 946 gems | 331 gems |
+| Prismatic | 675 gems | 1,350 gems | 472 gems |
 
-What a sum of gems buys, found by playing the machine's own rules with 1,200 weapons for each line. The player spins all three reels every pull, takes a new part only when its tier is better, and has the weapon mended in town before the pull that would break it (mending is paid from the same gems). A weapon's first pull is free.
+What a sum of gems buys, found by playing the machine's own rules with 1,200 weapons for each line. The player spins all three reels every pull, and takes a new part only when its tier is better. The weapon goes in whole, so every pull is at the full price. A weapon's first pull is free.
 
 | The weapon goes in as | Gems spent | Pulls | Parts better than before | Tiers gained by a part, on average | It comes out as (the usual case) | 1 weapon in 10 comes out at least |
 |---|---|---|---|---|---|---|
-| all Orange | 1,000 | 6 | at least one, 64 times in 100 | 0.4 | Orange | Red |
-| all Orange | 5,000 | 21 | at least one, 100 times in 100 | 1.5 | Red | Gold |
-| all Orange | 20,000 | 56 | at least one, 100 times in 100 | 2.9 | Radiant | Prismatic |
-| all Red | 1,000 | 5 | at least one, 43 times in 100 | 0.2 | Red | Gold |
-| all Red | 5,000 | 17 | at least one, 90 times in 100 | 0.8 | Gold | Gold |
-| all Red | 20,000 | 51 | at least one, 100 times in 100 | 2.0 | Radiant | Prismatic |
-| all Gold | 1,000 | 4 | at least one, 31 times in 100 | 0.1 | Gold | Gold |
-| all Gold | 5,000 | 13 | at least one, 74 times in 100 | 0.4 | Gold | Radiant |
-| all Gold | 20,000 | 43 | at least one, 99 times in 100 | 1.3 | Radiant | Prismatic |
-| all Radiant | 1,000 | 3 | at least one, 23 times in 100 | 0.1 | Radiant | Radiant |
-| all Radiant | 5,000 | 10 | at least one, 58 times in 100 | 0.3 | Radiant | Prismatic |
-| all Radiant | 20,000 | 34 | at least one, 96 times in 100 | 0.8 | Prismatic | Prismatic |
-| all Prismatic | 1,000 | 2 | at least one, 17 times in 100 | 0.1 | Prismatic | Prismatic |
-| all Prismatic | 5,000 | 8 | at least one, 50 times in 100 | 0.2 | Prismatic | Dark Matter |
-| all Prismatic | 20,000 | 25 | at least one, 90 times in 100 | 0.5 | Dark Matter | Dark Matter |
+| all Orange | 1,000 | 5 | at least one, 54 times in 100 | 0.3 | Orange | Red |
+| all Orange | 5,000 | 18 | at least one, 99 times in 100 | 1.3 | Red | Gold |
+| all Orange | 20,000 | 49 | at least one, 100 times in 100 | 2.6 | Radiant | Radiant |
+| all Red | 1,000 | 4 | at least one, 35 times in 100 | 0.2 | Red | Red |
+| all Red | 5,000 | 14 | at least one, 85 times in 100 | 0.6 | Gold | Gold |
+| all Red | 20,000 | 43 | at least one, 100 times in 100 | 1.7 | Radiant | Radiant |
+| all Gold | 1,000 | 3 | at least one, 25 times in 100 | 0.1 | Gold | Gold |
+| all Gold | 5,000 | 11 | at least one, 67 times in 100 | 0.4 | Gold | Radiant |
+| all Gold | 20,000 | 35 | at least one, 98 times in 100 | 1.1 | Radiant | Prismatic |
+| all Radiant | 1,000 | 2 | at least one, 16 times in 100 | 0.1 | Radiant | Radiant |
+| all Radiant | 5,000 | 8 | at least one, 53 times in 100 | 0.2 | Radiant | Prismatic |
+| all Radiant | 20,000 | 28 | at least one, 93 times in 100 | 0.7 | Prismatic | Prismatic |
+| all Prismatic | 1,000 | 2 | at least one, 15 times in 100 | 0.1 | Prismatic | Prismatic |
+| all Prismatic | 5,000 | 6 | at least one, 40 times in 100 | 0.2 | Prismatic | Prismatic |
+| all Prismatic | 20,000 | 21 | at least one, 82 times in 100 | 0.4 | Prismatic | Dark Matter |
 
 And what those sums mean: about how many gems a floor holds as you arrive (what its enemies, its champions and its guardian carry and what lies in its chests; an ambush comes on top), in one world with the lands in the order above.
 

@@ -33,6 +33,21 @@ function shape(g: Phaser.GameObjects.Graphics, pts: [number, number][], line = f
 }
 /** How big a place is drawn. */
 const radiusOf = (p: AtlasPlace): number => (p.kind === 'tower' ? 9 : p.kind === 'wild' ? 3.5 : 4.5 + p.tier * 2.5);
+const SMOKE = 0xb4aca4, GLINT = 0xfff2a8;
+/** Crossed swords: a border at war (a cue, shown by what the party has heard: src/sim/atlas.ts). */
+function swords(g: Phaser.GameObjects.Graphics, x: number, y: number) {
+  g.fillStyle(0x0b0710, 0.9).fillCircle(x, y, 8);
+  g.lineStyle(2, 0xf0e8e0, 1); g.lineBetween(x - 5, y + 5, x + 5, y - 5); g.lineBetween(x + 5, y + 5, x - 5, y - 5);
+  g.lineStyle(2, 0xe0584a, 1); g.lineBetween(x - 6, y + 2, x - 2, y + 6); g.lineBetween(x + 6, y + 2, x + 2, y + 6); // (the hilts)
+}
+/** Smoke rising: a place attacked lately. */
+function smoke(g: Phaser.GameObjects.Graphics, x: number, y: number) {
+  g.fillStyle(SMOKE, 0.9); g.fillCircle(x, y, 2.5); g.fillCircle(x + 3, y - 5, 3); g.fillCircle(x + 7, y - 11, 3.5);
+}
+/** A glint: a place that grew lately. */
+function glint(g: Phaser.GameObjects.Graphics, x: number, y: number) {
+  g.fillStyle(GLINT, 1); shape(g, [[x, y - 6], [x + 1.5, y - 1.5], [x + 6, y], [x + 1.5, y + 1.5], [x, y + 6], [x - 1.5, y + 1.5], [x - 6, y], [x - 1.5, y - 1.5]]);
+}
 const RED = 0xe0584a, ROAD = 0x8a7a5c, GOLD = 0xffd23e, TOWER = 0x9a8cff, MARK = 0xc0a0ff, CAMP = 0xff6a5a, RUIN = 0xb8b4a8;
 
 /**
@@ -50,7 +65,7 @@ export function drawAtlas(m: MenuHost, a: Atlas, box: Box, view: MapView, tag: s
   // the rich belt: a pale ground under its places
   for (const p of a.places) if (p.belt) g.fillStyle(0xe6d39a, 0.1).fillCircle(X(p.x), Y(p.y), 27);
   // the roads. One that leads off the map you know is drawn for its first stretch only
-  const mids: { x: number; y: number; days: number }[] = [];
+  const mids: { x: number; y: number; days: number }[] = [], wars: { x: number; y: number }[] = [];
   for (const r of a.roads) {
     const pa = at.get(r.a), pb = at.get(r.b), from = pa ?? pb!, off = a.spots.find((s) => s.id === (pa ? r.b : r.a));
     const x1 = X(from.x), y1 = Y(from.y);
@@ -62,6 +77,7 @@ export function drawAtlas(m: MenuHost, a: Atlas, box: Box, view: MapView, tag: s
     else for (let d = 0; d < len; d += 8) { const e = Math.min(len, d + 4); g.lineBetween(x1 + ((x2 - x1) * d) / len, y1 + ((y2 - y1) * d) / len, x1 + ((x2 - x1) * e) / len, y1 + ((y2 - y1) * e) / len); }
     if (r.open) g.lineStyle(1, ROAD, 0.6).strokeCircle(x2, y2, 3);
     else mids.push({ x: (x1 + x2) / 2, y: (y1 + y2) / 2, days: r.days });
+    if (r.border && !r.open) wars.push({ x: x1 + (x2 - x1) * 0.3, y: y1 + (y2 - y1) * 0.3 }); // (a third of the way along: the road's length stands at its middle)
   }
   // who answers to whom: a thin line in the realm's colour, beside the road if there is one
   for (const p of a.places) {
@@ -72,6 +88,8 @@ export function drawAtlas(m: MenuHost, a: Atlas, box: Box, view: MapView, tag: s
   }
   // the places
   const taken: Rect[] = [], inside = u.mx >= box.x && u.mx <= box.x + box.w && u.my >= box.y && u.my <= box.y + box.h;
+  // crossed swords on every border at war that the party has word of (a name keeps clear of them)
+  for (const s of wars) { swords(g, s.x, s.y); taken.push({ x: s.x - 9, y: s.y - 9, r: s.x + 9, b: s.y + 9 }); }
   let hover: AtlasPlace | null = null, near = 20;
   for (const p of a.places) {
     const x = X(p.x), y = Y(p.y), r = radiusOf(p);
@@ -98,6 +116,9 @@ export function drawAtlas(m: MenuHost, a: Atlas, box: Box, view: MapView, tag: s
     if (p.camp) { g.fillStyle(CAMP, 1); g.fillTriangle(x + r + 2, y - r - 7, x + r + 8, y - r - 1, x + r + 2, y - r + 5); }
     if (p.mark) { g.fillStyle(MARK, 1); const mx = x - r - 6, my = y - r - 2; shape(g, [[mx, my - 4], [mx + 4, my], [mx, my + 4], [mx - 4, my]]); }
     if (p.ruins) { g.fillStyle(RUIN, 1); g.fillRect(x - r - 8, y + r - 1, 3, 5); g.fillRect(x - r - 4, y + r + 1, 3, 3); }
+    // the live cues, by what you have heard: smoke over a place attacked lately, a glint on one that grew
+    if (p.smoke) { const sx = x + (p.here ? 8 : 2), sy = y - r - 4; smoke(g, sx, sy); taken.push({ x: sx - 3, y: sy - 15, r: sx + 11, b: sy + 3 }); }
+    if (p.glint) { const gx = x + r + 6, gy = y + r + 2; glint(g, gx, gy); taken.push({ x: gx - 6, y: gy - 6, r: gx + 6, b: gy + 6 }); }
     if (p.here) { g.fillStyle(0xffffff, 1); g.fillTriangle(x - 5, y - r - (p.kind === 'tower' ? 22 : 11), x + 5, y - r - (p.kind === 'tower' ? 22 : 11), x, y - r - (p.kind === 'tower' ? 15 : 4)); }
   }
   // the names, each where it has room: the most telling first
@@ -157,6 +178,8 @@ function drawKey(m: MenuHost, x: number, y: number, w: number) {
     [(cx, cy) => { g.fillStyle(MARK, 1); shape(g, [[cx, cy - 5], [cx + 5, cy], [cx, cy + 5], [cx - 5, cy]]); }, 'a landmark'],
     [(cx, cy) => { g.fillStyle(RUIN, 1); g.fillRect(cx - 4, cy - 3, 3, 6); g.fillRect(cx, cy - 1, 3, 4); }, 'ruins of a lost place'],
     [(cx, cy) => { g.lineStyle(2, RED, 1).lineBetween(cx - 7, cy, cx + 7, cy); }, 'a border at war'],
+    [(cx, cy) => { smoke(g, cx - 3, cy + 5); }, 'attacked lately'],
+    [(cx, cy) => { glint(g, cx, cy); }, 'grew lately'],
     [(cx, cy) => { g.lineStyle(2, ROAD, 1); g.lineBetween(cx - 7, cy, cx - 3, cy); g.lineBetween(cx + 1, cy, cx + 5, cy); }, 'a slow road'],
     [(cx, cy) => { g.lineStyle(1.5, 0xc8c8c8, 0.8).lineBetween(cx - 7, cy + 2, cx + 7, cy - 2); }, 'answers to its liege'],
     [(cx, cy) => { g.fillStyle(0xe6d39a, 0.25).fillCircle(cx, cy, 7); }, 'the rich belt'],
@@ -180,7 +203,7 @@ export function drawWorldMap(m: MenuHost) {
   if (!a.places.some((p) => p.id === mine.sel)) mine.sel = a.here;
   drawAtlas(m, a, { x: 30, y: 78, w: 826, h: 620 }, mine, 'map');
   // beside it: the place picked, in a traveller's words
-  const px = 868, pw = 382, top = 78, high = 620, keyTop = top + high - 150;
+  const px = 868, pw = 382, top = 78, high = 620, keyTop = top + high - 167;
   const lines = placeLines(w, mine.sel), picked = a.places.find((p) => p.id === mine.sel);
   u.panel(px, top, pw, high, picked && picked.kind === 'settlement' ? picked.color : picked?.kind === 'tower' ? TOWER : 0x6a5a8a);
   u.fit(px + 16, top + 14, lines[0], 20, picked?.home ? css(GOLD) : '#ffffff', pw - 32);

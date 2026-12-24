@@ -150,13 +150,13 @@ describe('the strongest thing on each floor', () => {
     expect(machineReach(p, RARITY_MAX, [5000], 12, 1)[0]).toMatchObject({ pulls: 0, gain: 0, any: 0, usual: RARITY_MAX });
   });
 
-  it('the slot machine: a better weapon costs more to pull and to mend', () => {
+  it('the slot machine: a better weapon costs more to pull, and a worn one less than a whole one', () => {
     for (let t = 1; t <= RARITY_MAX; t++) {
       const a = pullPrice(t - 1), b = pullPrice(t);
       expect(b.pull).toBeGreaterThan(a.pull);
       expect(b.hot).toBeGreaterThan(b.pull);
-      expect(b.mend).toBeGreaterThan(a.mend);
-      expect(b.pullsToBreak).toBeGreaterThan(1);
+      expect(b.worn).toBeLessThan(b.pull);
+      expect(b.worn).toBeGreaterThan(a.worn);
     }
   });
 

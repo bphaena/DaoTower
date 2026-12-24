@@ -2,12 +2,12 @@
 // life knows of the map, the map as data for the screen, the key that opens it, and the inspector's step.
 // (The world's clock and its home: tests/overworld.test.ts. What a world is made of: tests/worldgen.test.ts.)
 import { describe, expect, it } from 'vitest';
-import { CLOCK, YEAR_DAYS } from '../src/data/overworld';
-import { atlasOf, inspectCard, knownPlaces, mapOpens, partyNode, placeLines, tickerRows } from '../src/sim/atlas';
+import { ATLAS, CLOCK, YEAR_DAYS } from '../src/data/overworld';
+import { atlasOf, cuesOf, inspectCard, knownPlaces, mapOpens, partyNode, placeLines, tickerRows, warKnown } from '../src/sim/atlas';
 import { stepWorld } from '../src/sim/calendar';
 import { clockRuns, dateOf } from '../src/sim/clock';
 import { damagePlayer } from '../src/sim/core';
-import { isBig, roadsOf, settlementAt, towerOf, wayBetween } from '../src/sim/overworld';
+import { KINGDOM_A, KINGDOM_B, atWar, daysFrom, isBig, roadsOf, settlementAt, settlementOf, towerOf, wayBetween } from '../src/sim/overworld';
 import { createTestWorld, createWorld, enterTower, setCheat } from '../src/sim/sim';
 import { STEP } from '../src/sim/world';
 import { act, open, run } from './helpers';
@@ -223,5 +223,106 @@ describe('the World Sim Inspector (the owner\'s standing rule B2: "step 1 year o
       } else expect(card).toEqual(placeLines(w, n.id, true));
     }
     expect(w.cheats.map).toBeFalsy(); // (the inspector sees everything without the player's map being switched)
+  });
+});
+
+describe('the map\'s live cues, by what you know ("I guess A for now but shouldn\'t it be based on what you know?": owner, archive N122)', () => {
+  /** a world, with a known place a road away from home that people live in */
+  const near = (seed: number) => {
+    const w = createWorld(seed, 'normal'), o = w.overworld, dist = daysFrom(o, o.home);
+    const id = [...knownPlaces(w)].find((k) => k !== o.home && !!settlementAt(o, k))!;
+    o.chronicle = o.chronicle.filter((f) => o.day - f.day > ATLAS.lately); // (nothing of late, so the test sees its own facts only)
+    return { w, o, id, days: dist[id] };
+  };
+  it('smoke stands over a place attacked lately, once word of it has had time to come by road; then it clears', () => {
+    for (const seed of SEEDS) {
+      const { w, o, id, days } = near(seed);
+      expect(days).toBeGreaterThan(0);
+      expect(atlasOf(w).places.some((p) => p.smoke || p.glint)).toBe(false);
+      o.chronicle.push({ day: o.day, what: 'raided', who: null, whom: null, where: id });
+      expect(cuesOf(w).smoke.has(id)).toBe(false); // it has happened, and nobody here knows yet
+      expect(cuesOf(w, true).smoke.has(id)).toBe(true); // (the inspector and the test switch show the truth)
+      expect(atlasOf(w).places.find((p) => p.id === id)!.smoke).toBe(false);
+      o.day += days * ATLAS.news - 0.5;
+      expect(cuesOf(w).smoke.has(id)).toBe(false);
+      o.day += 0.5;
+      expect(cuesOf(w).smoke.has(id)).toBe(true);
+      expect(atlasOf(w).places.find((p) => p.id === id)!.smoke).toBe(true);
+      expect(placeLines(w, id).some((l) => l.startsWith('Smoke'))).toBe(true);
+      expect(cuesOf(w).glint.size).toBe(0);
+      o.day += ATLAS.lately;
+      expect(cuesOf(w).smoke.has(id)).toBe(false); // not "lately" any more
+      expect(placeLines(w, id).some((l) => l.startsWith('Smoke'))).toBe(false);
+    }
+  });
+  it('what happens where you are is known at once; every kind of attack smokes, and a robbery smokes over the place robbed', () => {
+    const { w, o, id } = near(7919), s = settlementAt(o, id)!;
+    for (const what of ['raided', 'struck', 'sacked', 'took', 'overrun'] as const) {
+      o.chronicle = o.chronicle.filter((f) => f.day < o.day);
+      o.chronicle.push({ day: o.day, what, who: null, whom: null, where: o.home });
+      expect(cuesOf(w).smoke.has(o.home), what).toBe(true);
+    }
+    o.chronicle = o.chronicle.filter((f) => f.day < o.day);
+    const camp = o.nodes.find((n) => n.id !== id && n.id !== o.home)!.id;
+    o.chronicle.push({ day: o.day, what: 'robbed', who: { kind: 'place', id: camp }, whom: { kind: 'settlement', id: s.id }, where: camp });
+    const all = cuesOf(w, true).smoke;
+    expect(all.has(id)).toBe(true); expect(all.has(camp)).toBe(false);
+    // a thing that is no attack leaves no smoke
+    o.chronicle = o.chronicle.filter((f) => f.day < o.day);
+    o.chronicle.push({ day: o.day, what: 'held', who: null, whom: null, where: o.home });
+    expect(cuesOf(w).smoke.size).toBe(0);
+  });
+  it('a place that grew lately glints, by the same rule', () => {
+    const { w, o, id, days } = near(63352);
+    o.chronicle.push({ day: o.day, what: 'grew', who: null, whom: null, where: id, n: 2 });
+    expect(cuesOf(w).glint.has(id)).toBe(false);
+    o.day += days * ATLAS.news;
+    expect(cuesOf(w).glint.has(id)).toBe(true);
+    expect(atlasOf(w).places.find((p) => p.id === id)!.glint).toBe(true);
+    expect(placeLines(w, id).some((l) => l.includes('grown'))).toBe(true);
+    expect(cuesOf(w).smoke.size).toBe(0);
+  });
+  it('a cue is only ever on a place of the map you know', () => {
+    const { w, o } = near(5), known = knownPlaces(w), far = o.nodes.find((n) => !known.has(n.id))!.id;
+    o.chronicle.push({ day: o.day - ATLAS.lately + 1, what: 'sacked', who: null, whom: null, where: far });
+    o.day += 0; // (word of it has long come: it is simply not on your map)
+    expect(atlasOf(w).places.some((p) => p.smoke)).toBe(false);
+    expect(atlasOf(w, true).places.find((p) => p.id === far)!.smoke).toBe(true);
+  });
+  it('war and peace are what you have heard: a new truce or a new war is still on the road from the nearer capital, and the borders and the headline follow', () => {
+    let seen = 0; // (not every world has two enemy places with a road straight between them)
+    for (const seed of SEEDS) {
+      const w = createWorld(seed, 'normal'), o = w.overworld;
+      const caps = [KINGDOM_A, KINGDOM_B].map((k) => settlementOf(o, o.factions[k].capital)!.node);
+      const road = Math.min(...caps.map((n) => daysFrom(o, o.home)[n]));
+      expect(road).toBeGreaterThan(0);
+      expect(atWar(o)).toBe(true); expect(warKnown(w)).toBe(true); // a life begins in a war that is years old
+      expect(atlasOf(w).headline.join(' ')).toContain('at war since');
+      const borders = atlasOf(w, true).roads.filter((r) => r.border).length;
+      seen += borders;
+      // a truce, this very day
+      o.warSince = null;
+      o.chronicle.push({ day: o.day, what: 'truce', who: null, whom: null, where: null });
+      expect(warKnown(w)).toBe(true); expect(warKnown(w, true)).toBe(false);
+      expect(atlasOf(w).headline.join(' ')).toContain('at war, by the last word to reach you');
+      expect(atlasOf(w, true).roads.some((r) => r.border)).toBe(false);
+      o.day += road * ATLAS.news;
+      expect(warKnown(w)).toBe(false);
+      expect(atlasOf(w).headline.join(' ')).toContain('at peace.');
+      expect(atlasOf(w).roads.some((r) => r.border)).toBe(false);
+      // and a new war
+      o.warSince = o.day;
+      expect(warKnown(w)).toBe(false); expect(warKnown(w, true)).toBe(true);
+      expect(atlasOf(w).headline.join(' ')).toContain('at peace, by the last word to reach you');
+      expect(atlasOf(w, true).roads.filter((r) => r.border).length).toBe(borders);
+      o.day += road * ATLAS.news;
+      expect(warKnown(w)).toBe(true);
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+  it('working the cues out changes nothing and saves nothing', () => {
+    const w = createWorld(23757, 'normal'), before = JSON.stringify(w.overworld);
+    cuesOf(w); cuesOf(w, true); warKnown(w); atlasOf(w); atlasOf(w, true);
+    expect(JSON.stringify(w.overworld)).toBe(before);
   });
 });

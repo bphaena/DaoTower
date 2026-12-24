@@ -2117,3 +2117,37 @@ Sent while piece 3 of Phase 1 (the world map and the inspector) was being built.
      - **What makes the swap cheap:** `src/game/storage.ts` is the only file that touches the browser's storage. **What makes it more than a swap:** `IndexedDB` answers later, not at once; today the title screen reads the save at once to show CONTINUE, and a save is written at once when the rules ask. Loading becomes something the title screen waits for; saving must not be lost when the tab is closed straight after.
      - **Import is a door.** A file from someone else is data the game did not write: it goes through the same checks as an old save (`migrate` in `src/sim/save.ts`, `soundWorld` in `src/sim/worlds.ts`), which exist. A file edited by hand is then a cheat the game cannot see: fine for one player, a question for the Heavenly Realm of Era 2.
      - **It fits two things already written down:** the world seed's copy button and the Legend Scroll (N116: shareability), and `E11`'s "local PC file export / `IndexedDB`".)
+
+
+---
+
+## N122. The slot machine mends and wears nothing; the map's cues by what you know (owner, 2026-12-23)
+
+The owner's message, whole and unchanged. Its second paragraph answers Fable's one question about the world map's cues (the choice "A" was: add the three small cues now, crossed swords on a border at war, smoke over a place raided lately, a glint on a place that grew).
+
+> Spinning a weapon should not use durability anymore, in fact it should repair it, very slowly, and the cost of spinning should be discounted based on how damaged your weapon is (up to like 30% if it's under 30%) but over all should be a bit more expensive to spin, esp with a full health weapon.
+>
+> I guess A for now but shouldn't it be based on what you know?
+
+And while it was being built, on Fable's estimate of an hour and a half:
+
+> Why will this take an hour and a half???
+
+(Fable's note, 2026-12-23. Built the same day on the alpha; the numbers are in `docs/DECISIONS.md`, "The slot machine mends" and "The map's cues, by what you know".
+
+**The machine: what is good.** Durability as a second price worked against the machine's own purpose (the owner, N100: the slots "stop giving a reason to spin after 2-3 spins maybe 5 at most per piece"): seven pulls and the weapon was at the edge of breaking. Now a worn weapon is a reason to pull, not a reason to stop.
+
+**Holes, said to the owner:**
+- **The pull that breaks a weapon is gone with it** (the owner, 2026-12-20: "if you hit 0 durability there's a chance for each part to downgrade"). A pull that only mends can never take a weapon to 0, so the break, the dropped tier and "a broken weapon cannot be pulled" have nothing left to stand on. Taken out, not left in as dead rules. Nothing at the machine can make a weapon worse now.
+- **It undercuts the blacksmith's mending a little.** A pull mends 3 of 100; mending those 3 in town costs about 5 to 8 gems for a Gold weapon, and the worn discount on one pull of a Gold weapon is up to about 100 gems. So the discount is worth far more than the mending, and a player who means to spin has a reason NOT to mend first: fight with a worn weapon (a broken one deals half damage) to spin cheaply. That is a real choice, and it may be what the owner wants; it can also read as "keep your gear damaged". To watch in play.
+- **A free first pull mends too** (3 points for nothing). Small; left in so that there is one rule.
+- **Robes and boots follow the same rule** ("I want robes and boots to spin the same as weapons", N89). The owner said "weapon": Fable's call.
+- **"under 30%"** is read as: the whole 30% at 30% durability and below, and evenly less from there up to a whole item. **"a bit more expensive"** is read as +35% for a whole item, which leaves one at 30% or below about 5% cheaper than before. First guesses.
+- **The printed list changed** (`docs/STRONGEST_BY_FLOOR.md`): a sum of gems buys about one pull in seven fewer for a weapon kept whole (5,000 gems on an all-Orange weapon: 18 pulls, was 21).
+
+**The cues: "shouldn't it be based on what you know?" Yes.** A map that shows a raid the moment it happens, three weeks' road away, is the game's own knowledge and not the player's, and standing rule C says to tell the player of the world through the world. Built: a cue is shown only on a place of the map the life knows, and only once word of it could have reached the party, at a traveller's pace along the roads (a day of news for a day of road); word of a war or a truce sets out from the nearer capital. The test switch and the inspector show the truth at once.
+
+**Holes:**
+- **Word travels by itself.** Nobody carries it yet: no traveller, no messenger, no info hub. When people and hubs exist (Phases 3 to 5) the rule should become "somebody told you", and news could then be late, wrong or withheld. Until then this is the honest stand-in.
+- **Only the three cues and the war follow the rule.** Who holds a place, its size, its fallen Town Hall and its bandits are still the truth of this very day. To be consistent they would need what the party last heard of each place to be kept (a small saved table). Not built unasked: the one question below.
+- **"Lately" is half a year** (30 days). A first guess.)

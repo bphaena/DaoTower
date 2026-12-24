@@ -34,7 +34,7 @@ import { levelDamageMult } from '../src/sim/core';
 import { TRAIT_TUNING } from '../src/data/weapons';
 import { T_SOLID } from '../src/sim/types';
 import { TILE } from '../src/data/balance';
-import { applySpin, canSpin, dropChance, featureChance, featureWeights, feedHeat, freeSpin, heatAfterPull, heatFull, heatOf, heatShare, leanOf, riseChance, rollSpin, spinBreaks, spinCost, spinWear } from '../src/sim/sim';
+import { applySpin, featureChance, featureWeights, feedHeat, freeSpin, heatAfterPull, heatFull, heatOf, heatShare, leanOf, riseChance, rollSpin, spinMend, wornDiscount, spinCost } from '../src/sim/sim';
 import { createWorld, enterTower, repairCost } from '../src/sim/sim';
 import { addSpare, dropHand, dropSpare, handToSpare, interactTarget, spareToHand, sparesFull } from '../src/sim/sim';
 import { tileAtWorld, tileHeight } from '../src/sim/map';
@@ -99,14 +99,15 @@ describe('robes and boots: three parts each, spun at the slot machine like a wea
     expect(armorStats(boots).speed).toBeCloseTo(feet.speed * (1 + 0.3 * ARMOR_TUNING.bootSpeedRoll));
   });
 
-  it('a pull of a robe is paid for, wears it, and changes nothing until its new parts are taken, reel by reel', () => {
+  it('a pull of a robe is paid for, mends it a little, and changes nothing else until its new parts are taken, reel by reel', () => {
     const { w, p, robe } = robed();
+    robe.durability = 50;
     act(w, { type: 'furnaceItem', item: 'robe' });
-    const before = JSON.stringify(robe), cost = spinCost(robe, [false, true, false], p), weapon = JSON.stringify(p.weapon);
+    const before = JSON.stringify({ ...robe, durability: 0, spun: 0 }), cost = spinCost(robe, [false, true, false], p), weapon = JSON.stringify(p.weapon);
     expect(cost).toBeGreaterThan(0);
     act(w, { type: 'spin', locked: [false, true, false] });
     expect(p.gems).toBe(1e6 - cost);
-    expect(robe.durability).toBe(GEAR_TUNING.maxDurability - 2 * MACHINE.wearPerReel);
+    expect(robe.durability).toBe(50 + 2 * MACHINE.mendPerReel);
     const o = p.offer!;
     expect(offerFor(robe, o)).toBe(true);
     expect(o.parts[1]).toBeNull(); expect(o.parts[0]!.slot).toBe('cloth'); expect(o.parts[2]!.slot).toBe('sash');
@@ -173,7 +174,7 @@ describe('robes and boots: three parts each, spun at the slot machine like a wea
     expect(robe.parts!.filter((q) => q.land === 'spiders').length).toBe(silk);
   });
 
-  it('a robe\'s first pull is free; a broken one is refused; the pull that breaks it can drop a part a tier, old and new alike', () => {
+  it('a robe\'s first pull is free; a broken robe is pulled like any other, mends a little and never drops a tier (owner, archive N122)', () => {
     const w = createWorld(3, 'normal'), p = w.players[0];
     p.gems = 500; p.machines = ['furnace'];
     p.robe = makeArmor(w.nextId++, 'daoist', 3, new Rng(5));
@@ -182,19 +183,16 @@ describe('robes and boots: three parts each, spun at the slot machine like a wea
     act(w, { type: 'spin', locked: [false, false, false] });
     expect(p.gems).toBe(500); expect(p.robe.durability).toBe(GEAR_TUNING.maxDurability); expect(p.robe.spun).toBe(1);
     p.offer = null; p.gems = 1e6;
-    let dropped = false;
-    for (let i = 0; i < 200 && !dropped; i++) {
-      const a = makeArmor(w.nextId++, 'daoist', 3, new Rng(i + 1)); a.spun = 1; a.durability = 4; p.robe = a; p.heat = {};
+    for (let i = 0; i < 100; i++) {
+      const a = makeArmor(w.nextId++, 'daoist', 3, new Rng(i + 1)); a.spun = 1; a.durability = 0; p.robe = a; p.heat = {};
+      const tiers = a.parts!.map((q) => q.rarity), gems = p.gems;
       act(w, { type: 'spin', locked: [false, false, false] });
-      expect(a.durability).toBe(0);
-      const o = p.offer!;
-      a.parts!.forEach((q, k) => { if (q.rarity === 2) { dropped = true; expect(o.parts[k]!.rarity).toBe(2); } });
-      const gems = p.gems;
+      expect(p.gems).toBeLessThan(gems); // broken, and pulled all the same
+      expect(a.durability).toBe(3 * MACHINE.mendPerReel);
+      expect(a.parts!.map((q) => q.rarity)).toEqual(tiers);
+      for (const q of p.offer!.parts) expect(q!.rarity).toBeGreaterThanOrEqual(3);
       act(w, { type: 'takeParts', reels: [false, false, false] });
-      act(w, { type: 'spin', locked: [false, false, false] }); // broken: refused, nothing paid
-      expect(p.gems).toBe(gems);
     }
-    expect(dropped).toBe(true);
   });
 
   it('a robe or boots from before they had parts gets plain parts of its own rarity, and boots are as fast as they were; nonsense parts are replaced', () => {
@@ -332,82 +330,108 @@ describe('weapons are made of a list of parts (owner, 2026-12-19); step 1: nothi
   });
 });
 
-describe('the slot machine\'s rules, second version: lock reels, spin the rest for new numbers, paid in gems and durability (owner, 2026-12-20)', () => {
+describe('the slot machine\'s rules, second version: lock reels, spin the rest for new numbers, paid in gems (owner, 2026-12-20; no longer in durability: 2026-12-23, archive N122)', () => {
   const mixed = () => { const g = makeGear(1, 'sword', 2, new Rng(4)); g.parts = [{ slot: 'blade', rarity: 3, land: null, traits: [null] }, { slot: 'hilt', rarity: 2, land: null, traits: [null] }, { slot: 'handle', rarity: 1, land: null, traits: [null] }]; g.spun = 1; return g; }; // (already pulled once: its free pull is spent)
 
-  it('the price goes by the reels that spin, in gems and in durability; a locked part is never touched; a pull never drops a tier while the weapon holds', () => {
+  it('the price goes by the reels that spin; a locked part is never touched; a pull never drops a tier', () => {
     const g = mixed();
     const all = spinCost(g, [false, false, false]);
     expect(spinCost(g, [true, false, false]) + spinCost(g, [false, true, true])).toBeCloseTo(all, -1);
     expect(spinCost(g, [true, true, true])).toBe(0);
     expect(spinCost(g, [false, true, true])).toBeGreaterThan(spinCost(g, [true, true, false])); // a rarer part costs more to spin
-    expect(spinWear(g, [false, false, false])).toBe(3 * MACHINE.wearPerReel);
-    expect(spinWear(g, [true, false, true])).toBe(MACHINE.wearPerReel);
-    expect(spinWear(g, [true, true, true])).toBe(0);
     const rng = new Rng(9);
     for (let i = 0; i < 200; i++) {
       g.durability = GEAR_TUNING.maxDurability;
       const before = JSON.parse(JSON.stringify(g));
       const r = rollSpin(g, [true, false, true], rng);
       expect(r.landings[0]).toBe('locked'); expect(r.landings[2]).toBe('locked');
-      expect(r.landings[1]).not.toBe('down');
-      expect(r.jackpot).toBe(false); expect(r.broke).toBe(false); expect(r.free).toBe(false);
+      expect(r.landings[1]).toBe('same');
+      expect(r.jackpot).toBe(false); expect(r.free).toBe(false);
       applySpin(g, r);
       expect(g.parts![0]).toEqual(before.parts[0]);
       expect(g.parts![2]).toEqual(before.parts[2]);
       expect(g.rolls.damage).toBe(before.rolls.damage); // the blade's line
       expect(g.rolls.magSize).toBe(before.rolls.magSize); // the handle's lines
       expect(g.spun).toBe(before.spun + 1);
-      expect(g.durability).toBe(GEAR_TUNING.maxDurability - MACHINE.wearPerReel); // worn, and never mended by a pull
+      expect(g.durability).toBe(GEAR_TUNING.maxDurability); // whole, and still whole
       expect(g.parts![1].rarity).toBe(before.parts[1].rarity); // a regular pull never changes a tier
       expect(g.rarity).toBe(overallRarity(g.parts!));
     }
   });
 
-  it('the pull that takes the weapon to 0 durability breaks it: spinning parts may drop a tier, more often above gold; broken, it is not pulled again until mended (owner, 2026-12-20)', () => {
-    const GOLD = RARITIES.findIndex((r) => r.id === 'gold'), q = { slot: 'blade', land: null };
-    expect(dropChance({ ...q, rarity: 0 })).toBe(0); // nothing below grey
-    expect(dropChance({ ...q, rarity: GOLD })).toBe(MACHINE.drop);
-    expect(dropChance({ ...q, rarity: GOLD + 1 })).toBe(MACHINE.dropAboveGold);
-    expect(MACHINE.dropAboveGold).toBeGreaterThan(MACHINE.drop);
+  it('a pull wears nothing and mends a little, never past whole; a broken weapon can be pulled, and no pull drops a tier ("Spinning a weapon should not use durability anymore, in fact it should repair it, very slowly": owner, archive N122)', () => {
     const g = mixed();
-    g.durability = MACHINE.wearPerReel * 3 + 1; expect(spinBreaks(g, [false, false, false])).toBe(false);
-    g.durability = MACHINE.wearPerReel * 3; expect(spinBreaks(g, [false, false, false])).toBe(true);
-    expect(spinBreaks(g, [true, true, false])).toBe(false); // fewer reels wear it less
-    // the dice: only the spinning part is at risk
-    const rng = new Rng(33); let down = 0; const n = 4000;
-    for (let i = 0; i < n; i++) {
-      const h = mixed(); h.durability = 3;
+    g.durability = 40;
+    expect(spinMend(g, [false, false, false])).toBe(3 * MACHINE.mendPerReel);
+    expect(spinMend(g, [true, false, true])).toBe(MACHINE.mendPerReel);
+    expect(spinMend(g, [true, true, true])).toBe(0);
+    expect(3 * MACHINE.mendPerReel).toBeLessThanOrEqual(5); // "very slowly": twenty pulls and more to mend a broken weapon
+    g.durability = GEAR_TUNING.maxDurability - 1;
+    expect(spinMend(g, [false, false, false])).toBe(1);
+    g.durability = GEAR_TUNING.maxDurability;
+    expect(spinMend(g, [false, false, false])).toBe(0);
+    // the dice: with the weapon at 0, nothing ever lands lower, and the pull mends it
+    const rng = new Rng(33);
+    for (let i = 0; i < 1000; i++) {
+      const h = mixed(); h.durability = 0;
       const r = rollSpin(h, [false, true, true], rng);
-      expect(r.broke).toBe(true); expect(r.landings[1]).toBe('locked'); expect(r.landings[2]).toBe('locked');
-      if (r.landings[0] === 'down') down++;
+      expect(r.landings).toEqual(['same', 'locked', 'locked']);
+      expect(r.tiers).toEqual(h.parts!.map((q) => q.rarity));
+      expect(r.mend).toBe(MACHINE.mendPerReel);
     }
-    expect(down / n).toBeCloseTo(MACHINE.drop, 1); // (the blade is red: not above gold)
-    // applied: the part is a tier lower, the weapon is at 0
-    const h = mixed(); h.durability = 3;
-    applySpin(h, { landings: ['down', 'locked', 'locked'], tiers: [2, 2, 1], parts: [], feature: false, heat: 0, all: false, landed: [], from: [], rolls: { ...h.rolls }, jackpot: false, free: false, wear: MACHINE.wearPerReel, broke: true });
-    expect(h.parts!.map((x) => x.rarity)).toEqual([2, 2, 1]);
-    expect(h.durability).toBe(0);
-    expect(canSpin(h)).toBe(false);
-    // at the furnace a broken weapon is refused, and costs nothing; mended, it spins again
+    // at the furnace: a broken weapon is pulled like any other, and comes out a little mended
+    const h = mixed(); h.durability = 0;
     const w = createWorld(3, 'normal'), p = w.players[0];
     p.weapon = h; p.gems = 100000; p.machines = ['furnace'];
     open(w, 'furnace'); w.events.length = 0;
+    const tiers = h.parts!.map((q) => q.rarity), cost = spinCost(h, [false, false, false], p);
     act(w, { type: 'spin', locked: [false, false, false] });
-    expect(w.events.some((e) => e.type === 'spin')).toBe(false);
-    expect(p.gems).toBe(100000);
-    h.durability = GEAR_TUNING.maxDurability;
-    act(w, { type: 'spin', locked: [false, false, false] });
-    expect(w.events.some((e) => e.type === 'spin' && !e.broke && !e.free)).toBe(true);
+    expect(w.events.some((e) => e.type === 'spin' && !e.free)).toBe(true);
+    expect(p.gems).toBe(100000 - cost);
+    expect(h.durability).toBe(3 * MACHINE.mendPerReel);
+    expect(h.parts!.map((q) => q.rarity)).toEqual(tiers);
   });
 
-  it('a weapon\'s first pull is free and safe: no gems, no wear, nothing can drop (owner, 2026-12-21)', () => {
+  it('a pull costs more than it did, and less the more worn the weapon is: 30% off at 30% durability and below ("up to like 30% if it\'s under 30%" ... "over all should be a bit more expensive to spin, esp with a full health weapon": owner, archive N122)', () => {
+    const g = mixed(), all = [false, false, false];
+    expect(MACHINE.wornOff).toBeCloseTo(0.3, 5); expect(MACHINE.wornAt).toBe(30);
+    expect(wornDiscount(g)).toBe(0);
+    g.durability = 65; expect(wornDiscount(g)).toBeCloseTo(0.15, 5); // half way down to 30
+    g.durability = 30; expect(wornDiscount(g)).toBeCloseTo(0.3, 5);
+    g.durability = 0; expect(wornDiscount(g)).toBeCloseTo(0.3, 5); // no more than that
+    // the price follows it
+    g.durability = GEAR_TUNING.maxDurability;
+    const whole = spinCost(g, all);
+    g.durability = 65; const half = spinCost(g, all);
+    g.durability = 30; const worn = spinCost(g, all);
+    g.durability = 5; const wrecked = spinCost(g, all);
+    expect(half).toBeLessThan(whole); expect(worn).toBeLessThan(half); expect(wrecked).toBe(worn);
+    expect(worn / whole).toBeCloseTo(0.7, 1);
+    // against the old price (three reels cost what a refining did): a whole weapon pays clearly more, a worn one about what it did
+    const old = g.parts!.reduce((s, q) => s + (GEAR_TUNING.baseRefineCost * RARITIES[q.rarity].refineCostMult) / 3, 0);
+    expect(whole / old).toBeGreaterThan(1.2); expect(whole / old).toBeLessThan(1.6);
+    expect(worn / old).toBeGreaterThan(0.85); expect(worn / old).toBeLessThan(1.1);
+    // the heat still adds to it, on top
+    const p = createWorld(3, 'normal').players[0]; p.machines = ['furnace'];
+    g.durability = GEAR_TUNING.maxDurability;
+    const cold = spinCost(g, all, p);
+    p.heat.furnace = heatFull(g);
+    expect(spinCost(g, all, p)).toBeGreaterThan(cold);
+    // robes and boots follow the same rule
+    const robe = makeArmor(77, 'battle', 3, new Rng(2)); robe.spun = 1;
+    const robeWhole = spinCost(robe, all);
+    robe.durability = 20;
+    expect(spinCost(robe, all) / robeWhole).toBeCloseTo(0.7, 1);
+    expect(spinMend(robe, all)).toBe(3 * MACHINE.mendPerReel);
+  });
+
+  it('a weapon\'s first pull is free: no gems, and it mends like any other (owner, 2026-12-21)', () => {
     const fresh = () => { const g = makeGear(1, 'sword', 2, new Rng(4)); g.durability = 1; return g; }; // never pulled, and nearly broken
     const g = fresh(), all = [false, false, false];
     expect(freeSpin(g)).toBe(true);
-    expect(spinCost(g, all)).toBe(0); expect(spinWear(g, all)).toBe(0); expect(spinBreaks(g, all)).toBe(false);
+    expect(spinCost(g, all)).toBe(0);
     const rng = new Rng(5);
-    for (let i = 0; i < 500; i++) { const r = rollSpin(fresh(), all, rng); expect(r.free).toBe(true); expect(r.broke).toBe(false); expect(r.landings).not.toContain('down'); }
+    for (let i = 0; i < 500; i++) { const r = rollSpin(fresh(), all, rng); expect(r.free).toBe(true); expect(r.mend).toBe(3 * MACHINE.mendPerReel); }
     // at the furnace, with no gems at all
     const w = createWorld(3, 'normal'), p = w.players[0];
     p.weapon = g; p.gems = 0;
@@ -415,7 +439,7 @@ describe('the slot machine\'s rules, second version: lock reels, spin the rest f
     act(w, { type: 'spin', locked: all });
     expect(w.events.some((e) => e.type === 'spin' && e.free)).toBe(true);
     expect(p.gems).toBe(0);
-    expect(g.durability).toBe(1);
+    expect(g.durability).toBe(1 + 3 * MACHINE.mendPerReel);
     expect(g.spun).toBe(1);
     // only the first: the second is paid for, so with no gems it is refused
     expect(freeSpin(g)).toBe(false);
@@ -423,23 +447,20 @@ describe('the slot machine\'s rules, second version: lock reels, spin the rest f
     w.events.length = 0;
     act(w, { type: 'spin', locked: all });
     expect(w.events.some((e) => e.type === 'spin')).toBe(false);
-    // a broken weapon that was never pulled can still take its free pull
-    const b = fresh(); b.durability = 0;
-    expect(canSpin(b)).toBe(true);
   });
 
   it('your first pull at a machine you have not used in this life is free too, even with a weapon pulled before (owner, 2026-12-21: "C both")', () => {
     const w = createWorld(3, 'normal'), p = w.players[0], all = [false, false, false];
-    const g = mixed(); g.durability = 3; // pulled before, and one pull from breaking
+    const g = mixed(); g.durability = 3; // pulled before, and nearly broken
     expect(p.machines).toEqual([]);
     expect(freeSpin(g)).toBe(false); // the weapon alone earns nothing
     expect(freeSpin(g, p)).toBe(true); // the machine is new to you
-    expect(spinCost(g, all, p)).toBe(0); expect(spinWear(g, all, p)).toBe(0); expect(spinBreaks(g, all, p)).toBe(false);
+    expect(spinCost(g, all, p)).toBe(0);
     p.weapon = g; p.gems = 0;
     open(w, 'furnace'); w.events.length = 0;
     act(w, { type: 'spin', locked: all });
-    expect(w.events.some((e) => e.type === 'spin' && e.free && !e.broke)).toBe(true);
-    expect(g.durability).toBe(3);
+    expect(w.events.some((e) => e.type === 'spin' && e.free)).toBe(true);
+    expect(g.durability).toBe(3 + 3 * MACHINE.mendPerReel);
     expect(p.machines).toEqual(['furnace']);
     // once only: the next pull is paid for
     expect(freeSpin(g, p)).toBe(false);
@@ -455,28 +476,29 @@ describe('the slot machine\'s rules, second version: lock reels, spin the rest f
     expect(createWorld(4, 'normal').players[0].machines).toEqual([]);
   });
 
-  it('every reel spinning and every part rising is a breakthrough, which comes out whole; no other pull mends', () => {
+  it('every reel spinning and every part rising is a breakthrough, which comes out whole; any other pull mends only its little', () => {
     const g = mixed(); g.durability = 10;
-    applySpin(g, { landings: ['up', 'up', 'up'], tiers: [4, 3, 2], parts: [], feature: true, heat: 0, all: false, landed: [], from: [], rolls: { ...g.rolls }, jackpot: true, free: false, wear: 15, broke: true });
+    applySpin(g, { landings: ['up', 'up', 'up'], tiers: [4, 3, 2], parts: [], feature: true, heat: 0, all: false, landed: [], from: [], rolls: { ...g.rolls }, jackpot: true, free: false, mend: 3 });
     expect(g.parts!.map((x) => x.rarity)).toEqual([4, 3, 2]);
     expect(g.rarity).toBe(3);
     expect(g.breakthroughs).toBe(1);
     expect(g.durability).toBe(GEAR_TUNING.maxDurability);
     const h = mixed(); h.durability = 60;
-    applySpin(h, { landings: ['same', 'same', 'same'], tiers: [3, 2, 1], parts: [], feature: false, heat: 0, all: false, landed: [], from: [], rolls: { ...h.rolls }, jackpot: false, free: false, wear: 15, broke: false });
-    expect(h.durability).toBe(45);
+    applySpin(h, { landings: ['same', 'same', 'same'], tiers: [3, 2, 1], parts: [], feature: false, heat: 0, all: false, landed: [], from: [], rolls: { ...h.rolls }, jackpot: false, free: false, mend: 3 });
+    expect(h.durability).toBe(63);
   });
 
   it('at the furnace: the spin is paid for, counted, and refused with every reel locked or too few gems', () => {
     const w = createWorld(3, 'normal'), p = w.players[0];
     p.weapon = mixed(); p.gems = 100000; p.machines = ['furnace'];
+    p.weapon.durability = 80;
     open(w, 'furnace');
     const gems = p.gems, refines = w.run.refines, cost = spinCost(p.weapon, [false, true, false], p);
     w.events.length = 0;
     act(w, { type: 'spin', locked: [false, true, false] });
     expect(p.gems).toBe(gems - cost);
     expect(cost).toBeGreaterThan(0);
-    expect(p.weapon.durability).toBe(GEAR_TUNING.maxDurability - 2 * MACHINE.wearPerReel);
+    expect(p.weapon.durability).toBe(80 + 2 * MACHINE.mendPerReel);
     expect(w.run.refines).toBe(refines + 1);
     expect(w.events.some((e) => e.type === 'spin' && e.landings[1] === 'locked')).toBe(true);
     act(w, { type: 'spin', locked: [true, true, true] });
@@ -840,10 +862,12 @@ describe('the machine heats, and a hot machine wakes the True Fire (owner, 2026-
     // a regular pull is numbers only: with nobody's heat there is no fire, and no part ever changes tier
     const rng = new Rng(7);
     for (let i = 0; i < 500; i++) { const r = rollSpin(g, ALL, rng); expect(r.feature).toBe(false); expect(r.tiers).toEqual([3, 2, 1]); expect(r.landings).toEqual(['same', 'same', 'same']); }
-    // the breaking pull, however hot
+    // a weapon at 0 durability wakes the fire like any other (a pull breaks nothing any more: owner, archive N122)
     p.heat.furnace = heatFull(g);
-    const worn = weapon(); worn.durability = 3;
-    for (let i = 0; i < 500; i++) { const r = rollSpin(worn, ALL, rng, p); expect(r.broke).toBe(true); expect(r.feature).toBe(false); expect(r.landings).not.toContain('up'); }
+    const worn = weapon(); worn.durability = 0;
+    let woke = 0;
+    for (let i = 0; i < 500; i++) { if (rollSpin(worn, ALL, rng, p).feature) woke++; }
+    expect(woke / 500).toBeCloseTo(MACHINE.featureFull, 1);
   });
 
   it('the fire takes one spinning part, or more rarely all; a part taken lands on a tier and has it if it is better: several tiers at once, never down; a locked part is never taken; then the machine is cold', () => {
@@ -881,7 +905,7 @@ describe('the machine heats, and a hot machine wakes the True Fire (owner, 2026-
     for (let i = 0; i < 300; i++) { const r = rollSpin(g, [true, true, false], rng, p); if (r.feature) { expect(r.all).toBe(false); expect(r.landed[2]).not.toBeNull(); expect(r.landed[0]).toBeNull(); } }
     // applied: the parts are what they landed on, the machine is cold, and what it leaned toward is used up
     p.leans.furnace = 3;
-    applySpin(g, { landings: ['up', 'locked', 'same'], tiers: [5, 2, 1], parts: [], feature: true, heat: 0, all: false, landed: [], from: [], rolls: { ...g.rolls }, jackpot: false, free: false, wear: 10, broke: false }, p);
+    applySpin(g, { landings: ['up', 'locked', 'same'], tiers: [5, 2, 1], parts: [], feature: true, heat: 0, all: false, landed: [], from: [], rolls: { ...g.rolls }, jackpot: false, free: false, mend: 0 }, p);
     expect(g.parts!.map((q) => q.rarity)).toEqual([5, 2, 1]);
     expect(g.rarity).toBe(overallRarity(g.parts!));
     expect(heatOf(p)).toBe(0);
@@ -1360,14 +1384,15 @@ describe('keep old or take new: a pull is paid for at once, and its new parts ar
     return { w, p, g };
   };
 
-  it('a pull changes nothing on the weapon but its wear: the new parts wait, and gems, wear and heat are spent either way', () => {
+  it('a pull changes nothing on the weapon but the little it mends: the new parts wait, and gems and heat are spent either way', () => {
     const { w, p, g } = at();
+    g.durability = 70;
     const before = JSON.stringify(g.parts), rolls = JSON.stringify(g.rolls), cost = spinCost(g, [false, true, false], p);
     expect(p.offer).toBeNull();
     act(w, { type: 'spin', locked: [false, true, false] });
     expect(JSON.stringify(g.parts)).toBe(before); expect(JSON.stringify(g.rolls)).toBe(rolls);
     expect(p.gems).toBe(1e6 - cost);
-    expect(g.durability).toBe(GEAR_TUNING.maxDurability - 2 * MACHINE.wearPerReel);
+    expect(g.durability).toBe(70 + 2 * MACHINE.mendPerReel);
     expect(heatOf(p)).toBeGreaterThan(0);
     const o = p.offer!;
     expect(offerFor(g, o)).toBe(true);
@@ -1435,24 +1460,11 @@ describe('keep old or take new: a pull is paid for at once, and its new parts ar
     expect(JSON.stringify(p2.weapon.parts)).toBe(b2);
   });
 
-  it('a break cannot be refused: the tier it takes is gone from the old part and the new one alike', () => {
-    const g = makeGear(9203, 'sword', 2);
-    g.parts!.forEach((q, i) => { q.rarity = [3, 2, 1][i]; });
-    g.durability = 10; g.spun = 1;
-    const r = { landings: ['down', 'same', 'locked'] as const, tiers: [2, 2, 1], parts: [], feature: false, heat: 0.3, all: false, landed: [], from: [3, 2, 1], rolls: { ...g.rolls }, jackpot: false, free: false, wear: 10, broke: true };
-    const o = settleSpin(g, { ...r, landings: [...r.landings] });
-    expect(g.durability).toBe(0);
-    expect(g.parts!.map((q) => q.rarity)).toEqual([2, 2, 1]); // the old first part has dropped already
-    expect(o.parts.map((q) => q?.rarity ?? null)).toEqual([2, 2, null]);
-    expect(takeSpin(g, o, [true, false, false])).toBe(1);
-    expect(g.parts!.map((q) => q.rarity)).toEqual([2, 2, 1]);
-  });
-
   it('a part that rose rises only if it is taken; a breakthrough mends at once', () => {
     const g = makeGear(9204, 'sword', 2);
     g.parts!.forEach((q, i) => { q.rarity = [3, 2, 1][i]; });
     g.durability = 40; g.spun = 1;
-    const o = settleSpin(g, { landings: ['up', 'up', 'up'], tiers: [4, 3, 2], parts: [], feature: true, heat: 0, all: true, landed: [4, 3, 2], from: [3, 2, 1], rolls: { ...g.rolls }, jackpot: true, free: false, wear: 15, broke: false });
+    const o = settleSpin(g, { landings: ['up', 'up', 'up'], tiers: [4, 3, 2], parts: [], feature: true, heat: 0, all: true, landed: [4, 3, 2], from: [3, 2, 1], rolls: { ...g.rolls }, jackpot: true, free: false, mend: 3 });
     expect(g.parts!.map((q) => q.rarity)).toEqual([3, 2, 1]);
     expect(g.breakthroughs).toBe(1); expect(g.durability).toBe(GEAR_TUNING.maxDurability);
     takeSpin(g, o, [true, false, true]);

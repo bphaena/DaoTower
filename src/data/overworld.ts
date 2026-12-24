@@ -27,6 +27,14 @@ export const WORLDS = {
   farthest: 3000, // no world's clock is ever taken to stand past this year (a save with a nonsense date must not cost an hour of history)
 };
 
+// ------------------------------------------------------------------ the map's live cues (Phase 1, piece 3; owner, archive N116 and N122)
+// "I guess A for now but shouldn't it be based on what you know?" The map shows a cue only for a place the party
+// knows, and only once word of it could have reached the party by road. First guesses, all Fable's.
+export const ATLAS = {
+  lately: 30, // days: smoke stands over a place this long after it was struck, and a glint this long after it grew (half a year)
+  news: 1, // days word needs for each day of road between where it happened and where the party is (word of a war or a truce sets out from the nearer capital)
+};
+
 // ------------------------------------------------------------------ goods and ground (Phase 1, piece 2)
 // Four kinds of goods at first (the owner's rule B1, archive N111).
 export const GOODS = ['food', 'ore', 'wood', 'lux'] as const;

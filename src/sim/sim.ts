@@ -165,7 +165,7 @@ export { addSpare, dropHand, dropSpare, handToSpare, spareToHand, sparesFull } f
 export { abilityLost, extractBlock, extractChance, extractFee, extractPart, favoured, fitPart, fitsAt, floorPurity, forgeBlock, forgeFee, forgeOdds, forgePart, keeperLevel, kindsOf, knowsSmithing, liftPart, purityCap, purityOf, scrapPart, smithAlong, smithLevel, smithXpFor, visitSmith, wornKind, type Anvil } from './smithing';
 export type { Hand } from './spares';
 export { heatPriceMult, offerFor, previewTake, settleSpin, takeSpin } from './machine';
-export { applySpin, canSpin, dropChance, ensureParts, featureChance, featureWeights, feedHeat, feedMaterial, feedSpare, freeSpin, heatAfterPull, heatFull, heatOf, heatShare, leanOf, riseChance, rollSpin, spinBreaks, spinCost, spinWear, type Landing, type SpinResult } from './machine';
+export { applySpin, ensureParts, featureChance, featureWeights, feedHeat, feedMaterial, feedSpare, freeSpin, heatAfterPull, heatFull, heatOf, heatShare, leanOf, riseChance, rollSpin, spinCost, spinMend, wornDiscount, type Landing, type SpinResult } from './machine';
 export { fedChance, fedOf, materialOdds, placeMaterial, reelPart } from './machine';
 export { overallRarity, partSlots, partsOf } from './gear';
 export { askBeforeBlood, bloodLost, drinkBlood, transform, wantsBlood } from './forms';
@@ -179,4 +179,4 @@ export { spendPresses } from './input';
 export { clockRuns, dateOf, dateWords, dayOfYear, daySeconds, seasonWords, today, type WorldDate } from './clock';
 export { openOverworld } from './worlds';
 export { passTime, stepWorld } from './calendar';
-export { atlasOf, inspectCard, knownPlaces, mapOpens, partyNode, placeLines, tickerRows, toggleMap, type Atlas, type AtlasPlace, type AtlasRoad, type TickerRow } from './atlas';
+export { atlasOf, cuesOf, warKnown, inspectCard, knownPlaces, mapOpens, partyNode, placeLines, tickerRows, toggleMap, type Atlas, type AtlasPlace, type AtlasRoad, type TickerRow } from './atlas';

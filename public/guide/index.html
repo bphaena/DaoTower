@@ -343,6 +343,8 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <h2 class="t"><span class="n">02</span>New on the beta</h2>
 <p>The main game is version 2.5. The beta has everything below on top of it, newest first. The first seven are what most needs playing.</p>
 <ul>
+  <li><strong>The slot machine no longer wears your gear (on the alpha only).</strong> A pull costs no durability and can no longer break anything. It mends a little instead, and a worn weapon's pull is cheaper. A whole weapon's pull costs about a third more than before. See <a href="#machine-price">what a pull costs</a>.</li>
+  <li><strong>The map shows what you have heard (on the alpha only).</strong> Crossed swords on a border at war, smoke over a place attacked lately, a glint on a place that grew. Each appears only once word of it could have reached you by road.</li>
   <li><strong>The map of the world (on the alpha only).</strong> <kbd>M</kbd> opens a map of the world your life is in: your home, the places its roads lead to, and the Tower, which now stands in the middle of the map. It only shows for now; you cannot travel yet. Sound on and off moved from <kbd>M</kbd> to <kbd>N</kbd>. See <a href="#worldmap">The map of the world</a>.</li>
   <li><strong>The world inspector (on the alpha only).</strong> A testing screen on the pause screen: the whole world, what has happened in it and why, and buttons that move it on by a season, a year or ten years. See <a href="#inspector">The world inspector</a>.</li>
   <li><strong>The world's clock (on the alpha only).</strong> The world now keeps a date: days, four seasons, years. It is at the top right of the screen. A day lasts about a minute and a half in the town and twice that in the tower, and the clock stands still while any menu is open. A fallen ruler no longer moves the year. See <a href="#clock">The world's clock</a>.</li>
@@ -711,15 +713,19 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <ol class="steps">
   <li><strong>Lock the reels you want to keep.</strong> Click a reel, or press <kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd>.</li>
   <li><strong>Pull the rest</strong> with the big button or <kbd>F</kbd>. Each spinning part gets new numbers. A normal pull never changes a part's tier, and while the weapon holds it never makes a part worse.</li>
-  <li><strong>Each spinning reel costs gems and 5 durability.</strong> The screen says both before you pull.</li>
+  <li id="machine-price"><strong>Each spinning reel costs gems.</strong> A better part costs more, and a hot furnace costs more. The screen says the price before you pull.</li>
 </ol>
 <div class="note tip">
+  <b class="h">New on the alpha: a pull mends, and a worn weapon is cheaper to pull</b>
+  <p>A pull no longer costs durability and can no longer break a weapon or drop a part a tier. Each spinning reel gives 1 durability back instead (3 for all three reels, of 100). The more worn the thing is, the cheaper its pull: up to 30% off at 30% durability and below. To pay for that, a whole weapon's pull costs about a third more than it used to. A broken weapon can be pulled like any other. The same goes for robes and boots.</p>
+</div>
+<div class="note tip">
   <b class="h">Free pulls</b>
-  <p>Every weapon's first pull ever is free, and so is your first pull at each machine in a life. A free pull costs no gems, wears nothing, and nothing can drop. The button says <span class="ui">FREE</span>.</p>
+  <p>Every weapon's first pull ever is free, and so is your first pull at each machine in a life. A free pull costs no gems. The button says <span class="ui">FREE</span>.</p>
 </div>
 <div class="note warn">
-  <b class="h">Do not pull to zero</b>
-  <p>The pull that takes the weapon to 0 durability breaks it. Each part that was spinning may then drop a tier: 1 time in 4, or 1 time in 2 above Gold. Locked reels are safe. The screen warns you in red first. A broken weapon cannot be pulled again until the blacksmith mends it, and a pull never mends.</p>
+  <b class="h">On the beta and the main game, for now: do not pull to zero</b>
+  <p>There a pull still costs 5 durability a reel, and the pull that takes the weapon to 0 breaks it: each spinning part may drop a tier, and the blacksmith must mend it before the next pull. On the alpha this is gone.</p>
 </div>
 
 <h3>Heat and the True Fire</h3>
@@ -763,7 +769,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Each number is as strong as the part that gives it.</strong> A Gold Lining under Grey Cloth: a strong extra stat, weak armour. A robe's art hits as hard as its Sash's tier.</li>
   <li><strong>Each part is a reel.</strong> A new Lining brings an extra stat, maybe a different one. A new Sash or Binding brings an art, or none. A new Sole brings a new speed.</li>
   <li><strong>Keep or take, reel by reel,</strong> as with a weapon. The pull is paid for either way. Until you answer, the furnace will not let you put something else in.</li>
-  <li><strong>The first pull of a robe or boots is free.</strong> At 0 durability it breaks, and the blacksmith must mend it.</li>
+  <li><strong>The first pull of a robe or boots is free.</strong> On the alpha a pull mends them a little, as it does a weapon.</li>
   <li><strong>What it is made of matters.</strong> See <a href="#worn-elements">what you wear and the elements</a>, below.</li>
 </ul>
 </section>
@@ -887,6 +893,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>What you know.</strong> A new life knows its home (ringed in gold), the places at the end of its roads, and the Tower with the way to it. A road that ends in a small ring leads to a place you have not learned of yet. Learning more comes with travel, which is not built yet.</li>
   <li><strong>Click a place</strong> to read of it on the right: what it is, whose it is, about how many people live there, its roads and how many days away it is.</li>
   <li><strong>The marks.</strong> A colour for each kingdom, a square for a capital, bigger dots for bigger places, a red flag for bandits (a named one is a stronghold), a diamond for a landmark, grey stones for ruins, a red road where two places at war touch, a dashed road for a slow one. The key is at the bottom right of the map.</li>
+  <li><strong>What you have heard.</strong> Three marks change as the world does: crossed swords on a border at war, grey smoke over a place attacked lately, a pale star on a place that grew lately ("lately" is half a year). You see each only once word of it could have reached you: news travels the roads at walking pace, so a raid next door shows the next day and one a week away shows a week later. News of a war or a truce comes from the nearer capital.</li>
   <li><strong>The top line</strong> says the date, where you are, and whether the two kingdoms are at war.</li>
   <li><strong>The clock stands still</strong> while the map is open. A hit closes it, so it cannot get you killed in the tower.</li>
   <li><strong>It only shows.</strong> You cannot travel yet: the town is still the one small town. Walking the roads is the next piece.</li>

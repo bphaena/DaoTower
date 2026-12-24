@@ -23,7 +23,7 @@ import { armorName, effectiveStats, equip, gearName, giveGear, isArmor, levelLuc
 import { center, portalOf, tileAt, tileAtWorld, tileHeight } from './map';
 import { T_FLOOR, T_SOLID, type Action, type Gear, type Item, type Pickup, type Player, type Prop, type World } from './types';
 import { allSegmentsCleared, ascend, canGoDown, cleanLook, gateFloor, goDown, enterHouse, enterTower, homeFromLand, imprint, leaveHouse, leaveTower, rebirth, revisit, segmentAt, toHeaven } from './world';
-import { canSpin, ensureParts, feedMaterial, feedSpare, offerFor, rollSpin, settleSpin, spinCost, takeSpin } from './machine';
+import { ensureParts, feedMaterial, feedSpare, offerFor, rollSpin, settleSpin, spinCost, takeSpin } from './machine';
 import { addSpare, sparesFull } from './spares';
 import { extractPart, fitPart, floorPurity, forgePart, scrapPart, visitSmith } from './smithing';
 
@@ -290,16 +290,16 @@ export function doAction(w: World, p: Player, a: Action): void {
       const it = inFurnace(p);
       if (menu !== 'furnace' || !it) return;
       const locked = ensureParts(it).map((_, i) => !!a.locked[i]);
-      if (locked.every(Boolean) || !canSpin(it, p)) return deny(); // (a broken weapon is mended before it is pulled again)
+      if (locked.every(Boolean)) return deny(); // (a broken item can be pulled too: the pull mends it a little, and costs the least. Owner, archive N122)
       const cost = spinCost(it, locked, p);
       if (p.gems < cost) return deny();
       p.gems -= cost;
       run.refines++;
       const r = rollSpin(it, locked, rngOf(w), p, w.floor.def.theme); // (the land the machine stands in decides what a new part is made of)
       settleSpin(it, r, p); // (what it costs happens now; its new parts wait on the player to be taken or left: the action 'takeParts')
-      refreshMaxHp(p); // (a robe that broke gives half its health)
+      refreshMaxHp(p); // (a broken robe gives half its health; a pull that mends it gives it back)
       if (r.jackpot) run.breakthroughs++;
-      w.events.push({ type: 'spin', gearId: it.id, landings: r.landings, jackpot: r.jackpot, free: r.free, broke: r.broke, feature: r.feature, all: r.all, landed: r.landed, from: r.from, playerId: p.id });
+      w.events.push({ type: 'spin', gearId: it.id, landings: r.landings, jackpot: r.jackpot, free: r.free, feature: r.feature, all: r.all, landed: r.landed, from: r.from, playerId: p.id });
       // saved at once in town, like every other paid action there (a closed tab must not undo a spin)
       if (w.floor.def.kind !== 'fight') w.events.push({ type: 'save' });
       return;

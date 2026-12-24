@@ -500,3 +500,31 @@ Built from `docs/OVERWORLD_PHASE1.md`, piece 3. The owner decided that piece 3 i
 - **The switch YOUR OWN MAP** (`cheats.map`) shows every place on the player's map. Like every test switch it is off again when the game is loaded.
 - **What the rules say while the game is paused is now heard at once** (`GameScene.update`): before, a save asked for on the pause screen waited until the game went on.
 - **A BUG OF PIECE 1 FOUND AND FIXED: a season could be skipped.** The clock, when lived, adds up small steps and can stand a hair under a season's edge (day 9014.999999999996). `seasonCount` allows a hair of tolerance, so that day already counted as the new season and its turn was never called: a whole season of the world's rules (and the shop's new stock) did not happen. At the dial's x120 it happened at the very first season. Found by the test that a lived year equals a stepped one. Fixed with `nextSeason` in `src/sim/clock.ts` (no tolerance), used by `passDays` and `advanceWorld`; a test of its own in `tests/overworld.test.ts`.
+
+
+## The slot machine mends (owner, 2026-12-23, archive N122)
+
+The owner: "Spinning a weapon should not use durability anymore, in fact it should repair it, very slowly, and the cost of spinning should be discounted based on how damaged your weapon is (up to like 30% if it's under 30%) but over all should be a bit more expensive to spin, esp with a full health weapon." Built on the alpha. Fable's readings and first guesses, each to be confirmed in play:
+
+- **"very slowly": 1 durability for each spinning reel** (`MACHINE.mendPerReel`): 3 of 100 for a pull of all three, so about 33 full pulls from broken to whole. Never past whole. A free first pull mends too (one rule).
+- **"up to like 30% if it's under 30%": the whole 30% off at 30% durability and below, and evenly less up to a whole item** (`MACHINE.wornOff` 0.3, `wornAt` 30; `wornDiscount`). At 65% durability: 15% off.
+- **"a bit more expensive ... esp with a full health weapon": a whole item's pull costs 35% more than it did** (`MACHINE.costPerReel` 0.45, was 1/3). With the whole discount that is about 5% less than the old price. The heat still adds on top, as before.
+- **The pull that breaks a weapon is gone, and so is the tier a part could drop** (`spinWear`, `spinBreaks`, `canSpin`, `dropChance`, `MACHINE.wearPerReel`, `drop`, `dropAboveGold`, the landing `'down'`, a spin event's `broke`). A pull that only mends can never reach 0, so the rule had nothing left to stand on. This takes out a rule the owner asked for on 2026-12-20 ("if you hit 0 durability there's a chance for each part to downgrade"): said to the owner.
+- **A broken item can be pulled** (before: mended first). It costs the least, and comes out at 3.
+- **Robes and boots too.** The owner said "weapon"; they "spin the same as weapons" (N89).
+- **A reason not to mend before spinning** now exists (the worn discount is worth far more than the mending a pull gives): said to the owner as a hole, left as it is.
+- **The printed list** was printed again: its machine table now shows a pull whole, on a full heat bar and worn; the same gems buy about one pull in seven fewer for a weapon kept whole.
+- No new save version: nothing new is saved, and old saves load as they are.
+
+## The map's cues, by what you know (owner, 2026-12-23, archive N122)
+
+The owner, on the three cues offered for the world map: "I guess A for now but shouldn't it be based on what you know?" Built on the alpha, by that rule. Fable's calls:
+
+- **The three cues:** crossed swords a third of the way along a road whose two ends are enemies at war; smoke over a place raided, struck, sacked, taken, robbed or overrun lately; a glint on a place that grew lately. `cuesOf`, `warKnown` in `src/sim/atlas.ts`; drawn in `src/game/menus/worldMapMenu.ts`, with two new rows in the key.
+- **"What you know" is two things.** (1) Only places on the map the life knows carry a cue. (2) A cue appears only once word of it could have reached the party: a day of news for a day of road (`ATLAS.news` 1) from where it happened to where the party is; word of a war or a truce sets out from the nearer capital. Until word of a new truce or war arrives, the map and its top line show what was last heard ("by the last word to reach you").
+- **"Lately" is 30 days**, half a year (`ATLAS.lately`).
+- **A robbery smokes over the place robbed**, not over the bandits' camp (the chronicle files it at the camp).
+- **The test switch YOUR OWN MAP and the inspector show the truth at once.**
+- **Nothing is saved:** worked out from the chronicle each time. A cue older than the chronicle keeps cannot happen (30 days against the newest 60 small facts).
+- **Not covered, and said to the owner:** who holds a place, its size, its Town Hall and its bandits are still the truth of the day. Making them follow the news needs a saved table of what was last heard of each place: asked, not built.
+- **Word travels by itself** until there are people and info hubs to carry it (standing rule C): then the rule should become "somebody told you".

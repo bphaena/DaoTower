@@ -481,7 +481,7 @@ export type SimEvent =
   | { type: 'element'; effect: EffectId; el: Element; x: number; y: number } // an element's effect took hold of an enemy
   | { type: 'kill'; x: number; y: number; enemy: string }
   | { type: 'pickup'; kind: string; value: number; playerId: number }
-  | { type: 'spin'; gearId: number; landings: ('locked' | 'down' | 'same' | 'up')[]; jackpot: boolean; free: boolean; broke: boolean; feature: boolean; all: boolean; landed: (number | null)[]; from: number[]; playerId: number }
+  | { type: 'spin'; gearId: number; landings: ('locked' | 'same' | 'up')[]; jackpot: boolean; free: boolean; feature: boolean; all: boolean; landed: (number | null)[]; from: number[]; playerId: number }
   | { type: 'smith'; what: 'learned' | 'lesson' | 'done' | 'level'; level: number; gained: number; playerId: number } // Blacksmithing: taught for the first time, a free lesson, nothing left to teach here, a level from your own work
   | { type: 'fitted'; playerId: number } // a loose part was fitted onto a weapon
   | { type: 'forged'; tier: number; land: string | null; paid: boolean; playerId: number } // a part was forged

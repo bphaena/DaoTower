@@ -4,10 +4,10 @@
 //
 // EACH REEL LANDS ON A WHOLE NAMED PART (owner, 2026-12-22, archive N84: "I agree with A"). A pull gives every part
 // that is not locked a NEW part of the same tier: what it is made of, its numbers, its passives, and its ability or a
-// piece of one. You lock the parts you like and spin the rest. It costs gems and
-// durability. The pull that takes the weapon to 0 durability BREAKS it: each spinning part may drop a tier, and
-// no more pulls until it is mended. A weapon's first pull is free and safe, and so is your first pull at each
-// machine you find (owner, 2026-12-21: "C both").
+// piece of one. You lock the parts you like and spin the rest. It costs gems: more than it did, and less the more
+// worn the item is. It wears nothing and mends a little (owner, 2026-12-23, archive N122; before that a pull cost
+// durability too, and the pull that took a weapon to 0 broke it). A weapon's first pull is free, and so is your
+// first pull at each machine you find (owner, 2026-12-21: "C both").
 //
 // WHAT A NEW PART IS MADE OF (owner, 2026-12-22, archive N88: "A agree, though feeding the machine the right items can
 // skew that to roll other things"). The land the machine stands in: MACHINE.placeChance of the time the new part is
@@ -57,7 +57,7 @@ function setLine(g: Spun, line: string, v: number): void {
   else g.statRoll = v;
 }
 
-export type Landing = 'locked' | 'down' | 'same' | 'up';
+export type Landing = 'locked' | 'same' | 'up';
 export interface SpinResult {
   landings: Landing[]; // one for each part, in order
   rolls: Record<string, number>; // its rolled numbers afterwards, by line (lineRolls)
@@ -69,9 +69,8 @@ export interface SpinResult {
   from: number[]; // each part's tier before the pull
   heat: number; // the machine's heat afterwards (cold again after the feature)
   jackpot: boolean; // every reel spun and every one came up better: a breakthrough
-  free: boolean; // the weapon's first pull: nothing paid, nothing worn, nothing risked
-  wear: number; // the durability this pull costs
-  broke: boolean; // this pull took the weapon to 0 durability
+  free: boolean; // the weapon's first pull: nothing paid
+  mend: number; // the durability this pull gives back
 }
 
 const GOLD = RARITIES.findIndex((r) => r.id === 'gold');
@@ -83,8 +82,6 @@ export function ensureParts(g: Spun): Part[] { if (!g.parts) g.parts = spunParts
 /** "The first roll should always be free and have no chance of regression": a weapon that has never been pulled,
  *  or a machine this player has never pulled at in this life. One free pull uses up both. */
 export const freeSpin = (g: Spun, p?: Player): boolean => MACHINE.firstFree && (!(g.spun ?? 0) || (!!p && !p.machines.includes(MACHINE.id)));
-/** A broken weapon cannot be pulled again until it is mended (a first, free pull always can). */
-export const canSpin = (g: Spun, p?: Player): boolean => freeSpin(g, p) || g.durability > 0;
 
 // ---- heat
 /** The machine's heat, as this player left it. */
@@ -175,30 +172,34 @@ export function reelPart(rng: Rng, g: Spun, q: Part, tier: number, odds: MatOdds
   return { slot: q.slot, rarity: tier, land, els: rollPartElements(land, rng), traits, skill: rollReelSkill(rng, g.baseId) };
 }
 
-/** The chance a spinning part drops a tier when a pull breaks the weapon: clearly higher above gold. */
-export const dropChance = (q: Part): number => (q.rarity <= 0 ? 0 : q.rarity > GOLD ? MACHINE.dropAboveGold : MACHINE.drop);
-
 /** How much dearer the heat makes a pull: 1 on a cold machine, 1 + MACHINE.heatPrice at a full bar. So each pull costs a bit more than the last, until the feature wakes and the machine is cold again. */
 export const heatPriceMult = (g: Spun, p?: Player): number => 1 + MACHINE.heatPrice * (p ? heatShare(g, heatOf(p)) : 0);
-/** What a pull costs in gems: each spinning reel, by its part's rarity, and more the hotter the machine is. */
+/**
+ * How much a worn item takes off the price of a pull (owner, archive N122: "discounted based on how damaged your
+ * weapon is (up to like 30% if it's under 30%)"): nothing for a whole one, MACHINE.wornOff at MACHINE.wornAt
+ * durability and below, and evenly in between.
+ */
+export function wornDiscount(g: Spun): number {
+  const max = GEAR_TUNING.maxDurability, span = Math.max(1, max - MACHINE.wornAt);
+  return MACHINE.wornOff * Math.max(0, Math.min(1, (max - g.durability) / span));
+}
+/** What a pull costs in gems: each spinning reel, by its part's rarity; more the hotter the machine is, and less the more worn the item is. */
 export function spinCost(g: Spun, locked: boolean[], p?: Player): number {
   if (freeSpin(g, p)) return 0;
   const plain = spunParts(g).reduce((s, q, i) => s + (locked[i] ? 0 : GEAR_TUNING.baseRefineCost * RARITIES[q.rarity].refineCostMult * MACHINE.costPerReel), 0);
-  return Math.round(plain * heatPriceMult(g, p));
+  return Math.round(plain * heatPriceMult(g, p) * (1 - wornDiscount(g)));
 }
-/** What a pull costs in durability: each spinning reel. */
-export const spinWear = (g: Spun, locked: boolean[], p?: Player): number => (freeSpin(g, p) ? 0 : spinning(g, locked) * MACHINE.wearPerReel);
-/** Would this pull take the weapon to 0 durability? */
-export const spinBreaks = (g: Spun, locked: boolean[], p?: Player): boolean => { const wear = spinWear(g, locked, p); return wear > 0 && g.durability - wear <= 0; };
+/** What a pull mends: a little durability for each spinning reel, never past whole (a free pull too). */
+export const spinMend = (g: Spun, locked: boolean[]): number => Math.max(0, Math.min(GEAR_TUNING.maxDurability - g.durability, spinning(g, locked) * MACHINE.mendPerReel));
 
 /** Roll a pull. Nothing is changed until it is applied (so the screen can show the reels turning first). */
 export function rollSpin(g: Spun, locked: boolean[], rng: Rng, p?: Player, place?: string | null): SpinResult {
   const parts = spunParts(g), kinds = spunKinds(g);
   const was = lineRolls(g), rolls = { ...was };
-  const free = freeSpin(g, p), wear = spinWear(g, locked, p), broke = spinBreaks(g, locked, p);
-  // the pull warms the machine first, then the feature is rolled for (never on the pull that breaks the weapon)
+  const free = freeSpin(g, p), mend = spinMend(g, locked);
+  // the pull warms the machine first, then the feature is rolled for
   const warm = heatAfterPull(g, locked, p), lean = leanOf(p);
-  const feature = !!p && !broke && spinning(g, locked) > 0 && rng.chance(featureChance(heatShare(g, warm)));
+  const feature = !!p && spinning(g, locked) > 0 && rng.chance(featureChance(heatShare(g, warm)));
   const from = parts.map((q) => q.rarity), tiers = [...from];
   // which spinning parts the feature takes: all of them, or one
   const free2 = parts.map((_, i) => i).filter((i) => !locked[i]);
@@ -209,11 +210,10 @@ export function rollSpin(g: Spun, locked: boolean[], rng: Rng, p?: Player, place
     if (locked[i]) return 'locked';
     // a spinning part's stat lines are rolled afresh (the new part itself is made below, once its tier is known)
     for (const line of kinds.find((k) => k.slot === q.slot)?.lines ?? []) rolls[line] = isArmor(g) ? rollArmorLine(rng) : rollLine(rng);
-    if (broke && rng.chance(dropChance(q))) { tiers[i] = q.rarity - 1; return 'down'; }
     // a regular pull is numbers only; in the feature the part lands on a tier and takes it if it is better
     if (feature && (all || one === i)) { const t = landOn(rng, lean); landed[i] = t; if (t > q.rarity) { tiers[i] = t; return 'up'; } }
     // ...and outside it, once in a long while, a reel lands on a part one tier better (somebody must be pulling, as for the feature)
-    if (!!p && !feature && !broke && q.rarity < RARITY_MAX && rng.chance(MACHINE.riseOnPull)) { tiers[i] = q.rarity + 1; return 'up'; }
+    if (!!p && !feature && q.rarity < RARITY_MAX && rng.chance(MACHINE.riseOnPull)) { tiers[i] = q.rarity + 1; return 'up'; }
     return 'same';
   });
   // each spinning reel lands on a whole new part, at the tier the pull left it
@@ -222,14 +222,13 @@ export function rollSpin(g: Spun, locked: boolean[], rng: Rng, p?: Player, place
   const jackpot = spun.length === parts.length && parts.length > 0 && spun.every((l) => l === 'up');
   // a breakthrough never makes a line worse
   if (jackpot) for (const k of Object.keys(rolls)) rolls[k] = Math.max(rolls[k], was[k] ?? rolls[k]);
-  return { landings, tiers, parts: fresh, feature, all, landed, from, heat: feature ? 0 : warm, rolls, jackpot, free, wear, broke };
+  return { landings, tiers, parts: fresh, feature, all, landed, from, heat: feature ? 0 : warm, rolls, jackpot, free, mend };
 }
 
 /**
  * A pull has been rolled: what it COSTS happens now, whatever is chosen afterwards (the owner's brief, archive N92:
- * "Gems, durability wear, and Heat are still spent/gained either way"): the machine's heat, the wear, the break and
- * the tier it takes from a part (from the part held now, and the new part was rolled a tier lower too: a break
- * cannot be refused), a breakthrough's mending. What it OFFERS is returned, and kept on the player if there is one:
+ * "Gems, durability wear, and Heat are still spent/gained either way"; since archive N122 a pull wears nothing):
+ * the machine's heat, the little it mends, a breakthrough's full mending. What it OFFERS is returned, and kept on the player if there is one:
  * the new part of each spun reel and the stat lines it would bring. Nothing of that is on the weapon until takeSpin.
  */
 export function settleSpin(g: Spun, r: SpinResult, p?: Player): SpinOffer {
@@ -238,11 +237,10 @@ export function settleSpin(g: Spun, r: SpinResult, p?: Player): SpinOffer {
   if (p) { p.heat[MACHINE.id] = r.heat; if (r.feature) delete p.leans[MACHINE.id]; delete p.fed[MACHINE.id]; } // (the feature uses up the tier the machine leaned toward; any pull uses up the materials fed to it)
   // (the offer first, from the parts as they were; a result that names no new part for a spun reel offers the part it held, at the tier it landed on)
   const offer: SpinOffer = { gearId: g.id, rolls: { ...r.rolls }, parts: parts.map((q, i) => (r.landings[i] === 'locked' || r.landings[i] === undefined ? null : r.parts[i] ? copyPart(r.parts[i]!) : { ...copyPart(q), rarity: Math.max(0, Math.min(RARITY_MAX, r.tiers[i] ?? q.rarity)) })) };
-  r.landings.forEach((l, i) => { if (parts[i] && l === 'down') { parts[i].rarity = Math.max(0, parts[i].rarity - 1); if (!isArmor(g)) traitsOf(parts[i]); } });
   g.spun = (g.spun ?? 0) + 1;
   g.rarity = overallRarity(parts);
-  // a pull wears the weapon and never mends it (mending is the blacksmith's); only a breakthrough comes out whole
-  g.durability = Math.max(0, g.durability - r.wear);
+  // a pull mends the item a little (owner, archive N122: "it should repair it, very slowly"); a breakthrough comes out whole
+  g.durability = Math.max(0, Math.min(GEAR_TUNING.maxDurability, g.durability + r.mend));
   if (r.jackpot) { g.breakthroughs = (g.breakthroughs ?? 0) + 1; g.durability = GEAR_TUNING.maxDurability; }
   if (!isArmor(g)) g.mag = Math.min(g.mag, effectiveStats(g).magSize);
   if (p) p.offer = offer;

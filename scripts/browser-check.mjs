@@ -323,17 +323,17 @@ try {
   check(await world(`(w) => { const p = w.players[0], q = p.weapon.parts, was = ${held}, o = ${JSON.stringify(offered.parts)}; return p.offer === null && q[0].land === o[0].land && q[0].rarity === o[0].rarity && JSON.stringify(q[0].skill) === JSON.stringify(o[0].skill) && JSON.stringify(q[1]) === JSON.stringify(was[1]) && JSON.stringify(q[2]) === JSON.stringify(was[2]); }`), 'F should take the marked new part and leave every other part exactly as it was');
   check(!(await page.evaluate('window.__dst.machine().choosing')), 'Once answered, the machine should be ready for the next pull');
   check(await world(`(w) => { const g = w.players[0].weapon, b = ${JSON.stringify(before)}; return g.parts.length === 3 && g.spun === b.spun + 1 && g.rolls.fireRate === b.speed; }`), 'A spin should turn the free reels and leave the locked one alone');
-  // a weapon's first pull is free and wears nothing (owner, 2026-12-21); the next is paid for in gems and in durability
-  check(await world(`(w) => { const p = w.players[0], b = ${JSON.stringify(before)}; return b.spun > 0 || (p.gems === b.gems && p.weapon.durability === b.dur); }`), "A weapon's first pull should cost no gems and no durability");
+  // a weapon's first pull is free (owner, 2026-12-21); the next is paid for in gems. No pull wears the weapon (owner, 2026-12-23, archive N122)
+  check(await world(`(w) => { const p = w.players[0], b = ${JSON.stringify(before)}; return b.spun > 0 || (p.gems === b.gems && p.weapon.durability >= b.dur); }`), "A weapon's first pull should cost no gems and no durability");
   await key('f', 500); await sleep(4000); await shot('machine-second-pull'); await pastFire(); await answer();
-  check(await world(`(w) => { const p = w.players[0], b = ${JSON.stringify(before)}; return w.run.refines === 2 && p.gems < b.gems && p.weapon.durability < b.dur; }`), 'A second pull should cost gems and durability');
-  // the pull that takes it to 0 breaks it, and a broken weapon is refused
-  await world((w) => { w.players[0].weapon.durability = 4; });
-  await sleep(200); await shot('machine-about-to-break');
-  await key('f', 500); await sleep(4000); await shot('machine-broken'); await pastFire(); await answer();
-  check(await world((w) => w.run.refines === 3 && w.players[0].weapon.durability === 0), 'A pull that wears the weapon past 0 should break it');
-  await key('f', 500); await sleep(300);
-  check(await world((w) => w.run.refines === 3), 'A broken weapon should not be pulled again');
+  check(await world(`(w) => { const p = w.players[0], b = ${JSON.stringify(before)}; return w.run.refines === 2 && p.gems < b.gems && p.weapon.durability >= b.dur; }`), 'A second pull should cost gems and no durability');
+  // a worn weapon's pull costs less, and mends it a little; a broken one is pulled like any other (owner, 2026-12-23, archive N122)
+  await world((w) => { w.players[0].weapon.durability = 0; });
+  await sleep(200); await shot('machine-worn');
+  const gemsWorn = await world((w) => w.players[0].gems);
+  await key('f', 500); await sleep(4000); await shot('machine-mended'); await pastFire(); await answer();
+  check(await world((w) => w.run.refines === 3 && w.players[0].weapon.durability > 0 && w.players[0].weapon.durability <= 3), 'A pull of a broken weapon should go through and mend it a little');
+  check(await world(`(w) => w.players[0].gems < ${gemsWorn}`), 'A pull of a broken weapon should still cost gems');
   await world((w) => { w.players[0].weapon.durability = 100; });
   // the heat (owner, 2026-12-20 and 2026-12-21): pulls warmed the furnace; a fed spare warms it more and makes it lean; a full bar wakes the True Fire
   check(earlyFire || await world((w) => w.players[0].heat.furnace > 0), 'Pulls should have warmed the furnace'); // (the True Fire leaves it cold)
@@ -401,11 +401,11 @@ try {
   await key('2', 150); await key('3', 150); await shot('machine-parts-choice');
   await key('f', 400);
   check(await world(`(w) => { const p = w.players[0], g = p.weapon, b = ${JSON.stringify(tb)}; const q0 = g.parts[0], t0 = q0.traits[0];
-    return w.run.refines === b.refines + 1 && p.gems < b.gems && g.durability === b.dur - 10
+    return w.run.refines === b.refines + 1 && p.gems < b.gems && g.durability >= b.dur
       && t0 && t0.id === 'might' && t0.tier === 5 && q0.rarity === 5 && q0.land === 'demons' && q0.skill && q0.skill.id === g.baseId
       && g.parts[1].rarity >= 4 && g.parts[2].rarity >= 1 && g.parts.length === 3
       && g.parts.every((q) => Array.isArray(q.traits) && q.traits.every((t) => !t || t.tier <= q.rarity))
-      && g.parts.slice(1).every((q) => q.land === null || q.land === 'swamp'); }`), 'A pull should cost gems and durability, leave the locked part as it is, and land each free reel on a whole new part of its tier (in the overworld, of the material it had)');
+      && g.parts.slice(1).every((q) => q.land === null || q.land === 'swamp'); }`), 'A pull should cost gems and no durability, leave the locked part as it is, and land each free reel on a whole new part of its tier (in the overworld, of the material it had)');
   await key('1'); await sleep(100);
   // the fullest choice there can be: Dark Matter parts with three long passives and an ability each, the old ones and the new
   await page.evaluate(`(() => { const p = window.__dst.world().players[0], g = p.weapon; window.__full = JSON.stringify({ weapon: g, gems: p.gems, heat: p.heat }); p.gems = 1e7; g.durability = 100;
@@ -446,7 +446,7 @@ try {
   check(await choosing(), 'A pull of a robe should end in a choice, reel by reel');
   await page.evaluate('window.__offer = JSON.stringify(window.__dst.world().players[0].offer)');
   await shot('machine-robe-choice');
-  check(await world(`(w) => { const p = w.players[0], b = ${JSON.stringify(rb)}, o = p.offer; return p.gems < b.gems && p.robe.durability < 100 && o && o.parts[0] === null && o.parts[1].slot === 'lining' && typeof o.parts[1].stat === 'string' && o.parts[2].slot === 'sash' && p.robe.stat === 'health' && p.robe.art === 'fire'; }`), 'A pull of a robe should cost gems and durability, leave the locked Cloth out, and offer a Lining with a stat and a Sash, changing nothing yet');
+  check(await world(`(w) => { const p = w.players[0], b = ${JSON.stringify(rb)}, o = p.offer; return p.gems < b.gems && p.robe.durability === 100 && o && o.parts[0] === null && o.parts[1].slot === 'lining' && typeof o.parts[1].stat === 'string' && o.parts[2].slot === 'sash' && p.robe.stat === 'health' && p.robe.art === 'fire'; }`), 'A pull of a robe should cost gems and durability, leave the locked Cloth out, and offer a Lining with a stat and a Sash, changing nothing yet');
   await key('2', 150); await key('3', 150); await shot('machine-robe-choice-marked');
   await key('f', 400);
   check(await world(`(w) => { const p = w.players[0], r = p.robe, b = ${JSON.stringify(rb)}, o = JSON.parse(window.__offer);
@@ -574,6 +574,15 @@ try {
     for (const s of known) { await click(s.x, s.y); check((await page.evaluate('window.__dst.worldMap().sel')) === Number(s.what.split(':')[1]), `A click on a place of the map should pick it (${s.what})`); await faultsNow(`world map, place ${s.what}`); }
     const tw = known.find((s) => s.what === `map:${facts.tower}`);
     await click(tw.x, tw.y); await shot('world-map-tower');
+    // the live cues, by what you have heard (owner, 2026-12-23, archive N122): smoke over your home (struck today: known at once), a glint on
+    // the place next door (it grew ten days ago: word has come), and nothing yet of a raid next door today (word is still on the road)
+    const nextDoor = known.map((s) => Number(s.what.split(':')[1])).find((id) => id !== facts.home && id !== facts.tower);
+    await world(`(w) => { const o = w.overworld; o.chronicle.push({ day: o.day, what: 'struck', who: null, whom: null, where: o.home, n: 1, test: true }, { day: o.day - 10, what: 'grew', who: null, whom: null, where: ${nextDoor}, n: 2, test: true }); }`);
+    const hm = known.find((s) => s.what === `map:${facts.home}`);
+    await click(hm.x, hm.y); await sleep(200); await shot('world-map-cues'); await faultsNow('world map, cues at home');
+    const nd = known.find((s) => s.what === `map:${nextDoor}`);
+    await click(nd.x, nd.y); await sleep(200); await shot('world-map-cues-next-door'); await faultsNow('world map, cues next door');
+    await world((w) => { const o = w.overworld; o.chronicle = o.chronicle.filter((f) => !f.test); });
     await key('m', 300);
     check((await menuKind()) === null, 'M should close the world map again');
     await key('m', 300); await key('e', 300);

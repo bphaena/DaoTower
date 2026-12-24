@@ -24,7 +24,7 @@ import { GEAR_TUNING, STAT_LINES, TRAITS, WEAPON_BASES } from '../data/weapons';
 import { enemyHpAt } from './enemies';
 import { effectiveStats, levelLuck, makeGear, overallRarity, partsOf, rarityCap, traitPool, traitsOf } from './gear';
 import { repairCostOf } from './interact';
-import { rollSpin, settleSpin, spinBreaks, spinCost, takeSpin } from './machine';
+import { rollSpin, settleSpin, spinCost, takeSpin } from './machine';
 import { Rng } from './rng';
 import { forgeOdds, hiddenSmithLevel, purityAt, purityCap } from './smithing';
 import type { Gear, Player, World } from './types';
@@ -181,7 +181,6 @@ export function machineReach(p: Player, start: number, sums: number[], trials: n
     };
     for (let guard = 0; guard < 100000; guard++) {
       if (partsOf(g).every((q) => q.rarity >= RARITY_MAX)) { pay(Infinity); break; }
-      if (spinBreaks(g, all, p)) { if (!pay(repairCostOf(g))) break; g.durability = GEAR_TUNING.maxDurability; }
       if (!pay(spinCost(g, all, p))) break;
       const was = partsOf(g).map((q) => q.rarity);
       const offer = settleSpin(g, rollSpin(g, all, rng, p, null), p);
@@ -204,14 +203,13 @@ export function machineReach(p: Player, start: number, sums: number[], trials: n
   });
 }
 
-/** What a pull of all three reels of a weapon of this tier costs on a cold machine, and what mending it from nearly broken costs in town. */
-export function pullPrice(tier: number): { pull: number; hot: number; mend: number; pullsToBreak: number } {
+/** What a pull of all three reels of a weapon of this tier costs on a cold machine: whole, on a full heat bar, and worn down to where the discount is whole. */
+export function pullPrice(tier: number): { pull: number; hot: number; worn: number } {
   const g = makeGear(0, PLAYER.startWeapon, tier);
   g.spun = 1; // (not its first pull, which is free)
   const pull = spinCost(g, [false, false, false]);
-  const wear = 3 * MACHINE.wearPerReel, safe = Math.ceil(GEAR_TUNING.maxDurability / wear) - 1; // pulls before the one that would break it
-  g.durability = GEAR_TUNING.maxDurability - safe * wear;
-  return { pull, hot: Math.round(pull * (1 + MACHINE.heatPrice)), mend: repairCostOf(g), pullsToBreak: safe + 1 };
+  g.durability = MACHINE.wornAt;
+  return { pull, hot: Math.round(pull * (1 + MACHINE.heatPrice)), worn: spinCost(g, [false, false, false]) };
 }
 
 // ------------------------------------------------------------------ the printed list
@@ -273,12 +271,12 @@ export function ceilingReport(inp: ReportInput): string {
 
   // ---- 3
   say('## 3. The slot machine: no ceiling, only a price');
-  say(`A reel that spins lands on a part one tier better 1 time in ${Math.round(1 / MACHINE.riseOnPull)}, at any furnace, on any floor; and when the ${MACHINE.feature} wakes, a part can jump several tiers. So with enough gems any weapon reaches ${tierName(RARITY_MAX)} on floor 1. What holds it back is the price: a pull costs more for better parts and more the hotter the machine is, and the weapon wears out and has to be mended.`);
+  say(`A reel that spins lands on a part one tier better 1 time in ${Math.round(1 / MACHINE.riseOnPull)}, at any furnace, on any floor; and when the ${MACHINE.feature} wakes, a part can jump several tiers. So with enough gems any weapon reaches ${tierName(RARITY_MAX)} on floor 1. What holds it back is the price: a pull costs more for better parts and more the hotter the machine is. A pull wears nothing and mends the weapon a little (${3 * MACHINE.mendPerReel} of its ${GEAR_TUNING.maxDurability} for all three reels), and a worn weapon's pull costs less: up to ${Math.round(MACHINE.wornOff * 100)}% less at ${MACHINE.wornAt}% durability and below.`);
   const starts = [...new Set(inp.reach.map((m) => m.start))].sort((a, b) => a - b);
   say(table(
-    ['A weapon of', 'One pull of all three reels', 'The same on a full heat bar', 'Pulls until it would break', 'Mending it in town'],
-    starts.map((t) => { const c = pullPrice(t); return [tierName(t), `${num(c.pull)} gems`, `${num(c.hot)} gems`, `${c.pullsToBreak}`, `${num(c.mend)} gems`]; })));
-  say(`What a sum of gems buys, found by playing the machine's own rules with ${num(inp.trials)} weapons for each line. The player spins all three reels every pull, takes a new part only when its tier is better, and has the weapon mended in town before the pull that would break it (mending is paid from the same gems). A weapon's first pull is free.`);
+    ['A weapon of', 'One pull of all three reels, the weapon whole', 'The same on a full heat bar', `The same pull with the weapon at ${MACHINE.wornAt}% durability or less`],
+    starts.map((t) => { const c = pullPrice(t); return [tierName(t), `${num(c.pull)} gems`, `${num(c.hot)} gems`, `${num(c.worn)} gems`]; })));
+  say(`What a sum of gems buys, found by playing the machine's own rules with ${num(inp.trials)} weapons for each line. The player spins all three reels every pull, and takes a new part only when its tier is better. The weapon goes in whole, so every pull is at the full price. A weapon's first pull is free.`);
   say(table(
     ['The weapon goes in as', 'Gems spent', 'Pulls', 'Parts better than before', 'Tiers gained by a part, on average', 'It comes out as (the usual case)', '1 weapon in 10 comes out at least'],
     inp.reach.map((m) => [`all ${tierName(m.start)}`, num(m.gems), num(m.pulls), `at least one, ${Math.round(m.any * 100)} times in 100`, m.gain.toFixed(1), tierName(m.usual), tierName(m.lucky)])));

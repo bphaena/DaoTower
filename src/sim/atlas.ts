@@ -9,13 +9,23 @@
 // be walked yet: from piece 4 a place is added when a signpost names it or the party stands in it, and what is known
 // is then kept with the world. The test switch SHOW WHOLE MAP (`cheats.map`) shows everything.
 //
+// LIVE CUES, BY WHAT THE PARTY KNOWS (owner, 2026-12-23, archive N122: "I guess A for now but shouldn't it be based
+// on what you know?"). Three small marks: crossed swords on a border at war, smoke over a place struck lately, a
+// glint on a place that grew lately. Each is shown only on the map the party knows, and only once word of it could
+// have reached the party: word travels the roads at a traveller's pace (ATLAS.news), from the place it happened to
+// the place the party is in; word of a war or a truce sets out from the nearer capital. So a raid next door is on the
+// map the next day, and one a week's road away a week later. The test switch and the inspector show the truth at once.
+// Worked out each time from the chronicle: nothing is saved. NOT covered, and still the truth of this very day: who
+// holds a place, its size, its Town Hall, its bandits (to ask the owner).
+//
 // IN THIS PIECE THE MAP ONLY SHOWS. Travel comes with piece 4 (docs/OVERWORLD_PHASE1.md).
 
-import { GROUNDS, TIERS } from '../data/overworld';
+import { ATLAS, GROUNDS, TIERS } from '../data/overworld';
 import { dateWords, seasonWords } from './clock';
 import { epithetOf, factWords, markWords, ruinsWords, settlementCard, towerWords, worldLines } from './inspect';
-import { FREE, KINGDOM_A, KINGDOM_B, atWar, daysFrom, enemies, isBig, roadsOf, settlementAt, settlementOf, towerOf, wayBetween } from './overworld';
+import { FREE, KINGDOM_A, KINGDOM_B, atWar, daysFrom, isBig, roadsOf, settlementAt, settlementOf, towerOf, wayBetween } from './overworld';
 import { isCapital } from './settlements';
+import type { FactKind, Overworld } from './overworld';
 import type { Player, World } from './types';
 
 /** A place as the map shows it. */
@@ -37,9 +47,11 @@ export interface AtlasPlace {
   mark: string; // a landmark's name ("Jade Spirit Vein"), or ''
   camp: string; // bandits: a stronghold's name, 'bandits' for a camp without one, or ''
   ruins: boolean; // the ruins of an abandoned place lie here
+  smoke: boolean; // word has come that it was raided, struck, sacked, taken, robbed or overrun lately
+  glint: boolean; // word has come that it grew lately
 }
 /** A road as the map shows it. `open`: it leads off the map the party knows (only its first stretch is drawn). */
-export interface AtlasRoad { a: number; b: number; days: number; border: boolean; open: boolean }
+export interface AtlasRoad { a: number; b: number; days: number; border: boolean; open: boolean } // border: its two ends are enemies in a war the party has word of
 export interface Atlas {
   whole: boolean; // the test switch is on: everything is shown
   bounds: { x0: number; y0: number; x1: number; y1: number }; // of every place of the world, known or not (so the picture does not jump as more is learned)
@@ -68,6 +80,39 @@ export function knownPlaces(w: World, whole = !!w.cheats.map): Set<number> {
   return known;
 }
 
+/** Days until word of something that happened at a place reaches the party (0: it is where the party is). `node` null: a thing of the two kingdoms, told from the nearer capital. */
+function wordDays(o: Overworld, dist: number[], node: number | null): number {
+  if (node !== null) return (Number.isFinite(dist[node]) ? dist[node] : 0) * ATLAS.news;
+  const caps = [KINGDOM_A, KINGDOM_B].map((k) => o.factions[k].capital).map((id) => settlementOf(o, id)?.node).filter((n): n is number => n !== undefined);
+  const near = Math.min(...caps.map((n) => dist[n]).filter(Number.isFinite));
+  return (Number.isFinite(near) ? near : 0) * ATLAS.news;
+}
+/**
+ * Are the two kingdoms at war, as far as the party has heard? The truth, unless the war or the truce is so new that
+ * word of it is still on the road: then the party still believes what was true before. `whole`: the truth.
+ */
+export function warKnown(w: World, whole = !!w.cheats.map): boolean {
+  const o = w.overworld, truth = atWar(o);
+  if (whole || o.home < 0) return truth;
+  const turned = truth ? o.warSince! : (o.chronicle.filter((f) => f.what === 'truce').pop()?.day ?? -Infinity);
+  return o.day - turned >= wordDays(o, daysFrom(o, partyNode(w)), null) ? truth : !truth;
+}
+const SMOKE: FactKind[] = ['raided', 'struck', 'sacked', 'took', 'robbed', 'overrun'];
+/** The places smoke stands over and the places that glint, by what the party has heard (see the top of this file). */
+export function cuesOf(w: World, whole = !!w.cheats.map): { smoke: Set<number>; glint: Set<number> } {
+  const o = w.overworld, smoke = new Set<number>(), glint = new Set<number>();
+  if (o.home < 0) return { smoke, glint };
+  const dist = daysFrom(o, partyNode(w));
+  for (const f of o.chronicle) {
+    if (o.day - f.day > ATLAS.lately || !(f.what === 'grew' || SMOKE.includes(f.what))) continue;
+    // where it happened: the place struck (a robbery is told at the bandits' camp: the smoke is over the place robbed)
+    const node = f.what === 'robbed' && f.whom?.kind === 'settlement' ? (settlementOf(o, f.whom.id)?.node ?? f.where) : f.where;
+    if (node === null || (!whole && o.day - f.day < wordDays(o, dist, node))) continue;
+    (f.what === 'grew' ? glint : smoke).add(node);
+  }
+  return { smoke, glint };
+}
+
 /** Is there a map to open here? Not in the test room and not in the Heavenly Realm: neither is anywhere in a world. */
 export const mapOpens = (w: World): boolean => !w.test && w.loc.kind !== 'test' && w.loc.kind !== 'heaven' && w.status === 'playing' && w.overworld.home >= 0;
 /** The map key: opens the world map, or closes it. (An open menu stops the clock: src/sim/clock.ts.) */
@@ -81,6 +126,8 @@ export function toggleMap(w: World, p: Player): void {
 /** The world's map, as much of it as the party knows. `whole`: all of it. */
 export function atlasOf(w: World, whole = !!w.cheats.map): Atlas {
   const o = w.overworld, known = knownPlaces(w, whole), here = partyNode(w), tower = towerOf(o);
+  const cues = cuesOf(w, whole), war = warKnown(w, whole), truth = atWar(o);
+  const foes = (a: number, b: number): boolean => war && a !== b && a <= KINGDOM_B && b <= KINGDOM_B; // (the two kingdoms: as `enemies`, by the war the party has word of)
   const xs = o.nodes.map((n) => n.x), ys = o.nodes.map((n) => n.y);
   const places: AtlasPlace[] = [];
   for (const n of o.nodes) {
@@ -93,6 +140,7 @@ export function atlasOf(w: World, whole = !!w.cheats.map): Atlas {
       liege: liege && known.has(liege.node) ? liege.node : null, belt: n.belt,
       epithet: s ? epithetOf(o, s) : '', mark: n.mark && n.mark.kind !== 'tower' ? n.mark.name : '',
       camp: n.camp ? (n.camp.name ?? 'bandits') : '', ruins: n.ruins.some((r) => r.why === 'abandoned'),
+      smoke: cues.smoke.has(n.id), glint: cues.glint.has(n.id),
     });
   }
   const roads: AtlasRoad[] = [], spots = new Map<number, { id: number; x: number; y: number }>();
@@ -100,13 +148,14 @@ export function atlasOf(w: World, whole = !!w.cheats.map): Atlas {
     const ka = known.has(e.a), kb = known.has(e.b);
     if (!ka && !kb) continue;
     const sa = settlementAt(o, e.a), sb = settlementAt(o, e.b);
-    roads.push({ a: e.a, b: e.b, days: e.days, border: !!sa && !!sb && enemies(o, sa.faction, sb.faction), open: !(ka && kb) });
+    roads.push({ a: e.a, b: e.b, days: e.days, border: !!sa && !!sb && foes(sa.faction, sb.faction), open: !(ka && kb) });
     const off = ka ? (kb ? -1 : e.b) : e.a;
     if (off >= 0) spots.set(off, { id: off, x: o.nodes[off].x, y: o.nodes[off].y });
   }
   const at = settlementAt(o, here), headline = [dateWords(o.day), `You are ${here === tower ? 'in the Tower' : `in ${at?.name ?? `the ${o.nodes[here].name}`}`}.`];
   const a = o.factions[KINGDOM_A], b = o.factions[KINGDOM_B];
-  if (a.capital !== null && b.capital !== null) headline.push(atWar(o) ? `${cap(a.name)} and ${b.name} are at war since ${seasonWords(o.warSince!)}${o.warName ? `: ${o.warName}` : ''}.` : `${cap(a.name)} and ${b.name} are at peace.`);
+  // (war or peace as the party has heard it: word of a new war or a new truce may still be on the road)
+  if (a.capital !== null && b.capital !== null) headline.push(war !== truth ? `${cap(a.name)} and ${b.name} are ${war ? 'at war' : 'at peace'}, by the last word to reach you.` : war ? `${cap(a.name)} and ${b.name} are at war since ${seasonWords(o.warSince!)}${o.warName ? `: ${o.warName}` : ''}.` : `${cap(a.name)} and ${b.name} are at peace.`);
   return { whole, bounds: { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }, places, roads, spots: [...spots.values()], here, headline };
 }
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -131,6 +180,9 @@ export function placeLines(w: World, id: number, whole = !!w.cheats.map): string
     else if (s.blows?.length) lines.push(`Its Town Hall has been struck ${s.blows.length === 1 ? 'once' : 'twice'} of late.`);
     if (liege) lines.push(`It answers to ${liege.name}.`);
   } else lines.push(`The ${n.name}`, `Wild ${ground}. Nobody lives here.`);
+  const cues = cuesOf(w, whole);
+  if (cues.smoke.has(id)) lines.push('Smoke: word has come that it was attacked not long ago.');
+  if (cues.glint.has(id)) lines.push('Word has come that it has grown not long ago.');
   if (n.mark && id !== tower) lines.push(`${cap(markWords(n))}.`);
   if (n.camp) lines.push(n.camp.name ? `${n.camp.name}, a bandit stronghold, stands here: about ${about(n.camp.size)} strong.` : `Bandits camp here: about ${about(n.camp.size)} of them.`);
   const past = ruinsWords(n.ruins, s?.name);
