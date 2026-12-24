@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { ECON, ECONOMY_HEALTH } from '../src/data/economy';
 import { CLOCK, GOODS, RULES, YEAR_DAYS, type Good } from '../src/data/overworld';
 import { marketMap, tickerRows } from '../src/sim/atlas';
-import { BOUGHT, SOLD, USED, bookOf, desksOf, imports, keepOf, multOf, multsOf, priceOf, priceParts, routesFrom, routesOf, shortOf, trade, useOf, wantAll, wantsOf } from '../src/sim/economy';
+import { BOUGHT, SOLD, USED, bookOf, crownOf, desksOf, imports, keepOf, multOf, multsOf, priceOf, priceParts, routesFrom, routesOf, shortOf, trade, useOf, wantAll, wantsOf } from '../src/sim/economy';
 import { settlementCard, whyWords, worldLines } from '../src/sim/inspect';
 import { enemies, roadsFrom, roadsOf, settlementAt, settlementOf, warring, type Overworld } from '../src/sim/overworld';
 import { flowLines, gems, marketLines, marketReport, noteWords, priceMark, priceWhy, priceWords, pricesLine } from '../src/sim/pricewords';
@@ -73,7 +73,7 @@ describe('the price: the base, times what a place wants over what it holds, betw
     }
   });
   it('every price has its terms, and its words read whole: what it holds and wants and what for, what it makes and uses, last season, and why', () => {
-    const kinds = new Set(['ground', 'rich', 'hall', 'blight', 'drought', 'taken', 'dues', 'shut', 'camp', 'full', 'alone']);
+    const kinds = new Set(['ground', 'rich', 'hall', 'blight', 'drought', 'taken', 'dues', 'relief', 'sold', 'shut', 'camp', 'full', 'alone']);
     let dear = 0, cheap = 0;
     for (const seed of SEEDS) {
       const o = makeWorld(seed);
@@ -274,11 +274,11 @@ describe('a season with the economy in it', () => {
     advanceWorld(o, o.day + YEAR_DAYS * 30);
     expect(o.notes!.length).toBeGreaterThan(0);
     expect(o.notes!.length).toBeLessThanOrEqual(ECON.notesKept);
-    for (const n of o.notes!) { expect(noteWords(o, n)).not.toMatch(BLANK); expect(noteWords(o, n)).toMatch(n.on ? /runs short in / : / enough again\.$/); }
+    for (const n of o.notes!) { expect(noteWords(o, n)).not.toMatch(BLANK); expect(noteWords(o, n)).toMatch(n.on ? /runs? short in / : / enough again\.$/); }
     expect([...o.notes!].sort((a, b) => a.day - b.day)).toEqual(o.notes);
     // (a place marked short of a good is one whose price for it has not yet come back down)
     for (const s of o.settlements) for (const g of s.short ?? []) expect(multsOf(o, s)[g]).toBeGreaterThan(ECON.easedAt - 1e-6);
-    expect(tickerRows(w, false, 1e6).some((t) => /runs short in /.test(t.what))).toBe(true);
+    expect(tickerRows(w, false, 1e6).some((t) => /runs? short in /.test(t.what))).toBe(true);
   });
   it('the inspector\'s map of a price: every settlement with its price, and last season\'s trade along real roads', () => {
     const w = createWorld(SEEDS[0], 'normal'), o = w.overworld;
@@ -298,6 +298,112 @@ describe('a season with the economy in it', () => {
       for (const head of ['# The markets of world', '## The markets today', '## Every settlement, and what a unit costs there', '## Three markets in full', '## Why things are dear', '## What moved along the roads last season', '## Shortages lately told', '### 10 years on']) expect(page).toContain(head);
       for (const s of o.settlements) expect(page).toContain(`**${s.name}**`);
     }
+  });
+});
+
+describe('the owner\'s read of the printed markets (archive N133): capitals that buy, gluts that reach the floor, nothing sold that is dear, reasons that do not contradict', () => {
+  it('a true glut reaches the floor of the price: a place keeps enough of a good for that', () => {
+    expect(multOf(ECON.keep * 100, 100)).toBe(ECON.floor);
+    expect(multOf(ECON.keep * 100 * 0.8, 100)).toBeGreaterThan(ECON.floor);
+  });
+  it('a capital\'s court grows with its kingdom, and a kingdom at war wants arms and bread for its host', () => {
+    let wars = 0;
+    for (const seed of SEEDS) {
+      const o = makeWorld(seed);
+      for (const s of o.settlements.filter((x) => isCapital(o, x))) {
+        const w = wantsOf(o, s), heads = o.settlements.filter((x) => x.faction === s.faction).reduce((n, x) => n + x.people, 0);
+        const part = (g: Good, k: string): number => w.parts[g].find((p) => p[0] === k)?.[1] ?? 0;
+        expect(part('lux', 'court')).toBeCloseTo(ECON.cover.lux * (ECON.court.lux + heads * ECON.courtHead.lux), 6);
+        expect(part('lux', 'court')).toBeGreaterThan(ECON.cover.lux * ECON.court.lux * 5); // (a court of a kingdom, not of a household)
+        if (!warring(o, s.faction)) { expect(part('ore', 'arms')).toBe(0); expect(part('food', 'arms')).toBe(0); continue; }
+        wars++;
+        expect(part('ore', 'arms')).toBeCloseTo(ECON.cover.ore * heads * ECON.levy.ore, 6);
+        expect(part('food', 'arms')).toBeCloseTo(ECON.cover.food * heads * ECON.levy.food, 6);
+        expect(priceWords(o, s, 'food', w)).toMatch(/to feed its kingdom's host in the war/);
+        // (the quick sum the season uses is the same number)
+        const all = wantAll(o, s);
+        for (const g of GOODS) expect(all[g]).toBeCloseTo(w.all[g], 6);
+      }
+    }
+    expect(wars).toBeGreaterThan(3); // (a world is handed over at war)
+  });
+  it('a place does not sell a good down to where it would be dear there, unless it is starving and sells for grain', () => {
+    let sold = 0, grain = 0;
+    for (const seed of SEEDS) {
+      const o = makeWorld(seed);
+      for (let season = 0; season < 4; season++) {
+        advanceWorld(o, o.day + YEAR_DAYS / 4);
+        const before = copy(o), desks = desksOf(before);
+        const starving = new Set(before.settlements.filter((s) => s.stores.food < foodNeed(s)).map((s) => s.id));
+        trade(before, desks);
+        for (const f of before.flows ?? []) {
+          if (starving.has(f.from)) continue;
+          const s = settlementOf(before, f.from)!, want = desks.get(s.id)!.want[f.g];
+          // (food is eaten a season at a time after the selling: what is left once this season is eaten is not dear)
+          if (f.g === 'food') { grain++; expect(multOf(s.stores.food - foodNeed(s) - crownOf(before, s, 'food'), want), `seed ${seed}: ${s.name} sold ${f.n} food and is left dear once it has eaten`).toBeLessThanOrEqual(ECON.dear + 1e-6); continue; }
+          sold++;
+          expect(multOf(s.stores[f.g], want), `seed ${seed}: ${s.name} sold ${f.n} ${f.g} and is left dear`).toBeLessThanOrEqual(ECON.trade.sellUnder + 1e-6);
+        }
+      }
+    }
+    expect(sold).toBeGreaterThan(100);
+    expect(grain).toBeGreaterThan(100);
+  });
+  it('what a place sold beyond what it bought is named among the reasons for a dear price, and what it bought beyond what it sold for a cheap one', () => {
+    let out = 0, into = 0;
+    for (const seed of SEEDS) {
+      const o = makeWorld(seed);
+      for (const s of o.settlements) for (const g of GOODS) {
+        const line = bookOf(s, g)!, net = Math.round(line[SOLD] - line[BOUGHT]), p = priceParts(o, s, g), named = p.causes.find((c) => c.k === 'sold');
+        if (Math.abs(net) >= 1 && Math.abs(net) >= ECON.soldNamed * useOf(o, s, g)) expect(named?.n, `${s.name}, ${g}`).toBe(net); else expect(named).toBeUndefined();
+        if (!named) continue;
+        const why = priceWhy(o, s, g);
+        if (p.mult > 1 && net > 0) { out++; expect(why).toContain(`it exported ${net.toLocaleString('en-US')} to its neighbours last season`); }
+        if (p.mult <= 1 && net < 0) { into++; expect(why).toContain(`it took in ${(-net).toLocaleString('en-US')} from its neighbours last season`); }
+        if (p.mult > 1 && net < 0) expect(why).not.toContain('took in'); // (a dear price is not explained by what came in)
+      }
+    }
+    expect(out).toBeGreaterThan(0);
+    expect(into).toBeGreaterThan(0);
+  });
+  it('the short reason for a price names what a place is saving for only when that is a real share of what it wants', () => {
+    let small = 0, large = 0;
+    for (const seed of SEEDS) {
+      const o = makeWorld(seed);
+      for (const s of o.settlements) for (const g of GOODS) {
+        const p = priceParts(o, s, g);
+        if (p.mult <= 1) continue;
+        const why = priceWhy(o, s, g);
+        for (const [k, n] of p.wants) {
+          if (k === 'use' || k === 'court') continue;
+          const words = k === 'settlers' ? 'for the settlers it will send out' : k === 'rise' ? "for its Town Hall's next tier" : k === 'mend' ? 'to raise its fallen Town Hall again' : k === 'build' ? 'it means to raise' : 'in the war';
+          if (n >= ECON.savingNamed * p.want) { large++; expect(why, `${s.name}, ${g}`).toContain(words); } else { small++; expect(why, `${s.name}, ${g}`).not.toContain(words); }
+        }
+      }
+    }
+    expect(small).toBeGreaterThan(5);
+    expect(large).toBeGreaterThan(0);
+  });
+  it('food given to the hungry is not called tribute: no place without a liege "sent to its liege", and none without vassals was "sent by its vassals"', () => {
+    let relief = 0;
+    for (const seed of SEEDS) {
+      const o = makeWorld(seed);
+      for (let season = 0; season < 8; season++) {
+        advanceWorld(o, o.day + YEAR_DAYS / 4);
+        for (const s of o.settlements) for (const g of GOODS) {
+          const words = priceWords(o, s, g), liege = o.settlements.find((v) => v.id === s.liege);
+          if (!(liege && liege.faction === s.faction)) expect(words, `seed ${seed}: ${s.name}, ${g}`).not.toMatch(/to its liege/);
+          if (!o.settlements.some((v) => v.liege === s.id && v.faction === s.faction)) expect(words, `seed ${seed}: ${s.name}, ${g}`).not.toMatch(/its vassals sent it/);
+          if (priceParts(o, s, g).causes.some((c) => c.k === 'relief')) { relief++; expect(g).toBe('food'); }
+        }
+      }
+    }
+    expect(relief).toBeGreaterThan(5);
+  });
+  it('"Luxuries run short", and every other good runs short', () => {
+    const o = makeWorld(SEEDS[0]), s = o.settlements[0];
+    expect(noteWords(o, { day: o.day, s: s.id, g: 'lux', on: true })).toMatch(/^Luxuries run short in /);
+    for (const g of ['food', 'ore', 'wood'] as Good[]) expect(noteWords(o, { day: o.day, s: s.id, g, on: true })).toMatch(/^(Food|Ore|Wood) runs short in /);
   });
 });
 
@@ -329,11 +435,19 @@ describe('THE ECONOMY\'S HEALTH: twenty worlds, each run fifty years with nobody
     expect(dear / seen).toBeLessThanOrEqual(H.dearMean);
     expect(dear).toBeGreaterThan(0); // (and things are dear somewhere, sometimes: there is something to carry)
   }, 240_000);
-  it('shortages end: in few worlds does one place stay short of one good for forty years', () => {
-    const stuck = all().filter((w) => w.longest.years > H.stuckYears);
-    expect(stuck.length, stuck.map((w) => `world ${w.seed}: ${w.words()}`).join('\n')).toBeLessThanOrEqual(H.stuckWorlds);
-    // (and in most worlds the longest shortage is over within a generation)
-    expect(all().filter((w) => w.longest.years <= 30).length).toBeGreaterThanOrEqual(H.seeds / 2);
+  it('capitals are hungry buyers: luxuries and ore cost more than the usual there', () => {
+    const mean = (g: Good): number => all().reduce((n, w) => n + w.crownMult(g), 0) / all().length;
+    expect(mean('lux'), 'luxuries in the capitals').toBeGreaterThanOrEqual(H.crownLux);
+    expect(mean('ore'), 'ore in the capitals').toBeGreaterThanOrEqual(H.crownOre);
+    console.log(`in the capitals of twenty worlds, on an average day: food ${mean('food').toFixed(2)}, ore ${mean('ore').toFixed(2)}, wood ${mean('wood').toFixed(2)}, luxuries ${mean('lux').toFixed(2)} times the usual`);
+  }, 240_000);
+  it('most shortages end: in no world do many places stay short of a good for forty years', () => {
+    // (a place that makes none of a good and has no neighbour with any to spare stays short of it: that is the
+    // standing route for a trader, and a capital's court is always hungry. The line is that these are few)
+    for (const w of all()) expect(w.stuckShare(H.stuckYears), `world ${w.seed}: ${w.stuck(H.stuckYears)} shortages of forty years (${w.words()})`).toBeLessThanOrEqual(H.stuckShare);
+    const mean = all().reduce((n, w) => n + w.stuckShare(H.stuckYears), 0) / all().length;
+    expect(mean, 'over all the worlds').toBeLessThanOrEqual(H.stuckMean);
+    console.log(`shortages of more than forty years, a world: ${all().map((w) => w.stuck(H.stuckYears)).join(' ')}`);
     console.log(`the markets of twenty worlds over fifty years:\n${all().map((w) => `  world ${w.seed}: ${w.words()}`).join('\n')}`);
   }, 240_000);
 });

@@ -27,7 +27,7 @@ const seasons = (n: number): string => ['no seasons', 'a season', 'two seasons',
 const WANT_FOR: Record<WantKind, (g: Good, p: PriceParts) => string> = {
   use: (g) => (g === 'food' ? `to feed its people for ${seasons(ECON.cover[g])}` : `for ${seasons(ECON.cover[g])} of its people's use`),
   court: () => 'for its court',
-  arms: () => "for its kingdom's arms in the war",
+  arms: (g) => (g === 'food' ? "to feed its kingdom's host in the war" : "for its kingdom's arms in the war"),
   build: (_g, p) => `for the ${p.build ? BUILDINGS[p.build].name : 'building'} it means to raise`,
   rise: () => "for its Town Hall's next tier",
   mend: () => 'to raise its fallen Town Hall again',
@@ -45,6 +45,8 @@ function causeWords(o: Overworld, p: PriceParts, c: Cause): string {
     case 'drought': return 'it is a year of drought';
     case 'taken': return `raiders or bandits carried off ${num(c.n ?? 0)} last season`;
     case 'dues': return (c.n ?? 0) > 0 ? `it sent ${num(c.n ?? 0)} to its liege in tribute last season` : `its vassals sent it ${num(-(c.n ?? 0))} in tribute last season`;
+    case 'relief': return (c.n ?? 0) > 0 ? `it gave ${num(c.n ?? 0)} to places short of food last season` : `places with food to spare gave it ${num(-(c.n ?? 0))} last season`;
+    case 'sold': return (c.n ?? 0) > 0 ? `it exported ${num(c.n ?? 0)} to its neighbours last season` : `it took in ${num(-(c.n ?? 0))} from its neighbours last season`;
     case 'shut': return `the war has shut its ${(c.s ?? []).length === 1 ? 'road' : 'roads'} to ${listed((c.s ?? []).map((id) => nameOf(o, id)))}`;
     case 'camp': return `bandits on the ${o.nodes[c.at ?? 0]?.name ?? 'road'} take half of what passes`;
     case 'full': return 'its storehouses hold all they can';
@@ -54,7 +56,7 @@ function causeWords(o: Overworld, p: PriceParts, c: Cause): string {
 /** Which causes speak for a price as it stands: a dear price is not explained by rich ground, nor a cheap one by a shut road. */
 function tells(p: PriceParts, c: Cause): boolean {
   const dear = p.mult > 1, up = ['ground', 'hall', 'blight', 'drought', 'taken', 'shut', 'camp', 'alone'], down = ['rich', 'full'];
-  if (c.k === 'dues') return dear ? (c.n ?? 0) > 0 : (c.n ?? 0) < 0;
+  if (c.k === 'dues' || c.k === 'relief' || c.k === 'sold') return dear ? (c.n ?? 0) > 0 : (c.n ?? 0) < 0;
   if (c.k === 'alone') return true;
   return dear ? up.includes(c.k) : down.includes(c.k);
 }
@@ -87,7 +89,7 @@ export function priceWords(o: Overworld, s: Settlement, g: Good, w: Wants = want
 /** The short reason for a price that is dear or cheap: its causes alone, or what it holds against what it wants. */
 export function priceWhy(o: Overworld, s: Settlement, g: Good, w: Wants = wantsOf(o, s)): string {
   const p = priceParts(o, s, g, w), why = p.causes.filter((c) => tells(p, c)).map((c) => causeWords(o, p, c));
-  const saving = p.wants.filter(([k]) => k !== 'use' && k !== 'court').map(([k, n]) => `${num(n)} ${WANT_FOR[k](g, p)}`);
+  const saving = p.wants.filter(([k, n]) => k !== 'use' && k !== 'court' && n >= ECON.savingNamed * p.want).map(([k, n]) => `${num(n)} ${WANT_FOR[k](g, p)}`);
   const base = `it holds ${num(p.have)} and wants ${num(p.want)}${p.mult > 1 && saving.length ? ` (${listed(saving)})` : ''}; it makes ${num(p.makes)} a season and uses ${num(p.uses)}`;
   return `${base}${why.length ? `; ${why.join('; ')}` : ''}`;
 }
@@ -105,7 +107,7 @@ export function marketLines(o: Overworld, s: Settlement): string[] {
 /** A shortage that began or ended, in words. */
 export function noteWords(o: Overworld, n: MarketNote): string {
   const name = nameOf(o, n.s);
-  return n.on ? `${GOOD_NAMES[n.g]} runs short in ${name}: its price there passes ${ECON.shortAt} times the usual.` : `${name} has ${low(n.g)} enough again.`;
+  return n.on ? `${GOOD_NAMES[n.g]} ${n.g === 'lux' ? 'run' : 'runs'} short in ${name}: its price there passes ${ECON.shortAt} times the usual.` : `${name} has ${low(n.g)} enough again.`;
 }
 /** Last season's trade in a line each, the greatest worth first: "Maple Mill sent 120 Ore to Clay Steps (by the Wolf Bog)". */
 export function flowLines(o: Overworld, most = Infinity): string[] {

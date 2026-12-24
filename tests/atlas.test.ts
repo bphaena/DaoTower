@@ -192,8 +192,8 @@ describe('the World Sim Inspector (the owner\'s standing rule B2: "step 1 year o
     const w = createWorld(63352, 'normal'), o = w.overworld;
     const all = tickerRows(w, false, 1e6), big = tickerRows(w, true, 1e6);
     expect(all.length).toBe(o.chronicle.length + (o.notes?.length ?? 0)); // (everything: the chronicle, and since Phase 2 the markets' own news, a shortage that began or ended)
-    expect(all.some((t) => /runs short in|enough again/.test(t.what))).toBe(true);
-    expect(big.some((t) => /runs short in|enough again/.test(t.what))).toBe(false);
+    expect(all.some((t) => /runs? short in|enough again/.test(t.what))).toBe(true);
+    expect(big.some((t) => /runs? short in|enough again/.test(t.what))).toBe(false);
     expect(big.length).toBe(o.chronicle.filter(isBig).length);
     expect(big.length).toBeGreaterThan(0);
     expect(big.length).toBeLessThan(all.length);

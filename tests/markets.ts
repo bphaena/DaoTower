@@ -11,6 +11,7 @@ import { dateOf } from '../src/sim/clock';
 import { multsOf } from '../src/sim/economy';
 import type { Overworld } from '../src/sim/overworld';
 import { gems } from '../src/sim/pricewords';
+import { isCapital } from '../src/sim/settlements';
 
 const each = <T>(make: () => T): Record<Good, T> => ({ food: make(), ore: make(), wood: make(), lux: make() });
 
@@ -23,6 +24,9 @@ export class MarketWatch {
   flows = 0; dry = 0; // loads moved, summed over the years looked at; years in which nothing moved
   longest = { years: 0, g: 'food' as Good, where: '', until: 0 }; // the longest unbroken shortage of one good in one place
   private since = new Map<string, number>(); // "<settlement>:<good>" -> the year its shortage was first seen
+  private runs = new Map<string, number>(); // "<settlement>:<good>" -> the longest its shortage ever ran, in years
+  private places = 0; // settlements at the last look
+  crown = each(() => 0); crowns = 0; // each good's price in the capitals, summed over the capital-years looked at; those years
 
   constructor(readonly seed: number) {}
 
@@ -32,6 +36,7 @@ export class MarketWatch {
     const year = dateOf(o.day).year, mults = each<number[]>(() => []), live = new Set<string>();
     for (const s of o.settlements) {
       const m = multsOf(o, s);
+      if (isCapital(o, s)) { this.crowns++; for (const g of GOODS) this.crown[g] += m[g]; }
       for (const g of GOODS) {
         const have = s.stores[g], x = m[g];
         if (!(Number.isFinite(have) && have >= 0)) this.fault(`year ${year}, ${s.name}: holds ${have} ${GOOD_NAMES[g]}`);
@@ -47,11 +52,13 @@ export class MarketWatch {
           if (!this.since.has(key)) this.since.set(key, year);
           const n = year - this.since.get(key)! + 1;
           if (n > this.longest.years) this.longest = { years: n, g, where: s.name, until: year };
+          if (n > (this.runs.get(key) ?? 0)) this.runs.set(key, n);
         }
       }
       for (const v of s.books ?? []) if (!Number.isFinite(v)) this.fault(`year ${year}, ${s.name}: its books hold ${v}`);
     }
     for (const key of [...this.since.keys()]) if (!live.has(key)) this.since.delete(key);
+    this.places = o.settlements.length;
     for (const g of GOODS) {
       const m = mults[g].sort((x, y) => x - y);
       if (m.length) this.spread[g] += m[Math.floor(m.length * 0.9)] / m[Math.floor(m.length * 0.1)];
@@ -67,6 +74,11 @@ export class MarketWatch {
   /** The share of place-years in which a good was dear, and in which it was cheap. */
   dearShare(g: Good): number { return this.seen[g] ? this.dear[g] / this.seen[g] : 0; }
   cheapShare(g: Good): number { return this.seen[g] ? this.cheap[g] / this.seen[g] : 0; }
+  /** How many shortages (one good in one place) ran longer than so many years, and that as a share of every good in every place. */
+  stuck(years: number): number { let n = 0; for (const v of this.runs.values()) if (v > years) n++; return n; }
+  stuckShare(years: number): number { return this.places ? this.stuck(years) / (this.places * GOODS.length) : 0; }
+  /** What a good costs in a capital on an average day, as times its usual price. */
+  crownMult(g: Good): number { return this.crowns ? this.crown[g] / this.crowns : 1; }
   /** Loads moved along the roads in an average season looked at. */
   get loads(): number { return this.years ? this.flows / this.years : 0; }
 
@@ -74,7 +86,7 @@ export class MarketWatch {
   words(): string {
     const pct = (x: number): string => `${Math.round(x * 100)}%`;
     const goods = GOODS.map((g) => `${GOOD_NAMES[g].toLowerCase()} ${gems(ECON.base[g] * this.low[g])} to ${gems(ECON.base[g] * this.high[g])} gems (dear ${pct(this.dearShare(g))} of the time, cheap ${pct(this.cheapShare(g))})`).join('; ');
-    return `prices: ${goods}; ${Math.round(this.loads)} loads a season; the longest shortage ${this.longest.years ? `${this.longest.years} years (${GOOD_NAMES[this.longest.g].toLowerCase()} in ${this.longest.where}, to year ${this.longest.until})` : 'none'}`;
+    return `prices: ${goods}; in the capitals luxuries at ${this.crownMult('lux').toFixed(2)} and ore at ${this.crownMult('ore').toFixed(2)} times the usual; ${Math.round(this.loads)} loads a season; the longest shortage ${this.longest.years ? `${this.longest.years} years (${GOOD_NAMES[this.longest.g].toLowerCase()} in ${this.longest.where}, to year ${this.longest.until})` : 'none'}`;
   }
 }
 

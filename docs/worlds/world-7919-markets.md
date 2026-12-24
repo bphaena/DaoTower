@@ -4,240 +4,228 @@
 
 ## The markets today
 
-- Prices today. Food (usually 2 gems): from 1.5 in Dawn Watch to 2.7 in Loom Fields; dear in 0 of 29 places. Ore (usually 5 gems): from 3.2 in Clay Wharf to 6.9 in Catalpa Landing; dear in 0 of 29 places. Wood (usually 3 gems): from 1.9 in Amber Palace to 4.1 in Bamboo Shade; dear in 0 of 29 places. Luxuries (usually 12 gems): from 7.7 in Swallow Bank to 19 in Carp Mill; dear in 2 of 29 places.
-- Trade last season: 49,136 gems' worth of goods moved, in 107 loads between 29 places. Of the 41 ways between settlements a road or two apart, 2 are shut by war and 3 pass a bandit camp.
+- Prices today. Food (usually 2 gems): from 1.9 in Badger Fields to 3.9 in Peach Citadel; dear in 13 of 29 places. Ore (usually 5 gems): from 2.5 in Dawn Watch to 5.2 in Otter Mill; dear in 0 of 29 places. Wood (usually 3 gems): from 2.0 in Badger Fields to 4.6 in Orchid Spring; dear in 1 of 29 places. Luxuries (usually 12 gems): from 8.7 in Swallow Bank to 24 in Peach Citadel; dear in 4 of 29 places.
+- Trade last season: 31,799 gems' worth of goods moved, in 79 loads between 29 places. Of the 42 ways between settlements a road or two apart, 5 are shut by war and 4 pass a bandit camp.
 
 ## Every settlement, and what a unit costs there
 
 | Place | What it is | Food | Ore | Wood | Luxuries | Last season it bought | Last season it sold |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Amber Palace** | city of Amber (capital), 3,672 people, valley | 1.6 | 3.2 ▽ | 1.9 ▽ | 8.6 | 450 food, 444 ore, 40 luxuries | 789 wood, 68 luxuries |
-| **Peach Citadel** | city of Peach (capital), 3,591 people, valley | 1.6 | 3.4 ▽ | 1.9 ▽ | 11 | 114 ore, 213 wood, 138 luxuries | 467 food, 672 wood |
-| **Hemp Hearth** | town of Amber, 1,143 people, valley | 2.0 | 4.3 | 3.0 | 13 | 192 food, 175 ore, 192 wood, 44 luxuries | 286 food, 122 ore, 113 wood, 53 luxuries |
-| **Magpie Bridge** | town of Amber, 993 people, pass | 2.6 | 5.0 | 3.7 | 15 | 32 food, 500 wood, 92 luxuries | 345 food, 266 ore, 126 wood, 40 luxuries |
-| **Bamboo Shade** | town of Amber, 993 people, pass | 2.6 | 5.6 | 4.1 | **18 ▲** | 391 food, 122 ore, 222 wood, 53 luxuries | 455 food, 307 ore, 23 luxuries |
-| **River Market** | town of Amber, 1,026 people, ridge | 2.6 | 4.9 | 3.6 | 13 | 43 food, 203 wood, 81 luxuries | 421 ore |
-| **Catalpa Landing** | town of Amber, 1,248 people, plain | 2.1 | 6.9 | 3.3 | 17 | 132 ore, 310 wood, 53 luxuries | 856 food, 82 ore, 108 wood |
-| **Heron Orchard** | town of Peach, 1,152 people, plain | 2.6 | 5.3 | 3.9 | 16 | 146 ore, 507 wood, 141 luxuries | 763 food, 269 wood, 104 luxuries |
-| **Clay Steps** | town of Peach, 1,077 people, forest | 2.1 | 4.6 | 2.7 | 14 | 593 food, 59 ore, 27 luxuries | 174 food, 402 wood, 23 luxuries |
-| **Egret Rise** | town of Peach, 1,140 people, river crossing | 2.1 | 4.7 | 2.9 | 11 | 443 food, 107 ore, 305 wood | 21 ore, 78 wood, 157 luxuries |
-| **Old Stone Garden** | town of Peach, 1,107 people, valley | 2.3 | 4.6 | 3.4 | 14 | 236 food, 123 ore, 90 wood | 221 food, 99 ore, 21 luxuries |
-| **Carp Mill** | town of Peach, 1,140 people, plain | 2.6 | 6.3 | 3.8 | **19 ▲** | 159 ore, 137 wood, 22 luxuries | 603 food, 30 luxuries |
-| **Swallow Bank** | free town, 1,239 people, river crossing | 1.5 | 3.2 ▽ | 1.9 ▽ | 7.7 ▽ | 56 food, 519 ore, 574 wood | 229 food, 169 ore, 144 wood, 187 luxuries |
-| **Bell Meadow** | free town, 765 people, valley | 1.9 | 5.3 | 2.8 | 12 | 74 food, 58 ore | 24 ore, 22 luxuries |
-| **Camellia Watch** | free town, 1,050 people, marsh | 2.2 | 5.4 | 2.8 | 12 | 93 wood | 22 luxuries |
-| **Egret Garden** | free town, 1,128 people, forest | 1.5 | 3.8 | 2.3 | 10 | 907 food, 203 ore, 98 luxuries | 159 ore, 931 wood, 30 luxuries |
-| **River Rest** | free town, 893 people, marsh | 2.4 | 3.9 | 3.0 | 12 | 345 food, 126 wood | 92 luxuries |
-| **Rain Ferry** | village of Amber, 407 people, plain | 2.5 | 3.4 ▽ | 3.6 | 14 | 124 ore, 97 wood, 24 luxuries | 243 food, 70 ore, 59 wood, 6 luxuries |
-| **Copper Hamlet** | village of Amber, 361 people, ridge | 1.7 | 4.3 | 3.0 | 13 | 263 food | 122 ore |
-| **River Steps** | village of Amber, 352 people, ridge | 2.6 | 3.2 ▽ | 3.6 | 14 | 36 food, 6 luxuries | 50 ore |
-| **Dawn Watch** | village of Peach, 391 people, forest | 1.5 | 3.9 | 2.2 | 8.6 | 229 food, 23 ore, 49 wood, 61 luxuries | 224 ore, 54 wood, 23 luxuries |
-| **Wind Haven** | village of Peach, 347 people, pass | 2.6 | 5.7 | 4.0 | 13 | 205 food, 21 ore, 165 wood, 42 luxuries | 56 food, 114 ore, 179 wood, 34 luxuries |
-| **Millet Spring** | village of Peach, 354 people, ridge | 2.3 | 3.7 | 2.8 | 12 | 221 food | 123 ore |
-| **Mist Gate** ⌂ | village of Peach, 432 people, plain | 2.1 | 5.6 | 2.9 | 14 | 102 wood, 23 luxuries | 331 food |
-| **Plum Stead** | village of Peach, 362 people, ridge | 2.0 | 5.3 | 2.9 | 11 | 174 food, 86 wood, 43 luxuries | 117 ore, 93 wood, 27 luxuries |
-| **Loom Fields** | village of Peach, 356 people, marsh | 2.7 | 3.8 | 3.7 | 15 | 285 food, 85 ore, 85 wood, 21 luxuries | 174 food, 68 ore, 53 wood, 54 luxuries |
-| **Clay Wharf** | village of Peach, 353 people, ridge | 2.6 | 3.2 ▽ | 3.9 | 16 | 30 food, 21 wood, 5 luxuries | 64 ore |
-| **Salt Brook** | village of Peach, 400 people, plain | 2.3 | 5.9 | 3.5 | 16 | 161 food, 72 ore, 78 wood, 23 luxuries | 129 food, 77 ore, 86 wood, 22 luxuries |
-| **Tea Cross** | settlement of Amber, 147 people, plain | 1.8 | 4.3 | 3.0 | 13 | 13 ore | 32 food |
+| **Amber Palace** | city of Amber (capital), 3,672 people, valley | **3.7 ▲** | 3.1 ▽ | 2.6 | 17 | 272 ore, 76 luxuries | 712 wood |
+| **Peach Citadel** | city of Peach (capital), 3,591 people, valley | **3.9 ▲** | 3.7 | 2.5 | **24 ▲** | 109 luxuries | 168 ore, 532 wood |
+| **Rain Ferry** | town of Amber, 1,164 people, plain | 3.0 | 3.0 ▽ | 3.7 | 15 | 443 ore, 387 wood, 95 luxuries | 749 food, 137 ore, 209 wood, 44 luxuries |
+| **Hemp Hearth** | town of Amber, 1,143 people, valley | 2.4 | 2.7 ▽ | 2.6 | 13 | 244 ore, 181 wood | 243 wood, 32 luxuries |
+| **Magpie Bridge** | town of Amber, 993 people, pass | **3.1 ▲** | 3.9 | 3.7 | 18 | 144 wood, 7 luxuries | 162 ore |
+| **Bamboo Shade** | town of Amber, 993 people, pass | **3.1 ▲** | 4.0 | 4.2 | **20 ▲** | 75 ore, 243 wood | 244 ore, 68 wood |
+| **River Market** | town of Amber, 1,026 people, ridge | **3.1 ▲** | 3.6 | 3.9 | 13 | 156 food, 107 wood, 76 luxuries | 385 ore, 28 luxuries |
+| **Swallow Bank** | town of Amber, 1,239 people, river crossing | 1.9 | 2.7 ▽ | 3.0 | 8.7 | 262 ore, 200 wood | 134 luxuries |
+| **Orchid Spring** | town of Amber, 1,011 people, ridge | **3.2 ▲** | 3.1 ▽ | **4.6 ▲** | **18 ▲** | 337 food | 320 ore |
+| **Clay Steps** | town of Peach, 1,077 people, forest | 2.7 | 2.7 ▽ | 2.2 | 14 | 217 food, 263 ore, 208 wood, 47 luxuries | 616 wood, 51 luxuries |
+| **Mist Rest** | town of Peach, 990 people, pass | **3.1 ▲** | 3.4 ▽ | 4.0 | 17 | 115 wood, 20 luxuries | 86 ore, 19 luxuries |
+| **Juniper Stead** | town of Peach, 1,014 people, ridge | **3.1 ▲** | 2.5 ▽ | 3.2 | 17 | 319 wood, 19 luxuries | 256 ore, 23 luxuries |
+| **Badger Fields** | free town, 1,185 people, valley | 1.9 | 3.0 ▽ | 2.0 ▽ | 9.8 | 10 food, 102 ore, 37 luxuries | 177 food, 7 wood, 27 luxuries |
+| **Camellia Ford** | free town, 1,050 people, marsh | **3.2 ▲** | 4.5 | 2.8 | 12 | 177 food | 37 luxuries |
+| **Anvil Mill** | free town, 1,182 people, plain | 2.6 | 4.2 | 4.1 | 13 | 86 ore, 80 wood, 32 luxuries | 408 food |
+| **Dawn Watch** | village of Amber, 391 people, forest | 2.0 | 2.5 ▽ | 2.9 | 9.3 | 256 food, 102 wood, 59 luxuries | 200 wood, 68 luxuries |
+| **Catalpa Landing** | village of Amber, 437 people, plain | 2.4 | 3.6 | 2.7 | 13 | 46 wood, 11 luxuries | 95 food, 5 ore |
+| **Cicada Rise** | village of Amber, 428 people, plain | 2.8 | 3.0 ▽ | 3.3 | 15 | 32 ore | 37 food |
+| **Loom Wharf** | village of Amber, 361 people, ridge | **3.1 ▲** | 2.5 ▽ | 3.2 | 14 | 37 food, 68 wood | 107 ore |
+| **Three Pines Wharf** | village of Amber, 414 people, valley | 2.1 | 3.0 ▽ | 2.5 | 9.4 | 21 wood | 5 luxuries |
+| **Maple Gate** | village of Amber, 363 people, marsh | **3.2 ▲** | 3.2 ▽ | 2.8 | 13 | 27 ore | 7 luxuries |
+| **Heron Orchard** | village of Peach, 403 people, plain | 2.9 | 3.7 | 2.7 | 11 | 60 ore, 209 wood, 45 luxuries | 27 ore, 182 wood, 39 luxuries |
+| **Copper Hamlet** | village of Peach, 399 people, river crossing | 2.5 | 2.7 ▽ | 2.4 | 11 | 78 food, 86 ore, 96 wood | 64 ore, 17 wood, 32 luxuries |
+| **Peony Cross** | village of Peach, 415 people, marsh | 2.1 | 3.5 ▽ | 3.2 | 9.5 | 228 food, 41 wood | 45 wood, 45 luxuries |
+| **Barley Gate** ⌂ | village of Peach, 432 people, plain | 2.6 | 2.7 ▽ | 2.5 | 17 | 50 ore, 223 wood, 10 luxuries | 217 food, 115 wood |
+| **Millet Garden** | village of Peach, 362 people, ridge | 2.6 | 3.8 | 2.3 | 12 | 189 wood, 27 luxuries | 102 ore, 34 luxuries |
+| **Otter Mill** | village of Peach, 362 people, plain | **3.1 ▲** | 5.2 | 4.3 | **18 ▲** | 33 ore, 24 wood | 88 food |
+| **Firefly Brook** | village of Peach, 356 people, marsh | **3.0 ▲** | 4.4 | 4.1 | 13 | 181 food, 107 ore, 85 wood, 13 luxuries | 86 ore, 77 wood, 51 luxuries |
+| **Ginkgo Ferry** | settlement of Amber, 135 people, forest | 2.2 | 2.7 ▽ | 2.2 | 9.3 | 95 food, 5 ore, 5 luxuries | 67 wood, 11 luxuries |
 
 ## Three markets in full
 
 Your home and the capitals: every price with what it is made of.
 
-### Mist Gate (your home)
+### Barley Gate (your home)
 
-- Prices, in gems a unit: Food 2.1, Ore 5.6, Wood 2.9, Luxuries 14.
-- Food: 2.1 gems a unit (the usual is 2). It holds 1,181 and wants 1,296: 1,296 to feed its people for three seasons. In a season it makes about 1,223 and uses 432. Last season it made 1,039, used 432 and sold 331 to Clay Steps.
-- Ore: 5.6 gems a unit (the usual is 5). It holds 87 and wants 104: 104 for six seasons of its people's use. In a season it makes about 10 and uses 17. Last season it made 10, used 19 and traded none.
-- Wood: 2.9 gems a unit (the usual is 3). It holds 437 and wants 409: 389 for six seasons of its people's use and 20 for the settlers it will send out. In a season it makes about 41 and uses 65. Last season it made 41, used 91 and bought 102 from Clay Steps.
-- Luxuries: 14 gems a unit (the usual is 12). It holds 76 and wants 104: 104 for six seasons of its people's use. In a season it makes about 14 and uses 17. Last season it made 14, used 17 and bought 23 from Clay Steps.
+- Prices, in gems a unit: Food 2.6, Ore 2.7 (cheap), Wood 2.5, Luxuries 17.
+- Food: 2.6 gems a unit (the usual is 2). It holds 1,174 and wants 1,728: 1,728 to feed its people for four seasons. In a season it makes about 1,223 and uses 432. Last season it made 1,039, used 432 and sold 217 to Clay Steps.
+- Ore: 2.7 gems a unit (CHEAP: 0.5 times the usual 5). It holds 329 and wants 130: 130 for six seasons of its people's use. In a season it makes about 10 and uses 22. Last season it made 10, used 32 and bought 50 from Juniper Stead. Why: it took in 50 from its neighbours last season.
+- Wood: 2.5 gems a unit (the usual is 3). It holds 595 and wants 448: 428 for six seasons of its people's use and 20 for the settlers it will send out. In a season it makes about 41 and uses 71. Last season it made 41, used 94, bought 223 from Clay Steps and sold 115 to Juniper Stead.
+- Luxuries: 17 gems a unit (the usual is 12). It holds 74 and wants 130: 130 for six seasons of its people's use. In a season it makes about 14 and uses 22. Last season it made 14, used 18 and bought 10 from Juniper Stead.
 
 ### Amber Palace (a capital)
 
-- Prices, in gems a unit: Food 1.6, Ore 3.2 (cheap), Wood 1.9 (cheap), Luxuries 8.6.
-- Food: 1.6 gems a unit (the usual is 2). It holds 16,674 and wants 11,136: 11,016 to feed its people for three seasons and 120 for its court. In a season it makes about 12,195 and uses 3,672. Last season it made 9,412, used 3,712 and bought 164 from Rain Ferry and 286 from Hemp Hearth.
-- Ore: 3.2 gems a unit (CHEAP: 0.6 times the usual 5). It holds 7,183 and wants 3,421: 2,864 for six seasons of its people's use, 60 for its court and 496 for its kingdom's arms in the war. In a season it makes about 312 and uses 570. Last season it made 312, used 855 and bought 70 from Rain Ferry, 122 from Hemp Hearth and 253 from Magpie Bridge. Why: its vassals sent it 264 in tribute last season; its storehouses hold all they can.
-- Wood: 1.9 gems a unit (CHEAP: 0.6 times the usual 3). It holds 14,848 and wants 7,070: 7,050 for six seasons of its people's use and 20 for the settlers it will send out. In a season it makes about 2,048 and uses 1,175. Last season it made 2,048, used 1,763 and sold 97 to Rain Ferry, 192 to Hemp Hearth and 500 to Magpie Bridge. Why: its vassals sent it 577 in tribute last season; its storehouses hold all they can.
-- Luxuries: 8.6 gems a unit (the usual is 12). It holds 5,168 and wants 2,954: 2,864 for six seasons of its people's use and 90 for its court. In a season it makes about 587 and uses 492. Last season it made 587, used 739, bought 40 from Magpie Bridge and sold 24 to Rain Ferry and 44 to Hemp Hearth.
+- Prices, in gems a unit: Food 3.7 (DEAR), Ore 3.1 (cheap), Wood 2.6, Luxuries 17.
+- Food: 3.7 gems a unit (DEAR: 1.9 times the usual 2). It holds 9,840 and wants 25,864: 14,688 to feed its people for four seasons, 160 for its court and 11,016 to feed its kingdom's host in the war. In a season it makes about 12,195 and uses 6,466. Last season it made 9,412, used 6,466 and traded none. Why: it gave 755 to places short of food last season.
+- Ore: 3.1 gems a unit (CHEAP: 0.6 times the usual 5). It holds 10,630 and wants 5,210: 3,084 for six seasons of its people's use, 60 for its court and 2,066 for its kingdom's arms in the war. In a season it makes about 312 and uses 868. Last season it made 312, used 1,302 and bought 137 from Rain Ferry and 135 from Magpie Bridge. Why: its vassals sent it 739 in tribute last season; it took in 272 from its neighbours last season.
+- Wood: 2.6 gems a unit (the usual is 3). It holds 9,104 and wants 7,511: 7,491 for six seasons of its people's use and 20 for the settlers it will send out. In a season it makes about 2,048 and uses 1,248. Last season it made 2,048, used 1,489 and sold 387 to Rain Ferry, 181 to Hemp Hearth and 144 to Magpie Bridge.
+- Luxuries: 17 gems a unit (the usual is 12). It holds 3,208 and wants 5,626: 2,644 for six seasons of its people's use and 2,982 for its court. In a season it makes about 587 and uses 938. Last season it made 587, used 762 and bought 44 from Rain Ferry and 32 from Hemp Hearth.
 
 ### Peach Citadel (a capital)
 
-- Prices, in gems a unit: Food 1.6, Ore 3.4 (cheap), Wood 1.9 (cheap), Luxuries 11.
-- Food: 1.6 gems a unit (the usual is 2). It holds 15,728 and wants 10,893: 10,773 to feed its people for three seasons and 120 for its court. In a season it makes about 10,932 and uses 3,591. Last season it made 6,604, used 3,631 and sold 262 to Clay Steps and 205 to Wind Haven.
-- Ore: 3.4 gems a unit (CHEAP: 0.7 times the usual 5). It holds 6,454 and wants 3,447: 2,801 for six seasons of its people's use, 60 for its court and 586 for its kingdom's arms in the war. In a season it makes about 458 and uses 574. Last season it made 458, used 861 and bought 114 from Wind Haven. Why: its vassals sent it 269 in tribute last season.
-- Wood: 1.9 gems a unit (CHEAP: 0.6 times the usual 3). It holds 14,521 and wants 6,915: 6,895 for six seasons of its people's use and 20 for the settlers it will send out. In a season it makes about 1,767 and uses 1,149. Last season it made 1,767, used 1,724, bought 213 from Clay Steps and sold 507 to Heron Orchard and 165 to Wind Haven. Why: its vassals sent it 622 in tribute last season; its storehouses hold all they can.
-- Luxuries: 11 gems a unit (the usual is 12). It holds 3,540 and wants 2,891: 2,801 for six seasons of its people's use and 90 for its court. In a season it makes about 366 and uses 482. Last season it made 366, used 672 and bought 104 from Heron Orchard and 34 from Wind Haven.
+- Prices, in gems a unit: Food 3.9 (DEAR), Ore 3.7, Wood 2.5, Luxuries 24 (DEAR).
+- Food: 3.9 gems a unit (DEAR: 2.0 times the usual 2). It holds 7,816 and wants 22,045: 14,364 to feed its people for four seasons, 160 for its court and 7,521 to feed its kingdom's host in the war. In a season it makes about 10,932 and uses 5,511. Last season it made 6,604, used 5,507 and traded none. Why: it gave 572 to places short of food last season.
+- Ore: 3.7 gems a unit (the usual is 5). It holds 7,167 and wants 4,487: 3,016 for six seasons of its people's use, 60 for its court and 1,410 for its kingdom's arms in the war. In a season it makes about 458 and uses 748. Last season it made 458, used 1,009 and sold 30 to Heron Orchard and 138 to Clay Steps.
+- Wood: 2.5 gems a unit (the usual is 3). It holds 9,921 and wants 7,346: 7,326 for six seasons of its people's use and 20 for the settlers it will send out. In a season it makes about 1,767 and uses 1,221. Last season it made 1,767, used 1,538 and sold 209 to Heron Orchard, 208 to Clay Steps and 115 to Mist Rest.
+- Luxuries: 24 gems a unit (DEAR: 2.0 times the usual 12). It holds 1,561 and wants 4,650: 2,586 for six seasons of its people's use and 2,064 for its court. In a season it makes about 366 and uses 775. Last season it made 366, used 490 and bought 39 from Heron Orchard, 51 from Clay Steps and 19 from Mist Rest. Why: the ground here is poor in luxuries.
 
 ## Why things are dear
 
 Every price that is dear today, the dearest first, with what the rules weighed.
 
-- **Carp Mill**, luxuries at 19 gems (1.6 times the usual): it holds 256 and wants 547; it makes 65 a season and uses 91; the ground here is poor in luxuries; it sent 19 to its liege in tribute last season; bandits on the Grey Bog take half of what passes.
-- **Bamboo Shade**, luxuries at 18 gems (1.5 times the usual): it holds 233 and wants 477; it makes 48 a season and uses 79; the ground here is poor in luxuries; it sent 17 to its liege in tribute last season.
+- **Peach Citadel**, luxuries at 24 gems (2.0 times the usual): it holds 1,561 and wants 4,650; it makes 366 a season and uses 775; the ground here is poor in luxuries.
+- **Peach Citadel**, food at 3.9 gems (2.0 times the usual): it holds 7,816 and wants 22,045 (7,521 to feed its kingdom's host in the war); it makes 10,932 a season and uses 5,511; it gave 572 to places short of food last season.
+- **Amber Palace**, food at 3.7 gems (1.9 times the usual): it holds 9,840 and wants 25,864 (11,016 to feed its kingdom's host in the war); it makes 12,195 a season and uses 6,466; it gave 755 to places short of food last season.
+- **Bamboo Shade**, luxuries at 20 gems (1.7 times the usual): it holds 246 and wants 536; it makes 48 a season and uses 89; the ground here is poor in luxuries.
+- **Orchid Spring**, food at 3.2 gems (1.6 times the usual): it holds 1,921 and wants 4,044; it makes 954 a season and uses 1,011; raiders or bandits carried off 101 last season; the war has shut its road to Peony Cross; bandits on the Ash Heights take half of what passes.
+- **Maple Gate**, food at 3.2 gems (1.6 times the usual): it holds 690 and wants 1,452; it makes 426 a season and uses 363; raiders or bandits carried off 36 last season.
+- **Camellia Ford**, food at 3.2 gems (1.6 times the usual): it holds 2,016 and wants 4,200; it makes 1,339 a season and uses 1,050.
+- **River Market**, food at 3.1 gems (1.6 times the usual): it holds 2,052 and wants 4,104; it makes 1,099 a season and uses 1,026.
+- **Mist Rest**, food at 3.1 gems (1.6 times the usual): it holds 1,980 and wants 3,960; it makes 757 a season and uses 990; the ground here is poor in food.
+- **Loom Wharf**, food at 3.1 gems (1.6 times the usual): it holds 722 and wants 1,444; it makes 405 a season and uses 361.
+- **Juniper Stead**, food at 3.1 gems (1.6 times the usual): it holds 2,032 and wants 4,056; it makes 983 a season and uses 1,014; bandits on the Far Forest take half of what passes.
+- **Magpie Bridge**, food at 3.1 gems (1.6 times the usual): it holds 2,007 and wants 3,972; it makes 785 a season and uses 993.
+- **Otter Mill**, food at 3.1 gems (1.5 times the usual): it holds 749 and wants 1,448; it makes 748 a season and uses 362; it sent 5 to its liege in tribute last season; it exported 88 to its neighbours last season; the war has shut its roads to Dawn Watch and Three Pines Wharf.
+- **Bamboo Shade**, food at 3.1 gems (1.5 times the usual): it holds 2,071 and wants 3,972; it makes 785 a season and uses 993.
+- **Orchid Spring**, luxuries at 18 gems (1.5 times the usual): it holds 285 and wants 546; it makes 75 a season and uses 91; raiders or bandits carried off 15 last season; the war has shut its road to Peony Cross; bandits on the Ash Heights take half of what passes.
+- **Orchid Spring**, wood at 4.6 gems (1.5 times the usual): it holds 852 and wants 1,627; it makes 137 a season and uses 268; the war has shut its road to Peony Cross; bandits on the Ash Heights take half of what passes.
+- **Otter Mill**, luxuries at 18 gems (1.5 times the usual): it holds 57 and wants 109; it makes 17 a season and uses 18; the ground here is poor in luxuries; the war has shut its roads to Dawn Watch and Three Pines Wharf.
+- **Firefly Brook**, food at 3.0 gems (1.5 times the usual): it holds 750 and wants 1,424; it makes 354 a season and uses 356; it sent 4 to its liege in tribute last season.
 
 ## What moved along the roads last season
 
 Settlements a road or two apart swap what each finds cheap for what the other finds cheap, value for value. Trade moves goods and never makes any.
 
-- River Market sent 348 Ore to Swallow Bank.
-- Peach Citadel sent 507 Wood to Heron Orchard.
-- Amber Palace sent 500 Wood to Magpie Bridge.
-- Egret Garden sent 484 Wood to Swallow Bank (by the Burnt Hollow).
-- Magpie Bridge sent 253 Ore to Amber Palace.
-- Heron Orchard sent 104 Luxuries to Peach Citadel.
-- Egret Rise sent 92 Luxuries to Heron Orchard.
-- River Rest sent 92 Luxuries to Magpie Bridge (by the Fox Bog).
-- Swallow Bank sent 81 Luxuries to River Market.
-- Catalpa Landing sent 465 Food to Egret Garden.
-- Egret Garden sent 310 Wood to Catalpa Landing.
-- Carp Mill sent 443 Food to Egret Garden (by the Grey Bog).
-- Bamboo Shade sent 175 Ore to Hemp Hearth.
-- Dawn Watch sent 171 Ore to Swallow Bank.
-- Swallow Bank sent 68 Luxuries to Egret Garden (by the Burnt Hollow).
-- Egret Garden sent 159 Ore to Carp Mill (by the Grey Bog).
-- Catalpa Landing sent 391 Food to Bamboo Shade.
-- Heron Orchard sent 387 Food to Egret Rise.
-- Magpie Bridge sent 345 Food to River Rest (by the Fox Bog).
-- Mist Gate sent 331 Food to Clay Steps (by the Far Forest).
-- Bamboo Shade sent 132 Ore to Catalpa Landing.
-- Clay Steps sent 213 Wood to Peach Citadel.
-- Hemp Hearth sent 53 Luxuries to Bamboo Shade.
-- Millet Spring sent 123 Ore to Old Stone Garden (by the Bitter Fen).
-- Hemp Hearth sent 122 Ore to Amber Palace.
-- Copper Hamlet sent 122 Ore to Bamboo Shade.
-- Swallow Bank sent 121 Ore to Egret Garden (by the Burnt Hollow).
-- Loom Fields sent 49 Luxuries to Heron Orchard.
-- Amber Palace sent 192 Wood to Hemp Hearth.
-- Hemp Hearth sent 286 Food to Amber Palace.
-- Heron Orchard sent 285 Food to Loom Fields.
-- Wind Haven sent 114 Ore to Peach Citadel.
-- Wind Haven sent 179 Wood to Egret Rise.
-- Amber Palace sent 44 Luxuries to Hemp Hearth.
-- Bamboo Shade sent 263 Food to Copper Hamlet.
-- Peach Citadel sent 262 Food to Clay Steps.
-- Egret Rise sent 42 Luxuries to Wind Haven.
-- Peach Citadel sent 165 Wood to Wind Haven.
-- Magpie Bridge sent 40 Luxuries to Amber Palace.
-- Swallow Bank sent 229 Food to Dawn Watch.
-- Swallow Bank sent 37 Luxuries to Dawn Watch.
-- Old Stone Garden sent 221 Food to Millet Spring (by the Bitter Fen).
-- Swallow Bank sent 144 Wood to River Market.
-- Egret Garden sent 137 Wood to Carp Mill (by the Grey Bog).
-- Peach Citadel sent 205 Food to Wind Haven.
-- Catalpa Landing sent 82 Ore to Egret Garden.
-- Wind Haven sent 34 Luxuries to Peach Citadel.
-- Old Stone Garden sent 78 Ore to Heron Orchard (by the Wolf Bog).
-- Bamboo Shade sent 192 Food to Hemp Hearth.
-- Heron Orchard sent 126 Wood to Egret Rise.
-- Magpie Bridge sent 126 Wood to River Rest (by the Fox Bog).
-- River Market sent 73 Ore to Rain Ferry.
-- Carp Mill sent 30 Luxuries to Egret Garden (by the Grey Bog).
-- Egret Garden sent 30 Luxuries to Catalpa Landing.
-- Rain Ferry sent 70 Ore to Amber Palace.
-- Clay Steps sent 174 Food to Plum Stead (by the Long Stair).
-- Loom Fields sent 68 Ore to Heron Orchard.
-- Hemp Hearth sent 113 Wood to Bamboo Shade.
-- Rain Ferry sent 164 Food to Amber Palace.
-- Catalpa Landing sent 108 Wood to Bamboo Shade.
-- Plum Stead sent 27 Luxuries to Clay Steps (by the Long Stair).
-- Carp Mill sent 161 Food to Salt Brook.
-- Clay Wharf sent 64 Ore to Loom Fields.
-- Clay Steps sent 102 Wood to Mist Gate (by the Far Forest).
-- Plum Stead sent 59 Ore to Clay Steps (by the Long Stair).
-- Amber Palace sent 97 Wood to Rain Ferry.
-- Plum Stead sent 58 Ore to Bell Meadow.
-- Amber Palace sent 24 Luxuries to Rain Ferry.
-- Loom Fields sent 144 Food to Old Stone Garden.
-- Plum Stead sent 93 Wood to Camellia Watch.
-- Clay Steps sent 23 Luxuries to Mist Gate (by the Far Forest).
-- Dawn Watch sent 23 Luxuries to Salt Brook (by the Cold Thicket).
-- Bamboo Shade sent 23 Luxuries to Catalpa Landing.
-- Egret Rise sent 23 Luxuries to Dawn Watch (by the Cold Thicket).
-- Salt Brook sent 54 Ore to Egret Rise.
-- Dawn Watch sent 53 Ore to Egret Rise (by the Cold Thicket).
-- Bell Meadow sent 22 Luxuries to Plum Stead.
-- Salt Brook sent 22 Luxuries to Carp Mill.
-- Camellia Watch sent 22 Luxuries to Plum Stead.
-- Clay Steps sent 86 Wood to Plum Stead (by the Long Stair).
-- Heron Orchard sent 85 Wood to Loom Fields.
-- Old Stone Garden sent 21 Luxuries to Loom Fields.
-- River Steps sent 50 Ore to Rain Ferry.
-- Swallow Bank sent 48 Ore to Salt Brook (by the Burnt Hollow).
-- Egret Rise sent 78 Wood to Salt Brook.
-- Heron Orchard sent 91 Food to Old Stone Garden (by the Wolf Bog).
-- Rain Ferry sent 59 Wood to River Market.
-- Heron Orchard sent 58 Wood to Old Stone Garden (by the Wolf Bog).
-- Dawn Watch sent 54 Wood to Swallow Bank.
-- Salt Brook sent 74 Food to Bell Meadow.
-- Salt Brook sent 49 Wood to Dawn Watch (by the Cold Thicket).
-- Bell Meadow sent 24 Ore to Salt Brook.
-- Salt Brook sent 23 Ore to Dawn Watch (by the Cold Thicket).
-- Wind Haven sent 56 Food to Egret Rise.
-- Salt Brook sent 56 Food to Swallow Bank (by the Burnt Hollow).
-- Salt Brook sent 37 Wood to Swallow Bank (by the Burnt Hollow).
-- Egret Rise sent 21 Ore to Wind Haven.
-- Old Stone Garden sent 21 Ore to Loom Fields.
-- Loom Fields sent 32 Wood to Old Stone Garden.
-- Rain Ferry sent 43 Food to River Market.
-- Rain Ferry sent 36 Food to River Steps.
-- Rain Ferry sent 6 Luxuries to River Steps.
-- Magpie Bridge sent 13 Ore to Tea Cross.
-- Tea Cross sent 32 Food to Magpie Bridge.
-- Loom Fields sent 21 Wood to Clay Wharf.
-- Loom Fields sent 5 Luxuries to Clay Wharf.
-- Loom Fields sent 30 Food to Clay Wharf.
+- Orchid Spring sent 320 Ore to Rain Ferry (by the Ash Heights).
+- River Market sent 262 Ore to Swallow Bank.
+- Bamboo Shade sent 244 Ore to Hemp Hearth.
+- Amber Palace sent 387 Wood to Rain Ferry.
+- Swallow Bank sent 76 Luxuries to River Market.
+- Dawn Watch sent 68 Luxuries to Rain Ferry.
+- Hemp Hearth sent 243 Wood to Bamboo Shade.
+- Swallow Bank sent 59 Luxuries to Dawn Watch.
+- Peach Citadel sent 138 Ore to Clay Steps.
+- Rain Ferry sent 137 Ore to Amber Palace.
+- Magpie Bridge sent 135 Ore to Amber Palace.
+- Rain Ferry sent 337 Food to Orchid Spring (by the Ash Heights).
+- Clay Steps sent 223 Wood to Barley Gate (by the Far Forest).
+- Peach Citadel sent 209 Wood to Heron Orchard.
+- Juniper Stead sent 125 Ore to Clay Steps (by the Far Forest).
+- Peach Citadel sent 208 Wood to Clay Steps.
+- River Market sent 123 Ore to Rain Ferry.
+- Clay Steps sent 51 Luxuries to Peach Citadel.
+- Clay Steps sent 204 Wood to Juniper Stead (by the Far Forest).
+- Dawn Watch sent 200 Wood to Swallow Bank.
+- Clay Steps sent 189 Wood to Millet Garden (by the Long Stair).
+- Amber Palace sent 181 Wood to Hemp Hearth.
+- Rain Ferry sent 44 Luxuries to Amber Palace.
+- Rain Ferry sent 256 Food to Dawn Watch.
+- Millet Garden sent 102 Ore to Badger Fields.
+- Heron Orchard sent 39 Luxuries to Peach Citadel.
+- Anvil Mill sent 228 Food to Peony Cross (by the Cold Bog).
+- Camellia Ford sent 37 Luxuries to Badger Fields (by the Fox Hollow).
+- Barley Gate sent 217 Food to Clay Steps (by the Far Forest).
+- Amber Palace sent 144 Wood to Magpie Bridge.
+- Mist Rest sent 86 Ore to Copper Hamlet.
+- Firefly Brook sent 86 Ore to Anvil Mill (by the Twin Hills).
+- Millet Garden sent 34 Luxuries to Clay Steps (by the Long Stair).
+- Juniper Stead sent 80 Ore to Firefly Brook.
+- Hemp Hearth sent 32 Luxuries to Amber Palace.
+- Peony Cross sent 32 Luxuries to Anvil Mill (by the Cold Bog).
+- Firefly Brook sent 32 Luxuries to Heron Orchard.
+- Loom Wharf sent 75 Ore to Bamboo Shade.
+- Anvil Mill sent 181 Food to Firefly Brook (by the Twin Hills).
+- Badger Fields sent 177 Food to Camellia Ford (by the Fox Hollow).
+- Peach Citadel sent 115 Wood to Mist Rest.
+- Barley Gate sent 115 Wood to Juniper Stead (by the Far Forest).
+- River Market sent 28 Luxuries to Rain Ferry.
+- Badger Fields sent 27 Luxuries to Millet Garden.
+- Rain Ferry sent 107 Wood to River Market.
+- Rain Ferry sent 156 Food to River Market.
+- Rain Ferry sent 102 Wood to Dawn Watch.
+- Heron Orchard sent 96 Wood to Copper Hamlet.
+- Heron Orchard sent 85 Wood to Firefly Brook.
+- Juniper Stead sent 50 Ore to Barley Gate (by the Far Forest).
+- Copper Hamlet sent 20 Luxuries to Mist Rest.
+- Mist Rest sent 19 Luxuries to Peach Citadel.
+- Firefly Brook sent 19 Luxuries to Juniper Stead.
+- Bamboo Shade sent 68 Wood to Loom Wharf.
+- Catalpa Landing sent 95 Food to Ginkgo Ferry.
+- Copper Hamlet sent 33 Ore to Otter Mill.
+- Loom Wharf sent 32 Ore to Cicada Rise.
+- Peony Cross sent 13 Luxuries to Firefly Brook (by the Broken Vale).
+- Juniper Stead sent 13 Luxuries to Clay Steps (by the Far Forest).
+- Otter Mill sent 78 Food to Copper Hamlet.
+- Peach Citadel sent 30 Ore to Heron Orchard.
+- Copper Hamlet sent 30 Ore to Heron Orchard.
+- Copper Hamlet sent 12 Luxuries to Heron Orchard.
+- Ginkgo Ferry sent 46 Wood to Catalpa Landing.
+- Heron Orchard sent 27 Ore to Firefly Brook.
+- Magpie Bridge sent 27 Ore to Maple Gate.
+- Peony Cross sent 45 Wood to Anvil Mill (by the Cold Bog).
+- Ginkgo Ferry sent 11 Luxuries to Catalpa Landing.
+- Firefly Brook sent 41 Wood to Peony Cross (by the Broken Vale).
+- Juniper Stead sent 10 Luxuries to Barley Gate (by the Far Forest).
+- Firefly Brook sent 35 Wood to Anvil Mill (by the Twin Hills).
+- Maple Gate sent 7 Luxuries to Magpie Bridge.
+- Cicada Rise sent 37 Food to Loom Wharf.
+- Ginkgo Ferry sent 21 Wood to Three Pines Wharf.
+- Three Pines Wharf sent 5 Luxuries to Ginkgo Ferry.
+- Copper Hamlet sent 17 Wood to Otter Mill.
+- Catalpa Landing sent 5 Ore to Ginkgo Ferry.
+- Badger Fields sent 7 Wood to Otter Mill.
+- Otter Mill sent 10 Food to Badger Fields.
 
 ## Shortages lately told
 
-- Autumn, Year 132: Millet Spring has wood enough again.
-- Autumn, Year 132: Wind Haven has ore enough again.
-- Winter, Year 131: Millet Spring has luxuries enough again.
-- Spring, Year 131: Ore runs short in Wind Haven: its price there passes 1.8 times the usual.
-- Autumn, Year 129: River Steps has wood enough again.
-- Summer, Year 129: Luxuries runs short in Millet Spring: its price there passes 1.8 times the usual.
-- Summer, Year 129: Wood runs short in Millet Spring: its price there passes 1.8 times the usual.
-- Autumn, Year 128: Egret Garden has luxuries enough again.
-- Autumn, Year 127: Luxuries runs short in Egret Garden: its price there passes 1.8 times the usual.
-- Spring, Year 127: Catalpa Landing has ore enough again.
-- Winter, Year 126: Ore runs short in Catalpa Landing: its price there passes 1.8 times the usual.
-- Autumn, Year 126: River Steps has luxuries enough again.
-- Spring, Year 126: Magpie Bridge has luxuries enough again.
-- Autumn, Year 125: Heron Orchard has wood enough again.
-- Summer, Year 125: Luxuries runs short in River Steps: its price there passes 1.8 times the usual.
-- Summer, Year 125: Wood runs short in River Steps: its price there passes 1.8 times the usual.
+- Winter, Year 150: Food runs short in Maple Gate: its price there passes 1.8 times the usual.
+- Winter, Year 150: Food runs short in Orchid Spring: its price there passes 1.8 times the usual.
+- Winter, Year 150: Food runs short in Peach Citadel: its price there passes 1.8 times the usual.
+- Winter, Year 150: Food runs short in Amber Palace: its price there passes 1.8 times the usual.
+- Summer, Year 150: Food runs short in Otter Mill: its price there passes 1.8 times the usual.
+- Autumn, Year 136: Amber Palace has food enough again.
+- Autumn, Year 135: Orchid Spring has food enough again.
+- Autumn, Year 134: Maple Gate has food enough again.
+- Summer, Year 134: Peach Citadel has food enough again.
+- Winter, Year 133: Food runs short in Maple Gate: its price there passes 1.8 times the usual.
+- Winter, Year 133: Food runs short in Orchid Spring: its price there passes 1.8 times the usual.
+- Winter, Year 133: Food runs short in Peach Citadel: its price there passes 1.8 times the usual.
+- Summer, Year 133: Food runs short in Amber Palace: its price there passes 1.8 times the usual.
+- Spring, Year 133: Mist Rest has wood enough again.
+- Autumn, Year 129: Barley Gate has luxuries enough again.
+- Autumn, Year 122: Firefly Brook has food enough again.
 
 ## If nobody did anything: the same markets, later
 
 ### 10 years on (Spring, Year 161)
 
-- Food: lowest 1.5, middle 1.7, highest 2.6 gems; dear in 0 and cheap in 0 of 29 places.
-- Ore: lowest 3.2, middle 5.0, highest 7.0 gems; dear in 0 and cheap in 4 of 29 places.
-- Wood: lowest 1.9, middle 3.2, highest 4.5 gems; dear in 1 and cheap in 2 of 29 places.
-- Luxuries: lowest 7.7, middle 13, highest 20 gems; dear in 1 and cheap in 1 of 29 places.
-- Trade last season: 56,868 gems' worth of goods moved, in 123 loads between 29 places. Of the 41 ways between settlements a road or two apart, none is shut by war and 4 pass a bandit camp.
+- Food: lowest 1.8, middle 1.9, highest 3.3 gems; dear in 6 and cheap in 0 of 29 places.
+- Ore: lowest 2.5, middle 2.9, highest 5.2 gems; dear in 0 and cheap in 24 of 29 places.
+- Wood: lowest 2.1, middle 3.1, highest 5.9 gems; dear in 5 and cheap in 0 of 29 places.
+- Luxuries: lowest 8.7, middle 13, highest 26 gems; dear in 4 and cheap in 0 of 29 places.
+- Trade last season: 35,159 gems' worth of goods moved, in 94 loads between 29 places. Of the 42 ways between settlements a road or two apart, none is shut by war and 4 pass a bandit camp.
 
-- Your home, Mist Gate: Prices, in gems a unit: Food 1.7, Ore 5.0, Wood 2.7, Luxuries 14.
+- Your home, Barley Gate: Prices, in gems a unit: Food 1.9, Ore 2.7 (cheap), Wood 2.5, Luxuries 20 (DEAR).
 
 ### 25 years on (Spring, Year 176)
 
-- Food: lowest 1.5, middle 1.9, highest 2.7 gems; dear in 0 and cheap in 0 of 29 places.
-- Ore: lowest 3.2, middle 4.8, highest 6.9 gems; dear in 0 and cheap in 6 of 29 places.
-- Wood: lowest 1.9, middle 3.2, highest 4.5 gems; dear in 1 and cheap in 1 of 29 places.
-- Luxuries: lowest 7.7, middle 13, highest 18 gems; dear in 1 and cheap in 1 of 29 places.
-- Trade last season: 51,172 gems' worth of goods moved, in 124 loads between 29 places. Of the 41 ways between settlements a road or two apart, none is shut by war and 7 pass a bandit camp.
+- Food: lowest 1.8, middle 2.1, highest 5.0 gems; dear in 4 and cheap in 0 of 29 places.
+- Ore: lowest 2.5, middle 3.2, highest 6.3 gems; dear in 0 and cheap in 19 of 29 places.
+- Wood: lowest 2.1, middle 3.0, highest 6.6 gems; dear in 3 and cheap in 0 of 29 places.
+- Luxuries: lowest 8.8, middle 15, highest 25 gems; dear in 6 and cheap in 0 of 29 places.
+- Trade last season: 35,483 gems' worth of goods moved, in 91 loads between 29 places. Of the 42 ways between settlements a road or two apart, none is shut by war and 5 pass a bandit camp.
 
-- Your home, Mist Gate: Prices, in gems a unit: Food 1.8, Ore 5.1, Wood 3.0, Luxuries 18.
+- Your home, Barley Gate: Prices, in gems a unit: Food 2.0, Ore 2.5 (cheap), Wood 2.3, Luxuries 19 (DEAR).
 
 ### 50 years on (Spring, Year 201)
 
-- Food: lowest 1.5, middle 1.9, highest 2.7 gems; dear in 0 and cheap in 0 of 29 places.
-- Ore: lowest 2.9, middle 4.9, highest 7.7 gems; dear in 2 and cheap in 8 of 29 places.
-- Wood: lowest 1.9, middle 3.3, highest 5.5 gems; dear in 3 and cheap in 2 of 29 places.
-- Luxuries: lowest 7.7, middle 14, highest 20 gems; dear in 3 and cheap in 1 of 29 places.
-- Trade last season: 51,952 gems' worth of goods moved, in 105 loads between 28 places. Of the 41 ways between settlements a road or two apart, none is shut by war and 5 pass a bandit camp.
+- Food: lowest 1.7, middle 1.9, highest 3.1 gems; dear in 4 and cheap in 0 of 29 places.
+- Ore: lowest 2.5, middle 3.3, highest 6.6 gems; dear in 0 and cheap in 17 of 29 places.
+- Wood: lowest 2.2, middle 3.4, highest 5.4 gems; dear in 4 and cheap in 0 of 29 places.
+- Luxuries: lowest 11, middle 16, highest 26 gems; dear in 5 and cheap in 0 of 29 places.
+- Trade last season: 38,651 gems' worth of goods moved, in 96 loads between 29 places. Of the 42 ways between settlements a road or two apart, none is shut by war and 5 pass a bandit camp.
 
-- Your home, Mist Gate: Prices, in gems a unit: Food 1.6, Ore 4.9, Wood 3.0, Luxuries 15.
+- Your home, Barley Gate: Prices, in gems a unit: Food 1.8, Ore 2.8 (cheap), Wood 2.3, Luxuries 18 (DEAR).
 
 ---
 For the builder: the numbers are `ECON` in `src/data/economy.ts`, the rules `src/sim/economy.ts`; all first guesses. How it works: `docs/HOW_IT_WORKS.md`, "Prices and trade".

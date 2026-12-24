@@ -66,8 +66,17 @@ export function openBooks(o: Overworld): void {
 /** What a place uses up of a good in a season. Food: what its people eat. The rest: its people by the tier they live in, a capital's court, a kingdom's arms in a war. */
 export function useOf(o: Overworld, s: Settlement, g: Good): number {
   if (g === 'food') return foodNeed(s);
-  const crown = isCapital(o, s);
-  return s.people * (ECON.use[s.tier]?.[g] ?? 0) + (crown ? ECON.court[g] : 0) + (crown && g === 'ore' && warring(o, s.faction) ? headsOf(o, s.faction) * ECON.levy : 0);
+  return s.people * (ECON.use[s.tier]?.[g] ?? 0) + crownOf(o, s, g);
+}
+/**
+ * What a capital uses of a good in a season beside what its people use: its court (the grander the kingdom, the
+ * grander the court) and, while its kingdom is at war, arms and bread for its host. Nothing for any other place.
+ * (Its food is the court's table and the host's rations: taken after everybody has eaten.)
+ */
+export function crownOf(o: Overworld, s: Settlement, g: Good): number {
+  if (!isCapital(o, s)) return 0;
+  const perHead = ECON.courtHead[g] + (warring(o, s.faction) ? ECON.levy[g] : 0);
+  return ECON.court[g] + (perHead > 0 ? headsOf(o, s.faction) * perHead : 0);
 }
 
 /** What a want is for: its people's use, its court, its arms, the building it means to raise, its Town Hall's next tier, a fallen Town Hall, the wood its settlers take when it founds an outpost. */
@@ -81,14 +90,14 @@ export function wantsOf(o: Overworld, s: Settlement): Wants {
   const parts: Wants['parts'] = { food: [], ore: [], wood: [], lux: [] };
   const add = (g: Good, k: WantKind, n: number): void => { if (n > 0) parts[g].push([k, n]); };
   const crown = isCapital(o, s), C = ECON.cover;
+  const heads = crown ? headsOf(o, s.faction) : 0, war = crown && warring(o, s.faction);
   let build: BuildingId | undefined;
   add('food', 'use', C.food * foodNeed(s));
-  if (crown) add('food', 'court', C.food * ECON.court.food);
-  for (const g of OTHERS) {
-    add(g, 'use', C[g] * s.people * (ECON.use[s.tier]?.[g] ?? 0));
-    if (crown) add(g, 'court', C[g] * ECON.court[g]);
+  for (const g of OTHERS) add(g, 'use', C[g] * s.people * (ECON.use[s.tier]?.[g] ?? 0));
+  if (crown) for (const g of GOODS) {
+    add(g, 'court', C[g] * (ECON.court[g] + heads * ECON.courtHead[g]));
+    if (war) add(g, 'arms', C[g] * heads * ECON.levy[g]);
   }
-  if (crown && warring(o, s.faction)) add('ore', 'arms', C.ore * headsOf(o, s.faction) * ECON.levy);
   if (!s.hall) { add('wood', 'mend', RULES.repair.wood * s.tier); add('ore', 'mend', RULES.repair.ore * s.tier); }
   else {
     if (s.buildings.length < TIERS[s.tier].slots) {
@@ -112,7 +121,7 @@ const sendsSettlers = (o: Overworld, s: Settlement): boolean => s.tier >= RULES.
 export function wantAll(o: Overworld, s: Settlement, save?: Record<Good, number>): Record<Good, number> {
   const crown = isCapital(o, s), C = ECON.cover, U = ECON.use[s.tier], L = ECON.wantLeast;
   let food = C.food * foodNeed(s), ore = C.ore * s.people * (U?.ore ?? 0), wood = C.wood * s.people * (U?.wood ?? 0), lux = C.lux * s.people * (U?.lux ?? 0);
-  if (crown) { food += C.food * ECON.court.food; ore += C.ore * ECON.court.ore; wood += C.wood * ECON.court.wood; lux += C.lux * ECON.court.lux; if (warring(o, s.faction)) ore += C.ore * headsOf(o, s.faction) * ECON.levy; }
+  if (crown) { food += C.food * crownOf(o, s, 'food'); ore += C.ore * crownOf(o, s, 'ore'); wood += C.wood * crownOf(o, s, 'wood'); lux += C.lux * crownOf(o, s, 'lux'); }
   let sWood = 0, sOre = 0, sLux = 0;
   if (!s.hall) { sWood += RULES.repair.wood * s.tier; sOre += RULES.repair.ore * s.tier; }
   else {
@@ -132,12 +141,17 @@ export function keepOf(s: Settlement, g: Good, want: number): number {
 // ------------------------------------------------------------------ the price
 /** How many times the base price a good costs where so much is held and so much wanted: never under the floor, never over the ceiling, never anything but a number. */
 export function multOf(have: number, want: number): number {
-  return Math.pow(scarceOf(have, want), ECON.curve);
+  const q = scarceOf(have, want);
+  return q >= Q_HIGH ? ECON.ceiling : q <= Q_LOW ? ECON.floor : Math.pow(q, ECON.curve); // (the bounds by name: a power does not come back to the digit)
 }
 // (The season's rules ask which of two prices is the higher a great many times, and a power is slow to work out: so
 // they compare how SCARCE a good is, wanted over held, kept within the bounds that give the price its floor and its
 // ceiling. The price is that number to the power ECON.curve, so whatever is scarcer is dearer, and by as much.)
 const Q_LOW = Math.pow(ECON.floor, 1 / ECON.curve), Q_HIGH = Math.pow(ECON.ceiling, 1 / ECON.curve);
+/** The share of what it wants that a place never sells below: there its own price would pass ECON.trade.sellUnder. */
+const SELL_FLOOR = Math.pow(ECON.trade.sellUnder, -1 / ECON.curve);
+/** The same for food, which is eaten a season at a time after the selling: the share of its want below which food is dear. A place keeps that and what it eats this season. */
+const FOOD_FLOOR = Math.pow(ECON.dear, -1 / ECON.curve);
 const Q_MARGIN = Math.pow(1 + ECON.trade.margin, 1 / ECON.curve), Q_SHORT = Math.pow(ECON.shortAt, 1 / ECON.curve), Q_EASED = Math.pow(ECON.easedAt, 1 / ECON.curve);
 /** How scarce a good is where so much is held and so much wanted: wanted over held, within the bounds of the price's floor and ceiling, and never anything but a number. */
 export function scarceOf(have: number, want: number): number {
@@ -201,7 +215,7 @@ export function desksOf(o: Overworld): Desks {
     // (a seller holds back so many seasons of its own use, and all it has set aside. But a place with less food than
     // its people eat this season holds nothing back: it gives its last timber for grain)
     const starving = s.stores.food < foodNeed(s);
-    for (const g of GOODS) { use[g] = useOf(o, s, g); hold[g] = starving && g !== 'food' ? 0 : ECON.trade.hold[g] * use[g] + save[g]; keep[g] = keepOf(s, g, want[g]); }
+    for (const g of GOODS) { use[g] = useOf(o, s, g); hold[g] = starving && g !== 'food' ? 0 : Math.max(ECON.trade.hold[g] * use[g] + save[g], g === 'food' ? want[g] * FOOD_FLOOR + use[g] + crownOf(o, s, g) : want[g] * SELL_FLOOR); keep[g] = keepOf(s, g, want[g]); }
     desks.set(s.id, { want, use, save, hold, keep, as: standOf(s) });
   }
   return desks;
@@ -341,12 +355,14 @@ export function closeBooks(o: Overworld): void {
  *   blight / drought  on its fields, this year (food)
  *   taken          carried off by raiders or bandits last season (n)
  *   dues           sent to its liege last season (n), or got from its vassals (n < 0)
+ *   sold           what it sold to its neighbours last season beyond what it bought of them (n), or bought beyond
+ *                  what it sold (n < 0): named when it is a tenth or more of a season's use
  *   shut           the settlements it would trade with and cannot: they are enemies in a war (s)
  *   camp           a bandit camp on the way to a place it trades with (at: the camp's place)
  *   full           it holds all it keeps: what more comes is not kept
  *   alone          no settlement lies within a road or two: it trades with nobody
  */
-export type CauseKind = 'ground' | 'rich' | 'hall' | 'blight' | 'drought' | 'taken' | 'dues' | 'shut' | 'camp' | 'full' | 'alone';
+export type CauseKind = 'ground' | 'rich' | 'hall' | 'blight' | 'drought' | 'taken' | 'dues' | 'relief' | 'sold' | 'shut' | 'camp' | 'full' | 'alone';
 export interface Cause { k: CauseKind; n?: number; s?: number[]; at?: number }
 export interface PriceParts {
   g: Good;
@@ -372,7 +388,17 @@ export function priceParts(o: Overworld, s: Settlement, g: Good, w: Wants = want
   if (g === 'food' && droughtYear(o, dateOf(o.day).year)) causes.push({ k: 'drought' });
   const line = bookOf(s, g);
   if (line && line[TAKEN] >= 1) causes.push({ k: 'taken', n: Math.round(line[TAKEN]) });
-  if (line && Math.abs(line[DUES]) >= 1) causes.push({ k: 'dues', n: -Math.round(line[DUES]) });
+  if (line && Math.abs(line[DUES]) >= 1) {
+    // (food also goes the other way: a liege provisions its vassals, and places with food to spare feed the hungry.
+    // So a place with no liege that sent food away, or one with no vassals that was sent food, paid or took no tribute)
+    const n = -Math.round(line[DUES]), liege = s.liege === null || s.liege === undefined ? undefined : o.settlements.find((v) => v.id === s.liege);
+    const relief = g === 'food' && (n > 0 ? !(liege && liege.faction === s.faction) : !o.settlements.some((v) => v.liege === s.id && v.faction === s.faction));
+    causes.push({ k: relief ? 'relief' : 'dues', n });
+  }
+  // (what went out along the roads beyond what came in, or came in beyond what went out: a place that mines much
+  // and sells more is dear in ore all the same)
+  const net = line ? Math.round(line[SOLD] - line[BOUGHT]) : 0;
+  if (Math.abs(net) >= 1 && Math.abs(net) >= ECON.soldNamed * useOf(o, s, g)) causes.push({ k: 'sold', n: net });
   const ways = routesFrom(o, s);
   const shut = ways.filter((r) => r.shut).map((r) => r.with.id);
   if (shut.length) causes.push({ k: 'shut', s: shut });
@@ -382,7 +408,7 @@ export function priceParts(o: Overworld, s: Settlement, g: Good, w: Wants = want
   const flows = o.flows ?? [];
   return {
     g, price: ECON.base[g] * mult, mult, have, want, wants: w.parts[g], ...(w.build && w.parts[g].some((p) => p[0] === 'build') ? { build: w.build } : {}),
-    book: line, makes: madeOf(o, s, g), uses: useOf(o, s, g),
+    book: line, makes: madeOf(o, s, g), uses: useOf(o, s, g) + (g === 'food' ? crownOf(o, s, g) : 0),
     from: flows.filter((f) => f.to === s.id && f.g === g), to: flows.filter((f) => f.from === s.id && f.g === g), causes,
   };
 }

@@ -37,7 +37,7 @@
 
 import { BUILDINGS, CHRONICLE, EPITHET, GOODS, LANDMARKS, NAMES, RULES, TIERS, TIER_MAX, WORLDGEN, YEAR_DAYS, type BuildingId, type Good } from '../data/overworld';
 import { ECON } from '../data/economy';
-import { DUES, MADE, TAKEN, USED, book, closeBooks, desksOf, imports, keepOf, marketNotes, openBooks, trade, useOf, wantNow, type Desks } from './economy';
+import { DUES, MADE, TAKEN, USED, book, closeBooks, crownOf, desksOf, imports, keepOf, marketNotes, openBooks, trade, useOf, wantNow, type Desks } from './economy';
 import { omens } from './omens';
 import { dateOf, seasonCount } from './clock';
 import { FREE, isBig, isKingdom, isShift, atWar, enemies, feudOf, headsOf, holdingsOf, kingdomsOf, nameOf, roadsFrom, roadsOf, settlementAt, settlementOf, warring, type Fact, type FactKind, type Feud, type MapNode, type Overworld, type Ref, type Settlement, type Why, type WhyKind } from './overworld';
@@ -231,7 +231,7 @@ function eat(o: Overworld, desks: Desks): Set<string> {
   // laid after everybody has eaten: it never starves a city
   for (const s of o.settlements) for (const g of GOODS) {
     const d = desks.get(s.id);
-    const need = g === 'food' ? (s.hungry === 0 && isCapital(o, s) ? ECON.court.food : 0) : (d?.use[g] ?? useOf(o, s, g));
+    const need = g === 'food' ? (s.hungry === 0 ? crownOf(o, s, g) : 0) : (d?.use[g] ?? useOf(o, s, g));
     if (need <= 0) continue;
     // (what a place has set aside for its Town Hall or its next building is not burnt as firewood: its people go without first)
     const free = s.stores[g] - (g === 'food' ? foodNeed(s) * RULES.reserve : (d?.save[g] ?? 0));
@@ -239,10 +239,13 @@ function eat(o: Overworld, desks: Desks): Set<string> {
     // against what they would hold if they had all they want (ECON.thrift). So a place that makes half of what it
     // uses does not run dry and stay there: it settles where it uses what it makes, and its price says how far
     // short that is
-    const ease = g === 'food' ? 1 : Math.max(ECON.thrift.least, Math.min(ECON.thrift.most, free / (ECON.cover[g] * need)));
+    const ease = g === 'food' ? 1 : Math.max(ECON.thrift.least, Math.min(ECON.thrift.most, Math.pow(Math.max(0, free) / (ECON.cover[g] * need), ECON.thrift.give)));
     const used = Math.max(0, Math.min(free, need * ease));
     s.stores[g] -= used; book(s, g, USED, used);
     if (g !== 'food' && free < ECON.cover[g] * need * ECON.without) without.add(`${s.id}:${g}`);
+    // (a host goes ill armed only when its capital has not this one season's ore for it: with the wartime levy a
+    // capital at war is short of ore by the year's measure almost as soon as the war begins)
+    if (g === 'ore' && free < need) without.add(`${s.id}:arms`);
   }
   return without;
 }
@@ -704,7 +707,7 @@ function raids(o: Overworld, rng: Rng, prerun: boolean, season: number, without:
       const helper = reliefFor(o, d, sent, rng);
       // (the king's host is the capital's own people and a levy of every other place of the kingdom)
       const levy = host ? (headsOf(o, k) - a.people) * W.hostLevy : 0;
-      const attack = (a.people + levy) * W.march * (1 + W.barracks * count(a, 'barracks')) * rng.range(W.luck[0], W.luck[1]) * (far ? W.farMarch : host && farRoads > W.reach ? W.hostMarch : 1) * (crown && without.has(`${crown.id}:ore`) ? ECON.bluntArms : 1); // (a kingdom whose capital had no ore for its arms strikes weaker: Phase 2)
+      const attack = (a.people + levy) * W.march * (1 + W.barracks * count(a, 'barracks')) * rng.range(W.luck[0], W.luck[1]) * (far ? W.farMarch : host && farRoads > W.reach ? W.hostMarch : 1) * (crown && without.has(`${crown.id}:arms`) ? ECON.bluntArms : 1); // (a kingdom whose capital had no ore for its arms strikes weaker: Phase 2)
       const own = d.people * W.march * (1 + W.wall * count(d, 'wall')) * W.homeGround * (d.hall ? 1 : RULES.brokenHall) * rng.range(0.8, 1.2);
       const relief = helper ? helper.people * W.march * (1 + W.barracks * count(helper, 'barracks')) * W.relief.share : 0;
       const ratio = attack / Math.max(1, own + relief);

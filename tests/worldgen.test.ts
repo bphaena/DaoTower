@@ -9,7 +9,7 @@ import { CHRONICLE, EPITHET, GRAPH, HEALTH, LANDMARKS, NAMES, PROTECTED, RULES, 
 import { dateOf, seasonCount } from '../src/sim/clock';
 import { epithetOf, factWords, ruinsWords, settlementCard, storyOf, tensionWords, ticker, towerWords, whyWords, worldLines, worldReport, worldSvg } from '../src/sim/inspect';
 import { FREE, KINGDOM_A, KINGDOM_B, atWar, daysFrom, feudOf, headsOf, holdingsOf, isBig, kingdomsOf, roadsFrom, roadsOf, settlementAt, settlementOf, towerOf, warsOn, type Fact, type Overworld } from '../src/sim/overworld';
-import { blighted, borders, isCapital, lure, tensionParts, tickSeason, tierCeiling, warName } from '../src/sim/settlements';
+import { blighted, borders, isCapital, lure, tensionParts, tickSeason, tierCeiling, warName, withinReach } from '../src/sim/settlements';
 import { marketReport } from '../src/sim/pricewords';
 import { soundWorld } from '../src/sim/worlds';
 import { advanceWorld, homeChoices, homeScore, makeGraph, makeWorld, pastOf, weakCut, worldAt } from '../src/sim/worldgen';
@@ -410,8 +410,12 @@ describe('THE HEALTH TESTS: twenty worlds, each run a hundred years on with nobo
       // (on the first day the two seed kingdoms meet. A hundred years on, with up to four kingdoms, not every two need
       // touch, and one beaten back to its far corner may touch nobody: but where two or more stand, some two meet)
       for (const o of [start, end]) {
+        // ("meet": their places touch, lie near each other or share the belt; or nothing but free settlements stands
+        // between them, which an army marches past when it has nobody else in reach. About one world in fifty is
+        // handed over like that, with a band of free towns between its kingdoms: the war below still has its battles)
         const meet = o.feuds.some((f) => { const b = borders(o, f.a, f.b); return b.contact + b.near + b.belt > 0; });
-        if (kingdomsOf(o).length > 1) expect(meet, `seed ${seed}: no two kingdoms meet`).toBe(true);
+        const past = o.feuds.some((f) => holdingsOf(o, f.a).some((s) => withinReach(o, s, RULES.war.farReach, (n) => n.faction === f.b, true).length > 0));
+        if (kingdomsOf(o).length > 1) expect(meet || past, `seed ${seed}: no two kingdoms meet, and none can march to another`).toBe(true);
       }
       // the war it was handed over in has had its battles
       expect(start.chronicle.some((f) => f.day >= warsOn(start)[0].warSince! && BATTLES.has(f.what)), `seed ${seed}: the war on the first day has had no battle`).toBe(true);

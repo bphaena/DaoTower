@@ -2519,3 +2519,31 @@ A document headed "Addendum — Piece Two: Dojo Learning Loop & Tutorial Integra
 "Ignore that addendum that was incorrect"
 
 **So it is not recorded and nothing of it is an idea of this game:** its text was taken out of this archive, `IDEAS_6.md`, `docs/ROADMAP.md` and `CLAUDE.md` before anything was committed. N131 (the forge of techniques itself) stands as it was.
+
+## N133. The owner's read of the three printed markets: four things to tune before piece 2 (capitals that buy, wider spreads, three wordings, no exporting what is dear) (owner, with the outside reviewer, 2026-12-24)
+
+The message, whole:
+
+"Great work on Piece 1 (`8998e4a`) — the code, tests, and Inspector v2 are super clean, and N131 is logged exactly right.
+
+Reading the three printed market pages caught **4 real tuning/wording issues** that will make Piece 2 feel way better if we tune them right now before drawing the market screens:
+
+1. **Make Capitals hungry buyers, not cheap surplus exporters:**
+   - Across all 3 printed worlds, Capitals (`Thunder Palace`, `Amber Palace`, `Peach Citadel`, `Silver Court`) sit overflowing at their warehouse cap selling cheap Ore (`3.2–3.4`), Wood (`1.9`), and Luxuries (`7.7–8.3`) because vassal tribute + 14 building slots dwarf `ECON.court` (`lux: 15` vs. `371` tribute!).
+   - **Fix:** Raise City/Capital consumption sinks (`ECON.use[4]`, `ECON.court`, and wartime `ECON.levy`) and/or trim non-food tribute to capitals so Capitals actually crave Luxuries and wartime Ore/Food and pay premium prices (making `village/ridge → capital` a real, exciting trade route!).
+
+2. **Widen regional price spreads so trading & wars actually bite:**
+   - Right now prices are too flat (`world-7919` only has 2 DEAR prices out of 116 during a war; Food is DEAR in 0 places across almost all snapshots; and `ECON.keep = 2.1` makes `ECON.floor = 0.5` mathematically unreachable for Ore/Wood/Lux, bottoming out at `0.64×`).
+   - **Fix:** Raise `ECON.keep` (so true gluts can reach `~0.5×`), steepen `ECON.curve` slightly and/or tighten `ECON.thrift` (so shortages aren't rubber-banded away before reaching `1.8–2.5×`), and let war/drought/blight push Food into `DEAR` (`1.5×+`) in cut-off or hard-hit places. Keep the 50-yr, 1,000-yr, and 10,000-yr health/soak tests green!
+
+3. **Fix 3 wording/reason issues in `src/sim/pricewords.ts` & `src/sim/economy.ts`:**
+   - **Add net exports as a named cause:** When a producer like `Barley Hearth` (makes 217 ore, uses 78) is DEAR because it exported `187` ore to neighbors last season, name that in `priceParts` / `priceWhy` (e.g., *"it exported 187 to its neighbours last season"*) so the board never looks contradictory.
+   - **Drop tiny saving-goal noise:** Don't print `"(20 for the settlers it will send out)"` on a `1,869`-wood shortage — only show a saving goal in `priceWhy` when it's a meaningful share (e.g., `≥ 10%` of `want`).
+   - **Plural grammar:** `"Luxuries runs short"` → `"Luxuries run short"`.
+
+4. **Don't let a town in an active shortage export that same good (unless starving for food):**
+   - E.g. `Crane Brook` was `1.8×` DEAR in Ore yet exported `27` ore last season because `trade.hold` is only 1 season of use while `cover` is 6. Raise `trade.hold` slightly or block exporting a good that's already `DEAR` (except when starving and trading anything for Food).
+
+Do this tuning pass, reprint the 3 sample market worlds (`docs/worlds/`), verify `npm test`, `npm run build`, and `npm run world:soak` pass, push to `alpha`, and **STOP before starting Piece 2** so we can review the updated market pages first!"
+
+**Fable's check of the four findings against the code and the printed pages (2026-12-24): all four are true.** (1) In `world-7919-markets.md` Amber Palace holds 7,183 ore against a want of 3,421 and 14,848 wood against 7,070: exactly 2.1 times, the most it keeps; in `world-63352-markets.md` a capital took 371 luxuries in tribute in a season against a court's 15. (2) With `ECON.keep` 2.1 and `ECON.curve` 0.6 the lowest price ore, wood and luxuries can reach is 0.64 times the usual; the floor of 0.5 needs 3.2 times the want. Food: a place's farms make two to three times what its people eat and the storehouses throw the rest away, so a drought (a third of the harvest) still feeds it: that is why food was never dear. (3) All three wordings are as quoted. (4) Crane Brook bought 20 ore from one neighbour and sold 27 to another in the same season: a good goes one way a ROAD, and nothing stopped a place selling what it was short of on another road.
