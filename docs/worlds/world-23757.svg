@@ -78,16 +78,16 @@
 <circle cx="110" cy="173" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
 <text x="110" y="194" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Cold Stair (pass)</text>
 <text x="110" y="161" font-size="12" font-weight="bold" fill="#5a3a8a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">✦ White Lotus Sect</text>
-<circle cx="328" cy="130" r="19" fill="#4a8fe0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="328" y="166" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Oxbow Hollow</text>
-<text x="328" y="181" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 432</text>
-<circle cx="559" cy="90" r="23" fill="none" stroke="#b8860b" stroke-width="4"/>
-<circle cx="559" cy="90" r="14" fill="#e0584a" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="559" y="121" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Anvil Hearth (home)</text>
-<text x="559" y="136" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">settlement, 153</text>
+<circle cx="328" cy="130" r="23" fill="none" stroke="#b8860b" stroke-width="4"/>
+<circle cx="328" cy="130" r="14" fill="#4a8fe0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="328" y="161" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Nine Bends Rest (home)</text>
+<text x="328" y="176" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">settlement, 148</text>
+<circle cx="559" cy="90" r="19" fill="#e0584a" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="559" y="126" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Lotus Ford</text>
+<text x="559" y="141" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 445</text>
 <circle cx="749" cy="124" r="19" fill="#e0584a" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="749" y="160" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Cedar Spring</text>
-<text x="749" y="175" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 379</text>
+<text x="749" y="160" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Anvil Market</text>
+<text x="749" y="175" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 373</text>
 <circle cx="954" cy="122" r="24" fill="#e0584a" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
 <text x="954" y="163" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Barley Meadow</text>
 <text x="954" y="178" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 1,155</text>
@@ -96,15 +96,16 @@
 <text x="1100" y="199" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 1,155</text>
 <circle cx="138" cy="375" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
 <text x="138" y="396" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Burnt Heights (ridge)</text>
-<circle cx="369" cy="334" r="24" fill="#4a8fe0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="369" y="375" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Swallow Watch</text>
-<text x="369" y="390" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 1,191</text>
+<text x="138" y="363" font-size="13" font-weight="bold" fill="#8b1a1a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Black Fang Lair 120</text>
+<circle cx="369" cy="334" r="19" fill="#4a8fe0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="369" y="370" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Mist Bend</text>
+<text x="369" y="385" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 417</text>
 <circle cx="472" cy="307" r="24" fill="#c8c8c8" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="472" y="348" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Pine Gate</text>
+<text x="472" y="348" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Reed Brook</text>
 <text x="472" y="363" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 1,053</text>
-<circle cx="683" cy="340" r="19" fill="#e0584a" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="683" y="376" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Maple Well</text>
-<text x="683" y="391" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 339</text>
+<circle cx="683" cy="340" r="19" fill="#4a8fe0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="683" y="376" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Crane Well</text>
+<text x="683" y="391" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 362</text>
 <text x="683" y="313" font-size="12" font-weight="bold" fill="#5a3a8a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">✦ Dragon Vein</text>
 <circle cx="873" cy="362" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
 <text x="873" y="383" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Burnt Notch (pass)</text>
@@ -116,15 +117,15 @@
 <text x="148" y="570" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Thunder Palace</text>
 <text x="148" y="585" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">city, 3,861</text>
 <circle cx="366" cy="480" r="24" fill="#4a8fe0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="366" y="521" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">River Wharf</text>
+<text x="366" y="521" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Oxbow Hearth</text>
 <text x="366" y="536" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 1,227</text>
-<circle cx="516" cy="518" r="19" fill="#4a8fe0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="516" y="554" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Chestnut Fields</text>
-<text x="516" y="569" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 455</text>
-<circle cx="676" cy="519" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
-<text x="676" y="540" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Quiet Pass (pass)</text>
-<text x="676" y="507" font-size="13" font-weight="bold" fill="#8b1a1a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">bandits 32</text>
-<text x="664" y="523" font-size="12" fill="#555" text-anchor="end" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">ruins</text>
+<circle cx="516" cy="518" r="24" fill="#4a8fe0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="516" y="559" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Pine Orchard</text>
+<text x="516" y="574" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 1,300</text>
+<circle cx="676" cy="511" r="30" fill="#7d6cff" opacity="0.18"/>
+<polygon points="667,527 670,489 676,479 682,489 685,527" fill="#2c2440" stroke="#7d6cff" stroke-width="2"/>
+<text x="676" y="543" font-size="15" font-weight="bold" fill="#3a2c6a" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">THE TOWER</text>
+<text x="676" y="557" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Quiet Pass (pass)</text>
 <circle cx="947" cy="486" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
 <text x="947" y="507" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Deep Mire (marsh)</text>
 <text x="947" y="474" font-size="12" font-weight="bold" fill="#5a3a8a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">✦ Monster Deep</text>
@@ -132,31 +133,33 @@
 <text x="1097" y="575" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Loom Landing</text>
 <text x="1097" y="590" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 1,062</text>
 <circle cx="90" cy="735" r="24" fill="#4a8fe0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="90" y="776" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Wisteria Market</text>
+<text x="90" y="776" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Cicada Wharf</text>
 <text x="90" y="791" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 1,152</text>
 <circle cx="288" cy="712" r="19" fill="#4a8fe0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="288" y="748" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Lacquer Steps</text>
+<text x="288" y="748" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Lacquer Hamlet</text>
 <text x="288" y="763" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 426</text>
-<circle cx="462" cy="680" r="19" fill="#4a8fe0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="462" y="716" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Magpie Bend</text>
-<text x="462" y="731" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 455</text>
-<circle cx="721" cy="740" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
-<text x="721" y="761" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Lonely Dale (valley)</text>
-<text x="721" y="728" font-size="13" font-weight="bold" fill="#8b1a1a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Black Fang Stockade 120</text>
+<circle cx="462" cy="680" r="24" fill="#c8c8c8" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="462" y="721" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Firefly Stead</text>
+<text x="462" y="736" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 1,300</text>
+<circle cx="721" cy="740" r="24" fill="#c8c8c8" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="721" y="781" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Persimmon Spring</text>
+<text x="721" y="796" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">town, 1,221</text>
 <circle cx="916" cy="693" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
 <text x="916" y="714" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Sunken Forest (forest)</text>
 <circle cx="1156" cy="752" r="19" fill="#e0584a" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
-<text x="1156" y="788" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Indigo Rise</text>
+<text x="1156" y="788" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Kiln Fields</text>
 <text x="1156" y="803" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 415</text>
 <circle cx="120" cy="875" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
 <text x="120" y="896" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Lonely Plain (plain)</text>
-<circle cx="328" cy="957" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
-<text x="328" y="978" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Deep Heights (ridge)</text>
+<circle cx="328" cy="957" r="19" fill="#4a8fe0" stroke="#2c2418" stroke-width="2" stroke-dasharray=""/>
+<text x="328" y="993" font-size="15" font-weight="bold" fill="#2c2418" text-anchor="middle" stroke="#f3ecd9" stroke-width="4" paint-order="stroke">Juniper Gate</text>
+<text x="328" y="1008" font-size="12" fill="#4a3f2c" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">village, 347</text>
 <circle cx="539" cy="881" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
 <text x="539" y="902" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Black Grove (forest)</text>
-<text x="539" y="869" font-size="13" font-weight="bold" fill="#8b1a1a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">bandits 77</text>
+<text x="539" y="869" font-size="13" font-weight="bold" fill="#8b1a1a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Pale Moth Den 120</text>
 <circle cx="726" cy="939" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
 <text x="726" y="960" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Grey Bog (marsh)</text>
+<text x="726" y="927" font-size="13" font-weight="bold" fill="#8b1a1a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Bone Crow Den 120</text>
 <circle cx="887" cy="934" r="6" fill="#b9ad8f" stroke="#6b5d44"/>
 <text x="887" y="955" font-size="12" font-style="italic" fill="#6b5d44" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">Cold Fen (marsh)</text>
 <text x="887" y="922" font-size="12" font-weight="bold" fill="#5a3a8a" text-anchor="middle" stroke="#f3ecd9" stroke-width="3" paint-order="stroke">✦ Drowned Pagoda</text>
@@ -171,8 +174,10 @@
 <rect x="556.4" y="1071" width="16" height="16" fill="#ddd" stroke="#2c2418" stroke-width="2"/>
 <text x="580.4" y="1084" font-size="13" fill="#2c2418">a capital city</text>
 <circle cx="694.4" cy="1079" r="10" fill="none" stroke="#b8860b" stroke-width="4"/>
-<text x="710.4" y="1084" font-size="13" fill="#2c2418">your home, with the tower</text>
-<circle cx="899.4" cy="1079" r="11" fill="#e6d39a"/>
-<text x="915.4" y="1084" font-size="13" fill="#2c2418">the rich belt</text>
-<text x="24" y="1107" font-size="12" fill="#6b5d44">World 23757, Spring, Year 156. A bigger mark is a bigger place. A number on a road is the days it takes; a dotted road is a slow one. Red: bandits and how many (a name is a stronghold). ✦ a landmark.</text>
+<text x="710.4" y="1084" font-size="13" fill="#2c2418">your home</text>
+<polygon points="794.4,1088 796.4,1073 799.4,1068 802.4,1073 804.4,1088" fill="#2c2440" stroke="#7d6cff" stroke-width="1.5"/>
+<text x="815.4" y="1084" font-size="13" fill="#2c2418">the Tower</text>
+<circle cx="904.4" cy="1079" r="11" fill="#e6d39a"/>
+<text x="920.4" y="1084" font-size="13" fill="#2c2418">the rich belt</text>
+<text x="24" y="1107" font-size="12" fill="#6b5d44">World 23757, Spring, Year 151. A bigger mark is a bigger place. A number on a road is the days it takes; a dotted road is a slow one. Red: bandits and how many (a name is a stronghold). ✦ a landmark.</text>
 </svg>

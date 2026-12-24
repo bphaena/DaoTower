@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { CHRONICLE, EPITHET, GRAPH, HEALTH, LANDMARKS, NAMES, PROTECTED, RULES, TIERS, TIER_MAX, WORLDGEN, WORLDS, YEAR_DAYS } from '../src/data/overworld';
 import { dateOf, seasonCount } from '../src/sim/clock';
-import { epithetOf, factWords, ruinsWords, settlementCard, storyOf, tensionWords, ticker, whyWords, worldLines, worldReport, worldSvg } from '../src/sim/inspect';
-import { FREE, KINGDOM_A, KINGDOM_B, atWar, daysFrom, headsOf, holdingsOf, isBig, roadsFrom, settlementAt, settlementOf, type Fact, type Overworld } from '../src/sim/overworld';
+import { epithetOf, factWords, ruinsWords, settlementCard, storyOf, tensionWords, ticker, towerWords, whyWords, worldLines, worldReport, worldSvg } from '../src/sim/inspect';
+import { FREE, KINGDOM_A, KINGDOM_B, atWar, daysFrom, headsOf, holdingsOf, isBig, roadsFrom, roadsOf, settlementAt, settlementOf, towerOf, type Fact, type Overworld } from '../src/sim/overworld';
 import { blighted, borders, isCapital, lure, tensionParts, tickSeason, tierCeiling, warName } from '../src/sim/settlements';
 import { soundWorld } from '../src/sim/worlds';
 import { advanceWorld, homeScore, makeGraph, makeWorld, pastOf, worldAt } from '../src/sim/worldgen';
@@ -104,7 +104,7 @@ describe('a world\'s history (the owner\'s rule B4: two cities across a conteste
       expect(soundWorld(o)).toBe(true);
     }
   });
-  it('the home village is the settlement most out of the way (owner, archive N117: "in the boonies"), with the Tower Gate, the House and Storage protected (N114)', () => {
+  it('the home village is the settlement most out of the way (owner, archive N117: "in the boonies"), with the House and Storage protected (N114); the Tower is a place of its own (N120)', () => {
     expect([...PROTECTED].sort()).toEqual(['house', 'storage', 'towerGate']);
     for (const seed of SEEDS) {
       const o = makeWorld(seed), h = home(o)!;
@@ -116,7 +116,8 @@ describe('a world\'s history (the owner\'s rule B4: two cities across a conteste
       expect(h.tier).toBeLessThanOrEqual(3);
       expect(isCapital(o, h)).toBe(false);
       expect(o.nodes[h.node].camp).toBe(null);
-      expect(settlementCard(o, h).join('\n')).toMatch(/Tower Gate, your House, Storage/);
+      expect(settlementCard(o, h).join('\n')).toMatch(/Protected here, whatever happens: your House, Storage\.\nThe Tower stands on the .+: \d+ roads? and [\d.]+ days? from here/);
+      expect(h.node).not.toBe(towerOf(o));
       // (both capitals can be walked to)
       const d = daysFrom(o, h.node);
       for (const k of [KINGDOM_A, KINGDOM_B]) expect(Number.isFinite(d[settlementOf(o, o.factions[k].capital)!.node])).toBe(true);
@@ -433,15 +434,17 @@ describe('substance (owner, archive N119): landmarks, names, what is built, two 
       expect(of('temple').length).toBe(1);
       expect(of('sect').length).toBeGreaterThanOrEqual(GRAPH.marks.sects[0]);
       expect(of('sect').length).toBeLessThanOrEqual(GRAPH.marks.sects[1]);
-      const places = marks.filter((n) => n.mark!.kind !== 'sect').length;
+      const places = marks.filter((n) => n.mark!.kind !== 'sect' && n.mark!.kind !== 'tower').length;
       expect(places).toBeGreaterThanOrEqual(3);
       expect(places).toBeLessThanOrEqual(5);
       expect(new Set(marks.map((n) => n.mark!.name)).size).toBe(marks.length); // (no two share a name)
       for (const n of marks) {
+        if (n.mark!.kind === 'sect' || n.mark!.kind === 'tower') expect(n.camp).toBe(null);
+        if (!LANDMARKS[n.mark!.kind].settled) expect(settlementAt(o, n.id), `seed ${seed}: somebody lives on ${n.mark!.name}`).toBeUndefined();
+        if (n.mark!.kind === 'tower') continue; // (the Tower stands where it stands, on whatever ground is there)
         all++; if (LANDMARKS[n.mark!.kind].grounds.includes(n.ground)) suited++; // (on ground of its kind where the map has any free)
         // (nobody settles a deep, a temple or a sect's ground, and no bandit camps on a sect's)
         if (!LANDMARKS[n.mark!.kind].settled) expect(settlementAt(o, n.id), `seed ${seed}: somebody lives on ${n.mark!.name}`).toBeUndefined();
-        if (n.mark!.kind === 'sect') expect(n.camp).toBe(null);
       }
       // the vein is told where it matters: in the state of the world, and (when it weighed) in the war's causes
       expect(worldLines(o).join('\n')).toContain(of('vein')[0].mark!.name);
@@ -625,6 +628,124 @@ describe('substance (owner, archive N119): landmarks, names, what is built, two 
     expect(RULES.omens.blight.food).toBeLessThan(1);
     advanceWorld(o, o.blight.until + YEAR_DAYS / 4);
     expect(o.blight).toBeUndefined();
+  });
+});
+
+describe('the Tower in the middle of the map, and what else the owner asked on the second reprint (archive N120)', () => {
+  it('the Tower is a place of its own in the middle of the map from the first day: beside the heart of the belt, nobody\'s, never settled, never a camp', () => {
+    for (const { seed, start, end } of runs()) {
+      const g = makeGraph(seed), t = g.nodes.findIndex((n) => n.mark?.kind === 'tower'); // (the map as it is on the first day of year 1)
+      expect(g.nodes.filter((n) => n.mark?.kind === 'tower').length).toBe(1);
+      expect(Math.floor(t / GRAPH.cols)).toBe(Math.floor(GRAPH.rows / 2)); // (the middle row)
+      expect([GRAPH.cols / 2 - 1, GRAPH.cols / 2]).toContain(t % GRAPH.cols); // (one of the two middle columns)
+      expect(g.nodes[t].belt).toBe(false);
+      const beside = g.edges.flatMap((e) => (e.a === t ? [e.b] : e.b === t ? [e.a] : []));
+      expect(beside.some((id) => g.nodes[id].belt), `seed ${seed}: no road from the Tower to the belt`).toBe(true);
+      expect(LANDMARKS.tower.settled).toBe(false);
+      for (const o of [start, end]) {
+        expect(towerOf(o)).toBe(t);
+        expect(settlementAt(o, t), `seed ${seed}: somebody lives at the Tower's foot`).toBeUndefined();
+        expect(o.nodes[t].camp).toBe(null);
+        expect(o.home).not.toBe(t);
+        // (the home is still out of the way, and the Tower can be walked to from it)
+        expect(Number.isFinite(daysFrom(o, t)[o.home])).toBe(true);
+        expect(towerWords(o, o.home)).toMatch(/^The Tower stands on the .+, in the middle of the map: \d+ roads? and [\d.]+ days? from here/);
+        expect(worldLines(o).join('\n')).toMatch(/The Tower stands on the /);
+      }
+      expect(worldSvg(start)).toContain('THE TOWER');
+    }
+  });
+  it('a beast tide pours out of the Tower: the places near it lose people, the outposts at its foot are emptied and leave ruins, the home never', () => {
+    let tides = 0, emptied = 0, rings = 0;
+    for (const { seed, start, told } of runs()) {
+      const o = makeWorld(seed);
+      for (const f of told) {
+        if (f.what !== 'tide') continue;
+        tides++; emptied += f.n ?? 0;
+        expect(isBig(f)).toBe(true);
+        expect(f.where).toBe(towerOf(o));
+        expect(factWords(o, f), `seed ${seed}`).toMatch(/^A tide of beasts pours out of the Tower: /);
+        expect(factWords(o, f)).not.toMatch(/undefined|NaN|\?/);
+      }
+      if (start.nodes.some((n) => n.ruins.some((r) => r.cause === 'tide'))) rings++;
+    }
+    const per = Math.round((tides / SEEDS.length) * 10) / 10;
+    console.log(`a world's hundred years: ${per} beast tides on average, ${emptied} places emptied by them in all; ${rings} of ${SEEDS.length} worlds begin with the ruins of a place a tide emptied`);
+    expect(per).toBeGreaterThanOrEqual(0.2); expect(per).toBeLessThanOrEqual(2.5);
+    // the rule itself, on one world: a tide is forced by a sure chance
+    const o = makeWorld(SEEDS[0]), t = towerOf(o), roads = roadsFrom(o, t), was = RULES.omens.tide.chance;
+    const near = o.settlements.filter((s) => roads[s.node] <= RULES.omens.tide.roads), before = new Map(near.map((s) => [s.id, s.people]));
+    expect(near.length).toBeGreaterThan(0);
+    const doomed = near.filter((s) => s.tier <= (roads[s.node] <= 1 ? RULES.omens.tide.breaks : 1) && !s.home && !isCapital(o, s));
+    try { RULES.omens.tide.chance = 1; advanceWorld(o, (Math.floor(o.day / YEAR_DAYS) + 1) * YEAR_DAYS); } finally { RULES.omens.tide.chance = was; } // (to the next spring)
+    const f = o.chronicle.filter((x) => x.what === 'tide').pop()!;
+    expect(f).toBeTruthy();
+    expect(f.n).toBe(doomed.length);
+    for (const s of doomed) {
+      expect(settlementOf(o, s.id)).toBeUndefined();
+      expect(ruinsWords(o.nodes[s.node].ruins).join(' ')).toMatch(/emptied by a beast tide from the Tower/);
+    }
+    for (const s of near) if (!doomed.includes(s) && settlementOf(o, s.id)) expect(settlementOf(o, s.id)!.people).toBeLessThan(before.get(s.id)! * 1.05);
+    expect(o.settlements.some((s) => s.home)).toBe(true);
+  });
+  it('who broke a stronghold is one of the things that shaped the world, and bandits who overrun or rob a place are named', () => {
+    let broken = 0, overrun = 0, named = 0;
+    for (const { seed, told } of runs()) {
+      const o = makeWorld(seed);
+      for (const f of told) {
+        if (f.what === 'cleared') {
+          expect(isBig(f)).toBe(!!f.why?.name); // (a camp cleared is a small thing; a stronghold stormed, a big one)
+          if (!f.why?.name) continue;
+          broken++;
+          const words = factWords(o, f);
+          expect(words, `seed ${seed}`).toContain(f.why.name);
+          expect(words).toMatch(/ storms .+, the bandit stronghold on the .+ had [\d,]+ people.*; the stronghold held \d+ bandits\./);
+          expect(f.who?.kind).toBe('settlement');
+        }
+        if (f.what === 'overrun') {
+          overrun++;
+          const words = factWords(o, f);
+          expect(words, `seed ${seed}`).toMatch(/^(The bandits of .+, the stronghold on the .+,|Bandits from the camp on the .+) overrun /);
+          if (f.why?.name) { named++; expect(words).toContain(f.why.name); }
+        }
+      }
+    }
+    console.log(`in the twenty worlds' hundred years: ${broken} strongholds stormed, each told with who did it; ${overrun} places overrun by bandits, ${named} of them by a stronghold with a name`);
+    expect(broken).toBeGreaterThan(0);
+    expect(overrun).toBeGreaterThan(0);
+    // the ruins of a place bandits overran say whose bandits
+    const all = runs().flatMap((r) => r.end.nodes.flatMap((n) => n.ruins.filter((x) => x.cause === 'bandits' && x.by)));
+    for (const r of all) expect(ruinsWords([r]).join(' ')).toContain(`overrun by the bandits of ${r.by}`);
+  });
+  it('no stronghold is given a name the world has had before; when every band has had its lair, an old one comes back and is told as that', () => {
+    for (const { seed, end } of runs()) {
+      const had = end.lairs ?? [];
+      expect(new Set(had).size, `seed ${seed}: a stronghold's name was given twice`).toBe(had.length);
+      for (const n of end.nodes) if (n.camp?.name) expect(had).toContain(n.camp.name);
+    }
+    // a world that has used every band up: the next stronghold is an old band come back, under a name it never had
+    const o = makeWorld(SEEDS[2]);
+    for (const n of o.nodes) n.camp = null;
+    o.lairs = NAMES.lairFirst.map((b) => `${b} ${NAMES.lairLast[0]}`);
+    const wild = o.nodes.find((n) => !settlementAt(o, n.id) && !n.mark && roadsOf(o, n.id).some((r) => settlementAt(o, r.to) && !isCapital(o, settlementAt(o, r.to)!)))!;
+    wild.camp = { since: o.day - (RULES.lair.holdYears + 1) * YEAR_DAYS, size: RULES.lair.holdAt + 5 };
+    const was = RULES.camp.clearChance;
+    try { RULES.camp.clearChance = 0; advanceWorld(o, o.day + 15); } finally { RULES.camp.clearChance = was; }
+    expect(wild.camp?.name).toBeTruthy();
+    expect(wild.camp!.back).toBe(true);
+    expect(o.lairs.filter((x) => x === wild.camp!.name).length).toBe(1); // (never the exact name again)
+    expect(wild.camp!.name!.endsWith(` ${NAMES.lairLast[0]}`)).toBe(false);
+    const f = o.chronicle.filter((x) => x.what === 'stronghold').pop()!;
+    expect(factWords(o, f)).toMatch(/an old one, broken once and come back/);
+    expect(worldLines(o).join('\n')).toMatch(/an old band, broken once and come back/);
+  });
+  it('wars reshape borders without wiping the map: Town Halls fall in some of the worlds, always at the third blow (the owner: "~1 in 2–3 worlds per century")', () => {
+    expect(RULES.war.blows).toBe(3);
+    let worlds = 0, falls = 0;
+    for (const { told } of runs()) { const n = told.filter((f) => f.what === 'sacked').length; falls += n; if (n) worlds++; }
+    console.log(`a Town Hall fell in ${worlds} of ${SEEDS.length} worlds in their hundred years (${falls} falls in all; the line is ${HEALTH.fallWorlds[0]} to ${HEALTH.fallWorlds[1]} worlds)`);
+    expect(worlds).toBeGreaterThanOrEqual(HEALTH.fallWorlds[0]);
+    expect(worlds).toBeLessThanOrEqual(HEALTH.fallWorlds[1]);
   });
 });
 

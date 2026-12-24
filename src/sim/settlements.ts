@@ -25,6 +25,10 @@
 // WHY: each rule knows its reason when it acts, and writes it down with the fact (`Why`, src/sim/overworld.ts; owner,
 // archive N117). Nothing is made up afterwards: a reason is one of the terms the rule itself weighed.
 //
+// THE WAR'S STEPS STAY APART (the owner, archive N120: "keep NPC warfare rules cleanly structured so they can later
+// expand into a light command system"): who marches, on what and why (`targetsOf`, `lure`); how strong it arrives; who
+// comes to help (`reliefFor`); the outcome. One day a player's order takes the place of the first step.
+//
 // Every die is thrown from the world's seed and the number of the season (`seasonDice`), so the same world on the
 // same day is always the same world: one can be made again from its seed and its date (src/sim/worlds.ts).
 
@@ -304,12 +308,12 @@ function grow(o: Overworld): void {
 }
 
 /** A settlement is no more: its people are gone, and its ruins stay. */
-export function abandon(o: Overworld, s: Settlement, why: Why, told = false): void {
+export function abandon(o: Overworld, s: Settlement, why: Why, told = false, by?: string): void {
   o.settlements = o.settlements.filter((x) => x !== s);
   // (its ruins are left alone for some years: nobody settles them, and bandits may: the owner, archive N119)
   { const [lo, hi] = RULES.ruin.years; o.nodes[s.node].quiet = Math.floor(o.day) + (lo + ((s.id * 7 + yearOf(o.day)) % (hi - lo + 1))) * YEAR_DAYS; }
   o.gone.push({ id: s.id, name: s.name, node: s.node, day: Math.floor(o.day) });
-  ruin(o, s, 'abandoned', undefined, why.k);
+  ruin(o, s, 'abandoned', by, why.k);
   if (!told) note(o, 'abandoned', S(s), null, s.node, undefined, why);
   for (const v of o.settlements) if (v.liege === s.id) v.liege = s.liege;
   if (isCapital(o, s)) loseCapital(o, s.faction);
@@ -658,7 +662,7 @@ function camps(o: Overworld, rng: Rng, season: number): void {
     if (!n.camp) {
       // (never on a sect's own ground, and never on a road into a capital: a king's own guard keeps those, and a
       // kingdom is not to be strangled in its cradle by a camp at its only gate)
-      if (settlementAt(o, n.id) || !near.length || have >= C.most || n.mark?.kind === 'sect' || n.mark?.kind === 'deep' || near.some((s) => isCapital(o, s))) continue; // (nor where the beasts breed)
+      if (settlementAt(o, n.id) || !near.length || have >= C.most || n.mark?.kind === 'sect' || n.mark?.kind === 'deep' || n.mark?.kind === 'tower' || near.some((s) => isCapital(o, s))) continue; // (nor where the beasts breed, nor at the Tower's foot: its gate is never closed)
       const hard = near.filter((s) => s.hungry > 0).length * C.hungry + (atWar(o) ? C.war : 0);
       // (likelier in rugged ground, and in the ruins of a place that was abandoned)
       // (and the roads are never without bandits for long: with no camp anywhere, one comes far sooner)
@@ -673,20 +677,29 @@ function camps(o: Overworld, rng: Rng, season: number): void {
     // it robs the weakest place beside it...
     const prey = [...near].sort((a, b) => a.people - b.people || a.id - b.id)[0];
     for (const g of ['food', 'lux'] as Good[]) prey.stores[g] -= Math.min(prey.stores[g] * C.rob, n.camp.size * 2);
-    if (season === 2) note(o, 'robbed', { kind: 'place', id: n.id }, S(prey), n.id); // (told once a year, after the harvest)
+    if (season === 2) note(o, 'robbed', { kind: 'place', id: n.id }, S(prey), n.id, undefined, n.camp.name ? { k: 'grown', name: n.camp.name } : undefined); // (told once a year, after the harvest)
     n.camp.size = Math.min(n.camp.name ? L.holdMax : C.max, n.camp.size + C.grow);
     // a camp that has stood for years and grown is a STRONGHOLD, with a name (the owner, archive N119)
     if (!n.camp.name && o.day - n.camp.since >= L.holdYears * YEAR_DAYS && n.camp.size >= L.holdAt) {
-      // (no two lairs of one world share the band's name: never a Broken Oath Den beside a Broken Oath Lair)
-      const bands = new Set(o.nodes.filter((x) => x.camp?.name).map((x) => x.camp!.name!.split(' ').slice(0, -1).join(' ')));
-      const free = NAMES.lairFirst.filter((x) => !bands.has(x));
-      n.camp.name = `${rng.pick(free.length ? free : NAMES.lairFirst)} ${rng.pick(NAMES.lairLast)}`;
-      note(o, 'stronghold', { kind: 'place', id: n.id }, null, n.id, Math.floor((o.day - n.camp.since) / YEAR_DAYS), { k: 'grown', name: n.camp.name });
+      // (no two lairs of one world, standing or fallen, share a band's name: never a Broken Oath Den beside a Broken
+      // Oath Lair, and never a second Iron Wolf Lair fifty years after the first was stormed: the owner, archive N120.
+      // Only when every band has had its lair does one that was broken come back, and it is told as that)
+      const bandOf = (name: string): string => name.split(' ').slice(0, -1).join(' ');
+      const had = (o.lairs ??= []), bands = new Set(had.map(bandOf));
+      const fresh = NAMES.lairFirst.filter((x) => !bands.has(x));
+      const standing = new Set(o.nodes.filter((x) => x.camp?.name).map((x) => bandOf(x.camp!.name!)));
+      const fallen = NAMES.lairFirst.filter((x) => !standing.has(x));
+      const band = rng.pick(fresh.length ? fresh : fallen.length ? fallen : NAMES.lairFirst);
+      const lasts = NAMES.lairLast.filter((x) => !had.includes(`${band} ${x}`));
+      n.camp.name = `${band} ${rng.pick(lasts.length ? lasts : NAMES.lairLast)}`;
+      if (!fresh.length) n.camp.back = true;
+      had.push(n.camp.name);
+      note(o, 'stronghold', { kind: 'place', id: n.id }, null, n.id, Math.floor((o.day - n.camp.since) / YEAR_DAYS), { k: 'grown', name: n.camp.name, ...(n.camp.back ? { m: 1 } : {}) });
     }
     // a big camp may overrun a small settlement beside it: its people flee, and its ruins stay
     if (n.camp.size >= C.overrunAt && prey.tier === 1 && !prey.home && prey.people < n.camp.size * C.overrunTimes && rng.chance(C.overrunChance)) {
-      note(o, 'overrun', { kind: 'place', id: n.id }, S(prey), prey.node, undefined, { k: 'grown', n: n.camp.size, m: Math.round(prey.people), y: Math.floor((o.day - n.camp.since) / YEAR_DAYS) });
-      abandon(o, prey, { k: 'bandits' }, true);
+      note(o, 'overrun', { kind: 'place', id: n.id }, S(prey), prey.node, undefined, { k: 'grown', n: n.camp.size, m: Math.round(prey.people), y: Math.floor((o.day - n.camp.since) / YEAR_DAYS), ...(n.camp.name ? { name: n.camp.name } : {}) });
+      abandon(o, prey, { k: 'bandits' }, true, n.camp.name ?? `the camp on the ${n.name}`);
       n.camp.size = Math.round(n.camp.size / 2);
       continue;
     }
@@ -695,9 +708,10 @@ function camps(o: Overworld, rng: Rng, season: number): void {
     const guard = o.settlements.filter((s) => roads[s.node] <= C.clearRoads).sort((a, b) => b.people - a.people || a.id - b.id)[0];
     const needs = n.camp.size * C.clearTimes * (rugged(n) ? L.clear : 1) * (n.camp.name ? L.holdClear : 1);
     if (guard.people * C.guard * (1 + RULES.war.barracks * count(guard, 'barracks')) > needs && rng.chance(C.clearChance * (n.camp.name ? L.holdChance : 1))) { // (and a stronghold is not stormed lightly: it stands for a generation)
-      const stood = Math.floor((o.day - n.camp.since) / YEAR_DAYS), lair = n.camp.name;
+      const stood = Math.floor((o.day - n.camp.since) / YEAR_DAYS), lair = n.camp.name, size = n.camp.size;
       n.camp = null; have--;
-      note(o, 'cleared', S(guard), null, n.id, stood, lair ? { k: 'grown', name: lair } : undefined);
+      // (who broke a stronghold is one of the things that shaped the world, told with how the two stood: the owner, archive N120)
+      note(o, 'cleared', S(guard), null, n.id, stood, lair ? { k: 'grown', name: lair, n: Math.round(guard.people), m: Math.round(size), x: count(guard, 'barracks') } : undefined);
     }
   }
 }
@@ -725,7 +739,7 @@ export function prune(o: Overworld): void {
   for (const f of o.chronicle) if (isBig(f)) big++; else small++;
   if (big > CHRONICLE.big || small > CHRONICLE.small) {
     let dropBig = Math.max(0, big - CHRONICLE.big), dropSmall = Math.max(0, small - CHRONICLE.small);
-    // (the oldest go first; but how a place that still stands was founded is never forgotten, nor where the tower stands)
+    // (the oldest go first; but how a place that still stands was founded is never forgotten, nor which place is home)
     const standing = new Set(o.settlements.map((s) => s.id));
     const kept = (f: Fact): boolean => f.what === 'home' || (f.what === 'founded' && f.who !== null && standing.has(f.who.id));
     o.chronicle = o.chronicle.filter((f) => { if (isBig(f)) { if (dropBig > 0 && !kept(f)) { dropBig--; return false; } } else if (dropSmall > 0) { dropSmall--; return false; } return true; });

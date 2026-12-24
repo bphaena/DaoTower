@@ -1625,3 +1625,24 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 **What was not checked.** Nobody has played it; there is still nothing of it on screen. The Tower Beast Tide is not built (asked). The drawn map's new labels (a landmark's name over its place, a stronghold's name) were not looked at as a picture, only as well-formed SVG.
 
 **For a reviewer to look at.** (1) `raids` is now the longest function in the file (the march, the relief, five outcomes): it wants splitting before piece 4 touches it. (2) `threatened` is used both for what to build and (through storms) is sticky for ever: a place stormed once in year 40 still "is in danger" in year 200. Harmless now (it only orders buildings), wrong if anything else leans on it. (3) The pre-run now waits for a camp before it hands over: bounded by `maxYears`, but a world whose every wild place is beside a capital or a sect could wait long. None of the twenty did (the latest first day is year 173). (4) The health line for abandoned ruins is "8 worlds of 20" and the measure is 14: it moved between 11 and 14 as numbers were tuned, so it is the test most likely to trip on a later change. (5) A defection's tension jolt (6%) and the "not given back" grievance both follow from one event: counted twice on purpose, but worth a second opinion. (6) Town Halls now fall about once in five worlds a century: the three-blows rule is intact, but relief and walls make the third blow rare.
+
+## 2026-12-23: Piece 2, third revision: the Tower in the middle of the map, the Beast Tide, relief turned down, three chronicle fixes (archive N120)
+
+**By Fable.** The owner's word on the second reprint: four small changes to build, three ideas for later phases to write down, and the go for piece 3. Its claims were checked against the code first; none was wrong.
+
+**What changed.**
+
+- `src/data/overworld.ts`: `MarkKind` and `LANDMARKS` gain `tower`; `RULES.omens.tide`, and all three rare events at 0.24% a year; `RULES.war.relief` (share 0.2, chance 0.4) and `spareRelief` 1; twenty band names for strongholds; `HEALTH.fallWorlds`; `WORLDGEN.version` 4.
+- `src/sim/overworld.ts`: `towerOf`; the fact `tide` and the reason `tide`; `isBig` counts a camp cleared when it had a name; `Camp.back`; `Overworld.lairs`.
+- `src/sim/worldgen.ts`: `makeGraph` places the Tower (the middle row, the middle column the belt did not take); the home's last resort never founds a village on a landmark nobody settles.
+- `src/sim/omens.ts`: the Beast Tide; an awakening that reaches nobody no longer ends the season's rare events early.
+- `src/sim/settlements.ts`: no camp at the Tower's foot; a stronghold's name is one the world has not had (`Overworld.lairs`), or an old band come back; `abandon` takes who did it, for the ruins; the facts `overrun`, `robbed` and `cleared` carry the stronghold's name, and `cleared` how the two stood.
+- `src/sim/inspect.ts`: sentences and reasons for the above; `towerWords` (where the Tower is from a place, and the way there); the Tower in the state of the world, the home's card, the map's table and the drawn map (a shape of its own, and a key).
+- `tests/worldgen.test.ts`: a new block of five tests (the Tower's place and that nobody settles or camps there in a hundred years; a tide, measured and then forced on one world; who stormed a stronghold and whose bandits overran a place; no name twice, and the band that comes back; Town Halls fall in 4 to 16 of twenty worlds).
+- `docs/worlds/`: the three worlds printed again.
+
+**How it was checked.** `npm test`, `npm run build`, the whole browser check (results in the commit's message). A measuring test, written and deleted, over twenty and over sixty worlds, a hundred years each, after each change of numbers. One printed world read whole (63352) and its drawn map looked at as a picture.
+
+**What was not checked.** Nobody has played it; nothing of it is on screen yet (piece 3 is next). The other two printed worlds were read only at their top. Whether "the middle of the map" should be a belt place itself is Fable's reading of the owner's words, said to them.
+
+**For a reviewer to look at.** (1) The Tower's place has few roads in some worlds (two in world 63352): when it can be walked to (piece 4), a Tower at the end of one slow road will feel remote; `makeGraph` could give it a road to each side. (2) A tide empties villages at the Tower's foot, so the heart of the belt is wiped about once a century while it is still a village: watch that the belt's middle is not empty in too many worlds on Day 1. (3) `Overworld.lairs` grows without a cap (a name every twenty years or so: a hundred names in 2,000 years). (4) The three points of the last entry still stand (`raids` wants splitting; the war's steps are to stay apart for the commander idea of N120).

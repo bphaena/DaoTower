@@ -1988,3 +1988,70 @@ After the revision of N117 and N118 (`76ae69c`) and the three worlds printed aga
 - **Built, on the alpha, all ten items but one:** A1 to A6 and B1, B2, B4 whole; of B3 the Great Blight and the Monster Awakening. `docs/DECISIONS.md`, "The printed worlds, second revision"; `docs/HOW_IT_WORKS.md`, "The world".
 - **NOT built: the Tower Beast Tide.** It needs the Tower to stand somewhere during the 150 years of history, and the Tower stands beside the home village, which is chosen only on the last day (N117: the place most out of the way THEN). One question, asked with the worlds: is the Tower's place fixed when the map is made, or is the tide left for later?
 - **Holes, said plainly:** (1) "every world starts with 2-3 entrenched lairs and 1-2 lingering ruins": on average yes (3 camps a world, 2 of them strongholds; 14 worlds of 20 with the ruins of an abandoned place standing empty), but a single world can have one camp and no stronghold, and 6 of 20 have no such ruins; every world has its ancient temple, and the health tests hold the line at "a camp and an ancient ruin in every world, abandoned ruins in most". (2) With relief armies and border walls a Town Hall now falls rarely: about once in five worlds a century (it was once in two). The owner's rule of three blows in five years is untouched; the knob is how much help comes (`RULES.war.relief`). (3) A peak and a sect are names on the map and nothing more yet: what they DO waits for cultivation and schools. (4) Landmarks, names, strongholds and epithets are words in the report now; how the world map shows them is piece 3's question.
+
+## N120. The second reprint: "genuinely awesome now"; the Tower in the middle of the map and its Beast Tide, relief turned down, three chronicle fixes, "lands" for "themes", three ideas for later phases, and the go for piece 3 (2026-12-23)
+
+After the second revision (`926ff0a`) and the three worlds printed again, with Fable's one question (where the Tower stands during history: A, fixed when the map is made with the home at its foot, or B, the home chosen at the end and the tide left for later). The owner, whole:
+
+> Great work on `926ff0a` — the printed worlds (especially Three Pines Mill / Lacquer Fields in `world-63352` and the relief armies) are genuinely awesome now.
+>
+> Before moving on to Piece 3 (World Map & Inspector), please apply these **small Phase 1 tweaks**, update our **terminology**, and **log the later-phase ideas** below (do NOT build the later-phase ideas yet — keep Phase 1 scope tight!).
+>
+> ---
+>
+> ## 1. Phase 1 Changes (Do These Now, Then Move Into Piece 3)
+>
+> 1. **The Tower's Location & Beast Tide (Answering Your Question A vs. B → Option C):**
+>    - Put the **Tower as its own landmark node in the MIDDLE of the map** (the contested heart between the two kingdoms) from Year 1 of worldgen—separate from my starting home village!
+>    - Keep my **starting home village out in the boonies** (quiet edge village for clean onboarding, as decided in N117).
+>    - Because the Tower stands in the center from Year 1, **Tower Beast Tides** can pour out of the center across the surrounding belt through history—explaining why the Tower is feared and why ancient ruins ring it.
+>    - *(Sanity check for `tests/bot.ts` / Phase 1: keep a clean way for the bot and player to reach the Tower without breaking automated climbs—ask me one quick question if needed, e.g., whether the bot travels to the central Tower node or uses a temporary village waystone during Phase 1.)*
+>
+> 2. **Tune Relief Armies Slightly Down:**
+>    - Town Halls falling only ~1 in 5 worlds per century is a bit too rare. Dial relief strength down slightly so Town Halls fall a bit more often (e.g., ~1 in 2–3 worlds per century)—still requiring the 3 blows, so wars actually reshape borders without wiping the map.
+>
+> 3. **Three Tiny Piece-2 Chronicle Polish Fixes:**
+>    - Mark **clearing a Named Stronghold** as a **big** chronicle fact so we always know *who* broke a stronghold (e.g., who cleared *Iron Wolf Lair* between Year 53 and Year 90 in `world-63352`).
+>    - When bandits overrun a settlement, name **which** bandit camp/stronghold did it.
+>    - Don't accidentally reuse a fallen stronghold's exact name later in the same world (unless deliberately framed as that gang resurfacing).
+>
+> 4. **Terminology Update — "Lands" Replaces "Themes":**
+>    - From now on, **"themes" are out and "lands" are in** (*Land of Demons*, *Land of the Undead*, *Land of Silk / Spiders*, etc.). Update player-facing text and planning docs as we go (no need to churn internal code variable names unless touching them anyway).
+>
+> ---
+>
+> ## 2. Log Only for Later Phases (Record in `docs/IDEAS_ARCHIVE.md`, `IDEAS_6.md`, and `docs/V3_PLAN.md` — Do NOT Build in Phase 1)
+>
+> 1. **Tower-Driven Overworld Loot & Market Progression (Phases 2 & 4):**
+>    - The Tower is central to world lore: many enter, few make it past the first floor.
+>    - At world start, basic **Floor 1** items/materials represent top-end common overworld loot (with only a few rare powerful people holding better gear befitting their strength).
+>    - As deeper floors/Lands get cleared, more NPCs venture higher—gradually introducing **Tier 2+ ingredients, products, and weapons** into the overworld economy and markets.
+>
+> 2. **World Power Ceiling & Tower-Survivor "Land Teachers" (Phase 4):**
+>    - The single most powerful mortal NPC in the world should be **just slightly weaker than the final boss**.
+>    - Populate the overworld with **Land veterans/teachers** so players can safely test their strength against each Land's style without risking death: a handful of career Floor-1 farmers, progressively fewer sole survivors of deeper Lands, up to **only 1–2 legendary survivors at most** who have actually seen the final boss.
+>
+> 3. **Future Player-Led Warfare / Light RTS (Post-Phase 5 / Late Era 1):**
+>    - Because a player may one day become a **King or City Owner**, keep NPC warfare rules cleanly structured so they can later expand into a light command system—letting the player either lead troops directly as a **field commander** or issue battle plans as a **strategy commander**.
+>
+> ---
+>
+> Apply the Section 1 tweaks, run `npm test`, `npm run build`, and `npm run world:report` to confirm the updated worlds look great, log Section 2 cleanly, and then **you have my GO to start Piece 3 (World Map & In-Game Inspector)!**
+
+**Fable's note (2026-12-23).** The brief was checked against the code before anything was built.
+
+- **Section 1, built the same day on the alpha** (`docs/DECISIONS.md`, "The second reprint"; `docs/HOW_IT_WORKS.md`, "The world"):
+  - **1.1 The Tower** is a landmark of its own (`LANDMARKS.tower`, `towerOf`), placed when the map is made: in the middle row, in the middle column the belt did not take, so the heart of the belt is one road from it. Nobody settles at its foot and no bandit camps there. The home is chosen as before (N117), and is never the Tower's place. **The Beast Tide** is the third rare event (`src/sim/omens.ts`): the places within two roads lose a fifth of their people, a settlement among them is emptied, and at the Tower's own foot a village too (**Fable's call**: with settlements only, one world in three began with any ruin a tide had left; now most do). The three rare events together still come to "1–2 per Century" (N119): each chance was lowered.
+  - **1.2 Relief:** a relief army is 20% of the helper's strength (was 30%), comes 4 times in 10 to a place with no special claim (was 5), and a relieved place is left alone one year (was two). Measured over sixty worlds: a Town Hall falls in 40% of worlds in a century (it was 30% with the Tower in and relief as before), always at the third blow. A health test holds the line.
+  - **1.3 The three chronicle fixes:** a stronghold stormed is a big fact, told with who did it and how the two stood; bandits who overrun or rob a place are named, and so are the ruins they leave; a stronghold's name is never given twice in one world (`Overworld.lairs`; twenty bands now), and when every band has had its lair an old one comes back and is told as that.
+  - **1.4 "Lands" for "themes":** the game's own screens already said "land" everywhere (checked: no text on screen says "theme"). The planning documents say "land" from now on; `GAME_BRIEF.md` carries a note at its top and is reworded as its sections are next touched; the owner's own words in this archive are never changed; the code's names (`ThemeDef`, `THEMES`, `theme`) stay until those files are touched for another reason.
+- **What was not as the brief says:** nothing in it was wrong. One number differs from what Fable reported with N119: with the Tower in the middle and relief untouched, Town Halls already fell in 3 worlds in 10, not 1 in 5 (the middle of the map is emptier, and twenty worlds are too few to measure a rare thing: the measure is now taken over sixty).
+- **Holes in section 1, said plainly:**
+  1. **The Tower is far from home.** On average 4 roads and about 8 days, through the belt, where the armies and the strongholds are. A new life at level one walks that before its first climb, and a death in the tower wakes you at home (N115), so it walks it again. Nothing playable changes before piece 4 (the town on screen keeps its gate, and the automated player climbs as today). **The first question of piece 4 is the owner's own:** does the home village keep a way straight to the Tower in Phase 1 (a waystone), or is the road walked (with the carriage of N117)?
+  2. **N114 said the Tower Gate, the House and Storage are protected in the home village.** The gate is now at the Tower: protected there (never settled, never camped on, never closed). The House and Storage stay protected at home.
+  3. **A tide never empties the home or a capital**, but a home within two roads of the Tower loses a fifth of its people to one. In the twenty test worlds the home is 3 to 6 roads away.
+- **Section 2, written down only** (`IDEAS_6.md`, section 12; `docs/V3_PLAN.md`, 9.8; questions 30 to 32 of its 9.5). Holes to raise when each phase comes:
+  - **2.1 Loot from the Tower.** (a) "As deeper floors/Lands get cleared": by whom? If only by the player, a world's markets follow one life's climb, and the next life in the same world (N104) begins with better goods on sale: is that wanted? If by NPCs too, the Tower needs a rule for who climbs, how far and how many die, while nobody is looking. (b) Today's town has a blacksmith of level 30 and a shop whose stock improves with each land: both must be set against "Floor 1 is the top of common loot" when Phase 2 comes. (c) The lands come in another order in every world, so "Floor 1" is a different material in each: good for flavour, and to be known when prices are made.
+  - **2.2 The power ceiling and the teachers.** (a) "the final boss": the ruler of the last land, or what waits after ascension? (b) NPCs then need strength on the tower's own scale, which is the stats that are parked. (c) "safely test their strength ... without risking death" is a sparring fight with rules of its own (it ends before death, nothing is dropped): it belongs with the dojos and teachers (N92). (d) The teachers are named people: within the 5 to 15 a world has (rule B1), or besides them? (e) Survivors of deeper lands need the same rule as 2.1(a): who has climbed how far.
+  - **2.3 The player as commander.** Today a battle is one sum inside one function, and an army is not a thing on the map (parties on the roads are Phase 3). What can be kept clean from now on, and is: who marches, on what and why (`targetsOf`, `lure`), how strong it arrives, who comes to help (`reliefFor`), and what the outcome is, as separate steps, so that an order from a player can take the place of the first step later. No code was changed for it now.
+- **Piece 3 has the go.** Its first question, owed from N116 (which cues the world map shows, and the seed's copy button), is asked with the first pictures of the map: none of those cues is built unasked.

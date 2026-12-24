@@ -1,3 +1,5 @@
+> **A word that changed (the owner, 2026-12-23, archive N120): "themes" are out and "lands" are in** (*Land of Demons*, *Land of the Undead*, *Land of Silk / Spiders*). Where this brief says "theme" it means a land. It is reworded section by section as each is next touched; the owner's own words quoted here stay as they were said. The code's names (`ThemeDef`, `THEMES`) stay until those files are touched for another reason.
+
 # DAO! SPIRIT! TOWER! — Game Brief
 
 You are building a game called **DAO! SPIRIT! TOWER!** for me. Read this whole file, then `IDEAS_6.md`, before doing anything. Together they hold every idea I have had for this game. Nothing in them is cut. Things are either scheduled into a version (V1 to V5) or parked in "#6", and the code you write now must leave room for all of it.

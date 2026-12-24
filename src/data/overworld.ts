@@ -76,8 +76,9 @@ export const TIER_MAX = TIERS.length - 1;
 
 /** What stands in a building slot. `good`: the good it helps make. The rest help in war, in hunger or with loyalty. */
 /** The kinds of landmark (owner, archive N119): tags on places of the seven kinds of ground, with no art of their own in Phase 1. */
-export type MarkKind = 'vein' | 'peak' | 'deep' | 'temple' | 'sect';
+export type MarkKind = 'tower' | 'vein' | 'peak' | 'deep' | 'temple' | 'sect';
 export const LANDMARKS: Record<MarkKind, { names: string[]; grounds: GroundId[]; settled: boolean }> = {
+  tower: { names: ['Tower'], grounds: [], settled: false }, // THE TOWER: a place of its own in the middle of the map, from the first day of year 1 (owner, archive N120). Nobody settles at its foot, no bandit camps there, and now and then a tide of beasts pours out of it
   vein: { names: ['Jade Spirit Vein', 'Dragon Vein', 'Heavenly Iron Lode', 'Spirit Stone Vein'], grounds: ['ridge', 'pass', 'valley'], settled: true }, // ultra-pure ore, in the belt: worth a war
   peak: { names: ['Ascetic Peak', 'Nine Clouds Peak', 'Hermit Crag', 'Still Heart Summit'], grounds: ['ridge', 'pass'], settled: true }, // where the qi is dense
   deep: { names: ['Cursed Mire', 'Monster Deep', 'Beast Hollow', 'Wailing Fen'], grounds: ['marsh', 'forest'], settled: false }, // where beasts breed: nobody settles it, and now and then they come out
@@ -96,7 +97,7 @@ export const BUILDINGS: Record<BuildingId, { name: string; good?: Good; wood: nu
   market: { name: 'market', wood: 40, ore: 10 },
 };
 
-/** What can never be removed, closed or emptied in the home village, and stands outside its building slots (owner, archive N114). */
+/** What can never be removed, closed or emptied (owner, archive N114): your House and Storage in the home village, outside its building slots; and the Tower Gate, which since N120 stands at the Tower, a place of its own in the middle of the map. */
 export const PROTECTED = ['towerGate', 'house', 'storage'] as const;
 
 // ------------------------------------------------------------------ the rules of a season (src/sim/settlements.ts)
@@ -132,7 +133,8 @@ export const RULES = {
   free: { years: [5, 10] as [number, number] }, // a place that broke away to stand alone swears itself to nobody for so many years
   ruin: { years: [5, 15] as [number, number], camp: 3 }, // nobody settles an abandoned place's ruins for so many years; and bandits are this much likelier to camp in ruins
   // rare things that shake a quiet world (owner, archive N119): each has this chance a year, more for every `calmYears` in which nothing shaped the world
-  omens: { calmYears: 5, blight: { chance: 0.0035, years: 2, roads: 2, food: 0.45 }, awakening: { chance: 0.0035, roads: 2, loss: 0.25 } },
+  // (tide: a beast tide from the Tower, which stands in the middle of the map: owner, archive N120)
+  omens: { calmYears: 5, blight: { chance: 0.0024, years: 2, roads: 2, food: 0.45 }, awakening: { chance: 0.0024, roads: 2, loss: 0.25 }, tide: { chance: 0.0024, roads: 2, loss: 0.2, breaks: 2 } }, // (breaks: beside the Tower itself a place up to this tier is emptied; further off, only a settlement)
   grudgeYears: 30, // how long a kingdom wants back a place that was taken from it
   // the above, in full: // a season of: each road joining the two kingdoms; each pair of their places two roads apart; each belt place both can reach in two roads; two kingdoms merely being there. And what a truce leaves
   war: {
@@ -149,11 +151,11 @@ export const RULES = {
     blows: 3, blowYears: 5, // a Town Hall falls at this many blows within this many years (the owner's numbers, archive N117); an older blow is mended and forgotten
     spareBlow: 0, // after a blow that did not fell it, a place is left alone this many years (0: it may be struck again the next summer)
     lossStruck: 0.1, // the share of its people a place loses to a blow that does not fell its Town Hall
-    spareRelief: 2, // a place whose relief threw an army back is left alone this long (the beaten army does not come straight back)
+    spareRelief: 1, // a place whose relief threw an army back is left alone this long (the beaten army does not come straight back)
     spareTaken: 8, // a place that was taken is left alone this long (so a village is not traded back and forth within one war)
     lure: { back: 2.5, finish: 2.5, vein: 2, rich: 1.5, weak: 1.5 }, // (vein: a place on a landmark worth having)
     farReach: 12, farMarch: 0.6, // a kingdom with no enemy place within reach marches from its strongest place as far as this, and arrives at this share of its strength: a war is never without a battle (owner, archive N119)
-    relief: { reach: 3, share: 0.3, chance: 0.5 }, // a liege or the capital within so many roads sends this share of its strength to a place attacked: always to one already struck, in the belt or on a landmark, else this often
+    relief: { reach: 3, share: 0.2, chance: 0.4 }, // a liege or the capital within so many roads sends this share of its strength to a place attacked: always to one already struck, in the belt or on a landmark, else this often
  // how much more an army wants a place: one its kingdom lost; one already struck; one in the rich belt; one with no wall
   },
   // (rugged ground hides a camp: it comes likelier there and is so many times harder to clear; one that has stood `holdYears` and grown to `holdAt` is a stronghold with a name, bigger and harder still)
@@ -167,7 +169,7 @@ export const RULES = {
 // ------------------------------------------------------------------ worldgen (src/sim/worldgen.ts)
 // The owner's rule B4: 150 to 250 years at most, capitals cannot die in the pre-run, a war sparked by about year 180.
 export const WORLDGEN = {
-  version: 3, // raised when worldgen changes: a world made by an older one is made again (the plan's hole 3)
+  version: 4, // raised when worldgen changes: a world made by an older one is made again (the plan's hole 3)
   seed: { tier: 2, people: 150, food: 400, wood: 80, ore: 20 }, // each of the two seed cities, on the first day
   minYears: 150, // the pre-run is at least this long...
   sparkYear: 180, // ...if the kingdoms are at peace by then, a war is sparked...
@@ -200,7 +202,7 @@ export const NAMES = {
   first: ['Crane', 'Lotus', 'Pine', 'Lantern', 'Cloud', 'Willow', 'Plum', 'Heron', 'Bamboo', 'Copper', 'Mist', 'River', 'Reed', 'Orchid', 'Sparrow', 'Carp', 'Cedar', 'Maple', 'Tortoise', 'Magpie', 'Mulberry', 'Peony', 'Ginkgo', 'Wisteria', 'Camellia', 'Swallow', 'Cicada', 'Firefly', 'Badger', 'Otter', 'Egret', 'Quail', 'Barley', 'Millet', 'Tea', 'Clay', 'Salt', 'Lacquer', 'Hemp', 'Indigo', 'Chestnut', 'Persimmon', 'Juniper', 'Catalpa', 'Drum', 'Bell', 'Kiln', 'Loom', 'Anvil', 'Oxbow', 'Three Pines', 'Old Stone', 'Nine Bends', 'Yellow Reed', 'Dawn', 'Dusk', 'Rain', 'Wind'],
   last: ['Hollow', 'Ford', 'Rest', 'Bridge', 'Well', 'Watch', 'Garden', 'Steps', 'Wharf', 'Mill', 'Haven', 'Fields', 'Rise', 'Shade', 'Landing', 'Cross', 'Spring', 'Bank', 'Market', 'Orchard', 'Ferry', 'Meadow', 'Brook', 'Hearth', 'Gate', 'Bend', 'Hamlet', 'Stead'],
   // a bandit stronghold, and a small sect or clan
-  lairFirst: ['Black Fang', 'Red Knife', 'Iron Wolf', 'Ash Hand', 'Broken Oath', 'Night Lantern', 'Yellow Scarf', 'Bone Crow', 'Nine Daggers', 'Blood Sparrow', 'Grey Viper', 'Laughing Skull'],
+  lairFirst: ['Black Fang', 'Red Knife', 'Iron Wolf', 'Ash Hand', 'Broken Oath', 'Night Lantern', 'Yellow Scarf', 'Bone Crow', 'Nine Daggers', 'Blood Sparrow', 'Grey Viper', 'Laughing Skull', 'Crooked Spear', 'Hollow Drum', 'Burnt Banner', 'One Eye', 'Rust Chain', 'Pale Moth', 'Seven Graves', 'Mad Ox'],
   lairLast: ['Lair', 'Hold', 'Den', 'Stockade', 'Nest'],
   sectFirst: ['Azure Sword', 'White Lotus', 'Iron Fist', 'Nine Clouds', 'Silent Crane', 'Burning Palm', 'Jade Needle', 'Mountain Tiger', 'Still Water', 'Thousand Leaf'],
   sectLast: ['Sect', 'Sect', 'Clan', 'Hall', 'School'],
@@ -232,4 +234,6 @@ export const HEALTH = {
   ruinWorlds: 8, // no hook: fewer than this many of the worlds have the ruins of an abandoned place still standing empty on the first day (every world has its ancient temple besides)
   reliefWorlds: 15, // nobody helps anybody: fewer than this many of the worlds see a relief army win in the hundred years
   quietYears: 30, // asleep: a stretch this long with nothing that shaped the world
+  // (added with the owner's brief of 2026-12-23, archive N120: "~1 in 2–3 worlds per century ... so wars actually reshape borders without wiping the map")
+  fallWorlds: [4, 16] as [number, number], // wars that change nothing, or that wipe the map: fewer or more than this many of the worlds see a Town Hall fall in the hundred years
 };

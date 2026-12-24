@@ -68,8 +68,13 @@ export function makeGraph(seed: number): { nodes: MapNode[]; edges: Edge[]; a: n
   const joined = (p: number, q: number): boolean => edges.some((e) => e.a === Math.min(p, q) && e.b === Math.max(p, q));
   for (const id of belt) { const col = id % G.cols; for (const to of [id - 1, id + 1]) if (to >= 0 && Math.floor(to / G.cols) === Math.floor(id / G.cols) && col + (to - id) >= 0 && col + (to - id) < G.cols && !joined(id, to)) road(id, to); }
   edges.sort((x, y) => x.a - y.a || x.b - y.b);
+  // THE TOWER (owner, archive N120: "its own landmark node in the MIDDLE of the map (the contested heart between the
+  // two kingdoms) from Year 1 of worldgen"): in the middle row, in the middle column the belt did not take, so the
+  // heart of the belt lies one road from it (the bridges above made that road)
+  const mid = Math.floor(G.rows / 2), left = Math.floor(G.cols / 2) - 1, tower = belt.has(at(left, mid)) ? at(left + 1, mid) : at(left, mid);
+  nodes[tower].mark = { kind: 'tower', name: LANDMARKS.tower.names[0] };
   // THE LANDMARKS (owner, archive N119): tags on places as they are, three to five and a sect or two
-  const taken = new Set<number>([a, b]);
+  const taken = new Set<number>([a, b, tower]);
   const mark = (kind: MarkKind, pool: MapNode[], name?: string): MapNode | null => {
     const free = pool.filter((n) => !taken.has(n.id) && !n.mark);
     if (!free.length) return null;
@@ -155,8 +160,8 @@ function build(seed: number): Overworld {
  * The home village. The owner, archive N117: "lets pick one that starts out in the boonies (makes it easier to
  * introduce systems)". So: the settlement most out of the way (`homeScore`): out of the armies' reach, at the map's
  * edge, where few roads meet, small, and left in peace of late. It replaces N114's "border village in the contested
- * belt": the belt is where the armies go, and a home there changed hands every few years. The tower stands beside
- * it, wherever it is.
+ * belt": the belt is where the armies go, and a home there changed hands every few years. The Tower does not stand
+ * beside it any more: it is a place of its own in the middle of the map (owner, archive N120).
  */
 export function homeScore(o: Overworld, s: Settlement): number {
   const H = WORLDGEN.home, row = Math.floor(s.node / GRAPH.cols), roads = roadsFrom(o, s.node);
@@ -173,7 +178,7 @@ function chooseHome(o: Overworld, rng: Rng): void {
   if (!home) {
     const edge = (n: MapNode): number => (Math.floor(n.id / GRAPH.cols) % (GRAPH.rows - 1) === 0 ? 1 : 0);
     const free = o.nodes.filter((n) => n.belt && !settlementAt(o, n.id)).sort((x, y) => edge(y) - edge(x) || landWorth(y) - landWorth(x) || x.id - y.id);
-    const node = free[0] ?? o.nodes.filter((n) => !settlementAt(o, n.id)).sort((x, y) => Math.abs(dA[x.id] - dB[x.id]) - Math.abs(dA[y.id] - dB[y.id]) || x.id - y.id)[0];
+    const node = free[0] ?? o.nodes.filter((n) => !settlementAt(o, n.id) && !(n.mark && !LANDMARKS[n.mark.kind].settled)).sort((x, y) => Math.abs(dA[x.id] - dB[x.id]) - Math.abs(dA[y.id] - dB[y.id]) || x.id - y.id)[0];
     node.camp = null;
     home = addSettlement(o, node.id, freshName(o, rng), FREE, null, 2, 120, { food: 300, wood: 60, ore: 20 });
     note(o, 'founded', { kind: 'settlement', id: home.id }, null, node.id);

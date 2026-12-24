@@ -10,12 +10,13 @@
 // Each has a small chance a year, greater for every stretch of years in which nothing shaped the world. Every die is
 // the season's own, so a world is still its seed and its date.
 //
-// NOT HERE YET: a beast tide from the Tower. The Tower's place is chosen on a world's last day of history, so there
-// is nowhere for a tide to come from before that: a question for the owner (docs/OVERWORLD_PHASE1.md).
+//   A BEAST TIDE         a tide of beasts pours out of the Tower, which stands in the middle of the map from the first
+//                        day (the owner, archive N120): the places within a few roads lose people, and the smallest
+//                        outposts are emptied. It is why the Tower is feared, and why ruins ring it
 
 import { RULES, YEAR_DAYS } from '../data/overworld';
 import { dateOf } from './clock';
-import { isBig, roadsFrom, type Overworld } from './overworld';
+import { isBig, roadsFrom, towerOf, type Overworld } from './overworld';
 import type { Rng } from './rng';
 import { abandon, isCapital, note } from './settlements';
 
@@ -37,10 +38,18 @@ export function omens(o: Overworld, rng: Rng, season: number): void {
   const deep = o.nodes.find((n) => n.mark?.kind === 'deep');
   if (deep && rng.chance(O.awakening.chance * calm)) {
     const roads = roadsFrom(o, deep.id), hit = o.settlements.filter((s) => roads[s.node] <= O.awakening.roads);
-    if (!hit.length) return;
     const emptied = hit.filter((s) => s.tier === 1 && !s.home && !isCapital(o, s));
-    note(o, 'awakening', null, null, deep.id, emptied.length, { k: 'monsters', n: hit.length, ...(still >= O.calmYears ? { y: still } : {}) });
+    if (hit.length) note(o, 'awakening', null, null, deep.id, emptied.length, { k: 'monsters', n: hit.length, ...(still >= O.calmYears ? { y: still } : {}) });
     for (const s of hit) s.people *= 1 - O.awakening.loss;
     for (const s of emptied) abandon(o, s, { k: 'monsters' });
+  }
+  // a beast tide, out of the Tower
+  const tower = towerOf(o);
+  if (tower >= 0 && rng.chance(O.tide.chance * calm)) {
+    const roads = roadsFrom(o, tower), hit = o.settlements.filter((s) => roads[s.node] <= O.tide.roads);
+    const emptied = hit.filter((s) => s.tier <= (roads[s.node] <= 1 ? O.tide.breaks : 1) && !s.home && !isCapital(o, s)); // (it breaks over the places at the Tower's foot first)
+    if (hit.length) note(o, 'tide', null, null, tower, emptied.length, { k: 'tide', n: hit.length, ...(still >= O.calmYears ? { y: still } : {}) });
+    for (const s of hit) s.people *= 1 - O.tide.loss;
+    for (const s of emptied) abandon(o, s, { k: 'tide' });
   }
 }
