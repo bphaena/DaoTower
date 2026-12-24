@@ -30,6 +30,7 @@ const PARTS = {
   machine: 'the slot machine at the furnace (lock a reel, spin)',
   overworld: 'the world map (M) and the World Sim Inspector on the pause screen: every place clicked, a season, a year and ten years stepped',
   rest: 'a death and the bed (wake at home a day later; after a night at an inn, wake at the inn; an inn that is lost falls back to home), and a tower floor that remembers who was beaten on it',
+  market: "a market's board at home and in a town: its prices and reasons, one bought and sold back by the keys, a shelf bought out (the smith asks more), a purse spent; the smith's, the shop's and the inn's prices there",
   floor: "the first land's first floor: its key areas, gathering, the test rules, fights, dashing, parrying, fists, a sword, robes and boots and their arts, chests, the champion and the vault",
   stage2: 'the hidden market, the way back down, monster blood and forms, the weapon skill, daggers held to the limit of your strain, fruit trees, awareness, rich ground, the hints under the map, all four puzzle rooms',
   lands: 'all five lands and every guardian, to the last ruler',
@@ -744,7 +745,7 @@ try {
       await near('smith', 'town-smith-prompt');
       await near('inn', 'town-inn-prompt');
       await world((w) => { w.players[0].hp = 9; });
-      const before = await world((w) => w.overworld.day);
+      const before = await world((w) => { w.players[0].gems += 60; return w.overworld.day; }); // (a bed costs a few gems since Phase 2)
       await key('e', 400); await shot('town-inn'); await faultsNow('the inn');
       check((await menuKind()) === 'inn', 'E at the inn should open it');
       await key('1', 1200); await shot('town-inn-slept');
@@ -844,7 +845,7 @@ try {
 
   if (part('rest')) { // ========================================= part "rest" (DST_ONLY=rest): Phase 1, piece 4, steps 5 and 6
     // (it leaves the journey as it found it: at home, no death counted, gear whole, the climb forgotten, the home bed)
-    const was = await world((w) => { const p = w.players[0]; const s = { god: w.cheats.god, deaths: w.run.deaths, dur: [p.weapon, p.offhand, p.robe, p.boots].map((g) => (g ? g.durability : null)) }; w.cheats.god = false; return s; });
+    const was = await world((w) => { const p = w.players[0]; const s = { god: w.cheats.god, deaths: w.run.deaths, gems: p.gems, dur: [p.weapon, p.offhand, p.robe, p.boots].map((g) => (g ? g.durability : null)) }; w.cheats.god = false; return s; });
     const faultsNow = async (what) => { for (const x of await page.evaluate('[...window.__dst.textFaults(), ...(window.__dst.buttonFaults ? window.__dst.buttonFaults() : [])]')) faults.push(`${what}: ${x}`); };
     const at = () => world((w) => ({ kind: w.loc.kind, node: w.loc.nodeId, home: w.overworld.home, day: w.overworld.day, dead: w.players[0].dead, hp: w.players[0].hp, max: w.players[0].maxHp }));
     const nearProp = (kind) => world(`(w) => { const p = w.players[0], q = w.floor.props.find((x) => x.kind === '${kind}'); return !!q && Math.hypot(p.x - q.x, p.y - q.y) < 48 * 1.6; }`);
@@ -868,6 +869,7 @@ try {
     // a night at an inn, and the next death wakes you there
     const town = await world((w) => (w.overworld.settlements.find((s) => !s.home && s.tier === 3) ?? w.overworld.settlements.find((s) => !s.home && s.tier >= 3)).node);
     await page.evaluate(`window.__dst.enterPlace(${town})`); await sleep(1200);
+    await world((w) => { w.players[0].gems += 100; }); // (a bed costs a few gems since Phase 2: by the price of food there)
     await goTo('inn'); await sleep(300); await key('e', 400); await key('1', 1200);
     check(await world((w) => w.run.bed === w.loc.nodeId), 'A night at the inn should make its bed the one you wake in');
     await page.evaluate('window.__dst.enterTower(0, 0)'); await sleep(900);
@@ -886,10 +888,82 @@ try {
     check(await world((w) => w.run.bed === undefined), 'The lost inn should be forgotten as the bed to wake in');
     await world(`(w) => { w.overworld.settlements.find((s) => s.node === ${town}).tier = 3; }`);
     // as it was found
-    await world(`(w) => { const p = w.players[0], was = ${JSON.stringify(was)}; w.cheats.god = was.god; w.run.deaths = was.deaths; w.run.reach = null; delete w.run.bed; delete w.run.left;
+    await world(`(w) => { const p = w.players[0], was = ${JSON.stringify(was)}; w.cheats.god = was.god; w.run.deaths = was.deaths; p.gems = was.gems; w.run.reach = null; delete w.run.bed; delete w.run.left;
       [p.weapon, p.offhand, p.robe, p.boots].forEach((g, i) => { if (g && was.dur[i] !== null) g.durability = was.dur[i]; }); }`);
     await sleep(3000);
   } // (end of part "rest")
+
+  if (part('market')) { // ======================================= part "market" (DST_ONLY=market): Phase 2, piece 2, the market's board and counter
+    // (it gives the gems, the pack and the wear back; what was bought and sold stays in the world, as it would)
+    const was = await world((w) => { const p = w.players[0]; return { gems: p.gems, pack: { ...p.pack }, dur: [p.weapon, p.offhand, p.robe, p.boots].map((g) => (g ? g.durability : null)) }; });
+    const faultsNow = async (what) => { for (const x of await page.evaluate('[...window.__dst.textFaults(), ...(window.__dst.buttonFaults ? window.__dst.buttonFaults() : [])]')) faults.push(`${what}: ${x}`); };
+    const market = () => page.evaluate('window.__dst.market()');
+    const menu = () => world((w) => w.players[0].menu && w.players[0].menu.kind);
+    const home = await world((w) => w.overworld.home);
+    // your home has a board on its square: E opens it
+    await page.evaluate(`window.__dst.enterPlace(${home})`); await sleep(1200);
+    check(await world((w) => w.floor.props.filter((q) => q.kind === 'board').length === 1), 'Your home should have a market board on its square');
+    check(await page.evaluate("window.__dst.painted('prop_board')"), 'The market board should have a picture');
+    await goTo('board'); await sleep(300); await shot('market-board-at-home'); await faultsNow('before the board at home');
+    await key('e', 500);
+    check(await menu() === 'market', 'E at the board should open the market');
+    const hm = await market();
+    check(hm && hm.rows.length === 4 && hm.rows.every((r) => r.buy > r.sell && r.buy > 0), 'The board should show four goods, each dearer to buy than to sell');
+    check(hm.rows.every((r) => r.mult <= 2.5 && r.buy <= 1.1 * 1.5 * r.price / r.mult + 1e-6), 'At your home nothing should cost more than one and a half times the usual (and the spread)');
+    await shot('market-home'); await faultsNow('the market at home');
+    await key('e', 400);
+    // the healer asks by the price of food here: wounded, his screen says what a heal costs today
+    const hpWas = await world((w) => { const p = w.players[0], h = p.hp; p.hp = Math.max(1, Math.round(p.maxHp * 0.3)); return h; });
+    await goTo('healer'); await sleep(200); await key('e', 500); await shot('market-healer-home'); await faultsNow('the healer at home');
+    check(await menu() === 'healer', 'E at the healer should open him');
+    await key('e', 400);
+    await world(`(w) => { w.players[0].hp = ${hpWas}; }`);
+    // a town with a shelf of ore that a pack can buy out
+    const towns = (await page.evaluate('window.__dst.markets()')).filter((m) => !m.home && m.tier >= 3 && m.ore >= 5);
+    check(towns.length > 0, 'Some town should have ore on its shelf');
+    const town = towns.filter((m) => m.smith < 2).sort((a, b) => a.ore - b.ore)[0] ?? towns[0];
+    await page.evaluate(`window.__dst.enterPlace(${town.node})`); await sleep(1200);
+    await world((w) => { const p = w.players[0]; p.gems = 100000; p.pack = {}; if (p.weapon) p.weapon.durability = 20; });
+    await goTo('board'); await sleep(300); await key('e', 500);
+    check(await menu() === 'market', 'E at a town\'s board should open its market');
+    const before = await market();
+    await shot('market-town'); await faultsNow('the market of a town');
+    // the keys: 2 buys one ore, 6 sells one
+    await key('2', 400);
+    check(await world((w) => (w.players[0].pack.ironstone ?? 0) === 1), 'The key 2 should buy one ore');
+    const afterOne = await market();
+    check(afterOne.rows[1].shelf === before.rows[1].shelf - 1 && afterOne.rows[1].buy >= before.rows[1].buy, 'One bought should be off the shelf, and the next no cheaper');
+    const g1 = await world((w) => w.players[0].gems);
+    await key('6', 400);
+    check(await world((w) => (w.players[0].pack.ironstone ?? 0) === 0), 'The key 6 should sell one ore');
+    check((await world((w) => w.players[0].gems)) - g1 < 100000 - g1 && (await world((w) => w.players[0].gems)) < 100000, 'Buying one and selling it back should lose gems');
+    // buy the shelf out: the smith asks more at once, and the board says the shelf is empty
+    for (let i = 0; i < 40 && (await market()).rows[1].shelf > 0; i++) {
+      await world((w) => { delete w.players[0].pack.ironstone; });
+      await page.evaluate("window.__dst.act({ type: 'buyGood', g: 'ore', n: 99 })"); await sleep(200);
+    }
+    const bought = await market();
+    check(bought.rows[1].shelf === 0 && bought.rows[1].far, 'The shelf of ore should be bought out');
+    check(bought.repair >= before.repair && bought.smith >= before.smith, `The smith should ask no less once the ore is gone (${before.repair} before, ${bought.repair} after)`);
+    await shot('market-town-shelf-bought-out'); await faultsNow('the market with its shelf bought out');
+    // sell until the purse is spent: it buys nothing more
+    await world((w) => { const p = w.players[0]; p.pack = { riverjade: 5000, wildmillet: 99, pinewood: 99, ironstone: 99 }; });
+    await key('8', 400);
+    check(await world((w) => w.players[0].pack.riverjade === 4999), 'The key 8 should sell one of the luxuries');
+    for (let i = 0; i < 60 && (await market()).purse > 0; i++) { await page.evaluate("window.__dst.act({ type: 'sellGood', id: 'riverjade', n: 500 })"); await sleep(150); if (i > 20) await page.evaluate("window.__dst.act({ type: 'sellGood', id: 'wildmillet', n: 1 })"); }
+    const spent = await market();
+    check(spent.purse <= 2, `The purse should be spent (left: ${spent.purse})`);
+    await sleep(300); await shot('market-town-purse-spent'); await faultsNow('the market with its purse spent');
+    await key('e', 400);
+    // the smith and the shop here show the prices of the place
+    await goTo('smith'); await sleep(200); await key('e', 500); await shot('market-smith-after'); await faultsNow('the smith in a town short of ore'); await key('e', 400);
+    await goTo('shop'); await sleep(200); await key('e', 500); await shot('market-shop-town'); await faultsNow('the shop of a town'); await key('e', 400);
+    await goTo('inn'); await sleep(200); await key('e', 500); await shot('market-inn-price'); await faultsNow('the inn with its price'); await key('e', 400);
+    // as it was found
+    await world(`(w) => { const p = w.players[0], was = ${JSON.stringify(was)}; p.gems = was.gems; p.pack = was.pack; p.menu = null;
+      [p.weapon, p.offhand, p.robe, p.boots].forEach((g, i) => { if (g && was.dur[i] !== null) g.durability = was.dur[i]; }); }`);
+    await page.evaluate(`window.__dst.enterPlace(${home})`); await sleep(1500);
+  } // (end of part "market")
 
   if (part('floor')) { // ======================================== part "floor" (DST_ONLY=floor)
   // (the overworld part leaves you wearing a robe and boots from the shop; a robe found on the ground drops the old one)

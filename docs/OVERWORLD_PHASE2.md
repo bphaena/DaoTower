@@ -138,6 +138,21 @@ Each piece ends committed and pushed to the alpha with the tests, the build, and
 
 ### Piece 2. The market: buying, selling, shortages you can cause (about 5 hours)
 
+**BUILT 2026-12-24, on the alpha, not yet played (the owner's go, archive N134). How it works: `docs/HOW_IT_WORKS.md`, "Prices and markets"; Fable's calls: `docs/DECISIONS.md`, "Phase 2, piece 2"; what was checked: `docs/REVIEW_LOG.md`.** Everything in the list below is built, with these differences:
+
+- **The board stands on the square, not "at the shop"**: your home has a shop but a village with a market has none, and one place for it everywhere is easier to find. It is a thing of its own (the prop `board`, the menu `market`).
+- **The rules are in a file of their own, `src/sim/market.ts`**, and their tests in `tests/market.test.ts` (the plan said `economy.ts` and `tests/economy.test.ts`): every new system gets its own file.
+- **The counter's price starts at the place's own price** and moves five times as fast as the storehouse's would (section 5's "the shelf is a fifth"): so the board and the world agree on what is dear, and a pack of goods still moves the price you are offered.
+- **What is kept is `Settlement.counter`** (the season, the units that crossed by good, the gems paid out), not `Settlement.shelf` and `Settlement.purse`: the shelf and the purse are worked out from it, and the price's reasons read it ("a wandering cultivator bought 54 here").
+- **No new save version: it stays 15.** `counter` and `demand` are fields a settlement may or may not have; an old save loads as it is.
+- **The goods are the four wild things only** (Wild Millet, Ironstone, Seasoned Pinewood, River Jade), one unit each. Wheat, loaves and ingots, and a made thing selling for more than its parts, come with piece 4, where they are made.
+- **The purse is net of what you spend there**: gems you pay a market, it can pay back that season.
+- **A shortage on the board is the world's own told shortage** (1.8 times the usual, until it eases), so the headline and the shortage notes of piece 1 never disagree.
+- **A thinner shelf of gear is by chance** (each weapon past the first is there half the time where ore is dear), in towns and cities only: the home's shop is the fighter's floor and is not thinned.
+- **The bed's rule of half a day awake is not built**: it belongs with piece 4's beds and crops (answer 6). A bed at an inn costs gems now.
+
+*The plan as it was written:*
+
 - **A market's board and counter**: at the shop of every town and city, at a village with a `market`, and at your home. A new screen (`src/game/menus/marketMenu.ts`, behind `MenuHost`): the four goods, today's price to buy and to sell, how much is on the shelf, how much the place still buys this season, and the reasons from `priceParts`. This is the info hub of Phase 2 (rule C): prices are read at the board in the place, not on the HUD.
 - **The goods are things in your pack**, each tied to one bucket and worth so many units of it (`GOODS_OF` in `src/data/economy.ts`): wild millet and wheat are Food; ironstone is Ore; pinewood is Wood; river jade is Luxuries. Buying takes units out of the place's stores; selling puts them in. So what you do is in the world's numbers the next season. A thing made of others (a loaf, an ingot) carries the units of what went into it and sells for more than they did: so cooking and smelting can make gems, and never make goods out of nothing.
 - **Selling exists for the first time**, for goods (gear comes with piece 3): the actions `buyGood` and `sellGood` in `src/sim/interact.ts`, the rules in `src/sim/economy.ts`.

@@ -46,6 +46,7 @@ function causeWords(o: Overworld, p: PriceParts, c: Cause): string {
     case 'taken': return `raiders or bandits carried off ${num(c.n ?? 0)} last season`;
     case 'dues': return (c.n ?? 0) > 0 ? `it sent ${num(c.n ?? 0)} to its liege in tribute last season` : `its vassals sent it ${num(-(c.n ?? 0))} in tribute last season`;
     case 'relief': return (c.n ?? 0) > 0 ? `it gave ${num(c.n ?? 0)} to places short of food last season` : `places with food to spare gave it ${num(-(c.n ?? 0))} last season`;
+    case 'party': { const n = c.n ?? 0, when = c.at ? 'last season' : 'this season'; return n > 0 ? `a wandering cultivator bought ${num(n)} here ${when}` : `a wandering cultivator sold ${num(-n)} here ${when}`; }
     case 'sold': return (c.n ?? 0) > 0 ? `it exported ${num(c.n ?? 0)} to its neighbours last season` : `it took in ${num(-(c.n ?? 0))} from its neighbours last season`;
     case 'shut': return `the war has shut its ${(c.s ?? []).length === 1 ? 'road' : 'roads'} to ${listed((c.s ?? []).map((id) => nameOf(o, id)))}`;
     case 'camp': return `bandits on the ${o.nodes[c.at ?? 0]?.name ?? 'road'} take half of what passes`;
@@ -56,7 +57,7 @@ function causeWords(o: Overworld, p: PriceParts, c: Cause): string {
 /** Which causes speak for a price as it stands: a dear price is not explained by rich ground, nor a cheap one by a shut road. */
 function tells(p: PriceParts, c: Cause): boolean {
   const dear = p.mult > 1, up = ['ground', 'hall', 'blight', 'drought', 'taken', 'shut', 'camp', 'alone'], down = ['rich', 'full'];
-  if (c.k === 'dues' || c.k === 'relief' || c.k === 'sold') return dear ? (c.n ?? 0) > 0 : (c.n ?? 0) < 0;
+  if (c.k === 'dues' || c.k === 'relief' || c.k === 'sold' || c.k === 'party') return dear ? (c.n ?? 0) > 0 : (c.n ?? 0) < 0;
   if (c.k === 'alone') return true;
   return dear ? up.includes(c.k) : down.includes(c.k);
 }
@@ -93,6 +94,16 @@ export function priceWhy(o: Overworld, s: Settlement, g: Good, w: Wants = wantsO
   const base = `it holds ${num(p.have)} and wants ${num(p.want)}${p.mult > 1 && saving.length ? ` (${listed(saving)})` : ''}; it makes ${num(p.makes)} a season and uses ${num(p.uses)}`;
   return `${base}${why.length ? `; ${why.join('; ')}` : ''}`;
 }
+/**
+ * A price as a market's board tells it (Phase 2, piece 2): one short line a good, for somebody standing in the place.
+ * "Dear here: the ground here is poor in ore; it sent 40 to its liege in tribute last season." Made of the same named
+ * terms as every other reason (`priceParts`): nothing is invented for the board.
+ */
+export function boardWhy(o: Overworld, s: Settlement, g: Good, w: Wants = wantsOf(o, s)): string {
+  const p = priceParts(o, s, g, w), mark = priceMark(p.mult), why = p.causes.filter((c) => tells(p, c)).map((c) => causeWords(o, p, c));
+  const head = mark === 'dear' ? 'Dear here' : mark === 'cheap' ? 'Cheap here' : p.mult > 1.1 ? 'A little dear here' : p.mult < 0.9 ? 'A little cheap here' : 'About the usual price here';
+  return `${head}: ${why.length ? why.join('; ') : `it holds ${num(p.have)} and wants ${num(p.want)}`}.`;
+}
 /** The four prices of a place in one line: "Prices, in gems a unit: Food 1.3, Ore 12.5 (DEAR), Wood 1.5 (cheap), Luxuries 9.0." */
 export function pricesLine(o: Overworld, s: Settlement, w: Wants = wantsOf(o, s)): string {
   const m = multsOf(o, s, w);
@@ -101,7 +112,11 @@ export function pricesLine(o: Overworld, s: Settlement, w: Wants = wantsOf(o, s)
 /** A settlement's market, for its card: the four prices in a line, then each price in full. */
 export function marketLines(o: Overworld, s: Settlement): string[] {
   const w = wantsOf(o, s);
-  return [pricesLine(o, s, w), ...GOODS.map((g) => priceWords(o, s, g, w))];
+  const lines = [pricesLine(o, s, w), ...GOODS.map((g) => priceWords(o, s, g, w))];
+  // (what the party has bought here, as the place remembers it: it fades over a year, and is weighed when the place next builds)
+  const asked = GOODS.filter((g) => (s.demand?.[g] ?? 0) >= 1).map((g) => `${num(s.demand![g]!)} ${low(g)}`);
+  if (asked.length) lines.push(`The place remembers a wandering cultivator buying here: ${listed(asked)}.`);
+  return lines;
 }
 
 /** A shortage that began or ended, in words. */

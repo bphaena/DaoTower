@@ -23,6 +23,7 @@ import { cleanPartElements, rollPartElements } from './elements';
 import { armorParts, effectiveStats, isArmor, overallRarity, partSlots, partsOf, rarityCap, refreshMaxHp, rollArmorLine, rollArmorPart, rollLine, rollTrait, traitSlots, traitsOf, wear } from './gear';
 import { packCount, takeFromPack } from './inventory';
 import { formsOf, materialLand } from './materials';
+import { serviceMult } from './market';
 import { rollReelSkill, skillFits } from './partskills';
 import type { Rng } from './rng';
 import type { Hand } from './spares';
@@ -146,7 +147,7 @@ function rollForgeTier(rng: Rng, level: number, purity: number, liked: boolean):
 /** What the smith on this floor asks for a part of about this tier. */
 const fee = (base: number, tier: number): number => Math.round(base * RARITIES[Math.max(0, Math.min(RARITY_MAX, tier))].refineCostMult);
 /** What he asks to forge a part of this material for you: by the tier his level gives as a rule (never above what the material can bear). */
-export const forgeFee = (w: World, p: Player, id: string): number => fee(SMITHING.forgeFee, Math.min(purityCap(purityOf(p, id)), Math.floor(keeperLevel(w) / SMITHING.perTier)));
+export const forgeFee = (w: World, p: Player, id: string): number => Math.round(fee(SMITHING.forgeFee, Math.min(purityCap(purityOf(p, id)), Math.floor(keeperLevel(w) / SMITHING.perTier))) * serviceMult(w, 'smith')); // (a smith's fees follow the price of ore where he works: src/sim/market.ts)
 /** Why a part cannot be forged, or null when it can. */
 export function forgeBlock(w: World, p: Player, baseId: string, slot: string, id: string, paid: boolean): string | null {
   if (!knowsSmithing(w, p) && !paid) return 'the blacksmith has not taught you yet';
@@ -253,14 +254,14 @@ export function extractChance(level: number, tier: number, paid = false): number
   return Math.max(e.least, Math.min(e.most, e.even + e.perLevel * (level - tier * SMITHING.perTier) + (paid ? SMITHING.edge : 0)));
 }
 /** What the smith on this floor asks to take a part of this tier off. */
-export const extractFee = (tier: number): number => fee(SMITHING.extractFee, tier);
+export const extractFee = (tier: number, w?: World): number => Math.round(fee(SMITHING.extractFee, tier) * (w ? serviceMult(w, 'smith') : 1)); // (with a world: by the price of ore where the smith works)
 /** Why a part cannot be taken off spare weapon number `spare` (or, with `worn`, off the robe or the boots you wear), or null when it can. */
 export function extractBlock(w: World, p: Player, spare: number, part: number, paid: boolean, worn?: ArmorSlot): string | null {
   const g = worn ? p[worn] : p.spares[spare], q = g ? partsIn(g)[part] : undefined;
   if (!knowsSmithing(w, p) && !paid) return 'the blacksmith has not taught you yet';
   if (!g || !q) return 'no such part';
   if (p.parts.length >= SMITHING.bag) return 'your bag of parts is full';
-  if (paid && p.gems < extractFee(q.rarity)) return 'not enough gems';
+  if (paid && p.gems < extractFee(q.rarity, w)) return 'not enough gems';
   return null;
 }
 /**
@@ -273,7 +274,7 @@ export function extractPart(w: World, p: Player, rng: Rng, spare: number, part: 
   if (extractBlock(w, p, spare, part, paid, worn)) return null;
   const g = worn ? p[worn]! : p.spares[spare], l = liftPart(g, part)!, tier = l.part.rarity;
   const ok = rng.chance(extractChance(paid ? keeperLevel(w) : smithLevel(w, p), tier, paid));
-  if (paid) p.gems -= extractFee(tier);
+  if (paid) p.gems -= extractFee(tier, w);
   if (worn) wear(p, null, worn); else p.spares.splice(spare, 1);
   if (ok) p.parts.push(l);
   if (!paid) gain(w, p, (ok ? SMITHING.extractXp : SMITHING.shatterXp) * (tier + 1));

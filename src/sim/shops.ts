@@ -2,12 +2,15 @@
 // always been. A town or a city has a shop of its own: its stock is rolled the first time you walk in during a
 // season, with dice of the place's and the season's own, and is kept with the life until that season is over
 // (`Run.stock`, by place: never on a `Floor`, rule A2). A city's shelves are a step luckier than your home's
-// (PLACES.cityLuck); what a shop can hold at best is still set by your climb, as at home. Prices are the home shop's:
-// stock and prices that follow the world come with the economy (Phase 2).
+// (PLACES.cityLuck); what a shop can hold at best is still set by your climb, as at home. Since Phase 2, piece 2, a
+// price follows the place (`shopPrice`) and a town short of ore or of luxuries has a thinner shelf.
 
+import { ECON, MARKET } from '../data/economy';
 import { PLACES } from '../data/overworld';
 import { seasonCount } from './clock';
 import { rollStock } from './core';
+import { isArmor } from './gear';
+import { serviceAt, serviceMult } from './market';
 import { settlementAt } from './overworld';
 import { Rng } from './rng';
 import type { ShopItem, World } from './types';
@@ -17,6 +20,9 @@ function shopPlace(w: World): number | null {
   if (w.loc.kind !== 'overworld' || w.loc.nodeId === w.overworld.home) return null;
   return w.floor.props.some((q) => q.kind === 'shop') ? w.loc.nodeId : null;
 }
+
+/** What a thing on a shop's shelf costs today where the party stands: a weapon follows the price of ore there, a robe or boots that of luxuries (the hidden merchant's prices follow nothing). */
+export const shopPrice = (w: World, e: ShopItem): number => Math.max(1, Math.round(e.price * serviceMult(w, isArmor(e.item) ? 'worn' : 'weapon')));
 
 /** What the shop where the party stands has for sale (the list itself: a sale takes its entry out). */
 export function shopStock(w: World): ShopItem[] {
@@ -35,5 +41,12 @@ export function stockPlace(w: World): void {
   if (at === null || stock[at]) return;
   const s = settlementAt(w.overworld, at);
   const rng = new Rng((((w.run.seed ^ 0x3c6ef372) + season * 0x9e3779b1 + at * 0x85ebca6b) >>> 0) || 1);
-  stock[at] = { season, items: rollStock(w, rng, s && s.tier >= 4 ? PLACES.cityLuck : 0) };
+  let items = rollStock(w, rng, s && s.tier >= 4 ? PLACES.cityLuck : 0);
+  // A SHORTAGE YOU CAN SEE (Phase 2, piece 2): where ore is dear the shop has fewer weapons this season, and where
+  // luxuries are dear fewer robes and boots. The first of each is always there: never an empty shelf of weapons
+  if (s) {
+    const thin = { weapon: serviceAt(w.overworld, s, 'weapon') >= ECON.dear, worn: serviceAt(w.overworld, s, 'worn') >= ECON.dear }, seen = { weapon: 0, worn: 0 };
+    items = items.filter((e) => { const k = isArmor(e.item) ? 'worn' : 'weapon'; return seen[k]++ === 0 || !thin[k] || rng.chance(MARKET.thinShelf); });
+  }
+  stock[at] = { season, items };
 }

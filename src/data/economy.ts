@@ -133,6 +133,62 @@ export const ECON = {
 };
 
 /**
+ * THE MARKET'S COUNTER (Phase 2, piece 2: "The market: buying, selling, shortages you can cause"; the owner's go,
+ * archive N134). The rules that read these are in src/sim/market.ts. Every number is a first guess of Fable's
+ * unless it says whose it is (the plan's section 5, approved by the owner: archive N130).
+ */
+export const MARKET = {
+  /** Of what a place holds above one season of its own need, this share is on its shelf for the party each season. */
+  // (The counter's price moves as if each unit that crosses it were five in the storehouse, one over this share: the
+  // shelf is small, so a pack can move its price; the storehouse is large, so the place's own price follows a
+  // season later, and gently: the plan's hole 6.)
+  shelf: 0.2,
+  /** What you pay over the price to buy, and get under it to sell; and where a `market` stands. Buying and selling back at one counter always loses gems. */
+  spread: { buy: 1.1, sell: 0.9 }, spreadMarket: { buy: 1.05, sell: 0.95 },
+  /** An empty shelf: any amount comes from further off, at this times the usual price. It is the most a good ever costs at a counter: never a closed door. */
+  importMult: 2,
+  /** A full shelf: the place pays this times the usual price at the least, for as long as its purse lasts. */
+  glutMult: 0.5,
+  /** A market's purse for a season, in gems a head: what it can pay the party for all it sells there, beyond what the party paid it. (Piece 3 multiplies it by the lands of the Tower cleared.) */
+  purseHead: 0.5,
+  /** THE OWNER'S (archive N130, answer 5): at your home nothing costs more than this times the usual, goods or services, "so a fresh Level 1 isn't punished on Day 1". */
+  homeCap: 1.5,
+  /**
+   * SERVICES FOLLOW THE BUCKETS: the healer and an inn's bed follow the price of food; the blacksmith's repairs and
+   * fees and the weapons in a shop follow ore; robes, boots and spare qi follow luxuries. Each between these bounds
+   * times what it cost before prices: so the worst a fighter ever pays is twice.
+   */
+  service: { least: 0.5, most: 2 },
+  /** An inn's bed, in gems, where food is at its usual price (it was free "until Phase 2 has prices"). Your own bed is free. */
+  innBed: 10,
+  /** In a town or city where ore (or luxuries) is dear, each weapon (or robe, or boots) past the first has this chance to be on the shop's shelf that season: "a thinner shelf of gear". Your home's shop is as it was. */
+  thinShelf: 0.5,
+  /** The most of one good you can carry away from a counter: a stack in your pack holds this many when bought (what you gather is not counted against it). */
+  stack: 99,
+  /** What the party bought in a place is remembered there, fading by this each season ("fading over a year"), and forgotten under one unit. */
+  demandFade: 0.5,
+  /** A place that remembers the party buying this share of a season's use of a good builds for that good next, if its ground gives any of it and it has the room. */
+  demandBuilds: 0.25,
+};
+
+/**
+ * WHICH THING IS WHICH GOOD: a thing in your pack that a market trades, the bucket it belongs to and how many units
+ * of it one is worth. Piece 2: what the wilds give (WILD_RESOURCE in src/data/resources.ts). What is bought at a
+ * counter comes as these. (Wheat, bread, an ingot: piece 4, each carrying the units of what went into it.)
+ */
+export const GOODS_OF: Record<string, { g: Good; units: number }> = {
+  wildmillet: { g: 'food', units: 1 },
+  ironstone: { g: 'ore', units: 1 },
+  pinewood: { g: 'wood', units: 1 },
+  riverjade: { g: 'lux', units: 1 },
+};
+/** The thing a counter hands over for each good. */
+export const GOOD_THING: Record<Good, string> = { food: 'wildmillet', ore: 'ironstone', wood: 'pinewood', lux: 'riverjade' };
+/** Which good a service follows. */
+export const SERVICE_GOOD = { heal: 'food', bed: 'food', smith: 'ore', weapon: 'ore', worn: 'lux', qi: 'lux' } as const satisfies Record<string, Good>;
+export type Service = keyof typeof SERVICE_GOOD;
+
+/**
  * What the economy's health tests hold every world to (tests/economy.test.ts: twenty worlds, fifty years each, with
  * nobody acting in them, looked at once a year by tests/markets.ts; the same lines are asked of the thousand-year
  * worlds in tests/longevity.test.ts and of the deep soak). The owner's brief, archive N129: "bounded prices, zero

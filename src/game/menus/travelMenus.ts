@@ -1,6 +1,6 @@
 // The menus of travel (Phase 1 of the overworld, piece 4). The rules: src/sim/travel.ts.
 
-import { bedOf, nightLeft, dateWords, daysWords, placeLines, placeTitle, placeDef, placeWords, ridesFrom, ridesShut, tripTo, waystoneTo } from '../../sim/sim';
+import { bedOf, bedPrice, nightLeft, dateWords, daysWords, placeLines, placeTitle, placeDef, placeWords, ridesFrom, ridesShut, tripTo, waystoneTo } from '../../sim/sim';
 import { wrapText } from '../wrap';
 import type { MenuHost } from './host';
 import { menuPanel } from './panel';
@@ -61,7 +61,8 @@ export function drawCarriageMenu(m: MenuHost) {
 export function drawInnMenu(m: MenuHost) {
   const u = m.hud, w = m.world, o = w.overworld, here = w.loc.kind === 'overworld' ? w.loc.nodeId : -1;
   const { X, Y } = menuPanel(m, 'THE INN', 0xe0b0ff, 680, 300, 'A bed for the night');
-  if (u.button(X + 80, Y + 86, 520, 46, '[1] Sleep until morning (free)', true, 0xe0b0ff)) m.actions.push({ type: 'sleep' });
+  const price = bedPrice(w); // (a bed follows the price of food here)
+  if (u.button(X + 80, Y + 86, 520, 46, `[1] Sleep until morning — ${price} gems`, m.me.gems >= price, 0xe0b0ff)) m.actions.push({ type: 'sleep' });
   u.fit(640, Y + 156, `You wake fully healed on ${dateWords(o.day + nightLeft(w))}.`, 13, '#e8e0f0', 620, 0.5, 0.5);
   u.fit(640, Y + 182, 'The last bed you slept in is where you wake after a death.', 13, '#e8e0f0', 620, 0.5, 0.5);
   u.fit(640, Y + 216, bedOf(w) === here ? 'You wake here as it is.' : `As it is you would wake in ${placeTitle(o, bedOf(w))}${bedOf(w) === o.home ? ', your home' : ''}.`, 12, '#a8a0b8', 620, 0.5, 0.5);

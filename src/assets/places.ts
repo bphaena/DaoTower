@@ -186,6 +186,19 @@ export const carriage: Painter = outlined(66, 44, (c) => {
   r(c, 45, 30, 3, 12, '#6a4a2a'); r(c, 56, 30, 3, 12, '#6a4a2a'); r(c, 42, 22, 3, 8, '#3a2412');
 });
 
+/** A market's board (30 x 34): a roofed notice board with a tag for each of the four goods, and a counter with a pair of scales before it. */
+export const board: Painter = outlined(30, 34, (c) => {
+  r(c, 3, 6, 2, 26, WOOD_D); r(c, 25, 6, 2, 26, WOOD_D);
+  r(c, 1, 2, 28, 4, RED); r(c, 3, 0, 24, 3, RED); r(c, 1, 5, 28, 1, 'rgba(0,0,0,0.3)');
+  r(c, 5, 7, 20, 13, '#d8c8a0'); r(c, 5, 7, 20, 1, '#e8dcc0'); r(c, 5, 19, 20, 1, '#a89870');
+  // the four goods: grain, ore, wood, fine things
+  r(c, 7, 9, 3, 3, '#e8d06a'); r(c, 12, 9, 3, 3, '#b86a4a'); r(c, 17, 9, 3, 3, '#a8743a'); r(c, 21, 9, 3, 3, '#5ad8a0');
+  for (const x of [7, 12, 17, 21]) { r(c, x, 14, 3, 1, WOOD_D); r(c, x, 16, 2, 1, WOOD_D); }
+  // the counter, and the scales on it
+  r(c, 1, 24, 28, 3, WOOD_L); r(c, 1, 27, 28, 5, WOOD); r(c, 1, 27, 28, 1, WOOD_D);
+  r(c, 14, 20, 2, 4, GOLD); r(c, 9, 20, 12, 1, GOLD); r(c, 8, 21, 4, 2, GOLD); r(c, 18, 21, 4, 2, GOLD);
+});
+
 /** The ruins of a settlement that was abandoned (98 x 62): a few broken walls in the grass. */
 export const ruin: Painter = outlined(W, H, (c) => {
   r(c, 8, 42, 14, 18, '#9a9484'); r(c, 8, 36, 6, 6, '#9a9484'); r(c, 30, 50, 22, 10, '#9a9484'); r(c, 60, 38, 8, 22, '#9a9484'); r(c, 68, 48, 20, 12, '#9a9484'); r(c, 82, 42, 6, 6, '#9a9484');

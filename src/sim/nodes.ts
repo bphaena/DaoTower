@@ -15,6 +15,7 @@ import { TILE } from '../data/balance';
 import type { FloorDef } from '../data/floors';
 import { BUILDINGS, PLACES, TIERS } from '../data/overworld';
 import { center, floorKit } from './map';
+import { hasCounter } from './market';
 import { roadsOf, settlementAt, towerOf, type Overworld, type Settlement } from './overworld';
 import type { Rng } from './rng';
 import { T_ALT, T_FLOOR, T_LOW, T_PATH, T_POOL, T_SOLID, T_WALL, type Floor, type PropKind } from './types';
@@ -189,13 +190,15 @@ export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: 
       const lane = lot.y + 4;
       for (let x = Math.min(lot.x + 1, cx - 1); x <= Math.max(lot.x + L.w - 2, cx); x++) path(x, lane);
     }
+    // a market's board on the square, where the place trades (src/sim/market.ts)
+    if (hasCounter(s)) addProp('board', cx + 1, cy + 1); // (the corner of the crossroads, off both roads)
     if (s?.home) {
       // what your home has beside its services (owner, archive N114: everything the old town held)
       addProp('workbench', cx - 3, cy - 2);
       addProp('furnace', cx - 3, cy + 4);
       addProp('waystone', cx + 2, cy - 3); // (a temporary stone to the Tower: src/sim/travel.ts)
       const npc = (look: string, tx: number, ty: number) => { addProp('npc', tx, ty).look = look; };
-      npc('elder', cx + 2, cy + 2);
+      npc('elder', cx + 3, cy + 2); // (two tiles from where you stand to read the board: E there is never the elder's)
       npc('villager', cx - 3, cy + 1);
       npc('child', cx + 1, cy + 8);
     }

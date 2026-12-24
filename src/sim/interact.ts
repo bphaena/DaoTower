@@ -12,7 +12,10 @@ import { floorLeft } from './areas';
 import { daysWords, ride, travel, tripTo, useWaystone, waystoneTo } from './travel';
 import { placeTitle } from './nodes';
 import { sleep } from './rest';
-import { shopStock } from './shops';
+import { shopPrice, shopStock } from './shops';
+import { ECON } from '../data/economy';
+import { GOOD_NAMES } from '../data/overworld';
+import { bedPrice, boardOf, buyGood, counterAt, sellGood, serviceMult } from './market';
 import { craft, craftable, goesInto, recipeOf } from './crafting';
 import { materialNote } from './materials';
 import { gatherNode } from './gather';
@@ -60,7 +63,7 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
   const labels: Partial<Record<Prop['kind'], string>> = {
     furnace: 'use the REFINING FURNACE', healer: 'see the HEALER', shop: 'browse the SHOP', smith: 'see the BLACKSMITH', storage: 'open your STORAGE',
     stele: 'read the STELE OF INCARNATIONS', worldGate: 'step up to the WORLD GATE', altar: 'kneel at the ALTAR OF THE TRUE FORM',
-    inn: 'the INN: a bed for the night', carriage: 'hire a CARRIAGE', home: 'go into YOUR HOUSE', door: 'go outside', mirror: 'look in the MIRROR',
+    inn: 'the INN: a bed for the night', carriage: 'hire a CARRIAGE', board: 'the MARKET: buy and sell goods', home: 'go into YOUR HOUSE', door: 'go outside', mirror: 'look in the MIRROR',
     waystone: waystoneTo(w) === w.overworld.home ? 'the WAYSTONE: step through to your HOME' : 'the WAYSTONE: step through to the TOWER',
   };
   const done = w.run.ascended;
@@ -105,6 +108,11 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
     } else if (q.kind === 'roadGate' && q.to !== undefined) {
       label = `the ROAD to ${placeTitle(w.overworld, q.to)}`;
       note = `${daysWords(tripTo(w, q.to)?.days ?? q.days ?? 1)} on foot`;
+    } else if (q.kind === 'board') {
+      // what is dear and what is cheap here today, before you open it: the board is where prices are read (rule C)
+      const s = counterAt(w), rows = s ? boardOf(w.overworld, s) : [];
+      const dear = rows.filter((r) => r.mult >= ECON.dear).map((r) => GOOD_NAMES[r.g].toLowerCase()), cheap = rows.filter((r) => r.mult <= ECON.cheap).map((r) => GOOD_NAMES[r.g].toLowerCase());
+      if (dear.length || cheap.length) note = [dear.length ? `Dear here: ${dear.join(', ')}` : '', cheap.length ? `Cheap here: ${cheap.join(', ')}` : ''].filter(Boolean).join('. ');
     } else if (q.kind === 'towerSmith') {
       label = `see the ${keeperName(w, 'smith').toUpperCase()}`;
     } else if (q.kind === 'towerShop') {
@@ -158,6 +166,7 @@ export function interact(w: World, p: Player): void {
     case 'waystone': if (waystoneTo(w) !== null) openMenu(w, p, 'waystone', prop); break;
     case 'roadGate': if (prop.to !== undefined) openMenu(w, p, 'road', prop); break;
     case 'inn': openMenu(w, p, 'inn', prop); break;
+    case 'board': if (counterAt(w)) openMenu(w, p, 'market', prop); break;
     case 'carriage': openMenu(w, p, 'carriage', prop); break;
     case 'arrival': if (prop.open && w.loc.kind === 'tower') openMenu(w, p, 'way', prop); break; // (down a floor, or out to the overworld: the action 'leave')
     case 'node': gatherNode(w, p, prop); break;
@@ -245,11 +254,17 @@ export function repairCost(p: Player): number {
 }
 /** What the smith you are standing at asks: the one hidden in the tower charges more than the one in town. */
 export function repairPrice(w: World, p: Player): number {
-  return Math.ceil(repairCost(p) * smithMarkup(w));
+  return Math.ceil(repairCost(p) * smithMarkup(w) * serviceMult(w, 'smith')); // (and by the price of ore where he works: src/sim/market.ts)
 }
 export function healCost(p: Player): number {
   return Math.ceil((p.maxHp - p.hp) * TOWN.healPricePerHp);
 }
+/** What the healer asks for a point of health where the party stands: by the price of food there (src/sim/market.ts). */
+export const healRate = (w: World): number => TOWN.healPricePerHp * serviceMult(w, 'heal');
+/** What a full heal costs this player where the party stands. */
+export const healPrice = (w: World, p: Player): number => Math.ceil((p.maxHp - p.hp) * healRate(w));
+/** What spare qi costs where the party stands: by the price of luxuries there. */
+export const qiPrice = (w: World): number => Math.max(1, Math.round(TOWN.qiPrice * serviceMult(w, 'qi')));
 
 /** What a player has in the furnace they are standing at. */
 export function inFurnace(p: Player): Item | null {
@@ -339,9 +354,9 @@ export function doAction(w: World, p: Player, a: Action): void {
     case 'heal': {
       if (menu !== 'healer') return;
       const missing = p.maxHp - p.hp;
-      const amount = Math.min(missing, Math.floor(p.gems / TOWN.healPricePerHp)); // heal as much as you can pay for
+      const rate = healRate(w), amount = Math.min(missing, Math.floor(p.gems / rate)); // heal as much as you can pay for
       if (amount <= 0) return deny();
-      p.gems -= Math.ceil(amount * TOWN.healPricePerHp);
+      p.gems -= Math.min(p.gems, Math.ceil(amount * rate));
       healPlayer(p, amount);
       return done();
     }
@@ -353,8 +368,9 @@ export function doAction(w: World, p: Player, a: Action): void {
     case 'buyQi': {
       if (menu !== 'shop' && menu !== 'merchant') return;
       const ranged = [p.weapon, p.offhand].filter((g): g is Gear => !!g && !effectiveStats(g).melee);
-      if (!ranged.length || p.gems < TOWN.qiPrice) return deny();
-      p.gems -= TOWN.qiPrice;
+      const price = qiPrice(w);
+      if (!ranged.length || p.gems < price) return deny();
+      p.gems -= price;
       for (const g of ranged) g.reserve += effectiveStats(g).magSize * TOWN.qiCharges;
       return done();
     }
@@ -370,7 +386,8 @@ export function doAction(w: World, p: Player, a: Action): void {
       }
       if (menu !== 'shop') return;
       const shelves = shopStock(w), entry = shelves[a.index]; // (your home's shop, or the one of the town you stand in)
-      if (!entry || p.gems < entry.price) return deny();
+      const price = entry ? shopPrice(w, entry) : 0; // (by the price of ore or of luxuries here)
+      if (!entry || p.gems < price) return deny();
       const it = entry.item;
       if (isArmor(it)) {
         // you put it on; what you were wearing goes to storage
@@ -381,7 +398,7 @@ export function doAction(w: World, p: Player, a: Action): void {
         if (run.storage.length >= TOWN.storageSlots) return deny();
         run.storage.push(it); // hands full: it is sent to your storage
       }
-      p.gems -= entry.price;
+      p.gems -= price;
       shelves.splice(a.index, 1);
       return done();
     }
@@ -454,10 +471,21 @@ export function doAction(w: World, p: Player, a: Action): void {
     case 'sleep':
       // an inn's bed: the night goes by, everybody is mended, and this is the bed you wake in from now on
       if (menu !== 'inn' || prop.kind !== 'inn') return;
-      if (!sleep(w)) return deny();
+      { // (a bed costs a little, by the price of food here; the one who asks pays for the party)
+        const price = bedPrice(w);
+        if (p.gems < price || !sleep(w)) return deny();
+        p.gems -= price;
+      }
       for (const q of w.players) q.menu = null;
       w.events.push({ type: 'text', x: p.x, y: p.y - 60, text: 'You wake rested. This bed is where you will wake.', color: 0x7fe0a0 });
       return done('respawn');
+    case 'buyGood':
+      // a market's board: so many of a good, as many as you can pay for and carry
+      if (menu !== 'market' || prop.kind !== 'board') return;
+      return buyGood(w, p, a.g, a.n) > 0 ? done() : deny();
+    case 'sellGood':
+      if (menu !== 'market' || prop.kind !== 'board') return;
+      return sellGood(w, p, a.id, a.n) > 0 ? done() : deny();
     case 'waystone':
       if (menu !== 'waystone') return;
       p.menu = null;

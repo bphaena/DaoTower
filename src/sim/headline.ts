@@ -2,12 +2,12 @@
 // of news about a settlement, shown under its name as the party walks in, and gone with the name. It is made from
 // what the world's chronicle already holds, told from the place's own side ("Sacked last summer by Amber Ford"), and
 // from nothing else: no fact, no line. A thing that shaped the world stays news longer than a small one (HEADLINE in
-// src/data/overworld.ts). With no news, a fallen Town Hall or a war says how the place stands.
+// src/data/overworld.ts). With no news, a fallen Town Hall, a shortage or a war says how the place stands.
 //
 // You stand in the place, so this is the truth of the day, not word that came by road (the map's cues are that:
 // src/sim/atlas.ts). Wild places and the Tower have no headline.
 
-import { CLOCK, HEADLINE, TIERS } from '../data/overworld';
+import { CLOCK, GOOD_NAMES, HEADLINE, TIERS } from '../data/overworld';
 import { dateOf, seasonCount, seasonWords } from './clock';
 import { isBig, isKingdom, nameOf, roadsFrom, settlementAt, type Fact, type Overworld, type Ref, type Settlement } from './overworld';
 import type { World } from './types';
@@ -72,6 +72,11 @@ export function headlineOf(w: World, nodeId: number): string | null {
   }
   if (best) return best;
   if (!s.hall) return 'Its Town Hall lies fallen.';
+  // A SHORTAGE YOU CAN SEE (Phase 2, piece 2): a place that has been told short of a good says so as you walk in
+  // (the goods its market has told to be short and not yet eased: `Settlement.short`, the same that the world's
+  // shortage notes tell of)
+  const short = (s.short ?? []).map((g) => GOOD_NAMES[g].toLowerCase());
+  if (short.length) { const all = short.length > 1 ? `${short.slice(0, -1).join(', ')} and ${short[short.length - 1]}` : short[0]; return `${all[0].toUpperCase()}${all.slice(1)} ${short.length > 1 || short[0] === 'luxuries' ? 'run' : 'runs'} short here.`; }
   if (isKingdom(o, s.faction)) {
     const wars = o.feuds.filter((f) => f.warSince !== null && (f.a === s.faction || f.b === s.faction)).sort((a, b) => b.warSince! - a.warSince!);
     if (wars.length) return `At war with ${o.factions[wars[0].a === s.faction ? wars[0].b : wars[0].a]?.name ?? 'a rival'} since ${seasonWords(wars[0].warSince!)}.`;

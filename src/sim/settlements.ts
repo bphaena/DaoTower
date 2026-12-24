@@ -37,6 +37,7 @@
 
 import { BUILDINGS, CHRONICLE, EPITHET, GOODS, LANDMARKS, NAMES, RULES, TIERS, TIER_MAX, WORLDGEN, YEAR_DAYS, type BuildingId, type Good } from '../data/overworld';
 import { ECON } from '../data/economy';
+import { askedFor, marketSeason } from './market';
 import { DUES, MADE, TAKEN, USED, book, closeBooks, crownOf, desksOf, imports, keepOf, marketNotes, openBooks, trade, useOf, wantNow, type Desks } from './economy';
 import { omens } from './omens';
 import { dateOf, seasonCount } from './clock';
@@ -153,6 +154,7 @@ export function tickSeason(o: Overworld, prerun = false): void {
   const rng = seasonDice(o), season = dateOf(o.day).season;
   const aided = new Set<number>();
   openBooks(o);
+  marketSeason(o); // (what the party bought fades; old dealings at the counters are forgotten: src/sim/market.ts)
   omens(o, rng, season);
   make(o, season, rng);
   const desks = desksOf(o); // (what each place wants, holds back and keeps this season: worked out once)
@@ -276,6 +278,9 @@ export function nextBuilding(o: Overworld, s: Settlement): BuildingId | null {
   const want: [BuildingId, number][] = [];
   if (threatened(o, s)) { want.push(['wall', s.tier >= 3 ? 2 : 1]); if (s.tier >= 2) want.push(['barracks', 1]); }
   if (s.hungry > 0 || madeOf(o, s, 'food') < foodNeed(s) * 1.15) want.push(['farm', most]);
+  // (what the party keeps buying here, the place builds for: "what you buy shapes what gets built". Nobody acting: nothing changes)
+  const asked = askedFor(o, s);
+  if (asked && rich[asked] > 0) want.push([MAKER[asked], most]);
   want.push([MAKER[bestGood(o.nodes[s.node])], 1]);
   if (s.tier >= 3) want.push(['market', 1], ['granary', 1], ['wall', 1], ['barracks', 1]);
   else if (s.tier >= 2 && s.buildings.length >= 2) want.push(['granary', 1]);

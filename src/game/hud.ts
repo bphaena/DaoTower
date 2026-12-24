@@ -38,6 +38,7 @@ import { enemyElementWords, landElementLine } from '../sim/elements';
 import { drawSmithMenu } from './menus/smithMenu';
 import { drawWorldMap } from './menus/worldMapMenu';
 import { drawHealerMenu, drawShopMenu, drawStorageMenu, drawTowerMenu } from './menus/townMenus';
+import { drawMarketMenu } from './menus/marketMenu';
 
 /** What the HUD needs from the scene, besides what every menu needs. */
 export type HudHost = MenuHost & {
@@ -99,6 +100,7 @@ function drawMenu(m: HudHost, time: number, dt: number) {
     case 'waystone': drawWaystoneMenu(m); break;
     case 'road': drawRoadMenu(m); break;
     case 'inn': drawInnMenu(m); break;
+    case 'market': drawMarketMenu(m); break;
     case 'carriage': drawCarriageMenu(m); break;
     case 'stele': drawSteleMenu(m); break;
     case 'rebirth': drawRebirthMenu(m); break;

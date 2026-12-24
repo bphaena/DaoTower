@@ -16,7 +16,7 @@ import { inBossRoom, portalOf, tileAt, tileHeight } from '../src/sim/map';
 import { Rng } from '../src/sim/rng';
 import { fromSave, migrate, toSave } from '../src/sim/save';
 import { floorLeft, floorResource } from '../src/sim/sim';
-import { groveOf, passTime } from '../src/sim/sim';
+import { groveOf, passTime, serviceMult } from '../src/sim/sim';
 import { REFILL } from '../src/data/balance';
 import { areaHint, createWorld, enterTower, floorLevel, hideoutOf, interactTarget, keeperName, landOrder, questAreas, repairCost, repairPrice, segmentAt, totalFloors } from '../src/sim/sim';
 import { T_FLOOR, T_PATH, T_SOLID, T_WALL, type World } from '../src/sim/types';
@@ -673,10 +673,10 @@ describe('the hidden market: a smith and a merchant on some tower floors (owner,
     expect(p.gems).toBe(7);
     expect(p.weapon!.durability).toBe(GEAR_TUNING.maxDurability);
     expect(p.robe.durability).toBe(GEAR_TUNING.maxDurability);
-    // in the overworld the smith's price is what it always was
+    // in the overworld the smith has no markup: his price follows the price of ore where he works (Phase 2, piece 2)
     const t = createWorld(1, 'normal'), tp = t.players[0];
     tp.weapon!.durability = 20;
-    expect(repairPrice(t, tp)).toBe(repairCost(tp));
+    expect(repairPrice(t, tp)).toBe(Math.ceil(repairCost(tp) * serviceMult(t, 'smith')));
   });
 });
 

@@ -36,7 +36,7 @@
 
 import { ECON } from '../data/economy';
 import { BUILDINGS, GOODS, RULES, TIERS, TIER_MAX, type BuildingId, type Good } from '../data/overworld';
-import { dateOf } from './clock';
+import { dateOf, seasonCount } from './clock';
 import { enemies, headsOf, roadsFrom, roadsOf, settlementAt, warring, type Book, type Flow, type Overworld, type Settlement } from './overworld';
 import { blighted, droughtYear, foodNeed, isCapital, madeOf, nextBuilding, tierCeiling } from './settlements';
 
@@ -362,7 +362,15 @@ export function closeBooks(o: Overworld): void {
  *   full           it holds all it keeps: what more comes is not kept
  *   alone          no settlement lies within a road or two: it trades with nobody
  */
-export type CauseKind = 'ground' | 'rich' | 'hall' | 'blight' | 'drought' | 'taken' | 'dues' | 'relief' | 'sold' | 'shut' | 'camp' | 'full' | 'alone';
+/** What the party took out of a place's stores (+) or put into them (-) across its counter, of a good: this season (`at` 0) or the last (`at` 1). */
+export function partyTook(o: Overworld, s: Settlement, g: Good): { n: number; at: 0 | 1 } | null {
+  const c = s.counter, season = seasonCount(o.day);
+  if (!c) return null;
+  if (c.season === season && c.net[g] !== 0) return { n: -c.net[g], at: 0 };
+  const last = c.season === season - 1 ? c.net[g] : c.season === season ? (c.last?.[g] ?? 0) : 0;
+  return last !== 0 ? { n: -last, at: 1 } : null;
+}
+export type CauseKind = 'ground' | 'rich' | 'hall' | 'blight' | 'drought' | 'taken' | 'dues' | 'relief' | 'sold' | 'party' | 'shut' | 'camp' | 'full' | 'alone';
 export interface Cause { k: CauseKind; n?: number; s?: number[]; at?: number }
 export interface PriceParts {
   g: Good;
@@ -399,6 +407,9 @@ export function priceParts(o: Overworld, s: Settlement, g: Good, w: Wants = want
   // and sells more is dear in ore all the same)
   const net = line ? Math.round(line[SOLD] - line[BOUGHT]) : 0;
   if (Math.abs(net) >= 1 && Math.abs(net) >= ECON.soldNamed * useOf(o, s, g)) causes.push({ k: 'sold', n: net });
+  // (and what the party itself bought or sold at the counter here, this season or the last: src/sim/market.ts)
+  const party = partyTook(o, s, g);
+  if (party && Math.abs(party.n) >= ECON.soldNamed * useOf(o, s, g)) causes.push({ k: 'party', n: Math.round(party.n), at: party.at });
   const ways = routesFrom(o, s);
   const shut = ways.filter((r) => r.shut).map((r) => r.with.id);
   if (shut.length) causes.push({ k: 'shut', s: shut });

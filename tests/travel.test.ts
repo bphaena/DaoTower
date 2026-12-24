@@ -415,6 +415,7 @@ describe('the headline: one line of news under a settlement\'s name as you walk 
     o.chronicle = [];
     const s = o.settlements.find((x) => !x.home && x.tier >= 3 && isKingdom(o, x.faction))!, t = o.settlements.find((x) => x !== s && !x.home)!;
     s.hall = true;
+    for (const x of o.settlements) delete x.short; // (no shortage told: that is a headline of its own, below)
     const tell = (back: number, what: Fact['what'], who: Ref | null, whom: Ref | null, more: Partial<Fact> = {}) => { o.chronicle.push({ day: o.day - back, what, who, whom, where: s.node, ...more }); o.chronicle.sort((a, b) => a.day - b.day); };
     return { w, o, s, t, tell };
   };
@@ -479,6 +480,24 @@ describe('the headline: one line of news under a settlement\'s name as you walk 
     // a free place is at war with nobody
     const free = o.settlements.find((x) => x.faction === FREE && x.hall);
     if (free) expect(headlineOf(w, free.node)).toBeNull();
+  });
+
+  it('a shortage you can see: a place its market has told short of a good says so as you walk in, after its news and a fallen Town Hall, before a war (Phase 2, piece 2)', () => {
+    const { w, o, s, t, tell } = quiet();
+    s.short = ['ore'];
+    expect(headlineOf(w, s.node)).toBe('Ore runs short here.');
+    s.short = ['lux'];
+    expect(headlineOf(w, s.node)).toBe('Luxuries run short here.');
+    s.short = ['food', 'ore', 'lux'];
+    expect(headlineOf(w, s.node)).toBe('Food, ore and luxuries run short here.');
+    s.hall = false;
+    expect(headlineOf(w, s.node)).toBe('Its Town Hall lies fallen.');
+    s.hall = true;
+    tell(0.1 * YEAR, 'raided', ref(t.id), ref(s.id));
+    expect(headlineOf(w, s.node)).toMatch(/^Raided /);
+    o.chronicle = []; delete s.short;
+    for (const f of o.feuds) f.warSince = null;
+    expect(headlineOf(w, s.node)).toBeNull();
   });
 
   it('the wilds and the Tower have no headline, and every settlement of six worlds has a line that can be read, or none', () => {

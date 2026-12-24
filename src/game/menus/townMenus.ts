@@ -6,7 +6,7 @@ import { TOWN } from '../../data/balance';
 import { THEMES } from '../../data/floors';
 import { GEAR_TUNING } from '../../data/weapons';
 import { armorStats, effectiveStats, gearTraitSlots, gearTraits, isArmor, itemName } from '../../sim/gear';
-import { gateFloor, healCost, keeperName, repairPrice, segmentAt, shopStock } from '../../sim/sim';
+import { gateFloor, healPrice, healRate, keeperName, qiPrice, segmentAt, serviceMult, shopPrice, shopStock } from '../../sim/sim';
 import { type Item } from '../../sim/types';
 import { css } from '../ui';
 import { W, rarCol, type MenuHost } from './host';
@@ -16,11 +16,12 @@ import { menuPanel } from './panel';
 export function drawHealerMenu(m: MenuHost) {
   const u = m.hud, p = m.me;
   const { X, Y } = menuPanel(m, 'HEALER', 0x7fe0a0, 520, 250, `You have ${p.gems} gems`);
-  const missing = p.maxHp - p.hp, cost = healCost(p);
+  const missing = p.maxHp - p.hp, cost = healPrice(m.world, p), by = serviceMult(m.world, 'heal'); // (the healer follows the price of food here)
   u.text(640, Y + 92, `HP ${Math.ceil(p.hp)} / ${p.maxHp}`, 20, '#ffffff', 0.5, 0.5);
   const label = missing <= 0 ? 'You are in perfect health' : p.gems >= cost ? `[1] Heal fully — ${cost} gems` : `[1] Heal what you can afford — ${p.gems} gems`;
-  if (u.button(X + 40, Y + 120, 440, 48, label, missing > 0 && p.gems >= TOWN.healPricePerHp, 0x7fe0a0)) m.actions.push({ type: 'heal' });
-  u.text(640, Y + 192, '"Sit. Breathe. The tower will still be there."', 13, '#c8b8e0', 0.5, 0.5);
+  if (u.button(X + 40, Y + 120, 440, 48, label, missing > 0 && p.gems >= healRate(m.world), 0x7fe0a0)) m.actions.push({ type: 'heal' });
+  u.text(640, Y + 186, by > 1.1 ? '"Food is dear here. So is my broth."' : by < 0.9 ? '"The harvest was kind. Sit, it costs little."' : '"Sit. Breathe. The tower will still be there."', 13, '#c8b8e0', 0.5, 0.5);
+  if (Math.abs(by - 1) >= 0.05) u.text(640, Y + 208, `Healing costs ${by.toFixed(2)} times the usual here today: it follows the price of food.`, 11, '#a8a0b8', 0.5, 0.5);
 }
 
 export function drawShopMenu(m: MenuHost) {
@@ -28,12 +29,15 @@ export function drawShopMenu(m: MenuHost) {
   const hidden = p.menu?.kind === 'merchant'; // the merchant hidden inside the tower, with a stock of their own
   const stock = hidden ? w.floor.stock : shopStock(w); // (your home's shop, or the one of the town you stand in)
   const rows = stock.length, CX = 420, PW = 760;
-  const { X, Y } = menuPanel(m, hidden ? keeperName(w, 'merchant').toUpperCase() : 'SHOP', hidden ? THEMES[w.floor.def.theme].color : 0xffb48a, PW, 230 + Math.max(1, rows) * 50, hidden ? `You have ${p.gems} gems. "Better than anything they sell down in the town."` : `You have ${p.gems} gems`, CX);
+  // (a town's shop follows its market: said in a line of its own when it is more than a twentieth off)
+  const byOre = hidden ? 1 : serviceMult(w, 'weapon'), byLux = hidden ? 1 : serviceMult(w, 'worn'), off = Math.abs(byOre - 1) >= 0.05 || Math.abs(byLux - 1) >= 0.05;
+  const { X, Y } = menuPanel(m, hidden ? keeperName(w, 'merchant').toUpperCase() : 'SHOP', hidden ? THEMES[w.floor.def.theme].color : 0xffb48a, PW, 230 + (off ? 22 : 0) + Math.max(1, rows) * 50, hidden ? `You have ${p.gems} gems. "Better than anything they sell down in the town."` : `You have ${p.gems} gems`, CX);
   let hover: Item | null = null;
   if (!rows) u.text(CX, Y + 100, hidden ? 'Sold out. "Look for me on another floor."' : 'Sold out. New stock arrives when the season turns.', 14, '#c8b8e0', 0.5, 0.5);
   stock.forEach((entry, i) => {
     const y = Y + 80 + i * 50, g = entry.item;
-    if (u.button(X + 30, y, 300, 42, '', p.gems >= entry.price, rarCol(g.rarity))) m.actions.push({ type: 'buy', index: i });
+    const cost = hidden ? entry.price : shopPrice(w, entry); // (a town's shop follows the price of ore, or of luxuries)
+    if (u.button(X + 30, y, 300, 42, '', p.gems >= cost, rarCol(g.rarity))) m.actions.push({ type: 'buy', index: i });
     itemIcon(m, X + 62, y + 21, g, 2);
     u.text(X + 96, y + 21, `[${i + 1}] ${itemName(g)}`, 13, css(rarCol(g.rarity)), 0, 0.5);
     let about: string;
@@ -45,16 +49,18 @@ export function drawShopMenu(m: MenuHost) {
       about = `${st.melee ? 'melee ' : 'ranged'}  ${st.damage.toFixed(0)} dmg${st.pellets > 1 ? ' x' + st.pellets : ''}  ·  ${gearTraits(g).length}/${gearTraitSlots(g)} traits`;
     }
     // (what it is keeps clear of its price, however much there is to say: a robe with a stat and an art ran under it. Found by the browser check, 2026-12-22)
-    const price = `${entry.price} gems`;
+    const price = `${cost} gems`;
     u.fit(X + 346, y + 21, about, 12, '#c8b8e0', PW - 388 - price.length * 9, 0, 0.5, 9);
-    u.text(X + PW - 30, y + 21, price, 15, p.gems >= entry.price ? '#ffd23e' : '#ff5a5a', 1, 0.5);
+    u.text(X + PW - 30, y + 21, price, 15, p.gems >= cost ? '#ffd23e' : '#ff5a5a', 1, 0.5);
     if (u.mx >= X + 30 && u.mx <= X + PW - 30 && u.my >= y && u.my <= y + 42) hover = g;
   });
   const qy = Y + 92 + Math.max(1, rows) * 50;
   const ranged = [p.weapon, p.offhand].some((g) => g && !effectiveStats(g).melee);
-  if (u.button(X + 30, qy, 300, 42, `[F] Spare qi — ${TOWN.qiPrice} gems`, ranged && p.gems >= TOWN.qiPrice, 0x4ad8ff)) m.actions.push({ type: 'buyQi' });
+  const qi = qiPrice(w);
+  if (u.button(X + 30, qy, 300, 42, `[F] Spare qi — ${qi} gems`, ranged && p.gems >= qi, 0x4ad8ff)) m.actions.push({ type: 'buyQi' });
   u.text(X + 346, qy + 21, `${TOWN.qiCharges} full charges for each ranged weapon you carry`, 12, '#c8b8e0', 0, 0.5);
   u.text(CX, qy + 68, hidden ? 'What you buy goes straight into your hands, or onto you. What it replaces is left at your feet:\npress E on it to swap back. Point at anything to see all about it.' : 'A weapon goes into a free slot, or to storage if both are full. A robe or boots are put on,\nand what you were wearing goes to storage. Point at anything to see all about it.', 12, '#c8b8e0', 0.5, 0.5);
+  if (off) u.fit(CX, qy + 108, `Here today weapons cost x${byOre.toFixed(2)} (the price of ore) and robes, boots and qi x${byLux.toFixed(2)} (luxuries): read the MARKET board.`, 12, '#ffd27a', PW - 60, 0.5, 0.5, 9);
   if (hover) itemCard(m, W - 360, 130, 340, hover, 'FOR SALE');
 }
 

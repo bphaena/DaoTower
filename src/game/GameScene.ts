@@ -19,7 +19,7 @@ import { armorName, effectiveStats, gearName, itemName, makeArmor } from '../sim
 import { T_PATH } from '../sim/map';
 import { fromSave } from '../sim/save';
 import { shade } from '../assets/draw';
-import { buildingName, headlineOf, placeTitle, placeWords, ridesFrom, tripTo, daysWords, shopStock, enterPlace, createTestWorld, formTimeOf, allSegmentsCleared, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, trialOf, spendPresses } from '../sim/sim';
+import { boardOf, counterAt, hasCounter, purseLeft, repairPrice, serviceAt, serviceMult, shelfOpen, buildingName, headlineOf, placeTitle, placeWords, ridesFrom, tripTo, daysWords, shopStock, enterPlace, createTestWorld, formTimeOf, allSegmentsCleared, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, trialOf, spendPresses } from '../sim/sim';
 import { CHIME_COLORS } from '../data/trials';
 import { TEST_HOOKS } from './env';
 import { T_ALT, T_BOSS, T_LOW, T_POOL, T_WALL, type Action, type Ally, type Enemy, type Gear, type InputCmd, type Player, type PlayerLook, type Prop, type SimEvent, type World } from '../sim/types';
@@ -32,6 +32,7 @@ import { filterCameras, updateAwareness, updateCamera } from './camera';
 import { drawHud, NOTICES } from './hud';
 import { machineKey, machineSpun, machineState, resetMachine } from './menus/machineMenu';
 import { resetSmith, smithEvent, smithKey, smithState } from './menus/smithMenu';
+import { marketKey } from './menus/marketMenu';
 import { testListScroll } from './menus/pauseMenu';
 import { H, rarCol, S, W, type Img } from './menus/host';
 import { PAUSE_TABS } from './menus/pauseMenu';
@@ -206,6 +207,9 @@ export class GameScene extends Phaser.Scene {
     hook.mapShown = () => !!this.miniImg?.visible || this.miniG.commandBuffer.length > 0; // is the map on the screen: its picture, or any of the marks drawn over it
     hook.painted = (key: string) => this.textures.exists(key); // has this picture been painted
     hook.smith = () => smithState(); // the blacksmith's screen: its tab, what is picked
+    // the market where the party stands (read only): its board, its purse, what the smith asks here; and every market's shelf of ore
+    hook.market = () => { const w = this.world, s = counterAt(w); return s ? { name: s.name, node: s.node, purse: purseLeft(w.overworld, s), rows: boardOf(w.overworld, s), smith: serviceMult(w, 'smith'), repair: repairPrice(w, this.me) } : null; };
+    hook.markets = () => this.world.overworld.settlements.filter(hasCounter).map((s) => ({ node: s.node, tier: s.tier, home: !!s.home, ore: shelfOpen(this.world.overworld, s, 'ore'), smith: serviceAt(this.world.overworld, s, 'smith') }));
     hook.machine = () => machineState(); // the slot machine's screen: which reels are locked, for each weapon, and whether it is spinning
     // what the two cameras are doing (read only): [world, HUD] for each
     hook.cams = () => {
@@ -259,6 +263,7 @@ export class GameScene extends Phaser.Scene {
       case 'smith': return smithKey(n);
       case 'shop': return n === 0 ? { type: 'buyQi' } : n <= shopStock(this.world).length ? { type: 'buy', index: n - 1 } : null;
       case 'inn': return n === 1 ? { type: 'sleep' } : null;
+      case 'market': return marketKey(this, n);
       case 'carriage': { const r = ridesFrom(this.world)[n - 1]; return r ? { type: 'ride', to: r.to } : null; }
       case 'merchant': return n === 0 ? { type: 'buyQi' } : n <= this.world.floor.stock.length ? { type: 'buy', index: n - 1 } : null;
       case 'storage': return n >= 1 && n <= 4 ? { type: 'store', slot: (['weapon', 'offhand', 'robe', 'boots'] as const)[n - 1] } : null;
@@ -709,6 +714,7 @@ export class GameScene extends Phaser.Scene {
       case 'rampart': return { spr: standing('prop_rampart') };
       case 'folk': return { spr: standing(`char_${p.look ?? 'villager'}_0`, base), shadow: this.add.image(p.x, base - 1, 'fx_shadow').setDepth(1).setScale(S) };
       case 'inn': return { spr: standing('prop_inn') };
+      case 'board': return { spr: standing('prop_board') };
       case 'signpost': return { spr: standing('prop_signpost') };
       case 'waystone': return { spr: standing('prop_waystone'), glow: this.add.image(p.x, p.y - 30, 'fx_glow').setScale(2.2).setTint(0x7ad8ff).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
       case 'npc': return { spr: standing(`char_${p.look ?? 'villager'}_0`, base), shadow: this.add.image(p.x, base - 1, 'fx_shadow').setDepth(1).setScale(S) };
@@ -1068,6 +1074,7 @@ export class GameScene extends Phaser.Scene {
           this.wui.text(p.x, p.y - 172, (p.name ?? buildingName(p.look)).toUpperCase(), 12, p.look === 'hallRuin' || p.look === 'ruin' ? '#c89a8a' : p.look === 'camp' ? '#ff8a7a' : p.look?.startsWith('mark_') ? '#c0a0ff' : '#e8dcc0', 0.5, 1); break;
         case 'inn': this.wui.text(p.x, p.y - 172, 'INN', 14, '#e0b0ff', 0.5, 1); break;
         case 'carriage': this.wui.text(p.x, p.y - 118, 'CARRIAGES', 14, '#e8d09a', 0.5, 1); break;
+        case 'board': this.wui.text(p.x, p.y - 96, 'MARKET', 14, '#ffd27a', 0.5, 1); break;
         case 'door': this.wui.text(p.x, p.y - 62, '▼ OUTSIDE ▼', 12, '#ffd23e', 0.5, 1, pulse); break;
         case 'mirror': this.wui.text(p.x, p.y - 80, 'MIRROR', 12, '#a8d8f0', 0.5, 1); break;
         case 'altar':

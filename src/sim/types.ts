@@ -7,6 +7,7 @@ import type { DifficultyId } from '../data/balance';
 import type { FloorDef } from '../data/floors';
 import type { StatLine } from '../data/weapons';
 import type { EffectId, Element } from '../data/elements';
+import type { Good } from '../data/overworld';
 
 export const T_FLOOR = 0;
 export const T_WALL = 1;
@@ -92,7 +93,7 @@ export interface PlayerLook { hair: number; hairColor: number; band: number; ski
 /** One piece of furniture in your house. */
 export interface Furniture { id: string; tx: number; ty: number; solid: boolean }
 
-export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'carriage' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'worldMap'; // worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
+export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'carriage' | 'market' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'worldMap'; // worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
 /** what lies in the furnace: the weapon in your hands, or the robe or boots you wear */
 export type FurnaceItem = 'weapon' | 'robe' | 'boots';
 export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number; item?: FurnaceItem };
@@ -337,6 +338,7 @@ export type PropKind =
   | 'roadGate' // a road's gate in a place's edge (to: the place it leads to; days: the road's length on foot)
   | 'signpost' // beside a road's gate: it names the place the road leads to, and the party learns of it by coming near
   | 'waystone' // a temporary stone between your home and the Tower (src/sim/travel.ts)
+  | 'board' // a market's board and counter, on the square of a settlement that trades (src/sim/market.ts)
   | 'building' // a settlement's Town Hall or one of its buildings (look: 'hall', 'hallRuin', or a building of BUILDINGS): to look at
   | 'house' | 'npc' // overworld scenery
   | 'folk' // somebody in a settlement's streets, or a guard: to look at only (look: the character picture; walk: where their stroll ends)
@@ -590,6 +592,8 @@ export type Action =
   | { type: 'returnTown' }
   | { type: 'waystone' } // at a waystone: step through (src/sim/travel.ts)
   | { type: 'sleep' } // at an inn: sleep until morning (src/sim/rest.ts)
+  | { type: 'buyGood'; g: Good; n: number } // at a market's board: buy so many of a good (src/sim/market.ts)
+  | { type: 'sellGood'; id: string; n: number } // at a market's board: sell so many of a thing from your pack
   | { type: 'ride'; to: number } // at a carriage post: hire a carriage to this town or city (src/sim/travel.ts)
   | { type: 'travel'; to: number } // at a road's gate (the place it leads to), or on the world map (a place you know): walk there
   | { type: 'leave'; to: 'down' | 'town' } // at the pad you arrive on: back down a floor, or out of the tower to the overworld (the way back up is the tower gate)

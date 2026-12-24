@@ -313,9 +313,9 @@ describe('taking a part off a weapon: "with risk"', () => {
     p.spares = [makeGear(7500, 'sword', 0)];
     const x = w.kept.smith[p.id];
     act(w, { type: 'extract', spare: 0, part: 1, paid: true });
-    expect(p.spares.length).toBe(0); expect(p.gems).toBe(100000 - extractFee(0)); expect(w.kept.smith[p.id]).toBe(x);
+    expect(p.spares.length).toBe(0); expect(p.gems).toBe(100000 - extractFee(0, w)); expect(w.kept.smith[p.id]).toBe(x); // (his fee follows the price of ore where he works)
     // refused: nothing lost
-    p.spares = [makeGear(7501, 'sword', 2)]; p.gems = extractFee(2) - 1;
+    p.spares = [makeGear(7501, 'sword', 2)]; p.gems = extractFee(2, w) - 1;
     act(w, { type: 'extract', spare: 0, part: 0, paid: true });
     expect(p.spares.length).toBe(1);
     p.gems = 100000; p.parts = Array.from({ length: SMITHING.bag }, () => ({ part: { slot: 'blade', rarity: 0, land: null, traits: [null], skill: null }, rolls: { damage: 1 }, baseId: 'sword' }));
@@ -363,6 +363,7 @@ describe('robes and boots at the forge: "Yes we can add them to the forge" (owne
     open(w, 'smith'); w.events.length = 0;
     act(w, { type: 'forge', hand: 'robe', slot: 'cloth', id: 'brimstone', paid: false });
     expect(p.parts.length).toBe(1); expect(p.parts[0].baseId).toBe('battle');
+    p.gems = 100000; // (his fee follows the price of ore here)
     act(w, { type: 'forge', hand: 'boots', slot: 'upper', id: 'brimstone', paid: true });
     expect(p.parts.length).toBe(2); expect(p.parts[1].part.slot).toBe('upper');
   });
@@ -420,7 +421,7 @@ describe('robes and boots at the forge: "Yes we can add them to the forge" (owne
     expect(JSON.stringify(p.boots)).toBe(boots); expect(p.parts.length).toBe(0);
     p.gems = 100000;
     act(w, { type: 'extract', spare: -1, part: 0, paid: true, worn: 'boots' });
-    expect(p.boots).toBeNull(); expect(p.gems).toBe(100000 - extractFee(2));
+    expect(p.boots).toBeNull(); expect(p.gems).toBe(100000 - extractFee(2, w));
     // a spare weapon is still taken apart as before, and a worn piece is not touched by it
     p.robe = makeArmor(8200, 'daoist', 0); p.spares = [makeGear(8201, 'sword', 0)];
     act(w, { type: 'extract', spare: 0, part: 0, paid: false });

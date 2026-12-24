@@ -33,7 +33,8 @@ import { drinkBlood } from '../src/sim/sim';
 import { MASTERY } from '../src/data/mastery';
 import { addToPack, packCount } from '../src/sim/sim';
 import { spendPresses } from '../src/sim/sim';
-import { createWorld, enterTower, healCost, repairCost, step } from '../src/sim/sim';
+import { createWorld, enterTower, healCost, healPrice, qiPrice, repairCost, repairPrice, shopPrice, step } from '../src/sim/sim';
+import { MARKET } from '../src/data/economy';
 import { emptyInput, T_FLOOR, T_POOL, T_WALL, type InputCmd, type World } from '../src/sim/types';
 import { run, act, open, dummy, openArena, die, dieThere } from './helpers';
 import { REFILL } from '../src/data/balance';
@@ -85,7 +86,8 @@ describe('3. the overworld', () => {
     const w = createWorld(1, 'normal');
     const p = w.players[0];
     p.hp = 40; p.gems = 100;
-    const cost = healCost(p);
+    const cost = healPrice(w, p); // (the healer follows the price of food at home: Phase 2, piece 2)
+    expect(cost).toBeGreaterThanOrEqual(Math.ceil(healCost(p) * MARKET.service.least)); expect(cost).toBeLessThanOrEqual(Math.ceil(healCost(p) * MARKET.homeCap));
     open(w, 'healer'); act(w, { type: 'heal' });
     expect(p.hp).toBe(p.maxHp);
     expect(p.gems).toBe(100 - cost);
@@ -94,8 +96,9 @@ describe('3. the overworld', () => {
     const w = createWorld(1, 'normal');
     const p = w.players[0];
     p.weapon!.durability = 10; p.gems = 1000;
-    const cost = repairCost(p);
+    const cost = repairPrice(w, p); // (the smith follows the price of ore at home)
     expect(cost).toBeGreaterThan(0);
+    expect(cost).toBeGreaterThanOrEqual(Math.ceil(repairCost(p) * MARKET.service.least)); expect(cost).toBeLessThanOrEqual(Math.ceil(repairCost(p) * MARKET.homeCap));
     open(w, 'smith'); act(w, { type: 'repair' });
     expect(p.weapon!.durability).toBe(GEAR_TUNING.maxDurability);
     expect(p.gems).toBe(1000 - cost);
@@ -117,13 +120,15 @@ describe('3. the overworld', () => {
     p.gems = 100000;
     const stock = w.run.shop.length, item = w.run.shop[0];
     expect(stock).toBe(TOWN.shopTiers[0].count + TOWN.shopArmor);
+    const paid = shopPrice(w, item); // (a weapon follows the price of ore, a robe or boots that of luxuries)
     open(w, 'shop'); act(w, { type: 'buy', index: 0 });
     expect(p.offhand).toBe(item.item);
     expect(w.run.shop.length).toBe(stock - 1);
-    expect(p.gems).toBe(100000 - item.price);
-    const before = p.weapon!.reserve;
+    expect(p.gems).toBe(100000 - paid);
+    const before = p.weapon!.reserve, gems = p.gems;
     act(w, { type: 'buyQi' });
     expect(p.weapon!.reserve).toBeGreaterThan(before);
+    expect(p.gems).toBe(gems - qiPrice(w)); // (spare qi follows the price of luxuries)
   });
   it('you cannot buy what you cannot afford', () => {
     const w = createWorld(1, 'normal');

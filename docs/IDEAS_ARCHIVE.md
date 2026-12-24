@@ -2547,3 +2547,11 @@ Reading the three printed market pages caught **4 real tuning/wording issues** t
 Do this tuning pass, reprint the 3 sample market worlds (`docs/worlds/`), verify `npm test`, `npm run build`, and `npm run world:soak` pass, push to `alpha`, and **STOP before starting Piece 2** so we can review the updated market pages first!"
 
 **Fable's check of the four findings against the code and the printed pages (2026-12-24): all four are true.** (1) In `world-7919-markets.md` Amber Palace holds 7,183 ore against a want of 3,421 and 14,848 wood against 7,070: exactly 2.1 times, the most it keeps; in `world-63352-markets.md` a capital took 371 luxuries in tribute in a season against a court's 15. (2) With `ECON.keep` 2.1 and `ECON.curve` 0.6 the lowest price ore, wood and luxuries can reach is 0.64 times the usual; the floor of 0.5 needs 3.2 times the want. Food: a place's farms make two to three times what its people eat and the storehouses throw the rest away, so a drought (a third of the harvest) still feeds it: that is why food was never dear. (3) All three wordings are as quoted. (4) Crane Brook bought 20 ore from one neighbour and sold 27 to another in the same season: a good goes one way a ROAD, and nothing stopped a place selling what it was short of on another road.
+
+## N134. The owner's word on the tuned markets, the capitals' hunger kept, and the go for piece 2 of Phase 2 (2026-12-24)
+
+"The tuned Piece 1 markets look awesome — the spreads, hungry warring capitals, and plain-English reasons are all spot-on now.
+
+On your question: **keep a capital's long hunger for luxuries as it is** — since it only hits luxury-poor capitals (like Jade Court at 30) while river-crossing capitals stay balanced (like Amber Palace at 9.8), it gives worlds real economic personality and gives the player a great luxury/tea trade route to feed!
+
+**GO on Phase 2, Piece 2 ("The market: buying, selling, shortages you can cause")!**"

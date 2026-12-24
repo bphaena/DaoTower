@@ -225,7 +225,7 @@ export function drawSmithMenu(m: MenuHost, dt = 1 / 60) {
     u.fit(R + 14, y + 24, looseLine(l), 10, '#c8b8e0', RW - 24, 0, 0, 9);
     ([false, true] as const).forEach((paid, j) => {
       const key = `${chosen}:${k}:${paid}`, no = extractBlock(w, p, src.spare, k, paid, src.worn), chance = pct(extractChance(paid ? his : mine, q.rarity, paid));
-      const label = sure === key ? `SURE?  ${lost}` : paid ? `HE DOES IT: ${chance} · ${extractFee(q.rarity)} gems` : `YOU: ${chance} WHOLE`;
+      const label = sure === key ? `SURE?  ${lost}` : paid ? `HE DOES IT: ${chance} · ${extractFee(q.rarity, w)} gems` : `YOU: ${chance} WHOLE`;
       if (u.button(R + 12 + j * (half + 8), y + 44, half, 32, label, !no, sure === key ? 0xff5a5a : paid ? 0xffd23e : 0x9af0a0)) { if (sure === key) m.actions.push({ type: 'extract', spare: src.spare, part: k, paid, worn: src.worn }); else sure = key; }
     });
   });

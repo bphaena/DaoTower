@@ -56,8 +56,12 @@ export interface Settlement {
   scars?: number; // how many beast tides and awakenings it has lived through (owner, archive N124: they count toward its earned name too)
   books?: number[]; // what each good did here in the season now running or just turned: six numbers a good, the four goods in a row (read through `bookOf`, src/sim/economy.ts). The reasons for a price are read from it
   short?: Good[]; // the goods it has been told to be short of (ECON.shortAt), until each is told as eased
+  counter?: Counter; // this season's dealings with the party at its market (src/sim/market.ts): gone a season after
+  demand?: Partial<Record<Good, number>>; // what the party bought here, in units, fading over a year: weighed when the place next builds (`nextBuilding`)
   home?: true; // the home village: where a new life begins, out of the way (owner, archive N117). The Tower is a place of its own (N120)
 }
+/** A market's dealings with the party in one season (src/sim/market.ts): the units of each good the party has put into the place's stores (taken out: below zero), and the gems the place has paid the party beyond what the party paid it. `last`: the units of the season before, kept for the reasons of a price. */
+export interface Counter { season: number; net: Record<Good, number>; out: number; last?: Record<Good, number> }
 /** A good's line in a settlement's books for a season: made, used, bought, sold, dues (tribute: got from vassals +, sent to a liege -), taken (by raiders or bandits). */
 export type Book = [number, number, number, number, number, number];
 /** What moved between two settlements in a season (their ids): so much of a good, by a wild place between them (`via`), or from further off at twice the price (`far`). */
