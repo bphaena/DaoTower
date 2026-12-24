@@ -1906,7 +1906,7 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - **Nobody has played anything of it: there is nothing to play.** Whether these prices make a market worth walking to is piece 2's question.
 - The whole browser check was not run (the owner's rule: the part is enough for the alpha).
 - The balance of the tower is untouched and `npm run list:strongest` was not needed (no shop, drop or forge changed).
-- The tests' time on the slower machine that tests a push: the economy's health tests and the long runs have limits of 240 s; this entry's last line says whether "Alpha tests" passed.
+- The tests' time on the slower machine that tests a push: the economy's health tests and the long runs have limits of 240 s; "Alpha tests" passed for this commit (`b7b9808`) on the first run, and the alpha was confirmed to serve the new build (`node scripts/live-check.mjs alpha`: running, no errors).
 - A place that takes payment it cannot store loses it at the season's end: counted nowhere as waste.
 - Tribute is still taken of a good a place is short of (said among the reasons for its price); whether that reads as unfair is for the owner.
 - Only two worlds were run for 10,000 years, as before.
