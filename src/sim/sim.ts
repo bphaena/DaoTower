@@ -196,7 +196,7 @@ export { spendPresses } from './input';
 export { clockRuns, dateOf, dateWords, dayOfYear, daySeconds, seasonWords, today, type WorldDate } from './clock';
 export { openOverworld } from './worlds';
 export { passTime, stepWorld } from './calendar';
-export { atlasOf, cuesOf, warKnown, inspectCard, knownPlaces, mapOpens, partyNode, placeLines, tickerRows, toggleMap, type Atlas, type AtlasPlace, type AtlasRoad, type TickerRow } from './atlas';
+export { atlasOf, cuesOf, warKnown, inspectCard, knownPlaces, mapOpens, marketMap, partyNode, placeLines, tickerRows, toggleMap, type Atlas, type AtlasPlace, type AtlasRoad, type MarketMap, type TickerRow } from './atlas';
 export { bedOf, innHere, nightLeft, sleep, wakeInBed } from './rest';
 export { liesAt, locKey } from './left';
 export { emptied } from './refill';

@@ -8,7 +8,8 @@ import { BUILDINGS, CLOCK, EPITHET, GOODS, GOOD_NAMES, GRAPH, GROUNDS, PROTECTED
 import { dateOf, dateWords, seasonWords } from './clock';
 import { BANDITS, FREE, isBig, isKingdom, daysFrom, headsOf, holdingsOf, kingdomsOf, nameOf, roadsOf, settlementAt, settlementOf, roadsFrom, towerOf, wayBetween, type Fact, type Feud, type MapNode, type Overworld, type Ref, type Ruin, type Settlement, type Why, type WhyKind } from './overworld';
 import { borders, heldByForce, isCapital, peopleCap, tensionParts } from './settlements';
-import { advanceWorld, homeScore } from './worldgen';
+import { marketLines, marketSummary, pricesLine } from './pricewords';
+import { advanceWorld, homeChoices, homeScore } from './worldgen';
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const num = (n: number): string => Math.round(n).toLocaleString('en-US');
@@ -194,13 +195,15 @@ export const realmShort = short;
 export const settlementWords = (o: Overworld, s: Settlement): string => `${s.name} (${TIERS[s.tier].name}, ${short(o, s.faction)})`;
 
 /** The card of one settlement: everything about it, in lines. */
-export function settlementCard(o: Overworld, s: Settlement): string[] {
+export function settlementCard(o: Overworld, s: Settlement, market: 'full' | 'line' = 'full'): string[] {
   const n = o.nodes[s.node], liege = settlementOf(o, s.liege), f = o.factions[s.faction];
   const lines = [
     `${s.name}${epithetOf(o, s) ? `, "${epithetOf(o, s)}"` : ''}: ${aTier(s.tier)} of ${f.name}${isCapital(o, s) ? ', its capital' : ''}${s.home ? ' (the home village)' : ''}`,
     `On ${placeName(o, s.node)} (${GROUNDS[n.ground].name}${n.belt ? ', in the rich belt' : ''}${n.mark ? `; ${markWords(n)}` : ''}). Founded ${seasonWords(s.founded)}.`,
     `People: ${num(s.people)} of ${num(peopleCap(o, s))} at most. ${s.hungry > 0 ? `HUNGRY for ${s.hungry} season${s.hungry > 1 ? 's' : ''}.` : 'Fed.'}`,
     `Stores: ${GOODS.map((g) => `${GOOD_NAMES[g]} ${num(s.stores[g])}`).join(', ')}.`,
+    // (what a unit of each costs here today, and in full what each price is made of: Phase 2)
+    ...(market === 'full' ? marketLines(o, s) : [pricesLine(o, s)]),
     `Town Hall: ${s.hall ? (s.blows?.length ? `standing, but struck ${times(s.blows.length)} in the last ${RULES.war.blowYears} years (it falls at ${RULES.war.blows})` : 'standing') : 'FALLEN, not yet raised again'}. Buildings (${s.buildings.length} of ${TIERS[s.tier].slots} slots): ${s.buildings.length ? s.buildings.map((b) => BUILDINGS[b].name).join(', ') : 'none'}.`,
     `${liege ? `Answers to ${liege.name}. Loyalty ${Math.round(s.loyalty * 100)}%.` : 'Answers to nobody.'}${s.lost ? ` Taken by force from ${o.factions[s.lost.from]?.name ?? 'its lords'} in Year ${dateOf(s.lost.day).year}.` : ''}`,
     `Roads: ${roadsOf(o, s.node).map((r) => `${settlementAt(o, r.to)?.name ?? o.nodes[r.to].name} ${days(r.days)}`).join(', ')}.`,
@@ -303,6 +306,7 @@ export function worldLines(o: Overworld): string[] {
   }
   if (kingdomsOf(o).length === 1) out.push(`${cap(o.factions[kingdomsOf(o)[0]].name)} stands alone: no other kingdom is left to make war on it.`);
   if (!kingdomsOf(o).length) out.push('No kingdom stands.');
+  out.push(...marketSummary(o));
   return out;
 }
 
@@ -338,7 +342,7 @@ export function worldReport(world: Overworld, later: number[] = [10, 25, 50], pi
     L.push(`It is ${listed(caps.map((c, i) => `${days(dH[c.node])} ${i === 0 ? 'by road ' : ''}from ${c.name}`))}.`);
     // why here: the most out-of-the-way settlement on the border (owner, archive N117)
     const H = WORLDGEN.home, fromHome = roadsFrom(o, home.node);
-    const others = o.settlements.filter((s) => !isCapital(o, s) && s.tier <= 3).sort((x, y) => homeScore(o, y) - homeScore(o, x) || x.id - y.id);
+    const others = homeChoices(o).sort((x, y) => homeScore(o, y) - homeScore(o, x) || x.id - y.id);
     const rival = o.settlements.filter((s) => s.faction !== home.faction && isKingdom(o, s.faction)).sort((x, y) => fromHome[x.node] - fromHome[y.node] || x.id - y.id)[0];
     const far = rival ? fromHome[rival.node] : Infinity, other = rival ? rival.faction : -1;
     const row = Math.floor(home.node / GRAPH.cols), edge = row === 0 ? 'at the northern edge of the map' : row === GRAPH.rows - 1 ? 'at the southern edge of the map' : 'not at the edge of the map';
@@ -347,7 +351,7 @@ export function worldReport(world: Overworld, later: number[] = [10, 25, 50], pi
     L.push(`**Why here:** of the ${others.length} places that could be home it is the most out of the way: ${edge}, ${roadsOf(o, home.node).length === 1 ? 'at the end of one road' : `${roadsOf(o, home.node).length} roads meet there`}, ${Number.isFinite(far) ? `${far} roads from the nearest place of ${o.factions[other].name} (an army marches ${RULES.war.reach})` : 'with no kingdom for an enemy'}, and ${quiet}. (Its score ${homeScore(o, home).toFixed(1)}; the next: ${others.filter((s) => s !== home).slice(0, 3).map((s) => `${s.name} ${homeScore(o, s).toFixed(1)}`).join(', ') || 'none'}.)`);
   }
   L.push('Your House and Storage stand here. Nothing that happens to the place can take or empty them.', '', towerWords(o, home.node), '');
-  L.push(...settlementCard(o, home).slice(2).filter((x) => !x.startsWith('The Tower stands')).map((x) => `- ${x}`), '');
+  L.push(...settlementCard(o, home, 'line').slice(2).filter((x) => !x.startsWith('The Tower stands')).map((x) => `- ${x}`), '', `What things cost, place by place, and why: \`world-${o.seed}-markets.md\`.`, '');
   L.push('## The map', '');
   if (picture) L.push(`![The map of world ${o.seed}](${picture})`, '', 'The same map as a table, west to east:', '');
   L.push(...mapTable(o), '');

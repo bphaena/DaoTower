@@ -10,8 +10,9 @@ import { dateOf, seasonCount } from '../src/sim/clock';
 import { epithetOf, factWords, ruinsWords, settlementCard, storyOf, tensionWords, ticker, towerWords, whyWords, worldLines, worldReport, worldSvg } from '../src/sim/inspect';
 import { FREE, KINGDOM_A, KINGDOM_B, atWar, daysFrom, feudOf, headsOf, holdingsOf, isBig, kingdomsOf, roadsFrom, roadsOf, settlementAt, settlementOf, towerOf, warsOn, type Fact, type Overworld } from '../src/sim/overworld';
 import { blighted, borders, isCapital, lure, tensionParts, tickSeason, tierCeiling, warName } from '../src/sim/settlements';
+import { marketReport } from '../src/sim/pricewords';
 import { soundWorld } from '../src/sim/worlds';
-import { advanceWorld, homeScore, makeGraph, makeWorld, pastOf, weakCut, worldAt } from '../src/sim/worldgen';
+import { advanceWorld, homeChoices, homeScore, makeGraph, makeWorld, pastOf, weakCut, worldAt } from '../src/sim/worldgen';
 
 const SEEDS = Array.from({ length: HEALTH.seeds }, (_, i) => (i + 1) * 7919);
 const people = (o: Overworld): number => o.settlements.reduce((n, s) => n + s.people, 0);
@@ -131,7 +132,9 @@ describe('a world\'s history (the owner\'s rule B4: two cities across a conteste
       expect(o.settlements.filter((s) => s.home).length).toBe(1);
       expect(o.home).toBe(h.node);
       // (no other place that could be home is more out of the way, and it is no town's worth of trouble: small, or at least no city)
-      for (const s of o.settlements) if (!isCapital(o, s) && s.tier <= 3) expect(homeScore(o, s), `seed ${seed}: ${s.name} is more out of the way than ${h.name}`).toBeLessThanOrEqual(homeScore(o, h));
+      for (const s of homeChoices(o)) expect(homeScore(o, s), `seed ${seed}: ${s.name} is more out of the way than ${h.name}`).toBeLessThanOrEqual(homeScore(o, h));
+      // (and never at the Tower's foot, where its tides break: added with Phase 2, when a world first chose such a home)
+      expect(roadsFrom(o, towerOf(o))[h.node], `seed ${seed}: the home lies at the Tower's foot`).toBeGreaterThanOrEqual(WORLDGEN.home.fromTower);
       expect(h.tier).toBeLessThanOrEqual(3);
       expect(isCapital(o, h)).toBe(false);
       expect(o.nodes[h.node].camp).toBe(null);
@@ -194,7 +197,7 @@ describe('the season\'s rules', () => {
     for (const n of o.nodes) expect(n.ruins.length).toBeLessThanOrEqual(RULES.ruinsKept);
     expect(o.chronicle[0].day).toBe(0); // (the founding of the two capitals)
     expect([...o.chronicle].sort((a, b) => a.day - b.day)).toEqual(o.chronicle); // (in order of time)
-    expect(JSON.stringify(o).length).toBeLessThan(60_000);
+    expect(JSON.stringify(o).length).toBeLessThan(70_000); // (60,000 until Phase 2: a world now keeps each place's books and last season's trade, about 6 KB)
     expect(soundWorld(o)).toBe(true);
   });
 });
@@ -220,7 +223,8 @@ describe('why things happen (owner, archive N117 and N118: "zero on WHY those th
         seen.add(f.what);
       }
     }
-    for (const what of ['founded', 'war', 'truce', 'took', 'struck', 'raided', 'famine', 'camp']) expect(seen.has(what), `no ${what} in six worlds`).toBe(true);
+    // (a famine is not among these since Phase 2: the roads' trade feeds a hungry place, and six worlds see about one in a hundred years. One is made, and told with its reason, in tests/economy.test.ts)
+    for (const what of ['founded', 'war', 'truce', 'took', 'struck', 'raided', 'camp']) expect(seen.has(what), `no ${what} in six worlds`).toBe(true);
   });
   it('tension is no die: it is the sum of its named causes, and a war is told with the share of each', () => {
     for (const { seed, facts } of lived) {
@@ -261,9 +265,11 @@ describe('why things happen (owner, archive N117 and N118: "zero on WHY those th
     expect(RULES.war.blowYears).toBe(5);
     let falls = 0, struck = 0;
     for (const { seed, o, facts } of lived) {
+      // (the chronicle of the years before the first life has forgotten its oldest things: a fall is looked at only if the years that count before it are all still told)
+      const whole = Math.min(...facts.filter((f) => isBig(f) && f.what !== 'founded' && f.what !== 'home').map((f) => f.day)) + RULES.war.blowYears * YEAR_DAYS;
       for (const f of facts) {
         if (f.what === 'struck') { struck++; expect(f.n).toBeLessThan(RULES.war.blows); }
-        if (f.what !== 'sacked') continue;
+        if (f.what !== 'sacked' || f.day < whole) continue;
         falls++;
         // (the two blows before it, on the same place, within the years that count)
         const before = facts.filter((x) => x.what === 'struck' && x.whom?.id === f.whom?.id && x.day <= f.day && x.day > f.day - RULES.war.blowYears * YEAR_DAYS); // (two armies may reach it in one summer)
@@ -322,7 +328,7 @@ describe('the inspector\'s words (the owner\'s rule B2: a plain-English ticker, 
     for (const seed of SEEDS.slice(0, 5)) {
       const o = makeWorld(seed);
       const before = JSON.stringify(o);
-      const text = [...o.settlements.flatMap((s) => settlementCard(o, s)), ...worldLines(o), worldReport(o, [10, 25, 50], 'map.svg'), worldSvg(o)].join('\n');
+      const text = [...o.settlements.flatMap((s) => settlementCard(o, s)), ...worldLines(o), worldReport(o, [10, 25, 50], 'map.svg'), marketReport(o, [10]), worldSvg(o)].join('\n');
       expect(text).not.toMatch(/undefined|NaN|\[object|lost place/);
       expect(JSON.stringify(o)).toBe(before); // (the inspector reads, and writes nothing)
       expect(worldSvg(o)).toMatch(/^<svg [^]*<\/svg>$/);
@@ -794,6 +800,7 @@ describe('the printed worlds', () => {
       const o = makeWorld(seed);
       writeFileSync(`docs/worlds/world-${seed}.svg`, worldSvg(o) + '\n');
       writeFileSync(`docs/worlds/world-${seed}.md`, worldReport(o, [10, 25, 50], `world-${seed}.svg`) + '\n');
+      writeFileSync(`docs/worlds/world-${seed}-markets.md`, marketReport(o, [10, 25, 50]) + '\n');
     }
     expect(seeds.length).toBeGreaterThan(0);
   });

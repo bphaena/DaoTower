@@ -20,9 +20,12 @@
 //
 // IN THIS PIECE THE MAP ONLY SHOWS. Travel comes with piece 4 (docs/OVERWORLD_PHASE1.md).
 
-import { ATLAS, GROUNDS, TIERS } from '../data/overworld';
+import { ECON } from '../data/economy';
+import { ATLAS, GOOD_NAMES, GROUNDS, TIERS, type Good } from '../data/overworld';
 import { dateWords, seasonWords } from './clock';
+import { multsOf } from './economy';
 import { epithetOf, factWords, markWords, ruinsWords, settlementCard, towerWords, worldLines } from './inspect';
+import { gems, noteWords } from './pricewords';
 import { FREE, daysFrom, isBig, kingdomsOf, roadsOf, settlementAt, settlementOf, towerOf, wayBetween, type Feud } from './overworld';
 import { isCapital } from './settlements';
 import { liesAt } from './left';
@@ -229,6 +232,29 @@ export function inspectCard(w: World, id: number): string[] {
   const [first, ...rest] = settlementCard(o, s), cut = first.indexOf(': ');
   return cut < 0 ? [first, ...rest] : [first.slice(0, cut), `${cap(first.slice(cut + 2))}.`, ...rest];
 }
+/** A place on the inspector's map of prices: what a unit of the good costs there, and how that stands against the usual. */
+export interface MarketPlace { id: number; mult: number; price: string }
+/** What went along one road last season, one way: so many units from the place `a` to the place `b`. */
+export interface MarketRoad { a: number; b: number; n: number }
+/** THE MAP OF A GOOD'S PRICE (the inspector, Phase 2): every settlement's price for it, and last season's trade in it, road by road. */
+export interface MarketMap { g: Good; name: string; usual: number; floor: number; ceiling: number; places: MarketPlace[]; roads: MarketRoad[]; most: number }
+export function marketMap(w: World, g: Good): MarketMap {
+  const o = w.overworld, sums = new Map<string, MarketRoad>();
+  const places = o.settlements.map((s) => { const mult = multsOf(o, s)[g]; return { id: s.node, mult, price: gems(ECON.base[g] * mult) }; });
+  for (const f of o.flows ?? []) {
+    if (f.g !== g) continue;
+    const from = settlementOf(o, f.from), to = settlementOf(o, f.to);
+    if (!from || !to) continue; // (one of the two has been abandoned since)
+    // (the roads a load went by: the one between two neighbours, the two through the wild place between, or the whole way of food bought from afar)
+    const way = f.far ? wayBetween(o, from.node, to.node) : f.via !== undefined ? [from.node, f.via, to.node] : [from.node, to.node];
+    for (let i = 0; i + 1 < way.length; i++) {
+      const key = `${way[i]}>${way[i + 1]}`, old = sums.get(key);
+      if (old) old.n += f.n; else sums.set(key, { a: way[i], b: way[i + 1], n: f.n });
+    }
+  }
+  const roads = [...sums.values()];
+  return { g, name: GOOD_NAMES[g], usual: ECON.base[g], floor: ECON.floor, ceiling: ECON.ceiling, places, roads, most: roads.reduce((n, r) => Math.max(n, r.n), 0) };
+}
 /** A line of the inspector's ticker: a fact with its reason, and when. */
 export interface TickerRow { day: number; when: string; what: string }
 /** The ticker: what has happened in this world, the newest first. `bigOnly`: only what shaped it. `most`: no more lines than this. */
@@ -238,6 +264,12 @@ export function tickerRows(w: World, bigOnly: boolean, most = 300): TickerRow[] 
     const f = o.chronicle[i];
     if (bigOnly && !isBig(f)) continue;
     out.push({ day: f.day, when: seasonWords(f.day), what: factWords(o, f) });
+  }
+  // (the markets' own small news, among everything: a shortage that began or ended)
+  if (!bigOnly && o.notes?.length) {
+    for (const n of o.notes) out.push({ day: n.day, when: seasonWords(n.day), what: noteWords(o, n) });
+    out.sort((x, y) => y.day - x.day);
+    out.length = Math.min(out.length, most);
   }
   return out;
 }

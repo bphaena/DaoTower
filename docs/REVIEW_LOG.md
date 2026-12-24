@@ -1861,3 +1861,52 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - More than two notices at once (the queue) was not seen in a picture.
 - The whole browser check, `npm run world:soak` and `npm run world:report` were not run: no rule of the world's history was changed.
 - Nobody has played it by hand.
+
+## Phase 2, piece 1: a world with prices (2026-12-24, Fable; the owner's go with the outside reviewer, archive N130)
+
+**What was asked.** The owner approved `docs/OVERWORLD_PHASE2.md` with seven answers and two fixes to its numbers, and gave the go for piece 1 only: prices, trade along the roads in place of the fixed barter, sinks by tier "added carefully one at a time", far food imports, the inspector's views, a market page for each printed world, and tests over 50, 1,000 and 10,000 years; then a stop, before any market screen is drawn.
+
+**What changed.**
+
+1. **New: `src/data/economy.ts`** (`ECON`, every number; `ECONOMY_HEALTH`, the tests' lines), **`src/sim/economy.ts`** (wants, prices, routes, desks, `trade`, `imports`, the books, shortage notes, `priceParts`), **`src/sim/pricewords.ts`** (a price in words, the inspector's lines, the printed market page).
+2. **`src/sim/settlements.ts`**: `tickSeason` makes the desks once (`desksOf`) and hands them to `trade`, `eat`, `tribute` and `tidy`; the old barter of 3 for 1 is gone; `eat` uses ore, wood and luxuries by tier with thrift, never what is saved, and returns who went without; tribute in the three fine goods is taken of what is spare; loyalty and the attack read "went without". **Outside the economy:** `withinReach` and `targetsOf` take `pastFree`, used in `raids` when a kingdom has no enemy in reach.
+3. **`src/sim/worldgen.ts`**: `homeChoices` (never within two roads of the Tower if another place could be home); the pre-run is not ended before the war has had a battle. `WORLDGEN.version` 6.
+4. **`src/sim/overworld.ts`**: `Settlement.books`, `Settlement.short`, `Overworld.flows`, `Overworld.notes`, all optional (the save version stays 15).
+5. **The inspector** (`src/sim/inspect.ts`, `src/sim/atlas.ts`: `marketMap`; `src/game/menus/inspectorMenu.ts`, `worldMapMenu.ts`: `drawAtlas` takes a market to draw over the map): a card's prices with their reasons; the row THE MAP SHOWS (REALMS, FOOD, ORE, WOOD, LUXURIES); shortage notes in the ticker under everything.
+6. **`npm run world:report`** writes `world-<seed>-markets.md` beside each world; the three samples are printed again.
+7. **Tests:** `tests/economy.test.ts` (19: the price; trade; a season; the economy's health over twenty worlds and fifty years), `tests/markets.ts` (the yearly watch, shared with `tests/longevity.test.ts`, which now holds the markets' lines over 1,000 years and in the soak). Changed: `tests/worldgen.test.ts` (the save's line for a new world 60 to 70 KB; `famine` no longer among the facts six worlds must show, since trade ends most hunger: a famine told is now tested in `tests/economy.test.ts`; the home's distance from the Tower), `tests/atlas.test.ts` (the ticker counts the notes).
+8. **`scripts/browser-check.mjs`**, part `overworld`: the four price views and a card with prices, each with the text check.
+9. **The guide** (`public/guide/index.html`): what is new, the inspector's prices, a thing to try.
+
+**What was tried and dropped, in the order it happened** (the owner's "carefully one at a time").
+- *The plan's sinks* (a town 0.02 luxuries a head): every world made two to three times what it used, every price at its floor. Raised step by step, watching twenty worlds.
+- *Heavier sinks alone:* worlds shrank (13 places in one, 3 in another): places used up what they were saving for a Town Hall or settlers. Mended by setting that aside (`Desk.save`).
+- *Trade by units of each good, paid in the buyer's most plentiful good:* a town with full storehouses could never be paid. Now goods for goods by worth, and payment a place cannot store is taken when nothing else is worth the road.
+- *Far imports at the first hunger:* no famine in six worlds over a century. Now from the third hungry season.
+- *Two seasons of cover:* prices bunched at two thirds of the usual, and each place was at the floor or the ceiling. Three and six seasons, a wider room to keep (2.1 times the want), and **thrift** (use follows what is held, a fifth to one and a half times) gave prices with the middle at the usual one.
+- *A place buying and selling the same good on one road in one season:* a good now goes one way a road a season, and a taker takes a quarter of its want a step at most.
+- *"Went without" at a quarter of the want:* the ten-thousand-year soak failed: world 7919 had 195 years with no place changing hands (the line is 100). With everybody fed by trade, hunger no longer drives revolts, and at a quarter nearly no town "went without" luxuries. At half (the good is dear there) both soak worlds hold (51 and 69 years).
+
+**Found on the way.**
+- **Making a world takes about 170 ms** (measured: 174 over twenty worlds), against about 105 before this piece. The notes said 30 and 45, both stale; corrected in `CLAUDE.md` and `docs/HOW_IT_WORKS.md`.
+- **One world in forty had kingdoms that do not meet before this piece too** (seed 190056). With the economy's new dice seed 142542 had a war of seventy years with no battle. Mended in the rules (marching past free settlements; no handover before a battle): none in sixty worlds after.
+- A home was chosen one road from the Tower (seed 79190), against N120. Mended (`homeChoices`).
+- `-0` in a rounded book broke the "same world again" comparison (`Math.round(x) || 0`).
+
+**How it was checked.**
+- `npm test`: **593 passed, 2 skipped, 23 files, 165 s**, on the final rules.
+- `npm run build`: passed.
+- `npm run world:soak` (two worlds, 10,000 years, 36 s), on the final rules: every line held. World 7919: 884 wars, 130 kingdoms risen and 130 fallen, longest quiet 51 years, saved 64 KB; prices food 1.4 to 5.0, ore 2.5 to 13, wood 1.9 to 7.5, luxuries 6.9 to 30 gems; 122 loads a season; the longest shortage 4,928 years (luxuries in Tea Cross). World 1739456708: 654 wars, 138 risen and 137 fallen, longest quiet 46 years, saved 65 KB; 111 loads a season; the longest shortage 62 years.
+- Twenty worlds over fifty years (`tests/economy.test.ts`): spread of a good's price (ninth decile over first) food 1.3 to 1.7, the others 1.5 to 2.5; dear 6% of the time on average, cheap 9%; 95 to 128 loads a season; the longest shortage of each world 0 to 36 years.
+- Six worlds over 1,000 years (`tests/longevity.test.ts`): all lines held; the longest shortages 41 to 139 years.
+- `npm run world:report`: the three samples printed again; `world-7919-markets.md` read whole (a wording fault found and mended: "town of free").
+- `DST_ONLY=overworld npm run check:browser` (world 408038123): passed, no console errors, no text faults. The pictures `15-inspector-price-food.png` to `19-inspector-price-home.png` were looked at: the map coloured by a price with its key and the trade's arrows, a card with its prices, the new row of buttons. `npm run check:guide`: passed.
+
+**What was not checked.**
+- **Nobody has played anything of it: there is nothing to play.** Whether these prices make a market worth walking to is piece 2's question.
+- The whole browser check was not run (the owner's rule: the part is enough for the alpha).
+- The balance of the tower is untouched and `npm run list:strongest` was not needed (no shop, drop or forge changed).
+- The tests' time on the slower machine that tests a push: the economy's health tests and the long runs have limits of 240 s; this entry's last line says whether "Alpha tests" passed.
+- A place that takes payment it cannot store loses it at the season's end: counted nowhere as waste.
+- Tribute is still taken of a good a place is short of (said among the reasons for its price); whether that reads as unfair is for the owner.
+- Only two worlds were run for 10,000 years, as before.

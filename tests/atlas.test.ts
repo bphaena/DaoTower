@@ -191,7 +191,9 @@ describe('the World Sim Inspector (the owner\'s standing rule B2: "step 1 year o
   it('the ticker is the chronicle in plain words, the newest first; the big things are a part of it', () => {
     const w = createWorld(63352, 'normal'), o = w.overworld;
     const all = tickerRows(w, false, 1e6), big = tickerRows(w, true, 1e6);
-    expect(all.length).toBe(o.chronicle.length);
+    expect(all.length).toBe(o.chronicle.length + (o.notes?.length ?? 0)); // (everything: the chronicle, and since Phase 2 the markets' own news, a shortage that began or ended)
+    expect(all.some((t) => /runs short in|enough again/.test(t.what))).toBe(true);
+    expect(big.some((t) => /runs short in|enough again/.test(t.what))).toBe(false);
     expect(big.length).toBe(o.chronicle.filter(isBig).length);
     expect(big.length).toBeGreaterThan(0);
     expect(big.length).toBeLessThan(all.length);
@@ -235,7 +237,7 @@ describe('the map\'s live cues, by what you know ("I guess A for now but shouldn
     return { w, o, id, days: dist[id] };
   };
   it('smoke stands over a place attacked lately, once word of it has had time to come by road; then it clears', () => {
-    for (const seed of SEEDS) {
+    for (const seed of [5, 7919, 31676, 63352]) { // (worlds whose home knows a settled place from its first day: not every home does)
       const { w, o, id, days } = near(seed);
       expect(days).toBeGreaterThan(0);
       expect(atlasOf(w).places.some((p) => p.smoke || p.glint)).toBe(false);

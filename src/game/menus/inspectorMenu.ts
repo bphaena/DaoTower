@@ -4,22 +4,22 @@
 // the world on by a season, a year or ten years, by the same rules as when those days are lived. It only draws and
 // asks: the map, the cards, the ticker and the step are the rules' (src/sim/atlas.ts, src/sim/calendar.ts).
 
-import { CLOCK, YEAR_DAYS } from '../../data/overworld';
-import { atlasOf, dateWords, inspectCard, setCheat, stepWorld, tickerRows, turnDial } from '../../sim/sim';
+import { CLOCK, GOODS, GOOD_NAMES, YEAR_DAYS, type Good } from '../../data/overworld';
+import { atlasOf, dateWords, inspectCard, marketMap, setCheat, stepWorld, tickerRows, turnDial } from '../../sim/sim';
 import { css, wrapText, type ListState } from '../ui';
 import type { MenuHost } from './host';
 import { drawAtlas, drawSeed, type MapView } from './worldMapMenu';
 
 type Row = { s: string; color: string };
 const view: MapView = { sel: -1 }; // the place picked on the map (-1: the world as a whole)
-const state = { big: true, since: Infinity }; // the ticker shows only what shaped the world; the day the last step began on
+const state: { big: boolean; since: number; show: Good | null } = { big: true, since: Infinity, show: null }; // the ticker shows only what shaped the world; the day the last step began on; the good whose price the map shows (null: the realms)
 const cardList: ListState = { scroll: 0 }, tickList: ListState = { scroll: 0 };
 let cardKey = '', cardRows: Row[] = [], tickKey = '', tickRows: Row[] = [], fresh = 0;
 
 /** For the browser check: what the inspector shows. */
-export const inspectorState = () => ({ sel: view.sel, big: state.big, fresh, ticker: tickRows.length, card: cardRows.length });
+export const inspectorState = () => ({ sel: view.sel, big: state.big, show: state.show, fresh, ticker: tickRows.length, card: cardRows.length });
 /** A new game starts with the inspector on the world as a whole. */
-export function resetInspector(): void { view.sel = -1; state.big = true; state.since = Infinity; cardList.scroll = tickList.scroll = 0; cardKey = tickKey = ''; }
+export function resetInspector(): void { view.sel = -1; state.big = true; state.since = Infinity; state.show = null; cardList.scroll = tickList.scroll = 0; cardKey = tickKey = ''; }
 
 const PINK = 0xff5ad8, ROW = 14, SIZE = 11, CHAR = SIZE * 0.6;
 
@@ -40,7 +40,7 @@ export function drawInspector(m: MenuHost) {
   const a = atlasOf(w, true);
   if (view.sel >= 0 && !a.places.some((p) => p.id === view.sel)) view.sel = -1;
   const was = view.sel;
-  drawAtlas(m, a, { x: 30, y: 68, w: 640, h: 500 }, view, 'inspect');
+  drawAtlas(m, a, { x: 30, y: 68, w: 640, h: 500 }, view, 'inspect', state.show ? marketMap(w, state.show) : undefined);
   if (view.sel !== was) cardList.scroll = 0;
 
   // the card of what is picked (or of the world), in lines that wrap and scroll
@@ -99,7 +99,11 @@ export function drawInspector(m: MenuHost) {
   u.text(bx(0), 636, 'TEST SWITCHES', 11, '#c8b8e0');
   if (u.button(bx(0), 652, bw, 30, `CLOCK: x${w.cheats.time}`, true, w.cheats.time !== 1 ? PINK : 0x6a5a8a)) turnDial(w, 'time');
   if (u.button(bx(1), 652, bw + 60, 30, `YOUR OWN MAP: ${w.cheats.map ? 'ALL PLACES' : 'what you know'}`, true, w.cheats.map ? PINK : 0x6a5a8a)) setCheat(w, 'map', !w.cheats.map);
-  u.text(bx(2) + 72, 667, 'The map a player opens with [M] shows only the places known. This switch shows them all.', 11, '#9a8ab0', 0, 0.5);
+  // what the map shows: who holds what, or what a unit of one good costs in every settlement, with last season's trade in it
+  u.text(510, 636, 'THE MAP SHOWS', 11, '#c8b8e0');
+  const shows: (Good | null)[] = [null, ...GOODS];
+  shows.forEach((g, i) => { if (u.button(510 + i * 110, 652, 104, 30, g ? GOOD_NAMES[g].toUpperCase() : 'REALMS', true, state.show === g ? PINK : 0x6a5a8a)) state.show = g; });
+  u.text(1070, 667, '(a price, with its trade)', 11, '#9a8ab0', 0, 0.5);
   if (u.button(1054, 594, bw, 30, 'BACK', true, 0xffd23e)) m.inspect = false;
   u.text(640, 702, w.loc.kind === 'tower' ? 'On a tower floor nothing is saved part way: the steps you take here are kept when you next reach a place that saves.' : 'The world is saved after every step.', 11, '#9a8ab0', 0.5, 0.5);
 }

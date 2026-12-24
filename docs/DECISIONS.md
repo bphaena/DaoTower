@@ -737,3 +737,46 @@ The owner's brief: "Add gatherable nodes in wild places matched to what that gro
 - A bed can be slept in again only after half a day awake (today: at once), because crops and purses now pay by the day.
 - Deeds stay honoured when a place changes kingdom; a founded place is an ordinary settlement with one mark; one a world; a claim on it waits a season for the player's answer; it cannot crown itself.
 - The same stop as in Phase 1 is proposed: after piece 1, three printed worlds with their markets, before the market's screens are drawn.
+
+## Phase 2: the plan approved, seven answers and two fixes (owner with the outside reviewer, 2026-12-24, archive N130)
+
+**The owner's:**
+- **The plan `docs/OVERWORLD_PHASE2.md` is approved. The go is for piece 1 only, and the work stops after it** for three printed worlds with their markets and the long runs' numbers.
+- Gear can be sold, at about a third of its shop price, inside the purse.
+- A claim on a founded settlement waits a season for the player's answer, a steward answers otherwise, and a waiting claim is flagged in red on the world map and in the words on arriving.
+- Owned buildings and a founded settlement belong to the house and carry over across lives in that world.
+- The home's prices are capped at one and a half times.
+- A settlement's name: three suggestions or a typed one. The chronicle's name for the player: "a wandering cultivator", then "Founder of [Settlement]" (or "Lord of [Settlement]").
+- Half a day awake before sleeping again.
+- Upkeep is a share of a building's output (or a small gem fee), never wood from a building that makes none; payback about 1 to 2 years in villages and towns.
+- A market's purse grows with the climb, and/or gear trades straight for goods.
+
+**Fable's picks inside those, each to confirm when its piece is built:**
+- Upkeep is a tenth of the owner's share, in the building's own good; a building's price is six seasons of what it would bring its owner there (so the payback is about a year and two thirds anywhere, by construction).
+- The purse is half a gem a head, times one more for each land the place has heard was cleared; and gear is also bartered for goods off the shelf, outside the purse (both halves of the owner's "and/or").
+- "the Founder of [Settlement]" from the founding; "the Lord of [Settlement]" once it is a town.
+- "Carries over across lives" means in that world: deeds and the founded place are kept with the world, and a life born into another world has nothing of them.
+
+## Phase 2, piece 1: a world with prices (Fable, 2026-12-24; the owner's go, archive N130)
+
+Every number is a first guess (`ECON` in `src/data/economy.ts`). Each line is a call of Fable's the owner has not seen.
+
+- **Settlements hold no gems: trade is goods for goods.** The good dearest at one end of a road, measured against the others, goes there, and the one dearest the other way comes back, value for value at the price half way. The plan's "15 units of each good" became 90 gems' worth each way for each tier of the two places, so that a road carries as much by value of any good.
+- **A place takes payment it cannot store** when nothing it has room for is worth the road; the rest is lost at the season's end. Without it a town with full storehouses could never sell its ore, and its neighbour never buy it.
+- **A place wants three seasons of food and six of the rest** (the plan: two), so that the middle place of a world pays about the usual price.
+- **The sinks by tier** are several times the plan's first numbers (a town: 0.08 ore, 0.24 wood, 0.08 luxuries a head a season). With the plan's numbers every world made two to three times what it used of everything, and every price sat at its floor.
+- **People make do, and live well** (`ECON.thrift`): a place uses between a fifth and one and a half times its usual use, by what it holds. Not in the plan. Without it prices were at the floor or at the ceiling and seldom between, and a place short of a good stayed at the ceiling for good.
+- **What a place has set aside for a building, a tier, a fallen Town Hall or its settlers is never used up or traded away.** Without it the heavier sinks stunted the worlds (one of eight collapsed to three places).
+- **The far food imports begin at the third hungry season**, when the chronicle calls it a famine. Bought at the first hunger they ended every famine in every world.
+- **A starving place holds nothing back in trade.**
+- **Going without** means holding under half of what a place wants for its own use (the good is then dear there). At a quarter the deep soak found a world whose borders stood still for 195 years: with everybody fed by trade, hunger no longer drives revolts, and towns where luxuries are dear are what keeps kingdoms breaking.
+- **Tribute** in ore, wood and luxuries is a tenth of what a vassal holds past a season of its use and what it has set aside (it was a tenth of what it held), so a place can still save for its Town Hall. A place short of a good still sends a little of it: that is said among the reasons for its price.
+- **A shortage is noted** at 1.8 times the usual price and noted as over at 1.25; a world keeps the newest 40 notes; they are in the inspector's ticker under EVERYTHING, never among the big things.
+- **"Dear" is 1.5 times the usual or more, "cheap" 0.7 times or less.**
+- **The inspector shows no shelf and no purse yet:** they belong to the counter (piece 2).
+- **The markets are a page of their own** beside each printed world (`world-<seed>-markets.md`), so the world's page stays the length it was.
+- **The save version stays 15.** `WORLDGEN.version` is 6: every world on the alpha is made again, and a life wakes at its new home.
+- **Outside the economy, to mend health lines the economy's new dice broke in one world each:** (1) the home is never within two roads of the Tower if another place could be home (`WORLDGEN.home.fromTower`); (2) a kingdom at war with no enemy in reach, walled off by free settlements, marches past them, and no world is handed over before its war has had a battle. **To say to the owner.**
+- **The health lines of the economy** (`ECONOMY_HEALTH`) were set from what twenty worlds showed, with room: they catch a dead market, a world of want or glut, nothing moving, and a number that is not one. "Shortages end" is held as: in at most 6 worlds of 20 does one place stay short of one good for forty years (none did in the last run: the longest was 36).
+- **Not mended, said to the owner:** an out-of-the-way place can stay short of one good for centuries when nobody acts (`docs/OVERWORLD_PHASE2.md`, hole 15).
+- **Three numbers of `RULES` no rule reads any more were taken out** (`use`, `storeOther`, `barter`).

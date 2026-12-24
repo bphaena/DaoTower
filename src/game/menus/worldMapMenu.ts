@@ -7,7 +7,7 @@
 
 import { playSound } from '../../assets/loader';
 import { copyCount, copyText, justCopied, lastCopied } from '../clipboard';
-import { atlasOf, daysWords, placeLines, tripTo, type Atlas, type AtlasPlace } from '../../sim/sim';
+import { atlasOf, daysWords, placeLines, tripTo, type Atlas, type AtlasPlace, type MarketMap } from '../../sim/sim';
 import { css, wrapText } from '../ui';
 import type Phaser from 'phaser';
 import type { MenuHost } from './host';
@@ -67,7 +67,18 @@ const RED = 0xe0584a, ROAD = 0x8a7a5c, GOLD = 0xffd23e, TOWER = 0x9a8cff, MARK =
  * as a spot `<tag>:<id>`. Names are written only where they have room: nothing on a map may lie over anything else
  * (the rest is told in the panel beside it, at a click).
  */
-export function drawAtlas(m: MenuHost, a: Atlas, box: Box, view: MapView, tag: string): void {
+/** The colour of a price on the inspector's map of a good: green at the floor, grey at the usual, red at the ceiling. */
+function priceColor(mult: number, over: MarketMap): number {
+  const t = mult >= 1 ? Math.min(1, Math.log(mult) / Math.log(over.ceiling)) : -Math.min(1, Math.log(mult) / Math.log(over.floor));
+  const from = [0x9a, 0x96, 0xa6], to = t >= 0 ? [0xff, 0x4a, 0x3a] : [0x3e, 0xd0, 0x6e], k = Math.abs(t);
+  return (Math.round(from[0] + (to[0] - from[0]) * k) << 16) | (Math.round(from[1] + (to[1] - from[1]) * k) << 8) | Math.round(from[2] + (to[2] - from[2]) * k);
+}
+/**
+ * The map in a box. `over` (the inspector only, Phase 2): the map of one good's price. Every settlement is then
+ * filled by its price (its realm's colour is the ring round it) and named with it, and last season's trade in the
+ * good is drawn along the roads as arrows, the thicker the more went that way.
+ */
+export function drawAtlas(m: MenuHost, a: Atlas, box: Box, view: MapView, tag: string, over?: MarketMap): void {
   const u = m.hud, g = u.g, padX = 62, padTop = 30, padBottom = 34;
   const kx = (box.w - padX * 2) / Math.max(1, a.bounds.x1 - a.bounds.x0), ky = (box.h - padTop - padBottom) / Math.max(1, a.bounds.y1 - a.bounds.y0);
   const X = (x: number): number => box.x + padX + (x - a.bounds.x0) * kx, Y = (y: number): number => box.y + padTop + (y - a.bounds.y0) * ky;
@@ -91,10 +102,22 @@ export function drawAtlas(m: MenuHost, a: Atlas, box: Box, view: MapView, tag: s
     else mids.push({ x: (x1 + x2) / 2, y: (y1 + y2) / 2, days: r.days });
     if (r.border && !r.open) wars.push({ x: x1 + (x2 - x1) * 0.3, y: y1 + (y2 - y1) * 0.3 }); // (a third of the way along: the road's length stands at its middle)
   }
+  // last season's trade in the good shown: an arrow along each road it went by, beside the road, the thicker the more
+  if (over) for (const r of over.roads) {
+    const pa = at.get(r.a), pb = at.get(r.b);
+    if (!pa || !pb) continue;
+    const x1 = X(pa.x), y1 = Y(pa.y), x2 = X(pb.x), y2 = Y(pb.y), len = Math.hypot(x2 - x1, y2 - y1) || 1;
+    const ux = (x2 - x1) / len, uy = (y2 - y1) / len, ox = -uy * 4, oy = ux * 4, wide = 1.5 + 4 * Math.sqrt(r.n / Math.max(1, over.most));
+    const sx = x1 + ux * 14 + ox, sy = y1 + uy * 14 + oy, ex = x2 - ux * 16 + ox, ey = y2 - uy * 16 + oy;
+    g.lineStyle(wide, GOLD, 0.85).lineBetween(sx, sy, ex, ey);
+    const head = 5 + wide;
+    g.fillStyle(GOLD, 0.95).fillTriangle(ex + ux * head, ey + uy * head, ex - uy * head * 0.6, ey + ux * head * 0.6, ex + uy * head * 0.6, ey - ux * head * 0.6);
+  }
+  const cost = new Map<number, { mult: number; price: string }>((over?.places ?? []).map((p) => [p.id, p]));
   // who answers to whom: a thin line in the realm's colour, beside the road if there is one
   for (const p of a.places) {
     const l = p.liege === null ? undefined : at.get(p.liege);
-    if (!l) continue;
+    if (!l || over) continue;
     const x1 = X(p.x), y1 = Y(p.y), x2 = X(l.x), y2 = Y(l.y), len = Math.hypot(x2 - x1, y2 - y1) || 1, ox = (-(y2 - y1) / len) * 3, oy = ((x2 - x1) / len) * 3;
     g.lineStyle(1, p.color, 0.45).lineBetween(x1 + ox, y1 + oy, x2 + ox, y2 + oy);
   }
@@ -118,10 +141,13 @@ export function drawAtlas(m: MenuHost, a: Atlas, box: Box, view: MapView, tag: s
       taken.push({ x: x - r - 1, y: y - r - 1, r: x + r + 1, b: y + r + 1 });
     } else {
       if (p.home) g.lineStyle(2.5, GOLD, 1).strokeCircle(x, y, r + 4.5);
-      g.fillStyle(p.color, p.hall ? 1 : 0.35).lineStyle(p.hall ? 2 : 1.5, 0x0b0710, 1);
+      const c = cost.get(p.id);
+      // (on the map of a price the place is filled by its price, and its realm's colour is the ring round it)
+      if (over && c) g.fillStyle(priceColor(c.mult, over), 1).lineStyle(2.5, p.color, 1);
+      else g.fillStyle(p.color, p.hall ? 1 : 0.35).lineStyle(p.hall ? 2 : 1.5, 0x0b0710, 1);
       if (p.capital) { g.fillRect(x - r, y - r, r * 2, r * 2); g.strokeRect(x - r, y - r, r * 2, r * 2); }
       else { g.fillCircle(x, y, r); g.strokeCircle(x, y, r); }
-      if (!p.hall) g.lineStyle(1.5, p.color, 1).strokeCircle(x, y, r); // (a fallen Town Hall: the place is drawn hollow)
+      if (!p.hall && !over) g.lineStyle(1.5, p.color, 1).strokeCircle(x, y, r); // (a fallen Town Hall: the place is drawn hollow)
       taken.push({ x: x - r - (p.home ? 6 : 1), y: y - r - (p.home ? 6 : 1), r: x + r + (p.home ? 6 : 1), b: y + r + (p.home ? 6 : 1) });
     }
     // small marks beside it: bandits, a landmark, ruins
@@ -136,9 +162,16 @@ export function drawAtlas(m: MenuHost, a: Atlas, box: Box, view: MapView, tag: s
   // the names, each where it has room: the most telling first
   type Label = { p: AtlasPlace; s: string; size: number; color: string; order: ('below' | 'above' | 'right' | 'left')[]; rank: number };
   const labels: Label[] = [];
+  if (over) {
+    // the key to the colours, along the foot of the map (the names keep clear of it)
+    const kx0 = box.x + 10, ky0 = box.y + box.h - 22, steps = 24, bar = 90;
+    for (let i = 0; i < steps; i++) { const mult = Math.exp(Math.log(over.floor) + ((Math.log(over.ceiling) - Math.log(over.floor)) * i) / (steps - 1)); g.fillStyle(priceColor(mult, over), 1).fillRect(kx0 + (i * bar) / steps, ky0, bar / steps + 1, 10); }
+    u.fit(kx0 + bar + 10, ky0 + 5, `${over.name.toUpperCase()}: grey is the usual ${over.usual} gems, green cheaper, red dearer. Arrows: last season's trade.`, 10, '#c8b8e0', box.w - bar - 30, 0, 0.5, 9);
+    taken.push({ x: box.x, y: ky0 - 6, r: box.x + box.w, b: box.y + box.h });
+  }
   for (const p of a.places) {
     if (p.kind === 'tower') labels.push({ p, s: 'THE TOWER', size: 12, color: css(0xc0b4ff), order: ['below', 'above', 'right', 'left'], rank: 0 });
-    else if (p.kind === 'settlement') labels.push({ p, s: p.name, size: p.capital ? 13 : 12, color: p.home ? css(GOLD) : '#ffffff', order: ['below', 'above', 'right', 'left'], rank: p.here || p.home ? 0 : 5 - p.tier });
+    else if (p.kind === 'settlement') labels.push({ p, s: cost.has(p.id) ? `${p.name} ${cost.get(p.id)!.price}` : p.name, size: p.capital ? 13 : 12, color: p.home ? css(GOLD) : '#ffffff', order: ['below', 'above', 'right', 'left'], rank: p.here || p.home ? 0 : 5 - p.tier });
     if (p.camp && p.camp !== 'bandits') labels.push({ p, s: p.camp, size: 10, color: css(CAMP), order: ['above', 'right', 'left', 'below'], rank: 6 });
     if (p.mark) labels.push({ p, s: p.mark, size: 10, color: css(MARK), order: ['above', 'below', 'right', 'left'], rank: 7 });
     if (p.kind === 'wild') labels.push({ p, s: p.name, size: 10, color: '#8a7aa0', order: ['below', 'above', 'right', 'left'], rank: 8 });

@@ -10,12 +10,14 @@
 // The lines a world is held to are LONGEVITY in src/data/overworld.ts.
 
 import { describe, expect, it } from 'vitest';
-import { LONGEVITY, RULES, WORLDS, YEAR_DAYS } from '../src/data/overworld';
+import { ECON, ECONOMY_HEALTH } from '../src/data/economy';
+import { GOODS, LONGEVITY, RULES, WORLDS, YEAR_DAYS } from '../src/data/overworld';
 import { dateOf } from '../src/sim/clock';
 import { FREE, BANDITS, isShift, kingdomsOf, type Fact, type FactKind, type Overworld } from '../src/sim/overworld';
 import { factWords } from '../src/sim/inspect';
 import { soundWorld } from '../src/sim/worlds';
 import { advanceWorld, makeWorld, worldAt } from '../src/sim/worldgen';
+import { MarketWatch } from './markets';
 
 /** A place changed hands or sides, or a kingdom rose or fell: the map of who holds what is not the same. */
 const HANDS = new Set<FactKind>(['took', 'annexed', 'defected', 'broke', 'swore', 'proclaimed', 'fell', 'crowned']);
@@ -30,11 +32,13 @@ interface LongRun {
   untold: string[]; // strongholds that were there one year and gone the next with no word in the chronicle
   blank: string[]; // sentences of the chronicle with a hole in them
   saveKB: number;
+  markets: MarketWatch; // what its prices and its trade did, looked at once a year (Phase 2)
 }
 /** One world, run on year by year with nobody acting in it. */
 function longRun(seed: number, years: number): LongRun {
   const t0 = performance.now(), o = makeWorld(seed), born = o.day, wars0 = o.wars;
-  const r: LongRun = { seed, ms: 0, years, end: o, wars: 0, risen: 0, fallen: 0, kinds: {}, still: 0, hands: 0, lair: 0, kingdoms: [99, 0], settlements: [999, 0], people: Infinity, factions: 0, unsound: [], untold: [], blank: [], saveKB: 0 };
+  const r: LongRun = { seed, ms: 0, years, end: o, wars: 0, risen: 0, fallen: 0, kinds: {}, still: 0, hands: 0, lair: 0, kingdoms: [99, 0], settlements: [999, 0], people: Infinity, factions: 0, unsound: [], untold: [], blank: [], saveKB: 0, markets: new MarketWatch(seed) };
+  r.markets.look(o);
   let seen = born, lastShift = born, lastHands = born, lairs = new Set<string>();
   for (const n of o.nodes) if (n.camp?.name) lairs.add(n.camp.name);
   for (let y = 1; y <= years; y++) {
@@ -59,6 +63,7 @@ function longRun(seed: number, years: number): LongRun {
     r.people = Math.min(r.people, heads);
     r.factions = Math.max(r.factions, o.factions.length);
     if (y % 100 === 0 && !soundWorld(o)) r.unsound.push(y);
+    r.markets.look(o);
   }
   r.still = Math.round(Math.max(r.still, (o.day - lastShift) / YEAR_DAYS));
   r.hands = Math.round(Math.max(r.hands, (o.day - lastHands) / YEAR_DAYS));
@@ -93,6 +98,18 @@ function hold(r: LongRun): void {
   expect(r.end.feuds.length).toBe((kingdomsOf(r.end).length * (kingdomsOf(r.end).length - 1)) / 2);
   for (const s of r.end.settlements) expect(s.faction === FREE || kingdomsOf(r.end).includes(s.faction), `${at}: ${s.name} belongs to a kingdom that fell`).toBe(true);
   expect(r.blank, `${at}: sentences with a hole in them`).toEqual([]);
+  // THE MARKETS (Phase 2; the lines of ECONOMY_HEALTH, as in tests/economy.test.ts): every store and price a number
+  // within its bounds in every year, no dead market, no world of want or of glut, and things move
+  const M = r.markets, H = ECONOMY_HEALTH;
+  expect(M.faults, `${at}: ${M.faults.join('; ')}`).toEqual([]);
+  for (const g of GOODS) {
+    expect(M.low[g]).toBeGreaterThanOrEqual(ECON.floor - 1e-9); expect(M.high[g]).toBeLessThanOrEqual(ECON.ceiling + 1e-9);
+    expect(M.spreadOf(g), `${at}: ${g} costs the same everywhere (${M.words()})`).toBeGreaterThanOrEqual(g === 'food' ? H.spreadFood : H.spread);
+    expect(M.dearShare(g), `${at}: ${g} is dear nearly always (${M.words()})`).toBeLessThanOrEqual(H.dearMost);
+    expect(M.cheapShare(g), `${at}: ${g} is cheap nearly always (${M.words()})`).toBeLessThanOrEqual(H.cheapMost);
+  }
+  expect(M.loads, `${at}: nothing moves along the roads (${M.words()})`).toBeGreaterThanOrEqual(H.loads);
+  expect(M.dry, `${at}: years in which nothing moved`).toBeLessThanOrEqual(r.years / 100);
   // kingdoms rise and fall
   expect(r.risen, `${at}: kingdoms risen`).toBeGreaterThanOrEqual(L.risen * (r.years / L.years));
   expect(r.fallen, `${at}: kingdoms fallen`).toBeGreaterThanOrEqual(L.fallen * (r.years / L.years));
@@ -103,7 +120,7 @@ describe('A THOUSAND YEARS: no heat death, no collapse, no bloat, and kingdoms r
   const all = (): LongRun[] => (runs ??= LONGEVITY.seeds.map((seed) => longRun(seed, LONGEVITY.years)));
   it('every world of the pool is held to the long run\'s lines', () => {
     const made = all();
-    console.log(`a thousand years, with nobody acting in the world:\n${made.map(line).join('\n')}`);
+    console.log(`a thousand years, with nobody acting in the world:\n${made.map(line).join('\n')}\nand their markets:\n${made.map((r) => `  world ${r.seed}: ${r.markets.words()}`).join('\n')}`);
     for (const r of made) hold(r);
     // across the pool: a third kingdom rises in every world, and some world sees four stand at once
     expect(Math.max(...made.map((r) => r.kingdoms[1]))).toBeGreaterThanOrEqual(3);
@@ -131,7 +148,7 @@ describe.skipIf(!process.env.DST_SOAK)('TEN THOUSAND YEARS: the deep soak (npm r
     const years = Number(process.env.DST_SOAK_YEARS) || LONGEVITY.soakYears;
     expect(years).toBeLessThanOrEqual(WORLDS.farthest);
     const made = LONGEVITY.soakSeeds.map((seed) => longRun(seed, years));
-    console.log(`THE DEEP SOAK: ${years} years, with nobody acting in the world:\n${made.map(line).join('\n')}`);
+    console.log(`THE DEEP SOAK: ${years} years, with nobody acting in the world:\n${made.map(line).join('\n')}\n${made.map((r) => `  world ${r.seed}, its markets: ${r.markets.words()}`).join('\n')}`);
     for (const r of made) {
       hold(r);
       // (numbers stay numbers: nothing has run away or gone to nothing)

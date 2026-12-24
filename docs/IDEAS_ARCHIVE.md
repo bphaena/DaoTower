@@ -2428,3 +2428,74 @@ The owner's message, whole:
 **Step 2: three decisions LOCKED for Phase 2.** (1) **Four buckets and concrete chains:** stockpiles, trade between settlements and prices stay on Food, Ore, Wood and Luxuries; the player's farming and cooking and the towns' shops have concrete things (wheat, bread, meat, a sandwich; what equipment and buildings are made of), each tied to one bucket. This answers questions 20 and 26 of `docs/V3_PLAN.md`, 9.5. (2) **The player's climb feeds the markets:** the Tower's first floor is the top of what common markets sell at first; as the player clears deeper lands, better loot and ingredients come into that world's markets step by step, kept with the world across lives; NPC climbers wait for Phase 4. This answers question 30. (3) **Founding a settlement is Phase 2; founding a bandit camp is Phase 3**, when there are carriages and patrols on the roads to rob. This answers the "Phase 2 or 3" of question 39.
 
 **The plan asked for is `docs/OVERWORLD_PHASE2.md`**: six pieces, Fable's picks for the first numbers, the holes found, and the questions that need the owner. **Nothing of Phase 2 is built: the work stops for the owner's review of that plan and their go for piece 1.**)
+
+## N130. The plan for Phase 2 is approved: seven answers, two fixes to its numbers, and the go for piece 1, "A world with prices" (owner, with the outside reviewer, 2026-12-24)
+
+The owner's message, whole:
+
+> Make sure we are on the `alpha` branch (at `f704af5`).
+>
+> **`docs/OVERWORLD_PHASE2.md` is APPROVED — with my 7 answers and 2 math tweaks below locked in.** Record these in `docs/OVERWORLD_PHASE2.md` and `docs/IDEAS_ARCHIVE.md`, then **GO on Phase 2, Piece 1 ("A world with prices")** and **STOP after Piece 1** so I can inspect the 3 printed market worlds and soak results before any market UI is drawn.
+>
+> ---
+>
+> ### My Answers to Your 7 Questions (Section 9)
+> 1. **Where to stop:** **Stop after Piece 1** so we can read the 3 printed worlds (with their market pages) and check the 1,000-year / 10,000-year soak numbers before building Pieces 2–6.
+> 2. **Selling gear:** **Yes** (Piece 3, at ~1/3 shop value inside the purse — with Adjustment #2 below so high-tier gear is actually sellable).
+> 3. **Claims on my founded settlement (Piece 6):** **Yes** to your 1-season ultimatum + steward fallback — **and** make sure the World Map and arrival headline flag an active claim loudly in red so I never miss the 1-season window.
+> 4. **Inheritance across lives in the same world:** **Yes** — owned buildings and my founded settlement belong to my house/lineage and carry over across lives (just like my House, Storage, and unlocked market tiers).
+> 5. **Home village prices (Hole 7):** **Cap home prices at 1.5×** so a fresh Level 1 isn't punished on Day 1, while Towns/Cities still reward traveling for better prices and stock.
+> 6. **Settlement naming & Chronicle name:** Offer **3 generated name suggestions PLUS an option to type a custom name** (like the seed input on the title screen). Keep `"a wandering cultivator"` in the chronicle until I found a settlement, then call me `"Founder of [Settlement]"` (or `"Lord of [Settlement]"`).
+> 7. **Bed spam guard (Hole 4):** **Yes** — require half a day awake before sleeping again.
+>
+> ### 2 Math Fixes to Fold Into `docs/OVERWORLD_PHASE2.md` (For Pieces 3 & 5)
+> 1. **Building upkeep math (Piece 5):** Don't charge `5 wood` upkeep inside a Mine/Farm/Workshop that doesn't produce wood (in a village mine, `1/5` output is `~3 ore ≈ 15 gems` minus `5 wood ≈ 15 gems` = `0` profit!). Instead, deduct upkeep as a clean percentage of the building's output (or a small gem fee) and check that payback is genuinely ~1–2 years in both villages and towns.
+> 2. **High-tier gear vs. Capital City purse (Piece 3):** At `0.5` gems/head, a city of 2,000 only has a `1,000`-gem seasonal purse while a single Radiant weapon sells for `~2,133` gems (and Red breaks a Town's `350`-gem purse). Scale town/city purses up as `marketTier` rises (richer Tower trade brings richer markets) and/or allow trading high-tier gear directly for bulk goods/materials (great for funding a Town Hall!).
+>
+> ---
+>
+> ### Now Build: Phase 2, Piece 1 ("A world with prices")
+> Build everything in **Piece 1** of `docs/OVERWORLD_PHASE2.md` (`src/data/economy.ts`, `src/sim/economy.ts`, `priceOf` + `priceParts`, road trade replacing fixed barter + `Overworld.flows`, tier sinks added carefully one at a time, 4-road food market makers, World Sim Inspector v2 price/flow views, `npm run world:report` market pages, and `tests/economy.test.ts` + 1,000-yr longevity + 10,000-yr soak checks).
+>
+> Keep `npm test`, `npm run build`, `npm run world:soak`, and the `overworld` browser check green, reprint the 3 sample worlds (`docs/worlds/`), push to `alpha`, and **STOP for my review of the printed markets before starting Piece 2!**
+
+(Fable's note. **THE PLAN FOR PHASE 2 IS APPROVED**, with the seven answers and the two fixes written into `docs/OVERWORLD_PHASE2.md` (its sections 3, 5, 6, 8 and 9) and `docs/DECISIONS.md`, "Phase 2: the plan approved". **THE GO FOR PIECE 1, AND A STOP AFTER IT**: the owner reads three printed worlds with their markets and the long runs' numbers before any market screen is drawn. Pieces 2 to 6 have no go yet.
+
+**The two fixes' claims, checked against the game's tables: both true.**
+1. *Upkeep.* A mine adds 35% to what a place makes of ore (`RULES.perBuilding`). In a village of 200 on ground of middling ore that is about 7 ore a season, a fifth of it 1.5 ore, 7 gems, against 5 wood at 15: an owner would lose money. Only on a ridge (21 ore, a fifth worth 21 gems) did it pay at all, and in a town five times better than in a village. The plan's flat price (three times the building's wood and ore) made it worse: one price for a building that brings 7 gems a season and for one that brings 70. **Written into the plan:** upkeep is a tenth of the share, kept back in the building's own good; and a building's price is six seasons of what it would bring its owner there at the day's prices (a building that brings little costs little), so the payback is about a year and two thirds wherever it stands, and a test checks it in villages and towns.
+2. *The purse.* True to the gem: a Radiant weapon is worth 4,000, in a shop 6,400, a third of that 2,133; a Red one sold is 373, over a town's 350. **Written into the plan, both halves of the owner's "and/or":** a market's purse grows with the climb the place has heard of (half a gem a head, times one more for each land cleared: a city of 2,000 has 1,000 gems a season at a world's start and 6,000 once all five lands are cleared), and gear can be bartered straight for goods and materials off the shelf, outside the purse.
+
+**Fable's readings of the answers, to be confirmed when their pieces come:** (answer 6) "Founder of [Settlement]" from the day it is founded, and "Lord of [Settlement]" once it is a town: the owner gave both and chose neither; (answer 3) "loudly in red" is a red mark on the settlement on the world map, a red line in the headline on arriving anywhere, and the days left; (answer 4) what a new life inherits is kept with the world (`World.overworld`), so it is that world's alone: a life born into another world inherits nothing of it.)
+
+## N131. A combinatorial magic system: an ultimate skill you put together from the parts of the skill trees you have mastered. "LOG ONLY — Do NOT build this now" (owner, with the outside reviewer, 2026-12-24)
+
+Sent while piece 1 of Phase 2 was being built, with the word "Finish piece one FIRST then log this". The message, whole:
+
+"**LOG ONLY — Do NOT build this now (do NOT delay Overworld Phase 2 or Phase 3).**
+
+Record this new S-tier idea **verbatim** in `docs/IDEAS_ARCHIVE.md` (as the next N entry) and add a concise topical entry in `IDEAS_6.md` (noting its Phase 4 hook and Late Era 1 / Era 2 placement):
+
+### Owner's Verbatim Idea (for `docs/IDEAS_ARCHIVE.md`)
+> "I’ve always had this idea for a combinatorial magic system. Is that something that could still work here? Like when you master a skill tree you can then make a new ultimate skill for it? Maybe it uses some kind of scratch like coding system where a spell is linear progression of rules and effects? (I remember a Minecraft mod called like Ars magika or something that had a really fun system)
+> there could be rules that determine what the spell is and effects that determine what the spell does it would start with a summon (if it’s a spell that’s physical) either physical (like a murder of crows) or energy (then you set a shape like ball, bolt, field, blade, etc) the you set a rule on what it does (move to enemy, move to friendly, move to self) then another rule on what it does (infuse- transfers energy or a recharge or heal. Attack- obvious. Defend-obvious.) and then there are more complex behaviors for summoning creatures like a phoenix made of fire or a dragon made of water. And finally there are materials for making/developing the spell that determines its stats, stability, etc.
+> what do you think, could this work within the game? We could have some schools with really long skill trees that give you lots of parts to make an ultimate skill from and shorter ones where your ultimate skills is just the best parts of a few skills you learned. And this would also work for weapon skills/proficiencies where the ultimate skill is bound by the minor skills you learned along the way. (This also would be the reason to visit a friends world to learn a powerful school/skill tree.)"
+
+### Organized Entry (for `IDEAS_6.md`)
+- **Combinatorial Dao Technique / Ultimate Skill Forge (*Ars Magica*-style linear spell/art builder):**
+  - Mastering Dojo/Sect skill trees (long deep trees OR short focused schools) and weapon proficiency trees unlocks modular **Technique Parts / Glyphs** (weapon-bound parts require that weapon equipped).
+  - Players assemble a custom named Ultimate Technique in a clean **left-to-right 5-slot linear pipeline** (never free-form loops/drag-wires): **Form** (physical swarm like crows, energy shape like bolt/orb/wave/field/blade, or elemental construct summon like Fire Phoenix / Water Dragon built from reusable AI archetypes + Element) → **Motion/Targeting** (straight, seek enemy/ally/self, orbit, trap, chain) → **Primary Effect** (attack, infuse/heal/recharge, defend, control) → **Optional Finisher** (split, detonate, trail — capped to prevent projectile lag bombs) + **Material Catalyst** (overworld/Tower materials & purity determine stats, Strain efficiency, and Stability, with unstable over-stacked arts causing extra Strain/meridian backlash).
+  - **Where it fits:** Leave a lightweight "Mastered Glyph" hook in **Phase 4** (Dojos/Sects/Weapon Trees); build the **Dao Technique Forge** as a **Late Era 1 Grandmaster / Path of Ascension** capstone; in **Era 2 multiplayer**, visiting friends' worlds to train at their unique seeded Sects/Schools becomes a flagship reason to visit other worlds."
+
+**Fable's note (2026-12-24). Nothing built: written here and, in short, in `IDEAS_6.md`, section 3.** The quoted block is the owner's own words; the "Organized Entry" is the brief's shaping of them with the outside reviewer, and where it says more than the owner's words did (five slots and never a free-form editor; a finisher with a cap; Stability with a backlash in strain; a "Mastered Glyph" hook in Phase 4; the forge as a late capstone of Era 1; schools seeded by world as a reason to visit in Era 2) it is recorded as the brief's, to be confirmed with the owner when its phase comes, as with every such item.
+
+**The owner asked "what do you think, could this work within the game?" My answer, in short: yes, and more of it stands already than it may seem.** (1) Everything that happens is already a row in one table of skills with a strain cost (step 1), so a made technique is one more row, put together from parts instead of written by hand. (2) Weapons, robes and boots are already made of three named parts whose material carries the element, and the slot machine and the forge already put parts together: a technique made of parts is the same idea for skills. (3) Elements, effects that take hold (burn, chill, root, sunder, stagger), bone-call summons and shots that seek already exist as rules to build the forms and effects from.
+
+**Holes to raise when it is placed, one at a time:** (a) **balance:** five slots of free choices multiply, and the printed list of the strongest thing per floor cannot count them the way it counts loot; the strain cost of a made technique has to be worked out from its parts by rule, never set by hand; (b) **a summoned creature that fights is the costly part** (a phoenix or a dragon needs a mind of its own); crows and shapes are cheap, so they could come first; (c) **"master a tree" needs trees:** today a weapon kind has a proficiency and a practice level, and schools and teachers are Phase 4; (d) **visiting a friend's world to learn a school** rests on multiplayer, which is parked until after 1.0 (the owner's road, N109 to N112); a school seeded by world can be built before that and is then already the reason to roll a new world; (e) the screen is a text-heavy one: the web-page panels question (rule B6) comes before it.
+
+## N132. An addendum on the forge of techniques, handed over and taken back the same day (owner, 2026-12-24)
+
+A document headed "Addendum — Piece Two: Dojo Learning Loop & Tutorial Integration" was pasted in while piece 1 of Phase 2 was being checked. A few minutes later the owner wrote:
+
+"Ignore that addendum that was incorrect"
+
+**So it is not recorded and nothing of it is an idea of this game:** its text was taken out of this archive, `IDEAS_6.md`, `docs/ROADMAP.md` and `CLAUDE.md` before anything was committed. N131 (the forge of techniques itself) stands as it was.

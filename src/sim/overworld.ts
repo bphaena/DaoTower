@@ -54,8 +54,16 @@ export interface Settlement {
   stood?: number; // how often it threw an army back: together its earned name (`epithetOf`, src/sim/inspect.ts)
   burnt?: number; // how often its Town Hall has fallen, and
   scars?: number; // how many beast tides and awakenings it has lived through (owner, archive N124: they count toward its earned name too)
+  books?: number[]; // what each good did here in the season now running or just turned: six numbers a good, the four goods in a row (read through `bookOf`, src/sim/economy.ts). The reasons for a price are read from it
+  short?: Good[]; // the goods it has been told to be short of (ECON.shortAt), until each is told as eased
   home?: true; // the home village: where a new life begins, out of the way (owner, archive N117). The Tower is a place of its own (N120)
 }
+/** A good's line in a settlement's books for a season: made, used, bought, sold, dues (tribute: got from vassals +, sent to a liege -), taken (by raiders or bandits). */
+export type Book = [number, number, number, number, number, number];
+/** What moved between two settlements in a season (their ids): so much of a good, by a wild place between them (`via`), or from further off at twice the price (`far`). */
+export interface Flow { from: number; to: number; g: Good; n: number; via?: number; far?: 1 }
+/** A shortage told: it began (`on`) or eased, in a settlement, of a good, on a day. */
+export interface MarketNote { day: number; s: number; g: Good; on: boolean }
 export interface Faction {
   id: number;
   kind: 'kingdom' | 'free' | 'bandits';
@@ -188,6 +196,8 @@ export interface Overworld {
   shift?: number; // the day of the last thing that changed the map (`isShift`): the rare shocks count their quiet years from it
   home: number; // the place of the home village
   lairs?: string[]; // every name a bandit stronghold of this world has had: none is given twice (owner, archive N120)
+  flows?: Flow[]; // what moved along the roads in the last season (Phase 2, piece 1): shown by the inspector, and what Phase 3 turns into caravans
+  notes?: MarketNote[]; // shortages begun and eased, the newest (ECON.notesKept)
   chronicle: Fact[]; // oldest first
   gone: Gone[];
   nextId: number;

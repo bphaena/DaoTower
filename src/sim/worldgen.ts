@@ -13,7 +13,7 @@
 
 import { CLOCK, GRAPH, GROUNDS, LANDMARKS, NAMES, WORLDGEN, WORLDS, YEAR_DAYS, type GroundId, type MarkKind } from '../data/overworld';
 import { dateOf, nextSeason, seasonCount } from './clock';
-import { BANDITS, FREE, KINGDOM_A, KINGDOM_B, atWar, daysFrom, isKingdom, roadsFrom, roadsOf, settlementAt, warsOn, type Edge, type MapNode, type Overworld, type Settlement } from './overworld';
+import { BANDITS, FREE, KINGDOM_A, KINGDOM_B, atWar, daysFrom, isKingdom, roadsFrom, roadsOf, settlementAt, towerOf, warsOn, type Edge, type MapNode, type Overworld, type Settlement } from './overworld';
 import { Rng } from './rng';
 import { addSettlement, freshName, isCapital, landWorth, note, tickSeason } from './settlements';
 
@@ -166,6 +166,8 @@ export function advanceWorld(o: Overworld, toDay: number, prerun = false): numbe
   return turned;
 }
 
+/** A battle: an army came, whatever became of it. */
+const FOUGHT = new Set<string>(['raided', 'struck', 'sacked', 'took', 'held']);
 function build(seed: number): Overworld {
   const g = makeGraph(seed), rng = new Rng(((seed ^ 0x5eedc17e) >>> 0) || 1);
   // (one kingdom's colour is cool and the other's warm: never two alike)
@@ -198,7 +200,9 @@ function build(seed: number): Overworld {
     const d = dateOf(o.day);
     if (d.season !== 0) continue; // (a world is handed over on the first day of a year)
     if (d.year > W.maxYears) break;
-    if (d.year > W.minYears && atWar(o) && o.day - warsOn(o)[0].warSince! >= W.warAge * YEAR_DAYS && o.nodes.filter((n) => n.camp).length >= W.camps) break;
+    // (and the war has had a battle: no world is handed over in a phony war, the owner, archive N119. Added with
+    // Phase 2, when a world was first found whose kingdoms had free settlements between them and had not yet met)
+    if (d.year > W.minYears && atWar(o) && o.day - warsOn(o)[0].warSince! >= W.warAge * YEAR_DAYS && o.nodes.filter((n) => n.camp).length >= W.camps && o.chronicle.some((f) => f.day >= warsOn(o)[0].warSince! && FOUGHT.has(f.what))) break;
   }
   o.born = o.day;
   chooseHome(o, rng);
@@ -220,11 +224,18 @@ export function homeScore(o: Overworld, s: Settlement): number {
   const loud = !s.hall || !!s.blows?.length || !!s.lost || o.chronicle.some((f) => f.day > o.day - H.quietYears * YEAR_DAYS && f.whom?.kind === 'settlement' && f.whom.id === s.id && (f.what === 'struck' || f.what === 'sacked' || f.what === 'took'));
   return enemy * H.perEnemyRoad + (row === 0 || row === GRAPH.rows - 1 ? H.edge : 0) + (s.tier <= 2 ? H.small : 0) + (capital ? daysFrom(o, capital.node)[s.node] * H.perDay : 0) - H.perRoad * roadsOf(o, s.node).length - (loud ? H.loud : 0);
 }
+/** The settlements that could be home: not a capital, a town at most, and not at the Tower's foot if any other place could be. */
+export function homeChoices(o: Overworld): Settlement[] {
+  const all = o.settlements.filter((s) => !isCapital(o, s) && s.tier <= 3), tower = towerOf(o);
+  if (tower < 0) return all;
+  const roads = roadsFrom(o, tower), far = all.filter((s) => roads[s.node] >= WORLDGEN.home.fromTower);
+  return far.length ? far : all;
+}
 function chooseHome(o: Overworld, rng: Rng): void {
   // (in a world's pre-run no capital can die, so its two seed kingdoms stand on its first day)
   const capA = o.settlements.find((s) => s.id === o.factions[KINGDOM_A].capital)!, capB = o.settlements.find((s) => s.id === o.factions[KINGDOM_B].capital)!;
   const dA = daysFrom(o, capA.node), dB = daysFrom(o, capB.node);
-  let home: Settlement | undefined = o.settlements.filter((s) => !isCapital(o, s) && s.tier <= 3).sort((x, y) => homeScore(o, y) - homeScore(o, x) || x.id - y.id)[0];
+  let home: Settlement | undefined = homeChoices(o).sort((x, y) => homeScore(o, y) - homeScore(o, x) || x.id - y.id)[0];
   if (!home) {
     const edge = (n: MapNode): number => (Math.floor(n.id / GRAPH.cols) % (GRAPH.rows - 1) === 0 ? 1 : 0);
     const free = o.nodes.filter((n) => n.belt && !settlementAt(o, n.id)).sort((x, y) => edge(y) - edge(x) || landWorth(y) - landWorth(x) || x.id - y.id);

@@ -617,6 +617,22 @@ try {
     const capital = await world((w) => { const o = w.overworld; return o.settlements.find((s) => s.id === o.factions[0].capital).node; });
     const cs = every.find((s) => s.what === `inspect:${capital}`);
     await click(cs.x, cs.y); await shot('inspector-capital');
+    // Phase 2, piece 1: the card tells what things cost there and why, and the map can show one good's price everywhere, with last season's trade in it
+    check(await world((w) => { const o = w.overworld; return o.settlements.every((s) => Array.isArray(s.books) && s.books.length === 24) && Array.isArray(o.flows) && o.flows.length > 0; }), 'Every settlement should keep its books, and the world last season\'s trade');
+    const priceViews = [['food', 672], ['ore', 782], ['wood', 892], ['lux', 1002]];
+    for (const [good, x] of priceViews) {
+      await click(x, 667); await sleep(200);
+      check((await page.evaluate('window.__dst.inspector().show')) === good, `THE MAP SHOWS should switch the inspector's map to the price of ${good}`);
+      await shot(`inspector-price-${good}`);
+      await faultsNow(`inspector, the map of the price of ${good}`);
+    }
+    check((await spotsOf('inspect')).length === facts.all, 'The map of a price should still show every place');
+    const home = await world((w) => w.overworld.home);
+    const hs = every.find((s) => s.what === `inspect:${home}`);
+    await click(hs.x, hs.y); await shot('inspector-price-home');
+    await click(562, 667); await sleep(200);
+    check((await page.evaluate('window.__dst.inspector().show')) === null, 'REALMS should put the map of who holds what back');
+    await click(cs.x, cs.y);
     // step a season, a year, ten years: the world moves on, and is saved
     const savedDay = () => page.evaluate('JSON.stringify(Object.entries(localStorage).sort()).length');
     const dateNow = () => world((w) => { const d = w.overworld.day; return { day: d, year: 1 + Math.floor(d / 60) }; });

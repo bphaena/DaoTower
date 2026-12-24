@@ -248,9 +248,10 @@ export const RULES = {
   brokenHall: 0.7, // a settlement whose Town Hall is broken makes this share of everything
   eat: 1, // food a head eats in a season
   reserve: 2, // seasons of food a settlement keeps before it grows, founds or gives any away
-  storeFood: 3, storeOther: 2, storeFlat: 150, granaryFood: 1.5, // the most it can keep: this many seasons of food (more with each granary), and this much of the rest a head
-  use: { food: 0, ore: 0.01, wood: 0.04, lux: 0.03 } as Record<Good, number>, // besides food: what a head uses up in a season, of what there is (tools, firewood, comforts). Going without costs nothing yet: prices and wants are Phase 2
-  barter: 3, // a hungry settlement buys food from a neighbour by road: this much food for one of ore, wood or luxuries
+  storeFood: 3, storeFlat: 150, granaryFood: 1.5, // the most food it can keep: this many seasons of it (more with each granary), and so much whatever its size
+  // (What a head uses up besides food, the most a place keeps of ore, wood and luxuries, and how a hungry place buys
+  // food are the economy's since Phase 2: ECON.use, ECON.keep and ECON.trade in src/data/economy.ts. The three numbers
+  // that stood here, `use`, `storeOther` and `barter` (3 food for 1 of anything), are gone with the rules that read them.)
   tribute: 0.1, // a vassal sends this share of its spare goods to its liege each season
   provision: 0.5, // a liege gives this share of the food it can spare to its vassals that are short of their reserve
   capByFood: [0.9, 0.3, 1.3] as [number, number, number], // how many people a place holds, as a share of its tier's cap: this much (never so few that it could not rise a tier), plus this much for each point of its ground's richness in food, and this much at most
@@ -330,7 +331,7 @@ export const RULES = {
 // ------------------------------------------------------------------ worldgen (src/sim/worldgen.ts)
 // The owner's rule B4: 150 to 250 years at most, capitals cannot die in the pre-run, a war sparked by about year 180.
 export const WORLDGEN = {
-  version: 5, // raised when worldgen changes: a world made by an older one is made again (the plan's hole 3)
+  version: 6, // (6: Phase 2, a world with prices) raised when worldgen changes: a world made by an older one is made again (the plan's hole 3)
   seed: { tier: 2, people: 150, food: 400, wood: 80, ore: 20 }, // each of the two seed cities, on the first day
   minYears: 150, // the pre-run is at least this long...
   sparkYear: 180, // ...if the kingdoms are at peace by then, a war is sparked...
@@ -342,7 +343,8 @@ export const WORLDGEN = {
   // Its score: for each road between it and the nearest place of the other kingdom (counted up to `far`; a free place
   // has no enemy); more at the top or bottom edge of the map and for a village or smaller; a little for each day from
   // its own capital; less for every road that meets there, and for a place struck, sacked or taken in the last years
-  home: { perEnemyRoad: 1.5, far: 6, edge: 3, small: 4, perDay: 0.25, perRoad: 1, loud: 6, quietYears: 20 },
+  // (fromTower: and never a place within this many roads of the Tower, if any other could be home: the Tower is in the middle of the map and its tides break over what stands at its foot. Added with Phase 2, when a world first chose such a home)
+  home: { perEnemyRoad: 1.5, far: 6, edge: 3, small: 4, perDay: 0.25, perRoad: 1, loud: 6, quietYears: 20, fromTower: 2 },
 };
 
 // ------------------------------------------------------------------ what a world remembers (the owner's rule B5: prune from day one)
