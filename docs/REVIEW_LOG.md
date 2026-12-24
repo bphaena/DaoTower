@@ -1796,3 +1796,11 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 **How it was checked.** `npm run check:guide` passed. **The whole browser check passed** (world 667216123), with the death scenes rewritten in steps 5 and 6: a death in a conquered world, on Hard (waking at home, the gear remembered by place, told on the world map, lying on the floor on return), on Normal (waking at home, a day gone) and on Hardcore. Their pictures were looked at. `npm test` (546 passed) and `npm run build` on the final code.
 
 **Not checked.** Piece 4 has not been played by a person. No balance of the days and prices was measured.
+
+## 2026-12-23: The headline on entering a settlement (Fable; the owner, archive N127: "A")
+
+**What changed.** A new file, `src/sim/headline.ts` (`headlineOf`, `agoWords`): one line of news about a settlement, from the chronicle alone, told from the place's side; `HEADLINE` in `src/data/overworld.ts`. The banner has a third line, `news` (`GameScene.say`, `src/game/hud.ts`): gold, 17 px, fitted to 700 px, under the words that say what the place is. Test hooks `banner()` and `headline(id)`.
+
+**How it was checked.** `npm test` (551 passed; five new tests in `tests/travel.test.ts`: the words for when; a fact told from both sides; freshness and old news; the fallbacks; every settlement of six worlds has a readable line or none, and the wilds and the Tower none). The headlines of three whole worlds were printed and read. `npm run build`. The part `overworld` of the browser check: the town's line shown is the world's, and the fullest banner there can be (a long name, two lines under it, the longest headline) is pictured and read for text over text.
+
+**Not checked.** Whether the line is noticed and read in play. Whether "At war with ... since ..." on most quiet places is too much of the same.

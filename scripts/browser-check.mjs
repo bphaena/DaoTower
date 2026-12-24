@@ -712,6 +712,15 @@ try {
       const near = async (kind, name) => { await goTo(kind); await sleep(500); await shot(name); await faultsNow(name); };
       // a town: everything it holds, walked up to
       await go(places.town, 'town');
+      // the headline (owner, archive N127: "A"): the town's one line of news stands under its name as you walk in
+      {
+        const hl = await page.evaluate(`(() => ({ news: window.__dst.banner().news ?? null, t: window.__dst.banner().t, want: window.__dst.headline(${places.town}) }))()`);
+        check(hl.news === hl.want && hl.t > 0, `Walking into a town should show its headline under its name (shown ${JSON.stringify(hl.news)}, the world says ${JSON.stringify(hl.want)})`);
+        // the fullest banner there can be: a long name, words under it that take two lines, and the longest line of news
+        await page.evaluate(`(() => { const b = window.__dst.banner(); b.text = 'Yellow Reed Landing of the Nine Bends'; b.sub = 'your home, a settlement of the Vermilion Kingdom that answers to nobody at all'; b.news = 'Saved last summer from the army of Yellow Reed Landing by soldiers of Nine Bends Bridge.'; b.t = 5; })()`);
+        await sleep(300); await shot('banner-fullest'); await faultsNow('the fullest banner with a headline');
+        await page.evaluate('window.__dst.banner().t = 0');
+      }
       check(await world((w) => ['shop', 'smith', 'inn'].every((k) => w.floor.props.some((q) => q.kind === k)) && !w.floor.props.some((q) => q.kind === 'healer' || q.kind === 'waystone')), 'A town should have a shop, a blacksmith and an inn, and no healer or waystone');
       await near('shop', 'town-shop-prompt'); await key('e', 400); await shot('town-shop'); await faultsNow('a town\'s shop');
       check((await menuKind()) === 'shop' && await world((w) => (w.run.stock?.[w.loc.nodeId]?.items.length ?? 0) >= 3), 'A town\'s shop should have shelves of its own');

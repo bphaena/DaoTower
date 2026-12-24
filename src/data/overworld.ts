@@ -117,6 +117,13 @@ export const BUILDINGS: Record<BuildingId, { name: string; good?: Good; wood: nu
 /** What can never be removed, closed or emptied (owner, archive N114): your House and Storage in the home village, outside its building slots; and the Tower Gate, which since N120 stands at the Tower, a place of its own in the middle of the map. */
 export const PROTECTED = ['towerGate', 'house', 'storage'] as const;
 
+// ------------------------------------------------------------------ the headline (src/sim/headline.ts)
+// The one line of news under a settlement's name as you walk in (the owner, archive N127: "A"). First guesses.
+export const HEADLINE = {
+  /** For how many years a thing stays news: one that shaped the world (BIG_FACTS), and a small one. The fresher wins, and a big one beats a small one that is less than a year newer. */
+  big: 2, small: 1,
+};
+
 // ------------------------------------------------------------------ hired carriages (src/sim/travel.ts)
 // Phase 1, piece 4, step 7 (the owner, archive N117: "a must have"; N124: "fast travel for coin; the clock still moves,
 // by less than on foot"; N126: between towns and cities). Every number is Fable's first guess.

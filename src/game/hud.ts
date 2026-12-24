@@ -42,7 +42,7 @@ import { drawHealerMenu, drawShopMenu, drawStorageMenu, drawTowerMenu } from './
 /** What the HUD needs from the scene, besides what every menu needs. */
 export type HudHost = MenuHost & {
   /** the message across the middle of the screen, and the seconds it has left */
-  banner: { text: string; sub: string; t: number; color: string };
+  banner: { text: string; sub: string; t: number; color: string; news?: string };
   say(text: string, sub: string, color: string, seconds: number): void;
   /** what this floor hides, told under the map */
   hidden: { text: string; color: string }[];
@@ -350,6 +350,8 @@ export function drawHud(m: HudHost, time: number, dt: number) {
     const tl = m.banner.text.length;
     u.text(640, 174, m.banner.text, tl > 30 ? 32 : tl > 21 ? 38 : 54, m.banner.color, 0.5, 0.5, a);
     const sub = m.banner.sub;
+    // a place's headline (src/sim/headline.ts): one line under the rest, smaller and gold, never wider than the banner's room
+    if (m.banner.news) u.fit(640, sub.length > BANNER_LINE ? 266 : 244, m.banner.news, 17, '#ffd98a', 700, 0.5, 0.5).setAlpha(a);
     if (sub.length > BANNER_LINE) {
       const mid = sub.length / 2; let cut = -1;
       for (let i = 0; i < sub.length; i++) if (sub[i] === ' ' && (cut < 0 || Math.abs(i - mid) < Math.abs(cut - mid))) cut = i;

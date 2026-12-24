@@ -1,0 +1,78 @@
+// THE HEADLINE (Phase 1 of the overworld, piece 4, step 8; the owner, archive N116, pillar 3, and N127: "A"): one line
+// of news about a settlement, shown under its name as the party walks in, and gone with the name. It is made from
+// what the world's chronicle already holds, told from the place's own side ("Sacked last summer by Amber Ford"), and
+// from nothing else: no fact, no line. A thing that shaped the world stays news longer than a small one (HEADLINE in
+// src/data/overworld.ts). With no news, a fallen Town Hall or a war says how the place stands.
+//
+// You stand in the place, so this is the truth of the day, not word that came by road (the map's cues are that:
+// src/sim/atlas.ts). Wild places and the Tower have no headline.
+
+import { CLOCK, HEADLINE, TIERS } from '../data/overworld';
+import { dateOf, seasonCount, seasonWords } from './clock';
+import { isBig, isKingdom, nameOf, settlementAt, type Fact, type Overworld, type Ref, type Settlement } from './overworld';
+import type { World } from './types';
+
+/** When a thing happened, as someone in the street would say it: "this spring", "last summer", "in Year 157". */
+export function agoWords(now: number, day: number): string {
+  const back = seasonCount(now) - seasonCount(day), d = dateOf(day), season = CLOCK.seasons[d.season].toLowerCase();
+  return back <= 0 ? `this ${season}` : back <= CLOCK.seasons.length ? `last ${season}` : `in Year ${d.year}`;
+}
+
+const aTier = (tier: number | undefined): string => `a ${TIERS[tier ?? 0]?.name ?? 'place'}`;
+
+/** A fact told from this settlement's own side, or null if it is not this settlement's news. */
+function told(o: Overworld, s: Settlement, f: Fact, when: string): string | null {
+  const is = (r: Ref | null): boolean => !!r && r.kind === 'settlement' && r.id === s.id;
+  const name = (r: Ref | null): string => (!r ? 'nobody' : r.kind === 'faction' ? (o.factions[r.id]?.name ?? 'a lost realm') : r.kind === 'place' ? `the ${o.nodes[r.id]?.name ?? 'lost place'}` : nameOf(o, r.id));
+  const me = is(f.who), mine = is(f.whom), who = name(f.who), whom = name(f.whom), hit = !!f.why?.hit?.includes(s.id);
+  switch (f.what) {
+    case 'sacked': return mine ? `Sacked ${when} by ${who}: its Town Hall fell.` : me ? `Its soldiers sacked ${whom} ${when}.` : null;
+    case 'struck': return mine ? `Stormed ${when} by ${who}: its Town Hall burned.` : me ? `Its soldiers stormed ${whom} ${when}.` : null;
+    case 'raided': return mine ? `Raided ${when} by soldiers of ${who}.` : me ? `Its soldiers raided ${whom} ${when}.` : null;
+    case 'took': return mine ? `Taken ${when} by ${who}.` : me ? `Its soldiers took ${whom} ${when}.` : null;
+    case 'annexed': return mine ? `Claimed ${when} by ${who}, without a battle.` : me ? `It claimed ${whom} ${when}, without a battle.` : null;
+    case 'robbed': return mine ? `Robbed ${when} by ${f.why?.name ? `the bandits of ${f.why.name}` : 'bandits'}.` : null;
+    case 'held': return !me ? null : f.why?.k === 'relief' && f.why.s !== undefined ? `Saved ${when} from the army of ${whom} by soldiers of ${nameOf(o, f.why.s)}.` : `Threw back the army of ${whom} ${when}.`;
+    case 'grew': return me ? `Grew into ${aTier(f.n)} ${when}.` : null;
+    case 'shrank': return me ? `Shrank to ${aTier(f.n)} ${when}.` : null;
+    case 'founded': return !me ? null : f.whom ? `Founded ${when} by settlers from ${whom}.` : `Founded ${when}.`;
+    case 'rebuilt': return me ? `Raised its Town Hall again ${when}.` : null;
+    case 'famine': return me ? `There was famine here ${when}.` : null;
+    case 'defected': return me ? `Went over to ${o.factions[f.why?.x ?? -1]?.name ?? 'another kingdom'} ${when}.` : null;
+    case 'broke': return me ? `Broke away from ${whom} ${when}.` : null;
+    case 'swore': return me ? `Swore itself to ${whom} ${when}.` : null;
+    case 'crowned': return me ? `Became the capital of ${whom} ${when}.` : null;
+    case 'proclaimed': return me ? `Proclaimed ${whom} ${when}, with itself as its capital.` : null;
+    case 'cleared': return !me ? null : f.why?.name ? `Its soldiers stormed ${f.why.name}, the bandit stronghold, ${when}.` : `Its soldiers cleared a bandit camp ${when}.`;
+    case 'blight': return me || hit ? `A blight took its fields ${when}.` : null;
+    case 'awakening': return hit ? `Struck ${when} by the beasts of the ${(f.where !== null ? o.nodes[f.where]?.mark?.name : undefined) ?? 'deep'}.` : null;
+    case 'tide': return hit ? `Struck ${when} by a tide of beasts out of the Tower.` : null;
+    default: return null; // (a war, a truce, a drought, a bandit camp somewhere: not this place's own news)
+  }
+}
+
+/**
+ * The one line of news about the settlement in this place, or null: the freshest thing its chronicle tells of it (a
+ * thing that shaped the world counts for longer), else how it stands (its Town Hall fallen; its kingdom at war).
+ */
+export function headlineOf(w: World, nodeId: number): string | null {
+  const o = w.overworld, s = settlementAt(o, nodeId);
+  if (!s) return null;
+  const year = CLOCK.seasonDays * CLOCK.seasons.length;
+  let best: string | null = null, top = 0;
+  for (let i = o.chronicle.length - 1; i >= 0; i--) {
+    const f = o.chronicle[i], age = (o.day - f.day) / year;
+    if (age >= Math.max(HEADLINE.big, HEADLINE.small)) break; // (the chronicle is oldest first: nothing older is news)
+    const score = (isBig(f) ? HEADLINE.big : HEADLINE.small) - age;
+    if (score <= top) continue;
+    const words = told(o, s, f, agoWords(o.day, f.day));
+    if (words) { best = words; top = score; }
+  }
+  if (best) return best;
+  if (!s.hall) return 'Its Town Hall lies fallen.';
+  if (isKingdom(o, s.faction)) {
+    const wars = o.feuds.filter((f) => f.warSince !== null && (f.a === s.faction || f.b === s.faction)).sort((a, b) => b.warSince! - a.warSince!);
+    if (wars.length) return `At war with ${o.factions[wars[0].a === s.faction ? wars[0].b : wars[0].a]?.name ?? 'a rival'} since ${seasonWords(wars[0].warSince!)}.`;
+  }
+  return null;
+}

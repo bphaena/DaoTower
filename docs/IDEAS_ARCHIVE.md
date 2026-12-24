@@ -2314,3 +2314,13 @@ After the session was cleared, the owner's first message:
 > Build cleanly step-by-step on `alpha` (pushing each step with tests + changed browser checks green) and let me know when Piece 4 is playable!
 
 (Fable's note. **THE GO FOR PIECE 4.** **Approved, so no longer holes to raise:** the waystone leads both ways and costs nothing; a tower floor is full again 30 days after it was last fought on; an inn's bed in every town and city, free; carriages between towns and cities. **New, for step 5:** a spawn bed at an inn is good only while its settlement stands and is still a town or a city; if it was abandoned, overrun, or shrank below a town, a death wakes you at your home bed. **How to work:** each of the eight steps is pushed to `alpha` with the tests, the build and the parts of the browser check for what it touched; the owner is told when piece 4 is playable. Piece 5 and Phase 2 still need their own go. Holes still to say, one at a time, as their steps are reached: at step 3, that with the waystone at home nothing makes a player walk the roads; at step 5, that a day of recovery in a world at war can cost a home its Town Hall; at step 8, the one question before a headline is shown on entering a settlement.)
+
+## N127. The headline on entering a settlement: "A" (owner, 2026-12-23)
+
+Asked by Fable when piece 4 was reported playable: "The plan had a line of news when you walk into a settlement, such as "Sacked last summer by Amber Ford". I did not build it, because your rule says to tell the player about the world inside the world and not through more HUD. Which do you want? A: one line under the place's name as you arrive, then it fades. This is my pick: it is the same spot that already shows the place's name, so nothing new is added to the screen. B: only on a notice board in the square, which you walk up to and read. C: neither for now."
+
+The owner:
+
+> A
+
+(Fable's note. **Decided: one line of news under a settlement's name as you arrive, fading with the name.** Built the same day (`src/sim/headline.ts`). It answers the headline's half of question 21 of the V3 plan's 9.5; the Event Cards of pillar 1 are still to ask, when their phase comes. A notice board in the square was not chosen and is not built.)

@@ -98,10 +98,10 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 
 ### Piece 4. Walking it (about 8 hours; the biggest piece)
 
-**PIECE 4 IS BUILT, on the alpha, not yet played (2026-12-23): steps 1 to 7, and step 8 but for the headline, which waits for the owner's answer to one question (question 21 of the V3 plan's 9.5). The testers' guide is brought up to date. PIECE 5 NEEDS THE OWNER'S GO.**
+**PIECE 4 IS BUILT, on the alpha, not yet played (2026-12-23): all eight steps. The headline was asked of the owner and built the same day ("A", archive N127: one line under the place's name as you arrive; `src/sim/headline.ts`). The testers' guide is brought up to date. PIECE 5 NEEDS THE OWNER'S GO.**
 
 **Piece 4: what to say to the owner, one at a time (none blocks play):**
-1. *The headline.* Do you want a line of news under a settlement's name as you walk in ("Sacked last summer by Amber Ford"), a notice board in the square, or neither in Phase 1? (Rule C says no more HUD.)
+1. *The headline.* ANSWERED AND BUILT (N127, "A"). What is left to say: in a world at war many quiet places open with the same line, "At war with ... since ...".
 2. *A walking tour.* With the waystone at home nothing makes a player walk the roads until piece 5 puts something on them.
 3. *Walking from the map needs no gate* (Fable's call): from anywhere in a place, [1] on the map walks.
 4. *A ruler's portal still leads straight home* (Fable's call), not to the Tower's court.

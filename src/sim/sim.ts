@@ -199,5 +199,6 @@ export { liesAt, locKey } from './left';
 export { emptied } from './refill';
 export { enterHome, enterPlace } from './world';
 export { shopStock, stockPlace } from './shops';
+export { agoWords, headlineOf } from './headline';
 export { daysWords, learnPlace, partySpeed, ride, ridesFrom, ridesShut, travel, tripTo, useWaystone, waystoneTo, type Ride, type Trip } from './travel';
 export { buildingName, gatesOf, lotsOf, markPlan, placeDef, placePlan, wildPlan, placeSize, placeTitle, placeWords, postIn, type Lot, type LotUse, type RoadGate } from './nodes';

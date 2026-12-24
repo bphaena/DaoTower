@@ -19,7 +19,7 @@ import { armorName, effectiveStats, gearName, itemName, makeArmor } from '../sim
 import { T_PATH } from '../sim/map';
 import { fromSave } from '../sim/save';
 import { shade } from '../assets/draw';
-import { buildingName, placeTitle, placeWords, ridesFrom, tripTo, daysWords, shopStock, enterPlace, createTestWorld, formTimeOf, allSegmentsCleared, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, trialOf, spendPresses } from '../sim/sim';
+import { buildingName, headlineOf, placeTitle, placeWords, ridesFrom, tripTo, daysWords, shopStock, enterPlace, createTestWorld, formTimeOf, allSegmentsCleared, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, trialOf, spendPresses } from '../sim/sim';
 import { CHIME_COLORS } from '../data/trials';
 import { TEST_HOOKS } from './env';
 import { T_BOSS, T_LOW, T_POOL, T_WALL, type Action, type Ally, type Enemy, type Gear, type InputCmd, type Player, type PlayerLook, type Prop, type SimEvent, type World } from '../sim/types';
@@ -79,7 +79,7 @@ export class GameScene extends Phaser.Scene {
   private floorImg?: Img;
   hud!: Ui;
   private wui!: Ui;
-  banner = { text: '', sub: '', t: 0, color: '#ffffff' };
+  banner: { text: string; sub: string; t: number; color: string; news?: string } = { text: '', sub: '', t: 0, color: '#ffffff' };
   private skillTags: Record<number, { text: string; at: number }> = {}; // a weapon skill's name, rising over whoever used it
   hidden: { text: string; color: string }[] = []; // what this floor hides, told under the map
   hudCam?: Phaser.Cameras.Scene2D.Camera; // draws the HUD, the map and the menus (the main camera draws the world)
@@ -228,6 +228,8 @@ export class GameScene extends Phaser.Scene {
         this.me[a.slot] = a;
       };
       hook.goHeaven = () => toHeaven(this.world);
+      hook.banner = () => this.banner; // the big words in the middle of the screen, with a place's line of news
+      hook.headline = (id: number) => headlineOf(this.world, id);
       hook.rides = () => ridesFrom(this.world); // what the carriage post where you stand offers
       hook.enterPlace = (id: number) => enterPlace(this.world, id); // stand in any place of the world (the roads are walked in the part "overworld")
       hook.testRoom = (scenario: string) => { this.ended = true; this.scene.start('Game', { mode: 'test', scenario }); };
@@ -362,7 +364,9 @@ export class GameScene extends Phaser.Scene {
         const theme = THEMES[w.floor.def.theme];
         const seg = w.loc.kind === 'tower' ? segmentAt(w.run, w.loc.segment) : null;
         const sub = w.loc.kind === 'tower' ? `${seg!.name}  ·  floor ${w.loc.floor + 1} of ${seg!.floors.length}  ·  ${floorLevel(w.run, w.loc.segment, w.loc.floor)} of ${totalFloors(w.run)} in all` : w.loc.kind === 'overworld' ? placeWords(w.overworld, w.loc.nodeId) : w.loc.kind === 'house' ? 'Press E on an empty spot to put furniture there' : w.loc.kind === 'test' ? 'Nothing here is saved. What to try is on the left' : 'You have ascended';
-        this.say(w.floor.def.title, sub, css(theme.color), 4);
+        // a settlement's one line of news, under its name as you walk in (owner, archive N127: "A"); a little longer on screen, to be read
+        const news = w.loc.kind === 'overworld' ? headlineOf(w, w.loc.nodeId) ?? undefined : undefined;
+        this.say(w.floor.def.title, sub, css(theme.color), news ? 6 : 4, news);
         cam.fadeIn(400, 11, 7, 16);
         playSound(this, 'portal');
         break;
@@ -582,7 +586,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** A big message across the screen for a few seconds, and a line under it. */
-  say(text: string, sub: string, color: string, seconds: number) { this.banner = { text, sub, t: seconds, color }; }
+  /** The big words in the middle of the screen. `news`: one more line under them, for a place's headline (src/sim/headline.ts). */
+  say(text: string, sub: string, color: string, seconds: number, news?: string) { this.banner = { text, sub, t: seconds, color, news }; }
 
   private matchSaidAt = 0; // when a matchup was last said in words over a hit
   private wornSaidAt = 0; // when it was last said in words that what you wear resisted a hit, or was weak to it

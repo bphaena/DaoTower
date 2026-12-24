@@ -642,3 +642,15 @@ The owner: "the world stayed like this for like 300 years in this run, only band
 - **The clock:** the ride's days pass and the world lives them, as on foot. You step down at the post of the town you rode to.
 - **A hole, to say to the owner:** with two kingdoms at war from the first day, the towns across the belt are out of a carriage's reach for as long as the war lasts, so in a new world a post often has only its own kingdom's towns to offer.
 - No new save version: nothing of a carriage is saved.
+
+**The headline (built 2026-12-23, on the alpha; the owner, archive N127: "A").**
+
+- **One line of news under a settlement's name as you walk in**, gold and smaller, fading with the name (`headlineOf` in `src/sim/headline.ts`; drawn with the banner in `src/game/hud.ts`). The name stays 6 seconds when there is a line (4 without), to give time to read it.
+- **It is made only from the world's chronicle**, told from the place's side: "Sacked last summer by Amber Ford: its Town Hall fell.", "Its soldiers took Cloud Garden last summer.", "Robbed last autumn by the bandits of Grey Viper Stockade.", "Founded this spring by settlers from Pearl Palace." No fact, no line: nothing is invented.
+- **How long a thing is news** (`HEADLINE` in `src/data/overworld.ts`, first guesses): 2 years for a thing that shaped the world, 1 year for a small one. The fresher wins; a big one beats a small one that is less than a year newer.
+- **With no news, how the place stands:** "Its Town Hall lies fallen.", or "At war with the Thunder Kingdom since Winter, Year 160." for a kingdom's place at war. A free place at peace with nothing to tell has no line.
+- **It is the truth of the day**, not word that came by road: you are standing there. (The map's marks are still what you have heard.)
+- **Settlements only.** The wilds and the Tower have none (Fable's call: their camps and ruins already carry names on the ground).
+- **When:** "this spring", "last summer" (up to a year back), then "in Year 149".
+- **To say to the owner:** in a world at war many quiet places open with the same line, "At war with ... since ...".
+- Nothing saved.

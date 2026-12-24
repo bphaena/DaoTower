@@ -3,10 +3,11 @@
 // of the map (src/sim/travel.ts).
 import { describe, expect, it } from 'vitest';
 import { TILE } from '../src/data/balance';
-import { CARRIAGE, CLOCK, PLACES } from '../src/data/overworld';
+import { CARRIAGE, CLOCK, HEADLINE, PLACES } from '../src/data/overworld';
 import { tileAt, tileHeight } from '../src/sim/map';
-import { daysFrom, enemies, roadsOf, settlementAt, towerOf, wayBetween } from '../src/sim/overworld';
+import { FREE, daysFrom, enemies, isKingdom, roadsOf, settlementAt, towerOf, wayBetween, type Fact, type Ref } from '../src/sim/overworld';
 import { fromSave, migrate, toSave } from '../src/sim/save';
+import { agoWords, headlineOf } from '../src/sim/sim';
 import { createWorld, enterTower, gatesOf, interactTarget, knownPlaces, partyNode, partySpeed, placeTitle, postIn, ride, ridesFrom, ridesShut, toggleMap, travel, tripTo } from '../src/sim/sim';
 import type { Floor, Prop, World } from '../src/sim/types';
 import { enterPlace } from '../src/sim/world';
@@ -402,5 +403,101 @@ describe('hired carriages: "fast travel for coin; the clock still moves, by less
     enterTower(w, 0, 0);
     expect(ridesFrom(w)).toEqual([]);
     expect(ride(w, w.players[0], 0)).toBe(false);
+  });
+});
+
+describe('the headline: one line of news under a settlement\'s name as you walk in (owner, archive N127: "A")', () => {
+  const YEAR = CLOCK.seasonDays * CLOCK.seasons.length;
+  const ref = (id: number): Ref => ({ kind: 'settlement', id });
+  /** a world with nothing in its chronicle, a town of a kingdom in it, and another settlement */
+  const quiet = (seed = 11) => {
+    const w = createWorld(seed), o = w.overworld;
+    o.chronicle = [];
+    const s = o.settlements.find((x) => !x.home && x.tier >= 3 && isKingdom(o, x.faction))!, t = o.settlements.find((x) => x !== s && !x.home)!;
+    s.hall = true;
+    const tell = (back: number, what: Fact['what'], who: Ref | null, whom: Ref | null, more: Partial<Fact> = {}) => { o.chronicle.push({ day: o.day - back, what, who, whom, where: s.node, ...more }); o.chronicle.sort((a, b) => a.day - b.day); };
+    return { w, o, s, t, tell };
+  };
+
+  it('when a thing happened is said as in the street: this season, last season, last year\'s season, then the year', () => {
+    const now = 160 * YEAR + CLOCK.seasonDays + 3; // (the fourth day of the second season of a year)
+    const [first, second] = CLOCK.seasons.map((x) => x.toLowerCase());
+    expect(agoWords(now, now - 2)).toBe(`this ${second}`);
+    expect(agoWords(now, now - 5)).toBe(`last ${first}`);
+    expect(agoWords(now, now - YEAR)).toBe(`last ${second}`);
+    expect(agoWords(now, now - YEAR - CLOCK.seasonDays)).toMatch(/^in Year \d+$/);
+  });
+
+  it('a fact is told from the place\'s own side, with who did it', () => {
+    const { w, o, s, t, tell } = quiet();
+    tell(20, 'sacked', ref(t.id), ref(s.id), { n: 2 });
+    expect(headlineOf(w, s.node)).toBe(`Sacked ${agoWords(o.day, o.day - 20)} by ${t.name}: its Town Hall fell.`);
+    // the one who did it has the same fact as its own news, told the other way round
+    expect(headlineOf(w, t.node)).toBe(`Its soldiers sacked ${s.name} ${agoWords(o.day, o.day - 20)}.`);
+    // and a place it does not concern says nothing of it
+    const other = o.settlements.find((x) => x !== s && x !== t && x.hall && !isKingdom(o, x.faction));
+    if (other) expect(headlineOf(w, other.node)).toBeNull();
+    o.chronicle = [];
+    tell(3, 'grew', ref(s.id), null, { n: 3 });
+    expect(headlineOf(w, s.node)).toBe(`Grew into a town ${agoWords(o.day, o.day - 3)}.`);
+    o.chronicle = [];
+    tell(3, 'robbed', { kind: 'place', id: 0 }, ref(s.id), { why: { k: 'weak', name: 'Black Fang Hold' } as Fact['why'] });
+    expect(headlineOf(w, s.node)).toBe(`Robbed ${agoWords(o.day, o.day - 3)} by the bandits of Black Fang Hold.`);
+    o.chronicle = [];
+    tell(3, 'tide', null, null, { why: { k: 'weak', hit: [s.id] } as Fact['why'] });
+    expect(headlineOf(w, s.node)).toBe(`Struck ${agoWords(o.day, o.day - 3)} by a tide of beasts out of the Tower.`);
+  });
+
+  it('the freshest news wins; a thing that shaped the world stays news for longer than a small one; old news is no news', () => {
+    const { w, o, s, t, tell } = quiet();
+    for (const f of o.feuds) f.warSince = null;
+    tell(0.5 * YEAR, 'sacked', ref(t.id), ref(s.id));
+    tell(0.1 * YEAR, 'raided', ref(t.id), ref(s.id));
+    expect(headlineOf(w, s.node)).toMatch(/^Sacked /); // (the raid is newer, but by less than a year)
+    o.chronicle = [];
+    tell((HEADLINE.big - 0.4) * YEAR, 'sacked', ref(t.id), ref(s.id));
+    tell(0.1 * YEAR, 'raided', ref(t.id), ref(s.id));
+    expect(headlineOf(w, s.node)).toMatch(/^Raided /);
+    o.chronicle = [];
+    tell((HEADLINE.small + 0.1) * YEAR, 'raided', ref(t.id), ref(s.id));
+    expect(headlineOf(w, s.node)).toBeNull();
+    tell((HEADLINE.big + 0.1) * YEAR, 'sacked', ref(t.id), ref(s.id));
+    expect(headlineOf(w, s.node)).toBeNull();
+    tell((HEADLINE.big - 0.1) * YEAR, 'took', ref(t.id), ref(s.id));
+    expect(headlineOf(w, s.node)).toMatch(/^Taken in Year \d+ by /);
+  });
+
+  it('with no news, a place says how it stands: its Town Hall fallen, or its kingdom at war; else nothing', () => {
+    const { w, o, s } = quiet();
+    const war = o.feuds.find((f) => f.warSince !== null && (f.a === s.faction || f.b === s.faction));
+    if (war) expect(headlineOf(w, s.node)).toBe(`At war with ${o.factions[war.a === s.faction ? war.b : war.a].name} since ${CLOCK.seasons[Math.floor((war.warSince! % YEAR) / CLOCK.seasonDays)]}, Year ${Math.floor(war.warSince! / YEAR) + 1}.`);
+    s.hall = false;
+    expect(headlineOf(w, s.node)).toBe('Its Town Hall lies fallen.');
+    s.hall = true;
+    for (const f of o.feuds) f.warSince = null;
+    expect(headlineOf(w, s.node)).toBeNull();
+    // a free place is at war with nobody
+    const free = o.settlements.find((x) => x.faction === FREE && x.hall);
+    if (free) expect(headlineOf(w, free.node)).toBeNull();
+  });
+
+  it('the wilds and the Tower have no headline, and every settlement of six worlds has a line that can be read, or none', () => {
+    let lines = 0, places = 0;
+    for (const seed of SEEDS) {
+      const w = createWorld(seed), o = w.overworld;
+      expect(headlineOf(w, towerOf(o))).toBeNull();
+      const wild = o.nodes.find((n) => !settlementAt(o, n.id) && n.id !== towerOf(o))!;
+      expect(headlineOf(w, wild.id)).toBeNull();
+      for (const s of o.settlements) {
+        const h = headlineOf(w, s.node);
+        places++;
+        if (h === null) continue;
+        lines++;
+        expect(h, `world ${seed}, ${s.name}`).toMatch(/^[A-Z].*\.$/);
+        expect(h).not.toMatch(/undefined|NaN|nobody|a lost |null/);
+        expect(h.length, h).toBeLessThanOrEqual(96); // (the banner's line shrinks its letters to fit: 116 fit at the smallest)
+      }
+    }
+    expect(lines).toBeGreaterThan(places / 2); // (a new life begins in a world at war: most places have something to say)
   });
 });
