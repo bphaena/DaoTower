@@ -1933,3 +1933,4 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - The numbers of the first fifty years were measured over ten and twenty worlds, the six hundred years over six, ten thousand over two.
 - Tribute was not cut by a number of its own; a vassal short of a good sends none of it.
 - "Sold while dear" is still seen at a season's end in about 2% of place-seasons: a place sells while the good is fair, then uses a season of it. The rule itself is tested at the moment of the sale.
+- After the push (`5599d95`): "Alpha tests" passed on the first run, the site was published, and the alpha was confirmed to serve the new build (`node scripts/live-check.mjs alpha`: running, no errors). The part `overworld` of the browser check was played afterwards (world 945508123: passed, no text faults) and the inspector's pictures looked at: the cards keep within their panels with the new words.
