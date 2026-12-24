@@ -722,6 +722,9 @@ Each phase ships playable on `alpha`, passes its tests + Sim Inspector checks, a
 36. **An execution, and losing a fight alive (N121, item 2).** Is an execution that is not escaped a death like any other, by the difficulty chosen (on Hardcore: the end of the journey by a verdict)? And "losing a fight to a faction you had decent standing with" needs a fight that can be lost without dying: the same rule as the Land teachers' sparring (question 31)? (Phase 6.)
 37. **When the save moves (N121, item 3).** At Phase 5, at Phase 6, or only when a save passes about 1 MB? The cap of 5 MB is shared by the main game, the beta, the alpha and every old version, which are served from one address. And the tests' line of 500 KB (rule B3) is raised with the move, not before. (Phase 5 or 6.)
 
+38. **The road as a place (N128, feature 1).** When walking a road meets a party: always a stop, a choice (pass, greet, rob), or only when one side wants something? Can your own hired carriage be stopped by bandits? How long may you lie in wait? (Phase 3.)
+39. **Your own bandit camp (N128, feature 2).** Found a new one, or take over one you have beaten? Named recruits or a crowd? Lost off screen, or defended by you when an expedition comes? A second home with a bed? (Phase 2 or 3.)
+
 ### 9.6 The verification checklist: where each of the 31 items is recorded
 
 Every row: the brief's words whole in `docs/IDEAS_ARCHIVE.md`; the working copy with the check in this file; the short entry in `IDEAS_6.md`; and the phase that carries it in `docs/ROADMAP.md` ("Now", the bullet "THE OVERWORLD PLAN").
@@ -805,6 +808,31 @@ Every row: the brief's words whole in `docs/IDEAS_ARCHIVE.md`; the working copy 
 | **No phase named: to place with the owner** | **Collector-card loot and True Fire pulls** (Fable's place: the "last rework of loot and dungeons" the owner plans after the overworld, N109; or small touches whenever the machine's screen is next opened). **Music for the tower's lands and for guardians, the gong on a True Fire** (any time; they need nothing from the overworld). **Hit-stop, reels that climb in pitch, the heartbeat on the ring** (small, any time; see question 24). | Pillars 1 and 2 |
 
 **What stands today of each** is in N116's note (the part cards and their frames; 70 ms of hit-stop on a parry; the reels' sounds; the Push Beyond ring's sounds; no music; the seed as plain text on the pause screen).
+
+### 9.10 The outlaw's road: two features for Phases 2 and 3 (the owner with the outside reviewer, 2026-12-23, archive N128). WRITTEN DOWN ONLY
+
+The owner, after playing piece 4: "I don't love that you can't walk the full 2.5 days on the road and rob a carriage you run across or start your own bandit camp." The brief: "never a giant empty seamless road map—keep `Rule A3`'s 48-node graph, and deliver the exact outlaw fantasy cleanly on top of it". **Neither is built in Phase 1.**
+
+**1. Phase 3: interactive road travel, road ambushes and robbing carriages.** The brief's words: "Once Phase 3 adds live off-screen parties (`merchants`, `hired carriages`, `patrols`, `bandits`) moving along road edges, traveling a multi-day road can intersect those parties mid-journey — AND the player can explicitly choose **"Camp / Lie in Wait on this Road"** to ambush passing traffic." "Intersecting or ambushing a carriage/caravan drops you directly onto a **Roadway combat map** (matching that road's terrain: forest road, mountain pass, marsh causeway) with that exact carriage, its guards, and its real cargo to rob — leaving real Phase 3 Combat Marks, Transit Logs, and witness/reputation consequences."
+
+*What it meets in the code today:* a road is two numbers (`roadsOf`: where it leads, its days); a walk or a ride is one step of the clock (`travel`, `ride` in `src/sim/travel.ts`); a hired carriage is nobody (no actor rides in it); `Location` has no kind for a road.
+*Fable's holes, to ask one at a time when Phase 3 begins:*
+- A road needs a place to stand on: a new `Location` (`{ kind: 'road', from, to }`) and one small map per terrain, built like a place and never saved (rule A2). Which ground a road has when its two ends differ.
+- The parties must exist first, as the same actor on and off screen (rule A4), with real cargo: so this cannot come before Phase 3's parties and Phase 2's stores.
+- Meeting somebody on the road: does the walk always stop, or only when one side wants something (a robber, a patrol that knows your face)? A walk of 14 days that stops six times is a chore.
+- Lying in wait costs days, and the clock moves: for how long at most, and what is shown while nothing comes.
+- Does it cut both ways: can bandits stop the carriage you hired?
+- Robbing a carriage before Marks and reputation exist has no cost: it should not be playable earlier than they are.
+
+**2. Phase 2 and Phase 3: starting your own bandit camp.** The brief's words: "Add an outlaw counterpart to Phase 2's player-founded Tier-1 settlement: allow the player to **found their own Bandit Camp** on a wild node (`pass`/`forest`/`marsh`), recruit bandits, raid neighboring roads/settlements, and defend the camp when kingdoms send expeditions to clear it (feeding directly into Phase 5's Bandit Guild & secret double-life scandals)."
+
+*What it meets in the code today:* a camp is `MapNode.camp` (its size, its name once a stronghold, the year it was made), owned by nobody in particular; the season's rules make camps grow, rob, overrun and be cleared (`src/sim/settlements.ts`); no camp may stand on a road into a capital or at the Tower's foot; **since piece 5 a player who beats every bandit of a camp clears it in the world.**
+*Fable's holes, to ask one at a time:*
+- Founding against taking over: may you become the chief of a camp you have just beaten, instead of clearing it?
+- Recruits: numbers in a crowd (rule B1 allows about six named people a world), or named bandits.
+- The kingdoms already storm camps while you are away (`RULES.lair`). Is your camp lost off screen while you climb the Tower, or are you called to defend it, and how does word reach you (rule C: in the world, not on the HUD)?
+- Your House and Storage stay protected at your home (N114). Is the camp a second home with a bed?
+- It leans on Phase 2's player-founded settlement, which is itself still to confirm with the owner.
 
 ## 10. The standing engineering and build rules (the owner's, 2026-12-23, archive N111)
 

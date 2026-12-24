@@ -2324,3 +2324,50 @@ The owner:
 > A
 
 (Fable's note. **Decided: one line of news under a settlement's name as you arrive, fading with the name.** Built the same day (`src/sim/headline.ts`). It answers the headline's half of question 21 of the V3 plan's 9.5; the Event Cards of pillar 1 are still to ask, when their phase comes. A notice board in the square was not chosen and is not built.)
+
+## N128. The owner's play of piece 4 ("a very empty world"), the go for piece 5 with three fixes, and two outlaw features for later (owner, with the outside reviewer, 2026-12-23)
+
+The owner's message, whole:
+
+> Make sure we are on the `alpha` branch (at `e2ca947`). **GO on Piece 5** (the final piece of Overworld Phase 1 in `docs/OVERWORLD_PHASE1.md`), with **3 visual/feel fixes** from my Piece 4 playtest folded right in, plus **2 outlaw/road features logged into Phases 2 & 3** of the plan (NOT built now).
+>
+> ---
+>
+> # PART 1 — BUILD NOW (Piece 5 + 3 Piece 4 Playtest Fixes)
+>
+> ## Owner's Verbatim Piece 4 Playtest Feedback (log in `docs/IDEAS_ARCHIVE.md`)
+> > "it's just a very empty world, walls are a building in the middle of town called 'walls', I don't love that you can't walk the full 2.5 days on the road and rob a carriage you run across or start your own bandit camp."
+>
+> ## 1. Fix the 3 "Empty World" Visual Issues From Piece 4 (In `src/sim/nodes.ts` & `src/assets/`)
+> 1. **Fix `'wall'` so it is real perimeter walls, NOT a building in town:**
+>    - Stop placing `'wall'` inside a `6×3` building lot in the middle of town labeled `"wall"`.
+>    - Instead, when a settlement has `'wall'` in `s.buildings`, render **actual perimeter stone walls / ramparts and fortified gatehouses** around the outer border of the settlement (with `2` wall buildings looking heavier/taller or adding corner towers), keeping the interior lots strictly for real buildings (farm, mine, sawmill, workshop, granary, barracks, market, Town Hall, houses, services).
+> 2. **Give all 7 ground types distinct visual identity (stop reusing identical town grass everywhere):**
+>    - Make `plain`, `valley`, `crossing`, `forest`, `ridge`, `pass`, and `marsh` look unmistakably different when you walk into them — distinct ground palettes plus simple terrain features (e.g., water & a bridge/ford on a `river crossing`, dark marsh pools & reeds in a `marsh`, rocky stone & cliff boulders on `ridge`/`pass`, deep shaded woodland floor in a `forest`, warm fields on `plain`/`valley`).
+> 3. **Add ambient background life to every settlement:**
+>    - Don't leave every Village, Town, and City outside the home village as a ghost town until Phase 4. Add a small handful of simple ambient townsfolk (and guards near gates/square if the place has a barracks or wall), scaled loosely by settlement tier. No dialogue or social-sim rules yet — just visual life so towns feel inhabited right now.
+>
+> ## 2. Build Everything Planned for Piece 5 (`docs/OVERWORLD_PHASE1.md`)
+> - **Wild beasts & bandit camp fights:** Add beasts in wild places (matched to terrain: forests, marshes, ridges/passes, etc.) and active bandits at bandit camps & strongholds, with low-floor style combat and drops so exploring the wilds isn't empty.
+>   - *(Bonus if clean: if the player wipes out all bandits at a camp/stronghold on foot, clear `node.camp` in `World.overworld` and log a `cleared` fact so your fight actually changes the living world!)*
+> - **Wild gatherables:** Add gatherable nodes in wild places matched to what that ground is rich in (Food / Ore / Wood / Luxuries).
+> - **Overworld Wiki & Guide:** Add the Overworld section to the In-Game Wiki (unlocking pages as you visit places/landmarks), update the testers' guide, and do a quick pass over Phase 1 numbers.
+> - Keep `npm test`, `npm run build`, the automated bot, and the changed browser checks green on `alpha` (per our N123 alpha check rule).
+>
+> ---
+>
+> # PART 2 — LOG INTO THE PLAN ONLY (Do NOT Build in Phase 1)
+>
+> Record the owner's feedback verbatim in `docs/IDEAS_ARCHIVE.md` and add these two explicit features to `docs/V3_PLAN.md` (Section 9) and `IDEAS_6.md` so they are built in Phases 2 & 3 (never a giant empty seamless road map—keep `Rule A3`'s 48-node graph, and deliver the exact outlaw fantasy cleanly on top of it):
+>
+> 1. **Phase 3 — Interactive Road Travel, Road Ambushes & Robbing Carriages:**
+>    - Once Phase 3 adds live off-screen parties (`merchants`, `hired carriages`, `patrols`, `bandits`) moving along road edges, traveling a multi-day road can intersect those parties mid-journey — AND the player can explicitly choose **"Camp / Lie in Wait on this Road"** to ambush passing traffic.
+>    - Intersecting or ambushing a carriage/caravan drops you directly onto a **Roadway combat map** (matching that road's terrain: forest road, mountain pass, marsh causeway) with that exact carriage, its guards, and its real cargo to rob — leaving real Phase 3 Combat Marks, Transit Logs, and witness/reputation consequences.
+> 2. **Phase 2 / Phase 3 — Starting Your Own Bandit Camp:**
+>    - Add an outlaw counterpart to Phase 2's player-founded Tier-1 settlement: allow the player to **found their own Bandit Camp** on a wild node (`pass`/`forest`/`marsh`), recruit bandits, raid neighboring roads/settlements, and defend the camp when kingdoms send expeditions to clear it (feeding directly into Phase 5's Bandit Guild & secret double-life scandals).
+>
+> ---
+>
+> When Piece 5 is built and pushed to `alpha`, **STOP at the Phase 1 Fun Gate** (`Rule E10`) and summarize what's ready so I can playtest the finished Phase 1 overworld (wilds, beasts, bandits, perimeter walls, terrain looks, and ambient town life) before deciding what comes next!
+
+(Fable's note. **The owner's own words on piece 4, quoted inside the brief:** "it's just a very empty world, walls are a building in the middle of town called 'walls', I don't love that you can't walk the full 2.5 days on the road and rob a carriage you run across or start your own bandit camp." **THE GO FOR PIECE 5**, with three fixes to build now: walls round a settlement's edge and not a building; the seven kinds of ground each with a look of its own; townsfolk and guards to look at in every settlement. **Piece 5 as planned:** beasts by terrain, bandits at camps and strongholds, a camp you wipe out is cleared in the world with a `cleared` fact ("bonus if clean"), things to gather by what the ground is rich in, the wiki's section for the overworld, the guide, a pass over the numbers. **Written down only, for Phases 2 and 3:** meeting and ambushing traffic on a road, with a roadway map to fight on; founding your own bandit camp. Both are in `docs/V3_PLAN.md`, 9.10, with Fable's holes, and in `IDEAS_6.md`, section 15. **Then the stop at the fun gate of Phase 1.** Checked against the code: `'wall'` was indeed drawn as a building in a lot; every place used the town's grass; no place but the home had anybody in it.)

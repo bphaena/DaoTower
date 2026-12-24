@@ -311,3 +311,10 @@ The owner's words are whole in N124 ("I think we need a content pass ..."); read
 - **More weapons.** "more weapons". *(reviewer: no stat clones.)*
 - **More equipment slots and new items.** "more equipment slots and new items". *(reviewer: keep parked for late content; prefer one-piece accessories such as rings and talismans to more three-part gear. Not the owner's word: ask.)*
 - **Ultimate abilities.** "a few ultimate abilities that only drop from the very final boss or in the best rolls on the best parts".
+
+## 15. The outlaw's road (2026-12-23, N128). **Written down only: for Phases 2 and 3, "NOT built now".**
+
+The owner, after playing piece 4: "I don't love that you can't walk the full 2.5 days on the road and rob a carriage you run across or start your own bandit camp." Whole, with Fable's holes: `docs/V3_PLAN.md`, 9.10; questions 38 and 39 of its 9.5.
+
+- **Roads you can be met on, and rob (Phase 3).** Once parties move along the roads off screen (merchants, hired carriages, patrols, bandits), a walk of several days can meet them, and the player can "Camp / Lie in Wait on this Road". A meeting drops you onto a roadway map of that road's terrain, with that carriage, its guards and its real cargo, and leaves Marks, logs and a name. Never one seamless map: the 48 places stay (rule A3).
+- **Your own bandit camp (Phase 2 or 3).** The outlaw's counterpart to founding a settlement: found a camp on a pass, in a forest or a marsh, recruit, raid roads and settlements, and defend it when a kingdom sends men to clear it. Leads into Phase 5's Bandit Guild and a secret double life.
