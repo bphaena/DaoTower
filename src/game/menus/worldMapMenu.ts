@@ -1,0 +1,198 @@
+// THE WORLD MAP (Phase 1 of the overworld, piece 3): the places you know, the roads between them, whose each is,
+// who answers to whom, where there is war, where there are ruins, and you. It only draws: what is known and what is
+// said of a place come from the rules (src/sim/atlas.ts), so this screen holds no facts of its own. In this piece
+// the map only shows; picking a place to travel to comes with piece 4.
+//
+// `drawAtlas` is the map itself, and is also what the World Sim Inspector draws (inspectorMenu.ts), whole.
+
+import { playSound } from '../../assets/loader';
+import { atlasOf, placeLines, type Atlas, type AtlasPlace } from '../../sim/sim';
+import { css, wrapText } from '../ui';
+import type Phaser from 'phaser';
+import type { MenuHost } from './host';
+
+/** What a map on the screen remembers: the place picked (-1: none yet). */
+export interface MapView { sel: number }
+const mine: MapView = { sel: -1 };
+/** For the browser check: the place picked on the world map. */
+export const worldMapState = () => ({ sel: mine.sel });
+/** Forget what was picked (a new game starts with the map on where you are). */
+export function resetWorldMap(): void { mine.sel = -1; }
+
+type Box = { x: number; y: number; w: number; h: number };
+type Rect = { x: number; y: number; r: number; b: number };
+const hits = (a: Rect, b: Rect): boolean => a.x < b.r && b.x < a.r && a.y < b.b && b.y < a.b;
+
+/** A closed shape through these points, filled and (if `line`) outlined with the styles set before. */
+function shape(g: Phaser.GameObjects.Graphics, pts: [number, number][], line = false) {
+  g.beginPath();
+  pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+  g.closePath();
+  g.fillPath();
+  if (line) g.strokePath();
+}
+/** How big a place is drawn. */
+const radiusOf = (p: AtlasPlace): number => (p.kind === 'tower' ? 9 : p.kind === 'wild' ? 3.5 : 4.5 + p.tier * 2.5);
+const RED = 0xe0584a, ROAD = 0x8a7a5c, GOLD = 0xffd23e, TOWER = 0x9a8cff, MARK = 0xc0a0ff, CAMP = 0xff6a5a, RUIN = 0xb8b4a8;
+
+/**
+ * The map, in a box of the screen. Places are clicked to pick them (`view.sel`); each is told to the browser check
+ * as a spot `<tag>:<id>`. Names are written only where they have room: nothing on a map may lie over anything else
+ * (the rest is told in the panel beside it, at a click).
+ */
+export function drawAtlas(m: MenuHost, a: Atlas, box: Box, view: MapView, tag: string): void {
+  const u = m.hud, g = u.g, padX = 62, padTop = 30, padBottom = 34;
+  const kx = (box.w - padX * 2) / Math.max(1, a.bounds.x1 - a.bounds.x0), ky = (box.h - padTop - padBottom) / Math.max(1, a.bounds.y1 - a.bounds.y0);
+  const X = (x: number): number => box.x + padX + (x - a.bounds.x0) * kx, Y = (y: number): number => box.y + padTop + (y - a.bounds.y0) * ky;
+  u.rect(box.x, box.y, box.w, box.h, 0x17121f, 0.98);
+  u.frame(box.x, box.y, box.w, box.h, 0x5a4a6a, 2);
+  const at = new Map<number, AtlasPlace>(a.places.map((p) => [p.id, p]));
+  // the rich belt: a pale ground under its places
+  for (const p of a.places) if (p.belt) g.fillStyle(0xe6d39a, 0.1).fillCircle(X(p.x), Y(p.y), 27);
+  // the roads. One that leads off the map you know is drawn for its first stretch only
+  const mids: { x: number; y: number; days: number }[] = [];
+  for (const r of a.roads) {
+    const pa = at.get(r.a), pb = at.get(r.b), from = pa ?? pb!, off = a.spots.find((s) => s.id === (pa ? r.b : r.a));
+    const x1 = X(from.x), y1 = Y(from.y);
+    let x2 = pb && pa ? X(pb.x) : X(off!.x), y2 = pb && pa ? Y(pb.y) : Y(off!.y);
+    if (r.open) { x2 = x1 + (x2 - x1) * 0.42; y2 = y1 + (y2 - y1) * 0.42; }
+    const len = Math.hypot(x2 - x1, y2 - y1) || 1, slow = r.days > 2.5;
+    g.lineStyle(2, r.border ? RED : ROAD, r.open ? 0.45 : 0.9);
+    if (!slow) g.lineBetween(x1, y1, x2, y2);
+    else for (let d = 0; d < len; d += 8) { const e = Math.min(len, d + 4); g.lineBetween(x1 + ((x2 - x1) * d) / len, y1 + ((y2 - y1) * d) / len, x1 + ((x2 - x1) * e) / len, y1 + ((y2 - y1) * e) / len); }
+    if (r.open) g.lineStyle(1, ROAD, 0.6).strokeCircle(x2, y2, 3);
+    else mids.push({ x: (x1 + x2) / 2, y: (y1 + y2) / 2, days: r.days });
+  }
+  // who answers to whom: a thin line in the realm's colour, beside the road if there is one
+  for (const p of a.places) {
+    const l = p.liege === null ? undefined : at.get(p.liege);
+    if (!l) continue;
+    const x1 = X(p.x), y1 = Y(p.y), x2 = X(l.x), y2 = Y(l.y), len = Math.hypot(x2 - x1, y2 - y1) || 1, ox = (-(y2 - y1) / len) * 3, oy = ((x2 - x1) / len) * 3;
+    g.lineStyle(1, p.color, 0.45).lineBetween(x1 + ox, y1 + oy, x2 + ox, y2 + oy);
+  }
+  // the places
+  const taken: Rect[] = [], inside = u.mx >= box.x && u.mx <= box.x + box.w && u.my >= box.y && u.my <= box.y + box.h;
+  let hover: AtlasPlace | null = null, near = 20;
+  for (const p of a.places) {
+    const x = X(p.x), y = Y(p.y), r = radiusOf(p);
+    m.spots.push({ x, y, what: `${tag}:${p.id}` });
+    const d = Math.hypot(u.mx - x, u.my - y);
+    if (inside && d < near) { near = d; hover = p; }
+    if (p.kind === 'tower') {
+      g.fillStyle(TOWER, 0.16).fillCircle(x, y - 6, 17);
+      g.fillStyle(0x241c3a, 1).lineStyle(1.5, TOWER, 1);
+      shape(g, [[x - 6, y + 7], [x - 4, y - 14], [x, y - 21], [x + 4, y - 14], [x + 6, y + 7]], true);
+      taken.push({ x: x - 8, y: y - 22, r: x + 8, b: y + 8 });
+    } else if (p.kind === 'wild') {
+      g.fillStyle(0x8a8272, 1).fillCircle(x, y, r);
+      taken.push({ x: x - r - 1, y: y - r - 1, r: x + r + 1, b: y + r + 1 });
+    } else {
+      if (p.home) g.lineStyle(2.5, GOLD, 1).strokeCircle(x, y, r + 4.5);
+      g.fillStyle(p.color, p.hall ? 1 : 0.35).lineStyle(p.hall ? 2 : 1.5, 0x0b0710, 1);
+      if (p.capital) { g.fillRect(x - r, y - r, r * 2, r * 2); g.strokeRect(x - r, y - r, r * 2, r * 2); }
+      else { g.fillCircle(x, y, r); g.strokeCircle(x, y, r); }
+      if (!p.hall) g.lineStyle(1.5, p.color, 1).strokeCircle(x, y, r); // (a fallen Town Hall: the place is drawn hollow)
+      taken.push({ x: x - r - (p.home ? 6 : 1), y: y - r - (p.home ? 6 : 1), r: x + r + (p.home ? 6 : 1), b: y + r + (p.home ? 6 : 1) });
+    }
+    // small marks beside it: bandits, a landmark, ruins
+    if (p.camp) { g.fillStyle(CAMP, 1); g.fillTriangle(x + r + 2, y - r - 7, x + r + 8, y - r - 1, x + r + 2, y - r + 5); }
+    if (p.mark) { g.fillStyle(MARK, 1); const mx = x - r - 6, my = y - r - 2; shape(g, [[mx, my - 4], [mx + 4, my], [mx, my + 4], [mx - 4, my]]); }
+    if (p.ruins) { g.fillStyle(RUIN, 1); g.fillRect(x - r - 8, y + r - 1, 3, 5); g.fillRect(x - r - 4, y + r + 1, 3, 3); }
+    if (p.here) { g.fillStyle(0xffffff, 1); g.fillTriangle(x - 5, y - r - (p.kind === 'tower' ? 22 : 11), x + 5, y - r - (p.kind === 'tower' ? 22 : 11), x, y - r - (p.kind === 'tower' ? 15 : 4)); }
+  }
+  // the names, each where it has room: the most telling first
+  type Label = { p: AtlasPlace; s: string; size: number; color: string; order: ('below' | 'above' | 'right' | 'left')[]; rank: number };
+  const labels: Label[] = [];
+  for (const p of a.places) {
+    if (p.kind === 'tower') labels.push({ p, s: 'THE TOWER', size: 12, color: css(0xc0b4ff), order: ['below', 'above', 'right', 'left'], rank: 0 });
+    else if (p.kind === 'settlement') labels.push({ p, s: p.name, size: p.capital ? 13 : 12, color: p.home ? css(GOLD) : '#ffffff', order: ['below', 'above', 'right', 'left'], rank: p.here || p.home ? 0 : 5 - p.tier });
+    if (p.camp && p.camp !== 'bandits') labels.push({ p, s: p.camp, size: 10, color: css(CAMP), order: ['above', 'right', 'left', 'below'], rank: 6 });
+    if (p.mark) labels.push({ p, s: p.mark, size: 10, color: css(MARK), order: ['above', 'below', 'right', 'left'], rank: 7 });
+    if (p.kind === 'wild') labels.push({ p, s: p.name, size: 10, color: '#8a7aa0', order: ['below', 'above', 'right', 'left'], rank: 8 });
+  }
+  labels.sort((p, q) => p.rank - q.rank || p.p.id - q.p.id);
+  const fits = (q: Rect): boolean => q.x >= box.x + 3 && q.y >= box.y + 3 && q.r <= box.x + box.w - 3 && q.b <= box.y + box.h - 3 && !taken.some((t) => hits(q, t));
+  for (const l of labels) {
+    const x = X(l.p.x), y = Y(l.p.y), r = radiusOf(l.p) + (l.p.home ? 5 : 0), w = l.s.length * l.size * 0.6 + 6, h = l.size + 4;
+    const up = l.p.kind === 'tower' ? 22 : r + (l.p.here ? 12 : 3), down = l.p.kind === 'tower' ? 9 : r + 3;
+    for (const where of l.order) {
+      const q: Rect = where === 'below' ? { x: x - w / 2, y: y + down, r: x + w / 2, b: y + down + h } : where === 'above' ? { x: x - w / 2, y: y - up - h, r: x + w / 2, b: y - up }
+        : where === 'right' ? { x: x + r + 9, y: y - h / 2, r: x + r + 9 + w, b: y + h / 2 } : { x: x - r - 11 - w, y: y - h / 2, r: x - r - 11, b: y + h / 2 };
+      if (!fits(q)) continue;
+      taken.push(q);
+      g.fillStyle(0x17121f, 0.78).fillRect(q.x + 1, q.y + 1, q.r - q.x - 2, q.b - q.y - 2); // (so that a road under a name does not strike it through)
+      u.text((q.x + q.r) / 2, (q.y + q.b) / 2, l.s, l.size, l.color, 0.5, 0.5);
+      break;
+    }
+  }
+  // how long each road is, where there is still room
+  for (const mid of mids) {
+    const s = `${mid.days}d`, w = s.length * 9 * 0.6 + 6;
+    const q: Rect = { x: mid.x - w / 2, y: mid.y - 7, r: mid.x + w / 2, b: mid.y + 7 };
+    if (!fits(q)) continue;
+    taken.push(q);
+    g.fillStyle(0x17121f, 0.85).fillRect(q.x + 2, q.y + 1, q.r - q.x - 4, q.b - q.y - 2);
+    u.text(mid.x, mid.y, s, 9, '#a89a7c', 0.5, 0.5);
+  }
+  // pointing and picking
+  const sel = at.get(view.sel);
+  if (sel) g.lineStyle(2, 0xffffff, 0.95).strokeCircle(X(sel.x), Y(sel.y) - (sel.kind === 'tower' ? 6 : 0), radiusOf(sel) + (sel.kind === 'tower' ? 11 : 8));
+  if (hover) {
+    const h = hover as AtlasPlace;
+    if (h.id !== view.sel) g.lineStyle(1.5, 0xffffff, 0.5).strokeCircle(X(h.x), Y(h.y) - (h.kind === 'tower' ? 6 : 0), radiusOf(h) + (h.kind === 'tower' ? 11 : 8));
+    if (u.click && h.id !== view.sel) { view.sel = h.id; playSound(m, 'menu'); }
+  }
+}
+
+/** The key to the map's marks, in two columns. */
+function drawKey(m: MenuHost, x: number, y: number, w: number) {
+  const u = m.hud, g = u.g, col = w / 2, row = 17;
+  const rows: [(cx: number, cy: number) => void, string][] = [
+    [(cx, cy) => { g.fillStyle(0xc8c8c8, 1).fillCircle(cx, cy, 5); }, 'a settlement, by size'],
+    [(cx, cy) => { g.fillStyle(0xc8c8c8, 1).fillRect(cx - 5, cy - 5, 10, 10); }, 'a capital city'],
+    [(cx, cy) => { g.lineStyle(2, GOLD, 1).strokeCircle(cx, cy, 6); }, 'your home'],
+    [(cx, cy) => { g.fillStyle(0xffffff, 1).fillTriangle(cx - 5, cy - 4, cx + 5, cy - 4, cx, cy + 4); }, 'you are here'],
+    [(cx, cy) => { g.fillStyle(0x241c3a, 1).lineStyle(1.5, TOWER, 1); shape(g, [[cx - 4, cy + 6], [cx - 3, cy - 3], [cx, cy - 7], [cx + 3, cy - 3], [cx + 4, cy + 6]], true); }, 'the Tower'],
+    [(cx, cy) => { g.fillStyle(CAMP, 1).fillTriangle(cx - 3, cy - 6, cx + 3, cy, cx - 3, cy + 6); }, 'bandits, or a stronghold'],
+    [(cx, cy) => { g.fillStyle(MARK, 1); shape(g, [[cx, cy - 5], [cx + 5, cy], [cx, cy + 5], [cx - 5, cy]]); }, 'a landmark'],
+    [(cx, cy) => { g.fillStyle(RUIN, 1); g.fillRect(cx - 4, cy - 3, 3, 6); g.fillRect(cx, cy - 1, 3, 4); }, 'ruins of a lost place'],
+    [(cx, cy) => { g.lineStyle(2, RED, 1).lineBetween(cx - 7, cy, cx + 7, cy); }, 'a border at war'],
+    [(cx, cy) => { g.lineStyle(2, ROAD, 1); g.lineBetween(cx - 7, cy, cx - 3, cy); g.lineBetween(cx + 1, cy, cx + 5, cy); }, 'a slow road'],
+    [(cx, cy) => { g.lineStyle(1.5, 0xc8c8c8, 0.8).lineBetween(cx - 7, cy + 2, cx + 7, cy - 2); }, 'answers to its liege'],
+    [(cx, cy) => { g.fillStyle(0xe6d39a, 0.25).fillCircle(cx, cy, 7); }, 'the rich belt'],
+  ];
+  rows.forEach(([mark, words], i) => {
+    const cx = x + (i % 2) * col + 8, cy = y + Math.floor(i / 2) * row + 6;
+    mark(cx, cy);
+    u.fit(cx + 14, cy, words, 11, '#c8b8e0', col - 26, 0, 0.5);
+  });
+}
+
+/** The world map, with the screen to itself. */
+export function drawWorldMap(m: MenuHost) {
+  const u = m.hud, w = m.world, a = atlasOf(w);
+  m.spots = [];
+  u.rect(0, 0, 1280, 720, 0x0b0710, 0.97);
+  u.text(30, 14, 'THE WORLD', 26, css(GOLD));
+  u.fit(210, 22, a.headline.join('   ·   '), 13, '#e8e0f0', a.whole ? 800 : 1040);
+  if (a.whole) u.text(1250, 22, 'TESTING: THE WHOLE MAP', 12, '#ff5ad8', 1, 0);
+  u.fit(30, 54, a.whole ? 'Every place of this world.' : 'The places you know. Roads that end in a small ring lead on to places you have not learned of yet.', 12, '#9a8ab0', 820);
+  if (!a.places.some((p) => p.id === mine.sel)) mine.sel = a.here;
+  drawAtlas(m, a, { x: 30, y: 78, w: 826, h: 620 }, mine, 'map');
+  // beside it: the place picked, in a traveller's words
+  const px = 868, pw = 382, top = 78, high = 620, keyTop = top + high - 150;
+  const lines = placeLines(w, mine.sel), picked = a.places.find((p) => p.id === mine.sel);
+  u.panel(px, top, pw, high, picked && picked.kind === 'settlement' ? picked.color : picked?.kind === 'tower' ? TOWER : 0x6a5a8a);
+  u.fit(px + 16, top + 14, lines[0], 20, picked?.home ? css(GOLD) : '#ffffff', pw - 32);
+  let y = top + 48;
+  for (const line of lines.slice(1)) {
+    const tall = Math.ceil(wrapText(line, (pw - 32) / (12 * 0.6)).length * 12 * 1.25);
+    if (y + tall > keyTop - 10) { u.text(px + 16, y, '…', 12, '#9a8ab0'); break; }
+    u.wrapped(px + 16, y, pw - 32, line, 12, '#e8e0f0');
+    y += tall + 7;
+  }
+  u.rect(px + 12, keyTop - 4, pw - 24, 1, 0x4a4a5a);
+  drawKey(m, px + 14, keyTop + 6, pw - 28);
+  u.text(px + pw / 2, top + high - 26, 'Click a place to read of it.   [M] or [E] closes the map.', 11, '#c8b8e0', 0.5, 0.5);
+  u.text(px + pw / 2, top + high - 11, 'The roads cannot be travelled yet: that comes next.', 11, '#9a8ab0', 0.5, 0.5);
+}

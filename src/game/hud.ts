@@ -35,6 +35,7 @@ import { baseStrain, nextPush, strainWarning, tolerance } from '../sim/strain';
 import { scenarioOf } from '../sim/testroom';
 import { enemyElementWords, landElementLine } from '../sim/elements';
 import { drawSmithMenu } from './menus/smithMenu';
+import { drawWorldMap } from './menus/worldMapMenu';
 import { drawHealerMenu, drawShopMenu, drawStorageMenu, drawTowerMenu } from './menus/townMenus';
 
 /** What the HUD needs from the scene, besides what every menu needs. */
@@ -87,6 +88,7 @@ function drawMenu(m: HudHost, time: number, dt: number) {
     case 'furniture': drawFurnitureMenu(m); break;
     case 'mirror': drawMirrorMenu(m); break;
     case 'altar': drawAltarMenu(m); break;
+    case 'worldMap': drawWorldMap(m); break;
   }
 }
 

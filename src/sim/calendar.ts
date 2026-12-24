@@ -29,6 +29,20 @@ function turnSeason(w: World): void {
 export function passTime(w: World, days: number): void {
   passDays(w, days, turnSeason);
 }
+/**
+ * THE INSPECTOR'S STEP (the owner's standing rule B2: "step 1 year or 10"): the world moves on this many days at
+ * once, by the same rules as when the days are lived (`passTime`). Called from the pause screen, where the game
+ * stands still. Never in the test room, which is in no world. Of the seasons that turned only the last is told on
+ * the screen (forty banners for ten years would say nothing).
+ */
+export function stepWorld(w: World, days: number): void {
+  if (w.test || w.loc.kind === 'test' || w.status !== 'playing' || !(days > 0)) return;
+  const told = w.events.length;
+  passTime(w, days);
+  let last = -1;
+  for (let i = w.events.length - 1; i >= told; i--) if (w.events[i].type === 'calendar') { if (last < 0) last = i; else w.events.splice(i, 1); }
+  if (w.floor.def.kind !== 'fight') w.events.push({ type: 'save' }); // (nothing is saved part way through a tower floor)
+}
 /** One step of the game: the clock runs by itself (src/sim/clock.ts says when it stands still, and how fast it goes where). */
 export function stepClock(w: World, dt: number): void {
   const days = daysIn(w, dt);

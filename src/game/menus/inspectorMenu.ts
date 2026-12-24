@@ -1,0 +1,103 @@
+// THE WORLD SIM INSPECTOR (Phase 1 of the overworld, piece 3; the owner's standing rule B2: "step 1 year or 10, a
+// plain-English ticker, one click to any settlement"). A testing screen, reached from the pause screen's test
+// switches. It shows the whole map, the card of whatever is clicked, and what has happened, with why; and it moves
+// the world on by a season, a year or ten years, by the same rules as when those days are lived. It only draws and
+// asks: the map, the cards, the ticker and the step are the rules' (src/sim/atlas.ts, src/sim/calendar.ts).
+
+import { CLOCK, YEAR_DAYS } from '../../data/overworld';
+import { atlasOf, dateWords, inspectCard, setCheat, stepWorld, tickerRows, turnDial } from '../../sim/sim';
+import { css, wrapText, type ListState } from '../ui';
+import type { MenuHost } from './host';
+import { drawAtlas, type MapView } from './worldMapMenu';
+
+type Row = { s: string; color: string };
+const view: MapView = { sel: -1 }; // the place picked on the map (-1: the world as a whole)
+const state = { big: true, since: Infinity }; // the ticker shows only what shaped the world; the day the last step began on
+const cardList: ListState = { scroll: 0 }, tickList: ListState = { scroll: 0 };
+let cardKey = '', cardRows: Row[] = [], tickKey = '', tickRows: Row[] = [], fresh = 0;
+
+/** For the browser check: what the inspector shows. */
+export const inspectorState = () => ({ sel: view.sel, big: state.big, fresh, ticker: tickRows.length, card: cardRows.length });
+/** A new game starts with the inspector on the world as a whole. */
+export function resetInspector(): void { view.sel = -1; state.big = true; state.since = Infinity; cardList.scroll = tickList.scroll = 0; cardKey = tickKey = ''; }
+
+const PINK = 0xff5ad8, ROW = 14, SIZE = 11, CHAR = SIZE * 0.6;
+
+/** Lines of text in a box that scrolls. */
+function scrollText(m: MenuHost, x: number, y: number, w: number, h: number, rows: Row[], list: ListState) {
+  m.hud.list(x, y, w, h, ROW, rows.length, list, (i, rx, ry) => { m.hud.text(rx, ry, rows[i].s, SIZE, rows[i].color); });
+}
+
+export function drawInspector(m: MenuHost) {
+  const u = m.hud, w = m.world, o = w.overworld;
+  u.rect(0, 0, 1280, 720, 0x0b0710, 0.97); // (a screen full of words: nothing of the world shows through it)
+  u.text(30, 12, 'WORLD INSPECTOR', 26, css(PINK));
+  u.text(1250, 16, `World seed ${w.run.seed}   ·   ${dateWords(o.day)}`, 13, '#e8e0f0', 1, 0);
+  u.text(30, 46, 'A testing screen: the whole world as the rules see it. Click a place for its card. A step moves the world on for good, as if those days had been lived.', 11, '#9a8ab0');
+
+  // the whole map
+  const a = atlasOf(w, true);
+  if (view.sel >= 0 && !a.places.some((p) => p.id === view.sel)) view.sel = -1;
+  const was = view.sel;
+  drawAtlas(m, a, { x: 30, y: 68, w: 640, h: 500 }, view, 'inspect');
+  if (view.sel !== was) cardList.scroll = 0;
+
+  // the card of what is picked (or of the world), in lines that wrap and scroll
+  const px = 682, pw = 568, inner = pw - 32, perLine = inner / CHAR;
+  const key = `${view.sel}|${o.day}|${o.chronicle.length}`;
+  if (key !== cardKey) {
+    cardKey = key;
+    const lines = inspectCard(w, view.sel);
+    cardRows = [];
+    lines.forEach((line, i) => {
+      if (i === 0) return;
+      for (const part of wrapText(view.sel < 0 ? `· ${line}` : line, perLine)) cardRows.push({ s: part, color: '#e8e0f0' });
+      cardRows.push({ s: '', color: '#e8e0f0' });
+    });
+    cardRows.pop();
+    cardHead = lines[0];
+  }
+  const picked = a.places.find((p) => p.id === view.sel);
+  u.panel(px, 68, pw, 246, picked?.kind === 'settlement' ? picked.color : 0x6a5a8a);
+  // (a settlement's card begins with a long line that says what it is: its name is the heading, the rest is the first line of the card)
+  u.fit(px + 16, 76, cardHead, 14, '#ffffff', inner);
+  scrollText(m, px + 16, 100, inner + 8, 206, cardRows, cardList);
+
+  // the ticker: what happened and why, the newest first
+  const tkey = `${o.day}|${o.chronicle.length}|${state.big}|${state.since}`;
+  if (tkey !== tickKey) {
+    tickKey = tkey;
+    tickRows = []; fresh = 0;
+    for (const t of tickerRows(w, state.big)) {
+      const isNew = t.day > state.since;
+      if (isNew) fresh++;
+      wrapText(`${t.when}: ${t.what}`, perLine).forEach((part, i) => tickRows.push({ s: part, color: i === 0 ? (isNew ? '#ffd23e' : '#ffffff') : isNew ? '#e8d8a0' : '#b8a8d0' }));
+      tickRows.push({ s: '', color: '#ffffff' });
+    }
+    tickRows.pop();
+    tickList.scroll = 0;
+  }
+  u.panel(px, 322, pw, 246, 0x6a5a8a);
+  u.text(px + 16, 330, state.big ? 'WHAT HAPPENED: THE BIG THINGS' : 'WHAT HAPPENED: EVERYTHING', 14, '#ffffff');
+  u.text(px + pw - 16, 332, Number.isFinite(state.since) ? `${fresh} since the last step (in gold)` : 'the newest first', 11, Number.isFinite(state.since) ? '#ffd23e' : '#9a8ab0', 1, 0);
+  if (tickRows.length) scrollText(m, px + 16, 354, inner + 8, 206, tickRows, tickList);
+  else u.text(px + 16, 354, 'Nothing yet.', SIZE, '#9a8ab0');
+
+  // the steps, and the switches
+  const step = (days: number) => { state.since = o.day; stepWorld(w, days); };
+  const bw = 196, gap = 8, bx = (i: number) => 30 + i * (bw + gap);
+  u.text(30, 578, 'MOVE THE WORLD ON', 11, '#c8b8e0');
+  if (u.button(bx(0), 594, bw, 30, 'STEP A SEASON', true, PINK)) step(CLOCK.seasonDays);
+  if (u.button(bx(1), 594, bw, 30, 'STEP A YEAR', true, PINK)) step(YEAR_DAYS);
+  if (u.button(bx(2), 594, bw, 30, 'STEP 10 YEARS', true, PINK)) step(YEAR_DAYS * 10);
+  u.text(bx(3), 578, 'SHOW', 11, '#c8b8e0');
+  if (u.button(bx(3), 594, bw, 30, state.big ? 'TICKER: BIG THINGS' : 'TICKER: EVERYTHING', true, state.big ? 0x6a5a8a : PINK)) state.big = !state.big;
+  if (u.button(bx(4), 594, bw, 30, 'THE WORLD TODAY', view.sel >= 0, 0xffd23e)) { view.sel = -1; cardList.scroll = 0; }
+  u.text(bx(0), 636, 'TEST SWITCHES', 11, '#c8b8e0');
+  if (u.button(bx(0), 652, bw, 30, `CLOCK: x${w.cheats.time}`, true, w.cheats.time !== 1 ? PINK : 0x6a5a8a)) turnDial(w, 'time');
+  if (u.button(bx(1), 652, bw + 60, 30, `YOUR OWN MAP: ${w.cheats.map ? 'ALL PLACES' : 'what you know'}`, true, w.cheats.map ? PINK : 0x6a5a8a)) setCheat(w, 'map', !w.cheats.map);
+  u.text(bx(2) + 72, 667, 'The map a player opens with [M] shows only the places known. This switch shows them all.', 11, '#9a8ab0', 0, 0.5);
+  if (u.button(1054, 594, bw, 30, 'BACK', true, 0xffd23e)) m.inspect = false;
+  u.text(640, 702, w.loc.kind === 'tower' ? 'On a tower floor nothing is saved part way: the steps you take here are kept when you next reach a place that saves.' : 'The world is saved after every step.', 11, '#9a8ab0', 0.5, 0.5);
+}
+let cardHead = '';

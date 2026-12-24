@@ -24,6 +24,13 @@ export interface WorldDate { year: number; season: number; day: number } // seas
 export const dayOfYear = (year: number): number => (Math.max(1, Math.floor(year)) - 1) * YEAR_DAYS;
 /** How many whole seasons have gone by since the count began. */
 export const seasonCount = (day: number): number => Math.floor(Math.max(0, day) / CLOCK.seasonDays + 1e-9);
+/**
+ * The first moment of the season after this day. Counted WITHOUT the hair of tolerance `seasonCount` allows: a clock
+ * that is lived adds up small steps and can stand a hair under a season's edge (9014.999999999996), and with the
+ * tolerance that day already counted as the new season, whose turn was then never called: a whole season of the
+ * world's rules was skipped (found 2026-12-23 by the test that a lived year equals a stepped one).
+ */
+export const nextSeason = (day: number): number => (Math.floor(Math.max(0, day) / CLOCK.seasonDays) + 1) * CLOCK.seasonDays;
 /** The date of a day of the count. */
 export function dateOf(day: number): WorldDate {
   const d = Math.floor(Math.max(0, day) + 1e-9), inYear = d % YEAR_DAYS;
@@ -52,10 +59,10 @@ export const daysIn = (w: World, dt: number): number => (clockRuns(w) ? (dt * Ma
  * of twenty days, a rest, the inspector's ten years).
  */
 export function passDays(w: World, days: number, turn: (w: World) => void): void {
-  const o = w.overworld, S = CLOCK.seasonDays;
+  const o = w.overworld;
   let left = Number.isFinite(days) ? Math.max(0, days) : 0;
   while (left > 1e-12) {
-    const edge = (seasonCount(o.day) + 1) * S; // the first moment of the next season
+    const edge = nextSeason(o.day); // the first moment of the next season
     if (o.day + left < edge) { o.day += left; return; }
     left -= edge - o.day; o.day = edge;
     turn(w);

@@ -343,6 +343,8 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <h2 class="t"><span class="n">02</span>New on the beta</h2>
 <p>The main game is version 2.5. The beta has everything below on top of it, newest first. The first seven are what most needs playing.</p>
 <ul>
+  <li><strong>The map of the world (on the alpha only).</strong> <kbd>M</kbd> opens a map of the world your life is in: your home, the places its roads lead to, and the Tower, which now stands in the middle of the map. It only shows for now; you cannot travel yet. Sound on and off moved from <kbd>M</kbd> to <kbd>N</kbd>. See <a href="#worldmap">The map of the world</a>.</li>
+  <li><strong>The world inspector (on the alpha only).</strong> A testing screen on the pause screen: the whole world, what has happened in it and why, and buttons that move it on by a season, a year or ten years. See <a href="#inspector">The world inspector</a>.</li>
   <li><strong>The world's clock (on the alpha only).</strong> The world now keeps a date: days, four seasons, years. It is at the top right of the screen. A day lasts about a minute and a half in the town and twice that in the tower, and the clock stands still while any menu is open. A fallen ruler no longer moves the year. See <a href="#clock">The world's clock</a>.</li>
   <li><strong>The wiki.</strong> The pause screen has a sixth tab, <span class="ui">WIKI</span>. It starts empty and fills in as you fight, go places and find things: an enemy is listed from your first hit, and tells how it fights, then its numbers, then its weaknesses as you kill more of its kind. What it knows is kept when you die and in your next life. See <a href="#wiki">The wiki</a>.</li>
   <li><strong>Out of the tower part way, harder first floors, a second charge.</strong> The pad you arrive on now leads down a floor <em>or out to the overworld</em>, from any floor, and the tower gate brings you back to the floor you reached. The first floors of a journey are harder. The slot machine's True Fire comes sooner. A skill you have twice over has a second charge. See <a href="#way-back">The way back</a>, <a href="#charges">A second charge</a> and <a href="#machine">The slot machine</a>.</li>
@@ -391,7 +393,8 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <tr><td><kbd>Z</kbd> (hold)</td><td class="w">Awareness: stand still and the view pulls out so you see further. It grows with your level.</td></tr>
   <tr class="grp"><td colspan="2">Screens</td></tr>
   <tr><td><kbd>Esc</kbd>, <kbd>P</kbd> or <kbd>Tab</kbd></td><td class="w">Pause, and see everything you carry and wear, your skills and the wiki. <kbd>C</kbd> there switches tabs.</td></tr>
-  <tr><td><kbd>M</kbd></td><td class="w">Sound on or off</td></tr>
+  <tr><td><kbd>M</kbd></td><td class="w">The map of the world (on the alpha only). <kbd>M</kbd>, <kbd>E</kbd> or <kbd>Esc</kbd> closes it. See <a href="#worldmap">The map of the world</a>.</td></tr>
+  <tr><td><kbd>N</kbd></td><td class="w">Sound on or off. On the alpha this moved from <kbd>M</kbd>, which is the map now; on the beta it is still <kbd>M</kbd>.</td></tr>
 </table></div>
 <p class="soft">In menus, the number keys and <kbd>F</kbd> pick the options shown in [brackets]. The mouse works too.</p>
 
@@ -865,14 +868,41 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <p>On the alpha only for now. The first piece of the overworld that is being built: the world keeps time by itself.</p>
 <ul>
   <li><strong>The date</strong> is at the top right of the screen: "Day 4 of Spring, Year 151". A season is 15 days and a year is four seasons.</li>
-  <li><strong>A world has a history now.</strong> Your first life no longer begins in year 1 but around year 150 to 180: the game has run two kingdoms through that many years before you arrive. Nothing of it is on screen yet (the town is the same small town); the world map and the places to walk to come next.</li>
+  <li><strong>A world has a history now.</strong> Your first life no longer begins in year 1 but around year 150 to 180: the game has run two kingdoms through that many years before you arrive. You can see it on the map of the world (<kbd>M</kbd>, below); the town itself is still the same small town, and the places to walk to come next.</li>
   <li><strong>A day lasts 90 seconds in the town and 3 minutes in the tower</strong> (time runs at half speed in there).</li>
   <li><strong>It stands still</strong> while any menu is open (a shop, storage, the furnace), while the game is paused, in the test room and in the Heavenly Realm.</li>
   <li><strong>A fallen ruler no longer moves the year.</strong> Only the clock does. The shop still gets better stock when you come home from a land, and it also changes its stock each new season. A few words over your head say when a season turns.</li>
   <li><strong>A world remembers its date.</strong> If you start a new life in the same world (the same seed), it is as late there as when you left it.</li>
   <li><strong>To make it run faster:</strong> the <span class="ui">CLOCK</span> switch on the pause screen, bottom left. See <a href="#tools">Tester's tools</a>.</li>
 </ul>
-<p>Nothing else follows the clock yet. Towns that grow and fall with the seasons come next.</p>
+<p>The world's settlements follow the clock: every season they farm, eat, grow, quarrel and go to war by their own rules, whether you watch or not.</p>
+
+<h3 id="worldmap">The map of the world <span class="tag">NEW</span></h3>
+<p>On the alpha only for now. Press <kbd>M</kbd> anywhere but the test room and the Heavenly Realm.</p>
+<figure>
+  <span class="shot"><img src="img/world-map.png" width="1280" height="720" alt="The map of the world at the start of a life: the home village ringed in gold, four places near it, the Tower, and roads that end in small rings." loading="lazy"></span>
+  <figcaption>The map at the start of a life. You know your home, the places its roads lead to, and the way to the Tower.</figcaption>
+</figure>
+<ul>
+  <li><strong>What you know.</strong> A new life knows its home (ringed in gold), the places at the end of its roads, and the Tower with the way to it. A road that ends in a small ring leads to a place you have not learned of yet. Learning more comes with travel, which is not built yet.</li>
+  <li><strong>Click a place</strong> to read of it on the right: what it is, whose it is, about how many people live there, its roads and how many days away it is.</li>
+  <li><strong>The marks.</strong> A colour for each kingdom, a square for a capital, bigger dots for bigger places, a red flag for bandits (a named one is a stronghold), a diamond for a landmark, grey stones for ruins, a red road where two places at war touch, a dashed road for a slow one. The key is at the bottom right of the map.</li>
+  <li><strong>The top line</strong> says the date, where you are, and whether the two kingdoms are at war.</li>
+  <li><strong>The clock stands still</strong> while the map is open. A hit closes it, so it cannot get you killed in the tower.</li>
+  <li><strong>It only shows.</strong> You cannot travel yet: the town is still the one small town. Walking the roads is the next piece.</li>
+</ul>
+<h3 id="inspector">The world inspector, for testing <span class="tag">NEW</span></h3>
+<p>Pause, then <span class="ui">WORLD INSPECTOR</span> at the bottom left. It shows the whole world as the game's rules see it.</p>
+<figure>
+  <span class="shot"><img src="img/inspector.png" width="1280" height="720" alt="The world inspector: the whole map on the left, a settlement's card at the top right, the list of what happened below it, and the step buttons along the bottom." loading="lazy"></span>
+  <figcaption>The inspector after a step of ten years. What the step brought is in gold.</figcaption>
+</figure>
+<ul>
+  <li><strong>Click any place</strong> for its card: people, stores, Town Hall, buildings, who it answers to, its story. <span class="ui">THE WORLD TODAY</span> puts the summary of the whole world back.</li>
+  <li><strong>What happened</strong>, the newest first, each with the reason the rules had for it. <span class="ui">TICKER</span> switches between the big things and everything. The mouse wheel scrolls either list.</li>
+  <li><strong>STEP A SEASON, STEP A YEAR, STEP 10 YEARS</strong> move the world on at once, exactly as if you had lived those days. <strong>This is for good:</strong> there is no way back, and the world is saved after it. Use a throwaway journey if you care about the one you have.</li>
+  <li><strong>YOUR OWN MAP</strong> makes the map you open with <kbd>M</kbd> show every place. Like the other test switches it is off again when the game is loaded.</li>
+</ul>
 
 <h3>The blacksmith's forge <span class="tag">NEW</span></h3>
 <p>The blacksmith's screen has four tabs. <strong>MEND</strong> is the repair it always was (<kbd>1</kbd>). The other three are new, and use the mouse.</p>
@@ -995,6 +1025,8 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <tr><td>INSTAKILL</td><td>Bottom left, or <kbd>K</kbd></td><td class="w">Everything you hit dies at once</td></tr>
   <tr><td>NO STRAIN</td><td>Bottom left</td><td class="w">Nothing you do costs strain</td></tr>
   <tr><td>CLOCK</td><td>Bottom left</td><td class="w">How fast the world's clock runs. Each click: x3, x10, x30, x120, x0.5, then back to x1. At x120 a day is under a second.</td></tr>
+  <tr><td>WORLD INSPECTOR</td><td>Bottom left</td><td class="w">On the alpha only. The whole world, what happened in it and why, and steps of a season, a year or ten years. A step cannot be undone. See <a href="#inspector">The world inspector</a>.</td></tr>
+  <tr><td>YOUR OWN MAP</td><td>In the world inspector</td><td class="w">On the alpha only. The map you open with <kbd>M</kbd> shows every place, not only the ones you know.</td></tr>
   <tr><td>KNOW ALL</td><td>On the WIKI tab, bottom left</td><td class="w">Every page of the wiki reads as filled in. Nothing is written into what you really know.</td></tr>
   <tr><td>TEST ROOM</td><td>Bottom right</td><td class="w">Opens a list of set-up scenes. See below.</td></tr>
   <tr><td>NO DEATH COST</td><td>Bottom right</td><td class="w">A death costs nothing and does not end a Hardcore life</td></tr>
@@ -1049,6 +1081,8 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><label><input type="checkbox" data-id="sums"><span>In the test room's THE TWO SUMS scene, kick a golem, press <kbd>Q</kbd> for the other sword and kick again. Did the kick feel different? Should it?</span></label></li>
   <li><label><input type="checkbox" data-id="elements"><span>In the test room's ELEMENTS scene, cut the red imps with the water sword, then press <kbd>Q</kbd> and shoot the golem. Could you tell what was strong against what?</span></label></li>
   <li><label><input type="checkbox" data-id="practice"><span>Dash until the game says DASH: PRACTICE 2. Is a practice level a thing you would chase?</span></label></li>
+  <li><label><input type="checkbox" data-id="worldmap"><span>On the alpha: press <kbd>M</kbd> and click the places on the map. Could you tell where you are, whose each place is, and where the Tower stands?</span></label></li>
+  <li><label><input type="checkbox" data-id="inspector"><span>On the alpha, in a journey you do not mind changing: pause, open the WORLD INSPECTOR, step ten years and read what happened. Does the world's story make sense? Is anything in it dull, or hard to believe?</span></label></li>
   <li><label><input type="checkbox" data-id="aware"><span>Stand still and hold <kbd>Z</kbd>.</span></label></li>
   <li><label><input type="checkbox" data-id="blood"><span>Drink a land's whole set of blood and transform with <kbd>V</kbd>.</span></label></li>
   <li><label><input type="checkbox" data-id="down"><span>Walk back down to a floor you have cleared.</span></label></li>

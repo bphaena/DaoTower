@@ -12,7 +12,7 @@
 // which is how an old world that a save remembers only by its seed and date comes back (src/sim/worlds.ts).
 
 import { CLOCK, GRAPH, GROUNDS, LANDMARKS, NAMES, WORLDGEN, WORLDS, YEAR_DAYS, type GroundId, type MarkKind } from '../data/overworld';
-import { dateOf, seasonCount } from './clock';
+import { dateOf, nextSeason, seasonCount } from './clock';
 import { BANDITS, FREE, KINGDOM_A, KINGDOM_B, atWar, daysFrom, roadsFrom, roadsOf, settlementAt, type Edge, type MapNode, type Overworld, type Settlement } from './overworld';
 import { Rng } from './rng';
 import { addSettlement, freshName, isCapital, landWorth, note, tickSeason } from './settlements';
@@ -107,7 +107,7 @@ export const pastOf = (o: Overworld): Past => ({ years: dateOf(o.born).year - 1,
 export function advanceWorld(o: Overworld, toDay: number, prerun = false): number {
   let turned = 0;
   for (;;) {
-    const edge = (seasonCount(o.day) + 1) * CLOCK.seasonDays;
+    const edge = nextSeason(o.day);
     if (!(edge <= toDay)) break;
     o.day = edge;
     tickSeason(o, prerun);
@@ -145,7 +145,7 @@ function build(seed: number): Overworld {
   // the pre-run: the world's own rules, until a war is on and old enough (never past WORLDGEN.maxYears)
   const W = WORLDGEN;
   for (;;) {
-    advanceWorld(o, (seasonCount(o.day) + 1) * CLOCK.seasonDays, true);
+    advanceWorld(o, nextSeason(o.day), true);
     const d = dateOf(o.day);
     if (d.season !== 0) continue; // (a world is handed over on the first day of a year)
     if (d.year > W.maxYears) break;

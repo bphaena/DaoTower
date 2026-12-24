@@ -13,6 +13,7 @@ import { drunk, drunk2, formNow, formOf } from '../../sim/sim';
 import type { Player } from '../../sim/types';
 import { feedbackOpen, feedbackReady, openFeedback } from '../feedback';
 import { CONTROLS } from '../TitleScene';
+import { drawInspector } from './inspectorMenu';
 import { css, wrapText, type ListState } from '../ui';
 import { W, H, rarCol, type MenuHost } from './host';
 import { gearCard, armorCard, fistsCard, partPips } from './itemCard';
@@ -130,6 +131,7 @@ export function drawPause(m: MenuHost) {
   u.rect(0, 0, W, H, 0x05030a, 0.86);
   m.spots = [];
   if (m.testList) { drawTestList(m); return; }
+  if (m.inspect) { drawInspector(m); return; }
   u.text(640, 40, 'PAUSED', 44, '#ffd23e', 0.5, 0.5);
   u.text(640, 78, 'Esc, P or Tab to carry on', 14, '#c8b8e0', 0.5, 0.5);
   const tab = u.tabs(730, 28, ['YOUR GEAR', 'YOUR PACK', `SPARES ${p.spares.length}/${SPARES.max}`, 'CONTROLS', 'SKILLS', 'WIKI'], TABS.indexOf(m.pauseTab), 0x5af0ff, 85, 34, 13); // (six tabs beside the title: a little narrower and smaller than a row of tabs is elsewhere)
@@ -223,6 +225,8 @@ export function drawPause(m: MenuHost) {
   if (u.button(30, 634, 196, 24, `NO STRAIN: ${ch.calm ? 'ON' : 'off'}`, true, ch.calm ? 0xff5ad8 : 0x6a5a8a)) setCheat(w, 'calm', !ch.calm);
   // how fast the world's clock runs (owner, 2026-12-23, archive N104: "We can have a slider for testing"; N114: "I'll tune it with the speed slider")
   if (u.button(30, 660, 196, 24, `CLOCK: x${ch.time}`, true, ch.time !== 1 ? 0xff5ad8 : 0x6a5a8a)) turnDial(w, 'time');
+  // the World Sim Inspector (the owner's standing rule B2): the whole world, its ticker, and stepping it a year or ten. Not in the test room, which is in no world
+  if (!w.test && u.button(30, 686, 196, 24, 'WORLD INSPECTOR  ►', true, 0xff5ad8)) m.inspect = true;
   // the test room: a list of set-up scenes to try one thing in (owner's brief, 2026-12-22)
   if (u.button(1060, 660, 196, 24, 'TEST ROOM  ►', true, 0xff5ad8)) m.testList = true;
   // the test rules (owner, 2026-12-18): what death costs, how tough enemies are, how good the loot is

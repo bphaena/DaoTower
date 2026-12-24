@@ -11,6 +11,7 @@ import type { InputCmd } from './types';
 export function spendPresses(cmd: InputCmd): void {
   cmd.dash = cmd.parry = cmd.switchWeapon = cmd.reload = cmd.interact = cmd.art = false;
   cmd.form = cmd.swapSet = false;
+  cmd.map = false;
   cmd.belt = cmd.skill = cmd.slot = 0;
   cmd.actions = [];
 }

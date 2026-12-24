@@ -24,6 +24,7 @@ export type MenuHost = Phaser.Scene & {
   ended: boolean;
   pauseTab: 'gear' | 'pack' | 'spares' | 'controls' | 'skills' | 'wiki';
   testList: boolean; // the pause screen is showing the test room's list of scenarios
+  inspect: boolean; // the pause screen is showing the World Sim Inspector (inspectorMenu.ts)
   /** where the pause screen drew each passive that can be clicked on and off, this frame (for the automated browser check) */
   spots: { x: number; y: number; what: string }[];
   /** which of the true form's things to bring into a new life (-1 = nothing) */

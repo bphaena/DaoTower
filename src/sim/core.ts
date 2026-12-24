@@ -281,6 +281,7 @@ export function damagePlayer(w: World, p: Player, amount: number, hazard = false
   const worn = wornHit(p, hitElements(w, from));
   amount = Math.max(1, Math.round(amount * (1 - wornStats(p).armor / 100) * worn.mult * (p.buffs.guard > 0 ? 1 - BUFFS.guard.amount : 1) * bloodTaken(p)));
   p.hp -= amount;
+  if (p.menu?.kind === 'worldMap') p.menu = null; // (a hit takes the world map out of your hands: it hides the whole screen)
   if (inForm(p, 'undead')) p.hp = Math.max(1, p.hp); // the undead form cannot be brought below 1
   if (hazard) p.tickT = PLAYER.hurtInvuln; else p.invuln = PLAYER.hurtInvuln;
   p.hurtT = 0.25;

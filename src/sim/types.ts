@@ -91,7 +91,7 @@ export interface PlayerLook { hair: number; hairColor: number; band: number; ski
 /** One piece of furniture in your house. */
 export interface Furniture { id: string; tx: number; ty: number; solid: boolean }
 
-export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way';
+export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'worldMap'; // worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
 /** what lies in the furnace: the weapon in your hands, or the robe or boots you wear */
 export type FurnaceItem = 'weapon' | 'robe' | 'boots';
 export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number; item?: FurnaceItem };
@@ -576,13 +576,14 @@ export interface InputCmd {
   swapSet: boolean; // go to your other set of binds
   belt: number; // 1, 2 or 3 = eat what is in that place on your belt; 0 = nothing
   reload: boolean;
+  map: boolean; // the map key was pressed this turn: open the world map, or close it (src/sim/atlas.ts)
   interact: boolean; // E was pressed this turn
   interactHeld: boolean; // E is down
   actions: Action[];
 }
 
 export function emptyInput(): InputCmd {
-  return { moveX: 0, moveY: 0, aimX: 0, aimY: 0, fire: false, kick: false, art: false, dash: false, parry: false, switchWeapon: false, form: false, skill: 0, slot: 0, swapSet: false, belt: 0, reload: false, interact: false, interactHeld: false, actions: [] };
+  return { moveX: 0, moveY: 0, aimX: 0, aimY: 0, fire: false, kick: false, art: false, dash: false, parry: false, switchWeapon: false, form: false, skill: 0, slot: 0, swapSet: false, belt: 0, reload: false, map: false, interact: false, interactHeld: false, actions: [] };
 }
 
 export interface World {
@@ -601,7 +602,7 @@ export interface World {
   enemies: Enemy[];
   allies: Ally[];
   /** Test switches (owner, 2026-12-18). Never saved: they are off again whenever the game is loaded. */
-  cheats: { god: boolean; kill: boolean; keep: boolean; calm: boolean; lore?: boolean; enemyHp: number; loot: number; time: number }; // test rules: never saved (src/sim/testrules.ts)
+  cheats: { god: boolean; kill: boolean; keep: boolean; calm: boolean; lore?: boolean; map?: boolean; enemyHp: number; loot: number; time: number }; // test rules: never saved (src/sim/testrules.ts)
   projectiles: Projectile[];
   pickups: Pickup[];
   shockwaves: Shockwave[];

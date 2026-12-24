@@ -444,7 +444,8 @@ The world keeps a date by itself (`src/sim/clock.ts`; the numbers are `CLOCK` in
 - **What a season brings** (`src/sim/calendar.ts`): the shop has new stock (rolled with dice of the season's own, so a season that turns in the middle of a fight changes nothing in the fight), and a few words float over your head ("Summer has come.", "Year 2 begins."). The shop also still gets its better stock when you come home from a land. The rules of settlements run here too, every season and not once a year (the next section).
 - **The date** ("Day 4 of Spring, Year 151") is at the top right of the screen and on the pause screen.
 - **A world remembers its date.** The lasting state of a world is `World.overworld`, kept by the world's seed and apart from the life lived in it. A new life in the same world (the same seed) finds it as late as the last life left it; a world nobody has lived in starts on the first day of the year its history ends in, between about year 151 and 181 (the next section). The worlds a save has known that you are not in wait on a shelf (`World.shelf`).
-- **To test:** the CLOCK switch on the pause screen makes the clock run x3, x10, x30, x120 or x0.5.
+- **To test:** the CLOCK switch on the pause screen makes the clock run x3, x10, x30, x120 or x0.5. The World Sim Inspector (below) steps a season, a year or ten years at once.
+- **No season is skipped** (fixed 2026-12-23): the clock walks from one season's first moment to the next (`nextSeason` in `src/sim/clock.ts`), also when small steps leave the day a hair under the edge.
 
 ### The world: places, settlements and a history (Phase 1 of the overworld, piece 2; on the alpha, 2026-12-23)
 
@@ -507,6 +508,24 @@ Every season's dice come from the world's seed and the number of the season, so 
 **The inspector's words** (`src/sim/inspect.ts`): a sentence for every fact and a second for its reason (`whyWords`), what the tension is made of (`tensionWords`), a settlement's own story (`storyOf`), what the past left on a place (`ruinsWords`), a settlement's earned name (`epithetOf`), what a landmark is (`markWords`), a ticker, a card for any settlement, the state of the world in a few lines (bandits and strongholds by name, ruins and until when nobody settles them, landmarks, the war by name), the whole printed report and the drawn map. It reads every layer and writes to none. Its screen in the game is piece 3.
 
 **The health tests** (`tests/worldgen.test.ts`; `HEALTH`): twenty worlds, each run a hundred years on with nobody acting in it, fail on a world that is dead, collapsed, soft-locked, boring, too deadly, too slow to make, or over 500 KB saved; and (the owner, N119) on a phony war (the kingdoms meet nowhere, or a war has no battle), a first day with no bandits or no ruin (every world has its ancient temple; at least 8 of the 20 must also have the ruins of an abandoned place standing empty), a world where no defence holds or too few where a relief army wins, and a stretch of thirty years with nothing that shaped the world; and (N120) on wars that change nothing or wipe the map (a Town Hall must fall in 4 to 16 of the twenty worlds).
+
+### The world map and the inspector (Phase 1 of the overworld, piece 3; on the alpha, 2026-12-23)
+
+**The map of the world: M.** A full screen with the places you know, the roads between them and you. It is a menu of the rules (`worldMap`; `toggleMap` in `src/sim/atlas.ts`), so the clock stands still while it is open. M, E or Esc closes it; you stand still while it is open; a hit closes it (it hides the whole screen, and it opens inside the tower too). It does not open in the test room or the Heavenly Realm. Sound on and off moved from M to N.
+
+- **What a new life knows** (`knownPlaces`): its home, the places at the end of the home's roads, and the Tower with the way to it. Nothing more can be learned until places can be walked (piece 4). A road to a place you do not know is drawn for its first stretch and ends in a small ring.
+- **Where you are** (`partyNode`): at home; inside the tower, at the Tower.
+- **What is drawn** (`atlasOf` gives it as plain data; `drawAtlas` in `src/game/menus/worldMapMenu.ts` draws it): each realm's colour, a square for a capital, size by tier, a gold ring for home, a white arrow for you, the Tower, a red road where two places at war touch, a dashed road for one slower than 2.5 days, a thin line from a place to its liege, a hollow place for a fallen Town Hall, a red flag for bandits (with a stronghold's name), a diamond for a landmark, grey stones for ruins, a pale ground under the rich belt, and each road's length in days. A name is written only where it has room, the most telling first.
+- **A click on a place** tells of it beside the map in a traveller's words (`placeLines`): what it is and whose, about how many people (rounded), its landmark, bandits, ruins, its roads, and how far it is from you. Not its stores or its loyalty.
+- **It only shows.** Picking a place to travel to comes with piece 4.
+
+**The World Sim Inspector** (the owner's standing rule B2): pause, then WORLD INSPECTOR among the test switches, bottom left (not in the test room). `src/game/menus/inspectorMenu.ts`.
+
+- **The whole map**, every place, whatever the player knows.
+- **A click on a place** gives its card (`inspectCard`): for a settlement everything the rules know (people and their ceiling, stores, Town Hall and blows, buildings, liege and loyalty, roads, its story, its ruins); with nothing picked, the state of the world (each realm, the Tower, bandits, ruins, landmarks, war or the tension and what feeds it).
+- **The ticker** (`tickerRows`): what happened, the newest first, each fact with the reason the rule had for it; the big things only, or everything; the newest 300. What the last step brought is in gold.
+- **STEP A SEASON, A YEAR, 10 YEARS** (`stepWorld` in `src/sim/calendar.ts`): the clock moves on by the same road as when the days are lived, so a stepped year and a lived year give the same world (a test holds this). The step is for good and the world is saved after it; on a tower floor it is saved when the game next saves. Of the seasons that turned only the last is told over your head.
+- **CLOCK** (the dial of piece 1) and **YOUR OWN MAP** (`cheats.map`: the player's map shows every place) are on the same screen. Neither is saved.
 
 ### Your house
 

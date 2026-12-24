@@ -19,6 +19,7 @@ import { payStrain, stepStrain } from './strain';
 import { shakeScenery } from './gather';
 import { kickStone } from './trials';
 import { center } from './map';
+import { toggleMap } from './atlas';
 import { type InputCmd, type Player, type World } from './types';
 
 /** A press of parry is over: it either built the chain or, having caught nothing, lost it. */
@@ -66,6 +67,7 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
 
   // --- move, dash
   let mx = cmd.moveX, my = cmd.moveY;
+  if (p.menu?.kind === 'worldMap') mx = my = 0; // (you stand still to read the map of the world: it hides the whole screen)
   const ml = Math.hypot(mx, my);
   p.moving = ml > 0.1;
   if (p.moving) { mx /= ml; my /= ml; }
@@ -107,8 +109,9 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
     const m = p.menu;
     const prop = f.props.find((q) => q.id === m.propId);
     const at = prop ?? (m.kind === 'decorate' && m.tx !== undefined && m.ty !== undefined ? { x: center(m.tx), y: center(m.ty) } : null);
-    if (!at || dist(p.x, p.y, at.x, at.y) > PLAYER.interactRadius + 60) p.menu = null;
+    if (m.kind !== 'worldMap' && (!at || dist(p.x, p.y, at.x, at.y) > PLAYER.interactRadius + 60)) p.menu = null; // (the world map is no prop's: it stays until it is closed)
   }
+  if (cmd.map) toggleMap(w, p);
   for (const a of cmd.actions) { doAction(w, p, a); if (w.floor !== f) return; } // an action may have taken us to another floor
   if (cmd.interact) { interact(w, p); if (w.floor !== f) return; }
   stepHold(w, p, cmd.interactHeld, dt);

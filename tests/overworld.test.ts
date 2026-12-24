@@ -1,7 +1,7 @@
 // The overworld, Phase 1 (docs/OVERWORLD_PHASE1.md). Piece 1: the world's clock, and a home for a world's lasting
 // state that outlives a life. (What a world is made of, and its health over twenty seeds: tests/worldgen.test.ts.)
 import { describe, expect, it } from 'vitest';
-import { SAVE } from '../src/data/balance';
+import { SAVE, TEST_RULES } from '../src/data/balance';
 import { CLOCK, WORLDGEN, WORLDS, YEAR_DAYS } from '../src/data/overworld';
 import { clockRuns, dateOf, dateWords, dayOfYear, daySeconds, seasonCount } from '../src/sim/clock';
 import type { Overworld } from '../src/sim/overworld';
@@ -9,7 +9,8 @@ import { isWhole } from '../src/sim/worlds';
 import { makeWorld, worldAt } from '../src/sim/worldgen';
 import { passTime } from '../src/sim/calendar';
 import { fromSave, migrate, toSave } from '../src/sim/save';
-import { createTestWorld, createWorld, enterTower, rebirth, setCheat, turnDial } from '../src/sim/sim';
+import { createTestWorld, createWorld, enterTower, rebirth, setCheat, step, turnDial } from '../src/sim/sim';
+import { emptyInput } from '../src/sim/types';
 import { STEP } from '../src/sim/world';
 import { act, clearSegment, open, run } from './helpers';
 
@@ -100,6 +101,28 @@ describe('what a season brings', () => {
     expect(turns.filter((t) => t.newYear).map((t) => t.year)).toEqual([y + 1, y + 2]);
     expect(w.run.year).toBe(y + 2);
     expect(dateOf(w.overworld.day)).toEqual({ year: y + 2, season: 1, day: 2 });
+  });
+  it('no season is skipped when the clock is lived in small steps, at any speed of the dial (a day a hair under a season\'s edge is still the old season)', () => {
+    for (const speed of TEST_RULES.time) {
+      const w = createWorld(5, 'normal');
+      w.cheats.time = speed;
+      w.events.length = 0;
+      const first = seasonCount(w.overworld.day), dt = speed >= 10 ? STEP : 0.5; // (at the slow speeds: half a second a step, or the test takes minutes)
+      let turned = 0;
+      for (let i = 0; i < 400_000 && w.overworld.day < (first + 3) * CLOCK.seasonDays + 0.5; i++) {
+        step(w, { 0: emptyInput() }, dt);
+        turned += w.events.filter((e) => e.type === 'calendar').length;
+        w.events.length = 0;
+      }
+      expect(seasonCount(w.overworld.day)).toBe(first + 3);
+      expect(turned).toBe(3);
+    }
+    // and a clock standing a hair under the edge turns the season it is about to enter
+    const w = createWorld(5, 'normal'), edge = (seasonCount(w.overworld.day) + 1) * CLOCK.seasonDays;
+    w.overworld.day = edge - 4e-12;
+    w.events.length = 0;
+    passTime(w, 0.02);
+    expect(w.events.filter((e) => e.type === 'calendar').length).toBe(1);
   });
   it('the shop has new stock each season, and the same world has the same stock in the same season', () => {
     const stockAfter = (days: number) => { const w = createWorld(6, 'normal'); passTime(w, days); return w.run.shop.map((s) => `${'baseId' in s.item ? s.item.baseId : ''}:${s.item.rarity}:${s.price}`); };

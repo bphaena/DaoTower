@@ -57,7 +57,7 @@ Last updated: 2026-12-21 (V2.1 on the main link; V3 stages 1 and 2, the owner's 
 | D8 | The overworld is the safe place between segments | V1 basic | done (V1 part) |
 | D9 | V1's overworld: tower entrance, healing, storage, shop, blacksmith | V1 | done |
 | D10 | A house you can decorate | V2, if not in V1 | done |
-| D11 | V3's overworld: a city with a castle, villages, resource plots | V3 | started 2026-12-23, on the alpha: Phase 1, pieces 1 and 2 of five (the world's clock; places, settlements and a world with a history, read with `npm run world:report`, nothing of it on screen yet) |
+| D11 | V3's overworld: a city with a castle, villages, resource plots | V3 | started 2026-12-23, on the alpha: Phase 1, pieces 1 to 3 of five (the world's clock; places, settlements and a world with a history, read with `npm run world:report`; the world map on M and the World Sim Inspector on the pause screen. Nothing can be walked yet) |
 | D12 | The inner-world economy | V3 | not started |
 | D13 | Towns grow as you climb | V3 | not started |
 | D14 | Owning buildings | V3 | not started |

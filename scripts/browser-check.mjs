@@ -28,6 +28,7 @@ const typedSeed = SEED_ASKED ?? String(100000 + Math.floor(Math.random() * 89999
 const PARTS = {
   title: 'the overworld and every service in it, the slot machine, your house, and saving (close the browser, continue)',
   machine: 'the slot machine at the furnace (lock a reel, spin)',
+  overworld: 'the world map (M) and the World Sim Inspector on the pause screen: every place clicked, a season, a year and ten years stepped',
   floor: "the first land's first floor: its key areas, gathering, the test rules, fights, dashing, parrying, fists, a sword, robes and boots and their arts, chests, the champion and the vault",
   stage2: 'the hidden market, the way back down, monster blood and forms, the weapon skill, daggers held to the limit of your strain, fruit trees, awareness, rich ground, the hints under the map, all four puzzle rooms',
   lands: 'all five lands and every guardian, to the last ruler',
@@ -553,6 +554,91 @@ try {
   await shot('continued');
   } // (end of part "title")
 
+  if (part('overworld')) { // ==================================== part "overworld" (DST_ONLY=overworld): the world map and the World Sim Inspector
+    check(await world((w) => w.loc.kind === 'town'), 'The world map part begins in the overworld');
+    const spotsOf = (tag) => page.evaluate(`window.__dst.spots().filter((s) => s.what.startsWith('${tag}:'))`);
+    const menuKind = () => world((w) => w.players[0].menu?.kind ?? null);
+    const faultsNow = async (what) => { for (const f of await page.evaluate('[...window.__dst.textFaults(), ...(window.__dst.buttonFaults ? window.__dst.buttonFaults() : [])]')) faults.push(`${what}: ${f}`); };
+    // M opens the map of the world: the places you know, and you
+    await world((w) => { w.players[0].menu = null; });
+    await key('m', 500); await shot('world-map');
+    check((await menuKind()) === 'worldMap', 'M should open the world map');
+    const known = await spotsOf('map');
+    const facts = await world((w) => { const o = w.overworld; return { all: o.nodes.length, home: o.home, tower: o.nodes.findIndex((n) => n.mark && n.mark.kind === 'tower'), day: o.day }; });
+    check(known.length >= 3 && known.length < facts.all / 2, `A new life should know a few places of the ${facts.all}, not ${known.length}`);
+    check(known.some((s) => s.what === `map:${facts.home}`) && known.some((s) => s.what === `map:${facts.tower}`), 'The map should show your home and the Tower');
+    check((await page.evaluate('window.__dst.worldMap().sel')) === facts.home, 'The map should open on the place you are in');
+    await sleep(700);
+    check(await world((w) => w.overworld.day) === facts.day, 'The clock should stand still while the map is open');
+    // a click on a place tells of it: every place known, each read for words that cannot be read
+    for (const s of known) { await click(s.x, s.y); check((await page.evaluate('window.__dst.worldMap().sel')) === Number(s.what.split(':')[1]), `A click on a place of the map should pick it (${s.what})`); await faultsNow(`world map, place ${s.what}`); }
+    const tw = known.find((s) => s.what === `map:${facts.tower}`);
+    await click(tw.x, tw.y); await shot('world-map-tower');
+    await key('m', 300);
+    check((await menuKind()) === null, 'M should close the world map again');
+    await key('m', 300); await key('e', 300);
+    check((await menuKind()) === null, 'E should close the world map');
+    await key('m', 300); await key('Escape', 300);
+    check((await menuKind()) === null && !(await page.evaluate('window.__dst.paused()')), 'Esc should close the world map, not pause');
+    // the World Sim Inspector, from the pause screen's test switches
+    await key('Tab'); await shot('pause-with-inspector');
+    await click(128, 698); await sleep(300);
+    check(await page.evaluate('window.__dst.inspect()'), 'WORLD INSPECTOR on the pause screen should open the inspector');
+    await shot('inspector');
+    const every = await spotsOf('inspect');
+    check(every.length === facts.all, `The inspector should show every place of the world (${every.length} of ${facts.all})`);
+    check((await page.evaluate('window.__dst.inspector().ticker')) > 0, 'The inspector\'s ticker should tell the history of the world');
+    // one click to any place: each has its card, read for words that cannot be read
+    for (const s of every) { await click(s.x, s.y); check((await page.evaluate('window.__dst.inspector().sel')) === Number(s.what.split(':')[1]), `A click on a place in the inspector should pick it (${s.what})`); await faultsNow(`inspector, place ${s.what}`); }
+    const capital = await world((w) => { const o = w.overworld; return o.settlements.find((s) => s.id === o.factions[0].capital).node; });
+    const cs = every.find((s) => s.what === `inspect:${capital}`);
+    await click(cs.x, cs.y); await shot('inspector-capital');
+    // step a season, a year, ten years: the world moves on, and is saved
+    const savedDay = () => page.evaluate('JSON.stringify(Object.entries(localStorage).sort()).length');
+    const dateNow = () => world((w) => { const d = w.overworld.day; return { day: d, year: 1 + Math.floor(d / 60) }; });
+    const d0 = await dateNow(), size0 = await savedDay();
+    await click(128, 609); await sleep(300);
+    const d1 = await dateNow();
+    check(Math.abs(d1.day - d0.day - 15) < 1e-6, `STEP A SEASON should move the world on by a season (${d1.day - d0.day} days)`);
+    await shot('inspector-a-season');
+    await click(332, 609); await sleep(300);
+    const d2 = await dateNow();
+    check(Math.abs(d2.day - d1.day - 60) < 1e-6, 'STEP A YEAR should move the world on by a year');
+    await click(536, 609); await sleep(600);
+    const d3 = await dateNow();
+    check(d3.year === d2.year + 10, 'STEP 10 YEARS should move the world on by ten years');
+    check((await page.evaluate('window.__dst.inspector().fresh')) > 0, 'Ten years should bring something for the ticker to tell');
+    await shot('inspector-10-years');
+    check((await savedDay()) !== size0 || await page.evaluate(`JSON.stringify(Object.entries(localStorage)).includes('"day":${d3.day}')`), 'The world should be saved after a step');
+    check(await world((w) => w.overworld.settlements.some((s) => s.home)), 'Your home should still stand after eleven years');
+    // the ticker with everything in it, and the world as a whole
+    await click(740, 609); await sleep(200);
+    check(!(await page.evaluate('window.__dst.inspector().big')), 'TICKER should switch between the big things and everything');
+    await click(944, 609); await sleep(200);
+    check((await page.evaluate('window.__dst.inspector().sel')) === -1, 'THE WORLD TODAY should put the world\'s own card back');
+    await shot('inspector-everything');
+    // every card again, in the world as it stands eleven years on
+    for (const s of await spotsOf('inspect')) { await click(s.x, s.y); await faultsNow(`inspector after the steps, place ${s.what}`); }
+    // the switch that shows the player's own map whole
+    await click(360, 667); await sleep(200);
+    check(await world((w) => w.cheats.map === true), 'YOUR OWN MAP should switch the whole map on');
+    await shot('inspector-switches');
+    await click(1152, 609); await sleep(200);
+    check(!(await page.evaluate('window.__dst.inspect()')) && await page.evaluate('window.__dst.paused()'), 'BACK should lead from the inspector to the pause screen');
+    await key('Tab', 400);
+    await key('m', 500); await shot('world-map-whole');
+    const whole = await spotsOf('map');
+    check(whole.length === facts.all, 'With the switch on, the world map should show every place');
+    for (const s of whole) { await click(s.x, s.y); await faultsNow(`whole world map, place ${s.what}`); }
+    await shot('world-map-whole-picked');
+    await key('m', 300);
+    await world((w) => { w.cheats.map = false; });
+    await key('m', 400);
+    check((await spotsOf('map')).length < facts.all / 2, 'With the switch off again, the map should show only what you know');
+    await key('m', 300);
+    check((await menuKind()) === null, 'The world map should be closed at the end of its part');
+  } // (end of part "overworld")
+
   if (part('floor')) { // ======================================== part "floor" (DST_ONLY=floor)
   // (the overworld part leaves you wearing a robe and boots from the shop; a robe found on the ground drops the old one)
   if (ALONE) { await page.evaluate('window.__dst.giveArmor("silk", 1, null)'); await page.evaluate('window.__dst.giveArmor("leather", 1, null)'); }
@@ -831,8 +917,12 @@ try {
     await key('v', 500); await shot('transformed');
     check(await world((w) => w.players[0].formT > 0), 'V should transform a true monster');
     // The weapon's skill (owner, 2026-12-21, archive N73): its parts carry it, and C uses it with no proficiency at all
-    await world((w) => { const p = w.players[0]; delete p.prof[p.weapon.baseId]; p.skillRest = {}; for (const q of p.weapon.parts) q.skill = { id: p.weapon.baseId }; });
+    // (with strain switched off for this one press: the weapon in your hands is whatever this world dropped, and a heavy one with
+    // the skill on all three parts can cost more strain than you have, so that C opens the ring of a push instead. That failed the
+    // check in world 540197123, 2026-12-23, with a Radiant Great Saber at level 7. Strain has a part of its own.)
+    await world((w) => { const p = w.players[0]; w.cheats.calm = true; delete p.prof[p.weapon.baseId]; p.skillRest = {}; for (const q of p.weapon.parts) q.skill = { id: p.weapon.baseId }; });
     await sleep(200); await key('c', 250); await shot('weapon-skill');
+    await world((w) => { w.cheats.calm = false; });
     check(await world((w) => { const p = w.players[0]; return p.skillRest[p.weapon.baseId] > 0 && (p.practice['skill:' + p.weapon.baseId] ?? 0) > 0; }), 'C should use the skill the parts of the weapon in your hands carry, with no proficiency, and that should be practice');
     // One kind of blood at a time (owner, 2026-12-19): another land's potion asks first, the same key again drinks it
     const other = land === 'undead' ? 'swamp' : 'undead';

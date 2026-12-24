@@ -178,4 +178,5 @@ export { createTestWorld, scenarioOf } from './testroom';
 export { spendPresses } from './input';
 export { clockRuns, dateOf, dateWords, dayOfYear, daySeconds, seasonWords, today, type WorldDate } from './clock';
 export { openOverworld } from './worlds';
-export { passTime } from './calendar';
+export { passTime, stepWorld } from './calendar';
+export { atlasOf, inspectCard, knownPlaces, mapOpens, partyNode, placeLines, tickerRows, toggleMap, type Atlas, type AtlasPlace, type AtlasRoad, type TickerRow } from './atlas';

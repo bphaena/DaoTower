@@ -36,6 +36,8 @@ import { testListScroll } from './menus/pauseMenu';
 import { H, rarCol, S, W, type Img } from './menus/host';
 import { PAUSE_TABS } from './menus/pauseMenu';
 import { resetWiki, wikiState } from './menus/wikiMenu';
+import { resetWorldMap, worldMapState } from './menus/worldMapMenu';
+import { inspectorState, resetInspector } from './menus/inspectorMenu';
 import { BINDS, PRACTICE, SKILL_TABLE } from '../data/skilltable';
 import { restOf } from '../sim/practice';
 import { LAND_FRUIT } from '../data/resources';
@@ -46,8 +48,8 @@ import { EFFECTS, ELEMENTS } from '../data/elements';
 import { enemyElements } from '../sim/elements';
 
 interface View { spr: Img; shadow?: Img; glow?: Img; gun?: Img; extra?: Img }
-type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean; art: boolean; belt: number; form: boolean; skill: number; slot: number; swapSet: boolean };
-const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, reload: false, interact: false, art: false, belt: 0, form: false, skill: 0, slot: 0, swapSet: false });
+type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean; art: boolean; belt: number; form: boolean; skill: number; slot: number; swapSet: boolean; map: boolean };
+const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, reload: false, interact: false, art: false, belt: 0, form: false, skill: 0, slot: 0, swapSet: false, map: false });
 
 export interface StartData { mode?: 'new' | 'continue' | 'test'; difficulty?: DifficultyId; look?: PlayerLook; seed?: number; scenario?: string } // test + scenario: the test room // seed: a world chosen on the title screen
 
@@ -71,6 +73,7 @@ export class GameScene extends Phaser.Scene {
   private allyV = new Map<number, View>();
   pauseTab: 'gear' | 'pack' | 'spares' | 'controls' | 'skills' | 'wiki' = 'gear';
   testList = false;
+  inspect = false;
   spots: { x: number; y: number; what: string }[] = [];
   echoPick = -1; // which of the true form's things to bring into a new life
   private floorImg?: Img;
@@ -105,7 +108,7 @@ export class GameScene extends Phaser.Scene {
   create() {
     createAssets(this);
     this.enemyV = new Map(); this.playerV = new Map(); this.projV = new Map(); this.pickV = new Map(); this.propV = new Map(); this.allyV = new Map();
-    this.pauseTab = 'gear'; this.testList = false; this.echoPick = -1; resetMachine(); resetSmith(); resetWiki();
+    this.pauseTab = 'gear'; this.testList = false; this.inspect = false; this.echoPick = -1; resetMachine(); resetSmith(); resetWiki(); resetWorldMap(); resetInspector();
     this.floorImg = undefined; this.acc = 0; this.ended = false; this.actions = []; this.snapCamera = true; this.paused = false; this.hitstop = 0;
     this.edges = noEdges(); this.savedT = 0; this.saveFailed = false; this.banner.t = 0;
     this.floorG = this.add.graphics().setDepth(0.8);
@@ -167,7 +170,7 @@ export class GameScene extends Phaser.Scene {
     press('F', num(0));
     // at the furnace: T puts the next thing in (weapon, robe, boots)
     press('T', () => { const mn = this.me.menu; if (mn?.kind === 'furnace' && !this.paused) this.actions.push({ type: 'furnaceItem', item: (['robe', 'boots', 'weapon'] as const)[['weapon', 'robe', 'boots'].indexOf(mn.item ?? 'weapon')] }); else if (!mn && !this.paused) this.edges.swapSet = true; }); // ...and anywhere else: your other set of binds
-    const togglePause = () => { if (this.world.status !== 'playing') return; this.paused = !this.paused; this.pauseTab = 'gear'; this.testList = false; playSound(this, 'pause'); };
+    const togglePause = () => { if (this.world.status !== 'playing') return; this.paused = !this.paused; this.pauseTab = 'gear'; this.testList = false; this.inspect = false; playSound(this, 'pause'); };
     // Esc closes a menu if one is open, otherwise pauses
     press('ESC', () => { if (this.me.menu && !this.paused) this.actions.push({ type: 'closeMenu' }); else togglePause(); });
     press('P', togglePause);
@@ -176,7 +179,9 @@ export class GameScene extends Phaser.Scene {
     const onBlur = () => { if (this.world?.status === 'playing' && !this.ended) this.paused = true; };
     this.game.events.on(Phaser.Core.Events.BLUR, onBlur);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(Phaser.Core.Events.BLUR, onBlur));
-    press('M', () => this.say(toggleMute() ? 'SOUND OFF' : 'SOUND ON', '', '#ffffff', 1));
+    // M is the map of the world (Phase 1 of the overworld, piece 3; the plan's first guess for the key). Sound on and off moved from M to N.
+    press('M', () => { if (!this.paused) this.edges.map = true; });
+    press('N', () => this.say(toggleMute() ? 'SOUND OFF' : 'SOUND ON', '', '#ffffff', 1));
     setFeedbackInfo(() => `${DIFFICULTIES[this.world.run.difficulty].name}, ${this.world.floor.def.title}, level ${this.me.level}, year ${this.world.run.year}, ${Math.floor(this.world.run.seconds)}s in`);
     // for the automated browser check
     const hook = (window as unknown as { __dst: Record<string, unknown> }).__dst;
@@ -184,6 +189,9 @@ export class GameScene extends Phaser.Scene {
     hook.world = () => this.world;
     hook.paused = () => this.paused;
     hook.testList = () => this.testList; // the pause screen is showing the test room's scenarios
+    hook.inspect = () => this.inspect; // the pause screen is showing the World Sim Inspector
+    hook.inspector = () => inspectorState(); // what the inspector shows: the place picked, the ticker
+    hook.worldMap = () => worldMapState(); // the world map: the place picked
     hook.pauseTab = () => this.pauseTab; // which tab of the pause screen is up
     hook.testScroll = () => testListScroll(); // how far the test room's list is scrolled
     hook.buttonFaults = () => (this.scene.isActive() ? this.hud.buttonFaults() : []); // words lying on a button that is not theirs
@@ -288,6 +296,8 @@ export class GameScene extends Phaser.Scene {
     }
     // a key press waits for the next step that can use it (but is dropped while paused)
     if (stepped || this.paused) { this.edges = noEdges(); this.actions = []; }
+    // what the rules told while the game stood still (the inspector's step: a season has come, save the world) is heard at once
+    if (this.paused && w.events.length) { for (const ev of w.events) this.onEvent(ev); w.events.length = 0; }
 
     this.wui.begin();
     this.syncPlayers(time);
