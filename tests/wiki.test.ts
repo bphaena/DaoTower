@@ -46,16 +46,20 @@ describe('the wiki: what the tables give it', () => {
     // every behaviour an enemy can have is told in words
     for (const e of Object.values(ENEMIES)) expect(BEHAVIOR_WORDS[e.behavior as Behavior], e.id).toBeTruthy();
   });
-  it('a new life knows nothing: every page is "? ? ?" and says nothing', () => {
-    const w = createWorld(3, 'normal'), p = w.players[0];
+  it('a new life knows the ground it stands on and the size of its home, and nothing else: every other page is "? ? ?" and says nothing', () => {
+    const w = createWorld(3, 'normal'), p = w.players[0], o = w.overworld, home = o.nodes[o.home];
+    const mine = [`overworld:ground:${home.ground}`, `overworld:tier:${o.settlements.find((s) => s.home)!.tier}`, ...(home.mark ? [`overworld:mark:${home.mark.kind}`] : [])];
     for (const s of WIKI_SECTIONS) {
       // (the overworld gives a plain weapon: its kind and "plain parts" are known after the first look, below; before it, nothing)
-      for (const e of wikiEntries(w, p, s.id)) { expect(e.known, e.key).toBe(false); expect(e.name).toBe('? ? ?'); expect(e.lines).toEqual([]); }
-      expect(wikiCount(w, p, s.id).known).toBe(0);
+      for (const e of wikiEntries(w, p, s.id)) {
+        if (mine.includes(e.key)) { expect(e.known, e.key).toBe(true); continue; }
+        expect(e.known, e.key).toBe(false); expect(e.name).toBe('? ? ?'); expect(e.lines).toEqual([]);
+      }
+      expect(wikiCount(w, p, s.id).known).toBe(s.id === 'overworld' ? mine.length : 0);
     }
   });
   it('with KNOW ALL every page is filled in, every link leads to a page, and nothing is written into what you know', () => {
-    const w = createWorld(3, 'normal'), p = w.players[0];
+    const w = createWorld(3, 'normal'), p = w.players[0], before = { ...loreOf(w, p) }; // (the ground and the size of its home)
     setCheat(w, 'lore', true);
     const all = WIKI_SECTIONS.flatMap((s) => wikiEntries(w, p, s.id)), keys = new Set(all.map((e) => e.key));
     for (const e of all) {
@@ -69,7 +73,7 @@ describe('the wiki: what the tables give it', () => {
         if (l.to) expect(keys.has(l.to), `${e.key} -> ${l.to}`).toBe(true);
       }
     }
-    expect(loreOf(w, p)).toEqual({});
+    expect(loreOf(w, p)).toEqual(before);
     setCheat(w, 'lore', false);
     expect(wikiCount(w, p, 'enemies').known).toBe(0);
   });

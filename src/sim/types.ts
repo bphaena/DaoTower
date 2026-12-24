@@ -502,7 +502,7 @@ export interface Run {
  */
 export interface FloorMemo { day: number; away: Record<number, number>; hurt?: Record<number, number>; cleared?: Record<number, number> }
 /** What a life remembers of a wild place (src/sim/wild.ts): as a floor's, and `band`: the day the bandit camp it remembers was made (another camp is another band). */
-export interface WildMemo { day: number; away: Record<number, number>; hurt?: Record<number, number>; band?: number }
+export interface WildMemo { day: number; away: Record<number, number>; hurt?: Record<number, number>; band?: number; got?: Record<number, number> } // got: for each gathering spot emptied (by its place among the spots), the day it has grown back
 /** A thing a death left on a floor: a piece of gear, or a whole pack. */
 export interface FloorDrop { x: number; y: number; item?: Item; pack?: Record<string, number> }
 

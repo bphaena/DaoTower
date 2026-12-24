@@ -14,15 +14,17 @@
 
 import { POPULATION, TILE } from '../data/balance';
 import { ENEMIES } from '../data/enemies';
-import { WILDS, YEAR_DAYS } from '../data/overworld';
+import { GOODS, GROUNDS, WILDS, YEAR_DAYS } from '../data/overworld';
+import { RESOURCES, WILD_RESOURCE } from '../data/resources';
 import { dropGems, dropItem, newId, rngOf } from './core';
 import { makeChampion, spawnEnemy } from './enemies';
 import { levelLuck, rarityCap, rollItem } from './gear';
 import { center, tileHeight } from './map';
 import { roadsFrom, settlementAt, towerOf, type Camp, type Overworld } from './overworld';
-import type { Rng } from './rng';
+import { Rng } from './rng';
 import { note } from './settlements';
-import { T_ALT, T_FLOOR, type Floor, type WildMemo, type World } from './types';
+import { T_ALT, T_FLOOR, type Floor, type World } from './types';
+import { wikiBroke } from './wiki';
 
 /** A camp's bandits are numbered from here (`Enemy.slot`); a place's beasts from 0. So the two are never taken for each other. */
 export const BAND = 1000;
@@ -112,9 +114,25 @@ export function populateWild(w: World, rng: Rng): void {
     }
   }
 
+  // things to gather: a few spots, each one of the world's four goods, by what this ground is rich in
+  // (with dice of their own, from the world's seed and the place: so a camp that comes or goes moves no spot)
+  const dice = new Rng((((w.run.seed ^ 0x51ed270b) + (n.id + 1) * 0x9e3779b1) >>> 0) || 1);
+  const rich = GROUNDS[n.ground].rich, total = GOODS.reduce((sum, g) => sum + rich[g], 0);
+  for (let k = 0, tries = 0; k < W.nodes && tries < W.nodes * 40; tries++) {
+    const tx = dice.int(3, f.w - 4), ty = dice.int(3, f.h - 4), i = tx + ty * f.w;
+    if (!open(tx, ty) || taken.has(i)) continue;
+    let roll = dice.range(0, total), good: (typeof GOODS)[number] = GOODS[0];
+    for (const g of GOODS) { good = g; roll -= rich[g]; if (roll < 0) break; }
+    const id = WILD_RESOURCE[good];
+    taken.add(i); k++;
+    if (RESOURCES[id]) f.props.push({ id: newId(w), kind: 'node', x: center(tx), y: center(ty), look: id, open: false });
+  }
+
   // what the life remembers of this place: the beaten are not back yet, the wounded have mended a part of the way
   const memo = w.run.wilds?.[n.id], now = o.day;
   if (memo) {
+    // (and a spot gathered not long ago is still bare)
+    f.props.filter((q) => q.kind === 'node').forEach((q, i) => { if ((memo.got?.[i] ?? -Infinity) > now) q.open = true; });
     // (a camp made after the one remembered is another band: nothing is remembered of it)
     const known = (s: number) => s < BAND || (!!n.camp && memo.band === n.camp.since);
     w.enemies = w.enemies.filter((e) => !(known(e.slot!) && (memo.away[e.slot!] ?? -Infinity) > now));
@@ -144,12 +162,18 @@ export function noteWild(w: World): void {
   if (band !== undefined) spread(beaten.filter((s) => s >= BAND));
   const hurt: Record<number, number> = {};
   for (const [s, e] of alive) if (e.hp < e.maxHp && (s < BAND || band !== undefined)) hurt[s] = Math.round((e.hp / e.maxHp) * 1000) / 1000;
+  // the gathering spots emptied: each has grown back WILDS.nodeDays after it was gathered (counted from when you leave)
+  const got: Record<number, number> = {};
+  f.props.filter((q) => q.kind === 'node').forEach((q, i) => {
+    const was = old?.got?.[i] ?? -Infinity;
+    if (q.open) got[i] = was > now ? was : now + W.nodeDays;
+  });
   const some = (x: object) => Object.keys(x).length > 0;
   const all = (w.run.wilds ??= {});
-  if (some(away) || some(hurt)) all[n.id] = { day: now, away, ...(some(hurt) ? { hurt } : {}), ...(band !== undefined ? { band } : {}) };
+  if (some(away) || some(hurt) || some(got)) all[n.id] = { day: now, away, ...(some(hurt) ? { hurt } : {}), ...(band !== undefined ? { band } : {}), ...(some(got) ? { got } : {}) };
   else delete all[n.id];
-  // (nothing is kept of a place once everything in it is back and mended)
-  for (const [id, m] of Object.entries(all)) if (+id !== n.id && now - m.day >= W.days) delete all[+id];
+  // (nothing is kept of a place once everything in it is back, mended and grown again)
+  for (const [id, m] of Object.entries(all)) if (+id !== n.id && now - m.day >= Math.max(W.days, W.nodeDays)) delete all[+id];
   if (!some(all)) delete w.run.wilds;
 }
 
@@ -179,6 +203,7 @@ export function breakCamp(w: World, nodeId: number): void {
   w.floor.def.objective = 'The wilds. The bandit camp here is broken; roads lead on from the gates in the edge';
   dropGems(w, x, y, B.gems * camp.size, 200);
   dropItem(w, x, y, rollItem(newId(w), rngOf(w), levelLuck(lvl, B.luck * (camp.name ? B.holdLuck : 1)), rarityCap(lvl), null), 120);
+  wikiBroke(w); // the wiki: what breaking a camp gives is known from now on
   w.events.push({ type: 'camp', name: camp.name ?? null, x, y });
   w.events.push({ type: 'save' });
 }

@@ -39,10 +39,10 @@ export function drawWiki(m: MenuHost) {
   u.panel(LX, TOP, LW, HIGH, 0x5af0ff);
   u.text(LX + 14, TOP + 10, 'THE WIKI', 12, '#c8b8e0');
   WIKI_SECTIONS.forEach((s, i) => {
-    const y = TOP + 32 + i * 39, n = wikiCount(w, p, s.id), on = s.id === section;
-    m.spots.push({ x: LX + LW / 2, y: y + 17, what: `wiki:sec:${s.id}` });
-    if (u.button(LX + 10, y, LW - 20, 34, `${s.name}  ${n.known}/${n.of}`, !on, 0x5af0ff)) { section = s.id; rows.scroll = 0; playSound(m, 'menu'); }
-    if (on) u.frame(LX + 10, y, LW - 20, 34, 0xffd23e, 2);
+    const y = TOP + 32 + i * 34, n = wikiCount(w, p, s.id), on = s.id === section; // (eight sections: a button of 30 every 34)
+    m.spots.push({ x: LX + LW / 2, y: y + 15, what: `wiki:sec:${s.id}` });
+    if (u.button(LX + 10, y, LW - 20, 30, `${s.name}  ${n.known}/${n.of}`, !on, 0x5af0ff)) { section = s.id; rows.scroll = 0; playSound(m, 'menu'); }
+    if (on) u.frame(LX + 10, y, LW - 20, 30, 0xffd23e, 2);
     if (n.fresh) u.rect(LX + LW - 22, y + 5, 7, 7, 0xffd23e); // something in it is new
   });
   u.wrapped(LX + 14, TOP + 314, LW - 28, 'It fills in as you find things, go places and fight. What it knows is yours: it is kept when you die, and in your next life.', 11, '#9a8ab0');

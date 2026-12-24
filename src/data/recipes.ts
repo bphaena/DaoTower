@@ -47,6 +47,10 @@ export const MADE: Record<string, ResourceDef> = Object.fromEntries([
   made('chalkfruit', 'Rune Qi Fruit', 'qifruit', 0xf2f2f2, 'spire'),
   made('inkfruit', 'Ink Qi Fruit', 'qifruit', 0x6a5aff, 'spire'),
   made('silverfruit', 'Quicksilver Qi Fruit', 'qifruit', 0xc8d8e8, 'spire'),
+  // from what is gathered in the wild places of the world
+  made('travelbread', 'Traveller\'s Bread', 'food', 0xe8d06a, 'overworld'),
+  made('ironfruit', 'Ironstone Qi Fruit', 'qifruit', 0xb86a4a, 'overworld'),
+  made('jadefruit', 'Jade Qi Fruit', 'qifruit', 0x5ad8a0, 'overworld'),
 ].map((d) => [d.id, d]));
 
 /** Everything a pack can hold: what is found and what is made. */
@@ -64,6 +68,7 @@ export const USES: Record<string, UseDef> = {
   brimfruit: qi, dustfruit: qi, glowfruit: qi, shellfruit: qi, chalkfruit: qi,
   hornfruit: swift, waxfruit: swift, paintfruit: swift, venomfruit: swift, inkfruit: swift,
   ashfruit: guard, silverfruit: guard,
+  travelbread: meal, ironfruit: guard, jadefruit: qi,
   ...Object.fromEntries([...Object.keys(BLOODS), ...Object.keys(BLOODS2)].map((id) => [id, { blood: true }])),
 };
 
@@ -76,6 +81,8 @@ export const RECIPES: RecipeDef[] = [
   recipe('reedbroth', { bogberry: 2, bogreed: 1 }), recipe('glowfruit', { bogberry: 1, glowcap: 2 }), recipe('paintfruit', { bogberry: 1, warpaint: 2 }),
   recipe('silkwrap', { silkfig: 2, rawsilk: 1 }), recipe('shellfruit', { silkfig: 1, broodshell: 2 }), recipe('venomfruit', { silkfig: 1, venomgland: 2 }),
   recipe('mooncake', { starplum: 2, moonpetal: 1 }), recipe('chalkfruit', { starplum: 1, runechalk: 2 }), recipe('inkfruit', { starplum: 1, blackink: 2 }), recipe('silverfruit', { starplum: 1, quicksilver: 2 }),
+  // the wilds of the world: bread from millet baked over pinewood; a qi fruit from millet and ironstone, and one from millet and jade
+  recipe('travelbread', { wildmillet: 2, pinewood: 1 }), recipe('ironfruit', { wildmillet: 1, ironstone: 2 }), recipe('jadefruit', { wildmillet: 1, riverjade: 2 }),
   // tier 2 blood: a guardian's potion and a few of the thing found only on its floor (a ruler's throne room has none: the land's fruit)
   ...SEGMENTS.flatMap((s) => s.floors.map((f, i): RecipeDef => ({ id: blood2Id(s.theme, i), needs: { [bloodId(s.theme, i)]: 1, [(!f.final && FLOOR_RESOURCE[f.tileset]) || LAND_FRUIT[s.theme]]: BLOOD2.need }, makes: 1, form: s.theme }))),
 ];

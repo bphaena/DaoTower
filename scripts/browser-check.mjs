@@ -782,6 +782,12 @@ try {
           // a pack of the place's beasts, close up (they notice you)
           await world((w) => { const e = w.enemies[0], p = w.players[0]; p.x = e.x + 150; p.y = e.y; });
           await sleep(1400); await shot(`wild-${what}-beasts`); await faultsNow(`beasts at a ${what}`);
+          // a thing to gather: E at a spot puts it in your pack, and the spot is bare
+          const had = await world((w) => Object.values(w.players[0].pack).reduce((a, b) => a + b, 0));
+          await goTo('node'); await sleep(400); await shot(`wild-${what}-gather`); await faultsNow('a gathering spot');
+          await key('e', 400);
+          const got = await world((w) => ({ pack: Object.values(w.players[0].pack).reduce((a, b) => a + b, 0), bare: w.floor.props.filter((q) => q.kind === 'node' && q.open).length, all: w.floor.props.filter((q) => q.kind === 'node').length }));
+          check(got.pack > had && got.bare === 1 && got.all >= 4, `E at a gathering spot in the wilds should put what grows there in your pack (${JSON.stringify(got)}, ${had} before)`);
         }
         await mortal();
         await world((w) => { const p = w.players[0]; p.maxHp = 100; p.hp = 100; });
@@ -1043,7 +1049,12 @@ try {
     const before = await world((w) => JSON.stringify(w.kept.wiki[0]));
     await spot('wiki:all');
     check(await world((w) => w.cheats.lore === true), 'KNOW ALL should be a test switch');
-    for (const sec of ['enemies', 'lands', 'places', 'materials', 'gear', 'skills', 'elements']) { await spot('wiki:sec:' + sec); await shot('wiki-all-' + sec); }
+    for (const sec of ['enemies', 'lands', 'overworld', 'places', 'materials', 'gear', 'skills', 'elements']) { await spot('wiki:sec:' + sec); await shot('wiki-all-' + sec); }
+    // the world outside the tower (Phase 1, piece 5): its longest pages
+    await spot('wiki:sec:overworld'); await spot('wiki:row:overworld:ground:forest'); await shot('wiki-all-world-ground');
+    await spot('wiki:row:overworld:tier:3'); await shot('wiki-all-world-town');
+    await page.mouse.move(400, 300); for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 200); await sleep(60); } await sleep(200);
+    await spot('wiki:row:overworld:camp'); await shot('wiki-all-world-camp');
     await spot('wiki:sec:lands'); await spot('wiki:row:lands:demons'); await shot('wiki-all-land-five-floors');
     await spot('wiki:row:lands:undead'); await shot('wiki-all-land-two-elements');
     await spot('wiki:sec:places'); await spot('wiki:row:places:trial'); await shot('wiki-all-place-puzzle-room'); // (the longest page of the places)

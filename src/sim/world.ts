@@ -30,7 +30,7 @@ import { stashDrops, takeLeft } from './left';
 import { noteFloor, recallFloor } from './refill';
 import { noteWild, populateWild } from './wild';
 import { T_FLOOR, type PropKind, type FloorDrop, type Item, type Kept, type Location, type Player, type ShelvedWorld, type PlayerLook, type Run, type RunRecord, type World } from './types';
-import { wikiFloor } from './wiki';
+import { wikiFloor, wikiWorld } from './wiki';
 
 export const STEP = 1 / 60;
 
@@ -202,6 +202,7 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): voi
     pk.vx = 0; pk.vy = 0; pk.keep = true;
   }
   wikiFloor(w); // the wiki: this land and this floor are known from now on
+  wikiWorld(w); // ...and, in the overworld, this kind of ground and the kinds of thing that stand on it
   if (loc.kind === 'overworld') stockPlace(w); // (a town's or a city's shop fills its shelves for the season: src/sim/shops.ts)
   w.events.push({ type: 'floor' });
   w.events.push({ type: 'save' });

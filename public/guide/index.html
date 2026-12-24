@@ -264,7 +264,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 
 <header class="hero">
   <div>
-    <p class="eyebrow">Testers' guide &middot; beta of 23 December 2026</p>
+    <p class="eyebrow">Testers' guide &middot; beta of 24 December 2026</p>
     <h1><span>DAO!</span><span>SPIRIT!</span><span>TOWER!</span></h1>
     <p class="lede">Climb a tower of five lands, forge your weapons at a slot machine, and ascend. This guide shows how to play the beta, what is new in it, and what to look for while you test.</p>
     <div class="btns">
@@ -343,6 +343,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <h2 class="t"><span class="n">02</span>New on the beta</h2>
 <p>The main game is version 2.5. The beta has everything below on top of it, newest first. The first seven are what most needs playing.</p>
 <ul>
+  <li><strong>A world that is not empty (on the alpha only).</strong> Beasts roam the wild places, by the ground they live on, and bandits stand round their camps: <strong>beat a whole band and its camp is gone from the world for good</strong>. Wild places have things to gather. A settlement's walls now stand round its edge, with gatehouses. Plains, valleys, river crossings, forests, ridges, passes and marshes each look like what they are. People walk the streets. The wiki has a new section, <span class="ui">THE WORLD</span>. See <a href="#wilds">The wilds</a>.</li>
   <li><strong>Walking the world (on the alpha only).</strong> Your home is now one place of the world's 48, and you can walk to the others. The Tower stands in a place of its own in the middle of the map: a <span class="ui">WAYSTONE</span> in your home takes you there and back. Roads leave every place by gates in its edge. Towns and cities have a shop, a blacksmith, an inn with a bed, and carriages for hire. <strong>Dying now wakes you in your bed a day later</strong>, and <strong>a tower floor no longer fills up again at once</strong>: what you beat comes back over 30 days. See <a href="#travel">Walking the world</a>, <a href="#death">Death</a> and <a href="#way-back">The way back</a>.</li>
   <li><strong>A bigger world, where kingdoms rise and fall (on the alpha only).</strong> The world has 48 places (it had 30). It still begins with two kingdoms at war, but from then on a free town can crown itself, a large kingdom can split in two, and a kingdom that is beaten yields and is gone: up to four stand at once. A war that goes nowhere brings out the king's own host, and no bandit stronghold stands for ever. The world's seed has a <span class="ui">COPY SEED</span> button on the map and the inspector. See <a href="#inspector">The world inspector</a>.</li>
   <li><strong>The slot machine no longer wears your gear (on the alpha only).</strong> A pull costs no durability and can no longer break anything. It mends a little instead, and a worn weapon's pull is cheaper. A whole weapon's pull costs about a third more than before. See <a href="#machine-price">what a pull costs</a>.</li>
@@ -424,11 +425,12 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>The belt.</strong> Keys 1, 2 and 3.</li>
 </ol>
 <h3 id="wiki">The wiki <span class="tag">NEW</span></h3>
-<p>The last tab of the pause screen is a book the game writes as you play. Nothing is in it when you start. Seven sections: enemies, lands, places, materials, gear, skills and elements. A page you have not found shows as <span class="ui">? ? ?</span>.</p>
+<p>The last tab of the pause screen is a book the game writes as you play. Almost nothing is in it when you start. Eight sections: enemies, lands, the world, places, materials, gear, skills and elements. A page you have not found shows as <span class="ui">? ? ?</span>.</p>
 <div class="wrap"><table>
   <tr><th>Section</th><th>A page is listed when</th><th>It fills in when</th></tr>
   <tr><td>Enemies</td><td class="w">You hit one</td><td class="w">You kill its kind: 1 kill tells how it fights, 5 its numbers, 15 its weaknesses. A guardian or a ruler tells everything in two kills.</td></tr>
   <tr><td>Lands</td><td class="w">You set foot in it</td><td class="w">Each floor you reach is added, with what is found there and who guards it</td></tr>
+  <tr><td>The world</td><td class="w">You stand in one of its kind: a kind of ground, a size of settlement, a kind of landmark, a bandit camp, ruins. You start with two pages: the ground and the size of your home.</td><td class="w">At once. A bandit camp's page tells what breaking one gives once you have broken one.</td></tr>
   <tr><td>Places</td><td class="w">You walk into one: a camp, a shrine, a vault, the hidden market, a puzzle room, rich ground</td><td class="w">You clear one: what it gives. A puzzle is told once you have solved one of its kind.</td></tr>
   <tr><td>Materials</td><td class="w">It has been in your pack</td><td class="w">At once: where it is found and what it makes</td></tr>
   <tr><td>Gear</td><td class="w">You carry a weapon of that kind, a part of that material, or that passive</td><td class="w">At once</td></tr>
@@ -436,7 +438,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <tr><td>Elements</td><td class="w">You enter a land made of it, or carry a weapon that has it</td><td class="w">At once: what it overcomes and what overcomes it</td></tr>
 </table></div>
 <figure>
-  <span class="shot"><img src="img/wiki.png" width="1280" height="720" alt="The pause screen's WIKI tab: seven sections on the left, a list of enemies with most rows showing question marks, and the Imp's page on the right with its weaknesses." loading="lazy"></span>
+  <span class="shot"><img src="img/wiki.png" width="1280" height="720" alt="The pause screen's WIKI tab: eight sections on the left, a list of enemies with most rows showing question marks, and the Imp's page on the right with its weaknesses." loading="lazy"></span>
   <figcaption>The Imp after fifteen kills. The three small squares on a row show how far its page has filled in.</figcaption>
 </figure>
 <ul>
@@ -797,6 +799,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <h3>Gathering</h3>
 <ul>
   <li>Every tower floor has one thing found only there. Its gathering spots are in the floor's areas: stand at one and press <kbd>E</kbd>.</li>
+  <li>The wild places of the world have four things of their own: Wild Millet, Ironstone, Seasoned Pinewood and River Jade. See <a href="#wilds">The wilds</a>.</li>
   <li>Every land has a fruit. You can see it hanging on some of the trees. Kick a tree and its fruit drops.</li>
   <li>A second line under the <kbd>E</kbd> prompt says what the thing is for.</li>
 </ul>
@@ -888,8 +891,41 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>The inn.</strong> <kbd>E</kbd>, then <kbd>1</kbd>: you sleep until morning and wake healed, for free. The last bed you slept in is where you wake after a death. Your own bed, in your house, makes that your home again.</li>
   <li><strong>Carriages.</strong> <kbd>E</kbd> at the post lists up to six towns and cities, nearest first; press its number. A ride takes a third of the days on foot and costs gems by the days it saves. The town does not have to be on your map. A carriage does not cross a border at war, so in wartime it may offer only towns of its own kingdom.</li>
   <li><strong>The headline.</strong> As you walk into a village, town or city, one gold line of news stands under its name for a few seconds: who sacked or robbed it and when, that it grew, that it changed sides, or that its kingdom is at war. It comes from the world's own history.</li>
-  <li><strong>The wilds</strong> show their landmark, a bandit camp, or the ruins of a place that fell, each with its name. Nothing fights there yet.</li>
+  <li><strong>Walls.</strong> A settlement that has built a wall has it round its whole edge, in stone, with a gatehouse at every road and a guard beside it. A second wall is heavier and has a tower at each corner.</li>
+  <li><strong>People</strong> walk the streets of every settlement, more of them in a bigger place. They do not talk yet, and you walk through them.</li>
 </ul>
+<figure>
+  <span class="shot"><img src="img/walls.png" width="1280" height="720" alt="The east gate of a walled town: a stone wall along the edge, a gatehouse with two guards, a signpost, and a townswoman walking the road past a barracks." loading="lazy"></span>
+  <figcaption>A town with two walls: a gatehouse at the road, two guards, and people in the street.</figcaption>
+</figure>
+
+<h3 id="wilds">The wilds <span class="tag">NEW</span></h3>
+<p>On the alpha only for now. A wild place is any place of the world with no settlement on it. Each kind of ground looks different, and has its own beasts and its own things to gather.</p>
+<figure>
+  <span class="shot"><img src="img/wilds.png" width="1280" height="720" alt="A wild place: the player among a pack of beasts on open ground." loading="lazy"></span>
+  <figcaption>A pack in the wilds. Beasts keep away from the gates, so you never arrive in a fight.</figcaption>
+</figure>
+<div class="wrap"><table>
+  <tr><th>Ground</th><th>How it looks</th><th>Its beasts</th><th>Gathered there, mostly</th></tr>
+  <tr><td>Plain</td><td class="w">Open grass, fields of grain, hay</td><td class="w">Jackals, boars</td><td class="w">Wild Millet</td></tr>
+  <tr><td>Valley</td><td class="w">Meadows and flowers</td><td class="w">Jackals, boars, wolves</td><td class="w">Wild Millet, Pinewood</td></tr>
+  <tr><td>River crossing</td><td class="w">A river, with a bridge where each road meets it</td><td class="w">Boars, fen lurkers</td><td class="w">Wild Millet, River Jade</td></tr>
+  <tr><td>Forest</td><td class="w">Pines over a dark floor, with glades</td><td class="w">Wolves, thicket spiders, boars</td><td class="w">Pinewood</td></tr>
+  <tr><td>Ridge</td><td class="w">Rock, boulders, clumps of cliff</td><td class="w">Stalkers, cliff spitters</td><td class="w">Ironstone</td></tr>
+  <tr><td>Mountain pass</td><td class="w">Grey stone and snow between cliffs</td><td class="w">Frost hounds, stalkers</td><td class="w">Ironstone</td></tr>
+  <tr><td>Marsh</td><td class="w">Mud, dark pools and reeds</td><td class="w">Fen lurkers, mire crawlers</td><td class="w">River Jade, Wild Millet</td></tr>
+</table></div>
+<ul>
+  <li><strong>How strong they are.</strong> Level 1 beside your home, and one level more for every road further from it, 8 at most. A <strong>monsters' deep</strong> (a red diamond on the map) is two levels higher and has more packs.</li>
+  <li><strong>Bandit camps.</strong> A red flag on the map. The band stands round its camp: 4 to 10 bandits, a level above the beasts of the place. A camp with a name is a <strong>stronghold</strong>: a bigger, stronger band with a bruiser and a chief.</li>
+  <li><strong>Breaking a camp.</strong> Beat every bandit of the band. The camp is then gone from the world: the flag is off the map, the world's history tells that a wandering cultivator did it, the settlements within two roads have it as their news when you walk in, and the band's loot lies where the camp stood.</li>
+  <li><strong>What comes back.</strong> Beasts you beat are back over 20 days. A band you beat only in part is whole again after 20 days: only beating all of it ends the camp.</li>
+  <li><strong>Things to gather.</strong> Eight spots in every wild place: stand at one and press <kbd>E</kbd>. A spot you gathered is bare for 15 days. At the workbench at home they make <strong>Traveller's Bread</strong> (2 millet, 1 pinewood), an <strong>Ironstone Qi Fruit</strong> (1 millet, 2 ironstone) and a <strong>Jade Qi Fruit</strong> (1 millet, 2 jade).</li>
+</ul>
+<figure>
+  <span class="shot"><img src="img/camp.png" width="1280" height="720" alt="A bandit camp just broken: a line across the screen says the camp is broken, and gems and a weapon lie where it stood." loading="lazy"></span>
+  <figcaption>The last bandit of a band has fallen: the camp is broken, in the world and on the map.</figcaption>
+</figure>
 
 <h3 id="clock">The world's clock <span class="tag">NEW</span></h3>
 <p>On the alpha only for now. The first piece of the overworld that is being built: the world keeps time by itself.</p>
@@ -1128,6 +1164,11 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><label><input type="checkbox" data-id="blood"><span>Drink a land's whole set of blood and transform with <kbd>V</kbd>.</span></label></li>
   <li><label><input type="checkbox" data-id="down"><span>Walk back down to a floor you have cleared.</span></label></li>
   <li><label><input type="checkbox" data-id="out"><span>Leave a land part way from the pad you arrived on, shop, and come back by the tower gate. Was it clear where you would arrive?</span></label></li>
+  <li><label><input type="checkbox" data-id="wildwalk"><span>Walk out of your home by a road into a wild place and fight what lives there. Too easy, about right, or too hard for a new character?</span></label></li>
+  <li><label><input type="checkbox" data-id="campbreak"><span>Find a bandit camp (a red flag on the map) and beat the whole band. Did it feel like you changed the world? Then walk into a settlement nearby and read its line of news.</span></label></li>
+  <li><label><input type="checkbox" data-id="grounds"><span>Walk through three different kinds of ground. Could you tell at once which was which?</span></label></li>
+  <li><label><input type="checkbox" data-id="wildgather"><span>Gather in the wilds and make Traveller's Bread at the workbench. Was it clear what the things were for?</span></label></li>
+  <li><label><input type="checkbox" data-id="walls"><span>Find a town with walls. Do the walls, the people and the guards make it feel lived in?</span></label></li>
   <li><label><input type="checkbox" data-id="wiki"><span>Play a floor, then open the pause screen's WIKI tab. Did you notice it filling in while you played? Is anything on a page wrong or missing?</span></label></li>
   <li><label><input type="checkbox" data-id="early"><span>Play the first three floors of a new journey. Too easy, about right, or too hard?</span></label></li>
   <li><label><input type="checkbox" data-id="spins"><span>Keep pulling one weapon at the slot machine. After how many pulls did you stop, and why?</span></label></li>
@@ -1169,7 +1210,8 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Every number is a first guess.</strong> Prices, chances and damage have not been balanced yet. Say so when something feels far off.</li>
   <li><strong>A floor is not saved partway.</strong> Close the browser in the middle of a floor and you start that floor again.</li>
   <li><strong>Coming back to a floor from the overworld is free</strong>, and its enemies are back. That may change. (On the alpha it has: a floor fills up again over 30 days.)</li>
-  <li><strong>Walking the world is brand new (alpha).</strong> There is little to do on the roads yet: nothing fights in the wilds, and other places' buildings are only to look at. The days a road, a death and a carriage cost, and the carriage's price, are first guesses.</li>
+  <li><strong>Walking the world is brand new (alpha).</strong> Other places' buildings are only to look at. The days a road, a death and a carriage cost, and the carriage's price, are first guesses.</li>
+  <li><strong>The wilds are brand new (alpha).</strong> Nobody has fought the beasts or the bandits by hand yet: their numbers are guesses. Nothing happens on a road itself: you walk it in one step. Nobody thanks or pays you for breaking a camp yet. The people in the streets are only pictures. A wall keeps nothing out. The wilds stop being a fight once you are strong.</li>
   <li><strong>The waystone is temporary (alpha).</strong> It is there so testers can reach the Tower at once.</li>
   <li><strong>The card of a weapon on the ground</strong> can run under the PARRY CHAIN line when the weapon has many traits.</li>
   <li><strong>There is one slot machine so far.</strong> More are planned, with different games.</li>
@@ -1178,7 +1220,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>The pack has no size limit</strong> for gathered things.</li>
 </ul>
 <footer>
-  <p>DAO! SPIRIT! TOWER! &middot; Testers' guide for the beta of 23 December 2026 &middot; <a href="../">Play the beta</a> &middot; <a href="/DaoTower/versions/">All versions</a></p>
+  <p>DAO! SPIRIT! TOWER! &middot; Testers' guide for the beta of 24 December 2026 &middot; <a href="../">Play the beta</a> &middot; <a href="/DaoTower/versions/">All versions</a></p>
 </footer>
 </section>
 

@@ -130,12 +130,15 @@ export const WILDS = {
   packs: { plain: 4, valley: 4, crossing: 4, forest: 6, ridge: 5, pass: 5, marsh: 6 } as Record<GroundId, number>,
   pack: [2, 3] as readonly [number, number],
   /** A wild place's level: `base` beside your home, `perRoad` more for every road further from it, `most` at most; a monsters' deep is `deep` higher and has `deepPacks` times the packs. */
-  level: { base: 1, perRoad: 1.5, most: 8, deep: 2 },
+  // (perRoad was 1.5 until the pass over Phase 1's numbers: the home is out of the way, so two wild places in three stood at the cap and the wilds were one flat level)
+  level: { base: 1, perRoad: 1, most: 8, deep: 2 },
   deepPacks: 1.5,
   /** No beast stands within this many tiles of a road's gate (you walk in unseen), or of a bandit camp. */
   clear: 10, campClear: 9,
   /** The beaten are back, and the wounded mended, this many days after you leave. */
   days: 20,
+  /** Things to gather: this many spots in a wild place, each one of the four goods by how rich the ground is in it (WILD_RESOURCE in src/data/resources.ts); a spot gathered is bare for this many days. */
+  nodes: 8, nodeDays: 15,
   bandits: {
     blade: 'bandit', archer: 'banditarcher', brute: 'banditbrute', chief: 'banditchief',
     /** One bandit on the ground for this many of the band the world counts (Camp.size, 20 to 80), never fewer or more than these. */

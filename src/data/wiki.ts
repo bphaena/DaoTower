@@ -5,14 +5,16 @@
 
 import { AREAS, GROVE, HIDEOUT, type AreaKind } from './areas';
 import type { Behavior } from './enemies';
+import type { GroundId, MarkKind } from './overworld';
 import { TRIAL, TRIAL_HINT, type TrialKind } from './trials';
 
-export type WikiSection = 'enemies' | 'lands' | 'places' | 'materials' | 'gear' | 'skills' | 'elements';
+export type WikiSection = 'enemies' | 'lands' | 'overworld' | 'places' | 'materials' | 'gear' | 'skills' | 'elements';
 
 /** name: on its button; long: over its list of pages; blurb: told on a page you have not found yet. */
 export const WIKI_SECTIONS: { id: WikiSection; name: string; long: string; blurb: string }[] = [
   { id: 'enemies', name: 'ENEMIES', long: 'ENEMIES, GUARDIANS AND RULERS', blurb: 'Hit one and it is listed. Kill more of its kind and the page fills in: how it fights, its numbers, its weaknesses.' },
   { id: 'lands', name: 'LANDS', long: 'THE LANDS OF THE TOWER', blurb: 'A land is listed when you first set foot in it. Each floor you reach is added to its page.' },
+  { id: 'overworld', name: 'THE WORLD', long: 'THE WORLD OUTSIDE THE TOWER', blurb: 'The kinds of ground, settlement and landmark of the world. One is listed when you first stand in it.' },
   { id: 'places', name: 'PLACES', long: 'PLACES ON A FLOOR', blurb: 'The kinds of place a floor can hold. One is listed when you walk into it, and tells what it gives once you have cleared one.' },
   { id: 'materials', name: 'MATERIALS', long: 'THINGS YOU GATHER AND MAKE', blurb: 'Everything you gather, cook and brew. A thing is listed once it has been in your pack.' },
   { id: 'gear', name: 'GEAR', long: 'WEAPONS, PARTS AND PASSIVES', blurb: 'The kinds of weapon, what parts are made of, and the passives parts carry. Listed once you have carried one.' },
@@ -31,6 +33,42 @@ export const WIKI = {
   maxKeys: 600,
   /** how often what you carry is looked over for new things, in seconds */
   scanEvery: 1,
+};
+
+// THE WORLD OUTSIDE THE TOWER (Phase 1 of the overworld, piece 5; the owner's brief, archive N128: "unlocking pages as
+// you visit places/landmarks"). A page is a KIND of thing (a ground, a size of settlement, a kind of landmark), never
+// one place of one world: what the wiki knows is kept across lives and worlds. Its numbers are read from the game's
+// own tables when the page is written (src/sim/wiki.ts).
+export const GROUND_WORDS: Record<GroundId, { name: string; color: number; what: string }> = {
+  plain: { name: 'Plain', color: 0x97b650, what: 'Open grass under a wide sky, with fields of grain and stacks of hay.' },
+  valley: { name: 'Valley', color: 0x4c9a52, what: 'Green meadows thick with flowers, between gentle slopes.' },
+  crossing: { name: 'River crossing', color: 0x5a9ae0, what: 'A river runs through it. Every road meets it at a bridge; nothing else crosses.' },
+  forest: { name: 'Forest', color: 0x2c8a4a, what: 'Tall pines over a dark floor of needles, with grassy glades between.' },
+  ridge: { name: 'Ridge', color: 0xb0a890, what: 'Bare rock, boulders and clumps of cliff, with thin grass between.' },
+  pass: { name: 'Mountain pass', color: 0xc8d4e8, what: 'Grey stone between cliffs, with snow lying in the hollows.' },
+  marsh: { name: 'Marsh', color: 0x8a9a4a, what: 'Mud, dark pools and reeds. The ground is firm only in patches.' },
+};
+export const MARK_WORDS: Record<MarkKind, { name: string; color: number; what: string }> = {
+  tower: { name: 'The Tower', color: 0x7d6cff, what: 'It has stood in the middle of the world since its first day. Nobody settles at its foot. Its gate leads into the five lands; the waystone before it leads home.' },
+  vein: { name: 'Spirit vein', color: 0x5ad8a0, what: 'Ore of rare purity runs through the ground here. Settlers come for it, and kingdoms go to war over it.' },
+  peak: { name: 'Sacred peak', color: 0xc8d4e8, what: 'A height where the qi is dense. Hermits and ascetics climb it.' },
+  deep: { name: 'Monsters\' deep', color: 0xff5a5a, what: 'Where beasts breed. Nobody settles it. Its beasts are stronger and more than anywhere else, and now and then they come out and empty a place nearby.' },
+  temple: { name: 'Ancient temple', color: 0xc0a0ff, what: 'A ruin older than either kingdom. Nobody remembers who built it.' },
+  sect: { name: 'Sect grounds', color: 0xffd23e, what: 'A small martial sect or clan holds this place and keeps to itself.' },
+};
+/** By tier: 1 a settlement ... 4 a city. */
+export const TIER_WORDS: { name: string; what: string }[] = [
+  { name: 'Wilds', what: '' },
+  { name: 'Settlement', what: 'A few houses round a Town Hall. No shop and no inn: only what its people built.' },
+  { name: 'Village', what: 'A Town Hall, houses and a handful of buildings. No shop and no inn.' },
+  { name: 'Town', what: 'A shop with shelves of its own, a blacksmith, an inn with a bed, and a carriage post.' },
+  { name: 'City', what: 'All a town has, and its shop is luckier. A kingdom\'s capital is a city.' },
+];
+export const WILD_WORDS = {
+  camp: { name: 'Bandit camp', color: 0xff8a7a, what: 'Bandits camp where no settlement stands, and rob the roads near them. Its band stands round the camp.', gives: 'Beat every bandit of the band and the camp is broken: it is gone from the world, the chronicle tells who did it, the settlements near speak of it, and the band\'s loot is yours. Beat only some, and they are back within weeks.' },
+  hold: { name: 'Bandit stronghold', color: 0xff5a5a, what: 'A camp that has stood for years earns a name. Its band is larger and stronger, and a chief leads it.', gives: 'Broken like a camp, by beating every one of the band. Its chief always leaves a find, and its loot is richer.' },
+  ruins: { name: 'Ruins', color: 0xc89a8a, what: 'What is left of a settlement its people abandoned. The world remembers its name, and for some years nobody settles there again.' },
+  wall: 'A settlement that has built a wall has it round its whole edge, in stone, with a gatehouse at every road and a guard beside it. A second wall makes it a heavy one, with a tower at each corner.',
 };
 
 const oneIn = (chance: number) => `about 1 floor in ${Math.round(1 / chance)}`;

@@ -8,6 +8,7 @@
 // Which thing is which form is Fable's sorting. Quicksilver, a liquid metal, is the one that "can fit in two slots".
 
 import type { FormId } from './materials';
+import type { Good } from './overworld';
 
 export type ResourceKind = 'plant' | 'ore' | 'part' | 'fruit' | 'food' | 'qifruit' | 'blood'; // the last two are made, not found (src/data/recipes.ts)
 
@@ -51,7 +52,17 @@ export const RESOURCES: Record<string, ResourceDef> = Object.fromEntries([
   res('blackink', 'Forbidden Ink', 'part', 0x6a5aff, 'spire', 'The Forbidden Library', 'bucket'),
   res('quicksilver', 'Quicksilver', 'ore', 0xc8d8e8, 'spire', 'The Laboratory', 'ingot', 'bucket'),
   res('starplum', 'Star Plum', 'fruit', 0x5ac8ff, 'spire', 'kicked out of the scenery of the Black Spire'),
+  // THE WILDS of the overworld (Phase 1, piece 5; owner, archive N128): one thing for each of the world's four goods,
+  // gathered where the ground is rich in it (WILD_RESOURCE). They are of no land of the tower, so they are no material
+  // for the forge; they are cooked at the workbench (src/data/recipes.ts) until the economy of Phase 2 gives them more.
+  res('wildmillet', 'Wild Millet', 'plant', 0xe8d06a, 'overworld', 'gathered in the wild places of the world, most where the ground is rich in food'),
+  res('ironstone', 'Ironstone', 'ore', 0xb86a4a, 'overworld', 'gathered in the wild places of the world, most where the ground is rich in ore'),
+  res('pinewood', 'Seasoned Pinewood', 'plant', 0xa8743a, 'overworld', 'gathered in the wild places of the world, most where the ground is rich in wood'),
+  res('riverjade', 'River Jade', 'ore', 0x5ad8a0, 'overworld', 'gathered in the wild places of the world, most where the ground is rich in fine things'),
 ].map((d) => [d.id, d]));
+
+/** What is gathered in the wild places of the world, for each of the four goods a ground can be rich in (GROUNDS in src/data/overworld.ts). */
+export const WILD_RESOURCE: Record<Good, string> = { food: 'wildmillet', ore: 'ironstone', wood: 'pinewood', lux: 'riverjade' };
 
 /** The one thing found only on each floor, by the floor's tile set (see src/data/floors.ts). Throne rooms have none. */
 export const FLOOR_RESOURCE: Record<string, string> = {

@@ -6,13 +6,19 @@ import { TILE } from '../src/data/balance';
 import { ENEMIES } from '../src/data/enemies';
 import { SEGMENTS, THEMES } from '../src/data/floors';
 import { GROUNDS, HEADLINE, WILDS, type GroundId } from '../src/data/overworld';
+import { RECIPES, THINGS, USES } from '../src/data/recipes';
+import { RESOURCES, WILD_RESOURCE } from '../src/data/resources';
 import { killEnemy } from '../src/sim/core';
+import { canCraft } from '../src/sim/crafting';
+import { gatherNode } from '../src/sim/gather';
+import { addToPack, packCount } from '../src/sim/inventory';
+import { isMaterial } from '../src/sim/materials';
 import { isArmor, rarityCap } from '../src/sim/gear';
 import { factWords, whyWords } from '../src/sim/inspect';
 import { tileAt, tileHeight } from '../src/sim/map';
 import { roadsFrom, settlementAt, towerOf, type Overworld } from '../src/sim/overworld';
 import { fromSave, migrate, toSave } from '../src/sim/save';
-import { BAND, bandSize, banditLevel, beastsOf, createWorld, enterHome, enterPlace, headlineOf, isWild, passTime, wildLevel } from '../src/sim/sim';
+import { BAND, bandSize, banditLevel, beastsOf, createWorld, enterHome, enterPlace, headlineOf, isWild, passTime, wikiEntries, wildLevel } from '../src/sim/sim';
 import { T_ALT, T_FLOOR, type World } from '../src/sim/types';
 import { run } from './helpers';
 
@@ -251,5 +257,119 @@ describe('bandits at the camps and strongholds: "if the player wipes out all ban
       expect(settlementAt(o, o.home)).toBeDefined();
       expect(w.enemies.length).toBe(0);
     }
+  });
+});
+
+describe('things to gather in the wilds: "matched to what that ground is rich in (Food / Ore / Wood / Luxuries)" (owner, archive N128)', () => {
+  const spots = (w: World) => w.floor.props.filter((q) => q.kind === 'node');
+
+  it('every wild place has gathering spots of the four things of the world, on ground you can walk to; a ground gives most of what it is rich in', () => {
+    const things = Object.values(WILD_RESOURCE), seen: Record<string, Record<string, number>> = {};
+    for (const id of things) { expect(RESOURCES[id], id).toBeDefined(); expect(RESOURCES[id].land).toBe('overworld'); }
+    for (const seed of SEEDS) {
+      const w = createWorld(seed), o = w.overworld;
+      for (const n of wilds(o)) {
+        enterPlace(w, n.id);
+        const mine = spots(w);
+        expect(mine.length, `spots on the ${n.name}`).toBe(WILDS.nodes);
+        for (const q of mine) {
+          expect(things).toContain(q.look);
+          expect(q.open).toBe(false);
+          expect(tileHeight(tileAt(w.floor, ...tile(q)))).toBe(0);
+          (seen[n.ground] ??= {})[q.look!] = (seen[n.ground][q.look!] ?? 0) + 1;
+        }
+      }
+      for (const s of o.settlements.slice(0, 4)) { enterPlace(w, s.node); expect(spots(w).length, s.name).toBe(0); }
+    }
+    const top = (g: string) => Object.entries(seen[g]).sort((a, b) => b[1] - a[1])[0][0];
+    expect(top('plain')).toBe(WILD_RESOURCE.food);
+    expect(top('forest')).toBe(WILD_RESOURCE.wood);
+    expect(top('ridge')).toBe(WILD_RESOURCE.ore);
+  });
+
+  it('a spot gathered goes into your pack and is bare until it has grown back, days later; the spots stand where they stood, camp or no camp', () => {
+    const { w, node } = atCamp(11), o = w.overworld, p = w.players[0];
+    const where = spots(w).map((q) => `${q.look}:${q.x},${q.y}`);
+    const first = spots(w)[0], id = first.look!;
+    gatherNode(w, p, first);
+    expect(first.open).toBe(true);
+    expect(packCount(p, id)).toBeGreaterThan(0);
+    const had = packCount(p, id);
+    gatherNode(w, p, first); // (a bare spot gives nothing)
+    expect(packCount(p, id)).toBe(had);
+    enterPlace(w, o.home); enterPlace(w, node);
+    expect(spots(w)[0].open).toBe(true);
+    expect(spots(w).slice(1).every((q) => !q.open)).toBe(true);
+    expect(spots(w).map((q) => `${q.look}:${q.x},${q.y}`)).toEqual(where);
+    // the band is beaten and the camp gone: the spots have not moved (they have dice of their own)
+    for (const e of band(w)) killEnemy(w, e, p);
+    run(w, {}, 2);
+    expect(o.nodes[node].camp).toBe(null);
+    enterPlace(w, o.home); passTime(w, WILDS.nodeDays + 1); enterPlace(w, node);
+    expect(spots(w).every((q) => !q.open)).toBe(true);
+    expect(spots(w).map((q) => q.look)).toEqual(where.map((s) => s.split(':')[0]));
+  });
+
+  it('each of the four has a use at the workbench now: bread, and two qi fruits', () => {
+    const w = createWorld(9), p = w.players[0];
+    for (const id of Object.values(WILD_RESOURCE)) expect(RECIPES.some((r) => r.needs[id]), `${id} is used`).toBe(true);
+    const bread = RECIPES.find((r) => r.id === 'travelbread')!;
+    expect(canCraft(p, bread)).toBe(false);
+    addToPack(p, WILD_RESOURCE.food, 2); addToPack(p, WILD_RESOURCE.wood, 1);
+    expect(canCraft(p, bread)).toBe(true);
+    for (const id of ['travelbread', 'ironfruit', 'jadefruit']) { expect(THINGS[id]).toBeDefined(); expect(USES[id]).toBeDefined(); }
+    // none of them is a material for the forge or the slot machine: they are of no land of the tower
+    for (const id of Object.values(WILD_RESOURCE)) expect(isMaterial(id)).toBe(false);
+  });
+});
+
+describe('the wiki\'s pages on the world: "unlocking pages as you visit places/landmarks" (owner, archive N128)', () => {
+  const page = (w: World, key: string) => wikiEntries(w, w.players[0], 'overworld').find((e) => e.key === key)!;
+
+  it('a new life knows the ground and the size of its home and nothing else; each kind is listed when you first stand in one', () => {
+    const w = createWorld(2024), o = w.overworld, home = settlementAt(o, o.home)!, all = wikiEntries(w, w.players[0], 'overworld');
+    expect(all.length).toBe(7 + 4 + 6 + 3);
+    expect(new Set(all.map((e) => e.key)).size).toBe(all.length);
+    expect(all.filter((e) => e.known).map((e) => e.key).sort()).toEqual([`overworld:ground:${o.nodes[o.home].ground}`, `overworld:tier:${home.tier}`, ...(o.nodes[o.home].mark ? [`overworld:mark:${o.nodes[o.home].mark!.kind}`] : [])].sort());
+    expect(all.find((e) => !e.known)!.name).toBe('? ? ?');
+    // a wild place of another ground
+    const n = wilds(o).find((x) => x.ground !== o.nodes[o.home].ground && !x.camp && !x.mark)!;
+    expect(page(w, `overworld:ground:${n.ground}`).known).toBe(false);
+    enterPlace(w, n.id);
+    const g = page(w, `overworld:ground:${n.ground}`);
+    expect(g.known).toBe(true);
+    expect(g.lines.some((l) => /Rich in|rich in/.test(l.text))).toBe(true);
+    expect(g.lines.some((l) => l.text.includes('? ? ?')), 'its beasts and things are not known until met').toBe(true);
+    // the Tower, and a town
+    enterPlace(w, towerOf(o));
+    expect(page(w, 'overworld:mark:tower').known).toBe(true);
+    const town = o.settlements.find((s) => s.tier === 3 && !s.home);
+    if (town) { enterPlace(w, town.node); expect(page(w, 'overworld:tier:3').lines[0].text).toContain('inn'); }
+  });
+
+  it('a camp\'s page tells what breaking one gives only once you have broken one; a beast\'s page says where it lives; it is kept across lives', () => {
+    const { w, node } = atCamp(77123), o = w.overworld, p = w.players[0];
+    expect(page(w, 'overworld:camp').known).toBe(true);
+    expect(page(w, 'overworld:camp').stage).toBe(1);
+    expect(page(w, 'overworld:hold').known).toBe(false);
+    const beast = beasts(w)[0];
+    killEnemy(w, beast, p);
+    const b = wikiEntries(w, p, 'enemies').find((e) => e.key === `enemies:${beast.type}`)!;
+    expect(b.known).toBe(true);
+    expect(b.lines[0].text).toContain('wilds of the world');
+    expect(b.lines[0].to).toBe(`overworld:ground:${(Object.keys(WILDS.beasts) as GroundId[]).find((g) => WILDS.beasts[g].includes(beast.type))}`);
+    const bandit = band(w)[0].type;
+    for (const e of band(w)) killEnemy(w, e, p);
+    run(w, {}, 2);
+    expect(o.nodes[node].camp).toBe(null);
+    expect(page(w, 'overworld:camp').stage).toBe(2);
+    expect(page(w, 'overworld:camp').lines.some((l) => /gone from the world/.test(l.text))).toBe(true);
+    expect(wikiEntries(w, p, 'enemies').find((e) => e.key === `enemies:${bandit}`)!.lines[0].to).toBe('overworld:camp');
+    // every page a line leads to exists
+    const keys = new Set(['enemies', 'lands', 'overworld', 'places', 'materials', 'gear', 'skills', 'elements'].flatMap((s) => wikiEntries(w, p, s as never).map((e) => e.key)));
+    for (const e of [...wikiEntries(w, p, 'overworld'), ...wikiEntries(w, p, 'enemies')]) for (const l of e.lines) if (l.to) expect(keys.has(l.to), `${e.key} leads to ${l.to}`).toBe(true);
+    // saved and loaded with what the player knows
+    const back = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 3)!;
+    expect(wikiEntries(back, back.players[0], 'overworld').filter((e) => e.known).map((e) => e.key)).toEqual(wikiEntries(w, p, 'overworld').filter((e) => e.known).map((e) => e.key));
   });
 });

@@ -12,7 +12,7 @@ import { THEMES, TILESETS } from '../data/floors';
 import { FURNITURE_IDS } from '../data/house';
 import { THINGS } from '../data/recipes';
 import { CHIME_COLORS } from '../data/trials';
-import { FLOOR_RESOURCE, LAND_FRUIT, RESOURCES } from '../data/resources';
+import { WILD_RESOURCE, FLOOR_RESOURCE, LAND_FRUIT, RESOURCES } from '../data/resources';
 import { WEAPON_BASES } from '../data/weapons';
 import * as D from './draw';
 import * as T from './things';
@@ -216,7 +216,7 @@ function build(): Record<string, ImageAsset> {
   // the slot machine's part cards: a frame for each material, and a plain one
   m.card_plain = gen(CARD_W, CARD_H, partCard());
   for (const d of Object.values(MATERIALS)) m[`card_${d.id}`] = gen(CARD_W, CARD_H, partCard(d.frame));
-  for (const id of Object.values(FLOOR_RESOURCE)) m[`prop_node_${id}`] = gen(18, 18, T.nodeProp(RESOURCES[id].kind, RESOURCES[id].color));
+  for (const id of [...Object.values(FLOOR_RESOURCE), ...Object.values(WILD_RESOURCE)]) m[`prop_node_${id}`] = gen(18, 18, T.nodeProp(RESOURCES[id].kind, RESOURCES[id].color));
   m.pick_pack = gen(14, 14, T.bundle);
   for (const [id, f] of Object.entries(T.FURNITURE_ART)) m[`furn_${id}`] = gen(f.w, f.h, f.draw);
   for (const [id, s] of Object.entries(D.SHOTS)) m[`proj_${id}`] = gen(s.w, s.h, s.draw);

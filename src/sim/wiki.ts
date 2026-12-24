@@ -15,16 +15,18 @@ import { MASTERY, SKILLS } from '../data/mastery';
 import { MATERIALS } from '../data/materials';
 import { RARITIES } from '../data/rarities';
 import { USES, useText } from '../data/recipes';
-import { FLOOR_RESOURCE, RESOURCES } from '../data/resources';
+import { GOODS, GROUNDS, PLACES, TIERS, WILDS, type Good, type GroundId, type MarkKind } from '../data/overworld';
+import { FLOOR_RESOURCE, RESOURCES, WILD_RESOURCE } from '../data/resources';
 import { PASSIVES, SKILL_TABLE } from '../data/skilltable';
 import { TRAITS, WEAPON_BASES } from '../data/weapons';
-import { BEHAVIOR_WORDS, PLACE_WORDS, PUZZLE_WORDS, WIKI, WIKI_SECTIONS, type WikiSection } from '../data/wiki';
+import { BEHAVIOR_WORDS, GROUND_WORDS, MARK_WORDS, PLACE_WORDS, PUZZLE_WORDS, TIER_WORDS, WIKI, WIKI_SECTIONS, WILD_WORDS, type WikiSection } from '../data/wiki';
 import { LAND_AREAS, type AreaKind } from '../data/areas';
 import { skillsOf } from './abilities';
 import { goesInto } from './crafting';
 import { enemyElements, landElementLine, resistFactor, weaponElements, type ElemStats } from './elements';
 import { armorParts, traitsOf } from './gear';
 import { packCount } from './inventory';
+import { settlementAt } from './overworld';
 import { materialWords } from './materials';
 import { weaponSkills } from './partskills';
 import type { AreaState, Armor, Enemy, Gear, Player, World } from './types';
@@ -98,6 +100,29 @@ export function wikiFloor(w: World): void {
   for (const el of LAND_ELEMENTS[theme] ?? []) once(w, `element:${el}`);
 }
 
+/**
+ * A place of the overworld was walked into: its kind of ground, and the kinds of thing that stand on it (a size of
+ * settlement, a landmark, a bandit camp, ruins), are listed. Kinds, not this one place: the wiki outlives the world.
+ */
+export function wikiWorld(w: World): void {
+  if (w.loc.kind !== 'overworld' || w.test) return;
+  const o = w.overworld, n = o.nodes[w.loc.nodeId];
+  if (!n) return;
+  const s = settlementAt(o, n.id), found: string[] = [];
+  const see = (key: string, name: string) => { if (once(w, key)) found.push(name); };
+  see(`ground:${n.ground}`, GROUND_WORDS[n.ground].name);
+  if (s && TIER_WORDS[s.tier]) see(`tier:${s.tier}`, TIER_WORDS[s.tier].name);
+  if (s && s.buildings.includes('wall')) once(w, 'wild:wall');
+  if (n.mark) see(`mark:${n.mark.kind}`, MARK_WORDS[n.mark.kind].name);
+  if (!s && n.camp) see(n.camp.name ? 'wild:hold' : 'wild:camp', n.camp.name ? WILD_WORDS.hold.name : WILD_WORDS.camp.name);
+  if (!s && n.ruins.some((r) => r.why === 'abandoned')) see('wild:ruins', WILD_WORDS.ruins.name);
+  if (found.length) tell(w, `WIKI: ${found[0]}${found.length > 1 ? ` and ${found.length - 1} more` : ''}`);
+}
+/** The party broke a bandit camp: the pages of camps and strongholds tell what that gives. */
+export function wikiBroke(w: World): void {
+  if (once(w, 'wild:broke')) tell(w, `WIKI: ${WILD_WORDS.camp.name}, what breaking one gives`);
+}
+
 /** A place on a floor was walked into (or its seal was broken from afar): its kind is listed, with what this land calls it. */
 export function wikiPlace(w: World, a: AreaState): void {
   if (!PLACE_WORDS[a.kind as AreaKind]) return;
@@ -159,20 +184,27 @@ function enemyLand(type: string): string | null {
 const unknown = (key: string, sub: string, stages = 1): WikiEntry => ({ key, name: '? ? ?', known: false, color: 0x6a5a80, sub, lines: [], stage: 0, stages });
 const pct = (n: number) => `${Math.round(Math.abs(n) * 100)}%`;
 
+/** The grounds of the world a beast lives on (none: it is no beast of the wilds), and whether this is one of the bandits. */
+const groundsOf = (type: string): GroundId[] => (Object.keys(WILDS.beasts) as GroundId[]).filter((g) => WILDS.beasts[g].includes(type));
+const isBandit = (type: string): boolean => [WILDS.bandits.blade, WILDS.bandits.archer, WILDS.bandits.brute, WILDS.bandits.chief].includes(type);
+
 function enemyEntry(w: World, p: Player, type: string): WikiEntry {
   const def = ENEMIES[type], key = `enemies:${type}`, land = enemyLand(type), steps = stepsOf(type);
   const kills = count(w, p, `kill:${type}`), met = kills > 0 || count(w, p, `met:${type}`) > 0;
-  const where = land && count(w, p, `land:${land}`) > 0 ? `Somewhere in ${landName(land)}` : 'Not met yet';
+  const grounds = groundsOf(type), bandit = isBandit(type), wild = bandit || grounds.length > 0;
+  const where = bandit ? 'At the bandit camps of the world' : wild ? 'Somewhere in the wilds of the world' : land && count(w, p, `land:${land}`) > 0 ? `Somewhere in ${landName(land)}` : 'Not met yet';
   if (!met) return unknown(key, where, steps.length);
   const stage = stageAt(kills, steps), els = enemyElements(type);
-  const what = def.ruler ? 'The ruler of its land' : def.boss ? 'A guardian' : def.behavior === 'swarmer' ? 'Runs in packs' : 'Wanders its land';
+  const what = bandit ? 'A bandit' : wild ? (def.behavior === 'swarmer' ? 'A beast that runs in packs' : 'A beast of the wilds') : def.ruler ? 'The ruler of its land' : def.boss ? 'A guardian' : def.behavior === 'swarmer' ? 'Runs in packs' : 'Wanders its land';
   const lines: WikiLine[] = [];
   if (land) lines.push({ text: `Lives in ${landName(land)}.`, to: `lands:${land}` });
+  if (bandit) lines.push({ text: type === WILDS.bandits.chief ? 'Leads the band of a bandit stronghold.' : type === WILDS.bandits.brute ? 'Stands with the band of a bandit stronghold.' : 'Stands with its band at the bandit camps and strongholds of the world.', to: type === WILDS.bandits.chief || type === WILDS.bandits.brute ? 'overworld:hold' : 'overworld:camp' });
+  else if (wild) lines.push({ text: `Lives in the wilds of the world: ${grounds.map((g) => GROUNDS[g].name).join(', ')}.`, to: `overworld:ground:${grounds[0]}` });
   if (stage >= 1) {
     lines.push({ text: BEHAVIOR_WORDS[def.behavior] });
     if (def.hint) lines.push({ text: `"${def.hint}"` });
   }
-  if (stage >= 2) lines.push({ text: `At level 1: ${def.hp} health, speed ${def.speed}${def.gems ? `, about ${def.gems} gems` : ''}, ${def.xp} cultivation. Each floor higher makes it tougher and its hits harder.` });
+  if (stage >= 2) lines.push({ text: `At level 1: ${def.hp} health, speed ${def.speed}${def.gems ? `, about ${def.gems} gems` : ''}, ${def.xp} cultivation. ${wild ? 'The further from your home, the tougher it is and the harder it hits' : 'Each floor higher makes it tougher and its hits harder'}.` });
   if (stage >= 3) {
     if (!els.length) lines.push({ text: 'It is of no element: nothing is strong or weak against it.' });
     else {
@@ -233,6 +265,61 @@ function placeEntry(w: World, p: Player, kind: AreaKind): WikiEntry {
   if (lands.length) lines.push({ text: `What the lands call it: ${lands.map((t) => `${LAND_AREAS[t][kind].name} (${landName(t)})`).join(', ')}.`, to: `lands:${lands[0]}` });
   const sub = found >= 999 ? 'known in full' : `${found} found${stages > 1 ? `  ·  ${done} cleared` : ''}`;
   return { key, name: d.name, known: true, color: d.color, sub, lines, stage, stages, next: stage < stages ? 'Clear one: what it gives.' : undefined };
+}
+
+// ------------------------------------------------------------------ the world outside the tower
+const GOOD_WORDS: Record<Good, string> = { food: 'food', ore: 'ore', wood: 'wood', lux: 'fine things' };
+const listOf = (names: string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+
+function groundEntry(w: World, p: Player, g: GroundId): WikiEntry {
+  const d = GROUND_WORDS[g], key = `overworld:ground:${g}`;
+  if (count(w, p, `ground:${g}`) <= 0) return unknown(key, 'A kind of ground you have not stood on');
+  const rich = GROUNDS[g].rich, most = GOODS.filter((x) => rich[x] >= 0.6), least = GOODS.filter((x) => rich[x] <= 0.2);
+  const lines: WikiLine[] = [{ text: d.what }];
+  lines.push({ text: `${most.length ? `Rich in ${listOf(most.map((x) => GOOD_WORDS[x]))}` : 'Rich in nothing much'}${least.length ? `; poor in ${listOf(least.map((x) => GOOD_WORDS[x]))}` : ''}. What a settlement here builds, and what you can gather in its wild places, follows from that.` });
+  const things = GOODS.filter((x) => rich[x] >= 0.3).map((x) => WILD_RESOURCE[x]).filter((id) => RESOURCES[id]);
+  if (things.length) lines.push({ text: `Gathered in its wild places: ${things.map((id) => (count(w, p, `mat:${id}`) > 0 ? RESOURCES[id].name : '? ? ?')).join(', ')}.` });
+  const beasts = WILDS.beasts[g].filter((t) => ENEMIES[t]);
+  if (beasts.length) lines.push({ text: `Beasts of its wild places: ${beasts.map((t) => (count(w, p, `met:${t}`) > 0 ? ENEMIES[t].name : '? ? ?')).join(', ')}.` });
+  if (GROUNDS[g].slow > 1) lines.push({ text: `Hard going: a road over it is ${pct(GROUNDS[g].slow - 1)} longer to walk.` });
+  return { key, name: d.name, known: true, color: d.color, sub: 'A kind of ground', lines, stage: 1, stages: 1 };
+}
+function tierEntry(w: World, p: Player, tier: number): WikiEntry {
+  const d = TIER_WORDS[tier], key = `overworld:tier:${tier}`;
+  if (count(w, p, `tier:${tier}`) <= 0) return unknown(key, 'A size of settlement you have not stood in');
+  const t = TIERS[tier], [mw, mh] = PLACES.size[tier], lines: WikiLine[] = [{ text: d.what }];
+  lines.push({ text: `Up to ${t.cap} people and ${t.slots} buildings. ${tier < TIERS.length - 1 ? `It grows into a ${TIER_WORDS[tier + 1].name.toLowerCase()} when it has the people, wood and ore for it` : 'Nothing is larger'}.` });
+  lines.push({ text: `${PLACES.folk[tier]} or so of its people are in its streets as you walk in. Its map is ${mw} by ${mh} tiles.` });
+  if (count(w, p, 'wild:wall') > 0) lines.push({ text: WILD_WORDS.wall });
+  return { key, name: d.name, known: true, color: 0xe8dcc0, sub: 'A size of settlement', lines, stage: 1, stages: 1 };
+}
+function markEntry(w: World, p: Player, kind: MarkKind): WikiEntry {
+  const d = MARK_WORDS[kind], key = `overworld:mark:${kind}`;
+  if (count(w, p, `mark:${kind}`) <= 0) return unknown(key, 'A kind of landmark you have not stood at');
+  const lines: WikiLine[] = [{ text: d.what }];
+  if (kind === 'deep') lines.push({ text: `Its beasts are ${WILDS.level.deep} levels above those of the ground around it, and there are ${pct(WILDS.deepPacks - 1)} more packs.` });
+  return { key, name: d.name, known: true, color: d.color, sub: kind === 'tower' ? 'The middle of the world' : 'A kind of landmark', lines, stage: 1, stages: 1 };
+}
+function campEntry(w: World, p: Player, kind: 'camp' | 'hold'): WikiEntry {
+  const d = WILD_WORDS[kind], key = `overworld:${kind}`;
+  if (count(w, p, `wild:${kind}`) <= 0) return unknown(key, 'Something of the wilds you have not come upon', 2);
+  const broke = count(w, p, 'wild:broke') > 0, B = WILDS.bandits, lines: WikiLine[] = [{ text: d.what }];
+  lines.push({ text: `One bandit stands there for every ${B.per} of the band, ${B.least} at least and ${B.most} at most, ${kind === 'hold' ? B.holdLevel : B.level} level${(kind === 'hold' ? B.holdLevel : B.level) > 1 ? 's' : ''} above the beasts of the place.` });
+  if (broke) lines.push({ text: d.gives });
+  return { key, name: d.name, known: true, color: d.color, sub: 'In the wilds', lines, stage: broke ? 2 : 1, stages: 2, next: broke ? undefined : 'Break one: what that gives.' };
+}
+function ruinsEntry(w: World, p: Player): WikiEntry {
+  const d = WILD_WORDS.ruins, key = 'overworld:ruins';
+  if (count(w, p, 'wild:ruins') <= 0) return unknown(key, 'Something of the wilds you have not come upon');
+  return { key, name: d.name, known: true, color: d.color, sub: 'In the wilds', lines: [{ text: d.what }], stage: 1, stages: 1 };
+}
+function worldEntries(w: World, p: Player): WikiEntry[] {
+  return [
+    ...(Object.keys(GROUND_WORDS) as GroundId[]).map((g) => groundEntry(w, p, g)),
+    ...[1, 2, 3, 4].filter((t) => TIER_WORDS[t]).map((t) => tierEntry(w, p, t)),
+    ...(Object.keys(MARK_WORDS) as MarkKind[]).map((k) => markEntry(w, p, k)),
+    campEntry(w, p, 'camp'), campEntry(w, p, 'hold'), ruinsEntry(w, p),
+  ];
 }
 
 const KIND_WORDS: Record<string, string> = { plant: 'A plant', ore: 'An ore', part: 'Taken from a creature', fruit: 'A fruit', food: 'Cooked food', qifruit: 'A qi fruit', blood: 'Monster blood' };
@@ -350,6 +437,7 @@ function pagesOf(w: World, p: Player, section: WikiSection): WikiEntry[] {
       return lands.flatMap((l) => ids.filter((t) => enemyLand(t) === l).sort((a, b) => rank(a) - rank(b))).map((t) => enemyEntry(w, p, t));
     }
     case 'lands': return SEGMENTS.map((s) => landEntry(w, p, s.theme));
+    case 'overworld': return worldEntries(w, p);
     case 'places': return (Object.keys(PLACE_WORDS) as AreaKind[]).map((k) => placeEntry(w, p, k));
     case 'materials': return Object.keys(RESOURCES).map((id) => materialEntry(w, p, id));
     case 'gear': return gearEntries(w, p);

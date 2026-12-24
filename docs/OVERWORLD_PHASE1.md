@@ -165,6 +165,26 @@ Read first: this file's sections 3 and 6; `docs/V3_PLAN.md`, section 10 (the sta
 
 ### Piece 5. Life in the wild, the wiki, the guide, a pass over the numbers (about 4 hours)
 
+**PIECE 5 IS BUILT, on the alpha, not yet played (2026-12-24; the owner's go, archive N128, with three fixes from their play of piece 4 folded in). PHASE 1 IS WHOLE AND STANDS AT ITS FUN GATE: nothing of Phase 2 without the owner's explicit go.** What was built, in three pushes:
+- **Step 1, the three fixes** ("it's just a very empty world, walls are a building in the middle of town called 'walls'"): a wall is a rampart round the place with gatehouses and guards (`wallsOf` in `src/sim/nodes.ts`; a second wall is heavier, with corner towers); each of the seven grounds has a tileset and features of its own (`PLACES.grounds`; a river with bridges at a crossing); people walk the streets of every settlement (`PLACES.folk`; the prop `folk`, a picture with a walk).
+- **Step 2, beasts and bandits** (`src/sim/wild.ts`, `WILDS` in `src/data/overworld.ts`, `tests/wild.test.ts`): packs by the ground, a level that rises with the roads from home, bandits round their camp, a chief at a stronghold; **beating a whole band clears `node.camp` and writes a `cleared` fact by the party** (`breakCamp`), which is the news of the settlements near; what was beaten is back over 20 days (`Run.wilds`).
+- **Step 3, gathering, the wiki, the numbers:** eight gathering spots a wild place, of four things by what the ground is rich in (`WILD_RESOURCE`), with three recipes; the wiki's eighth section THE WORLD, 20 pages by kind (`wikiWorld`); the wilds' level 1 a road (was 1.5); the testers' guide.
+
+Fable's calls: `docs/DECISIONS.md`, "Piece 5, first step", "second step", "third step". How it works: `docs/HOW_IT_WORKS.md`, "Places you stand in" and "The wilds".
+
+**Piece 5: what to say to the owner, one at a time (none blocks play):**
+1. *The road itself is still one step.* The owner's wish to walk the whole road and rob a carriage on it is written down for Phase 3 (archive N128; `docs/V3_PLAN.md`, 9.10), not built: the wilds are the places at the ends of a road.
+2. *The wilds stop being a fight once you are strong.* Their level is 1 beside the home and 1 more a road, 8 at most (10 in a monsters' deep, 2 more for a stronghold's band); nothing in them grows with you.
+3. *Nobody thanks or pays you for breaking a camp.* The world knows it (the camp is gone, the chronicle and the headline tell it); a reward or a name for it is Phase 3's reputation. The chronicle calls you "a wandering cultivator".
+4. *A camp stands beside the crossroads of its place*, so walking through by the road means passing the band.
+5. *Townsfolk are pictures*: they walk a stretch of road, do not talk, and you walk through them. *A wall keeps nothing out on foot*: it is a look, until raids are played on screen.
+6. *What is gathered in the wilds has three placeholder recipes* (bread and two qi fruits) and is no material for the forge: Phase 2's economy gives the four goods their real use.
+7. *The patches of field, snow and pool are plain rectangles*, and the beasts use the two beast shapes the game had (a hound, a spider) in new colours.
+8. *A new life now knows two wiki pages* (the ground and the size of its home), where the wiki began empty before.
+9. *Nobody has fought the beasts or the bandits by hand*: every number of `WILDS` is a first guess.
+
+*The plan as it was written before the go:*
+
 - **The owner said yes (N114: "Yes, add them so exploring isn't empty"):** a few beasts in forests and marshes and bandits at their camps, with the fights and drops of low floors, so that walking is not empty. Made as data: new rows in the enemy tables and new painters.
 - Things to gather in wild places, by what the ground is rich in.
 - The wiki gains a section for the places of the overworld (a page when you first stand in one).

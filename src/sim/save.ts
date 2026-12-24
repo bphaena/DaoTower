@@ -333,7 +333,7 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
   { const wl = w.run.wilds as unknown, ok: NonNullable<Run['wilds']> = {};
     const nums = (o: unknown): boolean => !o || (typeof o === 'object' && Object.entries(o as object).every(([k, v]) => Number.isInteger(+k) && Number.isFinite(v)));
     if (w.run.made === w.overworld.made && wl && typeof wl === 'object') for (const [k, m] of Object.entries(wl as NonNullable<Run['wilds']>))
-      if (Number.isInteger(+k) && w.overworld.nodes[+k] && m && Number.isFinite(m.day) && m.away && typeof m.away === 'object' && nums(m.away) && nums(m.hurt) && (m.band === undefined || Number.isFinite(m.band))) ok[+k] = m;
+      if (Number.isInteger(+k) && w.overworld.nodes[+k] && m && Number.isFinite(m.day) && m.away && typeof m.away === 'object' && nums(m.away) && nums(m.hurt) && nums(m.got) && (m.band === undefined || Number.isFinite(m.band))) ok[+k] = m;
     if (Object.keys(ok).length) w.run.wilds = ok; else delete w.run.wilds; }
   w.run.made = w.overworld.made;
   { const r = w.run.reach as unknown; if (!r || typeof r !== 'object' || !Number.isInteger((r as { segment: unknown }).segment) || !Number.isInteger((r as { floor: unknown }).floor)) w.run.reach = null; }
