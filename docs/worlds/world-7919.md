@@ -4,27 +4,28 @@
 
 ## The world today
 
-- The Peach Kingdom: capital Peach Hearth; 11 places (1 city, 2 towns, 7 villages, 1 settlement); 8,249 people.
-- The Frost Kingdom: capital Frost Pavilion; 5 places (1 city, 2 towns, 2 villages); 6,424 people.
-- No free settlements.
-- No bandit camps.
-- No ruins.
-- The two kingdoms are AT WAR, since Winter, Year 143: their third war.
+- The Amber Kingdom: capital Amber Palace; 10 places (1 city, 3 towns, 6 villages); 9,153 people.
+- The Peach Kingdom: capital Peach Citadel; 7 places (1 city, 3 towns, 3 villages); 8,221 people.
+- Free settlements: Peony Wharf (town), Old Stone Haven (town); 1,564 people.
+- Bandits: Nine Daggers Stockade, a stronghold on the Twin Ford (120 strong, there since Year 141); Black Fang Stockade, a stronghold on the Windy Thicket (120 strong, there since Year 34).
+- Ruins: the ruins of Drum Bank, abandoned in Year 91, on the Fox Plain (still empty).
+- Landmarks: the Ancient Sunken Temple, a ruin older than both kingdoms: nobody settles it, on the Ash Dale; the Dragon Vein, a spirit vein of the purest ore, on the Far Pass; the Cursed Mire, a breeding ground of beasts: nobody settles it, on the Windy Grove; the Iron Fist Sect, the seat of a small sect: no kingdom settles it, and no bandit camps there, on the Red Gap; the Silent Crane School, the seat of a small sect: no kingdom settles it, and no bandit camps there, on the Twin Hills.
+- The two kingdoms are AT WAR, since Summer, Year 140: the Peony Wharf Border War, their fifth.
 
 ## Where you start
 
-**Pearl Spring**, a village of the Peach Kingdom, with 379 people, on the Raven Shallows (river crossing).
-It is 4.5 days by road from Peach Hearth and 17 days from Frost Pavilion.
-**Why here:** of the 14 places that could be home it is the most out of the way: at the southern edge of the map, 2 roads meet there, 5 roads from the nearest place of the Frost Kingdom (an army marches 3), and no army has ever struck or taken it. (Its score 11.6; the next: Magpie Bridge 10.9, Plum Rest 9.1, Sparrow Hollow 8.5.)
+**Ginkgo Hearth**, a village of the Amber Kingdom, with 379 people, on the Long Wood (forest).
+It is 5.5 days by road from Amber Palace and 14.5 days from Peach Citadel.
+**Why here:** of the 17 places that could be home it is the most out of the way: at the northern edge of the map, 3 roads meet there, 4 roads from the nearest place of the Peach Kingdom (an army marches 3), and no army has ever struck or taken it. (Its score 11.4; the next: Cloud Fields 10.6, Hemp Landing 10.0, Old Stone Haven 9.0.)
 The Tower Gate, your House and Storage stand here. Nothing that happens to the place can close, take or empty them.
 
 - People: 379 of 379 at most. Fed.
-- Stores: Food 807, Ore 94, Wood 159, Luxuries 732.
-- Town Hall: standing. Buildings (5 of 5 slots): farm, farm, workshop, granary, workshop.
-- Answers to Orchid Garden. Loyalty 56%.
-- Roads: Orchid Garden 3 days, Quiet Fields 2.5 days.
+- Stores: Food 185, Ore 84, Wood 908, Luxuries 47.
+- Town Hall: standing. Buildings (5 of 5 slots): farm, sawmill, sawmill, wall, granary.
+- Answers to Cicada Brook. Loyalty 57%.
+- Roads: Ash Dale 2.5 days, Far Pass 2 days, Cicada Brook 1.5 days.
 - Protected here, whatever happens: the Tower Gate, your House, Storage.
-- Its story: Year 31: Settlers from Orchid Garden found Pearl Spring on the Raven Shallows. Orchid Garden was full, with 251 people, and the ground there promised luxuries.
+- Its story: Year 41: Settlers from Cicada Brook found Ginkgo Hearth on the Long Wood. Cicada Brook was full, with 1,035 people, and the ground there promised timber.
 
 ## The map
 
@@ -34,48 +35,48 @@ The same map as a table, west to east:
 
 | West |   |   |   |   | East |
 | --- | --- | --- | --- | --- | --- |
-| Ash Dale<br>*wild valley* | **Magpie Bridge**<br>village, Peach | Far Pass<br>*wild pass* ◆ | White Banks<br>*wild river crossing* | Twin Ford<br>*wild river crossing* | High Forest<br>*wild forest* |
-| **Plum Rest**<br>village, Peach | **Moon Landing**<br>town, Peach | **Pine Steps**<br>village, Peach ◆ | Lonely Fields<br>*wild plain* | Burnt Shallows<br>*wild river crossing* | Red Gap<br>*wild pass* |
-| **Peach Hearth**<br>city, Peach | Fox Plain<br>*wild plain* | **Amber Wharf**<br>settlement, Peach ◆ | **Cedar Market**<br>village, Peach | **Snow Well**<br>village, Frost | Ash Banks<br>*wild river crossing* |
-| **Orchid Garden**<br>town, Peach | **Star Rise**<br>village, Peach | Hidden Vale<br>*wild valley* | **Reed Terrace**<br>village, Peach ◆ | **River Watch**<br>town, Frost | **Frost Pavilion**<br>city, Frost |
-| **Pearl Spring** ⌂<br>village, Peach | Quiet Fields<br>*wild plain* | Windy Thicket<br>*wild forest* ◆ | Black Marsh<br>*wild marsh* | **Sparrow Hollow**<br>village, Frost | **Tortoise Fields**<br>town, Frost |
+| Ash Dale<br>*wild valley* ✦<br>*Ancient Sunken Temple* | **Ginkgo Hearth** ⌂<br>village, Amber | Far Pass<br>*wild pass* ◆ ✦<br>*Dragon Vein* | **Old Stone Haven**<br>town, free | Twin Ford<br>*wild river crossing* ☠ | High Forest<br>*wild forest* |
+| Windy Grove<br>*wild forest* ✦<br>*Cursed Mire* | **Cicada Brook**<br>town, Amber | **Sparrow Shade**<br>town, Amber ◆ | **Dawn Rest**<br>village, Amber | Burnt Shallows<br>*wild river crossing* | Red Gap<br>*wild pass* ✦<br>*Iron Fist Sect* |
+| **Amber Palace**<br>city, Amber | Fox Plain<br>*wild plain* ▒ | **Bell Mill**<br>village, Amber ◆ | **Peony Wharf**<br>town, free | **Swallow Watch**<br>village, Peach | Ash Banks<br>*wild river crossing* |
+| **Old Stone Garden**<br>town, Amber | **Clay Meadow**<br>village, Amber | **Pine Ford**<br>village, Peach | **Lantern Spring**<br>town, Peach ◆ | **Heron Orchard**<br>town, Peach | **Peach Citadel**<br>city, Peach |
+| **Cloud Fields**<br>village, Amber | **Catalpa Market**<br>village, Amber | Windy Thicket<br>*wild forest* ◆ ☠ | **Hemp Landing**<br>village, Peach | Twin Hills<br>*wild ridge* ✦<br>*Silent Crane School* | **Crane Hamlet**<br>town, Peach |
 
-◆ in the rich belt between the kingdoms · ⌂ your home village · ☠ a bandit camp · ▒ ruins
+◆ in the rich belt between the kingdoms · ⌂ your home village · ☠ bandits · ▒ ruins of an abandoned place · ✦ a landmark
 
 ## Every place
 
 | Place | Ground | Who lives there | People | Food / Ore / Wood / Luxuries | Buildings | Roads |
 | --- | --- | --- | --- | --- | --- | --- |
-| Ash Dale | valley | nobody (wild). | | | | Magpie Bridge 2.5d, Plum Rest 1.5d |
-| **Magpie Bridge** on Long Wood | forest | village of Peach. | 379 | 764 / 84 / 908 / 50 | farm, farm, sawmill, granary, sawmill | Ash Dale 2.5d, Far Pass 2d, Moon Landing 1.5d |
-| Far Pass | pass ◆ | nobody (wild). | | | | Magpie Bridge 2d, Pine Steps 2.5d |
-| White Banks | river crossing | nobody (wild). | | | | Twin Ford 3.5d, Lonely Fields 2d |
-| Twin Ford | river crossing | nobody (wild). | | | | White Banks 3.5d, High Forest 1.5d, Burnt Shallows 2.5d |
+| Ash Dale | valley | nobody (wild). The Ancient Sunken Temple, a ruin older than both kingdoms: nobody settles it. | | | | Ginkgo Hearth 2.5d, Windy Grove 1.5d |
+| **Ginkgo Hearth** ⌂ on Long Wood | forest | village of Amber. | 379 | 185 / 84 / 908 / 47 | farm, sawmill, sawmill, wall, granary | Ash Dale 2.5d, Far Pass 2d, Cicada Brook 1.5d |
+| Far Pass | pass ◆ | nobody (wild). The Dragon Vein, a spirit vein of the purest ore. | | | | Ginkgo Hearth 2d, Old Stone Haven 2.5d, Sparrow Shade 2.5d |
+| **Old Stone Haven** on White Banks | river crossing | town of free. | 1,137 | 3,444 / 2,010 / 2,424 / 2,424 | wall, barracks, farm, granary, workshop, wall, market, farm, workshop | Far Pass 2.5d, Twin Ford 3.5d, Dawn Rest 2d |
+| Twin Ford | river crossing | nobody (wild). Nine Daggers Stockade, a bandit stronghold, 120 strong. | | | | Old Stone Haven 3.5d, High Forest 1.5d, Burnt Shallows 2.5d |
 | High Forest | forest | nobody (wild). | | | | Twin Ford 1.5d, Red Gap 2.5d |
-| **Plum Rest** on Windy Grove | forest | village of Peach. | 361 | 722 / 60 / 872 / 60 | farm, farm, farm, granary, sawmill | Ash Dale 1.5d, Moon Landing 2.5d |
-| **Moon Landing** on Long Ridge | ridge | town of Peach. | 1,035 | 2,705 / 2,220 / 2,220 / 881 | farm, farm, farm, granary, mine, market, mine, workshop, mine | Magpie Bridge 1.5d, Plum Rest 2.5d, Pine Steps 1.5d, Peach Hearth 4d, Fox Plain 3d |
-| **Pine Steps** on White Plain | plain ◆ | village of Peach. | 455 | 2,198 / 194 / 599 / 168 | farm, farm, wall, barracks, granary | Far Pass 2.5d, Moon Landing 1.5d, Lonely Fields 2.5d, Fox Plain 3d, Amber Wharf 2.5d |
-| Lonely Fields | plain | nobody (wild). | | | | White Banks 2d, Pine Steps 2.5d, Cedar Market 2d |
+| Windy Grove | forest | nobody (wild). The Cursed Mire, a breeding ground of beasts: nobody settles it. | | | | Ash Dale 1.5d, Cicada Brook 2.5d |
+| **Cicada Brook** on Long Ridge | ridge | town of Amber. | 1,035 | 2,070 / 2,220 / 1,972 / 484 | farm, farm, mine, wall, barracks, wall, market, granary, mine | Ginkgo Hearth 1.5d, Windy Grove 2.5d, Sparrow Shade 1.5d, Amber Palace 4d, Fox Plain 3d |
+| **Sparrow Shade** on White Plain | plain ◆ | town of Amber. | 1,300 | 6,000 / 702 / 2,195 / 1,082 | farm, farm, sawmill, wall, barracks, wall, market, granary, workshop | Far Pass 2.5d, Cicada Brook 1.5d, Dawn Rest 2.5d, Fox Plain 3d, Bell Mill 2.5d |
+| **Dawn Rest**<br>*"the Oft-Stormed Plain"* on Lonely Fields | plain | village of Amber. | 394 | 812 / 35 / 171 / 15 | wall, barracks, farm, granary, farm | Old Stone Haven 2d, Sparrow Shade 2.5d, Peony Wharf 2d |
 | Burnt Shallows | river crossing | nobody (wild). | | | | Twin Ford 2.5d |
-| Red Gap | pass | nobody (wild). | | | | High Forest 2.5d, Ash Banks 2.5d |
-| **Peach Hearth** on Fox Shallows | river crossing | city of Peach (capital). | 3,321 | 15,095 / 6,792 / 6,792 / 6,792 | farm, workshop, granary, workshop, farm, market, sawmill, workshop, farm, workshop, farm, sawmill, workshop, workshop | Moon Landing 4d, Orchid Garden 1.5d |
-| Fox Plain | plain | nobody (wild). | | | | Moon Landing 3d, Pine Steps 3d |
-| **Amber Wharf** on Raven Bog | marsh ◆ | settlement of Peach. | 133 | 266 / 106 / 247 / 232 | farm, workshop, sawmill | Pine Steps 2.5d, Cedar Market 2.5d, Hidden Vale 2.5d |
-| **Cedar Market** on Silent Plain | plain | village of Peach. | 434 | 2,103 / 141 / 850 / 33 | farm, farm, farm, granary, sawmill | Lonely Fields 2d, Amber Wharf 2.5d, Snow Well 2d, Hidden Vale 2d, Reed Terrace 2d |
-| **Snow Well** on Raven Forest | forest | village of Frost. | 301 | 479 / 45 / 752 / 49 | farm, farm, sawmill, granary, sawmill | Cedar Market 2d, River Watch 2.5d |
+| Red Gap | pass | nobody (wild). The Iron Fist Sect, the seat of a small sect: no kingdom settles it, and no bandit camps there. | | | | High Forest 2.5d, Ash Banks 2.5d |
+| **Amber Palace** on Fox Shallows | river crossing | city of Amber (capital). | 3,321 | 15,095 / 6,792 / 6,792 / 6,792 | farm, workshop, granary, workshop, farm, market, wall, barracks, sawmill, workshop, farm, sawmill, sawmill, mine | Cicada Brook 4d, Old Stone Garden 1.5d |
+| Fox Plain | plain | nobody (wild). The ruins of Drum Bank, abandoned in Year 91. | | | | Cicada Brook 3d, Sparrow Shade 3d, Bell Mill 2.5d |
+| **Bell Mill**<br>*"the Thrice-Stormed Fen"* on Raven Bog | marsh ◆ | village of Amber. | 389 | 739 / 268 / 467 / 443 | wall, farm, workshop, barracks, granary | Sparrow Shade 2.5d, Fox Plain 2.5d, Peony Wharf 2.5d, Pine Ford 2.5d |
+| **Peony Wharf**<br>*"the Oft-Stormed Plain"* on Silent Plain | plain | town of free. | 427 | 1,718 / 134 / 412 / 143 | wall, barracks, farm, granary, farm | Dawn Rest 2d, Bell Mill 2.5d, Swallow Watch 2d, Pine Ford 2d, Lantern Spring 2d |
+| **Swallow Watch** on Raven Forest | forest | village of Peach. | 378 | 591 / 101 / 906 / 108 | wall, barracks, farm, sawmill, granary | Peony Wharf 2d, Heron Orchard 2.5d |
 | Ash Banks | river crossing | nobody (wild). | | | | Red Gap 2.5d |
-| **Orchid Garden** on Old Dale | valley | town of Peach. | 1,089 | 3,236 / 1,056 / 2,328 / 1,265 | farm, sawmill, farm, granary, sawmill, market, workshop, mine, farm | Peach Hearth 1.5d, Star Rise 2d, Pearl Spring 3d |
-| **Star Rise** on Long Plain | plain | village of Peach. | 427 | 2,037 / 99 / 553 / 50 | farm, farm, farm, granary, sawmill | Orchid Garden 2d, Hidden Vale 2.5d, Quiet Fields 2.5d |
-| Hidden Vale | valley | nobody (wild). | | | | Amber Wharf 2.5d, Cedar Market 2d, Star Rise 2.5d |
-| **Reed Terrace** on Ash Flats | plain ◆ | village of Peach. | 236 | 858 / 52 / 177 / 64 | farm, farm, farm, wall, barracks | Cedar Market 2d, Black Marsh 3d |
-| **River Watch** on Deep Wood | forest | town of Frost. | 1,080 | 2,168 / 1,340 / 2,310 / 569 | farm, farm, sawmill, granary, sawmill, market, sawmill, sawmill, workshop | Snow Well 2.5d, Frost Pavilion 3d, Sparrow Hollow 1.5d, Tortoise Fields 3d |
-| **Frost Pavilion** on Quiet Hollow | valley | city of Frost (capital). | 3,447 | 15,662 / 7,044 / 7,044 / 7,044 | farm, sawmill, granary, farm, mine, market, workshop, sawmill, farm, farm, sawmill, mine, farm, workshop | River Watch 3d, Tortoise Fields 1.5d |
-| **Pearl Spring** ⌂ on Raven Shallows | river crossing | village of Peach. | 379 | 807 / 94 / 159 / 732 | farm, farm, workshop, granary, workshop | Orchid Garden 3d, Quiet Fields 2.5d |
-| Quiet Fields | plain | nobody (wild). | | | | Star Rise 2.5d, Pearl Spring 2.5d, Windy Thicket 2d |
-| Windy Thicket | forest ◆ | nobody (wild). | | | | Quiet Fields 2d |
-| Black Marsh | marsh | nobody (wild). | | | | Reed Terrace 3d |
-| **Sparrow Hollow** on Twin Hills | ridge | village of Frost. | 360 | 466 / 870 / 358 / 86 | farm, farm, farm, farm, granary | River Watch 1.5d, Tortoise Fields 2.5d |
-| **Tortoise Fields** on Broken Hollow | valley | town of Frost. | 1,236 | 5,061 / 1,303 / 2,622 / 307 | farm, sawmill, farm, granary, farm, wall, wall, market, mine | River Watch 3d, Frost Pavilion 1.5d, Sparrow Hollow 2.5d |
+| **Old Stone Garden** on Old Dale | valley | town of Amber. | 1,089 | 3,071 / 928 / 2,328 / 413 | farm, sawmill, farm, granary, wall, wall, barracks, market, sawmill | Amber Palace 1.5d, Clay Meadow 2d, Cloud Fields 3d |
+| **Clay Meadow** on Long Plain | plain | village of Amber. | 427 | 1,981 / 61 / 303 / 3 | wall, barracks, farm, granary, farm | Old Stone Garden 2d, Pine Ford 2.5d, Catalpa Market 2.5d |
+| **Pine Ford**<br>*"the Ever-Besieged Vale"* on Hidden Vale | valley | village of Peach. | 417 | 1,789 / 234 / 456 / 182 | wall, farm, farm, barracks, granary | Bell Mill 2.5d, Peony Wharf 2d, Clay Meadow 2.5d, Lantern Spring 1.5d |
+| **Lantern Spring**<br>*"the Unbroken Plain"* on Ash Flats | plain ◆ | town of Peach. | 1,300 | 6,000 / 624 / 2,546 / 1,011 | wall, barracks, farm, granary, farm, wall, market, sawmill, workshop | Peony Wharf 2d, Pine Ford 1.5d, Heron Orchard 2d, Hemp Landing 3d |
+| **Heron Orchard** on Deep Wood | forest | town of Peach. | 1,080 | 2,250 / 369 / 2,310 / 383 | farm, sawmill, wall, granary, farm, wall, barracks, market, sawmill | Swallow Watch 2.5d, Lantern Spring 2d, Peach Citadel 3d, Twin Hills 1.5d, Crane Hamlet 3d |
+| **Peach Citadel** on Quiet Hollow | valley | city of Peach (capital). | 3,447 | 15,662 / 7,044 / 7,044 / 7,044 | farm, sawmill, granary, farm, mine, market, wall, barracks, workshop, sawmill, farm, sawmill, mine, workshop | Heron Orchard 3d, Crane Hamlet 1.5d |
+| **Cloud Fields** on Raven Shallows | river crossing | village of Amber. | 379 | 838 / 94 / 159 / 844 | farm, workshop, workshop, wall, barracks | Old Stone Garden 3d, Catalpa Market 2.5d |
+| **Catalpa Market**<br>*"the Oft-Stormed Plain"* on Quiet Fields | plain | village of Amber. | 440 | 1,675 / 47 / 166 / 22 | wall, barracks, farm, granary, farm | Clay Meadow 2.5d, Cloud Fields 2.5d, Windy Thicket 2d |
+| Windy Thicket | forest ◆ | nobody (wild). Black Fang Stockade, a bandit stronghold, 120 strong. | | | | Catalpa Market 2d, Hemp Landing 3.5d |
+| **Hemp Landing** on Black Marsh | marsh | village of Peach. | 363 | 690 / 149 / 453 / 245 | wall, farm, farm, barracks, workshop | Lantern Spring 3d, Windy Thicket 3.5d |
+| Twin Hills | ridge | nobody (wild). The Silent Crane School, the seat of a small sect: no kingdom settles it, and no bandit camps there. | | | | Heron Orchard 1.5d, Crane Hamlet 2.5d |
+| **Crane Hamlet** on Broken Hollow | valley | town of Peach. | 1,236 | 5,712 / 1,584 / 2,622 / 439 | farm, sawmill, farm, granary, mine, market, wall, barracks, sawmill | Heron Orchard 3d, Peach Citadel 1.5d, Twin Hills 2.5d |
 
 How rich each kind of ground is, and what each building does, is in `docs/HOW_IT_WORKS.md` ("The overworld").
 
@@ -84,149 +85,246 @@ How rich each kind of ground is, and what each building does, is in `docs/HOW_IT
 What shaped the world, year by year, and why: each reason was written down by the rule that acted, at the moment it acted (raids, robberies, famines and bandit camps are left out here; the newest of them are in the ticker below).
 
 - **Year 1.**
-  - Peach Hearth is founded on the Fox Shallows.
-  - Frost Pavilion is founded on the Quiet Hollow.
+  - Amber Palace is founded on the Fox Shallows.
+  - Peach Citadel is founded on the Quiet Hollow.
 - **Year 7.**
-  - Settlers from Peach Hearth found Moon Landing on the Long Ridge. *Peach Hearth was full, with 280 people, and the ground there promised ore.*
-  - Frost Pavilion grows into a town. *It grew on its good farmland.*
-- **Year 9.**
-  - Peach Hearth grows into a town. *It grew on its luxuries.*
+  - Peach Citadel grows into a town. *It grew on its good farmland.*
+  - Settlers from Amber Palace found Cicada Brook on the Long Ridge. *Amber Palace was full, with 297 people, and the ground there promised ore.*
+- **Year 8.**
+  - Amber Palace grows into a town. *It grew on its luxuries.*
+- **Year 15.**
+  - Settlers from Peach Citadel found Heron Orchard on the Deep Wood. *Peach Citadel was full, with 836 people, and the ground there promised timber.*
 - **Year 16.**
-  - Frost Pavilion grows into a city. *It grew on its good farmland.*
-  - Settlers from Peach Hearth found Orchid Garden on the Old Dale. *Peach Hearth was full, with 665 people, and the ground there promised good farmland.*
+  - Peach Citadel grows into a city. *It grew on its good farmland.*
+  - Settlers from Amber Palace found Old Stone Garden on the Old Dale. *Amber Palace was full, with 741 people, and the ground there promised good farmland.*
+  - Settlers from Amber Palace found Sparrow Shade on the White Plain. *Amber Palace was full, with 733 people, and the ground there promised good farmland.*
 - **Year 18.**
-  - Peach Hearth grows into a city. *It grew on the tribute of the 2 places that answer to it.*
+  - Amber Palace grows into a city. *It grew on the tribute of the 3 places that answer to it.*
+- **Year 19.**
+  - The bandits on the Long Wood have held it 6 years: it is a stronghold now, Black Fang Nest.
 - **Year 22.**
-  - Moon Landing grows into a town. *It grew on its ore.*
+  - Cicada Brook grows into a town. *It grew on its ore.*
+- **Year 24.**
+  - Settlers from Peach Citadel found Crane Hamlet on the Broken Hollow. *Peach Citadel was full, with 2,151 people, and the ground there promised good farmland.*
+- **Year 25.**
+  - Settlers from Peach Citadel found Lantern Spring on the Ash Flats. *Peach Citadel was full, with 2,584 people, and the ground there promised good farmland.*
 - **Year 26.**
-  - Settlers from Frost Pavilion found Tortoise Fields on the Broken Hollow. *Frost Pavilion was full, with 2,985 people, and the ground there promised good farmland.*
-- **Year 28.**
-  - Settlers from Frost Pavilion found River Watch on the Deep Wood. *Frost Pavilion was full, with 3,447 people, and the ground there promised timber.*
+  - The bandits on the Fox Plain have held it 6 years: it is a stronghold now, Nine Daggers Den.
 - **Year 30.**
-  - Settlers from Orchid Garden found Star Rise on the Long Plain. *Orchid Garden was full, with 294 people, and the ground there promised good farmland.*
+  - Settlers from Old Stone Garden found Clay Meadow on the Long Plain. *Old Stone Garden was full, with 277 people, and the ground there promised good farmland.*
+  - Settlers from Amber Palace found Cloud Fields on the Raven Shallows. *Amber Palace was full, with 3,321 people, and the ground there promised luxuries.*
 - **Year 31.**
-  - Settlers from Orchid Garden found Pearl Spring on the Raven Shallows. *Orchid Garden was full, with 251 people, and the ground there promised luxuries.*
+  - Sparrow Shade grows into a town. *It grew on its good farmland.*
 - **Year 32.**
-  - Settlers from Moon Landing found Pine Steps on the White Plain. *Moon Landing was full, with 1,035 people, and the ground there promised good farmland.*
+  - Settlers from Old Stone Garden found Catalpa Market on the Quiet Fields. *Old Stone Garden was full, with 279 people, and the ground there promised good farmland.*
+  - Heron Orchard grows into a town. *It grew on its timber.*
+- **Year 33.**
+  - The bandits on the Hidden Vale have held it 6 years: it is a stronghold now, Grey Viper Nest.
 - **Year 34.**
-  - Orchid Garden grows into a town. *It grew on the tribute of the 2 places that answer to it.*
+  - Old Stone Garden grows into a town. *It grew on the tribute of the 2 places that answer to it.*
+- **Year 38.**
+  - Settlers from Heron Orchard found Swallow Watch on the Raven Forest. *Heron Orchard was full, with 724 people, and the ground there promised timber.*
+- **Year 39.**
+  - Crane Hamlet grows into a town. *It grew on its good farmland.*
+- **Year 40.**
+  - The bandits on the Windy Thicket have held it 6 years: it is a stronghold now, Black Fang Stockade.
+  - Settlers from Lantern Spring found Pine Ford on the Hidden Vale. *Lantern Spring was full, with 285 people, and the ground there promised good farmland.*
 - **Year 41.**
-  - Tortoise Fields grows into a town. *It grew on its good farmland.*
-- **Year 42.**
-  - Settlers from Moon Landing found Magpie Bridge on the Long Wood. *Moon Landing was full, with 1,035 people, and the ground there promised timber.*
-- **Year 43.**
-  - River Watch grows into a town. *It grew on its timber.*
+  - Settlers from Cicada Brook found Ginkgo Hearth on the Long Wood. *Cicada Brook was full, with 1,035 people, and the ground there promised timber.*
+  - Settlers from Lantern Spring found Peony Wharf on the Silent Plain. *Lantern Spring was full, with 280 people, and the ground there promised good farmland.*
 - **Year 44.**
-  - Settlers from Moon Landing found Plum Rest on the Windy Grove. *Moon Landing was full, with 1,035 people, and the ground there promised timber.*
+  - Lantern Spring grows into a town. *It grew on the tribute of the 2 places that answer to it.*
+- **Year 48.**
+  - The bandits on the Black Marsh have held it 6 years: it is a stronghold now, Nine Daggers Lair.
 - **Year 52.**
-  - Settlers from River Watch found Snow Well on the Raven Forest. *River Watch was full, with 906 people, and the ground there promised timber.*
+  - The Amber Kingdom declares war on the Peach Kingdom: the White Plain War, their first. *After 51 years as neighbours. What set them against each other: old rivalry: two crowns in one land (71%); both reaching for the rich belt, the White Plain above all (16%); only wild ground between their outposts (9%).*
+  - Amber Palace takes Pine Ford from the Peach Kingdom. *It lay within their reach. Its wall did not hold, and Amber Palace has 15.7 times its people. The soldiers of Lantern Spring who came to its relief were beaten with it.*
+  - Old Stone Garden takes Peony Wharf from the Peach Kingdom. *It lay within their reach. Its wall did not hold, and Old Stone Garden has 6.1 times its people. No help came from its liege.*
+- **Year 53.**
+  - Soldiers of Lantern Spring storm Catalpa Market and set fire to its Town Hall: the first blow of the 3 that would fell it. *It lay within their reach. Its wall did not hold, and Lantern Spring has 2 times its people. No help came from its liege.*
+  - Settlers from Swallow Watch found Bell Mill on the Raven Bog. *Swallow Watch was full, with 285 people, and the ground there promised luxuries.*
 - **Year 54.**
-  - Settlers from River Watch found Sparrow Hollow on the Twin Hills. *River Watch was full, with 1,053 people, and the ground there promised ore.*
-- **Year 65.**
-  - Settlers from Snow Well found Cedar Market on the Silent Plain. *Snow Well was full, with 232 people, and the ground there promised good farmland.*
-- **Year 83.**
-  - The Peach Kingdom declares war on the Frost Kingdom: their first war. *After 82 years as neighbours. What set them against each other: old rivalry: two crowns in one land (49%); both reaching for the rich belt, the White Plain above all (29%); only wild ground between their outposts (21%).*
-  - Orchid Garden takes Cedar Market from the Frost Kingdom. *They came because it had no wall. Orchid Garden has 7.3 times its people.*
-  - Pine Steps takes Snow Well from the Frost Kingdom. *They came because it had no wall.*
-- **Year 86.**
-  - Snow Well breaks away from the Peach Kingdom. *It was taken by force in Year 83 and never won over, and 5 roads from its capital.*
-  - Snow Well swears itself to River Watch. *River Watch has 3 times its people, and there was war.*
-  - The Peach Kingdom and the Frost Kingdom make a truce. *After 4 years of war, in which the Peach Kingdom lost no place and the Frost Kingdom 2 places.*
+  - Amber Palace takes Bell Mill from the Peach Kingdom. *They came for the luxuries of the rich belt. It had no wall, and Amber Palace has 59.7 times its people. The soldiers of Swallow Watch who came to its relief were beaten with it.*
+- **Year 55.**
+  - Soldiers of Heron Orchard march to the relief of Swallow Watch and throw back the army of Clay Meadow.
+- **Year 56.**
+  - Soldiers of Lantern Spring storm Catalpa Market and set fire to its Town Hall: the second blow of the 3 that would fell it. *They came to finish what they had begun. Its wall did not hold, and Lantern Spring has 2.9 times its people. The soldiers of Old Stone Garden who came to its relief were beaten with it.*
+- **Year 57.**
+  - The White Plain War ends: the Amber Kingdom and the Peach Kingdom make a truce. *After 6 years of war, in which the Amber Kingdom lost no place and the Peach Kingdom 3 places.*
+- **Year 61.**
+  - Settlers from Swallow Watch found Dawn Rest on the Lonely Fields. *Swallow Watch was full, with 378 people, and the ground there promised good farmland.*
+- **Year 62.**
+  - The bandits on the Ash Dale have held it 6 years: it is a stronghold now, Ash Hand Stockade.
+- **Year 75.**
+  - The Amber Kingdom declares war on the Peach Kingdom: the Dawn Rest Border War, their second. *After 18 years of peace. What set them against each other: old rivalry: two crowns in one land (35%); their lands touching on 5 roads, the newest between Sparrow Shade and Dawn Rest (23%); both reaching for the rich belt, the White Plain above all (16%); places that changed hands and were not given back (Bell Mill and 2 more) (15%); both wanting the Dragon Vein on the Far Pass (11%).*
+- **Year 76.**
+  - Soldiers of Lantern Spring storm Pine Ford and set fire to its Town Hall: the first blow of the 3 that would fell it. *They came to win back what was theirs until Year 52. Its wall did not hold, and Lantern Spring has 3.1 times its people. No help came from its liege.*
+- **Year 77.**
+  - Peach Citadel takes Peony Wharf from the Amber Kingdom. *They came to win back what was theirs until Year 52. Its wall did not hold, and Peach Citadel has 7.9 times its people. No help came from its liege.*
+  - Soldiers of Amber Palace march to the relief of Bell Mill and throw back the army of Heron Orchard.
+  - Sparrow Shade takes Dawn Rest from the Peach Kingdom. *They came because it had no wall. Sparrow Shade has 9.6 times its people. No help came from its liege.*
+  - Settlers from Peony Wharf found Old Stone Haven on the White Banks. *Peony Wharf was full, with 411 people, and the ground there promised good farmland.*
+- **Year 78.**
+  - Cicada Brook takes Old Stone Haven from the Peach Kingdom. *They came because it had no wall. Cicada Brook has 18.6 times its people. No help came from its liege.*
+  - Soldiers of Amber Palace march to the relief of Pine Ford and throw back the army of Lantern Spring.
+  - Soldiers of Lantern Spring storm Catalpa Market and set fire to its Town Hall: the first blow of the 3 that would fell it. *It lay within their reach. Its wall did not hold, and Lantern Spring has 2.8 times its people. No help came from its liege.*
+- **Year 79.**
+  - The Dawn Rest Border War ends: the Amber Kingdom and the Peach Kingdom make a truce. *After 4 years of war, in which the Amber Kingdom lost 1 place and the Peach Kingdom 2 places.*
+  - Pine Ford defects from the Amber Kingdom to the Peach Kingdom, under the wing of Lantern Spring. *It was taken by force in Year 52 and never won over, and 3 roads from its capital.*
+- **Year 80.**
+  - Settlers from Pine Ford found Drum Bank on the Fox Plain. *Pine Ford was full, with 417 people, and the ground there promised good farmland.*
+- **Year 91.**
+  - The beasts of the Cursed Mire come out: the 5 places within 2 roads lose 25% of their people, and one is emptied. *Nothing had thinned them in 10 quiet years.*
+  - Drum Bank is abandoned. Its ruins stand on the Fox Plain. *Its people left when the beasts came.*
+- **Year 94.**
+  - The Amber Kingdom declares war on the Peach Kingdom: the Bell Mill Border War, their third. *After 15 years of peace. What set them against each other: old rivalry: two crowns in one land (31%); their lands touching on 4 roads, the newest between Bell Mill and Pine Ford (26%); both reaching for the rich belt, the White Plain above all (14%); places that changed hands and were not given back (Pine Ford and 2 more) (14%); both wanting the Dragon Vein on the Far Pass (9%); a place that went over to the other side (6%).*
+  - Soldiers of Old Stone Garden storm Pine Ford and set fire to its Town Hall: the first blow of the 3 that would fell it. *They came to win back what was theirs until Year 79. Its wall did not hold, and Old Stone Garden has 2.6 times its people. No help came from its liege.*
+  - Heron Orchard takes Dawn Rest from the Amber Kingdom. *They came to win back what was theirs until Year 77. Its wall did not hold, and Heron Orchard has 2.8 times its people. No help came from its liege.*
+  - Soldiers of Amber Palace march to the relief of Bell Mill and throw back the army of Heron Orchard.
+- **Year 95.**
+  - Lantern Spring takes Old Stone Haven from the Amber Kingdom. *They came to win back what was theirs until Year 78. Its wall did not hold, and Lantern Spring has 3.5 times its people. No help came from its liege.*
+  - Soldiers of Amber Palace storm Pine Ford and set fire to its Town Hall: the second blow of the 3 that would fell it. *They came to win back what was theirs until Year 79. Its wall did not hold, and Amber Palace has 9.3 times its people. The soldiers of Peach Citadel who came to its relief were beaten with it.*
+- **Year 96.**
+  - Amber Palace takes Pine Ford from the Peach Kingdom. *They came to win back what was theirs until Year 79. Its wall did not hold, and Amber Palace has 10 times its people. The soldiers of Peach Citadel who came to its relief were beaten with it.*
+  - Soldiers of Amber Palace march to the relief of Bell Mill and throw back the army of Heron Orchard.
+- **Year 97.**
+  - The Bell Mill Border War ends: the Amber Kingdom and the Peach Kingdom make a truce. *After 3 years of war, in which the Amber Kingdom lost 2 places and the Peach Kingdom 1 place.*
+- **Year 107.**
+  - The bandits on the Twin Ford have held it 6 years: it is a stronghold now, Iron Wolf Hold.
+- **Year 111.**
+  - The bandits on the Ash Dale have held it 6 years: it is a stronghold now, Laughing Skull Nest.
 - **Year 117.**
-  - The Peach Kingdom declares war on the Frost Kingdom: their second war. *After 30 years of peace. What set them against each other: both reaching for the rich belt, the Ash Flats above all (37%); old rivalry: two crowns in one land (28%); their lands touching on one road, the newest between Cedar Market and Snow Well (24%); places taken by force and not given back (11%).*
-  - River Watch takes Cedar Market from the Peach Kingdom. *They came because it had no wall. River Watch has 2.5 times its people.*
+  - The Amber Kingdom declares war on the Peach Kingdom: the War of the Dragon Vein, their fourth. *After 19 years of peace. What set them against each other: old rivalry: two crowns in one land (37%); their lands touching on 4 roads, the newest between Sparrow Shade and Dawn Rest (22%); both reaching for the rich belt, the White Plain above all (20%); both wanting the Dragon Vein on the Far Pass (16%); only wild ground between their outposts (5%).*
+  - Peach Citadel takes Pine Ford from the Amber Kingdom. *It lay within their reach. Its wall did not hold, and Peach Citadel has 8.3 times its people. No help came from its liege.*
+  - Amber Palace takes Dawn Rest from the Peach Kingdom. *It lay within their reach. Its wall did not hold, and Amber Palace has 8.9 times its people. The soldiers of Heron Orchard who came to its relief were beaten with it.*
+- **Year 118.**
+  - Soldiers of Amber Palace march to the relief of Bell Mill and throw back the army of Lantern Spring.
+- **Year 119.**
+  - Soldiers of Lantern Spring storm Catalpa Market and set fire to its Town Hall: the first blow of the 3 that would fell it. *It lay within their reach. Its wall did not hold, and Lantern Spring has 3 times its people. No help came from its liege.*
+  - Cicada Brook takes Peony Wharf from the Peach Kingdom. *It lay within their reach. Its wall did not hold, and Cicada Brook has 2.5 times its people. No help came from its liege.*
+  - Settlers from Lantern Spring found Hemp Landing on the Black Marsh. *Lantern Spring was full, with 1,300 people, and the ground there promised luxuries.*
 - **Year 120.**
-  - The Peach Kingdom and the Frost Kingdom make a truce. *After 3 years of war, in which the Peach Kingdom lost 1 place and the Frost Kingdom no place.*
-- **Year 131.**
-  - Settlers from Cedar Market found Reed Terrace on the Ash Flats. *Cedar Market was full, with 434 people, and the ground there promised good farmland.*
-- **Year 132.**
-  - Settlers from Cedar Market found Amber Wharf on the Raven Bog. *Cedar Market was full, with 420 people, and the ground there promised luxuries.*
+  - Old Stone Haven breaks away from the Peach Kingdom. *It was 5 roads from its capital, and worn down by the war.*
+  - Soldiers of Old Stone Garden march to the relief of Clay Meadow and throw back the army of Pine Ford.
+  - Old Stone Haven grows into a town. *It grew on its good farmland.*
+- **Year 121.**
+  - The War of the Dragon Vein ends: the Amber Kingdom and the Peach Kingdom make a truce. *After 4 years of war, in which the Amber Kingdom lost 1 place and the Peach Kingdom 2 places.*
+  - The bandits on the Fox Plain have held it 6 years: it is a stronghold now, Ash Hand Den.
+- **Year 140.**
+  - The Amber Kingdom declares war on the Peach Kingdom: the Peony Wharf Border War, their fifth. *After 19 years of peace. What set them against each other: old rivalry: two crowns in one land (37%); their lands touching on 5 roads, the newest between Peony Wharf and Swallow Watch (27%); places that changed hands and were not given back (Peony Wharf and 2 more) (16%); both reaching for the rich belt, the White Plain above all (15%); only wild ground between their outposts (5%).*
+  - Old Stone Garden takes Pine Ford from the Peach Kingdom. *They came to win back what was theirs until Year 117. Its wall did not hold, and Old Stone Garden has 2.6 times its people. No help came from its liege.*
+  - Peach Citadel takes Peony Wharf from the Amber Kingdom. *They came to win back what was theirs until Year 119. Its wall did not hold, and Peach Citadel has 7.9 times its people. The soldiers of Cicada Brook who came to its relief were beaten with it.*
+- **Year 141.**
+  - Soldiers of Amber Palace march to the relief of Bell Mill and throw back the army of Heron Orchard.
+- **Year 142.**
+  - Soldiers of Lantern Spring storm Dawn Rest and set fire to its Town Hall: the first blow of the 3 that would fell it. *They came to win back what was theirs until Year 117. Its wall did not hold, and Lantern Spring has 3.6 times its people. No help came from its liege.*
 - **Year 143.**
-  - The Peach Kingdom declares war on the Frost Kingdom: their third war. *After 23 years of peace. What set them against each other: both reaching for the rich belt, the White Plain above all (35%); old rivalry: two crowns in one land (24%); only wild ground between their outposts (23%); places taken by force and not given back (Cedar Market) (9%); their lands touching on one road, the newest between Pine Steps and Amber Wharf (9%).*
+  - Soldiers of Lantern Spring storm Catalpa Market and set fire to its Town Hall: the first blow of the 3 that would fell it. *It lay within their reach. Its wall did not hold, and Lantern Spring has 3 times its people. The soldiers of Old Stone Garden who came to its relief were beaten with it.*
 - **Year 144.**
-  - Peach Hearth takes Amber Wharf from the Frost Kingdom. *They came for the luxuries of the rich belt. It had no wall, and Peach Hearth has 25 times its people.*
+  - Soldiers of Amber Palace march to the relief of Dawn Rest and throw back the army of Lantern Spring.
+  - Soldiers of Heron Orchard storm Bell Mill and set fire to its Town Hall: the first blow of the 3 that would fell it. *They came for the luxuries of the rich belt. Its wall did not hold, and Heron Orchard has 2.8 times its people. No help came from its liege.*
 - **Year 145.**
-  - Moon Landing takes Cedar Market from the Frost Kingdom. *They came to win back what was theirs until Year 117. It had no wall, and Moon Landing has 2.5 times its people.*
+  - Soldiers of Amber Palace march to the relief of Bell Mill and throw back the army of Peony Wharf.
 - **Year 146.**
-  - Soldiers of Pine Steps storm Reed Terrace and set fire to its Town Hall: the first blow of the 3 that would fell it. *They came for the good farmland of the rich belt. Its wall did not hold, and Pine Steps has 2.7 times its people.*
-  - Star Rise takes Reed Terrace from the Frost Kingdom. *They came to finish what they had begun. Its wall did not hold, and Star Rise has 2.8 times its people.*
+  - Bell Mill defects from the Amber Kingdom to the Peach Kingdom, under the wing of Peony Wharf. *It was 3 roads from its capital, and left without help when it was stormed in Year 144.*
+  - Soldiers of Amber Palace march to the relief of Dawn Rest and throw back the army of Heron Orchard.
+- **Year 147.**
+  - Soldiers of Lantern Spring storm Catalpa Market and set fire to its Town Hall: the second blow of the 3 that would fell it. *They came to finish what they had begun. Its wall did not hold, and Lantern Spring has 3 times its people. The soldiers of Old Stone Garden who came to its relief were beaten with it.*
+  - Soldiers of Peony Wharf march to the relief of Bell Mill and throw back the army of Clay Meadow.
+  - The bandits on the Twin Ford have held it 6 years: it is a stronghold now, Nine Daggers Stockade.
 - **Year 148.**
-  - Soldiers of Pine Steps storm Snow Well and set fire to its Town Hall: the first blow of the 3 that would fell it. *They came because it had no wall.*
+  - Soldiers of Peach Citadel march to the relief of Peony Wharf and throw back the army of Cicada Brook.
+  - Soldiers of Amber Palace march to the relief of Dawn Rest and throw back the army of Heron Orchard.
+- **Year 149.**
+  - Dawn Rest defects from the Amber Kingdom to the Peach Kingdom, under the wing of Peony Wharf. *It was 3 roads from its capital, and left without help when it was stormed in Year 142.*
+  - Crane Hamlet takes Pine Ford from the Amber Kingdom. *It lay within their reach. Its wall did not hold, and Crane Hamlet has 3 times its people. No help came from its liege.*
+  - Soldiers of Old Stone Garden march to the relief of Clay Meadow and throw back the army of Heron Orchard.
+  - Sparrow Shade takes Bell Mill from the Peach Kingdom. *They came to win back what was theirs until Year 146. Its wall did not hold, and Sparrow Shade has 3.3 times its people. The soldiers of Peony Wharf who came to its relief were beaten with it.*
+- **Year 150.**
+  - Amber Palace takes Dawn Rest from the Peach Kingdom. *They came to win back what was theirs until Year 149. Its wall did not hold, and Amber Palace has 8.4 times its people. The soldiers of Peony Wharf who came to its relief were beaten with it.*
+  - Soldiers of Cicada Brook storm Peony Wharf and set fire to its Town Hall: the first blow of the 3 that would fell it. *It lay within their reach. Its wall did not hold, and Cicada Brook has 2.4 times its people. No help came from its liege.*
+  - Soldiers of Amber Palace march to the relief of Catalpa Market and throw back the army of Lantern Spring.
+  - Peony Wharf breaks away from the Peach Kingdom. *It was 3 roads from its capital, and left without help when it was stormed in Year 150.*
+- **Year 151.**
+  - Peony Wharf grows into a town. *It grew on its good farmland.*
 
 ### The ticker: the newest small things
 
-- Autumn, Year 144: Bandits from the Fox Plain rob Pine Steps.
-- Autumn, Year 145: Reed Terrace grows into a village. It grew on its good farmland.
-- Autumn, Year 145: Bandits from the Fox Plain rob Pine Steps.
-- Autumn, Year 146: Bandits from the Fox Plain rob Pine Steps.
-- Spring, Year 147: A year of drought: the harvests fail everywhere.
-- Spring, Year 147: Peach Hearth clears the bandit camp on the Fox Plain, 4 years after it was made.
-- Summer, Year 147: Soldiers of Pine Steps raid Snow Well and carry off its stores. They came because it had no wall.
-- Summer, Year 147: Soldiers of Cedar Market raid Snow Well and carry off its stores. They came because it had no wall.
-- Summer, Year 149: Soldiers of Cedar Market raid Snow Well and carry off its stores. They came to finish what they had begun.
-- Summer, Year 149: Soldiers of Cedar Market raid Snow Well and carry off its stores. They came to finish what they had begun.
+- Summer, Year 149: The walls of Hemp Landing hold off the assault of Cloud Fields.
+- Autumn, Year 149: Bandits from the Far Pass rob Ginkgo Hearth.
+- Autumn, Year 149: Bandits from the Twin Ford rob Old Stone Haven.
+- Autumn, Year 149: Bandits from the Fox Plain rob Bell Mill.
+- Autumn, Year 149: Bandits from the Windy Thicket rob Hemp Landing.
+- Winter, Year 149: Amber Palace clears the bandit camp on the Far Pass, a year after it was made.
 - Spring, Year 150: A year of drought: the harvests fail everywhere.
-- Summer, Year 150: Soldiers of Cedar Market raid Snow Well and carry off its stores. They came to finish what they had begun.
+- Summer, Year 150: Soldiers of Lantern Spring raid Catalpa Market and carry off its stores. They came to finish what they had begun. Its wall kept them from the Town Hall.
+- Autumn, Year 150: Bandits from the Twin Ford rob Old Stone Haven.
+- Autumn, Year 150: Bandits from the Fox Plain rob Bell Mill.
+- Autumn, Year 150: Bandits from the Windy Thicket rob Hemp Landing.
+- Spring, Year 151: Amber Palace clears the bandit camp on the Fox Plain, 3 years after it was made.
 
 ## If nobody did anything: the same world, later
 
 ### 10 years on (Spring, Year 161)
 
-- Summer, Year 151: Soldiers of Pine Steps storm Snow Well and set fire to its Town Hall: the second blow of the 3 that would fell it. They came to finish what they had begun. It had no wall, and Pine Steps has 1.5 times its people.
-- Winter, Year 151: Reed Terrace breaks away from the Peach Kingdom. It was taken by force in Year 146 and never won over, and 5 roads from its capital.
-- Summer, Year 152: Soldiers of Star Rise storm Snow Well once more: its Town Hall falls, and it is a settlement now. They came to finish what they had begun. It had no wall, and Star Rise has 1.6 times its people.
-- Summer, Year 153: Soldiers of Tortoise Fields storm Cedar Market and set fire to its Town Hall: the first blow of the 3 that would fell it. They came because it had no wall. Tortoise Fields has 2.8 times its people.
-- Summer, Year 153: Frost Pavilion takes Cedar Market from the Peach Kingdom. They came to finish what they had begun. It had no wall, and Frost Pavilion has 8.8 times its people.
-- Summer, Year 154: Soldiers of River Watch storm Amber Wharf and set fire to its Town Hall: the first blow of the 3 that would fell it. They came to win back what was theirs until Year 144. Its wall did not hold, and River Watch has 6.6 times its people.
-- Autumn, Year 154: Reed Terrace grows into a town. It grew on its good farmland.
-- Summer, Year 156: River Watch takes Amber Wharf from the Peach Kingdom. They came to win back what was theirs until Year 144. Its wall did not hold, and River Watch has 6.3 times its people.
-- Autumn, Year 156: Settlers from Cedar Market found Crane Bank on the Hidden Vale. Cedar Market was full, with 434 people, and the ground there promised good farmland.
-- Summer, Year 157: Peach Hearth takes Crane Bank from the Frost Kingdom. They came because it had no wall. Peach Hearth has 59.7 times its people.
-- Spring, Year 161: Settlers from Cedar Market found Dragon Cross on the Lonely Fields. Cedar Market was full, with 434 people, and the ground there promised good farmland.
+- Summer, Year 151: Soldiers of Heron Orchard storm Clay Meadow and set fire to its Town Hall: the first blow of the 3 that would fell it. It lay within their reach. Its wall did not hold, and Heron Orchard has 2.7 times its people. No help came from its liege.
+- Summer, Year 151: Soldiers of Lantern Spring march to the relief of Hemp Landing and throw back the army of Catalpa Market.
+- Autumn, Year 152: Settlers from Pine Ford found Oxbow Rise on the Fox Plain. Pine Ford was full, with 417 people, and the ground there promised good farmland.
+- Autumn, Year 152: The Peony Wharf Border War ends: the Amber Kingdom and the Peach Kingdom make a truce. After 12 years of war, in which the Amber Kingdom lost 2 places and the Peach Kingdom 3 places.
 
-- The Peach Kingdom: capital Peach Hearth; 9 places (1 city, 2 towns, 5 villages, 1 settlement); 7,527 people.
-- The Frost Kingdom: capital Frost Pavilion; 8 places (1 city, 2 towns, 4 villages, 1 settlement); 6,930 people.
-- Free settlements: Reed Terrace (town); 770 people.
-- No bandit camps.
-- No ruins.
-- The two kingdoms are AT WAR, since Winter, Year 143: their third war.
+- The Amber Kingdom: capital Amber Palace; 10 places (1 city, 3 towns, 6 villages); 9,153 people.
+- The Peach Kingdom: capital Peach Citadel; 8 places (1 city, 3 towns, 3 villages, 1 settlement); 8,356 people.
+- Free settlements: Peony Wharf (town), Old Stone Haven (town); 2,376 people.
+- Bandits: Black Fang Stockade, a stronghold on the Windy Thicket (120 strong, there since Year 34).
+- Ruins: the ruins of Drum Bank, abandoned in Year 91, on the Fox Plain (Oxbow Rise stands there now).
+- Landmarks: the Ancient Sunken Temple, a ruin older than both kingdoms: nobody settles it, on the Ash Dale; the Dragon Vein, a spirit vein of the purest ore, on the Far Pass; the Cursed Mire, a breeding ground of beasts: nobody settles it, on the Windy Grove; the Iron Fist Sect, the seat of a small sect: no kingdom settles it, and no bandit camps there, on the Red Gap; the Silent Crane School, the seat of a small sect: no kingdom settles it, and no bandit camps there, on the Twin Hills.
+- The two kingdoms are at peace. They have fought 5 wars. Tension 54% (at 100% it is war; no dice are thrown for it). It rises by about 5.2% a year, fed by: their lands touching on 5 roads, the newest between Cicada Brook and Oxbow Rise (+1.4%); old rivalry: two crowns in one land (+1.4%); both reaching for the rich belt, the White Plain above all (+1.0%); both wanting the Dragon Vein on the Far Pass (+0.8%); places that changed hands and were not given back (Pine Ford) (+0.3%); only wild ground between their outposts (+0.3%). At this pace, war in about 9 years.
 
-- Your home, Pearl Spring: a village of the Peach Kingdom, 379 people.
+- Your home, Ginkgo Hearth: a village of the Amber Kingdom, 379 people.
 
 ### 25 years on (Spring, Year 176)
 
-- Summer, Year 161: Peach Hearth takes Dragon Cross from the Frost Kingdom. They came because it had no wall. Peach Hearth has 64.5 times its people.
-- Summer, Year 161: Soldiers of Pine Steps storm Cedar Market and set fire to its Town Hall: the first blow of the 3 that would fell it. They came to win back what was theirs until Year 153. It had no wall.
-- Summer, Year 162: Soldiers of Orchid Garden storm Cedar Market and set fire to its Town Hall: the second blow of the 3 that would fell it. They came to win back what was theirs until Year 153. It had no wall, and Orchid Garden has 3.1 times its people.
-- Winter, Year 162: The Peach Kingdom and the Frost Kingdom make a truce. After 19 years of war, in which the Peach Kingdom lost 2 places and the Frost Kingdom 5 places.
-- Summer, Year 173: Crane Bank grows into a town. It grew on its good farmland.
-- Spring, Year 175: The Peach Kingdom declares war on the Frost Kingdom: their fourth war. After 12 years of peace. What set them against each other: their lands touching on 4 roads, the newest between Dragon Cross and Cedar Market (39%); both reaching for the rich belt, the White Plain above all (29%); old rivalry: two crowns in one land (17%); places taken by force and not given back (Dragon Cross and 2 more) (15%).
-- Summer, Year 175: Soldiers of Snow Well storm Dragon Cross and set fire to its Town Hall: the first blow of the 3 that would fell it. They came to win back what was theirs until Year 161. It had no wall, and Snow Well has 1.5 times its people.
-- Summer, Year 175: Peach Hearth takes Amber Wharf from the Frost Kingdom. They came for the luxuries of the rich belt. Its wall did not hold, and Peach Hearth has 8.5 times its people.
-- Summer, Year 175: Soldiers of Moon Landing storm Cedar Market and set fire to its Town Hall: the first blow of the 3 that would fell it. They came to win back what was theirs until Year 153. It had no wall, and Moon Landing has 2.6 times its people.
+- Spring, Year 170: The Amber Kingdom declares war on the Peach Kingdom: the Oxbow Rise Border War, their sixth. After 17 years of peace. What set them against each other: old rivalry: two crowns in one land (34%); their lands touching on 5 roads, the newest between Cicada Brook and Oxbow Rise (24%); both reaching for the rich belt, the White Plain above all (17%); both wanting the Dragon Vein on the Far Pass (14%); places that changed hands and were not given back (Pine Ford) (5%); only wild ground between their outposts (5%).
+- Summer, Year 170: Old Stone Garden takes Oxbow Rise from the Peach Kingdom. They came because it had no wall. Old Stone Garden has 8.1 times its people. No help came from its liege.
+- Summer, Year 170: Soldiers of Cicada Brook storm Pine Ford and set fire to its Town Hall: the first blow of the 3 that would fell it. They came to win back what was theirs until Year 149. Its wall did not hold, and Cicada Brook has 2.5 times its people. No help came from its liege.
+- Summer, Year 170: Soldiers of Lantern Spring storm Bell Mill and set fire to its Town Hall: the first blow of the 3 that would fell it. They came for the luxuries of the rich belt. Its wall did not hold, and Lantern Spring has 3.3 times its people. The soldiers of Sparrow Shade who came to its relief were beaten with it.
+- Summer, Year 170: Soldiers of Lantern Spring storm Clay Meadow and set fire to its Town Hall: the first blow of the 3 that would fell it. It lay within their reach. Its wall did not hold, and Lantern Spring has 3 times its people. No help came from its liege.
+- Summer, Year 171: Soldiers of Old Stone Garden march to the relief of Clay Meadow and throw back the army of Heron Orchard.
+- Summer, Year 171: Soldiers of Sparrow Shade march to the relief of Bell Mill and throw back the army of Lantern Spring.
+- Summer, Year 171: Soldiers of Amber Palace storm Pine Ford and set fire to its Town Hall: the second blow of the 3 that would fell it. They came to win back what was theirs until Year 149. Its wall did not hold, and Amber Palace has 8.7 times its people. The soldiers of Peach Citadel who came to its relief were beaten with it.
+- Summer, Year 172: Amber Palace takes Pine Ford from the Peach Kingdom. They came to win back what was theirs until Year 149. Its wall did not hold, and Amber Palace has 8.6 times its people. The soldiers of Crane Hamlet who came to its relief were beaten with it.
+- Summer, Year 172: Lantern Spring takes Catalpa Market from the Amber Kingdom. It lay within their reach. Its wall did not hold, and Lantern Spring has 3 times its people. No help came from its liege.
+- Summer, Year 173: Soldiers of Amber Palace march to the relief of Cloud Fields and throw back the army of Catalpa Market.
+- Summer, Year 174: Soldiers of Old Stone Garden march to the relief of Clay Meadow and throw back the army of Catalpa Market.
+- Autumn, Year 174: The Oxbow Rise Border War ends: the Amber Kingdom and the Peach Kingdom make a truce. After 5 years of war, in which the Amber Kingdom lost 1 place and the Peach Kingdom 2 places.
+- Winter, Year 174: Catalpa Market breaks away from the Peach Kingdom. It was taken by force in Year 172 and never won over, and 5 roads from its capital.
 
-- The Peach Kingdom: capital Peach Hearth; 11 places (1 city, 3 towns, 7 villages); 8,467 people.
-- The Frost Kingdom: capital Frost Pavilion; 6 places (1 city, 2 towns, 3 villages); 6,893 people.
-- Free settlements: Reed Terrace (town); 1,300 people.
-- No bandit camps.
-- No ruins.
-- The two kingdoms are AT WAR, since Spring, Year 175: their fourth war.
+- The Amber Kingdom: capital Amber Palace; 11 places (1 city, 3 towns, 6 villages, 1 settlement); 9,265 people.
+- The Peach Kingdom: capital Peach Citadel; 6 places (1 city, 3 towns, 2 villages); 7,804 people.
+- Free settlements: Catalpa Market (village), Peony Wharf (town), Old Stone Haven (town); 2,816 people.
+- Bandits: Black Fang Stockade, a stronghold on the Windy Thicket (120 strong, there since Year 34).
+- Ruins: the ruins of Drum Bank, abandoned in Year 91, on the Fox Plain (Oxbow Rise stands there now).
+- Landmarks: the Ancient Sunken Temple, a ruin older than both kingdoms: nobody settles it, on the Ash Dale; the Dragon Vein, a spirit vein of the purest ore, on the Far Pass; the Cursed Mire, a breeding ground of beasts: nobody settles it, on the Windy Grove; the Iron Fist Sect, the seat of a small sect: no kingdom settles it, and no bandit camps there, on the Red Gap; the Silent Crane School, the seat of a small sect: no kingdom settles it, and no bandit camps there, on the Twin Hills.
+- The two kingdoms are at peace. They have fought 6 wars. Tension 14% (at 100% it is war; no dice are thrown for it). It rises by about 2.6% a year, fed by: old rivalry: two crowns in one land (+1.4%); both reaching for the rich belt, the Windy Thicket above all (+0.6%); their lands touching on one road, the newest between Pine Ford and Lantern Spring (+0.3%); places that changed hands and were not given back (Oxbow Rise) (+0.3%). At this pace, war in about 34 years.
 
-- Your home, Pearl Spring: a village of the Peach Kingdom, 379 people.
+- Your home, Ginkgo Hearth: a village of the Amber Kingdom, 379 people.
 
 ### 50 years on (Spring, Year 201)
 
-- Summer, Year 176: Orchid Garden takes Cedar Market from the Frost Kingdom. They came to win back what was theirs until Year 153. It had no wall, and Orchid Garden has 2.7 times its people.
-- Summer, Year 181: The Peach Kingdom and the Frost Kingdom make a truce. After 6 years of war, in which the Peach Kingdom lost no place and the Frost Kingdom 2 places.
+- Autumn, Year 180: Catalpa Market grows into a town. It grew on its good farmland.
+- Summer, Year 184: The bandits on the Twin Ford have held it 6 years: it is a stronghold now, Red Knife Hold.
+- Winter, Year 185: The bandits on the Ash Dale have held it 6 years: it is a stronghold now, Ash Hand Hold.
+- Spring, Year 198: A blight takes the fields around Cicada Brook: for 2 years the harvests rot within 2 roads of it. It began where the fields feed the most mouths, after 12 years in which nothing had shaken the land.
 
-- The Peach Kingdom: capital Peach Hearth; 12 places (1 city, 3 towns, 8 villages); 9,854 people.
-- The Frost Kingdom: capital Frost Pavilion; 5 places (1 city, 2 towns, 2 villages); 6,501 people.
-- Free settlements: Reed Terrace (town); 1,300 people.
-- No bandit camps.
-- No ruins.
-- The two kingdoms are at peace. They have fought 4 wars. Tension 76% (at 100% it is war; no dice are thrown for it). It rises by about 3.0% a year, fed by: both reaching for the rich belt, the Ash Flats above all (+1.2%); their lands touching on one road, the newest between Cedar Market and Snow Well (+0.8%); old rivalry: two crowns in one land (+0.6%); places taken by force and not given back (Amber Wharf) (+0.4%). At this pace, war in about 9 years.
+- The Amber Kingdom: capital Amber Palace; 11 places (1 city, 3 towns, 7 villages); 9,486 people.
+- The Peach Kingdom: capital Peach Citadel; 6 places (1 city, 3 towns, 2 villages); 7,804 people.
+- Free settlements: Catalpa Market (town), Peony Wharf (town), Old Stone Haven (town); 3,633 people.
+- Bandits: Ash Hand Hold, a stronghold on the Ash Dale (120 strong, there since Year 179); Black Fang Stockade, a stronghold on the Windy Thicket (120 strong, there since Year 34).
+- Ruins: the ruins of Drum Bank, abandoned in Year 91, on the Fox Plain (Oxbow Rise stands there now).
+- Landmarks: the Ancient Sunken Temple, a ruin older than both kingdoms: nobody settles it, on the Ash Dale; the Dragon Vein, a spirit vein of the purest ore, on the Far Pass; the Cursed Mire, a breeding ground of beasts: nobody settles it, on the Windy Grove; the Iron Fist Sect, the seat of a small sect: no kingdom settles it, and no bandit camps there, on the Red Gap; the Silent Crane School, the seat of a small sect: no kingdom settles it, and no bandit camps there, on the Twin Hills.
+- The two kingdoms are at peace. They have fought 6 wars. Tension 78% (at 100% it is war; no dice are thrown for it). It rises by about 2.3% a year, fed by: old rivalry: two crowns in one land (+1.4%); both reaching for the rich belt, the Windy Thicket above all (+0.6%); their lands touching on one road, the newest between Pine Ford and Lantern Spring (+0.3%). At this pace, war in about 10 years.
 
-- Your home, Pearl Spring: a village of the Peach Kingdom, 379 people.
+- Your home, Ginkgo Hearth: a village of the Amber Kingdom, 342 people.
 
 ---
-For the builder: seed 7919; pre-run 150 years (600 seasons); 16 settlements on 30 places; 38 roads; where the kingdoms touch: 1 roads, 0 wild places between, 2 belt places both reach; saved size 20 KB.
+For the builder: seed 7919; pre-run 150 years (600 seasons); 19 settlements on 30 places; 43 roads; where the kingdoms touch: 2 roads, 1 wild places between, 4 belt places both reach; saved size 34 KB.

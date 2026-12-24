@@ -11,7 +11,7 @@
 // die is thrown from the seed and the number of the season. So `worldAt(seed, day)` makes any world again exactly,
 // which is how an old world that a save remembers only by its seed and date comes back (src/sim/worlds.ts).
 
-import { CLOCK, GRAPH, GROUNDS, NAMES, WORLDGEN, WORLDS, YEAR_DAYS, type GroundId } from '../data/overworld';
+import { CLOCK, GRAPH, GROUNDS, LANDMARKS, NAMES, WORLDGEN, WORLDS, YEAR_DAYS, type GroundId, type MarkKind } from '../data/overworld';
 import { dateOf, seasonCount } from './clock';
 import { BANDITS, FREE, KINGDOM_A, KINGDOM_B, atWar, daysFrom, roadsFrom, roadsOf, settlementAt, type Edge, type MapNode, type Overworld, type Settlement } from './overworld';
 import { Rng } from './rng';
@@ -64,7 +64,32 @@ export function makeGraph(seed: number): { nodes: MapNode[]; edges: Edge[]; a: n
     else if (rng.chance(G.extraRoad)) road(p, q);
   }
   for (const [p, q] of across) if (rng.chance(G.diagonalRoad)) road(p, q);
+  // the bridges (owner, archive N119): every belt place has a road toward each kingdom, so both always have a way into the belt
+  const joined = (p: number, q: number): boolean => edges.some((e) => e.a === Math.min(p, q) && e.b === Math.max(p, q));
+  for (const id of belt) { const col = id % G.cols; for (const to of [id - 1, id + 1]) if (to >= 0 && Math.floor(to / G.cols) === Math.floor(id / G.cols) && col + (to - id) >= 0 && col + (to - id) < G.cols && !joined(id, to)) road(id, to); }
   edges.sort((x, y) => x.a - y.a || x.b - y.b);
+  // THE LANDMARKS (owner, archive N119): tags on places as they are, three to five and a sect or two
+  const taken = new Set<number>([a, b]);
+  const mark = (kind: MarkKind, pool: MapNode[], name?: string): MapNode | null => {
+    const free = pool.filter((n) => !taken.has(n.id) && !n.mark);
+    if (!free.length) return null;
+    const liked = free.filter((n) => LANDMARKS[kind].grounds.includes(n.ground));
+    const n = rng.pick(liked.length ? liked : free);
+    n.mark = { kind, name: name ?? rng.pick(LANDMARKS[kind].names) };
+    taken.add(n.id);
+    return n;
+  };
+  const inBelt = nodes.filter((n) => n.belt), outside = nodes.filter((n) => !n.belt);
+  // (a place where nobody may settle is never one a capital's only roads lead through... it is only never beside a capital)
+  const beside = new Set<number>(edges.flatMap((e) => (e.a === a || e.a === b ? [e.b] : e.b === a || e.b === b ? [e.a] : [])));
+  const away = outside.filter((n) => !beside.has(n.id));
+  const vein = mark('vein', inBelt);
+  if (vein) vein.rich.ore = Math.round(Math.max(vein.rich.ore, 0.6) * G.marks.veinOre * 100) / 100;
+  mark('deep', away);
+  mark('temple', away);
+  if (rng.chance(G.marks.peak)) mark('peak', outside);
+  const sects = rng.int(G.marks.sects[0], G.marks.sects[1]), firsts = [...NAMES.sectFirst];
+  for (let i = 0; i < sects; i++) mark('sect', away, `${firsts.splice(rng.int(0, firsts.length - 1), 1)[0]} ${rng.pick(NAMES.sectLast)}`);
   return { nodes, edges, a, b };
 }
 
@@ -103,10 +128,11 @@ function build(seed: number): Overworld {
     tension: 0, warSince: null, wars: 0, home: -1, chronicle: [], gone: [], nextId: 1,
   };
   // the two seed cities, each a kingdom's first place. A kingdom is named for its capital ("Jade Court": the Jade Kingdom)
-  const S = WORLDGEN.seed, firsts = [...NAMES.first];
+  // (only a capital has a grand name: owner, archive N119)
+  const S = WORLDGEN.seed, firsts = [...NAMES.realm], grand = [...NAMES.grand];
   [g.a, g.b].forEach((node, k) => {
     const first = firsts.splice(rng.int(0, firsts.length - 1), 1)[0];
-    const s = addSettlement(o, node, `${first} ${rng.pick(['Court', 'Gate', 'Terrace', 'Pavilion', 'Hearth'])}`, k, null, S.tier, S.people, { food: S.food, wood: S.wood, ore: S.ore });
+    const s = addSettlement(o, node, `${first} ${grand.splice(rng.int(0, grand.length - 1), 1)[0]}`, k, null, S.tier, S.people, { food: S.food, wood: S.wood, ore: S.ore });
     o.factions[k].capital = s.id;
     o.factions[k].name = `the ${first} Kingdom`;
     note(o, 'founded', { kind: 'settlement', id: s.id }, null, node);
@@ -118,7 +144,7 @@ function build(seed: number): Overworld {
     const d = dateOf(o.day);
     if (d.season !== 0) continue; // (a world is handed over on the first day of a year)
     if (d.year > W.maxYears) break;
-    if (d.year > W.minYears && atWar(o) && o.day - o.warSince! >= W.warAge * YEAR_DAYS) break;
+    if (d.year > W.minYears && atWar(o) && o.day - o.warSince! >= W.warAge * YEAR_DAYS && o.nodes.filter((n) => n.camp).length >= W.camps) break;
   }
   o.born = o.day;
   chooseHome(o, rng);

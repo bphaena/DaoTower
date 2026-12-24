@@ -5,17 +5,43 @@
 // src/data/overworld.ts.
 import { describe, expect, it } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { CHRONICLE, GRAPH, HEALTH, PROTECTED, RULES, TIERS, TIER_MAX, WORLDGEN, WORLDS, YEAR_DAYS } from '../src/data/overworld';
+import { CHRONICLE, EPITHET, GRAPH, HEALTH, LANDMARKS, NAMES, PROTECTED, RULES, TIERS, TIER_MAX, WORLDGEN, WORLDS, YEAR_DAYS } from '../src/data/overworld';
 import { dateOf, seasonCount } from '../src/sim/clock';
-import { factWords, ruinsWords, settlementCard, storyOf, tensionWords, ticker, whyWords, worldLines, worldReport, worldSvg } from '../src/sim/inspect';
-import { FREE, KINGDOM_A, KINGDOM_B, atWar, daysFrom, headsOf, holdingsOf, isBig, roadsFrom, settlementAt, settlementOf, type Overworld } from '../src/sim/overworld';
-import { isCapital, lure, tensionParts, tickSeason, tierCeiling } from '../src/sim/settlements';
+import { epithetOf, factWords, ruinsWords, settlementCard, storyOf, tensionWords, ticker, whyWords, worldLines, worldReport, worldSvg } from '../src/sim/inspect';
+import { FREE, KINGDOM_A, KINGDOM_B, atWar, daysFrom, headsOf, holdingsOf, isBig, roadsFrom, settlementAt, settlementOf, type Fact, type Overworld } from '../src/sim/overworld';
+import { blighted, borders, isCapital, lure, tensionParts, tickSeason, tierCeiling, warName } from '../src/sim/settlements';
 import { soundWorld } from '../src/sim/worlds';
 import { advanceWorld, homeScore, makeGraph, makeWorld, pastOf, worldAt } from '../src/sim/worldgen';
 
 const SEEDS = Array.from({ length: HEALTH.seeds }, (_, i) => (i + 1) * 7919);
 const people = (o: Overworld): number => o.settlements.reduce((n, s) => n + s.people, 0);
 const home = (o: Overworld) => o.settlements.find((s) => s.home);
+/**
+ * The twenty worlds, each run a hundred years on with nobody acting in it: made once, the first time a test asks.
+ * `told` is everything the chronicle said in those years, small things too (gathered year by year, before they are
+ * pruned), and `mid` is the world's size saved at fifty years.
+ */
+type Run = { seed: number; ms: number; start: Overworld; end: Overworld; told: Fact[]; mid: number };
+let theRuns: Run[] | null = null;
+function runs(): Run[] {
+  return (theRuns ??= SEEDS.map((seed) => {
+    const t0 = performance.now();
+    const first = worldAt(seed + 1, 0); void first; // (a seed nobody has made: its whole pre-run is timed, not a remembered copy)
+    const ms = performance.now() - t0;
+    const o = makeWorld(seed), start = JSON.parse(JSON.stringify(o)) as Overworld, told: Fact[] = [];
+    let mid = 0;
+    for (let y = 1; y <= HEALTH.years; y++) {
+      const from = o.day;
+      advanceWorld(o, start.day + YEAR_DAYS * y);
+      told.push(...o.chronicle.filter((f) => f.day > from));
+      if (y === 50) mid = JSON.stringify(o).length;
+    }
+    return { seed, ms, start, end: o, told, mid };
+  }));
+}
+const BATTLES = new Set(['raided', 'struck', 'sacked', 'took', 'held']);
+/** Places that stand empty with the ruins of a place that was abandoned (not sacked and lived in still). */
+const emptyRuins = (o: Overworld) => o.nodes.filter((n) => !settlementAt(o, n.id) && n.ruins.some((r) => r.why === 'abandoned'));
 
 describe('the graph of places (the owner\'s rule A3: 20 to 30 nodes, apart from the tile maps)', () => {
   it('has 20 to 30 places, every one reachable by road from every other', () => {
@@ -215,7 +241,7 @@ describe('why things happen (owner, archive N117 and N118: "zero on WHY those th
         if (f.what !== 'sacked') continue;
         falls++;
         // (the two blows before it, on the same place, within the years that count)
-        const before = facts.filter((x) => x.what === 'struck' && x.whom?.id === f.whom?.id && x.day < f.day && x.day > f.day - RULES.war.blowYears * YEAR_DAYS);
+        const before = facts.filter((x) => x.what === 'struck' && x.whom?.id === f.whom?.id && x.day <= f.day && x.day > f.day - RULES.war.blowYears * YEAR_DAYS); // (two armies may reach it in one summer)
         expect(before.length, `seed ${seed}: a Town Hall fell with ${before.length} blows before it`).toBeGreaterThanOrEqual(RULES.war.blows - 1);
       }
       for (const s of o.settlements) {
@@ -280,15 +306,7 @@ describe('the inspector\'s words (the owner\'s rule B2: a plain-English ticker, 
 });
 
 describe('THE HEALTH TESTS: twenty worlds, each run a hundred years on with nobody acting in it', () => {
-  // (made once, looked at by every test below)
-  const made = SEEDS.map((seed) => {
-    const t0 = performance.now();
-    const first = worldAt(seed + 1, 0); void first; // (a seed nobody has made: its whole pre-run is timed, not a remembered copy)
-    const ms = performance.now() - t0;
-    const o = makeWorld(seed), start = JSON.parse(JSON.stringify(o)) as Overworld;
-    advanceWorld(o, o.day + YEAR_DAYS * HEALTH.years);
-    return { seed, ms, start, end: o };
-  });
+  const made = runs();
   it('none is too slow to make', () => {
     const worst = Math.max(...made.map((m) => m.ms));
     console.log(`making a world: ${Math.round(made.reduce((n, m) => n + m.ms, 0) / made.length)} ms on average, ${Math.round(worst)} ms at worst (the cap is ${HEALTH.makeMs} ms)`);
@@ -348,6 +366,265 @@ describe('THE HEALTH TESTS: twenty worlds, each run a hundred years on with nobo
     const worst = Math.max(...sizes);
     console.log(`a world saved after ${HEALTH.years} years: ${Math.round(worst / 1024)} KB at most; ${WORLDS.kept} of them: ${Math.round((worst * WORLDS.kept) / 1024)} KB (the cap is ${HEALTH.saveBytes / 1000} KB)`);
     expect(worst * WORLDS.kept).toBeLessThan(HEALTH.saveBytes);
+  });
+  // ---- the owner's brief of 2026-12-23 (archive N119, B4)
+  it('none is a phony war: the kingdoms always meet somewhere, and every war has a battle (owner, archive N119)', () => {
+    for (const { seed, start, end, told } of made) {
+      for (const o of [start, end]) {
+        if (o.factions[KINGDOM_A].capital === null || o.factions[KINGDOM_B].capital === null) continue; // (a fallen kingdom has no border)
+        const b = borders(o);
+        expect(b.contact + b.near + b.belt, `seed ${seed}: the kingdoms meet nowhere`).toBeGreaterThan(0);
+      }
+      // the war it was handed over in has had its battles
+      expect(start.chronicle.some((f) => f.day >= start.warSince! && BATTLES.has(f.what)), `seed ${seed}: the war on the first day has had no battle`).toBe(true);
+      // every war of the hundred years that lasted a summer has one
+      const wars = told.filter((f) => f.what === 'war');
+      for (const w of wars) {
+        const over = told.find((f) => f.day > w.day && (f.what === 'truce' || f.what === 'fell'))?.day ?? end.day;
+        if (over - w.day < YEAR_DAYS) continue;
+        expect(told.some((f) => f.day >= w.day && f.day <= over && BATTLES.has(f.what)), `seed ${seed}: the war of year ${dateOf(w.day).year} had no battle`).toBe(true);
+      }
+    }
+  });
+  it('the first day has its hooks: bandits on a road somewhere, an ancient ruin, and in most worlds the ruins of a place that was abandoned', () => {
+    let withRuins = 0;
+    for (const { seed, start } of made) {
+      expect(start.nodes.filter((n) => n.camp).length, `seed ${seed}: no bandits on the first day`).toBeGreaterThanOrEqual(HEALTH.camps);
+      expect(start.nodes.some((n) => n.mark?.kind === 'temple' && !settlementAt(start, n.id)), `seed ${seed}: no ancient ruin`).toBe(true);
+      if (emptyRuins(start).length) withRuins++;
+    }
+    console.log(`on the first day: ${made.reduce((n, m) => n + m.start.nodes.filter((x) => x.camp).length, 0)} bandit camps in the twenty worlds, ${made.reduce((n, m) => n + m.start.nodes.filter((x) => x.camp?.name).length, 0)} of them strongholds; ${withRuins} worlds with the ruins of an abandoned place still empty (at least ${HEALTH.ruinWorlds} must have)`);
+    expect(withRuins).toBeGreaterThanOrEqual(HEALTH.ruinWorlds);
+  });
+  it('defences are told, and help comes: in every world a place throws an army back, and in most a relief army wins the day', () => {
+    let relieved = 0;
+    for (const { seed, told } of made) {
+      if (!told.some((f) => BATTLES.has(f.what))) continue; // (a kingdom fell, and there was no more war)
+      expect(told.some((f) => f.what === 'held'), `seed ${seed}: no defence ever held`).toBe(true);
+      if (told.some((f) => f.what === 'held' && f.why?.k === 'relief')) relieved++;
+    }
+    console.log(`relief armies won in ${relieved} of ${made.length} worlds (at least ${HEALTH.reliefWorlds} must)`);
+    expect(relieved).toBeGreaterThanOrEqual(HEALTH.reliefWorlds);
+  });
+  it('none falls asleep: no stretch of thirty years passes with nothing that shaped the world, and at fifty years it is still small to save', () => {
+    let longest = 0;
+    for (const { seed, start, end, told, mid } of made) {
+      let last = start.day, gap = 0;
+      for (const f of told) if (isBig(f)) { gap = Math.max(gap, f.day - last); last = f.day; }
+      gap = Math.max(gap, end.day - last);
+      longest = Math.max(longest, gap);
+      expect(gap / YEAR_DAYS, `seed ${seed}: years with nothing that shaped the world`).toBeLessThan(HEALTH.quietYears);
+      expect(told.filter((f) => f.day <= start.day + 50 * YEAR_DAYS && isBig(f)).length, `seed ${seed}: the first fifty years`).toBeGreaterThanOrEqual(HEALTH.lively.big);
+      expect(mid * WORLDS.kept, `seed ${seed}: saved at fifty years`).toBeLessThan(HEALTH.saveBytes);
+    }
+    console.log(`the longest stretch with nothing that shaped a world: ${Math.round(longest / YEAR_DAYS)} years (the line is ${HEALTH.quietYears})`);
+  });
+});
+
+describe('substance (owner, archive N119): landmarks, names, what is built, two ways to revolt, relief, lairs and rare events', () => {
+  it('every world has its landmarks: a spirit vein in the belt, a monsters\' deep, an ancient temple, one or two sects, on ground of their kind', () => {
+    let all = 0, suited = 0;
+    for (const seed of SEEDS) {
+      const o = makeWorld(seed), marks = o.nodes.filter((n) => n.mark);
+      const of = (k: string) => marks.filter((n) => n.mark!.kind === k);
+      expect(of('vein').length).toBe(1);
+      expect(of('vein')[0].belt).toBe(true);
+      expect(of('deep').length).toBe(1);
+      expect(of('temple').length).toBe(1);
+      expect(of('sect').length).toBeGreaterThanOrEqual(GRAPH.marks.sects[0]);
+      expect(of('sect').length).toBeLessThanOrEqual(GRAPH.marks.sects[1]);
+      const places = marks.filter((n) => n.mark!.kind !== 'sect').length;
+      expect(places).toBeGreaterThanOrEqual(3);
+      expect(places).toBeLessThanOrEqual(5);
+      expect(new Set(marks.map((n) => n.mark!.name)).size).toBe(marks.length); // (no two share a name)
+      for (const n of marks) {
+        all++; if (LANDMARKS[n.mark!.kind].grounds.includes(n.ground)) suited++; // (on ground of its kind where the map has any free)
+        // (nobody settles a deep, a temple or a sect's ground, and no bandit camps on a sect's)
+        if (!LANDMARKS[n.mark!.kind].settled) expect(settlementAt(o, n.id), `seed ${seed}: somebody lives on ${n.mark!.name}`).toBeUndefined();
+        if (n.mark!.kind === 'sect') expect(n.camp).toBe(null);
+      }
+      // the vein is told where it matters: in the state of the world, and (when it weighed) in the war's causes
+      expect(worldLines(o).join('\n')).toContain(of('vein')[0].mark!.name);
+    }
+    expect(suited).toBeGreaterThanOrEqual(all * 0.8);
+  });
+  it('a grand name is a capital\'s: no village is a Court, a Pavilion, a Citadel or a Palace, and no two places share a name', () => {
+    const grand = new RegExp(` (${NAMES.grand.join('|')})$`);
+    for (const { seed, start, end } of runs()) for (const o of [start, end]) {
+      for (const s of o.settlements) {
+        const seat = o.chronicle.some((f) => f.what === 'founded' && f.day === 0 && f.who?.id === s.id); // (one of the two first cities)
+        expect(grand.test(s.name), `seed ${seed}: ${s.name}`).toBe(seat);
+      }
+      expect(new Set(o.settlements.map((s) => s.name)).size).toBe(o.settlements.length);
+    }
+    for (const last of NAMES.last) expect(NAMES.grand).not.toContain(last);
+  });
+  it('no place builds the same thing over and over, and what it builds suits its ground and its place', () => {
+    let ridges = 0, mines = 0, forests = 0, mills = 0;
+    for (const { seed, start, end } of runs()) for (const o of [start, end]) for (const s of o.settlements) {
+      const most = isCapital(o, s) || s.tier === TIER_MAX ? RULES.mostAlikeCity : RULES.mostAlike;
+      for (const b of new Set(s.buildings)) expect(s.buildings.filter((x) => x === b).length, `seed ${seed}: ${s.name} has too many of ${b}`).toBeLessThanOrEqual(most);
+      if (s.buildings.length < 4) continue;
+      const ground = o.nodes[s.node].ground;
+      if (ground === 'ridge') { ridges++; if (s.buildings.includes('mine')) mines++; }
+      if (ground === 'forest') { forests++; if (s.buildings.includes('sawmill')) mills++; }
+      // a town or a city has what a town has
+      if (s.tier >= 3 && s.buildings.length >= 8) for (const b of ['market', 'wall', 'barracks', 'granary'] as const) expect(s.buildings, `seed ${seed}: ${s.name}, a ${TIERS[s.tier].name}, has no ${b}`).toContain(b);
+    }
+    console.log(`of ${ridges} places on a ridge with four buildings ${mines} have a mine; of ${forests} in a forest ${mills} have a sawmill`);
+    expect(mines).toBeGreaterThanOrEqual(ridges * 0.9);
+    expect(mills).toBeGreaterThanOrEqual(forests * 0.9);
+  });
+  it('a revolt goes one of two ways: independence, sworn to nobody for five to ten years; or a defection, told in one line with its reason', () => {
+    let broke = 0, defected = 0;
+    for (const { seed, told } of runs()) {
+      const o = makeWorld(seed);
+      for (const f of told) {
+        if (f.what === 'broke') {
+          broke++;
+          // it swears to nobody within the shortest cooldown
+          const again = told.find((x) => x.day > f.day && x.what === 'swore' && x.who?.id === f.who!.id);
+          if (again) expect((again.day - f.day) / YEAR_DAYS, `seed ${seed}: a place that broke away swore again at once`).toBeGreaterThanOrEqual(RULES.free.years[0] - 0.5);
+          // and it does not break away and defect in one breath
+          expect(told.some((x) => x.day === f.day && x.what === 'defected' && x.who?.id === f.who!.id)).toBe(false);
+        }
+        if (f.what === 'defected') {
+          defected++;
+          expect(f.why, `seed ${seed}: a defection with no reason`).toBeTruthy();
+          const line = factWords(o, f);
+          expect(line).toMatch(/ defects from the [\w ]+ Kingdom to the [\w ]+ Kingdom/);
+          expect(whyWords(o, f).length, `seed ${seed}: ${line}`).toBeGreaterThan(10);
+          expect(line).not.toMatch(/undefined|NaN|its lords|their rivals/);
+        }
+      }
+    }
+    console.log(`in the twenty worlds' hundred years: ${broke} places broke away to stand alone, ${defected} went over to the other kingdom`);
+    expect(broke).toBeGreaterThan(0);
+    expect(defected).toBeGreaterThan(0);
+  });
+  it('a place that breaks away is free for years: it will not swear to the great town beside it until then', () => {
+    const o = makeWorld(SEEDS[0]);
+    const s = o.settlements.filter((x) => !isCapital(o, x) && !x.home && x.faction !== FREE && settlementOf(o, x.liege) !== undefined).sort((a, b) => a.people - b.people)[0];
+    const lord = settlementOf(o, s.liege)!;
+    s.faction = FREE; s.liege = null; s.freeUntil = o.day + 6 * YEAR_DAYS;
+    for (const v of o.settlements) if (v.liege === s.id) v.liege = lord.id;
+    const day = o.day;
+    for (let i = 1; i <= 20 && o.settlements.includes(s) && s.faction === FREE; i++) advanceWorld(o, day + (i * YEAR_DAYS) / 4); // (five years, a season at a time)
+    // (unless an army took it: that is not swearing)
+    if (o.settlements.includes(s) && !o.chronicle.some((f) => f.day > day && f.what === 'took' && f.whom?.id === s.id)) expect(s.faction).toBe(FREE);
+    expect(o.chronicle.some((f) => f.day > day && f.what === 'swore' && f.who?.id === s.id)).toBe(false);
+  });
+  it('ruins linger: nobody settles an abandoned place for five to fifteen years, and bandits like them', () => {
+    let seen = 0;
+    for (const { seed, start, told } of runs()) {
+      const names = new Map(start.nodes.map((n) => [n.id, n.name]));
+      for (const f of told) {
+        if ((f.what !== 'abandoned' && f.what !== 'overrun') || f.where === null) continue;
+        seen++;
+        const next = told.find((x) => x.day > f.day && x.what === 'founded' && x.where === f.where);
+        if (next) expect((next.day - f.day) / YEAR_DAYS, `seed ${seed}: ${names.get(f.where)} was settled again at once`).toBeGreaterThanOrEqual(RULES.ruin.years[0] - 0.5);
+      }
+      for (const n of start.nodes) if (n.quiet !== undefined) expect(n.quiet).toBeGreaterThan(start.day); // (a cooldown that is over is tidied away)
+    }
+    expect(seen).toBeGreaterThan(0);
+    expect(RULES.ruin.years[0]).toBeGreaterThanOrEqual(5);
+    expect(RULES.ruin.years[1]).toBeLessThanOrEqual(15);
+    expect(RULES.ruin.camp).toBeGreaterThan(1);
+  });
+  it('a camp that lasts becomes a stronghold with a name, and rugged ground is hard to clear', () => {
+    let holds = 0, rugged = 0, open = 0;
+    for (const { seed, start, told } of runs()) {
+      for (const n of start.nodes) {
+        if (!n.camp?.name) continue;
+        holds++;
+        expect(n.camp.name).toMatch(/^[A-Z][a-z]+ [A-Z][a-z]+ [A-Z][a-z]+$/); // ("Black Fang Lair")
+        expect(start.day - n.camp.since, `seed ${seed}: ${n.camp.name} is too young`).toBeGreaterThanOrEqual(RULES.lair.holdYears * YEAR_DAYS);
+        if ((RULES.rugged as readonly string[]).includes(n.ground)) rugged++; else open++;
+      }
+      const o = makeWorld(seed);
+      for (const f of told) if (f.what === 'stronghold') { expect(f.why?.name).toBeTruthy(); expect(factWords(o, f)).toContain(f.why!.name!); }
+      expect(new Set(start.nodes.filter((n) => n.camp?.name).map((n) => n.camp!.name)).size).toBe(start.nodes.filter((n) => n.camp?.name).length);
+    }
+    console.log(`strongholds on the first day of the twenty worlds: ${holds} (${rugged} in passes, marshes and forests, ${open} elsewhere)`);
+    expect(holds).toBeGreaterThanOrEqual(SEEDS.length); // (a stronghold a world, taken together)
+    expect(RULES.lair.clear).toBeGreaterThan(1);
+    expect(RULES.lair.holdClear).toBeGreaterThan(1);
+  });
+  it('a relief army is told, with who sent it; a place left alone when it was stormed does not forget', () => {
+    let relief = 0, walls = 0, alone = 0;
+    for (const { seed, told } of runs()) {
+      const o = makeWorld(seed);
+      for (const f of told) {
+        if (f.what === 'held') {
+          const line = factWords(o, f);
+          expect(line).not.toMatch(/undefined|NaN/);
+          if (f.why?.k === 'relief') { relief++; expect(f.why.s).toBeDefined(); expect(isBig(f)).toBe(true); expect(line).toMatch(/^Soldiers of .+ march to the relief of .+ and throw back the army of /); }
+          else { expect(isBig(f)).toBe(false); if (f.why?.k === 'walls') { walls++; expect(line).toMatch(/^The walls of .+ hold off the assault of /); } }
+        }
+        if ((f.what === 'struck' || f.what === 'sacked' || f.what === 'took') && f.why?.alone) { alone++; expect(whyWords(o, f)).toContain('No help came from its liege.'); }
+      }
+    }
+    console.log(`in the twenty worlds' hundred years: ${relief} reliefs that won, ${walls} assaults held off by walls, ${alone} places stormed with no help`);
+    expect(relief).toBeGreaterThan(20);
+    expect(walls).toBeGreaterThan(20);
+    expect(alone).toBeGreaterThan(0);
+    expect(RULES.loyalty.alone).toBeGreaterThan(0);
+  });
+  it('a war has a name from what set it off, and a place that lived through storms earns one', () => {
+    const names = new Set<string>();
+    let earned = 0;
+    for (const { seed, start, end, told } of runs()) {
+      for (const f of [...start.chronicle, ...told]) {
+        if (f.what !== 'war') continue;
+        expect(f.why?.name, `seed ${seed}: a war with no name`).toBeTruthy();
+        names.add(f.why!.name!.replace(/^the (Second|Third|Fourth|Fifth|Sixth) /, 'the '));
+        expect(factWords(start, f)).toContain(f.why!.name!);
+        // (the name is of a cause that weighed: never the vein's when there was no vein in it)
+        if (/Vein|Lode|Seam/.test(f.why!.name!) && !f.why!.name!.includes(' War')) expect(f.why!.parts!.some((p) => p[0] === 'vein')).toBe(true);
+      }
+      if (atWar(start)) expect(worldLines(start).join('\n')).toContain(start.warName!);
+      for (const o of [start, end]) for (const s of o.settlements) {
+        const e = epithetOf(o, s);
+        if (!e) continue;
+        earned++;
+        expect((s.storms ?? 0) >= EPITHET.thrice || (!s.storms && (s.stood ?? 0) >= EPITHET.unbroken)).toBe(true);
+        expect(settlementCard(o, s)[0]).toContain(e);
+      }
+    }
+    console.log(`the wars' names in the twenty worlds: ${[...names].sort().slice(0, 30).join('; ')}${names.size > 30 ? `; and ${names.size - 30} more` : ''}. Places with an earned name: ${earned}`);
+    expect(names.size).toBeGreaterThan(10); // (not every war is "the War of Two Crowns")
+    expect(earned).toBeGreaterThan(0);
+    expect(earned).toBeLessThan(SEEDS.length * 2 * 8); // (an earned name is rare: a handful of places in a world)
+    // the same causes give the same name, and a second war over the same thing says so
+    const o = makeWorld(SEEDS[0]);
+    expect(warName(o, { k: 'rivalry' })).toMatch(/War of Two Crowns$/);
+  });
+  it('rare events shake a quiet world: a blight and an awakening, a few times a century, each told with what it did', () => {
+    let blights = 0, awakenings = 0;
+    for (const { seed, told } of runs()) {
+      const o = makeWorld(seed);
+      for (const f of told) {
+        if (f.what !== 'blight' && f.what !== 'awakening') continue;
+        if (f.what === 'blight') blights++; else awakenings++;
+        expect(isBig(f)).toBe(true);
+        expect(factWords(o, f), `seed ${seed}`).not.toMatch(/undefined|NaN|\?/);
+      }
+    }
+    const per = (n: number) => Math.round((n / SEEDS.length) * 10) / 10;
+    console.log(`a world's hundred years: ${per(blights)} blights and ${per(awakenings)} awakenings on average`);
+    for (const n of [blights, awakenings]) { expect(per(n)).toBeGreaterThanOrEqual(0.5); expect(per(n)).toBeLessThanOrEqual(2.5); }
+  });
+  it('a blight halves the harvest around it, and is over when its years are', () => {
+    const o = makeWorld(SEEDS[1]);
+    const s = [...o.settlements].sort((a, b) => b.people - a.people)[0];
+    const far = o.settlements.find((x) => roadsFrom(o, s.node)[x.node] > RULES.omens.blight.roads)!;
+    expect(blighted(o, s)).toBe(false);
+    o.blight = { at: s.node, until: o.day + RULES.omens.blight.years * YEAR_DAYS };
+    expect(blighted(o, s)).toBe(true);
+    expect(blighted(o, far)).toBe(false);
+    expect(RULES.omens.blight.food).toBeLessThan(1);
+    advanceWorld(o, o.blight.until + YEAR_DAYS / 4);
+    expect(o.blight).toBeUndefined();
   });
 });
 

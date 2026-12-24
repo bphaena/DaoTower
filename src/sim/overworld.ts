@@ -8,7 +8,7 @@
 // JSON kept with the world (`World.overworld`), nothing of it on a `Floor`. A4: a settlement, a camp, and later a
 // named person, is one and the same thing on and off the screen, known by its id.
 
-import type { BuildingId, Good, GroundId } from '../data/overworld';
+import type { BuildingId, Good, GroundId, MarkKind } from '../data/overworld';
 
 /** A place on the map. With no settlement in it, it is wild. */
 export interface MapNode {
@@ -20,10 +20,14 @@ export interface MapNode {
   belt: boolean; // one of the rich places between the two kingdoms
   camp: Camp | null; // a bandit camp, in a wild place
   ruins: Ruin[]; // what once stood here, the newest last
+  mark?: Landmark; // a landmark of the cultivation world on this place (owner, archive N119): a tag, with no map of its own yet
+  quiet?: number; // after a settlement here was abandoned: the day until which nobody settles its ruins (RULES.ruin)
 }
+/** A landmark: a spirit vein, a peak, a monsters' deep, an ancient temple, or the seat of a small sect or clan (LANDMARKS). */
+export interface Landmark { kind: MarkKind; name: string }
 /** A road between two places, with its length in days on foot. */
 export interface Edge { a: number; b: number; days: number }
-export interface Camp { since: number; size: number } // since: the day it appeared; size: how many bandits
+export interface Camp { since: number; size: number; name?: string } // since: the day it appeared; size: how many bandits; name: it has stood long enough to be a stronghold with a name
 export interface Ruin { name: string; day: number; why: 'abandoned' | 'sacked' | 'taken'; by?: string; cause?: WhyKind } // by: who did it, by the name they had then; cause: why a place was abandoned
 
 /** People living in a place, around a Town Hall. Tier 1 Settlement, 2 Village, 3 Town, 4 City (TIERS). */
@@ -43,7 +47,11 @@ export interface Settlement {
   hungry: number; // seasons in a row without enough food
   spared?: number; // after it was struck, sacked or taken: the day until which armies leave it alone
   blows?: number[]; // the days its Town Hall was struck, of late (RULES.war.blowYears): at RULES.war.blows of them it falls (owner, archive N117)
-  lost?: { from: number; day: number }; // taken by force: the faction it was taken from, and the day (gone when that faction has it back)
+  lost?: { from: number; day: number }; // it changed hands (taken by force, or it went over): the faction that had it, and the day (gone when that faction has it back)
+  freeUntil?: number; // it broke away to stand alone: the day until which it swears itself to nobody (RULES.free)
+  alone?: number; // the day it was struck with no help from its liege or capital: it weighs on its loyalty for some years
+  storms?: number; // how often it has been stormed in all (struck, felled or taken), and
+  stood?: number; // how often it threw an army back: together its earned name (`epithetOf`, src/sim/inspect.ts)
   home?: true; // the home village: the tower stands beside it (owner, archive N114)
 }
 export interface Faction {
@@ -66,6 +74,11 @@ export type FactKind =
   | 'grew' | 'shrank' // who: the settlement; n: its new tier
   | 'abandoned' // who: the settlement
   | 'war' | 'truce' // who and whom: the two factions
+  | 'held' // who: the settlement that threw an army back; whom: the attacker. why: relief (s: who came), its walls, or its numbers
+  | 'defected' // who: the settlement; whom: the settlement of the other kingdom it now answers to; n: the faction it left
+  | 'stronghold' // a bandit camp has stood long enough to be a stronghold with a name; where
+  | 'blight' // a blight on the fields, for some years; where: the place it began
+  | 'awakening' // the beasts of a monsters' deep come out; where: the deep; n: the settlements they emptied
   | 'raided' | 'struck' | 'sacked' | 'took' // who: the attacking settlement; whom: the one attacked. struck: a blow to its Town Hall, n: how many now; sacked: the blow that fells it, n: its new tier; took: n: the faction it was taken from
   | 'broke' // who: the settlement; whom: the faction it left
   | 'swore' // who: the settlement; whom: the settlement it swore to
@@ -88,7 +101,12 @@ export interface Ref { kind: 'settlement' | 'faction' | 'place'; id: number } //
  */
 export type WhyKind =
   | 'full' | 'tribute' | 'land' // a place sends settlers because it is full; a place grows on its vassals' tribute, or on its own ground
-  | 'drought' | 'bandits' | 'looted' | 'poor' | 'harvest' // why people went hungry
+  | 'drought' | 'blight' | 'bandits' | 'looted' | 'poor' | 'harvest' // why people went hungry
+  | 'monsters' // why a place was emptied: the beasts of a monsters' deep
+  | 'vein' // a spirit vein: a cause of tension, the reason for a march, the reason settlers came
+  | 'defect' // a cause of tension: a place that went over to the other kingdom
+  | 'alone' // what weighed on a vassal: it was attacked and no help came
+  | 'relief' | 'walls' | 'numbers' // why a defence held
   | 'war' | 'dwindled' // why a place shrank that was not hungry
   | 'border' | 'belt' | 'near' | 'rivalry' // what set the two kingdoms against each other
   | 'tired' // why a war ended
@@ -96,12 +114,12 @@ export type WhyKind =
   | 'taken' | 'far' | 'hungry' | 'broken' // why a vassal broke away
   | 'shelter' // why a free place swore itself to a kingdom
   | 'hunger' | 'quiet' | 'grown'; // why bandits came, and how they overran a place
-export interface Why { k: WhyKind; k2?: WhyKind; s?: number; t?: number; x?: number; at?: number; g?: Good; n?: number; m?: number; y?: number; parts?: [WhyKind, number][] } // parts: a war's causes, each with its share in percent, the greatest first
+export interface Why { k: WhyKind; k2?: WhyKind; s?: number; t?: number; x?: number; at?: number; g?: Good; n?: number; m?: number; y?: number; parts?: [WhyKind, number][]; name?: string; far?: 1; alone?: 1 } // name: a war's own name, given from its greatest cause when it is declared // parts: a war's causes, each with its share in percent, the greatest first
 export interface Fact { day: number; what: FactKind; who: Ref | null; whom: Ref | null; where: number | null; n?: number; why?: Why }
 /** The facts that shaped the world; the rest are small and are forgotten sooner (CHRONICLE). */
-export const BIG_FACTS: FactKind[] = ['founded', 'grew', 'shrank', 'abandoned', 'overrun', 'war', 'truce', 'struck', 'sacked', 'took', 'broke', 'swore', 'crowned', 'fell', 'home'];
+export const BIG_FACTS: FactKind[] = ['founded', 'grew', 'shrank', 'abandoned', 'overrun', 'war', 'truce', 'struck', 'sacked', 'took', 'defected', 'stronghold', 'blight', 'awakening', 'broke', 'swore', 'crowned', 'fell', 'home'];
 /** Is this one of the facts that shaped the world? (A place growing into a village is a small thing; into a town or a city, a big one.) */
-export const isBig = (f: Fact): boolean => BIG_FACTS.includes(f.what) && !(f.what === 'grew' && (f.n ?? 0) < 3);
+export const isBig = (f: Fact): boolean => (f.what === 'held' ? f.why?.k === 'relief' : BIG_FACTS.includes(f.what) && !(f.what === 'grew' && (f.n ?? 0) < 3)); // (a defence is told with the big things when a relief army won it)
 /** A settlement that is no more: its name, for as long as the chronicle speaks of it. */
 export interface Gone { id: number; name: string; node: number; day: number }
 
@@ -120,6 +138,8 @@ export interface Overworld {
   settlements: Settlement[]; // the living ones
   factions: Faction[];
   tension: number; // between the two kingdoms, 0 to 1: at 1 it is war. Never a die: it is the sum of `grudge`
+  warName?: string; // the name of the war now on (`Why.name` of its declaration)
+  blight?: { at: number; until: number }; // a blight on the fields: the place it began, and the day it ends
   grudge?: Partial<Record<WhyKind, number>>; // what the tension is made of, since the last truce: how much each cause has added (owner, archive N118: "WHY are they tense?")
   warSince: number | null; // the day the war now on began
   wars: number; // how many wars there have been

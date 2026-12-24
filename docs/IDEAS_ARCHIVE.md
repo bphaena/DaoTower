@@ -1913,3 +1913,78 @@ Sent while N117's revision was being built. The owner, whole:
   - **The other reasons written down:** why settlers left (the place was full; what the new ground promised), why a place grew (its vassals' tribute, or its ground), why there was famine or a place shrank or was abandoned (drought, soldiers who carried off its stores, bandits, poor ground, a failed harvest, the war), why a vassal broke away (taken by force and never won over, far from its capital, hungry, without a Town Hall, worn down by the war), why a free place swore itself to a kingdom, why bandits came and how they overran a place.
   - **What reading the first print with reasons showed, and what was done:** armies that "win back" what was lost traded villages back and forth every few years. A taken place is now left alone 8 years (`spareTaken`), the pull to win one back is 2.5 (first 4), and a kingdom stops wanting a place back after 30 years (`grudgeYears`).
   - **Holes that remain, said to the owner:** (1) the reasons are those of rules, not yet of people: no king decides anything, because nobody has a name before Phase 4; a war's causes are pressures, not a quarrel. (2) A war sparked by the owner's rule B4 (by about year 180) has the same causes, come to a head sooner: the report does not mark such a war. (3) Wars are a little more frequent than before (about 2.6 a world a century, from 1.9) and places are taken about 10 times a century; all of it numbers (`RULES.tension`, `RULES.war`).)
+
+
+## N119. The reprinted worlds: "seems better"; six fixes to the simulation and four "Xianxia substance" upgrades to piece 2, before piece 3 (2026-12-23)
+
+After the revision of N117 and N118 (`76ae69c`) and the three worlds printed again. The owner, whole:
+
+> Ok, seems better, here are my notes I made in conjunction with AGY, read and execute. Stop and ask questions if any arise.
+>
+> Make sure we are on the `alpha` branch (`76ae69c`). Great work on `76ae69c` — the "why" reasons, 3-blow Town Hall system, and boonies starting village made the printed worlds way better.
+>
+> Before moving on to Piece 3 (World Map & Inspector), apply these targeted fixes and lightweight Xianxia substance upgrades to Piece 2 (`src/data/overworld.ts`, `src/sim/worldgen.ts`, `src/sim/settlements.ts`, `src/sim/inspect.ts`, `tests/worldgen.test.ts`). **Keep the existing 7 ground types and 8 buildings lean (zero extra art scope creep for Phase 1!)**, ask me **one question at a time** if anything is ambiguous, then re-run `npm run world:report` and show me the 3 updated worlds.
+>
+> ---
+>
+> ## A. Six Simulation Fixes (Directly From Reading `76ae69c`'s Printed Worlds)
+>
+> 1. **Fix "Phony War & 40-Year Coma" Seeds (Seen in `world-23757`):**
+>    - `world-23757` has `where the kingdoms touch: 0 roads, 0 wild places between, 0 belt places both reach`, causing a 5-year war with zero battles followed by `"At this pace, war in about 144 years"` and 40 straight years of `"Nothing that shaped the world."`
+>    - **Fix:** Guarantee multiple cross-belt road bridges in `makeGraph()` so the two kingdoms always have contested routes into the rich belt, AND allow warring armies to march across **1–2 wild nodes** (not only directly adjacent settled nodes) so wars always produce real border clashes.
+>
+> 2. **Fix Duplicate Building Spam (Within the Existing 8 Buildings — Zero New Art):**
+>    - Settlements still fill slots with 4 farms + 6 workshops (`Peach Hearth`, `Pearl Spring`).
+>    - **Fix:** Cap duplicate building types (e.g., at most 2 of any single building type in a settlement/village/town, at most 3 in a city) and bias building choices by **terrain & role** (Ridges prioritize `mine`, Forests prioritize `sawmill`, border/warfront settlements prioritize `wall` & `barracks`, Capitals/Towns prioritize `market`, `wall`, `barracks`, `granary`) so every settlement actually reflects its geography and role.
+>
+> 3. **Split Revolts Cleanly Into Independence vs. Defection:**
+>    - Previously a settlement could break away and swear to the other kingdom in the exact same season. Split low-loyalty breakaways into **two distinct, explained outcomes**:
+>      - **Independence Revolt** (sick of heavy tribute/neglect with no rival promise): becomes a **Free Settlement/Town** with a **5–10 year independence cooldown** before it will swear fealty to anyone else, so real Free Towns survive on the map.
+>      - **Defection** (the rival kingdom offered better protection/lower taxes while the settlement was starving or neglected): logs cleanly in **one line with the reason** (e.g., *"Snow Well defects from the Peach Kingdom to the Frost Kingdom after years of hunger under Peach tribute"*).
+>
+> 4. **Make Ruins Linger & Keep Bandit Strongholds Alive on Day 1:**
+>    - In `76ae69c`, `world-7919` opens with `No bandit camps. No ruins.`, `world-63352` has `No ruins.`, and `world-23757` resettles `Tortoise Landing` (overrun Yr 134) in **Year 135** and `Frost Fields` (Yr 172) in **Year 174**.
+>    - **Fixes:**
+>      - Give abandoned/overrun sites a **5–15 year ruined/haunted cooldown** (and allow monsters/bandits to occupy ruins) so real ancient ruins linger for the player to explore instead of vanishing the next year.
+>      - Make bandit camps in **rugged terrain** (passes, marshes, deep forests) much harder for normal towns to auto-clear—and let long-surviving camps grow into **Named Bandit Strongholds** (e.g., *Black Fang Lair on Crow Stair*) so every world starts with **2–3 entrenched bandit lairs** and **1–2 lingering ruins** as Day-1 adventure hooks.
+>
+> 5. **Separate Capital vs. Village Naming Pools & Expand Variety:**
+>    - `"Peach Kingdom"` rolled in half our sample worlds, and `"Jade Court"` appeared as both a 95-person outpost and a 3,300-person capital.
+>    - **Fix:** Expand the kingdom/place name pool and keep grand suffixes (`Court`, `Pavilion`, `Citadel`, `Palace`) strictly for Cities/Capitals while using rustic suffixes (`Ford`, `Hollow`, `Cross`, `Mill`, `Wharf`, `Rest`) for Settlements and Villages.
+>
+> 6. **Add Liege / Kingdom Reinforcements & Log Repelled Defenses (`raids()` in `src/sim/settlements.ts`):**
+>    - **Taking places back** is already working well, but right now a target settlement defends completely alone (`d.people` only), and repelled attacks aren't logged.
+>    - **Fix:** When a settlement is attacked during a war, check if its **liege town or Capital** (within marching range and not already stretched thin/battered) dispatches a **relief army / reinforcements**—especially for settlements that already took 1–2 Town Hall blows or guard a valuable landmark/border road.
+>    - Add that relief force to `defence`, and **log successful defenses and relief victories** in the chronicle (e.g., *"Soldiers of Frost Pavilion marched to relieve Cedar Market and threw back Peach Hearth's army"* or *"Cedar Market's walls held off Moon Landing's assault"*).
+>    - **Ties directly into loyalty & defections:** If a liege/capital fails to send help (too far away or overextended) and the settlement gets struck or sacked, hit its loyalty harder—giving a real, believable `why` when a neglected border town later revolts or defects!
+>
+> ---
+>
+> ## B. Four Lightweight Xianxia Substance Upgrades (Graph/Chronicle Tags Only — No Extra Tile Art in Phase 1)
+>
+> 1. **Seed 3–5 Special Cultivation Landmarks on Existing Nodes (`makeGraph`):**
+>    - Tag 3–5 existing terrain nodes per world with a special landmark property (reusing the 7 terrain types): e.g., **Jade Spirit Vein** (ultra-pure ore worth fighting wars over), **Ascetic Peak** (high Qi density), **Cursed Mire / Monster Deep**, **Ancient Sunken Temple**, plus **1–2 Minor Martial Sects / Clans** holding a mountain or forest node alongside the two mortal kingdoms.
+>    - Let wars, founding reasons, and chronicle entries reference these landmarks (*"contested over the Jade Spirit Vein at Ash Pass"*).
+>
+> 2. **Name Wars & Infamous Places Automatically From Their Real Causes:**
+>    - Instead of `"their third war"`, generate a real historical name from what drove Tension (`"The War of the Jade Vein"`, `"The White Plain War"`, `"The Reckoning of Cedar Market"`).
+>    - Give settlements that survived multiple storms/sacks an earned local epithet (*"Dragon Well — 'The Thrice-Stormed Crossing'"*).
+>
+> 3. **Add 2–3 Rare World-Shaping Historical Events (1–2 per Century):**
+>    - **Tower Beast Tide / Dungeon Break:** Rare surge of monsters spilling from the Tower into nearby lands (damaging/emptying border outposts and explaining why the Tower is feared and why ruins exist).
+>    - **Great Blight / Monster Awakening:** Rare crisis that shakes up long peaceful plateaus so 25–50 year stretches stay dynamic and never read `"Nothing that shaped the world."`
+>
+> 4. **Update Health Tests (`tests/worldgen.test.ts`):**
+>    - Add invariants verifying over 20 seeds that: the two kingdoms always have contested routes/contact (zero phony-war deadlocks), Day 1 opens with at least 1 lingering ruin and at least 1 active bandit camp/stronghold, relief/repelled defenses fire in wars, and 50-year forward runs stay dynamic while keeping save size under 500 KB.
+>
+> ---
+>
+> When done, run `npm test`, `npm run build`, and `npm run world:report`, and show me the 3 updated worlds before we give the go for Piece 3!
+
+**Fable's note (2026-12-23).** Checked against the code before building, as with every brief:
+
+- **True:** `world-23757` had 0 roads, 0 wild places and 0 belt places between the kingdoms, a five-year war without a battle and forty silent years; ruins were settled again within a year or two; Peach Hearth had 6 workshops and 4 farms; `Court` was in the villages' name pool; a place could break away and swear itself to the other kingdom the same season; a defender stood alone and a thrown-back attack was told nowhere.
+- **Not as written:** armies could already march through wild places (three roads). The cause of the phony war was that the two kingdoms never grew to within eight roads of each other. Fixed at the root: settlers are drawn toward the belt, every belt place has a road to each side, a kingdom with no enemy in reach marches as far as it must, and no bandit camp may stand on a road into a capital (one world's kingdom had been strangled at its gate by three of them).
+- **Built, on the alpha, all ten items but one:** A1 to A6 and B1, B2, B4 whole; of B3 the Great Blight and the Monster Awakening. `docs/DECISIONS.md`, "The printed worlds, second revision"; `docs/HOW_IT_WORKS.md`, "The world".
+- **NOT built: the Tower Beast Tide.** It needs the Tower to stand somewhere during the 150 years of history, and the Tower stands beside the home village, which is chosen only on the last day (N117: the place most out of the way THEN). One question, asked with the worlds: is the Tower's place fixed when the map is made, or is the tide left for later?
+- **Holes, said plainly:** (1) "every world starts with 2-3 entrenched lairs and 1-2 lingering ruins": on average yes (3 camps a world, 2 of them strongholds; 14 worlds of 20 with the ruins of an abandoned place standing empty), but a single world can have one camp and no stronghold, and 6 of 20 have no such ruins; every world has its ancient temple, and the health tests hold the line at "a camp and an ancient ruin in every world, abandoned ruins in most". (2) With relief armies and border walls a Town Hall now falls rarely: about once in five worlds a century (it was once in two). The owner's rule of three blows in five years is untouched; the knob is how much help comes (`RULES.war.relief`). (3) A peak and a sect are names on the map and nothing more yet: what they DO waits for cultivation and schools. (4) Landmarks, names, strongholds and epithets are words in the report now; how the world map shows them is piece 3's question.

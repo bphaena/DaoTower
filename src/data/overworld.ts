@@ -52,6 +52,8 @@ export const GROUNDS: Record<GroundId, GroundDef> = {
 export const GRAPH = {
   cols: 6, rows: 5, // 30 places, laid on a loose grid: the first capital in the first column, the second in the last
   cell: 200, jitter: 55, // map units from one place to the next, and how far a place may stray from its square
+  bridges: 2, // every belt place has at least this many roads: one toward each kingdom, so both always have a way into the belt (owner, archive N119)
+  marks: { peak: 0.5, sects: [1, 2] as [number, number], veinOre: 2.5 }, // landmarks: always a vein (in the belt, its ore this much richer), a monsters' deep and an ancient temple; a peak this often; and so many sects
   extraRoad: 0.4, // past the roads that join every place: how many of the other roads between neighbours exist
   diagonalRoad: 0.1, // and of the roads across a square
   dayUnits: 100, // a day's walk on easy ground, in map units (so neighbours lie about two days apart)
@@ -73,6 +75,15 @@ export const TIERS: TierDef[] = [
 export const TIER_MAX = TIERS.length - 1;
 
 /** What stands in a building slot. `good`: the good it helps make. The rest help in war, in hunger or with loyalty. */
+/** The kinds of landmark (owner, archive N119): tags on places of the seven kinds of ground, with no art of their own in Phase 1. */
+export type MarkKind = 'vein' | 'peak' | 'deep' | 'temple' | 'sect';
+export const LANDMARKS: Record<MarkKind, { names: string[]; grounds: GroundId[]; settled: boolean }> = {
+  vein: { names: ['Jade Spirit Vein', 'Dragon Vein', 'Heavenly Iron Lode', 'Spirit Stone Vein'], grounds: ['ridge', 'pass', 'valley'], settled: true }, // ultra-pure ore, in the belt: worth a war
+  peak: { names: ['Ascetic Peak', 'Nine Clouds Peak', 'Hermit Crag', 'Still Heart Summit'], grounds: ['ridge', 'pass'], settled: true }, // where the qi is dense
+  deep: { names: ['Cursed Mire', 'Monster Deep', 'Beast Hollow', 'Wailing Fen'], grounds: ['marsh', 'forest'], settled: false }, // where beasts breed: nobody settles it, and now and then they come out
+  temple: { names: ['Ancient Sunken Temple', 'Drowned Pagoda', 'Buried Shrine', 'Hall of Nameless Steles'], grounds: ['marsh', 'crossing', 'forest', 'valley'], settled: false }, // a ruin older than both kingdoms
+  sect: { names: [], grounds: ['ridge', 'pass', 'forest'], settled: false }, // a small martial sect or clan holds the place (named from NAMES.sect)
+};
 export type BuildingId = 'farm' | 'mine' | 'sawmill' | 'workshop' | 'granary' | 'wall' | 'barracks' | 'market';
 export const BUILDINGS: Record<BuildingId, { name: string; good?: Good; wood: number; ore: number }> = {
   farm: { name: 'farm', good: 'food', wood: 20, ore: 0 },
@@ -94,7 +105,8 @@ export const PROTECTED = ['towerGate', 'house', 'storage'] as const;
 export const RULES = {
   make: { food: 1.5, ore: 0.3, wood: 0.4, lux: 0.2 } as Record<Good, number>, // what one head makes in a season on ground of richness 1
   seasonFood: [0.8, 1.1, 1.5, 0.6], // spring, summer, autumn, winter: the harvest is in autumn
-  perBuilding: 0.25, // each farm, mine, sawmill or workshop adds this share to what is made of its good
+  mostAlike: 2, mostAlikeCity: 3, // at most this many buildings of one kind in a settlement, village or town; and in a city (owner, archive N119)
+  perBuilding: 0.35, // each farm, mine, sawmill or workshop adds this share to what is made of its good
   brokenHall: 0.7, // a settlement whose Town Hall is broken makes this share of everything
   eat: 1, // food a head eats in a season
   reserve: 2, // seasons of food a settlement keeps before it grows, founds or gives any away
@@ -109,20 +121,25 @@ export const RULES = {
   famineAt: 3, // seasons of hunger in a row before the chronicle calls it a famine
   shrinkBelow: 0.6, // it drops a tier when its people fall below this share of what that tier needed
   abandonBelow: 25, // and is abandoned when fewer than this many are left
-  found: { tier: 2, full: 0.6, chance: 0.06, people: 50, food: 120, wood: 20, holdBase: 0, holdPerTier: 2 }, // who may found an outpost (a village or more, of a kingdom), how often, what the settlers take; and the most places a kingdom founds: two for each tier of its capital
+  found: { tier: 2, full: 0.6, chance: 0.06, people: 50, food: 120, wood: 20, holdBase: 0, holdPerTier: 2, toBelt: 1.5, vein: 3 }, // who may found an outpost (a village or more, of a kingdom), how often, what the settlers take; and the most places a kingdom founds: two for each tier of its capital
   peers: 3, // of the places that answer to one liege, this many at most stand a tier below it (a city has three towns, a town three villages); the rest stay smaller
   freeTier: 3, // a free settlement that answers to nobody grows into a town at most; a vassal stays a tier below its liege; only a capital becomes a city
   harvest: [0.75, 1.25] as [number, number], // each settlement's harvest is this lucky, season by season
   drought: { chance: 0.12, food: 0.35 }, // a year in ten is a year of drought: every harvest is this much of itself
-  loyalty: { base: 0.75, perRoad: 0.1, war: 0.1, hungry: 0.25, broken: 0.15, aided: 0.1, market: 0.05, drift: 0.12, breakBelow: 0.3, breakChance: 0.06, start: 0.7, taken: 0.35 }, // a vassal's loyalty drifts toward: this, less for each road past the first to its capital, less in a war, hungry or with a broken Town Hall, more when its liege fed it and for a market
+  loyalty: { base: 0.75, perRoad: 0.1, war: 0.1, hungry: 0.25, broken: 0.15, aided: 0.1, market: 0.05, drift: 0.12, breakBelow: 0.3, breakChance: 0.06, start: 0.7, taken: 0.35, alone: 0.2, aloneYears: 8, aloneHit: 0.15 }, // a vassal's loyalty drifts toward: this, less for each road past the first to its capital, less in a war, hungry or with a broken Town Hall, more when its liege fed it and for a market
   swear: { tier: 3, times: 2.5, chance: 0.02 }, // a free settlement beside a far bigger town of a kingdom swears to it
-  tension: { contact: 0.002, near: 0.001, belt: 0.0015, rivalry: 0.0015, lost: 0.001, truce: 0.1 }, // (lost: each place one kingdom holds that it took from the other)
+  tension: { contact: 0.0007, near: 0.0007, belt: 0.0005, rivalry: 0.0035, lost: 0.0007, vein: 0.002, defect: 0.06, truce: 0.1, nameAt: 10 }, // (lost: each place one kingdom holds that it took from the other)
+  free: { years: [5, 10] as [number, number] }, // a place that broke away to stand alone swears itself to nobody for so many years
+  ruin: { years: [5, 15] as [number, number], camp: 3 }, // nobody settles an abandoned place's ruins for so many years; and bandits are this much likelier to camp in ruins
+  // rare things that shake a quiet world (owner, archive N119): each has this chance a year, more for every `calmYears` in which nothing shaped the world
+  omens: { calmYears: 5, blight: { chance: 0.0035, years: 2, roads: 2, food: 0.45 }, awakening: { chance: 0.0035, roads: 2, loss: 0.25 } },
   grudgeYears: 30, // how long a kingdom wants back a place that was taken from it
   // the above, in full: // a season of: each road joining the two kingdoms; each pair of their places two roads apart; each belt place both can reach in two roads; two kingdoms merely being there. And what a truce leaves
   war: {
-    raidsBase: 1, raidsPer: 4, // raids a kingdom tries each season: one, and one more for every four settlements
+    dare: 0.7, // an army does not march on a place unless it has at least this share of the place's people
+    raidsBase: 1, raidsPer: 6, // raids a kingdom tries each season: one, and one more for every six settlements
     march: 0.5, barracks: 0.4, wall: 0.5, homeGround: 1.2, luck: [0.6, 1.4] as [number, number],
-    raid: 1, sack: 1.6, take: 2.2, // how far the attack must outweigh the defence: to raid, to break the Town Hall, to take the place
+    raid: 1, sack: 1.6, take: 2.5, // how far the attack must outweigh the defence: to raid, to break the Town Hall, to take the place
     takeTier: 2, // only a settlement or a village is taken outright; a town or city is sacked first
     loot: 0.3, lossRaided: 0.08, lossSacked: 0.2, lossRepelled: 0.05,
     truceAfterYears: 3, truceChance: 0.08, // a war this old ends in a truce with this chance each season
@@ -132,10 +149,17 @@ export const RULES = {
     blows: 3, blowYears: 5, // a Town Hall falls at this many blows within this many years (the owner's numbers, archive N117); an older blow is mended and forgotten
     spareBlow: 0, // after a blow that did not fell it, a place is left alone this many years (0: it may be struck again the next summer)
     lossStruck: 0.1, // the share of its people a place loses to a blow that does not fell its Town Hall
+    spareRelief: 2, // a place whose relief threw an army back is left alone this long (the beaten army does not come straight back)
     spareTaken: 8, // a place that was taken is left alone this long (so a village is not traded back and forth within one war)
-    lure: { back: 2.5, finish: 2.5, rich: 1.5, weak: 1.5 }, // how much more an army wants a place: one its kingdom lost; one already struck; one in the rich belt; one with no wall
+    lure: { back: 2.5, finish: 2.5, vein: 2, rich: 1.5, weak: 1.5 }, // (vein: a place on a landmark worth having)
+    farReach: 12, farMarch: 0.6, // a kingdom with no enemy place within reach marches from its strongest place as far as this, and arrives at this share of its strength: a war is never without a battle (owner, archive N119)
+    relief: { reach: 3, share: 0.3, chance: 0.5 }, // a liege or the capital within so many roads sends this share of its strength to a place attacked: always to one already struck, in the belt or on a landmark, else this often
+ // how much more an army wants a place: one its kingdom lost; one already struck; one in the rich belt; one with no wall
   },
-  camp: { chance: 0.003, hungry: 2, war: 2, start: 20, grow: 3, max: 80, most: 4, rob: 0.05, clearTimes: 3, clearChance: 0.08, guard: 0.3, clearRoads: 3, overrunAt: 60, overrunTimes: 2.5, overrunChance: 0.03 }, // bandit camps: how they come, grow, rob, and are cleared (by the strongest place within so many roads); and a big camp may overrun a small settlement beside it
+  // (rugged ground hides a camp: it comes likelier there and is so many times harder to clear; one that has stood `holdYears` and grown to `holdAt` is a stronghold with a name, bigger and harder still)
+  rugged: ['pass', 'marsh', 'forest'] as GroundId[],
+  lair: { come: 2, clear: 2, holdYears: 6, holdAt: 50, holdMax: 120, holdClear: 1.5, holdChance: 0.3 }, // (so a town cannot clear a stronghold, and a city with a barracks can)
+  camp: { chance: 0.005, hungry: 2, war: 2, start: 20, grow: 3, max: 80, most: 4, none: 6, rob: 0.05, clearTimes: 3, clearChance: 0.035, guard: 0.3, clearRoads: 3, overrunAt: 60, overrunTimes: 2.5, overrunChance: 0.015 }, // bandit camps: how they come, grow, rob, and are cleared (by the strongest place within so many roads); and a big camp may overrun a small settlement beside it
   repair: { wood: 60, ore: 20, afterYears: 1 }, // to mend a broken Town Hall, for each tier (and not while armies still spare the place: war.spareYears)
   ruinsKept: 3, // ruins remembered in one place
 };
@@ -143,31 +167,43 @@ export const RULES = {
 // ------------------------------------------------------------------ worldgen (src/sim/worldgen.ts)
 // The owner's rule B4: 150 to 250 years at most, capitals cannot die in the pre-run, a war sparked by about year 180.
 export const WORLDGEN = {
-  version: 2, // raised when worldgen changes: a world made by an older one is made again (the plan's hole 3)
+  version: 3, // raised when worldgen changes: a world made by an older one is made again (the plan's hole 3)
   seed: { tier: 2, people: 150, food: 400, wood: 80, ore: 20 }, // each of the two seed cities, on the first day
   minYears: 150, // the pre-run is at least this long...
   sparkYear: 180, // ...if the kingdoms are at peace by then, a war is sparked...
   maxYears: 250, // ...and it never runs past this
   warAge: 1, // it ends once a war is on and this many years old (after minYears)
+  camps: 1, // ...and at least this many bandit camps stand (a first day has somebody to fight on the road: owner, archive N119)
   capitalFloor: 3, // in the pre-run a capital never falls below this tier and never changes hands
   // the home village: the settlement most out of the way (owner, archive N117: "one that starts out in the boonies").
   // Its score: for each road between it and the nearest place of the other kingdom (counted up to `far`; a free place
   // has no enemy); more at the top or bottom edge of the map and for a village or smaller; a little for each day from
   // its own capital; less for every road that meets there, and for a place struck, sacked or taken in the last years
-  home: { perEnemyRoad: 1.5, far: 6, edge: 3, small: 2, perDay: 0.25, perRoad: 1, loud: 6, quietYears: 20 },
+  home: { perEnemyRoad: 1.5, far: 6, edge: 3, small: 4, perDay: 0.25, perRoad: 1, loud: 6, quietYears: 20 },
 };
 
 // ------------------------------------------------------------------ what a world remembers (the owner's rule B5: prune from day one)
+/** The name a settlement earns (owner, archive N119): stormed this often (a blow to its Town Hall, or taken), or never stormed and its attackers thrown back this often. */
+export const EPITHET = { thrice: 3, oft: 4, ever: 7, unbroken: 10 };
 export const CHRONICLE = {
   big: 140, // the newest of the facts that shaped the world (founded, grew, fell, war, taken, broke away) are kept
-  small: 40, // and the newest of the small ones (raids, robberies, camps, famines, repairs)
+  small: 60, // and the newest of the small ones (raids, robberies, camps, famines, repairs)
   gone: 60, // names of settlements that are no more, kept while the chronicle still speaks of them
 };
 
 // ------------------------------------------------------------------ names
 export const NAMES = {
-  first: ['Jade', 'Crane', 'Lotus', 'Pine', 'Lantern', 'Cloud', 'Willow', 'Plum', 'Tiger', 'Heron', 'Bamboo', 'Amber', 'Silver', 'Copper', 'Dragon', 'Phoenix', 'Moon', 'Star', 'Mist', 'Stone', 'River', 'Ember', 'Frost', 'Thunder', 'Reed', 'Peach', 'Orchid', 'Sparrow', 'Carp', 'Cedar', 'Iron', 'Snow', 'Maple', 'Tortoise', 'Magpie', 'Pearl'],
-  last: ['Hollow', 'Ford', 'Gate', 'Rest', 'Market', 'Bridge', 'Terrace', 'Well', 'Court', 'Hearth', 'Watch', 'Garden', 'Steps', 'Wharf', 'Mill', 'Haven', 'Fields', 'Rise', 'Shade', 'Landing', 'Cross', 'Pavilion', 'Spring', 'Bank'],
+  // a kingdom is named for its capital's first word, and only a capital has a grand second word (owner, archive N119)
+  realm: ['Jade', 'Azure', 'Crimson', 'Golden', 'Phoenix', 'Dragon', 'Tiger', 'Vermilion', 'Obsidian', 'Ivory', 'Qilin', 'Thunder', 'Frost', 'Sun', 'Moon', 'Star', 'Iron', 'Silver', 'Storm', 'Peach', 'Stone', 'Pearl', 'Amber', 'Ember', 'Snow', 'Onyx', 'Cinnabar', 'Bronze', 'Emerald', 'Sable', 'White Crane', 'Black Tortoise'],
+  grand: ['Court', 'Pavilion', 'Citadel', 'Palace'],
+  // every other place has a rustic name
+  first: ['Crane', 'Lotus', 'Pine', 'Lantern', 'Cloud', 'Willow', 'Plum', 'Heron', 'Bamboo', 'Copper', 'Mist', 'River', 'Reed', 'Orchid', 'Sparrow', 'Carp', 'Cedar', 'Maple', 'Tortoise', 'Magpie', 'Mulberry', 'Peony', 'Ginkgo', 'Wisteria', 'Camellia', 'Swallow', 'Cicada', 'Firefly', 'Badger', 'Otter', 'Egret', 'Quail', 'Barley', 'Millet', 'Tea', 'Clay', 'Salt', 'Lacquer', 'Hemp', 'Indigo', 'Chestnut', 'Persimmon', 'Juniper', 'Catalpa', 'Drum', 'Bell', 'Kiln', 'Loom', 'Anvil', 'Oxbow', 'Three Pines', 'Old Stone', 'Nine Bends', 'Yellow Reed', 'Dawn', 'Dusk', 'Rain', 'Wind'],
+  last: ['Hollow', 'Ford', 'Rest', 'Bridge', 'Well', 'Watch', 'Garden', 'Steps', 'Wharf', 'Mill', 'Haven', 'Fields', 'Rise', 'Shade', 'Landing', 'Cross', 'Spring', 'Bank', 'Market', 'Orchard', 'Ferry', 'Meadow', 'Brook', 'Hearth', 'Gate', 'Bend', 'Hamlet', 'Stead'],
+  // a bandit stronghold, and a small sect or clan
+  lairFirst: ['Black Fang', 'Red Knife', 'Iron Wolf', 'Ash Hand', 'Broken Oath', 'Night Lantern', 'Yellow Scarf', 'Bone Crow', 'Nine Daggers', 'Blood Sparrow', 'Grey Viper', 'Laughing Skull'],
+  lairLast: ['Lair', 'Hold', 'Den', 'Stockade', 'Nest'],
+  sectFirst: ['Azure Sword', 'White Lotus', 'Iron Fist', 'Nine Clouds', 'Silent Crane', 'Burning Palm', 'Jade Needle', 'Mountain Tiger', 'Still Water', 'Thousand Leaf'],
+  sectLast: ['Sect', 'Sect', 'Clan', 'Hall', 'School'],
   wild: ['Grey', 'Black', 'Red', 'White', 'Long', 'Broken', 'Silent', 'Windy', 'Old', 'Cold', 'Green', 'Crow', 'Wolf', 'Thorn', 'Ash', 'Salt', 'Deep', 'High', 'Far', 'Lonely', 'Whispering', 'Sunken', 'Burnt', 'Fox', 'Raven', 'Bitter', 'Hidden', 'Twin', 'Last', 'Quiet'],
   kingdomColors: { cool: [0x4a8fe0, 0x9a6ad8, 0x3fb8b0], warm: [0xe0584a, 0xd9a840, 0xe08a3a] }, // one kingdom's colour is cool and the other's warm, so the two are never alike on a map
 };
@@ -191,4 +227,9 @@ export const HEALTH = {
   lively: { big: 5, worlds: 15 }, // boring: fewer than this many of the worlds have this many things that shape them in the hundred years after
   homeBlows: 10, // too deadly: the home village is sacked or taken more often than this in the hundred years
   saveBytes: 500_000, // over 500 KB saved
+  // (added with the owner's brief of 2026-12-23, archive N119)
+  camps: 1, // no hook: fewer bandit camps or strongholds than this on the first day
+  ruinWorlds: 8, // no hook: fewer than this many of the worlds have the ruins of an abandoned place still standing empty on the first day (every world has its ancient temple besides)
+  reliefWorlds: 15, // nobody helps anybody: fewer than this many of the worlds see a relief army win in the hundred years
+  quietYears: 30, // asleep: a stretch this long with nothing that shaped the world
 };
