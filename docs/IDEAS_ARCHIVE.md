@@ -2667,3 +2667,11 @@ Finish all remaining pieces of Phase 2 and your End-of-Phase Self-Audit **FIRST*
 - Once Phases 3 & 4 give live parties, patrols, bandit chiefs, and Named NPCs real gear, scale their gear tier loosely with the world's `marketTier` so clearing deeper Tower Lands literally arms the continent's guards, bandits, and rivals with better gear from the booming Tower trade."
 
 **What was done with it (2026-12-24, after the self-audit of Phase 2).** The wording: a price of 1.5 times the usual or more is marked HIGH on the market's board, and the price words say "High here", "A little high here" and "(HIGH)" where they said "dear" (`src/game/menus/marketMenu.ts`, `src/sim/pricewords.ts`, the line under the board's prompt in `src/sim/interact.ts`, the innkeeper's line, the world inspector's price map, the printed pages of the markets, the testers' guide). CHEAP stays. The number's own name in the code, `ECON.dear`, stays too. The eight items: in short in `IDEAS_6.md`, section 17; with what each meets in the code, its phase and Fable's holes in `docs/V3_PLAN.md`, 9.13, and questions 49 to 57 of its 9.5. **None of them is built, and none is to be built unasked.**
+
+## N137. A button to give yourself gems, for testing (owner, 2026-12-25)
+
+The owner, at the fun gate of Phase 2, in full:
+
+"I need a button to give myself gems for testing"
+
+**What was done with it (2026-12-25).** Built the same day, on the alpha: the pause screen has one more test button, bottom right under TEST ROOM, "+1000 GEMS (now N)". Each click gives 1,000 gems to the player whose pause screen it is (`giveGems` in `src/sim/testrules.ts`; `TEST_RULES.gems` and `gemsMost` in `src/data/balance.ts`). Fable's picks, said to the owner: 1,000 a click, the purse shown on the button, and the gems are kept and saved like any others (the other test switches turn off on a reload; gems given stay).

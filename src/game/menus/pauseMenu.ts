@@ -2,11 +2,11 @@
 
 import { playSound } from '../../assets/loader';
 import { ARMOR_TUNING } from '../../data/armor';
-import { DIFFICULTIES, SPARES } from '../../data/balance';
+import { DIFFICULTIES, SPARES, TEST_RULES } from '../../data/balance';
 import { realmName } from '../../sim/core';
 import { gearName, wornStats } from '../../sim/gear';
 import { dropHand, dropSpare, handToSpare, spareToHand, sparesFull, type Hand } from '../../sim/sim';
-import { materialWords, packList, seasonWords, setBelt, setCheat, turnDial, wikiFresh } from '../../sim/sim';
+import { giveGems, materialWords, packList, seasonWords, setBelt, setCheat, turnDial, wikiFresh } from '../../sim/sim';
 import { BELT, USES, useText } from '../../data/recipes';
 import { FORMS, bloodCount } from '../../data/blood';
 import { drunk, drunk2, formNow, formOf } from '../../sim/sim';
@@ -233,6 +233,9 @@ export function drawPause(m: MenuHost) {
   if (u.button(1060, 582, 196, 24, `NO DEATH COST: ${ch.keep ? 'ON' : 'off'}`, true, ch.keep ? 0xff5ad8 : 0x6a5a8a)) setCheat(w, 'keep', !ch.keep);
   if (u.button(1060, 608, 196, 24, `ENEMY HEALTH: x${ch.enemyHp}`, true, ch.enemyHp !== 1 ? 0xff5ad8 : 0x6a5a8a)) turnDial(w, 'enemyHp');
   if (u.button(1060, 634, 196, 24, `LOOT: ${ch.loot ? `+${ch.loot} tier${ch.loot > 1 ? 's' : ''}` : 'normal'}`, true, ch.loot ? 0xff5ad8 : 0x6a5a8a)) turnDial(w, 'loot');
+  // gems for testing (owner, 2026-12-25, archive N137): a gift for each click, to the one whose pause screen this is. The purse is shown on the button,
+  // since the HUD is not drawn under a menu
+  if (u.button(1060, 686, 196, 24, `+${TEST_RULES.gems} GEMS (now ${p.gems})`, true, 0xff5ad8)) { giveGems(p); playSound(m, 'menu'); }
   // the world's seed: type it on the title screen to play this same world again
   u.text(30, 40, `World seed  ${w.run.seed}`, 13, '#c8b8e0', 0, 0.5);
   if (u.button(330, 596, 300, 44, 'RESUME', true, 0x35d455)) { m.paused = false; playSound(m, 'pause'); }

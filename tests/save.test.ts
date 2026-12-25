@@ -7,7 +7,7 @@ import { spawnEnemy } from '../src/sim/enemies';
 import { makeGear, rarityCap } from '../src/sim/gear';
 import { Rng } from '../src/sim/rng';
 import { emptySave, fromSave, migrate, toSave } from '../src/sim/save';
-import { cheatsOn, setCheat, turnDial } from '../src/sim/sim';
+import { cheatsOn, giveGems, setCheat, turnDial } from '../src/sim/sim';
 import { trialOf } from '../src/sim/sim';
 import { addToPack, packCount } from '../src/sim/sim';
 import { allSegmentsCleared, createWorld, enterTower, hideoutOf, segmentAt } from '../src/sim/sim';
@@ -133,6 +133,23 @@ describe('test rules and seeds (owner, 2026-12-18: "keep inventory, enemy health
     expect(seen).toEqual([0.5, 2, 4, 1]);
     expect(e.maxHp).toBe(full);
     expect(cheatsOn(w)).toEqual([]);
+  });
+
+  it('the gems button gives its gems to that player alone, they are saved, and no life earned them', () => {
+    const w = createWorld(6, 'normal'), p = w.players[0];
+    const had = p.gems, earned = w.run.gemsEarned;
+    giveGems(p);
+    giveGems(p);
+    expect(p.gems).toBe(had + 2 * balance.TEST_RULES.gems);
+    expect(w.run.gemsEarned).toBe(earned);
+    expect(cheatsOn(w)).toEqual([]);
+    const back = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 6)!;
+    expect(back.players[0].gems).toBe(p.gems);
+    // never past the most a purse is given, and never a broken number
+    for (let i = 0; i < 5; i++) giveGems(p, balance.TEST_RULES.gemsMost);
+    expect(p.gems).toBe(balance.TEST_RULES.gemsMost);
+    giveGems(p, 0.5);
+    expect(Number.isInteger(p.gems)).toBe(true);
   });
 
   it('the loot dial lets chests hold tiers the floor cannot drop', () => {

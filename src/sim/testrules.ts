@@ -5,7 +5,7 @@
 
 import { TEST_RULES } from '../data/balance';
 import { RARITY_MAX } from '../data/rarities';
-import type { World } from './types';
+import type { Player, World } from './types';
 
 export type Switch = 'god' | 'kill' | 'keep' | 'calm' | 'lore' | 'map'; // lore: the wiki reads as known in full (src/sim/wiki.ts); map: the world map shows every place (src/sim/atlas.ts)
 export type Dial = 'enemyHp' | 'loot' | 'time'; // time: how fast the world's clock runs (owner, archive N104: "We can have a slider for testing")
@@ -28,6 +28,13 @@ export function turnDial(w: World, which: Dial): void {
     e.maxHp = Math.max(1, Math.round((e.maxHp / was) * now));
     e.hp = Math.max(1, Math.round(e.maxHp * part));
   }
+}
+
+/** A gift of gems for testing (owner, 2026-12-25, archive N137: "I need a button to give myself gems for testing").
+ *  Unlike the switches it is no state of the session: the gems are the player's own and are saved with the journey.
+ *  They are not counted among the gems a life earned. */
+export function giveGems(p: Player, n: number = TEST_RULES.gems): void {
+  p.gems = Math.max(0, Math.min(TEST_RULES.gemsMost, Math.floor(p.gems + n)));
 }
 
 /** The best tier a drop may be, with the loot dial turned. */

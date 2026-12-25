@@ -932,3 +932,9 @@ A fresh reviewer read Phase 2's code with no conclusions given (`docs/REVIEW_LOG
 - **A steward's place saves for what its steward ordered** (it saved for its own choice and built the order late).
 - **A damaged save's market fields are dropped, not the world**: a counter, a demand, a list of shortages, the notes and the loads on the roads are each made again by the next season.
 - **Left as they are, and why** (each small, each bounded): blending a few bought Tower materials into a purer stack of your own before selling (a few wares a season); a plain part turned into a real one by a weapon's free first pull at a slot machine (one weapon at a time); walking a road back and forth to make seasons pass (time is the game's own cost, and nothing stops a player resting either); a save that is not the same text after a round trip.
+
+## A gems button for testing (2026-12-25, Fable; the owner, archive N137)
+
+- **1,000 gems a click** (`TEST_RULES.gems`), to the player whose pause screen it is, 9,999,999 at most (`gemsMost`). A Fable's pick: a deed costs a few hundred, a charter 300, the whole of Blacksmithing by gems about 17,700, so a few clicks cover any test.
+- **The gems are real and saved.** The other test switches belong to the session and are off after a reload; a gift of gems stays in the purse, since gems are part of the journey. Nothing marks the save as "tested". They are not counted among the gems a life earned (`Run.gemsEarned`), so the Stele's score is not moved by them directly (what they buy can still help a life).
+- **The purse is written on the button**, because the HUD is not drawn under a menu.

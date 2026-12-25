@@ -197,7 +197,7 @@ export { formsOf, isMaterial, isPlainMaterial, materialLand, materialNote, mater
 export { addToPack, packCount, packList, takeFromPack } from './inventory';
 export { healCost, healPrice, healRate, inFurnace, interactTarget, qiPrice, repairCost, repairCostOf, repairPrice, type InteractTarget } from './interact';
 export { askedFor, barterDeal, barterLoot, bedPrice, boardOf, buyDeal, buyGood, buyWare, canSellLoot, capOf, counterAt, counterOf, hasCounter, lootAt, lootOf, lootWorth, materialWorth, midPrice, packRoom, packWares, purseLeft, purseOf, roomFor, sellDeal, sellGood, sellLoot, serviceAt, serviceMult, shelfLeft, shelfOpen, wareDeal, wareOf, waresOf, type Barter, type BoardRow, type Deal, type LootRef, type Ware, type WareRow } from './market';
-export { cheatsOn, setCheat, turnDial } from './testrules';
+export { cheatsOn, giveGems, setCheat, turnDial } from './testrules';
 export { createTestWorld, scenarioOf } from './testroom';
 export { spendPresses } from './input';
 export { clockRuns, dateOf, dateWords, dayOfYear, daySeconds, seasonWords, today, type WorldDate } from './clock';

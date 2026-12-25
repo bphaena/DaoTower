@@ -230,6 +230,8 @@ export const TEST_RULES = {
   loot: [0, 1, 2], // drops may be this many rarity tiers above what the floor allows...
   time: [1, 3, 10, 30, 120, 0.5], // the world's clock runs this many times as fast (src/sim/clock.ts)
   lootLuckPerTier: 2, // ...and are this much luckier again for each of those tiers
+  gems: 1000, // one click of the pause screen's gems button gives this many (owner, 2026-12-25, archive N137)...
+  gemsMost: 9999999, // ...up to this many in the purse
 };
 
 // Saving (browser for now; a server in V4). Bump `version` when the save's shape changes and add a step in src/sim/save.ts.

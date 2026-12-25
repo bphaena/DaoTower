@@ -1395,8 +1395,12 @@ try {
   check(await world((w) => Object.values(w.players[0].pack).reduce((n, v) => n + v, 0) >= 1 && w.run.gathered >= 1), 'E at a gathering spot should put something in your pack');
   await key('Tab'); await key('c'); await shot('pause-pack');
   // the test rules on the pause screen: click one on, see it, click it off
-  await click(1158, 594); await click(1158, 620); await click(1158, 646); await shot('pause-test-rules');
+  const purse = await world((w) => w.players[0].gems);
+  await click(1158, 594); await click(1158, 620); await click(1158, 646); await click(1158, 698); await sleep(120); await shot('pause-test-rules');
   check(await world((w) => w.cheats.keep === true && w.cheats.enemyHp === 0.5 && w.cheats.loot === 1), 'The three test rule buttons should each change their rule');
+  // the gems button gives its gems at each click (the purse is put back, so the rest of the play is as it was)
+  check((await world((w) => w.players[0].gems)) === purse + 1000, 'The gems button on the pause screen should give 1000 gems');
+  await world(`(w) => { w.players[0].gems = ${purse}; }`);
   await click(1158, 594); await click(1158, 620); await click(1158, 620); await click(1158, 620); await click(1158, 646); await click(1158, 646);
   check(await world((w) => !w.cheats.keep && w.cheats.enemyHp === 1 && w.cheats.loot === 0), 'The test rules should turn back to normal');
   await key('Tab');

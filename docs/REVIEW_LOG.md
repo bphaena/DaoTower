@@ -2126,3 +2126,11 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 **Checks run at the end.** `npx tsc --noEmit`: clean. `npm test`: 28 files, all passed (after two tests that still expected the old word were changed to the new). `npm run build`: passed. The whole browser check: passed (above); then the part `found` once more after the claim line was shortened. `npm run check:guide`: passed. `npm run world:soak`: held (run after the audit's fixes; the wording changed no rule).
 
 **Not checked.** Nobody has played Phase 2 by hand: that is the fun gate. The pictures of the browser check show each screen with the content the check sets up; a screen can still be too busy for a person, which no check sees.
+
+## A gems button for testing (2026-12-25, Fable; the owner, archive N137)
+
+**What changed.** The pause screen has a test button at the bottom right, under TEST ROOM: "+1000 GEMS (now N)". A click gives 1,000 gems to that player (`giveGems` in `src/sim/testrules.ts`, exported through `sim.ts`; `TEST_RULES.gems`, `gemsMost` in `src/data/balance.ts`; the button in `src/game/menus/pauseMenu.ts`). No new save version: gems were saved already.
+
+**How it was checked.** A new test in `tests/save.test.ts` (the gems go to that player, survive a save, are not counted as earned, switch nothing on, never pass the most or become a broken number). The browser check's part `floor` clicks the button, checks the purse rose by 1,000, takes the picture `pause-test-rules` with it, and puts the purse back. The tests, the build and that part were run; the picture was looked at.
+
+**Not checked.** Two players at once (the gift goes to `m.me`, the one whose screen it is; read, not run). The whole browser check was not run again for this.
