@@ -32,6 +32,10 @@ import { filterCameras, updateAwareness, updateCamera } from './camera';
 import { drawHud, NOTICES } from './hud';
 import { machineKey, machineSpun, machineState, resetMachine } from './menus/machineMenu';
 import { resetSmith, smithEvent, smithKey, smithState } from './menus/smithMenu';
+import { furnitureKey, plotKeyAction } from './menus/householdMenus';
+import { KITCHEN } from '../data/farming';
+import { DISHES } from '../sim/farming';
+import { passTime } from '../sim/calendar';
 import { marketKey, marketState, resetMarket, setMarketTab } from './menus/marketMenu';
 import { testListScroll } from './menus/pauseMenu';
 import { H, rarCol, S, W, type Img } from './menus/host';
@@ -245,6 +249,7 @@ export class GameScene extends Phaser.Scene {
       hook.notices = () => this.notices; // the short lines in the notice lane (a new page in the wiki, a place put on your map)
       hook.headline = (id: number) => headlineOf(this.world, id);
       hook.rides = () => ridesFrom(this.world); // what the carriage post where you stand offers
+      hook.passTime = (days: number) => passTime(this.world, days); // let days go by, lived by the world (the part "farm": a crop ripens by the days)
       hook.enterPlace = (id: number) => enterPlace(this.world, id); // stand in any place of the world (the roads are walked in the part "overworld")
       hook.ground = () => (this.textures.get('floor_bg').getSourceImage() as HTMLCanvasElement).toDataURL(); // the ground painted under the place you stand in, whole (a tile to 16 pixels)
       hook.testRoom = (scenario: string) => { this.ended = true; this.scene.start('Game', { mode: 'test', scenario }); };
@@ -266,7 +271,11 @@ export class GameScene extends Phaser.Scene {
       case 'healer': return n <= 1 ? { type: 'heal' } : null;
       case 'smith': return smithKey(n);
       case 'shop': return n === 0 ? { type: 'buyQi' } : n <= shopStock(this.world).length ? { type: 'buy', index: n - 1 } : null;
-      case 'inn': return n === 1 ? { type: 'sleep' } : null;
+      case 'inn': { // (1: the bed; then the kitchen's dishes; then what it cooks of your own)
+        const sold = Object.keys(KITCHEN.dish);
+        return n === 1 ? { type: 'sleep' } : sold[n - 2] ? { type: 'buyDish', id: sold[n - 2] } : DISHES[n - 2 - sold.length] ? { type: 'craft', id: DISHES[n - 2 - sold.length].id } : null;
+      }
+      case 'plot': return plotKeyAction(this.world, p, n, 1);
       case 'market': return marketKey(this, n);
       case 'carriage': { const r = ridesFrom(this.world)[n - 1]; return r ? { type: 'ride', to: r.to } : null; }
       case 'merchant': return n === 0 ? { type: 'buyQi' } : n <= this.world.floor.stock.length ? { type: 'buy', index: n - 1 } : null;
@@ -285,7 +294,7 @@ export class GameScene extends Phaser.Scene {
         if (n === 5) { this.echoPick = this.echoPick + 1 >= this.world.vault.length ? -1 : this.echoPick + 1; playSound(this, 'switch'); }
         return null;
       case 'decorate': return n >= 1 && n <= FURNITURE_IDS.length ? { type: 'place', id: FURNITURE_IDS[n - 1] } : null;
-      case 'furniture': return n === 1 ? { type: 'removeFurniture' } : n === 2 ? { type: 'rest' } : null;
+      case 'furniture': return furnitureKey(this.world, p, n);
       case 'mirror': return n >= 1 && n <= 5 ? this.lookStep((['hair', 'hairColor', 'band', 'skin', 'robe'] as const)[n - 1], 1) : null;
       case 'altar': return n >= 1 && n <= 4 ? { type: 'imprint', from: (['weapon', 'offhand', 'robe', 'boots'] as const)[n - 1], index: 0 } : null;
       default: return null;
@@ -719,6 +728,7 @@ export class GameScene extends Phaser.Scene {
       case 'folk': return { spr: standing(`char_${p.look ?? 'villager'}_0`, base), shadow: this.add.image(p.x, base - 1, 'fx_shadow').setDepth(1).setScale(S) };
       case 'inn': return { spr: standing('prop_inn') };
       case 'board': return { spr: standing('prop_board') };
+      case 'plot': return { spr: this.add.image(p.x, p.y, `prop_plot_${p.look ?? 'empty'}`).setScale(S).setDepth(0.5) }; // (tilled earth, flat on the ground: what grows in it is the world's)
       case 'signpost': return { spr: standing('prop_signpost') };
       case 'waystone': return { spr: standing('prop_waystone'), glow: this.add.image(p.x, p.y - 30, 'fx_glow').setScale(2.2).setTint(0x7ad8ff).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
       case 'npc': return { spr: standing(`char_${p.look ?? 'villager'}_0`, base), shadow: this.add.image(p.x, base - 1, 'fx_shadow').setDepth(1).setScale(S) };
@@ -1077,6 +1087,7 @@ export class GameScene extends Phaser.Scene {
           if (v.spr.texture.key !== `prop_building_${p.look}`) v.spr.setTexture(`prop_building_${p.look}`); // (a camp broken while you stand there lies in ruins)
           this.wui.text(p.x, p.y - 172, (p.name ?? buildingName(p.look)).toUpperCase(), 12, p.look === 'hallRuin' || p.look === 'ruin' ? '#c89a8a' : p.look === 'camp' ? '#ff8a7a' : p.look?.startsWith('mark_') ? '#c0a0ff' : '#e8dcc0', 0.5, 1); break;
         case 'inn': this.wui.text(p.x, p.y - 172, 'INN', 14, '#e0b0ff', 0.5, 1); break;
+        case 'plot': if (v.spr.texture.key !== `prop_plot_${p.look ?? 'empty'}`) v.spr.setTexture(`prop_plot_${p.look ?? 'empty'}`); break; // (a crop comes up, ripens, is cut)
         case 'carriage': this.wui.text(p.x, p.y - 118, 'CARRIAGES', 14, '#e8d09a', 0.5, 1); break;
         case 'board': this.wui.text(p.x, p.y - 96, 'MARKET', 14, '#ffd27a', 0.5, 1); break;
         case 'door': this.wui.text(p.x, p.y - 62, '▼ OUTSIDE ▼', 12, '#ffd23e', 0.5, 1, pulse); break;

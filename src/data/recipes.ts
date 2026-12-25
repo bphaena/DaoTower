@@ -15,7 +15,15 @@ export type BuffKind = 'might' | 'swift' | 'guard';
 /** What eating one does. Fractions are of your full health; qi is in full charges of each ranged weapon you carry. */
 export interface UseDef { heal?: number; qi?: number; buff?: BuffKind; seconds?: number; blood?: boolean } // blood: a monster's blood, drunk once and for good
 
-export interface RecipeDef { id: string; needs: Record<string, number>; makes: number; form?: string } // form: only this land's true monster can make it
+export interface RecipeDef { id: string; needs: Record<string, number>; makes: number; form?: string; at?: 'stove' } // form: only this land's true monster can make it. at: cooked at a stove (yours, or an inn's kitchen), not made at the workbench
+
+/**
+ * A need that more than one thing answers (Phase 2, piece 4): "grain" is wheat from a yard or millet from the wilds.
+ * A recipe names the group in its `needs`; what is taken from a pack is the first of these it holds, then the next.
+ */
+export const GROUPS: Record<string, { name: string; of: string[] }> = {
+  grain: { name: 'Grain', of: ['wheat', 'wildmillet'] },
+};
 
 // The knobs.
 export const BELT = { slots: 3, cooldown: 1.2 }; // seconds between one bite and the next
@@ -25,8 +33,9 @@ export const BUFFS: Record<BuffKind, { name: string; amount: number; color: numb
   guard: { name: 'IRON SKIN', amount: 0.3, color: 0xc8c8d8, about: '30% less damage taken' },
 };
 const RAW = 0.1, MEAL = 0.45, SNACK = 0.15, LAST = 45;
+const BREAD = 0.25, SANDWICH = 0.7, FED = 120; // (bread "heals a little", a sandwich "a lot and leaves you well fed for a while": the plan, piece 4)
 
-const made = (id: string, name: string, kind: 'food' | 'qifruit', color: number, land: string): ResourceDef => ({ id, name, kind, color, land, from: 'made at the workbench in town' });
+const made = (id: string, name: string, kind: 'food' | 'qifruit', color: number, land: string, from = 'made at the workbench in town'): ResourceDef => ({ id, name, kind, color, land, from });
 
 /** The things that are made, not found. */
 export const MADE: Record<string, ResourceDef> = Object.fromEntries([
@@ -47,10 +56,9 @@ export const MADE: Record<string, ResourceDef> = Object.fromEntries([
   made('chalkfruit', 'Rune Qi Fruit', 'qifruit', 0xf2f2f2, 'spire'),
   made('inkfruit', 'Ink Qi Fruit', 'qifruit', 0x6a5aff, 'spire'),
   made('silverfruit', 'Quicksilver Qi Fruit', 'qifruit', 0xc8d8e8, 'spire'),
-  // from what is gathered in the wild places of the world
-  made('travelbread', 'Traveller\'s Bread', 'food', 0xe8d06a, 'overworld'),
-  made('ironfruit', 'Ironstone Qi Fruit', 'qifruit', 0xb86a4a, 'overworld'),
-  made('jadefruit', 'Jade Qi Fruit', 'qifruit', 0x5ad8a0, 'overworld'),
+  // THE OWNER'S CHAIN (archive N117, N129): wheat, bread, meat, a sandwich. Cooked at a stove, or by an inn's kitchen
+  made('bread', 'Bread', 'food', 0xe8c070, 'overworld', 'baked at a stove from grain and firewood, or bought at an inn'),
+  made('sandwich', 'Sandwich', 'food', 0xd8a050, 'overworld', 'made at a stove from bread and meat, or bought at an inn'),
 ].map((d) => [d.id, d]));
 
 /** Everything a pack can hold: what is found and what is made. */
@@ -68,7 +76,7 @@ export const USES: Record<string, UseDef> = {
   brimfruit: qi, dustfruit: qi, glowfruit: qi, shellfruit: qi, chalkfruit: qi,
   hornfruit: swift, waxfruit: swift, paintfruit: swift, venomfruit: swift, inkfruit: swift,
   ashfruit: guard, silverfruit: guard,
-  travelbread: meal, ironfruit: guard, jadefruit: qi,
+  greens: { heal: RAW }, bread: { heal: BREAD }, sandwich: { heal: SANDWICH, buff: 'guard', seconds: FED },
   ...Object.fromEntries([...Object.keys(BLOODS), ...Object.keys(BLOODS2)].map((id) => [id, { blood: true }])),
 };
 
@@ -81,8 +89,8 @@ export const RECIPES: RecipeDef[] = [
   recipe('reedbroth', { bogberry: 2, bogreed: 1 }), recipe('glowfruit', { bogberry: 1, glowcap: 2 }), recipe('paintfruit', { bogberry: 1, warpaint: 2 }),
   recipe('silkwrap', { silkfig: 2, rawsilk: 1 }), recipe('shellfruit', { silkfig: 1, broodshell: 2 }), recipe('venomfruit', { silkfig: 1, venomgland: 2 }),
   recipe('mooncake', { starplum: 2, moonpetal: 1 }), recipe('chalkfruit', { starplum: 1, runechalk: 2 }), recipe('inkfruit', { starplum: 1, blackink: 2 }), recipe('silverfruit', { starplum: 1, quicksilver: 2 }),
-  // the wilds of the world: bread from millet baked over pinewood; a qi fruit from millet and ironstone, and one from millet and jade
-  recipe('travelbread', { wildmillet: 2, pinewood: 1 }), recipe('ironfruit', { wildmillet: 1, ironstone: 2 }), recipe('jadefruit', { wildmillet: 1, riverjade: 2 }),
+  // at a stove: bread from two of grain (wheat or wild millet) baked over a log of pinewood; a sandwich from bread and meat
+  { ...recipe('bread', { grain: 2, pinewood: 1 }), at: 'stove' }, { ...recipe('sandwich', { bread: 1, rawmeat: 1 }), at: 'stove' },
   // a material of the overworld (Phase 2, piece 3): pinewood boiled down to resin, the "bucket" a Core or a Sash likes best
   recipe('pineresin', { pinewood: 4 }),
   // tier 2 blood: a guardian's potion and a few of the thing found only on its floor (a ruler's throne room has none: the land's fruit)

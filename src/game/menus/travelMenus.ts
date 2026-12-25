@@ -1,8 +1,11 @@
 // The menus of travel (Phase 1 of the overworld, piece 4). The rules: src/sim/travel.ts.
 
-import { bedOf, bedPrice, nightLeft, dateWords, daysWords, placeLines, placeTitle, placeDef, placeWords, ridesFrom, ridesShut, tripTo, waystoneTo } from '../../sim/sim';
+import { KITCHEN } from '../../data/farming';
+import { THINGS, useText } from '../../data/recipes';
+import { awakeLeft, cookFee, dishPrice, dishesLeft, bedOf, bedPrice, nightLeft, dateWords, daysWords, placeLines, placeTitle, placeDef, placeWords, ridesFrom, ridesShut, tripTo, waystoneTo } from '../../sim/sim';
 import { wrapText } from '../wrap';
 import type { MenuHost } from './host';
+import { cookRows } from './householdMenus';
 import { menuPanel } from './panel';
 
 /** The waystone: one step to the Tower, or back home. */
@@ -60,10 +63,20 @@ export function drawCarriageMenu(m: MenuHost) {
 /** An inn: a bed for the night. */
 export function drawInnMenu(m: MenuHost) {
   const u = m.hud, w = m.world, o = w.overworld, here = w.loc.kind === 'overworld' ? w.loc.nodeId : -1;
-  const { X, Y } = menuPanel(m, 'THE INN', 0xe0b0ff, 680, 300, 'A bed for the night');
-  const price = bedPrice(w); // (a bed follows the price of food here)
-  if (u.button(X + 80, Y + 86, 520, 46, `[1] Sleep until morning — ${price} gems`, m.me.gems >= price, 0xe0b0ff)) m.actions.push({ type: 'sleep' });
-  u.fit(640, Y + 156, `You wake fully healed on ${dateWords(o.day + nightLeft(w))}.`, 13, '#e8e0f0', 620, 0.5, 0.5);
-  u.fit(640, Y + 182, 'The last bed you slept in is where you wake after a death.', 13, '#e8e0f0', 620, 0.5, 0.5);
-  u.fit(640, Y + 216, bedOf(w) === here ? 'You wake here as it is.' : `As it is you would wake in ${placeTitle(o, bedOf(w))}${bedOf(w) === o.home ? ', your home' : ''}.`, 12, '#a8a0b8', 620, 0.5, 0.5);
+  const { X, Y } = menuPanel(m, 'THE INN', 0xe0b0ff, 760, 640, `A bed for the night, and a kitchen. You have ${m.me.gems} gems.`);
+  const price = bedPrice(w), wait = awakeLeft(w); // (a bed follows the price of food here)
+  if (u.button(X + 80, Y + 76, 600, 44, `[1] Sleep until morning — ${price} gems`, m.me.gems >= price && wait <= 0, 0xe0b0ff)) m.actions.push({ type: 'sleep' });
+  u.fit(640, Y + 138, wait > 0 ? 'You are not tired yet: you lie down again only after half a day awake.' : `You wake fully healed on ${dateWords(o.day + nightLeft(w))}.`, 13, wait > 0 ? '#ff9a7a' : '#e8e0f0', 700, 0.5, 0.5);
+  u.fit(640, Y + 160, 'The last bed you slept in is where you wake after a death.', 12, '#a8a0b8', 700, 0.5, 0.5);
+  u.fit(640, Y + 180, bedOf(w) === here ? 'You wake here as it is.' : `As it is you would wake in ${placeTitle(o, bedOf(w))}${bedOf(w) === o.home ? ', your home' : ''}.`, 12, '#a8a0b8', 700, 0.5, 0.5);
+  // THE KITCHEN (Phase 2, piece 4): dishes made of the place's own food, at its price; or it cooks what you bring, for a fee
+  const left = dishesLeft(w);
+  u.text(640, Y + 216, `THE KITCHEN: ${left ? `${left} more dish${left > 1 ? 'es' : ''} today` : 'nothing more today'}`, 15, '#e8c070', 0.5, 0.5);
+  Object.keys(KITCHEN.dish).forEach((id, i) => {
+    const cost = dishPrice(w, id), y = Y + 236 + i * 60;
+    if (u.button(X + 80, y, 600, 36, `[${2 + i}] Buy ${THINGS[id].name} — ${cost} gems`, left > 0 && m.me.gems >= cost, 0xe8c070)) m.actions.push({ type: 'buyDish', id });
+    u.fit(640, y + 47, `${THINGS[id].name}: ${useText(id)}.`, 11, '#c8b8e0', 600, 0.5, 0.5);
+  });
+  u.text(640, Y + 372, 'Or bring the makings, and the kitchen cooks them for you:', 13, '#e8e0f0', 0.5, 0.5);
+  cookRows(m, X + 80, Y + 392, 600, cookFee(w), 2 + Object.keys(KITCHEN.dish).length);
 }

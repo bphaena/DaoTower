@@ -9,7 +9,8 @@ import { GROUNDS, HEADLINE, WILDS, type GroundId } from '../src/data/overworld';
 import { RECIPES, THINGS, USES } from '../src/data/recipes';
 import { RESOURCES, WILD_RESOURCE } from '../src/data/resources';
 import { killEnemy } from '../src/sim/core';
-import { canCraft } from '../src/sim/crafting';
+import { canCraft, madeFrom } from '../src/sim/crafting';
+import { GOODS_OF } from '../src/data/economy';
 import { gatherNode } from '../src/sim/gather';
 import { addToPack, packCount } from '../src/sim/inventory';
 import { isMaterial, materialLand } from '../src/sim/materials';
@@ -363,14 +364,16 @@ describe('things to gather in the wilds: "matched to what that ground is rich in
     }
   });
 
-  it('each of the four has a use at the workbench now: bread, and two qi fruits', () => {
+  it('each of the four has a use: millet and pinewood bake bread at a stove, ironstone is smelted, and all four are traded (Phase 2, piece 4 replaced the three placeholder recipes)', () => {
     const w = createWorld(9), p = w.players[0];
-    for (const id of Object.values(WILD_RESOURCE)) expect(RECIPES.some((r) => r.needs[id]), `${id} is used`).toBe(true);
-    const bread = RECIPES.find((r) => r.id === 'travelbread')!;
+    for (const id of Object.values(WILD_RESOURCE)) expect(madeFrom(id).length > 0 || isMaterial(id) || !!GOODS_OF[id], `${id} is used`).toBe(true);
+    const bread = RECIPES.find((r) => r.id === 'bread')!;
+    expect(bread.at).toBe('stove');
     expect(canCraft(p, bread)).toBe(false);
     addToPack(p, WILD_RESOURCE.food, 2); addToPack(p, WILD_RESOURCE.wood, 1);
     expect(canCraft(p, bread)).toBe(true);
-    for (const id of ['travelbread', 'ironfruit', 'jadefruit']) { expect(THINGS[id]).toBeDefined(); expect(USES[id]).toBeDefined(); }
+    for (const id of ['bread', 'sandwich']) { expect(THINGS[id]).toBeDefined(); expect(USES[id]).toBeDefined(); }
+    for (const id of ['travelbread', 'ironfruit', 'jadefruit']) expect(THINGS[id]).toBeUndefined();
     // since Phase 2, piece 3, ironstone and pinewood are materials of the overworld (plain: of no land of the Tower); millet and jade are not
     expect(isMaterial(WILD_RESOURCE.ore)).toBe(true); expect(isMaterial(WILD_RESOURCE.wood)).toBe(true);
     expect(isMaterial(WILD_RESOURCE.food)).toBe(false); expect(isMaterial(WILD_RESOURCE.lux)).toBe(false);

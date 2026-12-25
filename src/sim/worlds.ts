@@ -10,6 +10,7 @@
 
 import { BUILDINGS, GOODS, GRAPH, GROUNDS, TIER_MAX, WORLDGEN, WORLDS, YEAR_DAYS } from '../data/overworld';
 import { cleanClimb } from './climb';
+import { cleanFields } from './farming';
 import { BANDITS, FREE, type Fact, type Overworld, type ShelvedWorld, type WorldStub } from './overworld';
 import type { World } from './types';
 import { makeWorld, worldAt } from './worldgen';
@@ -40,10 +41,13 @@ export function openOverworld(w: World, seed: number): Overworld {
 function remade(known: WorldStub): Overworld {
   const o = worldAt(known.seed, known.day), climb = cleanClimb(known.climb, o.day);
   if (climb) o.climb = climb;
+  // (and what stands in its fields: the plots are places of this making of the world, or they are forgotten)
+  const fields = known.made === o.made ? cleanFields(known.fields, o) : undefined;
+  if (fields) o.fields = fields;
   return o;
 }
 /** What is kept of a world remembered by its seed and its date alone. */
-const stubOf = (o: ShelvedWorld): WorldStub => ({ seed: o.seed, day: o.day, ...(o.climb?.length ? { climb: o.climb } : {}) });
+const stubOf = (o: ShelvedWorld): WorldStub => ({ seed: o.seed, day: o.day, ...(o.climb?.length ? { climb: o.climb } : {}), ...(o.fields && o.made !== undefined ? { fields: o.fields, made: o.made } : {}) });
 
 /** The worlds to write into a save, the one being lived in first: WORLDS.kept of them whole, the rest by seed and date. */
 export function worldsToSave(w: World): ShelvedWorld[] {
@@ -101,8 +105,12 @@ export function cleanWorlds(raw: unknown): ShelvedWorld[] {
     let ok = false;
     try { ok = isWhole(o) && soundWorld(o); } catch { ok = false; }
     const climb = cleanClimb(o.climb, day);
-    if (ok) { const whole = { ...(o as Overworld), day }; if (climb) whole.climb = climb; else delete whole.climb; out.push(whole); }
-    else out.push({ seed: o.seed, day, ...(climb ? { climb } : {}) });
+    if (ok) {
+      const whole = { ...(o as Overworld), day }, fields = cleanFields(whole.fields, whole);
+      if (climb) whole.climb = climb; else delete whole.climb;
+      if (fields) whole.fields = fields; else delete whole.fields;
+      out.push(whole);
+    } else out.push({ seed: o.seed, day, ...(climb ? { climb } : {}), ...(o.fields && typeof o.fields === 'object' && num(o.made) ? { fields: o.fields, made: o.made } : {}) });
     if (out.length >= WORLDS.kept + WORLDS.remembered) break;
   }
   return out;

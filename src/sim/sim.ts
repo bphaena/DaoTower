@@ -32,6 +32,7 @@ import { stepWiki } from './wiki';
 import { stepClock } from './calendar';
 import { stepTravel } from './travel';
 import { stepWild } from './wild';
+import { stepFarm } from './farming';
 import { wakeInBed } from './rest';
 import { T_BOSS, type Armor, type Gear, type InputCmd, type World } from './types';
 import { STEP, clearMoment, makeRecord } from './world';
@@ -69,6 +70,7 @@ export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): voi
   stepPickups(w, dt);
   stepProps(w, dt);
   stepWiki(w, dt);
+  stepFarm(w); // the plots where the party stands show how they stand today, and a night's rest wears off (src/sim/farming.ts)
   stepWild(w); // a bandit camp whose last bandit has fallen is broken, in the world itself (src/sim/wild.ts)
   if (w.deathT > 0) {
     w.deathT -= dt;
@@ -188,7 +190,8 @@ export { applySpin, ensureParts, featureChance, featureWeights, feedHeat, feedMa
 export { fedChance, fedOf, materialOdds, placeMaterial, reelPart } from './machine';
 export { overallRarity, partSlots, partsOf } from './gear';
 export { askBeforeBlood, bloodLost, drinkBlood, transform, wantsBlood } from './forms';
-export { canCraft, craft, craftable, goesInto } from './crafting';
+export { canCraft, craft, craftable, goesInto, madeFrom, needCount, needName } from './crafting';
+export { DISHES, buyDish, clearPlot, cookFee, dishPrice, dishesLeft, harvest, hasPiece, isFood, larderMove, larderOf, plant, plantBlock, plotAt, plotKey, plotLook, plotOf, plotView, ripeInTime, stepFarm, storageCap, winterAfter, yieldOf, yieldParts, type Plot, type PlotId, type PlotView } from './farming';
 export { formsOf, isMaterial, isPlainMaterial, materialLand, materialNote, materialWords, packMaterials, towerMaterials } from './materials';
 export { addToPack, packCount, packList, takeFromPack } from './inventory';
 export { healCost, healPrice, healRate, inFurnace, interactTarget, qiPrice, repairCost, repairCostOf, repairPrice, type InteractTarget } from './interact';
@@ -200,7 +203,7 @@ export { clockRuns, dateOf, dateWords, dayOfYear, daySeconds, seasonWords, today
 export { openOverworld } from './worlds';
 export { passTime, stepWorld } from './calendar';
 export { atlasOf, cuesOf, warKnown, inspectCard, knownPlaces, mapOpens, marketMap, partyNode, placeLines, tickerRows, toggleMap, type Atlas, type AtlasPlace, type AtlasRoad, type MarketMap, type TickerRow } from './atlas';
-export { bedOf, innHere, nightLeft, sleep, wakeInBed } from './rest';
+export { awakeLeft, bedOf, innHere, nightLeft, sleep, wakeInBed } from './rest';
 export { liesAt, locKey } from './left';
 export { emptied } from './refill';
 export { enterHome, enterPlace } from './world';

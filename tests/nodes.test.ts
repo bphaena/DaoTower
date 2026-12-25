@@ -486,12 +486,14 @@ describe('other places: "a town or a city also a shop, a blacksmith and an inn w
     o.settlements = all.filter((s) => s !== town);
     expect(bedOf(w)).toBe(o.home);
     o.settlements = all;
-    // your own bed, in your house: home is where you wake again
+    // your own bed, in your house: home is where you wake again (after half a day awake: tests/farming.test.ts)
     enterHouse(w);
+    passTime(w, 0.5);
     expect(sleep(w)).toBe(true);
     expect(w.run.bed).toBe(o.home);
     expect(bedOf(w)).toBe(o.home);
     // saved with the life
+    passTime(w, 0.5); // (half a day awake before the next bed)
     enterPlace(w, town.node); open(w, 'inn'); act(w, { type: 'sleep' });
     expect(bedOf(fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 3)!)).toBe(town.node);
   });

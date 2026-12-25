@@ -589,7 +589,7 @@ The rules are `src/sim/wild.ts`; every number is `WILDS` in `src/data/overworld.
 - **What comes back:** the beaten return one by one over 20 days from the day you left, the wounded mend over the same time, and a band beaten only in part is whole again after it. This is remembered with your life, by place (`Run.wilds`), not on the map.
 - **Drops** are those of a low floor of the tower at the same level, of no land (plain parts).
 - **Things to gather:** eight spots in every wild place, each one of four things: **Wild Millet** (food), **Ironstone** (ore), **Seasoned Pinewood** (wood), **River Jade** (fine things). Which a spot is follows what the ground is rich in: a plain is mostly millet, a forest mostly pinewood, a ridge mostly ironstone, a river crossing or a marsh has the most jade. Press E at one. A spot gathered is bare for 15 days: the day it has grown back is remembered by the tile it stands on, so it can never pass to another spot (a camp that comes or goes moves the trees of a place, and a spot with them). They always stand in the same spots of a place.
-- **What they make**, at the workbench: Traveller's Bread (2 millet, 1 pinewood: a meal), an Ironstone Qi Fruit (1 millet, 2 ironstone: guard), a Jade Qi Fruit (1 millet, 2 jade: qi). They are not materials for the forge or the slot machine.
+- **What they are for** (since Phase 2, piece 4): Wild Millet is grain, and two of it with a log of Seasoned Pinewood bake Bread at a stove; Ironstone is smelted and forged; River Jade is sold. All four are traded at a market's board. (The three placeholder recipes of Phase 1, Traveller's Bread and two qi fruits, are gone.)
 
 ### Prices and trade (Phase 2 of the overworld, piece 1, "a world with prices"; on the alpha, 2026-12-24)
 
@@ -656,7 +656,7 @@ The owner's go: archive N134. The numbers are `MARKET`, `GOODS_OF`, `GOOD_THING`
 
 **The soft floor** (the owner: "non-crafter never soft-locked"; tested over twenty worlds and four seasons each): at your home and at the nearest town a heal, a repair, spare qi and at least one weapon can always be bought, none for more than twice what it cost before prices (one and a half times at home); no good at any counter costs more than its cap and the spread; and the gems the first floor of the Tower holds pay for a full heal and a full repair at the worst price.
 
-**Not in this piece:** selling gear, a purse that grows with the climb, and purity from the ground (piece 3); farming, cooking and furniture (piece 4); the rule of half a day awake before sleeping again (with piece 4's beds). The save version is still 15: `counter` and `demand` are fields a settlement may or may not have.
+**Not in this piece:** selling gear, a purse that grows with the climb, and purity from the ground (piece 3); farming, cooking and furniture, and the rule of half a day awake before sleeping again (piece 4: "Farming, cooking and a house that does something", below). The save version is still 15: `counter` and `demand` are fields a settlement may or may not have.
 
 ### The Tower feeds the markets, selling loot, purity from the ground (Phase 2 of the overworld, piece 3; on the alpha, 2026-12-24)
 
@@ -702,17 +702,67 @@ They trade as the goods they are, whatever their purity. The slot machine takes 
 
 **Not in this piece:** a mine you own giving ore of its ground's purity (piece 5); trading gear for materials or wares (only for the four goods). The save version is still 15: `Overworld.climb` and `Counter.wares` are fields that may or may not be there.
 
+### Farming, cooking and a house that does something (Phase 2 of the overworld, piece 4; on the alpha, 2026-12-24)
+
+The owner's chain (archive N117, N129): "wheat, bread, meat, a sandwich". The rules are `src/sim/farming.ts` (and the bed's in `src/sim/rest.ts`); every number is `FARM`, `CROPS` and `KITCHEN` in `src/data/farming.ts`, a first guess.
+
+**The yard.** Behind your house, on your home's own map, lie six plots of tilled earth. **What is planted is kept with the world** (`Overworld.fields`: by place and plot, the crop and the day it went in; standing rule A2). Nothing else is stored and nothing ticks: how far a crop has grown, whether it is ripe, whether winter took it and what it gives are worked out from the days gone by whenever somebody looks. The plots on the map are pictures of that (`plotLook`: bare furrows, first shoots, half grown, ripe in the crop's colour, withered). Planted fields are found again by the next life born into that world, and a world kept only by its seed and date keeps them.
+
+| Crop | Ripe after | Planted in | A plot gives | At a market |
+|---|---|---|---|---|
+| Wheat | 12 days | spring, summer | 3 to 5 | food (1 unit) |
+| Greens | 5 days | spring, summer, autumn | 2 to 3 | food (1 unit); eaten raw they heal 10% |
+| Tea Leaves | 15 days (a whole season) | spring, summer | 2 to 3 | luxuries (1 unit) |
+
+- **A handful of a crop is its own seed.** Press E at an empty plot, then 1, 2 or 3: one of the crop goes from your pack into the ground. Crops are bought at any market's board (the WARES tab) or kept from a harvest.
+- **E at a ripe plot cuts it** (the prompt says how many it gives); at a growing one it opens the plot's screen (when it is ripe, what its harvest follows, how far winter is).
+- **The world's weather is your weather.** What a plot gives is its own throw between the crop's two numbers, times **the ground** (0.6 on ground with no richness in food, up to 1.4 on the richest: the same richness the settlement's own farms live on), times **the season's luck** (0.75 to 1.25), times 0.6 in **a year of drought** and 0.5 under **a blight on the fields** (the world's own facts and numbers: `RULES.drought.food`, `RULES.omens.blight.food`). Never less than one. It is the same whoever looks and whenever (`yieldOf`, `yieldParts`).
+- **What still stands when winter comes is lost** (ripe or not): E clears it away. So greens sown in the last days of autumn are lost; the plot's screen warns before you plant.
+
+**Meat.** A beast of the wilds leaves Raw Meat about 1 time in 3 (`FARM.meat` 0.35); bandits never. A market sells Raw Meat (2 units of food) only where food costs the usual or less.
+
+**Cooking** is done at a **stove**, not at the workbench: a new piece of furniture for your house (120 gems), or an inn's kitchen.
+
+| Dish | Takes | Does |
+|---|---|---|
+| Bread | 2 grain (wheat or wild millet, wheat first) and 1 Seasoned Pinewood | heals 25% |
+| Sandwich | 1 Bread and 1 Raw Meat | heals 70% and gives IRON SKIN (30% less damage taken) for 120 seconds |
+
+The three placeholder recipes of Phase 1 (Traveller's Bread and the two qi fruits of ironstone and jade) are gone; a pack that held the old bread holds Bread. A dish is eaten, never sold: no market buys bread or a sandwich.
+
+**An inn's kitchen** (the inn's screen, under the bed): it **sells** Bread (15 gems) and a Sandwich (45 gems) where food costs the usual, following the price of food there like the bed does (half to twice). Each dish is made of the place's own food (2 and 4 units out of its storehouse), so a starving town has a bare kitchen. **A kitchen has four dishes a day** (Fable's pick: food you carry heals in the Tower, and a purse of gems should not buy a hundred heals). Or it **cooks what you bring** for a fee of 3 gems a dish (by the price of food).
+
+**Furniture with a use** (the owner: it "feels useless"). The list you choose from says what each does.
+
+| Piece | Gems | What it does |
+|---|---|---|
+| Bed | 150 | Sleep until morning: healed, and **rested**: +10% strain tolerance for a day |
+| Stove | 120 | Bake bread, make sandwiches |
+| Larder | 90 | Holds food outside your pack (anything eaten or planted, meat, grain). Click a food to put all of it in, or to take all of it out. Taken away, it gives its food back |
+| Planter | 80 | One more plot, indoors: any crop in any season, winter never takes it, and neither ground nor weather touches its harvest. One planter counts |
+| Weapon rack | 110 | Your Storage holds 14 things, not 12. One rack counts |
+| Incense burner | 70 | The rest of a night in your bed lasts two days, not one |
+
+The other seven pieces are decoration.
+
+**The bed's rule (the owner, archive N130, answer 7): you lie down again only after half a day awake**, at home and at an inn alike (`awakeLeft` in `src/sim/rest.ts`; `Run.woke`). A night is one day at most, so nobody winds the clock from harvest to harvest without living half of the days between. The bed's screen says how long until you are tired.
+
+**Kept with the life** (`Run`, all optional, so **the save version is still 15**): when it last woke, until when it is rested, what lies in the larder, how many dishes each inn's kitchen has sold it today.
+
+**Not in this piece:** a farm you own with twelve plots (piece 5); cooking more than two dishes; crops beyond three; food that spoils.
+
 ### Your house
 
 One room of your own. Face an empty spot and press E to choose a piece of furniture; it costs gems. Press E on a piece to take it away and get half back. Up to 60 pieces.
 
+Six pieces do something (the table in "Farming, cooking and a house that does something", above): the bed, the stove, the larder, the planter, the weapon rack and the incense burner. Seven are decoration:
+
 | Piece | Gems | | Piece | Gems |
 |---|---|---|---|---|
-| Bed (sleep in it to heal, free) | 150 | | Paper lantern | 45 |
-| Tea table | 60 | | Bookshelf | 90 |
-| Cushion | 20 | | Weapon rack | 110 |
-| Rug | 40 | | Incense burner | 70 |
-| Potted bamboo | 30 | | Painted screen | 130 |
+| Tea table | 60 | | Paper lantern | 45 |
+| Cushion | 20 | | Bookshelf | 90 |
+| Rug | 40 | | Painted screen | 130 |
+| Potted bamboo | 30 | | | |
 
 The mirror by the wall changes how you look. The house belongs to that world: a new world has an empty one.
 
@@ -925,7 +975,7 @@ Built 2026-12-23 on the alpha (owner, archive N84: "It fills out as you find thi
 | Lands (5) | you arrive on any floor of it | each floor you reach adds a line: its name, what is found there (named once it has been in your pack) and who guards it (named once you have hit them) |
 | The world (20) | you stand in one of its kind: a kind of ground (7), a size of settlement (4), a kind of landmark (6, the Tower among them), a bandit camp, a bandit stronghold, ruins. A new life knows the ground and the size of its home from its first step | at once: a ground tells what it is rich in, what is gathered there and its beasts (each named once you have carried or hit it). A camp's and a stronghold's page tell what breaking one gives once you have broken one. The pages are about kinds, never one place of one world: the wiki outlives the world |
 | Places (9) | you walk into one (a war camp, a sealed shrine, an ambush, a ruined hall, a champion's ring, a locked vault, the hidden market, a puzzle room, rich ground), or break a puzzle room's seal | clearing one of the kind tells what it gives; the page also says what each land you found it in calls it, and tells each of the four puzzles once one of its kind is solved. The hidden market tells all at once |
-| Materials (26) | it has been in your pack | at once: where it is found, what material it is, what eating it does, what the workbench makes of it |
+| Materials (33) | it has been in your pack | at once: where it is found, what material it is, what eating it does, what the workbench makes of it |
 | Gear (33) | you carry a weapon of that kind (in a hand or as a spare), a part of that material (weapon, robe or boots), or that passive | at once |
 | Skills (17) | a weapon you carry holds the ability, or the kind's own skill is yours; or you wear the art | at once: its strain, its rest, how to have it |
 | Elements (5) | you arrive in a land made of it, or carry a weapon that has it | at once: what it overcomes, what overcomes it, its effect, what wearing it does |

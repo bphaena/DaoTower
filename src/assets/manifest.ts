@@ -9,6 +9,7 @@ import { ARMOR_BASES } from '../data/armor';
 import { GEM_DENOMS } from '../data/balance';
 import { ENEMIES } from '../data/enemies';
 import { THEMES, TILESETS } from '../data/floors';
+import { CROP_IDS } from '../data/farming';
 import { FURNITURE_IDS } from '../data/house';
 import { THINGS } from '../data/recipes';
 import { CHIME_COLORS } from '../data/trials';
@@ -206,6 +207,9 @@ function build(): Record<string, ImageAsset> {
   m.prop_inn = gen(BUILDING_SIZE.w, BUILDING_SIZE.h, inn);
   m.prop_carriage = gen(66, 44, carriage);
   m.prop_board = gen(30, 34, board); // a market's board and counter (src/sim/market.ts)
+  // a plot of the yard, by how it stands (src/sim/farming.ts: `plotLook`)
+  for (const stage of ['empty', 'sown', 'grow', 'lost'] as const) m[`prop_plot_${stage}`] = gen(16, 16, T.plotArt(stage));
+  for (const id of CROP_IDS) m[`prop_plot_ripe_${id}`] = gen(16, 16, T.plotArt('ripe', RESOURCES[id].color));
   // things to gather: each one's small picture, the spot it is gathered from, and a pack left on the ground
   m.prop_workbench = gen(26, 22, T.workbench);
   // the pieces of a puzzle room's puzzle

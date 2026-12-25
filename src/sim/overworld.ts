@@ -202,14 +202,17 @@ export interface Overworld {
   lairs?: string[]; // every name a bandit stronghold of this world has had: none is given twice (owner, archive N120)
   flows?: Flow[]; // what moved along the roads in the last season (Phase 2, piece 1): shown by the inspector, and what Phase 3 turns into caravans
   notes?: MarketNote[]; // shortages begun and eased, the newest (ECON.notesKept)
+  fields?: Record<string, Plot>; // WHAT IS PLANTED (Phase 2, piece 4; src/sim/farming.ts): by place and plot ("12:3"; "12:in" is the planter in the house there), the crop and the day it went in. Everything else about a plot is worked out from the days gone by.
   climb?: number[]; // THE WORLD REMEMBERS THE CLIMB (Phase 2, piece 3; src/sim/climb.ts): for each step of the climb, the day its land was first cleared, by the party, in any life. What its markets sell follows
   chronicle: Fact[]; // oldest first
   gone: Gone[];
   nextId: number;
 }
 
+/** A planted plot: what, and the day it was planted (src/sim/farming.ts). */
+export interface Plot { crop: string; day: number }
 /** A world a save remembers only by its seed and its date: it is made again from them (src/sim/worlds.ts). */
-export interface WorldStub { seed: number; day: number; climb?: number[] } // climb: the party's mark on it that is never lost (the plan's hole 3): the days its lands were cleared
+export interface WorldStub { seed: number; day: number; climb?: number[]; fields?: Record<string, Plot>; made?: number } // climb: the party's mark on it that is never lost (the plan's hole 3): the days its lands were cleared
 export type ShelvedWorld = Overworld | WorldStub;
 
 // ------------------------------------------------------------------ reading the graph

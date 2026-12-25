@@ -3,6 +3,8 @@
 // (the owner, archive N124: "the spawn point is the last bed slept in"). Where a life sleeps is kept with the life
 // (`Run.bed`, a place of the world; none: its home).
 
+import { FARM } from '../data/farming';
+import { FURNITURE } from '../data/house';
 import { REST } from '../data/overworld';
 import { passTime } from './calendar';
 import { healPlayer } from './core';
@@ -31,15 +33,25 @@ export function nightLeft(w: World): number {
 }
 
 /**
+ * HALF A DAY AWAKE (the owner, archive N130, answer 7: "you can lie down again only after half a day awake"): how
+ * many days must still go by before the party can sleep again. A bed lets the night go by; it is no way to wind the
+ * clock on from harvest to harvest without living the days between.
+ */
+export const awakeLeft = (w: World): number => Math.max(0, (w.run.woke ?? -Infinity) + FARM.awake - w.overworld.day);
+
+/**
  * Sleep in the bed where the party is: an inn's, or the one in your house. Everybody is mended, the night goes by
  * (the world lives it), and this is the bed you wake in from now on.
  */
 export function sleep(w: World): boolean {
   const at = w.loc.kind === 'house' ? w.overworld.home : innHere(w) && w.loc.kind === 'overworld' ? w.loc.nodeId : -1;
-  if (at < 0 || w.status !== 'playing') return false;
+  if (at < 0 || w.status !== 'playing' || awakeLeft(w) > 0) return false;
   passTime(w, nightLeft(w));
   for (const p of w.players) { if (p.dead) continue; healPlayer(p, p.maxHp); restStrain(p); }
   w.run.bed = at;
+  w.run.woke = w.overworld.day;
+  // a night in your own bed leaves you rested for a day: a little more strain tolerance; twice as long with incense burning
+  if (w.loc.kind === 'house') w.run.rested = w.overworld.day + FARM.restedDays * (w.run.house.some((h) => FURNITURE[h.id]?.use === 'incense') ? FARM.incense : 1);
   return true;
 }
 

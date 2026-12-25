@@ -69,6 +69,24 @@ export const resIcon = (kind: string, color: number): Painter => outlined(12, 12
   else { r(c, 2, 3, 8, 8, color); r(c, 2, 3, 8, 2, lite); r(c, 2, 9, 8, 2, dark); r(c, 5, 2, 2, 10, '#c9a23a'); r(c, 1, 6, 10, 1, '#c9a23a'); }
 });
 
+/**
+ * A plot of tilled earth (16 x 16, flat on the ground), by how it stands: 'empty' furrows, 'sown' with the first
+ * shoots, 'grow' half grown, 'ripe' in the colour of its crop, 'lost' to winter.
+ */
+export const plotArt = (stage: 'empty' | 'sown' | 'grow' | 'ripe' | 'lost', color = 0xf0c850): Painter => (c) => {
+  r(c, 0, 0, 16, 16, '#3a2a1c'); r(c, 1, 1, 14, 14, '#5a4028');
+  for (let y = 2; y < 15; y += 4) { r(c, 1, y, 14, 1, '#6e5034'); r(c, 1, y + 1, 14, 1, '#463020'); } // furrows
+  if (stage === 'empty') return;
+  const lite = shade(color, 1.3), dark = shade(color, 0.65);
+  for (let row = 0; row < 4; row++) for (let col = 0; col < 4; col++) {
+    const x = 2 + col * 4 - (row % 2), y = 1 + row * 4;
+    if (stage === 'sown') r(c, x + 1, y + 1, 1, 2, '#7ad85a');
+    else if (stage === 'grow') { r(c, x + 1, y, 1, 3, '#4a9a3a'); r(c, x, y + 1, 3, 1, '#6ac84a'); }
+    else if (stage === 'lost') { r(c, x + 1, y + 1, 1, 2, '#6a5a4a'); r(c, x, y + 2, 3, 1, '#4a3e34'); }
+    else { r(c, x + 1, y + 1, 1, 2, '#4a8a3a'); r(c, x, y, 3, 2, color); r(c, x + 1, y, 1, 1, lite); r(c, x, y + 1, 1, 1, dark); }
+  }
+};
+
 /** Somewhere to gather it (18 x 18): a bush, a seam of stone or a heap, showing the colour of what it gives. */
 export const nodeProp = (kind: string, color: number): Painter => outlined(18, 18, (c) => {
   const lite = shade(color, 1.35);
@@ -194,6 +212,24 @@ export const FURNITURE_ART: Record<string, { w: number; h: number; draw: Painter
   incense: { w: 14, h: 18, draw: outlined(14, 18, (c) => {
     r(c, 2, 9, 10, 5, '#8a5a24'); r(c, 1, 8, 12, 2, '#c9a23a'); r(c, 3, 14, 2, 3, '#6a4218'); r(c, 9, 14, 2, 3, '#6a4218'); r(c, 5, 10, 4, 2, '#ff7a2e');
     r(c, 6, 4, 1, 4, '#c8a070'); r(c, 6, 3, 1, 1, '#ff5a1e'); r(c, 7, 1, 1, 2, 'rgba(255,255,255,0.6)'); r(c, 5, 0, 1, 2, 'rgba(255,255,255,0.4)');
+  }) },
+  // (Phase 2, piece 4: pieces with a use)
+  stove: { w: 18, h: 20, draw: outlined(18, 20, (c) => {
+    r(c, 1, 5, 16, 14, '#7a6a5a'); r(c, 1, 5, 16, 2, '#9a8a78'); r(c, 2, 17, 14, 2, '#4a3e34'); // the clay body
+    r(c, 5, 10, 8, 7, '#2a1c14'); r(c, 6, 12, 6, 5, '#ff7a2e'); r(c, 7, 13, 4, 3, '#ffd23e'); r(c, 8, 12, 1, 1, '#ffffff'); // the fire door
+    r(c, 3, 2, 5, 3, '#3a3a44'); r(c, 3, 2, 5, 1, '#5a5a68'); r(c, 11, 3, 4, 2, '#c8b890'); r(c, 12, 1, 1, 2, 'rgba(255,255,255,0.5)'); // a pot and a loaf on top
+  }) },
+  larder: { w: 18, h: 28, draw: outlined(18, 28, (c) => {
+    r(c, 1, 1, 16, 26, '#6a4218'); r(c, 1, 1, 16, 2, '#8a5a24'); r(c, 2, 4, 14, 22, '#3a2410');
+    for (let i = 0; i < 3; i++) r(c, 2, 10 + i * 6, 14, 1, '#8a5a24'); // shelves
+    r(c, 3, 6, 3, 4, '#e8c070'); r(c, 7, 7, 3, 3, '#d85a5a'); r(c, 12, 6, 3, 4, '#7ad85a'); // bread, meat, greens
+    r(c, 3, 12, 4, 4, '#c8b890'); r(c, 9, 13, 5, 3, '#f0c850'); r(c, 4, 18, 3, 4, '#4a9a6a'); r(c, 10, 19, 4, 3, '#e8dcc0');
+    r(c, 1, 26, 16, 1, '#3a2410');
+  }) },
+  planter: { w: 18, h: 16, draw: outlined(18, 16, (c) => {
+    r(c, 1, 7, 16, 8, '#8a5a24'); r(c, 1, 7, 16, 2, '#a87234'); r(c, 2, 14, 14, 1, '#5a3a14'); // the box
+    r(c, 2, 6, 14, 2, '#4a3220'); // earth
+    r(c, 4, 2, 1, 4, '#4a8a3a'); r(c, 3, 3, 3, 1, '#6ac84a'); r(c, 9, 1, 1, 5, '#4a8a3a'); r(c, 8, 2, 3, 1, '#6ac84a'); r(c, 13, 3, 1, 3, '#4a8a3a'); r(c, 12, 4, 3, 1, '#6ac84a');
   }) },
   screen: { w: 18, h: 28, draw: outlined(18, 28, (c) => {
     r(c, 1, 2, 16, 25, '#3a2410');

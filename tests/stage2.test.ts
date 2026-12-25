@@ -17,7 +17,8 @@ import { tileAt, tileHeight } from '../src/sim/map';
 import { clampScroll, wrapText } from '../src/game/wrap';
 import { Rng } from '../src/sim/rng';
 import { fromSave, migrate, toSave } from '../src/sim/save';
-import { BELT, BUFFS, MADE, RECIPES, THINGS, USES, useText } from '../src/data/recipes';
+import { BELT, BUFFS, GROUPS, MADE, RECIPES, THINGS, USES, useText } from '../src/data/recipes';
+import { GOODS_OF } from '../src/data/economy';
 import { AWAKENED, BLOOD, BLOODS, FORMS, FORM_POWER, bloodCount, bloodId, bloodShare } from '../src/data/blood';
 import { bloodDamage, drinkBlood, formNow, goDown, hasAllBlood, inForm } from '../src/sim/sim';
 import { TRIAL } from '../src/data/trials';
@@ -222,9 +223,11 @@ describe('V3 stage 2: food, qi fruits, the belt and the workbench', () => {
     for (const r of RECIPES.filter((q) => !q.form && !isMaterial(q.id))) { // (elder blood has its own tests; and so has a material made at the workbench, pine resin: tests/market.test.ts)
       expect(MADE[r.id], r.id).toBeTruthy();
       expect(USES[r.id], r.id).toBeTruthy();
-      for (const [id, n] of Object.entries(r.needs)) { expect(RESOURCES[id], `${r.id} needs ${id}`).toBeTruthy(); expect(n).toBeGreaterThan(0); expect(RESOURCES[id].land).toBe(MADE[r.id].land); used.add(id); }
+      // (a need is a thing, or a group of things that answer it: "grain" is wheat or wild millet. A dish may take a dish: a sandwich takes bread)
+      for (const [need, n] of Object.entries(r.needs)) for (const id of GROUPS[need]?.of ?? [need]) { expect(THINGS[id], `${r.id} needs ${id}`).toBeTruthy(); expect(n).toBeGreaterThan(0); expect(THINGS[id].land).toBe(MADE[r.id].land); used.add(id); }
     }
-    for (const id of Object.keys(RESOURCES)) expect(used.has(id) || isMaterial(id), `${id} is used in a recipe, or is a material`).toBe(true);
+    // (since Phase 2, piece 4: a thing with no recipe is eaten as it is, or is a good a market trades: tea, river jade)
+    for (const id of Object.keys(RESOURCES)) expect(used.has(id) || isMaterial(id) || !!USES[id] || !!GOODS_OF[id], `${id} is used in a recipe, is a material, is eaten or is traded`).toBe(true);
     for (const id of Object.keys(MADE)) expect(RECIPES.some((r) => r.id === id), id).toBe(true);
     for (const id of Object.values(LAND_FRUIT)) expect(USES[id].heal, 'fruit can be eaten raw').toBeGreaterThan(0);
     for (const id of Object.keys(USES)) { expect(THINGS[id], id).toBeTruthy(); expect(useText(id).length).toBeGreaterThan(5); }

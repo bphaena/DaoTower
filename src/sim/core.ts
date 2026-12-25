@@ -6,6 +6,7 @@ import { AWAKENED } from '../data/blood';
 import { RARITY_MAX } from '../data/rarities';
 import { CLIMB } from '../data/economy';
 import { landsHeard, noteClimb } from './climb';
+import { meatDrop } from './farming';
 import { bloodDamage, bloodHealing, bloodTaken, inForm } from './blood';
 import { abilityMult, skillMult } from './sums';
 import { elementEffects, elementHit, elementTaken, weaponElements, type ElemStats } from './elements';
@@ -364,6 +365,7 @@ export function killEnemy(w: World, e: Enemy, by: Player | null): void {
     if (by && bonus > 0) spike(w, by, by.weapon, 'fortune');
     dropGems(w, e.x, e.y, def.gems * (1 + (e.level - 1) * LEVEL_SCALING.gemsPerLevel) * (1 + bonus) * rng.range(0.7, 1.3) * (big ? big.gems : 1), def.boss || big ? 220 : 120);
   }
+  meatDrop(w, e, rng); // (a beast of the wilds sometimes leaves meat: src/sim/farming.ts)
   // what can drop depends on how far up the climb this floor is
   const cap = lootCap(w, rarityCap(e.level));
   // (what is found in the wilds of the overworld is of no land's material)

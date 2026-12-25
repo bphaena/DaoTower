@@ -196,6 +196,12 @@ export const GOODS_OF: Record<string, WareDef> = {
   ironingot: { g: 'ore', units: 3, fine: MARKET.madeWorth },
   pineresin: { g: 'wood', units: 4, fine: MARKET.madeWorth },
   hempcloth: { g: 'lux', units: 1 },
+  // PIECE 4 (what a yard grows and a hunt brings): each is a skin of its bucket, like the wild things. A handful of a
+  // crop is also its seed. Bread and sandwiches are not here: a dish is eaten, never sold (so no kitchen is a mint).
+  wheat: { g: 'food', units: 1 },
+  greens: { g: 'food', units: 1 },
+  tea: { g: 'lux', units: 1 },
+  rawmeat: { g: 'food', units: 2 },
 };
 /**
  * A MATERIAL OF THE TOWER at a counter (piece 3): by its form, the bucket it goes into when it is sold and how many
@@ -208,7 +214,9 @@ export const FORM_GOOD: Record<FormId, { g: Good; units: number }> = {
 /** A land's fruit at a counter: food, and dearer than grain. */
 export const FRUIT_WARE: WareDef = { g: 'food', units: 1, fine: 3 };
 /** What a counter sells beside the four goods wherever it stands, off the shelf of the good each belongs to. */
-export const COUNTER_WARES: string[] = ['hempcloth'];
+export const COUNTER_WARES: string[] = ['hempcloth', 'wheat', 'greens', 'tea', 'rawmeat'];
+/** ...but these only where the good they belong to is plentiful (its price at or under the usual): "markets sell [meat] where food is plentiful". */
+export const PLENTY_WARES: string[] = ['rawmeat'];
 
 /**
  * THE TOWER FEEDS THE MARKETS (Phase 2, piece 3; the owner's decision 2, archive N129: "Floor 1 gear is the ceiling

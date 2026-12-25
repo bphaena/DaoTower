@@ -6,7 +6,7 @@ import { TOWN } from '../../data/balance';
 import { THEMES } from '../../data/floors';
 import { GEAR_TUNING } from '../../data/weapons';
 import { armorStats, effectiveStats, gearTraitSlots, gearTraits, isArmor, itemName } from '../../sim/gear';
-import { gateFloor, healPrice, healRate, keeperName, qiPrice, segmentAt, serviceMult, shopPrice, shopStock } from '../../sim/sim';
+import { storageCap, gateFloor, healPrice, healRate, keeperName, qiPrice, segmentAt, serviceMult, shopPrice, shopStock } from '../../sim/sim';
 import { type Item } from '../../sim/types';
 import { css } from '../ui';
 import { W, rarCol, type MenuHost } from './host';
@@ -67,22 +67,24 @@ export function drawShopMenu(m: MenuHost) {
 export function drawStorageMenu(m: MenuHost) {
   const u = m.hud, p = m.me, run = m.world.run;
   const CX = 420;
-  const { X, Y } = menuPanel(m, 'STORAGE', 0xe8c890, 760, 530, `${run.storage.length} / ${TOWN.storageSlots} stored. Things kept here are safe whatever happens in the tower.`, CX);
-  const full = run.storage.length >= TOWN.storageSlots;
+  // (a weapon rack in your house adds two places: src/sim/farming.ts)
+  const cap = storageCap(run), shown = Math.max(cap, run.storage.length), more = Math.max(0, Math.ceil(shown / 2) - 6) * 46;
+  const { X, Y } = menuPanel(m, 'STORAGE', 0xe8c890, 760, 530 + more, `${run.storage.length} / ${cap} stored. Things kept here are safe whatever happens in the tower.`, CX);
+  const full = run.storage.length >= cap;
   const slots: ['weapon' | 'offhand' | 'robe' | 'boots', string][] = [['weapon', 'hands: fists'], ['offhand', 'second slot: empty'], ['robe', 'robe: none'], ['boots', 'boots: none']];
   slots.forEach(([slot, none], i) => {
     const it = p[slot];
     if (u.button(X + 40 + (i % 2) * 350, Y + 78 + Math.floor(i / 2) * 44, 330, 38, it ? `[${i + 1}] Store ${itemName(it)}` : `[${i + 1}] ${none}`, !!it && !full, 0xe8c890)) m.actions.push({ type: 'store', slot });
   });
   let hover: Item | null = null;
-  for (let i = 0; i < TOWN.storageSlots; i++) {
+  for (let i = 0; i < shown; i++) {
     const x = X + 40 + (i % 2) * 350, y = Y + 184 + Math.floor(i / 2) * 46, g = run.storage[i];
     if (!g) { u.frame(x, y, 330, 38, 0x3a2a4a, 2); u.text(x + 165, y + 19, 'empty', 12, '#5a4a6a', 0.5, 0.5); continue; }
     if (u.button(x, y, 330, 38, `     ${itemName(g)}  (${Math.round(g.durability)}%)`, true, rarCol(g.rarity))) m.actions.push({ type: 'take', index: i });
     itemIcon(m, x + 30, y + 19, g, 2);
     if (u.mx >= x && u.mx <= x + 330 && u.my >= y && u.my <= y + 38) hover = g;
   }
-  u.text(CX, Y + 476, 'Click a stored thing to take it. A weapon swaps with the one in your hands if both slots are full;\na robe or boots swap with what you are wearing.', 12, '#c8b8e0', 0.5, 0.5);
+  u.text(CX, Y + 476 + more, 'Click a stored thing to take it. A weapon swaps with the one in your hands if both slots are full;\na robe or boots swap with what you are wearing.', 12, '#c8b8e0', 0.5, 0.5);
   if (hover) itemCard(m, W - 360, 130, 340, hover, 'IN STORAGE');
 }
 

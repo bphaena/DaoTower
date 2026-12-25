@@ -34,7 +34,7 @@ export const restedStrain = (): Pick<Player, 'strain' | 'pushes' | 'over' | 'pus
 export function restStrain(p: Player): void { Object.assign(p, restedStrain()); }
 
 /** How much strain this body can bear. */
-export const tolerance = (p: Player): number => Math.round((STRAIN.tolerance + (p.level - 1) * STRAIN.tolerancePerLevel) * (1 + p.boon));
+export const tolerance = (p: Player): number => Math.round((STRAIN.tolerance + (p.level - 1) * STRAIN.tolerancePerLevel) * (1 + p.boon + (p.rested ?? 0))); // rested: a night in your own bed (src/sim/rest.ts)
 /** Where strain comes to rest: your passives hold it up (src/sim/passives.ts), but never past most of the bar. */
 export const baseStrain = (p: Player): number => Math.min(passiveBase(p), tolerance(p) * STRAIN.baseCap);
 /** How fast the SUDDEN kind drains when you last spent strain this many seconds ago: not at all until you have recovered, then fast. */

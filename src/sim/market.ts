@@ -26,7 +26,7 @@
 // tower nothing follows a market.
 
 import { TOWN } from '../data/balance';
-import { COUNTER_WARES, ECON, FORM_GOOD, FRUIT_WARE, GOODS_OF, GOOD_THING, MARKET, SERVICE_GOOD, type Service } from '../data/economy';
+import { COUNTER_WARES, PLENTY_WARES, ECON, FORM_GOOD, FRUIT_WARE, GOODS_OF, GOOD_THING, MARKET, SERVICE_GOOD, type Service } from '../data/economy';
 import { GOODS, PLACES, type Good } from '../data/overworld';
 import { RARITIES, RARITY_MAX } from '../data/rarities';
 import { LAND_FRUIT } from '../data/resources';
@@ -213,7 +213,8 @@ export interface WareRow { id: string; purity: number; left: number; tower: bool
  */
 export function waresOf(o: Overworld, s: Settlement, order: number[]): WareRow[] {
   const c = counterOf(o, s);
-  const own = COUNTER_WARES.map((id): WareRow => ({ id, purity: groundPurity(o, s.node, GOODS_OF[id].g), left: Infinity, tower: false, step: -1 }));
+  const want = wantAll(o, s);
+  const own = COUNTER_WARES.filter((id) => !PLENTY_WARES.includes(id) || multOf(s.stores[GOODS_OF[id].g], want[GOODS_OF[id].g]) <= 1).map((id): WareRow => ({ id, purity: groundPurity(o, s.node, GOODS_OF[id].g), left: Infinity, tower: false, step: -1 }));
   const tower = towerWares(o, s, order).map((x): WareRow => ({ id: x.id, purity: x.fruit ? 0 : purityAt(order, x.step, 0), left: Math.max(0, x.stock - (c.wares?.[x.id] ?? 0)), tower: true, step: x.step }));
   return [...own, ...tower];
 }

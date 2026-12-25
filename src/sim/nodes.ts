@@ -13,7 +13,9 @@
 
 import { TILE } from '../data/balance';
 import type { FloorDef } from '../data/floors';
+import { FARM } from '../data/farming';
 import { BUILDINGS, PLACES, TIERS } from '../data/overworld';
+import { plotLook } from './farming';
 import { center, floorKit } from './map';
 import { hasCounter } from './market';
 import { roadsOf, settlementAt, towerOf, type Overworld, type Settlement } from './overworld';
@@ -192,6 +194,20 @@ export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: 
     }
     // a market's board on the square, where the place trades (src/sim/market.ts)
     if (hasCounter(s)) addProp('board', cx + 1, cy + 1); // (the corner of the crossroads, off both roads)
+    if (s?.home && PLACES.ownLot < lots.length) {
+      // THE YARD OF YOUR HOUSE (Phase 2, piece 4): two beds of three plots behind it, a row clear of its roof and
+      // either side of where its name is written. Each is a picture of what the world holds planted there
+      // (Overworld.fields; src/sim/farming.ts): nothing of a crop is kept on this map. The earth is laid as a path,
+      // so that no tree, pool or stone is ever set on it or against it.
+      const lot = lots[PLACES.ownLot], beds = [0, 1, 2, 5, 6, 7];
+      for (let i = 0; i < FARM.yard && i < beds.length; i++) {
+        const tx = lot.x + beds[i], ty = lot.y - 1;
+        if (get(tx, ty) !== T_FLOOR) continue;
+        set(tx, ty, T_PATH);
+        const plot = addProp('plot', tx, ty, false);
+        plot.plot = i; plot.look = plotLook(o, nodeId, i);
+      }
+    }
     if (s?.home) {
       // what your home has beside its services (owner, archive N114: everything the old town held)
       addProp('workbench', cx - 3, cy - 2);

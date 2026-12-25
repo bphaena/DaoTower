@@ -349,6 +349,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>The slot machine no longer wears your gear (on the alpha only).</strong> A pull costs no durability and can no longer break anything. It mends a little instead, and a worn weapon's pull is cheaper. A whole weapon's pull costs about a third more than before. See <a href="#machine-price">what a pull costs</a>.</li>
   <li><strong>The map shows what you have heard (on the alpha only).</strong> Crossed swords on a border at war, smoke over a place attacked lately, a glint on a place that grew. Each appears only once word of it could have reached you by road.</li>
   <li><strong>The map of the world (on the alpha only).</strong> <kbd>M</kbd> opens a map of the world your life is in: your home, the places its roads lead to, and the Tower, which now stands in the middle of the map. Sound on and off moved from <kbd>M</kbd> to <kbd>N</kbd>. See <a href="#worldmap">The map of the world</a>.</li>
+  <li><strong>A yard, a kitchen and a house that does something (on the alpha only).</strong> Six plots behind your house grow wheat, greens and tea. A stove bakes bread and makes sandwiches; the beasts of the wilds leave meat. An inn has a kitchen. Six pieces of furniture now do something, and you can only sleep again after half a day awake. See <a href="#farm">Your yard and your kitchen</a>.</li>
   <li><strong>The Tower feeds the markets, and gear can be sold (on the alpha only).</strong> A world now remembers which lands of the Tower were cleared, in every life lived there. With none cleared, shops sell up to Orange and a blacksmith is level 24. Each cleared land brings a better shop, a better blacksmith, a deeper market purse, and that land's materials and fruit onto the market boards: <strong>in a capital at once, in your home three seasons later</strong>. The board has two new tabs: WARES and SELL GEAR. See <a href="#markets-tower">The Tower and the markets</a>.</li>
   <li><strong>Markets (on the alpha only).</strong> Your home, every town and every city has a market board on its square. Press <kbd>E</kbd> at it to buy and sell food, ore, wood and luxuries at that place's prices. What the healer, the blacksmith, the shops and the inn ask now follows those prices, and <strong>a bed at an inn costs a few gems</strong>. See <a href="#markets">The market</a>.</li>
   <li><strong>Prices and trade (on the alpha only).</strong> Every settlement has a price for food, ore, wood and luxuries, and settlements trade along the roads each season. Read it at a market board, or in the world inspector, on a place's card and on the map. See <a href="#inspector">The world inspector</a>.</li>
@@ -874,7 +875,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <tr><td>Storage</td><td class="w">Keeps up to 12 weapons, robes or boots safe, free</td></tr>
   <tr><td>Workbench</td><td class="w">Makes food and qi fruits from what you gathered</td></tr>
   <tr><td>Refining Furnace</td><td class="w">The slot machine</td></tr>
-  <tr><td>Your house</td><td class="w">One room to furnish. The bed heals for free. The mirror changes how you look.</td></tr>
+  <tr><td>Your house</td><td class="w">One room to furnish. The bed heals for free. The mirror changes how you look. On the alpha six pieces of furniture do something, and a yard lies behind it: see <a href="#farm">Your yard and your kitchen</a>.</td></tr>
   <tr><td>Tower gate</td><td class="w">Enters the next land. On the alpha it is not in town: it stands at the Tower, a place of its own.</td></tr>
   <tr><td>Market board (alpha)</td><td class="w">Buys and sells food, ore, wood and luxuries at your home's prices. See <a href="#markets">The market</a>.</td></tr>
   <tr><td>Waystone (alpha)</td><td class="w">Takes you to the Tower and back. Free, and no time passes. It is there for testing: the Tower can also be reached by road.</td></tr>
@@ -949,6 +950,42 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Purity from the ground.</strong> What you gather or buy in a place is as pure as its ground is rich: plain ground forges Grey or Blue, a spirit vein forges Orange.</li>
 </ul>
 
+<h3 id="farm">Your yard and your kitchen <span class="tag">NEW</span></h3>
+<p>On the alpha only for now. Behind your house, at home, lie six plots of earth: three either side of the house's name.</p>
+<figure>
+  <span class="shot"><img src="img/farm-yard.png" width="1280" height="720" alt="The yard behind your house: six plots of earth, some bare, some with young shoots, one ripe with golden wheat." loading="lazy"></span>
+  <figcaption>The yard. Each plot shows how it stands: bare, just sown, half grown, ripe, or lost to winter.</figcaption>
+</figure>
+<div class="wrap"><table>
+  <tr><th>Crop</th><th>Ripe after</th><th>Planted in</th><th>A plot gives</th><th>What it is for</th></tr>
+  <tr><td>Wheat</td><td>12 days</td><td class="w">Spring or summer</td><td>3 to 5</td><td class="w">Grain for bread. Sells as food.</td></tr>
+  <tr><td>Greens</td><td>5 days</td><td class="w">Spring to autumn</td><td>2 to 3</td><td class="w">Eaten as they are, for a little health. Sell as food.</td></tr>
+  <tr><td>Tea Leaves</td><td>15 days</td><td class="w">Spring or summer</td><td>2 to 3</td><td class="w">A luxury: worth carrying to a city.</td></tr>
+</table></div>
+<ul>
+  <li><strong>Planting.</strong> Stand on an empty plot and press <kbd>E</kbd>, then <kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd>. One of the crop goes from your pack into the ground: <strong>a handful of a crop is its own seed</strong>. Buy your first handful at a market's board, on the <span class="ui">WARES</span> tab.</li>
+  <li><strong>Growing.</strong> A crop grows by the world's days, also while you are away. <kbd>E</kbd> on a growing plot says when it is ripe.</li>
+  <li><strong>Harvest.</strong> <kbd>E</kbd> on a ripe plot cuts it. The line under the prompt says how many it gives.</li>
+  <li><strong>The weather counts.</strong> Rich ground gives more and poor ground less. A year of drought and a blight on the fields give much less, as they do for the villages.</li>
+  <li><strong>Winter.</strong> Whatever still stands in the yard on the first day of winter is lost, ripe or not. The plot's screen warns you before you plant too late.</li>
+  <li><strong>Meat.</strong> A beast of the wilds leaves Raw Meat about one time in three. A market sells it where food is not dear.</li>
+</ul>
+<figure>
+  <span class="shot"><img src="img/farm-stove.png" width="1280" height="720" alt="The stove's screen in your house: a button to take it away, and a button each for bread and a sandwich with what they take." loading="lazy"></span>
+  <figcaption>The stove. The workbench no longer cooks.</figcaption>
+</figure>
+<div class="wrap"><table>
+  <tr><th>Dish</th><th>Takes</th><th>Does</th></tr>
+  <tr><td>Bread</td><td class="w">2 grain (Wheat or Wild Millet) and 1 Seasoned Pinewood</td><td class="w">Heals 25%</td></tr>
+  <tr><td>Sandwich</td><td class="w">1 Bread and 1 Raw Meat</td><td class="w">Heals 70%, and 30% less damage taken for 120 seconds</td></tr>
+</table></div>
+<ul>
+  <li><strong>The stove.</strong> A piece of furniture for your house (120 gems). <kbd>E</kbd> at it, then <kbd>2</kbd> for bread or <kbd>3</kbd> for a sandwich.</li>
+  <li><strong>An inn's kitchen.</strong> Under the bed on the inn's screen. It sells Bread (about 15 gems) and Sandwiches (about 45), dearer where food is dear, and <strong>only four dishes a day</strong>. Or bring the makings and it cooks them for about 3 gems a dish.</li>
+  <li><strong>Furniture that does something.</strong> The <strong>bed</strong> also leaves you rested (+10% strain tolerance for a day). The <strong>larder</strong> keeps food out of your pack. The <strong>planter</strong> is one more plot indoors, for any season. The <strong>weapon rack</strong> gives your Storage 14 places, not 12. The <strong>incense burner</strong> makes a night's rest last two days. The list you choose furniture from says what each piece does.</li>
+  <li><strong>Half a day awake.</strong> After a night in any bed you cannot sleep again until half a day has gone by (about 45 seconds in the overworld). The bed's screen says so.</li>
+</ul>
+
 <h3 id="wilds">The wilds <span class="tag">NEW</span></h3>
 <p>On the alpha only for now. A wild place is any place of the world with no settlement on it. Each kind of ground looks different, and has its own beasts and its own things to gather.</p>
 <figure>
@@ -970,7 +1007,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Bandit camps.</strong> A red flag on the map. The band stands round its camp: 4 to 10 bandits, a level above the beasts of the place. A camp with a name is a <strong>stronghold</strong>: a bigger, stronger band with a bruiser and a chief.</li>
   <li><strong>Breaking a camp.</strong> Beat every bandit of the band. The camp is then gone from the world: the flag is off the map, the world's history tells that a wandering cultivator did it, the settlements within two roads have it as their news when you walk in, and the band's loot lies where the camp stood.</li>
   <li><strong>What comes back.</strong> Beasts you beat are back over 20 days. A band you beat only in part is whole again after 20 days: only beating all of it ends the camp.</li>
-  <li><strong>Things to gather.</strong> Eight spots in every wild place: stand at one and press <kbd>E</kbd>. A spot you gathered is bare for 15 days. At the workbench at home they make <strong>Traveller's Bread</strong> (2 millet, 1 pinewood), an <strong>Ironstone Qi Fruit</strong> (1 millet, 2 ironstone) and a <strong>Jade Qi Fruit</strong> (1 millet, 2 jade).</li>
+  <li><strong>Things to gather.</strong> Eight spots in every wild place: stand at one and press <kbd>E</kbd>. A spot you gathered is bare for 15 days. Wild Millet is grain: two of it and a log of Pinewood bake <strong>Bread</strong> at a stove. Ironstone is smelted at a blacksmith. River Jade is sold. See <a href="#farm">Your yard and your kitchen</a>.</li>
 </ul>
 <figure>
   <span class="shot"><img src="img/camp.png" width="1280" height="720" alt="A bandit camp just broken: a line across the screen says the camp is broken, and gems and a weapon lie where it stood." loading="lazy"></span>
@@ -1223,7 +1260,10 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><label><input type="checkbox" data-id="wildwalk"><span>Walk out of your home by a road into a wild place and fight what lives there. Too easy, about right, or too hard for a new character?</span></label></li>
   <li><label><input type="checkbox" data-id="campbreak"><span>Find a bandit camp (a red flag on the map) and beat the whole band. Did it feel like you changed the world? Then walk into a settlement nearby and read its line of news.</span></label></li>
   <li><label><input type="checkbox" data-id="grounds"><span>Walk through three different kinds of ground. Could you tell at once which was which?</span></label></li>
-  <li><label><input type="checkbox" data-id="wildgather"><span>Gather in the wilds and make Traveller's Bread at the workbench. Was it clear what the things were for?</span></label></li>
+  <li><label><input type="checkbox" data-id="wildgather"><span>Gather Wild Millet and Pinewood in the wilds and bake Bread at a stove (your own, or an inn's kitchen). Was it clear what the things were for?</span></label></li>
+  <li><label><input type="checkbox" data-id="farmplant"><span>Buy wheat at your home's board, plant it behind your house, and come back when it is ripe. Did you find the plots? Did you know when to come back?</span></label></li>
+  <li><label><input type="checkbox" data-id="sandwich"><span>Hunt in the wilds until a beast leaves meat, and make a Sandwich. Eat it in the Tower. Is it worth the trouble?</span></label></li>
+  <li><label><input type="checkbox" data-id="furniture"><span>Put a larder, a planter, a weapon rack and an incense burner in your house. Does the house feel useful now?</span></label></li>
   <li><label><input type="checkbox" data-id="walls"><span>Find a town with walls. Do the walls, the people and the guards make it feel lived in?</span></label></li>
   <li><label><input type="checkbox" data-id="wiki"><span>Play a floor, then open the pause screen's WIKI tab. Did you notice it filling in while you played? Is anything on a page wrong or missing?</span></label></li>
   <li><label><input type="checkbox" data-id="early"><span>Play the first three floors of a new journey. Too easy, about right, or too hard?</span></label></li>
@@ -1269,6 +1309,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Walking the world is brand new (alpha).</strong> Other places' buildings are only to look at. The days a road, a death and a carriage cost, and the carriage's price, are first guesses.</li>
   <li><strong>The wilds are brand new (alpha).</strong> Nobody has fought the beasts or the bandits by hand yet: their numbers are guesses. Nothing happens on a road itself: you walk it in one step. Nobody thanks or pays you for breaking a camp yet. The people in the streets are only pictures. A wall keeps nothing out. The wilds stop being a fight once you are strong.</li>
   <li><strong>Markets are brand new (alpha).</strong> Nobody has traded by hand yet: the spread, the size of a shelf and of a purse are first guesses. Selling gear is brand new too: a third of a shop's price is a first guess, and so is how long the news of a cleared land takes to reach your home (three seasons). The four goods have almost no use but to be sold: farming, cooking and building come later. One good trip between two markets earns about as many gems as half a tower floor, once a season.</li>
+  <li><strong>Farming and cooking are brand new (alpha).</strong> Nobody has grown anything by hand yet: how long crops take, what a plot gives and what dishes cost are first guesses. There are three crops and two dishes. The two qi fruits made of ironstone and jade are gone, so River Jade is only for selling.</li>
   <li><strong>The waystone is temporary (alpha).</strong> It is there so testers can reach the Tower at once.</li>
   <li><strong>The card of a weapon on the ground</strong> can run under the PARRY CHAIN line when the weapon has many traits.</li>
   <li><strong>There is one slot machine so far.</strong> More are planned, with different games.</li>

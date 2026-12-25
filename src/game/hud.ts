@@ -24,7 +24,8 @@ import { drawCarriageMenu, drawInnMenu, drawRoadMenu, drawWaystoneMenu } from '.
 import { inFurnace as inFurnaceOf } from '../sim/interact';
 import { drawAltarMenu, drawAscendMenu, drawRebirthMenu, drawSteleMenu } from './menus/heavenMenus';
 import { H, rarCol, W, type Img, type MenuHost } from './menus/host';
-import { drawDecorateMenu, drawFurnitureMenu, drawMirrorMenu } from './menus/houseMenus';
+import { drawMirrorMenu } from './menus/houseMenus';
+import { drawDecorateMenu, drawFurnitureMenu, drawPlotMenu } from './menus/householdMenus';
 import { cardHeight, itemCard, partPips } from './menus/itemCard';
 import { drawPause } from './menus/pauseMenu';
 import { RESOURCES } from '../data/resources';
@@ -106,6 +107,7 @@ function drawMenu(m: HudHost, time: number, dt: number) {
     case 'rebirth': drawRebirthMenu(m); break;
     case 'decorate': drawDecorateMenu(m); break;
     case 'furniture': drawFurnitureMenu(m); break;
+    case 'plot': drawPlotMenu(m); break;
     case 'mirror': drawMirrorMenu(m); break;
     case 'altar': drawAltarMenu(m); break;
     case 'worldMap': drawWorldMap(m); break;

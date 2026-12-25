@@ -189,6 +189,16 @@ Each piece ends committed and pushed to the alpha with the tests, the build, and
 
 ### Piece 4. Farming, cooking and furniture that does something (about 6 hours)
 
+**BUILT 2026-12-24, on the alpha, not yet played (the owner's go for pieces 3 to 6, archive N135). How it works: `docs/HOW_IT_WORKS.md`, "Farming, cooking and a house that does something"; Fable's calls: `docs/DECISIONS.md`, "Phase 2, piece 4"; what was checked: `docs/REVIEW_LOG.md`.** Everything in the list below is built, with these differences:
+
+- **No seed items:** a handful of a crop is its own seed.
+- **An inn's kitchen has four dishes a day** (not in the plan): gems alone should not buy a pack full of heals for the Tower.
+- **A dish is never sold at a market.**
+- **The weapon rack adds two places to the Storage** (the plan: "two more spare weapons kept at home"); one rack and one planter count.
+- **Lost to winter is the rule for all three crops**, ripe or not.
+- **The well-fed buff is IRON SKIN.** The placeholder qi fruits of ironstone and jade are gone with the placeholder bread, so River Jade is only traded.
+- **No new save version** (every new field is optional).
+
 - **`src/data/farming.ts`, `src/sim/farming.ts`.** Plots in the yard of your house, on the home's own map. **A plot is kept with the world** (`Overworld.fields`, by place: what is planted and the day it was planted; rule A2). Growing is worked out from the days gone by when you look: nothing ticks while you are away. Three crops to start: **wheat** (Food), **greens** (Food; quick and cheap), **tea** (Luxuries; a whole season, worth carrying to a city). Seeds are bought at a market or kept from a harvest.
 - **The world's weather is your weather:** a harvest is multiplied by the richness of the place's ground in food, by the season's luck, and by a drought or a blight if the world has one there. Wheat left standing into winter is lost.
 - **Meat:** boars, wolves and the other beasts of the wilds sometimes drop Raw Meat; markets sell it where food is plentiful.

@@ -93,7 +93,7 @@ export interface PlayerLook { hair: number; hairColor: number; band: number; ski
 /** One piece of furniture in your house. */
 export interface Furniture { id: string; tx: number; ty: number; solid: boolean }
 
-export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'carriage' | 'market' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'worldMap'; // worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
+export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'carriage' | 'market' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'plot' | 'worldMap'; // worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
 /** what lies in the furnace: the weapon in your hands, or the robe or boots you wear */
 export type FurnaceItem = 'weapon' | 'robe' | 'boots';
 export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number; item?: FurnaceItem };
@@ -165,6 +165,7 @@ export interface Player {
   gems: number;
   level: number; xp: number; // cultivation
   boon: number; // the true form's gift to this life: this much more strain tolerance (0.16 = +16%; it was health and damage before N76)
+  rested?: number; // a night in your own bed: this much more strain tolerance while it lasts (set each step from Run.rested: src/sim/farming.ts; never saved)
   boostT: number; boostStacks: number; // battle momentum
   invuln: number;
   hurtT: number;
@@ -338,6 +339,7 @@ export type PropKind =
   | 'roadGate' // a road's gate in a place's edge (to: the place it leads to; days: the road's length on foot)
   | 'signpost' // beside a road's gate: it names the place the road leads to, and the party learns of it by coming near
   | 'waystone' // a temporary stone between your home and the Tower (src/sim/travel.ts)
+  | 'plot' // a plot of tilled earth in the yard of your house: a picture of what the world holds planted there (src/sim/farming.ts)
   | 'board' // a market's board and counter, on the square of a settlement that trades (src/sim/market.ts)
   | 'building' // a settlement's Town Hall or one of its buildings (look: 'hall', 'hallRuin', or a building of BUILDINGS): to look at
   | 'house' | 'npc' // overworld scenery
@@ -365,6 +367,7 @@ export interface Prop {
   look?: string; // npc: which character picture. furniture: which piece. node: which resource
   name?: string; // building: the name written over it, when it has one of its own (a stronghold, a landmark)
   walk?: { x: number; y: number }; // folk: the far end of their stroll (the screen walks them there and back); none = they stand
+  plot?: number; // plot: which of the yard's plots it is (what grows in it is the world's: Overworld.fields)
   to?: number; days?: number; // a road's gate and its signpost: the place the road leads to, and its length in days on foot
 }
 
@@ -492,6 +495,14 @@ export interface Run {
   stock?: Record<number, { season: number; items: ShopItem[] }>;
   /** the place of the last bed slept in: where this life wakes after a death (src/sim/rest.ts). None: its home */
   bed?: number;
+  /** The day the party last woke from a bed (src/sim/rest.ts): it lies down again only after half a day awake (the owner, archive N130, answer 7). */
+  woke?: number;
+  /** A night in your own bed leaves the party rested until this day: a little more strain tolerance (src/sim/rest.ts). */
+  rested?: number;
+  /** What lies in the larder of your house: food kept out of the pack (src/sim/farming.ts). */
+  larder?: Record<string, number>;
+  /** How many dishes each inn's kitchen has sold the party, and on which day (a kitchen has only so many a day). By place. */
+  kitchen?: Record<number, { day: number; n: number }>;
   /** what this life remembers of the wild places it fought in, by place (src/sim/wild.ts): who is beaten and when each is back */
   wilds?: Record<number, WildMemo>;
   /** on Hard: what a death dropped on floors the party is not on, by place (src/sim/left.ts) */
@@ -584,7 +595,11 @@ export type Action =
   | { type: 'fitPart'; hand: 'weapon' | 'offhand' | 'robe' | 'boots'; loose: number } // the blacksmith: fit loose part number `loose` onto the weapon in that hand, or onto the robe or boots you wear
   | { type: 'scrapPart'; loose: number } // the blacksmith: throw a loose part away
   | { type: 'extract'; spare: number; part: number; paid: boolean; worn?: 'robe' | 'boots' } // the blacksmith: take a part off a spare weapon, which is lost in the doing (worn: off the robe or the boots you wear instead, lost the same way)
-  | { type: 'craft'; id: string } // at the workbench
+  | { type: 'craft'; id: string } // at the workbench; a dish: at the stove in your house, or by an inn's kitchen for a fee
+  | { type: 'plant'; crop: string } // a plot of your yard, or the planter in your house: one handful from your pack goes in
+  | { type: 'harvest' } // the same plot: cut what is ripe, or clear what winter took
+  | { type: 'larder'; id: string; out: boolean } // the larder in your house: all of one food in, or back out
+  | { type: 'buyDish'; id: string } // an inn's kitchen: bread or a sandwich, made of the place's food
   | { type: 'store'; slot: 'weapon' | 'offhand' | 'robe' | 'boots' }
   | { type: 'take'; index: number }
   | { type: 'enterTower'; segment?: number } // segment: only in a world you have already ascended from, where any land can be climbed again

@@ -196,11 +196,13 @@ describe('floor 1 is the ceiling at first (the owner, archive N129): shops, smit
 });
 
 describe('ingredients follow: a cleared land\'s materials and its fruit come onto the boards, a few a season', () => {
-  it('nothing of the Tower is on any board at a world\'s start; hemp cloth is on every one', () => {
+  it('nothing of the Tower is on any board at a world\'s start; hemp cloth and the three crops are on every one', () => {
     const w = createWorld(7919), o = w.overworld;
     for (const s of o.settlements.filter(hasCounter)) {
       expect(towerWares(o, s, w.run.order)).toEqual([]);
-      expect(waresOf(o, s, w.run.order).map((r) => r.id)).toEqual(['hempcloth']);
+      const rows = waresOf(o, s, w.run.order);
+      expect(rows.some((r) => r.tower)).toBe(false);
+      expect(rows.map((r) => r.id).filter((id) => id !== 'rawmeat')).toEqual(['hempcloth', 'wheat', 'greens', 'tea']); // (meat only where food is plentiful: tests/farming.test.ts)
     }
   });
   it('each land heard of brings its materials and its fruit, more to a capital than to a village, as pure as that land\'s first floor', () => {

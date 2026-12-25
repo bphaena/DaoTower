@@ -13,12 +13,16 @@ import type { Pickup, Player, World } from './types';
 
 export type Pack = Record<string, number>;
 
+/** Things that were made under another name once (the placeholder bread of Phase 1 is the bread of Phase 2, piece 4). */
+const RENAMED: Record<string, string> = { travelbread: 'bread' };
+
 /** A pack with only real things in it, in whole numbers above zero (for loading saves). */
 export function cleanPack(raw: unknown): Pack {
   const out: Pack = {};
   if (!raw || typeof raw !== 'object') return out;
   for (const [id, n] of Object.entries(raw as Record<string, unknown>)) {
-    if (THINGS[id] && typeof n === 'number' && Number.isFinite(n) && n >= 1) out[id] = Math.floor(n);
+    const now = RENAMED[id] ?? id;
+    if (THINGS[now] && typeof n === 'number' && Number.isFinite(n) && n >= 1) out[now] = (out[now] ?? 0) + Math.floor(n);
   }
   return out;
 }

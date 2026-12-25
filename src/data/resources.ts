@@ -64,6 +64,11 @@ export const RESOURCES: Record<string, ResourceDef> = Object.fromEntries([
   res('ironingot', 'Iron Ingot', 'ore', 0xc8c8d8, 'overworld', 'smelted from ironstone by any blacksmith of the overworld', 'ingot'),
   res('hempcloth', 'Hemp Cloth', 'part', 0xd8c8a0, 'overworld', 'bought at a market\'s board', 'sheet'),
   res('pineresin', 'Pine Resin', 'part', 0xd89a3a, 'overworld', 'boiled down from pinewood at the workbench', 'bucket'),
+  // (Phase 2, piece 4: what a yard grows and a hunt brings. CROPS in src/data/farming.ts; the rules are src/sim/farming.ts)
+  res('wheat', 'Wheat', 'plant', 0xf0c850, 'overworld', 'grown in a plot from a handful of itself, or bought at a market\'s board'),
+  res('greens', 'Greens', 'plant', 0x7ad85a, 'overworld', 'grown in a plot from a handful of itself, or bought at a market\'s board'),
+  res('tea', 'Tea Leaves', 'plant', 0x4a9a6a, 'overworld', 'grown in a plot from a handful of itself, or bought at a market\'s board'),
+  res('rawmeat', 'Raw Meat', 'part', 0xd85a5a, 'overworld', 'left by the beasts of the wilds, or bought at a market where food is plentiful'),
 ].map((d) => [d.id, d]));
 
 /** What is gathered in the wild places of the world, for each of the four goods a ground can be rich in (GROUNDS in src/data/overworld.ts). */

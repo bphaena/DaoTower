@@ -853,3 +853,25 @@ Built straight through on the owner's go for pieces 3 to 6 ("Use your approved `
 - **Purity moved into a file of its own** (`src/sim/purity.ts`), so the market can read it without leaning on the smith's file, which reads the market for its fees.
 - **No new save version** (15): `Overworld.climb` and `Counter.wares` are optional, a world kept by seed and date carries `climb`.
 - **A world remade by a newer worldgen loses its climb** with everything else done in it (`soundWorld` fails, the world is made again from its seed). Not mended: to say with hole 3.
+
+## Phase 2, piece 4: farming, cooking and a house that does something (Fable, 2026-12-24; the owner's go, archive N135)
+
+Built straight through on the owner's go for pieces 3 to 6. Every number is `FARM`, `CROPS` and `KITCHEN` in `src/data/farming.ts`, a first guess. To say to the owner at the fun gate, one at a time.
+
+- **A handful of a crop is its own seed.** There are no seed items: one wheat from the pack plants a plot of wheat. Fewer things in the pack, and "kept from a harvest" needs no rule.
+- **The six plots lie in a row behind the house**, on the home's map; the earth is laid as path so that no tree, pool or stone is ever set on it or against it. No other place has plots until a farm is owned (piece 5).
+- **A plot's harvest is fixed the moment it is planted** (the world's seed, the place, the plot and the day), so the prompt can say what a ripe plot gives and looking again never changes it. The ground counts by its richness in food for every crop, tea included.
+- **Lost to winter means anything still standing on the first day of winter, ripe or not** (the plan: "Wheat left standing into winter is lost"; made the rule for all three crops). The plot's screen warns when a crop planted today would not be ripe in time.
+- **The planter is weatherless**: no ground, no drought, no blight; only the luck of the throw. One planter counts, one rack counts (a house full of racks would be the best storage in the game).
+- **"Grain" is a group**: wheat or wild millet answer it, wheat taken first (`GROUPS` in `src/data/recipes.ts`). A recipe's need may now be a group or a made thing (a sandwich takes bread).
+- **The three placeholder recipes are gone, as the plan says**, and with them the only workbench use of River Jade (it is a trade good; its gathering spot says "A market buys it at its board") and of Ironstone beside smelting. A pack's old Traveller's Bread becomes Bread; the two qi fruits vanish from a pack (alpha only).
+- **The well-fed buff is IRON SKIN** (30% less damage, 120 seconds): the plan says "one of the buffs the game already has". Bread heals 25%, a sandwich 70%.
+- **A dish is never sold.** No market buys bread or a sandwich, so no kitchen turns grain into gems.
+- **An inn's kitchen has four dishes a day** (`KITCHEN.day`), at 15 and 45 gems where food costs the usual. Not in the plan: without it a purse of gems buys a pack of 99 sandwiches, 69 full heals carried into the Tower. Its count is kept with the life, by place.
+- **Meat is on a board only where food costs the usual or less** (the plan: "where food is plentiful"); a beast leaves it 35% of the time.
+- **The weapon rack adds two places to your Storage** (the plan: "two more spare weapons kept at home"): the Storage is what is kept at home, and a second store with a screen of its own would be one more place to look for a sword.
+- **Rested is strain tolerance, +10% for a day**, only from your own bed (an inn's bed heals and moves the spawn, as before). The incense burner doubles the day.
+- **Half a day awake counts from the last night slept, not from a death.** A death already costs a day.
+- **The larder is the life's** (`Run.larder`), like the furniture it stands among. Whether the house and what is in it should pass to the next life in that world with the deeds of piece 5 (the owner, N130, answer 4) is asked with piece 5.
+- **No new save version**: every new field is optional (`Overworld.fields`; `Run.woke`, `rested`, `larder`, `kitchen`).
+

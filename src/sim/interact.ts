@@ -11,9 +11,11 @@ import { WAY_DOWN } from '../data/balance';
 import { floorLeft } from './areas';
 import { daysWords, ride, travel, tripTo, useWaystone, waystoneTo } from './travel';
 import { placeTitle } from './nodes';
-import { sleep } from './rest';
+import { awakeLeft, sleep } from './rest';
+import { CROPS, aboutDays } from '../data/farming';
+import { buyDish, cookFee, harvest, larderMove, pieceGone, plant, plotAt, plotView, storageCap, yieldOf } from './farming';
 import { shopPrice, shopStock } from './shops';
-import { ECON } from '../data/economy';
+import { ECON, GOODS_OF } from '../data/economy';
 import { GOOD_NAMES } from '../data/overworld';
 import { barterLoot, bedPrice, boardOf, buyGood, buyWare, counterAt, sellGood, sellLoot, serviceMult } from './market';
 import { craft, craftable, goesInto, recipeOf } from './crafting';
@@ -102,6 +104,7 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
       label = q.open ? undefined : `gather ${(THINGS[q.look ?? '']?.name ?? 'what grows here').toUpperCase()}`;
       const mat = materialNote(q.look ?? '');
       if (use) note = `Makes ${use}`;
+      else if (GOODS_OF[q.look ?? '']) note = 'A market buys it at its board';
       if (mat) note2 = mat; // a line of its own: one line holding both ran under the weapon's name
     } else if (q.kind === 'brazier' || q.kind === 'chime' || q.kind === 'stone') {
       label = trialLabel(w, q);
@@ -118,7 +121,16 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
     } else if (q.kind === 'towerShop') {
       label = `trade with the ${keeperName(w, 'merchant').toUpperCase()}`;
     } else if (q.kind === 'furniture') {
-      label = `${FURNITURE[q.look ?? '']?.name ?? 'furniture'}: use or take away`;
+      const def = FURNITURE[q.look ?? ''];
+      label = `${def?.name ?? 'furniture'}: use or take away`;
+      if (def?.about) note = def.about[0].toUpperCase() + def.about.slice(1);
+    } else if (q.kind === 'plot' && q.plot !== undefined && w.loc.kind === 'overworld') {
+      // a plot of your yard: what E does follows how it stands today (src/sim/farming.ts)
+      const v = plotView(w.overworld, w.loc.nodeId, q.plot), name = (THINGS[v.crop ?? '']?.name ?? '').toUpperCase();
+      if (v.state === 'empty') { label = 'an empty PLOT: plant it'; note = 'A handful of wheat, greens or tea from your pack goes in'; }
+      else if (v.state === 'ripe') { label = `harvest the ${name}`; note = `It gives ${yieldOf(w.overworld, w.loc.nodeId, q.plot)}`; }
+      else if (v.state === 'lost') { label = `clear away the ${name}`; note = 'Winter took it'; }
+      else { label = `${name}, growing`; note = `Ripe in ${aboutDays((v.ripe ?? 0) - w.overworld.day)}`; }
     }
     if (label) { bd = d; best = { prop: q, label, note, note2 }; }
   }
@@ -137,6 +149,17 @@ export function spotFree(w: World, p: Player, tx: number, ty: number): boolean {
   if (Math.floor(p.x / TILE) === tx && Math.floor(p.y / TILE) === ty) return false;
   const door = f.props.find((q) => q.kind === 'door');
   if (door && Math.abs(Math.floor(door.x / TILE) - tx) <= 1 && ty >= f.h - 3) return false; // keep the way out clear
+  return true;
+}
+
+/** Cut a ripe plot (or clear a lost one) and tell the screen. */
+function reap(w: World, p: Player, node: number, i: number | 'in', x: number, y: number): boolean {
+  const v = plotView(w.overworld, node, i);
+  if (v.state !== 'ripe' && v.state !== 'lost') return false;
+  const n = harvest(w, p, node, i);
+  if (n > 0 && v.crop) { w.run.gathered += n; w.events.push({ type: 'gather', id: v.crop, n, x, y, playerId: p.id }); }
+  else w.events.push({ type: 'sound', name: 'switch' });
+  if (w.floor.def.kind !== 'fight') w.events.push({ type: 'save' });
   return true;
 }
 
@@ -163,6 +186,14 @@ export function interact(w: World, p: Player): void {
     case 'furnace': case 'healer': case 'shop': case 'smith': case 'storage': case 'stele': case 'altar': case 'mirror': case 'furniture':
       openMenu(w, p, prop.kind, prop); if (prop.kind === 'smith') visitSmith(w, p); break; // (the blacksmith teaches, and gives the lessons he owes, as you walk up)
     case 'workbench': openMenu(w, p, 'craft', prop); break;
+    case 'plot': {
+      // ripe, or lost to winter: one press cuts or clears it. Empty or growing: its screen
+      if (prop.plot === undefined || w.loc.kind !== 'overworld') break;
+      const v = plotView(w.overworld, w.loc.nodeId, prop.plot);
+      if (v.state === 'ripe' || v.state === 'lost') reap(w, p, w.loc.nodeId, prop.plot, prop.x, prop.y);
+      else openMenu(w, p, 'plot', prop);
+      break;
+    }
     case 'waystone': if (waystoneTo(w) !== null) openMenu(w, p, 'waystone', prop); break;
     case 'roadGate': if (prop.to !== undefined) openMenu(w, p, 'road', prop); break;
     case 'inn': openMenu(w, p, 'inn', prop); break;
@@ -360,11 +391,39 @@ export function doAction(w: World, p: Player, a: Action): void {
       healPlayer(p, amount);
       return done();
     }
-    case 'craft':
-      if (menu !== 'craft') return;
-      if (!craft(p, a.id)) return deny();
-      w.events.push({ type: 'gather', id: a.id, n: recipeOf(a.id)!.makes, x: p.x, y: p.y, playerId: p.id });
+    case 'craft': {
+      // the workbench makes what is made; a dish is cooked at the stove in your house, or by an inn's kitchen for a fee
+      const r = recipeOf(a.id);
+      if (!r) return;
+      const stove = menu === 'furniture' && FURNITURE[prop.look ?? '']?.use === 'stove', kitchen = menu === 'inn' && prop.kind === 'inn';
+      if (r.at === 'stove' ? !stove && !kitchen : menu !== 'craft') return;
+      const fee = kitchen ? cookFee(w) : 0;
+      if (p.gems < fee || !craft(p, a.id)) return deny();
+      p.gems -= fee;
+      w.events.push({ type: 'gather', id: a.id, n: r.makes, x: p.x, y: p.y, playerId: p.id });
       return done();
+    }
+    case 'plant': {
+      const at = plotAt(w, p);
+      if (!at || !CROPS[a.crop] || !plant(w, p, at.node, at.i, a.crop)) return deny();
+      if (menu === 'plot') p.menu = null;
+      return done('switch');
+    }
+    case 'harvest': {
+      const at = plotAt(w, p);
+      if (!at || !reap(w, p, at.node, at.i, p.x, p.y)) return deny();
+      return;
+    }
+    case 'larder':
+      if (menu !== 'furniture' || FURNITURE[prop.look ?? '']?.use !== 'larder' || !larderMove(w, p, a.id, a.out)) return deny();
+      return done('switch');
+    case 'buyDish': {
+      if (menu !== 'inn' || prop.kind !== 'inn') return;
+      const why = buyDish(w, p, a.id);
+      if (why) { w.events.push({ type: 'notice', text: why[0].toUpperCase() + why.slice(1) + '.', color: 0xff9a7a }); return deny(); }
+      w.events.push({ type: 'gather', id: a.id, n: 1, x: p.x, y: p.y, playerId: p.id });
+      return done();
+    }
     case 'buyQi': {
       if (menu !== 'shop' && menu !== 'merchant') return;
       const ranged = [p.weapon, p.offhand].filter((g): g is Gear => !!g && !effectiveStats(g).melee);
@@ -391,11 +450,11 @@ export function doAction(w: World, p: Player, a: Action): void {
       const it = entry.item;
       if (isArmor(it)) {
         // you put it on; what you were wearing goes to storage
-        if (p[it.slot] && run.storage.length >= TOWN.storageSlots) return deny();
+        if (p[it.slot] && run.storage.length >= storageCap(run)) return deny();
         const old = wear(p, it);
         if (old) run.storage.push(old);
       } else if (!giveGear(p, it)) {
-        if (run.storage.length >= TOWN.storageSlots) return deny();
+        if (run.storage.length >= storageCap(run)) return deny();
         run.storage.push(it); // hands full: it is sent to your storage
       }
       p.gems -= price;
@@ -434,7 +493,7 @@ export function doAction(w: World, p: Player, a: Action): void {
     case 'store': {
       if (menu !== 'storage') return;
       const g = p[a.slot];
-      if (!g || run.storage.length >= TOWN.storageSlots) return deny();
+      if (!g || run.storage.length >= storageCap(run)) return deny();
       run.storage.push(g);
       if (a.slot === 'weapon') equip(p, null); else if (a.slot === 'offhand') p.offhand = null; else wear(p, null, a.slot);
       return done('switch');
@@ -473,6 +532,7 @@ export function doAction(w: World, p: Player, a: Action): void {
       if (menu !== 'inn' || prop.kind !== 'inn') return;
       { // (a bed costs a little, by the price of food here; the one who asks pays for the party)
         const price = bedPrice(w);
+        if (awakeLeft(w) > 0) { w.events.push({ type: 'notice', text: 'You are not tired yet: you have been awake less than half a day.', color: 0xff9a7a }); return deny(); }
         if (p.gems < price || !sleep(w)) return deny();
         p.gems -= price;
       }
@@ -563,6 +623,7 @@ export function doAction(w: World, p: Player, a: Action): void {
       w.floor.props = w.floor.props.filter((q) => q !== prop);
       w.floor.tiles[ty * w.floor.w + tx] = T_FLOOR;
       p.gems += Math.floor((FURNITURE[prop.look ?? '']?.price ?? 0) * HOUSE.refund);
+      pieceGone(w, p, prop.look ?? ''); // (a larder's food goes with you; a planter's crop is lost)
       p.menu = null;
       w.events.push({ type: 'props' });
       return done('switch');
@@ -570,6 +631,8 @@ export function doAction(w: World, p: Player, a: Action): void {
     case 'rest':
       // sleeping in your own bed mends you, and the night goes by (src/sim/rest.ts)
       if (menu !== 'furniture' || !FURNITURE[prop.look ?? '']?.rest) return;
+      // (the owner, archive N130: only after half a day awake)
+      if (awakeLeft(w) > 0) { w.events.push({ type: 'notice', text: 'You are not tired yet: you have been awake less than half a day.', color: 0xff9a7a }); return deny(); }
       if (!sleep(w)) healPlayer(p, p.maxHp);
       p.menu = null;
       w.events.push({ type: 'text', x: p.x, y: p.y - 60, text: 'You wake rested.', color: 0x7fe0a0 });

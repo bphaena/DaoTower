@@ -31,6 +31,7 @@ const PARTS = {
   overworld: 'the world map (M) and the World Sim Inspector on the pause screen: every place clicked, a season, a year and ten years stepped',
   rest: 'a death and the bed (wake at home a day later; after a night at an inn, wake at the inn; an inn that is lost falls back to home), and a tower floor that remembers who was beaten on it',
   market: "a market's board at home and in a town: its prices and reasons, one bought and sold back by the keys, a shelf bought out (the smith asks more), a purse spent; the smith's, the shop's and the inn's prices there",
+  farm: "the yard of your house (a plot planted, growing, ripe, lost to winter), the stove (bread, a sandwich), the larder at its fullest, the planter, the bed and the half a day awake, a weapon rack's two more places, an inn's kitchen, the crops on a board",
   floor: "the first land's first floor: its key areas, gathering, the test rules, fights, dashing, parrying, fists, a sword, robes and boots and their arts, chests, the champion and the vault",
   stage2: 'the hidden market, the way back down, monster blood and forms, the weapon skill, daggers held to the limit of your strain, fruit trees, awareness, rich ground, the hints under the map, all four puzzle rooms',
   lands: 'all five lands and every guardian, to the last ruler',
@@ -1015,6 +1016,141 @@ try {
       [p.weapon, p.offhand, p.robe, p.boots].forEach((g, i) => { if (g && was.dur[i] !== null) g.durability = was.dur[i]; }); }`);
     await page.evaluate(`window.__dst.enterPlace(${home})`); await sleep(1500);
   } // (end of part "market")
+
+  if (part('farm')) { // ======================================= part "farm" (DST_ONLY=farm): Phase 2, piece 4, the yard, the stove, the larder, the planter, the bed, an inn's kitchen
+    // (it gives back the gems, the pack, the house and what was planted; the days it lets go by stay gone, as they would)
+    const was = await world((w) => { const p = w.players[0]; return { gems: p.gems, pack: { ...p.pack }, belt: [...p.belt], house: w.run.house.map((h) => ({ ...h })), storage: w.run.storage.length }; });
+    const faultsNow = async (what) => { for (const x of await page.evaluate('[...window.__dst.textFaults(), ...(window.__dst.buttonFaults ? window.__dst.buttonFaults() : [])]')) faults.push(what + ': ' + x); };
+    const menu = () => world((w) => w.players[0].menu && w.players[0].menu.kind);
+    const home = await world((w) => w.overworld.home);
+    const pack = (id) => world('(w) => w.players[0].pack["' + id + '"] ?? 0');
+    await page.evaluate('window.__dst.enterPlace(' + home + ')'); await sleep(1200);
+    // the first day of spring: everything can be planted
+    const toSpring = await world((w) => { const d = w.overworld.day, at = ((d % 60) + 60) % 60; return (60 - at) % 60 || (Number.isInteger(d) ? 0 : 60); });
+    if (toSpring > 0) { await page.evaluate('window.__dst.passTime(' + toSpring + ')'); await sleep(600); }
+    check(await world((w) => Math.floor((w.overworld.day % 60) / 15) === 0), 'It should be spring now');
+    await world((w) => { const p = w.players[0]; p.gems = 5000; Object.assign(p.pack, { wheat: 20, greens: 6, tea: 6, wildmillet: 6, pinewood: 8, rawmeat: 4 }); delete w.overworld.fields; });
+    const plotCount = await world((w) => w.floor.props.filter((q) => q.kind === 'plot').length);
+    check(plotCount === 6, 'Your home should have six plots in its yard, not ' + plotCount);
+    for (const key of ['prop_plot_empty', 'prop_plot_sown', 'prop_plot_grow', 'prop_plot_lost', 'prop_plot_ripe_wheat', 'prop_plot_ripe_greens', 'prop_plot_ripe_tea', 'furn_stove', 'furn_larder', 'furn_planter', 'res_wheat', 'res_bread', 'res_sandwich', 'res_rawmeat'])
+      check(await page.evaluate('window.__dst.painted("' + key + '")'), 'There should be a picture ' + key);
+    const onPlot = (i) => world('(w) => { const q = w.floor.props.filter((x) => x.kind === "plot").sort((a, b) => a.plot - b.plot)[' + i + ']; const p = w.players[0]; p.menu = null; p.x = q.x; p.y = q.y; }');
+    // an empty plot: E opens it, 1 plants wheat
+    await onPlot(0); await sleep(300); await shot('farm-yard-empty'); await faultsNow('before an empty plot');
+    await key('e', 500);
+    check(await menu() === 'plot', 'E at an empty plot should open it');
+    await shot('farm-plot-empty'); await faultsNow('an empty plot');
+    await key('1', 400);
+    check(await world((w) => !!w.overworld.fields && w.overworld.fields[w.overworld.home + ':0'] && w.overworld.fields[w.overworld.home + ':0'].crop === 'wheat'), 'The key 1 at an empty plot should plant wheat');
+    check(await pack('wheat') === 19, 'Planting should take one handful of wheat');
+    check(await menu() === null, 'A plot should close when it is planted');
+    // the yard in every state: sown, half grown, ripe, lost to winter (what is planted is the world's own: written there as the days would have left it)
+    await world((w) => { const o = w.overworld, h = o.home, d = o.day; Object.assign(o.fields, { [h + ':1']: { crop: 'tea', day: d - 9 }, [h + ':2']: { crop: 'wheat', day: d - 12 }, [h + ':3']: { crop: 'greens', day: d - 6 }, [h + ':4']: { crop: 'wheat', day: d - 35 } }); });
+    await sleep(500);
+    const looks = await world((w) => w.floor.props.filter((q) => q.kind === 'plot').sort((a, b) => a.plot - b.plot).map((q) => q.look).join(' '));
+    check(looks === 'sown grow ripe_wheat ripe_greens lost empty', 'The plots should show how they stand, not: ' + looks);
+    await onPlot(1); await sleep(300); await shot('farm-yard-growing'); await faultsNow('before a growing plot');
+    await key('e', 500); await shot('farm-plot-growing'); await faultsNow('a growing plot');
+    check(await menu() === 'plot', 'E at a growing plot should open it');
+    await key('e', 300);
+    // a ripe plot: the prompt says what it gives, and one press of E cuts it
+    await onPlot(2); await sleep(300); await shot('farm-plot-ripe'); await faultsNow('before a ripe plot');
+    const wheatWas = await pack('wheat');
+    await key('e', 500);
+    check((await pack('wheat')) > wheatWas, 'E at a ripe plot should harvest it');
+    check(await world((w) => !w.overworld.fields[w.overworld.home + ':2']), 'A harvested plot should be empty');
+    await onPlot(4); await sleep(300); await shot('farm-plot-lost'); await faultsNow('before a lost plot');
+    await key('e', 400);
+    check(await world((w) => !w.overworld.fields[w.overworld.home + ':4']), 'E at a plot winter took should clear it');
+    // THE HOUSE: a stove, a larder, a planter, a bed, incense and a rack
+    await world((w) => { w.run.house = [{ id: 'bed', tx: 4, ty: 3, solid: true }, { id: 'stove', tx: 7, ty: 3, solid: true }, { id: 'larder', tx: 10, ty: 3, solid: true }, { id: 'planter', tx: 12, ty: 5, solid: true }, { id: 'incense', tx: 4, ty: 6, solid: true }, { id: 'rack', tx: 7, ty: 6, solid: true }]; delete w.run.woke; delete w.run.larder; });
+    await goTo('home'); await sleep(200); await key('e', 1200);
+    check(await world((w) => w.loc.kind === 'house'), 'The door of your house should let you in');
+    await world((w) => { const p = w.players[0]; p.x = 9.5 * 48; p.y = 7.5 * 48; }); await sleep(300); await shot('farm-house');
+    // choosing furniture: thirteen pieces, the useful ones say what they do
+    await face(10, 7); await key('e', 400);
+    check(await menu() === 'decorate', 'E at an empty spot should offer furniture');
+    await shot('farm-furnish'); await faultsNow('choosing furniture');
+    await key('e', 300);
+    const use = async (tx, ty) => { await face(tx, ty); await key('e', 450); };
+    // the stove: 2 bakes bread, 3 makes a sandwich
+    await use(7, 3);
+    check(await menu() === 'furniture', 'E at the stove should open it');
+    await shot('farm-stove'); await faultsNow('the stove');
+    await key('2', 350);
+    check(await pack('bread') === 1, 'The key 2 at the stove should bake bread');
+    await key('3', 350);
+    check(await pack('sandwich') === 1 && await pack('bread') === 0, 'The key 3 at the stove should make a sandwich of the bread and meat');
+    await shot('farm-stove-cooked'); await faultsNow('the stove, after cooking');
+    await key('e', 300);
+    // the larder, with the fullest pack of food there is
+    await world((w) => { const p = w.players[0]; for (const id of ['demonfruit', 'gravepear', 'bogberry', 'silkfig', 'starplum', 'emberstew', 'mosspie', 'reedbroth', 'silkwrap', 'mooncake', 'brimfruit', 'dustfruit', 'glowfruit', 'shellfruit', 'chalkfruit', 'quicksilver']) p.pack[id] = 99; p.pack.bread = 99; p.pack.sandwich = 99; w.run.larder = { wheat: 99, greens: 99, tea: 99, rawmeat: 99, wildmillet: 99, silverfruit: 99, ashfruit: 99, hornfruit: 99, waxfruit: 99, paintfruit: 99, venomfruit: 99, inkfruit: 99 }; });
+    await use(10, 3);
+    await shot('farm-larder-fullest'); await faultsNow('the larder, the fullest');
+    await page.evaluate("window.__dst.act({ type: 'larder', id: 'bread', out: false })"); await sleep(300);
+    check(await world((w) => w.run.larder.bread === 99 && !w.players[0].pack.bread), 'Bread should go into the larder');
+    await page.evaluate("window.__dst.act({ type: 'larder', id: 'bread', out: true })"); await sleep(300);
+    check(await pack('bread') === 99, 'Bread should come back out of the larder');
+    await key('e', 300);
+    // the planter: one more plot, indoors
+    await use(12, 5);
+    await shot('farm-planter'); await faultsNow('the planter');
+    await key('2', 350);
+    check(await world((w) => w.overworld.fields[w.overworld.home + ':in'] && w.overworld.fields[w.overworld.home + ':in'].crop === 'wheat'), 'The key 2 at the planter should plant wheat in it');
+    await shot('farm-planter-sown'); await faultsNow('the planter, sown');
+    await key('e', 300);
+    // the bed: a night, and then not tired
+    await use(4, 3);
+    await shot('farm-bed'); await faultsNow('the bed');
+    const dayWas = await world((w) => w.overworld.day);
+    await key('2', 900);
+    check((await world((w) => w.overworld.day)) > dayWas, 'Sleeping should let the night go by');
+    check(await world((w) => w.run.rested > w.overworld.day + 1.5), 'A night in your own bed with incense burning should leave you rested for two days');
+    await use(4, 3);
+    await shot('farm-bed-not-tired'); await faultsNow('the bed, not tired');
+    const dayNow = await world((w) => w.overworld.day);
+    await key('2', 500);
+    check(Math.abs((await world((w) => w.overworld.day)) - dayNow) < 0.05, 'You should not sleep again before half a day awake');
+    if (await menu()) await key('e', 300);
+    // the weapon rack: your Storage holds fourteen
+    await world((w) => { const p = w.players[0]; p.x = 8.5 * 48; p.y = 8.5 * 48; });
+    await world((w) => { const q = w.floor.props.find((x) => x.kind === 'door'); const p = w.players[0]; p.menu = null; p.x = q.x; p.y = q.y - 48; }); await sleep(200); await key('e', 1200);
+    check(await world((w) => w.loc.kind === 'overworld'), 'The door should lead outside');
+    for (let i = 0; i < 14; i++) await page.evaluate("window.__dst.giveSpare('sword', " + (i % 6) + ')');
+    await world('(w) => { w.run.storage.push(...w.players[0].spares.splice(-14).slice(0, Math.max(0, 14 - w.run.storage.length))); }');
+    await goTo('storage'); await sleep(200); await key('e', 500);
+    check(await menu() === 'storage', 'E at the storage should open it');
+    await shot('farm-storage-rack'); await faultsNow('the storage with a weapon rack');
+    check(await world((w) => w.run.storage.length === 14), 'With a weapon rack your Storage should hold fourteen things');
+    await key('e', 300);
+    await world('(w) => { w.run.storage.length = ' + was.storage + '; }');
+    // AN INN'S KITCHEN, in a town
+    const town = (await page.evaluate('window.__dst.markets()')).filter((m) => !m.home && m.tier >= 3)[0];
+    await page.evaluate('window.__dst.enterPlace(' + town.node + ')'); await sleep(1200);
+    await world((w) => { const p = w.players[0]; p.gems = 5000; p.pack.bread = 0; delete p.pack.bread; p.pack.sandwich = 0; delete p.pack.sandwich; p.pack.wheat = 4; p.pack.pinewood = 2; p.pack.rawmeat = 2; });
+    await goTo('inn'); await sleep(250); await key('e', 500);
+    check(await menu() === 'inn', 'E at the inn should open it');
+    await shot('farm-inn'); await faultsNow('the inn and its kitchen');
+    const gems1 = await world((w) => w.players[0].gems);
+    await key('2', 350);
+    check(await pack('bread') === 1 && (await world((w) => w.players[0].gems)) < gems1, 'The key 2 at the inn should buy bread');
+    await key('4', 350);
+    check(await pack('bread') === 2 && await pack('wheat') === 2, 'The key 4 at the inn should have bread baked of your own grain');
+    await key('3', 350); await key('3', 350); await key('3', 350); await key('3', 350);
+    await shot('farm-inn-kitchen-empty'); await faultsNow('the inn, its kitchen sold out');
+    check(await world((w) => w.run.kitchen[w.loc.nodeId].n === 4), 'An inn should sell four dishes a day and no more');
+    await key('e', 300);
+    // the board's WARES: the crops, a handful of each is its own seed
+    await goTo('board'); await sleep(250); await key('e', 500);
+    check(await page.evaluate('window.__dst.marketTab(1)') === 1, 'The board should turn to its WARES tab');
+    await sleep(400); await shot('farm-board-seeds'); await faultsNow('the board with the crops on it');
+    await page.evaluate("window.__dst.act({ type: 'buyWare', id: 'tea', n: 2 })"); await sleep(300);
+    check(await pack('tea') >= 2, 'A board should sell tea to plant');
+    await key('e', 300);
+    // back as it was
+    await world('(w) => { const p = w.players[0], was = ' + JSON.stringify(was) + '; p.gems = was.gems; p.pack = was.pack; p.belt = was.belt; w.run.house = was.house; delete w.overworld.fields; delete w.run.larder; delete w.run.rested; p.spares.length = Math.min(p.spares.length, 6); }');
+    await page.evaluate('window.__dst.enterPlace(' + home + ')'); await sleep(1000);
+  } // (end of part "farm")
 
   if (part('floor')) { // ======================================== part "floor" (DST_ONLY=floor)
   // (the overworld part leaves you wearing a robe and boots from the shop; a robe found on the ground drops the old one)

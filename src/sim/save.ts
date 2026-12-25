@@ -329,6 +329,14 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
     const left = (Array.isArray(w.run.left) ? w.run.left : []).filter((e) => e && typeof e.at === 'string' && (same || !e.at.startsWith('o')) && Array.isArray(e.drops)
       && e.drops.every((d) => d && Number.isFinite(d.x) && Number.isFinite(d.y) && ((d.item && validItem(d.item)) || (!d.item && d.pack && typeof d.pack === 'object'))));
     if (left.length) w.run.left = left.map((e) => ({ at: e.at, drops: e.drops.map((d) => (d.pack ? { ...d, pack: cleanPack(d.pack) } : d)) })); else delete w.run.left; }
+  // (the household: when it last woke and until when it is rested are days; the larder is a pack; a kitchen's count is by place)
+  if (!Number.isFinite(w.run.woke)) delete w.run.woke; else w.run.woke = Math.min(w.run.woke!, w.overworld.day);
+  if (!Number.isFinite(w.run.rested)) delete w.run.rested;
+  { const larder = cleanPack(w.run.larder); if (Object.keys(larder).length) w.run.larder = larder; else delete w.run.larder; }
+  { const k = w.run.kitchen as unknown, ok: NonNullable<Run['kitchen']> = {};
+    if (w.run.made === w.overworld.made && k && typeof k === 'object') for (const [id, e] of Object.entries(k as NonNullable<Run['kitchen']>))
+      if (Number.isInteger(+id) && w.overworld.nodes[+id] && e && Number.isFinite(e.day) && Number.isFinite(e.n)) ok[+id] = { day: e.day, n: e.n };
+    if (Object.keys(ok).length) w.run.kitchen = ok; else delete w.run.kitchen; }
   // (what the life remembers of the wild places it fought in: numbers only, of this making of the world, or it is forgotten)
   { const wl = w.run.wilds as unknown, ok: NonNullable<Run['wilds']> = {};
     const nums = (o: unknown): boolean => !o || (typeof o === 'object' && Object.entries(o as object).every(([k, v]) => Number.isInteger(+k) && Number.isFinite(v)));

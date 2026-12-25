@@ -16,6 +16,7 @@ import { MATERIALS } from '../data/materials';
 import { RARITIES } from '../data/rarities';
 import { USES, useText } from '../data/recipes';
 import { GOODS, GROUNDS, PLACES, TIERS, WILDS, type Good, type GroundId, type MarkKind } from '../data/overworld';
+import { CROPS, plantWords } from '../data/farming';
 import { FLOOR_RESOURCE, RESOURCES, WILD_RESOURCE } from '../data/resources';
 import { PASSIVES, SKILL_TABLE } from '../data/skilltable';
 import { TRAITS, WEAPON_BASES } from '../data/weapons';
@@ -336,7 +337,8 @@ function materialEntry(w: World, p: Player, id: string): WikiEntry {
   else if (words) lines.push({ text: `As a material it is ${words}: a blacksmith forges a plain part from three of them, with no element. It is as pure as the ground it came from is rich, and purest at a spirit vein.` }); // (the overworld's own: Phase 2, piece 3)
   if (wareOf(id)) lines.push({ text: 'A market buys it at its board, and pays more the purer it is.' });
   if (USES[id]) lines.push({ text: `Eaten or drunk: ${useText(id)}.` });
-  if (into) lines.push({ text: `At the workbench it makes ${into}.` });
+  if (into) lines.push({ text: `It makes ${into}.` });
+  if (CROPS[id]) lines.push({ text: `A crop: ${CROPS[id].about}. Planted in ${plantWords(CROPS[id])}; ripe ${CROPS[id].days} days after a handful of it goes into a plot.` });
   return { key, name: def.name, known: true, color: def.color, icon: `res_${id}`, sub: KIND_WORDS[def.kind] ?? 'A thing', lines, stage: 1, stages: 1 };
 }
 
