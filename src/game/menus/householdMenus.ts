@@ -90,7 +90,8 @@ export function plotRows(m: MenuHost, X: number, Y: number, W: number, node: num
 export function drawPlotMenu(m: MenuHost) {
   const at = plotAt(m.world, m.me);
   if (!at) return;
-  const { X, Y } = menuPanel(m, 'A PLOT OF YOUR YARD', GREEN, 640, 370, `A handful of a crop is its own seed. ${FARM.yard} plots, each on its own.`);
+  const field = at.i !== 'in' && at.i >= FARM.yard; // (a plot of the field behind a farm you own: src/sim/buildings.ts)
+  const { X, Y } = menuPanel(m, field ? 'A PLOT OF YOUR FARM' : 'A PLOT OF YOUR YARD', GREEN, 640, 370, field ? `A handful of a crop is its own seed. A farm's field has up to ${FARM.farm} plots.` : `A handful of a crop is its own seed. ${FARM.yard} plots, each on its own.`);
   plotRows(m, X + 40, Y + 84, 560, at.node, at.i, 1);
 }
 /** What a number key means at a plot (`first`: the number of its first row's key). */

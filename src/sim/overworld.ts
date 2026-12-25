@@ -59,7 +59,12 @@ export interface Settlement {
   counter?: Counter; // this season's dealings with the party at its market (src/sim/market.ts): gone a season after
   demand?: Partial<Record<Good, number>>; // what the party bought here, in units, fading over a year: weighed when the place next builds (`nextBuilding`)
   home?: true; // the home village: where a new life begins, out of the way (owner, archive N117). The Tower is a place of its own (N120)
+  deeds?: Record<number, Deed>; // the buildings the party owns here, by slot (its place in `buildings`): src/sim/buildings.ts. The world's, so the next life born here owns them (the owner, archive N130)
+  ruined?: BuildingId[]; // buildings that fell with a tier it lost: they can be raised again, for less (src/sim/buildings.ts)
+  steward?: true; // founded by the party, which is its steward (piece 6)
 }
+/** A building the party owns: the day it became theirs; what waits in it for them, by good (two seasons of its share at most); a market stall also holds what was left to be sold, and the gems it took. `built`: the party raised it. */
+export interface Deed { since: number; wait?: Partial<Record<Good, number>>; stock?: Record<string, number>; gems?: number; built?: true }
 /** A market's dealings with the party in one season (src/sim/market.ts): the units of each good the party has put into the place's stores (taken out: below zero), and the gems the place has paid the party beyond what the party paid it. `last`: the units of the season before, kept for the reasons of a price. */
 export interface Counter { season: number; net: Record<Good, number>; out: number; last?: Record<Good, number>; wares?: Record<string, number> } // wares: how many of each thing come down from the Tower the party has bought here this season (src/sim/climb.ts)
 /** A good's line in a settlement's books for a season: made, used, bought, sold, dues (tribute: got from vassals +, sent to a liege -), taken (by raiders or bandits). */
@@ -122,7 +127,8 @@ export type FactKind =
   | 'swore' // who: the settlement; whom: the settlement it swore to
   | 'famine' // who: the settlement
   | 'drought' // a year of bad harvests, everywhere
-  | 'rebuilt' // who: the settlement (its Town Hall)
+  | 'rebuilt' // who: the settlement (its Town Hall); whom: the liege that paid for it, or the party, which raised it at once
+  | 'built' // who: the settlement; whom: the party, which built it there; why.name: the building
   | 'camp' // bandits made a camp; where
   | 'robbed' // who: the camp's place; whom: the settlement
   | 'cleared' // who: the settlement that cleared a camp; where: the camp; n: the years it had stood (a stronghold: why.name, and it is one of the big facts)

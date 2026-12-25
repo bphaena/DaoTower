@@ -93,7 +93,7 @@ export interface PlayerLook { hair: number; hairColor: number; band: number; ski
 /** One piece of furniture in your house. */
 export interface Furniture { id: string; tx: number; ty: number; solid: boolean }
 
-export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'carriage' | 'market' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'plot' | 'worldMap'; // worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
+export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'carriage' | 'market' | 'hall' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'plot' | 'worldMap'; // worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
 /** what lies in the furnace: the weapon in your hands, or the robe or boots you wear */
 export type FurnaceItem = 'weapon' | 'robe' | 'boots';
 export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number; item?: FurnaceItem };
@@ -543,7 +543,7 @@ export type SimEvent =
   | { type: 'text'; x: number; y: number; text: string; color: number }
   | { type: 'notice'; text: string; color: number } // a short line for the party that belongs to no spot in the world (a new page in the wiki, a place put on your map): the screen shows it in a lane of its own, clear of the big words in the middle
   | { type: 'sound'; name: string }
-  | { type: 'floor' }
+  | { type: 'floor'; same?: true } // same: the place the party stands in was drawn again (something was built in it): no arrival
   | { type: 'shockwave'; x: number; y: number }
   | { type: 'dash'; x: number; y: number }
   | { type: 'parry'; x: number; y: number; melee: boolean }
@@ -612,6 +612,12 @@ export type Action =
   | { type: 'buyWare'; id: string; n: number } // at a market's board: buy so many of one of its other things (hemp cloth; what came down from the Tower)
   | { type: 'sellLoot'; ref: import('./market').LootRef; for?: Good } // at a market's board: sell a spare weapon, what you wear or a loose part for gems; or, with `for`, trade it for that good
   | { type: 'smelt'; n: number } // at a blacksmith of the overworld: so many Iron Ingots from your ironstone
+  | { type: 'deed'; slot: number } // at a Town Hall's ledger: buy the building in this slot (src/sim/buildings.ts)
+  | { type: 'collect'; slot?: number } // ...take what waits for you in one building you own here, or in all of them
+  | { type: 'build'; b: import('../data/overworld').BuildingId } // ...build one in a free slot: it is yours
+  | { type: 'give'; g: Good } // ...give all you carry of a good to the place's stores (toward a fallen Town Hall)
+  | { type: 'raise' } // ...raise the fallen Town Hall, out of the place's stores
+  | { type: 'stall'; id: string; out: boolean } // ...leave all of one thing at your market stall here to be sold, or take it back
   | { type: 'ride'; to: number } // at a carriage post: hire a carriage to this town or city (src/sim/travel.ts)
   | { type: 'travel'; to: number } // at a road's gate (the place it leads to), or on the world map (a place you know): walk there
   | { type: 'leave'; to: 'down' | 'town' } // at the pad you arrive on: back down a floor, or out of the tower to the overworld (the way back up is the tower gate)

@@ -18,6 +18,7 @@ export function agoWords(now: number, day: number): string {
   return back <= 0 ? `this ${season}` : back <= CLOCK.seasons.length ? `last ${season}` : `in Year ${d.year}`;
 }
 
+const cap = (s: string): string => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const aTier = (tier: number | undefined): string => `a ${TIERS[tier ?? 0]?.name ?? 'place'}`;
 
 /** A fact told from this settlement's own side, or null if it is not this settlement's news. */
@@ -36,7 +37,8 @@ function told(o: Overworld, s: Settlement, f: Fact, when: string): string | null
     case 'grew': return me ? `Grew into ${aTier(f.n)} ${when}.` : null;
     case 'shrank': return me ? `Shrank to ${aTier(f.n)} ${when}.` : null;
     case 'founded': return !me ? null : f.whom ? `Founded ${when} by settlers from ${whom}.` : `Founded ${when}.`;
-    case 'rebuilt': return me ? `Raised its Town Hall again ${when}.` : null;
+    case 'rebuilt': return !me ? null : f.whom?.kind === 'party' ? `${cap(whom)} raised its Town Hall again ${when}.` : `Raised its Town Hall again ${when}.`;
+    case 'built': return me ? `${cap(whom)} built a ${f.why?.name ?? 'building'} here ${when}.` : null;
     case 'famine': return me ? `There was famine here ${when}.` : null;
     case 'defected': return me ? `Went over to ${o.factions[f.why?.x ?? -1]?.name ?? 'another kingdom'} ${when}.` : null;
     case 'broke': return me ? `Broke away from ${whom} ${when}.` : null;

@@ -31,6 +31,7 @@ const PARTS = {
   overworld: 'the world map (M) and the World Sim Inspector on the pause screen: every place clicked, a season, a year and ten years stepped',
   rest: 'a death and the bed (wake at home a day later; after a night at an inn, wake at the inn; an inn that is lost falls back to home), and a tower floor that remembers who was beaten on it',
   market: "a market's board at home and in a town: its prices and reasons, one bought and sold back by the keys, a shelf bought out (the smith asks more), a purse spent; the smith's, the shop's and the inn's prices there",
+  hall: "a Town Hall's ledger (deeds bought, shares waiting, collecting), the BUILD tab and a building raised, YOUR STALL with goods left and a season's sale, the field behind a farm of your own, a fallen Town Hall given wood and ore and raised",
   farm: "the yard of your house (a plot planted, growing, ripe, lost to winter), the stove (bread, a sandwich), the larder at its fullest, the planter, the bed and the half a day awake, a weapon rack's two more places, an inn's kitchen, the crops on a board",
   floor: "the first land's first floor: its key areas, gathering, the test rules, fights, dashing, parrying, fists, a sword, robes and boots and their arts, chests, the champion and the vault",
   stage2: 'the hidden market, the way back down, monster blood and forms, the weapon skill, daggers held to the limit of your strain, fruit trees, awareness, rich ground, the hints under the map, all four puzzle rooms',
@@ -1151,6 +1152,96 @@ try {
     await world('(w) => { const p = w.players[0], was = ' + JSON.stringify(was) + '; p.gems = was.gems; p.pack = was.pack; p.belt = was.belt; w.run.house = was.house; delete w.overworld.fields; delete w.run.larder; delete w.run.rested; p.spares.length = Math.min(p.spares.length, 6); }');
     await page.evaluate('window.__dst.enterPlace(' + home + ')'); await sleep(1000);
   } // (end of part "farm")
+
+  if (part('hall')) { // ======================================= part "hall" (DST_ONLY=hall): Phase 2, piece 5, a Town Hall's ledger, deeds, a field, a stall, building, a fallen hall raised
+    // (it gives back the gems and the pack, and the town it was played in is put back as it stood)
+    const was = await world((w) => { const p = w.players[0]; return { gems: p.gems, pack: { ...p.pack }, node: w.loc.kind === 'overworld' ? w.loc.nodeId : w.overworld.home }; });
+    const faultsNow = async (what) => { for (const x of await page.evaluate('[...window.__dst.textFaults(), ...(window.__dst.buttonFaults ? window.__dst.buttonFaults() : [])]')) faults.push(what + ': ' + x); };
+    const menu = () => world((w) => w.players[0].menu && w.players[0].menu.kind);
+    // the biggest place that is not your home and has a market, a farm, a mine and a workshop or a sawmill
+    const town = await world((w) => { const o = w.overworld; const s = o.settlements.filter((x) => !x.home && x.hall && x.buildings.includes('market') && x.buildings.includes('farm') && x.buildings.indexOf('market') < x.buildings.length - 1 && x.buildings.indexOf('farm') < x.buildings.length - 1).sort((a, b) => b.buildings.length - a.buildings.length || b.people - a.people)[0]; return s ? { id: s.id, node: s.node, name: s.name, buildings: [...s.buildings] } : null; });
+    check(!!town, 'A world should have a place with a market and a farm');
+    const S = 'w.overworld.settlements.find((x) => x.id === ' + town.id + ')';
+    const toHall = () => world((w) => { const q = w.floor.props.find((x) => x.kind === 'building' && (x.look === 'hall' || x.look === 'hallRuin')); const p = w.players[0]; p.menu = null; p.x = q.x; p.y = q.y + 48; });
+    // (in an old world every slot is built on: its last building is cleared away, so that one slot is free to build in)
+    await world('(w) => { ' + S + '.buildings.pop(); }');
+    await page.evaluate('window.__dst.enterPlace(' + town.node + ')'); await sleep(1200);
+    await world((w) => { const p = w.players[0]; p.gems = 250000; Object.assign(p.pack, { pinewood: 80, ironstone: 60, wildmillet: 30, tea: 12, hempcloth: 7, wheat: 20, greens: 6, rawmeat: 4, ironingot: 5, pineresin: 3, riverjade: 9 }); });
+    await toHall(); await sleep(400); await shot('hall-before'); await faultsNow('before a Town Hall');
+    await key('e', 500);
+    check(await menu() === 'hall', 'E at a Town Hall should open its ledger');
+    await shot('hall-ledger'); await faultsNow('the ledger');
+    // buy the market, the farm and a mine (or whatever else is for sale): by the buttons' own action
+    const slots = await world('(w) => { const s = ' + S + '; return { market: s.buildings.indexOf("market"), farm: s.buildings.indexOf("farm"), other: s.buildings.findIndex((b) => b === "mine" || b === "sawmill" || b === "workshop") }; }');
+    for (const slot of [slots.market, slots.farm, slots.other]) if (slot >= 0) { await page.evaluate("window.__dst.act({ type: 'deed', slot: " + slot + ' })'); await sleep(500); }
+    check(await world('(w) => Object.keys(' + S + '.deeds || {}).length') >= 2, 'Buying at the ledger should give deeds');
+    check(await menu() === 'hall', 'The ledger should stay open when a farm is bought and the place is drawn again');
+    const field = await world((w) => w.floor.props.filter((q) => q.kind === 'plot').length);
+    check(field >= 6, 'A farm you own should have a field of plots, not ' + field);
+    // the ledger at its fullest: shares waiting everywhere, a stall's gems, ruins
+    await world('(w) => { const s = ' + S + '; for (const k of Object.keys(s.deeds)) s.deeds[k].wait = { food: 38.6, ore: 12.2, wood: 7.9, lux: 3.4 }; s.deeds[' + slots.market + '].gems = 1234; s.ruined = ["mine", "granary"]; }');
+    await sleep(400); await shot('hall-ledger-fullest'); await faultsNow('the ledger at its fullest');
+    const jadeWas = await world((w) => w.players[0].pack.riverjade ?? 0), gemsWas = await world((w) => w.players[0].gems);
+    await key('1', 500);
+    check(await world((w) => w.players[0].pack.riverjade ?? 0) > jadeWas, 'The key 1 at the ledger should collect what waits');
+    check(await world((w) => w.players[0].gems) === gemsWas + 1234, "Collecting should bring a stall's gems");
+    await world('(w) => { const s = ' + S + '; delete s.ruined; }');
+    // BUILD: with a slot cleared
+    await world('(w) => { ' + S + '.ruined = ["sawmill"]; }');
+    check(await page.evaluate('window.__dst.hallTab(1)') === 1, 'The ledger should turn to its BUILD tab');
+    await sleep(400); await shot('hall-build'); await faultsNow('the BUILD tab');
+    const free = await world('(w) => { const s = ' + S + '; return s.buildings.length; }');
+    const kind = await world('(w) => { const s = ' + S + '; return ["sawmill", "mine", "workshop", "farm"].find((b) => s.buildings.filter((x) => x === b).length < 2 && w.overworld.nodes[s.node].rich[{ sawmill: "wood", mine: "ore", workshop: "lux", farm: "food" }[b]] > 0); }');
+    await page.evaluate("window.__dst.act({ type: 'build', b: '" + kind + "' })"); await sleep(700);
+    check(await world('(w) => ' + S + '.buildings.length') === free + 1, 'Building in a free slot should add a ' + kind);
+    check(await world('(w) => !!(' + S + '.deeds[' + free + '] && ' + S + '.deeds[' + free + '].built)'), 'What you build should be yours');
+    check(await menu() === 'hall', 'The ledger should stay open when something is built');
+    await page.evaluate('window.__dst.hallTab(0)'); await sleep(300); await shot('hall-ledger-after-build'); await faultsNow('the ledger after building');
+    // YOUR STALL: leave goods, at its fullest
+    check(await page.evaluate('window.__dst.hallTab(2)') === 2, 'The ledger should turn to YOUR STALL');
+    await world((w) => { const p = w.players[0]; Object.assign(p.pack, { pinewood: 80, ironstone: 60, wildmillet: 30, tea: 12, hempcloth: 7, wheat: 20, greens: 6, rawmeat: 4, ironingot: 5, pineresin: 3, riverjade: 9 }); });
+    for (const id of ['tea', 'ironstone', 'wheat', 'rawmeat', 'pineresin']) { await page.evaluate("window.__dst.act({ type: 'stall', id: '" + id + "', out: false })"); await sleep(120); }
+    await world('(w) => { ' + S + '.deeds[' + slots.market + '].gems = 87; }');
+    await sleep(300); await shot('hall-stall-fullest'); await faultsNow('YOUR STALL at its fullest');
+    check(await world('(w) => Object.keys(' + S + '.deeds[' + slots.market + '].stock || {}).length') === 5, 'Goods left at a stall should lie there');
+    // a season turns: the stall sells
+    const untilSeason = await world((w) => 15 - (((w.overworld.day % 15) + 15) % 15));
+    await key('e', 300);
+    await page.evaluate('window.__dst.passTime(' + (untilSeason + 0.01) + ')'); await sleep(600);
+    check(await world('(w) => (' + S + '.deeds[' + slots.market + '].gems || 0)') > 87, 'A stall should sell what was left when the season opens');
+    // the field behind your farm
+    const plotAt = await world((w) => { const q = w.floor.props.filter((x) => x.kind === 'plot').sort((a, b) => a.plot - b.plot)[0]; const p = w.players[0]; p.menu = null; if (q) { p.x = q.x; p.y = q.y; } return q ? q.plot : -1; });
+    check(plotAt >= 6, "A farm's field should be numbered after a yard's plots");
+    await sleep(400); await shot('hall-farm-field'); await faultsNow('the field behind a farm of your own');
+    await key('e', 500);
+    check(await menu() === 'plot', "E at a plot of your farm's field should open it");
+    await shot('hall-farm-plot'); await faultsNow('a plot of your farm');
+    await key('e', 300);
+    // no stall: the third tab says what one is
+    await world('(w) => { const s = ' + S + '; delete s.deeds[' + slots.market + ']; }');
+    await toHall(); await sleep(300); await key('e', 500);
+    await page.evaluate('window.__dst.hallTab(2)'); await sleep(300); await shot('hall-no-stall'); await faultsNow('YOUR STALL with none');
+    await key('e', 300);
+    // a fallen Town Hall: give, raise
+    await world('(w) => { const s = ' + S + '; s.hall = false; s.stores.wood = 12; s.stores.ore = 3; }');
+    await page.evaluate('window.__dst.enterPlace(' + town.node + ')'); await sleep(1200);
+    await toHall(); await sleep(400); await shot('hall-fallen-before'); await faultsNow('before a fallen Town Hall');
+    await key('e', 500);
+    check(await menu() === 'hall', 'E at a fallen Town Hall should open it');
+    await shot('hall-fallen'); await faultsNow('a fallen Town Hall');
+    await key('1', 300); await key('2', 300);
+    check(await world((w) => (w.players[0].pack.pinewood ?? 0) === 0 && (w.players[0].pack.ironstone ?? 0) === 0), 'The keys 1 and 2 should give your wood and ore');
+    await world('(w) => { const s = ' + S + '; s.stores.wood = Math.max(s.stores.wood, 60 * s.tier); s.stores.ore = Math.max(s.stores.ore, 20 * s.tier); }');
+    await sleep(300); await shot('hall-fallen-ready'); await faultsNow('a fallen Town Hall, the wood and ore there');
+    await key('3', 700);
+    check(await world('(w) => ' + S + '.hall'), 'The key 3 should raise the Town Hall');
+    check(await menu() === 'hall', 'The ledger should open on the raised hall');
+    await sleep(300); await shot('hall-raised'); await faultsNow('the ledger of a raised hall');
+    await key('e', 300);
+    // back as it was
+    await world('(w) => { const s = ' + S + ', p = w.players[0], was = ' + JSON.stringify(was) + '; delete s.deeds; delete s.ruined; s.buildings = ' + JSON.stringify(town.buildings) + '; s.hall = true; p.gems = was.gems; p.pack = was.pack; if (w.overworld.fields) for (const k of Object.keys(w.overworld.fields)) if (k.startsWith("' + town.node + ':")) delete w.overworld.fields[k]; }');
+    await page.evaluate('window.__dst.enterPlace(' + was.node + ')'); await sleep(1000);
+  } // (end of part "hall")
 
   if (part('floor')) { // ======================================== part "floor" (DST_ONLY=floor)
   // (the overworld part leaves you wearing a robe and boots from the shop; a robe found on the ground drops the old one)

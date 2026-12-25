@@ -36,6 +36,7 @@ import { furnitureKey, plotKeyAction } from './menus/householdMenus';
 import { KITCHEN } from '../data/farming';
 import { DISHES } from '../sim/farming';
 import { passTime } from '../sim/calendar';
+import { hallKey, hallState, resetHall, setHallTab } from './menus/hallMenu';
 import { marketKey, marketState, resetMarket, setMarketTab } from './menus/marketMenu';
 import { testListScroll } from './menus/pauseMenu';
 import { H, rarCol, S, W, type Img } from './menus/host';
@@ -118,7 +119,7 @@ export class GameScene extends Phaser.Scene {
   create() {
     createAssets(this);
     this.enemyV = new Map(); this.playerV = new Map(); this.projV = new Map(); this.pickV = new Map(); this.propV = new Map(); this.allyV = new Map();
-    this.pauseTab = 'gear'; this.testList = false; this.inspect = false; this.echoPick = -1; resetMachine(); resetSmith(); resetMarket(); resetWiki(); resetWorldMap(); resetInspector();
+    this.pauseTab = 'gear'; this.testList = false; this.inspect = false; this.echoPick = -1; resetMachine(); resetSmith(); resetMarket(); resetHall(); resetWiki(); resetWorldMap(); resetInspector();
     this.floorImg = undefined; this.acc = 0; this.ended = false; this.actions = []; this.snapCamera = true; this.paused = false; this.hitstop = 0;
     this.edges = noEdges(); this.savedT = 0; this.saveFailed = false; this.banner.t = 0; this.notices = [];
     this.floorG = this.add.graphics().setDepth(0.8);
@@ -213,6 +214,7 @@ export class GameScene extends Phaser.Scene {
     hook.smith = () => smithState(); // the blacksmith's screen: its tab, what is picked
     // the market where the party stands (read only): its board, its purse, what the smith asks here; and every market's shelf of ore
     hook.market = () => { const w = this.world, s = counterAt(w); return s ? { name: s.name, node: s.node, purse: purseLeft(w.overworld, s), rows: boardOf(w.overworld, s), smith: serviceMult(w, 'smith'), repair: repairPrice(w, this.me) } : null; };
+    hook.hallTab = (i?: number) => { if (typeof i === 'number') setHallTab(i); return hallState().tab; }; // the Town Hall's ledger: its tab
     hook.marketTab = (i?: number) => { if (typeof i === 'number') setMarketTab(i); return marketState().tab; }; // the board's tab: read it, or turn to one
     hook.markets = () => this.world.overworld.settlements.filter(hasCounter).map((s) => ({ node: s.node, tier: s.tier, home: !!s.home, ore: shelfOpen(this.world.overworld, s, 'ore'), smith: serviceAt(this.world.overworld, s, 'smith') }));
     hook.machine = () => machineState(); // the slot machine's screen: which reels are locked, for each weapon, and whether it is spinning
@@ -277,6 +279,7 @@ export class GameScene extends Phaser.Scene {
       }
       case 'plot': return plotKeyAction(this.world, p, n, 1);
       case 'market': return marketKey(this, n);
+      case 'hall': return hallKey(this, n);
       case 'carriage': { const r = ridesFrom(this.world)[n - 1]; return r ? { type: 'ride', to: r.to } : null; }
       case 'merchant': return n === 0 ? { type: 'buyQi' } : n <= this.world.floor.stock.length ? { type: 'buy', index: n - 1 } : null;
       case 'storage': return n >= 1 && n <= 4 ? { type: 'store', slot: (['weapon', 'offhand', 'robe', 'boots'] as const)[n - 1] } : null;
@@ -386,6 +389,7 @@ export class GameScene extends Phaser.Scene {
     switch (ev.type) {
       case 'floor': {
         this.buildFloor();
+        if (ev.same) break; // (the place you stand in was drawn again, with what you built in it: no arrival)
         const theme = THEMES[w.floor.def.theme];
         const seg = w.loc.kind === 'tower' ? segmentAt(w.run, w.loc.segment) : null;
         const sub = w.loc.kind === 'tower' ? `${seg!.name}  ·  floor ${w.loc.floor + 1} of ${seg!.floors.length}  ·  ${floorLevel(w.run, w.loc.segment, w.loc.floor)} of ${totalFloors(w.run)} in all` : w.loc.kind === 'overworld' ? placeWords(w.overworld, w.loc.nodeId) : w.loc.kind === 'house' ? 'Press E on an empty spot to put furniture there' : w.loc.kind === 'test' ? 'Nothing here is saved. What to try is on the left' : 'You have ascended';

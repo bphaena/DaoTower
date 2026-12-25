@@ -349,6 +349,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>The slot machine no longer wears your gear (on the alpha only).</strong> A pull costs no durability and can no longer break anything. It mends a little instead, and a worn weapon's pull is cheaper. A whole weapon's pull costs about a third more than before. See <a href="#machine-price">what a pull costs</a>.</li>
   <li><strong>The map shows what you have heard (on the alpha only).</strong> Crossed swords on a border at war, smoke over a place attacked lately, a glint on a place that grew. Each appears only once word of it could have reached you by road.</li>
   <li><strong>The map of the world (on the alpha only).</strong> <kbd>M</kbd> opens a map of the world your life is in: your home, the places its roads lead to, and the Tower, which now stands in the middle of the map. Sound on and off moved from <kbd>M</kbd> to <kbd>N</kbd>. See <a href="#worldmap">The map of the world</a>.</li>
+  <li><strong>Buildings of your own (on the alpha only).</strong> Every Town Hall now opens with <kbd>E</kbd>. Its ledger sells the place's farms, mines, sawmills, workshops and its market. A building you own lays a share of what it makes aside for you each season. You can also raise a fallen Town Hall, and build in a free slot. See <a href="#hall">Buildings of your own</a>.</li>
   <li><strong>A yard, a kitchen and a house that does something (on the alpha only).</strong> Six plots behind your house grow wheat, greens and tea. A stove bakes bread and makes sandwiches; the beasts of the wilds leave meat. An inn has a kitchen. Six pieces of furniture now do something, and you can only sleep again after half a day awake. See <a href="#farm">Your yard and your kitchen</a>.</li>
   <li><strong>The Tower feeds the markets, and gear can be sold (on the alpha only).</strong> A world now remembers which lands of the Tower were cleared, in every life lived there. With none cleared, shops sell up to Orange and a blacksmith is level 24. Each cleared land brings a better shop, a better blacksmith, a deeper market purse, and that land's materials and fruit onto the market boards: <strong>in a capital at once, in your home three seasons later</strong>. The board has two new tabs: WARES and SELL GEAR. See <a href="#markets-tower">The Tower and the markets</a>.</li>
   <li><strong>Markets (on the alpha only).</strong> Your home, every town and every city has a market board on its square. Press <kbd>E</kbd> at it to buy and sell food, ore, wood and luxuries at that place's prices. What the healer, the blacksmith, the shops and the inn ask now follows those prices, and <strong>a bed at an inn costs a few gems</strong>. See <a href="#markets">The market</a>.</li>
@@ -986,6 +987,38 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Half a day awake.</strong> After a night in any bed you cannot sleep again until half a day has gone by (about 45 seconds in the overworld). The bed's screen says so.</li>
 </ul>
 
+<h3 id="hall">Buildings of your own <span class="tag">NEW</span></h3>
+<p>On the alpha only for now. Every settlement has a Town Hall on its square. Stand before it and press <kbd>E</kbd>.</p>
+<figure>
+  <span class="shot"><img src="img/hall-ledger.png" width="1280" height="720" alt="The Town Hall's ledger: a list of the place's building slots, some yours with a COLLECT button, some for sale with a price, some the place's own." loading="lazy"></span>
+  <figcaption>The ledger. Green rows are yours, gold rows are for sale, grey rows are the place's own.</figcaption>
+</figure>
+<div class="wrap"><table>
+  <tr><th>You can own</th><th>It lays aside for you</th><th>And it gives</th></tr>
+  <tr><td>Farm</td><td class="w">Food (Wild Millet)</td><td class="w">A field of up to 12 plots beside it, to plant as you plant your yard</td></tr>
+  <tr><td>Mine</td><td class="w">Ore (Ironstone)</td><td class="w">Nothing more</td></tr>
+  <tr><td>Sawmill</td><td class="w">Wood (Seasoned Pinewood)</td><td class="w">Nothing more</td></tr>
+  <tr><td>Workshop</td><td class="w">Luxuries (River Jade)</td><td class="w">A workbench beside it</td></tr>
+  <tr><td>Market</td><td class="w">A little of whatever came in by road</td><td class="w">The full price when you sell there, and a stall that sells for you while you are away</td></tr>
+</table></div>
+<ul>
+  <li><strong>Buying.</strong> On the <span class="ui">LEDGER</span> tab, click <span class="ui">BUY</span> on a gold row. The price is six seasons of what the building would bring you there, so a building on poor ground is cheap and a farm in a capital costs thousands. A granary, a wall and a barracks are never for sale.</li>
+  <li><strong>Your share.</strong> As each season turns, a fifth of what your building adds to the place is laid aside for you, less a tenth for its upkeep. It waits at that Town Hall: <strong>two seasons of it at most</strong>, so come by twice a year. <kbd>1</kbd> collects everything that waits there, as far as your pack has room (99 of a thing).</li>
+  <li><strong>It should pay for itself in a year or two</strong> if you collect each season and sell what you collect. Tell us if it does not.</li>
+  <li><strong>Your stall.</strong> Once you own a market, the <span class="ui">YOUR STALL</span> tab lets you leave goods there: click a thing in your pack to leave it, click it at the stall to take it back. As each season opens the stall sells what it can and keeps the gems for you. Only plain goods can be left, never a dish or gear.</li>
+  <li><strong>The world map tells you.</strong> A place where you own something says so (<kbd>M</kbd>, then the place), and says when something waits for you there.</li>
+  <li><strong>It is your house's.</strong> A deed is kept with the world. If you die and are born into the same world again, it is still yours.</li>
+  <li><strong>What you can lose.</strong> If the place shrinks (after a famine, or when its Town Hall is sacked) its last buildings fall to ruins, and a deed on one of them is gone. A place that is abandoned takes every deed with it.</li>
+</ul>
+<figure>
+  <span class="shot"><img src="img/hall-fallen.png" width="1280" height="720" alt="A fallen Town Hall's screen: what raising it takes, what the place holds, buttons to give your wood and your ore, and a button to raise it." loading="lazy"></span>
+  <figcaption>A fallen Town Hall. Nothing is bought or built there until it stands again.</figcaption>
+</figure>
+<ul>
+  <li><strong>Raising a fallen Town Hall.</strong> A place whose hall was sacked mends it by itself after a year or more. You can do it at once: <kbd>1</kbd> gives the place all the wood you carry, <kbd>2</kbd> all the ore, and <kbd>3</kbd> raises the hall once the place holds enough (60 wood and 20 ore for a small settlement, twice that for a village, three times for a town). It can take several trips. The world's history names you for it.</li>
+  <li><strong>Building.</strong> On the <span class="ui">BUILD</span> tab, where a place has a free slot: the building's wood and ore come out of your pack, the rest is paid in gems, and it is yours from that day. A ruin is raised again for half the wood and ore. <strong>Free slots are rare</strong>: most places of an old world are full.</li>
+</ul>
+
 <h3 id="wilds">The wilds <span class="tag">NEW</span></h3>
 <p>On the alpha only for now. A wild place is any place of the world with no settlement on it. Each kind of ground looks different, and has its own beasts and its own things to gather.</p>
 <figure>
@@ -1262,6 +1295,8 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><label><input type="checkbox" data-id="grounds"><span>Walk through three different kinds of ground. Could you tell at once which was which?</span></label></li>
   <li><label><input type="checkbox" data-id="wildgather"><span>Gather Wild Millet and Pinewood in the wilds and bake Bread at a stove (your own, or an inn's kitchen). Was it clear what the things were for?</span></label></li>
   <li><label><input type="checkbox" data-id="farmplant"><span>Buy wheat at your home's board, plant it behind your house, and come back when it is ripe. Did you find the plots? Did you know when to come back?</span></label></li>
+  <li><label><input type="checkbox" data-id="deed"><span>Buy a building at a Town Hall (a mine or a sawmill in a village is cheap). Come back a season later and collect. Was it clear what you would get, and was it worth the gems?</span></label></li>
+  <li><label><input type="checkbox" data-id="stall"><span>Buy a market, leave goods at your stall, and come back after the season turns. Did it sell what you expected?</span></label></li>
   <li><label><input type="checkbox" data-id="sandwich"><span>Hunt in the wilds until a beast leaves meat, and make a Sandwich. Eat it in the Tower. Is it worth the trouble?</span></label></li>
   <li><label><input type="checkbox" data-id="furniture"><span>Put a larder, a planter, a weapon rack and an incense burner in your house. Does the house feel useful now?</span></label></li>
   <li><label><input type="checkbox" data-id="walls"><span>Find a town with walls. Do the walls, the people and the guards make it feel lived in?</span></label></li>
@@ -1306,10 +1341,12 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Every number is a first guess.</strong> Prices, chances and damage have not been balanced yet. Say so when something feels far off.</li>
   <li><strong>A floor is not saved partway.</strong> Close the browser in the middle of a floor and you start that floor again.</li>
   <li><strong>Coming back to a floor from the overworld is free</strong>, and its enemies are back. That may change. (On the alpha it has: a floor fills up again over 30 days.)</li>
-  <li><strong>Walking the world is brand new (alpha).</strong> Other places' buildings are only to look at. The days a road, a death and a carriage cost, and the carriage's price, are first guesses.</li>
+  <li><strong>Walking the world is brand new (alpha).</strong> Apart from a Town Hall, a shop, a blacksmith and an inn, other places' buildings are only to look at. The days a road, a death and a carriage cost, and the carriage's price, are first guesses.</li>
   <li><strong>The wilds are brand new (alpha).</strong> Nobody has fought the beasts or the bandits by hand yet: their numbers are guesses. Nothing happens on a road itself: you walk it in one step. Nobody thanks or pays you for breaking a camp yet. The people in the streets are only pictures. A wall keeps nothing out. The wilds stop being a fight once you are strong.</li>
   <li><strong>Markets are brand new (alpha).</strong> Nobody has traded by hand yet: the spread, the size of a shelf and of a purse are first guesses. Selling gear is brand new too: a third of a shop's price is a first guess, and so is how long the news of a cleared land takes to reach your home (three seasons). The four goods have almost no use but to be sold: farming, cooking and building come later. One good trip between two markets earns about as many gems as half a tower floor, once a season.</li>
   <li><strong>Farming and cooking are brand new (alpha).</strong> Nobody has grown anything by hand yet: how long crops take, what a plot gives and what dishes cost are first guesses. There are three crops and two dishes. The two qi fruits made of ironstone and jade are gone, so River Jade is only for selling.</li>
+  <li><strong>Owning buildings is brand new (alpha).</strong> Nobody has bought one by hand yet: what a deed costs and brings are first guesses. A deed cannot be sold back, and nothing tells you when one is lost with its building. A big farm lays aside more than a pack holds (99 of a thing): collect, sell at the board, collect again.</li>
+  <li><strong>The BUILD tab is rarely open (alpha).</strong> Nearly every building slot of an old world is taken. A free slot is found where a place has just grown.</li>
   <li><strong>The waystone is temporary (alpha).</strong> It is there so testers can reach the Tower at once.</li>
   <li><strong>The card of a weapon on the ground</strong> can run under the PARRY CHAIN line when the weapon has many traits.</li>
   <li><strong>There is one slot machine so far.</strong> More are planned, with different games.</li>

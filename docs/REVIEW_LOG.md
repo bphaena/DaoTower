@@ -2021,3 +2021,28 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 
 **Not checked.** Nobody has farmed or cooked by hand. Whether a yard is worth a player's time against a floor of the Tower (a year of wheat on all six plots sells for a few hundred gems; a floor gives 1,500 or more) is for the fun gate. The whole browser check was not run (it is run once, after piece 6).
 
+- 2026-12-24: the alpha's tests passed for piece 4 (`4a02e06`) and the site was published with it.
+
+## Phase 2, piece 5: buildings you own, and rebuilding (2026-12-24, Fable; the owner's go for pieces 3 to 6, archive N135)
+
+**Asked.** The plan's piece 5 (`docs/OVERWORLD_PHASE2.md`, section 6), built straight through on the owner's go.
+
+**Changed.**
+- New: `src/data/buildings.ts` (`DEEDS`, `DEED_PERKS`), `src/sim/buildings.ts` (deeds, prices, the season's share, a stall, collecting, ruins, raising a hall, building), `src/game/menus/hallMenu.ts` (the Town Hall's screen: LEDGER, BUILD, YOUR STALL, and a fallen hall), `tests/buildings.test.ts` (20 tests).
+- The world's rules (`src/sim/settlements.ts`): `make` lays an owner's share aside; `stallSeason` after `marketSeason` and `stallShares` after `trade`; a wall never replaces an owned building (`lastOwn`); a tier lost, by hunger or by a sack, goes through `fallTo` (ruins remembered, deeds past the cap gone). `src/sim/overworld.ts` (`Settlement.deeds`, `ruined`, `steward`; `Deed`; the fact `built`, and `rebuilt` by the party); `src/sim/market.ts` (an owner's spread; `sellAway`); `src/sim/farming.ts` (a field's plots are real plots); `src/sim/nodes.ts` (ruins drawn, a field and a workbench laid); `src/sim/worlds.ts` (deeds cleaned on load; a world you own something in is kept whole first); `src/sim/interact.ts` (the prompt, the screen, six actions, the place drawn again with the screen still open); `src/sim/headline.ts`, `inspect.ts`, `atlas.ts` (the words).
+- Screens: `hud.ts`, `GameScene.ts` (the event `floor` with `same` draws the place again without the arrival banner; the test hook `hallTab`), `householdMenus.ts` (a plot of your farm).
+- The browser check: a new part `hall`.
+- Documents: the testers' guide (a section "Buildings of your own", two pictures, two things to try, two rough edges), `docs/HOW_IT_WORKS.md`, `docs/DECISIONS.md`, `docs/OVERWORLD_PHASE2.md`, `docs/ROADMAP.md`, `docs/CHECKLIST.md` (D14), `CLAUDE.md`.
+
+**What the tests hold it to** (`tests/buildings.test.ts`): E opens the ledger at every Town Hall and at nothing else in a lot; a deed costs six seasons of the share at the day's prices, in five worlds; buying takes the gems, not twice, never a granary, only at the hall; the share is a fifth of one building's addition less a tenth, out of what the place made, capped at two seasons, none of a hungry place's food; lived, a season on, the share waits and the place holds that much less than its twin world; collecting gives whole things of the ground's purity and stops at a full pack; **the payback over twenty worlds** (median between 4 and 8 seasons, over 70% of those that pay back inside that, none in under 3); a farm's field (numbered after a yard's plots, the same each visit, added to the yard at home); a workshop's bench; a stall pays the full price and buying and selling back there never makes a gem; goods left are sold as the season opens within the purse, the gems wait, a dish is refused; a stall's share is bounded by what came in by road; a deed through a save and into the next life, on no `Floor`, told on the world map; a save cleans a deed; a tier lost leaves ruins and takes the deeds past the cap; a wall never pulls down an owned building; a fallen hall (closed ledger, gifts by units, raised from the stores, the fact and the headline by the party); building (cost, yours, on the map, the fact, its share a season on); never past two of a kind, never without a slot, a ruin at half.
+
+**Checks run.** `npx tsc --noEmit`; `npm test` (whole, twice: 27 files, 696 passed, 2 skipped, once an older test was mended, below); `npm run build`; `npm run check:guide`; the browser check's parts `hall` (three runs; its thirteen pictures looked at), `market`, `farm` and `overworld`, each passed with no console errors. The world's own rules change only where the party owns something (the health and long-run tests pass unchanged), so `npm run world:soak`, `npm run world:report` and `npm run list:strongest` were not run.
+
+**Found on the way.**
+- **A sacked town cut its buildings in a place of its own** (not through `decline`), so a deed past the new cap would have been left pointing at nothing: it goes through `fallTo` now.
+- Once a sacked town left ruins, an older test (`tests/nodes.test.ts`: every building of a settlement stands in its lot) counted the ruins drawn past the houses as buildings. It knows of ruins now. The second whole run of the tests found it.
+- In a world a century and a half old nearly every slot is built on (2 places in 223 with a free one, over eight worlds): the BUILD tab is rarely open before piece 6. The tests and the browser check clear a slot to play it.
+- On the ledger's fullest row two lines ran past their room and were cut by `Ui.fit`: a building you own has shorter lines now.
+- A field's plots lie on the row between the farm's lane and the next lot, and the name of the building below is drawn over them. Readable; not mended.
+
+**Not checked.** Nobody has bought, collected or built by hand. Whether a deed is worth its gems against a floor of the Tower is for the fun gate. The whole browser check was not run (it is run once, after piece 6).

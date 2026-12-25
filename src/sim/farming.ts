@@ -138,7 +138,7 @@ export function cleanFields(raw: unknown, o: Overworld): Record<string, Plot> | 
   const out: Record<string, Plot> = {};
   for (const [key, pl] of Object.entries(raw as Record<string, Plot>)) {
     const [node, i] = key.split(':');
-    if (!o.nodes[+node] || !Number.isInteger(+node) || !(i === 'in' || (Number.isInteger(+i) && +i >= 0 && +i < FARM.farm))) continue;
+    if (!o.nodes[+node] || !Number.isInteger(+node) || !(i === 'in' || (Number.isInteger(+i) && +i >= 0 && +i < FARM.yard + FARM.farm))) continue;
     if (pl && CROPS[pl.crop] && Number.isFinite(pl.day) && pl.day <= o.day + 1e-6) out[plotKey(+node, i === 'in' ? 'in' : +i)] = { crop: pl.crop, day: pl.day };
   }
   return Object.keys(out).length ? out : undefined;

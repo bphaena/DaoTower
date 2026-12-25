@@ -183,6 +183,7 @@ export { baseStrain, nextPush, restStrain, strainCost, strainWarning, tolerance,
 export { addSpare, dropHand, dropSpare, handToSpare, spareToHand, sparesFull } from './spares';
 export { abilityLost, extractBlock, extractChance, extractFee, extractPart, favoured, fitPart, fitsAt, floorPurity, forgeBlock, forgeFee, forgeOdds, forgePart, keeperLevel, kindsOf, knowsSmithing, liftPart, purityCap, purityOf, scrapPart, smelt, smeltFee, smeltMost, smithAlong, smithLevel, smithXpFor, townSmithLevel, vesselCap, visitSmith, wornKind, type Anvil } from './smithing';
 export { groundPurity, purityAt } from './purity';
+export { addsOf, bringsOf, buildBlock, buildCost, buildOwn, buyDeed, canGive, canLeave, collect, deedOf, deedPrice, freeSlots, giveGoods, hallAt, hallCost, holdings, ownedSlot, ownsStall, raiseHall, saleOf, stallMove, stallStock, unitsCarried, waiting, worthHere, type BuildCost, type Deed, type SaleState } from './buildings';
 export { climbOf, landsCleared, landsHeard, newsDue, newsSeasons, noteClimb, reachOf, shopCapOf, towerWares, type TowerWare } from './climb';
 export type { Hand } from './spares';
 export { heatPriceMult, offerFor, previewTake, settleSpin, takeSpin } from './machine';

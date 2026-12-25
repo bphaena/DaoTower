@@ -9,6 +9,7 @@
 // from them when a life comes back to it (src/sim/worldgen.ts: a world nobody has acted in is its seed and its date).
 
 import { BUILDINGS, GOODS, GRAPH, GROUNDS, TIER_MAX, WORLDGEN, WORLDS, YEAR_DAYS } from '../data/overworld';
+import { cleanDeeds } from './buildings';
 import { cleanClimb } from './climb';
 import { cleanFields } from './farming';
 import { BANDITS, FREE, type Fact, type Overworld, type ShelvedWorld, type WorldStub } from './overworld';
@@ -51,7 +52,10 @@ const stubOf = (o: ShelvedWorld): WorldStub => ({ seed: o.seed, day: o.day, ...(
 
 /** The worlds to write into a save, the one being lived in first: WORLDS.kept of them whole, the rest by seed and date. */
 export function worldsToSave(w: World): ShelvedWorld[] {
-  const all: ShelvedWorld[] = [w.overworld, ...w.shelf].filter((o) => !!o);
+  // (a world in which the party owns something is the last to be kept by its seed and date alone: the plan's hole 3)
+  const held = (o: ShelvedWorld): boolean => isWhole(o) && o.settlements.some((s) => !!s.deeds || !!s.steward);
+  const shelf = [...w.shelf.filter(held), ...w.shelf.filter((o) => !held(o))];
+  const all: ShelvedWorld[] = [w.overworld, ...shelf].filter((o) => !!o);
   return all.slice(0, WORLDS.kept + WORLDS.remembered).map((o, i) => (i < WORLDS.kept ? o : stubOf(o)));
 }
 
@@ -107,6 +111,7 @@ export function cleanWorlds(raw: unknown): ShelvedWorld[] {
     const climb = cleanClimb(o.climb, day);
     if (ok) {
       const whole = { ...(o as Overworld), day }, fields = cleanFields(whole.fields, whole);
+      for (const s of whole.settlements) cleanDeeds(s);
       if (climb) whole.climb = climb; else delete whole.climb;
       if (fields) whole.fields = fields; else delete whole.fields;
       out.push(whole);

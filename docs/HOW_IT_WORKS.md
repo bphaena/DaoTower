@@ -751,6 +751,32 @@ The other seven pieces are decoration.
 
 **Not in this piece:** a farm you own with twelve plots (piece 5); cooking more than two dishes; crops beyond three; food that spoils.
 
+### Buildings you own, and rebuilding (Phase 2 of the overworld, piece 5; on the alpha, 2026-12-24)
+
+**The Town Hall opens.** Stand before the Town Hall of any settlement and press E. Its screen has three tabs: LEDGER (every building slot of the place), BUILD (what you can raise in a free slot) and YOUR STALL. The numbers are `DEEDS` in `src/data/buildings.ts`, all first guesses; the rules are `src/sim/buildings.ts`; the screen is `src/game/menus/hallMenu.ts`.
+
+**What is for sale.** A farm, a mine, a sawmill, a workshop and the market. A granary, a wall and a barracks are the place's own. Nothing is sold while the Town Hall lies fallen, and a building that would bring you less than 10 gems' worth over six seasons is not offered.
+
+**What a deed costs.** Six seasons of what the building would bring you there, at that day's prices in that place, rounded up. A market is never under 120 gems. Across eight worlds a deed costs from about 11 gems (a mine on poor ground in a hamlet) to several thousand (a farm in a capital); half cost under 400.
+
+**What it brings.** A place makes more of a good for each building of that good's kind (35% more a building). Your share is **a fifth of what your one building adds, less a tenth kept back for its upkeep**: 18% of the building's own addition, in the good it makes. It is taken out of what the place made that season, so nothing comes from nowhere: the place stores that much less. A place that went hungry keeps all its food that season. The share waits at the Town Hall, **two seasons of it at most**. [1] on the LEDGER collects everything that waits there: whole things into your pack (Wild Millet for food, Ironstone for ore, Seasoned Pinewood for wood, River Jade for luxuries), as pure as that ground gives them, as far as the pack has room (99 of a thing).
+
+**The payback, measured.** The owner asked for a year or two in villages and towns alike (archive N130). Over twenty worlds, every building for sale in a village or town was bought and lived for three years, its share sold where it was made each season: of 1,659 buildings, 99% paid for themselves inside three years, half of them within 6 seasons, and 92% of those in a year to two years. The few that never did stood in places that war or hunger struck. `tests/buildings.test.ts` holds the game to this.
+
+**A farm's field.** A farm you own has a field on the open ground behind and before it: up to 12 plots (as many as the ground there leaves room for; eight is common). They work as your yard's plots do, and what is planted is kept with the world the same way (`Overworld.fields`; their numbers come after a yard's six).
+
+**A workshop's bench.** A workshop you own has a workbench beside it.
+
+**A market stall.** Owning a place's market makes its counter yours: **you are paid the full price when you sell there** (the board usually keeps a twentieth), though the purse is as deep as before. On the YOUR STALL tab you can leave plain goods (anything a board buys as a good; never a dish or gear), 99 of a thing at most. **As each season opens the stall sells what lies there, at the full price, as far as the market's purse for the new season goes**; the gems wait for you, and what did not sell stays. What the stall took is gone from the purse you would sell from in person. A stall also has a share of its own: 18% of half of what came into the place by road last season, in those goods, out of the place's stores.
+
+**What a deed outlives.** A deed is kept with the settlement (`Settlement.deeds`, by slot), so with the world: the next life born into that world owns it, and of the six worlds a save keeps whole, those where you own something are kept first. A place taken by another kingdom keeps your deed. **A deed is lost** when its building falls: when the place loses a tier (after hunger, or its Town Hall being sacked) and the building stood past the new number of slots, or when the place is abandoned. A place in danger that pulls down a building to raise a wall never picks one of yours.
+
+**Ruins.** The buildings a place loses with a tier are remembered as ruins (`Settlement.ruined`, the last six), and drawn in the lots past its houses where there is room. A ruin can be raised again in a free slot for half the wood and ore. When the place itself builds that kind again, the ruin is forgotten.
+
+**Raising a fallen Town Hall.** Left alone a place mends its hall after a year, once it has the wood and ore, or when its liege pays. You can do it at once: at the fallen hall, [1] gives all the wood you carry and [2] all the ore (a jar of Pine Resin counts for 4 wood, an Iron Ingot for 3 ore) as a gift into the place's stores, and [3] raises it once the stores hold 60 wood and 20 ore for each tier of the place. It takes several trips for a town. The chronicle and the place's headline tell who raised it.
+
+**Building in a free slot.** On the BUILD tab, where the place has a slot with nothing in it: the building's wood and ore come out of your pack, and in gems you pay the rest of what its deed would cost there (so building is never a cheaper way to a deed than buying one, and where the ground is poor it costs little). It is yours from that day, stands on the map at once, and its share waits from the next season. A place holds two of a kind at most (three in a city) and one market; a village where you build a market gets a market's board. **In a world a century and a half old nearly every slot is built on** (2 places in 223 had one free): a free slot is found where a place has just grown a tier, where a tier was lost and regained, or in a settlement of your own (piece 6).
+
 ### Your house
 
 One room of your own. Face an empty spot and press E to choose a piece of furniture; it costs gems. Press E on a piece to take it away and get half back. Up to 60 pieces.

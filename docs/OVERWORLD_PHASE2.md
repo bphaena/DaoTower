@@ -219,6 +219,17 @@ Each piece ends committed and pushed to the alpha with the tests, the build, and
 - **What you can lose:** a building that falls with its tier, or with a place abandoned, is gone with its deed; a place taken by another kingdom keeps your deed (**Fable's pick**, until Phase 5 gives kingdoms an opinion of you).
 - Tests in `tests/buildings.test.ts`; the browser check's part `overworld` buys and collects; the guide.
 
+**BUILT 2026-12-24, on the alpha, not yet played (the owner's go for pieces 3 to 6, archive N135). How it works: `docs/HOW_IT_WORKS.md`, "Buildings you own, and rebuilding"; Fable's calls: `docs/DECISIONS.md`, "Phase 2, piece 5".** `DEEDS`, `DEED_PERKS` in `src/data/buildings.ts`; `src/sim/buildings.ts`; `src/game/menus/hallMenu.ts`; `tests/buildings.test.ts` (20 tests); the browser check's part `hall`. **Differences from the lines above, and what measuring showed:**
+- The share comes out of what the place made (nothing is minted), and a hungry place keeps its food.
+- A stall: paid the full price when selling (buying keeps the small spread); its share is 18% of half of last season's incoming loads.
+- A farm's field is up to 12 plots, as the ground leaves room (often 8).
+- Building in a free slot takes the wood and ore from the pack **and the rest of the deed's price in gems** (the plan named no price).
+- A fallen Town Hall is raised out of the place's stores after gifts of wood and ore.
+- The browser check has a part of its own, `hall`; `overworld` is as it was.
+- **The payback (N130, fix 1), measured over twenty worlds:** half the buildings of villages and towns pay for themselves within 6 seasons, 92% of those that do in 4 to 8, 99% inside three years.
+- **Nearly every slot of an old world is built on** (2 places in 223 had a free one): BUILD is rarely open before piece 6.
+- **Owed to the owner at the gate, one at a time:** no selling a deed back; no news when a deed is lost; a city farm's share against a pack of 99; whether the house and its larder pass to the next life with the deeds (asked with piece 4).
+
 ### Piece 6. A settlement of your own; the wiki, the guide, a pass over the numbers (about 7 hours)
 
 - **Where:** a wild place you stand in that the world's own rule allows (`canSettle`: no bandit camp, so break it first; no ruins still quiet; no landmark that forbids it; never the Tower). **One founded settlement a world in Phase 2** (**Fable's pick**).

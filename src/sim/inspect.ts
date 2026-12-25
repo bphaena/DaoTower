@@ -156,7 +156,8 @@ function whatWords(o: Overworld, f: Fact): string {
     case 'swore': return `${who} swears itself to ${whom}.`;
     case 'famine': return `There is famine in ${who}.`;
     case 'drought': return 'A year of drought: the harvests fail everywhere.';
-    case 'rebuilt': return `${who} raises its Town Hall again${f.whom ? `, with wood and ore from ${whom}` : ''}.`;
+    case 'rebuilt': return f.whom?.kind === 'party' ? `${whom} raises the fallen Town Hall of ${who} again, at once.` : `${who} raises its Town Hall again${f.whom ? `, with wood and ore from ${whom}` : ''}.`;
+    case 'built': return `${whom} builds a ${f.why?.name ?? 'building'} in ${who}, and holds its deed.`;
     case 'camp': return `Bandits make a camp on ${at}.`;
     case 'robbed': return f.why?.name ? `The bandits of ${f.why.name}, on ${at}, rob ${whom}.` : `Bandits from ${at} rob ${whom}.`;
     case 'withered': return `${f.why?.name ? `${f.why.name}, the bandit stronghold on ${at}, is no more: its bandits drift away` : `The bandit camp on ${at} breaks up`}${f.n === undefined ? '' : f.n < 1 ? ', in its first year' : `, ${yearsWords(f.n)} after it was made`}.`;

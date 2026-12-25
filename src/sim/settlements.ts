@@ -37,6 +37,7 @@
 
 import { BUILDINGS, CHRONICLE, EPITHET, GOODS, LANDMARKS, NAMES, RULES, TIERS, TIER_MAX, WORLDGEN, YEAR_DAYS, type BuildingId, type Good } from '../data/overworld';
 import { ECON } from '../data/economy';
+import { fallTo, lastOwn, ownerShare, raisedAgain, stallSeason, stallShares } from './buildings';
 import { askedFor, marketSeason } from './market';
 import { DUES, MADE, TAKEN, USED, book, closeBooks, crownOf, desksOf, imports, keepOf, marketNotes, openBooks, trade, useOf, wantNow, type Desks } from './economy';
 import { omens } from './omens';
@@ -155,10 +156,12 @@ export function tickSeason(o: Overworld, prerun = false): void {
   const aided = new Set<number>();
   openBooks(o);
   marketSeason(o); // (what the party bought fades; old dealings at the counters are forgotten: src/sim/market.ts)
+  stallSeason(o); // (what the party left at a stall of its own is sold, within the new season's purse: src/sim/buildings.ts)
   omens(o, rng, season);
   make(o, season, rng);
   const desks = desksOf(o); // (what each place wants, holds back and keeps this season: worked out once)
   trade(o, desks); // (goods for goods along the roads: src/sim/economy.ts. It took the place of the fixed barter)
+  stallShares(o); // (a market stall somebody owns: its share of what came in)
   feed(o, aided);
   imports(o, desks); // (a place still short of food buys from further off, at twice the price)
   const without = eat(o, desks);
@@ -181,7 +184,8 @@ function make(o: Overworld, season: number, rng: Rng): void {
   for (const s of o.settlements) {
     const harvest = RULES.seasonFood[season] * rng.range(RULES.harvest[0], RULES.harvest[1]) * (dry ? RULES.drought.food : 1);
     const rot = blighted(o, s) ? RULES.omens.blight.food : 1; // (a blight on the fields, for some years, near where it began)
-    for (const g of GOODS) { const made = madeOf(o, s, g) * (g === 'food' ? harvest * rot : 1); s.stores[g] += made; book(s, g, MADE, made); }
+    // (of what a building somebody owns adds, the owner's share is laid aside in it, and the place stores the rest: src/sim/buildings.ts)
+    for (const g of GOODS) { const all = madeOf(o, s, g) * (g === 'food' ? harvest * rot : 1), made = all - ownerShare(s, g, all); s.stores[g] += made; book(s, g, MADE, made); }
   }
 }
 
@@ -315,8 +319,10 @@ function build(o: Overworld): void {
       if (s.tier < 2 || count(s, 'wall') > 0 || s.stores.wood < wall.wood || s.stores.ore < wall.ore || !threatened(o, s)) continue;
       const twice = (['sawmill', 'mine', 'workshop', 'farm'] as BuildingId[]).filter((x) => count(s, x) >= 2)
         .find((x) => x !== 'farm' || (s.hungry === 0 && s.people * o.nodes[s.node].rich.food * RULES.make.food * (1 + RULES.perBuilding * (count(s, 'farm') - 1)) >= foodNeed(s) * 1.15));
-      if (!twice) continue;
-      s.buildings[s.buildings.lastIndexOf(twice)] = 'wall';
+      // (it pulls down only what is its own: never a building somebody holds the deed to)
+      const mine = twice ? lastOwn(s, twice) : -1;
+      if (!twice || mine < 0) continue;
+      s.buildings[mine] = 'wall';
       s.stores.wood -= wall.wood; s.stores.ore -= wall.ore;
       continue;
     }
@@ -326,6 +332,7 @@ function build(o: Overworld): void {
     if (s.stores.wood < cost.wood || s.stores.ore < cost.ore) continue;
     s.stores.wood -= cost.wood; s.stores.ore -= cost.ore;
     s.buildings.push(b);
+    raisedAgain(s, b); // (if its ruin stood here, it stands again)
   }
 }
 
@@ -382,7 +389,7 @@ function decline(o: Overworld, prerun: boolean): void {
     const floor = safe ? WORLDGEN.capitalFloor : 1;
     if (s.tier > floor && s.people < TIERS[s.tier].needs.people * RULES.shrinkBelow) {
       s.tier--;
-      s.buildings.length = Math.min(s.buildings.length, TIERS[s.tier].slots);
+      fallTo(s, TIERS[s.tier].slots); // (what stood past its new slots is left as ruins, and a deed on it is gone: src/sim/buildings.ts)
       note(o, 'shrank', S(s), null, s.node, s.tier, lossWhy(o, s));
     }
     if (s.people >= RULES.abandonBelow) continue;
@@ -753,7 +760,7 @@ function raids(o: Overworld, rng: Rng, prerun: boolean, season: number, without:
           d.people *= 1 - W.lossSacked; d.hall = false; d.tier--; d.spared = spare;
           d.burnt = (d.burnt ?? 0) + 1;
           delete d.blows;
-          d.buildings.length = Math.min(d.buildings.length, TIERS[d.tier].slots);
+          fallTo(d, TIERS[d.tier].slots); // (what stood past its new slots lies in ruins, and a deed on it is gone)
           note(o, 'sacked', S(a), S(d), d.node, d.tier, why);
         } else {
           d.blows = blows;

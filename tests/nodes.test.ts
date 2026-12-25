@@ -143,7 +143,11 @@ describe('a place you stand in: "Location gains { kind: \'overworld\', nodeId }"
         const f = placeOf(w, s.node), built = f.props.filter((q) => q.kind === 'building');
         const lots = lotsOf(f.w, f.h).length, fit = Math.min(s.buildings.length, Math.max(0, lots - PLACES.firstSlot));
         expect(built.filter((q) => q.look === 'hall' || q.look === 'hallRuin').map((q) => q.look)).toEqual([s.hall ? 'hall' : 'hallRuin']);
-        expect(built.filter((q) => q.look !== 'hall' && q.look !== 'hallRuin' && !q.look!.startsWith('mark_')).map((q) => q.look)).toEqual(s.buildings.slice(0, fit).filter((b) => b !== 'wall'));
+        expect(built.filter((q) => q.look !== 'hall' && q.look !== 'hallRuin' && q.look !== 'ruin' && !q.look!.startsWith('mark_')).map((q) => q.look)).toEqual(s.buildings.slice(0, fit).filter((b) => b !== 'wall'));
+        // what fell with a tier it lost lies in ruins past its houses, where there is room, each with its name (Phase 2, piece 5)
+        const ruins = built.filter((q) => q.look === 'ruin');
+        expect(ruins.length).toBeLessThanOrEqual((s.ruined ?? []).length);
+        for (const q of ruins) expect(q.name).toMatch(/^The ruin of a /);
         expect(fit, `every building of ${s.name} (tier ${s.tier}) has a lot`).toBe(s.buildings.length);
         // houses for its people
         expect(f.props.filter((q) => q.kind === 'house').length).toBeGreaterThanOrEqual(PLACES.housesMin);

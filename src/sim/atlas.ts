@@ -21,7 +21,8 @@
 // IN THIS PIECE THE MAP ONLY SHOWS. Travel comes with piece 4 (docs/OVERWORLD_PHASE1.md).
 
 import { ECON } from '../data/economy';
-import { ATLAS, GOOD_NAMES, GROUNDS, TIERS, type Good } from '../data/overworld';
+import { ATLAS, BUILDINGS, GOOD_NAMES, GROUNDS, TIERS, type Good } from '../data/overworld';
+import { waiting } from './buildings';
 import { dateWords, seasonWords } from './clock';
 import { multsOf } from './economy';
 import { epithetOf, factWords, markWords, ruinsWords, settlementCard, towerWords, worldLines } from './inspect';
@@ -196,6 +197,12 @@ export function placeLines(w: World, id: number, whole = !!w.cheats.map): string
     if (!s.hall) lines.push('Its Town Hall has fallen and is not yet raised again.');
     else if (s.blows?.length) lines.push(`Its Town Hall has been struck ${s.blows.length === 1 ? 'once' : 'twice'} of late.`);
     if (liege) lines.push(`It answers to ${liege.name}.`);
+    // what the party owns here, and what waits in it (a deed is the world's: it is known wherever you are)
+    const mine = Object.entries(s.deeds ?? {}).filter(([k]) => s.buildings[+k]);
+    if (mine.length) {
+      const wait = mine.some(([, d]) => waiting(d).any);
+      lines.push(`Yours here: ${mine.map(([k]) => `a ${BUILDINGS[s.buildings[+k]].name}`).join(', ')}.${wait ? ' Something waits for you at its Town Hall.' : ''}`);
+    }
   } else lines.push(`The ${n.name}`, `Wild ${ground}. Nobody lives here.`);
   const cues = cuesOf(w, whole);
   if (cues.smoke.has(id)) lines.push('Smoke: word has come that it was attacked not long ago.');

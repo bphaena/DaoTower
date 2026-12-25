@@ -37,6 +37,7 @@ import { itemValue, wear } from './gear';
 import { addToPack, packCount, takeFromPack } from './inventory';
 import { formsOf, isMaterial } from './materials';
 import { settlementAt, type Counter, type Overworld, type Settlement } from './overworld';
+import { ownsStall } from './buildings';
 import { groundPurity, purityAt, purityCap, purityOf } from './purity';
 import type { ArmorSlot, Item, LoosePart, Player, World } from './types';
 
@@ -67,8 +68,8 @@ function openCounter(o: Overworld, s: Settlement): Counter {
 
 /** What a place needs of a good for one season: what its people (and its court, and its host) use. */
 const needOf = (o: Overworld, s: Settlement, g: Good): number => useOf(o, s, g) + (g === 'food' ? crownOf(o, s, g) : 0);
-/** Has a `market` been built here (a smaller spread). */
-const spreadOf = (s: Settlement) => (s.buildings.includes('market') ? MARKET.spreadMarket : MARKET.spread);
+/** Has a `market` been built here (a smaller spread). At a stall of your own you sell at the full price (src/sim/buildings.ts). */
+const spreadOf = (s: Settlement) => (ownsStall(s) ? { buy: MARKET.spreadMarket.buy, sell: 1 } : s.buildings.includes('market') ? MARKET.spreadMarket : MARKET.spread);
 /** The most a unit of anything costs at this counter, as a share of the usual: what it comes in for from further off; less at your home (the owner, archive N130). */
 export const capOf = (s: Settlement): number => (s.home ? Math.min(MARKET.homeCap, MARKET.importMult) : MARKET.importMult);
 
@@ -178,6 +179,19 @@ export function sellGood(w: World, p: Player, id: string, n: number): number {
   c.net[def.g] += deal.shelf; c.out += deal.gems;
   p.gems += deal.gems;
   return deal.n;
+}
+
+/**
+ * A sale with nobody standing at the counter (what the party left at a stall of its own: src/sim/buildings.ts): the
+ * same deal out of the same purse, and the things go into the place's stores. Answers the deal struck.
+ */
+export function sellAway(o: Overworld, s: Settlement, id: string, n: number): Deal {
+  const def = wareOf(id), deal = sellDeal(o, s, id, Math.floor(n));
+  if (!def || deal.n < 1) return deal;
+  const c = openCounter(o, s);
+  s.stores[def.g] += deal.shelf;
+  c.net[def.g] += deal.shelf; c.out += deal.gems;
+  return deal;
 }
 
 // ------------------------------------------------------------------ what a thing is to a market (Phase 2, piece 3)

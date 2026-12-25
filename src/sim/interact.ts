@@ -17,6 +17,7 @@ import { buyDish, cookFee, harvest, larderMove, pieceGone, plant, plotAt, plotVi
 import { shopPrice, shopStock } from './shops';
 import { ECON, GOODS_OF } from '../data/economy';
 import { GOOD_NAMES } from '../data/overworld';
+import { buildOwn, buyDeed, collect, giveGoods, hallAt, raiseHall, stallMove, waiting } from './buildings';
 import { barterLoot, bedPrice, boardOf, buyGood, buyWare, counterAt, sellGood, sellLoot, serviceMult } from './market';
 import { craft, craftable, goesInto, recipeOf } from './crafting';
 import { materialNote } from './materials';
@@ -31,7 +32,7 @@ import { THINGS } from '../data/recipes';
 import { armorName, effectiveStats, equip, gearName, giveGear, isArmor, levelLuck, rarityCap, refreshMaxHp, rollItem, wear } from './gear';
 import { center, portalOf, tileAt, tileAtWorld, tileHeight } from './map';
 import { T_FLOOR, T_SOLID, type Action, type Gear, type Item, type Pickup, type Player, type Prop, type World } from './types';
-import { allSegmentsCleared, ascend, canGoDown, cleanLook, gateFloor, goDown, enterHouse, enterTower, homeFromLand, imprint, leaveHouse, leaveTower, rebirth, revisit, segmentAt, toHeaven } from './world';
+import { allSegmentsCleared, ascend, canGoDown, cleanLook, gateFloor, goDown, enterHouse, enterPlace, enterTower, homeFromLand, imprint, leaveHouse, leaveTower, rebirth, revisit, segmentAt, toHeaven } from './world';
 import { ensureParts, feedMaterial, feedSpare, offerFor, rollSpin, settleSpin, spinCost, takeSpin } from './machine';
 import { addSpare, sparesFull } from './spares';
 import { extractPart, fitPart, floorPurity, forgePart, scrapPart, smelt, visitSmith } from './smithing';
@@ -116,6 +117,11 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
       const s = counterAt(w), rows = s ? boardOf(w.overworld, s) : [];
       const dear = rows.filter((r) => r.mult >= ECON.dear).map((r) => GOOD_NAMES[r.g].toLowerCase()), cheap = rows.filter((r) => r.mult <= ECON.cheap).map((r) => GOOD_NAMES[r.g].toLowerCase());
       if (dear.length || cheap.length) note = [dear.length ? `Dear here: ${dear.join(', ')}` : '', cheap.length ? `Cheap here: ${cheap.join(', ')}` : ''].filter(Boolean).join('. ');
+    } else if (q.kind === 'building' && isHall(q) && hallAt(w)) {
+      // a settlement's Town Hall: its ledger of buildings (src/sim/buildings.ts); a fallen one can be raised again
+      const s = hallAt(w)!, wait = Object.values(s.deeds ?? {}).some((d) => waiting(d).any);
+      label = q.look === 'hall' ? 'the TOWN HALL: its ledger of buildings' : 'the TOWN HALL, in ruins: raise it again';
+      if (wait) note = 'Something waits for you in a building of yours here';
     } else if (q.kind === 'towerSmith') {
       label = `see the ${keeperName(w, 'smith').toUpperCase()}`;
     } else if (q.kind === 'towerShop') {
@@ -163,6 +169,23 @@ function reap(w: World, p: Player, node: number, i: number | 'in', x: number, y:
   return true;
 }
 
+/** Is this picture a settlement's Town Hall, standing or fallen? */
+const isHall = (q: Prop): boolean => q.kind === 'building' && (q.look === 'hall' || q.look === 'hallRuin');
+/**
+ * The place the party stands in has changed under its feet (a building built, a field of its own, a Town Hall
+ * raised): its map is made again from the world's state, as it is whenever a place is walked into, and everybody
+ * stands where they stood, with the ledger still open.
+ */
+function redrawPlace(w: World): void {
+  if (w.loc.kind !== 'overworld') return;
+  const was = w.players.map((q) => ({ x: q.x, y: q.y, hall: q.menu?.kind === 'hall' })), lying = w.pickups;
+  enterPlace(w, w.loc.nodeId);
+  w.pickups = lying;
+  for (let i = w.events.length - 1; i >= 0; i--) { const ev = w.events[i]; if (ev.type === 'floor') { ev.same = true; break; } }
+  const hall = w.floor.props.find(isHall);
+  w.players.forEach((q, i) => { q.x = was[i].x; q.y = was[i].y; q.menu = was[i].hall && hall ? { kind: 'hall', propId: hall.id } : null; });
+}
+
 export function openMenu(w: World, p: Player, kind: NonNullable<Player['menu']>['kind'], prop: Prop): void {
   p.menu = { kind, propId: prop.id };
   w.events.push({ type: 'sound', name: 'menu' });
@@ -198,6 +221,7 @@ export function interact(w: World, p: Player): void {
     case 'roadGate': if (prop.to !== undefined) openMenu(w, p, 'road', prop); break;
     case 'inn': openMenu(w, p, 'inn', prop); break;
     case 'board': if (counterAt(w)) openMenu(w, p, 'market', prop); break;
+    case 'building': if (isHall(prop) && hallAt(w)) openMenu(w, p, 'hall', prop); break;
     case 'carriage': openMenu(w, p, 'carriage', prop); break;
     case 'arrival': if (prop.open && w.loc.kind === 'tower') openMenu(w, p, 'way', prop); break; // (down a floor, or out to the overworld: the action 'leave')
     case 'node': gatherNode(w, p, prop); break;
@@ -553,6 +577,37 @@ export function doAction(w: World, p: Player, a: Action): void {
       refreshMaxHp(p); // (a robe sold may have held health)
       return done();
     }
+    // ---- a Town Hall's ledger (src/sim/buildings.ts)
+    case 'deed': {
+      if (menu !== 'hall' || !isHall(prop)) return;
+      const b = hallAt(w)?.buildings[a.slot], why = buyDeed(w, p, a.slot);
+      if (why) { w.events.push({ type: 'notice', text: why[0].toUpperCase() + why.slice(1) + '.', color: 0xff9a7a }); return deny(); }
+      if (b === 'farm' || b === 'workshop') redrawPlace(w); // (its field, its workbench)
+      return done();
+    }
+    case 'collect':
+      if (menu !== 'hall' || !isHall(prop)) return;
+      return collect(w, p, a.slot) > 0 ? done() : deny();
+    case 'build': {
+      if (menu !== 'hall' || !isHall(prop)) return;
+      const why = buildOwn(w, p, a.b);
+      if (why) { w.events.push({ type: 'notice', text: why[0].toUpperCase() + why.slice(1) + '.', color: 0xff9a7a }); return deny(); }
+      redrawPlace(w);
+      return done();
+    }
+    case 'give':
+      if (menu !== 'hall' || !isHall(prop)) return;
+      return giveGoods(w, p, a.g) > 0 ? done() : deny();
+    case 'raise': {
+      if (menu !== 'hall' || !isHall(prop)) return;
+      const why = raiseHall(w);
+      if (why) { w.events.push({ type: 'notice', text: why[0].toUpperCase() + why.slice(1) + '.', color: 0xff9a7a }); return deny(); }
+      redrawPlace(w);
+      return done('respawn');
+    }
+    case 'stall':
+      if (menu !== 'hall' || !isHall(prop)) return;
+      return stallMove(w, p, a.id, a.out) ? done('menu') : deny();
     case 'smelt':
       if (menu !== 'smith' || w.loc.kind === 'tower') return;
       return smelt(w, p, a.n) > 0 ? done('menu') : deny();

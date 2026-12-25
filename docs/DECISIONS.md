@@ -875,3 +875,21 @@ Built straight through on the owner's go for pieces 3 to 6. Every number is `FAR
 - **The larder is the life's** (`Run.larder`), like the furniture it stands among. Whether the house and what is in it should pass to the next life in that world with the deeds of piece 5 (the owner, N130, answer 4) is asked with piece 5.
 - **No new save version**: every new field is optional (`Overworld.fields`; `Run.woke`, `rested`, `larder`, `kitchen`).
 
+## Phase 2, piece 5: buildings you own, and rebuilding (2026-12-24, Fable; the owner's go for pieces 3 to 6, archive N135)
+
+Built as the plan says, with these picks and differences. All numbers are `DEEDS` in `src/data/buildings.ts`, first guesses.
+
+- **The share is taken out of what the place made**, not added on top: a place with an owner stores a little less. Nothing is minted. It is not booked as tribute, and it is not taken from a place that went hungry that season (food only).
+- **A deed's price is worked out fresh from the day's prices in that place** (six seasons of the share, the owner's fix 1 of N130), so a deed is cheap where its good is cheap. A market's is never under 120 gems. A building that would bring under 10 gems' worth is not for sale.
+- **A market stall's share** is 18% of half of what came into the place by road last season, in those goods, out of the place's stores after the season's trade (the plan: "a fifth of what the market adds to the place's trade, in the goods that passed"; "half" is my reading of what one market adds).
+- **"Without the spread" is read as: you are paid the full price when you sell.** Buying there keeps a market's small spread, or buying and selling back would be free.
+- **Goods left at a stall** are sold as the season opens, out of the new season's purse, before you can sell there yourself. Only plain goods can be left (anything in `GOODS_OF`); 99 of a thing.
+- **A farm's field is up to 12 plots**, on the first open ground behind and before the farm; where roads and other lots are in the way there are fewer (eight is common). The plan says 12.
+- **Building it yourself costs its wood and ore from your pack plus the rest of the deed's price in gems**, never less than nothing. The plan names no price; without the gems, building in a free slot would be a far cheaper deed than buying one.
+- **Ruins** are remembered, six at most, and are raised at half the wood and ore. The place's own building rule does not rebuild its ruins cheaper (the world's rules are unchanged where nobody owns anything). A ruin is forgotten when the place builds that kind again. Walls leave no ruin.
+- **A fallen Town Hall is raised out of the place's stores**, after gifts of wood and ore from the pack: so several trips count, and what the place already holds counts too. No gems.
+- **Nobody can sell a deed back**, and there is no line of news when a deed is lost with its building. Both are holes to say to the owner.
+- **A world you own something in is kept whole first** among the six a save keeps whole; a world remembered only by seed and date does not keep deeds.
+- **The plan said the browser check's part `overworld` buys and collects; it is a part of its own, `hall`.**
+- **No new save version**: `Settlement.deeds`, `ruined` and `steward` are optional, and cleaned on load (`cleanDeeds`).
+- **Found by measuring, to say to the owner:** in a world handed over at year 150 to 180 nearly every building slot is taken (2 places in 223 had a free one), so BUILD is rarely open before piece 6's settlement of your own. And a city farm's share is about 290 food a season while a pack holds 99 of a thing: collecting it takes three walks between the hall and the board.

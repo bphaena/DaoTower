@@ -15,6 +15,7 @@ import { TILE } from '../data/balance';
 import type { FloorDef } from '../data/floors';
 import { FARM } from '../data/farming';
 import { BUILDINGS, PLACES, TIERS } from '../data/overworld';
+import { fieldPlots, ownedSlot } from './buildings';
 import { plotLook } from './farming';
 import { center, floorKit } from './map';
 import { hasCounter } from './market';
@@ -103,6 +104,8 @@ export function placePlan(s: Settlement, lots: number): LotUse[] {
   if (far) put(first - 1, 'stall', 'carriage');
   const houses = Math.max(PLACES.housesMin, Math.round(s.people / PLACES.peoplePerHouse));
   for (let i = 0; i < houses; i++) put(first + i, 'house');
+  // what fell with a tier it lost: ruins past its houses, where there is room (they can be raised again: src/sim/buildings.ts)
+  (s.ruined ?? []).forEach((b, i) => { if (first + houses + i < lots) uses.push({ lot: first + houses + i, kind: 'building', look: 'ruin', name: `The ruin of a ${BUILDINGS[b].name}` }); });
   return uses;
 }
 
@@ -206,6 +209,26 @@ export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: 
         set(tx, ty, T_PATH);
         const plot = addProp('plot', tx, ty, false);
         plot.plot = i; plot.look = plotLook(o, nodeId, i);
+      }
+    }
+    // WHAT THE PARTY OWNS HERE (Phase 2, piece 5; src/sim/buildings.ts), drawn from the deeds each time: behind and
+    // before a farm of its own a field to plant, on the first open ground there (its plots are numbered after a
+    // yard's); beside a workshop of its own a workbench.
+    if (s) {
+      const farm = ownedSlot(s, 'farm'), shop = ownedSlot(s, 'workshop');
+      if (farm >= 0 && PLACES.firstSlot + farm < lots.length) {
+        const lot = lots[PLACES.firstSlot + farm], at = fieldPlots();
+        let k = 0;
+        for (const ty of [lot.y - 1, lot.y + 5]) for (let tx = lot.x; tx < lot.x + L.w && k < at.length; tx++) {
+          if (tx < 2 || ty < 2 || tx > w - 3 || ty > h - 3 || get(tx, ty) !== T_FLOOR) continue;
+          set(tx, ty, T_PATH);
+          const plot = addProp('plot', tx, ty, false);
+          plot.plot = at[k++]; plot.look = plotLook(o, nodeId, plot.plot);
+        }
+      }
+      if (shop >= 0 && PLACES.firstSlot + shop < lots.length) {
+        const lot = lots[PLACES.firstSlot + shop];
+        if (get(lot.x + 7, lot.y + 3) === T_FLOOR) addProp('workbench', lot.x + 7, lot.y + 3);
       }
     }
     if (s?.home) {
