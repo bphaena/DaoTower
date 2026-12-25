@@ -118,7 +118,7 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
       // what is dear and what is cheap here today, before you open it: the board is where prices are read (rule C)
       const s = counterAt(w), rows = s ? boardOf(w.overworld, s) : [];
       const dear = rows.filter((r) => r.mult >= ECON.dear).map((r) => GOOD_NAMES[r.g].toLowerCase()), cheap = rows.filter((r) => r.mult <= ECON.cheap).map((r) => GOOD_NAMES[r.g].toLowerCase());
-      if (dear.length || cheap.length) note = [dear.length ? `Dear here: ${dear.join(', ')}` : '', cheap.length ? `Cheap here: ${cheap.join(', ')}` : ''].filter(Boolean).join('. ');
+      if (dear.length || cheap.length) note = [dear.length ? `High here: ${dear.join(', ')}` : '', cheap.length ? `Cheap here: ${cheap.join(', ')}` : ''].filter(Boolean).join('. ');
     } else if (q.kind === 'building' && isHall(q) && hallAt(w)) {
       // a settlement's Town Hall: its ledger of buildings (src/sim/buildings.ts); a fallen one can be raised again
       const s = hallAt(w)!, wait = Object.values(s.deeds ?? {}).some((d) => waiting(d).any);

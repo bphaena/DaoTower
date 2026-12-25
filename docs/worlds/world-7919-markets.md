@@ -1,10 +1,10 @@
 # The markets of world 7919
 
-**Day 1 of Spring, Year 151.** The same world as in `world-7919.md`, seen through what things cost. A price is worked out fresh each time it is asked, from what a place holds and what it wants: nothing is stored for it. The usual price of a unit is 2 gems for food, 5 gems for ore, 3 gems for wood and 12 gems for luxuries; no price goes below 0.5 times that or above 2.5 times. ▲ marks a price that is DEAR (1.5 times the usual or more), ▽ one that is cheap (0.7 times or less).
+**Day 1 of Spring, Year 151.** The same world as in `world-7919.md`, seen through what things cost. A price is worked out fresh each time it is asked, from what a place holds and what it wants: nothing is stored for it. The usual price of a unit is 2 gems for food, 5 gems for ore, 3 gems for wood and 12 gems for luxuries; no price goes below 0.5 times that or above 2.5 times. ▲ marks a price that is HIGH (1.5 times the usual or more), ▽ one that is cheap (0.7 times or less).
 
 ## The markets today
 
-- Prices today. Food (usually 2 gems): from 1.9 in Badger Fields to 3.9 in Peach Citadel; dear in 13 of 29 places. Ore (usually 5 gems): from 2.5 in Dawn Watch to 5.2 in Otter Mill; dear in 0 of 29 places. Wood (usually 3 gems): from 2.0 in Badger Fields to 4.6 in Orchid Spring; dear in 1 of 29 places. Luxuries (usually 12 gems): from 8.7 in Swallow Bank to 24 in Peach Citadel; dear in 4 of 29 places.
+- Prices today. Food (usually 2 gems): from 1.9 in Badger Fields to 3.9 in Peach Citadel; high in 13 of 29 places. Ore (usually 5 gems): from 2.5 in Dawn Watch to 5.2 in Otter Mill; high in 0 of 29 places. Wood (usually 3 gems): from 2.0 in Badger Fields to 4.6 in Orchid Spring; high in 1 of 29 places. Luxuries (usually 12 gems): from 8.7 in Swallow Bank to 24 in Peach Citadel; high in 4 of 29 places.
 - Trade last season: 31,799 gems' worth of goods moved, in 79 loads between 29 places. Of the 42 ways between settlements a road or two apart, 5 are shut by war and 4 pass a bandit camp.
 
 ## Every settlement, and what a unit costs there
@@ -55,23 +55,23 @@ Your home and the capitals: every price with what it is made of.
 
 ### Amber Palace (a capital)
 
-- Prices, in gems a unit: Food 3.7 (DEAR), Ore 3.1 (cheap), Wood 2.6, Luxuries 17.
-- Food: 3.7 gems a unit (DEAR: 1.9 times the usual 2). It holds 9,840 and wants 25,864: 14,688 to feed its people for four seasons, 160 for its court and 11,016 to feed its kingdom's host in the war. In a season it makes about 12,195 and uses 6,466. Last season it made 9,412, used 6,466 and traded none. Why: it gave 755 to places short of food last season.
+- Prices, in gems a unit: Food 3.7 (HIGH), Ore 3.1 (cheap), Wood 2.6, Luxuries 17.
+- Food: 3.7 gems a unit (HIGH: 1.9 times the usual 2). It holds 9,840 and wants 25,864: 14,688 to feed its people for four seasons, 160 for its court and 11,016 to feed its kingdom's host in the war. In a season it makes about 12,195 and uses 6,466. Last season it made 9,412, used 6,466 and traded none. Why: it gave 755 to places short of food last season.
 - Ore: 3.1 gems a unit (CHEAP: 0.6 times the usual 5). It holds 10,630 and wants 5,210: 3,084 for six seasons of its people's use, 60 for its court and 2,066 for its kingdom's arms in the war. In a season it makes about 312 and uses 868. Last season it made 312, used 1,302 and bought 137 from Rain Ferry and 135 from Magpie Bridge. Why: its vassals sent it 739 in tribute last season; it took in 272 from its neighbours last season.
 - Wood: 2.6 gems a unit (the usual is 3). It holds 9,104 and wants 7,511: 7,491 for six seasons of its people's use and 20 for the settlers it will send out. In a season it makes about 2,048 and uses 1,248. Last season it made 2,048, used 1,489 and sold 387 to Rain Ferry, 181 to Hemp Hearth and 144 to Magpie Bridge.
 - Luxuries: 17 gems a unit (the usual is 12). It holds 3,208 and wants 5,626: 2,644 for six seasons of its people's use and 2,982 for its court. In a season it makes about 587 and uses 938. Last season it made 587, used 762 and bought 44 from Rain Ferry and 32 from Hemp Hearth.
 
 ### Peach Citadel (a capital)
 
-- Prices, in gems a unit: Food 3.9 (DEAR), Ore 3.7, Wood 2.5, Luxuries 24 (DEAR).
-- Food: 3.9 gems a unit (DEAR: 2.0 times the usual 2). It holds 7,816 and wants 22,045: 14,364 to feed its people for four seasons, 160 for its court and 7,521 to feed its kingdom's host in the war. In a season it makes about 10,932 and uses 5,511. Last season it made 6,604, used 5,507 and traded none. Why: it gave 572 to places short of food last season.
+- Prices, in gems a unit: Food 3.9 (HIGH), Ore 3.7, Wood 2.5, Luxuries 24 (HIGH).
+- Food: 3.9 gems a unit (HIGH: 2.0 times the usual 2). It holds 7,816 and wants 22,045: 14,364 to feed its people for four seasons, 160 for its court and 7,521 to feed its kingdom's host in the war. In a season it makes about 10,932 and uses 5,511. Last season it made 6,604, used 5,507 and traded none. Why: it gave 572 to places short of food last season.
 - Ore: 3.7 gems a unit (the usual is 5). It holds 7,167 and wants 4,487: 3,016 for six seasons of its people's use, 60 for its court and 1,410 for its kingdom's arms in the war. In a season it makes about 458 and uses 748. Last season it made 458, used 1,009 and sold 30 to Heron Orchard and 138 to Clay Steps.
 - Wood: 2.5 gems a unit (the usual is 3). It holds 9,921 and wants 7,346: 7,326 for six seasons of its people's use and 20 for the settlers it will send out. In a season it makes about 1,767 and uses 1,221. Last season it made 1,767, used 1,538 and sold 209 to Heron Orchard, 208 to Clay Steps and 115 to Mist Rest.
-- Luxuries: 24 gems a unit (DEAR: 2.0 times the usual 12). It holds 1,561 and wants 4,650: 2,586 for six seasons of its people's use and 2,064 for its court. In a season it makes about 366 and uses 775. Last season it made 366, used 490 and bought 39 from Heron Orchard, 51 from Clay Steps and 19 from Mist Rest. Why: the ground here is poor in luxuries.
+- Luxuries: 24 gems a unit (HIGH: 2.0 times the usual 12). It holds 1,561 and wants 4,650: 2,586 for six seasons of its people's use and 2,064 for its court. In a season it makes about 366 and uses 775. Last season it made 366, used 490 and bought 39 from Heron Orchard, 51 from Clay Steps and 19 from Mist Rest. Why: the ground here is poor in luxuries.
 
-## Why things are dear
+## Why prices are high
 
-Every price that is dear today, the dearest first, with what the rules weighed.
+Every price that is high today, the highest first, with what the rules weighed.
 
 - **Peach Citadel**, luxuries at 24 gems (2.0 times the usual): it holds 1,561 and wants 4,650; it makes 366 a season and uses 775; the ground here is poor in luxuries.
 - **Peach Citadel**, food at 3.9 gems (2.0 times the usual): it holds 7,816 and wants 22,045 (7,521 to feed its kingdom's host in the war); it makes 10,932 a season and uses 5,511; it gave 572 to places short of food last season.
@@ -199,33 +199,33 @@ Settlements a road or two apart swap what each finds cheap for what the other fi
 
 ### 10 years on (Spring, Year 161)
 
-- Food: lowest 1.8, middle 1.9, highest 3.3 gems; dear in 6 and cheap in 0 of 29 places.
-- Ore: lowest 2.5, middle 2.9, highest 5.2 gems; dear in 0 and cheap in 24 of 29 places.
-- Wood: lowest 2.1, middle 3.1, highest 5.9 gems; dear in 5 and cheap in 0 of 29 places.
-- Luxuries: lowest 8.7, middle 13, highest 26 gems; dear in 4 and cheap in 0 of 29 places.
+- Food: lowest 1.8, middle 1.9, highest 3.3 gems; high in 6 and cheap in 0 of 29 places.
+- Ore: lowest 2.5, middle 2.9, highest 5.2 gems; high in 0 and cheap in 24 of 29 places.
+- Wood: lowest 2.1, middle 3.1, highest 5.9 gems; high in 5 and cheap in 0 of 29 places.
+- Luxuries: lowest 8.7, middle 13, highest 26 gems; high in 4 and cheap in 0 of 29 places.
 - Trade last season: 35,159 gems' worth of goods moved, in 94 loads between 29 places. Of the 42 ways between settlements a road or two apart, none is shut by war and 4 pass a bandit camp.
 
-- Your home, Barley Gate: Prices, in gems a unit: Food 1.9, Ore 2.7 (cheap), Wood 2.5, Luxuries 20 (DEAR).
+- Your home, Barley Gate: Prices, in gems a unit: Food 1.9, Ore 2.7 (cheap), Wood 2.5, Luxuries 20 (HIGH).
 
 ### 25 years on (Spring, Year 176)
 
-- Food: lowest 1.8, middle 2.1, highest 5.0 gems; dear in 4 and cheap in 0 of 29 places.
-- Ore: lowest 2.5, middle 3.2, highest 6.3 gems; dear in 0 and cheap in 19 of 29 places.
-- Wood: lowest 2.1, middle 3.0, highest 6.6 gems; dear in 3 and cheap in 0 of 29 places.
-- Luxuries: lowest 8.8, middle 15, highest 25 gems; dear in 6 and cheap in 0 of 29 places.
+- Food: lowest 1.8, middle 2.1, highest 5.0 gems; high in 4 and cheap in 0 of 29 places.
+- Ore: lowest 2.5, middle 3.2, highest 6.3 gems; high in 0 and cheap in 19 of 29 places.
+- Wood: lowest 2.1, middle 3.0, highest 6.6 gems; high in 3 and cheap in 0 of 29 places.
+- Luxuries: lowest 8.8, middle 15, highest 25 gems; high in 6 and cheap in 0 of 29 places.
 - Trade last season: 35,483 gems' worth of goods moved, in 91 loads between 29 places. Of the 42 ways between settlements a road or two apart, none is shut by war and 5 pass a bandit camp.
 
-- Your home, Barley Gate: Prices, in gems a unit: Food 2.0, Ore 2.5 (cheap), Wood 2.3, Luxuries 19 (DEAR).
+- Your home, Barley Gate: Prices, in gems a unit: Food 2.0, Ore 2.5 (cheap), Wood 2.3, Luxuries 19 (HIGH).
 
 ### 50 years on (Spring, Year 201)
 
-- Food: lowest 1.7, middle 1.9, highest 3.1 gems; dear in 4 and cheap in 0 of 29 places.
-- Ore: lowest 2.5, middle 3.3, highest 6.6 gems; dear in 0 and cheap in 17 of 29 places.
-- Wood: lowest 2.2, middle 3.4, highest 5.4 gems; dear in 4 and cheap in 0 of 29 places.
-- Luxuries: lowest 11, middle 16, highest 26 gems; dear in 5 and cheap in 0 of 29 places.
+- Food: lowest 1.7, middle 1.9, highest 3.1 gems; high in 4 and cheap in 0 of 29 places.
+- Ore: lowest 2.5, middle 3.3, highest 6.6 gems; high in 0 and cheap in 17 of 29 places.
+- Wood: lowest 2.2, middle 3.4, highest 5.4 gems; high in 4 and cheap in 0 of 29 places.
+- Luxuries: lowest 11, middle 16, highest 26 gems; high in 5 and cheap in 0 of 29 places.
 - Trade last season: 38,651 gems' worth of goods moved, in 96 loads between 29 places. Of the 42 ways between settlements a road or two apart, none is shut by war and 5 pass a bandit camp.
 
-- Your home, Barley Gate: Prices, in gems a unit: Food 1.8, Ore 2.8 (cheap), Wood 2.3, Luxuries 18 (DEAR).
+- Your home, Barley Gate: Prices, in gems a unit: Food 1.8, Ore 2.8 (cheap), Wood 2.3, Luxuries 18 (HIGH).
 
 ---
 For the builder: the numbers are `ECON` in `src/data/economy.ts`, the rules `src/sim/economy.ts`; all first guesses. How it works: `docs/HOW_IT_WORKS.md`, "Prices and trade".

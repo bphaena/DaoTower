@@ -1,10 +1,10 @@
 # The markets of world 23757
 
-**Day 1 of Spring, Year 167.** The same world as in `world-23757.md`, seen through what things cost. A price is worked out fresh each time it is asked, from what a place holds and what it wants: nothing is stored for it. The usual price of a unit is 2 gems for food, 5 gems for ore, 3 gems for wood and 12 gems for luxuries; no price goes below 0.5 times that or above 2.5 times. ▲ marks a price that is DEAR (1.5 times the usual or more), ▽ one that is cheap (0.7 times or less).
+**Day 1 of Spring, Year 167.** The same world as in `world-23757.md`, seen through what things cost. A price is worked out fresh each time it is asked, from what a place holds and what it wants: nothing is stored for it. The usual price of a unit is 2 gems for food, 5 gems for ore, 3 gems for wood and 12 gems for luxuries; no price goes below 0.5 times that or above 2.5 times. ▲ marks a price that is HIGH (1.5 times the usual or more), ▽ one that is cheap (0.7 times or less).
 
 ## The markets today
 
-- Prices today. Food (usually 2 gems): from 2.0 in Plum Rise to 3.2 in Catalpa Rest; dear in 2 of 25 places. Ore (usually 5 gems): from 2.5 in Barley Hollow to 6.5 in Lantern Stead; dear in 0 of 25 places. Wood (usually 3 gems): from 2.1 in Wisteria Market to 4.0 in Catalpa Rest; dear in 0 of 25 places. Luxuries (usually 12 gems): from 6.0 in Lotus Shade to 20 in Catalpa Rest; dear in 1 of 25 places.
+- Prices today. Food (usually 2 gems): from 2.0 in Plum Rise to 3.2 in Catalpa Rest; high in 2 of 25 places. Ore (usually 5 gems): from 2.5 in Barley Hollow to 6.5 in Lantern Stead; high in 0 of 25 places. Wood (usually 3 gems): from 2.1 in Wisteria Market to 4.0 in Catalpa Rest; high in 0 of 25 places. Luxuries (usually 12 gems): from 6.0 in Lotus Shade to 20 in Catalpa Rest; high in 1 of 25 places.
 - Trade last season: 20,031 gems' worth of goods moved, in 53 loads between 21 places. Of the 39 ways between settlements a road or two apart, 7 are shut by war and 1 passes a bandit camp.
 
 ## Every settlement, and what a unit costs there
@@ -65,9 +65,9 @@ Your home and the capitals: every price with what it is made of.
 - Wood: 3.8 gems a unit (the usual is 3). It holds 5,138 and wants 7,309: 7,289 for six seasons of its people's use and 20 for the settlers it will send out. In a season it makes about 1,143 and uses 1,215. Last season it made 1,143, used 1,099, bought 38 from Heron Brook and sold 274 to Magpie Ferry, 123 to Maple Landing and 124 to Peony Well.
 - Luxuries: 11 gems a unit (the usual is 12). It holds 5,383 and wants 4,766: 2,573 for six seasons of its people's use and 2,194 for its court. In a season it makes about 850 and uses 794. Last season it made 850, used 913 and sold 40 to Maple Landing and 41 to Peony Well.
 
-## Why things are dear
+## Why prices are high
 
-Every price that is dear today, the dearest first, with what the rules weighed.
+Every price that is high today, the highest first, with what the rules weighed.
 
 - **Catalpa Rest**, luxuries at 20 gems (1.6 times the usual): it holds 47 and wants 101; it makes 15 a season and uses 17; the ground here is poor in luxuries; raiders or bandits carried off 2 last season.
 - **Catalpa Rest**, food at 3.2 gems (1.6 times the usual): it holds 640 and wants 1,348; it makes 180 a season and uses 337; the ground here is poor in food; it is a year of drought; raiders or bandits carried off 34 last season.
@@ -154,30 +154,30 @@ Settlements a road or two apart swap what each finds cheap for what the other fi
 
 ### 10 years on (Spring, Year 177)
 
-- Food: lowest 1.8, middle 1.9, highest 3.2 gems; dear in 2 and cheap in 0 of 26 places.
-- Ore: lowest 2.5, middle 4.4, highest 5.4 gems; dear in 0 and cheap in 6 of 26 places.
-- Wood: lowest 2.2, middle 3.1, highest 4.2 gems; dear in 0 and cheap in 0 of 26 places.
-- Luxuries: lowest 7.7, middle 12, highest 17 gems; dear in 0 and cheap in 3 of 26 places.
+- Food: lowest 1.8, middle 1.9, highest 3.2 gems; high in 2 and cheap in 0 of 26 places.
+- Ore: lowest 2.5, middle 4.4, highest 5.4 gems; high in 0 and cheap in 6 of 26 places.
+- Wood: lowest 2.2, middle 3.1, highest 4.2 gems; high in 0 and cheap in 0 of 26 places.
+- Luxuries: lowest 7.7, middle 12, highest 17 gems; high in 0 and cheap in 3 of 26 places.
 - Trade last season: 29,635 gems' worth of goods moved, in 82 loads between 25 places. Of the 41 ways between settlements a road or two apart, none is shut by war and 2 pass a bandit camp.
 
 - Your home, Heron Brook: Prices, in gems a unit: Food 1.8, Ore 4.5, Wood 3.3, Luxuries 10.
 
 ### 25 years on (Spring, Year 192)
 
-- Food: lowest 1.8, middle 1.9, highest 3.1 gems; dear in 2 and cheap in 0 of 26 places.
-- Ore: lowest 2.5, middle 4.3, highest 6.1 gems; dear in 0 and cheap in 5 of 26 places.
-- Wood: lowest 1.9, middle 2.8, highest 4.5 gems; dear in 1 and cheap in 1 of 26 places.
-- Luxuries: lowest 6.0, middle 12, highest 17 gems; dear in 0 and cheap in 4 of 26 places.
+- Food: lowest 1.8, middle 1.9, highest 3.1 gems; high in 2 and cheap in 0 of 26 places.
+- Ore: lowest 2.5, middle 4.3, highest 6.1 gems; high in 0 and cheap in 5 of 26 places.
+- Wood: lowest 1.9, middle 2.8, highest 4.5 gems; high in 1 and cheap in 1 of 26 places.
+- Luxuries: lowest 6.0, middle 12, highest 17 gems; high in 0 and cheap in 4 of 26 places.
 - Trade last season: 24,361 gems' worth of goods moved, in 54 loads between 23 places. Of the 41 ways between settlements a road or two apart, 7 are shut by war and 1 passes a bandit camp.
 
 - Your home, Heron Brook: Prices, in gems a unit: Food 1.8, Ore 4.8, Wood 2.9, Luxuries 9.0.
 
 ### 50 years on (Spring, Year 217)
 
-- Food: lowest 1.8, middle 2.0, highest 3.1 gems; dear in 3 and cheap in 0 of 28 places.
-- Ore: lowest 2.5, middle 3.6, highest 7.3 gems; dear in 0 and cheap in 12 of 28 places.
-- Wood: lowest 2.1, middle 3.0, highest 7.5 gems; dear in 2 and cheap in 0 of 28 places.
-- Luxuries: lowest 7.3, middle 13, highest 23 gems; dear in 2 and cheap in 2 of 28 places.
+- Food: lowest 1.8, middle 2.0, highest 3.1 gems; high in 3 and cheap in 0 of 28 places.
+- Ore: lowest 2.5, middle 3.6, highest 7.3 gems; high in 0 and cheap in 12 of 28 places.
+- Wood: lowest 2.1, middle 3.0, highest 7.5 gems; high in 2 and cheap in 0 of 28 places.
+- Luxuries: lowest 7.3, middle 13, highest 23 gems; high in 2 and cheap in 2 of 28 places.
 - Trade last season: 34,316 gems' worth of goods moved, in 96 loads between 28 places. Of the 44 ways between settlements a road or two apart, 4 are shut by war and 1 passes a bandit camp.
 
 - Your home, Heron Brook: Prices, in gems a unit: Food 1.8, Ore 4.4, Wood 3.0, Luxuries 11.

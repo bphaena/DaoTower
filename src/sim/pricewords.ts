@@ -21,8 +21,8 @@ const realm = (o: Overworld, faction: number): string => (faction === FREE ? 'fr
 
 /** A price in gems, as it is written: whole from 10 up, to one place below. */
 export const gems = (n: number): string => (n >= 10 ? num(n) : (Math.round(n * 10) / 10).toFixed(1));
-/** How a price stands against the usual: 'dear', 'cheap', or '' for neither. */
-export const priceMark = (mult: number): '' | 'dear' | 'cheap' => (mult >= ECON.dear ? 'dear' : mult <= ECON.cheap ? 'cheap' : '');
+/** How a price stands against the usual: 'high', 'cheap', or '' for neither. (It said 'dear' until the owner's N136: "Rename 'DEAR' to 'HIGH' ... so it reads immediately cleanly to modern players". The number is still ECON.dear.) */
+export const priceMark = (mult: number): '' | 'high' | 'cheap' => (mult >= ECON.dear ? 'high' : mult <= ECON.cheap ? 'cheap' : '');
 const seasons = (n: number): string => ['no seasons', 'a season', 'two seasons', 'three seasons', 'four seasons', 'five seasons', 'six seasons'][n] ?? `${n} seasons`;
 
 const WANT_FOR: Record<WantKind, (g: Good, p: PriceParts) => string> = {
@@ -97,18 +97,18 @@ export function priceWhy(o: Overworld, s: Settlement, g: Good, w: Wants = wantsO
 }
 /**
  * A price as a market's board tells it (Phase 2, piece 2): one short line a good, for somebody standing in the place.
- * "Dear here: the ground here is poor in ore; it sent 40 to its liege in tribute last season." Made of the same named
+ * "High here: the ground here is poor in ore; it sent 40 to its liege in tribute last season." Made of the same named
  * terms as every other reason (`priceParts`): nothing is invented for the board.
  */
 export function boardWhy(o: Overworld, s: Settlement, g: Good, w: Wants = wantsOf(o, s)): string {
   const p = priceParts(o, s, g, w), mark = priceMark(p.mult), why = p.causes.filter((c) => tells(p, c)).map((c) => causeWords(o, p, c));
-  const head = mark === 'dear' ? 'Dear here' : mark === 'cheap' ? 'Cheap here' : p.mult > 1.1 ? 'A little dear here' : p.mult < 0.9 ? 'A little cheap here' : 'About the usual price here';
+  const head = mark === 'high' ? 'High here' : mark === 'cheap' ? 'Cheap here' : p.mult > 1.1 ? 'A little high here' : p.mult < 0.9 ? 'A little cheap here' : 'About the usual price here';
   return `${head}: ${why.length ? why.join('; ') : `it holds ${num(p.have)} and wants ${num(p.want)}`}.`;
 }
-/** The four prices of a place in one line: "Prices, in gems a unit: Food 1.3, Ore 12.5 (DEAR), Wood 1.5 (cheap), Luxuries 9.0." */
+/** The four prices of a place in one line: "Prices, in gems a unit: Food 1.3, Ore 12.5 (HIGH), Wood 1.5 (cheap), Luxuries 9.0." */
 export function pricesLine(o: Overworld, s: Settlement, w: Wants = wantsOf(o, s)): string {
   const m = multsOf(o, s, w);
-  return `Prices, in gems a unit: ${GOODS.map((g) => { const mark = priceMark(m[g]); return `${GOOD_NAMES[g]} ${gems(ECON.base[g] * m[g])}${mark === 'dear' ? ' (DEAR)' : mark === 'cheap' ? ' (cheap)' : ''}`; }).join(', ')}.`;
+  return `Prices, in gems a unit: ${GOODS.map((g) => { const mark = priceMark(m[g]); return `${GOOD_NAMES[g]} ${gems(ECON.base[g] * m[g])}${mark === 'high' ? ' (HIGH)' : mark === 'cheap' ? ' (cheap)' : ''}`; }).join(', ')}.`;
 }
 /** A settlement's market, for its card: the four prices in a line, then each price in full. */
 export function marketLines(o: Overworld, s: Settlement): string[] {
@@ -139,7 +139,7 @@ export function marketSummary(o: Overworld): string[] {
   const lines = GOODS.map((g) => {
     const sorted = [...all].sort((x, y) => x.m[g] - y.m[g] || x.s.id - y.s.id), lo = sorted[0], hi = sorted[sorted.length - 1];
     const dear = all.filter((x) => x.m[g] >= ECON.dear).length;
-    return `${GOOD_NAMES[g]} (usually ${ECON.base[g]} gems): from ${gems(ECON.base[g] * lo.m[g])} in ${lo.s.name} to ${gems(ECON.base[g] * hi.m[g])} in ${hi.s.name}; dear in ${dear} of ${all.length} places`;
+    return `${GOOD_NAMES[g]} (usually ${ECON.base[g]} gems): from ${gems(ECON.base[g] * lo.m[g])} in ${lo.s.name} to ${gems(ECON.base[g] * hi.m[g])} in ${hi.s.name}; high in ${dear} of ${all.length} places`;
   });
   const flows = o.flows ?? [], worth = flows.reduce((n, f) => n + f.n * ECON.base[f.g], 0);
   const shut = routesOf(o).filter((r) => r.shut).length, camps = routesOf(o).filter((r) => r.camp && !r.shut).length;
@@ -149,7 +149,7 @@ export function marketSummary(o: Overworld): string[] {
   ];
 }
 
-const cell = (mult: number, g: Good): string => { const mark = priceMark(mult), s = gems(ECON.base[g] * mult); return mark === 'dear' ? `**${s} ▲**` : mark === 'cheap' ? `${s} ▽` : s; };
+const cell = (mult: number, g: Good): string => { const mark = priceMark(mult), s = gems(ECON.base[g] * mult); return mark === 'high' ? `**${s} ▲**` : mark === 'cheap' ? `${s} ▽` : s; };
 /** The table of every settlement's prices, in markdown. */
 function priceTable(o: Overworld): string[] {
   const L = ['| Place | What it is | Food | Ore | Wood | Luxuries | Last season it bought | Last season it sold |', '| --- | --- | --- | --- | --- | --- | --- | --- |'];
@@ -166,7 +166,7 @@ function spreadLines(o: Overworld): string[] {
   return GOODS.map((g) => {
     const m = o.settlements.map((s) => multsOf(o, s)[g]).sort((x, y) => x - y), at = (q: number): number => m[Math.min(m.length - 1, Math.floor(q * m.length))] ?? 1;
     const dear = m.filter((x) => x >= ECON.dear).length, cheap = m.filter((x) => x <= ECON.cheap).length;
-    return `${GOOD_NAMES[g]}: lowest ${gems(ECON.base[g] * m[0])}, middle ${gems(ECON.base[g] * at(0.5))}, highest ${gems(ECON.base[g] * m[m.length - 1])} gems; dear in ${dear} and cheap in ${cheap} of ${m.length} places`;
+    return `${GOOD_NAMES[g]}: lowest ${gems(ECON.base[g] * m[0])}, middle ${gems(ECON.base[g] * at(0.5))}, highest ${gems(ECON.base[g] * m[m.length - 1])} gems; high in ${dear} and cheap in ${cheap} of ${m.length} places`;
   });
 }
 
@@ -178,17 +178,17 @@ function spreadLines(o: Overworld): string[] {
 export function marketReport(world: Overworld, later: number[] = [10, 25, 50]): string {
   const o = JSON.parse(JSON.stringify(world)) as Overworld; // (the world handed in is not touched)
   const L: string[] = [];
-  L.push(`# The markets of world ${o.seed}`, '', `**${dateWords(o.day)}.** The same world as in \`world-${o.seed}.md\`, seen through what things cost. A price is worked out fresh each time it is asked, from what a place holds and what it wants: nothing is stored for it. The usual price of a unit is ${listed(GOODS.map((g) => `${ECON.base[g]} gems for ${low(g)}`))}; no price goes below ${ECON.floor} times that or above ${ECON.ceiling} times. ▲ marks a price that is DEAR (${ECON.dear} times the usual or more), ▽ one that is cheap (${ECON.cheap} times or less).`, '');
+  L.push(`# The markets of world ${o.seed}`, '', `**${dateWords(o.day)}.** The same world as in \`world-${o.seed}.md\`, seen through what things cost. A price is worked out fresh each time it is asked, from what a place holds and what it wants: nothing is stored for it. The usual price of a unit is ${listed(GOODS.map((g) => `${ECON.base[g]} gems for ${low(g)}`))}; no price goes below ${ECON.floor} times that or above ${ECON.ceiling} times. ▲ marks a price that is HIGH (${ECON.dear} times the usual or more), ▽ one that is cheap (${ECON.cheap} times or less).`, '');
   L.push('## The markets today', '', ...marketSummary(o).map((x) => `- ${x}`), '');
   L.push('## Every settlement, and what a unit costs there', '', ...priceTable(o), '');
   const focus = [...o.settlements.filter((s) => s.home), ...o.settlements.filter((s) => isCapital(o, s))];
   L.push('## Three markets in full', '', 'Your home and the capitals: every price with what it is made of.', '');
   for (const s of focus) { L.push(`### ${s.name}${s.home ? ' (your home)' : ' (a capital)'}`, '', ...marketLines(o, s).map((x) => `- ${x}`), ''); }
-  L.push('## Why things are dear', '', 'Every price that is dear today, the dearest first, with what the rules weighed.', '');
+  L.push('## Why prices are high', '', 'Every price that is high today, the highest first, with what the rules weighed.', '');
   const dear: { s: Settlement; g: Good; m: number }[] = [];
   for (const s of o.settlements) { const m = multsOf(o, s); for (const g of GOODS) if (m[g] >= ECON.dear) dear.push({ s, g, m: m[g] }); }
   dear.sort((x, y) => y.m - x.m || x.s.id - y.s.id);
-  L.push(...(dear.length ? dear.map((d) => `- **${d.s.name}**, ${low(d.g)} at ${gems(ECON.base[d.g] * d.m)} gems (${d.m.toFixed(1)} times the usual): ${priceWhy(o, d.s, d.g)}.`) : ['- Nothing is dear anywhere today.']), '');
+  L.push(...(dear.length ? dear.map((d) => `- **${d.s.name}**, ${low(d.g)} at ${gems(ECON.base[d.g] * d.m)} gems (${d.m.toFixed(1)} times the usual): ${priceWhy(o, d.s, d.g)}.`) : ['- No price is high anywhere today.']), '');
   L.push('## What moved along the roads last season', '', 'Settlements a road or two apart swap what each finds cheap for what the other finds cheap, value for value. Trade moves goods and never makes any.', '');
   const flows = flowLines(o);
   L.push(...(flows.length ? flows.map((x) => `- ${x}.`) : ['- Nothing moved.']), '');

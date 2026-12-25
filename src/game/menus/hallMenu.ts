@@ -82,7 +82,7 @@ export function drawHallMenu(m: MenuHost) {
   if (hit >= 0) tab = hit;
   // a claim that waits is said on every tab, in red (the owner, archive N130: "so I never miss the 1-season window")
   const alert = s.steward ? claimAlert(o) : null;
-  if (alert && tab !== 3) u.fit(X + PW - 30, Y + 94, `A CLAIM WAITS FOR YOUR ANSWER: ${Math.ceil(alert.days)} day${Math.ceil(alert.days) === 1 ? '' : 's'} left. See STEWARD.`, 13, '#ff6a5a', PW - 60 - tabs.length * 194, 1, 0.5, 9);
+  if (alert && tab !== 3) u.fit(X + PW - 30, Y + 94, `A CLAIM WAITS: ${Math.ceil(alert.days)} day${Math.ceil(alert.days) === 1 ? '' : 's'} left`, 13, '#ff6a5a', PW - 60 - tabs.length * 194, 1, 0.5, 9);
   const LY = Y + TOP + 44, LH = FY - LY - 8, LW = PW - 60, LX = X + 30;
 
   if (tab === 0) {

@@ -169,7 +169,7 @@ export function drawAtlas(m: MenuHost, a: Atlas, box: Box, view: MapView, tag: s
     // the key to the colours, along the foot of the map (the names keep clear of it)
     const kx0 = box.x + 10, ky0 = box.y + box.h - 22, steps = 24, bar = 90;
     for (let i = 0; i < steps; i++) { const mult = Math.exp(Math.log(over.floor) + ((Math.log(over.ceiling) - Math.log(over.floor)) * i) / (steps - 1)); g.fillStyle(priceColor(mult, over), 1).fillRect(kx0 + (i * bar) / steps, ky0, bar / steps + 1, 10); }
-    u.fit(kx0 + bar + 10, ky0 + 5, `${over.name.toUpperCase()}: grey is the usual ${over.usual} gems, green cheaper, red dearer. Arrows: last season's trade.`, 10, '#c8b8e0', box.w - bar - 30, 0, 0.5, 9);
+    u.fit(kx0 + bar + 10, ky0 + 5, `${over.name.toUpperCase()}: grey is the usual ${over.usual} gems, green cheaper, red higher. Arrows: last season's trade.`, 10, '#c8b8e0', box.w - bar - 30, 0, 0.5, 9);
     taken.push({ x: box.x, y: ky0 - 6, r: box.x + box.w, b: box.y + box.h });
   }
   for (const p of a.places) {

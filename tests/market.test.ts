@@ -59,7 +59,7 @@ describe('where a market stands: your home, every town and city, a village that 
         p.menu = null;
         const t = interactTarget(w, p)!;
         expect(t.prop).toBe(board); expect(t.label).toMatch(/MARKET/);
-        if (t.note) { notes++; expect(t.note).toMatch(/^(Dear|Cheap) here: /); expect(t.note).not.toMatch(BLANK); }
+        if (t.note) { notes++; expect(t.note).toMatch(/^(High|Cheap) here: /); expect(t.note).not.toMatch(BLANK); }
       }
       expect(hasCounter(o.settlements.find((x) => x.home)!)).toBe(true);
     }
@@ -323,7 +323,7 @@ describe('the season\'s dealings are kept with the world, and gone when the seas
       for (const s of o.settlements.filter(hasCounter)) for (const g of GOODS) {
         const line = boardWhy(o, s, g), m = multOf(s.stores[g], wantAll(o, s)[g]);
         expect(line).not.toMatch(BLANK);
-        expect(line).toMatch(m >= ECON.dear ? /^Dear here: / : m <= ECON.cheap ? /^Cheap here: / : /^(A little dear|A little cheap|About the usual price) here: /);
+        expect(line).toMatch(m >= ECON.dear ? /^High here: / : m <= ECON.cheap ? /^Cheap here: / : /^(A little high|A little cheap|About the usual price) here: /);
         expect(line.endsWith('.')).toBe(true);
         lines++;
       }

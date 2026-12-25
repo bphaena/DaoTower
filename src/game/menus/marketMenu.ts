@@ -70,11 +70,11 @@ export function drawMarketMenu(m: MenuHost) {
       u.text(X + 84, y + 16, GOOD_NAMES[r.g].toUpperCase(), 16, css(col), 0, 0.5);
       u.fit(X + 84, y + 36, `${thing} · you carry ${have}`, 11, '#c8b8e0', 196, 0, 0.5, 8);
       // what it costs here today, against the usual
-      const mark = r.mult >= ECON.dear ? 'DEAR' : r.mult <= ECON.cheap ? 'CHEAP' : '';
-      u.text(X + 290, y + 16, `${gems(r.price)} gems a unit`, 15, mark === 'DEAR' ? '#ff8a7a' : mark === 'CHEAP' ? '#7fe0a0' : '#ffffff', 0, 0.5);
+      const mark = r.mult >= ECON.dear ? 'HIGH' : r.mult <= ECON.cheap ? 'CHEAP' : ''; // ('HIGH', not 'DEAR': the owner, archive N136)
+      u.text(X + 290, y + 16, `${gems(r.price)} gems a unit`, 15, mark === 'HIGH' ? '#ff8a7a' : mark === 'CHEAP' ? '#7fe0a0' : '#ffffff', 0, 0.5);
       u.fit(X + 290, y + 36, `${mark ? `${mark}: ` : ''}${r.mult.toFixed(1)} times the usual ${gems(ECON.base[r.g])}`, 11, '#c8b8e0', 200, 0, 0.5);
       u.fit(X + 510, y + 16, r.far ? 'The shelf is empty' : `On the shelf: ${r.shelf}${r.open > r.shelf ? ` of ${r.open}` : ''}`, 12, r.far ? '#ff8a7a' : '#e8e0f0', 180, 0, 0.5);
-      u.fit(X + 510, y + 36, r.far ? 'more comes from afar, dearer' : 'every one you buy costs more', 11, '#a8a0b8', 180, 0, 0.5);
+      u.fit(X + 510, y + 36, r.far ? 'more comes from afar, for more' : 'every one you buy costs more', 11, '#a8a0b8', 180, 0, 0.5);
       // why (one line, from the place's own books)
       u.fit(X + 46, y + 68, boardWhy(o, s, r.g), 11, '#c8b8e0', PW - 92, 0, 0.5, 8);
       // the counter: buy one or ten, sell one or all
@@ -134,7 +134,7 @@ export function drawMarketMenu(m: MenuHost) {
     // ---- right: what else in your pack it buys
     const mine = packWares(p);
     u.text(RX, Y + TOP + 8, 'FROM YOUR PACK IT BUYS', 13, css(gold), 0, 0.5);
-    if (!mine.length) u.wrapped(RX + 10, LY + 20, CW - 20, 'Nothing else you carry is of use to a market. It buys the materials of the Tower (the purer, the dearer), a land\'s fruit, iron ingots, pine resin and hemp cloth.', 12, '#a8a0b8');
+    if (!mine.length) u.wrapped(RX + 10, LY + 20, CW - 20, 'Nothing else you carry is of use to a market. It buys the materials of the Tower (the purer, the higher the price), a land\'s fruit, iron ingots, pine resin and hemp cloth.', 12, '#a8a0b8');
     u.list(RX, LY, CW, LH, 48, mine.length, packRows, (i, x, y, w2) => {
       const { id, n } = mine[i], def = THINGS[id], purity = purityOf(p, id), ware = wareOf(id, purity), col = ware ? COLORS[ware.g] : gold;
       const s1 = sellDeal(o, s, id, 1, purity), sAll = sellDeal(o, s, id, n, purity);

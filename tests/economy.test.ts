@@ -92,7 +92,7 @@ describe('the price: the base, times what a place wants over what it holds, betw
           expect(words).toMatch(/It holds [\d,]+ and wants [\d,]+/);
           expect(words).toMatch(/Last season it made /); // (a world is handed over with a season's books)
           const mark = priceMark(p.mult);
-          if (mark === 'dear') { dear++; expect(words).toMatch(/\(DEAR: /); expect(shortOf(o, s)).toContain(g); }
+          if (mark === 'high') { dear++; expect(words).toMatch(/\(HIGH: /); expect(shortOf(o, s)).toContain(g); }
           if (mark === 'cheap') { cheap++; expect(words).toMatch(/\(CHEAP: /); expect(shortOf(o, s)).not.toContain(g); }
           const why = priceWhy(o, s, g);
           expect(why).not.toMatch(BLANK);
@@ -295,7 +295,7 @@ describe('a season with the economy in it', () => {
       const o = makeWorld(seed), before = JSON.stringify(o), page = marketReport(o, [10]);
       expect(JSON.stringify(o)).toBe(before);
       expect(page).not.toMatch(BLANK);
-      for (const head of ['# The markets of world', '## The markets today', '## Every settlement, and what a unit costs there', '## Three markets in full', '## Why things are dear', '## What moved along the roads last season', '## Shortages lately told', '### 10 years on']) expect(page).toContain(head);
+      for (const head of ['# The markets of world', '## The markets today', '## Every settlement, and what a unit costs there', '## Three markets in full', '## Why prices are high', '## What moved along the roads last season', '## Shortages lately told', '### 10 years on']) expect(page).toContain(head);
       for (const s of o.settlements) expect(page).toContain(`**${s.name}**`);
     }
   });

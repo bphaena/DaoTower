@@ -85,7 +85,7 @@ export class MarketWatch {
   /** The watch in one line, for a summary. */
   words(): string {
     const pct = (x: number): string => `${Math.round(x * 100)}%`;
-    const goods = GOODS.map((g) => `${GOOD_NAMES[g].toLowerCase()} ${gems(ECON.base[g] * this.low[g])} to ${gems(ECON.base[g] * this.high[g])} gems (dear ${pct(this.dearShare(g))} of the time, cheap ${pct(this.cheapShare(g))})`).join('; ');
+    const goods = GOODS.map((g) => `${GOOD_NAMES[g].toLowerCase()} ${gems(ECON.base[g] * this.low[g])} to ${gems(ECON.base[g] * this.high[g])} gems (high ${pct(this.dearShare(g))} of the time, cheap ${pct(this.cheapShare(g))})`).join('; ');
     return `prices: ${goods}; in the capitals luxuries at ${this.crownMult('lux').toFixed(2)} and ore at ${this.crownMult('ore').toFixed(2)} times the usual; ${Math.round(this.loads)} loads a season; the longest shortage ${this.longest.years ? `${this.longest.years} years (${GOOD_NAMES[this.longest.g].toLowerCase()} in ${this.longest.where}, to year ${this.longest.until})` : 'none'}`;
   }
 }

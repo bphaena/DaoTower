@@ -20,7 +20,7 @@ export function drawHealerMenu(m: MenuHost) {
   u.text(640, Y + 92, `HP ${Math.ceil(p.hp)} / ${p.maxHp}`, 20, '#ffffff', 0.5, 0.5);
   const label = missing <= 0 ? 'You are in perfect health' : p.gems >= cost ? `[1] Heal fully — ${cost} gems` : `[1] Heal what you can afford — ${p.gems} gems`;
   if (u.button(X + 40, Y + 120, 440, 48, label, missing > 0 && p.gems >= healRate(m.world), 0x7fe0a0)) m.actions.push({ type: 'heal' });
-  u.text(640, Y + 186, by > 1.1 ? '"Food is dear here. So is my broth."' : by < 0.9 ? '"The harvest was kind. Sit, it costs little."' : '"Sit. Breathe. The tower will still be there."', 13, '#c8b8e0', 0.5, 0.5);
+  u.text(640, Y + 186, by > 1.1 ? '"Food costs a lot here. So does my broth."' : by < 0.9 ? '"The harvest was kind. Sit, it costs little."' : '"Sit. Breathe. The tower will still be there."', 13, '#c8b8e0', 0.5, 0.5);
   if (Math.abs(by - 1) >= 0.05) u.text(640, Y + 208, `Healing costs ${by.toFixed(2)} times the usual here today: it follows the price of food.`, 11, '#a8a0b8', 0.5, 0.5);
 }
 
