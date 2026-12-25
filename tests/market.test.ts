@@ -19,7 +19,8 @@ import { boardWhy, priceWords } from '../src/sim/pricewords';
 import { fromSave, migrate, toSave } from '../src/sim/save';
 import { nextBuilding } from '../src/sim/settlements';
 import {
-  addToPack, askedFor, bedPrice, boardOf, buyDeal, buyGood, capOf, counterAt, counterOf, createWorld, enterPlace, enterTower, hasCounter, healCost, healPrice, interactTarget,
+  addToPack, askedFor, bedPrice, boardOf, buyDeal, buyGood, capOf, counterAt, counterOf, createWorld, enterPlace, enterTower, hasCounter, hasMarket, healCost, healPrice, interactTarget,
+  barterLoot, buyWare, lootOf, placeLines, sellLoot, waresOf,
   midPrice, packCount, packRoom, passTime, purseLeft, purseOf, qiPrice, repairCost, repairPrice, sellDeal, sellGood, serviceAt, serviceMult, shelfLeft, shelfOpen, shopPrice, shopStock,
 } from '../src/sim/sim';
 import type { World } from '../src/sim/types';
@@ -40,11 +41,11 @@ function inTown(seed: number, pick: (o: Overworld, s: Settlement) => boolean = (
 }
 const gemsOf = (w: World): number => w.players[0].gems;
 
-describe('where a market stands: your home, every town and city, a village that has built a market', () => {
-  it('a board stands on the square of each of them and of no other place; E opens it, and the prompt says what is dear and cheap there', () => {
-    let boards = 0, bare = 0, notes = 0;
+describe('where a board stands: on the square of every settlement (the owner, archive N138); a market at your home, in every town and city, in a village that has built one', () => {
+  it('a board stands on the square of each settlement and of no other place; E opens it, and the prompt says what is dear and cheap there', () => {
+    let boards = 0, bare = 0, notes = 0, plain = 0;
     for (const seed of SEEDS.slice(0, 3)) {
-      const w = createWorld(seed), o = w.overworld, p = w.players[0];
+      const w = createWorld(seed), o = w.overworld, p = w.players[0], before = boards;
       for (const n of o.nodes) {
         const s = settlementAt(o, n.id);
         enterPlace(w, n.id);
@@ -53,17 +54,81 @@ describe('where a market stands: your home, every town and city, a village that 
         expect(!!counterAt(w)).toBe(hasCounter(s));
         if (!has) { bare++; continue; }
         boards++;
-        expect(hasCounter(s) && (!!s.home || s.tier >= PLACES.townTier || s.buildings.includes('market'))).toBe(true);
+        expect(hasCounter(s)).toBe(!!s);
+        expect(hasMarket(s)).toBe(!!s && (!!s.home || s.tier >= PLACES.townTier || s.buildings.includes('market')));
+        if (!hasMarket(s)) plain++;
         const board = open(w, 'board');
         expect(p.menu?.kind, `seed ${seed}: ${n.name}`).toBe('market');
         p.menu = null;
         const t = interactTarget(w, p)!;
-        expect(t.prop).toBe(board); expect(t.label).toMatch(/MARKET/);
+        expect(t.prop).toBe(board); expect(t.label).toMatch(hasMarket(s) ? /MARKET/ : /TRADE BOARD/);
+        // the place says which it is as you walk in (but for your home and a town, which say what else they have), and on the map
+        if (!hasMarket(s)) expect(w.floor.def.objective).toMatch(/TRADE BOARD/);
+        expect(placeLines(w, n.id, true).some((l) => (hasMarket(s) ? /^A market: / : /^A trade board: /).test(l)), `seed ${seed}: ${n.name}`).toBe(true);
         if (t.note) { notes++; expect(t.note).toMatch(/^(High|Cheap) here: /); expect(t.note).not.toMatch(BLANK); }
       }
-      expect(hasCounter(o.settlements.find((x) => x.home)!)).toBe(true);
+      expect(hasMarket(o.settlements.find((x) => x.home)!)).toBe(true);
+      expect(boards - before).toBe(o.nodes.filter((n) => settlementAt(o, n.id)).length);
     }
-    expect(boards).toBeGreaterThan(20); expect(bare).toBeGreaterThan(20); expect(notes).toBeGreaterThan(5);
+    expect(boards).toBeGreaterThan(40); expect(bare).toBeGreaterThan(20); expect(notes).toBeGreaterThan(5); expect(plain).toBeGreaterThan(10);
+  });
+
+  it('a plain village\'s trade board buys and sells the four goods out of its own purse and shelf, and nothing else: no wares, no materials, no gear, no trade of gear for goods', () => {
+    let tried = 0;
+    for (const seed of SEEDS) {
+      const w = createWorld(seed), o = w.overworld, p = w.players[0];
+      for (const s of o.settlements.filter((x) => !hasMarket(x)).slice(0, 4)) {
+        tried++;
+        enterPlace(w, s.node);
+        expect(counterAt(w)).toBe(s);
+        open(w, 'board');
+        expect(p.menu?.kind).toBe('market');
+        // the four goods, both ways, inside the purse
+        p.pack = {}; p.gems = 1_000_000;
+        const purse = purseLeft(o, s);
+        expect(purse).toBeGreaterThan(0); expect(purse).toBe(purseOf(o, s));
+        for (const g of GOODS) {
+          const had = p.gems, n = buyGood(w, p, g, 2);
+          expect(n, `seed ${seed}: ${s.name}: ${g}`).toBe(2); expect(p.gems).toBeLessThan(had);
+          const mid = p.gems, sold = sellGood(w, p, GOOD_THING[g], 2);
+          expect(sold).toBeGreaterThan(0); expect(p.gems).toBeGreaterThan(mid); expect(p.gems).toBeLessThan(had); // (there and back always loses)
+        }
+        p.gems = 0;
+        addToPack(p, GOOD_THING.wood, 99);
+        sellGood(w, p, GOOD_THING.wood, 99);
+        expect(p.gems).toBeLessThanOrEqual(purseOf(o, s) + 1_000_000); expect(purseLeft(o, s)).toBeGreaterThanOrEqual(0);
+        // nothing else crosses it
+        p.gems = 1_000_000; p.pack = {};
+        for (const row of waresOf(o, s, w.run.order)) expect(buyWare(w, p, row.id, 1)).toBe(0);
+        expect(buyWare(w, p, 'hempcloth', 1)).toBe(0);
+        act(w, { type: 'buyWare', id: 'hempcloth', n: 1 });
+        expect(packCount(p, 'hempcloth')).toBe(0);
+        for (const id of ['ironingot', 'pineresin', 'hempcloth']) { addToPack(p, id, 3); expect(sellGood(w, p, id, 3), id).toBe(0); expect(packCount(p, id)).toBe(3); }
+        p.spares = [makeGear(w.nextId++, 'dart', 1)];
+        const ref = lootOf(p)[0].ref, gems = p.gems;
+        expect(sellLoot(w, p, ref)).toBe(0); expect(barterLoot(w, p, ref, 'food')).toBe(0);
+        act(w, { type: 'sellLoot', ref });
+        expect(p.spares.length).toBe(1); expect(p.gems).toBe(gems);
+        expect(JSON.stringify(s.stores)).not.toMatch(BLANK);
+        p.menu = null;
+      }
+    }
+    expect(tried).toBeGreaterThan(10);
+  });
+
+  it('a village that builds a market has a market: its board then sells wares and buys gear', () => {
+    const w = createWorld(SEEDS[0]), o = w.overworld, p = w.players[0];
+    const s = o.settlements.find((x) => !hasMarket(x))!;
+    s.buildings.push('market');
+    expect(hasMarket(s)).toBe(true);
+    enterPlace(w, s.node);
+    open(w, 'board');
+    p.gems = 1_000_000; p.pack = {};
+    expect(buyWare(w, p, 'hempcloth', 1) + (waresOf(o, s, w.run.order).some((r) => r.id === 'hempcloth') ? 0 : 1)).toBe(1); // (cloth is on the board unless luxuries run short there)
+    p.spares = [makeGear(w.nextId++, 'dart', 0)];
+    p.gems = 0;
+    expect(sellLoot(w, p, lootOf(p)[0].ref)).toBeGreaterThan(0);
+    expect(p.spares.length).toBe(0);
   });
 });
 

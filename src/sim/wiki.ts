@@ -344,7 +344,7 @@ function lifeEntry(w: World, p: Player, kind: keyof typeof LIFE_WORDS): WikiEntr
     lines.push({ text: `Each unit across the board moves its price. The shelf is ${pct(M.shelf)} of what the place can spare; past it you still buy, at ${M.importMult} times the usual price, never more (${M.homeCap} times at your home).` });
     lines.push({ text: `A market pays out of a purse of ${M.purseHead} gems a head a season, and more for every land of the Tower it has heard was cleared. What you spend there goes back into it.` });
     lines.push({ text: `WARES are what has come down from the Tower. SELL GEAR pays ${pct(M.gearShare)} of what a shop would ask, or trades it straight for goods off the shelf.` });
-    lines.push({ text: 'A board stands at your home, in every town and city, and in a village that has built a market.' });
+    lines.push({ text: 'Every settlement has a board on its square. A plain village\'s is a trade board: the four goods only. Where a market stands (your home, every town and city, a village that has built one) the board also sells what has come down from the Tower and buys gear.' });
   } else if (kind === 'price') {
     lines.push({ text: 'What a place makes follows its ground and its buildings; what it uses follows its people, its size, its court and its wars. A drought, a blight, a raid or a siege shows in the price a season later.' });
     lines.push({ text: 'Each season settlements a road or two apart trade what is cheap in one for what is costly in the other. A bandit camp halves a road, and a war between two kingdoms shuts it.' });

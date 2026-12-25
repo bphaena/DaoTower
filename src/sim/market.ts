@@ -44,8 +44,22 @@ import type { ArmorSlot, Item, LoosePart, Player, World } from './types';
 
 const none = (): Record<Good, number> => ({ food: 0, ore: 0, wood: 0, lux: 0 });
 
-/** Does this settlement keep a counter: your home, a town or a city, a village that has built a market. */
-export const hasCounter = (s: Settlement | null | undefined): s is Settlement => !!s && (!!s.home || s.tier >= PLACES.townTier || s.buildings.includes('market'));
+/**
+ * Does this settlement keep a counter: every settlement does (the owner, 2026-12-25, archive N138: "Yeah do A", after
+ * walking wood to a village whose price they could see and finding nowhere to sell it). A plain village's is a TRADE
+ * BOARD: the four goods' own things, both ways, out of its own small purse and shelf.
+ */
+export const hasCounter = (s: Settlement | null | undefined): s is Settlement => !!s;
+/**
+ * Does a MARKET stand here: your home, a town or a city, a village that has built one. Only a market deals in what is
+ * not one of the four goods' own things: the wares that came down from the Tower, cloth, materials and made things,
+ * and gear, sold or traded (the owner, N138: "I want to keep the market as a building for SOMETHING tho. Maybe like
+ * auctions or gear or something?"; gear and wares are Fable's pick of those, auctions are written down only). A
+ * market building also has the better spread, and its deed is the stall (src/sim/buildings.ts).
+ */
+export const hasMarket = (s: Settlement | null | undefined): boolean => !!s && (!!s.home || s.tier >= PLACES.townTier || s.buildings.includes('market'));
+/** Is this thing one of the four goods' own (what any board trades)? */
+export const isGoodThing = (id: string): boolean => (Object.values(GOOD_THING) as string[]).includes(id);
 
 /** The settlement whose counter the party stands at (a place with a market's board in it), or null. */
 export function counterAt(w: World): Settlement | null {
@@ -178,6 +192,7 @@ function takeOff(o: Overworld, s: Settlement, g: Good, deal: Deal, units: number
 export function sellGood(w: World, p: Player, id: string, n: number): number {
   const s = counterAt(w), o = w.overworld, def = wareOf(id, purityOf(p, id));
   if (!s || !def || !(n >= 1)) return 0;
+  if (!hasMarket(s) && !isGoodThing(id)) return 0; // (a plain trade board buys the four goods' own things only)
   const deal = sellDeal(o, s, id, Math.min(Math.floor(n), packCount(p, id)), purityOf(p, id));
   if (deal.n < 1 || !takeFromPack(p, id, deal.n)) return 0;
   const c = openCounter(o, s);
@@ -258,7 +273,7 @@ export function wareDeal(o: Overworld, s: Settlement, row: WareRow, n: number, g
 /** Buy up to `n` of one of the other things on the board the party stands at. Returns how many were bought. */
 export function buyWare(w: World, p: Player, id: string, n: number): number {
   const s = counterAt(w), o = w.overworld;
-  if (!s || !(n >= 1)) return 0;
+  if (!s || !hasMarket(s) || !(n >= 1)) return 0;
   const row = waresOf(o, s, w.run.order).find((r) => r.id === id), ware = row ? wareOf(id, row.purity) : null;
   if (!row || !ware) return 0;
   const deal = wareDeal(o, s, row, Math.floor(n), p.gems, roomFor(p, id));
@@ -319,7 +334,7 @@ export const canSellLoot = (o: Overworld, s: Settlement, worth: number): boolean
 /** Sell a piece of gear or a loose part at the counter the party stands at, for gems out of the purse. Returns the gems paid (0: not sold). */
 export function sellLoot(w: World, p: Player, ref: LootRef): number {
   const s = counterAt(w), o = w.overworld, x = lootAt(p, ref);
-  if (!s || !x) return 0;
+  if (!s || !hasMarket(s) || !x) return 0;
   const worth = lootWorth(x);
   if (!canSellLoot(o, s, worth)) return 0;
   takeLoot(p, ref);
@@ -344,7 +359,7 @@ export function barterDeal(o: Overworld, s: Settlement, worth: number, g: Good, 
  */
 export function barterLoot(w: World, p: Player, ref: LootRef, g: Good): number {
   const s = counterAt(w), o = w.overworld, x = lootAt(p, ref);
-  if (!s || !x || !GOODS.includes(g)) return 0;
+  if (!s || !hasMarket(s) || !x || !GOODS.includes(g)) return 0;
   const worth = lootWorth(x), b = barterDeal(o, s, worth, g, packRoom(p, g));
   if (b.n < 1) return 0;
   const units = b.n * GOODS_OF[GOOD_THING[g]].units, c = openCounter(o, s);

@@ -13,7 +13,7 @@ import { RARITIES } from '../../data/rarities';
 import { THINGS } from '../../data/recipes';
 import { itemName } from '../../sim/gear';
 import { partTitle } from '../../sim/partnames';
-import { barterDeal, boardOf, boardWhy, buyDeal, canSellLoot, counterAt, isMaterial, landsHeard, lootAt, lootOf, materialWords, newsDue, packCount, packRoom, packWares, purityCap, purityOf, purseLeft, purseOf, roomFor, sellDeal, serviceAt, wareDeal, wareOf, waresOf, type LootRef } from '../../sim/sim';
+import { barterDeal, boardOf, boardWhy, buyDeal, canSellLoot, counterAt, hasMarket, isMaterial, landsHeard, lootAt, lootOf, materialWords, newsDue, packCount, packRoom, packWares, purityCap, purityOf, purseLeft, purseOf, roomFor, sellDeal, serviceAt, wareDeal, wareOf, waresOf, type LootRef } from '../../sim/sim';
 import type { Action, Item, LoosePart } from '../../sim/types';
 import { css, type ListState } from '../ui';
 import { rarCol, type MenuHost } from './host';
@@ -33,7 +33,7 @@ const sellsRows: ListState = { scroll: 0 }, packRows: ListState = { scroll: 0 },
 export function resetMarket() { tab = 0; sure = ''; sellsRows.scroll = 0; packRows.scroll = 0; gearRows.scroll = 0; }
 /** For the automated check: which tab is up; and a way to turn to one. */
 export const marketState = () => ({ tab, sure });
-export function setMarketTab(i: number) { if (i >= 0 && i < TABS.length) { tab = i; sure = ''; } }
+export function setMarketTab(i: number) { if (i >= 0 && i < TABS.length) { tab = i; sure = ''; } } // (at a plain trade board the screen turns back to GOODS by itself)
 
 /** The number keys at a board, on its first tab: 1 to 4 buy one of each good, 5 to 8 sell one. (No key sells gear: that is a click.) */
 export function marketKey(_m: MenuHost, n: number): Action | null {
@@ -50,12 +50,17 @@ export function drawMarketMenu(m: MenuHost) {
   const u = m.hud, w = m.world, o = w.overworld, p = m.me, s = counterAt(w);
   if (!s) return;
   const PW = 1080, ROW = 96, PH = 236 + GOODS.length * ROW, gold = 0xffd27a, TOP = 124;
-  const { X, Y } = menuPanel(m, `THE MARKET OF ${s.name.toUpperCase()}`, gold, PW, PH);
+  // a plain village's board trades the four goods only: wares of the Tower and gear are a market's (the owner, archive N138)
+  const full = hasMarket(s);
+  if (!full) { tab = 0; sure = ''; }
+  const { X, Y } = menuPanel(m, `THE ${full ? 'MARKET' : 'TRADE BOARD'} OF ${s.name.toUpperCase()}`, gold, PW, PH);
   const purse = purseLeft(o, s);
   u.fit(X + 40, Y + 58, `You have ${p.gems} gems`, 13, '#ffd23e', 300, 0, 0.5);
-  u.fit(X + PW - 40, Y + 58, purse <= 0 ? 'This market has paid out all it can this season: it buys nothing more' : purse > purseOf(o, s) ? `This market can pay you ${purse} gems this season: its ${purseOf(o, s)}, and what you spent here` : `This market can still pay you ${purse} gems this season (of ${purseOf(o, s)})`, 13, purse > 0 ? '#c8b8e0' : '#ff8a7a', PW - 420, 1, 0.5);
-  const hit = u.tabs(X + 30, Y + 78, TABS, tab, gold, 190, 32, 14);
+  const it = full ? 'This market' : 'This board';
+  u.fit(X + PW - 40, Y + 58, purse <= 0 ? `${it} has paid out all it can this season: it buys nothing more` : purse > purseOf(o, s) ? `${it} can pay you ${purse} gems this season: its ${purseOf(o, s)}, and what you spent here` : `${it} can still pay you ${purse} gems this season (of ${purseOf(o, s)})`, 13, purse > 0 ? '#c8b8e0' : '#ff8a7a', PW - 420, 1, 0.5);
+  const hit = u.tabs(X + 30, Y + 78, full ? TABS : TABS.slice(0, 1), tab, gold, 190, 32, 14);
   if (hit >= 0) { tab = hit; sure = ''; }
+  if (!full) u.fit(X + 236, Y + 94, 'Goods only: wares and gear trade at a MARKET.', 12, '#a8a0b8', 400, 0, 0.5, 9);
   // what this place has heard of the climb (it decides what has come down from the Tower, and how deep the purse is)
   const heard = landsHeard(o, s), due = newsDue(o, s);
   u.fit(X + PW - 40, Y + 94, `${heard === 0 ? 'No land of the Tower has been cleared that this place has heard of' : `This place has heard of ${heard} cleared land${heard > 1 ? 's' : ''} of the Tower`}${due !== null ? ` · news of another is on the road: ${Math.max(1, Math.ceil(due - o.day))} day${Math.ceil(due - o.day) > 1 ? 's' : ''}` : ''}`, 12, heard > 0 || due !== null ? '#9af0a0' : '#a8a0b8', PW - 680, 1, 0.5, 9);

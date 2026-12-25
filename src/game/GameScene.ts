@@ -19,7 +19,7 @@ import { armorName, effectiveStats, gearName, itemName, makeArmor, makeGear, par
 import { T_PATH } from '../sim/map';
 import { fromSave } from '../sim/save';
 import { shade } from '../assets/draw';
-import { boardOf, counterAt, hasCounter, purseLeft, repairPrice, serviceAt, serviceMult, shelfOpen, buildingName, headlineOf, placeTitle, placeWords, ridesFrom, tripTo, daysWords, shopStock, enterPlace, createTestWorld, formTimeOf, allSegmentsCleared, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, trialOf, spendPresses } from '../sim/sim';
+import { boardOf, counterAt, hasCounter, hasMarket, purseLeft, repairPrice, serviceAt, serviceMult, shelfOpen, buildingName, headlineOf, placeTitle, placeWords, ridesFrom, tripTo, daysWords, shopStock, enterPlace, createTestWorld, formTimeOf, allSegmentsCleared, areaHint, canGoDown, createWorld, deathRule, enterTower, floorLevel, keeperName, questAreas, segmentAt, setCheat, step, STEP, toHeaven, totalFloors, trialOf, spendPresses } from '../sim/sim';
 import { CHIME_COLORS } from '../data/trials';
 import { TEST_HOOKS } from './env';
 import { T_ALT, T_BOSS, T_LOW, T_POOL, T_WALL, type Action, type Ally, type Enemy, type Gear, type InputCmd, type Player, type PlayerLook, type Prop, type SimEvent, type World } from '../sim/types';
@@ -222,7 +222,7 @@ export class GameScene extends Phaser.Scene {
     hook.foundName = (name: string) => { setFoundName(String(name)); return foundState().typed; };
     hook.hallTab = (i?: number) => { if (typeof i === 'number') setHallTab(i); return hallState().tab; }; // the Town Hall's ledger: its tab
     hook.marketTab = (i?: number) => { if (typeof i === 'number') setMarketTab(i); return marketState().tab; }; // the board's tab: read it, or turn to one
-    hook.markets = () => this.world.overworld.settlements.filter(hasCounter).map((s) => ({ node: s.node, tier: s.tier, home: !!s.home, ore: shelfOpen(this.world.overworld, s, 'ore'), smith: serviceAt(this.world.overworld, s, 'smith') }));
+    hook.markets = () => this.world.overworld.settlements.filter(hasCounter).map((s) => ({ node: s.node, tier: s.tier, home: !!s.home, market: hasMarket(s), ore: shelfOpen(this.world.overworld, s, 'ore'), smith: serviceAt(this.world.overworld, s, 'smith') }));
     hook.machine = () => machineState(); // the slot machine's screen: which reels are locked, for each weapon, and whether it is spinning
     // what the two cameras are doing (read only): [world, HUD] for each
     hook.cams = () => {
@@ -1109,7 +1109,7 @@ export class GameScene extends Phaser.Scene {
         case 'inn': this.wui.text(p.x, p.y - 172, 'INN', 14, '#e0b0ff', 0.5, 1); break;
         case 'plot': if (v.spr.texture.key !== `prop_plot_${p.look ?? 'empty'}`) v.spr.setTexture(`prop_plot_${p.look ?? 'empty'}`); break; // (a crop comes up, ripens, is cut)
         case 'carriage': this.wui.text(p.x, p.y - 118, 'CARRIAGES', 14, '#e8d09a', 0.5, 1); break;
-        case 'board': this.wui.text(p.x, p.y - 96, 'MARKET', 14, '#ffd27a', 0.5, 1); break;
+        case 'board': this.wui.text(p.x, p.y - 96, hasMarket(counterAt(this.world)) ? 'MARKET' : 'TRADE BOARD', 14, '#ffd27a', 0.5, 1); break;
         case 'stake': this.wui.text(p.x, p.y - 88, 'OPEN GROUND', 12, '#7fe0a0', 0.5, 1); break;
         case 'door': this.wui.text(p.x, p.y - 62, '▼ OUTSIDE ▼', 12, '#ffd23e', 0.5, 1, pulse); break;
         case 'mirror': this.wui.text(p.x, p.y - 80, 'MIRROR', 12, '#a8d8f0', 0.5, 1); break;

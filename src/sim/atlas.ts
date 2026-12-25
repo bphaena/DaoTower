@@ -31,6 +31,7 @@ import { gems, noteWords } from './pricewords';
 import { FREE, daysFrom, isBig, kingdomsOf, roadsOf, settlementAt, settlementOf, towerOf, wayBetween, type Feud } from './overworld';
 import { isCapital } from './settlements';
 import { liesAt } from './left';
+import { hasMarket } from './market';
 import type { FactKind, Overworld } from './overworld';
 import type { Player, World } from './types';
 
@@ -204,6 +205,8 @@ export function placeLines(w: World, id: number, whole = !!w.cheats.map): string
     if (!s.hall) lines.push('Its Town Hall has fallen and is not yet raised again.');
     else if (s.blows?.length) lines.push(`Its Town Hall has been struck ${s.blows.length === 1 ? 'once' : 'twice'} of late.`);
     if (liege) lines.push(`It answers to ${liege.name}.`);
+    // where to trade what (every settlement trades the four goods; wares and gear need a market: src/sim/market.ts)
+    lines.push(hasMarket(s) ? 'A market: goods, wares of the Tower, gear.' : 'A trade board: the four goods only.');
     // the settlement the party founded: its steward's news, known wherever you are
     if (s.steward) {
       const alert = claimAlert(o);

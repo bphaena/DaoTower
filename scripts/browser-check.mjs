@@ -1013,6 +1013,25 @@ try {
     await key('e', 400);
     await goTo('shop'); await sleep(200); await key('e', 500); await shot('market-shop-capital-climbed'); await faultsNow('the shop of a capital that has heard of five lands'); await key('e', 400);
     await world(`(w) => { const p = w.players[0], k = ${JSON.stringify(kept)}; if (k.climb) w.overworld.climb = k.climb; else delete w.overworld.climb; p.spares = k.spares; p.parts = k.parts; p.robe = k.robe; p.boots = k.boots; p.purity = k.purity; }`);
+    // a plain village has a TRADE BOARD (the owner, archive N138): the four goods only, bought and sold with the same keys
+    const hamlet = (await page.evaluate('window.__dst.markets()')).filter((m) => !m.market)[0];
+    check(!!hamlet, 'Some village should have a plain trade board');
+    if (hamlet) {
+      await page.evaluate(`window.__dst.enterPlace(${hamlet.node})`); await sleep(1200);
+      await shot('market-village-arrival'); await faultsNow('walking into a village with a trade board');
+      check(await world((w) => w.floor.props.filter((q) => q.kind === 'board').length === 1 && /TRADE BOARD/.test(w.floor.def.objective)), 'A plain village should have a trade board on its square, and say so as you walk in');
+      await world((w) => { const p = w.players[0]; p.gems = 100000; p.pack = { pinewood: 40 }; });
+      await goTo('board'); await sleep(300); await shot('market-village-board'); await faultsNow('before a village\'s trade board');
+      await key('e', 500);
+      check(await menu() === 'market', 'E at a village\'s trade board should open it');
+      await shot('market-village'); await faultsNow('the trade board of a village');
+      const woodWas = await world((w) => w.players[0].pack.pinewood ?? 0);
+      await key('7', 250);
+      check((await world((w) => w.players[0].pack.pinewood ?? 0)) === woodWas - 1, 'The key 7 at a village\'s trade board should sell one wood');
+      await key('3', 250);
+      check((await world((w) => w.players[0].pack.pinewood ?? 0)) === woodWas, 'The key 3 at a village\'s trade board should buy one wood');
+      await key('e', 400);
+    }
     // as it was found
     await world(`(w) => { const p = w.players[0], was = ${JSON.stringify(was)}; p.gems = was.gems; p.pack = was.pack; p.menu = null;
       [p.weapon, p.offhand, p.robe, p.boots].forEach((g, i) => { if (g && was.dur[i] !== null) g.durability = was.dur[i]; }); }`);

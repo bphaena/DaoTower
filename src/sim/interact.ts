@@ -19,7 +19,7 @@ import { shopPrice, shopStock } from './shops';
 import { ECON, GOODS_OF } from '../data/economy';
 import { GOOD_NAMES } from '../data/overworld';
 import { buildOwn, buyDeed, collect, giveGoods, hallAt, raiseHall, stallMove, waiting } from './buildings';
-import { barterLoot, bedPrice, boardOf, buyGood, buyWare, counterAt, sellGood, sellLoot, serviceMult } from './market';
+import { barterLoot, bedPrice, boardOf, buyGood, buyWare, counterAt, hasMarket, sellGood, sellLoot, serviceMult } from './market';
 import { craft, craftable, goesInto, recipeOf } from './crafting';
 import { materialNote } from './materials';
 import { gatherNode } from './gather';
@@ -117,6 +117,7 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
     } else if (q.kind === 'board') {
       // what is dear and what is cheap here today, before you open it: the board is where prices are read (rule C)
       const s = counterAt(w), rows = s ? boardOf(w.overworld, s) : [];
+      if (s && !hasMarket(s)) label = 'the TRADE BOARD: buy and sell the four goods'; // (a plain village's: wares and gear are a market's)
       const dear = rows.filter((r) => r.mult >= ECON.dear).map((r) => GOOD_NAMES[r.g].toLowerCase()), cheap = rows.filter((r) => r.mult <= ECON.cheap).map((r) => GOOD_NAMES[r.g].toLowerCase());
       if (dear.length || cheap.length) note = [dear.length ? `High here: ${dear.join(', ')}` : '', cheap.length ? `Cheap here: ${cheap.join(', ')}` : ''].filter(Boolean).join('. ');
     } else if (q.kind === 'building' && isHall(q) && hallAt(w)) {

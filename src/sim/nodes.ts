@@ -19,7 +19,7 @@ import { fieldPlots, ownedSlot } from './buildings';
 import { siteBlock } from './founding';
 import { plotLook } from './farming';
 import { center, floorKit } from './map';
-import { hasCounter } from './market';
+import { hasCounter, hasMarket } from './market';
 import { roadsOf, settlementAt, towerOf, type Overworld, type Settlement } from './overworld';
 import type { Rng } from './rng';
 import { T_ALT, T_FLOOR, T_LOW, T_PATH, T_POOL, T_SOLID, T_WALL, type Floor, type PropKind } from './types';
@@ -162,7 +162,7 @@ export function placeDef(o: Overworld, nodeId: number): FloorDef {
   const { w, h } = tower ? { w: PLACES.towerSize[0], h: PLACES.towerSize[1] } : placeSize(s ? s.tier : 0);
   return {
     kind: 'place', theme: 'overworld', tileset: groundSet(o, nodeId), walls: wallsOf(s), title: placeTitle(o, nodeId),
-    objective: tower ? 'The TOWER. Its gate is at the north end; the WAYSTONE leads home' : s?.home ? 'Safe. Heal, shop, repair and store here; the WAYSTONE leads to the TOWER' : s && s.tier >= PLACES.townTier ? 'Safe. A shop, a blacksmith, an inn with a bed, and CARRIAGES for hire' : s ? 'Safe. A quiet place: no shop and no inn' : o.nodes[nodeId]?.camp ? 'The wilds. BANDITS hold a camp here: beat every one of them and it is broken' : 'The wilds. Beasts roam here; roads lead on from the gates in the edge',
+    objective: tower ? 'The TOWER. Its gate is at the north end; the WAYSTONE leads home' : s?.home ? 'Safe. Heal, shop, repair and store here; the WAYSTONE leads to the TOWER' : s && s.tier >= PLACES.townTier ? 'Safe. A shop, a blacksmith, an inn with a bed, and CARRIAGES for hire' : s ? (hasMarket(s) ? 'Safe. A quiet place with a MARKET: no shop and no inn' : 'Safe. A quiet place: a TRADE BOARD, no shop and no inn') : o.nodes[nodeId]?.camp ? 'The wilds. BANDITS hold a camp here: beat every one of them and it is broken' : 'The wilds. Beasts roam here; roads lead on from the gates in the edge',
     width: w, height: h,
   };
 }
@@ -196,7 +196,7 @@ export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: 
       const lane = lot.y + 4;
       for (let x = Math.min(lot.x + 1, cx - 1); x <= Math.max(lot.x + L.w - 2, cx); x++) path(x, lane);
     }
-    // a market's board on the square, where the place trades (src/sim/market.ts)
+    // a board on the square, where the place trades: every settlement has one (the owner, archive N138; src/sim/market.ts)
     if (hasCounter(s)) addProp('board', cx + 1, cy + 1); // (the corner of the crossroads, off both roads)
     // WILD GROUND THAT CAN BE SETTLED (Phase 2, piece 6; src/sim/founding.ts): a surveyor's stake at the crossroads, where
     // the party can found a settlement of its own. None where the world's rule forbids it, or once the party has one

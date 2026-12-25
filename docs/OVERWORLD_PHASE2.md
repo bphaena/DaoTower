@@ -140,6 +140,7 @@ Each piece ends committed and pushed to the alpha with the tests, the build, and
 
 **BUILT 2026-12-24, on the alpha, not yet played (the owner's go, archive N134). How it works: `docs/HOW_IT_WORKS.md`, "Prices and markets"; Fable's calls: `docs/DECISIONS.md`, "Phase 2, piece 2"; what was checked: `docs/REVIEW_LOG.md`.** Everything in the list below is built, with these differences:
 
+- **Changed at the fun gate (the owner, 2026-12-25, archive N138): every settlement has a board.** A plain village's is a trade board (the four goods only); wares and gear need a market (`hasMarket`: the home, a town, a city, a village with a `market`). `docs/DECISIONS.md`, "A board in every settlement".
 - **The board stands on the square, not "at the shop"**: your home has a shop but a village with a market has none, and one place for it everywhere is easier to find. It is a thing of its own (the prop `board`, the menu `market`).
 - **The rules are in a file of their own, `src/sim/market.ts`**, and their tests in `tests/market.test.ts` (the plan said `economy.ts` and `tests/economy.test.ts`): every new system gets its own file.
 - **The counter's price starts at the place's own price** and moves five times as fast as the storehouse's would (section 5's "the shelf is a fifth"): so the board and the world agree on what is dear, and a pack of goods still moves the price you are offered.

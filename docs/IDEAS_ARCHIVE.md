@@ -2675,3 +2675,15 @@ The owner, at the fun gate of Phase 2, in full:
 "I need a button to give myself gems for testing"
 
 **What was done with it (2026-12-25).** Built the same day, on the alpha: the pause screen has one more test button, bottom right under TEST ROOM, "+1000 GEMS (now N)". Each click gives 1,000 gems to the player whose pause screen it is (`giveGems` in `src/sim/testrules.ts`; `TEST_RULES.gems` and `gemsMost` in `src/data/balance.ts`). Fable's picks, said to the owner: 1,000 a click, the purse shown on the button, and the gems are kept and saved like any others (the other test switches turn off on a reload; gems given stay).
+
+## N138. Nowhere to sell in a village; a board in every settlement; the market as a building "for SOMETHING" (owner, 2026-12-25)
+
+The owner, playing Phase 2 on the alpha (world seed 943617389, standing in the village Copper Bank, with three pictures: the village, the world map, and the world inspector's map of the price of wood), in full:
+
+"So I got to a town I could see had a good price on wood but I can't figure out where to sell it??"
+
+Fable answered that Copper Bank, a village with no market building, had no board, that nothing on the player's own map said which places have one, and laid out two ways: A, every settlement gets a board (a village's small, by its purse and shelf; a real market building still the better deal); B, villages stay without one and the map and the arrival banner say which places have a market. The owner, in full:
+
+"Yeah do A I want to keep the market as  a building for SOMETHING tho. Maybe like auctions or gear or something?"
+
+**What was done with it (2026-12-25).** Built the same day, on the alpha: every settlement has a board on its square (`hasCounter` in `src/sim/market.ts` is now every settlement). A plain village's is a TRADE BOARD: the four goods' own things only, both ways, out of its own purse and shelf. **A MARKET** (`hasMarket`: your home, every town and city, a village that has built a `market`) also sells the wares that came down from the Tower and cloth, buys materials and made things, and buys or trades gear: that is the "gear" of the owner's "auctions or gear or something", taken as a Fable's pick and said to the owner. A market building keeps its better spread and its deed (the stall). The place says which it has as you walk in, at the board's prompt, over the board, and on the world map's card of a place. **Auctions are written down only** (`IDEAS_6.md`, section 18): not built, to ask.

@@ -196,7 +196,7 @@ export { DISHES, buyDish, clearPlot, cookFee, dishPrice, dishesLeft, harvest, ha
 export { formsOf, isMaterial, isPlainMaterial, materialLand, materialNote, materialWords, packMaterials, towerMaterials } from './materials';
 export { addToPack, packCount, packList, takeFromPack } from './inventory';
 export { healCost, healPrice, healRate, inFurnace, interactTarget, qiPrice, repairCost, repairCostOf, repairPrice, type InteractTarget } from './interact';
-export { askedFor, barterDeal, barterLoot, bedPrice, boardOf, buyDeal, buyGood, buyWare, canSellLoot, capOf, counterAt, counterOf, hasCounter, lootAt, lootOf, lootWorth, materialWorth, midPrice, packRoom, packWares, purseLeft, purseOf, roomFor, sellDeal, sellGood, sellLoot, serviceAt, serviceMult, shelfLeft, shelfOpen, wareDeal, wareOf, waresOf, type Barter, type BoardRow, type Deal, type LootRef, type Ware, type WareRow } from './market';
+export { askedFor, barterDeal, barterLoot, bedPrice, boardOf, buyDeal, buyGood, buyWare, canSellLoot, capOf, counterAt, counterOf, hasCounter, hasMarket, isGoodThing, lootAt, lootOf, lootWorth, materialWorth, midPrice, packRoom, packWares, purseLeft, purseOf, roomFor, sellDeal, sellGood, sellLoot, serviceAt, serviceMult, shelfLeft, shelfOpen, wareDeal, wareOf, waresOf, type Barter, type BoardRow, type Deal, type LootRef, type Ware, type WareRow } from './market';
 export { cheatsOn, giveGems, setCheat, turnDial } from './testrules';
 export { createTestWorld, scenarioOf } from './testroom';
 export { spendPresses } from './input';
