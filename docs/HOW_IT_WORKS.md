@@ -777,6 +777,48 @@ The other seven pieces are decoration.
 
 **Building in a free slot.** On the BUILD tab, where the place has a slot with nothing in it: the building's wood and ore come out of your pack, and in gems you pay the rest of what its deed would cost there (so building is never a cheaper way to a deed than buying one, and where the ground is poor it costs little). It is yours from that day, stands on the map at once, and its share waits from the next season. A place holds two of a kind at most (three in a city) and one market; a village where you build a market gets a market's board. **In a world a century and a half old nearly every slot is built on** (2 places in 223 had one free): a free slot is found where a place has just grown a tier, where a tier was lost and regained, or in a settlement of your own (piece 6).
 
+### A settlement of your own (Phase 2 of the overworld, piece 6; on the alpha, 2026-12-24)
+
+**Where.** A surveyor's stake (a pole with a red pennant, labelled OPEN GROUND) stands at the crossroads of every wild place a settlement can be founded on. There is none where a bandit camp stands (break it first), where ruins are still fresh, at a landmark nobody settles, or at the Tower. Once you have a settlement of your own in a world, no stake stands anywhere in it: **one a world**. If yours is lost, the stakes are back.
+
+**The screen.** E at the stake. It says what the ground is rich and poor in, and **what threatens it today, in the rules' own terms**: a bandit camp within two roads (bandits rob a small place and a stronghold can overrun it), and each kingdom with a place within an army's march that has at least two and a half times the people you would start with (it will lay claim to a free settlement). Then its name, and the two ways to found it.
+
+**What it takes.** Everything is carried there in your pack, all at once: **60 wood and 20 ore**, which become its Town Hall, and food, which is its first store: **120 food under a kingdom, 200 on your own**. Wood is Seasoned Pinewood (a jar of Pine Resin counts for 4), ore is Ironstone (an Iron Ingot counts for 3), food is Wild Millet, wheat, greens or Raw Meat. A stack holds 99, so 200 food is more than one kind.
+
+**Its name.** The world offers three names no place of it has had (the same three all season). Or click TYPE YOUR OWN and type one: letters, spaces, an apostrophe and a hyphen, 3 to 18 letters, never a name a place of this world has had. While you type, no key does anything else. ENTER ends the name.
+
+**Under a kingdom ([1]).** First buy a charter: at the Town Hall of a **town or city of a kingdom**, the fourth tab, CHARTER, 300 gems. The town must keep at least 150 people after sending 50. You hold one charter at a time; a new one replaces it; it is void if the town falls or leaves its kingdom. The ground must lie within 3 roads of that town. Founding uses the charter up: 50 settlers leave the town, and your settlement is its vassal. It lives as every vassal does: a tenth of its spare goes to its liege, its liege sends help when it is stormed, its kingdom's wars are its own, and its kingdom's enemies can take it. No kingdom can lay claim to it.
+
+**On your own ([2]).** No charter. 30 people follow you. It is a free settlement that answers to nobody. Each season up to 15 more people come to it from places within 2 roads that are hungry, were struck lately, or are disloyal (4% of such a place's people at most, from the one in the worst state), as long as your settlement is not hungry and holds a season of food for everybody. Nobody is made: the people who come leave the place they came from. No liege helps it or taxes it.
+
+**It is an ordinary settlement.** From that day it makes, eats, trades, saves, builds, grows into a village and a town, can be robbed by bandits, raided, taken in a war and abandoned, by the same rules as every other place. The place is drawn again around you as a settlement, with its Town Hall, and you stand before it.
+
+**You are its steward.** Its Town Hall has a fourth tab, STEWARD:
+
+- **What it builds next.** Click a building: your order is built before anything the place would choose, as soon as it has a free slot and the wood and ore in its own stores, and is then done. "Its choice" clears your order. It holds at most one market, one granary, one barracks and two walls, and two of a kind otherwise.
+- **Give it what you carry.** A button for each of the four goods gives the place all of that good you carry, as a gift to its stores.
+- **Your share ([1]).** Each season a tenth of what it holds past its own needs is laid aside for you, out of its stores. Two seasons of it wait at most. A hungry place lays no food aside. You take it as whole things, as far as your pack has room.
+- **Your bed ([2]).** Free, at any size of the place, after half a day awake like every bed. It becomes where you wake after a death.
+- **Swear it to a kingdom.** A free settlement of yours can be sworn to a town of a kingdom within 3 roads, when you choose. It is then that kingdom's vassal for good. It never swears itself, never crowns itself a kingdom, and never follows a town that crowns itself, unasked. (As a vassal it can still break away from its liege by the world's loyalty rule, as any vassal can.)
+
+**A claim.** A kingdom with a place within an army's march that has at least two and a half times your people may lay claim to a free settlement of yours (the same rule by which kingdoms take in free places; it looks in summer). For any other free place the claim is the end of it. **For yours, nothing happens yet: the claim waits one season for your answer.** It is said in red until you answer: a red box at the top of the STEWARD tab, a red line on every other tab of that hall, two red rings round the place on the world map with a red line at the top of the map, a red line under the name of **any** place you arrive at, the place's own line of news, and the prompt at its Town Hall. On the STEWARD tab:
+
+- **YIELD:** it becomes that kingdom's vassal at once, with no battle.
+- **REFUSE:** they march, and it is decided at once by the war's own weights (their people and barracks against your people, your walls and the home ground, and the same luck). If you hold, they are thrown back, both sides lose a few people, and no kingdom claims your settlement for 6 years. If you do not, the place is looted of three tenths of its stores, loses some people, and is theirs.
+- **If you say nothing for a season,** your steward answers for you: he yields to a claimant with four times your people or more, and refuses a smaller one.
+
+You are still its steward whoever it answers to.
+
+**Your name in the world's history.** The chronicle calls you "a wandering cultivator" until you found a settlement. From then on it calls you "the Founder of" it, in every line that names you, old ones too, and "the Lord of" it once it has grown into a town. If the settlement is lost, the name stays.
+
+**It is your house's.** The settlement, your order, your share, a waiting claim and a charter you hold are kept with the world. A life born into that world again is its steward too, has it on its map from the first day, and sees the claim's red line. A world with a settlement of yours in it is among the first a save keeps whole.
+
+**The wiki.** THE WORLD has five more pages, each found by doing the thing once: "A market's board" and "Prices" (open a board), "Farming and cooking" (open a plot), "Buildings of your own" (open a Town Hall), "A settlement of your own" (open the founding screen; founding one adds what a steward does). Their numbers are written from the game's tables.
+
+**What was measured (twenty worlds, founded and then left alone for twenty years).** On your own: 14 of 19 still stood, 8 as villages and 6 as towns, about 455 people; 16 were claimed, the first claim after about a year and a third; the steward yielded 14 of them; 5 were taken in a war; 15 were robbed by bandits at some time; 5 were lost. Under a charter: 16 of 19 stood, 10 villages and 5 towns; 2 were ever claimed; 4 were taken by their kingdom's enemies; 3 were lost. The steward's share was worth about 28 gems a season in the first two years on your own (8 under a charter), about 72 (41) in years three to five, and some hundreds once the place is a town.
+
+Numbers: `FOUNDING` in `src/data/founding.ts`. Rules: `src/sim/founding.ts`. Screens: `src/game/menus/foundMenu.ts`, and the STEWARD and CHARTER tabs in `src/game/menus/hallMenu.ts`.
+
 ### Your house
 
 One room of your own. Face an empty spot and press E to choose a piece of furniture; it costs gems. Press E on a piece to take it away and get half back. Up to 60 pieces.

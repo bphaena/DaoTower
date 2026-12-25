@@ -93,7 +93,7 @@ export interface PlayerLook { hair: number; hairColor: number; band: number; ski
 /** One piece of furniture in your house. */
 export interface Furniture { id: string; tx: number; ty: number; solid: boolean }
 
-export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'carriage' | 'market' | 'hall' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'plot' | 'worldMap'; // worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
+export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'carriage' | 'market' | 'hall' | 'found' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'plot' | 'worldMap'; // worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
 /** what lies in the furnace: the weapon in your hands, or the robe or boots you wear */
 export type FurnaceItem = 'weapon' | 'robe' | 'boots';
 export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number; item?: FurnaceItem };
@@ -341,6 +341,7 @@ export type PropKind =
   | 'waystone' // a temporary stone between your home and the Tower (src/sim/travel.ts)
   | 'plot' // a plot of tilled earth in the yard of your house: a picture of what the world holds planted there (src/sim/farming.ts)
   | 'board' // a market's board and counter, on the square of a settlement that trades (src/sim/market.ts)
+  | 'stake' // a surveyor's stake on wild ground that can be settled: found a settlement of your own here (src/sim/founding.ts)
   | 'building' // a settlement's Town Hall or one of its buildings (look: 'hall', 'hallRuin', or a building of BUILDINGS): to look at
   | 'house' | 'npc' // overworld scenery
   | 'folk' // somebody in a settlement's streets, or a guard: to look at only (look: the character picture; walk: where their stroll ends)
@@ -617,6 +618,11 @@ export type Action =
   | { type: 'build'; b: import('../data/overworld').BuildingId } // ...build one in a free slot: it is yours
   | { type: 'give'; g: Good } // ...give all you carry of a good to the place's stores (toward a fallen Town Hall)
   | { type: 'raise' } // ...raise the fallen Town Hall, out of the place's stores
+  | { type: 'found'; own: boolean; name: string } // at a stake on wild ground: found a settlement of this name, on your own or under the charter you hold (src/sim/founding.ts)
+  | { type: 'charter' } // at the Town Hall of a kingdom's town or city: buy a charter to found a settlement near it
+  | { type: 'order'; b: import('../data/overworld').BuildingId | null } // at the Town Hall of your own settlement: what it builds next (null: let it choose)
+  | { type: 'claim'; yield: boolean } // ...answer the claim a kingdom has laid on it: yield, or refuse
+  | { type: 'swear'; town: number } // ...swear it to the kingdom of this town
   | { type: 'stall'; id: string; out: boolean } // ...leave all of one thing at your market stall here to be sold, or take it back
   | { type: 'ride'; to: number } // at a carriage post: hire a carriage to this town or city (src/sim/travel.ts)
   | { type: 'travel'; to: number } // at a road's gate (the place it leads to), or on the world map (a place you know): walk there

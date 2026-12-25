@@ -239,7 +239,7 @@ export function lastOwn(s: Settlement, b: BuildingId): number {
 /** How many units of a good this player carries, in plain things a counter trades (three to an ingot, four to a jar of resin). */
 export const unitsCarried = (p: Player, g: Good): number => Object.keys(GOODS_OF).reduce((n, id) => n + (GOODS_OF[id].g === g ? packCount(p, id) * GOODS_OF[id].units : 0), 0);
 /** Take so many units of a good out of a pack: the good's own thing first, then bigger things, whole (so the last may give a little over). False, and nothing taken, when there is not enough. */
-function payUnits(p: Player, g: Good, need: number): boolean {
+export function payUnits(p: Player, g: Good, need: number): boolean {
   if (need <= 0) return true;
   if (unitsCarried(p, g) < need) return false;
   const ids = Object.keys(GOODS_OF).filter((id) => GOODS_OF[id].g === g).sort((a, b) => (a === GOOD_THING[g] ? -1 : b === GOOD_THING[g] ? 1 : GOODS_OF[a].units - GOODS_OF[b].units || a.localeCompare(b)));

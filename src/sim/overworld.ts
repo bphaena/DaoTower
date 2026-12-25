@@ -61,9 +61,15 @@ export interface Settlement {
   home?: true; // the home village: where a new life begins, out of the way (owner, archive N117). The Tower is a place of its own (N120)
   deeds?: Record<number, Deed>; // the buildings the party owns here, by slot (its place in `buildings`): src/sim/buildings.ts. The world's, so the next life born here owns them (the owner, archive N130)
   ruined?: BuildingId[]; // buildings that fell with a tier it lost: they can be raised again, for less (src/sim/buildings.ts)
-  steward?: true; // founded by the party, which is its steward (piece 6)
+  steward?: true; // FOUNDED BY THE PARTY, which is its steward (Phase 2, piece 6; src/sim/founding.ts). One a world. The world's, so the next life's too
+  order?: BuildingId; // what its steward has ordered built next: it takes the place of what the settlement would choose itself
+  due?: Partial<Record<Good, number>>; // the steward's share of its spare, waiting at its Town Hall (FOUNDING.keep seasons of it at most)
+  claim?: Claim; // a kingdom's claim on it that waits for its steward's answer
+  came?: { n: number; from: number }; // the people who came to it last season, and the settlement most of them left
 }
 /** A building the party owns: the day it became theirs; what waits in it for them, by good (two seasons of its share at most); a market stall also holds what was left to be sold, and the gems it took. `built`: the party raised it. */
+/** A kingdom's claim on the party's free settlement: the settlement that makes it, its kingdom, the day it was made, how many times the place's people the claimant had. */
+export interface Claim { by: number; k: number; day: number; m: number }
 export interface Deed { since: number; wait?: Partial<Record<Good, number>>; stock?: Record<string, number>; gems?: number; built?: true }
 /** A market's dealings with the party in one season (src/sim/market.ts): the units of each good the party has put into the place's stores (taken out: below zero), and the gems the place has paid the party beyond what the party paid it. `last`: the units of the season before, kept for the reasons of a price. */
 export interface Counter { season: number; net: Record<Good, number>; out: number; last?: Record<Good, number>; wares?: Record<string, number> } // wares: how many of each thing come down from the Tower the party has bought here this season (src/sim/climb.ts)
@@ -112,7 +118,8 @@ export interface Feud {
  * never stored.
  */
 export type FactKind =
-  | 'founded' // who: the new settlement; whom: the settlement that sent its settlers (or nobody)
+  | 'founded' // who: the new settlement; whom: the settlement that sent its settlers (or nobody), or the party, which founded it (why.k 'charter', s: the town whose charter it was; or 'own')
+  | 'claimed' // who: the settlement of a kingdom that lays claim to the party's free settlement (whom); n: the kingdom. Nothing has happened yet: it waits for an answer
   | 'grew' | 'shrank' // who: the settlement; n: its new tier
   | 'abandoned' // who: the settlement
   | 'war' | 'truce' // who and whom: the two factions
@@ -164,6 +171,8 @@ export type WhyKind =
   | 'crisis' | 'split' // a succession crisis: why a kingdom was proclaimed, and what set it and the kingdom it left against each other
   | 'risen' // why a free place proclaimed itself a kingdom: it had grown, and others followed it
   | 'claim' // why a kingdom marched into a free place: it could
+  | 'charter' | 'own' // how the party founded its settlement: under a kingdom's charter, or answering to nobody
+  | 'chose' // why the party's free settlement swore itself to a kingdom: its steward chose to
   | 'prey' | 'settled' // why a bandit camp withered: nobody was left to rob; a settlement stands there now
   | 'hunger' | 'quiet' | 'grown'; // why bandits came, and how they overran a place
 export interface Why { k: WhyKind; k2?: WhyKind; s?: number; t?: number; x?: number; at?: number; g?: Good; n?: number; m?: number; y?: number; parts?: [WhyKind, number][]; name?: string; far?: 1; alone?: 1; host?: 1; hit?: number[]; gone?: number[] } // host: the king's own host marched; hit: the settlements a tide, an awakening or a blight struck that lived (their ids), gone: those it emptied // name: a war's own name, given from its greatest cause when it is declared // parts: a war's causes, each with its share in percent, the greatest first
@@ -210,6 +219,8 @@ export interface Overworld {
   notes?: MarketNote[]; // shortages begun and eased, the newest (ECON.notesKept)
   fields?: Record<string, Plot>; // WHAT IS PLANTED (Phase 2, piece 4; src/sim/farming.ts): by place and plot ("12:3"; "12:in" is the planter in the house there), the crop and the day it went in. Everything else about a plot is worked out from the days gone by.
   climb?: number[]; // THE WORLD REMEMBERS THE CLIMB (Phase 2, piece 3; src/sim/climb.ts): for each step of the climb, the day its land was first cleared, by the party, in any life. What its markets sell follows
+  founder?: string; // the name of the settlement the party founded here (kept when it is gone): the party is its Founder in this world's chronicle from then on (src/sim/founding.ts)
+  charter?: { s: number; day: number }; // a charter to found a settlement, bought at this town of a kingdom, not yet used
   chronicle: Fact[]; // oldest first
   gone: Gone[];
   nextId: number;

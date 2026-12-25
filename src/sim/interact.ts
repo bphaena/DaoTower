@@ -9,9 +9,10 @@ import { GEAR_TUNING } from '../data/weapons';
 import { dist, dropGems, dropItem, healPlayer, newId, rngOf, spawnPickup } from './core';
 import { WAY_DOWN } from '../data/balance';
 import { floorLeft } from './areas';
-import { daysWords, ride, travel, tripTo, useWaystone, waystoneTo } from './travel';
+import { daysWords, learnPlace, ride, travel, tripTo, useWaystone, waystoneTo } from './travel';
+import { wikiLife } from './wiki';
 import { placeTitle } from './nodes';
-import { awakeLeft, sleep } from './rest';
+import { awakeLeft, ownHallHere, sleep } from './rest';
 import { CROPS, aboutDays } from '../data/farming';
 import { buyDish, cookFee, harvest, larderMove, pieceGone, plant, plotAt, plotView, storageCap, yieldOf } from './farming';
 import { shopPrice, shopStock } from './shops';
@@ -26,6 +27,7 @@ import { keeperName, smithMarkup } from './hideout';
 import { TRIAL } from '../data/trials';
 import { RARITY_MAX } from '../data/rarities';
 import { trialLabel, useTrialProp } from './trials';
+import { answerClaim, buyCharter, collectDue, dueOf, foundHere, grantsCharter, setOrder, siteHere, stewardOf, swearTo } from './founding';
 import { lootCap, lootLuck, setCheat } from './testrules';
 import { addToPack, takeBundle } from './inventory';
 import { THINGS } from '../data/recipes';
@@ -66,7 +68,7 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
   const labels: Partial<Record<Prop['kind'], string>> = {
     furnace: 'use the REFINING FURNACE', healer: 'see the HEALER', shop: 'browse the SHOP', smith: 'see the BLACKSMITH', storage: 'open your STORAGE',
     stele: 'read the STELE OF INCARNATIONS', worldGate: 'step up to the WORLD GATE', altar: 'kneel at the ALTAR OF THE TRUE FORM',
-    inn: 'the INN: a bed for the night', carriage: 'hire a CARRIAGE', board: 'the MARKET: buy and sell goods', home: 'go into YOUR HOUSE', door: 'go outside', mirror: 'look in the MIRROR',
+    inn: 'the INN: a bed for the night', carriage: 'hire a CARRIAGE', board: 'the MARKET: buy and sell goods', stake: 'open ground: FOUND A SETTLEMENT here', home: 'go into YOUR HOUSE', door: 'go outside', mirror: 'look in the MIRROR',
     waystone: waystoneTo(w) === w.overworld.home ? 'the WAYSTONE: step through to your HOME' : 'the WAYSTONE: step through to the TOWER',
   };
   const done = w.run.ascended;
@@ -122,6 +124,8 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
       const s = hallAt(w)!, wait = Object.values(s.deeds ?? {}).some((d) => waiting(d).any);
       label = q.look === 'hall' ? 'the TOWN HALL: its ledger of buildings' : 'the TOWN HALL, in ruins: raise it again';
       if (wait) note = 'Something waits for you in a building of yours here';
+      if (s.steward) { label = q.look === 'hall' ? 'YOUR TOWN HALL: its ledger, and your orders' : label; if (s.claim) note = 'A CLAIM WAITS FOR YOUR ANSWER'; else if (Object.keys(dueOf(s)).length) note = "Your steward's share waits here"; }
+      else if (grantsCharter(w.overworld, s) && !stewardOf(w.overworld)) note = note || 'It grants charters to found a settlement';
     } else if (q.kind === 'towerSmith') {
       label = `see the ${keeperName(w, 'smith').toUpperCase()}`;
     } else if (q.kind === 'towerShop') {
@@ -215,13 +219,15 @@ export function interact(w: World, p: Player): void {
       const v = plotView(w.overworld, w.loc.nodeId, prop.plot);
       if (v.state === 'ripe' || v.state === 'lost') reap(w, p, w.loc.nodeId, prop.plot, prop.x, prop.y);
       else openMenu(w, p, 'plot', prop);
+      wikiLife(w, 'farm');
       break;
     }
     case 'waystone': if (waystoneTo(w) !== null) openMenu(w, p, 'waystone', prop); break;
     case 'roadGate': if (prop.to !== undefined) openMenu(w, p, 'road', prop); break;
     case 'inn': openMenu(w, p, 'inn', prop); break;
-    case 'board': if (counterAt(w)) openMenu(w, p, 'market', prop); break;
-    case 'building': if (isHall(prop) && hallAt(w)) openMenu(w, p, 'hall', prop); break;
+    case 'board': if (counterAt(w)) { openMenu(w, p, 'market', prop); wikiLife(w, 'market'); } break;
+    case 'building': if (isHall(prop) && hallAt(w)) { openMenu(w, p, 'hall', prop); wikiLife(w, 'deed'); } break;
+    case 'stake': if (siteHere(w)) { openMenu(w, p, 'found', prop); wikiLife(w, 'found'); } break;
     case 'carriage': openMenu(w, p, 'carriage', prop); break;
     case 'arrival': if (prop.open && w.loc.kind === 'tower') openMenu(w, p, 'way', prop); break; // (down a floor, or out to the overworld: the action 'leave')
     case 'node': gatherNode(w, p, prop); break;
@@ -585,9 +591,50 @@ export function doAction(w: World, p: Player, a: Action): void {
       if (b === 'farm' || b === 'workshop') redrawPlace(w); // (its field, its workbench)
       return done();
     }
-    case 'collect':
+    case 'collect': {
       if (menu !== 'hall' || !isHall(prop)) return;
-      return collect(w, p, a.slot) > 0 ? done() : deny();
+      // (slot -1: the steward's share alone; no slot: everything that waits here)
+      const s = hallAt(w), got = (a.slot === -1 ? 0 : collect(w, p, a.slot)) + (s?.steward && (a.slot === undefined || a.slot === -1) ? collectDue(w, p, s) : 0);
+      return got > 0 ? done() : deny();
+    }
+    // ---- a settlement of your own (src/sim/founding.ts)
+    case 'found': {
+      if (menu !== 'found' || prop.kind !== 'stake' || w.loc.kind !== 'overworld') return;
+      const why = foundHere(w, p, !!a.own, String(a.name ?? ''));
+      if (why) { w.events.push({ type: 'notice', text: why[0].toUpperCase() + why.slice(1) + '.', color: 0xff9a7a }); return deny(); }
+      // (the wild ground is a settlement now: the place is drawn as one, and the party stands before its Town Hall)
+      for (const q of w.players) q.menu = null;
+      enterPlace(w, w.loc.nodeId, 'building');
+      learnPlace(w, w.loc.nodeId);
+      wikiLife(w, 'steward');
+      return done('respawn');
+    }
+    case 'charter': {
+      if (menu !== 'hall' || !isHall(prop)) return;
+      const s = hallAt(w), why = s ? buyCharter(w, p, s) : 'not here';
+      if (why) { w.events.push({ type: 'notice', text: why[0].toUpperCase() + why.slice(1) + '.', color: 0xff9a7a }); return deny(); }
+      return done();
+    }
+    case 'order': {
+      if (menu !== 'hall' || !isHall(prop)) return;
+      const s = hallAt(w), why = s ? setOrder(s, a.b ?? null) : 'not here';
+      if (why) { w.events.push({ type: 'notice', text: why[0].toUpperCase() + why.slice(1) + '.', color: 0xff9a7a }); return deny(); }
+      return done('menu');
+    }
+    case 'claim': {
+      if (menu !== 'hall' || !isHall(prop)) return;
+      const s = hallAt(w), out = s?.steward ? answerClaim(w.overworld, s, !!a.yield, rngOf(w)) : '';
+      if (!out) return deny();
+      w.events.push({ type: 'notice', text: out === 'yielded' ? `${s!.name} yields: it answers to ${w.overworld.factions[s!.faction]?.name ?? 'a kingdom'} now.` : out === 'held' ? `${s!.name} threw them back. They will leave it alone for some years.` : `${s!.name} was taken by force.`, color: out === 'held' ? 0x7fe0a0 : 0xff9a7a });
+      redrawPlace(w);
+      return done(out === 'held' ? 'respawn' : 'menu');
+    }
+    case 'swear': {
+      if (menu !== 'hall' || !isHall(prop)) return;
+      const s = hallAt(w), why = s?.steward ? swearTo(w.overworld, s, a.town) : 'not yours';
+      if (why) { w.events.push({ type: 'notice', text: why[0].toUpperCase() + why.slice(1) + '.', color: 0xff9a7a }); return deny(); }
+      return done();
+    }
     case 'build': {
       if (menu !== 'hall' || !isHall(prop)) return;
       const why = buildOwn(w, p, a.b);
@@ -684,6 +731,15 @@ export function doAction(w: World, p: Player, a: Action): void {
       return done('switch');
     }
     case 'rest':
+      // the bed your own settlement keeps for you at its Town Hall (src/sim/founding.ts): free, and it is where you wake from now on
+      if (menu === 'hall') {
+        if (!isHall(prop) || !ownHallHere(w)) return;
+        if (awakeLeft(w) > 0) { w.events.push({ type: 'notice', text: 'You are not tired yet: you have been awake less than half a day.', color: 0xff9a7a }); return deny(); }
+        if (!sleep(w)) return deny();
+        for (const q of w.players) q.menu = null;
+        w.events.push({ type: 'text', x: p.x, y: p.y - 60, text: 'You wake rested. This bed is where you will wake.', color: 0x7fe0a0 });
+        return done('respawn');
+      }
       // sleeping in your own bed mends you, and the night goes by (src/sim/rest.ts)
       if (menu !== 'furniture' || !FURNITURE[prop.look ?? '']?.rest) return;
       // (the owner, archive N130: only after half a day awake)

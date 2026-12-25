@@ -166,6 +166,13 @@ export const signpost: Painter = outlined(16, 26, (c) => {
   r(c, 3, 12, 11, 4, '#c8a86a'); r(c, 2, 13, 1, 2, '#c8a86a'); for (let x = 5; x < 13; x += 3) r(c, x, 13, 2, 1, WOOD_D);
 });
 
+/** A surveyor's stake (18 x 30): a tall pole with a red pennant, and pegs and a cord marking out the ground at its foot. Wild ground that can be settled (src/sim/founding.ts). */
+export const stake: Painter = outlined(18, 30, (c) => {
+  r(c, 8, 2, 2, 26, WOOD_D); r(c, 7, 27, 4, 2, STONE_D);
+  r(c, 10, 3, 7, 2, '#d84a3a'); r(c, 10, 5, 5, 2, '#d84a3a'); r(c, 10, 7, 3, 1, '#b83a2e'); r(c, 10, 3, 7, 1, '#f06a5a');
+  r(c, 1, 25, 2, 4, WOOD_D); r(c, 15, 25, 2, 4, WOOD_D); r(c, 3, 27, 4, 1, '#e8d09a'); r(c, 11, 27, 4, 1, '#e8d09a');
+});
+
 /** An inn: a wide house with a lantern at the door, a sign with a bed, light in every window. */
 export const inn: Painter = outlined(W, H, (c) => {
   r(c, 4, 24, 90, 36, PLASTER); r(c, 4, 56, 90, 4, '#8a7a5c'); r(c, 4, 40, 90, 2, WOOD_D);

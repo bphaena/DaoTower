@@ -25,6 +25,7 @@
 import { NAMES, RULES, YEAR_DAYS } from '../data/overworld';
 import { FREE, holdingsOf, kingdomsOf, roadsFrom, settlementOf, type Faction, type Overworld, type Settlement } from './overworld';
 import type { Rng } from './rng';
+import { answerClaims, claimOn } from './founding';
 import { join, note, withinReach } from './settlements';
 
 const S = (s: Settlement) => ({ kind: 'settlement' as const, id: s.id });
@@ -78,9 +79,11 @@ function claims(o: Overworld, rng: Rng): void {
     if (!rng.chance(C.chance)) continue;
     const able = holdingsOf(o, k).filter((s) => s.people >= 60 && s.hall && s.hungry === 0).sort((x, y) => y.people - x.people || x.id - y.id);
     for (const a of able) {
-      const d = withinReach(o, a, RULES.war.reach, (n) => n.faction === FREE && !standsAlone(o, n) && a.people >= n.people * C.times).sort((x, y) => y.people - x.people || x.id - y.id)[0];
+      const d = withinReach(o, a, RULES.war.reach, (n) => n.faction === FREE && !standsAlone(o, n) && !n.claim && a.people >= n.people * C.times).sort((x, y) => y.people - x.people || x.id - y.id)[0];
       if (!d) continue;
       const times = Math.round((a.people / Math.max(1, d.people)) * 10) / 10;
+      // (the party's own settlement is not marched into at once: the claim waits a season for its steward's answer. The owner, archive N130)
+      if (d.steward) { claimOn(o, d, a, k, times); break; }
       join(o, d, k, a.id, RULES.loyalty.taken);
       delete d.lost;
       note(o, 'annexed', S(a), S(d), d.node, k, { k: 'claim', m: times });
@@ -95,12 +98,13 @@ function proclaim(o: Overworld, rng: Rng): void {
   for (const s of holdingsOf(o, FREE).sort((x, y) => x.id - y.id)) {
     if (kingdomsOf(o).length >= RULES.realms.most) return;
     if (s.faction !== FREE || !ownMaster(o, s)) continue; // (it may have joined a kingdom proclaimed a moment ago)
+    if (s.steward) continue; // (the party's settlement cannot crown itself in Phase 2: the plan's pick)
     const followers = o.settlements.filter((v) => v.faction === FREE && v.liege === s.id);
     const led = s.people + followers.reduce((n, v) => n + v.people, 0);
     if (!(s.tier >= P.tier || followers.length >= P.followers || led >= P.people)) continue;
     if (!rng.chance(P.chance)) continue;
     const roads = roadsFrom(o, s.node);
-    const near = holdingsOf(o, FREE).filter((x) => x !== s && ownMaster(o, x) && roads[x.node] <= P.roads && x.people < s.people && !standsAlone(o, x));
+    const near = holdingsOf(o, FREE).filter((x) => x !== s && !x.steward && ownMaster(o, x) && roads[x.node] <= P.roads && x.people < s.people && !standsAlone(o, x)); // (the party's settlement follows nobody unasked)
     if (!followers.length && !near.length) continue; // (one place alone is no kingdom)
     const id = newKingdom(o, s);
     join(o, s, id, null, 1);
@@ -150,6 +154,7 @@ function crisis(o: Overworld, rng: Rng): void {
 
 /** The season's step: claims in summer, a crisis in spring, a proclamation in any season. */
 export function realms(o: Overworld, rng: Rng, season: number): void {
+  answerClaims(o, rng); // (a claim on the party's settlement that has waited its season: its steward answers. src/sim/founding.ts)
   if (season === RULES.war.campaign) claims(o, rng);
   proclaim(o, rng);
   if (season === 0) crisis(o, rng);

@@ -12,6 +12,7 @@ import { BUILDINGS, GOODS, GRAPH, GROUNDS, TIER_MAX, WORLDGEN, WORLDS, YEAR_DAYS
 import { cleanDeeds } from './buildings';
 import { cleanClimb } from './climb';
 import { cleanFields } from './farming';
+import { cleanSteward } from './founding';
 import { BANDITS, FREE, type Fact, type Overworld, type ShelvedWorld, type WorldStub } from './overworld';
 import type { World } from './types';
 import { makeWorld, worldAt } from './worldgen';
@@ -112,6 +113,7 @@ export function cleanWorlds(raw: unknown): ShelvedWorld[] {
     if (ok) {
       const whole = { ...(o as Overworld), day }, fields = cleanFields(whole.fields, whole);
       for (const s of whole.settlements) cleanDeeds(s);
+      cleanSteward(whole);
       if (climb) whole.climb = climb; else delete whole.climb;
       if (fields) whole.fields = fields; else delete whole.fields;
       out.push(whole);

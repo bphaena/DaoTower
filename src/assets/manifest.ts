@@ -17,7 +17,7 @@ import { WILD_RESOURCE, FLOOR_RESOURCE, LAND_FRUIT, RESOURCES } from '../data/re
 import { WEAPON_BASES } from '../data/weapons';
 import * as D from './draw';
 import * as T from './things';
-import { BUILDING_ART, BUILDING_SIZE, board, carriage, gatehouse, inn, rampartTower, roadGate, signpost, waystone } from './places';
+import { BUILDING_ART, BUILDING_SIZE, board, carriage, gatehouse, inn, rampartTower, roadGate, signpost, stake, waystone } from './places';
 import { CARD_H, CARD_W, partCard } from './cards';
 import { MATERIALS } from '../data/materials';
 
@@ -206,6 +206,7 @@ function build(): Record<string, ImageAsset> {
   m.prop_signpost = gen(16, 26, signpost);
   m.prop_inn = gen(BUILDING_SIZE.w, BUILDING_SIZE.h, inn);
   m.prop_carriage = gen(66, 44, carriage);
+  m.prop_stake = gen(18, 30, stake); // wild ground that can be settled (src/sim/founding.ts)
   m.prop_board = gen(30, 34, board); // a market's board and counter (src/sim/market.ts)
   // a plot of the yard, by how it stands (src/sim/farming.ts: `plotLook`)
   for (const stage of ['empty', 'sown', 'grow', 'lost'] as const) m[`prop_plot_${stage}`] = gen(16, 16, T.plotArt(stage));

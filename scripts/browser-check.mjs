@@ -32,6 +32,7 @@ const PARTS = {
   rest: 'a death and the bed (wake at home a day later; after a night at an inn, wake at the inn; an inn that is lost falls back to home), and a tower floor that remembers who was beaten on it',
   market: "a market's board at home and in a town: its prices and reasons, one bought and sold back by the keys, a shelf bought out (the smith asks more), a purse spent; the smith's, the shop's and the inn's prices there",
   hall: "a Town Hall's ledger (deeds bought, shares waiting, collecting), the BUILD tab and a building raised, YOUR STALL with goods left and a season's sale, the field behind a farm of your own, a fallen Town Hall given wood and ore and raised",
+  found: "a settlement of your own: a charter bought at a town's hall, the stake on open ground, the founding screen (empty-handed, laden, a name typed by the keys), founding, the STEWARD tab at its fullest with a claim waiting, the claim on the world map and on arrival, an order, the share, the bed",
   farm: "the yard of your house (a plot planted, growing, ripe, lost to winter), the stove (bread, a sandwich), the larder at its fullest, the planter, the bed and the half a day awake, a weapon rack's two more places, an inn's kitchen, the crops on a board",
   floor: "the first land's first floor: its key areas, gathering, the test rules, fights, dashing, parrying, fists, a sword, robes and boots and their arts, chests, the champion and the vault",
   stage2: 'the hidden market, the way back down, monster blood and forms, the weapon skill, daggers held to the limit of your strain, fruit trees, awareness, rich ground, the hints under the map, all four puzzle rooms',
@@ -1242,6 +1243,102 @@ try {
     await world('(w) => { const s = ' + S + ', p = w.players[0], was = ' + JSON.stringify(was) + '; delete s.deeds; delete s.ruined; s.buildings = ' + JSON.stringify(town.buildings) + '; s.hall = true; p.gems = was.gems; p.pack = was.pack; if (w.overworld.fields) for (const k of Object.keys(w.overworld.fields)) if (k.startsWith("' + town.node + ':")) delete w.overworld.fields[k]; }');
     await page.evaluate('window.__dst.enterPlace(' + was.node + ')'); await sleep(1000);
   } // (end of part "hall")
+
+  if (part('found')) { // ======================================= part "found" (DST_ONLY=found): Phase 2, piece 6, a settlement of your own
+    // (it gives back the gems and the pack; the settlement it founds is abandoned at the end, and its ruins stay)
+    const was = await world((w) => { const p = w.players[0]; return { gems: p.gems, pack: { ...p.pack }, node: w.loc.kind === 'overworld' ? w.loc.nodeId : w.overworld.home }; });
+    const faultsNow = async (what) => { for (const x of await page.evaluate('[...window.__dst.textFaults(), ...(window.__dst.buttonFaults ? window.__dst.buttonFaults() : [])]')) faults.push(what + ': ' + x); };
+    const menu = () => world((w) => w.players[0].menu && w.players[0].menu.kind);
+    const toThing = (kind) => page.evaluate("(() => { const w = window.__dst.world(), p = w.players[0]; const q = w.floor.props.find((x) => " + (kind === 'hall' ? "x.kind === 'building' && (x.look === 'hall' || x.look === 'hallRuin')" : "x.kind === 'stake'") + "); p.menu = null; if (q) { p.x = q.x; p.y = q.y + 48; } return !!q; })()");
+    const sites = await page.evaluate('window.__dst.sites()');
+    check(sites.length > 0, 'A world should have wild ground a settlement can be founded on');
+    // the ground with a town that can grant a charter near it, and the most to be warned of
+    const site = sites.filter((s) => s.charters.some((c) => c.people >= 250)).sort((a, b) => b.dangers - a.dangers)[0] ?? sites.sort((a, b) => b.dangers - a.dangers)[0];
+    const town = site.charters.filter((c) => c.people >= 250).sort((a, b) => b.people - a.people)[0];
+    const O = 'w.overworld.settlements.find((x) => x.steward)';
+    await world((w) => { const p = w.players[0]; p.gems = 5000; for (const id of ['pinewood', 'ironstone', 'wildmillet', 'wheat', 'greens', 'rawmeat', 'pineresin', 'ironingot']) delete p.pack[id]; });
+    if (town) {
+      // CHARTER: the fourth tab of a kingdom's town
+      await page.evaluate('window.__dst.enterPlace(' + town.node + ')'); await sleep(1200);
+      await toThing('hall'); await sleep(300); await key('e', 500);
+      check(await menu() === 'hall', "E at a town's hall should open its ledger");
+      check(await page.evaluate('window.__dst.hallTab(3)') === 3, 'A town of a kingdom should have a CHARTER tab');
+      await sleep(400); await shot('found-charter'); await faultsNow('the CHARTER tab');
+      await key('1', 500);
+      check(await world((w) => !!w.overworld.charter), 'The key 1 on the CHARTER tab should buy the charter');
+      check(await world((w) => w.players[0].gems) === 4700, 'A charter should cost 300 gems');
+      await shot('found-charter-held'); await faultsNow('the CHARTER tab, the charter held');
+      await key('e', 300);
+    }
+    // the stake on open ground
+    await page.evaluate('window.__dst.enterPlace(' + site.id + ')'); await sleep(1200);
+    check(await toThing('stake'), 'Wild ground that can be settled should have a stake');
+    await sleep(400); await shot('found-stake'); await faultsNow('before the stake');
+    await key('e', 500);
+    check(await menu() === 'found', 'E at the stake should open the founding screen');
+    await shot('found-screen-empty'); await faultsNow('the founding screen, empty-handed');
+    await world((w) => { Object.assign(w.players[0].pack, { pinewood: 70, ironstone: 30, wildmillet: 99, wheat: 99, greens: 40 }); });
+    await sleep(300); await shot('found-screen'); await faultsNow('the founding screen, laden');
+    // a name typed by the keys: the letters are the name's, and none of them moves you, closes the screen or opens the map
+    const stood = await world((w) => ({ x: w.players[0].x, y: w.players[0].y }));
+    await click(996, 200);
+    check((await page.evaluate('window.__dst.foundState()')).typing, 'A click on TYPE YOUR OWN should begin a name');
+    for (const k of ['W', 'a', 's', 'd', 'e', ' ', 'M', 'e', 'r', 'e', '1', 'Backspace', 'e']) await key(k, 60);
+    await sleep(200); await shot('found-typing'); await faultsNow('the founding screen, a name being typed');
+    check((await page.evaluate('window.__dst.foundState()')).typed === 'Wasde Mere', 'The keys should spell the name, not ' + (await page.evaluate('window.__dst.foundState()')).typed);
+    check(await menu() === 'found', 'A letter of a name should not close the screen');
+    const now = await world((w) => ({ x: w.players[0].x, y: w.players[0].y }));
+    check(now.x === stood.x && now.y === stood.y, 'A letter of a name should not move you');
+    await key('Enter', 300);
+    check(!(await page.evaluate('window.__dst.foundState()')).typing, 'ENTER should end the name');
+    // the longest name there is
+    check(await page.evaluate("window.__dst.foundName('Saint Marrowwmm-Wm')") === 'Saint Marrowwmm-Wm', 'A name of eighteen letters should fit');
+    await sleep(300); await shot('found-screen-long-name'); await faultsNow('the founding screen, the longest name');
+    await page.evaluate("window.__dst.foundName('Wasde Mere')"); await sleep(200);
+    // found it: under the charter where there is one, else on your own
+    await key(town ? '1' : '2', 1500);
+    check(await world('(w) => !!' + O), 'The key should found the settlement');
+    check(await world('(w) => ' + O + '.name') === 'Wasde Mere', 'It should bear the typed name');
+    check(await world((w) => w.floor.props.some((q) => q.kind === 'building' && q.look === 'hall')), 'Its Town Hall should stand');
+    await shot('found-founded'); await faultsNow('the place just founded');
+    // STEWARD, at its fullest: a claim waiting, an order, a share, people who came
+    await world('(w) => { const o = w.overworld, s = ' + O + ', a = o.settlements.filter((x) => x.faction < 2 && x.hall && !x.steward).sort((x, y) => y.people - x.people)[0]; s.faction = 2; s.liege = null; s.stores = { food: 1234.6, ore: 88.2, wood: 141.7, lux: 12.4 }; s.due = { food: 61.4, ore: 9.8, wood: 22.6, lux: 3.2 }; s.came = { n: 15, from: a.id }; s.order = "barracks"; s.claim = { by: a.id, k: a.faction, day: Math.floor(o.day), m: Math.round(a.people / s.people) }; }');
+    await toThing('hall'); await sleep(300); await key('e', 500);
+    check(await menu() === 'hall', 'E at your own Town Hall should open it');
+    await page.evaluate('window.__dst.hallTab(0)'); await sleep(300);
+    await shot('found-ledger-claim'); await faultsNow('your own ledger, a claim waiting');
+    check(await page.evaluate('window.__dst.hallTab(3)') === 3, 'Your own Town Hall should have a STEWARD tab');
+    await sleep(400); await shot('found-steward-claim'); await faultsNow('the STEWARD tab at its fullest, a claim waiting');
+    await key('e', 300);
+    // the claim on the world map, and in red on arrival anywhere
+    await key('m', 600); await shot('found-map-claim'); await faultsNow('the world map, a claim waiting'); await key('m', 300);
+    await page.evaluate('window.__dst.enterPlace(' + was.node + ')'); await sleep(900);
+    check(/A CLAIM ON WASDE MERE/.test((await page.evaluate('window.__dst.banner()')).alert ?? ''), 'An arrival should say in red that a claim waits');
+    await shot('found-arrival-claim'); await faultsNow('an arrival with a claim waiting');
+    // answer it: refuse (the dice decide), then whatever came of it, a free settlement again for the rest
+    await page.evaluate('window.__dst.enterPlace(' + site.id + ')'); await sleep(1200);
+    await toThing('hall'); await sleep(300); await key('e', 500); await page.evaluate('window.__dst.hallTab(3)'); await sleep(200);
+    await page.evaluate("window.__dst.act({ type: 'claim', yield: false })"); await sleep(700);
+    check(await world('(w) => !' + O + '.claim'), 'An answer should end the claim');
+    await shot('found-steward-answered'); await faultsNow('the STEWARD tab, the claim answered');
+    await world('(w) => { const s = ' + O + '; s.faction = 2; s.liege = null; delete s.freeUntil; }');
+    await sleep(300); await shot('found-steward-free'); await faultsNow('the STEWARD tab of a free settlement');
+    // an order, the share by the key 1, the bed by the key 2
+    await page.evaluate("window.__dst.act({ type: 'order', b: 'wall' })"); await sleep(300);
+    check(await world('(w) => ' + O + '.order') === 'wall', 'An order should be kept');
+    await world('(w) => { const p = w.players[0]; delete p.pack.pinewood; ' + O + '.due = { wood: 22.6 }; }');
+    await key('1', 400);
+    check(await world((w) => w.players[0].pack.pinewood ?? 0) === 22, 'The key 1 on the STEWARD tab should take your share');
+    await page.evaluate('window.__dst.passTime(0.6)'); await sleep(400);
+    await toThing('hall'); await sleep(300); await key('e', 500); await page.evaluate('window.__dst.hallTab(3)'); await sleep(300);
+    await shot('found-steward-tired'); await faultsNow('the STEWARD tab, tired');
+    await key('2', 900);
+    check(await world((w) => w.run.bed) === site.id, 'The key 2 on the STEWARD tab should sleep in your bed there');
+    // back as it was: the settlement is abandoned (its ruins stay), the pack and the gems given back
+    check(await page.evaluate('window.__dst.abandonOwn()'), 'The settlement should be abandoned at the end of the part');
+    await world('(w) => { const p = w.players[0], was = ' + JSON.stringify(was) + '; p.gems = was.gems; p.pack = was.pack; p.menu = null; delete w.run.bed; }');
+    await page.evaluate('window.__dst.enterPlace(' + was.node + ')'); await sleep(1000);
+  } // (end of part "found")
 
   if (part('floor')) { // ======================================== part "floor" (DST_ONLY=floor)
   // (the overworld part leaves you wearing a robe and boots from the shop; a robe found on the ground drops the old one)

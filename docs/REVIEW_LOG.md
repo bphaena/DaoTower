@@ -2046,3 +2046,41 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - A field's plots lie on the row between the farm's lane and the next lot, and the name of the building below is drawn over them. Readable; not mended.
 
 **Not checked.** Nobody has bought, collected or built by hand. Whether a deed is worth its gems against a floor of the Tower is for the fun gate. The whole browser check was not run (it is run once, after piece 6).
+
+**Piece 5 on the alpha (noted 2026-12-24).** "Alpha tests" passed for `05086ef` and the site was published.
+
+## Phase 2, piece 6: a settlement of your own; the wiki, the guide, a pass over the numbers (2026-12-24, Fable; the owner's go for pieces 3 to 6, archive N135)
+
+**What changed.**
+
+- New: `src/data/founding.ts` (`FOUNDING`), `src/sim/founding.ts` (where, charters, names, founding, people who come, the steward's order and share, claims, swearing, cleaning on load, what the screen says of the ground), `src/game/menus/foundMenu.ts` (the founding screen, with a name typed by the keys), `tests/founding.test.ts` (23 tests), the browser check's part `found`.
+- `src/sim/settlements.ts`: the steward's share is laid aside at the end of `tribute`; `build` asks the steward's order before `nextBuilding`; `drawSettlers` after `grow`; a steward's settlement never swears itself.
+- `src/sim/realms.ts`: a claim on a steward's settlement waits (`claimOn`) where any other free place is annexed; it never crowns itself or follows a new kingdom; `answerClaims` is the first thing the realms' step does.
+- `src/sim/overworld.ts`: `Settlement.order`, `due`, `claim`, `came`; `Overworld.founder`, `charter`; the fact `claimed`; the reasons `charter`, `own`, `chose`.
+- `src/sim/nodes.ts`: a stake at the crossroads of a wild place that can be settled. `src/assets/places.ts`, `manifest.ts`: its picture.
+- `src/sim/interact.ts`, `types.ts`: the menu `found`; the actions `found`, `charter`, `order`, `claim`, `swear`; `rest` also at your own Town Hall; `collect` with slot -1 takes the steward's share alone. `src/sim/rest.ts`: a bed at your own hall (`ownHallHere`, `bedOf`, `wakeInBed`).
+- `src/sim/headline.ts`, `inspect.ts`, `pricewords.ts`: the party is named by `partyName(o)`; words for the new facts; a waiting claim is a place's first news. `src/sim/atlas.ts`, `worldMapMenu.ts`: your settlement is on every map of yours, with a green ring, and a waiting claim has red rings and a red line. `hud.ts`, `GameScene.ts`: a red line on every arrival while a claim waits; the keys are still while a name is typed.
+- `src/game/menus/hallMenu.ts`: a fourth tab, STEWARD at your own hall and CHARTER at a kingdom's town or city.
+- `src/data/wiki.ts`, `src/sim/wiki.ts`: five pages of THE WORLD on how the world lives (`LIFE_WORDS`, `wikiLife`, `lifeEntry`).
+- `src/sim/worlds.ts`: `cleanSteward` on load. `src/sim/sim.ts`: the exports.
+- The guide (a section "A settlement of your own", two pictures, three things to try, one rough edge), `docs/HOW_IT_WORKS.md`, `docs/DECISIONS.md`, `docs/OVERWORLD_PHASE2.md`, `docs/ROADMAP.md`, `docs/CHECKLIST.md`, `CLAUDE.md`.
+
+**How it was checked.**
+
+- `npx tsc --noEmit`: clean.
+- `npm test`: 28 files, 719 passed, 2 skipped (the first whole run failed 3 tests: the new action `rest` at a Town Hall had been written as a second `case 'rest'` before the house bed's, and shadowed it; the two are one case now).
+- `npm run build`: passed.
+- `npm run world:soak`: two worlds over 10,000 years held every line (nobody acts in them, so no steward's rule runs: it shows the rules for everyone else are as they were).
+- `npm run world:report`: the three sample worlds and their markets printed again with no difference.
+- The browser check's parts `found` (three runs), `hall`, `overworld` and `farm`: each "passed, with no console errors" and with no text fault. The founding part's fifteen pictures were looked at (the charter tab, the stake, the founding screen empty-handed, laden, with a name being typed and with the longest name, the place just founded, the STEWARD tab with a claim waiting, answered, free and tired, the world map and an arrival with the claim in red). The picture meant to show the LEDGER tab with the red claim line showed the STEWARD tab (the screen remembers its tab): the part turns to the ledger first now, and that picture is taken in the whole check.
+- `npm run check:guide`: passed.
+- Measured with a throwaway script over twenty worlds, founded both ways and left alone for twenty years (the numbers are in `docs/HOW_IT_WORKS.md`, "A settlement of your own").
+
+**What was found and mended on the way.**
+
+- The founding screen's cards ran their third line under the cost row, its two long footers were cut by `Ui.fit`, and the ground's name began with a small letter. The cards are taller, the lines shorter.
+- "It has 70.2 times your people": a number of ten or more is rounded.
+- A waiting claim was not the place's headline when a newer or bigger fact stood beside it: it is asked first now.
+- The three lines of danger can hide a fourth: a second bandit camp is listed after the kingdoms, so that a kingdom's line is never the one cut.
+
+**Not checked.** Nobody has founded a settlement by hand. A refused claim's fight is dice. What the wiki's five pages look like on the screen at their fullest was not pictured (the wiki's screen wraps and scrolls every page the same way). The whole browser check and the end-of-phase self-audit come next, in an entry of their own.

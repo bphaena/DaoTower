@@ -23,6 +23,7 @@
 import { ECON } from '../data/economy';
 import { ATLAS, BUILDINGS, GOOD_NAMES, GROUNDS, TIERS, type Good } from '../data/overworld';
 import { waiting } from './buildings';
+import { claimAlert, dueOf, stewardOf } from './founding';
 import { dateWords, seasonWords } from './clock';
 import { multsOf } from './economy';
 import { epithetOf, factWords, markWords, ruinsWords, settlementCard, towerWords, worldLines } from './inspect';
@@ -52,6 +53,8 @@ export interface AtlasPlace {
   mark: string; // a landmark's name ("Jade Spirit Vein"), or ''
   camp: string; // bandits: a stronghold's name, 'bandits' for a camp without one, or ''
   ruins: boolean; // the ruins of an abandoned place lie here
+  mine: boolean; // the settlement the party founded (src/sim/founding.ts)
+  claim: number; // the days left to answer a kingdom's claim on it, or -1
   smoke: boolean; // word has come that it was raided, struck, sacked, taken, robbed or overrun lately
   glint: boolean; // word has come that it grew lately
 }
@@ -85,6 +88,9 @@ export function knownPlaces(w: World, whole = !!w.cheats.map): Set<number> {
   if (t >= 0) { known.add(t); for (const id of wayBetween(o, o.home, t)) known.add(id); }
   // ...and what this life has learned: the places it has stood in, and those a signpost named (src/sim/travel.ts)
   for (const id of w.run.seen ?? []) if (o.nodes[id]) known.add(id);
+  // ...and the settlement its house founded here, in whichever life (src/sim/founding.ts): it is on every map of its own
+  const own = stewardOf(o);
+  if (own) known.add(own.node);
   return known;
 }
 
@@ -154,6 +160,7 @@ export function atlasOf(w: World, whole = !!w.cheats.map): Atlas {
       liege: liege && known.has(liege.node) ? liege.node : null, belt: n.belt,
       epithet: s ? epithetOf(o, s) : '', mark: n.mark && n.mark.kind !== 'tower' ? n.mark.name : '',
       camp: n.camp ? (n.camp.name ?? 'bandits') : '', ruins: n.ruins.some((r) => r.why === 'abandoned'),
+      mine: !!s?.steward, claim: s?.steward && s.claim ? (claimAlert(o)?.days ?? -1) : -1,
       smoke: cues.smoke.has(n.id), glint: cues.glint.has(n.id),
     });
   }
@@ -197,6 +204,13 @@ export function placeLines(w: World, id: number, whole = !!w.cheats.map): string
     if (!s.hall) lines.push('Its Town Hall has fallen and is not yet raised again.');
     else if (s.blows?.length) lines.push(`Its Town Hall has been struck ${s.blows.length === 1 ? 'once' : 'twice'} of late.`);
     if (liege) lines.push(`It answers to ${liege.name}.`);
+    // the settlement the party founded: its steward's news, known wherever you are
+    if (s.steward) {
+      const alert = claimAlert(o);
+      lines.push('You founded it, and are its steward.');
+      if (alert) lines.push(`A CLAIM WAITS: ${alert.by.name} claims it for ${alert.kingdom}. ${Math.ceil(alert.days)} day${Math.ceil(alert.days) === 1 ? '' : 's'} left to answer at its Town Hall.`);
+      else if (Object.keys(dueOf(s)).length) lines.push("Your steward's share waits at its Town Hall.");
+    }
     // what the party owns here, and what waits in it (a deed is the world's: it is known wherever you are)
     const mine = Object.entries(s.deeds ?? {}).filter(([k]) => s.buildings[+k]);
     if (mine.length) {

@@ -386,7 +386,7 @@ describe('the wiki\'s pages on the world: "unlocking pages as you visit places/l
 
   it('a new life knows the ground and the size of its home and nothing else; each kind is listed when you first stand in one', () => {
     const w = createWorld(2024), o = w.overworld, home = settlementAt(o, o.home)!, all = wikiEntries(w, w.players[0], 'overworld');
-    expect(all.length).toBe(7 + 4 + 6 + 3);
+    expect(all.length).toBe(5 + 7 + 4 + 6 + 3); // (five pages on how the world lives, Phase 2: tests/founding.test.ts)
     expect(new Set(all.map((e) => e.key)).size).toBe(all.length);
     expect(all.filter((e) => e.known).map((e) => e.key).sort()).toEqual([`overworld:ground:${o.nodes[o.home].ground}`, `overworld:tier:${home.tier}`, ...(o.nodes[o.home].mark ? [`overworld:mark:${o.nodes[o.home].mark!.kind}`] : [])].sort());
     expect(all.find((e) => !e.known)!.name).toBe('? ? ?');

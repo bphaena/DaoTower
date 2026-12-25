@@ -40,12 +40,13 @@ import { drawSmithMenu } from './menus/smithMenu';
 import { drawWorldMap } from './menus/worldMapMenu';
 import { drawHealerMenu, drawShopMenu, drawStorageMenu, drawTowerMenu } from './menus/townMenus';
 import { drawHallMenu } from './menus/hallMenu';
+import { drawFoundMenu } from './menus/foundMenu';
 import { drawMarketMenu } from './menus/marketMenu';
 
 /** What the HUD needs from the scene, besides what every menu needs. */
 export type HudHost = MenuHost & {
   /** the message across the middle of the screen, and the seconds it has left */
-  banner: { text: string; sub: string; t: number; color: string; news?: string };
+  banner: { text: string; sub: string; t: number; color: string; news?: string; alert?: string };
   say(text: string, sub: string, color: string, seconds: number): void;
   /** what this floor hides, told under the map */
   hidden: { text: string; color: string }[];
@@ -104,6 +105,7 @@ function drawMenu(m: HudHost, time: number, dt: number) {
     case 'inn': drawInnMenu(m); break;
     case 'market': drawMarketMenu(m); break;
     case 'hall': drawHallMenu(m); break;
+    case 'found': drawFoundMenu(m); break;
     case 'carriage': drawCarriageMenu(m); break;
     case 'stele': drawSteleMenu(m); break;
     case 'rebirth': drawRebirthMenu(m); break;
@@ -371,6 +373,8 @@ export function drawHud(m: HudHost, time: number, dt: number) {
     const sub = m.banner.sub;
     // a place's headline (src/sim/headline.ts): one line under the rest, smaller and gold, never wider than the banner's room
     if (m.banner.news) u.fit(640, sub.length > BANNER_LINE ? 266 : 244, m.banner.news, 17, '#ffd98a', 700, 0.5, 0.5).setAlpha(a);
+    // a claim that waits on your settlement, loudly in red wherever you arrive (the owner, archive N130)
+    if (m.banner.alert) u.fit(640, (sub.length > BANNER_LINE ? 266 : 244) + (m.banner.news ? 28 : 0), m.banner.alert, 18, '#ff5a4a', 700, 0.5, 0.5).setAlpha(a);
     if (sub.length > BANNER_LINE) {
       const mid = sub.length / 2; let cut = -1;
       for (let i = 0; i < sub.length; i++) if (sub[i] === ' ' && (cut < 0 || Math.abs(i - mid) < Math.abs(cut - mid))) cut = i;

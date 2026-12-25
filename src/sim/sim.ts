@@ -204,7 +204,13 @@ export { clockRuns, dateOf, dateWords, dayOfYear, daySeconds, seasonWords, today
 export { openOverworld } from './worlds';
 export { passTime, stepWorld } from './calendar';
 export { atlasOf, cuesOf, warKnown, inspectCard, knownPlaces, mapOpens, marketMap, partyNode, placeLines, tickerRows, toggleMap, type Atlas, type AtlasPlace, type AtlasRoad, type MarketMap, type TickerRow } from './atlas';
-export { awakeLeft, bedOf, innHere, nightLeft, sleep, wakeInBed } from './rest';
+export { awakeLeft, bedOf, innHere, nightLeft, ownHallHere, sleep, wakeInBed } from './rest';
+export {
+  PartyName, answerClaim, answerClaims, buyCharter, charterBlock, charterFor, charterOf, chartersNear, claimAlert, claimOn, cleanSteward, collectDue, drawSettlers, dueOf, foundBlock, foundCost, foundHere,
+  grantsCharter, nameChoices, nameOk, orderBlock, orderMost, orderOf, partyName, setOrder, siteBlock, siteDangers, siteHere, siteWords, stewardOf, swearChoices, swearTo,
+} from './founding';
+export { abandon, foodNeed, nextBuilding } from './settlements';
+export { settlementAt, settlementOf, type Overworld, type Settlement } from './overworld';
 export { liesAt, locKey } from './left';
 export { emptied } from './refill';
 export { enterHome, enterPlace } from './world';

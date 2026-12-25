@@ -349,6 +349,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>The slot machine no longer wears your gear (on the alpha only).</strong> A pull costs no durability and can no longer break anything. It mends a little instead, and a worn weapon's pull is cheaper. A whole weapon's pull costs about a third more than before. See <a href="#machine-price">what a pull costs</a>.</li>
   <li><strong>The map shows what you have heard (on the alpha only).</strong> Crossed swords on a border at war, smoke over a place attacked lately, a glint on a place that grew. Each appears only once word of it could have reached you by road.</li>
   <li><strong>The map of the world (on the alpha only).</strong> <kbd>M</kbd> opens a map of the world your life is in: your home, the places its roads lead to, and the Tower, which now stands in the middle of the map. Sound on and off moved from <kbd>M</kbd> to <kbd>N</kbd>. See <a href="#worldmap">The map of the world</a>.</li>
+  <li><strong>A settlement of your own (on the alpha only).</strong> Where a stake with a red pennant stands on wild ground, you can found a settlement: under a kingdom, with a charter bought at one of its towns, or on your own. You name it, you say what it builds, you take a share, and a kingdom that claims it must wait a season for your answer. See <a href="#found">A settlement of your own</a>.</li>
   <li><strong>Buildings of your own (on the alpha only).</strong> Every Town Hall now opens with <kbd>E</kbd>. Its ledger sells the place's farms, mines, sawmills, workshops and its market. A building you own lays a share of what it makes aside for you each season. You can also raise a fallen Town Hall, and build in a free slot. See <a href="#hall">Buildings of your own</a>.</li>
   <li><strong>A yard, a kitchen and a house that does something (on the alpha only).</strong> Six plots behind your house grow wheat, greens and tea. A stove bakes bread and makes sandwiches; the beasts of the wilds leave meat. An inn has a kitchen. Six pieces of furniture now do something, and you can only sleep again after half a day awake. See <a href="#farm">Your yard and your kitchen</a>.</li>
   <li><strong>The Tower feeds the markets, and gear can be sold (on the alpha only).</strong> A world now remembers which lands of the Tower were cleared, in every life lived there. With none cleared, shops sell up to Orange and a blacksmith is level 24. Each cleared land brings a better shop, a better blacksmith, a deeper market purse, and that land's materials and fruit onto the market boards: <strong>in a capital at once, in your home three seasons later</strong>. The board has two new tabs: WARES and SELL GEAR. See <a href="#markets-tower">The Tower and the markets</a>.</li>
@@ -1019,6 +1020,37 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Building.</strong> On the <span class="ui">BUILD</span> tab, where a place has a free slot: the building's wood and ore come out of your pack, the rest is paid in gems, and it is yours from that day. A ruin is raised again for half the wood and ore. <strong>Free slots are rare</strong>: most places of an old world are full.</li>
 </ul>
 
+<h3 id="found">A settlement of your own <span class="tag">NEW</span></h3>
+<p>On the alpha only for now. On wild ground where nobody lives, look for <strong>a pole with a red pennant</strong> at the crossroads, labelled OPEN GROUND. Stand before it and press <kbd>E</kbd>. There is none where bandits camp (beat the whole band first), at a landmark, or at the Tower.</p>
+<figure>
+  <span class="shot"><img src="img/found-screen.png" width="1280" height="720" alt="The founding screen: the ground and what threatens it in red, three offered names and a button to type one, and two cards, UNDER A KINGDOM and ON YOUR OWN, each with what it takes against what you carry." loading="lazy"></span>
+  <figcaption>The founding screen. The red lines say what threatens this ground before you pay anything.</figcaption>
+</figure>
+<div class="wrap"><table>
+  <tr><th>The way</th><th>You bring</th><th>You get</th><th>The catch</th></tr>
+  <tr><td>Under a kingdom <kbd>1</kbd></td><td class="w">A charter (300 gems), 60 wood, 20 ore, 120 food</td><td class="w">50 settlers and a liege that sends help</td><td class="w">A tenth of its spare goes to the liege, and the kingdom's enemies are yours</td></tr>
+  <tr><td>On your own <kbd>2</kbd></td><td class="w">60 wood, 20 ore, 200 food</td><td class="w">30 people, and up to 15 more a season from troubled places near</td><td class="w">Nobody stands behind it, and a kingdom near enough will lay claim to it</td></tr>
+</table></div>
+<ul>
+  <li><strong>The goods.</strong> All of it must be in your pack when you press the key. Wood is Seasoned Pinewood, ore is Ironstone, food is Wild Millet, wheat, greens or Raw Meat. A market board sells them all. A stack holds 99, so 200 food is two kinds.</li>
+  <li><strong>The charter.</strong> At the Town Hall of a <strong>town or a city of a kingdom</strong>, the fourth tab, <span class="ui">CHARTER</span>, then <kbd>1</kbd>. The ground you found on must lie within 3 roads of that town.</li>
+  <li><strong>The name.</strong> Pick one of the three offered, or click <span class="ui">TYPE YOUR OWN</span>, type it (3 to 18 letters), and press <kbd>Enter</kbd>. While you type, the keys do nothing else.</li>
+  <li><strong>You are its steward.</strong> Its Town Hall has a fourth tab, <span class="ui">STEWARD</span>: click a building to order what it builds next, give it goods from your pack, <kbd>1</kbd> takes your share (a tenth of what it can spare each season; two seasons wait at most), <kbd>2</kbd> sleeps in your bed there for nothing.</li>
+  <li><strong>It lives by itself.</strong> It farms, eats, trades and grows while you are away, and it can be robbed by bandits, taken in a war or abandoned like any place.</li>
+  <li><strong>The history remembers.</strong> From that day the world calls you its Founder, and its Lord once it has grown into a town.</li>
+  <li><strong>It is your house's.</strong> Die and be born into the same world, and you are still its steward. One settlement of your own in a world.</li>
+</ul>
+<figure>
+  <span class="shot"><img src="img/found-steward-claim.png" width="1280" height="720" alt="The STEWARD tab of your own Town Hall with a red box at the top: a kingdom lays claim to the settlement, with YIELD and REFUSE buttons, and below it the order for what it builds next, the goods to give, the share and the bed." loading="lazy"></span>
+  <figcaption>The STEWARD tab, with a claim waiting.</figcaption>
+</figure>
+<ul>
+  <li><strong>A claim.</strong> A kingdom with a much bigger place near may lay claim to a <strong>free</strong> settlement of yours. Nothing happens for a season (15 days). Until you answer you are told in red: on the world map, under the name of every place you walk into, and at your Town Hall.</li>
+  <li><strong>YIELD:</strong> it becomes their vassal, with no battle. <strong>REFUSE:</strong> they march at once and the dice of war decide; walls and a barracks help. If you hold, no kingdom claims it for six years. If you lose, it is looted and theirs. You stay its steward either way.</li>
+  <li><strong>If you say nothing,</strong> your steward yields to a claimant with four times your people or more, and refuses a smaller one.</li>
+  <li><strong>Swearing.</strong> A free settlement of yours can be sworn to a kingdom's town within 3 roads, on the same tab. That is for good.</li>
+</ul>
+
 <h3 id="wilds">The wilds <span class="tag">NEW</span></h3>
 <p>On the alpha only for now. A wild place is any place of the world with no settlement on it. Each kind of ground looks different, and has its own beasts and its own things to gather.</p>
 <figure>
@@ -1295,6 +1327,9 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><label><input type="checkbox" data-id="grounds"><span>Walk through three different kinds of ground. Could you tell at once which was which?</span></label></li>
   <li><label><input type="checkbox" data-id="wildgather"><span>Gather Wild Millet and Pinewood in the wilds and bake Bread at a stove (your own, or an inn's kitchen). Was it clear what the things were for?</span></label></li>
   <li><label><input type="checkbox" data-id="farmplant"><span>Buy wheat at your home's board, plant it behind your house, and come back when it is ripe. Did you find the plots? Did you know when to come back?</span></label></li>
+  <li><label><input type="checkbox" data-id="found"><span>(Alpha) Found a settlement. Was it clear where you could, what to bring, and what the red lines on the founding screen were warning you of?</span></label></li>
+  <li><label><input type="checkbox" data-id="steward"><span>(Alpha) Order a building at your settlement and come back a few seasons later. Did it build it? Was your share worth the walk?</span></label></li>
+  <li><label><input type="checkbox" data-id="claim"><span>(Alpha) Found a settlement on your own near a kingdom and wait for a claim. Did you notice it in time? Was the choice between YIELD and REFUSE clear?</span></label></li>
   <li><label><input type="checkbox" data-id="deed"><span>Buy a building at a Town Hall (a mine or a sawmill in a village is cheap). Come back a season later and collect. Was it clear what you would get, and was it worth the gems?</span></label></li>
   <li><label><input type="checkbox" data-id="stall"><span>Buy a market, leave goods at your stall, and come back after the season turns. Did it sell what you expected?</span></label></li>
   <li><label><input type="checkbox" data-id="sandwich"><span>Hunt in the wilds until a beast leaves meat, and make a Sandwich. Eat it in the Tower. Is it worth the trouble?</span></label></li>
@@ -1346,6 +1381,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Markets are brand new (alpha).</strong> Nobody has traded by hand yet: the spread, the size of a shelf and of a purse are first guesses. Selling gear is brand new too: a third of a shop's price is a first guess, and so is how long the news of a cleared land takes to reach your home (three seasons). The four goods have almost no use but to be sold: farming, cooking and building come later. One good trip between two markets earns about as many gems as half a tower floor, once a season.</li>
   <li><strong>Farming and cooking are brand new (alpha).</strong> Nobody has grown anything by hand yet: how long crops take, what a plot gives and what dishes cost are first guesses. There are three crops and two dishes. The two qi fruits made of ironstone and jade are gone, so River Jade is only for selling.</li>
   <li><strong>Owning buildings is brand new (alpha).</strong> Nobody has bought one by hand yet: what a deed costs and brings are first guesses. A deed cannot be sold back, and nothing tells you when one is lost with its building. A big farm lays aside more than a pack holds (99 of a thing): collect, sell at the board, collect again.</li>
+  <li><strong>Founding is brand new (alpha).</strong> Nobody has founded a settlement by hand yet: what it takes, how fast it grows and your share are first guesses. On your own near a kingdom it is claimed within about a year, and refusing a capital is hopeless. Bandits rob most new settlements at some time, and you cannot defend yours yourself yet: a refused claim is decided by dice you do not see. You cannot rename it or give it away.</li>
   <li><strong>The BUILD tab is rarely open (alpha).</strong> Nearly every building slot of an old world is taken. A free slot is found where a place has just grown.</li>
   <li><strong>The waystone is temporary (alpha).</strong> It is there so testers can reach the Tower at once.</li>
   <li><strong>The card of a weapon on the ground</strong> can run under the PARRY CHAIN line when the weapon has many traits.</li>

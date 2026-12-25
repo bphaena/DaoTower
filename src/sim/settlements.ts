@@ -38,6 +38,8 @@
 import { BUILDINGS, CHRONICLE, EPITHET, GOODS, LANDMARKS, NAMES, RULES, TIERS, TIER_MAX, WORLDGEN, YEAR_DAYS, type BuildingId, type Good } from '../data/overworld';
 import { ECON } from '../data/economy';
 import { fallTo, lastOwn, ownerShare, raisedAgain, stallSeason, stallShares } from './buildings';
+import { FOUNDING } from '../data/founding';
+import { drawSettlers, layDue, orderDone, orderOf } from './founding';
 import { askedFor, marketSeason } from './market';
 import { DUES, MADE, TAKEN, USED, book, closeBooks, crownOf, desksOf, imports, keepOf, marketNotes, openBooks, trade, useOf, wantNow, type Desks } from './economy';
 import { omens } from './omens';
@@ -168,6 +170,7 @@ export function tickSeason(o: Overworld, prerun = false): void {
   tribute(o, desks);
   build(o);
   grow(o);
+  drawSettlers(o); // (people come to a free settlement the party founded, from places near that are badly off: src/sim/founding.ts)
   decline(o, prerun);
   loyalty(o, rng, aided, prerun, without);
   if (!prerun) realms(o, rng, season); // (a world is handed over with its two seed kingdoms: the owner's rule B4; others rise once it is lived in)
@@ -265,6 +268,16 @@ function tribute(o: Overworld, desks: Desks): void {
     for (const g of ['ore', 'wood', 'lux'] as Good[]) { const part = Math.max(0, s.stores[g] - (desks.get(s.id)?.hold[g] ?? useOf(o, s, g))) * RULES.tribute; s.stores[g] -= part; // (of what it holds past a season of its own use and what it has set aside: Phase 2)
       liege.stores[g] += part; book(s, g, DUES, -part); book(liege, g, DUES, part); }
   }
+  // THE STEWARD'S SHARE (Phase 2, piece 6; src/sim/founding.ts): of what a settlement the party founded holds past its
+  // own needs, after its liege has had its tribute. Laid aside at its Town Hall; the place holds that much less
+  for (const s of o.settlements) {
+    if (!s.steward || s.hungry > 0) continue;
+    for (const g of GOODS) {
+      const spare = g === 'food' ? s.stores.food - foodNeed(s) * RULES.reserve : s.stores[g] - (desks.get(s.id)?.hold[g] ?? useOf(o, s, g));
+      const part = layDue(s, g, Math.max(0, spare) * FOUNDING.share);
+      if (part > 0) { s.stores[g] -= part; book(s, g, DUES, -part); }
+    }
+  }
 }
 
 /** Is an enemy settlement within an army's reach of this one, or a bandit camp beside it? */
@@ -326,13 +339,14 @@ function build(o: Overworld): void {
       s.stores.wood -= wall.wood; s.stores.ore -= wall.ore;
       continue;
     }
-    const b = nextBuilding(o, s);
+    const b = orderOf(s) ?? nextBuilding(o, s); // (a steward's order takes the place of what the place would choose: src/sim/founding.ts)
     if (!b) continue;
     const cost = BUILDINGS[b];
     if (s.stores.wood < cost.wood || s.stores.ore < cost.ore) continue;
     s.stores.wood -= cost.wood; s.stores.ore -= cost.ore;
     s.buildings.push(b);
     raisedAgain(s, b); // (if its ruin stood here, it stands again)
+    orderDone(s, b);
   }
 }
 
@@ -438,6 +452,7 @@ function loyalty(o: Overworld, rng: Rng, aided: Set<number>, prerun: boolean, wi
     if (lord && lord.faction === FREE) continue; // (it follows a free settlement)
     s.liege = null; s.loyalty = 1;
     if (s.home && prerun) continue;
+    if (s.steward) continue; // (a settlement the party founded swears itself to a kingdom only when its steward chooses: src/sim/founding.ts)
     if (s.freeUntil !== undefined && s.freeUntil > o.day) continue; // (it broke away to stand alone, and means it)
     const roads = roadsFrom(o, s.node);
     const great = o.settlements.filter((n) => roads[n.node] <= RULES.swear.roads && isKingdom(o, n.faction) && n.tier >= RULES.swear.tier && n.people >= s.people * RULES.swear.times).sort((a, b) => roads[a.node] - roads[b.node] || b.people - a.people || a.id - b.id)[0];

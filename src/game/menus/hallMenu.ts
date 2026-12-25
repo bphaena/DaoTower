@@ -4,14 +4,19 @@
 //               or the place's own; the ruins of what fell with a tier; the free slots;
 //   BUILD       raise one of the five buildings you can own in a free slot, out of your pack and your purse;
 //   YOUR STALL  at a market stall of your own: leave goods to be sold while you are away, take the gems.
+// And a fourth tab where there is something for it (Phase 2, piece 6; src/sim/founding.ts):
+//   STEWARD     in the settlement you founded: a claim to answer, what it builds next, goods to give, your share, a bed, swearing;
+//   CHARTER     in a town or city of a kingdom: buy the charter to found a settlement near it.
 // A fallen Town Hall shows one thing only: what raising it again takes. It only draws and asks: every number comes
 // from the rules.
 
 import { DEEDS, DEED_PERKS } from '../../data/buildings';
+import { FOUNDING } from '../../data/founding';
 import { GOODS_OF, MARKET } from '../../data/economy';
 import { BUILDINGS, GOODS, GOOD_NAMES, RULES, TIERS, TIER_MAX, type BuildingId, type Good } from '../../data/overworld';
 import { THINGS } from '../../data/recipes';
-import { bringsOf, buildBlock, buildCost, canLeave, dateWords, deedPrice, freeSlots, hallAt, hallCost, holdings, ownedSlot, packCount, purseLeft, saleOf, stallStock, unitsCarried, waiting, worthHere } from '../../sim/sim';
+import { awakeLeft, bringsOf, buildBlock, buildCost, canLeave, charterBlock, charterOf, claimAlert, dateWords, deedPrice, dueOf, foodNeed, freeSlots, grantsCharter, hallAt, hallCost, holdings, nextBuilding, orderBlock, ownedSlot, packCount, purseLeft, saleOf, settlementOf, stallStock, stewardOf, swearChoices, unitsCarried, waiting, worthHere } from '../../sim/sim';
+import type { Overworld, Settlement } from '../../sim/sim';
 import type { Action } from '../../sim/types';
 import { css, type ListState } from '../ui';
 import type { MenuHost } from './host';
@@ -20,13 +25,15 @@ import { menuPanel } from './panel';
 const COLORS: Record<Good, number> = { food: 0xe8d06a, ore: 0xd88a6a, wood: 0xc8945a, lux: 0x5ad8a0 };
 const GOLD = 0xe8c070, MINE = 0x7fe0a0;
 const TABS = ['LEDGER', 'BUILD', 'YOUR STALL'];
+/** The tabs of this Town Hall: the three every hall has, and a fourth where there is something for it. */
+const tabsOf = (o: Overworld, s: Settlement): string[] => (s.steward ? [...TABS, 'STEWARD'] : grantsCharter(o, s) && !stewardOf(o) ? [...TABS, 'CHARTER'] : TABS);
 // what the screen remembers between frames (the rules know nothing of it). A new journey empties it: resetHall
 let tab = 0;
 const slotRows: ListState = { scroll: 0 }, packRows: ListState = { scroll: 0 }, stockRows: ListState = { scroll: 0 };
 export function resetHall() { tab = 0; slotRows.scroll = 0; packRows.scroll = 0; stockRows.scroll = 0; }
 /** For the automated check: which tab is up; and a way to turn to one. */
 export const hallState = () => ({ tab });
-export function setHallTab(i: number) { if (i >= 0 && i < TABS.length) tab = i; }
+export function setHallTab(i: number) { if (i >= 0 && i <= TABS.length) tab = i; }
 
 const amt = (n: number): string => (n >= 10 ? String(Math.round(n)) : (Math.round(n * 10) / 10).toFixed(1));
 const cap = (s: string): string => (s ? s[0].toUpperCase() + s.slice(1) : s);
@@ -38,6 +45,8 @@ export function hallKey(m: MenuHost, n: number): Action | null {
   const s = hallAt(m.world);
   if (!s) return null;
   if (!s.hall) return n === 1 ? { type: 'give', g: 'wood' } : n === 2 ? { type: 'give', g: 'ore' } : n === 3 ? { type: 'raise' } : n === 4 ? { type: 'collect' } : null;
+  if (tab === 3 && s.steward) return n === 1 ? { type: 'collect', slot: -1 } : n === 2 ? { type: 'rest' } : null; // (your share; your bed)
+  if (tab === 3) return n === 1 ? { type: 'charter' } : null;
   return tab === 0 && n === 1 ? { type: 'collect' } : null;
 }
 
@@ -67,8 +76,13 @@ export function drawHallMenu(m: MenuHost) {
     return;
   }
 
-  const hit = u.tabs(X + 30, Y + 78, TABS, tab, GOLD, 190, 32, 14);
+  const tabs = tabsOf(o, s);
+  if (tab >= tabs.length) tab = 0;
+  const hit = u.tabs(X + 30, Y + 78, tabs, tab, GOLD, 190, 32, 14);
   if (hit >= 0) tab = hit;
+  // a claim that waits is said on every tab, in red (the owner, archive N130: "so I never miss the 1-season window")
+  const alert = s.steward ? claimAlert(o) : null;
+  if (alert && tab !== 3) u.fit(X + PW - 30, Y + 94, `A CLAIM WAITS FOR YOUR ANSWER: ${Math.ceil(alert.days)} day${Math.ceil(alert.days) === 1 ? '' : 's'} left. See STEWARD.`, 13, '#ff6a5a', PW - 60 - tabs.length * 194, 1, 0.5, 9);
   const LY = Y + TOP + 44, LH = FY - LY - 8, LW = PW - 60, LX = X + 30;
 
   if (tab === 0) {
@@ -135,6 +149,76 @@ export function drawHallMenu(m: MenuHost) {
     u.fit(640, FY + 6, 'What you build is yours from the first day. It takes its wood and ore out of your pack, and in gems the rest of what its deed would cost here.', 12, '#e8e0f0', PW - 80, 0.5, 0.5, 9);
     u.fit(640, FY + 30, 'Wood is Seasoned Pinewood (a jar of Pine Resin counts for 4); ore is Ironstone (an Iron Ingot counts for 3). A market sells both at its board.', 12, '#a8a0b8', PW - 80, 0.5, 0.5, 9);
     u.fit(640, FY + 50, `A place holds at most ${RULES.mostAlike} of a kind (${RULES.mostAlikeCity} in a ${TIERS[TIER_MAX].name}) and one market. A village with a market has a market's board.`, 12, '#a8a0b8', PW - 80, 0.5, 0.5, 9);
+    return;
+  }
+
+  if (tab === 3 && !s.steward) {
+    // ---- CHARTER: a town or city of a kingdom grants the right to found a settlement near it
+    const why = charterBlock(o, s, p), held = charterOf(o), F = FOUNDING.charter, realm = o.factions[s.faction]?.name ?? 'its kingdom';
+    u.text(640, Y + TOP + 40, `A CHARTER OF ${realm.toUpperCase()}`, 18, css(GOLD), 0.5, 0.5);
+    u.wrapped(X + 170, Y + TOP + 76, PW - 340, `With a charter of ${s.name} you may found a settlement of your own under ${realm}, on wild ground within ${F.roads} roads of here that can be settled. ${s.name} sends ${F.settlers} settlers and is its liege: a tenth of what your settlement can spare goes to it each season, it sends help when yours is stormed, and its kingdom's wars are yours. No other kingdom can lay claim to it.`, 13, '#e8e0f0');
+    u.wrapped(X + 170, Y + TOP + 176, PW - 340, `To found it, stand at the stake on that ground with ${FOUNDING.hall.wood} wood, ${FOUNDING.hall.ore} ore and ${F.food} food in your pack. Without a charter you can still found a settlement on your own: it answers to nobody, and nobody stands behind it.`, 13, '#c8b8e0');
+    if (held) u.fit(640, Y + TOP + 262, held.id === s.id ? 'You hold this charter. It is kept until you use it.' : `You hold the charter of ${held.name}. A new one takes its place.`, 14, '#7fe0a0', PW - 80, 0.5, 0.5);
+    if (u.button(X + 290, Y + TOP + 286, 500, 52, why ? cap(why) : `[1] BUY THE CHARTER  ·  ${F.gems} gems`, !why, GOLD)) m.actions.push({ type: 'charter' });
+    u.fit(640, FY + 30, 'One settlement of your own in a world. A charter of a town that falls, or that leaves its kingdom for no kingdom, is void.', 12, '#a8a0b8', PW - 80, 0.5, 0.5, 9);
+    return;
+  }
+  if (tab === 3) {
+    // ---- STEWARD: the settlement you founded
+    const liege = settlementOf(o, s.liege), free = !liege, due = dueOf(s), dueAny = Object.keys(due).length > 0;
+    let y = Y + TOP;
+    if (alert) {
+      // the claim: who, how strong, how long, and what your steward would do if you say nothing
+      const days = Math.ceil(alert.days), would = alert.by.people >= s.people * FOUNDING.claim.yield ? 'yield' : 'refuse';
+      u.rect(LX, y, LW, 74, 0x3a1418); u.frame(LX, y, LW, 74, 0xff6a5a, 2);
+      u.fit(LX + 16, y + 18, `${alert.by.name} LAYS CLAIM TO ${s.name.toUpperCase()} FOR ${alert.kingdom.toUpperCase()}`, 15, '#ff8a7a', LW - 420, 0, 0.5);
+      u.fit(LX + 16, y + 40, `It has ${alert.times >= 10 ? Math.round(alert.times) : Math.round(alert.times * 10) / 10} times your people. ${days} day${days === 1 ? '' : 's'} left to answer; if you say nothing, your steward will ${would}.`, 12, '#ffffff', LW - 420, 0, 0.5, 9);
+      u.fit(LX + 16, y + 58, 'Yield: it becomes their vassal, with no battle. Refuse: they march, and the dice of war decide (walls help).', 11, '#e8c0b8', LW - 420, 0, 0.5, 9);
+      if (u.button(LX + LW - 396, y + 16, 186, 42, 'YIELD', true, GOLD)) m.actions.push({ type: 'claim', yield: true });
+      if (u.button(LX + LW - 200, y + 16, 186, 42, 'REFUSE', true, 0xff6a5a)) m.actions.push({ type: 'claim', yield: false });
+      y += 84;
+    }
+    u.fit(LX, y + 10, `${cap(TIERS[s.tier].name)} of about ${Math.round(s.people)} people, ${free ? 'answering to nobody' : `a vassal of ${liege!.name} (${o.factions[s.faction]?.name ?? 'a kingdom'})`}.`, 14, '#ffffff', LW, 0, 0.5);
+    const came = s.came ? `  ·  ${s.came.n} people came last season${settlementOf(o, s.came.from) ? `, most from ${settlementOf(o, s.came.from)!.name}` : ''}` : '';
+    u.fit(LX, y + 30, `In its stores: ${GOODS.map((g) => `${Math.floor(s.stores[g])} ${GOOD_NAMES[g].toLowerCase()}`).join(', ')}. Its people eat ${Math.round(foodNeed(s))} food a season${s.hungry > 0 ? ', and it is HUNGRY' : ''}.${came}`, 12, s.hungry > 0 ? '#ff9a7a' : '#c8b8e0', LW, 0, 0.5, 9);
+    y += 52;
+    // what it builds next
+    const self = nextBuilding(o, s), full = freeSlots(s) < 1;
+    u.text(LX, y + 8, 'WHAT IT BUILDS NEXT', 13, css(GOLD), 0, 0.5);
+    u.fit(LX + 200, y + 8, full ? 'Every slot is built on: it builds again when it grows.' : s.order ? `Your order: a ${BUILDINGS[s.order].name} (${BUILDINGS[s.order].wood} wood${BUILDINGS[s.order].ore ? `, ${BUILDINGS[s.order].ore} ore` : ''}, out of its stores).` : `No order: left to itself it would build ${self ? `a ${BUILDINGS[self].name}` : 'nothing'}.`, 12, '#e8e0f0', LW - 200, 0, 0.5, 9);
+    const obw = (LW - 8 * 8) / 9;
+    FOUNDING.orders.forEach((b: BuildingId, i) => {
+      const why = orderBlock(s, b), on = s.order === b;
+      if (u.button(LX + i * (obw + 8), y + 24, obw, 36, cap(BUILDINGS[b].name), !why && !full, on ? MINE : GOLD)) m.actions.push({ type: 'order', b });
+      if (on) u.frame(LX + i * (obw + 8) - 2, y + 22, obw + 4, 40, MINE, 2);
+    });
+    if (u.button(LX + 8 * (obw + 8), y + 24, obw, 36, 'Its choice', !!s.order, 0xa8a0b8)) m.actions.push({ type: 'order', b: null });
+    y += 76;
+    // goods to give
+    u.text(LX, y + 8, 'GIVE IT WHAT YOU CARRY', 13, css(GOLD), 0, 0.5);
+    const gbw = (LW - 3 * 10) / 4;
+    GOODS.forEach((g: Good, i) => {
+      const n = unitsCarried(p, g);
+      if (u.button(LX + i * (gbw + 10), y + 24, gbw, 36, `${GOOD_NAMES[g].toUpperCase()}  (you carry ${n})`, n > 0, COLORS[g])) m.actions.push({ type: 'give', g });
+    });
+    y += 76;
+    // your share, your bed
+    const tired = awakeLeft(w) <= 0;
+    if (u.button(LX, y, LW / 2 - 6, 40, dueAny ? `[1] TAKE YOUR SHARE: ${goodsWords(due, true)}` : '[1] no share waits for you yet', dueAny, MINE)) m.actions.push({ type: 'collect', slot: -1 });
+    if (u.button(LX + LW / 2 + 6, y, LW / 2 - 6, 40, tired ? '[2] SLEEP HERE  (your bed: free)' : '[2] you are not tired yet', tired, 0xb890e0)) m.actions.push({ type: 'rest' });
+    y += 50;
+    // swearing it to a kingdom (a free settlement, with no claim waiting)
+    const lords = swearChoices(o, s);
+    if (free && !alert) {
+      if (!lords.length) u.fit(LX, y + 16, `No town of a kingdom lies within ${RULES.swear.roads} roads: there is nobody to swear it to.`, 12, '#a8a0b8', LW, 0, 0.5, 9);
+      lords.slice(0, 3).forEach((t, i) => {
+        const bw = (LW - 2 * 10) / 3;
+        if (u.button(LX + i * (bw + 10), y, bw, 34, `SWEAR IT TO ${(o.factions[t.faction]?.name ?? 'a kingdom').toUpperCase()}`, true, 0xa8a0b8)) m.actions.push({ type: 'swear', town: t.id });
+      });
+    }
+    u.fit(640, FY + 6, `Your share is a tenth of what it holds past its own needs, each season; ${FOUNDING.keep} seasons of it wait at most. What you give is a gift to its stores.`, 12, '#e8e0f0', PW - 80, 0.5, 0.5, 9);
+    u.fit(640, FY + 30, 'It builds when it has a free slot and the wood and ore. Your order is built first; with none, the place chooses for itself. A wall is built round it.', 12, '#a8a0b8', PW - 80, 0.5, 0.5, 9);
+    u.fit(640, FY + 50, free ? 'Sworn to a kingdom it is that kingdom\'s vassal for good: no kingdom can then claim it, but its enemies can take it in a war.' : 'As a vassal it sends a tenth of its spare to its liege, is helped when stormed, and can be taken by its kingdom\'s enemies.', 12, '#a8a0b8', PW - 80, 0.5, 0.5, 9);
     return;
   }
 

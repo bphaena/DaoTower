@@ -37,6 +37,8 @@ import { KITCHEN } from '../data/farming';
 import { DISHES } from '../sim/farming';
 import { passTime } from '../sim/calendar';
 import { hallKey, hallState, resetHall, setHallTab } from './menus/hallMenu';
+import { foundKey, foundState, foundType, foundTyping, resetFound, setFoundName, stopFoundTyping } from './menus/foundMenu';
+import { abandon, chartersNear, claimAlert, siteBlock, siteDangers, stewardOf } from '../sim/sim';
 import { marketKey, marketState, resetMarket, setMarketTab } from './menus/marketMenu';
 import { testListScroll } from './menus/pauseMenu';
 import { H, rarCol, S, W, type Img } from './menus/host';
@@ -89,7 +91,7 @@ export class GameScene extends Phaser.Scene {
   private floorImg?: Img;
   hud!: Ui;
   private wui!: Ui;
-  banner: { text: string; sub: string; t: number; color: string; news?: string } = { text: '', sub: '', t: 0, color: '#ffffff' };
+  banner: { text: string; sub: string; t: number; color: string; news?: string; alert?: string } = { text: '', sub: '', t: 0, color: '#ffffff' };
   private skillTags: Record<number, { text: string; at: number }> = {}; // a weapon skill's name, rising over whoever used it
   hidden: { text: string; color: string }[] = []; // what this floor hides, told under the map
   hudCam?: Phaser.Cameras.Scene2D.Camera; // draws the HUD, the map and the menus (the main camera draws the world)
@@ -119,7 +121,7 @@ export class GameScene extends Phaser.Scene {
   create() {
     createAssets(this);
     this.enemyV = new Map(); this.playerV = new Map(); this.projV = new Map(); this.pickV = new Map(); this.propV = new Map(); this.allyV = new Map();
-    this.pauseTab = 'gear'; this.testList = false; this.inspect = false; this.echoPick = -1; resetMachine(); resetSmith(); resetMarket(); resetHall(); resetWiki(); resetWorldMap(); resetInspector();
+    this.pauseTab = 'gear'; this.testList = false; this.inspect = false; this.echoPick = -1; resetMachine(); resetSmith(); resetMarket(); resetHall(); resetFound(); resetWiki(); resetWorldMap(); resetInspector();
     this.floorImg = undefined; this.acc = 0; this.ended = false; this.actions = []; this.snapCamera = true; this.paused = false; this.hitstop = 0;
     this.edges = noEdges(); this.savedT = 0; this.saveFailed = false; this.banner.t = 0; this.notices = [];
     this.floorG = this.add.graphics().setDepth(0.8);
@@ -159,7 +161,9 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard!.addCapture('TAB,SPACE');
     this.input.mouse?.disableContextMenu();
     // one-shot key presses (listening to the key event itself means even a very quick tap is never missed)
-    const press = (key: string, fn: () => void) => this.input.keyboard!.on(`keydown-${key}`, (ev: KeyboardEvent) => { if (!ev.repeat) fn(); });
+    const press = (key: string, fn: () => void) => this.input.keyboard!.on(`keydown-${key}`, (ev: KeyboardEvent) => { if (!ev.repeat && !foundTyping()) fn(); });
+    // (a settlement's name being typed at the founding screen: every key goes to the name, and none to the game. src/game/menus/foundMenu.ts)
+    this.input.keyboard!.on('keydown', (ev: KeyboardEvent) => { if (foundTyping()) foundType(ev); });
     press('SPACE', () => { this.edges.parry = true; });
     press('SHIFT', () => { this.edges.dash = true; });
     press('R', () => { this.edges.reload = true; });
@@ -214,6 +218,8 @@ export class GameScene extends Phaser.Scene {
     hook.smith = () => smithState(); // the blacksmith's screen: its tab, what is picked
     // the market where the party stands (read only): its board, its purse, what the smith asks here; and every market's shelf of ore
     hook.market = () => { const w = this.world, s = counterAt(w); return s ? { name: s.name, node: s.node, purse: purseLeft(w.overworld, s), rows: boardOf(w.overworld, s), smith: serviceMult(w, 'smith'), repair: repairPrice(w, this.me) } : null; };
+    hook.foundState = () => foundState(); // the founding screen: the name chosen or typed
+    hook.foundName = (name: string) => { setFoundName(String(name)); return foundState().typed; };
     hook.hallTab = (i?: number) => { if (typeof i === 'number') setHallTab(i); return hallState().tab; }; // the Town Hall's ledger: its tab
     hook.marketTab = (i?: number) => { if (typeof i === 'number') setMarketTab(i); return marketState().tab; }; // the board's tab: read it, or turn to one
     hook.markets = () => this.world.overworld.settlements.filter(hasCounter).map((s) => ({ node: s.node, tier: s.tier, home: !!s.home, ore: shelfOpen(this.world.overworld, s, 'ore'), smith: serviceAt(this.world.overworld, s, 'smith') }));
@@ -252,6 +258,9 @@ export class GameScene extends Phaser.Scene {
       hook.headline = (id: number) => headlineOf(this.world, id);
       hook.rides = () => ridesFrom(this.world); // what the carriage post where you stand offers
       hook.passTime = (days: number) => passTime(this.world, days); // let days go by, lived by the world (the part "farm": a crop ripens by the days)
+      // wild ground a settlement can be founded on, with what threatens it and who grants a charter for it (the part "found")
+      hook.sites = () => this.world.overworld.nodes.filter((n) => !siteBlock(this.world.overworld, n.id)).map((n) => ({ id: n.id, dangers: siteDangers(this.world.overworld, n.id).length, charters: chartersNear(this.world.overworld, n.id).map((s) => ({ id: s.id, node: s.node, people: s.people })) }));
+      hook.abandonOwn = () => { const o = this.world.overworld, s = stewardOf(o); if (s) abandon(o, s, { k: 'dwindled' }); delete o.founder; delete o.charter; return !stewardOf(o); }; // (the part "found" puts the world back)
       hook.enterPlace = (id: number) => enterPlace(this.world, id); // stand in any place of the world (the roads are walked in the part "overworld")
       hook.ground = () => (this.textures.get('floor_bg').getSourceImage() as HTMLCanvasElement).toDataURL(); // the ground painted under the place you stand in, whole (a tile to 16 pixels)
       hook.testRoom = (scenario: string) => { this.ended = true; this.scene.start('Game', { mode: 'test', scenario }); };
@@ -280,6 +289,7 @@ export class GameScene extends Phaser.Scene {
       case 'plot': return plotKeyAction(this.world, p, n, 1);
       case 'market': return marketKey(this, n);
       case 'hall': return hallKey(this, n);
+      case 'found': return foundKey(this, n);
       case 'carriage': { const r = ridesFrom(this.world)[n - 1]; return r ? { type: 'ride', to: r.to } : null; }
       case 'merchant': return n === 0 ? { type: 'buyQi' } : n <= this.world.floor.stock.length ? { type: 'buy', index: n - 1 } : null;
       case 'storage': return n >= 1 && n <= 4 ? { type: 'store', slot: (['weapon', 'offhand', 'robe', 'boots'] as const)[n - 1] } : null;
@@ -372,9 +382,11 @@ export class GameScene extends Phaser.Scene {
     this.hud.wheel = this.wheelTurned; this.wheelTurned = 0;
     const wp = cam.getWorldPoint(ptr.x, ptr.y);
     const menu = !!this.me.menu;
+    if (this.me.menu?.kind !== 'found') stopFoundTyping();
+    const still = foundTyping(); // (W, A, S and D are letters of a name while one is typed)
     return {
-      moveX: (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0),
-      moveY: (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0),
+      moveX: still ? 0 : (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0),
+      moveY: still ? 0 : (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0),
       aimX: wp.x, aimY: wp.y + 16,
       fire: down && !menu,
       kick: !menu && (ptr.rightButtonDown() || k.F.isDown),
@@ -396,6 +408,9 @@ export class GameScene extends Phaser.Scene {
         // a settlement's one line of news, under its name as you walk in (owner, archive N127: "A"); a little longer on screen, to be read
         const news = w.loc.kind === 'overworld' ? headlineOf(w, w.loc.nodeId) ?? undefined : undefined;
         this.say(w.floor.def.title, sub, css(theme.color), news ? 6 : 4, news);
+        // a claim that waits on your own settlement: said in red on every arrival, anywhere, until it is answered
+        const claim = w.test ? null : claimAlert(w.overworld);
+        if (claim) { const d = Math.ceil(claim.days); this.banner.alert = `A CLAIM ON ${claim.s.name.toUpperCase()} WAITS FOR YOUR ANSWER: ${d} DAY${d === 1 ? '' : 'S'} LEFT`; this.banner.t = Math.max(this.banner.t, 7); }
         cam.fadeIn(400, 11, 7, 16);
         playSound(this, 'portal');
         break;
@@ -732,6 +747,7 @@ export class GameScene extends Phaser.Scene {
       case 'folk': return { spr: standing(`char_${p.look ?? 'villager'}_0`, base), shadow: this.add.image(p.x, base - 1, 'fx_shadow').setDepth(1).setScale(S) };
       case 'inn': return { spr: standing('prop_inn') };
       case 'board': return { spr: standing('prop_board') };
+      case 'stake': return { spr: standing('prop_stake') };
       case 'plot': return { spr: this.add.image(p.x, p.y, `prop_plot_${p.look ?? 'empty'}`).setScale(S).setDepth(0.5) }; // (tilled earth, flat on the ground: what grows in it is the world's)
       case 'signpost': return { spr: standing('prop_signpost') };
       case 'waystone': return { spr: standing('prop_waystone'), glow: this.add.image(p.x, p.y - 30, 'fx_glow').setScale(2.2).setTint(0x7ad8ff).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
@@ -1094,6 +1110,7 @@ export class GameScene extends Phaser.Scene {
         case 'plot': if (v.spr.texture.key !== `prop_plot_${p.look ?? 'empty'}`) v.spr.setTexture(`prop_plot_${p.look ?? 'empty'}`); break; // (a crop comes up, ripens, is cut)
         case 'carriage': this.wui.text(p.x, p.y - 118, 'CARRIAGES', 14, '#e8d09a', 0.5, 1); break;
         case 'board': this.wui.text(p.x, p.y - 96, 'MARKET', 14, '#ffd27a', 0.5, 1); break;
+        case 'stake': this.wui.text(p.x, p.y - 88, 'OPEN GROUND', 12, '#7fe0a0', 0.5, 1); break;
         case 'door': this.wui.text(p.x, p.y - 62, '▼ OUTSIDE ▼', 12, '#ffd23e', 0.5, 1, pulse); break;
         case 'mirror': this.wui.text(p.x, p.y - 80, 'MIRROR', 12, '#a8d8f0', 0.5, 1); break;
         case 'altar':

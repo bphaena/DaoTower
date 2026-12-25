@@ -16,11 +16,14 @@ import { MATERIALS } from '../data/materials';
 import { RARITIES } from '../data/rarities';
 import { USES, useText } from '../data/recipes';
 import { GOODS, GROUNDS, PLACES, TIERS, WILDS, type Good, type GroundId, type MarkKind } from '../data/overworld';
-import { CROPS, plantWords } from '../data/farming';
+import { CROPS, FARM, KITCHEN, plantWords } from '../data/farming';
+import { DEEDS } from '../data/buildings';
+import { MARKET } from '../data/economy';
+import { FOUNDING } from '../data/founding';
 import { FLOOR_RESOURCE, RESOURCES, WILD_RESOURCE } from '../data/resources';
 import { PASSIVES, SKILL_TABLE } from '../data/skilltable';
 import { TRAITS, WEAPON_BASES } from '../data/weapons';
-import { BEHAVIOR_WORDS, GROUND_WORDS, MARK_WORDS, PLACE_WORDS, PUZZLE_WORDS, TIER_WORDS, WIKI, WIKI_SECTIONS, WILD_WORDS, type WikiSection } from '../data/wiki';
+import { BEHAVIOR_WORDS, GROUND_WORDS, LIFE_WORDS, MARK_WORDS, PLACE_WORDS, PUZZLE_WORDS, TIER_WORDS, WIKI, WIKI_SECTIONS, WILD_WORDS, type WikiSection } from '../data/wiki';
 import { LAND_AREAS, type AreaKind } from '../data/areas';
 import { skillsOf } from './abilities';
 import { goesInto } from './crafting';
@@ -121,6 +124,19 @@ export function wikiWorld(w: World): void {
   if (n.mark) see(`mark:${n.mark.kind}`, MARK_WORDS[n.mark.kind].name);
   if (!s && n.camp) see(n.camp.name ? 'wild:hold' : 'wild:camp', n.camp.name ? WILD_WORDS.hold.name : WILD_WORDS.camp.name);
   if (!s && n.ruins.some((r) => r.why === 'abandoned')) see('wild:ruins', WILD_WORDS.ruins.name);
+  if (found.length) tell(w, `WIKI: ${found[0]}${found.length > 1 ? ` and ${found.length - 1} more` : ''}`);
+}
+/**
+ * HOW THE WORLD LIVES: the party did one of these things for the first time (opened a market's board, a plot, a Town
+ * Hall's ledger, the founding screen; founded a settlement), and its page is listed. Called from src/sim/interact.ts.
+ */
+export function wikiLife(w: World, what: 'market' | 'farm' | 'deed' | 'found' | 'steward'): void {
+  if (w.test) return;
+  const found: string[] = [];
+  const see = (key: string, name: string) => { if (once(w, key)) found.push(name); };
+  if (what === 'market') { see('life:market', LIFE_WORDS.market.name); see('life:price', LIFE_WORDS.price.name); }
+  else if (what === 'steward') see('life:steward', `${LIFE_WORDS.found.name}, what a steward does`);
+  else see(`life:${what}`, LIFE_WORDS[what].name);
   if (found.length) tell(w, `WIKI: ${found[0]}${found.length > 1 ? ` and ${found.length - 1} more` : ''}`);
 }
 /** The party broke a bandit camp: the pages of camps and strongholds tell what that gives. */
@@ -318,8 +334,49 @@ function ruinsEntry(w: World, p: Player): WikiEntry {
   if (count(w, p, 'wild:ruins') <= 0) return unknown(key, 'Something of the wilds you have not come upon');
   return { key, name: d.name, known: true, color: d.color, sub: 'In the wilds', lines: [{ text: d.what }], stage: 1, stages: 1 };
 }
+function lifeEntry(w: World, p: Player, kind: keyof typeof LIFE_WORDS): WikiEntry {
+  const d = LIFE_WORDS[kind], key = `overworld:life:${kind}`;
+  if (count(w, p, `life:${kind}`) <= 0) return unknown(key, d.hint, kind === 'found' ? 2 : 1);
+  const lines: WikiLine[] = [{ text: d.what }], M = MARKET, F = FOUNDING;
+  let stage = 1, stages = 1, next: string | undefined;
+  if (kind === 'market') {
+    lines.push({ text: `You pay ${pct(M.spread.buy - 1)} over the price and are paid ${pct(1 - M.spread.sell)} under it (${pct(M.spreadMarket.buy - 1)} where the place has built a market): buying and selling back at one board always loses gems.` });
+    lines.push({ text: `Each unit across the board moves its price. The shelf is ${pct(M.shelf)} of what the place can spare; past it you still buy, at ${M.importMult} times the usual price, never more (${M.homeCap} times at your home).` });
+    lines.push({ text: `A market pays out of a purse of ${M.purseHead} gems a head a season, and more for every land of the Tower it has heard was cleared. What you spend there goes back into it.` });
+    lines.push({ text: `WARES are what has come down from the Tower. SELL GEAR pays ${pct(M.gearShare)} of what a shop would ask, or trades it straight for goods off the shelf.` });
+    lines.push({ text: 'A board stands at your home, in every town and city, and in a village that has built a market.' });
+  } else if (kind === 'price') {
+    lines.push({ text: 'What a place makes follows its ground and its buildings; what it uses follows its people, its size, its court and its wars. A drought, a blight, a raid or a siege shows in the price a season later.' });
+    lines.push({ text: 'Each season settlements a road or two apart trade what is cheap in one for what is costly in the other. A bandit camp halves a road, and a war between two kingdoms shuts it.' });
+    lines.push({ text: `Services follow the goods: the healer and a bed follow food, the blacksmith and a shop's weapons follow ore, robes, boots and qi follow luxuries. Never under ${pct(M.service.least)} of the usual, never over ${M.service.most} times.` });
+    lines.push({ text: 'What you buy and sell is weighed too: buy a place short and it asks more next season, and a place that remembers you buying much of a good builds for it.' });
+  } else if (kind === 'farm') {
+    lines.push({ text: `${FARM.yard} plots lie behind your house, and up to ${FARM.farm} behind a farm you own. A harvest follows the ground's richness in food, the season's luck, a drought and a blight; it is fixed the day you plant.` });
+    lines.push({ text: 'What still stands in a yard on the first day of winter is lost. A planter in the house grows in any season.' });
+    lines.push({ text: `A stove in your house cooks: grain into bread, and bread with meat or greens into a sandwich. An inn's kitchen sells ${KITCHEN.day} dishes a day out of the place's own food.` });
+    lines.push({ text: `A night in your own bed leaves you rested for ${FARM.restedDays} day: ${pct(FARM.rested)} more strain tolerance. No bed takes you again before you have been awake half a day.` });
+  } else if (kind === 'deed') {
+    lines.push({ text: `A deed costs ${DEEDS.priceSeasons} seasons of what the building would bring you there, at the day's prices. Its share is ${pct(DEEDS.share)} of what it adds to what the place makes, less ${pct(DEEDS.upkeep)} upkeep, taken as goods at the Town Hall.` });
+    lines.push({ text: `${DEEDS.keep} seasons of a share wait at most. A hungry place keeps its food. A farm of your own has a field you plant; a workshop has a workbench; at a market of your own you sell at the full price and can leave goods to be sold.` });
+    lines.push({ text: `A building that falls with its place is a ruin, raised again for ${pct(DEEDS.ruin)} of the wood and ore. A fallen Town Hall is raised out of the place's stores: give it wood and ore, and the world remembers who did.` });
+  } else {
+    lines.push({ text: `It takes ${F.hall.wood} wood and ${F.hall.ore} ore for its Town Hall, and food for its first store: ${F.own.food} on your own, ${F.charter.food} under a kingdom. All of it is carried there in your pack.` });
+    lines.push({ text: `Under a kingdom: buy a charter (${F.charter.gems} gems) at the Town Hall of a town or city of it within ${F.charter.roads} roads of the ground. It sends ${F.charter.settlers} settlers and is the liege. On your own: ${F.own.first} people follow you, and it answers to nobody.` });
+    lines.push({ text: 'No stake stands where there is a bandit camp (break it first), fresh ruins, a landmark nobody settles, or the Tower. The screen names what threatens the ground before you pay.' });
+    stages = 2;
+    if (count(w, p, 'life:steward') > 0) {
+      stage = 2;
+      lines.push({ text: `You are its steward. At its Town Hall you order what it builds next, give it goods, sleep for nothing, and take a share: ${pct(F.share)} of what it can spare each season, ${F.keep} seasons at most.` });
+      lines.push({ text: `To a free settlement of yours up to ${F.own.come} people a season come from places within ${F.own.roads} roads that are hungry, struck or disloyal, while it can feed them.` });
+      lines.push({ text: `A kingdom near enough may lay claim to a free one. The claim waits a season for your answer and is said in red wherever you arrive. Yield and it is their vassal; refuse and the dice of war decide. Unanswered, your steward yields to ${F.claim.yield} times your people and refuses less.` });
+      lines.push({ text: 'The world\'s history calls you its Founder from then on, and its Lord once it has grown into a town.' });
+    } else next = 'Found one: what its steward does.';
+  }
+  return { key, name: d.name, known: true, color: d.color, sub: 'How the world lives', lines, stage, stages, next };
+}
 function worldEntries(w: World, p: Player): WikiEntry[] {
   return [
+    ...(Object.keys(LIFE_WORDS) as (keyof typeof LIFE_WORDS)[]).map((k) => lifeEntry(w, p, k)),
     ...(Object.keys(GROUND_WORDS) as GroundId[]).map((g) => groundEntry(w, p, g)),
     ...[1, 2, 3, 4].filter((t) => TIER_WORDS[t]).map((t) => tierEntry(w, p, t)),
     ...(Object.keys(MARK_WORDS) as MarkKind[]).map((k) => markEntry(w, p, k)),

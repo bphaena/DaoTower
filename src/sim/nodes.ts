@@ -16,6 +16,7 @@ import type { FloorDef } from '../data/floors';
 import { FARM } from '../data/farming';
 import { BUILDINGS, PLACES, TIERS } from '../data/overworld';
 import { fieldPlots, ownedSlot } from './buildings';
+import { siteBlock } from './founding';
 import { plotLook } from './farming';
 import { center, floorKit } from './map';
 import { hasCounter } from './market';
@@ -197,6 +198,9 @@ export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: 
     }
     // a market's board on the square, where the place trades (src/sim/market.ts)
     if (hasCounter(s)) addProp('board', cx + 1, cy + 1); // (the corner of the crossroads, off both roads)
+    // WILD GROUND THAT CAN BE SETTLED (Phase 2, piece 6; src/sim/founding.ts): a surveyor's stake at the crossroads, where
+    // the party can found a settlement of its own. None where the world's rule forbids it, or once the party has one
+    if (!s && !siteBlock(o, nodeId)) addProp('stake', cx + 1, cy + 1);
     if (s?.home && PLACES.ownLot < lots.length) {
       // THE YARD OF YOUR HOUSE (Phase 2, piece 4): two beds of three plots behind it, a row clear of its roof and
       // either side of where its name is written. Each is a picture of what the world holds planted there

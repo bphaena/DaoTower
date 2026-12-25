@@ -7,7 +7,7 @@
 
 import { playSound } from '../../assets/loader';
 import { copyCount, copyText, justCopied, lastCopied } from '../clipboard';
-import { atlasOf, daysWords, placeLines, tripTo, type Atlas, type AtlasPlace, type MarketMap } from '../../sim/sim';
+import { atlasOf, claimAlert, daysWords, placeLines, tripTo, type Atlas, type AtlasPlace, type MarketMap } from '../../sim/sim';
 import { css, wrapText } from '../ui';
 import type Phaser from 'phaser';
 import type { MenuHost } from './host';
@@ -150,6 +150,9 @@ export function drawAtlas(m: MenuHost, a: Atlas, box: Box, view: MapView, tag: s
       if (!p.hall && !over) g.lineStyle(1.5, p.color, 1).strokeCircle(x, y, r); // (a fallen Town Hall: the place is drawn hollow)
       taken.push({ x: x - r - (p.home ? 6 : 1), y: y - r - (p.home ? 6 : 1), r: x + r + (p.home ? 6 : 1), b: y + r + (p.home ? 6 : 1) });
     }
+    // the settlement you founded: a green ring; a claim that waits on it: two red rings, not to be missed
+    if (p.mine) g.lineStyle(2, 0x7fe0a0, 1).strokeCircle(x, y, r + 4.5);
+    if (p.claim >= 0) { g.lineStyle(3, 0xff4a3a, 1).strokeCircle(x, y, r + 8.5); g.lineStyle(1.5, 0xff4a3a, 0.7).strokeCircle(x, y, r + 13); taken.push({ x: x - r - 14, y: y - r - 14, r: x + r + 14, b: y + r + 14 }); }
     // small marks beside it: bandits, a landmark, ruins
     if (p.camp) { g.fillStyle(CAMP, 1); g.fillTriangle(x + r + 2, y - r - 7, x + r + 8, y - r - 1, x + r + 2, y - r + 5); }
     if (p.mark) { g.fillStyle(MARK, 1); const mx = x - r - 6, my = y - r - 2; shape(g, [[mx, my - 4], [mx + 4, my], [mx, my + 4], [mx - 4, my]]); }
@@ -244,7 +247,10 @@ export function drawWorldMap(m: MenuHost) {
   u.text(30, 14, 'THE WORLD', 26, css(GOLD));
   u.fit(210, 22, a.headline.join('   ·   '), 13, '#e8e0f0', 1040);
   drawSeed(m, 1250, 48); // (on the second line: the first is the headline's, which grows with every war it has to tell)
-  u.fit(30, 54, a.whole ? 'TESTING, THE WHOLE MAP: every place of this world.' : 'The places you know. Roads that end in a small ring lead on to places you have not learned of yet.', 12, a.whole ? '#ff5ad8' : '#9a8ab0', 820);
+  const alert = claimAlert(w.overworld);
+  // (a claim that waits on your settlement takes this line, in red: the owner, archive N130)
+  if (alert) u.fit(30, 54, `A CLAIM ON ${alert.s.name.toUpperCase()} WAITS FOR YOUR ANSWER: ${alert.by.name} claims it for ${alert.kingdom}. ${Math.ceil(alert.days)} day${Math.ceil(alert.days) === 1 ? '' : 's'} left, at its Town Hall.`, 13, '#ff5a4a', 820);
+  else u.fit(30, 54, a.whole ? 'TESTING, THE WHOLE MAP: every place of this world.' : 'The places you know. Roads that end in a small ring lead on to places you have not learned of yet.', 12, a.whole ? '#ff5ad8' : '#9a8ab0', 820);
   if (!a.places.some((p) => p.id === mine.sel)) mine.sel = a.here;
   drawAtlas(m, a, { x: 30, y: 78, w: 826, h: 620 }, mine, 'map');
   // beside it: the place picked, in a traveller's words

@@ -11,7 +11,7 @@ import { healPlayer } from './core';
 import { settlementAt } from './overworld';
 import { restStrain } from './strain';
 import type { World } from './types';
-import { enterPlace } from './world';
+import { enterPlace, standAt } from './world';
 
 /** The place of the bed this life wakes in: the last one slept in, as long as it still stands; else the home's. */
 export function bedOf(w: World): number {
@@ -20,11 +20,14 @@ export function bedOf(w: World): number {
   // THE OWNER'S GUARD (archive N126): an inn that is gone (its settlement abandoned or overrun, or shrunk below a
   // town, so that it keeps no inn) is no bed to wake in: "fall back safely to my home bed"
   const s = settlementAt(o, at);
-  return s && s.tier >= 3 ? at : o.home;
+  return s && (s.tier >= 3 || s.steward) ? at : o.home; // (a settlement of your own has a bed for you at any size: src/sim/founding.ts)
 }
 
 /** Whether the place the party stands in has a bed to sleep in for it: an inn (a town's or a city's). */
 export const innHere = (w: World): boolean => w.loc.kind === 'overworld' && w.floor.props.some((q) => q.kind === 'inn');
+
+/** Whether the party stands in the settlement it founded: its Town Hall keeps a bed for its steward, free. */
+export const ownHallHere = (w: World): boolean => w.loc.kind === 'overworld' && !!settlementAt(w.overworld, w.loc.nodeId)?.steward;
 
 /** How long the night is from now: until the next morning (a day begins in the morning). Never less than a quarter of a day. */
 export function nightLeft(w: World): number {
@@ -44,7 +47,7 @@ export const awakeLeft = (w: World): number => Math.max(0, (w.run.woke ?? -Infin
  * (the world lives it), and this is the bed you wake in from now on.
  */
 export function sleep(w: World): boolean {
-  const at = w.loc.kind === 'house' ? w.overworld.home : innHere(w) && w.loc.kind === 'overworld' ? w.loc.nodeId : -1;
+  const at = w.loc.kind === 'house' ? w.overworld.home : (innHere(w) || ownHallHere(w)) && w.loc.kind === 'overworld' ? w.loc.nodeId : -1;
   if (at < 0 || w.status !== 'playing' || awakeLeft(w) > 0) return false;
   passTime(w, nightLeft(w));
   for (const p of w.players) { if (p.dead) continue; healPlayer(p, p.maxHp); restStrain(p); }
@@ -66,5 +69,6 @@ export function wakeInBed(w: World): number {
   const at = bedOf(w), home = at === w.overworld.home;
   if (home) delete w.run.bed; // (a lost inn is forgotten: the home's bed is the one from now on)
   enterPlace(w, at, home ? 'home' : 'inn');
+  if (!home && !innHere(w)) standAt(w, 'building'); // (a settlement of your own, too small for an inn: before its Town Hall)
   return at;
 }

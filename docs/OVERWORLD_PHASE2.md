@@ -242,6 +242,18 @@ Each piece ends committed and pushed to the alpha with the tests, the build, and
 - **It is your house's (the owner, N130, answer 4):** the next life born into that world is its steward too.
 - **Close the phase:** the wiki's section THE WORLD gains pages for markets, prices, crops, buildings you can own and founding; the testers' guide; `docs/HOW_IT_WORKS.md`; a pass over every number of section 5 with printed worlds and a played hour beside it; **the whole browser check; then the fun gate of Phase 2** (rule C): the owner plays it and looks at the inspector, and Phase 3 does not start without an explicit go.
 
+**BUILT 2026-12-24, on the alpha, not yet played (the owner's go for pieces 3 to 6, archive N135). How it works: `docs/HOW_IT_WORKS.md`, "A settlement of your own"; Fable's calls: `docs/DECISIONS.md`, "Phase 2, piece 6". As built, and where it differs:**
+
+- A stake on every wild place that can be settled opens the founding screen, which names what threatens the ground before you pay.
+- Everything is carried at once; the wood and ore become the hall and the food its store. On your own 30 people follow you.
+- The charter is a fourth tab, CHARTER, at a kingdom's town or city; the steward's work is a fourth tab, STEWARD, at your own hall.
+- The steward's share is a tenth of the spare, two seasons kept.
+- A refused claim is decided at once by the war's weights; a claim thrown back rests six years.
+- A waiting claim is said in red on the STEWARD tab, every other tab of that hall, the world map (two red rings and a red line), every arrival anywhere, the place's news and the hall's prompt.
+- The wiki's five pages; the guide; the browser check's part `found`.
+- **The pass over the numbers changed none.** Measured over twenty worlds: see "A settlement of your own" in `docs/HOW_IT_WORKS.md`.
+- **Owed to the owner at the gate, one at a time:** "the Lord of" at a town (to confirm); an independent settlement near a kingdom is claimed within about a year; bandits and no way to defend it yourself until Phase 3; a refused claim is dice off the screen; 200 food is two kinds; no handing it on or renaming it; a vassal settlement of yours can break away from its liege by the world's loyalty rule without asking you.
+
 **All six together: about 33 hours of my working time, over several sessions.** I will say at the start of each piece how long it should take and report as it goes; `/cost` shows the spend.
 
 ## 7. What the code will look like

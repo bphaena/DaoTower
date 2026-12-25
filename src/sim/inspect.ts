@@ -9,6 +9,7 @@ import { dateOf, dateWords, seasonWords } from './clock';
 import { BANDITS, FREE, isBig, isKingdom, daysFrom, headsOf, holdingsOf, kingdomsOf, nameOf, roadsOf, settlementAt, settlementOf, roadsFrom, towerOf, wayBetween, type Fact, type Feud, type MapNode, type Overworld, type Ref, type Ruin, type Settlement, type Why, type WhyKind } from './overworld';
 import { borders, heldByForce, isCapital, peopleCap, tensionParts } from './settlements';
 import { marketLines, marketSummary, pricesLine } from './pricewords';
+import { PartyName } from './founding';
 import { advanceWorld, homeChoices, homeScore } from './worldgen';
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -22,7 +23,7 @@ function refName(o: Overworld, r: Ref | null): string {
   if (!r) return 'nobody';
   if (r.kind === 'faction') return o.factions[r.id]?.name ?? 'a lost realm';
   if (r.kind === 'place') return o.nodes[r.id]?.name ?? 'a lost place';
-  if (r.kind === 'party') return 'A wandering cultivator';
+  if (r.kind === 'party') return PartyName(o); // (by what the party has become in this world: src/sim/founding.ts)
   return nameOf(o, r.id);
 }
 const placeName = (o: Overworld, node: number | null): string => (node === null ? 'nowhere' : `the ${o.nodes[node]?.name ?? 'lost place'}`);
@@ -81,7 +82,9 @@ export function whyWords(o: Overworld, f: Fact): string {
   if (!w) return '';
   const who = refName(o, f.who), whom = refName(o, f.whom);
   switch (f.what) {
-    case 'founded': if (w.k === 'vein' && w.at !== undefined) return `${whom} was full, with ${num(w.n ?? 0)} people, and the ${o.nodes[w.at]?.mark?.name ?? 'spirit vein'} lies there.`;
+    case 'founded': if (w.k === 'charter') return `${w.s !== undefined ? nameOf(o, w.s) : 'A town of the kingdom'} sold the charter and sent ${num(w.n ?? 0)} settlers.`;
+      if (w.k === 'own') return `${num(w.n ?? 0)} people followed them there, and no kingdom stands behind it.`;
+      if (w.k === 'vein' && w.at !== undefined) return `${whom} was full, with ${num(w.n ?? 0)} people, and the ${o.nodes[w.at]?.mark?.name ?? 'spirit vein'} lies there.`;
       return `${whom} was full, with ${num(w.n ?? 0)} people, and the ground there promised ${GOOD_FOR[w.g ?? 'food']}.`;
     case 'grew': return w.k === 'tribute' ? `It grew on the tribute of the ${w.n} places that answer to it.` : `It grew on its ${GOOD_FOR[w.g ?? 'food']}.`;
     case 'shrank': case 'abandoned': return `Its people left ${HUNGER[w.k] ?? 'in hard times'}.`;
@@ -93,7 +96,7 @@ export function whyWords(o: Overworld, f: Fact): string {
     }
     case 'truce': return `After ${w.y ?? 0} years of war, in which ${who} lost ${places(w.n ?? 0)} and ${whom} ${places(w.m ?? 0)}.`;
     case 'raided': case 'struck': case 'sacked': case 'took': {
-      const came = w.k === 'back' ? `They came to win back what was theirs until Year ${w.y ?? '?'}.`
+      const came = w.k === 'claim' ? 'Its steward had refused their claim.' : w.k === 'back' ? `They came to win back what was theirs until Year ${w.y ?? '?'}.`
         : w.k === 'finish' ? 'They came to finish what they had begun.'
         : w.k === 'vein' ? `They came for the ${(w.at !== undefined ? o.nodes[w.at]?.mark?.name : undefined) ?? 'spirit vein'}.`
         : w.k === 'rich' ? `They came for the ${GOOD_FOR[w.g ?? 'food']} of the rich belt.`
@@ -110,7 +113,8 @@ export function whyWords(o: Overworld, f: Fact): string {
       const one = UNREST[w.k]?.(w) ?? 'restless', two = w.k2 ? UNREST[w.k2]?.(w) : undefined;
       return `It was ${one}${two ? `, and ${two}` : ''}.`;
     }
-    case 'swore': return `${whom} has ${w.n} times its people${w.k2 === 'bandits' ? ', and there were bandits on its road' : w.k2 === 'hungry' ? ', and it was hungry' : w.k2 === 'war' ? ', and there was war' : ''}.`;
+    case 'swore': if (w.k === 'chose') return 'Its steward chose it.';
+      return `${whom} has ${w.n} times its people${w.k2 === 'bandits' ? ', and there were bandits on its road' : w.k2 === 'hungry' ? ', and it was hungry' : w.k2 === 'war' ? ', and there was war' : ''}.`;
     case 'blight': return `It began where the fields feed the most mouths${w.y ? `, after ${w.y} years in which nothing had shaken the land` : ''}.`;
     case 'awakening': return w.y ? `Nothing had thinned them in ${w.y} quiet years.` : '';
     case 'tide': return w.y ? `It came after ${w.y} years in which nothing had shaken the land.` : '';
@@ -121,6 +125,7 @@ export function whyWords(o: Overworld, f: Fact): string {
       : `It had grown into ${aTier(w.m ?? 0)} and answered to no kingdom; ${num(w.n ?? 0)} people stand behind it.`;
     case 'fell': return w.k === 'tired' ? `After ${yearsWords(w.y ?? 0)} of war it held ${w.n === 1 ? 'one place' : `${w.n ?? 'few'} places`} against its enemy's ${w.m ?? 'many'}, and had lost ${w.t === 1 ? 'one' : (w.t ?? 'some')} to it in that war.` : w.n ? 'What was left of it was too little to crown another capital against its conqueror.' : '';
     case 'annexed': return `${who} has ${w.m ?? 'many'} times its people, and it had no lord to call on.`;
+    case 'claimed': return `${who} has ${w.m ?? 'many'} times its people.`;
     case 'stronghold': return w.m ? 'Every band of this land has had its lair by now: this is an old one, broken once and come back.' : '';
     case 'camp': return w.k === 'hunger' && w.s !== undefined ? `Hunger in ${nameOf(o, w.s)} drove people to the roads.` : w.k === 'war' ? 'The war left the roads unwatched.' : 'Nobody was watching that road.';
     case 'overrun': return `${w.name ? 'The stronghold' : 'The camp'} had grown to ${w.n} in ${w.y === 1 ? 'a year' : `${w.y ?? 0} years`}, and no army had marched on it; ${whom} had ${num(w.m ?? 0)} people.`;
@@ -136,7 +141,8 @@ export function factWords(o: Overworld, f: Fact, bare = false): string {
 function whatWords(o: Overworld, f: Fact): string {
   const who = refName(o, f.who), whom = refName(o, f.whom), at = placeName(o, f.where);
   switch (f.what) {
-    case 'founded': return f.whom ? `Settlers from ${whom} found ${who} on ${at}.` : `${who} is founded on ${at}.`;
+    case 'founded': if (f.whom?.kind === 'party') return `A wandering cultivator founds ${who} on ${at}, ${f.why?.k === 'charter' ? `under a charter of ${o.factions[settlementOf(o, f.why.s ?? null)?.faction ?? -1]?.name ?? 'a kingdom'}` : 'answering to nobody'}.`;
+      return f.whom ? `Settlers from ${whom} found ${who} on ${at}.` : `${who} is founded on ${at}.`;
     case 'grew': return `${who} grows into ${aTier(f.n ?? 0)}.`;
     case 'shrank': return `${who} shrinks to ${aTier(f.n ?? 0)}.`;
     case 'abandoned': return `${who} is abandoned. Its ruins stand on ${at}.`;
@@ -154,6 +160,7 @@ function whatWords(o: Overworld, f: Fact): string {
     case 'took': return `${who} takes ${whom} from ${o.factions[f.n ?? -1]?.name ?? 'its lords'}.`;
     case 'broke': return `${who} breaks away from ${whom}.`;
     case 'swore': return `${who} swears itself to ${whom}.`;
+    case 'claimed': return `${who} lays claim to ${whom} for ${o.factions[f.n ?? -1]?.name ?? 'its kingdom'}, and waits a season for its steward's answer.`;
     case 'famine': return `There is famine in ${who}.`;
     case 'drought': return 'A year of drought: the harvests fail everywhere.';
     case 'rebuilt': return f.whom?.kind === 'party' ? `${whom} raises the fallen Town Hall of ${who} again, at once.` : `${who} raises its Town Hall again${f.whom ? `, with wood and ore from ${whom}` : ''}.`;

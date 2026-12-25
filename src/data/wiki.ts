@@ -71,6 +71,18 @@ export const WILD_WORDS = {
   wall: 'A settlement that has built a wall has it round its whole edge, in stone, with a gatehouse at every road and a guard beside it. A second wall makes it a heavy one, with a tower at each corner.',
 };
 
+/**
+ * HOW THE WORLD LIVES (Phase 2 of the overworld): five pages of THE WORLD, each found by doing the thing once. Only
+ * the names and the first line are here: the numbers are written from the game's own tables in src/sim/wiki.ts.
+ */
+export const LIFE_WORDS = {
+  market: { name: "A market's board", color: 0xffd27a, hint: 'Something that stands on a square', what: 'The board on a square lists the four goods a settlement lives on (food, ore, wood, luxuries) with what each costs there today, and why.' },
+  price: { name: 'Prices', color: 0xffd27a, hint: 'Something a market teaches', what: 'Nothing has a fixed price. A place asks more for what it holds little of and less for what it has too much of, and each line on a board is a thing the world weighed.' },
+  farm: { name: 'Farming and cooking', color: 0x9adf6a, hint: 'Something of the ground behind a house', what: 'A handful of a crop is its own seed: put it in a plot and it grows by the days of the world, whether you are there or not.' },
+  deed: { name: 'Buildings of your own', color: 0x7fe0a0, hint: "Something of a Town Hall's ledger", what: 'At a Town Hall you can buy the deed of a farm, a mine, a sawmill, a workshop or a market, or build one in a free slot. It is yours, and your house\'s after you.' },
+  found: { name: 'A settlement of your own', color: 0x7fe0a0, hint: 'Something of open ground', what: 'Where a stake stands on wild ground, a settlement can be founded: one in a world, yours and your house\'s after you.' },
+};
+
 const oneIn = (chance: number) => `about 1 floor in ${Math.round(1 / chance)}`;
 /** The kinds of place a floor can hold (src/data/areas.ts): what it is, told when you walk into one, and what it gives, told once you have cleared one. */
 export const PLACE_WORDS: Record<AreaKind, { name: string; color: number; what: string; gives: string }> = {

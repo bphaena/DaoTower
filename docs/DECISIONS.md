@@ -893,3 +893,30 @@ Built as the plan says, with these picks and differences. All numbers are `DEEDS
 - **The plan said the browser check's part `overworld` buys and collects; it is a part of its own, `hall`.**
 - **No new save version**: `Settlement.deeds`, `ruined` and `steward` are optional, and cleaned on load (`cleanDeeds`).
 - **Found by measuring, to say to the owner:** in a world handed over at year 150 to 180 nearly every building slot is taken (2 places in 223 had a free one), so BUILD is rarely open before piece 6's settlement of your own. And a city farm's share is about 290 food a season while a pack holds 99 of a thing: collecting it takes three walks between the hall and the board.
+
+## Phase 2, piece 6: a settlement of your own (2026-12-24, Fable; the owner's go for pieces 3 to 6, archive N135)
+
+Built as the plan says, with these picks and differences. All numbers are `FOUNDING` in `src/data/founding.ts`, first guesses unless marked as the plan's.
+
+- **A surveyor's stake marks the ground.** It stands at the crossroads of every wild place that can be settled, and E at it opens the founding screen. The plan named no thing to press.
+- **Everything is carried at once**: 60 wood, 20 ore and the food (120 or 200: the plan's numbers), in units as a market counts them. The wood and ore become the Town Hall and only the food is the place's first store.
+- **On your own, 30 people follow you** (the plan gave no number; a place under 25 is abandoned by the world's rule). Up to 15 a season come after (the plan's), from the one place within 2 roads in the worst state, 4% of its people at most.
+- **A charter** is bought at the Town Hall of a kingdom's town or city (a fourth tab, CHARTER): 300 gems, one held at a time, void if the town falls or leaves its kingdom. The town keeps at least 150 people after sending 50.
+- **The steward's share is a tenth of what the place holds past its own needs**, laid aside out of its stores each season, two seasons kept (the plan: "a steward's share of its spare", no number). Nothing is minted. Measured: about 28 gems a season in the first two years on your own, 72 in years three to five: slower to pay back than a deed, and it grows with the place.
+- **A refused claim is decided at once, by the war's weights** (their people and barracks, your people, walls and home ground, the war's luck). Held: no kingdom claims it for 6 years. Lost: looted and taken, as a town taken in war.
+- **Your settlement never swears itself, crowns itself, or follows a town that crowns itself.** The world's rules skip it; only your choice at the STEWARD tab swears it.
+- **A bed at your own Town Hall, free, at any size** ("It has a bed for you"), and it becomes where you wake.
+- **"The Lord of X" once it is a town** is my reading of the owner's "or" (N130, answer 6): to confirm. Every line that names the party, old ones too, uses the new name; the name stays if the settlement is lost.
+- **One founded settlement standing at a time** (the plan's "one a world"): if it is lost, another can be founded.
+- **A waiting claim is the place's first line of news**, before any other fact, and is said on every arrival anywhere.
+- **The wiki's five pages are a page each for a KIND of thing**, found by doing it once. The plan listed "markets, prices, crops, buildings you can own and founding": crops are in "Farming and cooking".
+- **No new save version**: `Settlement.steward`, `order`, `due`, `claim`, `came` and `Overworld.founder`, `charter` are optional and cleaned on load (`cleanSteward`).
+- **The pass over the numbers changed no number.** What was measured is in `docs/HOW_IT_WORKS.md`, "A settlement of your own", and in piece 5's entry (the payback of a deed).
+- **Holes to say to the owner, one at a time:**
+  - On your own, within a kingdom's reach, the place is claimed in about its first year (16 of 19), and against a capital refusing is hopeless. An independent settlement that lasts needs ground far from the kingdoms, walls, or luck.
+  - Bandits rob most new settlements at some time (15 of 19) and a stronghold can overrun one. The screen warns of a camp within two roads; nothing lets you defend the place yourself until Phase 3.
+  - Refusing a claim is dice off the screen: you do not fight for your own walls.
+  - 200 food is more than one stack: a player must bring two kinds of food.
+  - A settlement left alone grows into a town within twenty years in about a third of the worlds; nothing asks the steward to come back.
+  - You cannot hand a founded settlement on, leave it, or rename it.
+  - A settlement of yours that is a kingdom's vassal can still break away from its liege, or go over to another kingdom, by the world's own loyalty rule, without asking you (4 of 19 under a charter stood free after twenty years). Only swearing, crowning and following are held back for your word.
