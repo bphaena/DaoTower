@@ -1487,7 +1487,15 @@ try {
 
   // ---------------------------------------------------------------- the wiki (owner, archive N84, N105): the pause screen's sixth tab
   {
-    const spot = async (what) => { const s = (await page.evaluate('window.__dst.spots()')).find((q) => q.what === what); check(s, `The wiki should draw "${what}"`); await click(s.x, s.y); await page.mouse.move(640, 700); await sleep(200); };
+    // (a row below the list's edge is scrolled to first: THE WORLD has more pages than its list shows at once since Phase 2)
+    const spot = async (what) => {
+      let s;
+      for (let i = 0; i < 30 && !s; i++) {
+        s = (await page.evaluate('window.__dst.spots()')).find((q) => q.what === what);
+        if (!s) { await page.mouse.move(400, 300); await page.mouse.wheel(0, 120); await sleep(80); }
+      }
+      check(s, `The wiki should draw "${what}"`); await click(s.x, s.y); await page.mouse.move(640, 700); await sleep(200);
+    };
     const wiki = () => page.evaluate('window.__dst.wiki()');
     const land = await world((w) => w.floor.def.theme);
     check(await world((w) => { const k = w.kept.wiki?.[0] ?? {}; return k['land:' + w.floor.def.theme] === 1 && k['floor:' + w.floor.def.tileset] === 1; }), 'Arriving on a floor should put its land and the floor in the wiki');

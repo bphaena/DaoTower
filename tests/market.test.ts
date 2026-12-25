@@ -12,6 +12,8 @@ import { seasonCount } from '../src/sim/clock';
 import { multOf, priceOf, priceParts, wantAll } from '../src/sim/economy';
 import { isArmor } from '../src/sim/gear';
 import { headlineOf } from '../src/sim/headline';
+import { deedPrice } from '../src/sim/buildings';
+import { makeGear } from '../src/sim/gear';
 import { roadsFrom, settlementAt, type Overworld, type Settlement } from '../src/sim/overworld';
 import { boardWhy, priceWords } from '../src/sim/pricewords';
 import { fromSave, migrate, toSave } from '../src/sim/save';
@@ -496,5 +498,58 @@ describe('every thing a market trades is a thing of the world, tied to one bucke
   it('each good has a thing a counter hands over, and each thing its good and its units', () => {
     for (const g of GOODS) { expect(GOODS_OF[GOOD_THING[g]]?.g).toBe(g); expect(GOODS_OF[GOOD_THING[g]].units).toBeGreaterThanOrEqual(1); }
     expect(things.length).toBeGreaterThanOrEqual(GOODS.length);
+  });
+});
+
+describe('the audit of Phase 2 (docs/REVIEW_LOG.md): a damaged save, and an action that names no good', () => {
+  const zero = { food: 0, ore: 0, wood: 0, lux: 0 };
+  /* eslint-disable @typescript-eslint/no-explicit-any */
+  const spoils: [string, (o: any, s: any) => void][] = [
+    ['a counter with no units', (o, s) => { s.counter = { season: seasonCount(o.day) }; }],
+    ['a counter whose gems are a word', (o, s) => { s.counter = { season: seasonCount(o.day), net: { ...zero }, out: 'x' }; }],
+    ['a counter owed a fortune', (o, s) => { s.counter = { season: seasonCount(o.day), net: { ...zero }, out: -1e12 }; }],
+    ['a counter of nonsense', (o, s) => { s.counter = 'yes'; }],
+    ['a demand that is a number', (o, s) => { s.demand = 5; }],
+    ['a shortage that is a number', (o, s) => { s.short = 7; }],
+    ['notes that are no list', (o) => { o.notes = { a: 1 }; }],
+    ['notes of nonsense', (o) => { o.notes = [null, 5, { day: 'x' }]; }],
+    ['flows that are a number', (o) => { o.flows = 7; }],
+    ['flows of nonsense', (o) => { o.flows = [null, 5, { from: 1, to: 2, g: 'gold', n: 3 }, { from: -4, to: 99999, g: 'ore', n: 3 }]; }],
+  ];
+  it('whatever a save holds in a market\'s fields, the world loads as it was, the board opens, a ledger is priced, a sale is paid out of a purse with a bottom, and a season turns', () => {
+    for (const [what, spoil] of spoils) {
+      const { w, s } = inTown(SEEDS[0], (o2, x) => x.buildings.includes('market'));
+      const data = JSON.parse(JSON.stringify(toSave(w)));
+      const saved = data.worlds.find((x: any) => x.seed === w.overworld.seed);
+      expect(saved?.settlements, what).toBeTruthy();
+      spoil(saved, saved.settlements.find((x: any) => x.id === s.id));
+      const back = fromSave(migrate(data)!, 3)!, o = back.overworld, t = o.settlements.find((x) => x.id === s.id)!, p = back.players[0];
+      expect(o.settlements.length, what).toBe(w.overworld.settlements.length); // (cleaned, not made again)
+      expect(t.name).toBe(s.name);
+      enterPlace(back, t.node);
+      open(back, 'board');
+      expect(Number.isFinite(purseLeft(o, t)), what).toBe(true);
+      expect(purseLeft(o, t), what).toBeLessThanOrEqual(purseOf(o, t) + 1e6);
+      for (const row of boardOf(o, t)) expect(JSON.stringify(row), what).not.toMatch(/NaN/);
+      expect(Number.isFinite(deedPrice(o, t, 'market')), what).toBe(true);
+      addToPack(p, 'ironstone', 5);
+      const gems = p.gems;
+      sellGood(back, p, 'ironstone', 5);
+      expect(Number.isFinite(p.gems) && p.gems >= gems, what).toBe(true);
+      buyGood(back, p, 'food', 3);
+      passTime(back, YEAR_DAYS / 2);
+      expect(JSON.stringify(toSave(back)), what).not.toMatch(/NaN/);
+    }
+  });
+  /* eslint-enable @typescript-eslint/no-explicit-any */
+  it('a good that is none, asked for at a counter, does nothing', () => {
+    const { w } = inTown(SEEDS[0]), p = w.players[0];
+    open(w, 'board');
+    p.spares = [makeGear(1, 'dart', 2)];
+    const gems = p.gems, pack = JSON.stringify(p.pack);
+    act(w, { type: 'buyGood', g: 'gold' as Good, n: 1 }, { type: 'sellLoot', ref: { kind: 'spare', i: 0 }, for: 'gold' as Good });
+    expect(p.gems).toBe(gems);
+    expect(JSON.stringify(p.pack)).toBe(pack);
+    expect(p.spares.length).toBe(1);
   });
 });

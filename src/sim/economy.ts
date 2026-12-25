@@ -39,6 +39,7 @@ import { BUILDINGS, GOODS, RULES, TIERS, TIER_MAX, type BuildingId, type Good } 
 import { dateOf, seasonCount } from './clock';
 import { enemies, headsOf, roadsFrom, roadsOf, settlementAt, warring, type Book, type Flow, type Overworld, type Settlement } from './overworld';
 import { blighted, droughtYear, foodNeed, isCapital, madeOf, nextBuilding, tierCeiling } from './settlements';
+import { orderOf } from './founding';
 
 const OTHERS = ['ore', 'wood', 'lux'] as const;
 const count = (s: Settlement, b: BuildingId): number => s.buildings.reduce((n, x) => n + (x === b ? 1 : 0), 0);
@@ -101,7 +102,7 @@ export function wantsOf(o: Overworld, s: Settlement): Wants {
   if (!s.hall) { add('wood', 'mend', RULES.repair.wood * s.tier); add('ore', 'mend', RULES.repair.ore * s.tier); }
   else {
     if (s.buildings.length < TIERS[s.tier].slots) {
-      const b = nextBuilding(o, s);
+      const b = orderOf(s) ?? nextBuilding(o, s); // (a steward's order is what the place saves for: src/sim/founding.ts)
       if (b) { build = b; add('wood', 'build', BUILDINGS[b].wood); add('ore', 'build', BUILDINGS[b].ore); }
     }
     if (s.tier < TIER_MAX && s.spared === undefined && s.tier < tierCeiling(o, s)) {
@@ -125,7 +126,7 @@ export function wantAll(o: Overworld, s: Settlement, save?: Record<Good, number>
   let sWood = 0, sOre = 0, sLux = 0;
   if (!s.hall) { sWood += RULES.repair.wood * s.tier; sOre += RULES.repair.ore * s.tier; }
   else {
-    if (s.buildings.length < TIERS[s.tier].slots) { const b = nextBuilding(o, s); if (b) { sWood += BUILDINGS[b].wood; sOre += BUILDINGS[b].ore; } }
+    if (s.buildings.length < TIERS[s.tier].slots) { const b = orderOf(s) ?? nextBuilding(o, s); if (b) { sWood += BUILDINGS[b].wood; sOre += BUILDINGS[b].ore; } }
     if (s.tier < TIER_MAX && s.spared === undefined) { const up = TIERS[s.tier + 1].needs; if (s.people >= up.people * ECON.riseAt && s.tier < tierCeiling(o, s)) { sWood += up.wood; sOre += up.ore; sLux += up.lux; } }
   }
   if (sendsSettlers(o, s)) sWood += RULES.found.wood;

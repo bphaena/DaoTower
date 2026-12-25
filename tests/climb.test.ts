@@ -12,12 +12,13 @@ import { RARITIES, RARITY_MAX } from '../src/data/rarities';
 import { RECIPES, THINGS } from '../src/data/recipes';
 import { LAND_FRUIT, RESOURCES } from '../src/data/resources';
 import { SMITHING } from '../src/data/smithing';
-import { makeArmor, makeGear, wear } from '../src/sim/gear';
+import { armorParts, makeArmor, makeGear, wear } from '../src/sim/gear';
 import { settlementAt, type Overworld, type Settlement } from '../src/sim/overworld';
 import { isWhole } from '../src/sim/worlds';
 import { Rng } from '../src/sim/rng';
 import { fromSave, migrate, toSave } from '../src/sim/save';
-import { forgePart } from '../src/sim/smithing';
+import { forgePart, smithXpFor } from '../src/sim/smithing';
+import { PLAIN_PART } from '../src/sim/market';
 import {
   addToPack, barterDeal, boardOf, buyGood, canCraft, climbOf, counterAt, counterOf, craft, createWorld, enterHome, enterPlace, enterTower, floorPurity, formsOf, groundPurity, hasCounter,
   isMaterial, isPlainMaterial, keeperLevel, landsCleared, landsHeard, lootOf, lootWorth, materialLand, materialWorth, newsDue, noteClimb, packCount, packWares, passTime, purityAt, purityCap,
@@ -552,5 +553,105 @@ describe('purity from the ground (the owner, archive N96, N97), and the overworl
       }
     }
     void settlementAt; void ofReach;
+  });
+});
+
+describe('the audit of Phase 2 (docs/REVIEW_LOG.md): no free money where the spread is small, and none from the forge', () => {
+  it('buying wood, boiling it down and selling the resin back never gains, loop after loop: where a market stands, and at a stall of your own; nor does smelting bought ironstone there', () => {
+    let tried = 0;
+    for (const seed of SEEDS) for (const stall of [false, true]) {
+      const { w, o } = climbed(seed, 0), p = w.players[0];
+      const s = o.settlements.find((x) => !x.home && x.tier >= PLACES.townTier && x.buildings.includes('market') && hasCounter(x));
+      if (!s) continue;
+      tried++;
+      if (stall) s.deeds = { [s.buildings.indexOf('market')]: { since: 0 } };
+      enterPlace(w, s.node);
+      open(w, 'board');
+      const resin = RECIPES.find((r) => r.id === 'pineresin')!, start = p.gems;
+      for (let i = 0; i < 40; i++) {
+        const before = p.gems;
+        buyGood(w, p, 'wood', 96);
+        while (canCraft(p, resin)) craft(p, 'pineresin');
+        sellGood(w, p, 'pineresin', 99); sellGood(w, p, 'pinewood', 99);
+        expect(p.gems, `seed ${seed}, stall ${stall}, loop ${i}`).toBeLessThanOrEqual(before);
+      }
+      expect(p.gems).toBeLessThan(start);
+      // and ingots, with the smith's fee
+      for (let i = 0; i < 4; i++) {
+        const before = p.gems;
+        buyGood(w, p, 'ore', 30);
+        p.menu = null; open(w, 'smith'); act(w, { type: 'smelt', n: 99 });
+        p.menu = null; open(w, 'board');
+        sellGood(w, p, 'ironingot', 99); sellGood(w, p, 'ironstone', 99);
+        expect(p.gems, `seed ${seed}, stall ${stall}: ingots`).toBeLessThan(before);
+      }
+    }
+    expect(tried).toBeGreaterThanOrEqual(2);
+  });
+  it('a made thing still sells for more than what went into it, where the spread leaves the room', () => {
+    const { o } = climbed(7919, 0);
+    for (const s of o.settlements.filter((x) => hasCounter(x))) {
+      expect(sellDeal(o, s, 'pineresin', 1).gems).toBeGreaterThanOrEqual(sellDeal(o, s, 'pinewood', 4).gems);
+      expect(sellDeal(o, s, 'ironingot', 1).gems).toBeGreaterThanOrEqual(sellDeal(o, s, 'ironstone', 3).gems);
+    }
+  });
+  it('a loose part of plain material sells for scrap whatever its tier: less than its wood costs at the cheapest counter there can be; a part of a land\'s material sells by its tier as before', () => {
+    for (let t = 0; t <= RARITY_MAX; t++) {
+      const plain: LoosePart = { part: { slot: 'hilt', rarity: t, land: null, plain: true }, rolls: {}, baseId: 'sword' };
+      expect(lootWorth(plain)).toBe(PLAIN_PART);
+      for (const land of [materialLand('brimstone'), null]) { // (a part off a shop's weapon has no land either, and is no scrap)
+        const real: LoosePart = { part: { slot: 'hilt', rarity: t, land }, rolls: {}, baseId: 'sword' };
+        expect(lootWorth(real)).toBe(Math.max(1, Math.round((RARITIES[t].gemValue * TOWN.shopPriceMult) / 9)));
+      }
+      // fitted, it is scrap still: a weapon of plain parts is worth its parts, and one plain part never raises a weapon's worth
+      const g = makeGear(1, 'dart', t), n = g.parts!.length;
+      const was = lootWorth(g);
+      g.parts![0].plain = true;
+      expect(lootWorth(g)).toBeLessThanOrEqual(was);
+      for (const q of g.parts!) q.plain = true;
+      expect(lootWorth(g)).toBe(Math.min(was, n * PLAIN_PART));
+      const robe = makeArmor(2, 'daoist', t);
+      robe.parts = armorParts(robe).map((q) => ({ ...q, plain: true as const }));
+      expect(lootWorth(robe)).toBe(Math.min(lootWorth(makeArmor(2, 'daoist', t)), robe.parts.length * PLAIN_PART));
+    }
+    expect(Math.ceil(SMITHING.cost * ECON.base.wood * MARKET.glutMult * MARKET.spreadMarket.buy)).toBeGreaterThan(PLAIN_PART);
+    // bought, forged for nothing and sold at the same board: a loss, at any level
+    for (const level of [1, 12, 24, 60]) {
+      const { w, o, s } = climbed(7919, 0), p = w.players[0], rng = new Rng(5);
+      w.kept.smith[p.id] = smithXpFor(level);
+      open(w, 'board');
+      const start = p.gems;
+      for (let i = 0; i < 6; i++) {
+        p.parts = [];
+        buyGood(w, p, 'wood', SMITHING.cost * SMITHING.bag);
+        while (packCount(p, 'pinewood') >= SMITHING.cost && forgePart(w, p, rng, 'sword', 'hilt', 'pinewood', false)) { /* forge on */ }
+        while (p.parts.length) act(w, { type: 'sellLoot', ref: { kind: 'part', i: 0 } });
+      }
+      expect(p.gems, `level ${level}`).toBeLessThan(start);
+      void o; void s;
+    }
+  });
+  it('plain stuff beneath you teaches nothing: gems alone do not buy Blacksmithing past what the overworld\'s own stuff can become; a land\'s material teaches as before', () => {
+    const { w } = climbed(7919, 0), p = w.players[0], rng = new Rng(9);
+    const forge = (level: number, id: string, purity: number): number => {
+      p.parts = []; p.pack = {}; p.purity = {};
+      w.kept.smith[p.id] = smithXpFor(level);
+      addToPack(p, id, SMITHING.cost, purity);
+      const x0 = w.kept.smith[p.id];
+      expect(forgePart(w, p, rng, 'sword', 'hilt', id, false)).not.toBeNull();
+      return w.kept.smith[p.id] - x0;
+    };
+    expect(forge(1, 'pinewood', SMITHING.purityLeast)).toBeGreaterThan(0); // a beginner learns from anything
+    for (let i = 0; i < 40; i++) expect(forge(SMITHING.perTier * 3, 'pinewood', SMITHING.purityVein)).toBe(0); // the purest plain wood there is, at a level that forges Red as a rule
+    for (let i = 0; i < 40; i++) expect(forge(SMITHING.top, 'pinewood', SMITHING.purityRich)).toBe(0);
+    expect(forge(SMITHING.perTier * 3, 'brimstone', 0.9)).toBeGreaterThan(0);
+    expect(forge(60, 'brimstone', 0.1)).toBeGreaterThan(0);
+    // and the mark: what is forged of plain stuff says so, through a save too; what is forged of a land's material does not
+    forge(1, 'pinewood', SMITHING.purityRich);
+    expect(p.parts[0].part.plain).toBe(true);
+    const back = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 3)!;
+    expect(back.players[0].parts[0]?.part.plain).toBe(true);
+    forge(1, 'brimstone', 0.5);
+    expect(p.parts[0].part.plain).toBeUndefined();
   });
 });

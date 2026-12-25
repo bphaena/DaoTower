@@ -29,14 +29,15 @@ import { TOWN } from '../data/balance';
 import { COUNTER_WARES, PLENTY_WARES, ECON, FORM_GOOD, FRUIT_WARE, GOODS_OF, GOOD_THING, MARKET, SERVICE_GOOD, type Service } from '../data/economy';
 import { GOODS, PLACES, type Good } from '../data/overworld';
 import { RARITIES, RARITY_MAX } from '../data/rarities';
+import { SMITHING } from '../data/smithing';
 import { LAND_FRUIT } from '../data/resources';
 import { landsHeard, towerWares } from './climb';
 import { seasonCount } from './clock';
 import { crownOf, multOf, useOf, wantAll } from './economy';
-import { itemValue, wear } from './gear';
+import { armorParts, isArmor, itemValue, partsOf, wear } from './gear';
 import { addToPack, packCount, takeFromPack } from './inventory';
 import { formsOf, isMaterial } from './materials';
-import { settlementAt, type Counter, type Overworld, type Settlement } from './overworld';
+import { settlementAt, type Counter, type Flow, type MarketNote, type Overworld, type Settlement } from './overworld';
 import { ownsStall } from './buildings';
 import { groundPurity, purityAt, purityCap, purityOf } from './purity';
 import type { ArmorSlot, Item, LoosePart, Player, World } from './types';
@@ -129,7 +130,12 @@ export function buyDeal(o: Overworld, s: Settlement, g: Good, n: number, gems = 
 export function sellDeal(o: Overworld, s: Settlement, id: string, n: number, purity?: number): Deal { // purity: of the stack sold, for a material (a purer one is worth more)
   const def = wareOf(id, purity), deal: Deal = { n: 0, gems: 0, shelf: 0 };
   if (!def) return deal;
-  const want = wantAll(o, s)[def.g], sp = spreadOf(s).sell * def.fine, purse = purseLeft(o, s);
+  // A THING MADE OF A COUNTER'S OWN GOODS (an ingot, a jar of resin) is worth more than what went into it, but never
+  // more than those goods cost to buy at this same counter: else, where the spread is small (a market, a stall of
+  // your own), buying wood, boiling it down and selling the resin back would empty the purse every season. (Found by
+  // the audit of Phase 2: docs/REVIEW_LOG.md.)
+  const spread = spreadOf(s), made = (GOODS_OF[id]?.fine ?? 1) > 1;
+  const want = wantAll(o, s)[def.g], sp = made ? Math.min(spread.sell * def.fine, spread.buy) : spread.sell * def.fine, purse = purseLeft(o, s);
   let net = counterOf(o, s).net[def.g], sum = 0;
   for (let i = 0; i < n; i++) {
     let pay = 0;
@@ -150,7 +156,7 @@ export const packRoom = (p: Player, g: Good): number => Math.max(0, MARKET.stack
  */
 export function buyGood(w: World, p: Player, g: Good, n: number): number {
   const s = counterAt(w), o = w.overworld;
-  if (!s || !(n >= 1)) return 0;
+  if (!s || !(n >= 1) || !GOODS.includes(g)) return 0;
   const deal = buyDeal(o, s, g, Math.floor(n), p.gems, packRoom(p, g));
   if (deal.n < 1) return 0;
   takeOff(o, s, g, deal, deal.n * GOODS_OF[GOOD_THING[g]].units);
@@ -281,10 +287,19 @@ export function lootAt(p: Player, ref: LootRef): Item | LoosePart | null {
   return p.parts[ref.i] ?? null;
 }
 const isLoose = (x: Item | LoosePart): x is LoosePart => 'part' in x && 'baseId' in x && !('durability' in x);
-/** What a counter gives for it, in gems: a third of what a shop would ask; a loose part, a third of that again. */
+/** What a counter gives for a loose part of plain material: the pinewood of one part at the lowest price wood ever has, rounded down. Never more than its makings cost anywhere. */
+export const PLAIN_PART = Math.max(1, Math.floor(SMITHING.cost * ECON.base.wood * MARKET.glutMult));
+/** What a counter gives for it, in gems: a third of what a shop would ask; a loose part, a third of that again (a plain one: scrap). */
 export function lootWorth(x: Item | LoosePart): number {
-  if (isLoose(x)) return Math.max(1, Math.round((RARITIES[Math.max(0, Math.min(RARITY_MAX, x.part.rarity))].gemValue * TOWN.shopPriceMult * MARKET.gearShare) / 3));
-  return Math.max(1, Math.round(itemValue(x) * TOWN.shopPriceMult * MARKET.gearShare));
+  // (A PART FORGED OF PLAIN MATERIAL, `Part.plain`, is worth scrap whatever its tier: what the wood in it costs where
+  // wood is cheapest. Forging at your own level is free, so a part priced by its tier turned pinewood bought at the
+  // board into gems, at the same town's blacksmith. Fitted onto a weapon, a robe or boots it is scrap still: the
+  // thing is worth its parts one by one, and never more than its tier makes it. The audit of Phase 2.)
+  const tierWorth = (tier: number, armor: boolean): number => RARITIES[Math.max(0, Math.min(RARITY_MAX, tier))].gemValue * (armor ? 0.7 : 1) * TOWN.shopPriceMult * MARKET.gearShare;
+  if (isLoose(x)) return x.part.plain ? PLAIN_PART : Math.max(1, Math.round(tierWorth(x.part.rarity, false) / 3));
+  const whole = Math.max(1, Math.round(itemValue(x) * TOWN.shopPriceMult * MARKET.gearShare)), parts = isArmor(x) ? armorParts(x) : partsOf(x);
+  if (!parts.some((q) => q.plain)) return whole;
+  return Math.max(1, Math.min(whole, Math.round(parts.reduce((n, q) => n + (q.plain ? PLAIN_PART : tierWorth(q.rarity, isArmor(x)) / parts.length), 0))));
 }
 /** Everything this player could sell at a counter, in a fixed order: spare weapons, what is worn, loose parts. */
 export function lootOf(p: Player): { ref: LootRef; worth: number }[] {
@@ -329,7 +344,7 @@ export function barterDeal(o: Overworld, s: Settlement, worth: number, g: Good, 
  */
 export function barterLoot(w: World, p: Player, ref: LootRef, g: Good): number {
   const s = counterAt(w), o = w.overworld, x = lootAt(p, ref);
-  if (!s || !x) return 0;
+  if (!s || !x || !GOODS.includes(g)) return 0;
   const worth = lootWorth(x), b = barterDeal(o, s, worth, g, packRoom(p, g));
   if (b.n < 1) return 0;
   const units = b.n * GOODS_OF[GOOD_THING[g]].units, c = openCounter(o, s);
@@ -409,4 +424,39 @@ export function askedFor(o: Overworld, s: Settlement): Good | null {
     if (share >= top) { top = share; best = g; }
   }
   return best;
+}
+
+// ------------------------------------------------------------------ out of a save
+/**
+ * A LOADED WORLD'S MARKETS, MADE SOUND (the audit of Phase 2, docs/REVIEW_LOG.md): a season's dealings at a counter,
+ * what the party asked for, the shortages told and the loads on the roads are optional fields a damaged save could
+ * hold as anything. Whatever is not what it should be is dropped (each of them is made again by the next season),
+ * so no board, ledger or turn of a season can meet a thing it cannot read, and no purse is without a bottom.
+ */
+export function cleanMarkets(o: Overworld): void {
+  const fin = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+  const obj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+  const MOST = 1e6; // more units or gems than any season moves across one counter
+  const units = (r: unknown): Record<Good, number> => { const out = none(); if (obj(r)) for (const g of GOODS) { const n = r[g]; if (fin(n)) out[g] = Math.max(-MOST, Math.min(MOST, n)); } return out; };
+  const ids = new Set(o.settlements.map((s) => s.id));
+  const good = (g: unknown): g is Good => GOODS.includes(g as Good);
+  for (const s of o.settlements) {
+    const c = s.counter as unknown;
+    delete s.counter;
+    if (obj(c) && Number.isInteger(c.season)) {
+      const counter: Counter = { season: c.season as number, net: units(c.net), out: fin(c.out) ? Math.max(-MOST, Math.min(MOST, c.out)) : 0 };
+      if (obj(c.last)) counter.last = units(c.last);
+      if (obj(c.wares)) for (const [id, n] of Object.entries(c.wares)) if (Number.isInteger(n) && (n as number) > 0) (counter.wares ??= {})[id] = Math.min(n as number, MOST);
+      s.counter = counter;
+    }
+    const d = s.demand as unknown;
+    delete s.demand;
+    if (obj(d)) for (const g of GOODS) { const n = d[g]; if (fin(n) && n > 0) (s.demand ??= {})[g] = Math.min(n, MOST); }
+    const short = Array.isArray(s.short) ? [...new Set((s.short as unknown[]).filter(good))] : []; // (in the order they were told)
+    if (short.length) s.short = short; else delete s.short;
+  }
+  const flows = Array.isArray(o.flows) ? (o.flows as unknown[]).filter((f): f is Flow => obj(f) && ids.has(f.from as number) && ids.has(f.to as number) && good(f.g) && fin(f.n) && f.n > 0 && f.n <= MOST && (f.via === undefined || (Number.isInteger(f.via) && (f.via as number) >= 0 && (f.via as number) < o.nodes.length)) && (f.far === undefined || f.far === 1)) : null;
+  if (flows) o.flows = flows; else delete o.flows;
+  const notes = Array.isArray(o.notes) ? (o.notes as unknown[]).filter((n): n is MarketNote => obj(n) && fin(n.day) && fin(n.s) && good(n.g) && typeof n.on === 'boolean').slice(-ECON.notesKept) : [];
+  if (notes.length) o.notes = notes; else delete o.notes;
 }

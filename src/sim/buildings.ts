@@ -27,7 +27,7 @@ import { priceOf } from './economy';
 import { addToPack, packCount, takeFromPack } from './inventory';
 import { roomFor, sellAway } from './market';
 import { settlementAt, type Deed, type Overworld, type Settlement } from './overworld';
-import { groundPurity } from './purity';
+import { groundPurity, purityOf } from './purity';
 import { MAKER, note } from './settlements';
 import type { Player, World } from './types';
 
@@ -151,9 +151,9 @@ export function stallSeason(o: Overworld): void {
       if (deal.n < 1) continue;
       d.gems = (d.gems ?? 0) + deal.gems;
       d.stock[id] -= deal.n;
-      if (d.stock[id] < 1) delete d.stock[id];
+      if (d.stock[id] < 1) { delete d.stock[id]; if (d.pure) delete d.pure[id]; }
     }
-    if (!Object.keys(d.stock).length) delete d.stock;
+    if (!Object.keys(d.stock).length) { delete d.stock; delete d.pure; }
   }
 }
 
@@ -202,10 +202,14 @@ export function stallMove(w: World, p: Player, id: string, out: boolean): boolea
   const d = s.deeds![slot], stock = (d.stock ??= {});
   const n = out ? Math.min(stock[id] ?? 0, roomFor(p, id)) : Math.min(packCount(p, id), MARKET.stack - (stock[id] ?? 0));
   if (n >= 1) {
-    if (out) { stock[id] -= n; if (stock[id] < 1) delete stock[id]; addToPack(p, id, n); }
-    else { takeFromPack(p, id, n); stock[id] = (stock[id] ?? 0) + n; }
+    // (a thing comes back as pure as it was left: else a poor stack left here and taken back onto one pure stone would come out pure. The audit of Phase 2.)
+    const pure = (d.pure ??= {});
+    if (out) { const was = pure[id]; stock[id] -= n; if (stock[id] < 1) { delete stock[id]; delete pure[id]; } addToPack(p, id, n, was ?? purityOf(p, id)); }
+    else { const mine = purityOf(p, id), had = stock[id] ?? 0; takeFromPack(p, id, n); pure[id] = Math.round((((pure[id] ?? mine) * had + mine * n) / (had + n)) * 1000) / 1000; stock[id] = had + n; }
   }
   if (!Object.keys(stock).length) delete d.stock;
+  for (const k of Object.keys(d.pure ?? {})) if (!stock[k]) delete d.pure![k];
+  if (d.pure && !Object.keys(d.pure).length) delete d.pure;
   return n >= 1;
 }
 
@@ -344,6 +348,7 @@ export function cleanDeeds(s: Settlement): void {
       for (const g of GOODS) { const n = d.wait?.[g]; if (typeof n === 'number' && Number.isFinite(n) && n > 0) (deed.wait ??= {})[g] = Math.min(n, 1e6); }
       if (typeof d.gems === 'number' && Number.isFinite(d.gems) && d.gems > 0) deed.gems = Math.min(Math.floor(d.gems), 1e9);
       if (b === 'market' && d.stock && typeof d.stock === 'object') for (const [id, n] of Object.entries(d.stock)) if (canLeave(id) && Number.isInteger(n) && n > 0) (deed.stock ??= {})[id] = Math.min(n, MARKET.stack);
+      if (deed.stock && d.pure && typeof d.pure === 'object') for (const id of Object.keys(deed.stock)) { const x = (d.pure as Record<string, unknown>)[id]; if (typeof x === 'number' && Number.isFinite(x)) (deed.pure ??= {})[id] = Math.max(0, Math.min(1, x)); }
       out[slot] = deed;
     }
     if (Object.keys(out).length) s.deeds = out;

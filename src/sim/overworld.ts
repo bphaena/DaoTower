@@ -70,7 +70,7 @@ export interface Settlement {
 /** A building the party owns: the day it became theirs; what waits in it for them, by good (two seasons of its share at most); a market stall also holds what was left to be sold, and the gems it took. `built`: the party raised it. */
 /** A kingdom's claim on the party's free settlement: the settlement that makes it, its kingdom, the day it was made, how many times the place's people the claimant had. */
 export interface Claim { by: number; k: number; day: number; m: number }
-export interface Deed { since: number; wait?: Partial<Record<Good, number>>; stock?: Record<string, number>; gems?: number; built?: true }
+export interface Deed { since: number; wait?: Partial<Record<Good, number>>; stock?: Record<string, number>; pure?: Record<string, number>; gems?: number; built?: true } // pure: how pure each thing left at a stall is (it comes back as pure as it was left)
 /** A market's dealings with the party in one season (src/sim/market.ts): the units of each good the party has put into the place's stores (taken out: below zero), and the gems the place has paid the party beyond what the party paid it. `last`: the units of the season before, kept for the reasons of a price. */
 export interface Counter { season: number; net: Record<Good, number>; out: number; last?: Record<Good, number>; wares?: Record<string, number> } // wares: how many of each thing come down from the Tower the party has bought here this season (src/sim/climb.ts)
 /** A good's line in a settlement's books for a season: made, used, bought, sold, dues (tribute: got from vassals +, sent to a liege -), taken (by raiders or bandits). */

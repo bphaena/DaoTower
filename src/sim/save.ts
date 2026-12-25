@@ -271,7 +271,7 @@ function validArmor(a: Armor | null | undefined, slot?: string): boolean {
   // its three parts: the right kinds in the right order, each with a tier and a material; else it is given plain ones of its own rarity
   const kinds = ARMOR_SLOTS[a.slot];
   if (Array.isArray(a.parts) && a.parts.length === kinds.length && a.parts.every((q, i) => q && typeof q === 'object' && q.slot === kinds[i].slot && validRarity(q.rarity) && (q.land === null || typeof q.land === 'string')))
-    a.parts = a.parts.map((q) => ({ slot: q.slot, rarity: q.rarity, land: q.land, els: cleanPartElements(q.els) }));
+    a.parts = a.parts.map((q) => ({ slot: q.slot, rarity: q.rarity, land: q.land, els: cleanPartElements(q.els), ...(q.plain ? { plain: true as const } : {}) }));
   else { a.parts = makeArmorParts(a.slot, a.rarity); if (oldArmor && a.slot === 'boots') a.statRoll = 1; }
   delete a.locks;
   if (a.spun !== undefined && !(validNumber(a.spun) && a.spun >= 0)) delete a.spun;

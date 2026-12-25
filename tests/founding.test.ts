@@ -11,6 +11,7 @@ import { atlasOf, knownPlaces, placeLines } from '../src/sim/atlas';
 import { nextSeason } from '../src/sim/clock';
 import { answerClaims, claimOn, cleanSteward, drawSettlers, layDue } from '../src/sim/founding';
 import { headlineOf } from '../src/sim/headline';
+import { wantAll } from '../src/sim/economy';
 import { factWords } from '../src/sim/inspect';
 import { FREE, isKingdom, roadsFrom, settlementAt, towerOf, type Overworld, type Settlement } from '../src/sim/overworld';
 import { Rng } from '../src/sim/rng';
@@ -662,5 +663,17 @@ describe('the wiki: THE WORLD tells how the world lives, each page found by doin
     const t = createWorld(SEEDS[0]); t.test = { id: 'strain' } as never;
     at(t, (q) => q.kind === 'board');
     expect(wikiEntries(t, t.players[0], 'overworld').find((e) => e.key === 'overworld:life:market')!.known).toBe(false);
+  });
+});
+
+describe('the audit of Phase 2 (docs/REVIEW_LOG.md): a steward\'s order', () => {
+  it('what a steward orders is what the place saves for', () => {
+    const { o, s } = founded();
+    const free = wantAll(o, s);
+    s.order = 'wall';
+    const walled = wantAll(o, s), own = nextBuilding(o, s);
+    expect(orderOf(s)).toBe('wall');
+    expect(walled.ore - free.ore).toBeCloseTo(BUILDINGS.wall.ore - (own ? BUILDINGS[own].ore : 0), 6);
+    expect(walled.wood - free.wood).toBeCloseTo(BUILDINGS.wall.wood - (own ? BUILDINGS[own].wood : 0), 6);
   });
 });

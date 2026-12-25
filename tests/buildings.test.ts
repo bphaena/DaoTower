@@ -510,3 +510,33 @@ describe('rebuilding: "raise a fallen Town Hall at once by bringing its wood and
     expect(CLOCK.seasonDays).toBeGreaterThan(0);
   });
 });
+
+describe('the audit of Phase 2 (docs/REVIEW_LOG.md): purity and a stall', () => {
+  it('a thing left at your stall comes back as pure as it was left: a poor stack is not made pure by one fine stone; an emptied stack forgets its purity', () => {
+    const { w, s } = inPlace(SEEDS[0], (o2, x) => x.buildings.includes('market') && x.tier >= PLACES.townTier), p = w.players[0];
+    const slot = s.buildings.indexOf('market');
+    act(w, { type: 'deed', slot });
+    p.pack = {}; p.purity = {};
+    addToPack(p, 'ironstone', 98, 0.04);
+    act(w, { type: 'stall', id: 'ironstone', out: false });
+    expect(packCount(p, 'ironstone')).toBe(0);
+    expect(p.purity.ironstone).toBeUndefined();
+    expect(s.deeds![slot].pure).toEqual({ ironstone: 0.04 });
+    addToPack(p, 'ironstone', 1, 0.25);
+    expect(p.purity.ironstone).toBe(0.25);
+    act(w, { type: 'stall', id: 'ironstone', out: true });
+    expect(packCount(p, 'ironstone')).toBe(99);
+    expect(p.purity.ironstone).toBeCloseTo((98 * 0.04 + 0.25) / 99, 3);
+    expect(s.deeds![slot].pure).toBeUndefined();
+    expect(s.deeds![slot].stock).toBeUndefined();
+    // and through a save
+    act(w, { type: 'stall', id: 'ironstone', out: false });
+    const was = JSON.parse(JSON.stringify(s.deeds![slot]));
+    (s.deeds![slot] as unknown as { pure: unknown }).pure = { ironstone: 7, tea: 0.5, bread: 'x' };
+    cleanDeeds(s);
+    expect(s.deeds![slot].pure).toEqual({ ironstone: 1 });
+    s.deeds![slot] = was;
+    cleanDeeds(s);
+    expect(s.deeds![slot]).toEqual(was);
+  });
+});

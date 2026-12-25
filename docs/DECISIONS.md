@@ -920,3 +920,15 @@ Built as the plan says, with these picks and differences. All numbers are `FOUND
   - A settlement left alone grows into a town within twenty years in about a third of the worlds; nothing asks the steward to come back.
   - You cannot hand a founded settlement on, leave it, or rename it.
   - A settlement of yours that is a kingdom's vassal can still break away from its liege, or go over to another kingdom, by the world's own loyalty rule, without asking you (4 of 19 under a charter stood free after twenty years). Only swearing, crowning and following are held back for your word.
+
+## Phase 2: the end-of-phase audit (2026-12-24, Fable; the owner's rule, archive N135)
+
+A fresh reviewer read Phase 2's code with no conclusions given (`docs/REVIEW_LOG.md`, "Phase 2: the end-of-phase self-audit"). What was decided in mending what it found, each a Fable's pick, to say to the owner at the fun gate:
+
+- **A made thing never sells for more than its goods cost at the same counter.** An ingot or a jar of resin is still worth 1.2 times what went into it where the spread leaves the room (any counter without a `market`: 0.9 × 1.2 is under 1.1); where a `market` stands or the stall is yours, it sells at the buying price at most. The other way to close the loop (a wider spread at a market, or a fee for boiling resin) would have changed prices the owner has read.
+- **A part forged of plain material is scrap at a counter, loose or fitted** (4 gems; `Part.plain`, `PLAIN_PART`). It fights as its tier, as before: only its sale changed. A weapon with plain parts in it is worth its parts one by one. Chosen over charging for a forging, since the owner's forge is free at your own level (N95).
+- **Plain stuff beneath you teaches no Blacksmithing.** A part of the overworld's materials gives experience only while it comes out at least as good as your level forges as a rule. So gems alone teach to about level 24 (36 with a spirit vein's stuff): what the overworld's own blacksmith knows, and what his free lessons give. The owner's levels "like runescape" (N95) stand for the Tower's materials. **To confirm with the owner: whether grinding bought wood should teach further, or not at all.**
+- **A thing left at a stall keeps its purity**, and an emptied stack forgets its own.
+- **A steward's place saves for what its steward ordered** (it saved for its own choice and built the order late).
+- **A damaged save's market fields are dropped, not the world**: a counter, a demand, a list of shortages, the notes and the loads on the roads are each made again by the next season.
+- **Left as they are, and why** (each small, each bounded): blending a few bought Tower materials into a purer stack of your own before selling (a few wares a season); a plain part turned into a real one by a weapon's free first pull at a slot machine (one weapon at a time); walking a road back and forth to make seasons pass (time is the game's own cost, and nothing stops a player resting either); a save that is not the same text after a round trip.

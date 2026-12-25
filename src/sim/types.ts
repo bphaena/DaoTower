@@ -47,6 +47,7 @@ export interface Part {
   skill?: PartSkill | null; // its skill place, beside its trait slots (null or absent: empty). A weapon's skills are read through weaponSkills (src/sim/partskills.ts)
   rarity: number; // its own: this is what multiplies the stat lines the part carries
   land: string | null; // the land it was found in
+  plain?: true; // forged of a material of the overworld, which is no land's (src/sim/smithing.ts): it sells for scrap, loose or fitted (lootWorth, src/sim/market.ts)
   els?: Partial<Record<Element, number>>; // its elemental rolls: how good it is at each element it is made of (src/sim/elements.ts, weaponElements turns them into the weapon's numbers). Absent or empty: none
   stat?: string | null; // a robe's Lining, while it is OFFERED by the slot machine or lies loose in your bag of parts: the extra stat it would bring (on the robe itself the stat is Armor.stat)
   traits?: (Trait | null)[]; // its trait slots, null = empty. Always read through traitsOf (src/sim/gear.ts), which keeps it the right size for the part's tier

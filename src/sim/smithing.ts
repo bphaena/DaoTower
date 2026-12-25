@@ -27,7 +27,7 @@ import { addToPack, packCount, takeFromPack } from './inventory';
 import { landsHeard } from './climb';
 import { groundPurity, purityAt, purityCap, purityOf } from './purity';
 export { groundPurity, purityAt, purityCap, purityOf } from './purity';
-import { formsOf, isMaterial, materialLand } from './materials';
+import { formsOf, isMaterial, isPlainMaterial, materialLand } from './materials';
 import { settlementAt, type Overworld } from './overworld';
 import { serviceMult } from './market';
 import { rollReelSkill, skillFits } from './partskills';
@@ -187,11 +187,17 @@ export function forgePart(w: World, p: Player, rng: Rng, baseId: string, slot: s
     const traits: (Trait | null)[] = Array.from({ length: traitSlots(tier) }, () => (rng.chance(GEAR_TUNING.blankSlotChance) ? null : rollTrait(rng, baseId, tier)));
     part = { slot, rarity: tier, land, els: rollPartElements(land, rng), traits, skill: rollReelSkill(rng, baseId) };
   }
+  if (isPlainMaterial(id)) part.plain = true; // (it sells for scrap: the audit of Phase 2)
   const rolls: Record<string, number> = {};
   for (const line of kindsOf(baseId).find((k) => k.slot === slot)?.lines ?? []) rolls[line] = worn ? rollArmorLine(rng) : rollLine(rng);
   const loose: LoosePart = { part, rolls, baseId };
   p.parts.push(loose);
-  if (!paid) gain(w, p, SMITHING.forgeXp * (tier + 1));
+  // (YOU LEARN NOTHING FROM PLAIN STUFF BENEATH YOU: a part of the overworld's own materials teaches only while it
+  // comes out at least as good as your level makes as a rule. Plain wood is bought at any board for a few gems, and
+  // forging is free: without this, gems bought Blacksmithing 99 with no floor of the Tower climbed. So the
+  // overworld's forge teaches up to about the level of its own blacksmith. The Tower's materials teach as before. The audit of Phase 2.)
+  const learns = !paid && (!isPlainMaterial(id) || tier >= Math.floor(level / SMITHING.perTier));
+  if (learns) gain(w, p, SMITHING.forgeXp * (tier + 1));
   w.events.push({ type: 'forged', tier, land, paid, playerId: p.id });
   return loose;
 }
@@ -223,7 +229,7 @@ export function liftPart(g: Gear | Armor, i: number): LoosePart | null {
     // a robe's or boots' part: its tier and material; a Lining takes the extra stat with it, a Sash or a Binding the art
     const q = armorParts(g)[i], kind = ARMOR_SLOTS[g.slot].find((k) => k.slot === q?.slot);
     if (!q || !kind) return null;
-    const part: Part = { slot: q.slot, rarity: q.rarity, land: q.land, els: q.els ? { ...q.els } : undefined };
+    const part: Part = { slot: q.slot, rarity: q.rarity, land: q.land, els: q.els ? { ...q.els } : undefined, ...(q.plain ? { plain: true as const } : {}) };
     if (kind.holds === 'stat') part.stat = g.stat;
     if (kind.holds === 'art') part.skill = g.art ? { id: g.art } : null;
     const lines: Record<string, number> = {};
@@ -252,7 +258,7 @@ export function fitPart(p: Player, hand: Anvil, i: number): boolean {
   if (isArmor(g)) {
     // (as a reel of the slot machine is taken: the part is its tier and its material; the stat or the art it brings becomes the robe's or the boots' own)
     const parts = (g.parts ??= armorParts(g)), kind = ARMOR_SLOTS[g.slot].find((k) => k.slot === parts[at].slot)!;
-    parts[at] = { slot: parts[at].slot, rarity: Math.max(0, Math.min(RARITY_MAX, l.part.rarity)), land: l.part.land, els: l.part.els ? { ...l.part.els } : undefined };
+    parts[at] = { slot: parts[at].slot, rarity: Math.max(0, Math.min(RARITY_MAX, l.part.rarity)), land: l.part.land, els: l.part.els ? { ...l.part.els } : undefined, ...(l.part.plain ? { plain: true as const } : {}) };
     if (kind.holds === 'stat' && l.part.stat && ROBE_STATS[l.part.stat]) g.stat = l.part.stat;
     if (kind.holds === 'art') g.art = l.part.skill && ARTS[l.part.skill.id]?.slot === g.slot ? l.part.skill.id : null;
     for (const line of kind.lines) { const v = l.rolls[line]; if (typeof v === 'number') { if (line === 'armor') g.roll = v; else g.statRoll = v; } }
@@ -327,7 +333,7 @@ export function cleanLoose(raw: unknown, ok: (g: Gear) => boolean): LoosePart[] 
       // a robe's or boots' part: a real kind of part, a real tier, a material or none; the stat and the art it carries must be real ones
       const kind = ARMOR_SLOTS[worn].find((k) => k.slot === l.part.slot), q = l.part;
       if (!kind || !Number.isInteger(q.rarity) || q.rarity < 0 || q.rarity > RARITY_MAX || !(q.land === null || typeof q.land === 'string')) continue;
-      const part: Part = { slot: q.slot, rarity: q.rarity, land: q.land, els: cleanPartElements(q.els) };
+      const part: Part = { slot: q.slot, rarity: q.rarity, land: q.land, els: cleanPartElements(q.els), ...(q.plain ? { plain: true as const } : {}) };
       if (kind.holds === 'stat') part.stat = typeof q.stat === 'string' && ROBE_STATS[q.stat] ? q.stat : 'health';
       if (kind.holds === 'art') part.skill = q.skill && typeof q.skill === 'object' && ARTS[q.skill.id]?.slot === worn ? { id: q.skill.id } : null;
       const lines: Record<string, number> = {};

@@ -48,7 +48,7 @@ export function addToPack(p: Player, id: string, n = 1, purity?: number): void {
 export function takeFromPack(p: Player, id: string, n = 1): boolean {
   const have = packCount(p, id);
   if (n <= 0 || have < n) return false;
-  if (have === n) delete p.pack[id]; else p.pack[id] = have - n;
+  if (have === n) { delete p.pack[id]; delete p.purity[id]; } else p.pack[id] = have - n; // (an emptied stack forgets how pure it was: the next of its kind is not blended with nothing)
   return true;
 }
 export const packEmpty = (pack: Pack) => Object.keys(pack).length === 0;
