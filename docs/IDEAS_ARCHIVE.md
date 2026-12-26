@@ -2687,3 +2687,139 @@ Fable answered that Copper Bank, a village with no market building, had no board
 "Yeah do A I want to keep the market as  a building for SOMETHING tho. Maybe like auctions or gear or something?"
 
 **What was done with it (2026-12-25).** Built the same day, on the alpha: every settlement has a board on its square (`hasCounter` in `src/sim/market.ts` is now every settlement). A plain village's is a TRADE BOARD: the four goods' own things only, both ways, out of its own purse and shelf. **A MARKET** (`hasMarket`: your home, every town and city, a village that has built a `market`) also sells the wares that came down from the Tower and cloth, buys materials and made things, and buys or trades gear: that is the "gear" of the owner's "auctions or gear or something", taken as a Fable's pick and said to the owner. A market building keeps its better spread and its deed (the stall). The place says which it has as you walk in, at the board's prompt, over the board, and on the world map's card of a place. **Auctions are written down only** (`IDEAS_6.md`, section 18): not built, to ask.
+
+## N139. Phase 2 closed with every pick accepted; the playtest gate refined (Soul Milestones, one pause for a phase's plan); changes to Phases 3 to 6 (a refused claim fought live, a lean Phase 3, honest traders, three in the Tower, hireable grunts, the overworld and the Tower taking turns, the Fate Prelude, Social Action Cards, venues); five parked ideas; the order to write the plan for Phase 3 (owner, with the outside reviewer, 2026-12-26)
+
+Sent at the fun gate of Phase 2, after the trade boards (N138). Recorded here exactly as it arrived, between the two lines of marks:
+
+```text
+Phase 2 closure, workflow update, new design notes (plan changes + parked ideas), and kickoff to write the Phase 3 plan — all on `alpha` (do NOT promote `alpha` to `beta` yet).
+
+====================================================================
+1. HONEST PHASE 2 STATUS & CLOSURE (CLOSE ALL OWED PICKS)
+====================================================================
+- Honest testing note: I only spent about 10 minutes messing with the markets in Phase 2 before getting bored with pure buy/sell trading (without rumors, speculation, or social depth yet) and realizing I don't want to spend my time manually QA-testing smelting, farming, deeds, or founding. I'm confident your ~550 tests, automated browser checks, fresh-reviewer self-audit, and AGY's code/screenshot reviews already prove the plumbing works cleanly.
+- I want to move as fast as we safely can toward the core soul of the game: schemes and plots, betrayal and romance, combat and honor, getting stronger and getting cut down.
+- Consider Phase 2 CLOSED and approved as built on `alpha` (26655c8). Accept all remaining Phase 2 `Fable's picks` (no need to ask them one by one), specifically including:
+  - Accepting the self-audit's `M2` Blacksmithing cap (`Part.plain` = 4g scrap; plain overworld materials stop granting Blacksmithing XP past ~Lv 24 / ~Lv 36 at a Spirit Vein so Lv 37–99 requires Tower materials).
+  - Accepting wares & gear staying market-only while every settlement has a goods trade board (market **auctions** stay parked in `IDEAS_6.md` for a later economic/content pass).
+
+====================================================================
+2. WORKFLOW UPDATE FOR `CLAUDE.md` (REFINE THE PLAYTEST GATE)
+====================================================================
+Keep our Autopilot-inside-a-phase rule and our fresh-reviewer End-of-Phase Self-Audit rule, and refine Rule C (Fun Gates) slightly:
+- Do NOT hold progress waiting for exhaustive manual owner QA on mechanical/plumbing phases. Your automated tests + browser-check screenshots + fresh-reviewer self-audit + AGY's code/screenshot review handle mechanical verification.
+- Save the owner's hands-on playtesting for **Soul Milestones** (live road combat/ambushes/sieges, Named NPCs & Sects, schemes, romance, betrayal, honor).
+- Still ALWAYS write `docs/OVERWORLD_PHASE<N>.md` first and pause ONCE for explicit owner approval of the phase plan before turning on Autopilot for that phase's pieces.
+
+====================================================================
+3. ACTIVE PLAN UPDATES (UPDATE `docs/V3_PLAN.md`, `docs/ROADMAP.md`, `docs/DECISIONS.md`)
+====================================================================
+Please log the owner's intent into `docs/IDEAS_ARCHIVE.md` (next N number) and bake these structural updates directly into our Phase 3–6 plans:
+
+A. PHASE 3 — LIVE SIEGE DEFENSE & LEAN SCOPE
+- **Refusing a Kingdom Claim (`src/sim/founding.ts`) MUST become live combat:** Instead of resolving instantly via off-screen war dice, refusing a kingdom's claim spawns a real marching siege force heading for your settlement so you can physically stand on your walls and fight them back (and later lead squads/armies as field or strategy commander).
+- Keep Phase 3 **lean and punchy** (live roads, carriages, ambushing/banditry, live claim siege defense, and any minimal trader groundwork) so we reach Phase 4 (Named NPCs, Sects & Hireable Grunts) and Phase 5 (Schemes, Betrayal & Romance) without economy bloat.
+- **Honest Non-Cheating Traders (groundwork in Phase 3, full in Phase 5):** Moving traders and merchant NPCs should NOT cheat with omniscient market prices — they act on delayed intel they actually gathered (visited towns, tavern rumors, hired scouts). This lays the groundwork for market speculation, info/rumor/gossip boards, intercepting or feeding fake rumors, Merchant Guilds, and Blacksmith↔Merchant supplier relationships.
+
+B. HARD LORE & BALANCE RULE — 3-PERSON TOWER PARTY CAP
+- **The Tower itself only admits up to 3 cultivators at a time.** This clean Xianxia formation rule lets Overworld warfare scale all the way up to squads, garrisons, and full armies (including player-led armies) while keeping Tower dungeon combat crisp, readable, and balanced around 1–3 fighters.
+
+C. PHASE 4 — HIREABLE GRUNTS, ALTERNATING OVERWORLD↔TOWER TRIALS & FATE PRELUDE
+- **Hireable NPCs / Grunts / Stewards (Essential in Phase 4):** To let the player live the fantasy of both a chosen hero climbing the Tower AND a Lord / Merchant / Faction leader, Phase 4 needs hireable NPCs/staff who keep farms, shops, estates, and orgs running while the player is off adventuring or delving in the Tower.
+- **Alternating Overworld ↔ Tower Trial Progression (Phase 4+ once Sects, Trials & Hireable Grunts exist):** The long-term Era 1 flow should alternate between worlds: adventure in the overworld to grow stronger → pass an overworld trial proving you're strong enough → enter the Tower and clear a floor/land → return to the overworld to adventure, farm, and exploit riches from the newly cleared floor → beat the next overworld boss / tribulation / sect trial → climb the next Tower floor → repeat until the **Final Trial** opens the **Path of Ascension** (the true final floor).
+- **New Game "Fate Prelude" (Phase 4 thin v1 → Phase 6 full):** Reuses the 5-stage NPC Lifecycle (`Birth → Upbringing → Young Adulthood`).
+  - Life 1: 3–4 quick Early-Life choose-your-own-adventure cards anchored to real places and NPCs on the generated map (always with a `[Skip / Quick Start]` button), shaping starting stats/traits and creating 1–2 real NPC relationships or grudges from day one.
+  - Life 2+: Choice between Reborn Fresh (with a Past-Life Awakening card) or Living Vessel Awakening (stepping straight into an existing living NPC who touched your old heirloom).
+
+D. PHASE 5 — CIRCUMSTANTIAL UTILITY-AI NPCs, SCALABLE ACTION CARDS & NON-GENERIC VENUES
+- **NO rigid `"if broken goal → automatic vendetta"` scripts!** Real people weigh their surroundings and circumstances while staying true to their personality.
+- **~60-Line Utility AI + Scalable CK3-Style Social Action Cards:**
+  - Every Named NPC carries **1–2 Root Wants** (`Status`, `Wealth`, `Safety`, `Power`, `Loyalty`), **4 Personality Sliders** (`Honor`, `Greed`, `Boldness`, `Cunning`), and **Private Beliefs** (`perceivedPower`, `fear`, `trust`, delayed intel).
+  - Instead of hardcoding one reaction per event, NPCs evaluate a **scalable deck of Social Action Cards** — each ~15 lines of data: `{ canDo(actor, target), score(want, personality, beliefs), deliver }`. Start with ~12–15 starter cards in Phase 5 to prove the engine, designed from day one to grow cleanly to **40–60+ cards** in content passes without rewriting the engine.
+  - *North-star behavior example (same engine, zero special-case scripts):* If a Lv 99 Charisma player steals the Princess away from a Merchant's son:
+    - A Bold / low-Honor merchant facing a weak player picks `Attack / Sabotage` (hires thugs or frames you).
+    - A Cunning / Greedy merchant facing a terrifying Lv 99 powerhouse realizes his Root Want (`Status`) is STILL alive — he flips and plays `ProposeConcubine` (checks `target.spouse != null`, open concubine slot, `actor` has unmarried kin) offering his daughter and merchant fleet to ride your coattails to royalty!
+    - An Honorable / Cautious merchant plays `Pivot / Cut Losses` and shifts his son's courtship to another noble.
+  - The *exact same* engine drives **Kings** reacting to a player flipping border towns to independence (crushing a weak rebel vs. offering a Frontier Duchy / royal tie to a terrifying powerhouse) and Kings sabotaging merchants who grow too influential!
+- **Non-Generic Gatherings / Venues:** Never hardcode a generic dinner invite for every offer. Separate **WHAT** is proposed (the Action Card) from **WHERE/HOW** it happens by pairing offers with a **Venue / Gathering** table (`Dinner`, `Sparring Match / Martial Tournament`, `Banquet / Party`, `Tea House`, `Hunting Trip`, `Moonlit Garden`, `Secret Midnight Alley`) chosen by culture, wealth, personality, and secrecy.
+
+====================================================================
+4. PARKED IDEAS (LOG-ONLY — `docs/IDEAS_ARCHIVE.md` + `IDEAS_6.md`)
+====================================================================
+Log these cleanly for future content passes / Post-Phase 5 / future eras. Do NOT build them in Phase 3:
+
+1. **Optional LLM Story Director ("Card Writer" — Post-Phase 5 / Late Era 1, BYO API Key):**
+   - The LLM does **NOT** run gameplay, tick every frame, or invent fake mechanics.
+   - Periodically (e.g., once a season or upon entering a city), it reads a compact JSON snapshot of the ~8–12 notable Named NPCs near the player (Wants, Sliders, families, relationships, recent history) and authors **1–3 bespoke multi-step Action Cards / Plots** built strictly out of the game's valid deterministic verbs + custom flavor/dialogue — then hands them to the deterministic engine to actually execute cleanly!
+   - Game runs 100% offline off its built-in Action Card deck when no API key is attached.
+
+2. **Spirit Herb Gardening & Upgradeable Watering Cans (Phase 4/6 Content Pass):**
+   - Farming purpose: duplicating rare botanical/organic finds from conquered Tower floors you don't plan to keep grinding (e.g., demon mushrooms for rolling/smithing sets — botanicals/organics only, NOT ores or boss blood).
+   - Perennial **"water once → harvest whenever it fruits"** (no tedious daily watering chore). Upgradeable Watering Cans + Gardening skill shorten fruiting time and nudge purity up toward that floor's cap.
+
+3. **"Everything TAKES Skill" Optional Mini-Games & Cooking Mini-Game (Content Pass):**
+   - Inspired by *Asciilands* ("everything takes skill" is much better than "everything is a skill").
+   - Add an **optional** ~2-second player-skill check (like Push Beyond's timing/focus ring) for **Cooking at a Stove**, **Forging**, **Risky Part Extraction**, and **Dao Technique Inscribing** — letting skilled players elevate output to Masterwork / Spirit-Infused while keeping fast one-click crafting for routine batches; higher skill levels widen the sweet spot.
+
+4. **Market Auctions (Future Economic/Content Pass):**
+   - Market-only auctions for rare gear, relics, and Tower hauls alongside Merchant Guilds and rumor-driven speculation.
+
+5. **Future 3D Engine Note (Dao Tower 2 / Far Future):**
+   - If ever rebuilt in 3D, prefer Three.js (HD-2D/2.5D or stylized low-poly/voxel) over custom CPU ASCII rasterizers like Asciicker; an optional GPU ASCII post-process shader can achieve that look cleanly if desired.
+
+====================================================================
+5. YOUR IMMEDIATE TASK NOW
+====================================================================
+1. Commit and push the docs updates above (`CLAUDE.md`, `docs/IDEAS_ARCHIVE.md`, `IDEAS_6.md`, `docs/V3_PLAN.md`, `docs/ROADMAP.md`, `docs/DECISIONS.md`) to `alpha`.
+2. Write **`docs/OVERWORLD_PHASE3.md`** (in the same crisp pieces/files/holes/questions format as `docs/OVERWORLD_PHASE2.md`) — keeping Phase 3 lean, focused on live roads, carriages, ambushing/banditry, live marching siege defense on refused Kingdom Claims, the 3-person Tower cap, and moving parties/traders, so we get to Phases 4 & 5 ASAP.
+3. **Stop once** and present `docs/OVERWORLD_PHASE3.md` along with any short open questions (each with a `Fable's pick` default) so AGY and I can review it quickly and give you the "Go on Phase 3 Autopilot!"
+```
+
+**What was done with it (2026-12-26).** Documents only; nothing in the game changed.
+
+- **Phase 2 is closed**, approved as built on the alpha at `26655c8`. Every Fable's pick of Phase 2 that was still owed to the owner is accepted as built, and none is asked one by one any more (`docs/DECISIONS.md`, "Phase 2 closed"; the lists of what was owed stay in `docs/OVERWORLD_PHASE2.md` for the record). Named by the owner: the Blacksmithing cap of the self-audit (a plain part is 4 gems of scrap; plain overworld material teaches to about level 24, 36 with a spirit vein's stuff; beyond that the Tower's materials), and wares and gear at a market only, with a goods trade board in every settlement. Auctions stay written down (`IDEAS_6.md`, section 18). The alpha is not moved to the beta.
+- **The workflow:** the fun gate is refined in `CLAUDE.md` (standing rule C and "How a phase is run"): a plan for each phase, one pause for the owner's approval of it, then the pieces straight through; the owner's own play is kept for the Soul Milestones. The rule's first text stays in `docs/V3_PLAN.md`, section 10, with the refinement under it.
+- **The plan changes (section 3 of the message)** are written into `docs/V3_PLAN.md`: the rows of Phases 3, 4 and 5 in 9.3, a new section 9.14 with what each change meets in the code today, and questions 58 to 72 of 9.5. In short in `IDEAS_6.md`, section 19; one line each in `docs/DECISIONS.md`, "The plan changes of N139"; the order of work at the top of `docs/ROADMAP.md`.
+- **The five parked ideas (section 4)** are in `IDEAS_6.md`, section 19, second half. None is to be built in Phase 3.
+- **The plan for Phase 3 is `docs/OVERWORLD_PHASE3.md`**, written the same day. Nothing of Phase 3 is built before the owner approves it.
+
+**Where the message meets something the owner said before.** None of these is settled by Fable; each is a question of `docs/V3_PLAN.md`, 9.5, to ask when its phase is planned:
+
+- **Three in the Tower** beside D57 ("incarnate with a team member ... scaled for two people"), the companions of D27 who follow you into a ruler's room, and the north-star playthrough's "climbing the tower with the help of the thieves guild" (N135). Who counts toward the three: question 58.
+- **Trials that open the Tower's next land** beside a Tower that is climbed freely today (the automated player climbs all five lands with no overworld between them: standing rule A6), and beside the order the owner gave for the tribulation and the path of ascension, "at the end of the overworld", after Phase 6 (N104). Question 64.
+- **The Fate Prelude** beside choosing how you look (V2), a home out in the boonies (N117), stats that are parked (the brief of 2026-12-22), and what a house keeps across lives (N114, N130). The Living Vessel is N136's item 6 again (question 55). Question 65.
+- **Action cards scored by a utility rule** beside standing rule B1 ("3 schemes ... from 6 base actions and 3 wrappers", "NEVER build an open-ended general-purpose GOAP solver"), R8's bricks, and the six world-state changes and missions of N135. Question 66.
+- **A spouse, a concubine, unmarried kin, a princess, "romance"** beside the owner keeping families, marriage, aging and heirs out of V3 "when we do all the social stuff" (question 13), with marriage as an ordinary Fact in Phase 5 (R9) and heirs in Phase 6 (R18). Question 67.
+- **"Lv 99 Charisma"** beside the two lists of stats (question 15) and stats being parked. Question 68.
+- **The LLM Card Writer** beside the brief's default "No AI inside the rules" (question 48). Here the model writes cards and the rules carry them out; still to ask when it is reached. Question 70.
+- **Honest traders** beside the soft floor of R5 (a place in a famine buys food from within 4 roads without anyone having told it where food is). Question 62.
+
+**Fable's readings, said to the owner:** the heading says "CLOSE ALL OWED PICKS" and the text names Phase 2's; the few picks still owed from Phase 1 (the lists in `docs/OVERWORLD_PHASE1.md`, "what to say to the owner") are read as closed the same way, unless the owner says otherwise. "Soul Milestones" names live road combat, ambushes and sieges first, so Phase 3 ends with the owner's own play. "~550 tests" in the message: the suite stood at 730 that day.
+
+## N140. An addendum to N139: queue, never cut; Phases 4 and 5 together are the "Heart Check"; living Tower Lands in the queue after it (owner, with the outside reviewer, 2026-12-26)
+
+Sent while N139's documents were being written. Recorded here exactly as it arrived, between the two lines of marks:
+
+```text
+Quick follow-up addendum while you finish the docs update and `docs/OVERWORLD_PHASE3.md` — please fold these three clarifications right into the docs/plan (nothing needs to be redone):
+
+1. **QUEUE, NEVER CUT (Zero items to `CUT_IDEAS.md`):**
+   - Everything we are deferring so we can move fast right now (market auctions, Spirit Herb Gardening & watering cans, optional "Everything TAKES Skill" / cooking mini-games, expanding Action Cards from ~15 to 40–60+, the optional LLM Story Director, Tower combat/art/level overhaul, etc.) MUST stay in the **post-Heart-Check build queue** (`docs/ROADMAP.md`, `docs/V3_PLAN.md`, `IDEAS_6.md`) — do **NOT** move any of it to `docs/CUT_IDEAS.md`. We are sequencing, not cutting.
+
+2. **THE "HEART CHECK" SPRINT (Lean Phase 3 → Phase 4 Expressive Dialogue → Phase 5 Dynamic Schemes):**
+   - Keep `docs/OVERWORLD_PHASE3.md` lean and punchy so we get to Phases 4 & 5 fast.
+   - Make it explicit in `docs/V3_PLAN.md` / `docs/ROADMAP.md` that **Phase 4 + Phase 5 together are our Era 1 "Heart Check" milestone**, and that **expressive second/third-person narrative dialogue & scene cards MUST arrive alongside dynamic scheming NPCs** (not dry number-only menus — remember Rule B6 to ask about clean HTML/DOM text panels before Phase 4 starts). Neither dry numbers nor static prose alone is enough; voice + dynamic scheming NPCs + live combat stakes together are the test.
+
+3. **POST-HEART-CHECK BUILD QUEUE — LIVING TOWER LANDS (LOG IN `IDEAS_ARCHIVE.md` + `V3_PLAN.md`):**
+   - Owner's words & vision: The Tower shooter is already a solid ~7/10 base and will get its full content/level-design/enemy/weapon/short-story pass once the Overworld + Social core proves itself at the Heart Check. Crucially, the Overworld + Social simulation primitives (factions, named NPCs, succession, schemes, alliances, wars) are meant to be clean and reusable enough that **future Tower Lands can host their own living conflicts and floor personality — e.g., a complex Demon War for an Emperor's Succession playing out across the Demon Land**! Keep Phase 3–5 sim structures clean and world/domain-agnostic where practical so a Tower Land can reuse them later without a rewrite.
+
+Proceed with finishing the docs commit and `docs/OVERWORLD_PHASE3.md`, then pause once for our review of the Phase 3 plan!
+```
+
+**What was done with it (2026-12-26).** Documents only, in the same commit as N139.
+
+- **Queue, never cut.** Nothing was moved to `docs/CUT_IDEAS.md` by N139 or by this, and nothing will be: what is put off is in a queue of its own, "The queue after the Heart Check", at the top of `docs/ROADMAP.md`, in `docs/V3_PLAN.md`, 9.15, and in `IDEAS_6.md`, section 20. The word "parked" in N139's notes means queued.
+- **The Heart Check** is written into `docs/V3_PLAN.md` (9.15, and a note under the table of 9.3) and `docs/ROADMAP.md`: Phases 4 and 5 together are one milestone of Era 1, and its test is three things at once, in the owner's words: "voice + dynamic scheming NPCs + live combat stakes". Narrated dialogue in the second and third person and scene cards arrive with the scheming NPCs. The question of web-page text panels (standing rule B6) is owed before Phase 4 starts.
+- **Living Tower Lands** are in the queue, and the rule they give the builder is written where the builder reads it (`CLAUDE.md`; `docs/OVERWORLD_PHASE3.md`, section 7): the structures of Phases 3 to 5 (parties, battles, factions, named people, schemes) do not assume they live on the overworld's map, where that costs little.
+- **What it meets, said and not settled:** the owner's earlier idea of "a land's first floor as that land's overworld, with its other floors as places and events inside it" (N53) is the nearest thing said before, and fits; the order between Phase 6 (stats, interrogations, chronicles, generations, seclusion) and the Tower's pass is not said (question 73 of the V3 plan's 9.5); the Tower's own pass is the "last rework of loot and dungeons" of the owner's road (N109) and the "wall of thoughts" of N124.

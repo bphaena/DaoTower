@@ -946,3 +946,39 @@ A fresh reviewer read Phase 2's code with no conclusions given (`docs/REVIEW_LOG
 - **A market building still has the better spread** (1.05 and 0.95) **and its deed is the stall**, as before. So a market now means three things: gear, wares, a better price.
 - **The place says which it has**: the line under its name as you walk in ("a TRADE BOARD" or "with a MARKET"), the prompt at the board, the words over the board, the title of its screen, and a line on the world map's card of a place ("A market: goods, wares of the Tower, gear." or "A trade board: the four goods only."). The map's line is the truth of the day, like who holds a place.
 - **Not changed, to watch at the fun gate:** with about twelve more boards a world, the party can earn more gems a season by trade than before (each board still has its own purse). The tests of what stops free money now run over every board and pass.
+
+## Phase 2 closed (the owner, 2026-12-26, archive N139)
+
+- **Phase 2 is closed and approved as built** on the alpha at `26655c8`. The owner: "Consider Phase 2 CLOSED and approved as built"; "Accept all remaining Phase 2 `Fable's picks` (no need to ask them one by one)".
+- **So every pick of Phase 2 that was owed to the owner stands as built**, and its "to confirm" is answered yes: the sections "Phase 2, piece 1" to "Phase 2, piece 6", "the tuning pass", "Phase 2: the end-of-phase audit" and "A board in every settlement" above, and the lists "Owed to the owner at the gate" in `docs/OVERWORLD_PHASE2.md` (kept there for the record). Among them: "the Lord of" at a town; the home hearing of a cleared land three seasons late; gear sold at the board for a third of a shop's price whatever its wear; trades of gear for the four goods only; no seed items; four dishes a day at an inn; the weapon rack adding to the Storage; the share of a deed taken out of what the place made; gems on top of the wood and ore when building; one founded settlement a world.
+- **Named by the owner:** the audit's Blacksmithing cap (a plain part is 4 gems of scrap; plain overworld material teaches to about level 24, about 36 with a spirit vein's stuff, "so Lv 37–99 requires Tower materials"); wares and gear at a market only, with a goods trade board in every settlement.
+- **Auctions stay written down** "for a later economic/content pass" (`IDEAS_6.md`, sections 18 and 19).
+- **What the picks leave open is not closed by this:** the things said to the owner as holes, not as choices (an independent settlement claimed within about a year; no selling a deed back; no news when a deed is lost; a vassal settlement of yours breaking away without asking you; whether a house's larder passes to the next life). Phase 3 takes up two of them: a refused claim is fought live, and a settlement of your own can be defended. The rest wait for a word from the owner or for the phase that touches them.
+- **Fable's reading, said to the owner:** the message's heading is "CLOSE ALL OWED PICKS" and its text names Phase 2's. The few picks still owed from Phase 1 (`docs/OVERWORLD_PHASE1.md`, "Piece 4: what to say to the owner", "Piece 5: what to say to the owner") are read as closed the same way.
+- **The alpha is not moved to the beta** ("do NOT promote `alpha` to `beta` yet").
+
+## The playtest gate refined (the owner, 2026-12-26, archive N139)
+
+- **Kept:** the pieces of a phase built straight through, and the self-audit by a fresh reviewer at a phase's end (N135).
+- **Changed:** "Do NOT hold progress waiting for exhaustive manual owner QA on mechanical/plumbing phases." The tests, the browser check's pictures, the fresh reviewer's audit and the outside reviewer's read of the code and the pictures are the check of a phase's mechanics.
+- **The owner's own play is kept for the Soul Milestones:** "live road combat/ambushes/sieges, Named NPCs & Sects, schemes, romance, betrayal, honor".
+- **One pause a phase:** "Still ALWAYS write `docs/OVERWORLD_PHASE<N>.md` first and pause ONCE for explicit owner approval of the phase plan before turning on Autopilot for that phase's pieces."
+- **Fable's reading:** a phase that holds a Soul Milestone ends with the owner playing it, as before; Phase 3 holds the first one the owner names (road combat, ambushes, sieges). A phase that holds none ends with the audit and a report, and the next phase's plan is written and shown: the one pause is then the pause for that plan. The beta still moves only on the owner's word, and the whole browser check is still played before it does.
+
+## The plan changes of N139 (the owner, 2026-12-26; `docs/V3_PLAN.md`, 9.14)
+
+- **Phase 3 is lean:** live roads, carriages, ambushes and banditry, parties and traders that move, a refused claim fought live. Its plan and its picks: `docs/OVERWORLD_PHASE3.md`.
+- **A refused claim is a host that marches and a battle you can stand in**, never dice thrown at once (it replaces the pick of Phase 2's piece 6).
+- **Traders act on what they have heard**, never on true prices they could not know: groundwork in Phase 3, whole in Phase 5.
+- **The Tower admits three cultivators at a time.** A rule of the world from now on, whatever the overworld's armies grow to.
+- **Phase 4 gains** hireable NPCs, grunts and stewards ("Essential"), the overworld and the Tower taking turns by trials, and a thin Fate Prelude.
+- **Phase 5's people pick from a deck of scored Social Action Cards** by their Root Wants, their four sliders and their private beliefs; an offer is paired with a venue. "NO rigid `"if broken goal → automatic vendetta"` scripts!"
+- **Not settled here:** where these meet what was said before (the three beside co-op for two and companions; trials beside a freely climbed Tower; cards beside rule B1's scheme bricks; a spouse and kin beside families kept out of V3; the Card Writer beside "No AI inside the rules"). Questions 58 to 72 of the V3 plan's 9.5.
+
+## The Heart Check, and a queue that is never a cut (the owner, 2026-12-26, archive N140)
+
+- **Nothing put off is cut.** It is queued for after the Heart Check, at the top of `docs/ROADMAP.md`; `docs/CUT_IDEAS.md` gains nothing. "Parked" in these documents means queued.
+- **Phases 4 and 5 together are the Era 1 "Heart Check" milestone.** Its test: "voice + dynamic scheming NPCs + live combat stakes together". Narrated dialogue and scene cards arrive with the scheming NPCs, never after them behind menus of numbers.
+- **Before Phase 4's plan is written, the owner is asked about web-page text panels** (standing rule B6), both sides laid out.
+- **The Tower's own pass and living Tower Lands are in the queue.** The structures of Phases 3 to 5 are written so a land could use them later (`docs/V3_PLAN.md`, 9.15, "the rule for the builder"): they are handed the world they live in, they are keyed to no fixed map, and their kinds are rows of tables. Nothing is built for a land now ("where practical").
+- **Fable's reading:** "etc." in the owner's list is whatever else these documents call parked or written down only with no phase to hold it. The order inside the queue, and where Phase 6 stands against it, are not said: question 73.
