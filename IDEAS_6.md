@@ -2,6 +2,8 @@
 
 "#6" is the owner's code word for any idea without a clear place in the plan. This is the short list of every idea that is **not built yet**, by topic. The owner's full words are in `docs/IDEAS_ARCHIVE.md`. The N numbers after an entry are its sections there (N31 is `## N31.`). D and C numbers are items and contradictions in `GAME_BRIEF.md`.
 
+**READ ON DEMAND ONLY (the owner, 2026-12-26, archive N142): when writing a new phase plan, or before designing an idea listed here. NOT at the start of a session, and NOT during autopilot coding of an approved phase.**
+
 Rules:
 
 - Nothing here is built until the owner says so. **The owner's order of work is the first entry of section 0.** For anything outside it, and for every choice inside it, ask.

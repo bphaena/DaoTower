@@ -1,4 +1,6 @@
 > **A word that changed (the owner, 2026-12-23, archive N120): "themes" are out and "lands" are in** (*Land of Demons*, *Land of the Undead*, *Land of Silk / Spiders*). Where this brief says "theme" it means a land. It is reworded section by section as each is next touched; the owner's own words quoted here stay as they were said. The code's names (`ThemeDef`, `THEMES`) stay until those files are touched for another reason.
+>
+> **What is read at the start (the owner, 2026-12-26, archive N142):** this brief and `CLAUDE.md`. `IDEAS_6.md` is read on demand only: when a new phase plan is written, not while an approved phase is being built.
 
 # DAO! SPIRIT! TOWER! — Game Brief
 

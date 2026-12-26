@@ -2161,3 +2161,11 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - **Checked:** `npm run check:guide` (the guide was not changed). Line endings kept.
 - **Not checked, and to know:** the shapes promised for `Party` and `Settlement.heard` are a plan; no code has tried them.
 - **Where the fixes leave something open**, none is settled: questions 75 to 77.
+
+## The Context Diet (2026-12-26, Fable; the owner, archive N142)
+
+**Documents only: no test, build or browser check was needed.**
+
+- **What changed:** `CLAUDE.md` went from about 120 KB to under 15 KB. The old file is in `docs/HISTORY_LOG.md`, whole (a script checked that every line of the old file is in the log). `IDEAS_6.md` is marked read on demand only (in `CLAUDE.md`'s index, in its own first lines, in a note at the top of `GAME_BRIEF.md`). The owner's message is in the archive whole (N142).
+- **What the short file keeps that the owner's list did not name:** about ten "code rules that bite" (the functions everything must go through: `bedOf`, `serviceMult`, `fallTo`, `nextSeason`, `cleanWorlds` and so on). The diary carried them; without them a fresh session would break them.
+- **A risk to know:** a fresh session no longer reads which function owns what for every system. It is told to read that system's part of `docs/HOW_IT_WORKS.md` and to search the history log before changing it.

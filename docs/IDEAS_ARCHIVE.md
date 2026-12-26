@@ -2889,3 +2889,44 @@ Commit and push the updated docs (`docs/V3_PLAN.md`, `docs/OVERWORLD_PHASE3.md`,
 - **Fable's readings, said to the owner:** "the ONLY functions that edit world state" is read as binding what people do from Phase 4 on (cards, missions, the player's social acts), not as a rewrite of the season's rules of Phases 1 to 3; the three starter schemes of the old rule B1 become missions; "at worldgen" is the day the pre-run ends; a `kin` link may point at a resident; the five-stage life (N136) is for the named movers; N139's `deliver` is now `launch`.
 - **What the fixes leave open, as new questions of 9.5 (never settled by Fable):** word of the climb and the map's cues already travel by two rules of their own, so there are three ways news moves (75); "slaughtering everyone" beside Phase 2's "never a closed door", what caps the named movers when residents are promoted, and "~40 bytes" a resident, which holds only if a resident is stored packed (76); what Hardcore and Hard mean when people no longer kill, since the five outcomes named here leave out N136's "taken and killed" and "sacrificed" (77).
 - **Phase 3 waits for the owner's "Go on Phase 3 Autopilot!".**
+
+## N142. The Context Diet (a short `CLAUDE.md`, the build diary moved to `docs/HISTORY_LOG.md`, `IDEAS_6.md` read on demand only); a guard for the live siege (rest stops on the day a host reaches the gate); questions 75 to 77 parked for Phase 4's plan; "GO ON PHASE 3 AUTOPILOT!" (owner, with the outside reviewer, 2026-12-26)
+
+Sent after the plan update of N141 was reviewed. Recorded here exactly as it arrived, between the two lines of marks:
+
+```text
+Reviewed `49f2e70` — all six blueprint fixes and `docs/OVERWORLD_PHASE3.md` look rock-solid. Before writing any Phase 3 code, do one quick **Context Diet** commit so you stay sharp with zero stale context bloat across Autopilot, add one tiny siege-rest guard, and then launch Phase 3 Autopilot!
+
+====================================================================
+STEP 1 (FIRST — DOCS-ONLY COMMIT): CONTEXT DIET TO PREVENT CONTEXT LOSS
+====================================================================
+Right now `CLAUDE.md` is ~120 KB (~30k tokens) because lines 8–50 carry the entire Dec 18–25 finished build diary, and `IDEAS_6.md` is ~112 KB (~28k tokens) while marked "read at the start of every session". That eats ~58k tokens before reading a single line of code and risks old superseded bullets confusing you after compaction.
+
+Please clean this up in one docs-only commit (delete NOTHING — archive cleanly):
+1. Move the completed build diary (the old Dec 18–25 bullets in `CLAUDE.md` "Where things stand") into a new read-only archive file **`docs/HISTORY_LOG.md`** (explicitly marked: *archive only, never read at session start*).
+2. Keep **`CLAUDE.md` crisp and under ~15 KB (~3–4k tokens)**:
+   - Short "Where things stand" (current phase, latest beta vs. alpha, active plan pointer — ~10 lines max; move older summaries to `docs/HISTORY_LOG.md` whenever a phase closes).
+   - Working notes, Commands, Publishing/Branch rules, 4-Layer Code Layout, Standing Rules A/B/C, How a phase is run (Autopilot + End-of-Phase Self-Audit), and Docs index.
+3. Update `CLAUDE.md`'s Docs index so **`IDEAS_6.md` is marked "read on demand only (when writing a new phase plan, NOT during Autopilot coding of an approved phase)"**.
+4. Commit and push this hygiene pass to `alpha`.
+
+====================================================================
+STEP 2: ONE TINY PHASE 3 EDGE-CASE GUARD + GO ON PHASE 3 AUTOPILOT!
+====================================================================
+- **Tiny guard for Piece 3 (Live Siege):** If the player sleeps/rests/waits inside a settlement that has a host marching toward it, resting MUST stop cleanly on the day the host reaches the gate so the player wakes up for their own battle (never sleeping straight past it and letting it resolve off-screen by dice).
+- **Note on Q75–Q77:** Those three Phase 4/5 questions you flagged are great catches (including restoring "killed/sacrificed" for lethal/Hardcore cases in the Phase 4 Defeat Table) — keep them parked cleanly for Phase 4's plan.
+
+**GO ON PHASE 3 AUTOPILOT!**
+- Build Pieces 1 through 6 of `docs/OVERWORLD_PHASE3.md` straight through on `alpha` with no stop between pieces (verifying Piece 1's 1,000-year tests and `npm run world:soak` are 100% green before moving to Piece 2).
+- Keep `alpha` separate from `beta` (do NOT promote to `beta`).
+- Run the full browser check + fresh-reviewer End-of-Phase Self-Audit (fixing any Medium/High issues found and logging them in `docs/REVIEW_LOG.md`).
+- Stop at the **Phase 3 Soul Milestone** with your summary + the 20-minute playtest path (`THE ROAD: AN AMBUSH`, `THE SIEGE`, road robbery, bounty, and live host defense) so AGY can audit the build and I can jump in and play!
+```
+
+**What was done with it (2026-12-26).**
+
+- **The Context Diet, one documents-only commit.** `CLAUDE.md` as it stood is in `docs/HISTORY_LOG.md`, whole and word for word (only its headings are a step smaller), under a header that says archive only, never read at a session's start. The new `CLAUDE.md` is under 15 KB: a short "Where things stand", the code rules that cost a bug once, the working notes, commands, publishing, the four layers, standing rules A, B and C, how a phase is run, and an index of documents that says when each is read. `IDEAS_6.md` is marked read on demand only, in the index, in its own first lines and in a note at the top of `GAME_BRIEF.md` (whose line 5 still says to read it first: the owner's older words, left as they are).
+- **Fable's addition, said to the owner:** the new `CLAUDE.md` keeps a section of about ten "code rules that bite" (the functions everything must go through), because the diary carried them and a session that no longer reads the diary would break them.
+- **The guard for the live siege** is written into `docs/OVERWORLD_PHASE3.md`, piece 3, and into its section 3.
+- **Questions 75 to 77** stay parked for Phase 4's plan, with the owner's note on question 77: "restoring "killed/sacrificed" for lethal/Hardcore cases in the Phase 4 Defeat Table".
+- **The go for Phase 3** is written into the plan, `docs/DECISIONS.md`, `docs/ROADMAP.md` and `CLAUDE.md`. Its pieces are built straight through, on the alpha only.
