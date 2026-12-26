@@ -2823,3 +2823,69 @@ Proceed with finishing the docs commit and `docs/OVERWORLD_PHASE3.md`, then paus
 - **The Heart Check** is written into `docs/V3_PLAN.md` (9.15, and a note under the table of 9.3) and `docs/ROADMAP.md`: Phases 4 and 5 together are one milestone of Era 1, and its test is three things at once, in the owner's words: "voice + dynamic scheming NPCs + live combat stakes". Narrated dialogue in the second and third person and scene cards arrive with the scheming NPCs. The question of web-page text panels (standing rule B6) is owed before Phase 4 starts.
 - **Living Tower Lands** are in the queue, and the rule they give the builder is written where the builder reads it (`CLAUDE.md`; `docs/OVERWORLD_PHASE3.md`, section 7): the structures of Phases 3 to 5 (parties, battles, factions, named people, schemes) do not assume they live on the overworld's map, where that costs little.
 - **What it meets, said and not settled:** the owner's earlier idea of "a land's first floor as that land's overworld, with its other floors as places and events inside it" (N53) is the nearest thing said before, and fits; the order between Phase 6 (stats, interrogations, chronicles, generations, seclusion) and the Tower's pass is not said (question 73 of the V3 plan's 9.5); the Tower's own pass is the "last rework of loot and dungeons" of the owner's road (N109) and the "wall of thoughts" of N124.
+
+## N141. Six structural fixes for Phases 4 and 5 (one stack of three layers; three pipes: the snub, word of you, a sect's patron; three lean pillars; light kin links; a cast of three tiers; the defeat table for fights lost to people); every pick of Phase 3's plan approved, its piece 5 kept, three as the Tower's cap; "do NOT begin coding Phase 3" (owner, with the outside reviewer, 2026-12-26)
+
+Sent after the plan for Phase 3 was shown. Recorded here exactly as it arrived, between the two lines of marks:
+
+```text
+Plan-update pass ONLY — **do NOT start building Phase 3 yet.** Update the docs (`docs/V3_PLAN.md`, `docs/OVERWORLD_PHASE3.md`, `docs/DECISIONS.md`, `docs/IDEAS_ARCHIVE.md` as next N), commit and push to `alpha`, and then **STOP** so AGY and I can review the updated plan before giving `"Go on Phase 3 Autopilot!"`.
+
+====================================================================
+1. SIX STRUCTURAL FIXES TO CLOSE BLUEPRINT HOLES (PHASES 4–5)
+====================================================================
+An audit of `docs/V3_PLAN.md` (9.12–9.15) found six real seams/handwaves where planned schemes relied on missing or conflicting systems. Please resolve all six cleanly in `docs/V3_PLAN.md` and `docs/DECISIONS.md` (closing the corresponding open questions in 9.5):
+
+1. **Unify the Three Overlapping Scheme Models into ONE 3-Layer Stack (resolves Q66 / Q41 / Q47):**
+   - Retire the old Rule B1 wording (`"6 base actions × 3 smart wrappers"`).
+   - Standardize Phases 4–5 on one clean 3-layer hierarchy:
+     - **Layer 1 (Bottom — 6 World-State Mutations):** `Position`, `Ownership`, `Body`, `Minds`, `Membership`, `Structure` — the ONLY functions that edit world state.
+     - **Layer 2 (Middle — Missions & Parties):** What executes over days on the map (`Party` on roads, hired thugs, envoys carrying invites, thieves robbing safehouses, assassins, infiltrators).
+     - **Layer 3 (Top — Utility-AI Action Cards + Venues):** How Named NPCs choose which Offer or Mission to launch (`{ canDo, score, launch }`).
+
+2. **Add the Three Missing Pipes for Escalation, Reputation & "Always a Bigger Fish":**
+   - *Owner's core principle:* Xianxia itself solves the "murderhobo vs. politics" balance problem. Skipping dialogue, rejecting every banquet, or even slaughtering everyone in your first realm to ascend are all 100% valid cultivation stories — the world simply escalates organically in response!
+   - **Pipe A — Social Snub / Refusal Hook:** Rejecting a banquet or offer records an explicit insult/grudge on the host and lets their Utility AI immediately re-score (e.g., an insulted bold/low-honor lord who thinks you're a nobody plays `HireThugs`, spawning a real Phase 3 `Party` of enforcers to "teach you manners").
+   - **Pipe B — Reputation & `perceivedPower` Spread (~15 lines):** Beating up hired thugs, defying a lord, or clearing Tower floors writes a **Fame / Threat Rumor** that travels along Phase 3's `Settlement.heard` caravan/rumor pipe. When an NPC receives that rumor, it updates their Private Belief `perceivedPower(player)` (so people "take note" and later pivot from attacking to fearing/courting you!).
+   - **Pipe C — `Kingdom ↔ Sect` Patronage & `CallPatron` ("Always a Bigger Fish"):** Give every Sect a `patronage / standing` relationship with nearby Kingdoms (allied / neutral / hostile) + at least **1 terrifying Sect Master / Elder** (scaled ~70–90% of Tower peak, alongside 1–2 rare high-floor survivors). If a player clears ~60% of the Tower and becomes stronger than any Kingdom's army, a humiliated King/Noble's Utility AI can score **`CallPatron`** — invoking their allied Sect Master to warn you or come down the mountain and humble you!
+
+3. **Un-Park 3 Lean Non-Combat Pillars (resolves Q15, Q49, Q68):**
+   - Do NOT build a bloated RPG stat sheet. Lock in **3 lean pillars** for Phase 4+ so Perception Cast-Glyphs, Fate Prelude, and Romance/Diplomacy checks have real backing:
+     - **`Might / Realm`** (already exists: level, Tower clears, gear)
+     - **`Perception`** (combat cast-glyphs, spotting disguises/tracks, discovering hidden doors/knocks)
+     - **`Presence / Charisma`** (romance, banquet leverage, flipping co-conspirators, persuasion — influenced by Fame, Realm, and social choices)
+
+4. **Lightweight `kin` Links on Named NPCs in Phases 4–5 (resolves Q67 / Q13):**
+   - Full pregnancy/aging/multi-generation child-rearing stays parked for later, **but** Phase 5 schemes (Princess courtship, offering a daughter as concubine, family vengeance) require relatives.
+   - Give Named NPCs a lightweight **`kin` array** generated at worldgen (`{ npcId, role: 'spouse' | 'parent' | 'child' | 'concubine' }`) — ~15 lines of data, zero baby-raising sim needed yet.
+
+5. **Clean 3-Tier Cast to Prevent Save/CPU Bloat (resolves Q42, Q52, Q63):**
+   - **Tier 1 — Named Movers (~15–25 per world):** Kings, Heirs/Princesses, Sect Masters, Rich Merchants, Guild Bosses, Rival Prodigies, Old Monsters. *They* run Utility-AI Action Cards and hold Private Beliefs.
+   - **Tier 2 — Job-Bound Residents & Hireable Grunts (~40 bytes each):** Name, look, job/building link, wage, loyalty, strength, 1–2 traits. They staff shops, farms, estates, and safehouses, witness crimes, guard doors, and can be **promoted to Tier 1** if the player hires, bonds with, or betrays them.
+   - **Tier 3 — Macro Population:** Pure numbers driving economy, taxes, and militia.
+
+6. **Resolve the Death-at-Bed vs. 5-Outcome Defeat Table Conflict (resolves Q54):**
+   - Keep `"1 day + wake at last bed"` for wild beasts and Tower floors.
+   - Starting in Phases 4–5, losing to **humanoid factions** (Patrols, Bandits, Sects, Assassins) triggers the **5-Outcome Defeat Table** (robbed / imprisoned / forced labor / experimented on / rescued) with a strict anti-softlock guarantee (always an escape, ransom, or recruitment path out).
+
+====================================================================
+2. ANSWERS TO `docs/OVERWORLD_PHASE3.md` SECTION 9 QUESTIONS
+====================================================================
+Approve all `Fable's picks` across Questions 1–9 of `docs/OVERWORLD_PHASE3.md`, with these explicit confirmations:
+- **Q6 (Piece 5 — Thin Bandit Camp Takeover, ~3 hrs):** **KEEP** Piece 5 in Phase 3 (small and gives a fun outlaw payoff right away).
+- **Q7 (Tower Cap = 3):** **YES** — `3` is the unified Tower cultivator cap for players + Phase 4 companions (and Era 2 co-op too, updating D57 from 2 to 3); summoned skeletons do not count.
+- **Tiny Phase 3 future-proofing check:** Confirm in `docs/OVERWORLD_PHASE3.md` that `Party` (in `src/data/parties.ts` / `src/sim/parties.ts`) and `Settlement.heard` are shaped cleanly so Phases 4–5 can later plug in `enforcers / thugs / couriers` as party rows and Fame/Threat rumors into the same word-travel pipe without rewriting Phase 3.
+
+====================================================================
+3. STOP FOR REVIEW
+====================================================================
+Commit and push the updated docs (`docs/V3_PLAN.md`, `docs/OVERWORLD_PHASE3.md`, `docs/DECISIONS.md`, `docs/IDEAS_ARCHIVE.md`) to `alpha`, summarize what changed, and **STOP — do NOT begin coding Phase 3 until we review the updated plan and give you the explicit `"Go on Phase 3 Autopilot!"`.**
+```
+
+**What was done with it (2026-12-26).** Documents only. Nothing of Phase 3 is built.
+
+- **The six fixes** are in `docs/V3_PLAN.md`, section 9.16, each with the owner's words, what it meets in what stands, and Fable's readings where the words leave something open. The questions they close are marked answered in 9.5 (13 for Phases 4 and 5, 15, 41, 42, 47, 49, 52, 54, 63, 66, 67, 68), and those they answer in part say so (14, 31, 35, 36, 45, 46, 53, 57). Rule B1's changed wording is in section 10 ("B1, changed") and in `CLAUDE.md`. One line each in `docs/DECISIONS.md`.
+- **Phase 3's answers** are written into `docs/OVERWORLD_PHASE3.md`: its nine questions are marked answered, piece 5 is kept, the Tower's three is players and companions, and a new part of its section 7, "Shaped for Phases 4 and 5", says how `Party` and `Settlement.heard` take enforcers, thugs, couriers and rumours of Fame and Threat later with no rewrite. Questions 38, 39 and 58 to 62 of the V3 plan are answered. D57 carries a note in `GAME_BRIEF.md` (three, not two).
+- **Fable's readings, said to the owner:** "the ONLY functions that edit world state" is read as binding what people do from Phase 4 on (cards, missions, the player's social acts), not as a rewrite of the season's rules of Phases 1 to 3; the three starter schemes of the old rule B1 become missions; "at worldgen" is the day the pre-run ends; a `kin` link may point at a resident; the five-stage life (N136) is for the named movers; N139's `deliver` is now `launch`.
+- **What the fixes leave open, as new questions of 9.5 (never settled by Fable):** word of the climb and the map's cues already travel by two rules of their own, so there are three ways news moves (75); "slaughtering everyone" beside Phase 2's "never a closed door", what caps the named movers when residents are promoted, and "~40 bytes" a resident, which holds only if a resident is stored packed (76); what Hardcore and Hard mean when people no longer kill, since the five outcomes named here leave out N136's "taken and killed" and "sacrificed" (77).
+- **Phase 3 waits for the owner's "Go on Phase 3 Autopilot!".**

@@ -1,6 +1,6 @@
 # The overworld, Phase 3: the full plan
 
-Written 2026-12-26 by Fable at the owner's word (archive N139: "Write **`docs/OVERWORLD_PHASE3.md`** (in the same crisp pieces/files/holes/questions format as `docs/OVERWORLD_PHASE2.md`) — keeping Phase 3 lean, focused on live roads, carriages, ambushing/banditry, live marching siege defense on refused Kingdom Claims, the 3-person Tower cap, and moving parties/traders, so we get to Phases 4 & 5 ASAP"; and the addendum, N140: "Keep `docs/OVERWORLD_PHASE3.md` lean and punchy"). **NOT APPROVED YET, AND NOTHING OF IT IS BUILT. It waits for the owner's "Go on Phase 3 Autopilot!"; after that word its pieces are built straight through, with no stop between them, to the self-audit and the owner's own play** (`CLAUDE.md`, "How a phase is run"). It follows the six phases the owner made with the outside reviewer (`docs/V3_PLAN.md`, 9.3, the row of Phase 3; R10, R11, E4), the changes of N139 and N140 (9.14, 9.15), the outlaw's road (9.10) and the standing rules (section 10). Where it chooses something those do not say, it is marked **Fable's pick** and can be changed by a word. Every number in it is a first guess.
+Written 2026-12-26 by Fable at the owner's word (archive N139: "Write **`docs/OVERWORLD_PHASE3.md`** (in the same crisp pieces/files/holes/questions format as `docs/OVERWORLD_PHASE2.md`) — keeping Phase 3 lean, focused on live roads, carriages, ambushing/banditry, live marching siege defense on refused Kingdom Claims, the 3-person Tower cap, and moving parties/traders, so we get to Phases 4 & 5 ASAP"; and the addendum, N140: "Keep `docs/OVERWORLD_PHASE3.md` lean and punchy"). **ITS NINE QUESTIONS ARE ANSWERED (the owner, 2026-12-26, archive N141: every Fable's pick approved, piece 5 kept, three as the Tower's cap for players and companions; written in below and marked "N141"). IT IS STILL NOT STARTED, AND NOTHING OF IT IS BUILT: the owner and the outside reviewer are reviewing this updated plan. It waits for the owner's explicit "Go on Phase 3 Autopilot!"; after that word its pieces are built straight through, with no stop between them, to the self-audit and the owner's own play** (`CLAUDE.md`, "How a phase is run"). It follows the six phases the owner made with the outside reviewer (`docs/V3_PLAN.md`, 9.3, the row of Phase 3; R10, R11, E4), the changes of N139 and N140 (9.14, 9.15), the outlaw's road (9.10) and the standing rules (section 10). Where it chooses something those do not say, it is marked **Fable's pick** and can be changed by a word. Every number in it is a first guess.
 
 **Why Phase 3, in the owner's words (N139):** "I want to move as fast as we safely can toward the core soul of the game: schemes and plots, betrayal and romance, combat and honor, getting stronger and getting cut down." Phases 4 and 5 are the Heart Check (N140): "voice + dynamic scheming NPCs + live combat stakes together are the test". **Phase 3 is the third of those three: the live combat stakes.** It gives the overworld things that move and can be met, robbed and fought, and nothing else.
 
@@ -41,6 +41,11 @@ Today nothing moves in the world but you. Trade is numbers that change at both e
 | A claim waits a season for your answer and is flagged in red everywhere; your steward answers if you do not | the owner, N130 |
 | The Tower Gate, your House and your Storage are permanent and protected | the owner, N114 |
 | A death anywhere costs a day and wakes you at the last bed slept in | the owner, N124, N126 |
+| **Every pick of section 9 is approved**: you hold the gate (a wall is a gate to break, and archers); live fights are the claim's host and any army or raid bound for your home or your own settlement; a host that arrives without you is settled by the old weights; robbing costs a price on your head only if someone got away; a walk stops only when someone stops you or you chose to watch or wait, and a hired carriage can be stopped; Combat Marks, arriving part way through a fight and joining the bandits wait for Phase 5; caravans go by what their town has heard, and famine food stays as it is | the owner, N141 |
+| **Piece 5 is kept**: "small and gives a fun outlaw payoff right away" | the owner, N141 |
+| **Three is the Tower's cap** "for players + Phase 4 companions (and Era 2 co-op too, updating D57 from 2 to 3); summoned skeletons do not count" | the owner, N141 |
+| **A fight lost in Phase 3 still costs a day and wakes you at your last bed**, bandits, patrols and a host included: the five-outcome defeat table for fights lost to people starts "in Phases 4–5" | the owner, N141, fix 6 |
+| **`Party` and `Settlement.heard` are shaped so Phases 4 and 5 plug in** "`enforcers / thugs / couriers` as party rows and Fame/Threat rumors into the same word-travel pipe without rewriting Phase 3" (section 7) | the owner, N141 |
 | A plan first, one pause for its approval, then the pieces straight through; the owner plays the Soul Milestones, and "live road combat/ambushes/sieges" is the first named | the owner, N139, 2 |
 
 ## 4. What stands today, to build on (checked against the code, 2026-12-26)
@@ -76,7 +81,7 @@ Today nothing moves in the world but you. Trade is numbers that change at both e
 | A host on the screen | 8 soldiers and 6 more for each time it outnumbers your people, 44 at most, 12 on the screen at once, a captain with the last of them; a soldier's level is the place's, 1 more for each tier of the claimant above a village | the old weights, turned into people: each soldier stands for a share of the host's strength |
 | Your side | a militia of 1 for each 20 of your people, 3 to 12; 2 archers on the wall for each wall; a gate that must be broken first where there is a wall | walls did the same in the weights |
 | How a battle ends | they break when their captain falls or half of them are down; they win when they have held the square before your Town Hall for 20 seconds with no defender in it; after 6 minutes they withdraw | always an end (hole 2) |
-| The Tower | 3 | the owner's rule |
+| The Tower | 3 cultivators: players, and from Phase 4 companions; a summoned skeleton is not one (N141) | the owner's rule |
 
 ## 6. The pieces, in the order they would be built
 
@@ -86,9 +91,9 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 
 *The rules first, with nothing on the game's screens but the inspector: the step that saved days in Phases 1 and 2.*
 
-- **`src/data/parties.ts`, `src/sim/parties.ts`**, in the layer of events and traces (rule A5): it reads the graph, the clock, the settlements and the economy, and nothing below reads it. **One shape for everything that moves** (`Party`: an id, a kind, whose it is, where from and to, the day it left, what it carries, how many guard it and how strong, what it is for), kept with the world (`Overworld.parties`), plain JSON. Kinds are rows of a table: `caravan`, `carriage`, `patrol`, `band`, `host`. **Where a party is on a given day is worked out from the day it left; it is never stored.**
+- **`src/data/parties.ts`, `src/sim/parties.ts`**, in the layer of events and traces (rule A5): it reads the graph, the clock, the settlements and the economy, and nothing below reads it. **One shape for everything that moves** (`Party`: an id, a kind, whose it is, where from and to, the day it left, what it carries, how many guard it and how strong, what it is for), kept with the world (`Overworld.parties`), plain JSON. Kinds are rows of a table (`PARTY_KINDS`): `caravan`, `carriage`, `patrol`, `band`, `host`. **Where a party is on a given day is worked out from the day it left; it is never stored.** Its exact shape, and why Phases 4 and 5 can add to it without a rewrite, is in section 7, "Shaped for Phases 4 and 5" (the owner's check, N141).
 - **Caravans.** The season's trade still decides what goes where. What changes: the goods leave the seller's stores when the caravan leaves and reach the buyer when it arrives. A load that is robbed never arrives. Goods are counted in stores, on the road and in camps' chests: **nothing is made and nothing vanishes** (a test).
-- **Honest traders, the groundwork (N139).** Each place keeps what it has heard of the places it trades with: the four prices there, and the day they were true (`Settlement.heard`). Word comes only with a caravan that has been there. **A caravan is loaded by its own town's true prices and the other town's heard prices**; what it gets there is by the true prices on the day it arrives, and it carries home what is not worth selling. This table is the first thing in the game that somebody believes and that can be wrong: Phase 5's rumours, scouts and false word write into the same table.
+- **Honest traders, the groundwork (N139).** Each place keeps what it has heard (`Settlement.heard`): **a short list of words, each with its kind, whom or what it is about, its numbers and the day it was true.** Phase 3 has one kind, `prices`: the four prices of a place it trades with. Word comes only with a party that has been there (`carryWord`, the one function by which word travels). **A caravan is loaded by its own town's true prices and the other town's heard prices**; what it gets there is by the true prices on the day it arrives, and it carries home what is not worth selling. This table is the first thing in the game that somebody believes and that can be wrong: Phase 5's rumours, scouts and false word write into the same table.
 - **Bandits, patrols, carriages** by the numbers of section 5. A camp's halving of trade is replaced by its band stopping real caravans; its seasonal robbing of a neighbour's stores stays as it is.
 - **Who passed** (`Overworld.passed`: a road, a kind, whose, the day; 3 days kept): the thin first transit log of rule B1.
 - **The same rules when nobody is there.** Where the clock jumps (the pre-run, the long-run tests, the inspector's long steps), a season's parties leave and arrive inside that season's step, stopped by the same weights. The lower layers never call up: whoever conducts the season hands it the parties' step (rule A5).
@@ -122,9 +127,10 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 ### Piece 4. The Tower admits three (about 1 hour)
 
 - **One number and one check** (`TOWER.partyMost` in `src/data/balance.ts`; asked where the gate is entered and where a pad leads up): more than three cultivators do not pass, and the gate says why in the world's words. Militia, soldiers and anyone who fights beside you in the overworld stay outside it.
-- A page in the wiki's THE WORLD; a test. **Who counts beyond players is question 7.**
+- **Who counts (the owner, N141):** players, and from Phase 4 companions; Era 2's co-op is three too (D57 said two). A summoned skeleton is not a cultivator and does not count.
+- A page in the wiki's THE WORLD; a test.
 
-### Piece 5. An outlaw's camp, thin (about 3 hours; the first piece to cut if the phase runs long)
+### Piece 5. An outlaw's camp, thin (about 3 hours; KEPT: the owner, N141, "small and gives a fun outlaw payoff right away")
 
 - **Take over a camp you have beaten:** at its fire, break it (as now) or keep it. One camp a world, kept with the world like a deed.
 - **What a chief has:** a bed there; the chest, where a chief's share of what the band takes waits for you; the band itself, a number that grows as camps do and keeps stopping caravans while you are away.
@@ -137,7 +143,7 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 - **The end-of-phase self-audit** by a fresh reviewer (N135): new sums and exploits, save and layers, every new picture. Medium and High faults are mended before the report.
 - **Then the owner plays it: the first Soul Milestone.** A twenty-minute path is written into the guide: the two test-room scenes; then, in a world, a gate's "who passed", a wait beside a road, a robbery, a price on your head, and SEND A HOST from the inspector at a settlement of yours.
 
-**All six together: about 26 hours of my working time (about 23 without piece 5), over several sessions.** Phase 2 was about 33. I will say at the start of each piece how long it should take; `/cost` shows the spend.
+**All six together: about 26 hours of my working time, over several sessions.** Phase 2 was about 33. I will say at the start of each piece how long it should take; `/cost` shows the spend.
 
 ## 7. What the code will look like
 
@@ -157,6 +163,21 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 
 **Written so a land of the Tower could use it later (the owner, N140: "world/domain-agnostic where practical"):** a party, a road's meeting and a battle are handed the graph, the factions and the chronicle they live in, and never reach for the overworld from inside; nothing is keyed to "the 48 places" or to "two kingdoms"; every kind is a row of a table in `src/data`. Nothing is built for a land now.
 
+**Shaped for Phases 4 and 5 (the owner's check, N141; `docs/V3_PLAN.md`, 9.16). Phase 3 builds only the rows it uses, and the shapes already have room for the rest:**
+
+- **A party** is `{ id, kind, of, from, to, via, left, days, aim, cargo, gems, word, guards, level }`.
+  - `kind` is the key of a row of `PARTY_KINDS` in `src/data/parties.ts`. A row says how the kind travels, what it may carry, who it stops and what it does on arriving. **A new kind is a new row**: `enforcers`, `thugs`, `couriers` and `envoys` later need no change to `src/sim/parties.ts`.
+  - `of` is whose it is, as a `Ref` (the chronicle's own "who"): a settlement or a camp in Phase 3, a named NPC from Phase 4. Never a bare settlement id.
+  - `aim` is what it is for and at what: a place (a caravan's market, a host's target) **or a `Ref`** (the party of players, later a person). A patrol that stops the wanted and a band of enforcers sent "to teach you manners" are the same aim with a different sender.
+  - `word` is the words it carries, beside its goods: a caravan carries prices; a courier later carries an invite or a rumour.
+  - What a party does on arriving is looked up by its kind (`trade`, `patrol`, `assault`, later `deliver`, `seek`): a table of small functions, never a chain of ifs on the kind's name.
+- **A word** is `{ k, of, v, day }`: its kind (a row of `WORDS`), whom or what it is about (a `Ref`), its numbers, the day it was true. `Settlement.heard` is a list of them, the newest of each kind about each subject, pruned behind named constants (rule B5).
+  - Phase 3 writes one kind: `prices` of a settlement.
+  - **A Fame / Threat rumour of Phases 4 and 5 is another row**, about the party of players (`{ k: 'threat', of: the party, v: [how strong] }`), carried by the same `carryWord` and kept in the same list. A named NPC hears what the place he lives in has heard; his `perceivedPower` of you is read from it.
+  - `WORDS` says for each kind how long it is kept and whether it is passed on from place to place (a price is not: only who went there knows it; a rumour is).
+- **A battle** takes two sides, each a list of fighters with whose they are: hired thugs, a sect's master or a squad you lead join a side as rows.
+- **Not built in Phase 3:** any of those later rows, any named sender, any rumour. A test adds a made-up party kind and a made-up word kind as rows only, and they must travel, arrive and be heard with no change to the rules' files.
+
 Rules kept throughout: no rules in `src/game`; no `w.players[0]` shortcuts; all new state plain JSON, cleaned on load; all dice from the world's seed; everything lasting with the world, never on a `Floor`; `tests/bot.ts` and the browser check green on every commit (rule A6: the waystone between the home and the Tower stays free and instant, and no road stands between them).
 
 ## 8. Holes I see, each with what I would do about it
@@ -173,9 +194,11 @@ Rules kept throughout: no rules in `src/game`; no `w.players[0]` shortcuts; all 
 10. **The browser check walks roads.** A bandit stopping its walk would fail it by chance. *Fix:* a test hook for a clear road, and one seeded meeting played on purpose.
 11. **Saved in the middle of a road.** *Fix:* nothing is saved on a road's map; a save made there wakes you at the gate you left by.
 12. **Words on the screen.** The road's screen, a meeting, the red line of a host: each photographed at its fullest by the browser check, every name through `Ui.fit`.
-13. **Cut from the brief's own Phase 3 to keep it lean** (question 8): arriving part way through a fight (its `t=3s`, `t=70s`, `t=120s`), Combat Marks by weapon and element, joining the bandits in a raid on a town. Each has a home in Phase 5.
+13. **Cut from the brief's own Phase 3 to keep it lean** (question 8; approved by the owner, N141): arriving part way through a fight (its `t=3s`, `t=70s`, `t=120s`), Combat Marks by weapon and element, joining the bandits in a raid on a town. Each has a home in Phase 5.
 
-## 9. Questions for the owner (short; each has a pick, and "go" with no answers takes every pick)
+## 9. Questions for the owner: ALL NINE ANSWERED ON 2026-12-26 (archive N141)
+
+**The owner: "Approve all `Fable's picks` across Questions 1–9 of `docs/OVERWORLD_PHASE3.md`, with these explicit confirmations: Q6 (Piece 5 — Thin Bandit Camp Takeover, ~3 hrs): KEEP Piece 5 in Phase 3 (small and gives a fun outlaw payoff right away). Q7 (Tower Cap = 3): YES — `3` is the unified Tower cultivator cap for players + Phase 4 companions (and Era 2 co-op too, updating D57 from 2 to 3); summoned skeletons do not count." So each pick below stands as written, and question 7's last line is answered: three for players too.** The questions as they were asked:
 
 1. **"Stand on your walls."** A wall today is the edge of the place with a gatehouse on each road. **Fable's pick:** you hold the gate; a wall gives a gate that must be broken and archers who shoot from it. Walking the wall tops is a second level of ground on every walled place: later.
 2. **Which fights are live.** **Fable's pick:** the host of a refused claim, and any war army or bandit raid bound for your home or your own settlement. Every other army stays a sum until the commander's work. (Every army as a marching party is about 3 hours more and moves every world's history a little.)
@@ -189,7 +212,7 @@ Rules kept throughout: no rules in `src/game`; no `w.players[0]` shortcuts; all 
 
 ## 10. What is not in Phase 3
 
-Named people, hiring, talking, companions, schools, residents, interiors (Phase 4). Standing beyond the price on a head; beliefs, rumours you can plant or stop, witnesses, schemes, Social Action Cards, venues, Merchant Guilds, speculation (Phase 5). Combat Marks and reading tracks; arriving part way through a fight; joining a raid. Armies you lead; every army of the world on the map. Walking wall tops. Weight in the pack; hostages; enemies who yield. Founding a camp on fresh ground; named bandits. NPCs armed by the Tower trade. Trials that open the Tower's lands; the Fate Prelude. Anything of the queue after the Heart Check (`docs/ROADMAP.md`), and anything built for a land of the Tower.
+Named people, hiring, talking, companions, schools, residents, interiors (Phase 4). Standing beyond the price on a head; beliefs, rumours you can plant or stop, witnesses, schemes, Social Action Cards, venues, Merchant Guilds, speculation (Phase 5). Combat Marks and reading tracks; arriving part way through a fight; joining a raid. Armies you lead; every army of the world on the map. Walking wall tops. Weight in the pack; hostages; enemies who yield. Founding a camp on fresh ground; named bandits. NPCs armed by the Tower trade. Trials that open the Tower's lands; the Fate Prelude. The five-outcome defeat table (from Phases 4 and 5: in Phase 3 every lost fight is a day and the bed). Enforcers, thugs, couriers and rumours of you (rows for Phases 4 and 5). Anything of the queue after the Heart Check (`docs/ROADMAP.md`), and anything built for a land of the Tower.
 
 ## 11. When Phase 3 is done
 

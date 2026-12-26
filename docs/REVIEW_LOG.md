@@ -2152,3 +2152,12 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - **Checked:** `npm run check:guide` passed (the guide was not changed). Line endings kept (the archive and the decisions are CRLF).
 - **Not checked, and to know:** the plan's numbers are first guesses that no code has tried; its hours are estimates; whether trade by heard prices keeps Phase 2's economy lines is the first thing piece 1 has to show.
 - **Where the owner's new words meet earlier ones**, none is settled: each is a question (58 to 74 of the V3 plan's 9.5).
+
+## Six fixes to the blueprint, and Phase 3's answers written in (2026-12-26, Fable; the owner, archive N141)
+
+**Documents only. Nothing in the game changed and nothing of Phase 3 is built, so no test, build or browser check was needed (the owner's rule, N123).**
+
+- **What changed:** the owner's message is in the archive whole (N141; a script compared the copy with the message). `docs/V3_PLAN.md`: section 9.16 (the six fixes, each with what it meets and Fable's readings), 27 questions of 9.5 marked answered or answered in part, three new ones (75 to 77), "B1, changed" in section 10, notes in 9.3, 9.4, 9.12 and 9.14. `docs/OVERWORLD_PHASE3.md`: the nine questions answered, piece 5 kept, the Tower's three, the bed rule said for Phase 3's fights, and "Shaped for Phases 4 and 5" in section 7. `docs/DECISIONS.md`, `docs/ROADMAP.md`, `CLAUDE.md` (a new entry and rule B1's line), `IDEAS_6.md` (section 21), a note on D57 in `GAME_BRIEF.md`, a line in `docs/HANDOFF_TASKS.md`.
+- **Checked:** `npm run check:guide` (the guide was not changed). Line endings kept.
+- **Not checked, and to know:** the shapes promised for `Party` and `Settlement.heard` are a plan; no code has tried them.
+- **Where the fixes leave something open**, none is settled: questions 75 to 77.
