@@ -831,7 +831,13 @@ try {
           check(band.n >= 4 && band.camp, `A bandit camp should have its band standing round it (${band.n})`);
           await sleep(1500); await shot('wild-camp-fight');
           await world((w) => { for (const e of w.enemies) if (e.slot >= 1000) e.dead = true; });
-          await sleep(900); await shot('wild-camp-broken'); await faultsNow('a camp broken');
+          // (Phase 3, piece 5: a beaten camp waits for its answer at its fire. Here it is broken, as it always was)
+          await sleep(900);
+          check(await world((w) => !!w.overworld.nodes[w.loc.nodeId].camp), 'A beaten camp should stand until its fire is answered');
+          await near('building', 'wild-camp-beaten'); await faultsNow('a camp beaten');
+          await key('e', 500);
+          check(await world((w) => w.players[0].menu && w.players[0].menu.kind === 'camp'), 'E at a beaten camp\'s fire should open its choice');
+          await key('1', 900); await shot('wild-camp-broken'); await faultsNow('a camp broken');
           const after = await world((w) => { const o = w.overworld, f = o.chronicle[o.chronicle.length - 1]; return { camp: !!o.nodes[w.loc.nodeId].camp, what: f.what, who: f.who && f.who.kind, ruin: w.floor.props.some((q) => q.look === 'ruin' && /broken/i.test(q.name || '')), loot: w.pickups.length }; });
           check(!after.camp && after.what === 'cleared' && after.who === 'party' && after.ruin && after.loot > 0, `Beating the last bandit should break the camp in the world, write it in the chronicle and leave its loot (${JSON.stringify(after)})`);
           const banner = await page.evaluate('window.__dst.banner().text');

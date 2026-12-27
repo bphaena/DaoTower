@@ -452,3 +452,37 @@ describe('what it costs: "kingdoms storm camps as they always have, and a stormi
     expect(w.allies.filter((a) => a.kind === 'outlaw')).toHaveLength(folkOf(o.nodes[node].camp!));
   });
 });
+
+describe('the end-of-phase audit of Phase 3: what a fresh reviewer found', () => {
+  it('raiders who set out from a camp before it was yours do not rob your home once you are its chief', () => {
+    for (const seed of [23757, 7919, 63352, 11, 5, 6, 8, 9]) {
+      const w = createWorld(seed), o = w.overworld, home = settlementAt(o, o.home)!;
+      const camp = roadsOf(o, home.node).map((r) => o.nodes[r.to]).find((n) => n.camp);
+      if (!camp) continue;
+      w.cheats.roads = true;
+      expect(launchHost(o, camp.id, home, { c: 'raid' })).toBe(true);
+      const due = hostsOn(o, home)[0].day;
+      camp.camp!.own = true; // (kept while they were on their way)
+      const stores = { ...home.stores }, facts = o.chronicle.length;
+      // the party is away on their day (in the camp itself)
+      enterPlace(w, camp.id);
+      passTime(w, due - o.day + 0.5);
+      expect(home.siege).toBeUndefined();
+      expect(hostsOn(o, home)).toHaveLength(0);
+      expect(o.chronicle.slice(facts).some((f) => f.what === 'robbed' && f.whom?.kind === 'settlement' && f.whom.id === home.id)).toBe(false);
+      for (const g of GOODS) expect(home.stores[g]).toBeGreaterThanOrEqual(Math.floor(stores[g] * 0.9)); // (what a few days eat, never a robbery's share)
+      return;
+    }
+    throw new Error('no world with a camp beside its home');
+  });
+
+  it('a loaded world drops a party that could never leave the roads: a place past its last, a day years off, a number twice', () => {
+    const w = createWorld(7919), o = w.overworld, home = settlementAt(o, o.home)!, to = roadsOf(o, home.node)[0].to;
+    o.parties = [];
+    const mk = () => sendParty(o, 'caravan', S(home), [home.node, to], o.day + 1, P(to), 3)!;
+    const good = mk(), past = mk(), late = mk(), old = mk(), twin = mk();
+    past.at = 99; late.left = o.day + 1e9; old.left = -1e6; twin.id = good.id;
+    cleanParties(o);
+    expect(o.parties).toEqual([good]);
+  });
+});

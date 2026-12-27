@@ -17,6 +17,11 @@ export const ROAD = {
   /** You walk in this many tiles from the road's end, and nobody stands nearer that end than `clear` tiles. */
   spawn: 5,
   clear: 8,
+  /**
+   * THE LAST OF A CART'S PEOPLE RUNS: once steel is drawn on a caravan or a carriage that had `least` people or more and
+   * one is left standing, he makes for the road's far gate at `pace` times his speed. If he gets there, he tells.
+   */
+  runs: { least: 2, pace: 1.25 },
   /** A wagon for the first load, another past each of these worths in gems (at the usual prices). */
   wagons: [300, 900] as readonly number[],
 };

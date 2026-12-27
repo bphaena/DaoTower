@@ -19,9 +19,11 @@
 import { ECON, GOOD_THING } from '../data/economy';
 import type { FloorDef } from '../data/floors';
 import { ENEMIES } from '../data/enemies';
+import { TILE } from '../data/balance';
 import { GOODS, GOOD_NAMES } from '../data/overworld';
 import { PARTIES } from '../data/parties';
 import { ROAD, WANTED } from '../data/roads';
+import { dist, nearestPlayer } from './core';
 import { dealt } from './economy';
 import { makeChampion, spawnEnemy } from './enemies';
 import { addToPack } from './inventory';
@@ -154,8 +156,36 @@ export function populateRoad(w: World): void {
   f.meet.each = stood ? p.guards / stood : 1;
 }
 
-/** How many of the party met still stand on the map. */
-export const standing = (w: World): number => w.enemies.filter((e) => !e.dead && e.slot !== undefined).length;
+/** How many of the party met still stand on the map and fight (one who runs guards nothing). */
+export const standing = (w: World): number => w.enemies.filter((e) => !e.dead && e.slot !== undefined && !e.runs).length;
+/** How many of them can still tell of it: those who stand, one who runs, and one who got away. */
+export const witnesses = (w: World): number => w.enemies.filter((e) => !e.dead && e.slot !== undefined).length + (w.floor.meet?.fled ?? 0);
+/**
+ * THE LAST OF A CART'S PEOPLE RUNS (the end-of-phase audit of Phase 3: the plan's price is owed "only if one of its
+ * people got away", and nobody could). Once steel is drawn on a caravan or a carriage and one of several is left
+ * standing, he leaves the cart and makes for the road's gate away from you. He guards nothing while he runs: the cart
+ * can be emptied. Cut him down and nobody tells; at the gate he is gone from the map, and tells. One step of it.
+ */
+export function stepRoadFight(w: World): void {
+  const f = w.floor, m = f?.meet;
+  if (!m || w.loc.kind !== 'road' || f.truce) return;
+  const up = w.enemies.filter((e) => !e.dead && e.slot !== undefined), r = up.find((e) => e.runs);
+  if (r) {
+    if (dist(r.x, r.y, r.homeX, r.homeY) > TILE * 1.5) return;
+    w.enemies = w.enemies.filter((e) => e !== r);
+    m.fled = (m.fled ?? 0) + 1;
+    w.events.push({ type: 'notice', text: 'He is away down the road. He will tell of it.', color: 0xff6a5a });
+    return;
+  }
+  if (m.ran || m.stood < ROAD.runs.least || up.length !== 1) return;
+  const p = metParty(w), t = nearestPlayer(w, up[0].x, up[0].y);
+  if (!p || !kindOf(p)?.wagon || !t) return;
+  const e = up[0];
+  m.ran = true;
+  e.runs = ROAD.runs.pace;
+  e.homeX = center(t.x > e.x ? 1 : f.w - 2); e.homeY = center(Math.floor(f.h / 2));
+  w.events.push({ type: 'notice', text: 'The last of them runs for the gate. Cut him down, or he tells of it.', color: 0xffb070 });
+}
 /** Does somebody bar the way on? Whoever asked something of you that you have not paid, while any of them stands. */
 export const barred = (w: World): boolean => !!w.floor.meet?.ask && !w.floor.meet.paid && standing(w) > 0;
 
@@ -262,10 +292,10 @@ export function robWagon(w: World, p: Player, q: Prop): void {
 export function noteRoad(w: World): void {
   const f = w.floor, o = w.overworld;
   if (!f || w.loc.kind !== 'road' || !f.meet) return;
-  const m = f.meet, p = metParty(w), def = p ? kindOf(p) : undefined;
+  const m = f.meet, p = metParty(w), def = p ? kindOf(p) : undefined, alive = witnesses(w); // (counted while the meeting is still known: one who got away is the meeting's to remember)
   f.meet = undefined;
   if (!p || !def) return;
-  const alive = standing(w), fell = Math.max(0, m.stood - alive);
+  const fell = Math.max(0, m.stood - alive);
   if (fell > 0) {
     const lost = fell * m.each;
     p.guards = alive > 0 ? Math.max(1, Math.round(p.guards - lost)) : 0;

@@ -11,7 +11,7 @@ import { floorPurse } from '../src/sim/ceiling';
 import { packCount } from '../src/sim/inventory';
 import { roadsOf, settlementAt, settlementOf, type Overworld, type Party, type Ref, type Settlement } from '../src/sim/overworld';
 import { sendParty, stopsOf } from '../src/sim/parties';
-import { askedOf, barred, fightersOf, loadWorth, metParty, noteRoad, roadLevel, robWagon, standing, tollOf } from '../src/sim/roads';
+import { askedOf, barred, fightersOf, loadWorth, metParty, noteRoad, roadLevel, robWagon, standing, tollOf, witnesses } from '../src/sim/roads';
 import { heardRows, roadNoteWords } from '../src/sim/roadwords';
 import { fromSave, toSave } from '../src/sim/save';
 import { breakCamp, createWorld, enterPlace, enterTower, placeLines, ridesFrom, segmentAt, step } from '../src/sim/sim';
@@ -185,28 +185,102 @@ describe('lying in wait, and robbing', () => {
     leaveRoad(w, home);
     expect(pricesOn(o)).toEqual([]);
     expect(c.guards).toBe(0);
+    // (what is left on the cart goes on its way: the cart is still on the roads after a save, and is not told as robbed by bandits)
+    expect(c.hit).toBe(-1);
+    const back = fromSave(JSON.parse(JSON.stringify(toSave(w))), 5)!;
+    const again = (back.overworld.parties ?? []).find((x) => x.id === c.id);
+    expect(again).toBeTruthy();
+    expect(again!.cargo).toEqual(c.cargo);
   });
-  it('one who lives to tell: a price on your head, twice what you took, with the law of the town you robbed', () => {
+  it('THE LAST OF A CART\'S PEOPLE RUNS: he guards nothing, the cart is emptied, and at the gate he is away to tell: a price of twice what you took', () => {
     const { w, o, home, next } = fresh();
     const town = settlementAt(o, home)!, p = w.players[0];
     caravan(o, town, next, [0, 40, 12, 3], 4);
     lieInWait(w, next);
     act(w, { type: 'waitChoice', stop: true });
-    cutDown(w, 1);
-    // (one still guards it: nothing is taken)
+    const stood = w.floor.meet!.stood;
+    expect(stood).toBeGreaterThanOrEqual(ROAD.runs.least);
+    cutDown(w, 2);
+    // (two still guard it: nobody runs, and nothing is taken)
+    run(w, {}, 5);
+    expect(w.enemies.some((e) => e.runs)).toBe(false);
     robWagon(w, p, wagon(w));
     expect(packCount(p, GOOD_THING.ore)).toBe(0);
-    for (const e of w.enemies) if (!e.dead) { e.slot = undefined; } // (he runs: off the cart, and alive)
-    w.floor.meet!.stood = 4;
-    const m = w.floor.meet!;
-    // put him back as a witness who stands apart
-    w.enemies.find((e) => !e.dead)!.slot = 0;
-    m.took = 272;
+    cutDown(w, 1);
+    p.invuln = 600;
+    run(w, {}, 2);
+    const last = w.enemies.find((e) => !e.dead && e.slot !== undefined)!;
+    expect(last.runs).toBe(ROAD.runs.pace);
+    expect(w.events.some((e) => e.type === 'notice' && /^The last of them runs for the gate\./.test(e.text))).toBe(true);
+    // he makes for the gate away from you, and fights nobody on the way
+    const away = Math.sign(last.homeX - p.x), x0 = last.x, hp = p.hp;
+    expect(Math.sign(last.x - p.x) || away).toBe(away);
+    run(w, {}, 30);
+    expect(Math.sign(last.x - x0)).toBe(away);
+    expect(p.hp).toBe(hp);
+    // while he runs the cart is nobody's to guard
+    expect(standing(w)).toBe(0);
+    expect(witnesses(w)).toBe(1);
+    robWagon(w, p, wagon(w));
+    expect(packCount(p, GOOD_THING.ore)).toBe(40);
+    const took = w.floor.meet!.took;
+    expect(took).toBe(40 * ECON.base.ore + 12 * ECON.base.wood + 3 * ECON.base.lux);
+    // at the gate he is gone from the map, and counted
+    for (let i = 0; i < 60 * 40 && !w.floor.meet!.fled; i++) run(w);
+    expect(w.floor.meet!.fled).toBe(1);
+    expect(w.enemies.includes(last)).toBe(false);
+    expect(witnesses(w)).toBe(1);
+    expect(w.events.some((e) => e.type === 'notice' && /^He is away down the road\./.test(e.text))).toBe(true);
     leaveRoad(w, home);
     const by = lawOf(o, town);
-    expect(priceBy(o, by)).toBe(Math.max(WANTED.least, WANTED.times * 272));
-    expect(w.events.some((e) => e.type === 'notice' && /lived to tell: .+ has a price of 544 gems on your head/.test(e.text))).toBe(true);
+    expect(priceBy(o, by)).toBe(Math.max(WANTED.least, WANTED.times * took));
+    expect(priceBy(o, by)).toBeGreaterThan(WANTED.least);
+    expect(w.events.some((e) => e.type === 'notice' && new RegExp(`^One of them lived to tell: .+ has a price of ${(WANTED.times * took).toLocaleString('en-US')} gems on your head`).test(e.text))).toBe(true);
     expect(lawName(o, by).length).toBeGreaterThan(3);
+  });
+  it('...cut him down before the gate and nobody tells: no price. He lives to tell if you leave while he still runs. Bandits and patrols never run', () => {
+    {
+      const { w, o, home, next } = fresh();
+      const town = settlementAt(o, home)!, p = w.players[0];
+      caravan(o, town, next, [0, 40, 12, 3], 4);
+      lieInWait(w, next);
+      act(w, { type: 'waitChoice', stop: true });
+      cutDown(w, 1);
+      p.invuln = 600;
+      run(w, {}, 2);
+      const last = w.enemies.find((e) => e.runs)!;
+      robWagon(w, p, wagon(w));
+      last.dead = true;
+      run(w, {}, 5);
+      expect(witnesses(w)).toBe(0);
+      leaveRoad(w, home);
+      expect(pricesOn(o)).toEqual([]);
+    }
+    {
+      const { w, o, home, next } = fresh();
+      const town = settlementAt(o, home)!, p = w.players[0];
+      caravan(o, town, next, [0, 40, 12, 3], 4);
+      lieInWait(w, next);
+      act(w, { type: 'waitChoice', stop: true });
+      cutDown(w, 1);
+      p.invuln = 600;
+      run(w, {}, 2);
+      robWagon(w, p, wagon(w));
+      const took = w.floor.meet!.took;
+      leaveRoad(w, home);
+      expect(priceBy(o, lawOf(o, town))).toBe(WANTED.times * took);
+    }
+    {
+      const { w, o, home, next } = fresh();
+      band(o, home, next);
+      travel(w, next);
+      expect(w.loc.kind).toBe('road');
+      cutDown(w, 1);
+      w.players[0].invuln = 600;
+      run(w, {}, 30);
+      expect(w.enemies.some((e) => e.runs)).toBe(false);
+      expect(w.floor.meet!.ran).toBeUndefined();
+    }
   });
 });
 

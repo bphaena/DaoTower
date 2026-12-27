@@ -238,6 +238,8 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
   if ((e.dazeT ?? 0) > 0) { e.dazeT = (e.dazeT ?? 0) - dt; return; } // staggered by earth
   if (e.frozenT > 0) { e.frozenT -= dt; return; }
   if (e.stunT > 0) { e.stunT -= dt; return; }
+  // RUNNING (the last of a robbed cart's people: src/sim/roads.ts): he fights nobody, and makes for his spot
+  if (e.runs) { const v = dirToSpot(w, e, e.homeX, e.homeY, def.radius); goDir(w, e, v.x, v.y, def.speed * e.runs, dt); return; }
   const t = nearestPlayer(w, e.x, e.y);
   const d = t ? dist(e.x, e.y, t.x, t.y) : Infinity;
   const dmg = enemyDamageMult(e);

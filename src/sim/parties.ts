@@ -32,7 +32,7 @@
 // the prices of a place; a rumour of the player is another row of WORDS, carried by the same function.
 
 import { ECON } from '../data/economy';
-import { CLOCK, GOODS, type Good } from '../data/overworld';
+import { CLOCK, GOODS, YEAR_DAYS, type Good } from '../data/overworld';
 import { OUTLAW } from '../data/outlaw';
 import { PARTIES, PARTY_KINDS, WORDS, type PartyKindDef } from '../data/parties';
 import { desksOf, dealt, loadCart, multOf, roomOf, routesOf, scarceAt, swapCart, type Desks } from './economy';
@@ -436,9 +436,19 @@ export function cleanParties(o: Overworld): void {
     && node(p.from) && node(p.to) && Array.isArray(p.via) && p.via.length <= 12 && p.via.every(node) && fin(p.left) && fin(p.days) && p.days > 0 && p.days < 1000
     && Number.isInteger(p.at) && p.at >= 0 && fin(p.guards) && (p.n === undefined || (Number.isInteger(p.n) && p.n >= 1 && p.n <= 40))
     && (p.cargo === undefined || nums(p.cargo, 4)) && (p.got === undefined || nums(p.got, 4)) && (p.gems === undefined || (fin(p.gems) && p.gems >= 0))
-    && (p.word === undefined || (Array.isArray(p.word) && p.word.length <= 16 && p.word.every(word))) && (p.hit === undefined || node(p.hit)) && (p.level === undefined || fin(p.level))
+    && (p.word === undefined || (Array.isArray(p.word) && p.word.length <= 16 && p.word.every(word))) && (p.hit === undefined || p.hit === -1 || node(p.hit)) && (p.level === undefined || fin(p.level))
     && (p.host === undefined || (!!p.host && typeof p.host === 'object' && ['claim', 'war', 'raid', 'camp'].includes(p.host.c) && (p.host.k === undefined || fin(p.host.k)) && (p.host.roads === undefined || fin(p.host.roads)) && (p.host.t === undefined || fin(p.host.t))));
-  const parties = Array.isArray(o.parties) ? o.parties.filter(ok).slice(0, PARTIES.most) : [];
+  // (and one that could never leave the roads again is dropped too: a number twice, a day of setting out years from
+  // now or years ago, a place on its way past its last)
+  const had = new Set<number>(), day = fin(o.day) ? o.day : 0;
+  const sound = (p: Party): boolean => {
+    if (had.has(p.id) || Math.abs(p.left - day) > 2 * YEAR_DAYS) return false;
+    const s = stopsOf(o, p);
+    if (p.at > s.days.length || s.days.some((d) => !fin(d))) return false;
+    had.add(p.id);
+    return true;
+  };
+  const parties = Array.isArray(o.parties) ? o.parties.filter(ok).filter(sound).slice(0, PARTIES.most) : [];
   if (parties.length) o.parties = parties; else delete o.parties;
   if (!(fin(o.partySeq) && o.partySeq >= 0)) { if (parties.length) o.partySeq = parties.reduce((n, p) => Math.max(n, p.id), 0); else delete o.partySeq; }
   const passed = Array.isArray(o.passed) ? o.passed.filter((x) => x && node(x.a) && node(x.b) && typeof x.k === 'string' && ref(x.of) && fin(x.day)).slice(-PARTIES.passedMost) : [];

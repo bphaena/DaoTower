@@ -2265,3 +2265,29 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - **SEND THE BAND AWAY stayed armed** after the screen was closed: the second press must come within four seconds.
 
 **Not checked, and left.** The whole browser check (at the phase's end). The band at the fire stands while the beasts of the wilds attack you there: it fights only soldiers. A camp of your own next to nothing but your own home has nobody to rob but the road. The yearly rule's sending of soldiers is tested with its chance forced to 1 (in a living world it is about 1 in 30 a season). **For the playtest and piece 6:** whether a chief's share is too small to care about; how strong the soldiers are against a life that has climbed far (their level follows the place).
+
+## Phase 3, piece 6: closing the phase, and the end-of-phase self-audit (2026-12-26, Fable; the owner's go, archive N142)
+
+**What changed in the close.** The guide's twenty-minute path ("The roads, the host and the camp", at the top of its news). The pass over the numbers: measured, no number changed (`docs/DECISIONS.md`, "Phase 3, piece 6"). `npm run world:report` printed the three worlds again: not a byte moved since piece 3. The whole browser check stopped at an older step that still expected a camp to be broken the moment its last bandit falls (piece 5 changed that on purpose, and I had played only the new part): the step now answers at the fire.
+
+**The audit, heads 1 and 2 (sums and exploits; saves, layers, one-player leaks).** A fresh reviewer was given the commits and the rules, not the conclusions, and could run throwaway tests. It proved five of its findings with tests of its own.
+
+*Found and mended (three Medium, four Low):*
+
+- **Medium: walking out of a battle by a road's gate settled the host WHOLE,** as if nobody had fought, and said "the host is gone". The clock moved (and settled a host "the party walked away from") before the battle was told you had left. Dying in the battle did it right. Mended: the clock asks first (`LEAVING.battle` in `src/sim/calendar.ts`, filled by `src/sim/siege.ts`). The two tests that should have caught it accepted either sentence; they now accept one, and a new test plays the same battle left three ways (by the gate, by `leaveSiege`, and unfought) and asks that the first two agree and differ from the third.
+- **Medium: a cart you robbed vanished at the next load,** with whatever you could not carry (its mark "stopped by you" was thrown out as a damaged save's). Mended in `cleanParties`; tested through a save.
+- **Medium: the price "twice what you took" could never be owed.** A cart is emptied only once nobody guards it, and a price needs somebody alive. The test that covered it set the state by hand (my fault, in piece 2). **Mended with a rule, Fable's pick: the last of a cart's people runs** (`stepRoadFight`, `witnesses`; `docs/HOW_IT_WORKS.md`, "A price on your head"). Two tests play it: he runs, the cart is emptied, he reaches the gate, the price is twice the load; cut down, no price; left running, he tells; bandits never run.
+- **Low: raiders already on their way from a camp robbed your home after you became that camp's chief.** They turn back now.
+- **Low: a cart you robbed was told "stopped by the bandits on the road, who took half"** on its card in the inspector. It says you did.
+- **Low: a rest was cut short on the day of a host that then turned for home,** with no word why. The days asked for are lived. (The older test of a host that turns back had a way out that it always took: both now make the peace by hand and assert.)
+- **Low: a damaged save** could keep a party that never leaves the roads (a stop past its last, a day years off, a number twice), or a siege by somebody not in the world that barred the bed. Both are dropped on load.
+
+*Found and left (Low, said to the owner):* a battle starts over from its first wave if the game is loaded in the middle of it; a price your own band raises never lapses while the band works; a strongbox is new gems, and small.
+
+*Said again for the owner* (written at the time in pieces 1 and 2): the crisis rule widened so that the 10,000-year line holds with trade on the roads; three health lines reworded; `WORLDGEN.version` 7 to 8.
+
+*Checked and found sound by the reviewer:* no `Math.pow`, `Math.random` or clock of the machine in the rules; no import upward or out of the sim; no new `players[0]`; every jump of the clock through `passTime`; goods conserved in every taking; break, keep and give up cannot be chained for double loot; forty hand-damaged saves all loaded sound and lived 34 days; nothing of a battle or a road's map is saved; every battle ends; lists are capped.
+
+**Checks run after the mends.** `npm test`: 824 tests, 822 passed, 2 skipped, on Windows and the same in Linux under Node 22 (the worlds' fingerprints did not move). `npm run build`. `npm run world:soak`: every world held. `npm run check:guide`. **The whole browser check: passed, 592 pictures, no console errors** (world 386365123).
+
+**Not checked.** Two players at once in any of it (reasoned, never run). Paying a price to a free town whose only Town Hall is a ruin (it can only lapse). The runner on the screen was played by the tests, not watched in a browser.

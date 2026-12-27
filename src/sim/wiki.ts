@@ -375,7 +375,7 @@ function lifeEntry(w: World, p: Player, kind: keyof typeof LIFE_WORDS): WikiEntr
     lines.push({ text: 'A market board keeps what its place has heard of prices elsewhere, and how old the word is: caravans carry it.', to: 'overworld:life:price' });
   } else if (kind === 'wanted') {
     const X = WANTED;
-    lines.push({ text: `The price is ${X.times} times the worth of what you took, ${X.least} gems at the least. If nobody of theirs got away, nobody knows.` });
+    lines.push({ text: `The price is ${X.times} times the worth of what you took, ${X.least} gems at the least. When one of a cart's people is left he runs for the road's gate: if he gets there, or you leave while any of them lives, they tell. If nobody of theirs got away, nobody knows.` });
     lines.push({ text: 'While it stands, that kingdom\'s patrols stop you on its roads (pay, or fight), and in its places the carriage post and the Town Hall\'s deeds and charters are shut to you. Shops, markets, inns, healers and your own house serve you as before.' });
     lines.push({ text: `Pay it at any Town Hall of that kingdom or to a patrol that stops you, or wait: it is forgotten after ${X.years} years.` });
   } else if (kind === 'host') {

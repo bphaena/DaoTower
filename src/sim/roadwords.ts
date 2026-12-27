@@ -102,7 +102,7 @@ export function partyCard(o: Overworld, id: number, day = o.day): string[] | nul
     } else L.push(`${cargo ? `It carries ${cargo} to sell` : 'It has nothing left to sell'}${got ? `, and has bought ${got}` : ''}. At the far end it trades by the true prices of that day; what it could not sell it brings home.`);
   } else if (cargo || got) L.push(`It carries ${listed([cargo, got].filter((x) => x))}.`);
   if (p.gems !== undefined) L.push(p.gems > 0 ? `A strongbox of ${num(p.gems)} gems.` : 'Its strongbox is empty.');
-  if (p.hit !== undefined) L.push(`It was stopped on the road by ${campName(o, p.hit)}, who took half of what it carried.`);
+  if (p.hit !== undefined) L.push(p.hit < 0 ? 'You stopped it on the road, and took from it what you could carry.' : `It was stopped on the road by ${campName(o, p.hit)}, who took half of what it carried.`);
   // what the rules do with it
   if (def.stops) {
     const chest = loadWords(o.nodes[p.from]?.camp?.chest);
@@ -185,7 +185,7 @@ export function caravanLines(o: Overworld, day = o.day): string[] {
     if (kindOf(p)?.does !== 'trade') continue;
     const at = whereIs(o, p, day), cargo = loadWords(p.cargo), got = loadWords(p.got);
     const where = day < p.left ? `sets out on day ${Math.floor(p.left % CLOCK.seasonDays) + 1} of the season` : at ? `between ${placeName(o, at.a)} and ${placeName(o, at.b)}` : 'home again';
-    out.push(`${whose(o, p.of)} to ${placeName(o, p.to)}${p.via.length ? ` (by ${listed(p.via.map((v) => placeName(o, v)))})` : ''}, ${days(p.days)} each way: ${where}; ${p.at === 0 ? 'not loaded yet' : `${cargo ? `carrying ${cargo}` : 'nothing left to sell'}${got ? `, bought ${got}` : ''}`}; ${num(p.guards)} guards${p.hit !== undefined ? `; stopped by ${campName(o, p.hit)}` : ''}`);
+    out.push(`${whose(o, p.of)} to ${placeName(o, p.to)}${p.via.length ? ` (by ${listed(p.via.map((v) => placeName(o, v)))})` : ''}, ${days(p.days)} each way: ${where}; ${p.at === 0 ? 'not loaded yet' : `${cargo ? `carrying ${cargo}` : 'nothing left to sell'}${got ? `, bought ${got}` : ''}`}; ${num(p.guards)} guards${p.hit !== undefined ? `; stopped by ${p.hit < 0 ? 'you' : campName(o, p.hit)}` : ''}`);
   }
   return out;
 }

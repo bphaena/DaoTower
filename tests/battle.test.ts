@@ -15,7 +15,7 @@ import { factWords } from '../src/sim/inspect';
 import { isKingdom, roadsFrom, roadsOf, settlementAt, type Overworld, type Settlement } from '../src/sim/overworld';
 import { sleep, wakeInBed } from '../src/sim/rest';
 import { fromSave, toSave } from '../src/sim/save';
-import { battleLine, devClaim, devHost, hostStanding, hostTarget } from '../src/sim/siege';
+import { battleLine, devClaim, devHost, hostStanding, hostTarget, leaveSiege } from '../src/sim/siege';
 import { createTestWorld, createWorld, enterPlace } from '../src/sim/sim';
 import { lieInWait, travel, waitChoice } from '../src/sim/travel';
 import type { World } from '../src/sim/types';
@@ -23,6 +23,7 @@ import { advanceWorld } from '../src/sim/worldgen';
 import { die, run } from './helpers';
 
 const BLANK = /undefined|NaN|null|\[object/;
+const STORE = (s: Settlement): number[] => Object.values(s.stores).map((x) => Math.round(x));
 const notices = (w: World): string[] => w.events.filter((e) => e.type === 'notice').map((e) => (e as { text: string }).text);
 /** The nearest settlement of a kingdom that does not hold this place. */
 function crown(o: Overworld, d: Settlement): Settlement {
@@ -110,8 +111,9 @@ describe('a host is sent, and seen coming: "refusing a kingdom\'s claim spawns a
     breakHost(w);
     expect(home.siege).toBeUndefined();
     // a war's own host (not sent by hand) of a kingdom the place's kingdom is at peace with
-    const peace = o.settlements.filter((s) => s !== home && isKingdom(o, s.faction) && s.faction !== home.faction).find((s) => !o.feuds.some((f) => f.warSince !== null && ((f.a === s.faction && f.b === home.faction) || (f.b === s.faction && f.a === home.faction))));
-    if (!peace) return;
+    // (peace is made by hand between the place's realm and the nearest other kingdom: every war between them is over)
+    const peace = crown(o, home);
+    for (const f of o.feuds) if ((f.a === peace.faction && f.b === home.faction) || (f.b === peace.faction && f.a === home.faction)) f.warSince = null;
     const facts = o.chronicle.length;
     expect(launchHost(o, peace, home, { c: 'war', k: peace.faction, roads: 2 }, 0)).toBe(true);
     const day = hostsOn(o, home)[0].day;
@@ -330,7 +332,7 @@ describe('the battle: "physically stand on your walls and fight them back" (the 
     expect(home.siege).toBeUndefined();
     expect(o.day).toBeGreaterThan(day);
     expect(w.players[0].dead).toBe(false);
-    expect(notices(w).some((t) => /^Without you, /.test(t) || /is gone from/.test(t))).toBe(true);
+    expect(notices(w).some((t) => /^Without you, /.test(t))).toBe(true);
     expect(notices(w).join(' ')).not.toMatch(BLANK);
   });
 
@@ -344,7 +346,38 @@ describe('the battle: "physically stand on your walls and fight them back" (the 
     expect(home.siege).toBeUndefined();
     expect(w.enemies.some((e) => e.host)).toBe(false);
     expect(w.allies.some((x) => x.post)).toBe(false);
-    expect(notices(w).some((t) => /^Without you, /.test(t) || /is gone from/.test(t))).toBe(true);
+    expect(notices(w).some((t) => /^Without you, /.test(t))).toBe(true);
+    expect(notices(w).some((t) => /is gone from/.test(t))).toBe(false);
+  });
+
+  it('YOU WALK OUT with some of them down: the weights are handed what still stood, exactly as when you fall (the end-of-phase audit: a road gate settled the host whole)', () => {
+    // (three ways out of the same battle, three of the host down in each: by a road's gate, by the battle's own leaving, and whole)
+    const out = (how: 'gate' | 'left' | 'whole') => {
+      const { w, o, home, a } = besieged();
+      a.people = home.people * 1.5; // (a host the place can throw back only if some of it is down)
+      const b = w.battle!;
+      if (how !== 'whole') {
+        w.players[0].invuln = 9999;
+        for (let i = 0; i < 60 * 60 && w.enemies.filter((e) => e.host && !e.dead).length < 3; i++) run(w);
+        let n = 0;
+        for (const e of w.enemies) if (e.host && !e.dead && n < 3) { e.hp = 0; e.dead = true; n++; }
+        run(w, {}, 3);
+        expect(b.fell).toBeGreaterThanOrEqual(3);
+        expect(w.battle).toBe(b);
+      }
+      const facts = o.chronicle.length;
+      if (how === 'left') leaveSiege(w);
+      if (how === 'whole') { delete w.battle; }
+      expect(travel(w, roadsOf(o, home.node)[0].to)).toBe(true);
+      expect(home.siege).toBeUndefined();
+      return { people: Math.round(home.people), store: STORE(home), told: o.chronicle.slice(facts).map((f) => factWords(o, f)), said: notices(w).filter((t) => /^Without you, |is gone from/.test(t)) };
+    };
+    const gate = out('gate'), left = out('left'), whole = out('whole');
+    expect(gate).toEqual(left);
+    expect(gate.said).toHaveLength(1);
+    expect(gate.said[0]).toMatch(/^Without you, /);
+    // (and it is not what the whole host would have done)
+    expect(gate.told).not.toEqual(whole.told);
   });
 
   it('a militiaman can fall, a wall\'s archer shoots from his post, and neither is one of Bone Call\'s', () => {
@@ -385,6 +418,25 @@ describe('the battle: "physically stand on your walls and fight them back" (the 
     (there as { siege?: unknown }).siege = { by: { kind: 'settlement', id: 1 }, day: 'x', from: 0, h: { c: 'war' } };
     cleanHosts(back.overworld);
     expect(there.siege).toBeUndefined();
+    // and so is a siege by somebody who is not in the world (it would bar the bed, and never be fought)
+    (there as { siege?: unknown }).siege = { by: { kind: 'settlement', id: 9999 }, day: back.overworld.day, from: 0, h: { c: 'war' } };
+    cleanHosts(back.overworld);
+    expect(there.siege).toBeUndefined();
+  });
+
+  it('a host that turns for home on its day cuts no rest short: the days asked for are lived (the end-of-phase audit)', () => {
+    const w = createWorld(7919), o = w.overworld, home = settlementAt(o, o.home)!;
+    enterPlace(w, home.node);
+    // a war's own host (not sent by hand) of a kingdom at peace with the place's: its reason is gone when it arrives
+    const peace = crown(o, home);
+    for (const f of o.feuds) if ((f.a === peace.faction && f.b === home.faction) || (f.b === peace.faction && f.a === home.faction)) f.warSince = null;
+    expect(launchHost(o, peace, home, { c: 'war', k: peace.faction, roads: 2 }, 0)).toBe(true);
+    const due = hostsOn(o, home)[0].day, day0 = o.day, days = Math.ceil(due - o.day) + 3;
+    const cut = passTime(w, days);
+    // (in this world the peace holds until the host's day: it turns for home at the gate)
+    expect(cut).toBe(false);
+    expect(home.siege).toBeUndefined();
+    expect(o.day).toBeCloseTo(day0 + days, 6);
   });
 });
 

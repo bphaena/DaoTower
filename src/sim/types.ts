@@ -220,6 +220,7 @@ export interface Battle {
 export interface Enemy {
   id: number;
   host?: true; // one of a host at a gate (src/sim/siege.ts)
+  runs?: number; // running from a fight (the last of a robbed cart's people: src/sim/roads.ts): he fights nobody and makes for his home spot, at this share of his speed
   march?: number; // on the march: idle, it walks to its home round the walls at this share of its speed, instead of milling about where it was placed
   slot?: number; // a tower floor's own: its place in the floor's first filling, the same on every visit (src/sim/refill.ts)
   burnT?: number; burnDps?: number; burnTick?: number; // set alight by a demon form
@@ -439,6 +440,8 @@ export interface Meet {
   paid?: boolean; // ...and you paid
   fought?: boolean; // steel was drawn
   stood: number; // how many of its people stood on the map as you arrived
+  ran?: true; // the last of a cart's people has broken and run (once a meeting)
+  fled?: number; // ...and so many reached the gate: gone from the map, and alive to tell
   each: number; // how many of the party's people each of them stands for
   took: number; // the worth, in gems at the usual prices, of what you took from it
 }

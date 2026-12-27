@@ -30,7 +30,7 @@ import { stepPlayer } from './player';
 import { restartTestRoom, stepTestRoom } from './testroom';
 import { stepWiki } from './wiki';
 import { stepClock } from './calendar';
-import { noteRoad } from './roads';
+import { noteRoad, stepRoadFight } from './roads';
 import { leaveSiege, stepSiege } from './siege';
 import { stepTravel } from './travel';
 import { stepWild } from './wild';
@@ -58,6 +58,7 @@ export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): voi
     stepMercy(w, dt);
     // (on a road's map nobody moves until steel is drawn: src/sim/roads.ts)
     if (!w.floor.truce) for (const e of w.enemies) if (!e.dead) stepEnemy(w, e, dt);
+    stepRoadFight(w); // (the last of a robbed cart's people runs: src/sim/roads.ts)
     separateEnemies(w);
     stepAllies(w, dt);
     stepSiege(w, dt); // a host at the gate of the place the party stands in: the battle (src/sim/siege.ts)

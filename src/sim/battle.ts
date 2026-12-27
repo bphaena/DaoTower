@@ -84,7 +84,8 @@ function stillDue(o: Overworld, d: Target, by: Ref, h: HostWhy): boolean {
   if (!who) return false;
   // (soldiers sent to storm the party's own camp: as long as it is still the party's, and they still have a home)
   if (typeof d === 'number' || h.c === 'camp') return typeof d === 'number' && h.c === 'camp' && !!who.a && !!ownCampAt(o, d);
-  if (h.c === 'raid') return who.camp !== undefined;
+  // (raiders of a camp that has become the party's own since they set out do not rob the party's home, nor a settlement it founded)
+  if (h.c === 'raid') return who.camp !== undefined && !(o.nodes[who.camp]?.camp?.own && (d.home || d.steward));
   if (!who.a) return false;
   if (h.c === 'claim') return !!d.claim && d.claim.by === who.a.id && !!claimStands(o, d, d.claim);
   return h.k !== undefined && who.a.faction === h.k && isKingdom(o, h.k) && d.faction !== h.k && (!!h.test || enemies(o, h.k, d.faction));
@@ -188,7 +189,7 @@ export function cleanHosts(o: Overworld): void {
   const whole = (g: unknown, kinds: string[]): boolean => {
     const x = g as { by?: Ref; day?: unknown; from?: unknown; h?: HostWhy };
     return !!x && typeof x === 'object' && !!x.by && (x.by.kind === 'settlement' || x.by.kind === 'place') && fin(x.by.id) && fin(x.day) && Number.isInteger(x.from) && (x.from as number) >= 0 && (x.from as number) < N
-      && !!x.h && typeof x.h === 'object' && kinds.includes(x.h.c);
+      && !!x.h && typeof x.h === 'object' && kinds.includes(x.h.c) && !!senderOf(o, x.by);
   };
   // (soldiers at the party's own camp: only at a camp that is the party's, and only sent by a settlement)
   for (const n of o.nodes) if (n.camp && n.camp.siege !== undefined && !(n.camp.own && whole(n.camp.siege, ['camp']) && n.camp.siege.by.kind === 'settlement')) delete n.camp.siege;

@@ -54,7 +54,12 @@ function hostNews(w: World, day0: number): void {
  * THE CLOCK STOPS ON THAT DAY: the rest of the days are not lived, the host waits at the gate (`Settlement.siege`),
  * and the battle is fought (src/sim/siege.ts). True: the days were cut short by a host.
  */
-export function passTime(w: World, days: number, to?: number): boolean {
+/** What must be done before the party walks away from where it stands (filled by src/sim/siege.ts: a battle being fought is settled first). */
+export const LEAVING: { battle?: (w: World) => void } = {};
+export function passTime(w: World, days: number, to?: number, again = 0): boolean {
+  // (the party walks out of a battle being fought, by a road, a carriage or a waystone: the battle is settled FIRST, with
+  // what still stood of the host. Else the weights below would settle the host whole, as if nobody had fought it)
+  if (w.battle && to !== undefined && to !== w.battle.node) LEAVING.battle?.(w);
   const o = w.overworld, at = to === undefined ? standing(w) : to, day0 = o.day;
   const stop = at >= 0 && days > 0 ? hostDay(o, at, o.day, o.day + days) : null;
   standIn(o, to === undefined || stop !== null ? at : -1);
@@ -65,6 +70,8 @@ export function passTime(w: World, days: number, to?: number): boolean {
   hostNews(w, day0);
   const camp = ownCampAt(o, at); // (the party's own camp can be stormed too: src/sim/outlaw.ts)
   const cut = stop !== null && (!!settlementAt(o, at)?.siege || !!camp?.siege);
+  // (the host that was due turned for home, its reason gone: the rest of the days are lived after all)
+  if (stop !== null && !cut && again < 4 && day0 + days - o.day > 1e-6) return passTime(w, day0 + days - o.day, to, again + 1);
   if (cut) w.events.push({ type: 'notice', text: settlementAt(o, at)?.siege ? `A HOST IS AT THE GATES OF ${settlementAt(o, at)!.name.toUpperCase()}.` : `SOLDIERS ARE AT ${(camp?.name ?? 'your camp').toUpperCase()}.`, color: 0xff4a3a });
   return cut;
 }

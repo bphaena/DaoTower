@@ -23,6 +23,7 @@ import { ENEMIES } from '../data/enemies';
 import { PLACES, RULES } from '../data/overworld';
 import { PARTY_KINDS } from '../data/parties';
 import { hostAlert, hostsOn, launchHost, ownCampAt, settleSiege, type Target } from './battle';
+import { LEAVING } from './calendar';
 import { campFolk, fireOf } from './outlaw';
 import { claimOn } from './founding';
 import { blocked, dist, enemyDamageMult, enemyRadius, hurtEnemy, moveBody, newId, openGround, rngOf } from './core';
@@ -229,6 +230,8 @@ function endSiege(w: World, how: 'held' | 'lost' | 'withdrew' | 'left'): void {
 export function leaveSiege(w: World): void {
   if (w.battle) endSiege(w, 'left');
 }
+// (every way the party leaves a place moves the clock: the clock asks this first. src/sim/calendar.ts)
+LEAVING.battle = leaveSiege;
 
 /** One step of a battle; and, with no battle, the look for a host that waits at the gate of the place the party stands in. */
 export function stepSiege(w: World, dt: number): void {
