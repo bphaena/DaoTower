@@ -21,7 +21,7 @@ import { roadsFrom, settlementAt, towerOf, type Overworld } from '../src/sim/ove
 import { fromSave, migrate, toSave } from '../src/sim/save';
 import { BAND, bandSize, banditLevel, beastsOf, createWorld, enterHome, enterPlace, headlineOf, isWild, passTime, wikiEntries, wildLevel } from '../src/sim/sim';
 import { T_ALT, T_FLOOR, T_PATH, type World } from '../src/sim/types';
-import { run } from './helpers';
+import { atFire, run } from './helpers';
 
 const SEEDS = [11, 2024, 77123, 1739456708, 500600, 9];
 const wilds = (o: Overworld) => o.nodes.filter((n) => isWild(o, n.id));
@@ -236,6 +236,11 @@ describe('bandits at the camps and strongholds: "if the player wipes out all ban
       w.events.length = 0;
       killEnemy(w, band(w).find((e) => !e.dead)!, p);
       run(w, {}, 2);
+      // (since Phase 3, piece 5: the camp is beaten, and its fire asks whether to break it or keep it. tests/outlaw.test.ts)
+      expect(o.nodes[node].camp, 'beaten, not yet broken').not.toBe(null);
+      expect(w.events.some((e) => e.type === 'camp' && e.beaten)).toBe(true);
+      w.events.length = 0;
+      atFire(w, 'break');
       expect(o.nodes[node].camp).toBe(null);
       const fact = o.chronicle[o.chronicle.length - 1];
       expect(fact).toMatchObject({ what: 'cleared', who: { kind: 'party', id: 0 }, where: node });
@@ -334,6 +339,7 @@ describe('things to gather in the wilds: "matched to what that ground is rich in
     // for Phase 2's tuning this test asked for the same things in the same order, which held in its one world by luck)
     for (const e of band(w)) killEnemy(w, e, p);
     run(w, {}, 2);
+    atFire(w, 'break');
     expect(o.nodes[node].camp).toBe(null);
     enterPlace(w, o.home); passTime(w, WILDS.nodeDays + 1); enterPlace(w, node);
     expect(spots(w).every((q) => !q.open)).toBe(true);
@@ -386,7 +392,7 @@ describe('the wiki\'s pages on the world: "unlocking pages as you visit places/l
 
   it('a new life knows the ground and the size of its home and nothing else; each kind is listed when you first stand in one', () => {
     const w = createWorld(2024), o = w.overworld, home = settlementAt(o, o.home)!, all = wikiEntries(w, w.players[0], 'overworld');
-    expect(all.length).toBe(5 + 4 + 7 + 4 + 6 + 3); // (five pages on how the world lives, Phase 2: tests/founding.test.ts; four more, Phase 3: tests/towerlaw.test.ts)
+    expect(all.length).toBe(5 + 5 + 7 + 4 + 6 + 3); // (five pages on how the world lives, Phase 2: tests/founding.test.ts; five more, Phase 3: tests/towerlaw.test.ts, tests/outlaw.test.ts)
     expect(new Set(all.map((e) => e.key)).size).toBe(all.length);
     expect(all.filter((e) => e.known).map((e) => e.key).sort()).toEqual([`overworld:ground:${o.nodes[o.home].ground}`, `overworld:tier:${home.tier}`, ...(o.nodes[o.home].mark ? [`overworld:mark:${o.nodes[o.home].mark!.kind}`] : [])].sort());
     expect(all.find((e) => !e.known)!.name).toBe('? ? ?');
@@ -419,6 +425,7 @@ describe('the wiki\'s pages on the world: "unlocking pages as you visit places/l
     const bandit = band(w)[0].type;
     for (const e of band(w)) killEnemy(w, e, p);
     run(w, {}, 2);
+    atFire(w, 'break');
     expect(o.nodes[node].camp).toBe(null);
     expect(page(w, 'overworld:camp').stage).toBe(2);
     expect(page(w, 'overworld:camp').lines.some((l) => /gone from the world/.test(l.text))).toBe(true);

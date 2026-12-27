@@ -94,7 +94,7 @@ export interface PlayerLook { hair: number; hairColor: number; band: number; ski
 /** One piece of furniture in your house. */
 export interface Furniture { id: string; tx: number; ty: number; solid: boolean }
 
-export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'carriage' | 'market' | 'hall' | 'found' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'plot' | 'worldMap' | 'meet' | 'wait'; // meet: stopped on a road, and asked for a toll or the price on your head; wait: lying in wait, somebody comes (src/sim/travel.ts): neither has a prop. worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
+export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'carriage' | 'market' | 'hall' | 'camp' | 'found' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'plot' | 'worldMap' | 'meet' | 'wait'; // meet: stopped on a road, and asked for a toll or the price on your head; wait: lying in wait, somebody comes (src/sim/travel.ts): neither has a prop. worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
 /** what lies in the furnace: the weapon in your hands, or the robe or boots you wear */
 export type FurnaceItem = 'weapon' | 'robe' | 'boots';
 export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number; item?: FurnaceItem };
@@ -214,6 +214,7 @@ export interface Battle {
   gx: number; gy: number; sx: number; sy: number;
   level: number; blade: string; archer: string; lead?: string; leadId?: number; by: string;
   militia: number; walls: number;
+  camp?: true; // fought at the fire of the party's own camp (src/sim/outlaw.ts), not on a settlement's square
 }
 
 export interface Enemy {
@@ -614,7 +615,7 @@ export type SimEvent =
   | { type: 'props' } // the furniture changed: redraw it
   | { type: 'imprint'; name: string }
   | { type: 'travel'; to: number; days: number; by?: 'carriage' } // the party walked a road to this place, in this many days, or rode there in a hired carriage (src/sim/travel.ts)
-  | { type: 'camp'; name: string | null; x: number; y: number } // the party beat the last bandit of the camp where it stands: the camp is gone from the world (name: a stronghold's)
+  | { type: 'camp'; name: string | null; x: number; y: number; beaten?: true; kept?: true } // the party beat the last bandit of the camp where it stands: the camp is gone from the world (name: a stronghold's)
   | { type: 'siege'; what: 'begun' | 'held' | 'lost'; title: string; sub: string } // a battle at a gate has begun or is over, in the screen's biggest words (src/sim/siege.ts)
   | { type: 'calendar'; year: number; season: number; newYear: boolean } // the clock passed into a new season (src/sim/calendar.ts)
   | { type: 'save' }; // a good moment to write the save
@@ -666,6 +667,7 @@ export type Action =
   | { type: 'lieInWait'; to: number } // at a road's gate: lie in wait beside that road (src/sim/travel.ts)
   | { type: 'waitChoice'; stop: boolean } // lying in wait, somebody comes: stop them, or let them pass
   | { type: 'meetChoice'; pay: boolean } // stopped on a road: pay what is asked, or fight
+  | { type: 'camp'; what: 'break' | 'keep' | 'take' | 'sleep' | 'leave' } // at a camp's fire: break a beaten camp or keep it; as its chief, take your share, sleep, or send the band away (src/sim/outlaw.ts)
   | { type: 'payPrice' } // at a Town Hall: pay the price on your head there (src/sim/wanted.ts)
   | { type: 'leave'; to: 'down' | 'town' } // at the pad you arrive on: back down a floor, or out of the tower to the overworld (the way back up is the tower gate)
   | { type: 'rebirth'; difficulty: DifficultyId; echo: number } // a new incarnation. echo = which vault item to bring (-1 = none)

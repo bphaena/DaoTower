@@ -22,6 +22,8 @@ import { MARKET } from '../data/economy';
 import { FOUNDING } from '../data/founding';
 import { BATTLE } from '../data/battle';
 import { PARTY_KINDS } from '../data/parties';
+import { OUTLAW } from '../data/outlaw';
+import { PARTIES } from '../data/parties';
 import { ROAD, WANTED } from '../data/roads';
 import { towerLawWords } from './towerlaw';
 import { FLOOR_RESOURCE, RESOURCES, WILD_RESOURCE } from '../data/resources';
@@ -135,7 +137,7 @@ export function wikiWorld(w: World): void {
  * Hall's ledger, the founding screen; founded a settlement; since Phase 3: read a road's gate, had a price put on
  * its head, had a host march on a place of its own, stood at the Tower's gate), and its page is listed.
  */
-export function wikiLife(w: World, what: 'market' | 'farm' | 'deed' | 'found' | 'steward' | 'road' | 'wanted' | 'host' | 'law'): void {
+export function wikiLife(w: World, what: 'market' | 'farm' | 'deed' | 'found' | 'steward' | 'road' | 'wanted' | 'host' | 'law' | 'outlaw'): void {
   if (w.test) return;
   const found: string[] = [];
   const see = (key: string, name: string) => { if (once(w, key)) found.push(name); };
@@ -383,6 +385,13 @@ function lifeEntry(w: World, p: Player, kind: keyof typeof LIFE_WORDS): WikiEntr
     lines.push({ text: `They are ${B.host.base}, and ${B.host.perTimes} more for each time they outnumber the place, ${B.host.most} at most. They come in by the gate of their road, ${B.wave.size} at a time, and make for the square.` });
     lines.push({ text: `Beside you stand the place's militia, one for each ${B.militia.per} of its people (${B.militia.least} to ${B.militia.most}). Each wall holds the gate ${B.wave.gateSeconds} seconds longer and puts ${B.archers.perWall} archers beside it.` });
     lines.push({ text: `They break when ${pct(B.breakAt)} of them are down or their captain falls, and give up after ${B.minutes} minutes. They win by holding the square ${B.hold.seconds} seconds with nobody of yours in it. Fall or walk out, and the dice decide with what was left of them.` });
+  } else if (kind === 'outlaw') {
+    const U = OUTLAW, B = PARTIES.band;
+    lines.push({ text: `Break it and its loot is yours, as always. Keep it and ${pct(U.yield)} of the band yields to you (${U.least} at the least); a stronghold keeps its name. ${pct(U.share)} of its chest is yours at once, at the fire.` });
+    lines.push({ text: `The band grows as camps do and lies in wait on the road beside it that carries the most. Of each load it stops it takes ${pct(B.take)}, and ${pct(U.share)} of that is put by for you at the fire. What you leave lying is drunk away, ${pct(B.spend)} a season.`, to: 'overworld:life:road' });
+    lines.push({ text: `What it takes is on your head with the kingdom (or free town) whose cart it was: ${pct(U.blame)} of its worth at the usual prices. It lets the carts of your home and of a settlement you founded go by, and robs neither.`, to: 'overworld:life:wanted' });
+    lines.push({ text: 'The fire keeps a bed for you, free. At the fire you can also send the band away: the camp is no more.' });
+    lines.push({ text: `Settlements storm camps as they always have. Soldiers sent against yours march, and are told in red. Be at the fire on their day and you fight them with the band that sits there (one for each ${U.folk.per} of the camp, ${U.folk.least} to ${U.folk.most}). If you are away, or lose the fire, the camp is cleared.`, to: 'overworld:life:host' });
   } else if (kind === 'law') {
     lines.push({ text: `${towerLawWords()} More than that, and its gate stays shut until some wait outside; the same is asked at every pad that leads up.` });
     lines.push({ text: 'A cultivator is one of you, or a companion who walks with you. What an art calls up for a while is not one, and does not count.' });

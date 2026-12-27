@@ -10,7 +10,7 @@
 
 import { dateOf, daysIn, passDays, seasonCount } from './clock';
 import { restockShop } from './core';
-import { hostAlert, hostDay, settleLeft, standIn } from './battle';
+import { hostAlert, hostDay, ownCampAt, settleLeft, standIn } from './battle';
 import { settlementAt } from './overworld';
 import { endOf, stepRoads } from './parties';
 import { tickSeason } from './seasons';
@@ -40,8 +40,8 @@ function hostNews(w: World, day0: number): void {
   if (!a || w.test) return;
   const at = endOf(o, a.p), crossed = (d: number): boolean => day0 < d && o.day >= d;
   wikiLife(w, 'host'); // (a host marches on a place of the party's: its page of the wiki is listed)
-  if (crossed(at - 1) && at > o.day) w.events.push({ type: 'notice', text: `The host of ${a.by} reaches ${a.s.name} tomorrow.`, color: 0xff6a5a });
-  else if (crossed(a.p.left) && at > o.day) w.events.push({ type: 'notice', text: `A host has set out from ${a.by} for ${a.s.name}: it is ${num(at - o.day)} days away.`, color: 0xff6a5a });
+  if (crossed(at - 1) && at > o.day) w.events.push({ type: 'notice', text: `The host of ${a.by} reaches ${a.name} tomorrow.`, color: 0xff6a5a });
+  else if (crossed(a.p.left) && at > o.day) w.events.push({ type: 'notice', text: `A host has set out from ${a.by} for ${a.name}: it is ${num(at - o.day)} days away.`, color: 0xff6a5a });
 }
 /**
  * Let this many days go by, with everything they bring. `to`: where the party will stand when they are over (a walk
@@ -63,8 +63,9 @@ export function passTime(w: World, days: number, to?: number): boolean {
   if (stop !== null && o.day < stop) o.day = stop; // (the sum of two days may fall a hair short of the day itself)
   stepRoads(o, o.day); // (everything on the roads moves on to this moment: src/sim/parties.ts. A season's turn has already brought home what was due before it)
   hostNews(w, day0);
-  const cut = stop !== null && !!settlementAt(o, at)?.siege;
-  if (cut) w.events.push({ type: 'notice', text: `A HOST IS AT THE GATES OF ${settlementAt(o, at)!.name.toUpperCase()}.`, color: 0xff4a3a });
+  const camp = ownCampAt(o, at); // (the party's own camp can be stormed too: src/sim/outlaw.ts)
+  const cut = stop !== null && (!!settlementAt(o, at)?.siege || !!camp?.siege);
+  if (cut) w.events.push({ type: 'notice', text: settlementAt(o, at)?.siege ? `A HOST IS AT THE GATES OF ${settlementAt(o, at)!.name.toUpperCase()}.` : `SOLDIERS ARE AT ${(camp?.name ?? 'your camp').toUpperCase()}.`, color: 0xff4a3a });
   return cut;
 }
 /**

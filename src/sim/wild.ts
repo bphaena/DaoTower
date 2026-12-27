@@ -22,6 +22,7 @@ import { makeChampion, spawnEnemy } from './enemies';
 import { levelLuck, rarityCap, rollItem } from './gear';
 import { center, tileHeight } from './map';
 import { roadsFrom, settlementAt, towerOf, type Camp, type Overworld } from './overworld';
+import { campFolk, canKeep } from './outlaw';
 import { disband } from './parties';
 import { Rng } from './rng';
 import { note } from './settlements';
@@ -106,8 +107,14 @@ export function populateWild(w: World, rng: Rng): void {
     k++;
   }
 
+  // THE PARTY'S OWN CAMP (Phase 3, piece 5; src/sim/outlaw.ts): nobody here is an enemy. Some of the band sit at the fire
+  if (n.camp?.own && campProp) {
+    campProp.name = n.camp.name ? `${n.camp.name}, yours` : 'Your camp';
+    f.def.objective = 'Your camp. At its fire: your share of what the band takes, and a bed';
+    campFolk(w, wildLevel(o, n.id));
+  }
   // the bandits of the camp the world's rules made here, round it. A stronghold has a chief
-  if (n.camp && camp) {
+  if (n.camp && camp && !n.camp.own) {
     // a bandit stands on open ground or on the road itself (they hold the road), never right where you walk in. Where a
     // river or a marsh leaves too little room round the camp, the ring is widened until the whole band has a place: so
     // no camp is ever found empty, which could not be broken (the review of piece 5)
@@ -201,13 +208,27 @@ export function noteWild(w: World): void {
   if (!some(all)) delete w.run.wilds;
 }
 
-/** Each step in a wild place: when the last bandit of the camp there has fallen, the camp is broken. */
+/** Is the camp in the place the party stands in BEATEN: a bandits' camp (not the party's own) with none of its band standing? Its fire then asks: break it, or keep it. */
+export function campBeaten(w: World): boolean {
+  if (w.loc.kind !== 'overworld') return false;
+  const camp = w.overworld.nodes[w.loc.nodeId]?.camp;
+  return !!camp && !camp.own && !w.enemies.some((e) => !e.dead && (e.slot ?? -1) >= BAND);
+}
+/**
+ * Each step in a wild place: when the last bandit of the camp there has fallen, the camp is beaten. A party that
+ * could keep it (it has no camp of its own in this world) is asked at the fire: BREAK IT, OR KEEP IT (src/sim/outlaw.ts).
+ * For any other party it is broken at once, as it always was.
+ */
 export function stepWild(w: World): void {
   const f = w.floor;
   if (w.loc.kind !== 'overworld' || !f.band) return;
   if (w.enemies.some((e) => !e.dead && (e.slot ?? -1) >= BAND)) return;
   f.band = 0;
-  breakCamp(w, w.loc.nodeId);
+  if (!canKeep(w)) { breakCamp(w, w.loc.nodeId); return; }
+  const camp = w.overworld.nodes[w.loc.nodeId]?.camp, q = f.props.find((x) => x.kind === 'building' && x.look === 'camp');
+  if (!camp || !q) { breakCamp(w, w.loc.nodeId); return; } // (no fire to ask at: broken, as before)
+  f.def.objective = 'The camp is beaten. At its fire: break it, or keep it for your own';
+  w.events.push({ type: 'camp', name: camp.name ?? null, x: q.x, y: q.y + TILE, beaten: true });
 }
 
 /**

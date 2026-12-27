@@ -1069,3 +1069,24 @@ The owner's rule (N141): "The Tower admits three cultivators at a time"; players
 - **The numbers are words** ("three", "four", "one must wait outside"), as a gate would say them.
 - **Today nobody is barred:** a game has one player. The rule is one function (`cultivators` in `src/sim/towerlaw.ts`) so that Phase 4 adds companions in one place.
 - **The wiki's four pages of Phase 3 were written with this piece,** not piece 6: the roads and who walks them (found at a road's gate), a price on your head (found when one is put on it), a host at your gates (found when a host sets out for a place of yours), the Tower's law (found at the Tower's gate). Nothing is learned in the test room, as before.
+
+## Phase 3, piece 5: an outlaw's camp, thin (2026-12-26; Fable's picks on autopilot, archive N142)
+
+The plan: "at its fire, break it (as now) or keep it. One camp a world, kept with the world like a deed"; a bed, the chest, the band; a price on your head, and a storming that is piece 3's battle. What it left open:
+
+- **The fire asks, and waits.** A camp whose last bandit falls is BEATEN, not broken, when the party could keep it. Walking away decides nothing: the band comes back over the days, as beaten bandits always did. (Not a box that opens in the middle of the wilds: beasts may still be about.)
+- **A party that has a camp already, and the test room, are not asked:** the camp is broken at once, exactly as before. So the extra step exists only until you are a chief.
+- **Half of the band yields** (10 at the least), and a stronghold keeps its name.
+- **"A fun outlaw payoff right away" (the owner, N141): half of the camp's chest is the new chief's at once.** Breaking gives all of it, with the gems and the find; keeping gives half now and a share after.
+- **The chief's share is half** of what the band takes on its road; the rest is the band's own chest, as with any camp.
+- **What waits at the fire is drunk away a quarter a season,** by the same number as the band's chest (`PARTIES.band.spend`): a fire holds about a year's share at most, and a save stays small.
+- **The price: half the worth** of each load taken, at the usual prices, with the law of whoever's cart it was. No "least": a band that takes a little puts a little on your head.
+- **Your own are let by:** carts of your home and of a settlement you founded are never stopped, those places are never robbed by your camp (nor overrun), and your own band never bars your way; nor can you rob it.
+- **Only the road's takings are on your head.** The camp's yearly robbing of a neighbour stays the world's sum, told as a camp's robbery, with no price for it: the plan says "what your band takes".
+- **A bed at the fire,** free, the bed you wake in after a death.
+- **SEND THE BAND AWAY,** asked twice within four seconds. It is told as the camp cleared by the party: no new kind of line was made for it.
+- **Taking a camp over writes no line in the chronicle.** The place's card, its name on the ground and the map say whose it is.
+- **A storming keeps the rule of camps and its dice;** only the clearing waits for the soldiers to arrive. They muster 5 days like any host. Their number is their settlement's guard against the camp's size, by the host's table (8 to 44).
+- **The band at the fire** is one for each 8 of the camp (2 to 8), with a militiaman's numbers. They stand; they do not fight the beasts of the wilds (left).
+- **Held at the fire** is told "The outlaws of X throw back the soldiers of Y at their fire." (the reason `fought`, a term the rule weighed). **Not held, however it went, the camp is cleared:** the rule had already found the soldiers strong enough.
+- **How much it pays is small on purpose,** and measured (`docs/HOW_IT_WORKS.md`). Whether it should pay more is a question for the owner after the playtest, with the other numbers of piece 6.

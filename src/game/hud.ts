@@ -39,6 +39,7 @@ import { enemyElementWords, landElementLine } from '../sim/elements';
 import { drawSmithMenu } from './menus/smithMenu';
 import { drawWorldMap } from './menus/worldMapMenu';
 import { drawHealerMenu, drawShopMenu, drawStorageMenu, drawTowerMenu } from './menus/townMenus';
+import { drawCampMenu } from './menus/campMenu';
 import { drawHallMenu } from './menus/hallMenu';
 import { drawFoundMenu } from './menus/foundMenu';
 import { drawMarketMenu } from './menus/marketMenu';
@@ -107,6 +108,7 @@ function drawMenu(m: HudHost, time: number, dt: number) {
     case 'inn': drawInnMenu(m); break;
     case 'market': drawMarketMenu(m); break;
     case 'hall': drawHallMenu(m); break;
+    case 'camp': drawCampMenu(m); break;
     case 'found': drawFoundMenu(m); break;
     case 'carriage': drawCarriageMenu(m); break;
     case 'stele': drawSteleMenu(m); break;
@@ -215,7 +217,7 @@ export function drawHud(m: HudHost, time: number, dt: number) {
   const done = f.objectiveDone && isFight;
   const roomLeft = w.enemies.filter((e) => e.bossRoom).length;
   // (a host in the streets: a place's own line of what it is good for would not be true)
-  const goal = w.battle ? 'A HOST IS IN THE STREETS: break it, and keep the square'
+  const goal = w.battle?.camp ? 'SOLDIERS ARE IN YOUR CAMP: break them, and keep the fire' : w.battle ? 'A HOST IS IN THE STREETS: break it, and keep the square'
     : !isFight ? f.def.objective
     : done ? (f.def.final ? (allSegmentsCleared(w) ? 'The tower is conquered. Step into the light at the far wall' : 'The ruler has fallen. The way home is at the far wall') : 'Chamber cleared! The way up is at its far wall ▲')
     : f.bossAwake ? `Clear the SEALED CHAMBER — ${roomLeft} left in there`

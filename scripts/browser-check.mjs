@@ -33,6 +33,7 @@ const PARTS = {
   market: "a market's board at home and in a town: its prices and reasons, one bought and sold back by the keys, a shelf bought out (the smith asks more), a purse spent; the smith's, the shop's and the inn's prices there",
   hall: "a Town Hall's ledger (deeds bought, shares waiting, collecting), the BUILD tab and a building raised, YOUR STALL with goods left and a season's sale, the field behind a farm of your own, a fallen Town Hall given wood and ore and raised",
   found: "a settlement of your own: a charter bought at a town's hall, the stake on open ground, the founding screen (empty-handed, laden, a name typed by the keys), founding, the STEWARD tab at its fullest with a claim waiting, the claim on the world map and on arrival, an order, the share, the bed",
+  outlaw: "an outlaw's camp (Phase 3, piece 5): a camp beaten, its fire's choice, the camp kept, the chief's screen at its fullest, soldiers sent on it, the battle at the fire, the band sent away",
   siege: "a host at your gates (Phase 3, piece 3): SEND A CLAIM and SEND A HOST in the inspector, the host told in red on arrival, on the world map and in the ledger, a rest that stops on the host's day, the battle (the gate held, a wave, the square held against you), the host broken, and the test room's THE SIEGE",
   road: "the roads (Phase 3, piece 2): a band's toll (asked, walked away from, asked again at the gate, paid), the road on; lying in wait, a caravan stopped in truce, steel drawn at its cart, its load taken; a price on your head (said on arriving, on the map, a ledger shut, no carriage, paid); a board's WORD OF THE ROADS; the test room's two scenes on a road",
   farm: "the yard of your house (a plot planted, growing, ripe, lost to winter), the stove (bread, a sandwich), the larder at its fullest, the planter, the bed and the half a day awake, a weapon rack's two more places, an inn's kitchen, the crops on a board",
@@ -1596,6 +1597,77 @@ try {
     await key('Enter', 1800);
     check((await scene()) === 'game' && await world((w) => !w.test && w.loc.kind === 'overworld'), 'CONTINUE after the test room should bring back the journey');
   } // (end of part "siege")
+
+  if (part('outlaw')) { // ===================================== part "outlaw" (DST_ONLY=outlaw): Phase 3, piece 5, an outlaw's camp
+    const faultsNow = async (what) => { for (const x of await page.evaluate('[...window.__dst.textFaults(), ...(window.__dst.buttonFaults ? window.__dst.buttonFaults() : [])]')) faults.push(what + ': ' + x); };
+    const atFire = () => world((w) => { const q = w.floor.props.find((x) => x.kind === 'building' && (x.look === 'camp' || x.look === 'ruin')), p = w.players[0]; if (q) { p.menu = null; p.x = q.x; p.y = q.y + 48; } return !!q; });
+    await world((w) => { for (const q of w.players) q.menu = null; });
+    await god();
+    // ---- a stronghold in the wilds, with a chest: walked into
+    const node = await world((w) => {
+      const o = w.overworld, free = (n) => !o.settlements.some((s) => s.node === n.id) && !n.mark && o.edges.some((e) => e.a === n.id || e.b === n.id);
+      const n = o.nodes.find((x) => x.camp && free(x)) || o.nodes.find(free);
+      n.camp = { since: o.day - 60 * 30, size: 70, name: (n.camp && n.camp.name) || 'Black Knife Hold', chest: [61, 13, 31, 5, 181] };
+      for (const x of o.nodes) if (x.camp && x.camp.own) delete x.camp.own;
+      w.cheats.roads = true;
+      return n.id;
+    });
+    await page.evaluate('window.__dst.enterPlace(' + node + ')'); await sleep(1500);
+    check(await world((w) => w.enemies.some((e) => (e.slot || 0) >= 1000)), 'A camp\'s bandits should stand round it');
+    await atFire(); await sleep(500); await shot('outlaw-camp'); await faultsNow('a camp, its band standing');
+    // ---- BEATEN: the fire asks
+    await world((w) => { w.enemies = w.enemies.filter((e) => (e.slot || 0) < 1000); }); await sleep(900);
+    check(await world('(w) => !!w.overworld.nodes[' + node + '].camp && !w.overworld.nodes[' + node + '].camp.own'), 'A beaten camp should stand until its fire is answered');
+    await shot('outlaw-beaten'); await faultsNow('a camp beaten, the banner');
+    await sleep(6500); await shot('outlaw-fire-prompt'); await faultsNow('a camp beaten, the prompt at its fire');
+    await key('e', 500);
+    check(await world((w) => w.players[0].menu && w.players[0].menu.kind === 'camp'), 'E at a beaten camp\'s fire should open its choice');
+    await shot('outlaw-fire-choice'); await faultsNow('the fire: break it or keep it');
+    // ---- KEPT
+    await key('2', 900);
+    check(await world('(w) => { const c = w.overworld.nodes[' + node + '].camp; return !!c && c.own === true && c.size === 35 && c.mine && c.mine[4] === 90 && c.chest[4] === 91 && w.allies.filter((a) => a.kind === "outlaw").length === 4; }'), 'Keeping a camp should make it yours: half its band, your share of its chest at the fire, the band sitting there');
+    await shot('outlaw-kept'); await faultsNow('a camp kept, the banner');
+    await sleep(6000); await shot('outlaw-camp-yours'); await faultsNow('your camp, its band at the fire');
+    // ---- THE CHIEF'S SCREEN AT ITS FULLEST: a full share, prices on your head with every law, soldiers on their way
+    await world('(w) => { const o = w.overworld, c = o.nodes[' + node + '].camp; c.mine = [9999, 9999, 9999, 9999, 99999]; c.size = 120; o.wanted = o.factions.map((f, id) => ({ by: { kind: "faction", id }, gems: 99999, day: o.day })).filter((x) => o.factions[x.by.id].capital !== null).slice(0, 3); for (const p of o.parties || []) if (p.kind === "band" && p.from === ' + node + ') c.watch = p.to; }');
+    await key('Tab'); await click(128, 698); await sleep(300);
+    await click(1059, 667); await sleep(250);
+    check(await world('(w) => (w.overworld.parties || []).some((p) => p.host && p.host.c === "camp" && p.aim.kind === "place" && p.aim.id === ' + node + ')'), 'SEND A HOST, standing in a camp of your own, should send soldiers on it');
+    await shot('outlaw-inspector-send'); await faultsNow('inspector, soldiers sent on your camp');
+    await click(1152, 609); await sleep(200); await key('Tab', 400);
+    await atFire(); await sleep(300); await key('e', 500);
+    await shot('outlaw-fire-chief'); await faultsNow('the fire: the chief\'s screen at its fullest');
+    const had = await world((w) => w.players[0].gems);
+    await key('1', 400);
+    check((await world((w) => w.players[0].gems)) - had === 99999, '[1] at your fire should hand you the gems that wait there');
+    await key('3', 300); await shot('outlaw-fire-leave-asked'); await faultsNow('the fire: send the band away, asked twice');
+    check(await world('(w) => !!w.overworld.nodes[' + node + '].camp'), 'SEND THE BAND AWAY should ask twice');
+    await sleep(4300);
+    await key('e', 300);
+    // told on arrival and on the map
+    await page.evaluate('window.__dst.enterPlace(' + node + ')'); await sleep(1300);
+    await shot('outlaw-banner'); await faultsNow('soldiers on their way to your camp, the arrival banner');
+    await key('m', 500); await shot('outlaw-map'); await faultsNow('soldiers on their way to your camp, the world map'); await key('m', 300);
+    // ---- THE OWNER'S GUARD holds at a fire too: the days stop on the soldiers' day, and the battle is yours
+    const cut = await page.evaluate('window.__dst.passTime(200)');
+    check(cut === true, 'Days that go by past the soldiers\' day should stop on the day they reach your camp');
+    await sleep(1200);
+    check(await world((w) => !!w.battle && w.battle.camp === true && w.battle.militia >= 2), 'With the soldiers at your camp and you in it, the battle should begin at the fire, your band beside you');
+    await shot('outlaw-battle-begins'); await faultsNow('the battle at the fire begins');
+    await world((w) => { const b = w.battle, p = w.players[0]; b.next = b.t; p.x = b.gx + (b.sx - b.gx) * 0.5; p.y = b.gy + (b.sy - b.gy) * 0.5; });
+    await sleep(2200); await shot('outlaw-battle-wave'); await faultsNow('the battle at the fire, a wave');
+    for (let i = 0; i < 40 && await world((w) => !!w.battle); i++) { await world((w) => { if (!w.battle) return; w.battle.hold = 0; w.enemies = w.enemies.filter((e) => !e.host); w.battle.next = w.battle.t; }); await sleep(350); }
+    check(await world('(w) => { const o = w.overworld, c = o.nodes[' + node + '].camp, f = [...o.chronicle].reverse().find((x) => x.what === "held"); return !w.battle && !!c && c.own && !c.siege && !!f && f.who.kind === "place" && f.who.id === ' + node + ' && w.allies.some((a) => a.kind === "outlaw"); }'), 'With half the soldiers down the camp should have held, and the chronicle should say so');
+    await sleep(600); await shot('outlaw-battle-held'); await faultsNow('the battle at the fire, won');
+    // ---- the band sent away, and nothing of it left for the parts that follow
+    await sleep(6000);
+    await atFire(); await sleep(300); await key('e', 400); await key('3', 300); await key('3', 600);
+    check(await world('(w) => !w.overworld.nodes[' + node + '].camp && !w.allies.some((a) => a.kind === "outlaw")'), 'SEND THE BAND AWAY, pressed twice, should end the camp');
+    await shot('outlaw-left'); await faultsNow('the band sent away');
+    await world((w) => { delete w.overworld.wanted; w.cheats.roads = false; for (const q of w.players) q.menu = null; });
+    await page.evaluate('window.__dst.enterPlace(' + (await world((w) => w.overworld.home)) + ')'); await sleep(1300);
+    await mortal();
+  } // (end of part "outlaw")
 
   if (part('floor')) { // ======================================== part "floor" (DST_ONLY=floor)
   // (the overworld part leaves you wearing a robe and boots from the shop; a robe found on the ground drops the old one)

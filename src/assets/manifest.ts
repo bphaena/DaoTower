@@ -114,6 +114,7 @@ export const LOOKS: Record<string, D.Look> = {
   archmage: { skin: '#d8d8f0', hair: '#e8e8ff', head: 'crown', top: '#0e0e2a', top2: '#5ac8ff', pants: '#08081a', shoes: '#000', eye: '#5ac8ff', extra: ['robe', 'staff', 'cape', 'beard', 'sash'], wide: true },
   // friends
   // the defenders of a place, in a battle at its gate (src/sim/siege.ts): townsmen with spears' worth of courage, and the wall's archers
+  ally_outlaw: { skin: '#d8a070', hair: '#2a1a0a', head: 'hood', top: '#5a3a2a', top2: '#c8a03a', pants: '#3a2a1a', shoes: '#1a1008', extra: ['blade', 'sash'] }, // (one of the band of a camp of your own: a bandit, with your gold at his belt)
   ally_militia: { skin: '#e0b088', hair: '#5a4030', head: 'hat', top: '#8a6a3a', top2: '#d8c890', pants: '#5a4a32', shoes: '#2a2018', extra: ['blade'] },
   ally_wallarcher: { skin: '#e0b088', hair: '#3a3a44', head: 'helm', top: '#5a6a7a', top2: '#d8c890', pants: '#3a4450', shoes: '#1a1a22', extra: ['bow'] },
   ally_skeleton: { skin: '#e8f0ff', hair: '#e8f0ff', head: 'skull', top: '#c8d8f0', top2: '#2a4a8a', pants: '#c8d8f0', shoes: '#8a9ab8', eye: '#5ac8ff', extra: ['ribs', 'blade'] },

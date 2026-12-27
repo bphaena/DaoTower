@@ -85,6 +85,7 @@ export const LIFE_WORDS = {
   road: { name: 'The roads, and who walks them', color: 0xe8d09a, hint: 'Something of a gate in the edge of a place', what: 'Caravans, hired carriages, patrols and bandits\' bands walk the roads, each taking the days its road takes. Mostly a walk is what it was: the days pass, and a line tells you whom you passed.' },
   wanted: { name: 'A price on your head', color: 0xff6a5a, hint: 'Something a robber learns', what: 'Rob somebody on a road, or draw steel on them, and let one of their people live to tell: the kingdom they belonged to (or their free town) puts a price on your head.' },
   host: { name: 'A host at your gates', color: 0xff4a3a, hint: 'Something that marches on a home', what: 'An army that comes for your home, or for a settlement you founded, marches there along the roads. Be in the place when it arrives, and you fight it at the gate.' },
+  outlaw: { name: "An outlaw's camp", color: 0xff8a2e, hint: "Something of a beaten camp's fire", what: 'A bandit camp whose every bandit you have beaten can be broken at its fire, or kept: you are its chief. One camp in a world, yours and your house\'s after you.' },
   law: { name: "The Tower's law", color: 0xc0b4ff, hint: "Something of the Tower's gate", what: 'The Tower admits a few cultivators at a time, and no army: whoever fights beside you in the world outside stays outside.' },
 };
 

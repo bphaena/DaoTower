@@ -15,6 +15,8 @@ import { ledgerShut, payPrice } from './wanted';
 import { hostAlert, launchHost } from './battle';
 import { wikiLife } from './wiki';
 import { towerBars } from './towerlaw';
+import { campHere, canKeep, giveUpCamp, keepCamp, mineOf, takeMine } from './outlaw';
+import { breakCamp, campBeaten, wildLevel } from './wild';
 import { placeTitle } from './nodes';
 import { awakeLeft, ownHallHere, sleep } from './rest';
 import { CROPS, aboutDays } from '../data/farming';
@@ -135,6 +137,11 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
       if (wait) note = 'Something waits for you in a building of yours here';
       if (s.steward) { label = q.look === 'hall' ? 'YOUR TOWN HALL: its ledger, and your orders' : label; if (s.claim) note = 'A CLAIM WAITS FOR YOUR ANSWER'; else if (Object.keys(dueOf(s)).length) note = "Your steward's share waits here"; }
       else if (grantsCharter(w.overworld, s) && !stewardOf(w.overworld)) note = note || 'It grants charters to found a settlement';
+    } else if (q.kind === 'building' && q.look === 'camp' && (campHere(w) || campBeaten(w))) {
+      // a camp's fire (src/sim/outlaw.ts): a beaten camp is broken or kept there; your own keeps your share and a bed
+      const mine = campHere(w);
+      label = mine ? 'YOUR CAMP\'S FIRE: your share, and a bed' : 'the CAMP\'S FIRE: break it, or keep it';
+      if (mine && mineOf(mine).any) note = 'Your share of what the band took waits here';
     } else if (q.kind === 'towerSmith') {
       label = `see the ${keeperName(w, 'smith').toUpperCase()}`;
     } else if (q.kind === 'towerShop') {
@@ -236,7 +243,10 @@ export function interact(w: World, p: Player): void {
     case 'wagon': robWagon(w, p, prop); break;
     case 'inn': openMenu(w, p, 'inn', prop); break;
     case 'board': if (counterAt(w)) { openMenu(w, p, 'market', prop); wikiLife(w, 'market'); } break;
-    case 'building': if (isHall(prop) && hallAt(w)) { openMenu(w, p, 'hall', prop); wikiLife(w, 'deed'); } break;
+    case 'building':
+      if (isHall(prop) && hallAt(w)) { openMenu(w, p, 'hall', prop); wikiLife(w, 'deed'); }
+      else if (prop.look === 'camp' && (campHere(w) || campBeaten(w))) { openMenu(w, p, 'camp', prop); if (campHere(w) || canKeep(w)) wikiLife(w, 'outlaw'); }
+      break;
     case 'stake': if (siteHere(w)) { openMenu(w, p, 'found', prop); wikiLife(w, 'found'); } break;
     case 'carriage': openMenu(w, p, 'carriage', prop); break;
     case 'arrival': if (prop.open && w.loc.kind === 'tower') openMenu(w, p, 'way', prop); break; // (down a floor, or out to the overworld: the action 'leave')
@@ -793,6 +803,40 @@ export function doAction(w: World, p: Player, a: Action): void {
       p.menu = null;
       w.events.push({ type: 'props' });
       return done('switch');
+    }
+    // ---- a camp's fire (src/sim/outlaw.ts)
+    case 'camp': {
+      if (menu !== 'camp' || prop.kind !== 'building' || w.loc.kind !== 'overworld') return;
+      const own = campHere(w), shut = () => { for (const q of w.players) if (q.menu?.kind === 'camp') q.menu = null; };
+      if (a.what === 'break') {
+        if (own || !campBeaten(w)) return deny();
+        shut(); breakCamp(w, w.loc.nodeId); // (as it always was: its loot lies at the fire, and the chronicle says who did it)
+        return;
+      }
+      if (a.what === 'keep') {
+        if (own || !campBeaten(w)) return deny();
+        if (!canKeep(w)) { w.events.push({ type: 'notice', text: 'You are chief of a camp in this world already: one band is all that will follow you.', color: 0xff9a7a }); return deny(); }
+        shut();
+        if (!keepCamp(w, wildLevel(w.overworld, w.loc.nodeId))) return deny();
+        w.events.push({ type: 'notice', text: 'The band is yours. Your share of its chest waits at the fire, with your share of all it takes from now on: and what it takes is on your head.', color: 0xffc86a });
+        return done('levelup');
+      }
+      if (!own) return deny();
+      if (a.what === 'take') return takeMine(w, p) > 0 ? done() : deny();
+      if (a.what === 'sleep') {
+        if (awakeLeft(w) > 0) { w.events.push({ type: 'notice', text: 'You are not tired yet: you have been awake less than half a day.', color: 0xff9a7a }); return deny(); }
+        if (!sleep(w)) return deny();
+        shut();
+        w.events.push({ type: 'text', x: p.x, y: p.y - 60, text: 'You wake rested. This fire is where you will wake.', color: 0x7fe0a0 });
+        return done('respawn');
+      }
+      if (a.what === 'leave') {
+        if (!giveUpCamp(w)) return deny();
+        shut();
+        w.events.push({ type: 'notice', text: 'You send the band away. The camp is cold, and the road it watched is open.', color: 0xc8b8e0 });
+        return done('switch');
+      }
+      return;
     }
     case 'rest':
       // the bed your own settlement keeps for you at its Town Hall (src/sim/founding.ts): free, and it is where you wake from now on

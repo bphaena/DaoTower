@@ -37,6 +37,7 @@ import { KITCHEN } from '../data/farming';
 import { DISHES } from '../sim/farming';
 import { passTime } from '../sim/calendar';
 import { hallKey, hallState, resetHall, setHallTab } from './menus/hallMenu';
+import { campKey, resetCamp } from './menus/campMenu';
 import { foundKey, foundState, foundType, foundTyping, resetFound, setFoundName, stopFoundTyping } from './menus/foundMenu';
 import { abandon, chartersNear, claimAlert, hostLine, lawOf, setPrice, settlementAt, siteBlock, siteDangers, stageBand, stageParty, stewardOf } from '../sim/sim';
 import { marketKey, marketState, resetMarket, setMarketTab } from './menus/marketMenu';
@@ -122,7 +123,7 @@ export class GameScene extends Phaser.Scene {
   create() {
     createAssets(this);
     this.enemyV = new Map(); this.playerV = new Map(); this.projV = new Map(); this.pickV = new Map(); this.propV = new Map(); this.allyV = new Map();
-    this.pauseTab = 'gear'; this.testList = false; this.inspect = false; this.echoPick = -1; resetMachine(); resetSmith(); resetMarket(); resetHall(); resetFound(); resetWiki(); resetWorldMap(); resetInspector();
+    this.pauseTab = 'gear'; this.testList = false; this.inspect = false; this.echoPick = -1; resetMachine(); resetSmith(); resetMarket(); resetHall(); resetCamp(); resetFound(); resetWiki(); resetWorldMap(); resetInspector();
     this.floorImg = undefined; this.acc = 0; this.ended = false; this.actions = []; this.snapCamera = true; this.paused = false; this.hitstop = 0;
     this.edges = noEdges(); this.savedT = 0; this.saveFailed = false; this.banner.t = 0; this.notices = [];
     this.floorG = this.add.graphics().setDepth(0.8);
@@ -294,6 +295,7 @@ export class GameScene extends Phaser.Scene {
       case 'plot': return plotKeyAction(this.world, p, n, 1);
       case 'market': return marketKey(this, n);
       case 'hall': return hallKey(this, n);
+      case 'camp': return campKey(this, n);
       case 'found': return foundKey(this, n);
       case 'carriage': { const r = ridesFrom(this.world)[n - 1]; return r ? { type: 'ride', to: r.to } : null; }
       case 'merchant': return n === 0 ? { type: 'buyQi' } : n <= this.world.floor.stock.length ? { type: 'buy', index: n - 1 } : null;
@@ -539,7 +541,11 @@ export class GameScene extends Phaser.Scene {
       case 'text': this.float(ev.x, ev.y, ev.text, css(ev.color), 20, 1400); break;
       case 'notice': if (this.notices.length < NOTICES.most) this.notices.push({ text: ev.text, color: css(ev.color), t: NOTICES.show }); break;
       // the clock has passed into a new season: a quiet word over your head (a new year: a louder one)
-      case 'camp': this.say(ev.name ? `${ev.name.toUpperCase()} HAS FALLEN` : 'THE BANDIT CAMP IS BROKEN', 'Its band is gone from the world, and its loot is yours. The chronicle will say who did it', '#ffd23e', 5.5); playSound(this, 'chest'); cam.shake(260, 0.008); break;
+      case 'camp':
+        // (Phase 3, piece 5: a beaten camp waits for its answer at the fire; a camp kept is the party's own)
+        if (ev.beaten) { this.say(ev.name ? `${ev.name.toUpperCase()} IS BEATEN` : 'THE CAMP IS BEATEN', 'At its fire [E]: break it, or keep it', '#ffb060', 6); playSound(this, 'chest'); break; }
+        if (ev.kept) { this.say(ev.name ? `${ev.name.toUpperCase()} IS YOURS` : 'THE CAMP IS YOURS', 'Its band follows you. Your share of what it takes waits at the fire', '#ffb060', 5.5); playSound(this, 'chest'); cam.shake(200, 0.006); break; }
+        this.say(ev.name ? `${ev.name.toUpperCase()} HAS FALLEN` : 'THE BANDIT CAMP IS BROKEN', 'Its band is gone from the world, and its loot is yours. The chronicle will say who did it', '#ffd23e', 5.5); playSound(this, 'chest'); cam.shake(260, 0.008); break;
       case 'travel': this.float(this.me.x, this.me.y - 120, ev.by === 'carriage' ? `${daysWords(ev.days)} by carriage.` : `${daysWords(ev.days)} on the road.`, '#e8d09a', 18, 2600); break;
       case 'calendar': this.float(this.me.x, this.me.y - 90, ev.newYear ? `Year ${ev.year} begins.` : `${CLOCK.seasons[ev.season]} has come.`, '#ffd23e', ev.newYear ? 22 : 16, 2200); break;
       // a battle at a gate has begun, or is over (src/sim/siege.ts): the screen's biggest words, in place of whatever the banner said
@@ -964,7 +970,7 @@ export class GameScene extends Phaser.Scene {
       v.shadow!.setPosition(a.x, a.y + 7);
       v.glow!.setPosition(a.x, a.y - 20).setDepth(a.y - 1);
       // (a defender of the place, in a battle at its gate: his own name, and his health as it falls)
-      if (a.post) this.wui.text(a.x, a.y - 84, a.range ? 'wall archer' : `militia${a.maxHp && (a.hp ?? 0) < a.maxHp ? ` ${Math.max(1, Math.round(((a.hp ?? 0) / a.maxHp) * 100))}%` : ''}`, 10, '#c8f0a8', 0.5, 1);
+      if (a.post) this.wui.text(a.x, a.y - 84, a.range ? 'wall archer' : `${a.kind === 'outlaw' ? 'your band' : 'militia'}${a.maxHp && (a.hp ?? 0) < a.maxHp ? ` ${Math.max(1, Math.round(((a.hp ?? 0) / a.maxHp) * 100))}%` : ''}`, 10, '#c8f0a8', 0.5, 1);
       else this.wui.text(a.x, a.y - 84, 'ally', 10, '#8ad8ff', 0.5, 1);
     });
   }

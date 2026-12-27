@@ -159,16 +159,16 @@ export function atlasOf(w: World, whole = !!w.cheats.map): Atlas {
   for (const n of o.nodes) {
     if (!known.has(n.id)) continue;
     const s = settlementAt(o, n.id), liege = s ? settlementOf(o, s.liege) : undefined;
-    const coming = s && (s.home || s.steward) ? hostAlert(o) : null;
+    const coming = (s && (s.home || s.steward)) || n.camp?.own ? hostAlert(o) : null;
     places.push({
       id: n.id, x: n.x, y: n.y, kind: n.id === tower ? 'tower' : s ? 'settlement' : 'wild',
       name: s?.name ?? n.name, tier: s?.tier ?? 0, faction: s?.faction ?? -1, color: s ? o.factions[s.faction].color : 0x8a8272,
       capital: !!s && isCapital(o, s), home: !!s?.home, here: n.id === here, hall: s ? s.hall : true,
       liege: liege && known.has(liege.node) ? liege.node : null, belt: n.belt,
       epithet: s ? epithetOf(o, s) : '', mark: n.mark && n.mark.kind !== 'tower' ? n.mark.name : '',
-      camp: n.camp ? (n.camp.name ?? 'bandits') : '', ruins: n.ruins.some((r) => r.why === 'abandoned'),
+      camp: n.camp ? (n.camp.own ? (n.camp.name ? `${n.camp.name}, yours` : 'your camp') : n.camp.name ?? 'bandits') : '', ruins: n.ruins.some((r) => r.why === 'abandoned'),
       mine: !!s?.steward, claim: s?.steward && s.claim ? (claimAlert(o)?.days ?? -1) : -1,
-      host: s && coming?.s === s ? coming.days : -1,
+      host: coming && coming.node === n.id ? coming.days : -1,
       smoke: cues.smoke.has(n.id), glint: cues.glint.has(n.id),
     });
   }
@@ -236,7 +236,12 @@ export function placeLines(w: World, id: number, whole = !!w.cheats.map): string
   if (cues.glint.has(id)) lines.push('Word has come that it has grown not long ago.');
   if (n.mark && id !== tower) lines.push(`${cap(markWords(n))}.`);
   if (liesAt(w, id, id === tower)) lines.push(id === tower ? 'What you dropped when you died lies inside the Tower, on the floor where you fell.' : 'What you dropped when you died lies here.');
-  if (n.camp) lines.push(n.camp.name ? `${n.camp.name}, a bandit stronghold, stands here: about ${about(n.camp.size)} strong.` : `Bandits camp here: about ${about(n.camp.size)} of them.`);
+  if (n.camp?.own) {
+    // (a camp of the party's own: src/sim/outlaw.ts)
+    lines.push(`${n.camp.name ? `${n.camp.name} is` : 'The camp here is'} YOURS: a band of about ${about(n.camp.size)}${n.camp.watch !== undefined ? `, lying in wait on the road to ${settlementAt(o, n.camp.watch)?.name ?? `the ${o.nodes[n.camp.watch]?.name ?? "wilds"}`}` : ''}.`);
+    const h = hostAlert(o);
+    if (h && !h.s && h.node === n.id) { const d = Math.max(1, Math.ceil(h.days)); lines.push(`SOLDIERS MARCH ON IT: those of ${h.by}, at its fire in ${d} day${d === 1 ? '' : 's'}. Be there to fight them, or it is cleared.`); }
+  } else if (n.camp) lines.push(n.camp.name ? `${n.camp.name}, a bandit stronghold, stands here: about ${about(n.camp.size)} strong.` : `Bandits camp here: about ${about(n.camp.size)} of them.`);
   const past = ruinsWords(n.ruins, s?.name);
   if (past.length) lines.push(`${cap(past.join('; '))}.`);
   const roads = roadsOf(o, id).map((r) => `${known.has(r.to) ? (r.to === tower ? 'the Tower' : (settlementAt(o, r.to)?.name ?? `the ${o.nodes[r.to].name}`)) : 'a place you do not know'}, ${r.days === 1 ? '1 day' : `${r.days} days`}`);

@@ -20,6 +20,7 @@ export function bedOf(w: World): number {
   // THE OWNER'S GUARD (archive N126): an inn that is gone (its settlement abandoned or overrun, or shrunk below a
   // town, so that it keeps no inn) is no bed to wake in: "fall back safely to my home bed"
   const s = settlementAt(o, at);
+  if (o.nodes[at].camp?.own) return at; // (the fire of a camp of your own: src/sim/outlaw.ts)
   return s && (s.tier >= 3 || s.steward) ? at : o.home; // (a settlement of your own has a bed for you at any size: src/sim/founding.ts)
 }
 
@@ -28,6 +29,9 @@ export const innHere = (w: World): boolean => w.loc.kind === 'overworld' && w.fl
 
 /** Whether the party stands in the settlement it founded: its Town Hall keeps a bed for its steward, free. */
 export const ownHallHere = (w: World): boolean => w.loc.kind === 'overworld' && !!settlementAt(w.overworld, w.loc.nodeId)?.steward;
+
+/** Whether the party stands in the camp it took over: its fire keeps a bed for its chief, free (src/sim/outlaw.ts). */
+export const ownCampHere = (w: World): boolean => w.loc.kind === 'overworld' && !!w.overworld.nodes[w.loc.nodeId]?.camp?.own;
 
 /** How long the night is from now: until the next morning (a day begins in the morning). Never less than a quarter of a day. */
 export function nightLeft(w: World): number {
@@ -47,10 +51,10 @@ export const awakeLeft = (w: World): number => Math.max(0, (w.run.woke ?? -Infin
  * (the world lives it), and this is the bed you wake in from now on.
  */
 export function sleep(w: World): boolean {
-  const at = w.loc.kind === 'house' ? w.overworld.home : (innHere(w) || ownHallHere(w)) && w.loc.kind === 'overworld' ? w.loc.nodeId : -1;
+  const at = w.loc.kind === 'house' ? w.overworld.home : (innHere(w) || ownHallHere(w) || ownCampHere(w)) && w.loc.kind === 'overworld' ? w.loc.nodeId : -1;
   // (nobody sleeps while a host is in the streets, or waits at the gate of the place the bed is in: the owner's guard, archive N142)
   if (at < 0 || w.status !== 'playing' || awakeLeft(w) > 0 || w.battle) return false;
-  if (settlementAt(w.overworld, at)?.siege) { w.events.push({ type: 'notice', text: 'A host is at the gate: nobody sleeps.', color: 0xff6a5a }); return false; }
+  if (settlementAt(w.overworld, at)?.siege || w.overworld.nodes[at]?.camp?.siege) { w.events.push({ type: 'notice', text: 'A host is at the gate: nobody sleeps.', color: 0xff6a5a }); return false; }
   passTime(w, nightLeft(w));
   for (const p of w.players) { if (p.dead) continue; healPlayer(p, p.maxHp); restStrain(p); }
   w.run.bed = at;

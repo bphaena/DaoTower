@@ -119,7 +119,7 @@ export function wildPlan(o: Overworld, nodeId: number, lots: number): LotUse[] {
   if (!n || nodeId === towerOf(o)) return uses;
   const put = (kind: string, name: string) => { if (uses.length < lots) uses.push({ lot: uses.length, kind: 'building', look: kind, name }); };
   if (n.mark) put(`mark_${n.mark.kind}`, n.mark.name);
-  if (n.camp) put('camp', n.camp.name ?? 'A bandit camp');
+  if (n.camp) put('camp', n.camp.own ? (n.camp.name ? `${n.camp.name}, yours` : 'Your camp') : n.camp.name ?? 'A bandit camp');
   n.ruins.filter((r) => r.why === 'abandoned').slice(-PLACES.ruinsShown).forEach((r) => put('ruin', `The ruins of ${r.name}`));
   return uses;
 }

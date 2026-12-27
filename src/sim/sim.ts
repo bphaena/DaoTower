@@ -171,7 +171,7 @@ export { groveOf, groveSeed } from './grove';
 export { braziersLit, trialOf } from './trials';
 export { floorResource } from './gather';
 export { canGoDown, gateFloor, goDown, leaveTower } from './world';
-export { BAND, bandSize, banditLevel, beastsOf, breakCamp, isWild, wildLevel } from './wild';
+export { BAND, bandSize, banditLevel, beastsOf, breakCamp, campBeaten, isWild, wildLevel } from './wild';
 export { chargesLeft, skillCharges, skillCopies } from './abilities';
 export { setBelt, useBelt, worthEating } from './belt';
 export { bloodDamage, drunk, drunk2, tier2, formCooldownOf, formTimeOf, formOf, formNow, hasAllBlood, inForm } from './blood';
@@ -215,7 +215,8 @@ export { stageBand, stageParty } from './testroom';
 export { ledgerShut, lawName, lawOf, priceAt, priceBy, pricesOn, setPrice, wantedHere, wantedLine } from './wanted';
 export { hostAlert, hostLine, hostsOn, launchHost, settleSiege, type HostAlert } from './battle';
 export { cultivators, towerAdmits, towerBars, towerLawWords } from './towerlaw';
-export { battleLine, beginSiege, devClaim, devHost, hostStanding, hostTarget, siegeHere } from './siege';
+export { battleLine, beginSiege, devClaim, devHost, hostHere, hostStanding, hostTarget, siegeHere } from './siege';
+export { campHere, campName, canKeep, folkOf, giveUpCamp, keepCamp, mineOf, ownCamp, takeMine } from './outlaw';
 export { atlasOf, cuesOf, warKnown, inspectCard, knownPlaces, mapOpens, marketMap, partyNode, placeLines, tickerRows, toggleMap, type Atlas, type AtlasPlace, type AtlasRoad, type MarketMap, type TickerRow } from './atlas';
 export { awakeLeft, bedOf, innHere, nightLeft, ownHallHere, sleep, wakeInBed } from './rest';
 export {

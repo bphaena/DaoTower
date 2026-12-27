@@ -33,6 +33,7 @@
 
 import { ECON } from '../data/economy';
 import { CLOCK, GOODS, type Good } from '../data/overworld';
+import { OUTLAW } from '../data/outlaw';
 import { PARTIES, PARTY_KINDS, WORDS, type PartyKindDef } from '../data/parties';
 import { desksOf, dealt, loadCart, multOf, roomOf, routesOf, scarceAt, swapCart, type Desks } from './economy';
 import { daysTable, enemies, roadsOf, settlementAt, wayBetween, type Overworld, type Party, type Ref, type RoadNote, type Settlement, type Word } from './overworld';
@@ -178,6 +179,12 @@ export const DOES: Record<string, Does> = {
 };
 
 /**
+ * WHAT THE BAND OF THE PARTY'S OWN CAMP TOOK is told to the layer above (a price on the chief's head: src/sim/outlaw.ts
+ * puts its function here, as src/sim/battle.ts puts a host's into `DOES`). `worth`: at the usual prices.
+ */
+export const BAND_TOOK: { told?: (o: Overworld, camp: number, owner: Settlement, worth: number) => void } = {};
+
+/**
  * A party sets out along a road on a day: is it stopped? Only prey is, only by a band that lies in wait on that
  * very road on that day, and never on a day a patrol walks it. The band's strength against its guards' decides, by
  * the party's own dice. What the band takes goes into its camp's chest: real goods, which their buyer now never gets.
@@ -188,6 +195,8 @@ function waylay(o: Overworld, p: Party, i: number, a: number, b: number, day: nu
     if (q === p || !((q.from === a && q.to === b) || (q.from === b && q.to === a)) || day < q.left || day >= q.left + q.days) continue;
     const camp = o.nodes[q.from]?.camp;
     if (!camp) continue;
+    // (the band of THE PARTY'S OWN CAMP lets the carts of the party's home, and of a settlement it founded, go by)
+    if (camp.own) { const whose = p.of.kind === 'settlement' ? ctx.byId(p.of.id) : undefined; if (whose && (whose.home || whose.steward)) continue; }
     if (ctx.wards.some((w) => onRoad(o, w, a, b, day))) return; // (a patrol is on this road today)
     if (!diceOf(o, p, i).chance(q.guards / (q.guards + Math.max(0, p.guards) * B.guard))) return;
     const took = [0, 0, 0, 0, 0], owner = p.of.kind === 'settlement' ? ctx.byId(p.of.id) : undefined;
@@ -195,7 +204,10 @@ function waylay(o: Overworld, p: Party, i: number, a: number, b: number, day: nu
     if (p.gems) { took[4] = p.gems; p.gems = 0; }
     if (!took.some((n) => n > 0)) return;
     const chest = (camp.chest ??= [0, 0, 0, 0, 0]);
-    for (let k = 0; k < 5; k++) chest[k] = (chest[k] ?? 0) + took[k];
+    // (THE CHIEF'S SHARE: of what the band of the party's own camp takes, a share is put by for its chief: src/sim/outlaw.ts)
+    const mine = camp.own ? (camp.mine ??= [0, 0, 0, 0, 0]) : null;
+    for (let k = 0; k < 5; k++) { const m = mine ? Math.floor(took[k] * OUTLAW.share) : 0; if (mine) mine[k] = (mine[k] ?? 0) + m; chest[k] = (chest[k] ?? 0) + took[k] - m; }
+    if (camp.own && owner) BAND_TOOK.told?.(o, q.from, owner, GOODS.reduce((sum, g, k) => sum + took[k] * ECON.base[g], 0) + took[4]);
     if (owner) for (let k = 0; k < GOODS.length; k++) if (took[k] > 0) dealt(owner, k, 2, took[k]);
     p.hit = q.from;
     if (!ctx.quiet || day >= ctx.now - CLOCK.seasonDays) roadNote(o, { day: Math.floor(day), by: q.from, k: p.kind, of: p.of, to: p.to, took });
@@ -342,6 +354,8 @@ export function launch(o: Overworld, desks?: Desks): void {
   if (desks) desked.set(o, { n: o.settlements.length, desks }); else desked.delete(o); // (this season's carts deal by this season's desks)
   for (const s of o.settlements) if (s.heard) { s.heard = s.heard.filter((w) => WORDS[w.k] && day - w.day <= WORDS[w.k].keep); if (!s.heard.length) delete s.heard; }
   for (const n of o.nodes) if (n.camp?.chest) { n.camp.chest = n.camp.chest.map((x) => Math.floor(x * (1 - B.spend))); if (!n.camp.chest.some((x) => x > 0)) delete n.camp.chest; }
+  // (and what waits for the chief of the party's own camp is drunk away at the same pace: it never holds more than about a year's share)
+  for (const n of o.nodes) if (n.camp?.mine) { n.camp.mine = n.camp.mine.map((x) => Math.floor(x * (1 - B.spend))); if (!n.camp.mine.some((x) => x > 0)) delete n.camp.mine; }
   // caravans: the bigger place sends it (the smaller id, of two alike), so that it is home before the season ends
   for (const R of routesOf(o)) {
     if (R.shut) continue;
@@ -423,7 +437,7 @@ export function cleanParties(o: Overworld): void {
     && Number.isInteger(p.at) && p.at >= 0 && fin(p.guards) && (p.n === undefined || (Number.isInteger(p.n) && p.n >= 1 && p.n <= 40))
     && (p.cargo === undefined || nums(p.cargo, 4)) && (p.got === undefined || nums(p.got, 4)) && (p.gems === undefined || (fin(p.gems) && p.gems >= 0))
     && (p.word === undefined || (Array.isArray(p.word) && p.word.length <= 16 && p.word.every(word))) && (p.hit === undefined || node(p.hit)) && (p.level === undefined || fin(p.level))
-    && (p.host === undefined || (!!p.host && typeof p.host === 'object' && ['claim', 'war', 'raid'].includes(p.host.c) && (p.host.k === undefined || fin(p.host.k)) && (p.host.roads === undefined || fin(p.host.roads))));
+    && (p.host === undefined || (!!p.host && typeof p.host === 'object' && ['claim', 'war', 'raid', 'camp'].includes(p.host.c) && (p.host.k === undefined || fin(p.host.k)) && (p.host.roads === undefined || fin(p.host.roads)) && (p.host.t === undefined || fin(p.host.t))));
   const parties = Array.isArray(o.parties) ? o.parties.filter(ok).slice(0, PARTIES.most) : [];
   if (parties.length) o.parties = parties; else delete o.parties;
   if (!(fin(o.partySeq) && o.partySeq >= 0)) { if (parties.length) o.partySeq = parties.reduce((n, p) => Math.max(n, p.id), 0); else delete o.partySeq; }
@@ -440,5 +454,12 @@ export function cleanParties(o: Overworld): void {
     if (heard.length) s.heard = heard; else delete s.heard;
     if (!(Array.isArray(s.road) && s.road.length === 12 && s.road.every((v) => fin(v) && v >= 0))) delete s.road;
   }
-  for (const n of o.nodes) if (n.camp) { if (n.camp.chest !== undefined && !nums(n.camp.chest, 5)) delete n.camp.chest; if (n.camp.watch !== undefined && !node(n.camp.watch)) delete n.camp.watch; }
+  let own = false; // (one camp of the party's own in a world)
+  for (const n of o.nodes) if (n.camp) {
+    if (n.camp.chest !== undefined && !nums(n.camp.chest, 5)) delete n.camp.chest;
+    if (n.camp.watch !== undefined && !node(n.camp.watch)) delete n.camp.watch;
+    if (n.camp.own !== undefined && (n.camp.own !== true || own)) delete n.camp.own;
+    own = own || !!n.camp.own;
+    if (n.camp.mine !== undefined && (!n.camp.own || !nums(n.camp.mine, 5))) delete n.camp.mine;
+  }
 }

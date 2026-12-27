@@ -361,6 +361,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Caravans, carriages, patrols and bandits on the roads (on the alpha only).</strong> What settlements trade now travels in caravans that take days to arrive, and bandits stop some of them. You meet them on the road now, and can be stopped, pay a toll, lie in wait and rob: see <a href="#road">On the road</a>.</li>
   <li><strong>A host at your gates (on the alpha only).</strong> An army that comes for your home, or for a settlement you founded, now marches there along the roads. You see it coming, no rest sleeps past it, and if you are there when it arrives you fight it with the place's militia: see <a href="#siege">A host at your gates</a>.</li>
   <li><strong>The Tower's law, and four new wiki pages (on the alpha only).</strong> The Tower's gate now says its law: three cultivators at a time. It bars nobody yet, since you climb alone; it is there for the companions to come. The wiki's <span class="ui">THE WORLD</span> has four new pages, each found by doing the thing once: the roads (read a road's gate), a price on your head (earn one), a host at your gates (have one march on you), the Tower's law (stand at its gate).</li>
+  <li><strong>An outlaw's camp (on the alpha only).</strong> Beat every bandit of a camp and its fire now asks: break it, or keep it and be its chief. See <a href="#outlaw">An outlaw's camp</a>.</li>
   <li><strong>The world inspector (on the alpha only).</strong> A testing screen on the pause screen: the whole world, what has happened in it and why, and buttons that move it on by a season, a year or ten years. See <a href="#inspector">The world inspector</a>.</li>
   <li><strong>The world's clock (on the alpha only).</strong> The world now keeps a date: days, four seasons, years. It is at the top right of the screen. A day lasts about a minute and a half in the town and twice that in the tower, and the clock stands still while any menu is open. A fallen ruler no longer moves the year. See <a href="#clock">The world's clock</a>.</li>
   <li><strong>The wiki.</strong> The pause screen has a sixth tab, <span class="ui">WIKI</span>. It starts empty and fills in as you fight, go places and find things: an enemy is listed from your first hit, and tells how it fights, then its numbers, then its weaknesses as you kill more of its kind. What it knows is kept when you die and in your next life. See <a href="#wiki">The wiki</a>.</li>
@@ -951,6 +952,26 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>To try it quickly:</strong> the test room's scene THE SIEGE, or SEND A HOST in the world inspector (see <a href="#tools">Tester's tools</a>).</li>
 </ul>
 
+
+<h3 id="outlaw">An outlaw's camp <span class="tag">NEW</span></h3>
+<p>On the alpha only for now. A bandit camp whose every bandit you have beaten can be <strong>broken</strong>, as always, or <strong>kept</strong>: you are its chief. One camp in a world.</p>
+<figure>
+  <span class="shot"><img src="img/outlaw.png" width="1280" height="720" alt="The screen at the fire of a camp of your own: a red box saying soldiers march on it, a button to take your share, a button to sleep, the prices on your head, and a button to send the band away." loading="lazy"></span>
+  <figcaption>The fire of a camp of your own, with soldiers on their way (the numbers here are a tester's, set as high as they go).</figcaption>
+</figure>
+<ul>
+  <li><strong>How:</strong> beat the last bandit. Big words say the camp is beaten. Walk to the camp itself (its fire) and press <kbd>E</kbd>: <span class="ui">[1] BREAK IT</span> or <span class="ui">[2] KEEP IT</span>. If you walk away without answering, nothing is decided, and the bandits come back over the next days.</li>
+  <li><strong>Break it:</strong> what always happened. Its loot and its chest lie at the fire.</li>
+  <li><strong>Keep it:</strong> half of the band stays and follows you, and half of what is in its chest is yours at once, at the fire. Nobody there attacks you any more (the wild beasts still do).</li>
+  <li><strong>Your share:</strong> the band goes on stopping caravans on its road. Half of what it takes waits for you at the fire: <span class="ui">[1] TAKE YOUR SHARE</span>. What you leave there shrinks by a quarter each season.</li>
+  <li><strong>A bed:</strong> <span class="ui">[2] SLEEP HERE</span> is free, and you wake there after a death.</li>
+  <li><strong>The cost:</strong> everything the band takes puts a price on your head with the kingdom it robbed (half the worth of what it took). The fire's screen lists the prices. See <a href="#road">a price on your head</a> for what a price shuts and how it is paid.</li>
+  <li><strong>Soldiers:</strong> sooner or later a kingdom sends soldiers to clear the camp. You are told in red, as for a host on your home. Be at the fire on their day and you fight them with your band; if you are away, or lose, the camp is gone.</li>
+  <li><strong>Your band leaves your own alone:</strong> the carts of your home, and you.</li>
+  <li><strong>To end it:</strong> <span class="ui">[3] SEND THE BAND AWAY</span>, pressed twice.</li>
+  <li><strong>If you already have a camp</strong> in this world, the next camp you beat is broken at once, as before.</li>
+</ul>
+
 <h3 id="markets">The market <span class="tag">NEW</span></h3>
 <p>On the alpha only for now. Every settlement has a board on its square. Press <kbd>E</kbd> at it. A plain village has a <strong>trade board</strong>: it buys and sells the four goods and nothing else. A <strong>market</strong> stands at your home, in every town and city, and in a village that has built one: its board also has the <span class="ui">WARES</span> and <span class="ui">SELL GEAR</span> tabs, and a place that has built a market gives a slightly better price. The line under a place's name as you walk in says which it has, and so does the card of a place on the map (<kbd>M</kbd>).</p>
 <figure>
@@ -1328,6 +1349,7 @@ footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
 <p>Tick these off as you go. The ticks are kept in this browser. <span class="count" id="count"></span></p>
 <ul class="try" id="trylist">
   <li><label><input type="checkbox" data-id="siegeroom"><span>(Alpha) In the test room's THE SIEGE, hold the town. Then play it again and stay out of the square. Was it clear how you win and how you lose? Did the militia feel like help?</span></label></li>
+  <li><label><input type="checkbox" data-id="outlawcamp"><span>(Alpha) Beat a bandit camp and keep it (press E at the camp once every bandit is down). Was it clear there was a choice? Come back a season later: was your share worth the price on your head?</span></label></li>
   <li><label><input type="checkbox" data-id="siegehome"><span>(Alpha) In a real world: pause, WORLD INSPECTOR, SEND A HOST. Read where it tells you the host is coming. Go home, sleep at your bed until it arrives, and defend your home. Did you feel it coming? Was the fight too easy, about right, or too hard?</span></label></li>
   <li><label><input type="checkbox" data-id="roadtoll"><span>(Alpha) In the test room's THE ROAD: A TOLL, pay once and fight once. Was it clear what they wanted, and that you could walk back?</span></label></li>
   <li><label><input type="checkbox" data-id="roadrob"><span>(Alpha) In THE ROAD: AN AMBUSH, rob the caravan. Then, in a real world, lie in wait at a gate, rob a cart and let one guard live. Was it clear why there was a price on your head, and how to be rid of it?</span></label></li>

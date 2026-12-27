@@ -132,7 +132,7 @@ function stopOn(w: World, a: number, b: number, t0: number, t1: number, watch: b
     if (!def || day === null) continue;
     if (def.stops) {
       // a band lying in wait on this road: by its strength against yours, and never on a day a patrol walks the road
-      if (!o.nodes[p.from]?.camp || !fightersOf(o, p)) continue;
+      if (!o.nodes[p.from]?.camp || o.nodes[p.from].camp!.own || !fightersOf(o, p)) continue; // (the band of a camp of your own never bars your way: src/sim/outlaw.ts)
       if (all.some((q) => kindOf(q)?.wards && sharedDay(o, q, a, b, day, day + 1e-6) !== null)) continue;
       if (roadDice(o, a, b, t0).chance(p.guards / (p.guards + Math.max(1, guards) * PARTIES.band.guard))) stops.push({ p, day, ask: 'toll' });
       continue;
@@ -239,7 +239,7 @@ function nextAlong(w: World, to: number, until: number, seen: number[]): Stop | 
       if (s1 <= t0 || s0 >= until) continue;
       const day = Math.max(t0, s0), law = lawOfParty(o, p);
       const ask = def.stops ? ('toll' as const) : def.wards && law && priceBy(o, law) > 0 ? ('price' as const) : undefined;
-      if (def.stops && !o.nodes[p.from]?.camp) continue;
+      if (def.stops && (!o.nodes[p.from]?.camp || o.nodes[p.from].camp!.own)) continue; // (nor is your own band yours to stop)
       if (!best || day < best.day || (day === best.day && p.id < best.p.id)) best = { p, day, ...(ask ? { ask } : {}) };
     }
   }

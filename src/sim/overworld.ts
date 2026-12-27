@@ -27,7 +27,7 @@ export interface MapNode {
 export interface Landmark { kind: MarkKind; name: string }
 /** A road between two places, with its length in days on foot. */
 export interface Edge { a: number; b: number; days: number }
-export interface Camp { since: number; size: number; name?: string; back?: true; chest?: number[]; watch?: number } // since: the day it appeared; size: how many bandits; name: it has stood long enough to be a stronghold with a name; back: the band had a lair before, which was stormed, and has come back; chest: what its band has taken on the roads and not yet spent: food, ore, wood, luxuries, gems (src/sim/parties.ts)
+export interface Camp { since: number; size: number; name?: string; back?: true; chest?: number[]; watch?: number; own?: true; mine?: number[]; siege?: Siege } // since: the day it appeared; size: how many bandits; name: it has stood long enough to be a stronghold with a name; back: the band had a lair before, which was stormed, and has come back; chest: what its band has taken on the roads and not yet spent: food, ore, wood, luxuries, gems (src/sim/parties.ts); own: the party took it over and is its chief (one in a world: src/sim/outlaw.ts); mine: the chief's share of what its band took, waiting at the fire; siege: a settlement's soldiers have reached it while the party stands in it (src/sim/battle.ts)
 export interface Ruin { name: string; day: number; why: 'abandoned' | 'sacked' | 'taken'; by?: string; cause?: WhyKind } // by: who did it, by the name they had then (a settlement, or a bandit stronghold); cause: why a place was abandoned
 
 /** People living in a place, around a Town Hall. Tier 1 Settlement, 2 Village, 3 Town, 4 City (TIERS). */
@@ -74,7 +74,7 @@ export interface Settlement {
 /** A kingdom's claim on the party's free settlement: the settlement that makes it, its kingdom, the day it was made, how many times the place's people the claimant had. */
 export interface Claim { by: number; k: number; day: number; m: number; host?: true } // host: it was refused, and the claimant's host is on the road (Phase 3; src/sim/battle.ts)
 /** Why a host marches (Phase 3, piece 3): a refused claim, a war's army, a camp's raid; `k`: the kingdom it marches for; and what the war's weights were told of it (a far march, the king's own host, how far it reached, arms without ore). */
-export interface HostWhy { c: 'claim' | 'war' | 'raid'; k?: number; far?: 1; king?: 1; roads?: number; blunt?: 1; test?: 1 } // test: sent by hand (the inspector, the test room): it comes whether or not there is a war on
+export interface HostWhy { c: 'claim' | 'war' | 'raid' | 'camp'; k?: number; far?: 1; king?: 1; roads?: number; blunt?: 1; test?: 1; t?: number } // test: sent by hand (the inspector, the test room): it comes whether or not there is a war on. c 'camp': soldiers sent to storm the party's own camp (t: how many other places mustered with them)
 /** A host that has reached a place while the party stands in it: whose it is, the day it came, the place next door it came from (its gate), and why. It waits to be fought (src/sim/siege.ts); nobody there, the weights settle it. */
 export interface Siege { by: Ref; day: number; from: number; h: HostWhy }
 export interface Deed { since: number; wait?: Partial<Record<Good, number>>; stock?: Record<string, number>; pure?: Record<string, number>; gems?: number; built?: true } // pure: how pure each thing left at a stall is (it comes back as pure as it was left)

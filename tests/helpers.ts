@@ -30,6 +30,15 @@ export function open(w: World, kind: string) {
   run(w, { interact: true });
   return prop;
 }
+/** At the fire of the camp in the place the party stands in: open it, and answer (Phase 3, piece 5: a beaten camp is broken or kept there; a chief takes his share, sleeps, or sends the band away). */
+export function atFire(w: World, what: 'break' | 'keep' | 'take' | 'sleep' | 'leave'): void {
+  const p = w.players[0], fire = w.floor.props.find((q) => q.kind === 'building' && q.look === 'camp')!;
+  p.menu = null;
+  p.x = fire.x; p.y = fire.y + TILE;
+  run(w, { interact: true });
+  expect((w.players[0].menu as { kind: string } | null)?.kind, 'the fire should open').toBe('camp');
+  act(w, { type: 'camp', what });
+}
 /** beat the guardian room of the current floor outright */
 export function clearFloor(w: World) {
   const p = w.players[0], br = w.floor.bossRoom!;

@@ -10,20 +10,25 @@
 // the chronicle and moves the world. Nothing of a battle is kept on a `Floor` or in a save: the battle is `w.battle`,
 // gone when it ends; a save made in the middle of one wakes you in the place with the host still at the gate.
 //
+// THE PARTY'S OWN CAMP IS FOUGHT FOR THE SAME WAY (Phase 3, piece 5; src/sim/outlaw.ts): the soldiers a settlement
+// sends to storm it wait at its edge when its chief is there (`Camp.siege`), the heart of the place is its fire, and
+// the band that sits there stands where a place's militia would.
+//
 // TWO SIDES, EACH A LIST OF FIGHTERS: the host is `w.enemies` marked `host`; your side is `w.allies` with a post
 // (the allies' rules of Bone Call, widened: an ally with a post has no owner and no time that runs out; it has
 // health, and falls). A squad you lead, a hired grunt or a commander's order is one more entry on a list.
 
 import { BATTLE } from '../data/battle';
 import { ENEMIES } from '../data/enemies';
-import { PLACES } from '../data/overworld';
+import { PLACES, RULES } from '../data/overworld';
 import { PARTY_KINDS } from '../data/parties';
-import { hostAlert, hostsOn, launchHost, settleSiege } from './battle';
+import { hostAlert, hostsOn, launchHost, ownCampAt, settleSiege, type Target } from './battle';
+import { campFolk, fireOf } from './outlaw';
 import { claimOn } from './founding';
 import { blocked, dist, enemyDamageMult, enemyRadius, hurtEnemy, moveBody, newId, openGround, rngOf } from './core';
 import { makeChampion, spawnEnemy } from './enemies';
 import { TILE } from '../data/balance';
-import { FREE, isKingdom, roadsFrom, settlementAt, settlementOf, type Settlement } from './overworld';
+import { FREE, isKingdom, roadsFrom, settlementAt, settlementOf, type Settlement, type Siege } from './overworld';
 import { enterPlace } from './world';
 import type { Ally, Battle, World } from './types';
 import { banditLevel, wildLevel } from './wild';
@@ -37,6 +42,16 @@ export function siegeHere(w: World): Settlement | null {
   const s = settlementAt(w.overworld, w.loc.nodeId);
   return s?.siege ? s : null;
 }
+/** THE GROUND OF A BATTLE where the party stands: a settlement with a host at its gate, or the party's own camp with soldiers at its edge. */
+interface Ground { node: number; name: string; siege: Siege; d: Target; s?: Settlement }
+function groundHere(w: World): Ground | null {
+  if (w.loc.kind !== 'overworld') return null;
+  const s = siegeHere(w), camp = ownCampAt(w.overworld, w.loc.nodeId);
+  if (s) return { node: s.node, name: s.name, siege: s.siege!, d: s, s };
+  return camp?.siege ? { node: w.loc.nodeId, name: camp.name ?? 'your camp', siege: camp.siege, d: w.loc.nodeId } : null;
+}
+/** Is a host at the gate of the place the party stands in (a settlement's, or its own camp's)? */
+export const hostHere = (w: World): boolean => !!groundHere(w);
 /** How many of the host are on the ground. */
 export const hostStanding = (w: World): number => w.enemies.reduce((n, e) => n + (!e.dead && e.host ? 1 : 0), 0);
 
@@ -58,6 +73,15 @@ export function hostOf(w: World, d: Settlement): { total: number; level: number;
   return { total, level, blade: row.blade, archer: row.archer, lead: row.lead, by: a.name };
 }
 
+/** The soldiers sent to storm the party's own camp, as the battle needs them: by their settlement's might against the camp's size. */
+function stormOf(w: World, g: Ground): ReturnType<typeof hostOf> {
+  const o = w.overworld, a = g.siege.by.kind === 'settlement' ? settlementOf(o, g.siege.by.id) : undefined, camp = ownCampAt(o, g.node), row = PARTY_KINDS.patrol.fighters, H = BATTLE.host;
+  if (!a || !camp || !row) return null;
+  const times = (a.people * RULES.camp.guard) / Math.max(1, camp.size);
+  const total = Math.max(H.base, Math.min(H.most, H.base + H.perTimes * Math.floor(times)));
+  return { total, level: wildLevel(o, g.node) + Math.max(0, a.tier - (PLACES.townTier - 1)) * H.tierLevel, blade: row.blade, archer: row.archer, lead: row.lead, by: a.name };
+}
+
 /** A walkable spot near a tile, a little apart from the others already taken. */
 function spot(w: World, x: number, y: number, i: number): { x: number; y: number } {
   const ring = 1 + Math.floor(i / 6), a = (i % 6) * (Math.PI / 3) + ring * 0.5;
@@ -67,35 +91,45 @@ function spot(w: World, x: number, y: number, i: number): { x: number; y: number
 
 /** THE BATTLE BEGINS: the host is counted, the gate found, the militia and the wall's archers take their posts. */
 export function beginSiege(w: World, scene?: { total: number; level: number }): boolean {
-  const d = siegeHere(w), who = d ? hostOf(w, d) : null, f = w.floor;
-  if (!d || !who || w.battle) return false;
+  const g = groundHere(w), d = g?.s, who = g ? (d ? hostOf(w, d) : stormOf(w, g)) : null, f = w.floor;
+  if (!g || !who || w.battle) return false;
   if (scene) { who.total = scene.total; who.level = scene.level; } // (a scene of the test room: at its own strength)
-  const sg = d.siege!, gate = f.props.find((q) => q.kind === 'roadGate' && q.to === sg.from) ?? f.props.find((q) => q.kind === 'roadGate');
+  const sg = g.siege, fire = d ? undefined : fireOf(w), gate = f.props.find((q) => q.kind === 'roadGate' && q.to === sg.from) ?? f.props.find((q) => q.kind === 'roadGate');
   // (where they come in: a step inside the gate of the road they marched; a place with no gate at all, its north edge)
   const gx = gate ? Math.max(TILE * 2.5, Math.min((f.w - 2.5) * TILE, gate.x)) : f.spawn.x, gy = gate ? Math.max(TILE * 2.5, Math.min((f.h - 2.5) * TILE, gate.y)) : TILE * 2.5;
-  const g = openGround(f, gx, gy), walls = count(d, 'wall'), level = Math.max(1, wildLevel(w.overworld, d.node));
+  const gt = openGround(f, gx, gy), walls = d ? count(d, 'wall') : 0, level = Math.max(1, wildLevel(w.overworld, g.node));
+  // (the heart of the place: a settlement's square; a camp's fire)
+  const heart = fire ? openGround(f, fire.x, fire.y + TILE) : f.spawn;
   const M = BATTLE.militia, A = BATTLE.archers;
   const b: Battle = {
-    node: d.node, total: who.total, sent: 0, fell: 0, t: 0, next: BATTLE.wave.first + walls * BATTLE.wave.gateSeconds, hold: 0,
-    gx: g.x, gy: g.y, sx: f.spawn.x, sy: f.spawn.y, level: who.level, blade: who.blade, archer: who.archer, lead: who.lead, by: who.by, militia: 0, walls,
+    node: g.node, total: who.total, sent: 0, fell: 0, t: 0, next: BATTLE.wave.first + walls * BATTLE.wave.gateSeconds, hold: 0,
+    gx: gt.x, gy: gt.y, sx: heart.x, sy: heart.y, level: who.level, blade: who.blade, archer: who.archer, lead: who.lead, by: who.by, militia: 0, walls,
+    ...(d ? {} : { camp: true as const }),
   };
   // the militia, round the square
-  const n = Math.max(M.least, Math.min(M.most, Math.floor(d.people / M.per)));
+  // (at a camp of the party's own: the band that sits at its fire, already there. src/sim/outlaw.ts)
+  if (!d) { campFolk(w, level); b.militia = w.allies.filter((a) => a.kind === 'outlaw' && !a.dead).length; }
+  const n = d ? Math.max(M.least, Math.min(M.most, Math.floor(d.people / M.per))) : 0;
   for (let i = 0; i < n; i++) {
     const at = spot(w, b.sx, b.sy, i + 3), hp = M.hp + M.hpPerLevel * (level - 1);
     w.allies.push({ id: newId(w), ownerId: -1, kind: 'militia', x: at.x, y: at.y, life: 1e9, cd: 0.4 + (i % 4) * 0.1, damage: M.damage + M.damagePerLevel * (level - 1), facing: 1, moving: false, dead: false, post: { x: at.x, y: at.y }, hp, maxHp: hp });
     b.militia++;
   }
   // the wall's archers, inside the gate: they hold their post
-  const inX = b.sx - g.x, inY = b.sy - g.y, len = Math.hypot(inX, inY) || 1;
+  const inX = b.sx - gt.x, inY = b.sy - gt.y, len = Math.hypot(inX, inY) || 1;
   for (let i = 0; i < walls * A.perWall; i++) {
     const side = i % 2 ? 1 : -1, deep = 3 + Math.floor(i / 2);
-    const at = openGround(f, g.x + (inX / len) * deep * TILE + (-inY / len) * side * 2.2 * TILE, g.y + (inY / len) * deep * TILE + (inX / len) * side * 2.2 * TILE);
+    const at = openGround(f, gt.x + (inX / len) * deep * TILE + (-inY / len) * side * 2.2 * TILE, gt.y + (inY / len) * deep * TILE + (inX / len) * side * 2.2 * TILE);
     w.allies.push({ id: newId(w), ownerId: -1, kind: 'wallarcher', x: at.x, y: at.y, life: 1e9, cd: 0.6 + i * 0.2, damage: A.damage + A.damagePerLevel * (level - 1), facing: 1, moving: false, dead: false, post: { x: at.x, y: at.y }, hp: 1e9, maxHp: 1e9, range: A.range * TILE });
   }
   w.battle = b;
   wikiLife(w, 'host');
   for (const p of w.players) p.menu = null;
+  if (b.camp) {
+    w.events.push({ type: 'notice', text: `THE SOLDIERS OF ${who.by.toUpperCase()} HAVE COME FOR YOUR CAMP: ${who.total} of them.`, color: 0xff4a3a });
+    w.events.push({ type: 'siege', what: 'begun', title: 'SOLDIERS AT YOUR CAMP', sub: `The soldiers of ${who.by}, ${who.total} strong. Your band stands with you. Keep the fire` });
+    return true;
+  }
   w.events.push({ type: 'notice', text: `THE HOST OF ${who.by.toUpperCase()} IS AT THE GATE: ${who.total} of them. ${walls ? 'The gate holds a little while.' : 'There is no wall to hold them.'}`, color: 0xff4a3a });
   w.events.push({ type: 'siege', what: 'begun', title: 'A HOST AT THE GATE', sub: `The host of ${who.by}, ${who.total} strong. ${walls ? 'The wall holds the gate a while.' : 'No wall holds them.'} Keep the square` });
   return true;
@@ -142,7 +176,7 @@ function stepDefenders(w: World, dt: number): void {
       hurtEnemy(w, foe!, a.damage, null);
       if (!foe!.dead && rng.chance(M.hitBack)) {
         a.hp = (a.hp ?? 0) - M.hurt * enemyDamageMult(foe!);
-        if ((a.hp ?? 0) <= 0) { a.dead = true; w.events.push({ type: 'text', x: a.x, y: a.y - 50, text: 'a militiaman falls', color: 0xff9a7a }); }
+        if ((a.hp ?? 0) <= 0) { a.dead = true; w.events.push({ type: 'text', x: a.x, y: a.y - 50, text: a.kind === 'outlaw' ? 'one of your band falls' : 'a militiaman falls', color: 0xff9a7a }); }
       }
     }
   }
@@ -153,7 +187,7 @@ export function battleLine(w: World): { text: string; color: number } | null {
   const b = w.battle;
   if (!b) return null;
   const left = b.total - b.fell, breakAt = Math.ceil(b.total * BATTLE.breakAt), H = BATTLE.hold;
-  if (b.hold > 0.5) return { text: `THEY HOLD THE SQUARE: ${Math.max(0, Math.ceil(H.seconds - b.hold))} seconds until the place is theirs. Drive them from it!`, color: 0xff4a3a };
+  if (b.hold > 0.5) return { text: `THEY HOLD ${b.camp ? 'YOUR FIRE' : 'THE SQUARE'}: ${Math.max(0, Math.ceil(H.seconds - b.hold))} seconds until the ${b.camp ? 'camp' : 'place'} is theirs. Drive them from it!`, color: 0xff4a3a };
   if (b.sent === 0) return { text: `THE HOST OF ${b.by.toUpperCase()}: ${b.total} at the gate${b.walls ? `. The gate holds ${Math.max(0, Math.ceil(b.next - b.t))} seconds more` : ''}.`, color: 0xff9a7a };
   return { text: `THE HOST OF ${b.by.toUpperCase()}: ${left} of ${b.total} still stand. They break when ${breakAt} are down${b.lead ? ', or their captain' : ''}.`, color: 0xff9a7a };
 }
@@ -163,20 +197,23 @@ function endSiege(w: World, how: 'held' | 'lost' | 'withdrew' | 'left'): void {
   const b = w.battle, o = w.overworld;
   if (!b) return;
   delete w.battle;
-  const d = settlementAt(o, b.node), share = b.total > 0 ? Math.max(0, (b.total - b.fell) / b.total) : 0;
+  const s = b.camp ? undefined : settlementAt(o, b.node), camp = b.camp ? ownCampAt(o, b.node) : null;
+  const d: Target | undefined = b.camp ? (camp ? b.node : undefined) : s, share = b.total > 0 ? Math.max(0, (b.total - b.fell) / b.total) : 0;
   const gone = w.loc.kind !== 'overworld' || w.loc.nodeId !== b.node;
   if (!gone) { w.enemies = w.enemies.filter((e) => !e.host); w.allies = w.allies.filter((a) => !a.post); }
-  if (!d) return;
+  if (d === undefined) return;
+  const name = s ? s.name : camp?.name ?? 'your camp', by = b.by;
   const out = settleSiege(o, d, how === 'left' ? { share } : how === 'lost' ? { share, won: true } : { share, held: true });
-  const name = d.name, by = b.by;
+  // (a camp that held: those of the band still standing sit down at the fire again)
+  if (b.camp && out === 'held' && !gone) campFolk(w, Math.max(1, wildLevel(o, b.node)));
   const text = how === 'left' ? (out === 'held' ? `Without you, ${name} still threw back the host of ${by}.` : out === 'taken' ? `Without you, ${name} fell to the host of ${by}.` : out === 'raided' ? `Without you, the host of ${by} plundered ${name}.` : `The host of ${by} is gone from ${name}.`)
-    : how === 'lost' ? (out === 'taken' ? `${name.toUpperCase()} IS TAKEN: the host of ${by} holds its square.` : `THE HOST OF ${by.toUpperCase()} PLUNDERS ${name.toUpperCase()}, and marches home.`)
+    : how === 'lost' ? (b.camp ? `${name.toUpperCase()} IS BROKEN: the soldiers of ${by} hold its fire.` : out === 'taken' ? `${name.toUpperCase()} IS TAKEN: the host of ${by} holds its square.` : `THE HOST OF ${by.toUpperCase()} PLUNDERS ${name.toUpperCase()}, and marches home.`)
     : how === 'withdrew' ? `THE HOST OF ${by.toUpperCase()} WITHDRAWS: ${name} has held.`
     : `THE HOST OF ${by.toUpperCase()} BREAKS AND RUNS: ${name} has held.`;
   w.events.push({ type: 'notice', text, color: how === 'held' || how === 'withdrew' || out === 'held' ? 0x8affc8 : 0xff6a5a });
   if (how !== 'left') {
     const won = how === 'held' || how === 'withdrew';
-    w.events.push({ type: 'siege', what: won ? 'held' : 'lost', title: how === 'held' ? 'THE HOST BREAKS' : how === 'withdrew' ? 'THE HOST WITHDRAWS' : out === 'taken' ? 'THE PLACE IS TAKEN' : 'THE PLACE IS PLUNDERED', sub: won ? `${name} has held against the host of ${by}` : out === 'taken' ? `The host of ${by} holds the square of ${name}` : `The host of ${by} takes what it wants of ${name}, and marches home` });
+    w.events.push({ type: 'siege', what: won ? 'held' : 'lost', title: how === 'held' ? 'THE HOST BREAKS' : how === 'withdrew' ? 'THE HOST WITHDRAWS' : b.camp ? 'YOUR CAMP IS BROKEN' : out === 'taken' ? 'THE PLACE IS TAKEN' : 'THE PLACE IS PLUNDERED', sub: won ? `${name[0].toUpperCase()}${name.slice(1)} has held against the host of ${by}` : b.camp ? `The soldiers of ${by} hold its fire: the band is scattered` : out === 'taken' ? `The host of ${by} holds the square of ${name}` : `The host of ${by} takes what it wants of ${name}, and marches home` });
   }
   // (plundered or taken: the place is made again from what is left of it, under the party's feet)
   if (!gone && how !== 'left' && out !== 'held' && w.players.some((p) => !p.dead)) {
@@ -198,7 +235,7 @@ export function stepSiege(w: World, dt: number): void {
   const o = w.overworld;
   if (!w.battle) {
     if (w.status !== 'playing') return;
-    if (siegeHere(w)) { beginSiege(w); return; }
+    if (groundHere(w)) { beginSiege(w); return; }
     // (inside your own house while a host waits at your home's gate: it does not wait for ever)
     if (w.loc.kind === 'house' && !w.test) {
       const home = settlementAt(o, o.home);
@@ -254,6 +291,17 @@ function nearestCrown(w: World, d: Settlement): { a: Settlement; roads: number }
 /** SEND A HOST: the nearest kingdom that does not hold the place sends one now, with no muster. Answers what was done, in words. */
 export function devHost(w: World): string {
   const o = w.overworld, d = hostTarget(w), near = d ? nearestCrown(w, d) : null;
+  // (standing in a camp of your own: the nearest kingdom's soldiers come to storm it)
+  const campAt = w.loc.kind === 'overworld' && ownCampAt(o, w.loc.nodeId) ? w.loc.nodeId : -1;
+  if (campAt >= 0 && !w.test) {
+    const far = roadsFrom(o, campAt), camp = ownCampAt(o, campAt)!;
+    const a = o.settlements.filter((x) => isKingdom(o, x.faction) && far[x.node] > 0).sort((x, y) => far[x.node] - far[y.node] || y.people - x.people || x.id - y.id)[0];
+    if (camp.siege) return 'Soldiers are at your camp already.';
+    if (!a) return 'No kingdom stands that could send soldiers.';
+    if (hostsOn(o, campAt).length) return 'Soldiers are on the road to your camp already.';
+    if (!launchHost(o, a, campAt, { c: 'camp', test: 1 }, 0)) return `No road leads from ${a.name} to your camp.`;
+    return `The soldiers of ${a.name} march on your camp: at its fire in ${Math.round((hostsOn(o, campAt)[0].day - o.day) * 10) / 10} days.`;
+  }
   if (w.test || !d) return 'There is no place of yours to send a host on.';
   if (d.siege) return `A host is at the gate of ${d.name} already.`;
   if (!near) return 'No kingdom stands that could send a host.';

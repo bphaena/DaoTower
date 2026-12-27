@@ -142,6 +142,8 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 
 ### Piece 5. An outlaw's camp, thin (about 3 hours; KEPT: the owner, N141, "small and gives a fun outlaw payoff right away")
 
+**BUILT AND PUSHED TO THE ALPHA, 2026-12-26.** How it works: `docs/HOW_IT_WORKS.md`, "An outlaw's camp". How it was checked: `docs/REVIEW_LOG.md`. **Where the build differs from the lines below (Fable's picks, `docs/DECISIONS.md`):** the fire asks only a party that has no camp yet (for any other a beaten camp is broken at once, as before); walking away decides nothing; a new chief gets half of the camp's chest at once ("a fun outlaw payoff right away"); the band's takings put half their worth on your head; your band lets your home's carts by; the soldiers who storm it march for five days and are told in red.
+
 - **Take over a camp you have beaten:** at its fire, break it (as now) or keep it. One camp a world, kept with the world like a deed.
 - **What a chief has:** a bed there; the chest, where a chief's share of what the band takes waits for you; the band itself, a number that grows as camps do and keeps stopping caravans while you are away.
 - **What it costs:** what your band takes is on your head with the kingdom it robs; kingdoms storm camps as they always have, and a storming is piece 3's battle, with you in it if you are there.

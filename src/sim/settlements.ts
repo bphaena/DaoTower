@@ -162,7 +162,7 @@ function ruin(o: Overworld, s: Settlement, why: 'abandoned' | 'sacked' | 'taken'
 export interface Roads {
   arrive(o: Overworld): void; launch(o: Overworld, desks: Desks): void;
   /** A host is sent marching on a place, from a settlement or from the place of a camp. False: none was sent (the caller settles it by the weights at once). */
-  host(o: Overworld, from: Settlement | number, d: Settlement, h: HostWhy): boolean;
+  host(o: Overworld, from: Settlement | number, d: Settlement | number, h: HostWhy): boolean; // (d a number: the place of the party's own camp)
 }
 export function settleSeason(o: Overworld, prerun: boolean, roads: Roads): void {
   roads.arrive(o); // (last season's caravans are home, and what they dealt goes into the books that open next)
@@ -834,6 +834,17 @@ function raids(o: Overworld, rng: Rng, prerun: boolean, season: number, without:
   }
 }
 
+/**
+ * A CAMP IS STORMED AND CLEARED by a settlement's soldiers: it is gone, and the chronicle says who did it. (Who broke
+ * a stronghold is one of the things that shaped the world, told with how the two stood: the owner, archive N120.)
+ */
+export function stormCamp(o: Overworld, node: number, guard: Settlement, with_: number, afar: boolean): void {
+  const n = o.nodes[node], c = n?.camp, L = RULES.lair;
+  if (!n || !c) return;
+  const stood = Math.floor((o.day - c.since) / YEAR_DAYS), wrath = c.name ? Math.min(L.wrathMost, 1 + L.wrathMore * Math.floor(stood / L.wrathYears)) : 1;
+  n.camp = null;
+  note(o, 'cleared', S(guard), null, node, stood, c.name ? { k: 'grown', name: c.name, n: Math.round(guard.people), m: Math.round(c.size), x: count(guard, 'barracks'), t: with_, ...(afar ? { far: 1 } : {}), ...(wrath > 1 ? { y: stood } : {}) } : undefined);
+}
 /** Is a place's ground rugged: a pass, a marsh, a forest? A camp hides well there. */
 export const rugged = (n: MapNode): boolean => RULES.rugged.includes(n.ground);
 function camps(o: Overworld, rng: Rng, season: number, prerun: boolean, send: Roads): void {
@@ -870,7 +881,10 @@ function camps(o: Overworld, rng: Rng, season: number, prerun: boolean, send: Ro
     // (ON THE PARTY'S HOME, or a settlement the party founded, THE RAID OF THE YEAR MARCHES: after the harvest its raiders
     // are a host on the road, and rob the place when they reach it unless they are thrown back at its gate. The other
     // seasons' pilfering stays a sum. Phase 3, piece 3; src/sim/battle.ts, which then tells the year's robbery itself)
-    if (season === 2 && !prerun && (prey.home || prey.steward) && send.host(o, n.id, prey, { c: 'raid' })) { /* on the road */ }
+    // (THE PARTY'S OWN CAMP robs neither the party's home nor a settlement it founded: src/sim/outlaw.ts)
+    const friend = !!n.camp.own && (prey.home || !!prey.steward);
+    if (friend) { /* its chief's own place */ }
+    else if (season === 2 && !prerun && (prey.home || prey.steward) && send.host(o, n.id, prey, { c: 'raid' })) { /* on the road */ }
     else {
       campRob(prey, n.camp.size);
       if (season === 2) robbedNote(o, n.id, prey); // (told once a year, after the harvest)
@@ -894,7 +908,7 @@ function camps(o: Overworld, rng: Rng, season: number, prerun: boolean, send: Ro
       note(o, 'stronghold', { kind: 'place', id: n.id }, null, n.id, Math.floor((o.day - n.camp.since) / YEAR_DAYS), { k: 'grown', name: n.camp.name, ...(n.camp.back ? { m: 1 } : {}) });
     }
     // a big camp may overrun a small settlement beside it: its people flee, and its ruins stay
-    if (n.camp.size >= C.overrunAt && prey.tier === 1 && !prey.home && prey.people < n.camp.size * C.overrunTimes && rng.chance(C.overrunChance)) {
+    if (!friend && n.camp.size >= C.overrunAt && prey.tier === 1 && !prey.home && prey.people < n.camp.size * C.overrunTimes && rng.chance(C.overrunChance)) {
       note(o, 'overrun', { kind: 'place', id: n.id }, S(prey), prey.node, undefined, { k: 'grown', n: n.camp.size, m: Math.round(prey.people), y: Math.floor((o.day - n.camp.since) / YEAR_DAYS), ...(n.camp.name ? { name: n.camp.name } : {}) });
       abandon(o, prey, { k: 'bandits' }, true, n.camp.name ?? `the camp on the ${n.name}`);
       n.camp.size = Math.round(n.camp.size / 2);
@@ -919,10 +933,10 @@ function camps(o: Overworld, rng: Rng, season: number, prerun: boolean, send: Ro
     }
     const needs = n.camp.size * C.clearTimes * (rugged(n) ? L.clear : 1) * (n.camp.name ? L.holdClear : 1);
     if (guard && force > needs && rng.chance(Math.min(1, C.clearChance * (n.camp.name ? L.holdChance : 1) * wrath))) { // (and a stronghold is not stormed lightly: it stands for a generation)
-      const lair = n.camp.name, size = n.camp.size;
-      n.camp = null; have--;
-      // (who broke a stronghold is one of the things that shaped the world, told with how the two stood: the owner, archive N120)
-      note(o, 'cleared', S(guard), null, n.id, stood, lair ? { k: 'grown', name: lair, n: Math.round(guard.people), m: Math.round(size), x: count(guard, 'barracks'), t: with_, ...(afar ? { far: 1 } : {}), ...(wrath > 1 ? { y: stood } : {}) } : undefined);
+      // (THE PARTY'S OWN CAMP is not cleared by a sum: the soldiers march, and are met at its fire if its chief is there.
+      // Phase 3, piece 5; src/sim/battle.ts, which then clears it by `stormCamp` or tells that it held)
+      if (n.camp.own && !prerun && send.host(o, guard, n.id, { c: 'camp', ...(afar ? { far: 1 } : {}), ...(with_ ? { t: with_ } : {}) })) continue;
+      stormCamp(o, n.id, guard, with_, afar); have--;
     }
   }
 }

@@ -6,6 +6,8 @@
 //   a refused claim     the claimant's host (src/sim/founding.ts)
 //   a war's army        whose target is one of those two places (src/sim/settlements.ts, `strike`)
 //   a camp's raid       on one of those two places (src/sim/settlements.ts, `campRob`)
+// And one thing more marches, on a place that is no settlement (Phase 3, piece 5):
+//   a storming          the soldiers a settlement sends to clear THE PARTY'S OWN CAMP (src/sim/settlements.ts, `camps`)
 // Every other army of the world stays a sum.
 //
 // ONE FUNCTION SETTLES IT, WATCHED OR NOT (`settleSiege`). When the host reaches the gate and no player stands in
@@ -17,12 +19,24 @@
 import { BATTLE } from '../data/battle';
 import { RULES } from '../data/overworld';
 import { claimStands, settleClaim, type Fought } from './founding';
-import { enemies, isKingdom, settlementAt, settlementOf, wayBetween, type HostWhy, type Overworld, type Party, type Ref, type Settlement } from './overworld';
+import { enemies, isKingdom, settlementAt, settlementOf, wayBetween, type Camp, type HostWhy, type Overworld, type Party, type Ref, type Settlement, type Siege } from './overworld';
 import { DOES, endOf, kindOf, sendParty } from './parties';
 import { Rng } from './rng';
-import { campRob, note, robbedNote, strike } from './settlements';
+import { campRob, note, robbedNote, stormCamp, strike } from './settlements';
 
 const S = (s: Settlement): Ref => ({ kind: 'settlement', id: s.id });
+const P = (id: number): Ref => ({ kind: 'place', id });
+
+/** WHAT A HOST MARCHES ON: a settlement, or (a number) the place of the party's own camp. */
+export type Target = Settlement | number;
+const nodeOf = (d: Target): number => (typeof d === 'number' ? d : d.node);
+const aimOf = (d: Target): Ref => (typeof d === 'number' ? P(d) : S(d));
+/** The party's own camp at a place, if one stands there. */
+export const ownCampAt = (o: Overworld, node: number): Camp | null => (o.nodes[node]?.camp?.own ? o.nodes[node].camp! : null);
+/** Whatever a host waits at the gate of: the settlement, or the camp. */
+const holder = (o: Overworld, d: Target): { siege?: Siege } | null => (typeof d === 'number' ? ownCampAt(o, d) : d);
+/** What a host can wait at the gate of in this place: the settlement there, or the party's own camp. */
+export const targetAt = (o: Overworld, node: number): Target | null => settlementAt(o, node) ?? (ownCampAt(o, node) ? node : null);
 
 // ------------------------------------------------------------------ who stands where (told from above; never saved)
 const stands = new WeakMap<Overworld, number>();
@@ -35,10 +49,10 @@ export const standsIn = (o: Overworld): number => stands.get(o) ?? -1;
 const diceOf = (o: Overworld, id: number, day: number): Rng => new Rng(((Math.imul(o.seed ^ 0x51e9e, 0x9e3779b1) + Math.imul(id + 1, 0x85ebca6b) + Math.imul(Math.floor(day * 100), 0xc2b2ae35)) >>> 0) || 1);
 
 // ------------------------------------------------------------------ a host is sent
-/** The hosts on the road to a settlement, the soonest first, with the day each reaches its gate. */
-export function hostsOn(o: Overworld, s: Settlement): { p: Party; day: number }[] {
-  const out: { p: Party; day: number }[] = [];
-  for (const p of o.parties ?? []) if (p.host && p.aim.kind === 'settlement' && p.aim.id === s.id) out.push({ p, day: endOf(o, p) });
+/** The hosts on the road to a settlement (or to the party's own camp), the soonest first, with the day each reaches its gate. */
+export function hostsOn(o: Overworld, s: Target): { p: Party; day: number }[] {
+  const out: { p: Party; day: number }[] = [], aim = aimOf(s);
+  for (const p of o.parties ?? []) if (p.host && p.aim.kind === aim.kind && p.aim.id === aim.id) out.push({ p, day: endOf(o, p) });
   return out.sort((x, y) => x.day - y.day || x.p.id - y.p.id);
 }
 /**
@@ -47,14 +61,14 @@ export function hostsOn(o: Overworld, s: Settlement): { p: Party; day: number }[
  * marches on a place at a time, and none on a place with a host at its gate. False: none could be sent (no way
  * there, the roads full), and the caller settles the matter by the weights at once.
  */
-export function launchHost(o: Overworld, from: Settlement | number, d: Settlement, h: HostWhy, muster?: number): boolean {
+export function launchHost(o: Overworld, from: Settlement | number, d: Target, h: HostWhy, muster?: number): boolean {
   const node = typeof from === 'number' ? from : from.node, of: Ref = typeof from === 'number' ? { kind: 'place', id: from } : S(from);
-  const way = wayBetween(o, node, d.node);
-  if (d.siege) return true; // (a host is at its gate already: whoever would have marched finds it there, and nothing is settled over the battle's head)
+  const way = wayBetween(o, node, nodeOf(d));
+  if (holder(o, d)?.siege) return true; // (a host is at its gate already: whoever would have marched finds it there, and nothing is settled over the battle's head)
   if (way.length < 2) return false;
   if (hostsOn(o, d).some((x) => x.p.of.kind === of.kind && x.p.of.id === of.id)) return h.c !== 'claim'; // (it is on its way already: nothing more is sent, and nothing is settled twice)
   const size = typeof from === 'number' ? Math.round((o.nodes[from]?.camp?.size ?? 0) * BATTLE.raid.share) : Math.round(from.people);
-  return !!sendParty(o, 'host', of, way, o.day + (muster ?? (h.c === 'raid' ? BATTLE.raidMuster : BATTLE.muster)), S(d), size, { host: h });
+  return !!sendParty(o, 'host', of, way, o.day + (muster ?? (h.c === 'raid' ? BATTLE.raidMuster : BATTLE.muster)), aimOf(d), size, { host: h });
 }
 
 // ------------------------------------------------------------------ a host reaches the gate
@@ -65,9 +79,11 @@ function senderOf(o: Overworld, by: Ref): { a?: Settlement; camp?: number } | nu
   return null;
 }
 /** Does the reason a host marched still hold when it arrives? (A war ended in a truce, a claim was yielded to, the place has changed hands: it turns for home.) */
-function stillDue(o: Overworld, d: Settlement, by: Ref, h: HostWhy): boolean {
+function stillDue(o: Overworld, d: Target, by: Ref, h: HostWhy): boolean {
   const who = senderOf(o, by);
   if (!who) return false;
+  // (soldiers sent to storm the party's own camp: as long as it is still the party's, and they still have a home)
+  if (typeof d === 'number' || h.c === 'camp') return typeof d === 'number' && h.c === 'camp' && !!who.a && !!ownCampAt(o, d);
   if (h.c === 'raid') return who.camp !== undefined;
   if (!who.a) return false;
   if (h.c === 'claim') return !!d.claim && d.claim.by === who.a.id && !!claimStands(o, d, d.claim);
@@ -78,11 +94,13 @@ function stillDue(o: Overworld, d: Settlement, by: Ref, h: HostWhy): boolean {
  * (`Settlement.siege`; src/sim/siege.ts). Otherwise the weights settle it at once.
  */
 function reachGate(o: Overworld, p: Party, node: number, day: number): void {
-  const d = settlementAt(o, node), h = p.host;
-  if (!d || !h || p.aim.kind !== 'settlement' || p.aim.id !== d.id) return;
-  if (!stillDue(o, d, p.of, h)) { if (h.c === 'claim' && d.claim?.host) delete d.claim; return; }
-  if (d.siege) return; // (one host at a gate at a time: a second finds the first there and turns back)
-  d.siege = { by: p.of, day: Math.round(day * 100) / 100, from: p.via.length ? p.via[p.via.length - 1] : p.from, h };
+  const h = p.host, s = settlementAt(o, node);
+  const d: Target | null = p.aim.kind === 'place' ? (p.aim.id === node && ownCampAt(o, node) ? node : null) : s && p.aim.kind === 'settlement' && p.aim.id === s.id ? s : null;
+  const at = d === null ? null : holder(o, d);
+  if (d === null || !at || !h) return;
+  if (!stillDue(o, d, p.of, h)) { if (typeof d !== 'number' && h.c === 'claim' && d.claim?.host) delete d.claim; return; }
+  if (at.siege) return; // (one host at a gate at a time: a second finds the first there and turns back)
+  at.siege = { by: p.of, day: Math.round(day * 100) / 100, from: p.via.length ? p.via[p.via.length - 1] : p.from, h };
   if (standsIn(o) !== node) settleSiege(o, d);
 }
 DOES.assault = (o, p, _i, node, day, last) => { if (last) reachGate(o, p, node, day); };
@@ -93,12 +111,22 @@ DOES.assault = (o, p, _i, node, day, last) => { if (last) reachGate(o, p, node, 
  * fought, and this is what was left of the host and how it ended. Returns what the chronicle was told, for whoever
  * fought it: 'held', 'taken', 'raided' or '' (nothing came of it).
  */
-export function settleSiege(o: Overworld, d: Settlement, live?: Fought): 'held' | 'taken' | 'raided' | '' {
-  const sg = d.siege;
-  if (!sg) return '';
-  delete d.siege;
-  const h = sg.h, who = senderOf(o, sg.by), rng = diceOf(o, d.id, sg.day);
-  if (!who || !stillDue(o, d, sg.by, h)) { if (h.c === 'claim' && d.claim?.host) delete d.claim; return ''; }
+export function settleSiege(o: Overworld, d: Target, live?: Fought): 'held' | 'taken' | 'raided' | '' {
+  const at = holder(o, d), sg = at?.siege;
+  if (!at || !sg) return '';
+  delete at.siege;
+  const h = sg.h, who = senderOf(o, sg.by);
+  if (!who || !stillDue(o, d, sg.by, h)) { if (typeof d !== 'number' && h.c === 'claim' && d.claim?.host) delete d.claim; return ''; }
+  if (typeof d === 'number') {
+    // THE PARTY'S OWN CAMP, STORMED. Held at its fire by a battle fought: it stands, and the chronicle says so. Any
+    // other way (nobody of the party's was there, they lost the fire, they fell or walked out) it is cleared, as the
+    // rule of camps had already weighed when it sent the soldiers (src/sim/settlements.ts, `camps`)
+    const camp = o.nodes[d].camp!;
+    if (live?.held) { note(o, 'held', P(d), S(who.a!), d, undefined, { k: 'fought', ...(camp.name ? { name: camp.name } : {}) }); return 'held'; }
+    stormCamp(o, d, who.a!, h.t ?? 0, !!h.far);
+    return 'taken';
+  }
+  const rng = diceOf(o, d.id, sg.day);
   if (h.c === 'raid') {
     const camp = o.nodes[who.camp!].camp!;
     // (thrown back at the gate: the raiders do not come back to their camp, and the chronicle says who held)
@@ -116,21 +144,24 @@ export function settleSiege(o: Overworld, d: Settlement, live?: Fought): 'held' 
 /** Every host that waits at a gate with nobody inside to fight it is settled (a safety: a siege never outlives the party's leaving). */
 export function settleLeft(o: Overworld): void {
   for (const s of o.settlements) if (s.siege && standsIn(o) !== s.node) settleSiege(o, s);
+  for (const n of o.nodes) if (n.camp?.siege && standsIn(o) !== n.id) { if (n.camp.own) settleSiege(o, n.id); else delete n.camp.siege; }
 }
 
 // ------------------------------------------------------------------ what is told of a host that is coming
-/** A host on the road to the party's home or to a settlement the party founded: the soonest. `days`: until it reaches the gate; `out`: it has set out (before that it musters). */
-export interface HostAlert { s: Settlement; p: Party; by: string; days: number; out: boolean; c: HostWhy['c'] }
+/** A host on the road to the party's home, to a settlement the party founded, or to its own camp: the soonest. `s`: the settlement (none: the camp); `name`: of the place it marches on; `days`: until it reaches the gate; `out`: it has set out (before that it musters). */
+export interface HostAlert { s?: Settlement; node: number; name: string; p: Party; by: string; days: number; out: boolean; c: HostWhy['c'] }
 export function hostAlert(o: Overworld): HostAlert | null {
   let best: HostAlert | null = null;
-  for (const s of o.settlements) {
-    if (!s.home && !s.steward) continue;
-    for (const { p, day } of hostsOn(o, s)) {
+  const mine: { d: Target; s?: Settlement; name: string }[] = [];
+  for (const s of o.settlements) if (s.home || s.steward) mine.push({ d: s, s, name: s.name });
+  for (const n of o.nodes) if (n.camp?.own) mine.push({ d: n.id, name: n.camp.name ?? 'your camp' });
+  for (const { d, s, name } of mine) {
+    for (const { p, day } of hostsOn(o, d)) {
       if (!kindOf(p)) continue;
       const who = senderOf(o, p.of), by = who?.a ? who.a.name : who?.camp !== undefined ? (o.nodes[who.camp].camp?.name ?? `the bandits of ${o.nodes[who.camp].name}`) : '';
       if (!by) continue;
       const days = Math.max(0, day - o.day);
-      if (!best || days < best.days) best = { s, p, by, days, out: p.left <= o.day, c: p.host!.c };
+      if (!best || days < best.days) best = { ...(s ? { s } : {}), node: nodeOf(d), name, p, by, days, out: p.left <= o.day, c: p.host!.c };
     }
   }
   return best;
@@ -140,12 +171,13 @@ export function hostLine(o: Overworld): string | null {
   const a = hostAlert(o);
   if (!a) return null;
   const d = Math.max(1, Math.ceil(a.days)), days = `${d} DAY${d === 1 ? '' : 'S'}`;
-  return a.out ? `THE HOST OF ${a.by.toUpperCase()} MARCHES ON ${a.s.name.toUpperCase()}: AT ITS GATE IN ${days}` : `A HOST MUSTERS IN ${a.by.toUpperCase()} AGAINST ${a.s.name.toUpperCase()}: AT ITS GATE IN ${days}`;
+  const gate = a.s ? 'GATE' : 'FIRE';
+  return a.out ? `THE HOST OF ${a.by.toUpperCase()} MARCHES ON ${a.name.toUpperCase()}: AT ITS ${gate} IN ${days}` : `A HOST MUSTERS IN ${a.by.toUpperCase()} AGAINST ${a.name.toUpperCase()}: AT ITS ${gate} IN ${days}`;
 }
 /** The day the first host reaches the gate of the place at `node`, if one does after `from` and no later than `to` (the clock stops there when the party stands in it: src/sim/calendar.ts). */
 export function hostDay(o: Overworld, node: number, from: number, to: number): number | null {
-  const d = settlementAt(o, node);
-  if (!d) return null;
+  const d = targetAt(o, node);
+  if (d === null) return null;
   for (const { day } of hostsOn(o, d)) if (day > from && day <= to) return day;
   return null;
 }
@@ -153,14 +185,15 @@ export function hostDay(o: Overworld, node: number, from: number, to: number): n
 /** A loaded world's sieges and refused claims: whole, by somebody who stands (src/sim/worlds.ts). */
 export function cleanHosts(o: Overworld): void {
   const N = o.nodes.length, fin = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+  const whole = (g: unknown, kinds: string[]): boolean => {
+    const x = g as { by?: Ref; day?: unknown; from?: unknown; h?: HostWhy };
+    return !!x && typeof x === 'object' && !!x.by && (x.by.kind === 'settlement' || x.by.kind === 'place') && fin(x.by.id) && fin(x.day) && Number.isInteger(x.from) && (x.from as number) >= 0 && (x.from as number) < N
+      && !!x.h && typeof x.h === 'object' && kinds.includes(x.h.c);
+  };
+  // (soldiers at the party's own camp: only at a camp that is the party's, and only sent by a settlement)
+  for (const n of o.nodes) if (n.camp && n.camp.siege !== undefined && !(n.camp.own && whole(n.camp.siege, ['camp']) && n.camp.siege.by.kind === 'settlement')) delete n.camp.siege;
   for (const s of o.settlements) {
-    const g = s.siege as unknown;
-    if (g !== undefined) {
-      const x = g as { by?: Ref; day?: unknown; from?: unknown; h?: HostWhy };
-      const ok = !!x && typeof x === 'object' && !!x.by && (x.by.kind === 'settlement' || x.by.kind === 'place') && fin(x.by.id) && fin(x.day) && Number.isInteger(x.from) && (x.from as number) >= 0 && (x.from as number) < N
-        && !!x.h && typeof x.h === 'object' && ['claim', 'war', 'raid'].includes(x.h.c);
-      if (!ok) delete s.siege;
-    }
+    if (s.siege !== undefined && !whole(s.siege, ['claim', 'war', 'raid'])) delete s.siege;
     if (s.claim && s.claim.host !== undefined && s.claim.host !== true) delete s.claim.host;
   }
 }
