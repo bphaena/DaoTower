@@ -97,7 +97,7 @@ export interface Furniture { id: string; tx: number; ty: number; solid: boolean 
 export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'carriage' | 'market' | 'hall' | 'camp' | 'found' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'plot' | 'worldMap' | 'meet' | 'wait'; // meet: stopped on a road, and asked for a toll or the price on your head; wait: lying in wait, somebody comes (src/sim/travel.ts): neither has a prop. worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
 /** what lies in the furnace: the weapon in your hands, or the robe or boots you wear */
 export type FurnaceItem = 'weapon' | 'robe' | 'boots';
-export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number; item?: FurnaceItem };
+export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number; item?: FurnaceItem; party?: number }; // party: the menu 'meet': which party of the roads asks (src/sim/roads.ts)
 
 export interface Player {
   id: number;
@@ -225,6 +225,11 @@ export interface Enemy {
   slot?: number; // a tower floor's own: its place in the floor's first filling, the same on every visit (src/sim/refill.ts)
   place?: number; // on the land: the wild place it was set down in (src/sim/wild.ts). Its `slot` is counted within that place
   pack?: number; // on the land between the places: the chunk whose pack it is one of (src/sim/wildland.ts)
+  party?: number; // on the land: one of a party of the roads made bodies (src/sim/muster.ts): the party's id. Its `slot` is its place in the column
+  peace?: true; // ...while nobody has drawn steel on that party: it fights nobody, notices nobody, and walks where its column walks
+  cart?: true; // ...its cart or coach: a body that rolls with the column, with a lock for health (src/sim/carts.ts). Broken open (health 0) it still stands
+  stuck?: number; // ...seconds a body at peace has pushed at something in its way (then it finds the way round)
+  leaves?: true; // one of a host that broke on the road: he runs, and is gone once nobody is near
   back?: true; // on the land: it has strayed too far from where it lives, or onto settled ground, and is walking home; it notices nobody until it is there (src/sim/window.ts)
   burnT?: number; burnDps?: number; burnTick?: number; // set alight by a demon form
   burnBy?: number; // the id of the player who lit it: a kill by the fire is theirs (enemies are never saved)
@@ -302,7 +307,8 @@ export interface Projectile {
 
 export interface Pickup {
   id: number;
-  kind: 'gems' | 'qi' | 'health' | 'gear' | 'armor' | 'res' | 'pack'; // res = one gathered thing; pack = a whole pack left by a death on Hard
+  kind: 'gems' | 'qi' | 'health' | 'gear' | 'armor' | 'res' | 'pack' | 'load'; // res = one gathered thing; pack = a whole pack left by a death on Hard; load = a piece of a cart's load, fallen on the road (src/sim/carts.ts)
+  good?: number; party?: number; // kind 'load': which good (0 food, 1 ore, 2 wood, 3 luxuries, 4 a strongbox's gems), and whose cart it fell from: it is that party's until it is picked up
   x: number; y: number;
   vx: number; vy: number;
   value: number;
@@ -311,6 +317,7 @@ export interface Pickup {
   res?: string; // kind 'res': which resource
   pack?: Record<string, number>; // kind 'pack': what is in the bundle
   keep?: boolean; // dropped by a death on Hard: it stays put, and is remembered by the save
+  said?: number; // kind 'load': when it last said that your pack is full
   age: number;
   dead: boolean;
 }
@@ -437,23 +444,39 @@ export interface AreaState {
   waveT: number; // ambush: time until the next wave
 }
 
-/** A meeting on a road, for as long as the party stands on that road's map (src/sim/roads.ts). Never saved: what happened is written back to the party met as the map is left. */
-export interface Meet {
-  party: number; // the id of the party met (Overworld.parties); -1: nobody
-  ask?: 'toll' | 'price'; // what it asks of you: bandits a toll, a patrol the price on your head
-  paid?: boolean; // ...and you paid
-  fought?: boolean; // steel was drawn
-  stood: number; // how many of its people stood on the map as you arrived
-  ran?: true; // the last of a cart's people has broken and run (once a meeting)
-  fled?: number; // ...and so many reached the gate: gone from the map, and alive to tell
+/**
+ * A PARTY OF THE ROADS MADE BODIES on the land (src/sim/muster.ts), for as long as it is near the party of players.
+ * Never saved: what happened to it is written back to the party itself as it leaves (src/sim/meets.ts, `noteMeet`).
+ */
+export interface Muster {
+  party: number; // the id of the party (Overworld.parties)
+  a: number; b: number; // the road it walks: from the place `a` to the place `b`
+  s: number; // how far along that road's own line its head walks, in thousandths of a tile from the lower-numbered place's gate
+  stood: number; // how many of its people have been set down
+  carts: number; // ...and how many carts roll with them
+  fell: number; // ...and how many of its people have fallen (a cart is no person)
   each: number; // how many of the party's people each of them stands for
   took: number; // the worth, in gems at the usual prices, of what you took from it
+  peace: boolean; // nobody has drawn steel
+  fought?: boolean; // steel was drawn, at some time
+  ask?: 'toll' | 'price'; // what it asks of you: bandits a toll, a patrol the price on your head
+  asked?: boolean; // ...and the question has been put
+  paid?: boolean; // ...and you paid
+  out?: boolean; // a band: it has stepped out of the trees onto the road; a patrol: it has left its road to come for you
+  quiet: number; // seconds since any of you was near it, or in its sight (a band goes back to its trees, a patrol gives you up, a party you ran from walks on)
+  t: number; // seconds since its question was closed unanswered (a patrol's patience)
+  ran?: true; // the last of a cart's people has broken and run (once)
+  runner?: number; // ...the id of his body, while he runs
+  fled?: number; // ...and so many got away: gone from the map, and alive to tell
+  halt: number; // seconds it stands still yet (a band has stopped it, as the world's dice decided: shown, not fought); a band: seconds it stands out on the road for that
+  shown?: number; // ...and that has been shown, on this stop of its road
+  home?: true; // its people are walking back to their column after a fight or a chase: they notice nobody
+  host?: { total: number; full: number; lead?: string; level: number; blade: string; archer: string; by: string }; // a host: how many soldiers march now, how many it was sent with, who leads them, and the rows of its soldiers
+  broke?: true; // a host: it has broken and runs (src/sim/battle.ts, `routHost`)
 }
 
 export interface Floor {
   def: FloorDef;
-  truce?: boolean; // a road's map: nobody has drawn steel, and its people stand where they are (src/sim/roads.ts)
-  meet?: Meet; // a road's map: whom you met there
   dealt?: number[]; // the ids of the vault and the puzzle rooms that were emptied before you left this floor and came back (Run.reach.taken)
   band?: number; // a wild place, for this visit only: how many bandits of its camp stood there when you arrived and still stand (src/sim/wild.ts)
   slots?: number[]; roomSlots?: number[]; // a tower floor, for this visit only: the numbers of the enemies that were there when you arrived, and of those of the guardian's room (src/sim/refill.ts)
@@ -494,6 +517,8 @@ export interface LandWindow {
   cx: number; cy: number; chunks: Chunk[]; ground: Uint8Array; stands: Stand[]; rev: number;
   /** the land between the places, chunk by chunk (src/sim/wildland.ts): how many beasts of its pack were set down, and its thing to gather */
   wild: Map<number, ChunkWild>; /** the day the map last looked at what the world has changed on it */ day: number;
+  /** the parties of the roads that are bodies on this map now, by party (src/sim/muster.ts); and the bands that were paid their toll, with the day */
+  musters: Map<number, Muster>; paid: Map<number, number>; /** the first load picked up on this map has said where it goes */ loadTold?: boolean;
 }
 
 // Where the party is.
@@ -502,7 +527,6 @@ export type Location =
   | { kind: 'land'; near: number } // on the land between the places (the continuous world: src/sim/window.ts). near: the place whose country this is (the nearest)
   | { kind: 'tower'; segment: number; floor: number } // segment = how far up the climb (0 = the first land of this world)
   | { kind: 'house' }
-  | { kind: 'road'; from: number; to: number; party: number; left: number; back: number; rest: number[]; pace: number; by?: 'carriage' } // a meeting on the road between two places (src/sim/roads.ts): `from` the place you left, `to` the one ahead, `party` whom you met (-1: nobody), `left` and `back` the days still to walk either way, `rest` the places of your way after `to`, `pace` your days for a day of road. NEVER SAVED: a save made here wakes you in the place you left
   | { kind: 'test' } // the test room: a world of its own, never saved (src/sim/testroom.ts)
   | { kind: 'heaven' };
 
@@ -698,10 +722,9 @@ export type Action =
   | { type: 'swear'; town: number } // ...swear it to the kingdom of this town
   | { type: 'stall'; id: string; out: boolean } // ...leave all of one thing at your market stall here to be sold, or take it back
   | { type: 'ride'; to: number } // at a carriage post: hire a carriage to this town or city (src/sim/travel.ts)
-  | { type: 'travel'; to: number; watch?: boolean } // at a road's gate (the place it leads to), or on the world map (a place you know): walk there. watch: stop for whoever you meet on the road. On a road's map: walk on, or back
-  | { type: 'lieInWait'; to: number } // at a road's gate: lie in wait beside that road (src/sim/travel.ts)
-  | { type: 'waitChoice'; stop: boolean } // lying in wait, somebody comes: stop them, or let them pass
-  | { type: 'meetChoice'; pay: boolean } // stopped on a road: pay what is asked, or fight
+  | { type: 'travel'; to: number } // on the world map (a place you know): walk there, the quick way (src/sim/travel.ts)
+  | { type: 'lieInWait'; to: number } // at a road's signpost: watch that road until somebody comes (src/sim/travel.ts)
+  | { type: 'meetChoice'; pay: boolean } // asked for a toll or a price on the road: pay it, or draw steel (src/sim/roads.ts)
   | { type: 'camp'; what: 'break' | 'keep' | 'take' | 'sleep' | 'leave' } // at a camp's fire: break a beaten camp or keep it; as its chief, take your share, sleep, or send the band away (src/sim/outlaw.ts)
   | { type: 'payPrice' } // at a Town Hall: pay the price on your head there (src/sim/wanted.ts)
   | { type: 'leave'; to: 'down' | 'town' } // at the pad you arrive on: back down a floor, or out of the tower to the overworld (the way back up is the tower gate)
@@ -767,8 +790,9 @@ export interface World {
   events: SimEvent[];
   status: 'playing' | 'lost'; // lost = a Hardcore death: the journey is over
   battle?: Battle; // a host is being fought at the gate of the place the party stands in (src/sim/siege.ts). Never saved
-  wait?: { party: number; to: number; until: number; seen: number[] }; // lying in wait beside the road to `to`: this party has come, and you wait until this day at the latest (src/sim/travel.ts). Never saved.
   test?: string; // this world is the test room, playing this scenario (src/data/testroom.ts). Never saved.
+  testLand?: true; // ...a scene of it that is played on the land of the test world (a road, a siege): src/sim/testroom.ts
+  testDay?: number; // ...and how many days that scene has run (the test world's own clock stands still): the roads' people walk by it (src/sim/muster.ts)
   testT?: number; // the test room: how long its enemies have all been down
   deathT: number; // counts down after the whole party has fallen
   endT: number; // countdown before the end screen shows

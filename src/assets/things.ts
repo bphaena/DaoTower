@@ -150,6 +150,23 @@ export const bundle: Painter = outlined(14, 14, (c) => {
   r(c, 5, 2, 4, 3, '#a88a54'); r(c, 4, 4, 6, 1, '#c9a23a'); r(c, 7, 7, 3, 3, '#ffd23e');
 });
 
+// A PIECE OF A CART'S LOAD, fallen on the road (14 x 14 each; src/sim/carts.ts): a sack of food, a crate of ore, a
+// bundle of wood, a casket of luxuries.
+export const loadSack: Painter = outlined(14, 14, (c) => {
+  r(c, 2, 6, 10, 7, '#c8b078'); r(c, 3, 4, 8, 3, '#c8b078'); r(c, 3, 4, 8, 1, '#d8c490'); r(c, 5, 2, 4, 2, '#a88a54'); r(c, 4, 4, 6, 1, '#8a7448'); r(c, 6, 8, 3, 1, '#8a7448'); r(c, 2, 12, 10, 1, '#8a7448');
+});
+export const loadCrate: Painter = outlined(14, 14, (c) => {
+  r(c, 1, 5, 12, 8, '#8a6238'); r(c, 1, 5, 12, 2, '#a87a48'); r(c, 6, 7, 2, 6, '#5a3a20'); r(c, 1, 9, 12, 1, '#5a3a20'); r(c, 1, 12, 12, 1, '#5a3a20');
+  r(c, 2, 3, 4, 2, '#6a6a78'); r(c, 7, 2, 4, 3, '#8a8a9a'); r(c, 8, 2, 1, 1, '#d8d8e8'); r(c, 3, 3, 1, 1, '#a8a8b8');
+});
+export const loadBundle: Painter = outlined(14, 14, (c) => {
+  r(c, 1, 5, 12, 3, '#8a5a2c'); r(c, 1, 8, 12, 3, '#7a4a22'); r(c, 2, 3, 10, 2, '#9a6a3c'); r(c, 1, 5, 2, 3, '#d8b888'); r(c, 1, 8, 2, 3, '#c8a070'); r(c, 2, 3, 2, 2, '#d8b888');
+  r(c, 6, 2, 2, 10, '#3a2412'); r(c, 6, 2, 2, 1, '#c9a23a');
+});
+export const loadCasket: Painter = outlined(14, 14, (c) => {
+  r(c, 2, 6, 10, 7, '#2f8a68'); r(c, 2, 4, 10, 3, '#48b088'); r(c, 2, 4, 10, 1, '#7ad8b0'); r(c, 2, 7, 10, 1, '#c9a23a'); r(c, 6, 6, 2, 3, '#ffd23e'); r(c, 2, 12, 10, 1, '#1c5a44');
+});
+
 /** The way out of your house: a wooden door set in the wall (20 x 24). */
 export const door: Painter = outlined(20, 24, (c) => {
   r(c, 1, 1, 18, 22, '#3a2412'); r(c, 3, 3, 14, 20, '#7a4a22'); r(c, 9, 3, 2, 20, '#3a2412');

@@ -9,6 +9,22 @@ How to use it: before changing a built system, search this file for its file nam
 How it grows: when a phase closes, its summary moves here from `CLAUDE.md`, under a new heading with the date, **added at the top, above the older parts**. Nothing in this file is ever deleted or reworded.
 
 
+## The continuous world, piece 3 (2026-12-27; the owner's go, archive N146): the people of the roads, live
+
+The plan: `docs/OVERWORLD_CONTINUOUS.md`. How it works: `docs/HOW_IT_WORKS.md`, "The roads, met in the open" and "A host at your gates". Every pick: `docs/DECISIONS.md`, "The continuous world, piece 3".
+
+- **A party becomes bodies, and numbers again** (`src/sim/muster.ts`; numbers `MUSTER` in `src/data/muster.ts`): `stepMuster` (called once a step by `sim.ts`: sets down the nearest parties, six at most; walks each column along its road's own line; takes off what is far), `dismiss` (one party's bodies leave the map), `noteMusters` (all of them: called wherever the party leaves the land, and at a death), `roadDay`, `spotOf`, `ambushAt`, `shortOf`, `musterMarks` (the corner map's). What is set down is a `Muster` in `LandWindow.musters` and bodies with `Enemy.party`. **Through:** nothing else gives a body a `party`; nothing else removes a muster.
+- **What passes between them and you** (`src/sim/roads.ts`, rewritten whole; the old road map, `buildRoad`, `Floor.truce`, `Floor.meet`, `noteRoad`, `stepRoadFight` are gone): `stepMeet` (a band stepping out, a patrol's chase, the witness, a host breaking, the shown waylay), `drawSteel` (the only way a party stops being at peace), `asking` / `askedOf` / `askerOf` / `payAsked` (the toll and the price), `standing(w, m)`, `witnesses(w, m)`, `meetLine` (the strip). **Written back only by** `noteMeet` (a muster into a `Tally`) and `settleMeet` (the tally into the party, the camp and the law: Phase 3's sums); a save carries `pendingMeets` (`SavedRun.meets`) and a load runs `settlePending`. `src/sim/core.ts` tells the road of a blow and a fall through the hooks `MET` (`struck`, `fell`, `broke`), so the layers still look down.
+- **Carts** (`src/sim/carts.ts`; numbers `CARTS`): `spawnCart`, `breakCart` (the lock breaks: the party's real load falls as pickups of kind `load`), `takeLoad` (a piece walked over: out of `Party.cargo` / `got` / `gems`, into the pack, into the town's books, into the roads' notes). **Through:** a load leaves a party on the land only by `takeLoad`.
+- **A host on the road** (`src/sim/siege.ts`: `marchOf`, `hostBy`, `stormBy`, `thinned`; `src/sim/battle.ts`: `hostLost`, `routHost`): its soldiers are `hostOf`'s; what it loses is `HostWhy.left`; broken on the road it is settled by `settleSiege` through `routHost`, as a gate that held.
+- **The walk by the map and the watch** (`src/sim/travel.ts`): `travel(w, to)`, `walkLegs`, `stopOn` without dice, `setDown`, `lieInWait(w, to)`, `canWait`. `Location 'road'`, `World.wait`, the action `waitChoice` and the screen `wait` are gone.
+- **What the world's dice decided, shown** (`src/sim/parties.ts`: `WAYLAID`, `waylaidOn`; kept in memory only).
+- **The test room** (`src/sim/testroom.ts`): `stageComing`, `stageBand`, `stageHostOnRoad`; a scene's own clock `World.testDay`, its land `World.testLand`.
+- **The scene:** a cart's pictures (`char_cart_*`, `char_coach_*`), the pieces of a load (`load_0` to `load_3`, `src/assets/things.ts`), the strip's clear band (`Ui.keep`, `Ui.hidden`), one name over a party at peace, `clearOf` (the land's words never lie on each other), the corner map's marks (`src/game/landMap.ts`), `drawMeetMenu` by `askerOf`.
+- **Tests:** `tests/muster.test.ts` (new), `tests/roads.test.ts` (rewritten on the land); the helpers `emptyRoads`, `coming`, `standOnRoad`, `goFar`, `strike`, `gather`. The browser check's part `road`, and the road half of its part `siege`; its hooks `musters`, `meetLine`, `roadSpot`, `onRoad`, `coming`, `hostOnRoad`, `strike`.
+- **Still to go in piece 4:** the switch `LAND` and what is left of the boxes' code; the `wagon` prop's drawing.
+
+
 ## The continuous world, piece 2 (2026-12-27; the owner's go, archive N146): the land walked, the switch turned
 
 The plan: `docs/OVERWORLD_CONTINUOUS.md`. How it works: `docs/HOW_IT_WORKS.md`, "Walking the land". Every pick: `docs/DECISIONS.md`, "The continuous world, piece 2".

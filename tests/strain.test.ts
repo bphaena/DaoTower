@@ -328,16 +328,16 @@ describe('the test room (owner, 2026-12-21, N77: built first)', () => {
     for (const sc of SCENARIOS) {
       const w = createTestWorld(7, sc.id), p = w.players[0];
       expect(w.test, sc.id).toBe(sc.id);
-      // (a scene on a road stands on a road's own map, with the party met there: tests/roads.test.ts)
+      // (a scene on a road stands on a real road of the test world's land, with the party met there: tests/roads.test.ts)
       // (and a scene at a gate in a town's own map, with the host coming in: tests/battle.test.ts)
-      expect(w.loc.kind).toBe(sc.road ? 'road' : sc.siege ? 'overworld' : 'test');
+      expect(w.loc.kind).toBe(sc.road ? 'land' : sc.siege ? 'overworld' : 'test');
       if (!sc.road && !sc.siege) expect(w.floor.def.kind).toBe('test');
       expect(p.level).toBe(sc.level);
       expect(p.weapon?.baseId ?? null).toBe(sc.weapon?.base ?? null);
       expect(p.offhand?.baseId ?? null).toBe(sc.offhand?.base ?? null);
       expect(p.robe?.art ?? null).toBe(sc.robe?.art ?? null);
       if (!sc.road) expect(w.enemies.length).toBe(sc.enemies.reduce((n, e) => n + e.n, 0));
-      else expect(w.enemies.length).toBeGreaterThan(0);
+      else { run(w, {}, 30); expect(w.enemies.length).toBeGreaterThan(0); } // (the people of its road are set down as the scene begins to run: tests/muster.test.ts)
       expect(sc.lines.length).toBeLessThanOrEqual(6);
       for (const line of sc.lines) expect(line.length, line).toBeLessThanOrEqual(46);
       expect(p.hp).toBe(p.maxHp);

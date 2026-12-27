@@ -228,6 +228,8 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
   const ai = def.ai;
   e.hurtT -= dt; e.cd -= dt; e.cd2 -= dt; e.buffT -= dt; e.stateT += dt;
   e.moving = false;
+  // (a cart of the roads: nothing shoves it, and it does nothing by itself. src/sim/muster.ts rolls it)
+  if (e.cart) { e.kx = 0; e.ky = 0; return; }
   // being shoved back
   if (Math.abs(e.kx) + Math.abs(e.ky) > 1) {
     moveBody(w.floor, e, e.kx * dt, e.ky * dt, def.radius);
@@ -238,6 +240,8 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
   if ((e.dazeT ?? 0) > 0) { e.dazeT = (e.dazeT ?? 0) - dt; return; } // staggered by earth
   if (e.frozenT > 0) { e.frozenT -= dt; return; }
   if (e.stunT > 0) { e.stunT -= dt; return; }
+  // AT PEACE (one of a party of the roads nobody has drawn steel on): he notices nobody; src/sim/muster.ts walks him
+  if (e.peace) return;
   // RUNNING (the last of a robbed cart's people: src/sim/roads.ts): he fights nobody, and makes for his spot
   if (e.runs) { const v = dirToSpot(w, e, e.homeX, e.homeY, def.radius); goDir(w, e, v.x, v.y, def.speed * e.runs, dt); return; }
   const t = nearestPlayer(w, e.x, e.y);

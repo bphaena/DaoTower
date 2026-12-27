@@ -19,7 +19,7 @@ import { type Pack } from './inventory';
 
 import { buildFloor } from './map';
 import { buildPlace, placeDef, placeSeed } from './nodes';
-import { buildRoad, noteRoad, populateRoad, roadDef } from './roads';
+import { noteMusters } from './muster';
 import { leaveSiege } from './siege';
 import { wantedLine } from './wanted';
 import { Rng } from './rng';
@@ -126,7 +126,7 @@ export function cleanLook(look?: Partial<PlayerLook> | null): PlayerLook {
 
 /** Every floor of a world is laid out from the world's seed, so it is the same each time you come back to it. */
 export function floorSeed(seed: number, loc: Location): number {
-  const a = loc.kind === 'tower' ? (loc.segment + 1) * 0x9e3779b1 + (loc.floor + 1) * 0x85ebca6b : loc.kind === 'road' ? 0x7b1c3d5f + Math.min(loc.from, loc.to) * 0x27d4eb2f + Math.max(loc.from, loc.to) * 0x165667b1 : loc.kind === 'house' ? 0x40053e11 : 0x7ea7beef;
+  const a = loc.kind === 'tower' ? (loc.segment + 1) * 0x9e3779b1 + (loc.floor + 1) * 0x85ebca6b : loc.kind === 'house' ? 0x40053e11 : 0x7ea7beef;
   return loc.kind === 'overworld' ? placeSeed(seed, loc.nodeId) : ((seed ^ a) >>> 0) || 1;
 }
 
@@ -147,7 +147,6 @@ export function totalFloors(run: Run): number {
 export function floorDefAt(w: World, loc: Location): FloorDef {
   if (loc.kind === 'overworld') return placeDef(w.overworld, loc.nodeId);
   if (loc.kind === 'land') return placeDef(w.overworld, loc.near); // (never built from: the land's map has words of its own, src/sim/window.ts)
-  if (loc.kind === 'road') return roadDef(w.overworld, loc);
   if (loc.kind === 'house') return HOUSE_FLOOR;
   if (loc.kind === 'heaven') return HEAVEN_FLOOR;
   if (loc.kind === 'test') return TEST_FLOOR;
@@ -168,11 +167,11 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = [], at?:
   if (loc.kind === 'land' && !land) loc = { kind: 'overworld', nodeId: w.overworld.nodes[loc.near] ? loc.near : w.overworld.home };
   // the floor being left: what a death dropped there stays where it lies, written down with the life (src/sim/left.ts)
   // and, of a floor of the tower, what was taken from it and who was beaten on it (noteTaken, src/sim/refill.ts)
-  // (and of a road's map: what happened in the meeting, written back to the party met: src/sim/roads.ts)
+  // (and of the land: what happened to each party of the roads that was bodies on it is written back to it: src/sim/muster.ts)
   // (and of a battle at a gate: walking out of it leaves it to the weights. A place made again under the party's feet
   // while it is fought keeps both sides where they stand: src/sim/siege.ts)
   const fought = w.battle && loc.kind === 'overworld' && loc.nodeId === w.battle.node ? { e: w.enemies, a: w.allies } : null;
-  if (w.floor) { if (!fought) leaveSiege(w); noteRoad(w); noteTaken(w); noteFloor(w); noteWild(w); noteLand(w); stashDrops(w); }
+  if (w.floor) { if (!fought) leaveSiege(w); noteMusters(w); noteTaken(w); noteFloor(w); noteWild(w); noteLand(w); stashDrops(w); }
   const def = floorDefAt(w, loc);
   const rng = new Rng(floorSeed(w.run.seed, loc));
   // how far this climb has got: a floor below that has been cleared before (owner, 2026-12-18: a way back down)
@@ -190,7 +189,7 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = [], at?:
   if (land) loc = locAt(w, spot!.x, spot!.y);
   w.loc = loc;
   // (a place of the overworld is drawn from the world's lasting state: src/sim/nodes.ts. Nothing lasting is kept on it)
-  w.floor = land ? blankLand(w, loc as Extract<Location, { kind: 'overworld' | 'land' }>, spot!) : loc.kind === 'overworld' ? buildPlace(w.overworld, loc.nodeId, rng, { next: () => newId(w) }) : loc.kind === 'road' ? buildRoad(w.overworld, loc, rng, { next: () => newId(w) }) : buildFloor(def, rng, { next: () => newId(w) }, loc.kind === 'house' ? w.run.house : []);
+  w.floor = land ? blankLand(w, loc as Extract<Location, { kind: 'overworld' | 'land' }>, spot!) : loc.kind === 'overworld' ? buildPlace(w.overworld, loc.nodeId, rng, { next: () => newId(w) }) : buildFloor(def, rng, { next: () => newId(w) }, loc.kind === 'house' ? w.run.house : []);
   w.enemies = fought ? fought.e : []; w.allies = fought ? fought.a : []; w.projectiles = []; w.pickups = []; w.shockwaves = []; w.zones = []; w.beams = [];
   w.deathT = 0;
   const f = w.floor;
@@ -212,7 +211,6 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = [], at?:
   f.dealt = taken?.rooms;
   if (def.kind === 'fight') { populateFloor(w, rng); recallFloor(w); }
   else f.objectiveDone = true;
-  populateRoad(w); // (a road's map: the people of the party met there, in truce: src/sim/roads.ts)
   populateWild(w, rng); // (a wild place of the overworld: its beasts, and the bandits of its camp: src/sim/wild.ts)
   if (again || taken) {
     for (const q of f.props) if (q.kind === 'chest' && (again || taken!.chests.includes(spotOf(q)))) { q.open = true; q.locked = false; }

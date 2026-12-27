@@ -60,7 +60,7 @@ export function stepAllies(w: World, dt: number): void {
     const owner = w.players.find((p) => p.id === a.ownerId) ?? null;
     let tgt: { x: number; y: number } | null = null, reach = 0, foe = null as World['enemies'][number] | null, bd = t.allySight;
     for (const e of w.enemies) {
-      if (e.dead || (e.bossRoom && !f.bossAwake)) continue;
+      if (e.dead || e.peace || e.cart || (e.bossRoom && !f.bossAwake)) continue; // (nor anybody of the roads who is at peace with you: src/sim/muster.ts)
       const d = dist(a.x, a.y, e.x, e.y);
       if (d < bd) { bd = d; foe = e; }
     }
@@ -247,6 +247,12 @@ export function stepProjectiles(w: World, dt: number): void {
       } else { endProjectile(w, pr, ox, oy); continue; }
     }
     if (pr.life <= 0) { endProjectile(w, pr, pr.x, pr.y); continue; }
+    // (a cart of the roads is solid: a shot of theirs stops at it, unless whoever loosed it stands beside it. src/sim/carts.ts)
+    if (!pr.fromPlayer && f.land) {
+      const cart = w.enemies.find((e) => e.cart && !e.dead && dist(pr.x, pr.y, e.x, e.y - 6) < pr.radius + enemyRadius(e));
+      const by = cart ? w.enemies.find((e) => e.id === pr.ownerId) : undefined;
+      if (cart && !(by && dist(by.x, by.y, cart.x, cart.y) < enemyRadius(cart) + 60)) { endProjectile(w, pr, pr.x, pr.y); continue; }
+    }
 
     if (pr.fromPlayer) {
       const owner = w.players.find((p) => p.id === pr.ownerId) ?? null;

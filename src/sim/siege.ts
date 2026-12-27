@@ -29,7 +29,7 @@ import { claimOn } from './founding';
 import { blocked, dist, enemyDamageMult, enemyRadius, hurtEnemy, moveBody, newId, openGround, rngOf } from './core';
 import { makeChampion, spawnEnemy } from './enemies';
 import { TILE } from '../data/balance';
-import { FREE, isKingdom, roadsFrom, settlementAt, settlementOf, type Settlement, type Siege } from './overworld';
+import { FREE, isKingdom, roadsFrom, settlementAt, settlementOf, type HostWhy, type Party, type Ref, type Settlement, type Siege } from './overworld';
 import { enterPlace } from './world';
 import type { Ally, Battle, World } from './types';
 import { banditLevel, wildLevel } from './wild';
@@ -58,16 +58,33 @@ export const hostHere = (w: World): boolean => !!groundHere(w);
 export const hostStanding = (w: World): number => w.enemies.reduce((n, e) => n + (!e.dead && e.host ? 1 : 0), 0);
 
 /** Who a host is, as the battle needs it: how many, how strong, which rows of the enemies' table, whether somebody leads it, and its name. */
-export function hostOf(w: World, d: Settlement): { total: number; level: number; blade: string; archer: string; lead?: string; by: string } | null {
-  const o = w.overworld, sg = d.siege, H = BATTLE.host;
-  if (!sg) return null;
-  if (sg.by.kind === 'place') {
-    const camp = o.nodes[sg.by.id]?.camp, row = PARTY_KINDS.band.fighters, R = BATTLE.raid;
+type Host = { total: number; level: number; blade: string; archer: string; lead?: string; by: string };
+/** The share of a host that still marches (it may have lost soldiers on the road: src/sim/battle.ts, `hostLost`). */
+const thinned = (who: Host | null, h: HostWhy | undefined): Host | null => (who && h?.left !== undefined && h.left < 1 ? { ...who, total: Math.max(1, Math.round(who.total * Math.max(0, h.left))) } : who);
+export function hostOf(w: World, d: Settlement): Host | null {
+  return d.siege ? thinned(hostBy(w, d.siege.by, d), d.siege.h) : null;
+}
+/**
+ * A HOST ON THE MARCH, before it has reached its gate (src/sim/muster.ts sets it down on the road): who it is as the
+ * battle would need it, how many it was sent with (`full`), and how many still march.
+ */
+export function marchOf(w: World, p: Party): (Host & { full: number }) | null {
+  const o = w.overworld, h = p.host;
+  if (!h) return null;
+  const d = p.aim.kind === 'settlement' ? settlementOf(o, p.aim.id) : undefined;
+  const who = d ? hostBy(w, p.of, d) : p.aim.kind === 'place' ? stormBy(w, p.of, p.aim.id) : null;
+  return who ? { ...thinned(who, h)!, full: who.total } : null;
+}
+/** A host sent by somebody against a settlement, at its full strength. */
+function hostBy(w: World, by: Ref, d: Settlement): Host | null {
+  const o = w.overworld, H = BATTLE.host;
+  if (by.kind === 'place') {
+    const camp = o.nodes[by.id]?.camp, row = PARTY_KINDS.band.fighters, R = BATTLE.raid;
     if (!camp || !row) return null;
     const total = Math.max(R.least, Math.min(R.most, Math.ceil((camp.size * R.share) / R.per)));
-    return { total, level: banditLevel(o, sg.by.id), blade: row.blade, archer: row.archer, lead: camp.name ? row.lead : undefined, by: camp.name ?? `the bandits of ${o.nodes[sg.by.id].name}` };
+    return { total, level: banditLevel(o, by.id), blade: row.blade, archer: row.archer, lead: camp.name ? row.lead : undefined, by: camp.name ?? `the bandits of ${o.nodes[by.id].name}` };
   }
-  const a = settlementOf(o, sg.by.id), row = PARTY_KINDS.patrol.fighters;
+  const a = settlementOf(o, by.id), row = PARTY_KINDS.patrol.fighters;
   if (!a || !row) return null;
   const times = a.people / Math.max(1, d.people);
   const total = Math.max(H.base, Math.min(H.most, H.base + H.perTimes * Math.floor(times)));
@@ -76,12 +93,13 @@ export function hostOf(w: World, d: Settlement): { total: number; level: number;
 }
 
 /** The soldiers sent to storm the party's own camp, as the battle needs them: by their settlement's might against the camp's size. */
-function stormOf(w: World, g: Ground): ReturnType<typeof hostOf> {
-  const o = w.overworld, a = g.siege.by.kind === 'settlement' ? settlementOf(o, g.siege.by.id) : undefined, camp = ownCampAt(o, g.node), row = PARTY_KINDS.patrol.fighters, H = BATTLE.host;
+const stormOf = (w: World, g: Ground): Host | null => thinned(stormBy(w, g.siege.by, g.node), g.siege.h);
+function stormBy(w: World, by: Ref, node: number): Host | null {
+  const o = w.overworld, a = by.kind === 'settlement' ? settlementOf(o, by.id) : undefined, camp = ownCampAt(o, node), row = PARTY_KINDS.patrol.fighters, H = BATTLE.host;
   if (!a || !camp || !row) return null;
   const times = (a.people * RULES.camp.guard) / Math.max(1, camp.size);
   const total = Math.max(H.base, Math.min(H.most, H.base + H.perTimes * Math.floor(times)));
-  return { total, level: wildLevel(o, g.node) + Math.max(0, a.tier - (PLACES.townTier - 1)) * H.tierLevel, blade: row.blade, archer: row.archer, lead: row.lead, by: a.name };
+  return { total, level: wildLevel(o, node) + Math.max(0, a.tier - (PLACES.townTier - 1)) * H.tierLevel, blade: row.blade, archer: row.archer, lead: row.lead, by: a.name };
 }
 
 /** A walkable spot near a tile, a little apart from the others already taken. */

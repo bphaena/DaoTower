@@ -1,53 +1,54 @@
-// A MEETING ON A ROAD (Phase 3 of the overworld, piece 2; the plan is docs/OVERWORLD_PHASE3.md). The one file that
-// turns a road and the party met on it into a `Floor`, as src/sim/nodes.ts does for a place: a stretch of road across
-// the ground of the wilder end, the wagons of whoever was met, its people as fighters, a way out at each end.
+// A MEETING ON A ROAD, IN THE OPEN (the continuous world, piece 3; the plan is docs/OVERWORLD_CONTINUOUS.md. Phase 3
+// made a meeting a small map of its own; that map is gone, and its rules stand here unchanged). A party of the roads
+// that is near the party of players is real bodies on the land (src/sim/muster.ts makes them and walks them; a cart is
+// src/sim/carts.ts). THIS FILE IS WHAT PASSES BETWEEN THEM AND YOU: who stands, who can tell, what is asked, when
+// steel is drawn, the last guard who runs, and the one function that writes it all back.
 //
-// NOTHING LASTING LIVES ON THIS MAP (the owner's standing rule A2). It is never saved: a save made here wakes you in
-// the place you left. What happens on it is written back to the party itself, which is the world's (`Overworld.parties`):
-//   what you take leaves its cart AT ONCE (`robWagon`), and its town's books say so: it never reaches its buyer
-//   who fell, as the map is left (`noteRoad`): the party goes on with the guards it has left; a band's dead are its
-//     camp's dead, and a band with nobody left is off its road for the season
+// NOTHING LASTING LIVES ON THE MAP (the owner's standing rule A2). A `Muster` is never saved. What happens is written
+// back to the party itself, which is the world's (`Overworld.parties`):
+//   what you take leaves its cart AS YOU PICK IT UP (src/sim/carts.ts), and its town's books say so
+//   who fell, as its bodies leave the map (`noteMeet`): the party goes on with the guards it has left; a band's dead
+//     are its camp's dead, and a band with nobody left is off its road for the season
 //   and whether anybody lived to tell: only then is there a price on your head (src/sim/wanted.ts)
+// A save made in the middle of a meeting carries its tally (`pendingMeets`), and a game loaded from it settles that
+// tally at once (`settlePending`): whoever stood then lived to tell.
 //
-// A MEETING BEGINS IN TRUCE: nobody has drawn steel. A caravan's guards stand by their wagons; bandits ask their toll;
-// a patrol asks the price on your head, if there is one. Steel is drawn by you (a blow, or a hand on a guarded wagon)
-// or by refusing what is asked. Until then nobody on the map moves.
+// NOBODY IS ANYBODY'S ENEMY UNTIL SOMETHING MAKES THEM SO. A caravan's guards watch you pass. A band steps out of the
+// trees at its road's ambush place and asks its toll: pay, fight, or turn back. A patrol whose kingdom has a price on
+// your head comes after you and asks it, and loses you when you are out of its sight for long enough. Steel is drawn
+// by a blow, by a hand on a guarded cart (a blow on its lock), or by refusing what is asked.
 //
 // THE LAYER (rule A5): events and traces. It reads the graph, the settlements, the economy and the parties.
-// The numbers: ROAD in src/data/roads.ts; who fights for whom is a row of PARTY_KINDS (`fighters`, `wagon`).
+// The numbers: MUSTER in src/data/muster.ts, ROAD and WANTED in src/data/roads.ts; who fights for whom is a row of
+// PARTY_KINDS (`fighters`, `wagon`).
 
-import { ECON, GOOD_THING } from '../data/economy';
-import type { FloorDef } from '../data/floors';
-import { ENEMIES } from '../data/enemies';
+import { ECON } from '../data/economy';
 import { TILE } from '../data/balance';
-import { GOODS, GOOD_NAMES } from '../data/overworld';
-import { PARTIES } from '../data/parties';
+import { BATTLE } from '../data/battle';
+import { GOODS } from '../data/overworld';
+import { MUSTER } from '../data/muster';
 import { ROAD, WANTED } from '../data/roads';
-import { dist, nearestPlayer } from './core';
-import { dealt } from './economy';
-import { makeChampion, spawnEnemy } from './enemies';
-import { addToPack } from './inventory';
-import { center, floorKit } from './map';
-import { packRoom } from './market';
-import { groundSet, placeTitle } from './nodes';
-import { roadsFrom, settlementAt, settlementOf, type Overworld, type Party, type Settlement } from './overworld';
-import { kindOf } from './parties';
-import type { Rng } from './rng';
-import { T_FLOOR, T_PATH, type Floor, type Location, type Player, type Prop, type World } from './types';
+import { routHost, hostLost } from './battle';
+import type { RoadLine } from './continent';
+import { MET, dist } from './core';
+import { roadsFrom, settlementOf, type Overworld, type Party, type Settlement } from './overworld';
+import { kindOf, waylaidOn, whereIs } from './parties';
+import { clearLine } from './path';
+import { campName, partyWords } from './roadwords';
+import type { Enemy, Muster, Player, World } from './types';
 import { lawName, lawOf, priceBy, clearPrice, setPrice } from './wanted';
 import { wikiLife } from './wiki';
 
-type RoadLoc = Extract<Location, { kind: 'road' }>;
 const num = (n: number): string => Math.round(n).toLocaleString('en-US');
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** The party met on the road the party of players stands on, if it is still on the roads. */
-export const metParty = (w: World): Party | undefined => {
-  const id = w.loc.kind === 'road' ? w.loc.party : -1;
-  return id < 0 ? undefined : (w.overworld.parties ?? []).find((p) => p.id === id);
-};
+/** A party of the world's, by its id. */
+export const partyOf = (o: Overworld, id: number): Party | undefined => (o.parties ?? []).find((p) => p.id === id);
+/** The parties of the roads that are bodies on the map under the party of players. */
+export const mustersOf = (w: World): Muster[] => (w.floor?.land ? [...w.floor.land.musters.values()] : []);
+export const musterOf = (w: World, id: number): Muster | undefined => w.floor?.land?.musters.get(id);
 /** Whose a party is, when it is a settlement's. */
-const ownerOf = (o: Overworld, p: Party): Settlement | undefined => (p.of.kind === 'settlement' ? settlementOf(o, p.of.id) : undefined);
+export const ownerOf = (o: Overworld, p: Party): Settlement | undefined => (p.of.kind === 'settlement' ? settlementOf(o, p.of.id) : undefined);
 
 /** How strong the people of a road are: by the roads from your home, as the wilds are (ROAD.level). */
 export function roadLevel(o: Overworld, a: number, b: number): number {
@@ -66,164 +67,92 @@ export function fightersOf(o: Overworld, p: Party): { n: number; each: number; l
   return { n, each: p.guards / n, lead };
 }
 
-/** How many wagons a party's load fills (ROAD.wagons), and what the load is worth at the usual prices. */
+/** What a party's load is worth at the usual prices, its strongbox with it. */
 export function loadWorth(p: Party): number {
   let worth = p.gems ?? 0;
   for (const load of [p.cargo, p.got]) if (load) GOODS.forEach((g, k) => { worth += (load[k] ?? 0) * ECON.base[g]; });
   return worth;
 }
-const wagonsOf = (p: Party): number => 1 + ROAD.wagons.filter((x) => loadWorth(p) > x).length;
+/** How many carts a party's load fills (ROAD.wagons). */
+export const wagonsOf = (p: Party): number => 1 + ROAD.wagons.filter((x) => loadWorth(p) > x).length;
 /** Does a party still carry anything that could be taken? */
 export const loaded = (p: Party | undefined): boolean => !!p && ((p.gems ?? 0) > 0 || [p.cargo, p.got].some((l) => !!l && l.some((n) => n >= 1)));
 
-/** The end of a road whose ground the meeting is fought on: the wild one, or of two alike the first. */
-const groundOf = (o: Overworld, loc: RoadLoc): number => (!settlementAt(o, loc.to) && settlementAt(o, loc.from) ? loc.to : !settlementAt(o, loc.from) ? loc.from : loc.to);
-
-/** The floor definition of a meeting on a road. Written from the world's state each time. */
-export function roadDef(o: Overworld, loc: RoadLoc): FloorDef {
-  return {
-    kind: 'place', theme: 'overworld', tileset: groundSet(o, groundOf(o, loc)), walls: 0,
-    title: `The road to ${placeTitle(o, loc.to)}`,
-    objective: 'On the road. A gate at each end: on, or back the way you came',
-    width: ROAD.size[0], height: ROAD.size[1],
-  };
+// ------------------------------------------------------------------ who stands, and who can tell
+/** The people of a party that are bodies on the map and live (its carts are no people). */
+export const peopleOf = (w: World, m: Muster): Enemy[] => w.enemies.filter((e) => e.party === m.party && !e.dead && !e.cart);
+/** How many of a party still stand and fight (one who runs guards nothing). */
+export const standing = (w: World, m: Muster): number => peopleOf(w, m).filter((e) => !e.runs).length;
+/** How many of them can still tell of it: every one set down who has not fallen (one who got away is one of them). */
+export const witnesses = (_w: World, m: Muster): number => Math.max(0, m.stood - m.fell);
+/** One of a party has fallen (src/sim/core.ts tells it, as each falls). */
+export function fellOf(w: World, e: Enemy): void {
+  const m = e.party === undefined || e.cart ? undefined : musterOf(w, e.party);
+  if (!m) return;
+  m.fell++;
+  if (m.runner === e.id) delete m.runner;
 }
 
-/** Build the map of a meeting on the road `loc`. `rng`: the road's own dice, for its trees. */
-export function buildRoad(o: Overworld, loc: RoadLoc, rng: Rng, ids: { next: () => number }): Floor {
-  const def = roadDef(o, loc);
-  const { w, h, set, get, addProp, addStall, floor } = floorKit(def, ids);
-  const cy = Math.floor(h / 2), mid = Math.floor(w / 2);
-  for (let x = 1; x < w - 1; x++) { set(x, cy - 1, T_PATH); set(x, cy, T_PATH); }
-  const round1 = (d: number) => Math.round(d * 10) / 10;
-  const back = addProp('roadGate', 0, cy, false), on = addProp('roadGate', w - 1, cy, false);
-  back.to = loc.from; back.days = round1(loc.back);
-  on.to = loc.to; on.days = round1(loc.left);
-  floor.spawn = { x: center(ROAD.spawn), y: center(cy) }; // (a little way in: whoever was met is on the screen as you arrive)
-  // the wagons of whoever was met, on the road's north side, in its middle; the south side stays a way through
-  const p = (o.parties ?? []).find((x) => x.id === loc.party), kind = p ? kindOf(p) : undefined;
-  if (p && kind?.wagon) {
-    const n = wagonsOf(p);
-    for (let i = 0; i < n; i++) {
-      const q = addStall('wagon', Math.round(mid - 1 + (i - (n - 1) / 2) * 7), cy - 2); // (drawn up on the verge: the road stays a way through)
-      q.look = kind.wagon;
-      q.open = !loaded(p);
-    }
-  }
-  // the carriage you hired, drawn up behind you: to look at
-  if (loc.by === 'carriage') { const q = addStall('wagon', 1, cy - 2); q.look = 'coach'; q.open = true; q.name = 'yours'; }
-  // trees, well back from the road: the middle of the map is where people stand
-  for (let i = 0; i < 44; i++) {
-    const tx = rng.int(2, w - 3), ty = rng.int(2, h - 3);
-    if (Math.abs(ty - cy + 0.5) < 4.5) continue;
-    let clear = true;
-    for (let y = ty - 1; y <= ty + 1 && clear; y++) for (let x = tx - 1; x <= tx + 1; x++) if (get(x, y) !== T_FLOOR) { clear = false; break; }
-    if (clear) addProp('decor', tx, ty);
-  }
-  return floor;
+/** Steel is drawn on a party: its people are at peace no longer, and the meeting remembers that it came to blows. */
+export function drawSteel(w: World, m: Muster, why?: string): void {
+  if (!m.peace) return;
+  m.peace = false; m.fought = true; m.quiet = 0; m.halt = 0;
+  delete m.home;
+  for (const e of w.enemies) if (e.party === m.party && !e.dead && !e.cart) { delete e.peace; e.angry = true; }
+  for (const q of w.players) if (q.menu?.kind === 'meet' && q.menu.party === m.party) q.menu = null;
+  if (why && standing(w, m) > 0) w.events.push({ type: 'notice', text: why, color: 0xff6a5a }, { type: 'sound', name: 'deny' });
 }
-
-/**
- * The people of the party met, on the road's map: beside its wagons, or (bandits) across the road itself. They stand
- * in truce until steel is drawn. Each is numbered (`slot`), and the meeting remembers how many stood.
- */
-export function populateRoad(w: World): void {
-  const f = w.floor, loc = w.loc, o = w.overworld;
-  if (loc.kind !== 'road') return;
-  const p = metParty(w), def = p ? kindOf(p) : undefined, who = p ? fightersOf(o, p) : null, row = def?.fighters;
-  f.truce = true;
-  f.meet = { party: p ? p.id : -1, stood: 0, each: 1, took: 0 };
-  if (!p || !def || !who || !row) return;
-  const cy = Math.floor(f.h / 2), mid = Math.floor(f.w / 2), level = p.level ?? roadLevel(o, loc.from, loc.to); // (a party with a level of its own stands at it)
-  const open = (tx: number, ty: number) => tx > ROAD.clear && tx < f.w - 3 && ty > 1 && ty < f.h - 2 && (f.tiles[tx + ty * f.w] === T_FLOOR || f.tiles[tx + ty * f.w] === T_PATH);
-  const rows = def.stops ? [0, -1, 1, -2, 2, -3] : [-1, 0, 1, 2, -3]; // (bandits bar the road itself; guards stand on it, before their wagons)
-  const taken = new Set<number>();
-  let stood = 0;
-  for (let i = 0; i < who.n; i++) {
-    const want = mid - 6 + Math.round(((i + 0.5) * 14) / who.n), ty = cy + rows[i % rows.length];
-    let at = -1;
-    for (let k = 0; k < 12 && at < 0; k++) { const tx = want + (k % 2 ? -1 : 1) * Math.ceil(k / 2); if (open(tx, ty) && !taken.has(tx + ty * f.w)) at = tx; }
-    if (at < 0) continue;
-    taken.add(at + ty * f.w);
-    const lead = who.lead && i === 0, type = lead ? row.lead! : i % 3 === 2 ? row.archer : row.blade;
-    if (!ENEMIES[type]) continue;
-    const e = spawnEnemy(w, type, center(at), center(ty), level + (lead ? ROAD.level.lead : 0));
-    if (lead) makeChampion(e);
-    e.slot = stood++;
-    e.facing = -1;
-  }
-  f.meet.stood = stood;
-  f.meet.each = stood ? p.guards / stood : 1;
+/** One of a party was struck by one of you (src/sim/core.ts tells it): steel is drawn. */
+export function struckOf(w: World, e: Enemy): void {
+  const m = e.party === undefined ? undefined : musterOf(w, e.party);
+  if (m) drawSteel(w, m, e.cart ? 'A hand on their cart: its guards draw steel.' : undefined);
 }
-
-/** How many of the party met still stand on the map and fight (one who runs guards nothing). */
-export const standing = (w: World): number => w.enemies.filter((e) => !e.dead && e.slot !== undefined && !e.runs).length;
-/** How many of them can still tell of it: those who stand, one who runs, and one who got away. */
-export const witnesses = (w: World): number => w.enemies.filter((e) => !e.dead && e.slot !== undefined).length + (w.floor.meet?.fled ?? 0);
-/**
- * THE LAST OF A CART'S PEOPLE RUNS (the end-of-phase audit of Phase 3: the plan's price is owed "only if one of its
- * people got away", and nobody could). Once steel is drawn on a caravan or a carriage and one of several is left
- * standing, he leaves the cart and makes for the road's gate away from you. He guards nothing while he runs: the cart
- * can be emptied. Cut him down and nobody tells; at the gate he is gone from the map, and tells. One step of it.
- */
-export function stepRoadFight(w: World): void {
-  const f = w.floor, m = f?.meet;
-  if (!m || w.loc.kind !== 'road' || f.truce) return;
-  const up = w.enemies.filter((e) => !e.dead && e.slot !== undefined), r = up.find((e) => e.runs);
-  if (r) {
-    if (dist(r.x, r.y, r.homeX, r.homeY) > TILE * 1.5) return;
-    w.enemies = w.enemies.filter((e) => e !== r);
-    m.fled = (m.fled ?? 0) + 1;
-    w.events.push({ type: 'notice', text: 'He is away down the road. He will tell of it.', color: 0xff6a5a });
-    return;
-  }
-  if (m.ran || m.stood < ROAD.runs.least || up.length !== 1) return;
-  const p = metParty(w), t = nearestPlayer(w, up[0].x, up[0].y);
-  if (!p || !kindOf(p)?.wagon || !t) return;
-  const e = up[0];
-  m.ran = true;
-  e.runs = ROAD.runs.pace;
-  e.homeX = center(t.x > e.x ? 1 : f.w - 2); e.homeY = center(Math.floor(f.h / 2));
-  w.events.push({ type: 'notice', text: 'The last of them runs for the gate. Cut him down, or he tells of it.', color: 0xffb070 });
-}
-/** Does somebody bar the way on? Whoever asked something of you that you have not paid, while any of them stands. */
-export const barred = (w: World): boolean => !!w.floor.meet?.ask && !w.floor.meet.paid && standing(w) > 0;
-
-/** Steel is drawn: the truce is over, and the meeting remembers that it came to blows. */
-export function drawSteel(w: World, why?: string): void {
-  const f = w.floor;
-  if (!f.truce) return;
-  f.truce = false;
-  if (f.meet) f.meet.fought = true;
-  for (const q of w.players) if (q.menu?.kind === 'meet') q.menu = null;
-  if (why && standing(w) > 0) w.events.push({ type: 'notice', text: why, color: 0xff6a5a });
+MET.struck = struckOf;
+MET.fell = fellOf;
+/** A party gives up a fight: its people are at peace again, and walk back to their road. What happened is not forgotten. */
+function sheathe(w: World, m: Muster): void {
+  m.peace = true; m.quiet = 0; m.home = true; m.out = false; m.asked = false;
+  for (const e of w.enemies) if (e.party === m.party && !e.dead && !e.cart && !e.runs) { e.peace = true; e.angry = false; e.state = 'idle'; e.stateT = 0; e.n = 0; }
 }
 
 // ------------------------------------------------------------------ what is asked of you
 /** The toll bandits ask of one of you: a share of the gems you carry, so many at the least, or all you have if that is less. */
 export const tollOf = (p: Player): number => Math.max(0, Math.min(p.gems, Math.max(ROAD.toll.least, Math.ceil(p.gems * ROAD.toll.share))));
-/** What is asked of the party of players on this road, in gems, by whoever stopped it: a toll from each, or the price on its head. 0: nothing. */
-export function askedOf(w: World): number {
-  const m = w.floor.meet, p = metParty(w), o = w.overworld;
-  if (!m?.ask || m.paid || !p) return 0;
+/** Does this party ask something of you that you have not paid, while any of it stands? */
+export const asking = (w: World, m: Muster): boolean => !!m.ask && !!m.asked && !m.paid && m.peace && standing(w, m) > 0;
+/** What a party asks of the party of players, in gems: a toll from each of you, or the price on its head. 0: nothing. */
+export function askedOf(w: World, m: Muster): number {
+  const o = w.overworld, p = partyOf(o, m.party);
+  if (!m.ask || m.paid || !p) return 0;
   if (m.ask === 'toll') return w.players.reduce((n, q) => n + tollOf(q), 0);
   const owner = ownerOf(o, p);
   return owner ? priceBy(o, lawOf(o, owner)) : 0;
+}
+/** The party that asks something of this player now: the one whose question is open before them, or the nearest that asks. */
+export function askerOf(w: World, q: Player): Muster | undefined {
+  if (q.menu?.kind === 'meet' && q.menu.party !== undefined) { const m = musterOf(w, q.menu.party); if (m && asking(w, m)) return m; }
+  let best: Muster | undefined, bd = MUSTER.band.ask * TILE * 1.2;
+  for (const m of mustersOf(w)) {
+    if (!asking(w, m)) continue;
+    for (const e of peopleOf(w, m)) { const d = dist(e.x, e.y, q.x, q.y); if (d < bd) { bd = d; best = m; } }
+  }
+  return best;
 }
 /**
  * Pay what is asked. A toll: each of you pays theirs, and the gems go into the camp's chest (whoever breaks the camp
  * finds them there). A price on your head: `payer` pays it whole, and that law has no more quarrel with you. They
  * stand aside. False if it cannot be paid.
  */
-export function payAsked(w: World, payer: Player): boolean {
-  const m = w.floor.meet, p = metParty(w), o = w.overworld;
-  if (!m?.ask || m.paid || !p || !w.floor.truce) return false;
+export function payAsked(w: World, m: Muster, payer: Player): boolean {
+  const o = w.overworld, p = partyOf(o, m.party);
+  if (!m.ask || m.paid || !p || !m.peace) return false;
   if (m.ask === 'toll') {
     let sum = 0;
     for (const q of w.players) { const n = tollOf(q); q.gems -= n; sum += n; }
     const camp = o.nodes[p.from]?.camp;
     if (camp && sum > 0) { const chest = (camp.chest ??= [0, 0, 0, 0, 0]); chest[4] = (chest[4] ?? 0) + sum; }
     m.paid = true;
+    w.floor.land?.paid.set(p.id, o.day);
     w.events.push({ type: 'notice', text: sum > 0 ? `You pay the toll: ${num(sum)} gems. They stand aside.` : 'You have nothing. They laugh, and stand aside.', color: 0xffd23e });
     return true;
   }
@@ -235,75 +164,216 @@ export function payAsked(w: World, payer: Player): boolean {
   w.events.push({ type: 'notice', text: `You pay the price on your head: ${num(price)} gems. ${capital(lawName(o, lawOf(o, owner)))} has no more quarrel with you.`, color: 0x8affc8 });
   return true;
 }
-
-// ------------------------------------------------------------------ robbing
-/** What E does at a wagon, in words for the prompt (none: nothing to do there). */
-export function wagonLabel(w: World, q: Prop): string | undefined {
-  const p = metParty(w);
-  if (q.kind !== 'wagon' || q.open || q.name === 'yours' || !loaded(p)) return undefined;
-  if (standing(w) > 0) return w.floor.truce ? `ROB the ${q.look === 'coach' ? 'carriage' : 'cart'}: its guards will fight` : undefined;
-  return `TAKE what the ${q.look === 'coach' ? 'carriage' : 'cart'} carries`;
+/** The question is put to whoever of you is near enough to hear it. */
+function ask(w: World, m: Muster, near: (q: Player) => boolean): void {
+  m.asked = true; m.t = 0;
+  for (const q of w.players) if (!q.dead && near(q) && (!q.menu || q.menu.kind === 'meet')) q.menu = { kind: 'meet', propId: -1, party: m.party };
+  w.events.push({ type: 'sound', name: 'menu' });
 }
+const asksOpen = (w: World, m: Muster): boolean => w.players.some((q) => q.menu?.kind === 'meet' && q.menu.party === m.party);
+
+// ------------------------------------------------------------------ one step of a meeting
+/** What the meeting's step is told of where its party is: the line of its road, and where its head is (a band: its ambush place), in pixels. */
+export interface Stage { line: RoadLine; dir: 1 | -1; x: number; y: number; px: (k: number) => { x: number; y: number } } // dir: which way along the line it walks; px: the middle of the road at a tile of its line
+
 /**
- * E at a wagon. While its guards stand: steel is drawn. Once nobody guards it: what it carries goes into `p`'s pack
- * as far as there is room (a strongbox's gems whole), out of the party's load at once, and into its town's books as
- * lost. What is taken never reaches its buyer.
+ * ONE STEP OF ONE PARTY that is bodies on the map: a fight is given up when none of you is near; a band steps out,
+ * asks, and goes back to its trees; a patrol that wants you comes, asks, and loses you; a cart the world's dice had
+ * a band stop is halted where the band lies; the last of a cart's people runs.
  */
-export function robWagon(w: World, p: Player, q: Prop): void {
-  const o = w.overworld, party = metParty(w), m = w.floor.meet;
-  if (q.kind !== 'wagon' || q.open || q.name === 'yours' || !party || !m || !loaded(party)) return;
-  if (standing(w) > 0) { if (w.floor.truce) { drawSteel(w, 'Its guards draw steel.'); w.events.push({ type: 'sound', name: 'deny' }); } return; }
-  m.fought = true;
-  const owner = ownerOf(o, party), got: string[] = [], left: string[] = [], took = [0, 0, 0, 0, 0];
-  let worth = 0;
-  GOODS.forEach((g, k) => {
-    let n = 0;
-    for (const load of [party.cargo, party.got]) {
-      if (!load) continue;
-      const take = Math.min(Math.floor(load[k] ?? 0), packRoom(p, g));
-      if (take <= 0) continue;
-      load[k] -= take; n += take;
-      addToPack(p, GOOD_THING[g], take);
-    }
-    if (n > 0) { got.push(`${num(n)} ${GOOD_NAMES[g].toLowerCase()}`); worth += n * ECON.base[g]; took[k] = n; if (owner) dealt(owner, k, 2, n); }
-    const still = Math.floor(party.cargo?.[k] ?? 0) + Math.floor(party.got?.[k] ?? 0);
-    if (still > 0) left.push(`${num(still)} ${GOOD_NAMES[g].toLowerCase()}`);
-  });
-  if (party.gems) { p.gems += party.gems; worth += party.gems; took[4] = party.gems; got.push(`its strongbox of ${num(party.gems)} gems`); party.gems = 0; }
-  m.took += worth;
-  if (worth > 0) {
-    party.hit = -1; // (stopped on its road, and not by a camp)
-    // (told with the roads' other robberies: `by` -1 is the party of players)
-    const notes = (o.roadNotes ??= []);
-    notes.push({ day: Math.floor(o.day), by: -1, k: party.kind, of: party.of, to: party.to, took });
-    if (notes.length > PARTIES.notesKept) notes.splice(0, notes.length - PARTIES.notesKept);
-    w.events.push({ type: 'sound', name: 'buy' });
+export function stepMeet(w: World, m: Muster, p: Party, dt: number, at: Stage): void {
+  const o = w.overworld, def = kindOf(p), f = w.floor, live = w.players.filter((q) => !q.dead), mine = peopleOf(w, m);
+  if (!def) return;
+  m.halt = Math.max(0, m.halt - dt);
+  // the nearest of you to any of it, and whether any of it sees them
+  let gap = Infinity, who: Player | null = null, by: Enemy | null = null;
+  for (const q of live) for (const e of mine) { const d = dist(e.x, e.y, q.x, q.y); if (d < gap) { gap = d; who = q; by = e; } }
+  const sees = !!who && !!by && gap < MUSTER.sight * TILE && clearLine(f, by.x, by.y, who.x, who.y);
+
+  if (m.host && !m.broke) {
+    // A HOST BREAKS ON THE ROAD as it does at a gate: its captain has fallen, or half of those it was sent with are down
+    const down = m.host.full - (m.host.total - m.fell), leadDown = !!m.host.lead && m.stood >= m.host.total && !w.enemies.some((e) => e.party === m.party && !e.dead && e.champion);
+    if (m.fell > 0 && (leadDown || down >= Math.ceil(m.host.full * BATTLE.breakAt))) { breakHost(w, m, p, at); return; }
   }
-  const said = got.length ? `Taken: ${got.join(', ')}.` : 'Your pack has no room for any of it.';
-  w.events.push({ type: 'notice', text: left.length ? `${said} Your pack has no room for the rest (${left.join(', ')}).` : said, color: got.length ? 0xffd23e : 0xff9a7a });
-  if (!loaded(party)) for (const x of w.floor.props) if (x.kind === 'wagon' && x.name !== 'yours') x.open = true;
+  if (!m.peace) {
+    // A FIGHT: it is given up when none of you lives, or none of you has been near any of it for a while
+    m.quiet = gap > MUSTER.leash * TILE ? m.quiet + dt : 0;
+    if (!live.length || m.quiet >= MUSTER.cool) sheathe(w, m);
+    witness(w, m, p, at);
+    return;
+  }
+  witness(w, m, p, at); // (one who ran runs on, though the rest have put up their steel)
+  if (w.cheats.calm) return;
+  // it has fought you, and sees you again
+  if (m.fought && !m.paid && !m.broke && sees) { drawSteel(w, m, `${capital(partyWords(o, p))} knows you. Steel is drawn.`); return; }
+
+  if (def.stops) {
+    // A BAND, at its road's ambush place
+    const B = MUSTER.band, camp = o.nodes[p.from]?.camp, l = f.land;
+    const d = live.reduce((n, q) => Math.min(n, dist(q.x, q.y, at.x, at.y) / TILE), Infinity);
+    const paid = (l?.paid.get(p.id) ?? -99) > o.day - B.paidDays;
+    if (!m.out) {
+      // (the band of a camp of your own never bars your way, nor one you paid today; and none steps out on a day a patrol walks its road)
+      if (!camp || camp.own || paid || d >= B.sight) return;
+      if ((o.parties ?? []).some((q) => { if (!kindOf(q)?.wards) return false; const x = whereIs(o, q, o.day); return !!x && ((x.a === m.a && x.b === m.b) || (x.a === m.b && x.b === m.a)); })) return;
+      m.out = true; m.ask = 'toll'; m.asked = false; m.paid = false; m.quiet = 0;
+      wikiLife(w, 'road');
+      w.events.push({ type: 'notice', text: `${capital(partyWords(o, p))} steps out of the trees and bars the road.`, color: 0xff6a5a }, { type: 'sound', name: 'bossRoom' });
+      return;
+    }
+    // (back into the trees: nobody of you has been near for a while, or they have been paid and you have gone by)
+    m.quiet = d > B.away ? m.quiet + dt : 0;
+    if (m.quiet >= B.back || (m.paid && !asksOpen(w, m) && d > B.ask)) { m.out = false; m.asked = false; delete m.ask; m.quiet = 0; return; }
+    if (m.paid) return;
+    if (!m.asked) { if (d < B.ask) ask(w, m, (q) => dist(q.x, q.y, at.x, at.y) < (B.ask + 2) * TILE); return; }
+    if (!asksOpen(w, m) && d < B.push) drawSteel(w, m, 'You push on unpaid. They draw steel.');
+    return;
+  }
+  if (def.wards) {
+    // A PATROL, when its kingdom has a price on your head
+    const P = MUSTER.patrol, owner = ownerOf(o, p), price = owner ? priceBy(o, lawOf(o, owner)) : 0;
+    if (price <= 0) { if (m.out) { m.out = false; m.asked = false; delete m.ask; m.home = true; } return; }
+    if (!m.out) {
+      if (!sees) return;
+      m.out = true; m.ask = 'price'; m.asked = false; m.paid = false; m.quiet = 0; m.t = 0;
+      delete m.home;
+      w.events.push({ type: 'notice', text: `${capital(partyWords(o, p))} has seen you: there is a price on your head. Pay it, fight, or lose them.`, color: 0xff6a5a }, { type: 'sound', name: 'bossRoom' });
+      return;
+    }
+    m.quiet = sees ? 0 : m.quiet + dt;
+    if (m.quiet >= P.lose) {
+      m.out = false; m.asked = false; delete m.ask; m.home = true; m.quiet = 0;
+      for (const q of w.players) if (q.menu?.kind === 'meet' && q.menu.party === m.party) q.menu = null;
+      w.events.push({ type: 'notice', text: 'The patrol has lost you. It turns back to its road.', color: 0x8affc8 });
+      return;
+    }
+    if (!m.asked) { if (gap < P.ask * TILE) ask(w, m, (q) => mine.some((e) => dist(e.x, e.y, q.x, q.y) < (P.ask + 3) * TILE)); return; }
+    if (asksOpen(w, m)) return;
+    m.t += dt;
+    if (m.t >= P.grace && sees) drawSteel(w, m, 'You do not pay. They draw steel.');
+    return;
+  }
+  if (def.prey && m.halt <= 0) {
+    // A CART THE WORLD'S DICE HAD A BAND STOP on this stretch of its road, the day it set out (src/sim/parties.ts): it
+    // is shown where the band lies. The cart halts, the band takes its half (it did, that day), and it rolls on.
+    const hit = waylaidOn(p), band = hit && m.shown !== hit.at ? partyOf(o, hit.band) : undefined;
+    if (!hit || !band || hit.at !== p.at || !((hit.a === m.a && hit.b === m.b) || (hit.a === m.b && hit.b === m.a))) return;
+    const amb = at.line.ambush >= 0 ? at.px(at.line.ambush) : null;
+    if (!amb || dist(at.x, at.y, amb.x, amb.y) > MUSTER.halt.near * TILE) return;
+    m.shown = hit.at; m.halt = MUSTER.halt.seconds;
+    const bm = musterOf(w, band.id);
+    if (bm && bm.peace) bm.halt = MUSTER.halt.seconds;
+    w.events.push({ type: 'notice', text: `${capital(campName(o, band.from))} stop ${partyWords(o, p)}. They take their half of its load, and let it roll on.`, color: 0xffb070 });
+  }
 }
 
-// ------------------------------------------------------------------ leaving
 /**
- * THE MAP OF A ROAD IS LEFT (by either gate, or by a death): what happened is written back to the party met, and to
- * the law. Once: the meeting is over.
+ * THE LAST OF A CART'S PEOPLE RUNS (the end-of-phase audit of Phase 3; the owner, N144: "keep it!"). Once steel is
+ * drawn on a caravan or a carriage and one of several is left standing, he leaves the cart and runs down the real
+ * road for its nearer end, away from you. He guards nothing while he runs: the cart can be emptied. Cut him down and
+ * nobody tells. He has told once he is through the gate at the road's end, or out of everybody's sight for good.
  */
-export function noteRoad(w: World): void {
-  const f = w.floor, o = w.overworld;
-  if (!f || w.loc.kind !== 'road' || !f.meet) return;
-  const m = f.meet, p = metParty(w), def = p ? kindOf(p) : undefined, alive = witnesses(w); // (counted while the meeting is still known: one who got away is the meeting's to remember)
-  f.meet = undefined;
-  if (!p || !def) return;
-  const fell = Math.max(0, m.stood - alive);
+function witness(w: World, m: Muster, p: Party, at: Stage): void {
+  const W = MUSTER.witness, line = at.line, n = line.x.length, live = w.players.filter((q) => !q.dead);
+  const spot = at.px;
+  /** the tile of the road nearest a spot */
+  const nearest = (x: number, y: number): number => { let bk = 0, bd = Infinity; for (let k = 0; k < n; k++) { const d = Math.abs(line.x[k] * TILE - x) + Math.abs(line.y[k] * TILE - y); if (d < bd) { bd = d; bk = k; } } return bk; };
+  if (m.runner !== undefined) {
+    const r = w.enemies.find((e) => e.id === m.runner && !e.dead);
+    const k = r ? nearest(r.x, r.y) : 0, end = r ? Math.min(k, n - 1 - k) : 0;
+    // (gone from the map without falling: he is away)
+    const away = !r || end <= W.gate || live.every((q) => dist(q.x, q.y, r.x, r.y) > W.away * TILE);
+    if (away) {
+      if (r) w.enemies = w.enemies.filter((e) => e !== r);
+      delete m.runner;
+      m.fled = (m.fled ?? 0) + 1;
+      w.events.push({ type: 'notice', text: 'He is away down the road. He will tell of it.', color: 0xff6a5a });
+      return;
+    }
+    // (at the spot he made for, and still chased: on down the road)
+    if (r && dist(r.x, r.y, r.homeX, r.homeY) < TILE * 1.5) { const to = spot(r.slot! > 0 ? Math.min(n - 1, k + W.ahead) : Math.max(0, k - W.ahead)); r.homeX = to.x; r.homeY = to.y; }
+    return;
+  }
+  if (m.peace || m.ran || m.stood < ROAD.runs.least || !kindOf(p)?.wagon || n < 2) return;
+  const up = peopleOf(w, m);
+  if (up.length !== 1 || !live.length) return;
+  const e = up[0], k = nearest(e.x, e.y);
+  // (for the nearer end of the road, unless one of you stands that way: then the other)
+  const pk = live.map((q) => nearest(q.x, q.y)), toStart = k <= n - 1 - k;
+  const barred = (dir: number) => pk.some((x) => (x - k) * dir > 0 && Math.abs(x - k) < W.ahead / 2);
+  const dir = (toStart ? -1 : 1) * (barred(toStart ? -1 : 1) && !barred(toStart ? 1 : -1) ? -1 : 1);
+  const to = spot(Math.max(0, Math.min(n - 1, k + dir * W.ahead)));
+  m.ran = true; m.runner = e.id;
+  delete e.peace;
+  e.runs = ROAD.runs.pace; e.slot = dir; // (his place in the column is his no more: the way he runs is kept there)
+  e.homeX = to.x; e.homeY = to.y;
+  w.events.push({ type: 'notice', text: 'The last of them runs for the gate. Cut him down, or he tells of it.', color: 0xffb070 });
+}
+
+/** A host breaks on the road: it is thrown back as at a gate (src/sim/battle.ts), and those of it still standing run. */
+function breakHost(w: World, m: Muster, p: Party, at: Stage): void {
+  const o = w.overworld, by = m.host!.by, left = Math.max(0, m.host!.total - m.fell);
+  const to = settlementOf(o, p.aim.kind === 'settlement' ? p.aim.id : -1)?.name ?? o.nodes[p.to]?.camp?.name ?? `the ${o.nodes[p.to]?.name ?? 'place'}`;
+  m.broke = true; m.peace = true;
+  routHost(o, p, m.host!.full > 0 ? left / m.host!.full : 0);
+  // (back down the road they came by)
+  const n = at.line.x.length;
+  for (const e of w.enemies) {
+    if (e.party !== m.party || e.dead) continue;
+    let bk = 0, bd = Infinity;
+    for (let k = 0; k < n; k++) { const q = at.px(k), d = Math.abs(q.x - e.x) + Math.abs(q.y - e.y); if (d < bd) { bd = d; bk = k; } }
+    const to = at.px(bk - at.dir * MUSTER.witness.ahead);
+    e.leaves = true; e.runs = ROAD.runs.pace; e.homeX = to.x; e.homeY = to.y; e.angry = false;
+    delete e.peace;
+  }
+  w.events.push({ type: 'siege', what: 'held', title: 'THE HOST BREAKS', sub: `The host of ${by} is broken on the road. It will not reach ${to}` });
+  w.events.push({ type: 'notice', text: `THE HOST OF ${by.toUpperCase()} BREAKS AND RUNS: it will not reach ${to}.`, color: 0x8affc8 });
+  if (!w.test) w.events.push({ type: 'save' });
+}
+
+// ------------------------------------------------------------------ how it stands, for the screen
+/**
+ * How a meeting stands, in one line for the battle strip (null: nobody near has drawn steel, and nobody asks):
+ * who they are, how many still stand, and what you have taken.
+ */
+export function meetLine(w: World): { text: string; color: number } | null {
+  const o = w.overworld;
+  let best: Muster | undefined, rank = 0;
+  for (const m of mustersOf(w)) { const r = m.broke ? 0 : !m.peace ? 3 : asking(w, m) ? 2 : m.took > 0 ? 1 : 0; if (r > rank) { rank = r; best = m; } }
+  const p = best ? partyOf(o, best.party) : undefined;
+  if (!best || !p) return null;
+  const who = partyWords(o, p).toUpperCase(), crew = kindOf(p)?.crew ?? 'people', haul = best.took > 0 ? ` You have taken ${num(best.took)} gems' worth.` : '';
+  if (best.host) {
+    const left = best.host.total - best.fell, at = Math.max(0, Math.ceil(best.host.full * BATTLE.breakAt) - (best.host.full - left));
+    return { text: `THE HOST OF ${best.host.by.toUpperCase()}, ON THE ROAD: ${left} of ${best.host.full} still march. They break when ${at} more are down${best.host.lead ? ', or their captain' : ''}.`, color: 0xff9a7a };
+  }
+  if (rank === 2) return { text: `${who} ${best.ask === 'toll' ? `asks a toll of ${num(askedOf(w, best))} gems` : `asks the price on your head: ${num(askedOf(w, best))} gems`}. Pay, fight, or turn back.`, color: 0xffd23e };
+  const up = standing(w, best), ran = best.runner !== undefined;
+  if (rank === 1 || (up === 0 && !ran)) return { text: `${who}: nobody guards it.${haul}`, color: 0xffd23e };
+  return { text: `${who}: ${up} of ${best.stood} ${crew} still stand${ran ? ', and one runs for the gate' : ''}.${haul}`, color: 0xff9a7a };
+}
+
+// ------------------------------------------------------------------ writing it back
+/** What a meeting came to, in numbers: how many of the party's people were set down, how many of them can still tell, how many of its people each stood for, what was taken, and whether steel was drawn. */
+export interface Tally { id: number; stood: number; alive: number; each: number; took: number; fought: boolean; host?: [number, number] } // host: how many soldiers marched when it was set down, and how many it was sent with
+
+/**
+ * A MEETING IS SETTLED: what happened is written to the party, and to the law. The same sums as Phase 3's `noteRoad`.
+ * Called once for a meeting: as its bodies leave the map (`noteMeet`), or as a game saved in the middle of it is
+ * loaded (`settlePending`).
+ */
+export function settleMeet(w: World, p: Party, t: Tally): void {
+  const o = w.overworld, def = kindOf(p), fell = Math.max(0, t.stood - t.alive);
+  if (!def) return;
+  if (p.host) { if (fell > 0 && t.host) hostLost(o, p, Math.max(0, t.host[0] - fell) / Math.max(1, t.host[1])); return; }
   if (fell > 0) {
-    const lost = fell * m.each;
-    p.guards = alive > 0 ? Math.max(1, Math.round(p.guards - lost)) : 0;
+    const lost = fell * t.each;
+    p.guards = t.alive > 0 ? Math.max(1, Math.round(p.guards - lost)) : 0;
     // (a band's dead are its camp's dead)
     const camp = def.stops ? o.nodes[p.from]?.camp : undefined;
     if (camp) camp.size = Math.max(1, camp.size - lost);
   }
-  if (!def.wagon && m.stood > 0 && alive === 0) {
+  if (!def.wagon && t.stood > 0 && t.alive === 0) {
     // nobody of it is left, and it had nothing but its people: it is off the roads. A band is broken for what is left
     // of the season (its camp stands, the weaker for it); a patrol walks no more, and nobody lived to tell
     o.parties = (o.parties ?? []).filter((x) => x !== p);
@@ -316,9 +386,38 @@ export function noteRoad(w: World): void {
   // PEOPLE LIVED TO TELL. Bandits have no law.
   const owner = ownerOf(o, p);
   // (nor has a settlement of your own a price for its steward)
-  if (owner && !owner.steward && !def.stops && (m.fought || m.took > 0) && alive > 0 && !w.test) {
-    const by = lawOf(o, owner), total = setPrice(o, by, Math.max(WANTED.least, Math.round(WANTED.times * m.took)));
+  if (owner && !owner.steward && !def.stops && (t.fought || t.took > 0) && t.alive > 0 && !w.test) {
+    const by = lawOf(o, owner), total = setPrice(o, by, Math.max(WANTED.least, Math.round(WANTED.times * t.took)));
     wikiLife(w, 'wanted');
-    if (total > 0) w.events.push({ type: 'notice', text: `${alive === 1 ? 'One of them' : `${alive} of them`} lived to tell: ${lawName(o, by)} has a price of ${num(total)} gems on your head.`, color: 0xff6a5a });
+    if (total > 0) w.events.push({ type: 'notice', text: `${t.alive === 1 ? 'One of them' : `${t.alive} of them`} lived to tell: ${lawName(o, by)} has a price of ${num(total)} gems on your head.`, color: 0xff6a5a });
   }
+}
+/** A meeting's tally as it stands. Null: nothing happened in it (a party seen and left alone is written back as exactly what it was). */
+export function tallyOf(w: World, m: Muster): Tally | null {
+  if (m.broke || (!m.fought && m.took <= 0 && m.fell <= 0)) return null;
+  return { id: m.party, stood: m.stood, alive: witnesses(w, m), each: m.each, took: m.took, fought: !!m.fought, ...(m.host ? { host: [m.host.total, m.host.full] as [number, number] } : {}) };
+}
+/** A PARTY'S BODIES ARE LEAVING THE MAP: what happened is written back to it, once. (src/sim/muster.ts takes the bodies off.) */
+export function noteMeet(w: World, m: Muster): void {
+  const t = tallyOf(w, m), p = partyOf(w.overworld, m.party);
+  m.fought = false; m.took = 0; m.fell = 0; m.stood = 0; // (settled: were it asked again, there is nothing more to write)
+  if (t && p) settleMeet(w, p, t);
+}
+/** The tallies of the meetings going on now, for a save made in the middle of them (src/sim/save.ts). */
+export const pendingMeets = (w: World): Tally[] => mustersOf(w).map((m) => tallyOf(w, m)).filter((t): t is Tally => !!t);
+/** A game saved in the middle of a meeting is loaded: its tallies are settled at once. Whoever stood then lived to tell. */
+export function settlePending(w: World, list: readonly Tally[]): void {
+  for (const t of list) { const p = partyOf(w.overworld, t.id); if (p) settleMeet(w, p, t); }
+}
+/** A saved tally, whole (a save that was edited, or cut short: src/sim/save.ts). */
+export function cleanTallies(x: unknown): Tally[] {
+  const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+  if (!Array.isArray(x)) return [];
+  const out: Tally[] = [];
+  for (const t of x.slice(0, MUSTER.most) as Partial<Tally>[]) {
+    if (!t || typeof t !== 'object' || !fin(t.id) || !fin(t.stood) || !fin(t.alive) || !fin(t.each) || !fin(t.took)) continue;
+    const host = Array.isArray(t.host) && t.host.length === 2 && t.host.every(fin) ? ([t.host[0], t.host[1]] as [number, number]) : undefined;
+    out.push({ id: t.id, stood: Math.min(64, t.stood), alive: Math.min(t.stood, t.alive), each: Math.min(1e4, t.each), took: Math.min(1e7, t.took), fought: !!t.fought, ...(host ? { host } : {}) });
+  }
+  return out;
 }

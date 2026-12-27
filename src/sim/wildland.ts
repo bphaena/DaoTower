@@ -103,7 +103,7 @@ const memoOf = (w: World, k: number): LandMemo | undefined => w.run.land?.find((
 export function fillChunk(w: World, plan: Plan, c: Chunk): ChunkWild {
   const o = w.overworld, k = chunkSpot(c.cx, c.cy), memo = memoOf(w, k), now = o.day;
   let beasts = 0, spot: Prop | null = null, gone = 0;
-  const pack = w.cheats.roads ? null : packOf(o, plan, c); // (a test's walk is on a clear road: nothing comes out of the woods either)
+  const pack = w.cheats.roads || w.test ? null : packOf(o, plan, c); // (a test's walk is on a clear road: nothing comes out of the woods either)
   if (pack) {
     const away = memo && (memo.day ?? -Infinity) > now ? (memo.n ?? 0) : 0;
     gone = Math.min(away, pack.size);

@@ -32,6 +32,7 @@ export interface EnemyDef {
   color: number; // its accent colour: warning circles, pools, beams, shockwaves
   lines?: Record<string, string>; // what it shouts (see the behaviours for which lines each one uses)
   hint?: string; // shown when its guardian room seals
+  thing?: boolean; // not a creature: a cart of the roads (src/sim/carts.ts). It is in no pack and on no page of the wiki
   ai: Record<string, number>; // the numbers that drive its behaviour
 }
 
@@ -289,6 +290,10 @@ const list: EnemyDef[] = [
   enemy('soldier', 'Soldier', 'lunger', '', 0x6ab8ff, { gems: 8 }),
   enemy('soldierarcher', 'Soldier Archer', 'lobber', 'arrow', 0x9ad0ff, { gems: 8, ai: { shotSpeed: 340, range: 340 } }),
   enemy('captain', 'Captain', 'fanner', 'arrow', 0xffe08a, { hp: 80, gems: 30, xp: 20, scale: 1.1, lines: { death: 'FALL BACK!' } }),
+  // THE CARTS OF THE ROADS (src/sim/carts.ts): bodies that roll with their column and have a lock for health. They do
+  // nothing by themselves, give nothing when the lock breaks but their real load, and are no page of the wiki (`thing`)
+  enemy('cart', 'Caravan Cart', 'lunger', '', 0xc8a878, { hp: 90, gems: 0, xp: 0, radius: 20, scale: 1, speed: 0, thing: true }),
+  enemy('coach', 'Carriage', 'lunger', '', 0xb8302a, { hp: 90, gems: 0, xp: 0, radius: 20, scale: 1, speed: 0, thing: true }),
   enemy('banditchief', 'Bandit Chief', 'fanner', 'arrow', 0xffd23e, { hp: 70, gems: 60, xp: 20, scale: 1.1, lines: { death: 'THE BAND IS BROKEN!' } }),
 ];
 

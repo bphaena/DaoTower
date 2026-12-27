@@ -1,286 +1,450 @@
-// THE ROAD YOU WALK (Phase 3 of the overworld, piece 2; the plan is docs/OVERWORLD_PHASE3.md): a walk that can be
-// stopped, lying in wait, a meeting as a map, robbing and being robbed, a price on your head, a camp's chest.
-// The rules: src/sim/travel.ts, src/sim/roads.ts, src/sim/wanted.ts. The numbers: src/data/roads.ts.
+// THE ROADS, MET IN THE OPEN (Phase 3 of the overworld, piece 2, whose rules these are; rewritten on the one land for
+// the continuous world, piece 3: docs/OVERWORLD_CONTINUOUS.md): the quick walk that stops only where somebody would
+// stop you, a band that steps out of its trees, a cart broken open and its real load, the last guard who runs, a
+// price on your head and the patrol that comes for it, a camp's chest.
+// The rules: src/sim/travel.ts, src/sim/roads.ts, src/sim/carts.ts, src/sim/muster.ts, src/sim/wanted.ts.
+// The numbers: src/data/roads.ts, src/data/muster.ts. Setting a party down and writing it back: tests/muster.test.ts.
 import { describe, expect, it } from 'vitest';
+import { PLAYER, TILE } from '../src/data/balance';
 import { ECON, GOOD_THING, MARKET } from '../src/data/economy';
+import { CARTS, MUSTER } from '../src/data/muster';
 import { CLOCK, GOODS, YEAR_DAYS } from '../src/data/overworld';
 import { PARTY_KINDS } from '../src/data/parties';
 import { ROAD, WANTED } from '../src/data/roads';
 import { passTime } from '../src/sim/calendar';
 import { floorPurse } from '../src/sim/ceiling';
-import { packCount } from '../src/sim/inventory';
-import { roadsOf, settlementAt, settlementOf, type Overworld, type Party, type Ref, type Settlement } from '../src/sim/overworld';
+import { dist, hurtEnemy } from '../src/sim/core';
+import { addToPack, packCount } from '../src/sim/inventory';
+import { tileAtWorld } from '../src/sim/map';
+import { ambushAt } from '../src/sim/muster';
+import { roadsOf, settlementAt, towerOf, type Overworld, type Party, type Ref, type Settlement } from '../src/sim/overworld';
 import { sendParty, stopsOf } from '../src/sim/parties';
-import { askedOf, barred, fightersOf, loadWorth, metParty, noteRoad, roadLevel, robWagon, standing, tollOf, witnesses } from '../src/sim/roads';
+import { askedOf, asking, fightersOf, loadWorth, meetLine, mustersOf, partyOf, peopleOf, roadLevel, standing, tollOf, wagonsOf, witnesses } from '../src/sim/roads';
 import { heardRows, roadNoteWords } from '../src/sim/roadwords';
 import { fromSave, toSave } from '../src/sim/save';
-import { breakCamp, createWorld, enterPlace, enterTower, placeLines, ridesFrom, segmentAt, step } from '../src/sim/sim';
+import { breakCamp, createWorld, enterPlace, enterTower, placeLines, ridesFrom, segmentAt } from '../src/sim/sim';
 import { createTestWorld, restartTestRoom, stageParty } from '../src/sim/testroom';
-import { leaveRoad, lieInWait, ride, travel, tripTo, waitChoice } from '../src/sim/travel';
-import type { World } from '../src/sim/types';
+import { lieInWait, ride, travel, tripTo } from '../src/sim/travel';
+import { T_PATH, type Enemy, type Muster, type World } from '../src/sim/types';
 import { cleanWanted, lawName, lawOf, payPrice, priceAt, priceBy, pricesOn, setPrice, wantedHere, wantedLine } from '../src/sim/wanted';
-import { act, die, open, run } from './helpers';
+import { hereFloor } from '../src/sim/here';
+import { act, coming, die, emptyRoads, gather, goFar, open, roadSpots, run, standOnRoad, strike, walkTo } from './helpers';
 
 const SEEDS = [7919, 23757, 63352];
 const S = (s: Settlement): Ref => ({ kind: 'settlement', id: s.id });
 const P = (id: number): Ref => ({ kind: 'place', id });
-/** A new life at its home, with the roads empty: every party of a test is put there by the test. */
-function fresh(seed = SEEDS[0]): { w: World; o: Overworld; home: number; next: number; days: number } {
-  const w = createWorld(seed), o = w.overworld;
-  o.parties = [];
-  for (const n of o.nodes) n.camp = null;
-  const road = roadsOf(o, o.home)[0];
-  return { w, o, home: o.home, next: road.to, days: road.days };
-}
-/** A camp on the far end of the home's first road (or on a wild place beside it), with a band lying on that road all season. */
-function band(o: Overworld, a: number, b: number, guards = 12): { camp: number; band: Party } {
-  const camp = !settlementAt(o, b) ? b : a;
-  o.nodes[camp].camp = { size: 48, since: o.day - 400 };
-  const other = camp === b ? a : b;
-  const p = sendParty(o, 'band', P(camp), [camp, other], o.day, P(other), guards, { days: 30 })!;
-  o.nodes[camp].camp!.watch = other;
-  return { camp, band: p };
-}
-/** A caravan of a settlement, half a day from setting out along a road, loaded (staged: its town's stores are not asked, src/sim/testroom.ts). */
-function caravan(o: Overworld, from: Settlement, to: number, cargo = [0, 40, 12, 3], guards = 3): Party {
-  return stageParty(o, 'caravan', from.node, to, o.day + 0.5, guards, cargo)!;
-}
-/** Everybody of the party met falls (as if cut down), but `spare` of them. */
-function cutDown(w: World, spare = 0): void {
-  const alive = w.enemies.filter((e) => !e.dead && e.slot !== undefined);
-  for (const e of alive.slice(spare)) e.dead = true;
-  if (w.floor.meet) w.floor.meet.fought = true;
-  w.floor.truce = false;
-}
-const wagon = (w: World) => w.floor.props.find((q) => q.kind === 'wagon' && q.name !== 'yours')!;
+const fresh = emptyRoads;
+const notices = (w: World): string[] => w.events.filter((e) => e.type === 'notice').map((e) => (e as { text: string }).text);
+const texts = (w: World): string[] => w.events.filter((e) => e.type === 'text').map((e) => (e as { text: string }).text);
+const bodiesOf = (w: World, p: Party): Enemy[] => w.enemies.filter((e) => e.party === p.id && !e.dead);
+const cartsOf = (w: World, p: Party): Enemy[] => bodiesOf(w, p).filter((e) => e.cart);
+const tiles = (a: { x: number; y: number }, b: { x: number; y: number }): number => dist(a.x, a.y, b.x, b.y) / TILE;
 
-describe('a walk: road by road, and stopped only when somebody stops you', () => {
+/** A road out of a settlement to a wild place, with a camp there and its band lying on that road all season: [the settlement's place, the camp's place]. */
+function banded(o: Overworld, guards = 12, own = false): { a: number; camp: number; band: Party } {
+  const wild = o.nodes.find((n) => !settlementAt(o, n.id) && n.id !== towerOf(o) && roadsOf(o, n.id).some((r) => settlementAt(o, r.to)))!;
+  const a = roadsOf(o, wild.id).find((r) => settlementAt(o, r.to))!.to;
+  wild.camp = { size: 48, since: o.day - 400, watch: a, ...(own ? { own: true } : {}) } as never;
+  const band = sendParty(o, 'band', P(wild.id), [wild.id, a], o.day - 1, P(a), guards, { days: 30 })!;
+  return { a, camp: wild.id, band };
+}
+/** The first player walks the road from `a` toward `b` on their own feet, from where they stand, until something is so (or the road ends). What the rules told on the way is kept in the world's events. */
+function walkOn(w: World, a: number, b: number, until: () => boolean, most = 60 * 90): boolean {
+  const p = w.players[0], spots = roadSpots(w, a, b), kept: World['events'] = [];
+  let k = 0, bd = Infinity;
+  spots.forEach((s, i) => { const d = dist(s.x, s.y, p.x, p.y); if (d < bd) { bd = d; k = i; } });
+  let steps = 0;
+  for (k = Math.min(spots.length - 1, k + 1); k < spots.length && steps < most && !until(); k++) {
+    for (; steps < most && !until() && dist(spots[k].x, spots[k].y, p.x, p.y) > 20 && !p.menu; steps++) {
+      const dx = spots[k].x - p.x, dy = spots[k].y - p.y;
+      run(w, { moveX: Math.abs(dx) > 6 ? Math.sign(dx) : 0, moveY: Math.abs(dy) > 6 ? Math.sign(dy) : 0 });
+      kept.push(...w.events); w.events.length = 0;
+    }
+    if (p.menu) break;
+  }
+  w.events.push(...kept);
+  return until();
+}
+/** The quick walk toward a band's road is stopped short of it: the party of players stands on the real road, and the band is bodies in its trees. */
+function stoppedByBand(seed = SEEDS[0], gems = 300, guards = 12) {
+  const f = fresh(seed), { w, o } = f, b = banded(o, guards), p = w.players[0];
+  enterPlace(w, b.a);
+  p.gems = gems;
+  w.events.length = 0;
+  const t = tripTo(w, b.camp)!, day0 = o.day;
+  expect(travel(w, b.camp)).toBe(false);
+  run(w, {}, 30);
+  const m = mustersOf(w).find((x) => x.party === b.band.id)!;
+  return { ...f, ...b, p, t, day0, m, amb: ambushAt(o, b.a, b.camp)! };
+}
+/** A caravan of the home at its road's ambush place, where the party of players stands. */
+function met(guards = 4, cargo = [0, 40, 12, 3], seed = SEEDS[0]) {
+  const f = fresh(seed), { w, o, home, next } = f, town = settlementAt(o, home)!;
+  const c = coming(o, 'caravan', home, next, 8, guards, cargo);
+  standOnRoad(w, home, next);
+  run(w, {}, 30);
+  const m = mustersOf(w)[0];
+  w.events.length = 0;
+  return { ...f, town, c, m, p: w.players[0] };
+}
+/** Everybody of a party falls but `spare` of them. */
+function cutDown(w: World, m: Muster, spare = 0): void { for (const e of peopleOf(w, m).filter((x) => !x.runs).slice(spare)) strike(w, e); }
+
+describe('the quick walk: road by road, and stopped only where somebody would stop you', () => {
   it('a clear road is the quick jump it was: you arrive on the day the signpost promised, and are told whom you passed', () => {
     const { w, o, home, next } = fresh();
     const t = tripTo(w, next)!, day0 = o.day;
-    caravan(o, settlementAt(o, home)!, next);
+    stageParty(o, 'caravan', home, next, o.day + 0.5, 3, [0, 40, 12, 3]);
     expect(travel(w, next)).toBe(true);
     expect(w.loc).toEqual({ kind: 'overworld', nodeId: next });
     expect(o.day).toBeCloseTo(day0 + t.days, 9);
-    expect(w.events.some((e) => e.type === 'notice' && /On the road you passed a caravan/.test(e.text))).toBe(true);
+    expect(notices(w).some((x) => /On the road you passed a caravan/.test(x))).toBe(true);
     expect(w.events.some((e) => e.type === 'travel' && e.to === next && e.days === t.days)).toBe(true);
+    expect(mustersOf(w)).toHaveLength(0);
   });
-  it('a band lying on your road stops you: a toll or a fight, and the way on is barred until one of them', () => {
-    const { w, o, home, next } = fresh();
-    const { camp, band: b } = band(o, home, next), p = w.players[0];
-    p.gems = 300;
-    const t = tripTo(w, next)!, day0 = o.day;
-    expect(travel(w, next)).toBe(false);
-    expect(w.loc.kind).toBe('road');
-    if (w.loc.kind !== 'road') return;
-    expect(w.loc.from).toBe(home); expect(w.loc.to).toBe(next); expect(w.loc.party).toBe(b.id);
-    expect(w.loc.back + w.loc.left).toBeCloseTo(t.days, 9);
-    expect(o.day).toBeCloseTo(day0 + w.loc.back, 9);
-    expect(w.floor.truce).toBe(true);
-    expect(w.floor.meet).toMatchObject({ party: b.id, ask: 'toll' });
-    expect(p.menu?.kind).toBe('meet');
-    expect(standing(w)).toBe(fightersOf(o, b)!.n);
-    expect(barred(w)).toBe(true);
-    expect(leaveRoad(w, next)).toBe(false); // (they bar the way on)
-    // nobody moves while nobody has drawn steel
-    const at = w.enemies.map((e) => [e.x, e.y]);
-    run(w, {}, 120);
-    expect(w.enemies.map((e) => [e.x, e.y])).toEqual(at);
-    expect(o.day).toBeCloseTo(day0 + (w.loc as { back: number }).back, 9); // (and the clock stands: a meeting is a moment)
-    // pay: a fifth of your gems, into the camp's chest
-    expect(askedOf(w)).toBe(60); expect(tollOf(p)).toBe(60);
+
+  it('a band lying on your road stops the walk: you stand on the real road short of it, it lies in its trees, steps out as you come, and asks its toll; paid, it stands aside', () => {
+    const s = stoppedByBand(), { w, o, p, m, amb } = s;
+    expect(w.loc).toEqual({ kind: 'land', near: s.a });
+    // on the road itself, ROAD.short tiles short of the ambush place, on the day you would have come there
+    expect(tileAtWorld(w.floor, p.x, p.y)).toBe(T_PATH);
+    expect(tiles(p, amb)).toBeGreaterThan(ROAD.short - 6); expect(tiles(p, amb)).toBeLessThanOrEqual(ROAD.short + 1);
+    expect(o.day).toBeGreaterThan(s.day0); expect(o.day).toBeLessThan(s.day0 + s.t.days);
+    expect(notices(w).join(' ')).toMatch(/On the road to .+: a band of bandits .+ is ahead\./);
+    // the band is bodies already, and nobody of it stands on the road: it lies in the trees to both sides
+    expect(m.stood).toBe(fightersOf(o, s.band)!.n);
+    expect(peopleOf(w, m)).toHaveLength(m.stood);
+    expect(m.out).toBeFalsy(); expect(p.menu).toBeNull();
+    for (const e of peopleOf(w, m)) { expect(tileAtWorld(w.floor, e.x, e.y)).not.toBe(T_PATH); expect(tiles(e, amb)).toBeGreaterThanOrEqual(MUSTER.band.hide[0] - 1.5); }
+    expect(new Set(peopleOf(w, m).map((e) => Math.sign((e.x - amb.x) * 7 + (e.y - amb.y) * 3))).size).toBe(2); // (to both sides)
+    expect(meetLine(w)).toBeNull();
+    // you walk on: it steps out and bars the road
+    w.events.length = 0;
+    expect(walkOn(w, s.a, s.camp, () => !!m.out)).toBe(true);
+    expect(notices(w).join(' ')).toMatch(/steps out of the trees and bars the road\./);
+    expect(tiles(p, amb)).toBeLessThan(MUSTER.band.sight + 1);
+    // ...and asks its toll when you are near: a fifth of your gems
+    expect(walkOn(w, s.a, s.camp, () => !!m.asked)).toBe(true);
+    expect(p.menu).toEqual({ kind: 'meet', propId: -1, party: s.band.id });
+    expect(m.ask).toBe('toll'); expect(asking(w, m)).toBe(true);
+    expect(askedOf(w, m)).toBe(60); expect(tollOf(p)).toBe(60);
+    expect(meetLine(w)!.text).toMatch(/^A BAND OF BANDITS .+ asks a toll of 60 gems\. Pay, fight, or turn back\.$/);
+    // they come to stand across the road, and nobody draws steel while the question is open
+    run(w, {}, 240);
+    expect(peopleOf(w, m).filter((e) => tiles(e, amb) < 3).length).toBeGreaterThanOrEqual(3);
+    expect(m.peace).toBe(true);
+    // pay: into the camp's chest; they stand aside, and the road is yours
     act(w, { type: 'meetChoice', pay: true });
     expect(p.gems).toBe(240);
-    expect(o.nodes[camp].camp!.chest![4]).toBe(60);
-    expect(barred(w)).toBe(false);
-    expect(p.menu).toBeNull();
-    expect(leaveRoad(w, next)).toBe(true);
-    expect(w.loc).toEqual({ kind: 'overworld', nodeId: next });
-    expect(o.day).toBeCloseTo(day0 + t.days, 9);
+    expect(o.nodes[s.camp].camp!.chest![4]).toBe(60);
+    expect(p.menu).toBeNull(); expect(asking(w, m)).toBe(false);
+    expect(notices(w)).toContain('You pay the toll: 60 gems. They stand aside.');
+    expect(walkOn(w, s.a, s.camp, () => tiles(p, amb) < 1.5)).toBe(true);
+    expect(walkOn(w, s.a, s.camp, () => tiles(p, amb) > MUSTER.band.ask + 3)).toBe(true);
+    expect(m.peace).toBe(true); expect(p.menu).toBeNull(); expect(p.gems).toBe(240);
+    run(w, {}, 30);
+    expect(m.out).toBe(false); // (back into their trees)
     expect(pricesOn(o)).toEqual([]);
   });
-  it('the way back is never barred; with too few gems they take what you have; a patrol on the road keeps them off', () => {
-    const { w, o, home, next } = fresh();
-    band(o, home, next);
-    w.players[0].gems = 7;
-    travel(w, next);
-    expect(w.loc.kind).toBe('road');
-    expect(askedOf(w)).toBe(7);
-    const day = o.day, back = (w.loc as { back: number }).back;
-    expect(leaveRoad(w, home)).toBe(true);
-    expect(w.loc).toEqual({ kind: 'overworld', nodeId: home });
-    expect(o.day).toBeCloseTo(day + back, 9);
-    // a patrol walking that road on those days: nobody is stopped
-    const f = fresh();
-    band(f.o, f.home, f.next);
-    sendParty(f.o, 'patrol', S(settlementAt(f.o, f.home)!), [f.home, f.next], f.o.day - 0.2, P(f.next), 6, { n: 20 });
-    expect(travel(f.w, f.next)).toBe(true);
+
+  it('turn back and they do not follow; with too few gems they ask what you have; a patrol on the road keeps them in their trees', () => {
+    const s = stoppedByBand(SEEDS[0], 7), { w, p, m, amb } = s;
+    walkOn(w, s.a, s.camp, () => !!m.asked);
+    expect(askedOf(w, m)).toBe(7);
+    // close the question and walk back the way you came: nobody follows, nobody strikes, and they go back into the trees
+    act(w, { type: 'closeMenu' });
+    expect(p.menu).toBeNull();
+    expect(walkOn(w, s.camp, s.a, () => tiles(p, amb) > MUSTER.band.away + 2)).toBe(true);
+    run(w, {}, 60 * (MUSTER.band.back + 5));
+    expect(m.peace).toBe(true); expect(m.out).toBe(false); expect(m.fought).toBeFalsy();
+    expect(p.gems).toBe(7);
+    for (const e of peopleOf(w, m)) expect(tileAtWorld(w.floor, e.x, e.y)).not.toBe(T_PATH);
+    // the walk by the map: a patrol is on that road on those days, and nobody is stopped
+    const f = fresh(), b = banded(f.o);
+    enterPlace(f.w, b.a);
+    sendParty(f.o, 'patrol', S(settlementAt(f.o, b.a)!), [b.a, b.camp], f.o.day - 0.2, P(b.camp), 6, { n: 20 });
+    expect(travel(f.w, b.camp)).toBe(true);
+    // and on your own feet: the band stays where it lies
+    const g = fresh(), gb = banded(g.o), q = g.w.players[0];
+    sendParty(g.o, 'patrol', S(settlementAt(g.o, gb.a)!), [gb.a, gb.camp], g.o.day - 0.2, P(gb.camp), 6, { n: 20 });
+    const gamb = standOnRoad(g.w, gb.a, gb.camp, 12);
+    run(g.w, {}, 30);
+    const gm = mustersOf(g.w).find((x) => x.party === gb.band.id)!;
+    expect(walkOn(g.w, gb.a, gb.camp, () => tiles(q, gamb) < 1.5)).toBe(true);
+    expect(gm.out).toBeFalsy(); expect(q.menu).toBeNull();
   });
-  it('refusing is a fight; a band beaten on the road is off it for the season, and its dead are its camp\'s', () => {
-    const { w, o, home, next } = fresh();
-    const { camp, band: b } = band(o, home, next, 12);
-    travel(w, next);
+
+  it('refusing is a fight, and so is pushing on unpaid; a band beaten on its road is off it for the season, and its dead are its camp\'s', () => {
+    const s = stoppedByBand(), { w, o, p, m } = s;
+    walkOn(w, s.a, s.camp, () => !!m.asked);
+    w.events.length = 0;
     act(w, { type: 'meetChoice', pay: false });
-    expect(w.floor.truce).toBe(false);
-    expect(w.floor.meet!.fought).toBe(true);
-    cutDown(w);
-    expect(barred(w)).toBe(false);
-    expect(leaveRoad(w, next)).toBe(true);
-    expect(o.parties!.includes(b)).toBe(false);
-    expect(o.nodes[camp].camp!.size).toBe(36);
-    expect(o.nodes[camp].camp!.watch).toBeUndefined();
+    expect(m.peace).toBe(false); expect(m.fought).toBe(true); expect(p.menu).toBeNull();
+    expect(peopleOf(w, m).every((e) => e.angry && !e.peace)).toBe(true);
+    expect(notices(w)).toContain('Steel is drawn.');
+    // they come at you
+    const near = () => Math.min(...peopleOf(w, m).map((e) => tiles(e, p))), d0 = near();
+    run(w, {}, 90);
+    expect(near()).toBeLessThan(Math.max(1.5, d0 - 1));
+    expect(meetLine(w)!.text).toMatch(new RegExp(`^A BAND OF BANDITS .+: ${m.stood} of ${m.stood} bandits still stand\\.$`));
+    cutDown(w, m);
+    expect(standing(w, m)).toBe(0); expect(witnesses(w, m)).toBe(0);
+    goFar(w); run(w, {}, 30);
+    expect(o.parties!.includes(s.band)).toBe(false);
+    expect(o.nodes[s.camp].camp!.size).toBe(36);
+    expect(o.nodes[s.camp].camp!.watch).toBeUndefined();
+    expect(notices(w)).toContain('The band is broken. This road is open for the rest of the season.');
     expect(pricesOn(o)).toEqual([]); // (bandits have no law)
+    // pushing on unpaid
+    const t = stoppedByBand(SEEDS[0], 300);
+    walkOn(t.w, t.a, t.camp, () => !!t.m.asked);
+    act(t.w, { type: 'closeMenu' });
+    t.w.events.length = 0;
+    expect(walkOn(t.w, t.a, t.camp, () => !t.m.peace)).toBe(true);
+    expect(notices(t.w)).toContain('You push on unpaid. They draw steel.');
+    expect(tiles(t.p, t.amb)).toBeLessThan(MUSTER.band.push + 1);
+    expect(t.p.gems).toBe(300);
+  });
+
+  it('the band of a camp of your own never bars your way; and a band you paid lets you by again that day', () => {
+    const f = fresh(), b = banded(f.o, 12, true), q = f.w.players[0];
+    const amb = standOnRoad(f.w, b.a, b.camp, 12);
+    run(f.w, {}, 30);
+    const m = mustersOf(f.w).find((x) => x.party === b.band.id)!;
+    expect(walkOn(f.w, b.a, b.camp, () => tiles(q, amb) < 1.5)).toBe(true);
+    expect(m.out).toBeFalsy(); expect(q.menu).toBeNull();
+    const g = fresh(), gb = banded(g.o, 12, true);
+    enterPlace(g.w, gb.a);
+    expect(travel(g.w, gb.camp)).toBe(true);
+    // paid, and past them; then back the same way the same day
+    const s = stoppedByBand();
+    walkOn(s.w, s.a, s.camp, () => !!s.m.asked);
+    act(s.w, { type: 'meetChoice', pay: true });
+    expect(walkOn(s.w, s.a, s.camp, () => tiles(s.p, s.amb) > MUSTER.band.sight + 3 && !s.m.out)).toBe(true);
+    expect(walkOn(s.w, s.camp, s.a, () => tiles(s.p, s.amb) < 1.5)).toBe(true);
+    expect(s.m.out).toBe(false); expect(s.p.menu).toBeNull(); expect(s.p.gems).toBe(240);
   });
 });
 
-describe('lying in wait, and robbing', () => {
-  it('somebody comes: you see who, and stop them or let them pass; nobody comes: the days are gone', () => {
-    const { w, o, home, next } = fresh();
+describe('watching the road', () => {
+  it('nobody comes: the days are gone. Somebody comes: the clock stops as they come into sight, and then they really come', () => {
+    const { w, o, home, next } = fresh(), p = w.players[0];
     const day0 = o.day;
     expect(lieInWait(w, next)).toBe(true);
     expect(o.day).toBeCloseTo(day0 + ROAD.waitMost, 9);
-    expect(w.wait).toBeUndefined();
-    const c = caravan(o, settlementAt(o, home)!, next), day1 = o.day;
-    lieInWait(w, next);
-    expect(w.wait).toMatchObject({ party: c.id, to: next });
-    expect(w.players[0].menu?.kind).toBe('wait');
-    expect(o.day).toBeCloseTo(day1 + 0.5, 9);
-    // let it pass: the wait goes on to its end
-    act(w, { type: 'waitChoice', stop: false });
-    expect(w.wait).toBeUndefined();
-    expect(o.day).toBeCloseTo(day1 + ROAD.waitMost, 9);
-    expect(w.loc.kind).toBe('overworld');
+    expect(notices(w).join(' ')).toMatch(/Nobody comes along the road in /);
+    const c = stageParty(o, 'caravan', home, next, o.day + 0.5, 3, [0, 40, 12, 3])!, day1 = o.day;
+    // (you stand at the road's own gate)
+    const gate = hereFloor(w).props.find((q) => q.kind === 'roadGate' && q.to === next)!;
+    p.x = gate.x; p.y = gate.y;
+    w.events.length = 0;
+    expect(lieInWait(w, next)).toBe(true);
+    expect(o.day).toBeCloseTo(day1 + 0.5, 6);
+    expect(notices(w).join(' ')).toMatch(/Somebody is coming along the road: a caravan of /);
+    expect(w.loc).toEqual({ kind: 'overworld', nodeId: home });
+    expect(p.menu).toBeNull();
+    // and there they are: bodies, at peace, setting out by that gate
+    run(w, {}, 60);
+    const m = mustersOf(w).find((x) => x.party === c.id)!;
+    expect(m).toBeTruthy(); expect(m.peace).toBe(true);
+    expect(Math.min(...bodiesOf(w, c).map((e) => tiles(e, gate)))).toBeLessThan(ROAD.sight);
+    // watching again while they are in sight passes no time
+    const day2 = o.day;
+    expect(lieInWait(w, next)).toBe(true);
+    expect(o.day).toBeCloseTo(day2, 6);
   });
-  it('a stopped caravan stands in truce; a hand on its cart draws steel; with nobody left to guard it, its load is yours, out of its town\'s books', () => {
-    const { w, o, home, next } = fresh();
-    const town = settlementAt(o, home)!, c = caravan(o, town, next), p = w.players[0];
-    lieInWait(w, next);
-    act(w, { type: 'waitChoice', stop: true });
-    expect(w.loc.kind).toBe('road');
-    expect(w.floor.truce).toBe(true);
-    expect(w.floor.meet!.ask).toBeUndefined();
-    // (its guards are its town's to count, by what it carries: every one of them stands on the road)
-    expect(c.guards).toBeGreaterThanOrEqual(3);
-    expect(standing(w)).toBe(fightersOf(o, c)!.n);
-    expect(w.floor.props.filter((q) => q.kind === 'wagon').length).toBeGreaterThanOrEqual(1);
-    // a hand on the cart (the caravan loaded itself as it left, by its town's stores: whatever that is, it is whole units)
-    const load = [...c.cargo!];
-    expect(load.some((n) => n > 0)).toBe(true);
-    robWagon(w, p, wagon(w));
-    expect(w.floor.truce).toBe(false);
-    expect(c.cargo).toEqual(load);
-    cutDown(w);
+});
+
+describe('robbing a cart', () => {
+  it('a cart has a lock: a blow on it is a hand on a guarded cart, and its guards draw steel; broken, its real load falls piece for piece, and is the caravan\'s until it is picked up', () => {
+    const { w, o, town, c, m, p } = met();
+    const load = [...c.cargo!], carts = cartsOf(w, c), x = carts[0];
+    expect(carts).toHaveLength(wagonsOf(c));
+    expect(x.maxHp).toBe(CARTS.lock.hp + CARTS.lock.perLevel * (x.level - 1)); expect(x.hp).toBe(x.maxHp);
+    hurtEnemy(w, x, 3, p);
+    expect(x.hp).toBeLessThan(x.maxHp); expect(x.hp).toBeGreaterThan(0);
+    expect(m.peace).toBe(false); expect(m.fought).toBe(true);
+    expect(notices(w)).toContain('A hand on their cart: its guards draw steel.');
+    expect(peopleOf(w, m).every((e) => e.angry && !e.peace)).toBe(true);
+    expect(w.pickups.some((k) => k.kind === 'load')).toBe(false);
+    // the lock breaks: the cart stands open (it is never "dead"), and what it held lies on the road
+    for (const q of carts) strike(w, q);
+    expect(carts.every((q) => q.hp === 0 && !q.dead && w.enemies.includes(q))).toBe(true);
+    expect(texts(w)).toContain('THE LOCK BREAKS');
+    const lying = () => w.pickups.filter((k) => k.kind === 'load' && k.party === c.id && !k.dead);
+    GOODS.forEach((_, g) => expect(lying().filter((k) => k.good === g).reduce((n, k) => n + k.value, 0), GOODS[g]).toBe(load[g]));
+    expect(lying().length).toBeLessThanOrEqual(GOODS.length * CARTS.pieces);
+    expect(c.cargo).toEqual(load); expect(m.took).toBe(0); // (nothing has left it yet)
+    // a cart that stands open cannot be broken open again
+    const n = lying().length;
+    strike(w, x);
+    expect(lying()).toHaveLength(n);
+    // picked up, piece for piece: into the pack, out of the cart, into its town's books as lost
     const lostBefore = [0, 1, 2, 3].map((k) => town.road?.[k * 3 + 2] ?? 0);
-    robWagon(w, p, wagon(w));
-    // into the pack as far as there is room (a stack holds MARKET.stack), and the rest stays on the cart
-    const took = load.map((n) => Math.min(n, MARKET.stack));
-    expect(c.cargo).toEqual(load.map((n, k) => n - took[k]));
-    GOODS.forEach((g, k) => expect(packCount(p, GOOD_THING[g])).toBe(took[k]));
-    expect([0, 1, 2, 3].map((k) => (town.road?.[k * 3 + 2] ?? 0) - lostBefore[k])).toEqual(took);
-    expect(w.floor.meet!.took).toBe(GOODS.reduce((n, g, k) => n + took[k] * ECON.base[g], 0));
-    expect(wagon(w).open).toBe(load.every((n, k) => n === took[k]));
+    cutDown(w, m);
+    w.events.length = 0;
+    gather(w, c.id);
+    GOODS.forEach((g, k) => expect(packCount(p, GOOD_THING[g])).toBe(load[k]));
+    expect(c.cargo).toEqual([0, 0, 0, 0]);
+    expect([0, 1, 2, 3].map((k) => (town.road?.[k * 3 + 2] ?? 0) - lostBefore[k])).toEqual(load);
+    expect(m.took).toBe(GOODS.reduce((sum, g, k) => sum + load[k] * ECON.base[g], 0));
+    expect(lying()).toHaveLength(0);
+    // the words over each piece: where it went the first time, and only what it was after
+    const said = texts(w).filter((t) => t.startsWith('+'));
+    expect(said[0]).toMatch(/^\+\d+ [A-Z]+ → PACK \(sell at a Market Board\)$/);
+    expect(said.filter((t) => /PACK \(/.test(t))).toHaveLength(1);
+    for (const t of said.slice(1)) expect(t).toMatch(/^\+\d+ [A-Z]+$/);
     expect(roadNoteWords(o, o.roadNotes![o.roadNotes!.length - 1])).toMatch(/^You stopped a caravan of .+ on its way to .+: .+ lost\.$/);
-    expect(w.events.some((e) => e.type === 'notice' && /^Taken: /.test(e.text))).toBe(true);
+    expect(o.roadNotes!.filter((x) => x.by === -1)).toHaveLength(1); // (one line for the robbery, not one a piece)
     // nobody lived to tell: no price
-    leaveRoad(w, home);
+    goFar(w); run(w, {}, 30);
     expect(pricesOn(o)).toEqual([]);
-    expect(c.guards).toBe(0);
-    // (what is left on the cart goes on its way: the cart is still on the roads after a save, and is not told as robbed by bandits)
-    expect(c.hit).toBe(-1);
+    expect(c.guards).toBe(0); expect(c.hit).toBe(-1);
+    // (the cart is still on the roads after a save, and holds what it holds)
     const back = fromSave(JSON.parse(JSON.stringify(toSave(w))), 5)!;
-    const again = (back.overworld.parties ?? []).find((x) => x.id === c.id);
-    expect(again).toBeTruthy();
-    expect(again!.cargo).toEqual(c.cargo);
+    expect((back.overworld.parties ?? []).find((q) => q.id === c.id)?.cargo).toEqual(c.cargo);
   });
-  it('THE LAST OF A CART\'S PEOPLE RUNS: he guards nothing, the cart is emptied, and at the gate he is away to tell: a price of twice what you took', () => {
-    const { w, o, home, next } = fresh();
-    const town = settlementAt(o, home)!, p = w.players[0];
-    caravan(o, town, next, [0, 40, 12, 3], 4);
-    lieInWait(w, next);
-    act(w, { type: 'waitChoice', stop: true });
-    const stood = w.floor.meet!.stood;
-    expect(stood).toBeGreaterThanOrEqual(ROAD.runs.least);
-    cutDown(w, 2);
-    // (two still guard it: nobody runs, and nothing is taken)
-    run(w, {}, 5);
-    expect(w.enemies.some((e) => e.runs)).toBe(false);
-    robWagon(w, p, wagon(w));
-    expect(packCount(p, GOOD_THING.ore)).toBe(0);
-    cutDown(w, 1);
-    p.invuln = 600;
-    run(w, {}, 2);
-    const last = w.enemies.find((e) => !e.dead && e.slot !== undefined)!;
-    expect(last.runs).toBe(ROAD.runs.pace);
-    expect(w.events.some((e) => e.type === 'notice' && /^The last of them runs for the gate\./.test(e.text))).toBe(true);
-    // he makes for the gate away from you, and fights nobody on the way
-    const away = Math.sign(last.homeX - p.x), x0 = last.x, hp = p.hp;
-    expect(Math.sign(last.x - p.x) || away).toBe(away);
+
+  it('a full pack takes what it has room for, and the rest stays on the road: still the caravan\'s, and there for whoever stops it next. Nothing is made, nothing vanishes, nothing is taken twice', () => {
+    const { w, o, c, m, p, home, next } = met(4, [0, 40, 0, 0]);
+    addToPack(p, GOOD_THING.ore, MARKET.stack - 15);
+    cutDown(w, m);
+    for (const q of cartsOf(w, c)) strike(w, q);
+    w.events.length = 0;
+    gather(w, c.id);
+    expect(packCount(p, GOOD_THING.ore)).toBe(MARKET.stack);
+    expect(c.cargo![1]).toBe(25);
+    expect(texts(w).some((t) => /^PACK FULL: \d+ ORE stays on the road$/.test(t))).toBe(true);
+    const lying = () => w.pickups.filter((k) => k.kind === 'load' && !k.dead).reduce((n, k) => n + k.value, 0);
+    expect(lying()).toBe(25);
+    // walked over again with the pack still full: nothing moves
+    gather(w, c.id);
+    expect(lying()).toBe(25); expect(c.cargo![1]).toBe(25);
+    // they have gone, and so has what lay there. Met again, the cart is shut again and holds what was left
+    goFar(w); run(w, {}, 30);
+    expect(w.pickups.some((k) => k.kind === 'load')).toBe(false);
+    expect(partyOf(o, c.id)!.cargo![1]).toBe(25);
+    delete p.pack[GOOD_THING.ore];
+    standOnRoad(w, home, next);
     run(w, {}, 30);
-    expect(Math.sign(last.x - x0)).toBe(away);
-    expect(p.hp).toBe(hp);
-    // while he runs the cart is nobody's to guard
-    expect(standing(w)).toBe(0);
-    expect(witnesses(w)).toBe(1);
-    robWagon(w, p, wagon(w));
-    expect(packCount(p, GOOD_THING.ore)).toBe(40);
-    const took = w.floor.meet!.took;
+    const again = mustersOf(w).find((x) => x.party === c.id)!, cart = cartsOf(w, c)[0];
+    expect(again.stood).toBe(0);
+    expect(cart.hp).toBe(cart.maxHp);
+    for (const q of cartsOf(w, c)) strike(w, q);
+    expect(lying()).toBe(25);
+    gather(w, c.id);
+    expect(packCount(p, GOOD_THING.ore)).toBe(25);
+    expect(c.cargo![1]).toBe(0);
+    // empty, it stands open, and a third time there is nothing
+    goFar(w); run(w, {}, 30);
+    standOnRoad(w, home, next); run(w, {}, 30);
+    expect(cartsOf(w, c).every((q) => q.hp === 0)).toBe(true);
+    for (const q of cartsOf(w, c)) strike(w, q);
+    expect(lying()).toBe(0);
+  });
+
+  it('a strongbox falls as gems, whole, and goes into your purse', () => {
+    const { w, c, m, p } = met(3, [0, 20, 0, 0]);
+    c.gems = 85;
+    const had = p.gems;
+    cutDown(w, m);
+    for (const q of cartsOf(w, c)) strike(w, q);
+    expect(w.pickups.filter((k) => k.kind === 'load' && k.good === 4).map((k) => k.value)).toEqual([85]);
+    gather(w, c.id);
+    expect(p.gems).toBe(had + 85); expect(c.gems ?? 0).toBe(0);
+    expect(m.took).toBe(85 + 20 * ECON.base.ore);
+  });
+
+  it('THE LAST OF A CART\'S PEOPLE RUNS: he guards nothing, and once he is away down the road he tells: a price of twice what you took', () => {
+    const { w, o, town, c, m, p } = met(4);
+    expect(m.stood).toBeGreaterThanOrEqual(ROAD.runs.least);
+    for (const q of cartsOf(w, c)) strike(w, q);
+    cutDown(w, m, 2);
+    run(w, {}, 5);
+    expect(w.enemies.some((e) => e.runs)).toBe(false); // (two still guard it: nobody runs)
+    cutDown(w, m, 1);
+    run(w, {}, 2);
+    const last = peopleOf(w, m)[0];
+    expect(last.runs).toBe(ROAD.runs.pace);
+    expect(notices(w).some((t) => /^The last of them runs for the gate\./.test(t))).toBe(true);
+    // he runs away from you, and fights nobody on the way
+    const d0 = tiles(last, p);
+    run(w, {}, 90);
+    expect(tiles(last, p)).toBeGreaterThan(d0 + 2);
+    // while he runs the cart is nobody's to guard, and he can still tell
+    expect(standing(w, m)).toBe(0);
+    expect(witnesses(w, m)).toBe(1);
+    expect(meetLine(w)!.text).toMatch(new RegExp(`: 0 of ${m.stood} guards still stand, and one runs for the gate\\.$`));
+    gather(w, c.id);
+    const took = m.took;
     expect(took).toBe(40 * ECON.base.ore + 12 * ECON.base.wood + 3 * ECON.base.lux);
-    // at the gate he is gone from the map, and counted
-    for (let i = 0; i < 60 * 40 && !w.floor.meet!.fled; i++) run(w);
-    expect(w.floor.meet!.fled).toBe(1);
+    // out of your reach he is gone from the map, and counted
+    for (let i = 0; i < 60 * 60 && !m.fled; i++) run(w);
+    expect(m.fled).toBe(1);
     expect(w.enemies.includes(last)).toBe(false);
-    expect(witnesses(w)).toBe(1);
-    expect(w.events.some((e) => e.type === 'notice' && /^He is away down the road\./.test(e.text))).toBe(true);
-    leaveRoad(w, home);
+    expect(witnesses(w, m)).toBe(1);
+    expect(notices(w).some((t) => /^He is away down the road\./.test(t))).toBe(true);
+    goFar(w); run(w, {}, 30);
     const by = lawOf(o, town);
     expect(priceBy(o, by)).toBe(Math.max(WANTED.least, WANTED.times * took));
     expect(priceBy(o, by)).toBeGreaterThan(WANTED.least);
-    expect(w.events.some((e) => e.type === 'notice' && new RegExp(`^One of them lived to tell: .+ has a price of ${(WANTED.times * took).toLocaleString('en-US')} gems on your head`).test(e.text))).toBe(true);
+    expect(notices(w).some((t) => new RegExp(`^One of them lived to tell: .+ has a price of ${(WANTED.times * took).toLocaleString('en-US')} gems on your head`).test(t))).toBe(true);
     expect(lawName(o, by).length).toBeGreaterThan(3);
+    expect(partyOf(o, c.id)!.guards).toBe(1); // (the caravan goes on with the one it has left)
   });
-  it('...cut him down before the gate and nobody tells: no price. He lives to tell if you leave while he still runs. Bandits and patrols never run', () => {
+
+  it('...cut him down before he is away and nobody tells: no price. He tells if you leave while he still runs. Bandits and patrols never run', () => {
     {
-      const { w, o, home, next } = fresh();
-      const town = settlementAt(o, home)!, p = w.players[0];
-      caravan(o, town, next, [0, 40, 12, 3], 4);
-      lieInWait(w, next);
-      act(w, { type: 'waitChoice', stop: true });
-      cutDown(w, 1);
-      p.invuln = 600;
+      const { w, o, c, m } = met(4);
+      for (const q of cartsOf(w, c)) strike(w, q);
+      cutDown(w, m, 1);
       run(w, {}, 2);
       const last = w.enemies.find((e) => e.runs)!;
-      robWagon(w, p, wagon(w));
-      last.dead = true;
+      gather(w, c.id);
+      strike(w, last);
       run(w, {}, 5);
-      expect(witnesses(w)).toBe(0);
-      leaveRoad(w, home);
+      expect(witnesses(w, m)).toBe(0);
+      expect(m.runner).toBeUndefined();
+      goFar(w); run(w, {}, 30);
       expect(pricesOn(o)).toEqual([]);
     }
     {
-      const { w, o, home, next } = fresh();
-      const town = settlementAt(o, home)!, p = w.players[0];
-      caravan(o, town, next, [0, 40, 12, 3], 4);
-      lieInWait(w, next);
-      act(w, { type: 'waitChoice', stop: true });
-      cutDown(w, 1);
-      p.invuln = 600;
+      const { w, o, town, c, m } = met(4);
+      for (const q of cartsOf(w, c)) strike(w, q);
+      cutDown(w, m, 1);
       run(w, {}, 2);
-      robWagon(w, p, wagon(w));
-      const took = w.floor.meet!.took;
-      leaveRoad(w, home);
+      gather(w, c.id);
+      const took = m.took;
+      goFar(w); run(w, {}, 30);
       expect(priceBy(o, lawOf(o, town))).toBe(WANTED.times * took);
     }
     {
-      const { w, o, home, next } = fresh();
-      band(o, home, next);
-      travel(w, next);
-      expect(w.loc.kind).toBe('road');
-      cutDown(w, 1);
-      w.players[0].invuln = 600;
-      run(w, {}, 30);
-      expect(w.enemies.some((e) => e.runs)).toBe(false);
-      expect(w.floor.meet!.ran).toBeUndefined();
+      const s = stoppedByBand();
+      walkOn(s.w, s.a, s.camp, () => !!s.m.asked);
+      act(s.w, { type: 'meetChoice', pay: false });
+      cutDown(s.w, s.m, 1);
+      run(s.w, {}, 30);
+      expect(s.w.enemies.some((e) => e.runs)).toBe(false);
+      expect(s.m.ran).toBeUndefined();
     }
+  });
+
+  it('a party you fought gives you up when you are gone from it, walks back to its road, and knows you on sight', () => {
+    const { w, c, m, p } = met(4);
+    hurtEnemy(w, cartsOf(w, c)[0], 3, p);
+    expect(m.peace).toBe(false);
+    const at = { x: p.x, y: p.y };
+    // (a long way off, but not so far that they are numbers again)
+    p.x += (MUSTER.leash + 8) * TILE * (p.x < w.floor.ox * TILE + (w.floor.w * TILE) / 2 ? 1 : -1);
+    run(w, {}, 60 * (MUSTER.cool + 1));
+    expect(mustersOf(w)).toContain(m);
+    expect(m.peace).toBe(true);
+    expect(peopleOf(w, m).every((e) => e.peace && !e.angry)).toBe(true);
+    w.events.length = 0;
+    p.x = at.x; p.y = at.y;
+    for (let i = 0; i < 60 * 20 && m.peace; i++) run(w);
+    expect(m.peace).toBe(false);
+    expect(notices(w).join(' ')).toMatch(/A caravan of .+ knows you\. Steel is drawn\./);
   });
 });
 
@@ -310,19 +474,67 @@ describe('a price on your head', () => {
     cleanWanted(o);
     expect(o.wanted).toEqual([{ by, gems: 60, day: o.day }]);
   });
-  it('its patrols stop you on the road and ask it; paid, they stand aside; a soft floor stays: shops, boards, healers, inns and your home never shut', () => {
-    const { w, o, home, next } = fresh();
-    const town = settlementAt(o, home)!, by = lawOf(o, town), p = w.players[0];
-    setPrice(o, by, 90);
-    const patrol = sendParty(o, 'patrol', S(town), [home, next], o.day - 0.2, P(next), 6, { n: 20 })!;
-    p.gems = 500;
-    expect(travel(w, next)).toBe(false);
-    expect(w.floor.meet).toMatchObject({ party: patrol.id, ask: 'price' });
-    expect(askedOf(w)).toBe(90);
-    act(w, { type: 'meetChoice', pay: true });
-    expect(p.gems).toBe(410); expect(pricesOn(o)).toEqual([]);
-    expect(leaveRoad(w, next)).toBe(true);
-    // the soft floor
+  it('its patrols come for you on the road and ask it; paid, they turn back to their road; lose them, and they give you up; do not pay, and they draw steel', () => {
+    /** A price of 90 gems with the home's law, and a patrol of the home on the road you walk by the map. */
+    const wanted = () => {
+      const f = fresh(), { w, o, home, next } = f, town = settlementAt(o, home)!, by = lawOf(o, town), p = w.players[0];
+      setPrice(o, by, 90);
+      const patrol = sendParty(o, 'patrol', S(town), [home, next], o.day - 0.2, P(next), 6, { n: 20 })!;
+      p.gems = 500;
+      w.events.length = 0;
+      expect(travel(w, next)).toBe(false);
+      expect(w.loc).toEqual({ kind: 'land', near: home });
+      expect(notices(w).join(' ')).toMatch(/On the road to .+: a patrol of .+ is ahead\./);
+      run(w, {}, 30);
+      const m = mustersOf(w).find((x) => x.party === patrol.id)!;
+      expect(m.peace).toBe(true);
+      // it sees you (at once, or as you walk on)
+      expect(walkOn(w, home, next, () => !!m.out)).toBe(true);
+      expect(notices(w).join(' ')).toMatch(/A patrol of .+ has seen you: there is a price on your head\. Pay it, fight, or lose them\./);
+      return { ...f, town, by, p, patrol, m };
+    };
+    const a = wanted();
+    // it comes to you, and asks
+    for (let i = 0; i < 60 * 30 && !a.m.asked; i++) run(a.w);
+    expect(a.p.menu).toEqual({ kind: 'meet', propId: -1, party: a.patrol.id });
+    expect(a.m.ask).toBe('price'); expect(askedOf(a.w, a.m)).toBe(90);
+    expect(Math.min(...peopleOf(a.w, a.m).map((e) => tiles(e, a.p)))).toBeLessThan(MUSTER.patrol.ask + 1);
+    expect(meetLine(a.w)!.text).toMatch(/^A PATROL OF .+ asks the price on your head: 90 gems\. Pay, fight, or turn back\.$/);
+    act(a.w, { type: 'meetChoice', pay: true });
+    expect(a.p.gems).toBe(410); expect(pricesOn(a.o)).toEqual([]);
+    run(a.w, {}, 30);
+    expect(a.m.peace).toBe(true); expect(a.m.out).toBe(false);
+    expect(a.p.menu).toBeNull();
+    goFar(a.w); run(a.w, {}, 30);
+    expect(pricesOn(a.o)).toEqual([]); // (paying is no crime)
+    // LOSE THEM: you run (you are the quicker), and are out of their sight for long enough
+    const b = wanted();
+    const kept: string[] = [];
+    for (let i = 0; i < 60 * 40 && b.m.out; i++) {
+      const e = peopleOf(b.w, b.m).reduce((x, y) => (dist(x.x, x.y, b.p.x, b.p.y) < dist(y.x, y.y, b.p.x, b.p.y) ? x : y)), d = dist(e.x, e.y, b.p.x, b.p.y) || 1;
+      b.p.x += ((b.p.x - e.x) / d) * PLAYER.speed / 60; b.p.y += ((b.p.y - e.y) / d) * PLAYER.speed / 60; // (straight away from the nearest of them, at your own pace)
+      run(b.w);
+      kept.push(...notices(b.w)); b.w.events.length = 0;
+    }
+    expect(kept).toContain('The patrol has lost you. It turns back to its road.');
+    expect(mustersOf(b.w)).toContain(b.m); // (lost, not left behind: they are still bodies, walking back)
+    expect(b.m.out).toBe(false); expect(b.m.peace).toBe(true);
+    expect(priceBy(b.o, b.by)).toBe(90); expect(b.p.gems).toBe(500);
+    // DO NOT PAY: close the question and stand there
+    const c = wanted();
+    for (let i = 0; i < 60 * 30 && !c.m.asked; i++) run(c.w);
+    act(c.w, { type: 'closeMenu' });
+    expect(c.m.peace).toBe(true);
+    c.w.events.length = 0;
+    run(c.w, {}, 60 * (MUSTER.patrol.grace + 1));
+    expect(c.m.peace).toBe(false);
+    expect(notices(c.w)).toContain('You do not pay. They draw steel.');
+    // (and they all live to tell of it: the price grows)
+    goFar(c.w); run(c.w, {}, 30);
+    expect(priceBy(c.o, c.by)).toBe(90 + WANTED.least);
+  });
+
+  it('a soft floor stays: shops, boards, healers, inns and your home never shut', () => {
     const f = fresh(SEEDS[1]);
     setPrice(f.o, lawOf(f.o, settlementAt(f.o, f.home)!), 500);
     enterPlace(f.w, f.home);
@@ -354,15 +566,16 @@ describe('a price on your head', () => {
   });
 });
 
-describe('what is never saved, and what a camp keeps', () => {
-  it('a save made on a road wakes you in the place you left; the world keeps what happened', () => {
-    const { w, o, home, next } = fresh();
-    band(o, home, next);
-    travel(w, next);
-    expect(w.loc.kind).toBe('road');
-    const back = fromSave(JSON.parse(JSON.stringify(toSave(w))), 5)!;
-    expect(back.loc).toEqual({ kind: 'overworld', nodeId: home });
-    expect(back.overworld.day).toBeCloseTo(o.day, 9);
+describe('what is saved, and what a camp keeps', () => {
+  it('a save made on the open road wakes you on that road; the world keeps what happened', () => {
+    const s = stoppedByBand();
+    const back = fromSave(JSON.parse(JSON.stringify(toSave(s.w))), 5)!;
+    expect(back.loc).toEqual({ kind: 'land', near: s.a });
+    expect(back.overworld.day).toBeCloseTo(s.o.day, 9);
+    expect(tiles(back.players[0], s.p)).toBeLessThan(2);
+    // (and the band is there again, in its trees)
+    run(back, {}, 30);
+    expect(mustersOf(back).some((m) => m.party === s.band.id && !m.out)).toBe(true);
   });
   it('a camp\'s chest lies where the camp stood when it is broken: every unit of it was taken from somebody', () => {
     const { w, o } = fresh();
@@ -387,47 +600,63 @@ describe('what is never saved, and what a camp keeps', () => {
     for (const n of o.nodes) for (const r of roadsOf(o, n.id)) { const L = roadLevel(o, n.id, r.to); expect(L).toBeGreaterThanOrEqual(1); expect(L).toBeLessThanOrEqual(ROAD.level.most); }
     expect(loadWorth({ cargo: [1, 1, 1, 1], gems: 5 } as Party)).toBe(ECON.base.food + ECON.base.ore + ECON.base.wood + ECON.base.lux + 5);
     expect(Object.values(PARTY_KINDS).filter((k) => k.fighters).length).toBeGreaterThanOrEqual(4);
-    void step; void settlementOf; void noteRoad;
   });
 });
 
-describe('the test room\'s two scenes on a road', () => {
-  it('THE ROAD: AN AMBUSH: a loaded caravan stands in truce at the scene\'s own strength; robbed, nothing is saved and no price is set', () => {
+describe('the test room\'s two scenes on a road, on the real land', () => {
+  it('THE ROAD: AN AMBUSH: a loaded caravan comes up the road to where you wait, at the scene\'s own strength; robbed, nothing is saved and no price is set', () => {
     const w = createTestWorld(11, 'ambush'), o = w.overworld, p = w.players[0];
-    expect(w.loc.kind).toBe('road');
-    expect(w.floor.truce).toBe(true);
-    expect(standing(w)).toBe(5);
-    expect(w.enemies.every((e) => e.level === 4)).toBe(true);
-    expect(w.floor.props.filter((q) => q.kind === 'wagon').length).toBe(2);
+    expect(w.loc.kind).toBe('land');
+    expect(w.floor.land).toBeTruthy();
+    expect(tileAtWorld(w.floor, p.x, p.y)).toBe(T_PATH);
+    run(w, {}, 30);
+    const m = mustersOf(w)[0], c = partyOf(o, m.party)!;
+    expect(m.peace).toBe(true);
+    expect(standing(w, m)).toBe(5);
+    expect(peopleOf(w, m).every((e) => e.level === 4 || e.champion)).toBe(true);
+    expect(cartsOf(w, c)).toHaveLength(2);
     expect(p.menu).toBeNull();
-    // nobody moves; a hand on the cart draws steel; then they come
-    run(w, {}, 60);
-    expect(w.floor.truce).toBe(true);
-    robWagon(w, p, wagon(w));
-    expect(w.floor.truce).toBe(false);
-    cutDown(w);
-    robWagon(w, p, wagon(w));
+    // they come to you: the scene's own clock moves them, though the test world's days stand still
+    const near = () => Math.min(...bodiesOf(w, c).map((e) => tiles(e, p))), d0 = near(), day = o.day;
+    run(w, {}, 300);
+    expect(near()).toBeLessThan(d0 - 1.5);
+    expect(o.day).toBe(day);
+    expect(m.peace).toBe(true);
+    // a hand on the cart draws steel; with nobody left, its load is yours
+    for (const q of cartsOf(w, c)) strike(w, q);
+    expect(m.peace).toBe(false);
+    cutDown(w, m);
+    gather(w, c.id);
     expect(packCount(p, GOOD_THING.ore)).toBe(60); expect(packCount(p, GOOD_THING.lux)).toBe(12);
-    expect(leaveRoad(w, (w.loc as { to: number }).to)).toBe(false); // (the road leads nowhere from the test room)
+    goFar(w); run(w, {}, 30);
     expect(pricesOn(o)).toEqual([]);
-    // everyone falls: the scene starts over, the cart loaded again
+    // the scene starts over: the same caravan, loaded again
     restartTestRoom(w);
-    expect(standing(w)).toBe(5); expect(w.floor.truce).toBe(true);
-    expect(metParty(w)!.cargo).toEqual([30, 60, 40, 12]);
+    run(w, {}, 30);
+    const again = mustersOf(w)[0];
+    expect(standing(w, again)).toBe(5); expect(again.peace).toBe(true);
+    expect(partyOf(o, again.party)!.cargo).toEqual([30, 60, 40, 12]);
+    expect(w.pickups.some((k) => k.kind === 'load')).toBe(false);
   });
-  it('THE ROAD: A TOLL: bandits bar the way and ask a fifth of your gems; paid, they stand aside; refused, they fight', () => {
-    const w = createTestWorld(11, 'toll'), p = w.players[0];
-    expect(w.loc.kind).toBe('road');
-    expect(w.floor.meet?.ask).toBe('toll');
+  it('THE ROAD: A TOLL: bandits lie in the trees ahead; they step out and ask a fifth of your gems; paid, they stand aside; refused, they fight', () => {
+    const w = createTestWorld(11, 'toll'), o = w.overworld, p = w.players[0];
+    expect(w.loc.kind).toBe('land');
+    run(w, {}, 30);
+    const m = mustersOf(w)[0], band = partyOf(o, m.party)!;
+    expect(m.out).toBeFalsy(); expect(p.menu).toBeNull();
+    expect(standing(w, m)).toBe(5);
+    expect(p.gems).toBe(400);
+    expect(walkOn(w, band.to, band.from, () => !!m.asked)).toBe(true);
     expect(p.menu?.kind).toBe('meet');
-    expect(p.gems).toBe(400); expect(askedOf(w)).toBe(80);
-    expect(standing(w)).toBe(5);
-    expect(barred(w)).toBe(true);
+    expect(askedOf(w, m)).toBe(80);
     act(w, { type: 'meetChoice', pay: true });
-    expect(p.gems).toBe(320); expect(barred(w)).toBe(false); expect(w.floor.truce).toBe(true);
+    expect(p.gems).toBe(320); expect(asking(w, m)).toBe(false); expect(m.peace).toBe(true);
     const again = createTestWorld(11, 'toll');
+    run(again, {}, 30);
+    const am = mustersOf(again)[0], ab = partyOf(again.overworld, am.party)!;
+    walkOn(again, ab.to, ab.from, () => !!am.asked);
     act(again, { type: 'meetChoice', pay: false });
-    expect(again.floor.truce).toBe(false);
+    expect(am.peace).toBe(false);
     const at = again.enemies.map((e) => e.x + e.y).join();
     run(again, {}, 90);
     expect(again.enemies.map((e) => e.x + e.y).join()).not.toBe(at); // (steel is drawn: they move)
@@ -468,79 +697,46 @@ describe('an outlaw\'s living (the plan\'s hole 5: new gems from nowhere)', () =
   }, 60_000);
 });
 
-describe('more of the walk: the rest of the way, a hired carriage, a death, and watching', () => {
-  /** A way of three places from the home (two roads), if this world has one. */
-  function threePlaces(w: World): number[] | null {
-    const o = w.overworld;
-    for (const r of roadsOf(o, o.home)) for (const r2 of roadsOf(o, r.to)) if (r2.to !== o.home && tripTo(w, r2.to)?.via.join() === [o.home, r.to, r2.to].join()) return [o.home, r.to, r2.to];
-    return null;
-  }
-  it('stopped on the first of two roads and let through, you walk on along the rest of your way, and arrive on the promised day', () => {
+describe('more of the road: a hired carriage, and a death', () => {
+  it('a hired carriage is never stopped: its price buys the driver\'s knowledge of the roads', () => {
+    /** A camp at one end of a road (the wild end, if it has one), its band lying on that road. */
+    const bandOn = (o: Overworld, a: number, b: number): void => {
+      const camp = !settlementAt(o, b) ? b : a, other = camp === b ? a : b;
+      o.nodes[camp].camp = { size: 48, since: o.day - 400, watch: other };
+      sendParty(o, 'band', P(camp), [camp, other], o.day - 1, P(other), 400, { days: 30 });
+    };
     let tried = 0;
-    for (const seed of [...SEEDS, 4242, 101, 202]) {
-      const { w, o } = fresh(seed), way = threePlaces(w);
-      if (!way) continue;
-      tried++;
-      const t = tripTo(w, way[2])!, day0 = o.day;
-      band(o, way[0], way[1], 400); // (a host of a band: it stops you for certain... or nearly; the dice are the road's)
-      w.players[0].gems = 100;
-      const arrived = travel(w, way[2]);
-      if (arrived) continue;
-      expect(w.loc).toMatchObject({ kind: 'road', from: way[0], to: way[1], rest: [way[2]] });
-      act(w, { type: 'meetChoice', pay: true });
-      expect(leaveRoad(w, way[1])).toBe(true);
-      expect(w.loc).toEqual({ kind: 'overworld', nodeId: way[2] });
-      expect(o.day).toBeCloseTo(day0 + t.days, 6);
-      return;
-    }
-    expect(tried, 'no world of these had a way of two roads from home').toBeGreaterThan(0);
-  });
-  it('a hired carriage is stopped by the same rule; your carriage stands on the road behind you; let through, it drives on', () => {
     for (const seed of [...SEEDS, 4242, 101, 202]) {
       const { w, o } = fresh(seed), p = w.players[0];
       const post = o.settlements.find((s) => { enterPlace(w, s.node); return ridesFrom(w).length > 0; });
       if (!post) continue;
+      tried++;
       const r = ridesFrom(w)[0], day0 = o.day;
-      band(o, r.via[0], r.via[1], 400);
+      bandOn(o, r.via[0], r.via[1]);
       p.gems = r.price + 200;
       expect(ride(w, p, r.to)).toBe(true);
-      if (w.loc.kind !== 'road') continue; // (the road's dice let it by: another world)
-      expect(w.loc.by).toBe('carriage');
-      expect(w.floor.props.some((q) => q.kind === 'wagon' && q.name === 'yours')).toBe(true);
-      expect(w.floor.meet?.ask).toBe('toll');
-      act(w, { type: 'meetChoice', pay: true });
-      expect(leaveRoad(w, r.via[1])).toBe(true);
       expect(w.loc).toEqual({ kind: 'overworld', nodeId: r.to });
       expect(o.day).toBeCloseTo(day0 + r.days, 6);
-      return;
+      expect(p.gems).toBe(200);
+      // (the same road, the same day, on your own feet by the map: stopped)
+      const g = fresh(seed);
+      enterPlace(g.w, post.node);
+      bandOn(g.o, r.via[0], r.via[1]);
+      expect(travel(g.w, r.via[1])).toBe(false);
+      expect(g.w.loc).toEqual({ kind: 'land', near: r.via[0] });
+      break;
     }
-    throw new Error('no carriage of these worlds was stopped');
+    expect(tried, 'no settlement of these worlds has a carriage post').toBeGreaterThan(0);
   });
-  it('walking and watching, you stop for whoever you meet: they stand in truce and ask nothing, and both gates are open', () => {
-    const { w, o, home, next } = fresh();
-    const c = caravan(o, settlementAt(o, home)!, next);
-    c.left = o.day; // (it sets out as you do)
-    expect(travel(w, next, true)).toBe(false);
-    expect(w.loc).toMatchObject({ kind: 'road', party: c.id });
-    expect(w.floor.truce).toBe(true);
-    expect(w.floor.meet?.ask).toBeUndefined();
-    expect(barred(w)).toBe(false);
-    expect(w.players[0].menu).toBeNull();
-    expect(leaveRoad(w, next)).toBe(true);
-    expect(pricesOn(o)).toEqual([]); // (stopping somebody is no crime)
-  });
-  it('a death on a road: the meeting is settled, and you wake in your bed as from anywhere else', () => {
-    const { w, o, home, next } = fresh();
-    const town = settlementAt(o, home)!;
-    caravan(o, town, next);
-    lieInWait(w, next);
-    act(w, { type: 'waitChoice', stop: true });
-    expect(w.loc.kind).toBe('road');
-    act(w, { type: 'closeMenu' });
-    robWagon(w, w.players[0], wagon(w)); // (steel is drawn, and they are many)
+  it('a death on the road: the meeting is settled as you fall, and you wake in your bed as from anywhere else', () => {
+    const { w, o, town, c, m } = met(3);
+    hurtEnemy(w, cartsOf(w, c)[0], 3, w.players[0]); // (steel is drawn, and they are many)
+    expect(m.peace).toBe(false);
+    w.cheats.god = false;
     die(w);
-    expect(w.loc.kind).not.toBe('road');
+    expect(w.loc.kind).toBe('overworld');
     expect(w.status).toBe('playing');
+    expect(mustersOf(w)).toHaveLength(0);
     expect(priceBy(o, lawOf(o, town))).toBe(WANTED.least); // (they all lived to tell of it)
   });
 });

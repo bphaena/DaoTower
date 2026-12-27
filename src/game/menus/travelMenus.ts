@@ -3,8 +3,8 @@
 import { KITCHEN } from '../../data/farming';
 import { THINGS, useText } from '../../data/recipes';
 import { ROAD } from '../../data/roads';
-import { askedOf, awakeLeft, barred, canWait, cookFee, dishPrice, dishesLeft, bedOf, bedPrice, fightersOf, loaded, metParty, metWords, nightLeft, dateWords, daysWords, placeLines, placeTitle, placeDef, placeWords, ridesFrom, ridesShut, standing, tripTo, wantedHere, waystoneTo } from '../../sim/sim';
-import type { Action } from '../../sim/types';
+import { askedOf, askerOf, awakeLeft, canWait, cookFee, dishPrice, dishesLeft, bedOf, bedPrice, metWords, nightLeft, dateWords, daysWords, partyOf, placeLines, placeTitle, placeDef, placeWords, ridesFrom, ridesShut, standing, tripTo, wantedHere, waystoneTo } from '../../sim/sim';
+import type { Action, Muster } from '../../sim/types';
 import { wrapText } from '../wrap';
 import type { MenuHost } from './host';
 import { cookRows } from './householdMenus';
@@ -23,47 +23,30 @@ export function drawWaystoneMenu(m: MenuHost) {
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const num = (n: number): string => Math.round(n).toLocaleString('en-US');
 
-/** The number keys at a road's gate. In a place: 1 set out, 2 lie in wait beside it, 3 walk and stop for whoever you pass. On a road: 1 walk on (or pay, where they bar the way), 2 fight. */
+/** The number keys at a road's signpost: 1 watch the road. (Where the land is not walked as one: 1 set out, 2 watch.) */
 export function roadGateKey(m: MenuHost, n: number): Action | null {
   const w = m.world, to = w.floor.props.find((q) => q.id === m.me.menu?.propId)?.to;
   if (to === undefined) return null;
-  if (w.loc.kind === 'road') {
-    if (to === w.loc.to && barred(w)) return n === 1 ? { type: 'meetChoice', pay: true } : n === 2 ? { type: 'meetChoice', pay: false } : null;
-    return n === 1 ? { type: 'travel', to } : null;
-  }
   // (on the land a road is walked on your own feet: its signpost offers the one thing, to watch it)
   if (w.floor.land) return n === 1 && canWait(w, to) ? { type: 'lieInWait', to } : null;
-  return n === 1 ? { type: 'travel', to } : n === 2 && canWait(w, to) ? { type: 'lieInWait', to } : n === 3 && tripTo(w, to) ? { type: 'travel', to, watch: true } : null;
+  return n === 1 ? { type: 'travel', to } : n === 2 && canWait(w, to) ? { type: 'lieInWait', to } : null;
 }
 
-/** What is asked of you on a road, and the two answers: on the screen of the meeting, and again at the gate they bar. */
-function askRows(m: MenuHost, X: number, y: number, PW: number): void {
-  const u = m.hud, w = m.world, o = w.overworld, meet = w.floor.meet, p = metParty(w);
-  if (!meet || !p) return;
-  const asked = askedOf(w), toll = meet.ask === 'toll', can = toll || m.me.gems >= asked;
+/** What is asked of you on a road, and the two answers. */
+function askRows(m: MenuHost, meet: Muster, X: number, y: number, PW: number): void {
+  const u = m.hud, w = m.world;
+  const asked = askedOf(w, meet), toll = meet.ask === 'toll', can = toll || m.me.gems >= asked;
   u.fit(640, y, toll ? `They ask a toll of ${num(asked)} gems${w.players.length > 1 ? ' of the party' : ''}: a fifth of the gems you carry, ${ROAD.toll.least} at the least.` : `They ask the price on your head: ${num(asked)} gems.`, 14, '#ffd23e', PW - 60, 0.5, 0.5);
   if (u.button(X + 60, y + 22, PW - 120, 44, asked > 0 ? `[1] Pay ${num(asked)} gems` : '[1] Show them an empty purse', can, 0xffd23e)) m.actions.push({ type: 'meetChoice', pay: true });
   if (u.button(X + 60, y + 74, PW - 120, 44, '[2] Draw steel', true, 0xff6a5a)) m.actions.push({ type: 'meetChoice', pay: false });
-  u.fit(640, y + 136, toll ? 'Paid, they stand aside. The way back is never barred.' : `Paid, that law has no more quarrel with you. Whoever of them lives to tell of a fight adds to the price.`, 12, '#a8a0b8', PW - 60, 0.5, 0.5, 9);
+  u.fit(640, y + 136, toll ? 'Paid, they stand aside. Or close this and turn back: they do not follow.' : 'Paid, that law has no more quarrel with you. Or close this and run: out of their sight for long enough, they lose you.', 12, '#a8a0b8', PW - 60, 0.5, 0.5, 9);
   if (!can) u.fit(640, y + 156, `You carry ${num(m.me.gems)} gems.`, 12, '#ff9a7a', PW - 60, 0.5, 0.5);
-  void o;
 }
 
 /** A road's gate: where the road leads, what you know of that place, how long the walk is, and the step onto it. */
 export function drawRoadMenu(m: MenuHost) {
   const u = m.hud, w = m.world, o = w.overworld, gate = w.floor.props.find((q) => q.id === m.me.menu?.propId), to = gate?.to;
   if (to === undefined) return;
-  // ---- on a road's own map: on, or back
-  if (w.loc.kind === 'road') {
-    const on = to === w.loc.to, days = on ? w.loc.left : w.loc.back, PW = 720, bars = on && barred(w), PH = bars ? 330 : 250;
-    const { X, Y } = menuPanel(m, on ? 'THE ROAD ON' : 'THE ROAD BACK', 0xd8bc80, PW, PH);
-    u.fit(640, Y + 58, `to ${placeTitle(o, to)}`, 18, '#ffffff', PW - 60, 0.5, 0.5);
-    if (bars) { u.fit(640, Y + 92, 'They bar the way on.', 14, '#ff9a7a', PW - 60, 0.5, 0.5); askRows(m, X, Y + 122, PW); return; }
-    u.fit(640, Y + 96, days > 0 ? `${cap(aboutDays(days))} more on foot. You would arrive on ${dateWords(o.day + days)}.` : 'It is only a few steps.', 13, '#ffd23e', PW - 60, 0.5, 0.5);
-    if (u.button(X + 100, Y + 122, PW - 200, 46, on ? '[1] Walk on' : '[1] Walk back', true, 0xd8bc80)) m.actions.push({ type: 'travel', to });
-    u.fit(640, Y + 192, 'What happened here is known when you leave: who fell, what was taken, and who lived to tell of it.', 12, '#a8a0b8', PW - 60, 0.5, 0.5, 9);
-    return;
-  }
   if (w.floor.land) { drawSignpost(m, to); return; }
   const trip = tripTo(w, to), lines = placeLines(w, to).slice(1), PW = 720, PH = 456;
   const { X, Y } = menuPanel(m, 'THE ROAD', 0xd8bc80, PW, PH);
@@ -80,10 +63,7 @@ export function drawRoadMenu(m: MenuHost) {
   u.fit(640, Y + PH - 197, `${daysWords(trip.days)} on foot${quick ? ` (${daysWords(trip.road)} by the signpost: your boots are quick)` : ''}.`, 13, '#ffd23e', PW - 60, 0.5, 0.5);
   u.fit(640, Y + PH - 178, `You would arrive on ${dateWords(w.overworld.day + trip.days)}.`, 13, '#ffd23e', PW - 60, 0.5, 0.5);
   if (u.button(X + 100, Y + PH - 162, PW - 200, 46, '[1] Set out', true, 0xd8bc80)) m.actions.push({ type: 'travel', to });
-  // (Phase 3, piece 2: the road is a place where things happen)
-  const half = (PW - 200 - 12) / 2;
-  if (u.button(X + 100, Y + PH - 108, half, 38, `[2] Lie in wait here (${daysWords(ROAD.waitMost)})`, canWait(w, to), 0xc8a070)) m.actions.push({ type: 'lieInWait', to });
-  if (u.button(X + 112 + half, Y + PH - 108, half, 38, '[3] Walk, and stop who I pass', true, 0xc8a070)) m.actions.push({ type: 'travel', to, watch: true });
+  if (u.button(X + 100, Y + PH - 108, PW - 200, 38, `[2] Watch the road (${daysWords(ROAD.waitMost)} at most)`, canWait(w, to), 0xc8a070)) m.actions.push({ type: 'lieInWait', to });
   u.fit(640, Y + PH - 54, 'The world does not wait while you walk. A walk is stopped only by somebody who stops you.', 12, '#a8a0b8', PW - 60, 0.5, 0.5, 9);
 }
 
@@ -106,37 +86,21 @@ function drawSignpost(m: MenuHost, to: number) {
   if (trip) u.fit(640, Y + PH - 152, `${cap(daysWords(trip.road))} for a loaded cart.`, 13, '#ffd23e', PW - 60, 0.5, 0.5);
   u.fit(640, Y + PH - 134, 'On your own feet it is a short walk: out through the gate, and along the road.', 13, '#ffd23e', PW - 60, 0.5, 0.5);
   if (u.button(X + 100, Y + PH - 116, PW - 200, 46, `[1] WATCH THE ROAD (${daysWords(ROAD.waitMost)} at most)`, canWait(w, to), 0xc8a070)) m.actions.push({ type: 'lieInWait', to });
-  u.fit(640, Y + PH - 50, 'You wait beside the road, and the days run, until somebody is about to come by.', 12, '#a8a0b8', PW - 60, 0.5, 0.5, 9);
+  u.fit(640, Y + PH - 50, 'The days run until somebody is about to come into sight. Then they really come.', 12, '#a8a0b8', PW - 60, 0.5, 0.5, 9);
 }
 
-/** Stopped on a road: who stands in it, what they ask, and the two answers. (No prop: it stays until it is answered or walked away from.) */
+/** Asked on the road: who stands in it, what they ask, and the two answers. (No prop: it stays until it is answered or closed.) */
 export function drawMeetMenu(m: MenuHost) {
-  const u = m.hud, w = m.world, o = w.overworld, p = metParty(w), meet = w.floor.meet;
-  if (!p || !meet?.ask || !barred(w)) { m.actions.push({ type: 'closeMenu' }); return; }
-  const PW = 720, PH = 330, n = standing(w);
-  const { X, Y } = menuPanel(m, 'STOPPED ON THE ROAD', 0xff9a7a, PW, PH);
+  const u = m.hud, w = m.world, o = w.overworld, meet = askerOf(w, m.me), p = meet ? partyOf(o, meet.party) : undefined;
+  if (!p || !meet) { m.actions.push({ type: 'closeMenu' }); return; }
+  const PW = 720, PH = 330, n = standing(w, meet);
+  const { X, Y } = menuPanel(m, meet.ask === 'toll' ? 'THEY BAR THE ROAD' : 'THE PATROL HAS YOU', 0xff9a7a, PW, PH);
   u.fit(640, Y + 58, metWords(o, p, (id) => placeTitle(o, id)), 17, '#ffffff', PW - 60, 0.5, 0.5);
-  u.fit(640, Y + 86, `${n} of them stand${n === 1 ? 's' : ''} in the road.`.replace('1 of them stands', 'One of them stands'), 13, '#e8e0f0', PW - 60, 0.5, 0.5);
-  askRows(m, X, Y + 116, PW);
+  u.fit(640, Y + 86, n === 1 ? 'One of them stands before you.' : `${n} of them stand before you.`, 13, '#e8e0f0', PW - 60, 0.5, 0.5);
+  askRows(m, meet, X, Y + 116, PW);
 }
-
-/** Lying in wait, somebody comes: whose they are, their wagons and their guards, and whether to stop them. */
-export function drawWaitMenu(m: MenuHost) {
-  const u = m.hud, w = m.world, o = w.overworld, p = (o.parties ?? []).find((x) => x.id === w.wait?.party);
-  if (!p || !w.wait) { m.actions.push({ type: 'closeMenu' }); return; }
-  const PW = 720, PH = 320, f = fightersOf(o, p), left = Math.max(0, w.wait.until - o.day);
-  const { X, Y } = menuPanel(m, 'SOMEBODY COMES', 0xd8bc80, PW, PH, `${dateWords(o.day)}, beside the road to ${placeTitle(o, w.wait.to)}`);
-  u.fit(640, Y + 92, metWords(o, p, (id) => placeTitle(o, id)), 17, '#ffffff', PW - 60, 0.5, 0.5);
-  u.fit(640, Y + 120, `${f ? `${f.n} walk with it${f.lead ? ', one of them its captain' : ''}` : 'Nobody walks with it'}. ${loaded(p) ? 'It carries a load.' : 'It carries nothing.'}`, 13, '#e8e0f0', PW - 60, 0.5, 0.5);
-  if (u.button(X + 60, Y + 144, PW - 120, 44, '[1] Step into the road and stop them', true, 0xff9a7a)) m.actions.push({ type: 'waitChoice', stop: true });
-  if (u.button(X + 60, Y + 196, PW - 120, 44, left > 0.05 ? `[2] Let them pass, and wait on (${aboutDays(left)} more)` : '[2] Let them pass', true, 0xd8bc80)) m.actions.push({ type: 'waitChoice', stop: false });
-  u.fit(640, Y + 262, 'Stopped, they stand and wait: nobody fights until steel is drawn or a hand is laid on what they guard.', 12, '#a8a0b8', PW - 60, 0.5, 0.5, 9);
-}
-/** The number keys of those two screens. */
+/** The number keys of that screen. */
 export const meetKey = (n: number): Action | null => (n === 1 ? { type: 'meetChoice', pay: true } : n === 2 ? { type: 'meetChoice', pay: false } : null);
-export const waitKey = (n: number): Action | null => (n === 1 ? { type: 'waitChoice', stop: true } : n === 2 ? { type: 'waitChoice', stop: false } : null);
-/** Part of a day, in words. */
-function aboutDays(d: number): string { return d < 0.75 ? 'half a day' : d < 1.25 ? '1 day' : `${Math.round(d * 2) / 2} days`; }
 
 /** A carriage post: the towns and cities a carriage will take you to, the days and the price of each. */
 export function drawCarriageMenu(m: MenuHost) {

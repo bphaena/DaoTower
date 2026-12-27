@@ -33,7 +33,7 @@ describe('the wiki: what the tables give it', () => {
     const w = createWorld(3, 'normal'), p = w.players[0];
     const keys = WIKI_SECTIONS.flatMap((s) => wikiEntries(w, p, s.id).map((e) => e.key));
     expect(new Set(keys).size).toBe(keys.length);
-    for (const t of Object.keys(ENEMIES)) expect(keys, t).toContain(`enemies:${t}`);
+    for (const t of Object.keys(ENEMIES)) if (ENEMIES[t].thing) expect(keys, t).not.toContain(`enemies:${t}`); else expect(keys, t).toContain(`enemies:${t}`); // (a cart of the roads is a thing with a lock, not an enemy: it has no page)
     for (const s of SEGMENTS) expect(keys).toContain(`lands:${s.theme}`);
     for (const k of Object.keys(PLACE_WORDS)) expect(keys).toContain(`places:${k}`);
     for (const land of Object.values(LAND_AREAS)) for (const k of Object.keys(land)) expect(PLACE_WORDS[k as keyof typeof PLACE_WORDS], k).toBeTruthy(); // (every kind of place a land has is told)

@@ -22,7 +22,7 @@ import { fromSave, toSave } from '../src/sim/save';
 import { battleLine, devHost, hostStanding } from '../src/sim/siege';
 import { BAND, createWorld, enterPlace, enterTower, isWild, segmentAt, wikiEntries } from '../src/sim/sim';
 import { floorPurse } from '../src/sim/ceiling';
-import { lieInWait, waitChoice } from '../src/sim/travel';
+import { lieInWait } from '../src/sim/travel';
 import { lawOf, priceBy, pricesOn } from '../src/sim/wanted';
 import type { World } from '../src/sim/types';
 import { advanceWorld } from '../src/sim/worldgen';
@@ -224,11 +224,9 @@ describe('what a chief has: the band, a share of what it takes, a bed', () => {
     expect(pricesOn(o)).toHaveLength(0);
     // lying in wait on that road, nobody of your own band stops you and your band is not yours to stop
     w.cheats.roads = false;
-    lieInWait(w, to);
-    let asked = 0;
-    for (let i = 0; i < 30 && w.players[0].menu?.kind === 'wait'; i++) { asked++; waitChoice(w, false); }
-    expect(w.loc.kind).not.toBe('road');
-    expect(asked).toBeLessThan(30);
+    expect(lieInWait(w, to)).toBe(true);
+    expect(w.loc.kind).toBe('overworld');
+    expect(w.players[0].menu).toBeNull(); // (a band is not watched for, and nobody asks anything of the one who watches)
     // a camp that is not yours: its chest gets the whole, and nobody has a price for it
     const b = atCamp(4242), bo = b.o;
     bo.nodes[b.node].camp!.size = 80;

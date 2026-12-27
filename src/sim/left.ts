@@ -12,7 +12,7 @@ import { dropPack } from './inventory';
 import type { FloorDrop, Location, World } from './types';
 
 /** The name a place goes by in `Run.left`: a floor of the tower, a place of the overworld, or your house. */
-export const locKey = (loc: Location): string => (loc.kind === 'tower' ? `t${loc.segment}:${loc.floor}` : loc.kind === 'overworld' ? `o${loc.nodeId}` : loc.kind === 'land' ? `o${loc.near}` : loc.kind === 'road' ? `o${loc.from}` : loc.kind);
+export const locKey = (loc: Location): string => (loc.kind === 'tower' ? `t${loc.segment}:${loc.floor}` : loc.kind === 'overworld' ? `o${loc.nodeId}` : loc.kind === 'land' ? `o${loc.near}` : loc.kind);
 /**
  * ON THE LAND (the continuous world: src/sim/window.ts) a thing lies at its true spot, and is written down under the
  * place whose country that spot is in (the nearest), wherever the party stands: the map under its feet may hold
@@ -25,10 +25,8 @@ export function stashDrops(w: World): void {
   const lying = w.pickups.filter((k) => k.keep && !k.dead && (k.gear || k.armor || k.pack));
   if (!lying.length || w.test) return;
   const left = (w.run.left ??= []);
-  // (from a road: with no spot of its own, x -1: it is laid where you walk into that place, src/sim/world.ts)
-  const road = w.loc.kind === 'road';
   for (const k of lying) {
-    const at = keyAt(w, k), x = road ? -1 : k.x, y = road ? -1 : k.y;
+    const at = keyAt(w, k), x = k.x, y = k.y;
     let e = left.find((q) => q.at === at);
     if (!e) { e = { at, drops: [] }; left.push(e); }
     e.drops.push(k.pack ? { x, y, pack: k.pack } : { x, y, item: (k.armor ?? k.gear)! });

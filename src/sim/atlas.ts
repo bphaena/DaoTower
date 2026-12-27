@@ -83,7 +83,6 @@ export interface Atlas {
 export function partyNode(w: World): number {
   const t = towerOf(w.overworld);
   if (w.loc.kind === 'overworld' && w.overworld.nodes[w.loc.nodeId]) return w.loc.nodeId;
-  if (w.loc.kind === 'road' && w.overworld.nodes[w.loc.from]) return w.loc.from; // (on a road: the place you left)
   if (w.loc.kind === 'land' && w.overworld.nodes[w.loc.near]) return w.loc.near; // (on the land between the places: the place whose country it is)
   return w.loc.kind === 'tower' && t >= 0 ? t : w.overworld.home;
 }

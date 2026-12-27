@@ -107,6 +107,37 @@ function reachGate(o: Overworld, p: Party, node: number, day: number): void {
 DOES.assault = (o, p, _i, node, day, last) => { if (last) reachGate(o, p, node, day); };
 
 /**
+ * A HOST LOST SOLDIERS ON THE ROAD to the party of players (the owner, N146, question 3 of the continuous world: "each
+ * soldier felled is his share off the host"). `left`: the share of those it was sent with that still march. It is
+ * carried with the host's reason (`HostWhy.left`), so the battle at the gate is fought against that many
+ * (src/sim/siege.ts). The weights, when nobody is at the gate to fight, are the world's own and are not moved by it.
+ */
+export function hostLost(o: Overworld, p: Party, left: number): void {
+  const h = p.host;
+  if (!h || !(o.parties ?? []).includes(p)) return;
+  const was = h.left ?? 1, now = Math.max(0.01, Math.min(was, left));
+  p.guards = Math.max(1, Math.round((p.guards * now) / was));
+  h.left = Math.round(now * 1000) / 1000;
+}
+/**
+ * A HOST IS BROKEN ON THE ROAD by the party of players, before it reached its gate: it is thrown back, by the very
+ * rule that throws a host back at a gate (`settleSiege` with a battle fought and held), and it marches no further.
+ * `left`: the share of it that still stood. Returns what the chronicle was told.
+ */
+export function routHost(o: Overworld, p: Party, left: number): 'held' | 'taken' | 'raided' | '' {
+  const h = p.host, node = p.to, s = settlementAt(o, node);
+  if (!h || !(o.parties ?? []).includes(p)) return '';
+  o.parties = (o.parties ?? []).filter((x) => x !== p);
+  const d: Target | null = p.aim.kind === 'place' ? (p.aim.id === node && ownCampAt(o, node) ? node : null) : s && p.aim.kind === 'settlement' && p.aim.id === s.id ? s : null;
+  const at = d === null ? null : holder(o, d);
+  if (d === null || !at) return '';
+  if (!stillDue(o, d, p.of, h)) { if (typeof d !== 'number' && h.c === 'claim' && d.claim?.host) delete d.claim; return ''; }
+  if (at.siege) return ''; // (another host is at that gate already: this one simply never comes)
+  at.siege = { by: p.of, day: Math.round(o.day * 100) / 100, from: p.via.length ? p.via[p.via.length - 1] : p.from, h };
+  return settleSiege(o, d, { share: Math.max(0, Math.min(1, left)), held: true });
+}
+
+/**
  * A HOST AT A GATE IS SETTLED, by the weights the world has always used: a refused claim (held, or taken), a war's
  * assault (thrown back, raided, struck, sacked, taken), a camp's raid (robbed, or not). `live`: the battle was
  * fought, and this is what was left of the host and how it ended. Returns what the chronicle was told, for whoever

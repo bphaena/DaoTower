@@ -189,6 +189,9 @@ export const BAND_TOOK: { told?: (o: Overworld, camp: number, owner: Settlement,
  * very road on that day, and never on a day a patrol walks it. The band's strength against its guards' decides, by
  * the party's own dice. What the band takes goes into its camp's chest: real goods, which their buyer now never gets.
  */
+/** The last time a band stopped a party: on which stretch of its road (the stops behind it then), and whose band. Kept while the game runs, never saved: for showing it on the land (src/sim/roads.ts). */
+const WAYLAID = new WeakMap<Party, { a: number; b: number; at: number; band: number }>();
+export const waylaidOn = (p: Party): { a: number; b: number; at: number; band: number } | undefined => WAYLAID.get(p);
 function waylay(o: Overworld, p: Party, i: number, a: number, b: number, day: number, ctx: Ctx): void {
   const B = PARTIES.band;
   for (const q of ctx.bands) {
@@ -210,6 +213,7 @@ function waylay(o: Overworld, p: Party, i: number, a: number, b: number, day: nu
     if (camp.own && owner) BAND_TOOK.told?.(o, q.from, owner, GOODS.reduce((sum, g, k) => sum + took[k] * ECON.base[g], 0) + took[4]);
     if (owner) for (let k = 0; k < GOODS.length; k++) if (took[k] > 0) dealt(owner, k, 2, took[k]);
     p.hit = q.from;
+    WAYLAID.set(p, { a, b, at: i + 1, band: q.id });
     if (!ctx.quiet || day >= ctx.now - CLOCK.seasonDays) roadNote(o, { day: Math.floor(day), by: q.from, k: p.kind, of: p.of, to: p.to, took });
     return;
   }
@@ -437,7 +441,7 @@ export function cleanParties(o: Overworld): void {
     && Number.isInteger(p.at) && p.at >= 0 && fin(p.guards) && (p.n === undefined || (Number.isInteger(p.n) && p.n >= 1 && p.n <= 40))
     && (p.cargo === undefined || nums(p.cargo, 4)) && (p.got === undefined || nums(p.got, 4)) && (p.gems === undefined || (fin(p.gems) && p.gems >= 0))
     && (p.word === undefined || (Array.isArray(p.word) && p.word.length <= 16 && p.word.every(word))) && (p.hit === undefined || p.hit === -1 || node(p.hit)) && (p.level === undefined || fin(p.level))
-    && (p.host === undefined || (!!p.host && typeof p.host === 'object' && ['claim', 'war', 'raid', 'camp'].includes(p.host.c) && (p.host.k === undefined || fin(p.host.k)) && (p.host.roads === undefined || fin(p.host.roads)) && (p.host.t === undefined || fin(p.host.t))));
+    && (p.host === undefined || (!!p.host && typeof p.host === 'object' && ['claim', 'war', 'raid', 'camp'].includes(p.host.c) && (p.host.k === undefined || fin(p.host.k)) && (p.host.roads === undefined || fin(p.host.roads)) && (p.host.t === undefined || fin(p.host.t)) && (p.host.left === undefined || (fin(p.host.left) && p.host.left > 0 && p.host.left <= 1))));
   // (and one that could never leave the roads again is dropped too: a number twice, a day of setting out years from
   // now or years ago, a place on its way past its last)
   const had = new Set<number>(), day = fin(o.day) ? o.day : 0;

@@ -67,7 +67,7 @@ describe('elements: the tables', () => {
       // the common kinds lean both ways
       expect(new Set(THEMES[seg.theme].enemyPool.map((id) => enemyElements(id)[0])).size, seg.theme).toBe(land.length);
     }
-    for (const id of Object.keys(ENEMIES)) expect(enemyElements(id).length, id).toBeGreaterThan(0); // nothing new is forgotten
+    for (const id of Object.keys(ENEMIES)) if (!ENEMIES[id].thing) expect(enemyElements(id).length, id).toBeGreaterThan(0); // nothing new is forgotten (a cart of the roads is a thing, made of nothing)
   });
 });
 

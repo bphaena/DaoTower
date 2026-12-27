@@ -234,6 +234,10 @@ function build(): Record<string, ImageAsset> {
   for (const d of Object.values(MATERIALS)) m[`card_${d.id}`] = gen(CARD_W, CARD_H, partCard(d.frame));
   for (const id of [...Object.values(FLOOR_RESOURCE), ...Object.values(WILD_RESOURCE)]) m[`prop_node_${id}`] = gen(18, 18, T.nodeProp(RESOURCES[id].kind, RESOURCES[id].color));
   m.pick_pack = gen(14, 14, T.bundle);
+  // what falls from a cart broken open, good by good (src/sim/carts.ts)
+  [T.loadSack, T.loadCrate, T.loadBundle, T.loadCasket].forEach((paint, i) => { m[`load_${i}`] = gen(14, 14, paint); });
+  // a cart and a carriage as bodies on the road: standing, and rolling (two pictures, a pixel apart: it jolts)
+  for (let f = 0; f < 3; f++) { const jolt = (paint: (c: CanvasRenderingContext2D) => void) => (c: CanvasRenderingContext2D) => { if (f === 2) c.translate(0, 1); paint(c); }; m[`char_cart_${f}`] = gen(66, 44, jolt(cart)); m[`char_coach_${f}`] = gen(66, 44, jolt(carriage)); }
   for (const [id, f] of Object.entries(T.FURNITURE_ART)) m[`furn_${id}`] = gen(f.w, f.h, f.draw);
   for (const [id, s] of Object.entries(D.SHOTS)) m[`proj_${id}`] = gen(s.w, s.h, s.draw);
   return m;

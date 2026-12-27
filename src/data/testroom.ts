@@ -305,12 +305,12 @@ export const SCENARIOS: ScenarioDef[] = [
   {
     // Phase 3, piece 2 (the owner, archive N142: "the test-room scenes THE ROAD: AN AMBUSH and THE SIEGE")
     id: 'ambush', name: 'THE ROAD: AN AMBUSH',
-    blurb: 'You have stepped out in front of a loaded caravan. Its guards stand and wait: nobody fights until steel is drawn. Rob it, or let it be.',
+    blurb: 'A loaded caravan is coming up the road to where you wait. Its guards are nobody\'s enemy until steel is drawn. Rob it, or let it pass.',
     lines: [
-      'They stand in truce: walk among them',
-      'E at a cart, or a blow: steel is drawn',
-      'With no guard left, E at a cart takes',
-      'what it carries, as far as your pack holds',
+      'They walk by in peace: watch, or strike',
+      'A blow on a cart\'s lock draws their steel',
+      'Break the lock and its load falls out',
+      'Walk over a piece to take it to your pack',
       'The last guard runs for the gate: in the',
       'world, one who gets away means a price',
     ],
@@ -326,13 +326,13 @@ export const SCENARIOS: ScenarioDef[] = [
   },
   {
     id: 'toll', name: 'THE ROAD: A TOLL',
-    blurb: 'Bandits have stopped you on the road and ask a toll: a fifth of your gems, or a fight. The way back is never barred.',
+    blurb: 'Bandits lie in the trees a little way up the road. Walk on: they step out and ask a toll, a fifth of your gems. Pay, fight, or turn back.',
     lines: [
+      'Walk up the road: they step out and ask',
       '1: pay the toll, and they stand aside',
       '2: draw steel',
-      'Walked away from the question? Press E',
-      'at the gate they bar, on the right',
-      'The gate on the left is the way back',
+      'Closed the question? Press E beside them',
+      'Turn back, and they do not follow',
       'In the world, a beaten band is off its road',
     ],
     level: 6,

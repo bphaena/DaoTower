@@ -37,6 +37,7 @@ import { TILE } from '../data/balance';
 import { footOf, planOf } from './continent';
 import { cleanLandMemo } from './wildland';
 import { LAND, noteLand, partySpot } from './window';
+import { cleanTallies, pendingMeets, settlePending, type Tally } from './roads';
 
 export interface SavedPlayer {
   weapon: Gear | null; offhand: Gear | null;
@@ -70,6 +71,12 @@ export interface SavedRun {
    */
   at?: [number, number];
   land?: 1;
+  /**
+   * THE MEETINGS GOING ON as the game was saved (the continuous world, piece 3; src/sim/roads.ts): for each party of
+   * the roads that was bodies on the land and had been fought or robbed, its tally. A loaded game settles them at
+   * once: whoever stood then lived to tell. (Leaving a meeting by a save writes it back once, like every other way.)
+   */
+  meets?: Tally[];
 }
 export interface SaveData {
   version: number;
@@ -92,13 +99,14 @@ export function toSave(w: World): SaveData {
   if (w.status !== 'playing') return { version: SAVE.version, records, vault, kept, worlds, run: null }; // (the life is over; its world is not)
   // (on the land: what the life remembers of the wilds on the map under its feet is written down now, so that a loaded game finds them as they were left)
   noteLand(w);
+  const meets = pendingMeets(w);
   const onLand = !!w.floor.land && (w.loc.kind === 'overworld' || w.loc.kind === 'land'), spot = onLand ? partySpot(w) : null;
   return {
     version: SAVE.version,
     records, vault, kept, worlds,
     run: copy({
       run: w.run,
-      loc: w.loc.kind === 'road' ? { kind: 'overworld', nodeId: w.loc.from } : w.loc, // (a road's map is never saved: you wake in the place you left)
+      loc: w.loc,
       players: w.players.map((p) => ({
         weapon: p.weapon, offhand: p.offhand, robe: p.robe, boots: p.boots, look: p.look, boon: p.boon,
         hp: p.dead ? p.maxHp : p.hp, maxHp: p.maxHp, gems: p.gems, level: p.level, xp: p.xp, kills: p.kills, pack: p.pack, belt: p.belt, blood: p.blood, blood2: p.blood2, form: p.form, prof: p.prof, practice: p.practice, binds: p.binds, machines: p.machines, heat: p.heat, leans: p.leans, fed: p.fed, parts: p.parts, purity: p.purity, lessons: p.lessons, spares: p.spares,
@@ -107,6 +115,7 @@ export function toSave(w: World): SaveData {
       nextId: w.nextId,
       ...(spot ? { at: [Math.round(spot.x), Math.round(spot.y)] as [number, number] } : {}),
       ...(LAND.on ? { land: 1 as const } : {}),
+      ...(meets.length ? { meets } : {}),
     }),
   };
 }
@@ -338,6 +347,8 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
   // place that is gone (Phase 1, piece 4). So does a journey from before places could be stood in.
   if (c.loc.kind === 'overworld' && (w.run.made !== w.overworld.made || !Number.isInteger(c.loc.nodeId) || !w.overworld.nodes[c.loc.nodeId])) { c.loc = { kind: 'overworld', nodeId: w.overworld.home }; delete c.at; }
   if (c.loc.kind === 'land' && (w.run.made !== w.overworld.made || !Number.isInteger(c.loc.near) || !w.overworld.nodes[c.loc.near])) { c.loc = { kind: 'overworld', nodeId: w.overworld.home }; delete c.at; }
+  // (the meetings that were going on as it was saved are settled now: src/sim/roads.ts)
+  if (w.run.made === w.overworld.made && c.meets !== undefined) settlePending(w, cleanTallies(c.meets));
   // THE SPOT ON THE LAND: two whole numbers inside the land, or the party wakes on the square of its place
   let at: { x: number; y: number } | undefined;
   if (LAND.on && (c.loc.kind === 'overworld' || c.loc.kind === 'land')) {

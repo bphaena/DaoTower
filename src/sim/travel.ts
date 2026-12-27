@@ -6,18 +6,18 @@
 
 import { TILE } from '../data/balance';
 import { CARRIAGE, PLACES } from '../data/overworld';
-import { PARTIES } from '../data/parties';
 import { ROAD } from '../data/roads';
+import { planOf, roadLine } from './continent';
+import { shortOf, spotOf } from './muster';
 import { knownPlaces } from './atlas';
 import { passTime } from './calendar';
 import { wornStats } from './gear';
 import { placeTitle, postIn } from './nodes';
 import { enemies, roadsOf, settlementAt, settlementOf, towerOf, type Overworld, type Party, type Ref } from './overworld';
-import { kindOf, stopsOf } from './parties';
-import { barred, fightersOf, noteRoad } from './roads';
+import { kindOf, stopsOf, whereIs } from './parties';
+import { fightersOf } from './roads';
 import { partyWords, passedWords } from './roadwords';
-import { Rng } from './rng';
-import type { Location, Player, World } from './types';
+import type { Player, World } from './types';
 import { lawOf, priceAt, priceBy } from './wanted';
 import { enterPlace, loadFloor } from './world';
 
@@ -94,21 +94,21 @@ export function tripTo(w: World, to: number): Trip | null {
   return trip(via, dist[to]);
 }
 
-// THE ROAD YOU WALK (Phase 3 of the overworld, piece 2; the plan is docs/OVERWORLD_PHASE3.md). A trip is walked road by
-// road, and on each road the party asks who shares it on those days (the parties of src/sim/parties.ts: each one's
-// place on a day is worked out from the day it left). IT STOPS ONLY WHEN SOMEBODY STOPS YOU (a band of bandits lying
-// in wait on that road; a patrol, if its kingdom has a price on your head) OR WHEN YOU ASKED IT TO (`watch`).
-// Otherwise it is the quick jump it always was, and tells you whom you passed. A stop is a meeting: the party stands
-// on that road's own map (src/sim/roads.ts) until it walks on, or back.
+// THE QUICK WALK (the world map's [1] WALK; Phase 3 walked it road by road and threw dice for who stopped it. On the
+// one land those dice are gone: the continuous world, piece 3). A trip is still walked road by road, and the days
+// still pass. IT STOPS ONLY WHERE SOMEBODY WOULD STOP YOU: a band of bandits lying in wait on that road, or a patrol
+// whose kingdom has a price on your head. Then the party is set down ON THE REAL ROAD a little short of them, on the
+// day it would have come there, and what happens next happens in the open (src/sim/roads.ts): the band steps out and
+// asks its toll, the patrol comes for its price. What a stopped walk asks of you is what it always asked.
+// A hired carriage is not stopped (Fable's pick: its price buys the driver's knowledge of the roads).
 
-type RoadLoc = Extract<Location, { kind: 'road' }>;
-/** The days a party is on the road between two places (either way), if it ever is: from, to. A band is on its road for its days. */
-function spansOn(o: Overworld, p: Party, a: number, b: number): [number, number][] {
-  const def = kindOf(p), out: [number, number][] = [];
+/** The days a party is on the road between two places (either way), if it ever is: from, to, and the place it walks from. A band is on its road for its days. */
+function spansOn(o: Overworld, p: Party, a: number, b: number): [number, number, number][] {
+  const def = kindOf(p), out: [number, number, number][] = [];
   if (!def) return out;
-  if (def.travel === 'watch') { if ((p.from === a && p.to === b) || (p.from === b && p.to === a)) out.push([p.left, p.left + p.days]); return out; }
+  if (def.travel === 'watch') { if ((p.from === a && p.to === b) || (p.from === b && p.to === a)) out.push([p.left, p.left + p.days, p.from]); return out; }
   const s = stopsOf(o, p);
-  for (let i = 0; i + 1 < s.nodes.length; i++) if ((s.nodes[i] === a && s.nodes[i + 1] === b) || (s.nodes[i] === b && s.nodes[i + 1] === a)) out.push([s.days[i], s.days[i + 1]]);
+  for (let i = 0; i + 1 < s.nodes.length; i++) if ((s.nodes[i] === a && s.nodes[i + 1] === b) || (s.nodes[i] === b && s.nodes[i + 1] === a)) out.push([s.days[i], s.days[i + 1], s.nodes[i]]);
   return out;
 }
 /** When a party and the party of players are on the same road in the days from t0 to t1: the middle of the days they share. Null: never. */
@@ -118,12 +118,10 @@ function sharedDay(o: Overworld, p: Party, a: number, b: number, t0: number, t1:
 }
 /** Whose law a party keeps, when it is a settlement's. */
 const lawOfParty = (o: Overworld, p: Party): Ref | null => { const s = p.of.kind === 'settlement' ? settlementOf(o, p.of.id) : undefined; return s ? lawOf(o, s) : null; };
-/** The road's own dice for a day: from the world's seed, the road and the day. */
-const roadDice = (o: Overworld, a: number, b: number, day: number): Rng => new Rng((((o.seed ^ 0x2f6b1d3) + Math.min(a, b) * 0x9e3779b1 + Math.max(a, b) * 0x85ebca6b + Math.floor(day * 100) * 0xc2b2ae35) >>> 0) || 1);
 
-/** Who stops the party of players on the road from a to b between two days, and on which day; with `watch`, whoever it meets first. `guards`: how many the band's strength is weighed against. */
-interface Stop { p: Party; day: number; ask?: 'toll' | 'price' }
-function stopOn(w: World, a: number, b: number, t0: number, t1: number, watch: boolean, guards: number): { stop: Stop | null; passed: Party[] } {
+/** Who would stop the party of players on the road from a to b between two days, and on which day; and whom it would only pass. */
+interface Stop { p: Party; day: number; ask: 'toll' | 'price' }
+function stopOn(w: World, a: number, b: number, t0: number, t1: number): { stop: Stop | null; passed: Party[] } {
   const o = w.overworld, passed: Party[] = [], stops: Stop[] = [];
   if (w.cheats.roads || w.test) return { stop: null, passed };
   const all = o.parties ?? [];
@@ -131,52 +129,53 @@ function stopOn(w: World, a: number, b: number, t0: number, t1: number, watch: b
     const def = kindOf(p), day = def ? sharedDay(o, p, a, b, t0, t1) : null;
     if (!def || day === null) continue;
     if (def.stops) {
-      // a band lying in wait on this road: by its strength against yours, and never on a day a patrol walks the road
-      if (!o.nodes[p.from]?.camp || o.nodes[p.from].camp!.own || !fightersOf(o, p)) continue; // (the band of a camp of your own never bars your way: src/sim/outlaw.ts)
+      // a band lying in wait on this road: always, but never on a day a patrol walks the road, and never the band of a camp of your own (src/sim/outlaw.ts)
+      if (!o.nodes[p.from]?.camp || o.nodes[p.from].camp!.own || !fightersOf(o, p)) continue;
       if (all.some((q) => kindOf(q)?.wards && sharedDay(o, q, a, b, day, day + 1e-6) !== null)) continue;
-      if (roadDice(o, a, b, t0).chance(p.guards / (p.guards + Math.max(1, guards) * PARTIES.band.guard))) stops.push({ p, day, ask: 'toll' });
+      stops.push({ p, day, ask: 'toll' });
       continue;
     }
     const law = lawOfParty(o, p);
     if (def.wards && law && priceBy(o, law) > 0 && fightersOf(o, p)) { stops.push({ p, day, ask: 'price' }); continue; }
-    if (def.travel !== 'watch') passed.push(p);
-    if (watch && fightersOf(o, p)) stops.push({ p, day });
+    passed.push(p);
   }
   stops.sort((x, y) => x.day - y.day || x.p.id - y.p.id);
   return { stop: stops[0] ?? null, passed };
 }
-
-/** The party of players stands on a road's map, met by a party (and asked for something, or not). */
-function enterRoad(w: World, loc: RoadLoc, ask?: 'toll' | 'price'): void {
-  loadFloor(w, loc);
-  const m = w.floor.meet, p = (w.overworld.parties ?? []).find((x) => x.id === loc.party);
-  if (m && ask && m.stood > 0) { m.ask = ask; for (const q of w.players) q.menu = { kind: 'meet', propId: -1 }; }
-  if (p) w.events.push({ type: 'notice', text: ask === 'toll' ? `${cap(partyWords(w.overworld, p))} bars the road.` : ask === 'price' ? `${cap(partyWords(w.overworld, p))} stops you: there is a price on your head.` : `On the road: ${partyWords(w.overworld, p)}.`, color: ask ? 0xff6a5a : 0xe8d09a });
-}
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** THE PARTY OF PLAYERS IS SET DOWN ON THE REAL ROAD from a to b, a little short of whoever stops it there (ROAD.short tiles), coming from a. */
+function setDown(w: World, a: number, b: number, stop: Stop): void {
+  // (where they are on the road: a band at its ambush place, a patrol where it walks today)
+  const o = w.overworld, at = spotOf(w, stop.p), mine = at ? shortOf(o, a, b, at, ROAD.short) : null;
+  if (!mine) { enterPlace(w, a, 'roadGate', b); return; }
+  loadFloor(w, { kind: 'land', near: a }, [], mine);
+  w.events.push({ type: 'notice', text: `On the road to ${placeTitle(o, b)}: ${partyWords(o, stop.p)} is ahead.`, color: 0xff6a5a });
+}
 
 /**
  * Walk (or ride) a way of places, road by road, from the first of `via`. Each road takes its days times `pace`. The
  * clock moves, the world lives the days, every place passed is learned. Answers whether the way was walked to its
- * end; if somebody stopped the party it now stands on that road's map, and the rest of the way waits there.
+ * end; if somebody would stop the party it stands on that road now, short of them, and walks on from there on its
+ * own feet.
  */
-function walkLegs(w: World, via: number[], pace: number, by: 'carriage' | undefined, watch: boolean, total?: number): boolean {
+function walkLegs(w: World, via: number[], pace: number, by: 'carriage' | undefined, total?: number): boolean {
   const o = w.overworld, day0 = o.day, met: Party[] = [];
   for (let i = 0; i + 1 < via.length; i++) {
     const a = via[i], b = via[i + 1], road = roadsOf(o, a).find((r) => r.to === b);
     if (!road) break;
     // (the last road ends on the day the whole trip was promised for: the days of the roads add up to it)
     const last = i + 2 === via.length, days = last && total !== undefined ? Math.max(0.01, day0 + total - o.day) : Math.max(0.01, road.days * pace);
-    const t0 = o.day, { stop, passed } = stopOn(w, a, b, t0, t0 + days, watch, by === 'carriage' ? PARTIES.carriage.guards : w.players.filter((p) => !p.dead).length);
+    const t0 = o.day, { stop, passed } = by === 'carriage' ? { stop: null, passed: [] as Party[] } : stopOn(w, a, b, t0, t0 + days);
     if (stop) {
       const at = Math.max(t0, Math.min(t0 + days, stop.day));
-      passTime(w, at - t0, -1);
+      if (passTime(w, at - t0, -1)) return false; // (a host is at the gate of the place you stood in: the walk never began)
       for (const id of via.slice(0, i + 1)) learnPlace(w, id);
-      enterRoad(w, { kind: 'road', from: a, to: b, party: stop.p.id, left: t0 + days - at, back: at - t0, rest: via.slice(i + 2), pace, ...(by ? { by } : {}) }, stop.ask);
-      return false;
+      // (the world has lived those days: are they still on the road?)
+      if ((o.parties ?? []).includes(stop.p) && fightersOf(o, stop.p)) { setDown(w, a, b, stop); return false; }
     }
     for (const p of passed) if (!met.includes(p)) met.push(p);
-    passTime(w, days, last ? b : -1); // (a walk that ends in a place a host reaches on these days ends on the host's day: you arrive with it. src/sim/calendar.ts)
+    passTime(w, Math.max(0, t0 + days - o.day), last ? b : -1); // (a walk that ends in a place a host reaches on these days ends on the host's day: you arrive with it. src/sim/calendar.ts)
     learnPlace(w, b);
   }
   const to = via[via.length - 1];
@@ -188,101 +187,62 @@ function walkLegs(w: World, via: number[], pace: number, by: 'carriage' | undefi
 }
 
 /**
- * Walk to `to`. The clock moves on by the trip's days, and the world lives them (a season may turn on the road);
- * every place passed is learned; the party arrives at the gate of the road it came by. `watch`: stop for whoever
- * you meet. True if you arrived; false if nothing was walked, or you were stopped on the way.
+ * Walk to `to`, the quick way. The clock moves on by the trip's days, and the world lives them (a season may turn on
+ * the road); every place passed is learned; the party arrives at the gate of the road it came by. True if you
+ * arrived; false if nothing was walked, or somebody on the way would not let you by (you stand on that road now).
  */
-export function travel(w: World, to: number, watch = false): boolean {
+export function travel(w: World, to: number): boolean {
   const t = tripTo(w, to);
   if (!t) return false;
-  return walkLegs(w, t.via, t.days / t.road, undefined, watch, t.days);
+  return walkLegs(w, t.via, t.days / t.road, undefined, t.days);
 }
 
-/**
- * LEAVE A ROAD'S MAP by one of its two gates: on to the place ahead (and then along the rest of your way), or back
- * to the place you left. What happened in the meeting is settled first (src/sim/roads.ts). Whoever asked something
- * of you that you have not paid bars the way on while any of them stands; the way back is never barred.
- */
-export function leaveRoad(w: World, toward: number): boolean {
-  const loc = w.loc;
-  if (loc.kind !== 'road' || w.status !== 'playing' || (toward !== loc.to && toward !== loc.from)) return false;
-  if (toward === loc.to && barred(w)) { w.events.push({ type: 'notice', text: 'They bar the way on. Pay, fight, or turn back.', color: 0xff6a5a }); return false; }
-  if (w.test) { w.events.push({ type: 'notice', text: 'The road leads nowhere from the test room.', color: 0xe8d09a }); return false; }
-  noteRoad(w);
-  const day0 = w.overworld.day;
-  if (toward === loc.from) {
-    passTime(w, loc.back, loc.from);
-    w.events.push({ type: 'travel', to: loc.from, days: Math.round(loc.back * 10) / 10 });
-    enterPlace(w, loc.from, 'roadGate', loc.to);
-    return true;
-  }
-  passTime(w, loc.left, loc.rest.length ? -1 : loc.to);
-  learnPlace(w, loc.to);
-  if (loc.rest.length) return walkLegs(w, [loc.to, ...loc.rest], loc.pace, loc.by, false);
-  w.events.push({ type: 'travel', to: loc.to, days: Math.round((w.overworld.day - day0) * 10) / 10, ...(loc.by ? { by: loc.by } : {}) });
-  if (loc.by === 'carriage') enterPlace(w, loc.to, 'carriage'); else enterPlace(w, loc.to, 'roadGate', loc.from);
-  return true;
-}
+// WATCH THE ROAD (the road's screen at any signpost; Phase 3's "lying in wait"): the days run until somebody is about
+// to come into sight on that road, ROAD.waitMost at most, and then THEY REALLY COME: the clock stops a moment before,
+// and they walk out of the gate, or up the road toward it (src/sim/muster.ts). What you do then is yours: let them
+// pass, shadow them, or strike. A band does not come along a road: it lies at its ambush place, and is found there.
 
-// LYING IN WAIT (the road's screen at any gate): the days run until somebody comes along that road, ROAD.waitMost at
-// most. You see whose party it is, its wagons and its guards, and choose: stop it, or let it pass and wait on. A band
-// already lying on that road finds you first, and a patrol that wants you does not ask what you choose.
-
-/** Who comes along the road from the place the party stands in to `to`, from today until `until`: the first, and its day. `seen`: parties already let pass. */
-function nextAlong(w: World, to: number, until: number, seen: number[]): Stop | null {
+/** Who comes into sight of the place the party stands in along the road to `to`, from today until `until`: the first, and the day. */
+function nextAlong(w: World, to: number, until: number): { p: Party; day: number } | null {
   const o = w.overworld, here = w.loc.kind === 'overworld' ? w.loc.nodeId : -1, t0 = o.day;
-  let best: Stop | null = null;
+  const line = roadLine(planOf(o), here, to), tiles = line && line.x.length ? line.at[line.x.length - 1] / 1000 : 150;
+  const share = Math.min(1, ROAD.sight / Math.max(1, tiles)); // (of the road's length: how much of it is in sight of this gate)
+  let best: { p: Party; day: number } | null = null;
   for (const p of o.parties ?? []) {
     const def = kindOf(p);
-    if (!def || seen.includes(p.id) || !fightersOf(o, p)) continue;
-    for (const [s0, s1] of spansOn(o, p, here, to)) {
-      if (s1 <= t0 || s0 >= until) continue;
-      const day = Math.max(t0, s0), law = lawOfParty(o, p);
-      const ask = def.stops ? ('toll' as const) : def.wards && law && priceBy(o, law) > 0 ? ('price' as const) : undefined;
-      if (def.stops && (!o.nodes[p.from]?.camp || o.nodes[p.from].camp!.own)) continue; // (nor is your own band yours to stop)
-      if (!best || day < best.day || (day === best.day && p.id < best.p.id)) best = { p, day, ...(ask ? { ask } : {}) };
+    if (!def || def.travel === 'watch' || (!fightersOf(o, p) && !p.host)) continue;
+    for (const [s0, s1, from] of spansOn(o, p, here, to)) {
+      // (setting out from here, it is in sight until it has gone that far; coming here, from when it has come that near)
+      const lo = from === here ? s0 : s1 - (s1 - s0) * share, hi = from === here ? s0 + (s1 - s0) * share : s1;
+      if (hi <= t0 || lo >= until) continue;
+      const day = Math.max(t0, lo);
+      if (!best || day < best.day || (day === best.day && p.id < best.p.id)) best = { p, day };
     }
   }
   return best;
 }
-/** Can the party lie in wait beside the road to `to`? In a place of the overworld, with a road that leads there. */
+/** Can the party watch the road to `to`? In a place of the overworld, with a road that leads there. */
 export const canWait = (w: World, to: number): boolean => w.loc.kind === 'overworld' && w.status === 'playing' && !w.test && roadsOf(w.overworld, w.loc.nodeId).some((r) => r.to === to);
 /**
- * Lie in wait beside the road to `to`. The clock runs to the day somebody comes (the world lives the days), or
- * ROAD.waitMost days if nobody does. Somebody who stops YOU is a meeting at once; anybody else is yours to stop or
- * to let pass (`waitChoice`).
+ * Watch the road to `to`. The clock runs to the moment somebody comes into sight on it (the world lives the days),
+ * or ROAD.waitMost days if nobody does. No rest sleeps past a host: the watch ends on the day one reaches the gate
+ * of the place you watch from.
  */
-export function lieInWait(w: World, to: number, until = w.overworld.day + ROAD.waitMost, seen: number[] = []): boolean {
-  if (!canWait(w, to) || w.loc.kind !== 'overworld') return false;
-  const o = w.overworld, here = w.loc.nodeId, road = roadsOf(o, here).find((r) => r.to === to)!;
-  delete w.wait;
-  const next = nextAlong(w, to, until, seen);
-  if (!next) {
-    const days = Math.max(0, until - o.day), cut = passTime(w, days);
-    for (const q of w.players) q.menu = null;
-    if (cut) return true; // (a host is at the gate of the place you wait in: the wait is over)
-    w.events.push({ type: 'notice', text: seen.length ? 'Nobody else comes along the road.' : `Nobody comes along the road in ${daysWords(ROAD.waitMost)}.`, color: 0xe8d09a });
+export function lieInWait(w: World, to: number): boolean {
+  if (!canWait(w, to)) return false;
+  const o = w.overworld, until = o.day + ROAD.waitMost;
+  for (const q of w.players) q.menu = null;
+  for (let tries = 0; tries < 8; tries++) {
+    const next = nextAlong(w, to, until);
+    if (!next) break;
+    if (passTime(w, Math.max(0, next.day - o.day))) return true; // (a host is at the gate: the watch is over)
+    // (the world has lived those days: is it still on the roads?)
+    if (!(o.parties ?? []).includes(next.p) || whereIs(o, next.p, o.day) === null) continue;
+    w.events.push({ type: 'notice', text: `Somebody is coming along the road: ${partyWords(o, next.p)}.`, color: 0xffd23e }, { type: 'sound', name: 'menu' });
     return true;
   }
-  if (passTime(w, next.day - o.day)) { for (const q of w.players) q.menu = null; return true; } // (a host is at the gate: the wait is over)
-  // (the world has lived those days: is it still on the roads?)
-  if (!(o.parties ?? []).includes(next.p) || !fightersOf(o, next.p)) return lieInWait(w, to, until, [...seen, next.p.id]);
-  if (next.ask) { for (const q of w.players) q.menu = null; enterRoad(w, { kind: 'road', from: here, to, party: next.p.id, left: road.days / partySpeed(w), back: 0, rest: [], pace: 1 / partySpeed(w) }, next.ask); return true; }
-  w.wait = { party: next.p.id, to, until, seen };
-  for (const q of w.players) q.menu = { kind: 'wait', propId: -1 };
-  w.events.push({ type: 'sound', name: 'menu' });
-  return true;
-}
-/** Lying in wait, somebody has come: stop them (the meeting begins, in truce), or let them pass and wait on until your days are up. */
-export function waitChoice(w: World, stop: boolean): boolean {
-  const wait = w.wait, o = w.overworld;
-  if (!wait || w.loc.kind !== 'overworld') return false;
-  const here = w.loc.nodeId, seen = wait.seen, road = roadsOf(o, here).find((r) => r.to === wait.to);
-  delete w.wait;
-  for (const q of w.players) q.menu = null;
-  if (!road) return false;
-  if (!stop) return lieInWait(w, wait.to, wait.until, [...seen, wait.party]);
-  enterRoad(w, { kind: 'road', from: here, to: wait.to, party: wait.party, left: road.days / partySpeed(w), back: 0, rest: [], pace: 1 / partySpeed(w) });
+  if (passTime(w, Math.max(0, until - o.day))) return true;
+  w.events.push({ type: 'notice', text: `Nobody comes along the road in ${daysWords(ROAD.waitMost)}.`, color: 0xe8d09a });
   return true;
 }
 
@@ -338,8 +298,8 @@ export function ride(w: World, p: Player, to: number): boolean {
   const r = ridesFrom(w).find((x) => x.to === to);
   if (!r || p.gems < r.price) return false;
   p.gems -= r.price;
-  // (road by road, like a walk: a band that lies in wait stops a hired carriage by the same rule as any other)
-  walkLegs(w, r.via, r.days / r.foot, 'carriage', false, r.days);
+  // (road by road, like a walk; nobody stops a hired carriage)
+  walkLegs(w, r.via, r.days / r.foot, 'carriage', r.days);
   return true;
 }
 

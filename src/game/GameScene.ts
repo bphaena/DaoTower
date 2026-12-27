@@ -14,7 +14,7 @@ import { LOOK_SIZES } from '../data/looks';
 import { RARITIES } from '../data/rarities';
 import { WEAPON_BASES } from '../data/weapons';
 import { MASTERY, SKILLS } from '../data/mastery';
-import { damagePlayer, gemIdxForValue, killEnemy, realmName } from '../sim/core';
+import { damagePlayer, gemIdxForValue, hurtEnemy, killEnemy, realmName } from '../sim/core';
 import { armorName, effectiveStats, gearName, itemName, makeArmor, makeGear, partsOf } from '../sim/gear';
 import { T_PATH } from '../sim/map';
 import { fromSave } from '../sim/save';
@@ -39,9 +39,9 @@ import { passTime } from '../sim/calendar';
 import { hallKey, hallState, resetHall, setHallTab } from './menus/hallMenu';
 import { campKey, resetCamp } from './menus/campMenu';
 import { foundKey, foundState, foundType, foundTyping, resetFound, setFoundName, stopFoundTyping } from './menus/foundMenu';
-import { abandon, chartersNear, claimAlert, hostAlert, hostLine, lawOf, setPrice, settlementAt, siteBlock, siteDangers, stageBand, stageParty, stewardOf } from '../sim/sim';
+import { abandon, chartersNear, claimAlert, hostAlert, hostLine, lawOf, setPrice, settlementAt, siteBlock, siteDangers, stageBand, stageComing, stageHostOnRoad, stageParty, stewardOf } from '../sim/sim';
 import { marketKey, marketState, resetMarket, setMarketTab } from './menus/marketMenu';
-import { meetKey, roadGateKey, waitKey } from './menus/travelMenus';
+import { meetKey, roadGateKey } from './menus/travelMenus';
 import { testListScroll } from './menus/pauseMenu';
 import { H, rarCol, S, W, type Img } from './menus/host';
 import { PAUSE_TABS } from './menus/pauseMenu';
@@ -61,12 +61,21 @@ import { planOf, roadLine } from '../sim/continent';
 import { paintLandMap } from './landMap';
 import { landOf } from '../sim/chunks';
 import { hereFloor, placeFloor } from '../sim/here';
+import { battleLine } from '../sim/siege';
+import { meetLine, musterOf, mustersOf, partyOf, standing } from '../sim/roads';
+import { partyWords } from '../sim/roadwords';
+import { ambushAt, shortOf } from '../sim/muster';
+import { loadFloor } from '../sim/world';
 
 interface View { spr: Img; shadow?: Img; glow?: Img; gun?: Img; extra?: Img }
 /** How fast somebody strolls along a settlement's street, in pixels a millisecond (a picture's pace: no rule reads it). */
 const FOLK_SPEED = 0.042;
 /** How far over a road's gate its words stand (TO <PLACE>), in pixels from the gate's tile: just clear of the top of a plain gate, a wall's gatehouse, a heavy wall's (its turrets and banners are taller). */
 const GATE_LABEL = [80, 88, 116];
+/** A word over the land (a load picked up, a lock broken): how long it is shown in milliseconds, how far it rises, a line's height, how near two must be side by side to count as at one spot, and how far over a new word the older ones are still its list. */
+const LAND_WORDS = { ms: 1900, rise: 46, line: 26, wide: 300, reach: 260 };
+/** What a cart's picture hides of the ground behind it, in pixels: so far to each side of it, and so far up from its wheels. */
+const CART_HIDES = { w: 112, h: 126 };
 type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean; art: boolean; belt: number; form: boolean; skill: number; slot: number; swapSet: boolean; map: boolean };
 const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, reload: false, interact: false, art: false, belt: 0, form: false, skill: 0, slot: 0, swapSet: false, map: false });
 
@@ -148,7 +157,7 @@ export class GameScene extends Phaser.Scene {
     this.enemyV = new Map(); this.playerV = new Map(); this.projV = new Map(); this.pickV = new Map(); this.propV = new Map(); this.allyV = new Map();
     this.pauseTab = 'gear'; this.testList = false; this.inspect = false; this.echoPick = -1; resetMachine(); resetSmith(); resetMarket(); resetHall(); resetCamp(); resetFound(); resetWiki(); resetWorldMap(); resetInspector();
     this.floorImg = undefined; this.acc = 0; this.ended = false; this.actions = []; this.snapCamera = true; this.paused = false; this.hitstop = 0;
-    this.edges = noEdges(); this.savedT = 0; this.saveFailed = false; this.banner.t = 0; this.notices = [];
+    this.edges = noEdges(); this.savedT = 0; this.saveFailed = false; this.banner.t = 0; this.notices = []; this.words = [];
     this.floorG = this.add.graphics().setDepth(0.8);
     this.land = new LandView(this);
     this.autoWalk = []; this.frameMs = []; this.gapMs = []; this.propsOwed = false; this.bodiesMost = 0; this.saidPlace = { node: -1, at: -1e9 };
@@ -308,9 +317,26 @@ export class GameScene extends Phaser.Scene {
       // the ground painted under the place you stand in, whole (a tile to 16 pixels); on the land, the land round you as the small map has it (a tile to a pixel)
       hook.ground = () => (this.world.floor.land && this.miniTex ? this.miniTex.canvas : this.textures.get('floor_bg').getSourceImage() as HTMLCanvasElement).toDataURL();
       // the roads (Phase 3, piece 2): somebody put on a road to be met, a price on your head where you stand
-      hook.roadBand = () => { const b = stageBand(this.world.overworld, 100000); return b ? { from: b.from, to: b.to, party: b.party.id } : null; };
+      hook.roadBand = () => { const b = stageBand(this.world.overworld, 12); return b ? { from: b.from, to: b.to, party: b.party.id } : null; };
       hook.roadParty = (kind: string, to: number, inDays: number, guards: number) => { const o = this.world.overworld, here = this.world.loc.kind === 'overworld' ? this.world.loc.nodeId : -1; return stageParty(o, kind, here, to, o.day + inDays, guards, kind === 'caravan' ? [20, 30, 25, 6] : undefined)?.id ?? -1; };
       hook.price = (gems: number) => { const o = this.world.overworld, s = this.world.loc.kind === 'overworld' ? settlementAt(o, this.world.loc.nodeId) : undefined; return s ? setPrice(o, lawOf(o, s), gems) : 0; };
+      // the people of the roads, live (the continuous world, piece 3): who is bodies now and how their meeting stands; somebody staged
+      // under way on a road; the party set down on a road (at its ambush place, or so many tiles short of it); a blow struck for the check
+      hook.musters = () => mustersOf(this.world).map((m) => { const mine = this.world.enemies.filter((e) => e.party === m.party && !e.dead); return { party: m.party, peace: m.peace, out: !!m.out, asked: !!m.asked, paid: !!m.paid, stood: m.stood, fell: m.fell, took: m.took, halt: m.halt, broke: !!m.broke, runner: m.runner !== undefined, fled: m.fled ?? 0, host: m.host ? { total: m.host.total, full: m.host.full } : null, up: standing(this.world, m), carts: mine.filter((e) => e.cart).length, moving: mine.filter((e) => e.moving).length, x: mine[0]?.x ?? 0, y: mine[0]?.y ?? 0 }; });
+      hook.meetLine = () => meetLine(this.world)?.text ?? null;
+      const roadSpot = (a: number, b: number, short: number): { x: number; y: number } | null => { const o = this.world.overworld, amb = ambushAt(o, a, b), at = amb && short ? shortOf(o, a, b, amb, short) ?? amb : amb; return at ? { x: at.x, y: at.y } : null; };
+      hook.roadSpot = roadSpot;
+      hook.onRoad = (a: number, b: number, short: number) => { const at = roadSpot(a, b, short); if (at) loadFloor(this.world, { kind: 'land', near: a }, [], at); return at; };
+      hook.coming = (kind: string, a: number, b: number, ahead: number, guards: number, cargo?: number[]) => stageComing(this.world.overworld, kind, a, b, ahead, guards, cargo)?.id ?? -1;
+      hook.hostOnRoad = (ahead?: number) => { const h = stageHostOnRoad(this.world, ahead); return h ? { party: h.party.id, by: h.by, day: h.day, from: h.from } : null; };
+      // (what: 'touch' a light blow on a cart's lock; 'carts' every lock broken; 'guards' everybody who stands, but the first `spare`; 'soldiers' the same but never a captain; 'runner' whoever runs)
+      hook.strike = (party: number, what: string, spare = 0) => {
+        const w = this.world, mine = musterOf(w, party) ? w.enemies.filter((e) => e.party === party && !e.dead) : [];
+        const list = what === 'touch' ? mine.filter((e) => e.cart).slice(0, 1) : what === 'carts' ? mine.filter((e) => e.cart && e.hp > 0) : what === 'runner' ? mine.filter((e) => e.runs)
+          : mine.filter((e) => !e.cart && !e.runs && (what !== 'soldiers' || !e.champion)).sort((x, y) => (x.slot ?? 0) - (y.slot ?? 0)).slice(spare);
+        for (const e of list) hurtEnemy(w, e, what === 'touch' ? 3 : 1e7, this.me);
+        return list.length;
+      };
       hook.testRoom = (scenario: string) => { this.ended = true; this.scene.start('Game', { mode: 'test', scenario }); };
       hook.killMe = () => { const p = this.me; p.invuln = 0; p.dashT = 0; p.hp = 1; damagePlayer(this.world, p, 999); };
     }
@@ -349,7 +375,6 @@ export class GameScene extends Phaser.Scene {
       case 'waystone': return n === 1 ? { type: 'waystone' } : null;
       case 'road': return roadGateKey(this, n);
       case 'meet': return meetKey(n);
-      case 'wait': return waitKey(n);
       case 'worldMap': return n === 1 && tripTo(this.world, worldMapState().sel) ? { type: 'travel', to: worldMapState().sel } : null;
       case 'way': return n === 1 ? { type: 'leave', to: 'down' } : n === 2 ? { type: 'leave', to: 'town' } : null;
       case 'rebirth':
@@ -400,11 +425,15 @@ export class GameScene extends Phaser.Scene {
     if (this.paused && w.events.length) { for (const ev of w.events) this.onEvent(ev); w.events.length = 0; }
 
     this.wui.begin();
+    // (while the battle strip is up, no word of the world is drawn under it: a building's name, a militiaman's, anybody's)
+    { const cam = this.cameras.main, z = this.aware, on = !this.me.menu && !this.paused && !!(battleLine(w) ?? meetLine(w));
+      this.wui.keep = on ? { x0: cam.scrollX + (640 - 400) * z, y0: cam.scrollY + 76 * z, x1: cam.scrollX + (640 + 400) * z, y1: cam.scrollY + 136 * z } : null; }
     this.syncPlayers(time);
     this.syncEnemies(time);
     this.syncAllies(time);
     this.syncProjectiles(time);
     this.syncPickups(time);
+    this.stepWords();
     this.syncProps(time);
     this.drawHazards(time);
     for (const s of w.shockwaves) {
@@ -602,7 +631,7 @@ export class GameScene extends Phaser.Scene {
       case 'riposte': playSound(this, 'parry'); this.burst(ev.x, ev.y - 10, 0xffe14a, 12, 260); this.float(ev.x, ev.y - 50, 'RIPOSTE!', '#ffe14a', 20, 900); cam.shake(120, 0.006); break;
       case 'cut': playSound(this, 'parry'); this.burst(ev.x, ev.y, 0xffffff, 5, 160); break;
       case 'element': this.float(ev.x, ev.y - 54, EFFECTS[ev.effect].name, css(ELEMENTS[ev.el].color), 15, 1100); break; // an element's effect took hold
-      case 'text': this.float(ev.x, ev.y, ev.text, css(ev.color), 20, 1400); break;
+      case 'text': if (this.onLand()) this.landWord(ev.x, ev.y, ev.text, css(ev.color), 20); else this.float(ev.x, ev.y, ev.text, css(ev.color), 20, 1400); break;
       case 'notice': if (this.notices.length < NOTICES.most) this.notices.push({ text: ev.text, color: css(ev.color), t: NOTICES.show }); break;
       // the clock has passed into a new season: a quiet word over your head (a new year: a louder one)
       case 'camp':
@@ -727,7 +756,7 @@ export class GameScene extends Phaser.Scene {
     const w = this.world;
     const theme = THEMES[w.floor.def.theme];
     const seg = w.loc.kind === 'tower' ? segmentAt(w.run, w.loc.segment) : null;
-    const sub = w.loc.kind === 'tower' ? `${seg!.name}  ·  floor ${w.loc.floor + 1} of ${seg!.floors.length}  ·  ${floorLevel(w.run, w.loc.segment, w.loc.floor)} of ${totalFloors(w.run)} in all` : w.loc.kind === 'overworld' ? placeWords(w.overworld, w.loc.nodeId) : w.loc.kind === 'land' ? `the open land, near ${placeTitle(w.overworld, w.loc.near)}` : w.loc.kind === 'road' ? `Between ${placeTitle(w.overworld, w.loc.from)} and ${placeTitle(w.overworld, w.loc.to)}` : w.loc.kind === 'house' ? 'Press E on an empty spot to put furniture there' : w.loc.kind === 'test' ? 'Nothing here is saved. What to try is on the left' : 'You have ascended';
+    const sub = w.loc.kind === 'tower' ? `${seg!.name}  ·  floor ${w.loc.floor + 1} of ${seg!.floors.length}  ·  ${floorLevel(w.run, w.loc.segment, w.loc.floor)} of ${totalFloors(w.run)} in all` : w.loc.kind === 'overworld' ? placeWords(w.overworld, w.loc.nodeId) : w.loc.kind === 'land' ? `the open land, near ${placeTitle(w.overworld, w.loc.near)}` : w.loc.kind === 'house' ? 'Press E on an empty spot to put furniture there' : w.loc.kind === 'test' ? 'Nothing here is saved. What to try is on the left' : 'You have ascended';
     // a settlement's one line of news, under its name as you walk in (owner, archive N127: "A"); a little longer on screen, to be read
     // (not where a host marches on this very place: the red line below says exactly that)
     const marched = !w.test && !w.battle && w.loc.kind === 'overworld' && hostAlert(w.overworld)?.node === w.loc.nodeId && !claimAlert(w.overworld);
@@ -742,6 +771,41 @@ export class GameScene extends Phaser.Scene {
 
   private matchSaidAt = 0; // when a matchup was last said in words over a hit
   private wornSaidAt = 0; // when it was last said in words that what you wear resisted a hit, or was weak to it
+  /**
+   * A WORD OVER THE LAND (the continuous world, piece 3: a lock broken, a cart's load picked up piece after piece, each
+   * saying what it was: the owner, N144, "ground loot text"). It is read whole for the first six tenths of its time,
+   * rising, and then fades. A new word never lies on one that can still be read: whatever is at its spot or over it
+   * is moved up a line, and what is over that, so a load gathered reads as a list with the newest lowest. The Tower's
+   * words are where they always were, and fade as they always did (`float`).
+   */
+  private words: { t: Phaser.GameObjects.Text; x: number; y0: number; born: number }[] = [];
+  private onLand(): boolean { const k = this.world.loc.kind; return (k === 'land' || k === 'overworld') && !!this.world.floor.land; }
+  private wordY(w: { y0: number; born: number }, now: number): number { const p = Math.min(1, (now - w.born) / LAND_WORDS.ms), q = 1 - p; return w.y0 - LAND_WORDS.rise * (1 - q * q * q); }
+  private landWord(x: number, y: number, text: string, color: string, size: number): void {
+    const now = this.time.now, L = LAND_WORDS;
+    // (those at its spot or over it, the lowest first: each must be a line over the one under it both now and where
+    // it ends. An older word has done most of its rising and a newer one has not, so both are asked: between the two
+    // moments the gap only shrinks or only grows)
+    let nowLimit = y - L.line, endLimit = y - L.rise - L.line;
+    for (const w of this.words.filter((w) => Math.abs(w.x - x) < L.wide && this.wordY(w, now) < y + L.line && this.wordY(w, now) > y - L.reach).sort((a, b) => this.wordY(b, now) - this.wordY(a, now))) {
+      const at = this.wordY(w, now), end = w.y0 - L.rise, up = Math.max(0, at - nowLimit, end - endLimit);
+      w.y0 -= up;
+      nowLimit = at - up - L.line; endLimit = end - up - L.line;
+    }
+    const t = this.add.text(x, y, text, { fontFamily: FONT, fontSize: `${size}px`, fontStyle: 'bold', color, stroke: '#0b0710', strokeThickness: 4 }).setOrigin(0.5).setDepth(95000);
+    this.words.push({ t, x, y0: y, born: now });
+  }
+  private stepWords(): void {
+    const now = this.time.now, L = LAND_WORDS;
+    this.words = this.words.filter((w) => {
+      const p = (now - w.born) / L.ms;
+      if (p >= 1) { w.t.destroy(); return false; }
+      const y = this.wordY(w, now);
+      w.t.setY(y).setAlpha(p < 0.6 ? 1 : 1 - (p - 0.6) / 0.4).setVisible(!this.wui.hidden(w.x, y)); // (never under the battle strip)
+      return true;
+    });
+  }
+
   private float(x: number, y: number, text: string, color: string, size: number, ms = 700) {
     const t = this.add.text(x + Phaser.Math.Between(-8, 8), y, text, { fontFamily: FONT, fontSize: `${size}px`, fontStyle: 'bold', color, stroke: '#0b0710', strokeThickness: 4 }).setOrigin(0.5).setDepth(95000);
     this.tweens.add({ targets: t, y: y - 46, alpha: 0, duration: ms, ease: 'Cubic.out', onComplete: () => t.destroy() });
@@ -1019,6 +1083,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   private syncEnemies(time: number) {
+    // (a party of the roads at peace is named once, over its first body: the names of a column's people would lie on each other)
+    const heads = new Map<number, number>();
+    for (const e of this.world.enemies) if (e.party !== undefined && e.peace && !e.cart && !e.dead && !heads.has(e.party)) heads.set(e.party, e.id);
     this.sync(this.enemyV, this.world.enemies, (e: Enemy) => ({
       shadow: this.add.image(0, 0, 'fx_shadow').setDepth(1).setScale(S * ENEMIES[e.type].scale),
       spr: this.add.image(0, 0, `char_${e.type}_0`).setOrigin(0.5, 1).setScale(S * ENEMIES[e.type].scale),
@@ -1059,11 +1126,20 @@ export class GameScene extends Phaser.Scene {
       else if (cantParry) this.wui.text(e.x, top + 4, "!! CAN'T PARRY — DASH !!", 16, '#d08aff', 0.5, 1);
       else if (winding) this.wui.text(e.x, top + 4, '!', 30, '#ff3b3b', 0.5, 1);
       else if (e.state === 'dazed') this.wui.text(e.x, top + 2, '@_@', 14, '#9a9aff', 0.5, 1);
-      if (!def.boss) {
+      if (e.cart) {
+        // a cart of the roads: its lock, or that it stands open (src/sim/carts.ts)
+        const open = e.hp <= 0;
+        if (open) v.spr.setTint(0xb0b0b8); else if (e.hurtT <= 0) v.spr.clearTint();
+        this.wui.text(e.x, top - 2, open ? 'OPEN' : 'LOCKED', 11, open ? '#a8a0b8' : '#ffd23e', 0.5, 1);
+        if (!open) this.wui.bar(e.x - 24, e.y + 14, 48, 5, e.hp / e.maxHp, 0xffd23e);
+      } else if (e.party !== undefined && e.peace) {
+        const o = this.world.overworld, p = heads.get(e.party) === e.id ? partyOf(o, e.party) : undefined;
+        if (p) { const words = partyWords(o, p); this.wui.text(e.x, top - 2, words[0].toUpperCase() + words.slice(1), 11, '#e8d09a', 0.5, 1); }
+      } else if (!def.boss) {
         const label = e.champion ? `★ CHAMPION ${def.name} Lv${e.level} ★` : `${def.name} Lv${e.level}`, size = e.champion ? 13 : 11, ly = top - (winding || e.stunT > 0 || frozen ? 24 : 2);
         this.wui.text(e.x, ly, label, size, e.champion ? '#ffd23e' : '#d8c8f0', 0.5, 1);
         // what it is made of: a square for the element it leans to, and a smaller one for its other, just left of its name
-        enemyElements(e.type).forEach((el, i) => {
+        if (!this.wui.hidden(e.x, ly)) enemyElements(e.type).forEach((el, i) => {
           const sq = i ? 6 : 9, dx = e.x - label.length * size * 0.3 - 16 - i * 12, dy = ly - size - 1 + (9 - sq);
           this.wui.rect(dx - 2, dy - 2, sq + 4, sq + 4, 0x0b0710); this.wui.rect(dx, dy, sq, sq, ELEMENTS[el].color);
         });
@@ -1184,14 +1260,18 @@ export class GameScene extends Phaser.Scene {
           spr: this.add.image(k.x, k.y, look.key).setTint(look.tint).setScale(S),
         };
       }
-      const key = k.kind === 'gems' ? `gem_${gemIdxForValue(k.value)}` : k.kind === 'res' ? `res_${k.res}` : `pick_${k.kind}`;
+      // (a piece of a cart's load, fallen on the road: a sack, a crate, a bundle or a casket; a strongbox's gems as gems. src/sim/carts.ts)
+      const key = k.kind === 'gems' || (k.kind === 'load' && k.good === 4) ? `gem_${gemIdxForValue(k.value)}` : k.kind === 'load' ? `load_${k.good ?? 0}` : k.kind === 'res' ? `res_${k.res}` : `pick_${k.kind}`;
       return { shadow: this.add.image(k.x, k.y, 'fx_shadow').setDepth(1).setScale(1.5), spr: this.add.image(k.x, k.y, key).setScale(k.kind === 'gems' ? 2 : S) };
     }, (k, v) => {
       const bob = Math.abs(Math.sin(time / 260 + k.id)) * 6;
-      v.spr.setPosition(k.x, k.y - 6 - bob).setDepth(k.y);
+      // (a piece of a load that lies behind a cart is drawn just in front of it: what you won is never hidden. Rule D: a payoff you see)
+      let depth = k.y;
+      if (k.kind === 'load') for (const e of this.world.enemies) if (e.cart && !e.dead && Math.abs(e.x - k.x) < CART_HIDES.w && k.y < e.y && k.y > e.y - CART_HIDES.h) depth = Math.max(depth, e.y + 1);
+      v.spr.setPosition(k.x, k.y - 6 - bob).setDepth(depth);
       v.shadow?.setPosition(k.x, k.y + 4);
       const it = k.armor ?? k.gear;
-      if (!it && k.age > 34) v.spr.setAlpha(Math.floor(time / 100) % 2 ? 1 : 0.3);
+      if (!it && k.kind !== 'load' && k.age > 34) v.spr.setAlpha(Math.floor(time / 100) % 2 ? 1 : 0.3);
       if (it) {
         v.glow!.setPosition(k.x, k.y - 6 - bob).setDepth(k.y - 1).setScale((RARITIES[it.rarity].glow ? 1.6 : 1) * (1 + Math.sin(time / 180) * 0.12));
         if (k.keep || Math.hypot(me.x - k.x, me.y - k.y) < 160) this.wui.text(k.x, k.y - 34 - bob, (k.keep ? 'YOURS: ' : '') + itemName(it), 14, css(rarCol(it.rarity)), 0.5, 1);

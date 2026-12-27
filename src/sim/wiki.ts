@@ -368,20 +368,22 @@ function lifeEntry(w: World, p: Player, kind: keyof typeof LIFE_WORDS): WikiEntr
     lines.push({ text: `A building that falls with its place is a ruin, raised again for ${pct(DEEDS.ruin)} of the wood and ore. A fallen Town Hall is raised out of the place's stores: give it wood and ore, and the world remembers who did.` });
   } else if (kind === 'road') {
     const R = ROAD, band = PARTY_KINDS.band.fighters!;
-    lines.push({ text: `A bandit camp's band lies in wait on one road beside its camp. If it stops you it asks a toll: ${pct(R.toll.share)} of the gems you carry, ${R.toll.least} at the least. Pay and it stands aside, or draw steel. The way back is never barred. A band is ${band.least} to ${band.most} on the road.` });
-    lines.push({ text: `At a road's signpost you can watch the road, up to ${R.waitMost} days at a time. When somebody comes you see whose they are, how many walk with them and whether they carry a load before you step out, or let them pass.` });
-    lines.push({ text: 'Nobody fights until steel is drawn. Once nobody guards a cart, what it carries is yours as far as your pack has room; a carriage has a strongbox. What you take never reaches the town that waited for it, and its prices show it.' });
+    lines.push({ text: `A bandit camp's band lies in the trees at one place on a road beside its camp. As you come it steps out and asks a toll: ${pct(R.toll.share)} of the gems you carry, ${R.toll.least} at the least. Pay and it stands aside, draw steel, or turn back: it does not follow. A band is ${band.least} to ${band.most} on the road.` });
+    lines.push({ text: `At a road's signpost you can watch the road, up to ${R.waitMost} days at a time: the days run until somebody is about to come into sight, and then they come along it for you to see.` });
+    lines.push({ text: 'Nobody fights until steel is drawn: by a blow, or by a blow on the lock of a cart. A broken lock spills the cart\'s load on the road, and what you pick up is yours as far as your pack has room; a carriage has a strongbox. What you take never reaches the town that waited for it, and its prices show it.' });
+    lines.push({ text: 'A walk by the map is what it was: the days pass, and a line tells you whom you passed. It stops only where a band, or a patrol that wants you, would stop you: you are set down on the road a little short of them. A hired carriage is not stopped.' });
     lines.push({ text: `The road's people are stronger the further from your home: level ${R.level.base} on the roads out of it, ${R.level.perRoad} more a road, ${R.level.most} at most; a captain or a chief ${R.level.lead} more.` });
     lines.push({ text: 'A market board keeps what its place has heard of prices elsewhere, and how old the word is: caravans carry it.', to: 'overworld:life:price' });
   } else if (kind === 'wanted') {
     const X = WANTED;
-    lines.push({ text: `The price is ${X.times} times the worth of what you took, ${X.least} gems at the least. When one of a cart's people is left he runs for the road's gate: if he gets there, or you leave while any of them lives, they tell. If nobody of theirs got away, nobody knows.` });
-    lines.push({ text: 'While it stands, that kingdom\'s patrols stop you on its roads (pay, or fight), and in its places the carriage post and the Town Hall\'s deeds and charters are shut to you. Shops, markets, inns, healers and your own house serve you as before.' });
-    lines.push({ text: `Pay it at any Town Hall of that kingdom or to a patrol that stops you, or wait: it is forgotten after ${X.years} years.` });
+    lines.push({ text: `The price is ${X.times} times the worth of what you took, ${X.least} gems at the least. When one of a cart's people is left he runs down the road for its gate: if he gets away, or you leave while any of them lives, they tell. If nobody of theirs got away, nobody knows.` });
+    lines.push({ text: 'While it stands, that kingdom\'s patrols come after you on its roads (pay, fight, or lose them), and in its places the carriage post and the Town Hall\'s deeds and charters are shut to you. Shops, markets, inns, healers and your own house serve you as before.' });
+    lines.push({ text: `Pay it at any Town Hall of that kingdom or to a patrol that asks it, or wait: it is forgotten after ${X.years} years.` });
   } else if (kind === 'host') {
     const B = BATTLE;
     lines.push({ text: `Three things march: the host of a kingdom whose claim you refused, a war's army sent against one of those places, and once a year the raiders of a bandit camp beside one. A host musters ${B.muster} days (raiders ${B.raidMuster}), then walks the roads, and is told in red wherever you are.` });
     lines.push({ text: 'No rest sleeps past it: a bed, a wait or a walk into the place stops on the day the host reaches the gate. If nobody of yours is there, the dice of war decide.' });
+    lines.push({ text: 'It can be met on the road before it gets there. It marches in peace until it is struck; it breaks there as it would at the gate, and never arrives; and whoever of it falls short of that is not at the gate either.' });
     lines.push({ text: `They are ${B.host.base}, and ${B.host.perTimes} more for each time they outnumber the place, ${B.host.most} at most. They come in by the gate of their road, ${B.wave.size} at a time, and make for the square.` });
     lines.push({ text: `Beside you stand the place's militia, one for each ${B.militia.per} of its people (${B.militia.least} to ${B.militia.most}). Each wall holds the gate ${B.wave.gateSeconds} seconds longer and puts ${B.archers.perWall} archers beside it.` });
     lines.push({ text: `They break when ${pct(B.breakAt)} of them are down or their captain falls, and give up after ${B.minutes} minutes. They win by holding the square ${B.hold.seconds} seconds with nobody of yours in it. Fall or walk out, and the dice decide with what was left of them.` });
@@ -535,7 +537,7 @@ function pagesOf(w: World, p: Player, section: WikiSection): WikiEntry[] {
       // land by land in the order of the table, a land's wanderers before its guardians
       const rank = (t: string) => (ENEMIES[t].ruler ? 2 : ENEMIES[t].boss ? 1 : 0);
       const lands = [...Object.keys(THEMES), null] as (string | null)[];
-      const ids = Object.keys(ENEMIES);
+      const ids = Object.keys(ENEMIES).filter((t) => !ENEMIES[t].thing); // (a cart of the roads is no creature)
       return lands.flatMap((l) => ids.filter((t) => enemyLand(t) === l).sort((a, b) => rank(a) - rank(b))).map((t) => enemyEntry(w, p, t));
     }
     case 'lands': return SEGMENTS.map((s) => landEntry(w, p, s.theme));

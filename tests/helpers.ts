@@ -3,17 +3,20 @@
 import { expect } from 'vitest';
 import * as balance from '../src/data/balance';
 import { TILE } from '../src/data/balance';
-import { killEnemy } from '../src/sim/core';
+import { hurtEnemy, killEnemy } from '../src/sim/core';
+import { ambushAt, shortOf } from '../src/sim/muster';
+import type { Party } from '../src/sim/overworld';
+import { stageComing } from '../src/sim/testroom';
 import { spawnEnemy } from '../src/sim/enemies';
 import { portalOf } from '../src/sim/map';
 import { createWorld, enterTower, segmentAt, step } from '../src/sim/sim';
-import { towerOf } from '../src/sim/overworld';
-import { enterPlace } from '../src/sim/world';
+import { roadsOf, towerOf } from '../src/sim/overworld';
+import { enterPlace, loadFloor } from '../src/sim/world';
 import { hereFloor, placeFloor } from '../src/sim/here';
 import { planOf, roadLine } from '../src/sim/continent';
 import { botInput, type Bot } from './bot';
 import { makeParts, traitsOf } from '../src/sim/gear';
-import { emptyInput, type Action, type Gear, type InputCmd, type SimEvent, type World } from '../src/sim/types';
+import { emptyInput, type Action, type Enemy, type Gear, type InputCmd, type SimEvent, type World } from '../src/sim/types';
 
 /** Tests that build every floor of many worlds take about 2.5 s here and twice that on GitHub's machine, which is
  *  past vitest's 5 s limit (the publish of 2026-12-20, commit 197b03d, failed so): they get longer. */
@@ -148,4 +151,41 @@ export function setTraits(g: Gear, ids: (string | null)[]): void {
   const parts = (g.parts ??= makeParts(g.baseId, g.rarity));
   for (const q of parts) traitsOf(q).fill(null);
   ids.forEach((id, s) => { if (!id) return; const q = parts[s % parts.length], ts = traitsOf(q), free = ts.indexOf(null); if (free >= 0) ts[free] = { id, tier: q.rarity }; });
+}
+
+// ------------------------------------------------------------------ THE PEOPLE OF THE ROADS, on the land (the continuous world, piece 3)
+/** A new life at its home with the roads empty and no camps: every party of a test is put there by the test. Nothing can hurt the first player. */
+export function emptyRoads(seed = 7919): { w: World; o: World['overworld']; home: number; next: number; days: number } {
+  const w = createWorld(seed), o = w.overworld;
+  o.parties = [];
+  for (const n of o.nodes) n.camp = null;
+  w.cheats.god = true;
+  const road = roadsOf(o, o.home)[0];
+  w.events.length = 0;
+  return { w, o, home: o.home, next: road.to, days: road.days };
+}
+/** A party of the settlement at `a`, under way to `b`: `ahead` tiles short of that road's ambush place now. (Given a load it is staged loaded: src/sim/testroom.ts.) */
+export function coming(o: World['overworld'], kind: string, a: number, b: number, ahead = 17, guards = 4, cargo?: number[]): Party {
+  return stageComing(o, kind, a, b, ahead, guards, cargo)!;
+}
+/** The party of players is set down on the road from `a` to `b`: at its ambush place, or so many tiles short of it coming from `a`. Answers the ambush place. */
+export function standOnRoad(w: World, a: number, b: number, short = 0): { x: number; y: number } {
+  const o = w.overworld, amb = ambushAt(o, a, b)!, at = short ? shortOf(o, a, b, amb, short) ?? amb : amb;
+  loadFloor(w, { kind: 'land', near: a }, [], at);
+  return amb;
+}
+/** The first player is far from where they stood at once (sixty tiles toward the middle of the land): whoever was near is near no more. */
+export function goFar(w: World): void {
+  const p = w.players[0], plan = planOf(w.overworld), mid = (plan.w * TILE) / 2;
+  p.x += (p.x < mid ? 1 : -1) * 60 * TILE;
+  run(w, {}, 3);
+}
+/** One of the roads' people (or a cart's lock) is struck down by the first player. */
+export const strike = (w: World, e: Enemy): void => { hurtEnemy(w, e, 1e7, w.players[0]); };
+/** The first player picks up every piece of a party's load that lies on the road (as far as the pack has room). */
+export function gather(w: World, party: number): void {
+  const p = w.players[0], at = { x: p.x, y: p.y };
+  run(w, {}, 24); // (a piece that has just fallen cannot be picked up for a moment)
+  for (const k of w.pickups.filter((q) => q.kind === 'load' && q.party === party)) { p.x = k.x; p.y = k.y; run(w, {}, 2); }
+  p.x = at.x; p.y = at.y;
 }

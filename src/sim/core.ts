@@ -311,12 +311,13 @@ export function enemyDamageMult(e: Enemy): number {
  */
 export function hurtEnemy(w: World, e: Enemy, baseDamage: number, by: Player | null, critBonus = 0, killer: Player | null = by, elem?: ElemStats): number {
   if (e.dead) return 0;
+  if (e.cart && e.hp <= 0) return 0; // (a cart broken open: there is nothing more to break)
   // guardian room enemies cannot be picked off from the doorway: the fight starts when you step inside
   if (e.bossRoom && !w.floor.bossAwake) return 0;
   if (e.state === 'morph') return 0;
-  if (by) wikiMet(w, e.type); // the wiki lists it from the first hit
-  // (a meeting on a road: a blow draws steel, and the meeting remembers it: src/sim/roads.ts)
-  if (by && w.floor.truce) { w.floor.truce = false; if (w.floor.meet) w.floor.meet.fought = true; for (const q of w.players) if (q.menu?.kind === 'meet') q.menu = null; }
+  if (by && !e.cart) wikiMet(w, e.type); // the wiki lists it from the first hit
+  // (one of a party of the roads, or its cart: a blow draws steel, and the meeting remembers it. src/sim/roads.ts)
+  if (by && e.party !== undefined) MET.struck?.(w, e);
   if (by && w.cheats.kill) baseDamage = Math.max(baseDamage, e.hp);
   if (by && by.weakT > 0 && !w.cheats.kill) baseDamage *= DEBUFFS.weakMult;
   if (by) baseDamage *= bloodDamage(by, w.floor.def.theme);
@@ -338,11 +339,17 @@ export function hurtEnemy(w: World, e: Enemy, baseDamage: number, by: Player | n
   return amount;
 }
 
+/** What the meetings on the roads are told of a body of theirs (src/sim/roads.ts, src/sim/carts.ts put their functions here: the core stands below them). */
+export const MET: { struck?: (w: World, e: Enemy) => void; fell?: (w: World, e: Enemy) => void; broke?: (w: World, e: Enemy) => void } = {};
+
 export function killEnemy(w: World, e: Enemy, by: Player | null): void {
+  // (a cart is no life: its lock breaks, and it stands there open. src/sim/carts.ts)
+  if (e.cart) { if (!e.dead) MET.broke?.(w, e); e.hp = 0; return; }
   const rng = rngOf(w);
   const def = ENEMIES[e.type];
   e.dead = true;
   e.hp = 0;
+  if (e.party !== undefined) MET.fell?.(w, e);
   w.run.kills++;
   wikiKill(w, e);
   w.events.push({ type: 'kill', x: e.x, y: e.y, enemy: e.type });

@@ -36,6 +36,8 @@ export class Ui {
   my = 0;
   /** set by the scene each frame: how many notches the mouse wheel turned (+ = down) */
   wheel = 0;
+  /** a band of the screen kept clear (in this layer's own coordinates): a word whose spot falls inside it is not drawn. The battle strip's, for the words of the world under it. */
+  keep: { x0: number; y0: number; x1: number; y1: number } | null = null;
 
   constructor(private scene: Phaser.Scene, private depth: number, private scroll: number) {
     this.g = scene.add.graphics().setDepth(depth).setScrollFactor(scroll);
@@ -83,8 +85,11 @@ export class Ui {
     const style = size + color;
     if (t.getData('s') !== style) { t.setFontSize(size).setColor(color).setData('s', style); }
     if (t.text !== s) t.setText(s);
-    return t.setPosition(Math.round(x), Math.round(y)).setOrigin(ox, oy).setAlpha(alpha).setVisible(true);
+    return t.setPosition(Math.round(x), Math.round(y)).setOrigin(ox, oy).setAlpha(alpha).setVisible(!this.hidden(x, y));
   }
+
+  /** Whether a word at this spot is kept off the screen (`keep`): what is drawn beside a word asks, and goes with it. */
+  hidden(x: number, y: number): boolean { const k = this.keep; return !!k && x >= k.x0 && x <= k.x1 && y >= k.y0 && y <= k.y1; }
 
   image(x: number, y: number, key: string, scale = 3, tint = 0xffffff, rotation = 0): Phaser.GameObjects.Image {
     let im = this.images[this.ni++];

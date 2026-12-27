@@ -9,8 +9,9 @@ import { GEAR_TUNING } from '../data/weapons';
 import { dist, dropGems, dropItem, healPlayer, newId, rngOf, spawnPickup } from './core';
 import { WAY_DOWN } from '../data/balance';
 import { floorLeft } from './areas';
-import { barred, drawSteel, payAsked, robWagon, wagonLabel } from './roads';
-import { canWait, daysWords, learnPlace, leaveRoad, lieInWait, ride, travel, tripTo, useWaystone, waitChoice, waystoneTo } from './travel';
+import { askerOf, drawSteel, payAsked } from './roads';
+import { takeLoad } from './carts';
+import { canWait, daysWords, learnPlace, lieInWait, ride, travel, tripTo, useWaystone, waystoneTo } from './travel';
 import { ledgerShut, payPrice } from './wanted';
 import { hostAlert, launchHost } from './battle';
 import { wikiLife } from './wiki';
@@ -50,7 +51,7 @@ import { hereFloor } from './here';
 // ---------------------------------------------------------------- using things
 
 /** `note` is a second, smaller line under the prompt: what the thing is for, or what you would be leaving (owner, 2026-12-21). */
-export interface InteractTarget { prop?: Prop; pickupId?: number; spot?: { tx: number; ty: number }; label: string; note?: string; note2?: string } // note2: a third line, smaller (a gathering spot: what the thing is as a material)
+export interface InteractTarget { prop?: Prop; pickupId?: number; party?: number; spot?: { tx: number; ty: number }; label: string; note?: string; note2?: string } // note2: a third line, smaller (a gathering spot: what the thing is as a material)
 
 /** What is the player standing next to that E would use? Also used by the screen to show the prompt. */
 export function interactTarget(w: World, p: Player): InteractTarget | null {
@@ -129,11 +130,8 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
     } else if (q.kind === 'roadGate' && q.to !== undefined && w.floor.land) {
       label = undefined;
     } else if (q.kind === 'roadGate' && q.to !== undefined) {
-      // (on a road's own map: one gate leads on, the other back the way you came)
-      label = w.loc.kind === 'road' ? (q.to === w.loc.to ? `the ROAD ON to ${placeTitle(w.overworld, q.to)}` : `the ROAD BACK to ${placeTitle(w.overworld, q.to)}`) : `the ROAD to ${placeTitle(w.overworld, q.to)}`;
-      note = w.loc.kind === 'road' ? (q.to === w.loc.to && barred(w) ? 'They bar the way' : `${daysWords(q.days ?? 0)} on foot`) : `${daysWords(tripTo(w, q.to)?.days ?? q.days ?? 1)} on foot`;
-    } else if (q.kind === 'wagon') {
-      label = wagonLabel(w, q);
+      label = `the ROAD to ${placeTitle(w.overworld, q.to)}`;
+      note = `${daysWords(tripTo(w, q.to)?.days ?? q.days ?? 1)} on foot`;
     } else if (q.kind === 'board') {
       // what is dear and what is cheap here today, before you open it: the board is where prices are read (rule C)
       const s = counterAt(w), rows = s ? boardOf(w.overworld, s) : [];
@@ -174,6 +172,8 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
     // D10: an empty spot in front of you is somewhere to put furniture
     if (spotFree(w, p, faceX, faceY)) best = { spot: { tx: faceX, ty: faceY }, label: 'put furniture here' };
   }
+  // (somebody on the road has asked you something, and you closed the question: E opens it again. src/sim/roads.ts)
+  if (!best) { const m = askerOf(w, p); if (m) best = { party: m.party, label: m.ask === 'toll' ? 'ANSWER the bandits: pay their toll, or fight' : 'ANSWER the patrol: pay the price on your head, or fight' }; }
   return best;
 }
 
@@ -225,6 +225,7 @@ export function interact(w: World, p: Player): void {
   if (p.menu) { p.menu = null; return; }
   const t = interactTarget(w, p);
   if (!t) return;
+  if (t.party !== undefined) { p.menu = { kind: 'meet', propId: -1, party: t.party }; w.events.push({ type: 'sound', name: 'menu' }); return; }
   if (t.pickupId !== undefined) {
     const pk = w.pickups.find((q) => q.id === t.pickupId)!;
     // a weapon, with one in each hand: what happens depends on how long E is held (stepHold)
@@ -251,7 +252,6 @@ export function interact(w: World, p: Player): void {
     case 'waystone': if (waystoneTo(w) !== null) openMenu(w, p, 'waystone', prop); break;
     case 'roadGate': if (prop.to !== undefined && !w.floor.land) { openMenu(w, p, 'road', prop); wikiLife(w, 'road'); } break;
     case 'signpost': if (prop.to !== undefined && w.floor.land) { openMenu(w, p, 'road', prop); wikiLife(w, 'road'); } break;
-    case 'wagon': robWagon(w, p, prop); break;
     case 'inn': openMenu(w, p, 'inn', prop); break;
     case 'board': if (counterAt(w)) { openMenu(w, p, 'market', prop); wikiLife(w, 'market'); } break;
     case 'building':
@@ -371,8 +371,6 @@ export function inFurnace(p: Player): Item | null {
 
 export function doAction(w: World, p: Player, a: Action): void {
   if (a.type === 'closeMenu') {
-    // (walking away from the roadside is the end of the wait: whoever came goes by)
-    if (p.menu?.kind === 'wait') { delete w.wait; for (const q of w.players) if (q.menu?.kind === 'wait') q.menu = null; }
     p.menu = null;
     return;
   }
@@ -383,17 +381,9 @@ export function doAction(w: World, p: Player, a: Action): void {
   if (a.type === 'travel') {
     // walk a road: through its gate (to the place the gate leads to), or by picking a place you know on the world map
     if (!(menu === 'road' && prop.kind === 'roadGate' && prop.to === a.to) && menu !== 'worldMap') return; // (on the land a road is walked on your own feet, and its screen, at the signpost, offers no walk)
-    // (from a road's own map: on, or back: src/sim/travel.ts)
-    if (w.loc.kind === 'road') {
-      if (menu !== 'road') return;
-      for (const q of w.players) q.menu = null;
-      if (!leaveRoad(w, a.to)) { w.events.push({ type: 'sound', name: 'deny' }); return; }
-      w.events.push({ type: 'sound', name: 'buy' }, { type: 'save' });
-      return;
-    }
     if (!tripTo(w, a.to)) { w.events.push({ type: 'sound', name: 'deny' }); return; }
     for (const q of w.players) q.menu = null;
-    travel(w, a.to, !!a.watch);
+    travel(w, a.to);
     w.events.push({ type: 'sound', name: 'buy' }, { type: 'save' });
     return;
   }
@@ -405,19 +395,13 @@ export function doAction(w: World, p: Player, a: Action): void {
     w.events.push({ type: 'save' });
     return;
   }
-  if (a.type === 'waitChoice') {
-    if (menu !== 'wait' || !w.wait) return;
-    waitChoice(w, a.stop);
-    w.events.push({ type: 'save' });
-    return;
-  }
   if (a.type === 'meetChoice') {
-    // stopped on a road: pay what is asked, or fight (src/sim/roads.ts)
-    // (asked again at the gate they bar, if the question was walked away from)
-    if ((menu !== 'meet' && menu !== 'road') || w.loc.kind !== 'road' || !barred(w)) return;
-    if (a.pay) { if (!payAsked(w, p)) { w.events.push({ type: 'sound', name: 'deny' }); return; } w.events.push({ type: 'sound', name: 'buy' }); }
-    else drawSteel(w, 'Steel is drawn.');
-    for (const q of w.players) if (q.menu?.kind === 'meet' || q.menu?.kind === 'road') q.menu = null;
+    // asked for a toll or a price on the road: pay what is asked, or fight (src/sim/roads.ts)
+    const m = menu === 'meet' ? askerOf(w, p) : undefined;
+    if (!m) return;
+    if (a.pay) { if (!payAsked(w, m, p)) { w.events.push({ type: 'sound', name: 'deny' }); return; } w.events.push({ type: 'sound', name: 'buy' }); }
+    else drawSteel(w, m, 'Steel is drawn.');
+    for (const q of w.players) if (q.menu?.kind === 'meet' && q.menu.party === m.party) q.menu = null;
     return;
   }
   if (a.type === 'payPrice') {
@@ -903,11 +887,12 @@ export function stepPickups(w: World, dt: number): void {
     const nx = pk.x + pk.vx * dt, ny = pk.y + pk.vy * dt;
     if (tileHeight(tileAtWorld(w.floor, nx, ny)) === 0) { pk.x = nx; pk.y = ny; } else { pk.vx = 0; pk.vy = 0; }
     if (pk.kind === 'gear' || pk.kind === 'armor') continue; // gear is picked up with E, and never fades
-    if (pk.age > DROPS.pickupLife && !pk.keep) { pk.dead = true; continue; }
+    if (pk.age > DROPS.pickupLife && !pk.keep && pk.kind !== 'load') { pk.dead = true; continue; } // (a piece of a cart's load lies until it is taken, or its cart's people have gone: src/sim/carts.ts)
     if (pk.age < 0.35) continue;
     for (const p of w.players) {
       if (p.dead) continue;
       const d = dist(pk.x, pk.y, p.x, p.y);
+      if (pk.kind === 'load') { if (d < PLAYER.pickupRadius && takeLoad(w, p, pk)) { pk.dead = true; break; } continue; } // (it comes out of the cart's load as it is picked up, as far as the pack has room)
       if (d < PLAYER.pickupRadius) {
         pk.dead = true;
         if (pk.kind === 'gems') { p.gems += pk.value; w.run.gemsEarned += pk.value; }

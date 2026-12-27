@@ -17,7 +17,7 @@ import { sleep, wakeInBed } from '../src/sim/rest';
 import { fromSave, toSave } from '../src/sim/save';
 import { battleLine, devClaim, devHost, hostStanding, hostTarget, leaveSiege } from '../src/sim/siege';
 import { createTestWorld, createWorld, enterPlace } from '../src/sim/sim';
-import { lieInWait, travel, waitChoice } from '../src/sim/travel';
+import { lieInWait, travel } from '../src/sim/travel';
 import type { World } from '../src/sim/types';
 import { advanceWorld } from '../src/sim/worldgen';
 import { die, run } from './helpers';
@@ -169,13 +169,12 @@ describe('the owner\'s guard (archive N142): "resting MUST stop cleanly on the d
   it('waiting beside a road stops on the host\'s day', () => {
     const m = marched();
     const to = roadsOf(m.o, m.home.node)[0].to;
-    for (let i = 0; i < 60 && !m.home.siege && m.w.loc.kind === 'overworld'; i++) {
-      delete m.w.wait; for (const q of m.w.players) q.menu = null;
-      expect(lieInWait(m.w, to, m.o.day + 30)).toBe(true);
-      for (let k = 0; k < 60 && m.w.wait; k++) waitChoice(m.w, false); // (whoever comes along is let pass)
+    for (let i = 0; i < 400 && !m.home.siege; i++) {
+      const day = m.o.day;
+      expect(lieInWait(m.w, to)).toBe(true);
+      if (m.o.day === day) passTime(m.w, 0.25); // (somebody is in sight on that road already: they are let pass)
     }
-    expect(m.w.loc.kind).toBe('overworld'); // (a clear road: nobody stops the one who waits)
-    expect(m.w.wait).toBeUndefined();
+    expect(m.w.loc.kind).toBe('overworld'); // (watching a road never takes you from where you stand)
     stopped(m);
   });
 

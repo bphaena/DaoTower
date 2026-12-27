@@ -15,13 +15,13 @@ import { realmName, unarmedMult, xpToNext } from '../sim/core';
 import { effectiveStats, gearName, wornStats } from '../sim/gear';
 import { T_PATH } from '../sim/map';
 import { shade } from '../assets/draw';
-import { battleLine, dateWords, affinityLevel, chargesLeft, skillCharges, profAlong, profLevel, keyOf, restOf, skillsOf, heldFor, allSegmentsCleared, areaAt, areaHint, deathRule, hideoutOf, interactTarget, questAreas, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
+import { battleLine, meetLine, dateWords, affinityLevel, chargesLeft, skillCharges, profAlong, profLevel, keyOf, restOf, skillsOf, heldFor, allSegmentsCleared, areaAt, areaHint, deathRule, hideoutOf, interactTarget, questAreas, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
 import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Bind, type Player } from '../sim/types';
 import { css } from './ui';
 import { drawLandMap } from './landMap';
 import { drawFurnaceMenu } from './menus/furnaceMenu';
 import { drawWayMenu } from './menus/wayMenu';
-import { drawCarriageMenu, drawInnMenu, drawMeetMenu, drawRoadMenu, drawWaitMenu, drawWaystoneMenu } from './menus/travelMenus';
+import { drawCarriageMenu, drawInnMenu, drawMeetMenu, drawRoadMenu, drawWaystoneMenu } from './menus/travelMenus';
 import { inFurnace as inFurnaceOf } from '../sim/interact';
 import { drawAltarMenu, drawAscendMenu, drawRebirthMenu, drawSteleMenu } from './menus/heavenMenus';
 import { H, rarCol, W, type Img, type MenuHost } from './menus/host';
@@ -105,7 +105,6 @@ function drawMenu(m: HudHost, time: number, dt: number) {
     case 'waystone': drawWaystoneMenu(m); break;
     case 'road': drawRoadMenu(m); break;
     case 'meet': drawMeetMenu(m); break;
-    case 'wait': drawWaitMenu(m); break;
     case 'inn': drawInnMenu(m); break;
     case 'market': drawMarketMenu(m); break;
     case 'hall': drawHallMenu(m); break;
@@ -368,8 +367,9 @@ export function drawHud(m: HudHost, time: number, dt: number) {
     u.text(640, 448, next === 'ring' ? 'AT YOUR LIMIT  ·  let go and press again to PUSH BEYOND' : next === 'faint' ? 'AT YOUR LIMIT  ·  no pushes left: press again and you FAINT' : next === 'health' ? 'AT YOUR LIMIT  ·  press again and it takes HALF YOUR HEALTH' : 'AT YOUR LIMIT  ·  press again and you DIE', 14, next === 'ring' ? '#ffd23e' : '#ff5a5a', 0.5, 0.5);
   }
 
-  // A BATTLE AT A GATE: how it stands, in one line at the top of the screen for as long as it is fought (src/sim/siege.ts)
-  const fight = p.menu || m.paused ? null : battleLine(m.world);
+  // THE BATTLE STRIP: how a battle at a gate stands (src/sim/siege.ts), or a meeting on the road (src/sim/roads.ts: who
+  // they are, how many still stand, what you have taken), in one line in a band of its own at the top of the screen
+  const fight = p.menu || m.paused ? null : battleLine(m.world) ?? meetLine(m.world);
   if (fight) {
     // (on a dark strip of its own: it lies over the place's roofs and signs)
     const wide = Math.min(760, fight.text.length * 0.6 * 17) + 28;
@@ -378,7 +378,8 @@ export function drawHud(m: HudHost, time: number, dt: number) {
   }
   if (m.banner.t > 0) {
     m.banner.t -= dt;
-    const a = p.menu || m.paused ? 0 : Math.min(1, m.banner.t * 2);
+    // (no big words over a meeting on the road: its strip is the screen's one line then. A siege's own words are a banner, and stay)
+    const a = p.menu || m.paused || (fight && !battleLine(m.world)) ? 0 : Math.min(1, m.banner.t * 2);
     // kept between x 290 and 990, clear of the map in the top right corner (handoff task 4, 2026-12-20): a long
     // title gets smaller letters (a letter is 0.6 of its size wide: 21 fit at 54, 30 at 38, 36 at 32; until Fable's review
     // of task 31 the big letters went on to 26, and ran over the map), and a long line under it is split in two at the space nearest its middle. All of it

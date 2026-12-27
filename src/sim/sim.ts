@@ -30,7 +30,7 @@ import { stepPlayer } from './player';
 import { restartTestRoom, stepTestRoom } from './testroom';
 import { stepWiki } from './wiki';
 import { stepClock } from './calendar';
-import { noteRoad, stepRoadFight } from './roads';
+import { noteMusters, stepMuster } from './muster';
 import { leaveSiege, stepSiege } from './siege';
 import { stepTravel } from './travel';
 import { stepWild } from './wild';
@@ -58,9 +58,8 @@ export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): voi
   if (w.players.some((p) => !p.dead)) {
     stepBossRoom(w, dt);
     stepMercy(w, dt);
-    // (on a road's map nobody moves until steel is drawn: src/sim/roads.ts)
-    if (!w.floor.truce) for (const e of w.enemies) if (!e.dead) stepEnemy(w, e, dt);
-    stepRoadFight(w); // (the last of a robbed cart's people runs: src/sim/roads.ts)
+    for (const e of w.enemies) if (!e.dead) stepEnemy(w, e, dt);
+    stepMuster(w, dt); // (the parties of the roads that are bodies on the land: they walk, wait and ask. src/sim/muster.ts)
     separateEnemies(w);
     stepAllies(w, dt);
     stepSiege(w, dt); // a host at the gate of the place the party stands in: the battle (src/sim/siege.ts)
@@ -117,7 +116,7 @@ function resolveDeath(w: World): void {
   // ONE RULE FOR A DEATH ANYWHERE IN THE WORLD (the owner, archive N115, N124): you wake in the last bed you slept
   // in, and a day has gone by. Not in the Heavenly Realm, and not under the test rule "nothing lost", which keeps
   // you on the floor to try again.
-  const wake = !kept && (w.loc.kind === 'tower' || w.loc.kind === 'overworld' || w.loc.kind === 'land' || w.loc.kind === 'house' || w.loc.kind === 'road');
+  const wake = !kept && (w.loc.kind === 'tower' || w.loc.kind === 'overworld' || w.loc.kind === 'land' || w.loc.kind === 'house');
   for (const p of w.players) {
     const carried = [p.weapon, p.offhand, p.robe, p.boots].filter((g): g is Gear | Armor => !!g);
     for (const g of carried) g.durability = Math.max(0, g.durability - diff.durabilityLoss);
@@ -147,7 +146,7 @@ function resolveDeath(w: World): void {
   }
   if (wake) {
     // what you dropped lies where you fell: leaving the floor writes it down with the life (src/sim/left.ts)
-    noteRoad(w); // (a death on a road: the meeting is settled before the day goes by)
+    noteMusters(w); // (a death among the people of a road: each meeting is settled before the day goes by)
     leaveSiege(w); // (and a death in a battle at a gate: what is left of each side is settled by the weights)
     const at = wakeInBed(w);
     w.events.push({ type: 'respawn', mode: diff.onDeath, at });
@@ -213,8 +212,10 @@ export { clockRuns, dateOf, dateWords, dayOfYear, daySeconds, seasonWords, today
 export { openOverworld } from './worlds';
 export { passTime, stepWorld } from './calendar';
 export { heardRows, metWords, partyCard, partyWords, roadKey, roadMarks, type HeardRow, type RoadMark } from './roadwords';
-export { askedOf, barred, fightersOf, loadWorth, loaded, metParty, roadLevel, standing, tollOf } from './roads';
-export { stageBand, stageParty } from './testroom';
+export { askedOf, askerOf, asking, fightersOf, loadWorth, loaded, meetLine, musterOf, mustersOf, partyOf, peopleOf, roadLevel, standing, tollOf, witnesses } from './roads';
+export { musterMarks, noteMusters, roadDay } from './muster';
+export { LOAD_WORDS } from './carts';
+export { stageBand, stageComing, stageHostOnRoad, stageParty } from './testroom';
 export { ledgerShut, lawName, lawOf, priceAt, priceBy, pricesOn, setPrice, wantedHere, wantedLine } from './wanted';
 export { hostAlert, hostLine, hostsOn, launchHost, settleSiege, type HostAlert } from './battle';
 export { cultivators, towerAdmits, towerBars, towerLawWords } from './towerlaw';
@@ -234,5 +235,5 @@ export { enterHome, enterPlace } from './world';
 export { shopPrice, shopStock, stockPlace } from './shops';
 export { boardWhy } from './pricewords';
 export { agoWords, headlineOf } from './headline';
-export { canWait, daysWords, learnPlace, leaveRoad, lieInWait, partySpeed, ride, ridesFrom, ridesShut, travel, tripTo, useWaystone, waitChoice, waystoneTo, type Ride, type Trip } from './travel';
+export { canWait, daysWords, learnPlace, lieInWait, partySpeed, ride, ridesFrom, ridesShut, travel, tripTo, useWaystone, waystoneTo, type Ride, type Trip } from './travel';
 export { buildingName, gatesOf, lotsOf, markPlan, placeDef, placePlan, wildPlan, placeSize, placeTitle, placeWords, postIn, type Lot, type LotUse, type RoadGate } from './nodes';

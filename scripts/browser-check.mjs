@@ -35,8 +35,8 @@ const PARTS = {
   hall: "a Town Hall's ledger (deeds bought, shares waiting, collecting), the BUILD tab and a building raised, YOUR STALL with goods left and a season's sale, the field behind a farm of your own, a fallen Town Hall given wood and ore and raised",
   found: "a settlement of your own: a charter bought at a town's hall, the stake on open ground, the founding screen (empty-handed, laden, a name typed by the keys), founding, the STEWARD tab at its fullest with a claim waiting, the claim on the world map and on arrival, an order, the share, the bed",
   outlaw: "an outlaw's camp (Phase 3, piece 5): a camp beaten, its fire's choice, the camp kept, the chief's screen at its fullest, soldiers sent on it, the battle at the fire, the band sent away",
-  siege: "a host at your gates (Phase 3, piece 3): SEND A CLAIM and SEND A HOST in the inspector, the host told in red on arrival, on the world map and in the ledger, a rest that stops on the host's day, the battle (the gate held, a wave, the square held against you), the host broken, and the test room's THE SIEGE",
-  road: "the roads (Phase 3, piece 2): a band's toll (asked, walked away from, asked again at the gate, paid), the road on; lying in wait, a caravan stopped in truce, steel drawn at its cart, its load taken; a price on your head (said on arriving, on the map, a ledger shut, no carriage, paid); a board's WORD OF THE ROADS; the test room's two scenes on a road",
+  siege: "a host at your gates (Phase 3, piece 3): SEND A CLAIM and SEND A HOST in the inspector, the host told in red on arrival, on the world map and in the ledger, a rest that stops on the host's day, the battle (the gate held, a wave, the square held against you), the host broken; a host met on the real road (a marching column, struck, broken); and the test room's THE SIEGE",
+  road: "the people of the roads, live (the continuous world, piece 3): a band in its trees, stepping out, its toll (asked, closed, asked again, paid), walked through; watching a road until somebody comes; a caravan passing, its cart's lock struck, steel drawn, the last guard running, its load fallen and picked up, a full pack; a patrol that wants you; a price on your head (said on arriving, on the map, a ledger shut, no carriage, paid); a board's WORD OF THE ROADS; the test room's two scenes on a real road",
   farm: "the yard of your house (a plot planted, growing, ripe, lost to winter), the stove (bread, a sandwich), the larder at its fullest, the planter, the bed and the half a day awake, a weapon rack's two more places, an inn's kitchen, the crops on a board",
   floor: "the first land's first floor: its key areas, gathering, the test rules, fights, dashing, parrying, fists, a sword, robes and boots and their arts, chests, the champion and the vault",
   stage2: 'the hidden market, the way back down, monster blood and forms, the weapon skill, daggers held to the limit of your strain, fruit trees, awareness, rich ground, the hints under the map, all four puzzle rooms',
@@ -1027,11 +1027,12 @@ try {
     check(inn.kind === 'overworld' && inn.node === town && await nearProp('inn'), 'After a night at an inn, a death should wake you before that inn');
     // THE OWNER'S GUARD (archive N126): the inn's town shrinks below a town while you are away: you wake at home
     await page.evaluate('window.__dst.enterTower(0, 0)'); await sleep(900);
-    await world(`(w) => { w.cheats.god = false; w.overworld.settlements.find((s) => s.node === ${town}).tier = 2; }`);
+    // (with too few people to grow back: a season that turns between here and the death would otherwise raise a village of a town's numbers to a town again. Found by the whole check in world 447853123)
+    await world(`(w) => { w.cheats.god = false; const s = w.overworld.settlements.find((x) => x.node === ${town}); s.tier = 2; s.people = Math.min(s.people, 40); }`);
     await page.evaluate('window.__dst.killMe()'); await sleep(3000);
     const safe = await at();
     await shot('rest-wake-home-inn-lost');
-    check(safe.kind === 'overworld' && safe.node === safe.home && !safe.dead && await nearProp('home'), 'An inn whose town shrank below a town should fall back to your home bed');
+    check(safe.kind === 'overworld' && safe.node === safe.home && !safe.dead && await nearProp('home'), 'An inn whose town shrank below a town should fall back to your home bed (' + JSON.stringify(safe) + ', by the house: ' + (await nearProp('home')) + ')');
     check(await world((w) => w.run.bed === undefined), 'The lost inn should be forgotten as the bed to wake in');
     await world(`(w) => { w.overworld.settlements.find((s) => s.node === ${town}).tier = 3; }`);
     // as it was found
@@ -1517,12 +1518,17 @@ try {
     await world((w) => { w.cheats.roads = false; });
     await god();
 
-    // ---- A BAND'S TOLL: the road's screen with its three ways, stopped, the question walked away from and asked again at the gate, paid, the road on
+    // ---- A BAND'S TOLL, IN THE OPEN: the signpost with its watch; the walk by the map stopped short of the band; the band in its trees, stepping out, asking; the question closed and asked again; paid; walked through
+    const musters = () => page.evaluate('window.__dst.musters()');
+    const mine = async (id) => (await musters()).find((m) => m.party === id) ?? null;
+    const line = () => page.evaluate('window.__dst.meetLine()');
+    // (walk to a spot of the road from a to b, so many tiles short of its ambush place (less than none: past it); a question asked on the way stops the walk)
+    const walkOn = async (a, b, short, most = 14000) => { const at = await page.evaluate('window.__dst.roadSpot(' + a + ', ' + b + ', ' + short + ')'); await page.evaluate('window.__dst.walk(' + JSON.stringify([at]) + ')'); for (let t = 0; t < most && (await page.evaluate('window.__dst.walking()')) > 0 && !(await menuKind()); t += 150) await sleep(150); await page.evaluate('window.__dst.walk([])'); };
     const band = await page.evaluate('window.__dst.roadBand()');
     check(band, 'There should be a wild place beside a settlement, to put a band on its road');
     await page.evaluate('window.__dst.enterPlace(' + band.from + ')'); await sleep(1200);
     await world((w) => { w.players[0].gems = 1234; });
-    // (on the land: the road is read at its signpost, which offers the watch; a walk that a band can stop is the world map's)
+    // (the road is read at its signpost, which offers the watch; a walk that a band can stop is the world map's)
     await atPost(band.to); await sleep(300); await key('e', 400); await shot('road-signpost-watch'); await faultsNow("the signpost's screen, with the watch");
     check((await menuKind()) === 'road', "E at a road's signpost should open its screen");
     await key('e', 300);
@@ -1531,32 +1537,42 @@ try {
     await key('m', 500);
     { const sp = (await spotsOf('map')).find((s) => s.what === 'map:' + band.to); check(sp, 'The place at the end of the band\'s road should be on your map'); await click(sp.x, sp.y); await sleep(200); }
     await key('1', 1800);
-    const met = await world((w) => ({ kind: w.loc.kind, truce: H(w).truce, ask: H(w).meet?.ask, menu: w.players[0].menu?.kind, n: w.enemies.filter((e) => !e.dead).length, day: w.overworld.day, wagons: H(w).props.filter((q) => q.kind === 'wagon').length }));
-    check(met.kind === 'road' && met.truce === true && met.ask === 'toll' && met.menu === 'meet', 'A band lying on your road should stop you and ask its toll (' + JSON.stringify(met) + ')');
-    check(met.n >= 3 && met.wagons === 0, 'The band should stand in the road, with no wagon (' + JSON.stringify(met) + ')');
-    await sleep(2600); await shot('road-stopped-toll'); await faultsNow('stopped on the road: the toll');
-    const still = await world((w) => w.enemies.map((e) => Math.round(e.x) + ':' + Math.round(e.y)).join());
+    const met = await world((w) => ({ kind: w.loc.kind, near: w.loc.near, menu: w.players[0].menu?.kind ?? null, day: w.overworld.day }));
+    check(met.kind === 'land' && met.menu === null && met.day > day0, 'A band lying on your road should stop the walk by the map, and set you down on the road short of it (' + JSON.stringify(met) + ')');
+    await sleep(1200);
+    let bm = await mine(band.party);
+    check(bm && bm.up >= 3 && !bm.out && bm.peace && bm.carts === 0, 'The band should be bodies in its trees, with no cart, and not yet in the road (' + JSON.stringify(bm) + ')');
+    check((await line()) === null, 'Nothing should be said in the battle strip while nobody asks and nobody fights');
+    await sleep(800); await shot('road-band-ahead'); await faultsNow('set down on the road, a band ahead');
+    // you walk on: it steps out of the trees and bars the road
+    await walkOn(band.from, band.to, 9);
+    await sleep(900);
+    bm = await mine(band.party);
+    check(bm.out && bm.peace, 'The band should step out of the trees as you come near (' + JSON.stringify(bm) + ')');
+    await shot('road-band-steps-out'); await faultsNow('a band steps out of the trees');
+    await walkOn(band.from, band.to, 4);
+    await sleep(500);
+    check((await menuKind()) === 'meet' && (await mine(band.party)).asked, 'Near them, the band should ask its toll');
+    await shot('road-stopped-toll'); await faultsNow('stopped on the road: the toll');
     await key('e', 400);
     check((await menuKind()) === null, 'E should close the question');
-    await sleep(1200); await shot('road-truce'); await faultsNow("a road's map, in truce");
-    check(await world((w) => w.enemies.map((e) => Math.round(e.x) + ':' + Math.round(e.y)).join()) === still && await world((w) => H(w).truce === true), 'Nobody should move while nobody has drawn steel');
-    check(Math.abs((await world((w) => w.overworld.day)) - met.day) < 1e-6, "The clock should stand still on a road's map");
-    await stand(band.to); await sleep(400); await shot('road-gate-barred-before'); await faultsNow('before the gate they bar');
+    await sleep(1500);
+    check(/asks a toll of 247 gems\. Pay, fight, or turn back\.$/.test((await line()) ?? ''), 'The battle strip should say what is asked (' + (await line()) + ')');
+    check((await mine(band.party)).peace, 'Nobody should draw steel while you stand before them and the question is unanswered');
+    await shot('road-toll-strip'); await faultsNow('before a band that bars the road: the strip');
     await key('e', 400);
-    check((await menuKind()) === 'road', 'E at the gate they bar should ask again');
-    await shot('road-gate-barred'); await faultsNow('the gate they bar');
+    check((await menuKind()) === 'meet', 'E beside them should ask again');
+    await shot('road-toll-asked-again'); await faultsNow('the toll, asked again');
     await key('1', 500);
-    check(await world((w) => w.players[0].gems === 1234 - 247 && H(w).meet.paid === true && H(w).truce === true && !w.players[0].menu), '[1] should pay a fifth of your gems, and they stand aside');
-    await shot('road-toll-paid'); await faultsNow('the toll paid');
-    await stand(band.from); await sleep(300); await key('e', 400); await shot('road-gate-back'); await faultsNow('the road back');
-    check((await menuKind()) === 'road', 'The way back should have its screen');
-    await key('e', 300);
-    await stand(band.to); await sleep(300); await key('e', 400); await shot('road-gate-on'); await faultsNow('the road on');
-    await key('1', 1800);
-    check(await world('(w) => w.loc.kind === "overworld" && w.loc.nodeId === ' + band.to), 'Paid, [1] at the gate should walk on to the end of the road');
-    check((await world((w) => w.overworld.day)) - day0 > 0.2, 'The walk should have taken its days');
+    check(await world((w) => w.players[0].gems === 1234 - 247 && !w.players[0].menu) && (await mine(band.party)).paid, '[1] should pay a fifth of your gems, and they stand aside');
+    await sleep(600); await shot('road-toll-paid'); await faultsNow('the toll paid');
+    // through them, and on
+    await walkOn(band.from, band.to, -1);
+    await walkOn(band.from, band.to, -9);
+    check((await mine(band.party))?.peace !== false && await world((w) => w.players[0].gems === 1234 - 247 && !w.players[0].menu), 'Paid, you should walk through them and on, and nothing more is asked');
+    await sleep(600); await shot('road-toll-passed'); await faultsNow('past the band');
 
-    // ---- LYING IN WAIT: a caravan comes, is stopped, stands in truce; a hand on its cart draws steel; with no guard left its load is yours
+    // ---- WATCH THE ROAD: the days run until somebody is about to come into sight, and then they really come
     await page.evaluate('window.__dst.enterPlace(' + band.from + ')'); await sleep(1200);
     await world((w) => { const p = w.players[0]; for (const id of ['wildmillet', 'ironstone', 'pinewood', 'riverjade']) delete p.pack[id]; });
     const to2 = await world('(w) => (H(w).props.find((q) => q.kind === "roadGate" && q.to !== ' + band.to + ') ?? H(w).props.find((q) => q.kind === "roadGate")).to');
@@ -1564,28 +1580,77 @@ try {
     const cid = await page.evaluate('window.__dst.roadParty("caravan", ' + to2 + ', 0.4, 4)');
     check(cid > 0, 'A caravan should be sent from where you stand');
     await atPost(to2); await sleep(300); await key('e', 400);
+    const dayW = await world((w) => w.overworld.day);
     await key('1', 1500); // ([1] WATCH THE ROAD)
-    check((await menuKind()) === 'wait' && await world('(w) => w.wait && w.wait.party === ' + cid), 'Lying in wait, a caravan that comes should be yours to stop or to let pass');
-    await shot('road-wait'); await faultsNow('lying in wait: somebody comes');
-    await key('1', 1800);
-    const cart = await world((w) => ({ kind: w.loc.kind, truce: H(w).truce, ask: H(w).meet?.ask ?? null, n: w.enemies.filter((e) => !e.dead).length, wagons: H(w).props.filter((q) => q.kind === 'wagon' && !q.open).length, load: (w.overworld.parties.find((p) => p.id === w.loc.party)?.cargo ?? []).reduce((a, b) => a + b, 0) }));
-    check(cart.kind === 'road' && cart.truce === true && cart.ask === null && cart.n >= 1 && cart.wagons >= 1 && cart.load > 0, 'A stopped caravan should stand in truce beside its loaded cart (' + JSON.stringify(cart) + ')');
-    check(await page.evaluate("window.__dst.painted('prop_cart')"), 'A cart should have a picture');
-    await sleep(2600); await shot('road-caravan-truce'); await faultsNow('a stopped caravan');
-    const toCart = () => world((w) => { const q = H(w).props.find((x) => x.kind === 'wagon' && x.name !== 'yours'), p = w.players[0]; p.menu = null; p.x = q.x; p.y = q.y + 56; });
-    await toCart(); await sleep(500); await shot('road-cart-guarded'); await faultsNow('before a guarded cart');
-    await key('e', 500);
-    check(await world((w) => H(w).truce === false && H(w).meet.fought === true), 'E at a guarded cart should draw steel');
-    await sleep(700); await shot('road-steel-drawn'); await faultsNow('steel is drawn');
-    await world((w) => { for (const e of w.enemies) e.dead = true; });
-    await sleep(500); await toCart(); await sleep(500); await shot('road-cart-unguarded'); await faultsNow('before an unguarded cart');
-    await key('e', 600);
-    const got = await world((w) => { const p = w.players[0]; return { goods: ['wildmillet', 'ironstone', 'pinewood', 'riverjade'].reduce((n, id) => n + (p.pack[id] ?? 0), 0), took: H(w).meet.took, left: (w.overworld.parties.find((q) => q.id === w.loc.party)?.cargo ?? []).reduce((a, b) => a + b, 0) }; });
-    check(got.goods > 0 && got.took > 0 && got.goods + got.left === cart.load, 'With no guard left, E at the cart should move its load into your pack, unit for unit (' + JSON.stringify(got) + ', it carried ' + cart.load + ')');
-    await shot('road-robbed'); await faultsNow('a cart robbed');
-    await stand(band.from); await sleep(300); await key('e', 400); await key('1', 1800);
-    check(await world('(w) => w.loc.kind === "overworld" && w.loc.nodeId === ' + band.from), 'The way back should lead to the place you left');
+    check((await menuKind()) === null && Math.abs((await world((w) => w.overworld.day)) - dayW - 0.4) < 0.03, 'Watching the road should run the days until somebody is about to come into sight, and no further');
+    check((await page.evaluate('window.__dst.notices()')).some((x) => /Somebody is coming along the road: a caravan of /.test(typeof x === 'string' ? x : x.text ?? '')), 'The watch should say who is coming');
+    await stand(to2); await sleep(1800);
+    const cm0 = await mine(cid);
+    check(cm0 && cm0.peace && cm0.carts >= 1 && cm0.up >= 1, 'The caravan should really come: bodies by the gate, with its cart (' + JSON.stringify(cm0) + ')');
+    check(await page.evaluate("window.__dst.painted('char_cart_0')"), 'A cart should have a picture');
+    await shot('road-watch-they-come'); await faultsNow('watching the road: they come');
+
+    // ---- A CARAVAN ON THE OPEN ROAD: it comes up the road at peace and passes; a blow on its cart's lock draws steel; the last guard runs; the lock broken, its load lies on the road and is picked up piece for piece, as far as the pack holds
+    await world('(w) => { const o = w.overworld; o.parties = (o.parties ?? []).filter((p) => p.id !== ' + cid + '); }');
+    const rid = await page.evaluate('window.__dst.coming("caravan", ' + band.from + ', ' + to2 + ', 8, 4, [20, 30, 25, 6])');
+    check(rid > 0, 'A caravan should be staged under way on the road');
+    await page.evaluate('window.__dst.onRoad(' + band.from + ', ' + to2 + ', 0)'); await sleep(1500);
+    let cm = await mine(rid);
+    check(cm && cm.peace && cm.up === cm.stood && cm.carts >= 1 && cm.moving >= cm.up, 'A caravan near you should be bodies on the road, every one of them walking (' + JSON.stringify(cm) + ')');
+    await shot('road-caravan-comes'); await faultsNow('a caravan coming up the road');
+    await sleep(7000);
+    check((await mine(rid)).peace && (await line()) === null && (await menuKind()) === null, 'A caravan that passes should ask nothing of you, and nothing should be said of it');
+    await shot('road-caravan-passing'); await faultsNow('a caravan passing on the road');
+    const load = await world('(w) => (w.overworld.parties.find((p) => p.id === ' + rid + ').cargo).reduce((a, b) => a + b, 0)');
+    // (beside its cart)
+    await world('(w) => { const e = w.enemies.find((x) => x.party === ' + rid + ' && x.cart), p = w.players[0]; p.x = e.x; p.y = e.y + 64; }');
+    await sleep(500); await shot('road-cart-locked'); await faultsNow('beside a locked cart');
+    check((await page.evaluate('window.__dst.strike(' + rid + ', "touch")')) === 1 && !(await mine(rid)).peace, "A blow on a cart's lock should draw its guards' steel");
+    await sleep(900);
+    check(/guards still stand\.$/.test((await line()) ?? ''), 'The battle strip should say how the fight stands (' + (await line()) + ')');
+    await shot('road-steel-drawn'); await faultsNow('steel is drawn');
+    await page.evaluate('window.__dst.strike(' + rid + ', "guards", 1)'); await sleep(700);
+    cm = await mine(rid);
+    check(cm.runner && cm.up === 0, "The last of a cart's people should run (" + JSON.stringify(cm) + ')');
+    check(/and one runs for the gate\.$/.test((await line()) ?? ''), 'The strip should say that one runs (' + (await line()) + ')');
+    await shot('road-witness-runs'); await faultsNow('the last guard runs');
+    await page.evaluate('window.__dst.strike(' + rid + ', "runner")'); await sleep(300); // (cut down: nobody will tell)
+    // (a step back first: a piece that falls at your feet is picked up at once, and this counts what lies)
+    await world('(w) => { const e = w.enemies.find((x) => x.party === ' + rid + ' && x.cart), p = w.players[0]; p.x = e.x; p.y = e.y + 230; }');
+    await page.evaluate('window.__dst.strike(' + rid + ', "carts")'); await sleep(800);
+    const lying = () => world('(w) => w.pickups.filter((k) => k.kind === "load" && k.party === ' + rid + ' && !k.dead).reduce((n, k) => n + k.value, 0)');
+    check((await lying()) === load, "A broken lock should spill the cart's whole load on the road, and no more (" + (await lying()) + ' of ' + load + ')');
+    check(await page.evaluate("['load_0', 'load_1', 'load_2', 'load_3'].every((k) => window.__dst.painted(k))"), 'A piece of each good should have a picture');
+    await shot('road-load-fallen'); await faultsNow('a cart broken open');
+    // (the pack nearly full of ore: two crates go in, the third stays. The ore is walked over last)
+    await world((w) => { w.players[0].pack.ironstone = 79; });
+    const pieces = await world('(w) => w.pickups.filter((k) => k.kind === "load" && k.party === ' + rid + ').sort((a, b) => (a.good === 1) - (b.good === 1)).map((k) => k.id)');
+    let walked = 0;
+    for (const id of pieces) { await world('(w) => { const k = w.pickups.find((x) => x.id === ' + id + '), p = w.players[0]; if (k) { p.x = k.x; p.y = k.y; } }'); await sleep(160); if (++walked === 3) { await shot('road-loot-words'); await faultsNow('picking up a load: the words'); } }
+    await shot('road-pack-full'); await faultsNow('a full pack: what stays on the road');
+    const got = await world('(w) => { const p = w.players[0]; return { ore: p.pack.ironstone ?? 0, goods: ["wildmillet", "pinewood", "riverjade"].reduce((n, id) => n + (p.pack[id] ?? 0), 0), left: (w.overworld.parties.find((q) => q.id === ' + rid + ')?.cargo ?? []).reduce((a, b) => a + b, 0) }; }');
+    check(got.ore === 99 && got.goods === 20 + 25 + 6 && got.left === 10 && (await lying()) === 10, 'What you pick up should come out of the cart unit for unit, and what your pack cannot hold should stay on the road, still the caravan\'s (' + JSON.stringify(got) + ')');
+    check(/nobody guards it\. You have taken [\d,]+ gems' worth\.$/.test((await line()) ?? ''), 'The strip should say the haul (' + (await line()) + ')');
+    await sleep(900); await shot('road-robbed'); await faultsNow('a cart robbed');
+    await page.evaluate('window.__dst.enterPlace(' + band.from + ')'); await sleep(1200);
     check(await world((w) => !(w.overworld.wanted ?? []).length), 'Nobody lived to tell: there should be no price on your head');
+
+    // ---- A PATROL THAT WANTS YOU: it sees you on its road, comes after you and asks the price; the strip says so; paid there
+    check((await page.evaluate('window.__dst.price(90)')) === 90, 'A price should be set with the law of the town you stand in');
+    await world('(w) => { const o = w.overworld; o.parties = (o.parties ?? []).filter((p) => p.id !== ' + rid + '); w.players[0].gems = 987; }');
+    const pid = await page.evaluate('window.__dst.coming("patrol", ' + band.from + ', ' + to2 + ', 8, 6)');
+    check(pid > 0, 'A patrol should be staged under way on the road');
+    await page.evaluate('window.__dst.onRoad(' + band.from + ', ' + to2 + ', 0)');
+    for (let t = 0; t < 12000 && (await menuKind()) !== 'meet'; t += 200) { await sleep(200); if (t === 1400) { await shot('wanted-patrol-comes'); await faultsNow('a patrol that has seen you'); } }
+    check((await menuKind()) === 'meet' && (await mine(pid)).asked, 'A patrol of a law that wants you should come after you and ask its price (' + JSON.stringify(await mine(pid)) + ')');
+    await shot('wanted-patrol-asks'); await faultsNow('a patrol asks the price on your head');
+    await key('e', 400); await sleep(900);
+    check(/asks the price on your head: 90 gems\. Pay, fight, or turn back\.$/.test((await line()) ?? ''), 'The strip should say what the patrol asks (' + (await line()) + ')');
+    await shot('wanted-patrol-strip'); await faultsNow('a patrol round you: the strip');
+    await key('e', 400); await key('1', 500);
+    check(await world((w) => !(w.overworld.wanted ?? []).length && w.players[0].gems === 987 - 90 && !w.players[0].menu), '[1] should pay the price to the patrol, and that law has no more quarrel with you');
+    await sleep(1200); await shot('wanted-patrol-paid'); await faultsNow('the price paid to a patrol');
+    await world('(w) => { const o = w.overworld; o.parties = (o.parties ?? []).filter((p) => p.id !== ' + pid + '); }');
 
     // ---- A PRICE ON YOUR HEAD: said as you arrive, on the map's card, a ledger shut, no carriage; paid at the Town Hall
     const town = await world((w) => (w.overworld.settlements.find((s) => !s.home && s.tier === 3 && s.hall) ?? w.overworld.settlements.find((s) => !s.home && s.tier >= 3 && s.hall)).node);
@@ -1630,20 +1695,33 @@ try {
     }
 
     // ---- the world as it was
-    await world('(w) => { const p = w.players[0], o = w.overworld, was = ' + JSON.stringify(was) + '; p.gems = was.gems; p.pack = was.pack; p.menu = null; delete o.wanted; o.parties = (window.__parties ?? []).concat((o.parties ?? []).filter((q) => q.id !== ' + cid + ')); o.nodes.forEach((n, i) => { if (!was.camps[i]) n.camp = null; else if (n.camp) { delete n.camp.chest; } }); w.cheats.roads = true; }');
+    await world('(w) => { const p = w.players[0], o = w.overworld, was = ' + JSON.stringify(was) + '; p.gems = was.gems; p.pack = was.pack; p.menu = null; delete o.wanted; o.parties = (window.__parties ?? []).slice(); o.nodes.forEach((n, i) => { if (!was.camps[i]) n.camp = null; else if (n.camp) { delete n.camp.chest; } }); w.cheats.roads = true; }');
     await page.evaluate('window.__roadsOn = false');
     await page.evaluate('window.__dst.enterPlace(' + was.node + ')'); await sleep(1000);
 
     // ---- THE TEST ROOM'S TWO SCENES ON A ROAD (a world of their own; leaving goes to the title, and CONTINUE brings the journey back)
     await world((w) => { w.events.push({ type: 'save' }); }); await sleep(400);
     await mortal();
+    await page.evaluate('window.__roadsOn = true'); // (a scene's people walk its road)
     await page.evaluate("window.__dst.testRoom('toll')"); await sleep(1800);
-    check(await world((w) => w.test === 'toll' && w.loc.kind === 'road' && H(w).meet?.ask === 'toll' && w.players[0].menu?.kind === 'meet' && w.players[0].gems === 400), 'THE ROAD: A TOLL should begin with the question on the screen');
+    check(await world((w) => w.test === 'toll' && w.loc.kind === 'land' && !w.players[0].menu && w.players[0].gems === 400), 'THE ROAD: A TOLL should begin on a real road of the test world, with nothing asked yet');
+    { const m = (await musters())[0]; check(m && m.up === 5 && !m.out && m.peace, 'Its band should lie in the trees ahead, five strong (' + JSON.stringify(m) + ')'); }
     await shot('test-road-toll'); await faultsNow('the test room: a toll');
+    const tb = await world((w) => { const p = w.overworld.parties[0]; return { camp: p.from, town: p.to, id: p.id }; });
+    await walkOn(tb.town, tb.camp, 9); await sleep(900);
+    check((await mine(tb.id)).out, 'The band should step out as you walk up the road');
+    await shot('test-road-toll-steps-out'); await faultsNow('the test room: a toll, the band steps out');
+    await walkOn(tb.town, tb.camp, 4); await sleep(500);
+    check((await menuKind()) === 'meet' && await world((w) => w.players[0].gems === 400), 'THE ROAD: A TOLL should ask its toll when you are near');
+    await shot('test-road-toll-asked'); await faultsNow('the test room: a toll, asked');
     await key('e', 400); await sleep(1500); await shot('test-road-toll-lines'); await faultsNow('the test room: a toll, its lines');
     await page.evaluate("window.__dst.testRoom('ambush')"); await sleep(1800);
-    check(await world((w) => w.test === 'ambush' && w.loc.kind === 'road' && H(w).truce === true && H(w).props.filter((q) => q.kind === 'wagon').length === 2 && !w.players[0].menu), 'THE ROAD: AN AMBUSH should begin in truce, beside two loaded carts');
-    await sleep(1500); await shot('test-road-ambush'); await faultsNow('the test room: an ambush');
+    check(await world((w) => w.test === 'ambush' && w.loc.kind === 'land' && !w.players[0].menu), 'THE ROAD: AN AMBUSH should begin on a real road of the test world');
+    { const m = (await musters())[0]; check(m && m.up === 5 && m.carts === 2 && m.peace && m.moving >= 5, 'Its caravan should be coming up the road: five guards and two carts, walking, at peace (' + JSON.stringify(m) + ')'); }
+    await shot('test-road-ambush'); await faultsNow('the test room: an ambush');
+    await sleep(9000); await shot('test-road-ambush-near'); await faultsNow('the test room: an ambush, the caravan near');
+    { const m = (await musters())[0]; await page.evaluate('window.__dst.strike(' + m.party + ', "touch")'); await sleep(1500); await shot('test-road-ambush-steel'); await faultsNow('the test room: an ambush, steel drawn'); }
+    await page.evaluate('window.__roadsOn = false');
     await key('Tab'); await sleep(300);
     await click(800, 618); await sleep(900);
     check((await scene()) === 'title', 'Leaving the test room should go to the title screen');
@@ -1696,6 +1774,34 @@ try {
     for (let i = 0; i < 40 && await world((w) => !!w.battle); i++) { await world((w) => { if (!w.battle) return; w.battle.hold = 0; w.enemies = w.enemies.filter((e) => !e.host); w.battle.next = w.battle.t; }); await sleep(350); }
     check(await world((w) => { const o = w.overworld, s = o.settlements.find((x) => x.home), f = [...o.chronicle].reverse().find((x) => x.what === 'held'); return !w.battle && !s.siege && !w.enemies.some((e) => e.host) && !w.allies.some((a) => a.post) && !!f && f.why && f.why.k === 'fought' && f.who.id === s.id; }), 'With half the host down the battle should end: the place held, told as fought, and nothing of the battle left');
     await sleep(1200); await shot('siege-held'); await faultsNow('the battle, won');
+    // ---- A HOST ON THE REAL ROAD (the continuous world, piece 3; the owner's yes, N146): it marches as a column, at peace until it is struck; struck, it fights; half of it down, it breaks and runs
+    // (no host of this part's first half is still on the roads: the one met here is the one sent here)
+    await page.evaluate('window.__roadsOn = true'); await world((w) => { w.cheats.roads = false; const o = w.overworld; o.parties = (o.parties ?? []).filter((p) => !p.host); for (const s of o.settlements) delete s.claim; });
+    const hr = await page.evaluate('window.__dst.hostOnRoad(7)');
+    check(hr, 'A host should be sent on your home, and met on its road');
+    await sleep(1600);
+    const hm = async () => (await page.evaluate('window.__dst.musters()')).find((m) => m.party === hr.party) ?? null;
+    // (whose it is, and for which crown it set out: a sender that changes sides while its host marches has no quarrel left, and nothing comes of that host)
+    const sent = await world('(w) => { const p = w.overworld.parties.find((x) => x.id === ' + hr.party + '); return { of: p.of.id, k: p.host.k }; }');
+    let h1 = await hm();
+    check(h1 && h1.host && h1.peace && h1.up >= Math.min(12, h1.host.total) - 1 && h1.moving >= 6, 'A host near you should be a marching column, at peace (' + JSON.stringify(h1) + ')');
+    check((await page.evaluate('window.__dst.meetLine()')) === null, 'Nothing should be said of a host nobody has struck');
+    await sleep(7500); await shot('host-road-column'); await faultsNow('a host on the road'); // (the place's big name has gone by then)
+    // (one or two of its soldiers are cut down: all on the road but two are spared)
+    check((await page.evaluate('window.__dst.strike(' + hr.party + ', "soldiers", ' + Math.max(0, h1.up - 2) + ')')) >= 1, 'A soldier of the host should be there to strike');
+    await sleep(1400);
+    h1 = await hm();
+    check(h1 && !h1.peace && h1.fell >= 1, 'Struck, a host should fight (' + JSON.stringify(h1) + ')');
+    if (!h1.broke) { const said = await page.evaluate('window.__dst.meetLine()'); check(/^THE HOST OF .+, ON THE ROAD: \d+ of \d+ still march\. They break when \d+ more are down/.test(said ?? ''), 'The strip should say how the host stands (' + said + ')'); }
+    await shot('host-road-fight'); await faultsNow('a host struck on the road');
+    for (let i = 0; i < 40; i++) { const m = await hm(); if (!m || m.broke) break; await page.evaluate('window.__dst.strike(' + hr.party + ', "soldiers", ' + Math.max(0, m.up - 2) + ')'); await sleep(450); }
+    await sleep(700);
+    { const end = await world('(w) => { const o = w.overworld, f = [...o.chronicle].reverse().find((x) => x.what === "held"); return { gone: !(o.parties ?? []).some((p) => p.id === ' + hr.party + '), told: (!!f && f.day >= o.day - 1) || o.settlements.find((s) => s.id === ' + sent.of + ')?.faction !== ' + sent.k + ', free: !o.settlements.find((s) => s.home).siege, day: o.day, last: o.chronicle.slice(-3).map((x) => x.what + "@" + x.day) }; }');
+      check(end.gone && end.told && end.free, 'Half of it down on the road, the host should break: off the roads, and the chronicle tells that the place held (unless its sender changed sides on the way) (' + JSON.stringify(end) + '; ' + JSON.stringify(await hm()) + '; ' + JSON.stringify((await page.evaluate('window.__dst.notices()')).slice(-4)) + ')'); }
+    await shot('host-road-breaks'); await faultsNow('a host broken on the road');
+    await sleep(2500);
+    await world((w) => { w.cheats.roads = true; }); await page.evaluate('window.__roadsOn = false');
+    await page.evaluate('window.__dst.enterPlace(' + home + ')'); await sleep(1300);
     // ---- THE TEST ROOM'S SCENE (a world of its own; leaving goes to the title, and CONTINUE brings the journey back)
     await world((w) => { w.events.push({ type: 'save' }); }); await sleep(400);
     await page.evaluate("window.__dst.testRoom('siege')"); await sleep(1800);

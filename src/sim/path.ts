@@ -50,8 +50,11 @@ function fieldFor(w: World, p: { id: number; x: number; y: number }, big: boolea
   }
   fl = { floor: f, ox: f.ox, oy: f.oy, tx, ty, at: w.time, dist };
   m.set(key, fl);
+  // (the fields of spots are kept by the spot: those nobody has asked for in a while are forgotten, so that people walking the land's roads do not leave one behind for every tile they made for)
+  if (m.size > KEPT) for (const [k, v] of m) if (k < 0 && (w.time - v.at > 4 || v.floor !== f)) m.delete(k);
   return fl;
 }
+const KEPT = 40; // fields kept before the stale ones of spots are dropped
 
 /** Can something at ground level walk in a straight line from a to b? */
 export function clearLine(f: Floor, ax: number, ay: number, bx: number, by: number): boolean {

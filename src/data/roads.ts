@@ -7,6 +7,8 @@ export const ROAD = {
   size: [32, 16] as readonly [number, number],
   /** You lie in wait beside a road for this many days at a time, at most. */
   waitMost: 3,
+  short: 16, // tiles short of whoever would stop it a quick walk sets you down on the real road (src/sim/travel.ts)
+  sight: 30, // tiles of a road that are in sight of a gate, for a watch from its signpost
   /** The toll bandits ask: this share of the gems each of you carries, this many at the least (or all you have, if less). */
   toll: { share: 0.2, least: 20 },
   /**

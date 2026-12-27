@@ -12,9 +12,14 @@ import { addToPack } from './inventory';
 import { smithXpFor } from './smithing';
 import { makeArmor, makeGear, overallRarity, refreshMaxHp, traitsOf } from './gear';
 import type { Armor, Player, PlayerLook, World } from './types';
-import { isKingdom, roadsOf, settlementAt, towerOf, type Overworld, type Party } from './overworld';
+import { CLOCK } from '../data/overworld';
+import { PARTY_KINDS } from '../data/parties';
+import { ambushAt, shortOf } from './muster';
+import { isKingdom, roadsFrom, roadsOf, settlementAt, towerOf, type Overworld, type Party } from './overworld';
+import { hostsOn, launchHost } from './battle';
+import { passTime } from './calendar';
 import { beginSiege } from './siege';
-import { sendParty } from './parties';
+import { sendParty, stopsOf } from './parties';
 import { blankWorld, clearMoment, loadFloor, makePlayer } from './world';
 
 export const scenarioOf = (w: World): ScenarioDef | undefined => SCENARIOS.find((s) => s.id === w.test);
@@ -127,18 +132,58 @@ export function stageParty(o: Overworld, kind: string, from: number, to: number,
   return p;
 }
 
-/** A SCENE ON A ROAD (ScenarioDef.road): met by the same rules as in a life (src/sim/roads.ts). A band asks its toll; anybody else has just left a settlement, and was stopped by you. */
-function roadScene(w: World, sc: ScenarioDef): void {
+/** A party of the settlement at `a`, UNDER WAY to `b`: so many tiles short of that road's ambush place today (by the day it is said to have left). */
+export function stageComing(o: Overworld, kind: string, a: number, b: number, ahead: number, guards: number, cargo?: number[], level?: number): Party | null {
+  const amb = ambushAt(o, a, b), road = roadsOf(o, a).find((r) => r.to === b);
+  if (!amb || !road) return null;
+  const days = road.days * (PARTY_KINDS[kind]?.pace ?? 1);
+  return stageParty(o, kind, a, b, o.day - days * Math.max(0.02, amb.f - ahead / amb.tiles), guards, cargo, level);
+}
+/**
+ * A HOST ON THE REAL ROAD: the nearest other kingdom's host is sent on the home with no muster, the days run until it
+ * is `ahead` tiles short of the ambush place of the last road it comes by, and the party of players is set down at
+ * that place. (For the tests and the browser check: a host of the world's own is met the same way, by walking out.)
+ */
+export function stageHostOnRoad(w: World, ahead = 20): { party: Party; by: string; day: number; from: number; x: number; y: number } | null {
+  const o = w.overworld, d = settlementAt(o, o.home), far = roadsFrom(o, o.home);
+  const a = d ? o.settlements.filter((s) => s !== d && isKingdom(o, s.faction) && s.faction !== d.faction).sort((x, y) => far[x.node] - far[y.node] || y.people - x.people || x.id - y.id)[0] : undefined;
+  // (the host this sends, and no other that may be marching on the place already)
+  const were = new Set((o.parties ?? []).map((p) => p.id));
+  if (!d || !a || !launchHost(o, a, d, { c: 'war', k: a.faction, roads: far[a.node], test: 1 }, 0)) return null;
+  const h = hostsOn(o, d).find((x) => !were.has(x.p.id)), st = h ? stopsOf(o, h.p) : null, n = st ? st.nodes.length : 0;
+  if (!h || !st || n < 2) return null;
+  const from = st.nodes[n - 2], amb = ambushAt(o, from, o.home);
+  if (!amb) return null;
+  loadFloor(w, { kind: 'land', near: from }, [], amb);
+  passTime(w, Math.max(0, st.days[n - 2] + (st.days[n - 1] - st.days[n - 2]) * Math.max(0.01, amb.f - ahead / amb.tiles) - o.day));
+  return { party: h.p, by: a.name, day: h.day, from, x: amb.x, y: amb.y };
+}
+
+/**
+ * A SCENE ON A ROAD (ScenarioDef.road), ON THE REAL LAND of the test world (the continuous world, piece 3): the road
+ * out of its home town, at that road's ambush place, met by the same rules as in a life (src/sim/roads.ts,
+ * src/sim/muster.ts). A band lies in its trees a little way ahead of you, and steps out as you come. Anybody else is
+ * a little way down the road and coming toward you: you stand at the ambush place, and it is yours to use.
+ * Answers where the party of players stands.
+ */
+function roadScene(w: World, sc: ScenarioDef): { x: number; y: number } | null {
   const o = w.overworld, R = sc.road!;
   o.parties = [];
+  w.testLand = true; w.testDay = 0;
   const town = settlementAt(o, o.home) ?? o.settlements[0];
-  let from = town.node, to = roadsOf(o, town.node)[0].to, party: Party | null = null;
+  let from = town.node, to = roadsOf(o, town.node)[0].to;
   const band = R.kind === 'band' ? stageBand(o, R.guards, sc.enemyLevel) : null;
-  if (band) ({ from, to, party } = band);
-  else party = stageParty(o, R.kind === 'band' ? 'patrol' : R.kind, from, to, o.day, R.guards, R.cargo, sc.enemyLevel);
-  loadFloor(w, { kind: 'road', from, to, party: party ? party.id : -1, left: 1, back: 1, rest: [], pace: 1 });
-  if (band && w.floor.meet) w.floor.meet.ask = 'toll';
+  if (band) ({ from, to } = band);
+  const amb = ambushAt(o, from, to);
+  if (!amb) { loadFloor(w, { kind: 'overworld', nodeId: town.node }); return null; }
+  if (!band) stageComing(o, R.kind, from, to, SCENE.ahead, R.guards, R.cargo, sc.enemyLevel); // (under way already, a little short of the ambush place)
+  // (a band: you come up the road from the town, and it is ahead; anybody else: you are at the ambush place, and they come)
+  const spot = band ? shortOf(o, from, to, amb, SCENE.short) ?? amb : amb;
+  loadFloor(w, { kind: 'land', near: from }, [], spot);
+  return spot;
 }
+/** A scene on a road: how far short of a band's ambush place you begin, and how far short of you somebody else is as it begins (tiles). */
+const SCENE = { short: 15, ahead: 10 };
 
 /**
  * A SCENE AT A GATE (ScenarioDef.siege): the test world's home town, with the host of the nearest kingdom's biggest
@@ -148,6 +193,7 @@ function roadScene(w: World, sc: ScenarioDef): void {
 function siegeScene(w: World): void {
   const o = w.overworld, d = settlementAt(o, o.home) ?? o.settlements[0];
   o.parties = [];
+  w.testLand = true;
   delete w.battle;
   const a = o.settlements.filter((s) => s !== d && isKingdom(o, s.faction)).sort((x, y) => y.people - x.people || x.id - y.id)[0];
   if (a) d.siege = { by: { kind: 'settlement', id: a.id }, day: o.day, from: roadsOf(o, d.node)[0].to, h: { c: 'war', k: a.faction, roads: 1, test: 1 } };
@@ -155,19 +201,18 @@ function siegeScene(w: World): void {
 }
 
 function setUp(w: World, sc: ScenarioDef): void {
-  if (sc.road) roadScene(w, sc); // (it lays the road's own map, with the party met standing on it)
-  if (sc.siege) siegeScene(w); // (and this one a town's own map)
-  const f = w.floor, met = sc.road ? [...w.enemies] : [];
-  w.enemies = met; w.allies = []; w.projectiles = []; w.pickups = []; w.shockwaves = []; w.zones = []; w.beams = [];
+  delete w.testLand; delete w.testDay;
+  const spot = sc.road ? roadScene(w, sc) : null; // (it lays the land round a road of the test world, with the party staged on it)
+  if (sc.siege) siegeScene(w); // (and this one round its home town)
+  const f = w.floor, at = spot ?? f.spawn;
+  w.enemies = []; w.allies = []; w.projectiles = []; w.pickups = []; w.shockwaves = []; w.zones = []; w.beams = [];
   w.players.forEach((p, i) => {
     dress(w, p, sc);
-    p.x = f.spawn.x + (i - (w.players.length - 1) / 2) * 40; p.y = f.spawn.y;
+    p.x = at.x + (i - (w.players.length - 1) / 2) * 40; p.y = at.y;
   });
   enemies(w, sc);
   if (sc.siege) beginSiege(w, { total: sc.siege.host, level: sc.enemyLevel });
   w.testT = 0;
-  // (stopped on a road: the question is on the screen at once)
-  if (w.floor.meet?.ask) for (const q of w.players) q.menu = { kind: 'meet', propId: -1 };
 }
 
 /** Everyone fell: the room starts over, and nothing is lost. */
@@ -181,6 +226,8 @@ export function restartTestRoom(w: World): void {
 /** The room's enemies come back a little after the last of them falls. */
 export function stepTestRoom(w: World, dt: number): void {
   const sc = scenarioOf(w);
+  // (a scene on a road: the test world's clock stands still, and the roads' people walk by the scene's own: src/sim/muster.ts)
+  if (sc?.road && w.players.some((p) => p.menu === null)) w.testDay = (w.testDay ?? 0) + (dt * Math.max(0, w.cheats.time)) / CLOCK.daySeconds.overworld;
   if (!sc || sc.road || sc.siege) return; // (nobody comes back onto a road, and no second host to a gate: the scene is picked again)
   if (w.enemies.some((e) => !e.dead)) { w.testT = 0; return; }
   w.testT = (w.testT ?? 0) + dt;

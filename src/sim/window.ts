@@ -36,8 +36,8 @@ import { fillChunk, noteChunk } from './wildland';
 
 /** THE SWITCH (see above). A test of the land turns it on for itself. */
 export const LAND = { on: true };
-/** Is this world walked as one land? Not the test room, which is a world of its own made for one scene (its scenes move onto real chunks in piece 3). */
-export const landMode = (w: World): boolean => LAND.on && !w.test;
+/** Is this world walked as one land? Not the test room, which is a room of its own: but its scenes of the roads and of a siege are played on the land of the test world (`World.testLand`, src/sim/testroom.ts). */
+export const landMode = (w: World): boolean => LAND.on && (!w.test || !!w.testLand);
 
 const N = CONTINENT.chunk;
 const ids = (w: World) => ({ next: () => newId(w) });
@@ -113,7 +113,7 @@ export function layWindow(w: World, f: Floor, cx: number, cy: number): void {
   }
   for (const st of stands) setStand(map, st);
   f.tiles = map.tiles; f.ox = map.ox; f.oy = map.oy; f.w = map.w; f.h = map.h;
-  f.land = { cx, cy, chunks: map.chunks, ground: map.ground, stands, rev: (prev?.rev ?? 0) + 1, wild, day: prev?.day ?? Math.floor(o.day) };
+  f.land = { cx, cy, chunks: map.chunks, ground: map.ground, stands, rev: (prev?.rev ?? 0) + 1, wild, day: prev?.day ?? Math.floor(o.day), musters: prev?.musters ?? new Map(), paid: prev?.paid ?? new Map(), ...(prev?.loadTold ? { loadTold: true } : {}) };
   // nobody is left standing off the map
   const x0 = map.ox * TILE, y0 = map.oy * TILE, x1 = (map.ox + map.w) * TILE, y1 = (map.oy + map.h) * TILE;
   const off = (q: { x: number; y: number }): boolean => q.x < x0 || q.y < y0 || q.x >= x1 || q.y >= y1;

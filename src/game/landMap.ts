@@ -9,7 +9,7 @@ import { TILE } from '../data/balance';
 import { LAND_GROUNDS } from '../data/continent';
 import { TILESETS } from '../data/floors';
 import { RESOURCES } from '../data/resources';
-import { placeTitle } from '../sim/sim';
+import { musterMarks, placeTitle } from '../sim/sim';
 import { T_LOW, T_PATH, T_POOL, T_SOLID, T_WALL, type Floor } from '../sim/types';
 import type { HudHost } from './hud';
 import { W } from './menus/host';
@@ -74,7 +74,9 @@ export function drawLandMap(m: HudHost, time: number): { x: number; y: number; w
     else if (q.kind === 'waystone') dot(q.x, q.y, 3, 0x7ad8ff);
   }
   for (const kp of w.pickups) if (kp.keep) dot(kp.x, kp.y, 5, 0xffa23e);
-  for (const e of w.enemies) if (near(e.x, e.y)) dot(e.x, e.y, e.champion ? 5 : 3, e.champion ? 0xff9a2e : 0xff3b3b);
+  // the people of the roads who are near enough to be bodies: a mark where each party's head walks (pale: at peace; red: steel is drawn), and each body as it comes into sight
+  for (const mk of musterMarks(w)) { const mx = mk.x * TILE, my = mk.y * TILE; if (!inside(mx, my)) continue; g.lineStyle(1, mk.peace ? 0xf0e0b0 : 0xff3b3b, 1).strokeRect(X(mx) - 3, Y(my) - 3, 6, 6); }
+  for (const e of w.enemies) if (near(e.x, e.y)) dot(e.x, e.y, e.cart ? 4 : e.champion ? 5 : 3, e.peace || e.cart ? 0xf0e0b0 : e.champion ? 0xff9a2e : 0xff3b3b);
   dot(p.x, p.y, 5, Math.floor(time / 250) % 2 ? 0xffffff : 0x5af0ff);
   const note = u.fit(x0 + side, y0 + side + 8, w.loc.kind === 'land' ? `the open land, near ${placeTitle(w.overworld, w.loc.near)}` : 'gold squares are places', 10, '#a8a0c0', side + 60, 1, 0);
   const edge = Math.min(x0 - 3, note.x - note.width);

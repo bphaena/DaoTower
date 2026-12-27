@@ -8,7 +8,7 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 
 - **Three places to play.** Main (open testing): V2.5, released 2026-12-22. Beta (friends): last moved 2026-12-23. **Alpha (all new work): the whole overworld so far. Do NOT move alpha to beta without the owner's word.**
 - **Phases 1 and 2 are closed (N139). Phase 3 is built and audited; the owner played it (N144): its rules stand, its fights were flat.**
-- **NOW: ONE CONTINUOUS WORLD (`docs/OVERWORLD_CONTINUOUS.md`; N145 cancelled Phase 3.5) (THE GO: N146) IS BUILT ON AUTOPILOT. Of pieces 0 to 4, built: 0, 1 and 2 (the alpha is walked as one land).** It changes what is walked and drawn, never the world's rules. Then: its question 6, and Phase 3's section 12.
+- **NOW: ONE CONTINUOUS WORLD (`docs/OVERWORLD_CONTINUOUS.md`; N145 cancelled Phase 3.5) (THE GO: N146) IS BUILT ON AUTOPILOT. Of pieces 0 to 4, built: 0 to 3.** It changes what is walked and drawn, never the world's rules. Then: its question 6, and Phase 3's section 12.
 - **Then Phase 4's plan. LOCKED for it (N143): piece 0, before any named NPC, moves the save from `localStorage` to `IndexedDB`, with a one-click Export / Import of a `.daotower` file. Rule B6 is ANSWERED: Hybrid UI.** Do not ask it again.
 - **Phases 4 and 5 together are the "Heart Check"** (N140). Blueprint: `docs/V3_PLAN.md`, 9.14 to 9.17; open questions for Phase 4's plan: 64, 65 and 69 to 87 of its 9.5.
 - **Decided rules of the world:** the Tower admits three cultivators (players, companions, co-op; summoned skeletons do not count). What is put off is QUEUED, never cut; nothing goes to `docs/CUT_IDEAS.md` without the owner's word "cut".
@@ -26,7 +26,7 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 - Never work out a price, a bed, a shop or a name yourself: `serviceMult`, `wareOf`, `shopStock(w)`, `bedOf(w)`, `storageCap(run)`, `partyName(o)`, `plotView`, `needCount` / `needName`; a settlement's buildings change only through `fallTo`.
 - A line that belongs to no spot in the world is the event `notice`. Any name or number goes through `Ui.fit`. A text box stills the scene's keys. Players read "high", never "dear"; "lands", never "themes".
 - A host is sent only by `launchHost`, settled only by `settleSiege`; the clock jumps only by `passTime` (it stops on a host's day); a battle is `w.battle`, never saved.
-- A road's map is made only by `src/sim/roads.ts`; a price on the party's head only by `setPrice`; who can tell of a robbery is `witnesses(w)`; a test's walk is on a clear road (`w.cheats.roads`). A camp is kept, emptied and left only by `keepCamp`, `takeMine`, `giveUpCamp`.
+- A party's bodies come and go only by `src/sim/muster.ts`; steel only by `drawSteel`; a meeting is written back only by `settleMeet`; a load only by `takeLoad`; a price only by `setPrice`; a test walks a clear road (`w.cheats.roads`). A camp is kept, emptied and left only by `keepCamp`, `takeMine`, `giveUpCamp`.
 - **No `Math.pow` in a rule: `pow` of `src/sim/steady.ts`** (machines differ in its last digit, and a world's history magnifies it).
 - No new `w.players[0]`. All dice from the world's seed. Every new system gets its own file.
 - Phases 3 to 5: a party, a battle, a person or a scheme is handed the graph, factions and chronicle it lives in; nothing is keyed to "the 48 places" or "two kingdoms"; kinds are rows of tables in `src/data` (N140: a land of the Tower may reuse them later).
