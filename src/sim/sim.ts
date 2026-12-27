@@ -31,6 +31,7 @@ import { restartTestRoom, stepTestRoom } from './testroom';
 import { stepWiki } from './wiki';
 import { stepClock } from './calendar';
 import { noteRoad } from './roads';
+import { leaveSiege, stepSiege } from './siege';
 import { stepTravel } from './travel';
 import { stepWild } from './wild';
 import { stepFarm } from './farming';
@@ -59,6 +60,7 @@ export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): voi
     if (!w.floor.truce) for (const e of w.enemies) if (!e.dead) stepEnemy(w, e, dt);
     separateEnemies(w);
     stepAllies(w, dt);
+    stepSiege(w, dt); // a host at the gate of the place the party stands in: the battle (src/sim/siege.ts)
     stepTrials(w, dt);
     stepAreas(w, dt);
     if (w.test) stepTestRoom(w, dt);
@@ -143,6 +145,7 @@ function resolveDeath(w: World): void {
   if (wake) {
     // what you dropped lies where you fell: leaving the floor writes it down with the life (src/sim/left.ts)
     noteRoad(w); // (a death on a road: the meeting is settled before the day goes by)
+    leaveSiege(w); // (and a death in a battle at a gate: what is left of each side is settled by the weights)
     const at = wakeInBed(w);
     w.events.push({ type: 'respawn', mode: diff.onDeath, at });
     w.events.push({ type: 'save' });
@@ -210,6 +213,8 @@ export { heardRows, metWords, partyCard, partyWords, roadKey, roadMarks, type He
 export { askedOf, barred, fightersOf, loadWorth, loaded, metParty, roadLevel, standing, tollOf } from './roads';
 export { stageBand, stageParty } from './testroom';
 export { ledgerShut, lawName, lawOf, priceAt, priceBy, pricesOn, setPrice, wantedHere, wantedLine } from './wanted';
+export { hostAlert, hostLine, hostsOn, launchHost, settleSiege, type HostAlert } from './battle';
+export { battleLine, beginSiege, devClaim, devHost, hostStanding, hostTarget, siegeHere } from './siege';
 export { atlasOf, cuesOf, warKnown, inspectCard, knownPlaces, mapOpens, marketMap, partyNode, placeLines, tickerRows, toggleMap, type Atlas, type AtlasPlace, type AtlasRoad, type MarketMap, type TickerRow } from './atlas';
 export { awakeLeft, bedOf, innHere, nightLeft, ownHallHere, sleep, wakeInBed } from './rest';
 export {

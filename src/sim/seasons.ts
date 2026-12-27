@@ -6,10 +6,15 @@
 // its seed and its date (src/sim/worldgen.ts), the tests.
 
 import type { Overworld } from './overworld';
+import { launchHost, settleLeft } from './battle';
 import { ROADS } from './parties';
 import { settleSeason } from './settlements';
 
+/** What the roads hand down to the season's rules: their two steps, and how a host is sent (src/sim/battle.ts). */
+const HANDS = { ...ROADS, host: launchHost };
+
 /** One season of a world's rules, with its roads: called once for every season that turns, with the clock on the first moment of the new season. */
 export function tickSeason(o: Overworld, prerun = false): void {
-  settleSeason(o, prerun, ROADS);
+  settleLeft(o); // (a host that waits at a gate with nobody inside to fight it: the weights settle it before the season's rules begin)
+  settleSeason(o, prerun, HANDS);
 }

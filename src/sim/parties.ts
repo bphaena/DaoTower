@@ -149,7 +149,7 @@ type Does = (o: Overworld, p: Party, i: number, node: number, day: number, last:
 export const DOES: Record<string, Does> = {
   none: () => undefined,
   ride: () => undefined, // (a carriage's strongbox reaches its post: gems that came from nowhere go nowhere)
-  assault: () => undefined, // (a host: src/sim/battle.ts hands its own function over, in piece 3)
+  assault: () => undefined, // (a host: src/sim/battle.ts puts its own function here, `reachGate`)
   /** A caravan: loaded as it leaves, trading at the far end, unloaded at home. */
   trade: (o, p, i, node, day, last, ctx) => {
     const a = p.of.kind === 'settlement' ? ctx.byId(p.of.id) : undefined, b = settlementAt(o, p.to);
@@ -310,7 +310,7 @@ export function sendParty(o: Overworld, kind: string, of: Ref, way: number[], le
   let days = more.days ?? 1;
   if (def.travel !== 'watch') { days = 0; for (let j = 1; j < way.length; j++) days += roadDays(o, way[j - 1], way[j]) * def.pace; }
   // (every party is made with the same fields in the same order, the ones it has no use for left empty: what is empty is not saved, and the rules read them all the faster)
-  const p: Party = { id: (o.partySeq = (o.partySeq ?? 0) + 1), kind, of, from: way[0], to: way[way.length - 1], via: way.slice(1, -1), left: Math.round(left * 100) / 100, days: Math.round(days * 100) / 100, n: more.n, at: 0, aim, guards, level: more.level, cargo: more.cargo, got: more.got, gems: more.gems, word: more.word, hit: more.hit };
+  const p: Party = { id: (o.partySeq = (o.partySeq ?? 0) + 1), kind, of, from: way[0], to: way[way.length - 1], via: way.slice(1, -1), left: Math.round(left * 100) / 100, days: Math.round(days * 100) / 100, n: more.n, at: 0, aim, guards, level: more.level, cargo: more.cargo, got: more.got, gems: more.gems, word: more.word, hit: more.hit, host: more.host };
   (o.parties ??= []).push(p);
   return p;
 }
@@ -422,7 +422,8 @@ export function cleanParties(o: Overworld): void {
     && node(p.from) && node(p.to) && Array.isArray(p.via) && p.via.length <= 12 && p.via.every(node) && fin(p.left) && fin(p.days) && p.days > 0 && p.days < 1000
     && Number.isInteger(p.at) && p.at >= 0 && fin(p.guards) && (p.n === undefined || (Number.isInteger(p.n) && p.n >= 1 && p.n <= 40))
     && (p.cargo === undefined || nums(p.cargo, 4)) && (p.got === undefined || nums(p.got, 4)) && (p.gems === undefined || (fin(p.gems) && p.gems >= 0))
-    && (p.word === undefined || (Array.isArray(p.word) && p.word.length <= 16 && p.word.every(word))) && (p.hit === undefined || node(p.hit)) && (p.level === undefined || fin(p.level));
+    && (p.word === undefined || (Array.isArray(p.word) && p.word.length <= 16 && p.word.every(word))) && (p.hit === undefined || node(p.hit)) && (p.level === undefined || fin(p.level))
+    && (p.host === undefined || (!!p.host && typeof p.host === 'object' && ['claim', 'war', 'raid'].includes(p.host.c) && (p.host.k === undefined || fin(p.host.k)) && (p.host.roads === undefined || fin(p.host.roads))));
   const parties = Array.isArray(o.parties) ? o.parties.filter(ok).slice(0, PARTIES.most) : [];
   if (parties.length) o.parties = parties; else delete o.parties;
   if (!(fin(o.partySeq) && o.partySeq >= 0)) { if (parties.length) o.partySeq = parties.reduce((n, p) => Math.max(n, p.id), 0); else delete o.partySeq; }

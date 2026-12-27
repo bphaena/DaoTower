@@ -10,7 +10,9 @@
 
 import { dateOf, daysIn, passDays, seasonCount } from './clock';
 import { restockShop } from './core';
-import { stepRoads } from './parties';
+import { hostAlert, hostDay, settleLeft, standIn } from './battle';
+import { settlementAt } from './overworld';
+import { endOf, stepRoads } from './parties';
 import { tickSeason } from './seasons';
 import { stockPlace } from './shops';
 import { Rng } from './rng';
@@ -28,10 +30,40 @@ function turnSeason(w: World): void {
   w.events.push({ type: 'calendar', year: d.year, season: d.season, newYear });
 }
 
-/** Let this many days go by, with everything they bring. */
-export function passTime(w: World, days: number): void {
-  passDays(w, days, turnSeason);
-  stepRoads(w.overworld, w.overworld.day); // (everything on the roads moves on to this moment: src/sim/parties.ts. A season's turn has already brought home what was due before it)
+/** Where the party of players stands, for the world's rules: the place it is in (its own house is in its home); -1 in the Tower, on a road, in the test room. */
+export const standing = (w: World): number => (w.test ? -1 : w.loc.kind === 'overworld' ? w.loc.nodeId : w.loc.kind === 'house' ? w.overworld.home : -1);
+const num = (n: number): string => (Math.round(n * 10) / 10).toString();
+/** A host on its way to a place of the party's is told on the day it sets out and on its last day, wherever the party is (rule C: in the world's words, as a line). */
+function hostNews(w: World, day0: number): void {
+  const o = w.overworld, a = hostAlert(o);
+  if (!a || w.test) return;
+  const at = endOf(o, a.p), crossed = (d: number): boolean => day0 < d && o.day >= d;
+  if (crossed(at - 1) && at > o.day) w.events.push({ type: 'notice', text: `The host of ${a.by} reaches ${a.s.name} tomorrow.`, color: 0xff6a5a });
+  else if (crossed(a.p.left) && at > o.day) w.events.push({ type: 'notice', text: `A host has set out from ${a.by} for ${a.s.name}: it is ${num(at - o.day)} days away.`, color: 0xff6a5a });
+}
+/**
+ * Let this many days go by, with everything they bring. `to`: where the party will stand when they are over (a walk
+ * or a ride that ends there); -1 for nowhere (the middle of a walk); not given, the party stays where it stands.
+ *
+ * A REST NEVER SLEEPS PAST A HOST (the owner's guard, archive N142: "resting MUST stop cleanly on the day the host
+ * reaches the gate so the player wakes up for their own battle"). Every way the clock moves comes through here: the
+ * clock running by itself, a bed, a rest, a wait beside a road, a walk, a ride, the day a death costs, the
+ * inspector's step. If a host reaches the gate of the place the party stands in (or arrives in) within these days,
+ * THE CLOCK STOPS ON THAT DAY: the rest of the days are not lived, the host waits at the gate (`Settlement.siege`),
+ * and the battle is fought (src/sim/siege.ts). True: the days were cut short by a host.
+ */
+export function passTime(w: World, days: number, to?: number): boolean {
+  const o = w.overworld, at = to === undefined ? standing(w) : to, day0 = o.day;
+  const stop = at >= 0 && days > 0 ? hostDay(o, at, o.day, o.day + days) : null;
+  standIn(o, to === undefined || stop !== null ? at : -1);
+  if (!w.test) settleLeft(o); // (the party has walked away from a host at a gate: the weights settle it now. src/sim/battle.ts)
+  passDays(w, stop !== null ? stop - o.day : days, turnSeason);
+  if (stop !== null && o.day < stop) o.day = stop; // (the sum of two days may fall a hair short of the day itself)
+  stepRoads(o, o.day); // (everything on the roads moves on to this moment: src/sim/parties.ts. A season's turn has already brought home what was due before it)
+  hostNews(w, day0);
+  const cut = stop !== null && !!settlementAt(o, at)?.siege;
+  if (cut) w.events.push({ type: 'notice', text: `A HOST IS AT THE GATES OF ${settlementAt(o, at)!.name.toUpperCase()}.`, color: 0xff4a3a });
+  return cut;
 }
 /**
  * THE INSPECTOR'S STEP (the owner's standing rule B2: "step 1 year or 10"): the world moves on this many days at

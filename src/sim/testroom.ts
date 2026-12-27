@@ -12,7 +12,8 @@ import { addToPack } from './inventory';
 import { smithXpFor } from './smithing';
 import { makeArmor, makeGear, overallRarity, refreshMaxHp, traitsOf } from './gear';
 import type { Armor, Player, PlayerLook, World } from './types';
-import { roadsOf, settlementAt, towerOf, type Overworld, type Party } from './overworld';
+import { isKingdom, roadsOf, settlementAt, towerOf, type Overworld, type Party } from './overworld';
+import { beginSiege } from './siege';
 import { sendParty } from './parties';
 import { blankWorld, clearMoment, loadFloor, makePlayer } from './world';
 
@@ -139,8 +140,23 @@ function roadScene(w: World, sc: ScenarioDef): void {
   if (band && w.floor.meet) w.floor.meet.ask = 'toll';
 }
 
+/**
+ * A SCENE AT A GATE (ScenarioDef.siege): the test world's home town, with the host of the nearest kingdom's biggest
+ * place at the gate of its first road. Fought by the same rules as in a life (src/sim/siege.ts), at the scene's
+ * own strength; how it ends is settled in the test world, which is thrown away.
+ */
+function siegeScene(w: World): void {
+  const o = w.overworld, d = settlementAt(o, o.home) ?? o.settlements[0];
+  o.parties = [];
+  delete w.battle;
+  const a = o.settlements.filter((s) => s !== d && isKingdom(o, s.faction)).sort((x, y) => y.people - x.people || x.id - y.id)[0];
+  if (a) d.siege = { by: { kind: 'settlement', id: a.id }, day: o.day, from: roadsOf(o, d.node)[0].to, h: { c: 'war', k: a.faction, roads: 1, test: 1 } };
+  loadFloor(w, { kind: 'overworld', nodeId: d.node });
+}
+
 function setUp(w: World, sc: ScenarioDef): void {
   if (sc.road) roadScene(w, sc); // (it lays the road's own map, with the party met standing on it)
+  if (sc.siege) siegeScene(w); // (and this one a town's own map)
   const f = w.floor, met = sc.road ? [...w.enemies] : [];
   w.enemies = met; w.allies = []; w.projectiles = []; w.pickups = []; w.shockwaves = []; w.zones = []; w.beams = [];
   w.players.forEach((p, i) => {
@@ -148,6 +164,7 @@ function setUp(w: World, sc: ScenarioDef): void {
     p.x = f.spawn.x + (i - (w.players.length - 1) / 2) * 40; p.y = f.spawn.y;
   });
   enemies(w, sc);
+  if (sc.siege) beginSiege(w, { total: sc.siege.host, level: sc.enemyLevel });
   w.testT = 0;
   // (stopped on a road: the question is on the screen at once)
   if (w.floor.meet?.ask) for (const q of w.players) q.menu = { kind: 'meet', propId: -1 };
@@ -164,7 +181,7 @@ export function restartTestRoom(w: World): void {
 /** The room's enemies come back a little after the last of them falls. */
 export function stepTestRoom(w: World, dt: number): void {
   const sc = scenarioOf(w);
-  if (!sc || sc.road) return; // (nobody comes back onto a road: the scene is picked again)
+  if (!sc || sc.road || sc.siege) return; // (nobody comes back onto a road, and no second host to a gate: the scene is picked again)
   if (w.enemies.some((e) => !e.dead)) { w.testT = 0; return; }
   w.testT = (w.testT ?? 0) + dt;
   if (w.testT >= sc.again) { enemies(w, sc); w.testT = 0; }

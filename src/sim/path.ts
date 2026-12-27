@@ -4,7 +4,7 @@
 
 import { TILE } from '../data/balance';
 import { tileAt, tileAtWorld, tileHeight } from './map';
-import type { Enemy, Floor, Player, World } from './types';
+import type { Enemy, Floor, World } from './types';
 
 const REACH = 90; // tiles: how far from a player the field is worked out
 const REFRESH = 0.3; // seconds between updates
@@ -20,7 +20,7 @@ function roomy(f: Floor, tx: number, ty: number): boolean {
   return true;
 }
 
-function fieldFor(w: World, p: Player, big: boolean): Field {
+function fieldFor(w: World, p: { id: number; x: number; y: number }, big: boolean): Field {
   let m = fields.get(w);
   if (!m) { m = new Map(); fields.set(w, m); }
   const f = w.floor;
@@ -61,7 +61,7 @@ export function clearLine(f: Floor, ax: number, ay: number, bx: number, by: numb
 }
 
 /** The direction an enemy should walk to get to a player: straight if the way is clear, around obstacles if not. */
-export function dirToPlayer(w: World, e: Enemy, p: Player, radius = 13): { x: number; y: number } {
+export function dirToPlayer(w: World, e: Enemy, p: { id: number; x: number; y: number }, radius = 13): { x: number; y: number } {
   const f = w.floor;
   const straight = () => { const d = Math.hypot(p.x - e.x, p.y - e.y) || 1; return { x: (p.x - e.x) / d, y: (p.y - e.y) / d }; };
   const big = radius > 20;
@@ -86,4 +86,13 @@ export function dirToPlayer(w: World, e: Enemy, p: Player, radius = 13): { x: nu
   const vx = gx + cx * 0.6, vy = gy + cy * 0.6;
   const d = Math.hypot(vx, vy) || 1;
   return { x: vx / d, y: vy / d };
+}
+
+/**
+ * The direction an enemy should walk to get to a spot of the floor (a host making for a town's square: src/sim/siege.ts):
+ * the same way round the walls as to a player. The spot's field is kept under a number of its own, below every player's.
+ */
+export function dirToSpot(w: World, e: Enemy, x: number, y: number, radius = 13): { x: number; y: number } {
+  const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
+  return dirToPlayer(w, e, { id: -1 - (tx + ty * w.floor.w), x, y }, radius);
 }

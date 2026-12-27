@@ -170,13 +170,13 @@ function walkLegs(w: World, via: number[], pace: number, by: 'carriage' | undefi
     const t0 = o.day, { stop, passed } = stopOn(w, a, b, t0, t0 + days, watch, by === 'carriage' ? PARTIES.carriage.guards : w.players.filter((p) => !p.dead).length);
     if (stop) {
       const at = Math.max(t0, Math.min(t0 + days, stop.day));
-      passTime(w, at - t0);
+      passTime(w, at - t0, -1);
       for (const id of via.slice(0, i + 1)) learnPlace(w, id);
       enterRoad(w, { kind: 'road', from: a, to: b, party: stop.p.id, left: t0 + days - at, back: at - t0, rest: via.slice(i + 2), pace, ...(by ? { by } : {}) }, stop.ask);
       return false;
     }
     for (const p of passed) if (!met.includes(p)) met.push(p);
-    passTime(w, days);
+    passTime(w, days, last ? b : -1); // (a walk that ends in a place a host reaches on these days ends on the host's day: you arrive with it. src/sim/calendar.ts)
     learnPlace(w, b);
   }
   const to = via[via.length - 1];
@@ -211,12 +211,12 @@ export function leaveRoad(w: World, toward: number): boolean {
   noteRoad(w);
   const day0 = w.overworld.day;
   if (toward === loc.from) {
-    passTime(w, loc.back);
+    passTime(w, loc.back, loc.from);
     w.events.push({ type: 'travel', to: loc.from, days: Math.round(loc.back * 10) / 10 });
     enterPlace(w, loc.from, 'roadGate', loc.to);
     return true;
   }
-  passTime(w, loc.left);
+  passTime(w, loc.left, loc.rest.length ? -1 : loc.to);
   learnPlace(w, loc.to);
   if (loc.rest.length) return walkLegs(w, [loc.to, ...loc.rest], loc.pace, loc.by, false);
   w.events.push({ type: 'travel', to: loc.to, days: Math.round((w.overworld.day - day0) * 10) / 10, ...(loc.by ? { by: loc.by } : {}) });
@@ -258,13 +258,13 @@ export function lieInWait(w: World, to: number, until = w.overworld.day + ROAD.w
   delete w.wait;
   const next = nextAlong(w, to, until, seen);
   if (!next) {
-    const days = Math.max(0, until - o.day);
-    passTime(w, days);
+    const days = Math.max(0, until - o.day), cut = passTime(w, days);
     for (const q of w.players) q.menu = null;
+    if (cut) return true; // (a host is at the gate of the place you wait in: the wait is over)
     w.events.push({ type: 'notice', text: seen.length ? 'Nobody else comes along the road.' : `Nobody comes along the road in ${daysWords(ROAD.waitMost)}.`, color: 0xe8d09a });
     return true;
   }
-  passTime(w, next.day - o.day);
+  if (passTime(w, next.day - o.day)) { for (const q of w.players) q.menu = null; return true; } // (a host is at the gate: the wait is over)
   // (the world has lived those days: is it still on the roads?)
   if (!(o.parties ?? []).includes(next.p) || !fightersOf(o, next.p)) return lieInWait(w, to, until, [...seen, next.p.id]);
   if (next.ask) { for (const q of w.players) q.menu = null; enterRoad(w, { kind: 'road', from: here, to, party: next.p.id, left: road.days / partySpeed(w), back: 0, rest: [], pace: 1 / partySpeed(w) }, next.ask); return true; }

@@ -40,6 +40,8 @@ export interface ScenarioDef {
   again: number; // seconds after the last one falls before they are back
   /** A scene on a road of the world (Phase 3, piece 2): a party of this kind (a row of PARTY_KINDS) is met there, so many strong, at `enemyLevel`. A band asks its toll; a caravan carries `cargo` (food, ore, wood, luxuries). Nobody comes back: pick the scene again. */
   road?: { kind: string; guards: number; cargo?: number[] };
+  /** A host at the gate of a settlement (Phase 3, piece 3): so many strong, at `enemyLevel`, fought with the place's own militia and wall (src/sim/siege.ts). */
+  siege?: { host: number };
 }
 
 export const SCENARIOS: ScenarioDef[] = [
@@ -342,5 +344,27 @@ export const SCENARIOS: ScenarioDef[] = [
     enemies: [],
     enemyLevel: 4, again: 0,
     road: { kind: 'band', guards: 15 },
+  },
+  {
+    // Phase 3, piece 3 (the owner, archive N139: "physically stand on your walls and fight them back")
+    id: 'siege', name: 'THE SIEGE',
+    blurb: 'A host is at the gate of a town, and you are inside it. The militia stands with you. Break the host, or lose the square.',
+    lines: [
+      'They come in by one gate, in waves',
+      'A wall holds it a while; its archers shoot',
+      'The militia fights beside you',
+      'They break when half are down,',
+      'or when their captain falls',
+      'Leave them the square 20 seconds: you lose',
+    ],
+    level: 6,
+    weapon: { base: 'saber', rarity: 2, skills: ['saber', null, null] },
+    offhand: { base: 'bow', rarity: 2 },
+    gems: 0,
+    robe: { base: 'battle', rarity: 2, art: 'fire' }, boots: { base: 'leather', rarity: 2, art: 'windstep' },
+    prof: 3,
+    enemies: [],
+    enemyLevel: 4, again: 0,
+    siege: { host: 20 },
   },
 ];

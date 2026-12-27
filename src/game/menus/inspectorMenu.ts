@@ -5,14 +5,14 @@
 // asks: the map, the cards, the ticker and the step are the rules' (src/sim/atlas.ts, src/sim/calendar.ts).
 
 import { CLOCK, GOODS, GOOD_NAMES, YEAR_DAYS, type Good } from '../../data/overworld';
-import { atlasOf, dateWords, inspectCard, marketMap, partyCard, roadKey, roadMarks, setCheat, stepWorld, tickerRows, turnDial } from '../../sim/sim';
+import { atlasOf, devClaim, devHost, dateWords, inspectCard, marketMap, partyCard, roadKey, roadMarks, setCheat, stepWorld, tickerRows, turnDial } from '../../sim/sim';
 import { css, wrapText, type ListState } from '../ui';
 import type { MenuHost } from './host';
 import { drawAtlas, drawSeed, type MapView } from './worldMapMenu';
 
 type Row = { s: string; color: string };
 const view: MapView = { sel: -1, party: -1 }; // the place picked on the map (-1: the world as a whole), and the party picked on its roads (-1: none)
-const state: { big: boolean; since: number; show: Good | null } = { big: true, since: Infinity, show: null }; // the ticker shows only what shaped the world; the day the last step began on; the good whose price the map shows (null: the realms)
+const state: { big: boolean; since: number; show: Good | null; said: string } = { big: true, since: Infinity, show: null, said: '' }; // the ticker shows only what shaped the world; the day the last step began on; the good whose price the map shows (null: the realms)
 const cardList: ListState = { scroll: 0 }, tickList: ListState = { scroll: 0 };
 let cardKey = '', cardRows: Row[] = [], tickKey = '', tickRows: Row[] = [], fresh = 0, marksNow = 0;
 
@@ -106,10 +106,14 @@ export function drawInspector(m: MenuHost) {
   if (u.button(bx(0), 652, bw, 30, `CLOCK: x${w.cheats.time}`, true, w.cheats.time !== 1 ? PINK : 0x6a5a8a)) turnDial(w, 'time');
   if (u.button(bx(1), 652, bw + 60, 30, `YOUR OWN MAP: ${w.cheats.map ? 'ALL PLACES' : 'what you know'}`, true, w.cheats.map ? PINK : 0x6a5a8a)) setCheat(w, 'map', !w.cheats.map);
   // what the map shows: who holds what, or what a unit of one good costs in every settlement, with last season's trade in it
-  u.text(510, 636, 'THE MAP SHOWS', 11, '#c8b8e0');
+  u.text(510, 636, 'THE MAP SHOWS (a price, with its trade)', 11, '#c8b8e0');
   const shows: (Good | null)[] = [null, ...GOODS];
-  shows.forEach((g, i) => { if (u.button(510 + i * 110, 652, 104, 30, g ? GOOD_NAMES[g].toUpperCase() : 'REALMS', true, state.show === g ? PINK : 0x6a5a8a)) state.show = g; });
-  u.text(1070, 667, '(a price, with its trade)', 11, '#9a8ab0', 0, 0.5);
+  shows.forEach((g, i) => { if (u.button(510 + i * 96, 652, 90, 30, g ? GOOD_NAMES[g].toUpperCase() : 'REALMS', true, state.show === g ? PINK : 0x6a5a8a)) state.show = g; });
+  // TO SEE A HOST WITHOUT WAITING A YEAR (Phase 3): a host on a place of yours now, and a claim on a free settlement of yours
+  u.text(998, 636, 'A SIEGE NOW', 11, '#c8b8e0');
+  if (u.button(998, 652, 122, 30, 'SEND A HOST', !w.test, PINK)) state.said = devHost(w);
+  if (u.button(1128, 652, 122, 30, 'SEND A CLAIM', !w.test, PINK)) state.said = devClaim(w);
+  if (state.said) u.fit(1250, 584, state.said, 11, '#ffd23e', 540, 1, 0.5);
   if (u.button(1054, 594, bw, 30, 'BACK', true, 0xffd23e)) m.inspect = false;
   u.text(640, 702, w.loc.kind === 'tower' ? 'On a tower floor nothing is saved part way: the steps you take here are kept when you next reach a place that saves.' : 'The world is saved after every step.', 11, '#9a8ab0', 0.5, 0.5);
 }

@@ -45,7 +45,7 @@ export function useArt(w: World, p: Player, id: string): void {
       w.allies.push({ id: newId(w), ownerId: p.id, kind: 'skeleton', x, y, life: art.time ?? 15, cd: 0.4, damage: (art.damage ?? 8) * artPower(p), facing: 1, moving: false, dead: false });
     }
     // no more of yours at once than this: the oldest go back to the earth
-    const mine = w.allies.filter((a) => a.ownerId === p.id && !a.dead);
+    const mine = w.allies.filter((a) => a.ownerId === p.id && !a.dead && !a.post);
     for (const a of mine.slice(0, Math.max(0, mine.length - ARMOR_TUNING.allyMost))) a.dead = true;
   }
 }
@@ -54,6 +54,7 @@ export function useArt(w: World, p: Player, id: string): void {
 export function stepAllies(w: World, dt: number): void {
   const t = ARMOR_TUNING, f = w.floor;
   for (const a of w.allies) {
+    if (a.post) continue; // (a defender of a place: src/sim/siege.ts)
     a.life -= dt; a.cd -= dt; a.moving = false;
     if (a.life <= 0) { a.dead = true; continue; }
     const owner = w.players.find((p) => p.id === a.ownerId) ?? null;

@@ -16,7 +16,7 @@ import { WANTED } from '../../data/roads';
 import { GOODS_OF, MARKET } from '../../data/economy';
 import { BUILDINGS, GOODS, GOOD_NAMES, RULES, TIERS, TIER_MAX, type BuildingId, type Good } from '../../data/overworld';
 import { THINGS } from '../../data/recipes';
-import { ledgerShut, wantedLine, awakeLeft, bringsOf, buildBlock, buildCost, canLeave, charterBlock, charterOf, claimAlert, dateWords, deedPrice, dueOf, foodNeed, freeSlots, grantsCharter, hallAt, hallCost, holdings, nextBuilding, orderBlock, ownedSlot, packCount, purseLeft, saleOf, settlementOf, stallStock, stewardOf, swearChoices, unitsCarried, waiting, worthHere } from '../../sim/sim';
+import { hostAlert, ledgerShut, wantedLine, awakeLeft, bringsOf, buildBlock, buildCost, canLeave, charterBlock, charterOf, claimAlert, dateWords, deedPrice, dueOf, foodNeed, freeSlots, grantsCharter, hallAt, hallCost, holdings, nextBuilding, orderBlock, ownedSlot, packCount, purseLeft, saleOf, settlementOf, stallStock, stewardOf, swearChoices, unitsCarried, waiting, worthHere } from '../../sim/sim';
 import type { Overworld, Settlement } from '../../sim/sim';
 import type { Action } from '../../sim/types';
 import { css, type ListState } from '../ui';
@@ -100,6 +100,9 @@ export function drawHallMenu(m: MenuHost) {
   // a claim that waits is said on every tab, in red (the owner, archive N130: "so I never miss the 1-season window")
   const alert = s.steward ? claimAlert(o) : null;
   if (alert && tab !== 3) u.fit(X + PW - 30, Y + 94, `A CLAIM WAITS: ${Math.ceil(alert.days)} day${Math.ceil(alert.days) === 1 ? '' : 's'} left`, 13, '#ff6a5a', PW - 60 - tabs.length * 194, 1, 0.5, 9);
+  // (and a host on its way here, the same way: Phase 3)
+  const coming = !alert && (s.steward || s.home) ? hostAlert(o) : null;
+  if (coming && coming.s === s && tab !== 3) u.fit(X + PW - 30, Y + 94, `A HOST OF ${coming.by.toUpperCase()}: ${Math.max(1, Math.ceil(coming.days))} day${Math.ceil(coming.days) <= 1 ? '' : 's'} away`, 13, '#ff6a5a', PW - 60 - tabs.length * 194, 1, 0.5, 9);
   const LY = Y + TOP + 44, LH = FY - LY - 8, LW = PW - 60, LX = X + 30;
 
   if (tab === 0) {
@@ -190,10 +193,17 @@ export function drawHallMenu(m: MenuHost) {
       u.rect(LX, y, LW, 74, 0x3a1418); u.frame(LX, y, LW, 74, 0xff6a5a, 2);
       u.fit(LX + 16, y + 18, `${alert.by.name} LAYS CLAIM TO ${s.name.toUpperCase()} FOR ${alert.kingdom.toUpperCase()}`, 15, '#ff8a7a', LW - 420, 0, 0.5);
       u.fit(LX + 16, y + 40, `It has ${alert.times >= 10 ? Math.round(alert.times) : Math.round(alert.times * 10) / 10} times your people. ${days} day${days === 1 ? '' : 's'} left to answer; if you say nothing, your steward will ${would}.`, 12, '#ffffff', LW - 420, 0, 0.5, 9);
-      u.fit(LX + 16, y + 58, 'Yield: it becomes their vassal, with no battle. Refuse: they march, and the dice of war decide (walls help).', 11, '#e8c0b8', LW - 420, 0, 0.5, 9);
+      u.fit(LX + 16, y + 58, 'Yield: their vassal, with no battle. Refuse: their host marches here: fight it at your gate, or dice decide.', 11, '#e8c0b8', LW - 420, 0, 0.5, 9);
       if (u.button(LX + LW - 396, y + 16, 186, 42, 'YIELD', true, GOLD)) m.actions.push({ type: 'claim', yield: true });
       if (u.button(LX + LW - 200, y + 16, 186, 42, 'REFUSE', true, 0xff6a5a)) m.actions.push({ type: 'claim', yield: false });
       y += 84;
+    } else if (coming && coming.s === s) {
+      // a host on its way here (a claim refused, a war's army, a camp's raiders): who, and when
+      const days = Math.max(1, Math.ceil(coming.days));
+      u.rect(LX, y, LW, 56, 0x3a1418); u.frame(LX, y, LW, 56, 0xff6a5a, 2);
+      u.fit(LX + 16, y + 18, `THE HOST OF ${coming.by.toUpperCase()} ${coming.out ? 'MARCHES ON' : 'MUSTERS AGAINST'} ${s.name.toUpperCase()}: AT THE GATE IN ${days} DAY${days === 1 ? '' : 'S'}`, 15, '#ff8a7a', LW - 32, 0, 0.5);
+      u.fit(LX + 16, y + 40, 'Be here on its day, and the battle is yours to fight: no rest sleeps past it. If you are away, the dice of war decide (walls help).', 12, '#ffffff', LW - 32, 0, 0.5, 9);
+      y += 66;
     }
     u.fit(LX, y + 10, `${cap(TIERS[s.tier].name)} of about ${Math.round(s.people)} people, ${free ? 'answering to nobody' : `a vassal of ${liege!.name} (${o.factions[s.faction]?.name ?? 'a kingdom'})`}.`, 14, '#ffffff', LW, 0, 0.5);
     const came = s.came ? `  ·  ${s.came.n} people came last season${settlementOf(o, s.came.from) ? `, most from ${settlementOf(o, s.came.from)!.name}` : ''}` : '';

@@ -9,7 +9,11 @@ import { FOUNDING } from '../src/data/founding';
 import { BUILDINGS, CLOCK, GOODS, RULES, TIERS, YEAR_DAYS } from '../src/data/overworld';
 import { atlasOf, knownPlaces, placeLines } from '../src/sim/atlas';
 import { nextSeason } from '../src/sim/clock';
-import { answerClaims, claimOn, cleanSteward, drawSettlers, layDue } from '../src/sim/founding';
+import { BATTLE } from '../src/data/battle';
+import { hostAlert, hostsOn, standIn } from '../src/sim/battle';
+import { rngOf } from '../src/sim/core';
+import { devClaim } from '../src/sim/siege';
+import { answerClaim, answerClaims, claimOn, cleanSteward, drawSettlers, layDue } from '../src/sim/founding';
 import { headlineOf } from '../src/sim/headline';
 import { wantAll } from '../src/sim/economy';
 import { factWords } from '../src/sim/inspect';
@@ -470,10 +474,55 @@ describe('a claim: "A claim on your settlement waits one season for your answer 
     expect(s.faction).toBe(a.faction);
   });
 
-  it('refuse: the war\'s own dice decide. A host no bigger than you is thrown back and leaves you alone for years; a far bigger one takes the place', () => {
+  it('refuse at the ledger (Phase 3): the claimant\'s host musters and marches, and NOTHING is decided until it reaches the gate; there, it is fought', () => {
+    const { w, o, s, a } = claimed(2);
+    // (asked by the day, not by the chronicle's length: the chronicle forgets its oldest lines as the days go by)
+    const day0 = o.day, people = s.people, mine = (r?: { kind: string; id: number } | null) => r?.kind === 'settlement' && r.id === s.id;
+    const ended = () => o.chronicle.filter((f) => f.day >= day0 && (f.what === 'held' || f.what === 'took') && (mine(f.who) || mine(f.whom)));
+    atHall(w);
+    w.events.length = 0;
+    act(w, { type: 'claim', yield: false });
+    expect(s.claim?.host).toBe(true);
+    expect(s.faction).toBe(FREE);
+    expect(s.people).toBe(people);
+    expect(ended()).toHaveLength(0);
+    expect(claimAlert(o)).toBeNull(); // (it is answered: what is told now is the host)
+    expect(hostAlert(o)).toMatchObject({ s, by: a.name, c: 'claim', out: false });
+    const said = w.events.filter((e) => e.type === 'notice').map((e) => (e as { text: string }).text);
+    expect(said.some((x) => new RegExp(`^${s.name} refuses\\. The host of ${a.name} musters: it will be at the gate in .+\\.$`).test(x))).toBe(true);
+    expect(said.join(' ')).not.toMatch(BLANK);
+    // answered once: a second answer changes nothing
+    act(w, { type: 'claim', yield: true });
+    expect(s.faction).toBe(FREE);
+    expect(hostsOn(o, s)).toHaveLength(1);
+    expect(hostsOn(o, s)[0].p.left).toBeCloseTo(o.day + BATTLE.muster, 0);
+    // you are there on its day: the clock stops, and the battle is yours
+    for (const q of w.players) q.menu = null;
+    expect(passTime(w, 200)).toBe(true);
+    expect(ended()).toHaveLength(0);
+    run(w);
+    expect(w.battle).toMatchObject({ node: s.node, by: a.name });
+    for (let i = 0; i < 400 && w.battle; i++) { for (const e of w.enemies) if (e.host) { e.hp = 0; e.dead = true; } run(w, {}, 60); }
+    expect(w.battle).toBeUndefined();
+    expect(s.claim).toBeUndefined();
+    expect(s.siege).toBeUndefined();
+    expect(s.faction).toBe(FREE);
+    expect(s.freeUntil).toBe(Math.floor(o.day) + FOUNDING.claim.restYears * YEAR_DAYS);
+    expect(ended()).toHaveLength(1);
+    expect(ended()[0]).toMatchObject({ what: 'held', who: { id: s.id }, whom: { id: a.id }, why: { k: 'fought' } });
+    expect(factWords(o, ended()[0])).toBe(`The defenders of ${s.name} break the host of ${a.name} at its gate.`);
+    // the inspector's SEND A CLAIM lays one on a free settlement of yours, and says so
+    delete s.freeUntil;
+    expect(devClaim(w)).toMatch(new RegExp(`lays claim to ${s.name}\\. Answer at its Town Hall`));
+    expect(claimAlert(o)).toBeTruthy();
+    expect(devClaim(w)).toMatch(/already/);
+  });
+
+  // (since Phase 3 a refusal sends the claimant's host marching, and nothing is decided until it reaches the gate:
+  // tests/battle.test.ts. This is the sum that settles it when nobody is there to fight, and when no host can be sent)
+  it('refuse, with no host to send: the war\'s own dice decide. A host no bigger than you is thrown back and leaves you alone for years; a far bigger one takes the place', () => {
     const weak = claimed(0.6);
-    atHall(weak.w);
-    act(weak.w, { type: 'claim', yield: false });
+    expect(answerClaim(weak.o, weak.s, false, rngOf(weak.w))).toBe('held');
     expect(weak.s.faction).toBe(FREE);
     expect(weak.s.claim).toBeUndefined();
     expect(weak.s.freeUntil).toBe(Math.floor(weak.o.day) + FOUNDING.claim.restYears * YEAR_DAYS);
@@ -481,8 +530,7 @@ describe('a claim: "A claim on your settlement waits one season for your answer 
     expect(factWords(weak.o, weak.o.chronicle[weak.o.chronicle.length - 1])).not.toMatch(BLANK);
     const strong = claimed(12);
     strong.s.stores.food = 300;
-    atHall(strong.w);
-    act(strong.w, { type: 'claim', yield: false });
+    expect(answerClaim(strong.o, strong.s, false, rngOf(strong.w))).toBe('taken');
     expect(strong.s).toMatchObject({ faction: strong.a.faction, liege: strong.a.id, steward: true });
     expect(strong.s.stores.food).toBeCloseTo(300 * (1 - RULES.war.loot), 6);
     expect(strong.s.people).toBeCloseTo(FOUNDING.own.first * (1 - RULES.war.lossRaided), 6);
@@ -509,6 +557,11 @@ describe('a claim: "A claim on your settlement waits one season for your answer 
     expect(big.s.claim).toBeUndefined();
     expect(big.s.faction).toBe(big.a.faction);
     expect(big.o.chronicle.some((f) => f.what === 'annexed' && f.whom?.kind === 'settlement' && f.whom.id === big.s.id)).toBe(true);
+    // (the smaller host is refused: it marches, and is settled when it reaches the gate with nobody there to fight it)
+    expect(small.s.claim?.host).toBe(true);
+    expect(small.s.faction).toBe(FREE);
+    standIn(small.o, -1);
+    advanceWorld(small.o, hostsOn(small.o, small.s)[0].day + 0.01);
     expect(small.s.claim).toBeUndefined();
     expect(small.o.chronicle.some((f) => (f.what === 'held' && f.who?.kind === 'settlement' && f.who.id === small.s.id) || (f.what === 'took' && f.whom?.kind === 'settlement' && f.whom.id === small.s.id))).toBe(true);
     // a claim whose kingdom is gone lapses

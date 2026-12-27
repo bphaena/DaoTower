@@ -36,4 +36,4 @@ describe('numbers that come out the same on every machine', () => {
     expect(got).toEqual(FINGERPRINTS);
   }, 60_000);
 });
-const FINGERPRINTS = [2782530359, 3129376142, 3619518444];
+const FINGERPRINTS = [2782530359, 3787622573, 3619518444];

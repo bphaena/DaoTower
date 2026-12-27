@@ -244,13 +244,13 @@ Settlements a road or two apart swap what each finds cheap for what the other fi
 
 ### 50 years on (Spring, Year 213)
 
-- Food: lowest 1.8, middle 1.9, highest 5.0 gems; high in 4 and cheap in 0 of 29 places.
-- Ore: lowest 2.5, middle 3.4, highest 9.5 gems; high in 1 and cheap in 16 of 29 places.
-- Wood: lowest 2.1, middle 2.9, highest 7.5 gems; high in 7 and cheap in 1 of 29 places.
-- Luxuries: lowest 6.0, middle 11, highest 22 gems; high in 4 and cheap in 6 of 29 places.
-- Trade last season: 16,662 gems' worth of goods moved, in 49 loads between 25 places. Of the 49 ways between settlements a road or two apart, none is shut by war and 2 are watched by a band of bandits.
+- Food: lowest 1.8, middle 2.0, highest 5.0 gems; high in 5 and cheap in 0 of 29 places.
+- Ore: lowest 2.5, middle 3.9, highest 12 gems; high in 2 and cheap in 12 of 29 places.
+- Wood: lowest 1.8, middle 2.7, highest 7.5 gems; high in 4 and cheap in 3 of 29 places.
+- Luxuries: lowest 6.0, middle 11, highest 21 gems; high in 3 and cheap in 9 of 29 places.
+- Trade last season: 18,527 gems' worth of goods moved, in 57 loads between 25 places. Of the 49 ways between settlements a road or two apart, 9 are shut by war and 2 are watched by a band of bandits.
 
-- Your home, Yellow Reed Haven: Prices, in gems a unit: Food 2.0, Ore 2.7 (cheap), Wood 3.0, Luxuries 10.
+- Your home, Yellow Reed Haven: Prices, in gems a unit: Food 2.0, Ore 4.0, Wood 2.5, Luxuries 9.0.
 
 ---
 For the builder: the numbers are `ECON` in `src/data/economy.ts`, the rules `src/sim/economy.ts`; all first guesses. How it works: `docs/HOW_IT_WORKS.md`, "Prices and trade".

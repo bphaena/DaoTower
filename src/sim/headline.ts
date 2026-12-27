@@ -11,6 +11,7 @@ import { CLOCK, GOOD_NAMES, HEADLINE, TIERS } from '../data/overworld';
 import { dateOf, seasonCount, seasonWords } from './clock';
 import { isBig, isKingdom, nameOf, roadsFrom, settlementAt, type Fact, type Overworld, type Ref, type Settlement } from './overworld';
 import type { World } from './types';
+import { hostAlert } from './battle';
 import { partyName } from './founding';
 
 /** When a thing happened, as someone in the street would say it: "this spring", "last summer", "in Year 157". */
@@ -34,7 +35,7 @@ function told(o: Overworld, s: Settlement, f: Fact, when: string): string | null
     case 'took': return mine ? `Taken ${when} by ${who}.` : me ? `Its soldiers took ${whom} ${when}.` : null;
     case 'annexed': return mine ? `Claimed ${when} by ${who}, without a battle.` : me ? `It claimed ${whom} ${when}, without a battle.` : null;
     case 'robbed': return mine ? `Robbed ${when} by ${f.why?.name ? `the bandits of ${f.why.name}` : 'bandits'}.` : null;
-    case 'held': return !me ? null : f.why?.k === 'relief' && f.why.s !== undefined ? `Saved ${when} from the army of ${whom} by soldiers of ${nameOf(o, f.why.s)}.` : `Threw back the army of ${whom} ${when}.`;
+    case 'held': return !me ? null : f.whom?.kind === 'place' ? `Threw back the raiders of ${f.why?.name ?? 'a bandit camp'} at its gate ${when}.` : f.why?.k === 'fought' ? `Broke the host of ${whom} at its gate ${when}.` : f.why?.k === 'relief' && f.why.s !== undefined ? `Saved ${when} from the army of ${whom} by soldiers of ${nameOf(o, f.why.s)}.` : `Threw back the army of ${whom} ${when}.`;
     case 'grew': return me ? `Grew into ${aTier(f.n)} ${when}.` : null;
     case 'shrank': return me ? `Shrank to ${aTier(f.n)} ${when}.` : null;
     case 'founded': return !me ? null : f.whom?.kind === 'party' ? `Founded ${when} by a wandering cultivator${f.why?.k === 'charter' ? ', under a charter' : ', answering to nobody'}.` : f.whom ? `Founded ${when} by settlers from ${whom}.` : `Founded ${when}.`;
@@ -65,6 +66,11 @@ export function headlineOf(w: World, nodeId: number): string | null {
   const o = w.overworld, s = settlementAt(o, nodeId);
   if (!s) return null;
   const year = CLOCK.seasonDays * CLOCK.seasons.length;
+  // a host on its way to it (the party's home, or a settlement it founded) is its news before anything else (src/sim/battle.ts)
+  if (s.home || s.steward) {
+    const h = hostAlert(o);
+    if (h && h.s === s) { const d = Math.max(1, Math.ceil(h.days)); return `The host of ${h.by} is ${d} day${d === 1 ? '' : 's'} from its gate.`; }
+  }
   // a claim that waits on the party's own settlement is its news before anything else, until it is answered (the owner, archive N130)
   if (s.steward && s.claim) {
     for (let i = o.chronicle.length - 1; i >= 0; i--) {

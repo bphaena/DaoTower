@@ -197,10 +197,29 @@ export interface Ally {
   facing: number;
   moving: boolean;
   dead: boolean;
+  // A DEFENDER OF A PLACE (a militiaman, a wall's archer: src/sim/siege.ts): he has a post instead of an owner, no time
+  // that runs out, and health; an archer has a range and does not leave his post
+  post?: { x: number; y: number };
+  hp?: number; maxHp?: number;
+  range?: number;
+}
+
+/**
+ * A BATTLE AT A GATE, while it is fought (src/sim/siege.ts; never saved, never on a `Floor`): the place; how many the
+ * host is, how many have come in and how many are down; the seconds fought, when the next wave comes, and how long
+ * they have held the square; where they come in and where the square is; who they are.
+ */
+export interface Battle {
+  node: number; total: number; sent: number; fell: number; t: number; next: number; hold: number;
+  gx: number; gy: number; sx: number; sy: number;
+  level: number; blade: string; archer: string; lead?: string; leadId?: number; by: string;
+  militia: number; walls: number;
 }
 
 export interface Enemy {
   id: number;
+  host?: true; // one of a host at a gate (src/sim/siege.ts)
+  march?: number; // on the march: idle, it walks to its home round the walls at this share of its speed, instead of milling about where it was placed
   slot?: number; // a tower floor's own: its place in the floor's first filling, the same on every visit (src/sim/refill.ts)
   burnT?: number; burnDps?: number; burnTick?: number; // set alight by a demon form
   burnBy?: number; // the id of the player who lit it: a kill by the fire is theirs (enemies are never saved)
@@ -543,6 +562,7 @@ import type { Overworld, ShelvedWorld } from './overworld';
 // Things that happened this step, for the screen and speakers to react to.
 export type SimEvent =
   | { type: 'shot'; x: number; y: number; weapon: string }
+  | { type: 'arrow'; x: number; y: number; tx: number; ty: number } // a defender's arrow, from a wall's archer to whom it struck (src/sim/siege.ts)
   | { type: 'swing'; x: number; y: number; aim: number; range: number; arc: number; kind: 'weapon' | 'punch' | 'kick' }
   | { type: 'damage'; x: number; y: number; amount: number; crit: boolean; toPlayer: boolean; el?: Element; match?: number } // el: the element the hit is shown as; match: 1 the target is weak to it, -1 it resists it or stopped all of it
   | { type: 'element'; effect: EffectId; el: Element; x: number; y: number } // an element's effect took hold of an enemy
@@ -595,6 +615,7 @@ export type SimEvent =
   | { type: 'imprint'; name: string }
   | { type: 'travel'; to: number; days: number; by?: 'carriage' } // the party walked a road to this place, in this many days, or rode there in a hired carriage (src/sim/travel.ts)
   | { type: 'camp'; name: string | null; x: number; y: number } // the party beat the last bandit of the camp where it stands: the camp is gone from the world (name: a stronghold's)
+  | { type: 'siege'; what: 'begun' | 'held' | 'lost'; title: string; sub: string } // a battle at a gate has begun or is over, in the screen's biggest words (src/sim/siege.ts)
   | { type: 'calendar'; year: number; season: number; newYear: boolean } // the clock passed into a new season (src/sim/calendar.ts)
   | { type: 'save' }; // a good moment to write the save
 
@@ -708,6 +729,7 @@ export interface World {
   beams: Beam[];
   events: SimEvent[];
   status: 'playing' | 'lost'; // lost = a Hardcore death: the journey is over
+  battle?: Battle; // a host is being fought at the gate of the place the party stands in (src/sim/siege.ts). Never saved
   wait?: { party: number; to: number; until: number; seen: number[] }; // lying in wait beside the road to `to`: this party has come, and you wait until this day at the latest (src/sim/travel.ts). Never saved.
   test?: string; // this world is the test room, playing this scenario (src/data/testroom.ts). Never saved.
   testT?: number; // the test room: how long its enemies have all been down

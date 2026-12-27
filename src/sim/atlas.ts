@@ -23,6 +23,7 @@
 import { ECON } from '../data/economy';
 import { ATLAS, BUILDINGS, GOOD_NAMES, GROUNDS, TIERS, type Good } from '../data/overworld';
 import { waiting } from './buildings';
+import { hostAlert } from './battle';
 import { claimAlert, dueOf, stewardOf } from './founding';
 import { dateWords, seasonWords } from './clock';
 import { multsOf } from './economy';
@@ -58,6 +59,7 @@ export interface AtlasPlace {
   ruins: boolean; // the ruins of an abandoned place lie here
   mine: boolean; // the settlement the party founded (src/sim/founding.ts)
   claim: number; // the days left to answer a kingdom's claim on it, or -1
+  host: number; // the days until a host reaches its gate (your home, or a settlement you founded: src/sim/battle.ts), or -1
   smoke: boolean; // word has come that it was raided, struck, sacked, taken, robbed or overrun lately
   glint: boolean; // word has come that it grew lately
 }
@@ -157,6 +159,7 @@ export function atlasOf(w: World, whole = !!w.cheats.map): Atlas {
   for (const n of o.nodes) {
     if (!known.has(n.id)) continue;
     const s = settlementAt(o, n.id), liege = s ? settlementOf(o, s.liege) : undefined;
+    const coming = s && (s.home || s.steward) ? hostAlert(o) : null;
     places.push({
       id: n.id, x: n.x, y: n.y, kind: n.id === tower ? 'tower' : s ? 'settlement' : 'wild',
       name: s?.name ?? n.name, tier: s?.tier ?? 0, faction: s?.faction ?? -1, color: s ? o.factions[s.faction].color : 0x8a8272,
@@ -165,6 +168,7 @@ export function atlasOf(w: World, whole = !!w.cheats.map): Atlas {
       epithet: s ? epithetOf(o, s) : '', mark: n.mark && n.mark.kind !== 'tower' ? n.mark.name : '',
       camp: n.camp ? (n.camp.name ?? 'bandits') : '', ruins: n.ruins.some((r) => r.why === 'abandoned'),
       mine: !!s?.steward, claim: s?.steward && s.claim ? (claimAlert(o)?.days ?? -1) : -1,
+      host: s && coming?.s === s ? coming.days : -1,
       smoke: cues.smoke.has(n.id), glint: cues.glint.has(n.id),
     });
   }
@@ -211,6 +215,8 @@ export function placeLines(w: World, id: number, whole = !!w.cheats.map): string
     { const price = wantedLine(o, s); if (price) lines.push(price); } // (a price on your head there: src/sim/wanted.ts)
     // where to trade what (every settlement trades the four goods; wares and gear need a market: src/sim/market.ts)
     lines.push(hasMarket(s) ? 'A market: goods, wares of the Tower, gear.' : 'A trade board: the four goods only.');
+    // a host on its way to it (your home, or a settlement you founded), known wherever you are (src/sim/battle.ts)
+    { const h = s.home || s.steward ? hostAlert(o) : null; if (h && h.s === s) { const d = Math.max(1, Math.ceil(h.days)); lines.push(`A HOST MARCHES ON IT: the host of ${h.by}, at its gate in ${d} day${d === 1 ? '' : 's'}. Be there to fight it.`); } }
     // the settlement the party founded: its steward's news, known wherever you are
     if (s.steward) {
       const alert = claimAlert(o);

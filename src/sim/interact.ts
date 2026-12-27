@@ -12,6 +12,7 @@ import { floorLeft } from './areas';
 import { barred, drawSteel, payAsked, robWagon, wagonLabel } from './roads';
 import { canWait, daysWords, learnPlace, leaveRoad, lieInWait, ride, travel, tripTo, useWaystone, waitChoice, waystoneTo } from './travel';
 import { ledgerShut, payPrice } from './wanted';
+import { hostAlert, launchHost } from './battle';
 import { wikiLife } from './wiki';
 import { placeTitle } from './nodes';
 import { awakeLeft, ownHallHere, sleep } from './rest';
@@ -614,6 +615,7 @@ export function doAction(w: World, p: Player, a: Action): void {
       { // (a bed costs a little, by the price of food here; the one who asks pays for the party)
         const price = bedPrice(w);
         if (awakeLeft(w) > 0) { w.events.push({ type: 'notice', text: 'You are not tired yet: you have been awake less than half a day.', color: 0xff9a7a }); return deny(); }
+        if (w.battle) { w.events.push({ type: 'notice', text: 'Nobody sleeps while a host is in the streets.', color: 0xff9a7a }); return deny(); }
         if (p.gems < price || !sleep(w)) return deny();
         p.gems -= price;
       }
@@ -675,8 +677,10 @@ export function doAction(w: World, p: Player, a: Action): void {
     }
     case 'claim': {
       if (menu !== 'hall' || !isHall(prop)) return;
-      const s = hallAt(w), out = s?.steward ? answerClaim(w.overworld, s, !!a.yield, rngOf(w)) : '';
+      const s = hallAt(w), out = s?.steward ? answerClaim(w.overworld, s, !!a.yield, rngOf(w), launchHost) : '';
       if (!out) return deny();
+      // (refused: the claimant's host musters and marches; nothing is decided until it reaches the gate. src/sim/battle.ts)
+      if (out === 'marching') { const h = hostAlert(w.overworld); w.events.push({ type: 'notice', text: `${s!.name} refuses. ${h ? `The host of ${h.by} musters: it will be at the gate in ${daysWords(h.days)}.` : 'A host will come.'}`, color: 0xff6a5a }); return done('deny'); }
       w.events.push({ type: 'notice', text: out === 'yielded' ? `${s!.name} yields: it answers to ${w.overworld.factions[s!.faction]?.name ?? 'a kingdom'} now.` : out === 'held' ? `${s!.name} threw them back. They will leave it alone for some years.` : `${s!.name} was taken by force.`, color: out === 'held' ? 0x7fe0a0 : 0xff9a7a });
       redrawPlace(w);
       return done(out === 'held' ? 'respawn' : 'menu');

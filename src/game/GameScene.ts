@@ -38,7 +38,7 @@ import { DISHES } from '../sim/farming';
 import { passTime } from '../sim/calendar';
 import { hallKey, hallState, resetHall, setHallTab } from './menus/hallMenu';
 import { foundKey, foundState, foundType, foundTyping, resetFound, setFoundName, stopFoundTyping } from './menus/foundMenu';
-import { abandon, chartersNear, claimAlert, lawOf, setPrice, settlementAt, siteBlock, siteDangers, stageBand, stageParty, stewardOf } from '../sim/sim';
+import { abandon, chartersNear, claimAlert, hostLine, lawOf, setPrice, settlementAt, siteBlock, siteDangers, stageBand, stageParty, stewardOf } from '../sim/sim';
 import { marketKey, marketState, resetMarket, setMarketTab } from './menus/marketMenu';
 import { meetKey, roadGateKey, waitKey } from './menus/travelMenus';
 import { testListScroll } from './menus/pauseMenu';
@@ -416,8 +416,10 @@ export class GameScene extends Phaser.Scene {
         const news = w.loc.kind === 'overworld' ? headlineOf(w, w.loc.nodeId) ?? undefined : undefined;
         this.say(w.floor.def.title, sub, css(theme.color), news ? 6 : 4, news);
         // a claim that waits on your own settlement: said in red on every arrival, anywhere, until it is answered
-        const claim = w.test ? null : claimAlert(w.overworld);
+        const claim = w.test ? null : claimAlert(w.overworld), host = w.test || w.battle ? null : hostLine(w.overworld);
         if (claim) { const d = Math.ceil(claim.days); this.banner.alert = `A CLAIM ON ${claim.s.name.toUpperCase()} WAITS FOR YOUR ANSWER: ${d} DAY${d === 1 ? '' : 'S'} LEFT`; this.banner.t = Math.max(this.banner.t, 7); }
+        // (and a host on its way to your home or your settlement, the same way: Phase 3)
+        else if (host) { this.banner.alert = host; this.banner.t = Math.max(this.banner.t, 7); }
         cam.fadeIn(400, 11, 7, 16);
         playSound(this, 'portal');
         break;
@@ -427,6 +429,13 @@ export class GameScene extends Phaser.Scene {
         if (writeSave(w)) this.savedT = 2;
         else if (!this.saveFailed) { this.saveFailed = true; }
         break;
+      case 'arrow': {
+        // a defender's arrow: a quick pale line from the archer to whom it struck
+        const line = this.add.line(0, 0, ev.x, ev.y, ev.tx, ev.ty, 0xf4f0d0, 0.9).setOrigin(0, 0).setLineWidth(2).setDepth(ev.ty + 2);
+        this.tweens.add({ targets: line, alpha: 0, duration: 160, onComplete: () => line.destroy() });
+        playSound(this, 'shot');
+        break;
+      }
       case 'shot':
         playSound(this, ev.weapon === 'seal' || ev.weapon === 'breath' || ev.weapon === 'lotus' || ev.weapon === 'intent' ? 'shot_heavy' : 'shot');
         this.burst(ev.x, ev.y - 14, 0xc8f4ff, 3, 60);
@@ -533,6 +542,8 @@ export class GameScene extends Phaser.Scene {
       case 'camp': this.say(ev.name ? `${ev.name.toUpperCase()} HAS FALLEN` : 'THE BANDIT CAMP IS BROKEN', 'Its band is gone from the world, and its loot is yours. The chronicle will say who did it', '#ffd23e', 5.5); playSound(this, 'chest'); cam.shake(260, 0.008); break;
       case 'travel': this.float(this.me.x, this.me.y - 120, ev.by === 'carriage' ? `${daysWords(ev.days)} by carriage.` : `${daysWords(ev.days)} on the road.`, '#e8d09a', 18, 2600); break;
       case 'calendar': this.float(this.me.x, this.me.y - 90, ev.newYear ? `Year ${ev.year} begins.` : `${CLOCK.seasons[ev.season]} has come.`, '#ffd23e', ev.newYear ? 22 : 16, 2200); break;
+      // a battle at a gate has begun, or is over (src/sim/siege.ts): the screen's biggest words, in place of whatever the banner said
+      case 'siege': this.say(ev.title, ev.sub, ev.what === 'held' ? '#8affc8' : '#ff5a4a', 6); playSound(this, ev.what === 'held' ? 'chest' : 'bossRoom'); if (ev.what !== 'held') cam.shake(300, 0.008); break;
       case 'sound': playSound(this, ev.name); break;
       case 'shockwave': playSound(this, 'shockwave'); cam.shake(250, 0.012); break;
       case 'dash': playSound(this, 'dash'); this.burst(ev.x, ev.y - 10, 0x5af0ff, 6, 120); break;
@@ -944,7 +955,7 @@ export class GameScene extends Phaser.Scene {
     this.sync(this.allyV, this.world.allies, (a: Ally) => ({
       shadow: this.add.image(0, 0, 'fx_shadow').setDepth(1).setScale(S),
       spr: this.add.image(a.x, a.y, `char_ally_${a.kind}_0`).setOrigin(0.5, 1).setScale(S),
-      glow: this.add.image(a.x, a.y, 'fx_glow').setTint(0x5ac8ff).setBlendMode(Phaser.BlendModes.ADD).setScale(1.4).setAlpha(0.5),
+      glow: this.add.image(a.x, a.y, 'fx_glow').setTint(0x5ac8ff).setBlendMode(Phaser.BlendModes.ADD).setScale(1.4).setAlpha(a.post ? 0 : 0.5),
     }), (a, v) => {
       const frame = a.moving ? 1 + (Math.floor(time / 130 + a.id) % 2) : 0;
       const fade = a.life < 2 ? 0.35 + (Math.floor(time / 90) % 2) * 0.4 : 1;
@@ -952,7 +963,9 @@ export class GameScene extends Phaser.Scene {
       v.spr.setRotation(a.cd > ARMOR_TUNING.allyHitEvery - 0.15 ? a.facing * 0.35 : 0);
       v.shadow!.setPosition(a.x, a.y + 7);
       v.glow!.setPosition(a.x, a.y - 20).setDepth(a.y - 1);
-      this.wui.text(a.x, a.y - 84, 'ally', 10, '#8ad8ff', 0.5, 1);
+      // (a defender of the place, in a battle at its gate: his own name, and his health as it falls)
+      if (a.post) this.wui.text(a.x, a.y - 84, a.range ? 'wall archer' : `militia${a.maxHp && (a.hp ?? 0) < a.maxHp ? ` ${Math.max(1, Math.round(((a.hp ?? 0) / a.maxHp) * 100))}%` : ''}`, 10, '#c8f0a8', 0.5, 1);
+      else this.wui.text(a.x, a.y - 84, 'ally', 10, '#8ad8ff', 0.5, 1);
     });
   }
 

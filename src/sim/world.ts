@@ -20,6 +20,7 @@ import { dropPack, type Pack } from './inventory';
 import { buildFloor } from './map';
 import { buildPlace, placeDef } from './nodes';
 import { buildRoad, noteRoad, populateRoad, roadDef } from './roads';
+import { leaveSiege } from './siege';
 import { wantedLine } from './wanted';
 import { Rng } from './rng';
 import { lifeValue, trueForm } from './trueform';
@@ -159,7 +160,10 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): voi
   // the floor being left: what a death dropped there stays where it lies, written down with the life (src/sim/left.ts)
   // and, of a floor of the tower, what was taken from it and who was beaten on it (noteTaken, src/sim/refill.ts)
   // (and of a road's map: what happened in the meeting, written back to the party met: src/sim/roads.ts)
-  if (w.floor) { noteRoad(w); noteTaken(w); noteFloor(w); noteWild(w); stashDrops(w); }
+  // (and of a battle at a gate: walking out of it leaves it to the weights. A place made again under the party's feet
+  // while it is fought keeps both sides where they stand: src/sim/siege.ts)
+  const fought = w.battle && loc.kind === 'overworld' && loc.nodeId === w.battle.node ? { e: w.enemies, a: w.allies } : null;
+  if (w.floor) { if (!fought) leaveSiege(w); noteRoad(w); noteTaken(w); noteFloor(w); noteWild(w); stashDrops(w); }
   const def = floorDefAt(w, loc);
   const rng = new Rng(floorSeed(w.run.seed, loc));
   // how far this climb has got: a floor below that has been cleared before (owner, 2026-12-18: a way back down)
@@ -175,7 +179,7 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): voi
   w.loc = loc;
   // (a place of the overworld is drawn from the world's lasting state: src/sim/nodes.ts. Nothing lasting is kept on it)
   w.floor = loc.kind === 'overworld' ? buildPlace(w.overworld, loc.nodeId, rng, { next: () => newId(w) }) : loc.kind === 'road' ? buildRoad(w.overworld, loc, rng, { next: () => newId(w) }) : buildFloor(def, rng, { next: () => newId(w) }, loc.kind === 'house' ? w.run.house : []);
-  w.enemies = []; w.allies = []; w.projectiles = []; w.pickups = []; w.shockwaves = []; w.zones = []; w.beams = [];
+  w.enemies = fought ? fought.e : []; w.allies = fought ? fought.a : []; w.projectiles = []; w.pickups = []; w.shockwaves = []; w.zones = []; w.beams = [];
   w.deathT = 0;
   const f = w.floor;
   w.players.forEach((p, i) => {

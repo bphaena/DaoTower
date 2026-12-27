@@ -44,7 +44,7 @@ import { askedFor, marketSeason } from './market';
 import { DUES, MADE, TAKEN, USED, book, closeBooks, crownOf, desksOf, imports, keepOf, marketNotes, openBooks, useOf, wantNow, type Desks } from './economy';
 import { omens } from './omens';
 import { dateOf, seasonCount } from './clock';
-import { FREE, isBig, isKingdom, isShift, atWar, enemies, feudOf, headsOf, holdingsOf, kingdomsOf, nameOf, roadsFrom, roadsOf, settlementAt, settlementOf, warring, type Fact, type FactKind, type Feud, type MapNode, type Overworld, type Ref, type Settlement, type Why, type WhyKind } from './overworld';
+import { FREE, isBig, isKingdom, isShift, atWar, enemies, feudOf, headsOf, holdingsOf, kingdomsOf, nameOf, roadsFrom, roadsOf, settlementAt, settlementOf, warring, type Fact, type FactKind, type Feud, type HostWhy, type MapNode, type Overworld, type Ref, type Settlement, type Why, type WhyKind } from './overworld';
 import { realms, tidyFactions } from './realms';
 import { Rng } from './rng';
 import { pow } from './steady';
@@ -159,7 +159,11 @@ function ruin(o: Overworld, s: Settlement, why: 'abandoned' | 'sacked' | 'taken'
  * new season's parties are launched as they end. The roads are a layer above this one (the owner's standing rule A5:
  * the lower layers never call up), so whoever conducts the season hands their steps over (src/sim/seasons.ts).
  */
-export interface Roads { arrive(o: Overworld): void; launch(o: Overworld, desks: Desks): void }
+export interface Roads {
+  arrive(o: Overworld): void; launch(o: Overworld, desks: Desks): void;
+  /** A host is sent marching on a place, from a settlement or from the place of a camp. False: none was sent (the caller settles it by the weights at once). */
+  host(o: Overworld, from: Settlement | number, d: Settlement, h: HostWhy): boolean;
+}
 export function settleSeason(o: Overworld, prerun: boolean, roads: Roads): void {
   roads.arrive(o); // (last season's caravans are home, and what they dealt goes into the books that open next)
   const rng = seasonDice(o), season = dateOf(o.day).season;
@@ -182,11 +186,11 @@ export function settleSeason(o: Overworld, prerun: boolean, roads: Roads): void 
   drawSettlers(o); // (people come to a free settlement the party founded, from places near that are badly off: src/sim/founding.ts)
   decline(o, prerun);
   loyalty(o, rng, aided, prerun, without);
-  if (!prerun) realms(o, rng, season); // (a world is handed over with its two seed kingdoms: the owner's rule B4; others rise once it is lived in)
+  if (!prerun) realms(o, rng, season, roads.host); // (a world is handed over with its two seed kingdoms: the owner's rule B4; others rise once it is lived in)
   found(o, rng);
   feud(o, rng, prerun);
-  if (atWar(o)) raids(o, rng, prerun, season, without);
-  camps(o, rng, season);
+  if (atWar(o)) raids(o, rng, prerun, season, without, roads);
+  camps(o, rng, season, prerun, roads);
   tidy(o, desks);
   roads.launch(o, desks); // (this season's caravans, carriages, patrols and bands: each has its day to set out; they deal by this season's desks)
 }
@@ -702,10 +706,97 @@ function reliefFor(o: Overworld, d: Settlement, sent: Set<number>, rng: Rng): Se
   const sure = !!d.blows?.length || o.nodes[d.node].belt || !!o.nodes[d.node].mark;
   return sure || rng.chance(R.chance) ? able[0] : null;
 }
-function raids(o: Overworld, rng: Rng, prerun: boolean, season: number, without: Set<string>): void {
+/**
+ * ONE ARMY MARCHES ON ONE PLACE, and the war's weights settle it: thrown back, raided, its Town Hall struck or
+ * sacked, or taken. This is every assault of a war, whether it is settled the moment the summer's step picks it or
+ * days later when its host reaches the gate (an army bound for the party's home or for a settlement the party
+ * founded marches as a host: src/sim/battle.ts). `X`: how it marched (far, the king's own host, how far it reached,
+ * arms without ore), who has already marched to someone's relief, and, when the battle was fought, how it went.
+ */
+export interface Strike { far?: boolean; host?: boolean; roads: number; blunt?: boolean; prerun?: boolean; sent: Set<number>; live?: { share: number; won?: boolean; held?: boolean } }
+export function strike(o: Overworld, rng: Rng, a: Settlement, d: Settlement, k: number, X: Strike): void {
+  const W = RULES.war, { far = false, host = false, prerun = false, sent } = X, farRoads = X.roads;
+  const today = Math.floor(o.day), spare = today + W.spareYears * YEAR_DAYS;
+  // why: the army's reason for this place, and how the two stood (the walls it met, how many times the place's people it had)
+  const why: Why = { k: lure(o, a, d).k, n: count(d, 'wall'), m: Math.round(((a.people + (host ? (headsOf(o, k) - a.people) * W.hostLevy : 0)) / Math.max(1, d.people)) * 10) / 10 };
+  if (why.k === 'back') why.y = yearOf(d.lost!.day);
+  if (why.k === 'rich') why.g = bestGood(o.nodes[d.node]);
+  if (why.k === 'vein') why.at = d.node;
+  if (far || (host && farRoads > W.reach)) why.far = 1;
+  if (host) why.host = 1;
+  const helper = reliefFor(o, d, sent, rng);
+  // (the king's host is the capital's own people and a levy of every other place of the kingdom)
+  const levy = host ? (headsOf(o, k) - a.people) * W.hostLevy : 0;
+  const attack = (a.people + levy) * W.march * (1 + W.barracks * count(a, 'barracks')) * rng.range(W.luck[0], W.luck[1]) * (far ? W.farMarch : host && farRoads > W.reach ? W.hostMarch : 1) * (X.blunt ? ECON.bluntArms : 1); // (a kingdom whose capital had no ore for its arms strikes weaker: Phase 2)
+  const own = d.people * W.march * (1 + W.wall * count(d, 'wall')) * W.homeGround * (d.hall ? 1 : RULES.brokenHall) * rng.range(0.8, 1.2);
+  const relief = helper ? helper.people * W.march * (1 + W.barracks * count(helper, 'barracks')) * W.relief.share : 0;
+  // (A BATTLE THAT WAS FOUGHT, src/sim/siege.ts: what was left of the army when the fighting stopped, and how it ended.
+  // Thrown back by the defenders, nothing of it is left; having held the square, it at least raids)
+  const live = X.live, left = live ? (live.held ? 0 : live.share) : 1;
+  const ratio = live?.won ? Math.max(W.raid, (attack * left) / Math.max(1, own + relief)) : (attack * left) / Math.max(1, own + relief);
+  if (ratio < W.raid) {
+    // thrown back: by the relief army if the place would not have held without it, else by its walls or its numbers
+    a.people *= 1 - W.lossRepelled;
+    const saved = !!helper && (attack * left) / Math.max(1, own) >= W.raid;
+    if (saved) { sent.add(helper!.id); d.spared = Math.max(d.spared ?? 0, today + W.spareRelief * YEAR_DAYS); }
+    d.stood = (d.stood ?? 0) + 1;
+    note(o, 'held', S(d), S(a), d.node, undefined, live?.held ? { k: 'fought' } : saved ? { k: 'relief', s: helper!.id } : count(d, 'wall') > 0 ? { k: 'walls', n: count(d, 'wall') } : { k: 'numbers' });
+    return;
+  }
+  if (helper) { sent.add(helper.id); why.s = helper.id; } // (help came, and was beaten with the place)
+  const safe = prerun && isCapital(o, d); // (in the pre-run a capital is raided, never broken below its floor or taken)
+  for (const g of GOODS) { const loot = d.stores[g] * W.loot; d.stores[g] -= loot; a.stores[g] += loot; book(d, g, TAKEN, loot); }
+  const takes = !safe && ((ratio >= W.take && d.tier <= (host ? W.hostTakeTier : W.takeTier)) || (ratio >= W.sack && d.tier === 1));
+  const stormed = takes || (ratio >= W.sack && d.tier > (safe ? WORLDGEN.capitalFloor : 1));
+  if (stormed) d.storms = (d.storms ?? 0) + 1;
+  // a place stormed with no help from a liege that it has: it does not forget (it weighs on its loyalty for years)
+  if (stormed && !helper && d.liege !== null) { why.alone = 1; if (!takes) { d.alone = today; d.loyalty = Math.max(0, d.loyalty - RULES.loyalty.aloneHit); } }
+  if (takes) {
+    const from = d.faction, wasCapital = isCapital(o, d);
+    d.people *= 1 - W.lossRaided;
+    for (const v of o.settlements) if (v.liege === d.id) v.liege = null; // (those that answered to it answer to their capital again: loyalty() sets it)
+    d.faction = k; d.liege = a.id; d.loyalty = RULES.loyalty.taken; d.hungry = 0; d.spared = today + W.spareTaken * YEAR_DAYS;
+    delete d.blows; delete d.alone;
+    if (d.lost?.from === k) delete d.lost; else if (isKingdom(o, from)) d.lost = { from, day: today }; // (who it was taken from: they will want it back)
+    gained(o, k, from, true);
+    note(o, 'took', S(a), S(d), d.node, from, why);
+    if (wasCapital) loseCapital(o, from, k);
+  } else if (stormed) {
+    // a blow to its Town Hall. One blow fells nothing: the Town Hall falls, and the place drops a tier, at the
+    // third within a few years (the owner, archive N117: "3 times in 5 years or something like that")
+    const blows = [...(d.blows ?? []).filter((x) => x > o.day - W.blowYears * YEAR_DAYS), today];
+    gained(o, k, d.faction);
+    if (blows.length >= W.blows) {
+      ruin(o, d, 'sacked', a.name);
+      d.people *= 1 - W.lossSacked; d.hall = false; d.tier--; d.spared = spare;
+      d.burnt = (d.burnt ?? 0) + 1;
+      delete d.blows;
+      fallTo(d, TIERS[d.tier].slots); // (what stood past its new slots lies in ruins, and a deed on it is gone)
+      note(o, 'sacked', S(a), S(d), d.node, d.tier, why);
+    } else {
+      d.blows = blows;
+      d.people *= 1 - W.lossStruck;
+      if (W.spareBlow > 0) d.spared = today + W.spareBlow * YEAR_DAYS;
+      note(o, 'struck', S(a), S(d), d.node, blows.length, why);
+    }
+  } else {
+    d.people *= 1 - W.lossRaided;
+    note(o, 'raided', S(a), S(d), d.node, undefined, why);
+  }
+}
+/** The year's robbery is told: the camp of a place robbed a settlement. */
+export function robbedNote(o: Overworld, node: number, prey: Settlement): void {
+  const camp = o.nodes[node]?.camp;
+  note(o, 'robbed', { kind: 'place', id: node }, S(prey), node, undefined, camp?.name ? { k: 'grown', name: camp.name } : undefined);
+}
+/** A camp robs a place beside it of food and luxuries, by its size. */
+export function campRob(prey: Settlement, size: number): void {
+  const C = RULES.camp;
+  for (const g of ['food', 'lux'] as Good[]) { const robbed = Math.min(prey.stores[g] * C.rob, size * 2); prey.stores[g] -= robbed; book(prey, g, TAKEN, robbed); }
+}
+function raids(o: Overworld, rng: Rng, prerun: boolean, season: number, without: Set<string>, send: Roads): void {
   const W = RULES.war;
   if (season !== W.campaign) return; // (armies march in summer)
-  const today = Math.floor(o.day), spare = today + W.spareYears * YEAR_DAYS;
   // (every kingdom that is at war marches, and who marches first turns with the years)
   const warriors = kingdomsOf(o).filter((k) => warring(o, k)), turn = dateOf(o.day).year % Math.max(1, warriors.length);
   const order = [...warriors.slice(turn), ...warriors.slice(0, turn)];
@@ -734,76 +825,18 @@ function raids(o: Overworld, rng: Rng, prerun: boolean, season: number, without:
       }
       if (!ready.length) break;
       const a = far || host ? ready[0] : rng.weighted(ready, (s) => s.people), d = rng.weighted(targetsOf(o, a, farRoads, past), (x) => lure(o, a, x).weight);
-      // why: the army's reason for this place, and how the two stood (the walls it met, how many times the place's people it had)
-      const why: Why = { k: lure(o, a, d).k, n: count(d, 'wall'), m: Math.round(((a.people + (host ? (headsOf(o, k) - a.people) * W.hostLevy : 0)) / Math.max(1, d.people)) * 10) / 10 };
-      if (why.k === 'back') why.y = yearOf(d.lost!.day);
-      if (why.k === 'rich') why.g = bestGood(o.nodes[d.node]);
-      if (why.k === 'vein') why.at = d.node;
-      if (far || (host && farRoads > W.reach)) why.far = 1;
-      if (host) why.host = 1;
-      const helper = reliefFor(o, d, sent, rng);
-      // (the king's host is the capital's own people and a levy of every other place of the kingdom)
-      const levy = host ? (headsOf(o, k) - a.people) * W.hostLevy : 0;
-      const attack = (a.people + levy) * W.march * (1 + W.barracks * count(a, 'barracks')) * rng.range(W.luck[0], W.luck[1]) * (far ? W.farMarch : host && farRoads > W.reach ? W.hostMarch : 1) * (crown && without.has(`${crown.id}:arms`) ? ECON.bluntArms : 1); // (a kingdom whose capital had no ore for its arms strikes weaker: Phase 2)
-      const own = d.people * W.march * (1 + W.wall * count(d, 'wall')) * W.homeGround * (d.hall ? 1 : RULES.brokenHall) * rng.range(0.8, 1.2);
-      const relief = helper ? helper.people * W.march * (1 + W.barracks * count(helper, 'barracks')) * W.relief.share : 0;
-      const ratio = attack / Math.max(1, own + relief);
-      if (ratio < W.raid) {
-        // thrown back: by the relief army if the place would not have held without it, else by its walls or its numbers
-        a.people *= 1 - W.lossRepelled;
-        const saved = !!helper && attack / Math.max(1, own) >= W.raid;
-        if (saved) { sent.add(helper!.id); d.spared = Math.max(d.spared ?? 0, today + W.spareRelief * YEAR_DAYS); }
-        d.stood = (d.stood ?? 0) + 1;
-        note(o, 'held', S(d), S(a), d.node, undefined, saved ? { k: 'relief', s: helper!.id } : count(d, 'wall') > 0 ? { k: 'walls', n: count(d, 'wall') } : { k: 'numbers' });
-        continue;
-      }
-      if (helper) { sent.add(helper.id); why.s = helper.id; } // (help came, and was beaten with the place)
-      const safe = prerun && isCapital(o, d); // (in the pre-run a capital is raided, never broken below its floor or taken)
-      for (const g of GOODS) { const loot = d.stores[g] * W.loot; d.stores[g] -= loot; a.stores[g] += loot; book(d, g, TAKEN, loot); }
-      const takes = !safe && ((ratio >= W.take && d.tier <= (host ? W.hostTakeTier : W.takeTier)) || (ratio >= W.sack && d.tier === 1));
-      const stormed = takes || (ratio >= W.sack && d.tier > (safe ? WORLDGEN.capitalFloor : 1));
-      if (stormed) d.storms = (d.storms ?? 0) + 1;
-      // a place stormed with no help from a liege that it has: it does not forget (it weighs on its loyalty for years)
-      if (stormed && !helper && d.liege !== null) { why.alone = 1; if (!takes) { d.alone = today; d.loyalty = Math.max(0, d.loyalty - RULES.loyalty.aloneHit); } }
-      if (takes) {
-        const from = d.faction, wasCapital = isCapital(o, d);
-        d.people *= 1 - W.lossRaided;
-        for (const v of o.settlements) if (v.liege === d.id) v.liege = null; // (those that answered to it answer to their capital again: loyalty() sets it)
-        d.faction = k; d.liege = a.id; d.loyalty = RULES.loyalty.taken; d.hungry = 0; d.spared = today + W.spareTaken * YEAR_DAYS;
-        delete d.blows; delete d.alone;
-        if (d.lost?.from === k) delete d.lost; else if (isKingdom(o, from)) d.lost = { from, day: today }; // (who it was taken from: they will want it back)
-        gained(o, k, from, true);
-        note(o, 'took', S(a), S(d), d.node, from, why);
-        if (wasCapital) loseCapital(o, from, k);
-      } else if (stormed) {
-        // a blow to its Town Hall. One blow fells nothing: the Town Hall falls, and the place drops a tier, at the
-        // third within a few years (the owner, archive N117: "3 times in 5 years or something like that")
-        const blows = [...(d.blows ?? []).filter((x) => x > o.day - W.blowYears * YEAR_DAYS), today];
-        gained(o, k, d.faction);
-        if (blows.length >= W.blows) {
-          ruin(o, d, 'sacked', a.name);
-          d.people *= 1 - W.lossSacked; d.hall = false; d.tier--; d.spared = spare;
-          d.burnt = (d.burnt ?? 0) + 1;
-          delete d.blows;
-          fallTo(d, TIERS[d.tier].slots); // (what stood past its new slots lies in ruins, and a deed on it is gone)
-          note(o, 'sacked', S(a), S(d), d.node, d.tier, why);
-        } else {
-          d.blows = blows;
-          d.people *= 1 - W.lossStruck;
-          if (W.spareBlow > 0) d.spared = today + W.spareBlow * YEAR_DAYS;
-          note(o, 'struck', S(a), S(d), d.node, blows.length, why);
-        }
-      } else {
-        d.people *= 1 - W.lossRaided;
-        note(o, 'raided', S(a), S(d), d.node, undefined, why);
-      }
+      const X: Strike = { far, host, roads: farRoads, blunt: !!(crown && without.has(`${crown.id}:arms`)), prerun, sent };
+      // (AN ARMY BOUND FOR THE PARTY'S HOME, or for a settlement the party founded, MARCHES: it is a host on the road,
+      // seen coming, and fought at the gate if the party stands there. Phase 3, piece 3; src/sim/battle.ts)
+      if (!prerun && (d.home || d.steward) && send.host(o, a, d, { c: 'war', k, ...(far ? { far: 1 as const } : {}), ...(host ? { king: 1 as const } : {}), roads: farRoads, ...(X.blunt ? { blunt: 1 as const } : {}) })) continue;
+      strike(o, rng, a, d, k, X);
     }
   }
 }
 
 /** Is a place's ground rugged: a pass, a marsh, a forest? A camp hides well there. */
 export const rugged = (n: MapNode): boolean => RULES.rugged.includes(n.ground);
-function camps(o: Overworld, rng: Rng, season: number): void {
+function camps(o: Overworld, rng: Rng, season: number, prerun: boolean, send: Roads): void {
   const C = RULES.camp, L = RULES.lair;
   let have = o.nodes.reduce((n, x) => n + (x.camp ? 1 : 0), 0);
   for (const n of o.nodes) {
@@ -834,8 +867,14 @@ function camps(o: Overworld, rng: Rng, season: number): void {
     if (!near.length) { n.camp.size -= C.grow * 2; if (n.camp.size <= 0) wither('prey'); continue; } // (nobody left to rob: the camp withers)
     // it robs the weakest place beside it...
     const prey = [...near].sort((a, b) => a.people - b.people || a.id - b.id)[0];
-    for (const g of ['food', 'lux'] as Good[]) { const robbed = Math.min(prey.stores[g] * C.rob, n.camp.size * 2); prey.stores[g] -= robbed; book(prey, g, TAKEN, robbed); }
-    if (season === 2) note(o, 'robbed', { kind: 'place', id: n.id }, S(prey), n.id, undefined, n.camp.name ? { k: 'grown', name: n.camp.name } : undefined); // (told once a year, after the harvest)
+    // (ON THE PARTY'S HOME, or a settlement the party founded, THE RAID OF THE YEAR MARCHES: after the harvest its raiders
+    // are a host on the road, and rob the place when they reach it unless they are thrown back at its gate. The other
+    // seasons' pilfering stays a sum. Phase 3, piece 3; src/sim/battle.ts, which then tells the year's robbery itself)
+    if (season === 2 && !prerun && (prey.home || prey.steward) && send.host(o, n.id, prey, { c: 'raid' })) { /* on the road */ }
+    else {
+      campRob(prey, n.camp.size);
+      if (season === 2) robbedNote(o, n.id, prey); // (told once a year, after the harvest)
+    }
     n.camp.size = Math.min(n.camp.name ? L.holdMax : C.max, n.camp.size + C.grow);
     // a camp that has stood for years and grown is a STRONGHOLD, with a name (the owner, archive N119)
     if (!n.camp.name && o.day - n.camp.since >= L.holdYears * YEAR_DAYS && n.camp.size >= L.holdAt) {

@@ -33,6 +33,7 @@ const PARTS = {
   market: "a market's board at home and in a town: its prices and reasons, one bought and sold back by the keys, a shelf bought out (the smith asks more), a purse spent; the smith's, the shop's and the inn's prices there",
   hall: "a Town Hall's ledger (deeds bought, shares waiting, collecting), the BUILD tab and a building raised, YOUR STALL with goods left and a season's sale, the field behind a farm of your own, a fallen Town Hall given wood and ore and raised",
   found: "a settlement of your own: a charter bought at a town's hall, the stake on open ground, the founding screen (empty-handed, laden, a name typed by the keys), founding, the STEWARD tab at its fullest with a claim waiting, the claim on the world map and on arrival, an order, the share, the bed",
+  siege: "a host at your gates (Phase 3, piece 3): SEND A CLAIM and SEND A HOST in the inspector, the host told in red on arrival, on the world map and in the ledger, a rest that stops on the host's day, the battle (the gate held, a wave, the square held against you), the host broken, and the test room's THE SIEGE",
   road: "the roads (Phase 3, piece 2): a band's toll (asked, walked away from, asked again at the gate, paid), the road on; lying in wait, a caravan stopped in truce, steel drawn at its cart, its load taken; a price on your head (said on arriving, on the map, a ledger shut, no carriage, paid); a board's WORD OF THE ROADS; the test room's two scenes on a road",
   farm: "the yard of your house (a plot planted, growing, ripe, lost to winter), the stove (bread, a sandwich), the larder at its fullest, the planter, the bed and the half a day awake, a weapon rack's two more places, an inn's kitchen, the crops on a board",
   floor: "the first land's first floor: its key areas, gathering, the test rules, fights, dashing, parrying, fists, a sword, robes and boots and their arts, chests, the champion and the vault",
@@ -659,7 +660,7 @@ try {
     check((await page.evaluate('window.__dst.inspector().party')) === -1, 'A click on a place should put the party\'s card away');
     // Phase 2, piece 1: the card tells what things cost there and why, and the map can show one good's price everywhere, with last season's trade in it
     check(await world((w) => { const o = w.overworld; return o.settlements.every((s) => Array.isArray(s.books) && s.books.length === 24) && Array.isArray(o.flows) && o.flows.length > 0; }), 'Every settlement should keep its books, and the world last season\'s trade');
-    const priceViews = [['food', 672], ['ore', 782], ['wood', 892], ['lux', 1002]];
+    const priceViews = [['food', 651], ['ore', 747], ['wood', 843], ['lux', 939]];
     for (const [good, x] of priceViews) {
       await click(x, 667); await sleep(200);
       check((await page.evaluate('window.__dst.inspector().show')) === good, `THE MAP SHOWS should switch the inspector's map to the price of ${good}`);
@@ -1370,13 +1371,14 @@ try {
     await page.evaluate('window.__dst.enterPlace(' + was.node + ')'); await sleep(900);
     check(/A CLAIM ON WASDE MERE/.test((await page.evaluate('window.__dst.banner()')).alert ?? ''), 'An arrival should say in red that a claim waits');
     await shot('found-arrival-claim'); await faultsNow('an arrival with a claim waiting');
-    // answer it: refuse (the dice decide), then whatever came of it, a free settlement again for the rest
+    // answer it: refuse. Since Phase 3 the claimant's host musters and marches, and nothing is decided yet (the part "siege" fights one)
     await page.evaluate('window.__dst.enterPlace(' + site.id + ')'); await sleep(1200);
     await toThing('hall'); await sleep(300); await key('e', 500); await page.evaluate('window.__dst.hallTab(3)'); await sleep(200);
     await page.evaluate("window.__dst.act({ type: 'claim', yield: false })"); await sleep(700);
-    check(await world('(w) => !' + O + '.claim'), 'An answer should end the claim');
-    await shot('found-steward-answered'); await faultsNow('the STEWARD tab, the claim answered');
-    await world('(w) => { const s = ' + O + '; s.faction = 2; s.liege = null; delete s.freeUntil; }');
+    check(await world('(w) => { const s = ' + O + '; return !!s.claim && s.claim.host === true && s.faction === 2 && (w.overworld.parties || []).some((p) => p.host && p.host.c === "claim" && p.aim.id === s.id); }'), 'A refusal should send the claimant\'s host marching, and decide nothing yet');
+    await shot('found-steward-answered'); await faultsNow('the STEWARD tab, the claim refused and a host on its way');
+    // (the host is called off, and the settlement is free for the rest of the part)
+    await world('(w) => { const o = w.overworld, s = ' + O + '; o.parties = (o.parties || []).filter((p) => !p.host); delete s.claim; s.faction = 2; s.liege = null; delete s.freeUntil; }');
     await sleep(300); await shot('found-steward-free'); await faultsNow('the STEWARD tab of a free settlement');
     // an order, the share by the key 1, the bed by the key 2
     await page.evaluate("window.__dst.act({ type: 'order', b: 'wall' })"); await sleep(300);
@@ -1534,6 +1536,66 @@ try {
     await key('Enter', 1800);
     check((await scene()) === 'game' && await world((w) => !w.test && w.loc.kind === 'overworld'), 'CONTINUE after the test room should bring back the journey');
   } // (end of part "road")
+
+  if (part('siege')) { // ====================================== part "siege" (DST_ONLY=siege): Phase 3, piece 3, a host at your gates
+    const faultsNow = async (what) => { for (const x of await page.evaluate('[...window.__dst.textFaults(), ...(window.__dst.buttonFaults ? window.__dst.buttonFaults() : [])]')) faults.push(what + ': ' + x); };
+    const home = await world((w) => { for (const q of w.players) q.menu = null; return w.overworld.home; });
+    await page.evaluate('window.__dst.enterPlace(' + home + ')'); await sleep(1500);
+    await god();
+    // ---- THE INSPECTOR'S TWO BUTTONS: a claim needs a free settlement of your own (said), a host is sent on your home
+    await key('Tab'); await click(128, 698); await sleep(300);
+    check(await page.evaluate('window.__dst.inspect()'), 'WORLD INSPECTOR on the pause screen should open the inspector');
+    await click(1189, 667); await sleep(250);
+    check(await world((w) => !w.overworld.settlements.some((s) => s.claim)), 'SEND A CLAIM with no settlement of your own should lay no claim');
+    await shot('inspector-send-claim'); await faultsNow('inspector, no claim to send');
+    await click(1059, 667); await sleep(250);
+    const host = await world((w) => { const o = w.overworld, p = (o.parties || []).find((q) => q.host), s = o.settlements.find((x) => x.home); return p && s && p.aim.id === s.id ? { left: p.left, day: o.day, name: s.name } : null; });
+    check(host && Math.abs(host.left - host.day) < 0.02, 'SEND A HOST should put a host on the road to your home, setting out today');
+    await shot('inspector-send-host'); await faultsNow('inspector, a host sent');
+    await click(1152, 609); await sleep(200); await key('Tab', 400);
+    // ---- TOLD IN RED: as you arrive anywhere, on the world map, in the ledger of the place it marches on
+    await page.evaluate('window.__dst.enterPlace(' + home + ')'); await sleep(1300);
+    await shot('siege-banner'); await faultsNow('a host on its way, the arrival banner');
+    await key('m', 500); await shot('siege-map-line'); await faultsNow('a host on its way, the world map'); await key('m', 300);
+    const hall = await world((w) => { const q = w.floor.props.find((x) => x.kind === 'building' && x.look === 'hall'), p = w.players[0]; if (q) { p.x = q.x; p.y = q.y + 70; p.menu = { kind: 'hall', propId: q.id }; } return !!q; });
+    if (hall) { await sleep(500); await shot('siege-hall-line'); await faultsNow('a host on its way, the ledger'); }
+    await world((w) => { for (const q of w.players) q.menu = null; });
+    // ---- THE OWNER'S GUARD: days asked for past the host's day stop ON it, and the battle is yours
+    const cut = await page.evaluate('window.__dst.passTime(200)');
+    check(cut === true, 'Days that go by past a host\'s day should stop on the day it reaches the gate');
+    await sleep(1200);
+    const b0 = await world((w) => (w.battle ? { total: w.battle.total, walls: w.battle.walls, militia: w.allies.filter((a) => a.post && !a.range).length, archers: w.allies.filter((a) => a.range).length, siege: !!w.overworld.settlements.find((s) => s.home).siege } : null));
+    check(b0 && b0.siege && b0.total >= 8 && b0.militia >= 3 && b0.archers === b0.walls * 2, 'With the host at the gate and you in the place, the battle should begin: a host counted, the militia out, two archers a wall');
+    await shot('siege-begins'); await faultsNow('the battle begins');
+    // a wave comes in by the gate (not waited for: the gate's seconds are skipped)
+    await world((w) => { const b = w.battle, p = w.players[0]; b.next = b.t; p.x = b.gx + (b.sx - b.gx) * 0.45; p.y = b.gy + (b.sy - b.gy) * 0.45; });
+    await sleep(1800);
+    check(await world((w) => w.enemies.filter((e) => e.host && !e.dead).length > 0 && w.battle.sent > 0), 'A wave of the host should come in by the gate');
+    await shot('siege-wave'); await faultsNow('the battle, a wave');
+    await sleep(2500); await shot('siege-fight'); await faultsNow('the battle, fought');
+    // they hold the square, with nobody of yours in it: the count is said in red
+    await world((w) => { const b = w.battle, p = w.players[0]; w.allies = w.allies.filter((a) => !a.post || a.range); for (const e of w.enemies) if (e.host) { e.x = b.sx + (e.id % 5 - 2) * 26; e.y = b.sy + (e.id % 3 - 1) * 26; } p.x = b.gx; p.y = b.gy; b.hold = 6; });
+    await sleep(700);
+    check(await world((w) => !!w.battle && w.battle.hold > 6), 'With the host in the square and no defender there, the count should run');
+    await shot('siege-hold'); await faultsNow('the battle, the square held against you');
+    // the host is broken: half of it down
+    for (let i = 0; i < 40 && await world((w) => !!w.battle); i++) { await world((w) => { if (!w.battle) return; w.battle.hold = 0; w.enemies = w.enemies.filter((e) => !e.host); w.battle.next = w.battle.t; }); await sleep(350); }
+    check(await world((w) => { const o = w.overworld, s = o.settlements.find((x) => x.home), f = [...o.chronicle].reverse().find((x) => x.what === 'held'); return !w.battle && !s.siege && !w.enemies.some((e) => e.host) && !w.allies.some((a) => a.post) && !!f && f.why && f.why.k === 'fought' && f.who.id === s.id; }), 'With half the host down the battle should end: the place held, told as fought, and nothing of the battle left');
+    await sleep(600); await shot('siege-held'); await faultsNow('the battle, won');
+    // ---- THE TEST ROOM'S SCENE (a world of its own; leaving goes to the title, and CONTINUE brings the journey back)
+    await world((w) => { w.events.push({ type: 'save' }); }); await sleep(400);
+    await page.evaluate("window.__dst.testRoom('siege')"); await sleep(1800);
+    check(await world((w) => w.test === 'siege' && w.loc.kind === 'overworld' && !!w.battle && w.battle.total === 20 && w.battle.sent === 0), 'THE SIEGE should begin with a host of twenty at the gate of a town');
+    await shot('test-siege'); await faultsNow('the test room: the siege');
+    await world((w) => { const b = w.battle, p = w.players[0]; b.next = b.t; p.x = b.gx + (b.sx - b.gx) * 0.45; p.y = b.gy + (b.sy - b.gy) * 0.45; });
+    await sleep(2200); await shot('test-siege-wave'); await faultsNow('the test room: the siege, a wave');
+    await mortal();
+    await key('Tab'); await sleep(300);
+    await click(800, 618); await sleep(900);
+    check((await scene()) === 'title', 'Leaving the test room should go to the title screen');
+    await key('Enter', 1800);
+    check((await scene()) === 'game' && await world((w) => !w.test && w.loc.kind === 'overworld'), 'CONTINUE after the test room should bring back the journey');
+  } // (end of part "siege")
 
   if (part('floor')) { // ======================================== part "floor" (DST_ONLY=floor)
   // (the overworld part leaves you wearing a robe and boots from the shop; a robe found on the ground drops the old one)

@@ -9,7 +9,7 @@ import { THEMES, type LandTwist } from '../data/floors';
 import { blocked, damagePlayer, dist, enemyDamageMult, enemyRadius, hitPower, hurtEnemy, levelDamageMult, moveBody, nearestPlayer, newId, openGround, parrySuccess, rngOf, spawnProjectile } from './core';
 import { effectiveStats } from './gear';
 import { inBossRoom } from './map';
-import { clearLine, dirToPlayer } from './path';
+import { clearLine, dirToPlayer, dirToSpot } from './path';
 import type { Enemy, Player, Projectile, World, Zone } from './types';
 import { pow } from './steady';
 
@@ -251,8 +251,14 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
       setState(e, 'chase');
       if (!e.bossRoom) for (const o of w.enemies) if (o.state === 'idle' && !o.dead && !o.bossRoom && dist(e.x, e.y, o.x, o.y) < POPULATION.alertRange) o.angry = true;
     } else {
+      // ON THE MARCH (a host making for a town's square: src/sim/siege.ts): it walks to its home round the walls, at its
+      // marching pace, and mills about only once it is there
+      if (e.march && dist(e.x, e.y, e.homeX, e.homeY) > POPULATION.wanderRadius * 1.5) {
+        const v = dirToSpot(w, e, e.homeX, e.homeY, def.radius);
+        goDir(w, e, v.x, v.y, def.speed * e.march, dt);
+      }
       // mill about near where they were placed
-      if (!def.boss && !e.bossRoom) {
+      else if (!def.boss && !e.bossRoom) {
         const a = e.seed * 6.283 + Math.floor(w.time / 3 + e.seed * 10) * 2.4;
         const hx = e.homeX + Math.cos(a) * POPULATION.wanderRadius, hy = e.homeY + Math.sin(a) * POPULATION.wanderRadius;
         if (dist(e.x, e.y, hx, hy) > 8) go(w, e, hx, hy, def.speed * 0.35, dt);

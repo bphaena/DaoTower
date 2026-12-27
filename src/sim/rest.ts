@@ -48,7 +48,9 @@ export const awakeLeft = (w: World): number => Math.max(0, (w.run.woke ?? -Infin
  */
 export function sleep(w: World): boolean {
   const at = w.loc.kind === 'house' ? w.overworld.home : (innHere(w) || ownHallHere(w)) && w.loc.kind === 'overworld' ? w.loc.nodeId : -1;
-  if (at < 0 || w.status !== 'playing' || awakeLeft(w) > 0) return false;
+  // (nobody sleeps while a host is in the streets, or waits at the gate of the place the bed is in: the owner's guard, archive N142)
+  if (at < 0 || w.status !== 'playing' || awakeLeft(w) > 0 || w.battle) return false;
+  if (settlementAt(w.overworld, at)?.siege) { w.events.push({ type: 'notice', text: 'A host is at the gate: nobody sleeps.', color: 0xff6a5a }); return false; }
   passTime(w, nightLeft(w));
   for (const p of w.players) { if (p.dead) continue; healPlayer(p, p.maxHp); restStrain(p); }
   w.run.bed = at;
@@ -65,7 +67,8 @@ export function sleep(w: World): boolean {
  * place it woke in.
  */
 export function wakeInBed(w: World): number {
-  passTime(w, REST.deathDays);
+  // (the day a death costs is cut short by a host that reaches the place your bed is in: you wake for your own battle)
+  passTime(w, REST.deathDays, bedOf(w));
   const at = bedOf(w), home = at === w.overworld.home;
   if (home) delete w.run.bed; // (a lost inn is forgotten: the home's bed is the one from now on)
   enterPlace(w, at, home ? 'home' : 'inn');

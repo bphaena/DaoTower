@@ -65,13 +65,18 @@ export interface Settlement {
   order?: BuildingId; // what its steward has ordered built next: it takes the place of what the settlement would choose itself
   due?: Partial<Record<Good, number>>; // the steward's share of its spare, waiting at its Town Hall (FOUNDING.keep seasons of it at most)
   claim?: Claim; // a kingdom's claim on it that waits for its steward's answer
+  siege?: Siege; // a host at its gates, with the party inside (Phase 3, piece 3)
   came?: { n: number; from: number }; // the people who came to it last season, and the settlement most of them left
   heard?: Word[]; // WHAT IT HAS HEARD (Phase 3; src/sim/parties.ts): the newest word of each kind about each subject, brought by a party that had been there. Phase 3 has one kind, the prices of a place it trades with
   road?: number[]; // its dealings on the roads in the season now running: bought, sold and lost of each good (twelve numbers), written into its books when the season turns (src/sim/economy.ts)
 }
 /** A building the party owns: the day it became theirs; what waits in it for them, by good (two seasons of its share at most); a market stall also holds what was left to be sold, and the gems it took. `built`: the party raised it. */
 /** A kingdom's claim on the party's free settlement: the settlement that makes it, its kingdom, the day it was made, how many times the place's people the claimant had. */
-export interface Claim { by: number; k: number; day: number; m: number }
+export interface Claim { by: number; k: number; day: number; m: number; host?: true } // host: it was refused, and the claimant's host is on the road (Phase 3; src/sim/battle.ts)
+/** Why a host marches (Phase 3, piece 3): a refused claim, a war's army, a camp's raid; `k`: the kingdom it marches for; and what the war's weights were told of it (a far march, the king's own host, how far it reached, arms without ore). */
+export interface HostWhy { c: 'claim' | 'war' | 'raid'; k?: number; far?: 1; king?: 1; roads?: number; blunt?: 1; test?: 1 } // test: sent by hand (the inspector, the test room): it comes whether or not there is a war on
+/** A host that has reached a place while the party stands in it: whose it is, the day it came, the place next door it came from (its gate), and why. It waits to be fought (src/sim/siege.ts); nobody there, the weights settle it. */
+export interface Siege { by: Ref; day: number; from: number; h: HostWhy }
 export interface Deed { since: number; wait?: Partial<Record<Good, number>>; stock?: Record<string, number>; pure?: Record<string, number>; gems?: number; built?: true } // pure: how pure each thing left at a stall is (it comes back as pure as it was left)
 /** A market's dealings with the party in one season (src/sim/market.ts): the units of each good the party has put into the place's stores (taken out: below zero), and the gems the place has paid the party beyond what the party paid it. `last`: the units of the season before, kept for the reasons of a price. */
 export interface Counter { season: number; net: Record<Good, number>; out: number; last?: Record<Good, number>; wares?: Record<string, number> } // wares: how many of each thing come down from the Tower the party has bought here this season (src/sim/climb.ts)
@@ -105,6 +110,7 @@ export interface Party {
   gems?: number; // a strongbox
   word?: Word[]; // the word it carries
   hit?: number; // the place of the camp whose band last stopped it
+  host?: HostWhy; // a host: why it marches (piece 3)
 }
 /** Who passed along a road: between two places (the smaller id first), what kind of party, whose, and the day. Kept a few days (PARTIES.passedDays). */
 export interface Passed { a: number; b: number; k: string; of: Ref; day: number }
@@ -199,6 +205,7 @@ export type WhyKind =
   | 'alone' // what weighed on a vassal: it was attacked and no help came
   | 'hero' // a bandit camp broken by the player's party on foot (m: the band the world counted)
   | 'relief' | 'walls' | 'numbers' // why a defence held
+  | 'fought' // ...the battle at its gate was fought, and its defenders broke the host (Phase 3; src/sim/siege.ts)
   | 'war' | 'dwindled' // why a place shrank that was not hungry
   | 'border' | 'belt' | 'near' | 'rivalry' // what set the two kingdoms against each other
   | 'tired' // why a war ended

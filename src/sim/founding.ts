@@ -16,7 +16,7 @@ import { GOODS_OF, GOOD_THING } from '../data/economy';
 import { BUILDINGS, CLOCK, GOODS, LANDMARKS, NAMES, PLACES, RULES, TIERS, TIER_MAX, YEAR_DAYS, type BuildingId, type Good } from '../data/overworld';
 import { addToPack } from './inventory';
 import { roomFor } from './market';
-import { FREE, isKingdom, roadsFrom, settlementAt, settlementOf, towerOf, type Claim, type MapNode, type Overworld, type Ref, type Settlement } from './overworld';
+import { FREE, isKingdom, roadsFrom, settlementAt, settlementOf, towerOf, type Claim, type HostWhy, type MapNode, type Overworld, type Party, type Ref, type Settlement } from './overworld';
 import { groundPurity } from './purity';
 import { Rng } from './rng';
 import { addSettlement, canSettle, foodNeed, freshName, join, note } from './settlements';
@@ -240,9 +240,10 @@ export function claimOn(o: Overworld, d: Settlement, a: Settlement, k: number, t
 export function claimAlert(o: Overworld): { s: Settlement; by: Settlement; kingdom: string; days: number; times: number } | null {
   const s = stewardOf(o), c = s?.claim, by = c ? settlementOf(o, c.by) : undefined;
   if (!s || !c || !by) return null;
+  if (c.host) return null; // (refused: its host is on the road, and is told as a host. `hostAlert`, src/sim/battle.ts)
   return { s, by, kingdom: o.factions[c.k]?.name ?? 'a kingdom', days: Math.max(0, c.day + FOUNDING.claim.wait * CLOCK.seasonDays - o.day), times: Math.round((by.people / Math.max(1, s.people)) * 10) / 10 };
 }
-const claimStands = (o: Overworld, s: Settlement, c: Claim): Settlement | null => {
+export const claimStands = (o: Overworld, s: Settlement, c: Claim): Settlement | null => {
   const a = settlementOf(o, c.by);
   return a && a.faction === c.k && isKingdom(o, c.k) && s.faction === FREE ? a : null;
 };
@@ -252,21 +253,27 @@ function yieldClaim(o: Overworld, s: Settlement, a: Settlement, c: Claim): void 
   delete s.lost; delete s.claim;
   note(o, 'annexed', S(a), S(s), s.node, c.k, { k: 'claim', m: Math.round((a.people / Math.max(1, s.people)) * 10) / 10 });
 }
+/** How a host is sent marching on a place (src/sim/battle.ts, handed down: the roads are a layer above this one). False: none was sent. */
+export type SendHost = (o: Overworld, from: Settlement | number, d: Settlement, h: HostWhy) => boolean;
+/** How a battle that was fought went (src/sim/siege.ts): the share of the host still standing when the fighting stopped, and whether it was thrown back or held the square. */
+export interface Fought { share: number; won?: boolean; held?: boolean }
 /**
- * Refuse it: the claimant marches, and the war's own dice decide (the same weights as any assault: RULES.war). Thrown
- * back, the place is left alone for some years; beaten, it is taken, looted, and is that kingdom's.
+ * A REFUSED CLAIM IS SETTLED, by the war's own weights (RULES.war), when the claimant's host reaches the gate: thrown
+ * back, the place is left alone for some years; beaten, it is taken, looted, and is that kingdom's. `live`: the
+ * battle was fought, and this is how it went. True: it held.
  */
-function refuseClaim(o: Overworld, s: Settlement, a: Settlement, c: Claim, rng: Rng): boolean {
+export function settleClaim(o: Overworld, s: Settlement, a: Settlement, c: Claim, rng: Rng, live?: Fought): boolean {
   const W = RULES.war;
   const attack = a.people * W.march * (1 + W.barracks * count(a, 'barracks')) * rng.range(W.luck[0], W.luck[1]);
   const own = s.people * W.march * (1 + W.wall * count(s, 'wall')) * W.homeGround * (s.hall ? 1 : RULES.brokenHall) * rng.range(0.8, 1.2);
   const m = Math.round((a.people / Math.max(1, s.people)) * 10) / 10;
+  const left = live ? (live.held ? 0 : live.share) : 1;
   delete s.claim;
-  if (attack / Math.max(1, own) < W.raid) {
+  if (!live?.won && (attack * left) / Math.max(1, own) < W.raid) {
     a.people *= 1 - W.lossRepelled;
     s.stood = (s.stood ?? 0) + 1;
     s.freeUntil = Math.floor(o.day) + FOUNDING.claim.restYears * YEAR_DAYS;
-    note(o, 'held', S(s), S(a), s.node, undefined, count(s, 'wall') > 0 ? { k: 'walls', n: count(s, 'wall') } : { k: 'numbers' });
+    note(o, 'held', S(s), S(a), s.node, undefined, live?.held ? { k: 'fought' } : count(s, 'wall') > 0 ? { k: 'walls', n: count(s, 'wall') } : { k: 'numbers' });
     return true;
   }
   for (const g of GOODS) { const loot = s.stores[g] * W.loot; s.stores[g] -= loot; a.stores[g] += loot; }
@@ -278,27 +285,39 @@ function refuseClaim(o: Overworld, s: Settlement, a: Settlement, c: Claim, rng: 
   return false;
 }
 /**
+ * Refuse it: THE CLAIMANT'S HOST MARCHES (Phase 3, piece 3). Nothing is decided yet: the claim stays, marked refused,
+ * until the host reaches the gate (src/sim/battle.ts). With nobody to send a host (`send` not given, or the roads
+ * full) it is settled at once by the weights, as it was until Phase 3. 'marching', 'held' or 'taken'.
+ */
+function refuseClaim(o: Overworld, s: Settlement, a: Settlement, c: Claim, rng: Rng, send?: SendHost): 'marching' | 'held' | 'taken' {
+  if (send && send(o, a, s, { c: 'claim', k: c.k })) { c.host = true; return 'marching'; }
+  return settleClaim(o, s, a, c, rng) ? 'held' : 'taken';
+}
+/** The host of a refused claim, while it is on the road. */
+export const claimHost = (o: Overworld, s: Settlement): Party | undefined => (o.parties ?? []).find((p) => p.host?.c === 'claim' && p.aim.kind === 'settlement' && p.aim.id === s.id);
+/**
  * THE SEASON'S LOOK AT A WAITING CLAIM (called as the realms' step begins). A claim whose kingdom is gone lapses. One
  * that has waited its season is answered by the steward: it yields to a host `yield` times its people or more, and
- * refuses a smaller one.
+ * refuses a smaller one. A refused claim waits for its host; one whose host is lost is settled by the weights.
  */
-export function answerClaims(o: Overworld, rng: Rng): void {
+export function answerClaims(o: Overworld, rng: Rng, send?: SendHost): void {
   for (const s of o.settlements) {
     const c = s.claim;
     if (!c) continue;
     const a = claimStands(o, s, c);
     if (!a || !s.steward) { delete s.claim; continue; }
+    if (c.host) { if (!claimHost(o, s) && !s.siege) settleClaim(o, s, a, c, rng); continue; }
     if (o.day < c.day + FOUNDING.claim.wait * CLOCK.seasonDays - 1e-6) continue;
-    if (a.people >= s.people * FOUNDING.claim.yield) yieldClaim(o, s, a, c); else refuseClaim(o, s, a, c, rng);
+    if (a.people >= s.people * FOUNDING.claim.yield) yieldClaim(o, s, a, c); else refuseClaim(o, s, a, c, rng, send);
   }
 }
-/** The party's own answer, at the ledger. Returns 'yielded', 'held', 'taken', or '' when there was nothing to answer. */
-export function answerClaim(o: Overworld, s: Settlement, yields: boolean, rng: Rng): '' | 'yielded' | 'held' | 'taken' {
+/** The party's own answer, at the ledger. Returns 'yielded', 'marching' (refused: the host is on its way), 'held', 'taken', or '' when there was nothing to answer. */
+export function answerClaim(o: Overworld, s: Settlement, yields: boolean, rng: Rng, send?: SendHost): '' | 'yielded' | 'marching' | 'held' | 'taken' {
   const c = s.claim, a = c ? claimStands(o, s, c) : null;
-  if (!c || !s.steward) return '';
+  if (!c || !s.steward || c.host) return '';
   if (!a) { delete s.claim; return ''; }
   if (yields) { yieldClaim(o, s, a, c); return 'yielded'; }
-  return refuseClaim(o, s, a, c, rng) ? 'held' : 'taken';
+  return refuseClaim(o, s, a, c, rng, send);
 }
 /** The kingdoms a free settlement of the party's could swear itself to: for each, its nearest town or city within the swearing roads. */
 export function swearChoices(o: Overworld, s: Settlement): Settlement[] {

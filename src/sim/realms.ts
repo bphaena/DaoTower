@@ -25,7 +25,7 @@
 import { NAMES, RULES, YEAR_DAYS } from '../data/overworld';
 import { FREE, holdingsOf, kingdomsOf, roadsFrom, settlementOf, type Faction, type Overworld, type Settlement } from './overworld';
 import type { Rng } from './rng';
-import { answerClaims, claimOn } from './founding';
+import { answerClaims, claimOn, type SendHost } from './founding';
 import { join, note, withinReach } from './settlements';
 
 const S = (s: Settlement) => ({ kind: 'settlement' as const, id: s.id });
@@ -176,8 +176,8 @@ function crisis(o: Overworld, rng: Rng): void {
 }
 
 /** The season's step: claims in summer, a crisis in spring, a proclamation in any season. */
-export function realms(o: Overworld, rng: Rng, season: number): void {
-  answerClaims(o, rng); // (a claim on the party's settlement that has waited its season: its steward answers. src/sim/founding.ts)
+export function realms(o: Overworld, rng: Rng, season: number, host?: SendHost): void {
+  answerClaims(o, rng, host); // (a claim on the party's settlement that has waited its season: its steward answers. src/sim/founding.ts)
   if (season === RULES.war.campaign) claims(o, rng);
   proclaim(o, rng);
   if (season === 0) crisis(o, rng);

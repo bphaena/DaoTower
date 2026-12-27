@@ -15,7 +15,7 @@ import { realmName, unarmedMult, xpToNext } from '../sim/core';
 import { effectiveStats, gearName, wornStats } from '../sim/gear';
 import { T_PATH } from '../sim/map';
 import { shade } from '../assets/draw';
-import { dateWords, affinityLevel, chargesLeft, skillCharges, profAlong, profLevel, keyOf, restOf, skillsOf, heldFor, allSegmentsCleared, areaAt, areaHint, deathRule, hideoutOf, interactTarget, questAreas, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
+import { battleLine, dateWords, affinityLevel, chargesLeft, skillCharges, profAlong, profLevel, keyOf, restOf, skillsOf, heldFor, allSegmentsCleared, areaAt, areaHint, deathRule, hideoutOf, interactTarget, questAreas, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
 import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Bind, type Player } from '../sim/types';
 import { css } from './ui';
 import { drawFurnaceMenu } from './menus/furnaceMenu';
@@ -214,7 +214,9 @@ export function drawHud(m: HudHost, time: number, dt: number) {
   const isFight = f.def.kind === 'fight';
   const done = f.objectiveDone && isFight;
   const roomLeft = w.enemies.filter((e) => e.bossRoom).length;
-  const goal = !isFight ? f.def.objective
+  // (a host in the streets: a place's own line of what it is good for would not be true)
+  const goal = w.battle ? 'A HOST IS IN THE STREETS: break it, and keep the square'
+    : !isFight ? f.def.objective
     : done ? (f.def.final ? (allSegmentsCleared(w) ? 'The tower is conquered. Step into the light at the far wall' : 'The ruler has fallen. The way home is at the far wall') : 'Chamber cleared! The way up is at its far wall ▲')
     : f.bossAwake ? `Clear the SEALED CHAMBER — ${roomLeft} left in there`
     : f.def.final ? f.def.objective
@@ -363,6 +365,14 @@ export function drawHud(m: HudHost, time: number, dt: number) {
     u.text(640, 448, next === 'ring' ? 'AT YOUR LIMIT  ·  let go and press again to PUSH BEYOND' : next === 'faint' ? 'AT YOUR LIMIT  ·  no pushes left: press again and you FAINT' : next === 'health' ? 'AT YOUR LIMIT  ·  press again and it takes HALF YOUR HEALTH' : 'AT YOUR LIMIT  ·  press again and you DIE', 14, next === 'ring' ? '#ffd23e' : '#ff5a5a', 0.5, 0.5);
   }
 
+  // A BATTLE AT A GATE: how it stands, in one line at the top of the screen for as long as it is fought (src/sim/siege.ts)
+  const fight = p.menu || m.paused ? null : battleLine(m.world);
+  if (fight) {
+    // (on a dark strip of its own: it lies over the place's roofs and signs)
+    const wide = Math.min(760, fight.text.length * 0.6 * 17) + 28;
+    u.rect(640 - wide / 2, 87, wide, 27, 0x0b0710, 0.78);
+    u.fit(640, 100, fight.text, 17, css(fight.color), 760, 0.5, 0.5);
+  }
   if (m.banner.t > 0) {
     m.banner.t -= dt;
     const a = p.menu || m.paused ? 0 : Math.min(1, m.banner.t * 2);

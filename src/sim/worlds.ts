@@ -17,6 +17,7 @@ import { cleanMarkets } from './market';
 import { BANDITS, FREE, type Fact, type Overworld, type ShelvedWorld, type WorldStub } from './overworld';
 import { cleanParties, restRoads } from './parties';
 import { cleanWanted } from './wanted';
+import { cleanHosts } from './battle';
 import type { World } from './types';
 import { makeWorld, worldAt } from './worldgen';
 
@@ -120,6 +121,7 @@ export function cleanWorlds(raw: unknown): ShelvedWorld[] {
       cleanMarkets(whole);
       cleanParties(whole);
       cleanWanted(whole);
+      cleanHosts(whole);
       if (climb) whole.climb = climb; else delete whole.climb;
       if (fields) whole.fields = fields; else delete whole.fields;
       out.push(whole);
