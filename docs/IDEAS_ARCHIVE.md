@@ -3157,3 +3157,31 @@ Build all five pieces (Pieces 0 through 4) straight through on `alpha` (do NOT p
 - **One guard added by the owner:** piece 0's and piece 1's performance, walkability and cross-OS chunk fingerprint tests stay green before the switch is turned in piece 2 (written into the plan's piece 2).
 - **The stop is the end of piece 4:** the whole browser check, the fresh reviewer's self-audit against every line of section 7, Medium and High faults mended; then the outside reviewer audits and the owner walks the continent.
 - Which pieces are built is said in `CLAUDE.md`, "Where things stand".
+
+## N147. Quota and context efficiency: the main session never opens a screenshot (a disposable Sonnet sub-agent looks); sub-agent models match the job; long documents are searched, never read whole; a status line always true for a safe `/clear` (owner, 2026-12-27)
+
+Sent after the continuous world's five pieces were built and reported. Recorded here exactly as written:
+
+```text
+DOCS-ONLY PASS (no game code changes, no tests or browser check needed). Add a concise **Quota & Context Efficiency** rules block to `CLAUDE.md` (keeping `CLAUDE.md` strictly under 15 KB — tighten wording elsewhere if needed to stay under 15 KB) and log this owner rule in `docs/IDEAS_ARCHIVE.md` (next N) and `docs/DECISIONS.md`:
+
+1. **NEVER open screenshot PNGs inside the main coding session:**
+   - Every PNG opened in the main session gets re-sent on every subsequent turn until compaction, burning millions of tokens.
+   - **New rule:** Whenever screenshots must be visually inspected (after `DST_ONLY=<part>` or at phase close), spawn a **short, disposable `Sonnet` sub-agent** (`model: "sonnet"`) whose ONLY job is to view the changed PNGs, check for text overlaps, clipping, HUD collisions, and layout bugs, return a short bulleted list of findings, and exit. The main coding session NEVER reads `.png` files directly.
+
+2. **Match sub-agent models to the job:**
+   - Visual screenshot checks & mechanical doc/guide sweeps → **`Sonnet`** sub-agent.
+   - End-of-phase fresh-reviewer sim/exploit/math Self-Audit → keep on your **strong reasoning model** so we never miss High/Medium sim bugs.
+
+3. **Keep tool outputs & doc reads lean:**
+   - Never read `docs/HISTORY_LOG.md`, `docs/IDEAS_ARCHIVE.md`, `docs/V3_PLAN.md`, `docs/DECISIONS.md`, or `IDEAS_6.md` in full — search/grep for the exact section needed and read only those lines.
+   - Keep command/test stdout concise (never dump huge passing logs into context; only inspect failing output).
+   - Keep `DST_ONLY=<part>` for mid-phase checks and run the full browser check ONLY at phase close (existing N123 rule).
+
+4. **Clean `/clear` handoff discipline:**
+   - Keep the 1-line phase progress status in `CLAUDE.md` accurate after every piece commit so the owner can `/clear` safely at any time (or between big pieces) with zero lost context.
+
+Commit and push this docs-only update to `alpha` (verify `CLAUDE.md` is still under 15 KB).
+```
+
+**What was done with it (2026-12-27).** Documents only: the rules are in `CLAUDE.md`, "Quota and context efficiency" (the file kept under 15 KB by tighter wording elsewhere), and in `docs/DECISIONS.md`. No code changed; no tests or browser check run, as the message says.

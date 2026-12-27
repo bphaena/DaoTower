@@ -1,14 +1,14 @@
 # DAO! SPIRIT! TOWER!
 
-A cultivation-themed tower-climbing action game for the browser. The owner (GitHub `bphaena`) designs it and cannot code: Claude writes all code, art and sound. **At the start of a session read this file and `GAME_BRIEF.md`** (its section 0 says how to work with the owner: plain language, exact steps, one question at a time, never ask them to edit files). Everything else is read on demand (the index at the bottom says when). The owner's full words are in `docs/IDEAS_ARCHIVE.md`: **before designing or building an idea, read the N sections its entry names there.**
+A cultivation-themed tower-climbing action game for the browser. The owner (GitHub `bphaena`) designs it and cannot code: Claude writes all code, art and sound. **At the start of a session read this file and `GAME_BRIEF.md`** (its section 0 says how to work with the owner: plain language, exact steps, one question at a time, never ask them to edit files). Everything else is read on demand (index at the bottom). **Before designing or building an idea, read the N sections of `docs/IDEAS_ARCHIVE.md` its entry names.**
 
 **Keep this file strictly under 15 KB (the owner, N142, N143).** "Where things stand" is about ten lines. When a phase closes, its summary moves to `docs/HISTORY_LOG.md`, and nothing is ever deleted.
 
 ## Where things stand (2026-12-27)
 
 - **Three places to play.** Main (open testing): V2.5, released 2026-12-22. Beta (friends): last moved 2026-12-23. **Alpha (all new work): the whole overworld so far. Do NOT move alpha to beta without the owner's word.**
-- **Phases 1 and 2 are closed (N139). Phase 3 is built and audited; the owner played it (N144): its rules stand, its fights were flat.**
-- **NOW: ONE CONTINUOUS WORLD (`docs/OVERWORLD_CONTINUOUS.md`; the go: N146) IS BUILT AND AUDITED, pieces 0 to 4. THE STOP: the owner walks it, AGY audits.** It changed what is walked and drawn, never the world's rules. Then: its question 6, and Phase 3's section 12.
+- **Phases 1 and 2 closed (N139). Phase 3 built, audited and played (N144): its rules stand, its fights were flat.**
+- **NOW: ONE CONTINUOUS WORLD (`docs/OVERWORLD_CONTINUOUS.md`; the go: N146) IS BUILT AND AUDITED, pieces 0 to 4. THE STOP: the owner walks it, AGY audits.** Then: its question 6, and Phase 3's section 12.
 - **Then Phase 4's plan. LOCKED for it (N143): piece 0, before any named NPC, moves the save from `localStorage` to `IndexedDB`, with a one-click Export / Import of a `.daotower` file. Rule B6 is ANSWERED: Hybrid UI.** Do not ask it again.
 - **Phases 4 and 5 together are the "Heart Check"** (N140). Blueprint: `docs/V3_PLAN.md`, 9.14 to 9.17; open questions for Phase 4's plan: 64, 65 and 69 to 87 of its 9.5.
 - **Decided rules of the world:** the Tower admits three cultivators (players, companions, co-op; summoned skeletons do not count). What is put off is QUEUED, never cut; nothing goes to `docs/CUT_IDEAS.md` without the owner's word "cut".
@@ -33,15 +33,15 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 
 ## Working notes
 
-- A long shell command fails on this Windows machine: write a patch script to a file and run it. A patch keeps a file's line endings (`git ls-files --eol <file>`; the archive and `docs/DECISIONS.md` are CRLF). `text.split(a).join(b)` is safe; `text.replace(a, () => b)` needs the function; never give `replace` the new text itself.
-- Write a commit message to its own file, then `git commit -F`. Lines after a heredoc's `EOF` run even if the chain before it failed.
+- Long shell commands fail here (Windows): run a patch script from a file. A patch keeps line endings (`git ls-files --eol <file>`; the archive and `docs/DECISIONS.md` are CRLF), and swaps with `text.split(a).join(b)`, never `replace` with the new text itself.
+- Commit with `git commit -F <file>`. Lines after a heredoc's `EOF` run even if the chain before it failed.
 - Never run two test runs, or a test run and a browser check, at the same time.
 - `gh` is not installed. Runs: `https://api.github.com/repos/bphaena/DaoTower/actions/runs?per_page=2` (a push to `alpha` is "Alpha tests", then "Build and publish", about 5 to 10 minutes). A failed test's name: `.../check-runs/<job id>/annotations`. After a push, confirm the alpha serves the new build (find the `assets/index-*.js` name, look for a string only the new build has).
-- GitHub's machine is three times slower than this one (a test's limit is 40 seconds). It runs Node 22 on Linux: to play a failure of its here, WSL has a copy at `/tmp/dao` (`npx -y -p node@22 node node_modules/vitest/vitest.mjs run`).
-- `npm run check:browser` plays a build of its own: run it in the background and **read the last lines of its output**. It prints its world seed; `DST_SEED=<n>` plays that world again. `DST_ONLY=<part>` plays one part. Each run clears `scripts/shots/`.
-- The browser check fails on text over text or off the screen, but cannot see text over a picture or out of its panel: **look at the pictures of every screen you changed, set up with the fullest content it can hold.**
+- GitHub's machine is three times slower (a test's limit is 40 seconds), Node 22 on Linux: to replay a failure here, WSL has a copy at `/tmp/dao` (`npx -y -p node@22 node node_modules/vitest/vitest.mjs run`).
+- `npm run check:browser` plays a build of its own: run it in the background and **read the last lines of its output**. It prints its world seed; `DST_SEED=<n>` replays it; `DST_ONLY=<part>` plays one part. Each run clears `scripts/shots/`.
+- The browser check cannot see text over a picture or out of its panel: **have every changed screen's pictures looked at, with the fullest content it can hold.**
 - To try a rule of the world: a throwaway test file that prints, run with `--silent=false`, deleted after. After a change to the world's rules: `npm run world:report` (read one) and `npm run world:soak`. After a change to drops, tiers, the forge, the machine or guardians: `npm run list:strongest`.
-- When the automated player (`tests/bot.ts`) fails after a balance change, find out whether the map or the player is at fault before loosening its test.
+- When the bot (`tests/bot.ts`) fails after a balance change, find whether map or player is at fault before loosening its test.
 
 ## Commands
 
@@ -80,24 +80,31 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 - **C. Hard stops.** `docs/OVERWORLD_PHASE<N>.md` first, then ONE pause for the owner's approval of it; never build a piece of an unapproved plan. Era 1 only (single player, before ascension). One question at a time. Tell the player about the world in the world, not with more HUD.
 - **D. The combat bar (LOCKED, N144).** "Overworld combat (road ambushes, tolls, sieges, camp raids, duels) MUST be as good as a Tower floor — if not better." No flat rectangles with frozen placeholder people: every such fight passes the five lines of `docs/OVERWORLD_CONTINUOUS.md`, section 5.
 
+## Quota and context efficiency (the owner, N147)
+
+- **The main session NEVER opens a `.png`** (it is sent again every turn after). A short, throwaway sub-agent (`model: "sonnet"`) views the changed pictures for text overlaps, clipping, HUD collisions and layout bugs, lists them and exits.
+- Sonnet also does mechanical doc or guide sweeps. The self-audit gets Fable or Opus, never Sonnet.
+- **Never read in full** `HISTORY_LOG`, `IDEAS_ARCHIVE`, `V3_PLAN`, `DECISIONS` or `IDEAS_6`: search, then read those lines. Print only what failed.
+- **At every piece's commit, make "Where things stand" true,** so a `/clear` loses nothing.
+
 ## How a phase is run (the owner, N135 and N139)
 
 - **Plan, one stop for the owner's go, then the pieces straight through on autopilot.** Each piece is pushed to the alpha with its checks, then the next begins. A choice the plan leaves open is a "Fable's pick": written in `docs/DECISIONS.md` and the plan, and said at the end. Stop early only for a real blocker or for two things the owner said that cannot both hold.
-- **The end-of-phase self-audit**, by a fresh reviewer (a sub-agent given the code, not the conclusions): (1) new sums, exploits (endless money, `NaN`, soft-locks), the 1,000-year and soak lines; (2) save migrations, layer boundaries, `w.players[0]` leaks; (3) every new or changed picture for text overlaps or clipping at 1280 by 720; (4) every overworld fight against rule D. Mend Medium and High faults before reporting; write what was found, mended and left in `docs/REVIEW_LOG.md`.
+- **The end-of-phase self-audit**, by a fresh reviewer (a sub-agent given the code, not the conclusions): (1) new sums, exploits (endless money, `NaN`, soft-locks), the 1,000-year and soak lines; (2) save migrations, layer boundaries, `w.players[0]` leaks; (3) every new or changed picture at 1280 by 720 (the Sonnet picture check); (4) every overworld fight against rule D. Mend Medium and High faults before reporting; write what was found, mended and left in `docs/REVIEW_LOG.md`.
 - **The owner plays the Soul Milestones** (live road combat, ambushes, sieges; named NPCs and sects; schemes, romance, betrayal, honor). A phase that holds one ends with the owner playing it; a plumbing phase ends with the audit and a report, and the next plan is the stop.
 - Say how long a step should take before starting it; `/cost` shows the spend.
 
 ## Documents, and when to read them
 
 - `GAME_BRIEF.md`: the design and how to work with the owner.
-- **`IDEAS_6.md`: the short list of ideas not built yet. READ ON DEMAND ONLY: when writing a new phase plan, NOT during autopilot coding of an approved phase (the owner, N142).** Add a short entry for each new idea.
-- `docs/IDEAS_ARCHIVE.md`: everything the owner has said, word for word, as N1, N2, ... A new message goes at the bottom as the next N. Never reword it. Read the sections you need.
+- **`IDEAS_6.md`: ideas not built yet. Only for writing a new phase plan, never during autopilot coding (N142).** Add each new idea, short.
+- `docs/IDEAS_ARCHIVE.md`: the owner's words, verbatim, as N1, N2, ... A new message goes at the bottom. Never reword.
 - `docs/OVERWORLD_CONTINUOUS.md`: the plan in hand. `docs/OVERWORLD_PHASE3.md`: built; **section 12 is what the owner is owed.**
-- `docs/V3_PLAN.md`: the six phases (9.3), Phases 4 and 5 (9.14 to 9.17), open questions (9.5), the standing rules whole (10).
+- `docs/V3_PLAN.md`: the six phases (9.3), open questions (9.5), the standing rules whole (10).
 - `docs/ROADMAP.md`: what is next, and the queue after the Heart Check. `docs/DECISIONS.md`: every pick and judgment call.
-- `docs/HOW_IT_WORKS.md`: every mechanic and number in plain language. Read the part you are about to change; update it with every change.
-- `docs/REVIEW_LOG.md`: an entry for every finished piece (what changed, how checked, what not).
-- **`docs/HISTORY_LOG.md`: archive only, never read at a session's start.** The build diary (see the first code rule).
+- `docs/HOW_IT_WORKS.md`: every mechanic and number in plain words; update it with every change.
+- `docs/REVIEW_LOG.md`: each finished piece (what changed, how checked, what not).
+- `docs/HISTORY_LOG.md`: the build diary (first code rule).
 - `public/guide/index.html`: the testers' guide. Update it whenever a change alters what a tester sees or presses (and its date in two places), then `npm run check:guide`.
-- `docs/STRONGEST_BY_FLOOR.md` and `docs/worlds/`: written by the game; never edit by hand.
+- `docs/STRONGEST_BY_FLOOR.md`, `docs/worlds/`: written by the game; never edit by hand.
 - `docs/CHECKLIST.md` (design items D1 to D76), `docs/CUT_IDEAS.md` (only what the owner cut), `docs/HANDOFF_TASKS.md` (for another model).
