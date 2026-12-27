@@ -166,6 +166,9 @@ describe('the World Sim Inspector (the owner\'s standing rule B2: "step 1 year o
     run(b, {}, steps);
     expect(dateOf(b.overworld.day).year).toBe(year + 1);
     expect(b.overworld.day - a.overworld.day).toBeLessThan(0.1);
+    // (the lived year ran a sliver of a day past the year's first moment: the stepped world is stepped that sliver
+    // too, for a cart may set out or come in within it: the roads move by the day, Phase 3)
+    stepWorld(a, b.overworld.day - a.overworld.day);
     expect(JSON.stringify({ ...b.overworld, day: 0 })).toBe(JSON.stringify({ ...a.overworld, day: 0 }));
     expect(b.run.year).toBe(a.run.year);
     expect(JSON.stringify(b.run.shop)).toBe(JSON.stringify(a.run.shop));

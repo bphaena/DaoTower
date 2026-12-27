@@ -282,7 +282,8 @@ export const RULES = {
     claim: { chance: 0.3, times: 2.5 },
     // a succession crisis splits a kingdom that holds this many places or more: this chance a year for one that holds just so many, more for a bigger one and for every stretch of quiet years (RULES.omens.calmYears). The pretender is a place this many roads or more from the capital, and takes every place nearer to itself than to the capital
     // (alone: a kingdom with no rival left is so many times likelier to split: an empire that has won everything does not stand for a century)
-    crisis: { holdings: 6, chance: 0.002, roads: 2, alone: 6 },
+    // (quiet: where as many kingdoms stand as the land bears, no new crown is raised: after so many years in which nothing changed the map, the pretender's side breaks away and stands free behind him instead. Phase 3)
+    crisis: { holdings: 6, chance: 0.002, roads: 2, alone: 6, quiet: 15 },
   },
   free: { years: [5, 10] as [number, number] }, // a place that broke away to stand alone swears itself to nobody for so many years
   ruin: { years: [5, 15] as [number, number], camp: 3 }, // nobody settles an abandoned place's ruins for so many years; and bandits are this much likelier to camp in ruins

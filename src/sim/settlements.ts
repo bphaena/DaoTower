@@ -47,6 +47,7 @@ import { dateOf, seasonCount } from './clock';
 import { FREE, isBig, isKingdom, isShift, atWar, enemies, feudOf, headsOf, holdingsOf, kingdomsOf, nameOf, roadsFrom, roadsOf, settlementAt, settlementOf, warring, type Fact, type FactKind, type Feud, type MapNode, type Overworld, type Ref, type Settlement, type Why, type WhyKind } from './overworld';
 import { realms, tidyFactions } from './realms';
 import { Rng } from './rng';
+import { pow } from './steady';
 
 // ------------------------------------------------------------------ small things
 const S = (s: Settlement): Ref => ({ kind: 'settlement', id: s.id });
@@ -257,7 +258,7 @@ function eat(o: Overworld, desks: Desks): Set<string> {
     // against what they would hold if they had all they want (ECON.thrift). So a place that makes half of what it
     // uses does not run dry and stay there: it settles where it uses what it makes, and its price says how far
     // short that is
-    const ease = g === 'food' ? 1 : Math.max(ECON.thrift.least, Math.min(ECON.thrift.most, Math.pow(Math.max(0, free) / (ECON.cover[g] * need), ECON.thrift.give)));
+    const ease = g === 'food' ? 1 : Math.max(ECON.thrift.least, Math.min(ECON.thrift.most, pow(Math.max(0, free) / (ECON.cover[g] * need), ECON.thrift.give)));
     const used = Math.max(0, Math.min(free, need * ease));
     s.stores[g] -= used; book(s, g, USED, used);
     if (g !== 'food' && free < ECON.cover[g] * need * ECON.without) without.add(`${s.id}:${g}`);

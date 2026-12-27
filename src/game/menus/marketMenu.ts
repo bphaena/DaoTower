@@ -9,11 +9,12 @@
 
 import { ECON, GOOD_THING, MARKET } from '../../data/economy';
 import { GOODS, GOOD_NAMES, type Good } from '../../data/overworld';
+import { PARTIES } from '../../data/parties';
 import { RARITIES } from '../../data/rarities';
 import { THINGS } from '../../data/recipes';
 import { itemName } from '../../sim/gear';
 import { partTitle } from '../../sim/partnames';
-import { barterDeal, boardOf, boardWhy, buyDeal, canSellLoot, counterAt, hasMarket, isMaterial, landsHeard, lootAt, lootOf, materialWords, newsDue, packCount, packRoom, packWares, purityCap, purityOf, purseLeft, purseOf, roomFor, sellDeal, serviceAt, wareDeal, wareOf, waresOf, type LootRef } from '../../sim/sim';
+import { barterDeal, boardOf, boardWhy, buyDeal, canSellLoot, counterAt, hasMarket, heardRows, isMaterial, landsHeard, lootAt, lootOf, materialWords, newsDue, packCount, packRoom, packWares, purityCap, purityOf, purseLeft, purseOf, roomFor, sellDeal, serviceAt, wareDeal, wareOf, waresOf, type LootRef } from '../../sim/sim';
 import type { Action, Item, LoosePart } from '../../sim/types';
 import { css, type ListState } from '../ui';
 import { rarCol, type MenuHost } from './host';
@@ -25,12 +26,13 @@ const gems = (n: number): string => (n >= 10 ? String(Math.round(n)) : (Math.rou
 const times = (m: number): string => `x${m.toFixed(2)}`;
 const pct = (x: number): string => `${Math.round(x * 100)}%`;
 
-const TABS = ['GOODS', 'WARES', 'SELL GEAR'];
+const TABS = ['GOODS', 'WARES', 'SELL GEAR', 'WORD OF THE ROADS'];
+const WORD = 3; // (the one tab a plain trade board has beside its goods)
 // what the screen remembers between frames (the rules know nothing of it). A new journey empties it: resetMarket
 let tab = 0;
 let sure = ''; // what you wear, clicked once: it is sold on the second click
-const sellsRows: ListState = { scroll: 0 }, packRows: ListState = { scroll: 0 }, gearRows: ListState = { scroll: 0 };
-export function resetMarket() { tab = 0; sure = ''; sellsRows.scroll = 0; packRows.scroll = 0; gearRows.scroll = 0; }
+const sellsRows: ListState = { scroll: 0 }, packRows: ListState = { scroll: 0 }, gearRows: ListState = { scroll: 0 }, wordRows: ListState = { scroll: 0 };
+export function resetMarket() { tab = 0; sure = ''; sellsRows.scroll = 0; packRows.scroll = 0; gearRows.scroll = 0; wordRows.scroll = 0; }
 /** For the automated check: which tab is up; and a way to turn to one. */
 export const marketState = () => ({ tab, sure });
 export function setMarketTab(i: number) { if (i >= 0 && i < TABS.length) { tab = i; sure = ''; } } // (at a plain trade board the screen turns back to GOODS by itself)
@@ -52,15 +54,16 @@ export function drawMarketMenu(m: MenuHost) {
   const PW = 1080, ROW = 96, PH = 236 + GOODS.length * ROW, gold = 0xffd27a, TOP = 124;
   // a plain village's board trades the four goods only: wares of the Tower and gear are a market's (the owner, archive N138)
   const full = hasMarket(s);
-  if (!full) { tab = 0; sure = ''; }
+  if (!full && tab !== WORD) { tab = 0; sure = ''; }
   const { X, Y } = menuPanel(m, `THE ${full ? 'MARKET' : 'TRADE BOARD'} OF ${s.name.toUpperCase()}`, gold, PW, PH);
   const purse = purseLeft(o, s);
   u.fit(X + 40, Y + 58, `You have ${p.gems} gems`, 13, '#ffd23e', 300, 0, 0.5);
   const it = full ? 'This market' : 'This board';
   u.fit(X + PW - 40, Y + 58, purse <= 0 ? `${it} has paid out all it can this season: it buys nothing more` : purse > purseOf(o, s) ? `${it} can pay you ${purse} gems this season: its ${purseOf(o, s)}, and what you spent here` : `${it} can still pay you ${purse} gems this season (of ${purseOf(o, s)})`, 13, purse > 0 ? '#c8b8e0' : '#ff8a7a', PW - 420, 1, 0.5);
-  const hit = u.tabs(X + 30, Y + 78, full ? TABS : TABS.slice(0, 1), tab, gold, 190, 32, 14);
-  if (hit >= 0) { tab = hit; sure = ''; }
-  if (!full) u.fit(X + 236, Y + 94, 'Goods only: wares and gear trade at a MARKET.', 12, '#a8a0b8', 400, 0, 0.5, 9);
+  const shown = full ? [0, 1, 2, WORD] : [0, WORD];
+  const hit = u.tabs(X + 30, Y + 78, shown.map((i) => TABS[i]), shown.indexOf(tab), gold, full ? 140 : 190, 32, full ? 12 : 14);
+  if (hit >= 0) { tab = shown[hit]; sure = ''; }
+  if (!full) u.fit(X + 426, Y + 94, 'Wares and gear: at a MARKET.', 12, '#a8a0b8', 200, 0, 0.5, 9);
   // what this place has heard of the climb (it decides what has come down from the Tower, and how deep the purse is)
   const heard = landsHeard(o, s), due = newsDue(o, s);
   u.fit(X + PW - 40, Y + 94, `${heard === 0 ? 'No land of the Tower has been cleared that this place has heard of' : `This place has heard of ${heard} cleared land${heard > 1 ? 's' : ''} of the Tower`}${due !== null ? ` · news of another is on the road: ${Math.max(1, Math.ceil(due - o.day))} day${Math.ceil(due - o.day) > 1 ? 's' : ''}` : ''}`, 12, heard > 0 || due !== null ? '#9af0a0' : '#a8a0b8', PW - 680, 1, 0.5, 9);
@@ -107,7 +110,29 @@ export function drawMarketMenu(m: MenuHost) {
     return;
   }
 
-  const LH = GOODS.length * ROW - 40, LY = Y + TOP + 26; // the lists of the other two tabs
+  const LH = GOODS.length * ROW - 40, LY = Y + TOP + 26; // the lists of the other tabs
+
+  if (tab === WORD) {
+    // WORD OF THE ROADS (Phase 3, piece 2): what this place has heard of prices elsewhere, and how old the word is.
+    // It is what its own traders load their carts by (src/sim/parties.ts)
+    const rows = heardRows(o, s), LX = X + 30, LW = PW - 60;
+    u.text(LX, Y + TOP + 8, 'WHAT THIS PLACE HAS HEARD OF PRICES ELSEWHERE, IN GEMS A UNIT', 13, css(gold), 0, 0.5);
+    if (!rows.length) u.fit(640, LY + LH / 2, 'No word of prices elsewhere has come to this place yet.', 15, '#c8c0d8', LW - 40, 0.5, 0.5);
+    u.list(LX, LY, LW, LH, 44, rows.length, wordRows, (i, x, y, w2) => {
+      const r = rows[i], old = r.days > PARTIES.caravan.fresh;
+      u.rect(x, y, w2, 40, 0x1c1426); u.frame(x, y, w2, 40, 0x8a7aa0, 1, 0.5);
+      u.fit(x + 12, y + 20, r.name, 14, '#ffffff', 216, 0, 0.5);
+      GOODS.forEach((g, k) => {
+        const mark = r.mult[k] >= ECON.dear ? 'HIGH' : r.mult[k] <= ECON.cheap ? 'CHEAP' : '';
+        u.fit(x + 240 + k * 150, y + 20, `${GOOD_NAMES[g]} ${gems(ECON.base[g] * r.mult[k])}${mark ? ` ${mark}` : ''}`, 12, mark === 'HIGH' ? '#ff8a7a' : mark === 'CHEAP' ? '#7fe0a0' : '#e8e0f0', 142, 0, 0.5, 9);
+      });
+      u.fit(x + w2 - 12, y + 20, r.days < 1 ? 'word of today' : `${r.days} day${r.days === 1 ? '' : 's'} old`, 12, old ? '#8a8298' : '#c8b8e0', 150, 1, 0.5, 9);
+    });
+    u.fit(640, FY + 6, 'Whoever travels the roads brings word of the prices where they have been.', 12, '#e8e0f0', PW - 80, 0.5, 0.5, 9);
+    u.fit(640, FY + 30, `Word older than ${PARTIES.caravan.fresh} days is trusted less with every day: prices move when the season turns.`, 12, '#a8a0b8', PW - 80, 0.5, 0.5, 9);
+    u.fit(640, FY + 50, 'This place loads its own carts by this word.', 12, '#a8a0b8', PW - 80, 0.5, 0.5, 9);
+    return;
+  }
   /** What a thing is, in a few words: a material by its purity, a fruit, a thing made of goods. */
   const about = (id: string, purity: number): string => {
     const words = materialWords(id);

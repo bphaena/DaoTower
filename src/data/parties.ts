@@ -30,12 +30,20 @@ export interface PartyKindDef {
   wards?: true;
   /** The kinds of word it carries from each place it stops at to the next (rows of `WORDS`). */
   word: string[];
+  /**
+   * WHO STANDS ON THE ROAD WHEN YOU MEET IT (piece 2; rows of ENEMIES): its fighters, one in three an archer, and a
+   * leader if it has one. `per`: how many of its people one fighter on the ground stands for; never fewer than
+   * `least` or more than `most` on the ground. A kind without this row cannot be met on a road.
+   */
+  fighters?: { blade: string; archer: string; lead?: string; per: number; least: number; most: number };
+  /** What its goods ride in, on the road's map: a cart or a coach. None: it carries nothing you could take. */
+  wagon?: 'cart' | 'coach';
 }
 export const PARTY_KINDS: Record<string, PartyKindDef> = {
-  caravan: { name: 'a caravan', many: 'caravans', crew: 'guards', mark: 'cart', color: 0xffd23e, travel: 'round', pace: 1, does: 'trade', prey: true, word: ['prices'] },
-  carriage: { name: 'a carriage', many: 'carriages', crew: 'guards', mark: 'coach', color: 0xf2eee6, travel: 'trip', pace: 1 / 3, does: 'ride', prey: true, word: [] },
-  patrol: { name: 'a patrol', many: 'patrols', crew: 'soldiers', mark: 'shield', color: 0x6ab8ff, travel: 'round', pace: 1, does: 'none', wards: true, word: [] },
-  band: { name: 'a band of bandits', many: 'bands of bandits', crew: 'bandits', mark: 'blade', color: 0xff6a5a, travel: 'watch', pace: 1, does: 'none', stops: true, word: [] },
+  caravan: { name: 'a caravan', many: 'caravans', crew: 'guards', mark: 'cart', color: 0xffd23e, travel: 'round', pace: 1, does: 'trade', prey: true, word: ['prices'], fighters: { blade: 'guard', archer: 'guardarcher', per: 1, least: 1, most: 8 }, wagon: 'cart' },
+  carriage: { name: 'a carriage', many: 'carriages', crew: 'guards', mark: 'coach', color: 0xf2eee6, travel: 'trip', pace: 1 / 3, does: 'ride', prey: true, word: [], fighters: { blade: 'guard', archer: 'guardarcher', per: 1, least: 1, most: 8 }, wagon: 'coach' },
+  patrol: { name: 'a patrol', many: 'patrols', crew: 'soldiers', mark: 'shield', color: 0x6ab8ff, travel: 'round', pace: 1, does: 'none', wards: true, word: [], fighters: { blade: 'soldier', archer: 'soldierarcher', lead: 'captain', per: 1, least: 2, most: 8 } },
+  band: { name: 'a band of bandits', many: 'bands of bandits', crew: 'bandits', mark: 'blade', color: 0xff6a5a, travel: 'watch', pace: 1, does: 'none', stops: true, word: [], fighters: { blade: 'bandit', archer: 'banditarcher', lead: 'banditchief', per: 3, least: 3, most: 8 } },
   host: { name: 'a host', many: 'hosts', crew: 'soldiers', mark: 'banner', color: 0xff4a3a, travel: 'trip', pace: 1, does: 'assault', word: [] },
 };
 

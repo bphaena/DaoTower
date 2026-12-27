@@ -24,6 +24,7 @@ import { Rng } from './rng';
 import { lootCap, lootLuck } from './testrules';
 import { wikiKill, wikiMet } from './wiki';
 import { T_BOSS, type Enemy, type Floor, type Gear, type Item, type Pickup, type Player, type Projectile, type ShopItem, type World } from './types';
+import { pow } from './steady';
 
 // One random stream per world. Kept outside the World object so the World stays plain data.
 const rngs = new WeakMap<World, Rng>();
@@ -101,7 +102,7 @@ export function enemyRadius(e: Enemy): number {
 // ------------------------------------------------------------------ cultivation
 
 export function xpToNext(level: number): number {
-  return Math.round(CULTIVATION.xpBase * Math.pow(CULTIVATION.xpGrowth, level - 1));
+  return Math.round(CULTIVATION.xpBase * pow(CULTIVATION.xpGrowth, level - 1));
 }
 export function realmName(level: number): string {
   const c = CULTIVATION;
@@ -314,6 +315,8 @@ export function hurtEnemy(w: World, e: Enemy, baseDamage: number, by: Player | n
   if (e.bossRoom && !w.floor.bossAwake) return 0;
   if (e.state === 'morph') return 0;
   if (by) wikiMet(w, e.type); // the wiki lists it from the first hit
+  // (a meeting on a road: a blow draws steel, and the meeting remembers it: src/sim/roads.ts)
+  if (by && w.floor.truce) { w.floor.truce = false; if (w.floor.meet) w.floor.meet.fought = true; for (const q of w.players) if (q.menu?.kind === 'meet') q.menu = null; }
   if (by && w.cheats.kill) baseDamage = Math.max(baseDamage, e.hp);
   if (by && by.weakT > 0 && !w.cheats.kill) baseDamage *= DEBUFFS.weakMult;
   if (by) baseDamage *= bloodDamage(by, w.floor.def.theme);

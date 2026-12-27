@@ -13,6 +13,7 @@ import { ARMOR_BASES, ARMOR_SLOTS, ARMOR_TUNING, ARTS, ROBE_STATS } from '../dat
 import { CULTIVATION, DROPS, PLAYER, WEAPON_SLOTS } from '../data/balance';
 import { PART_SLOTS } from '../data/weapons';
 import type { Armor, ArmorSlot, Gear, Item, Part, Player, Trait } from './types';
+import { pow } from './steady';
 
 export const isMelee = (baseId: string): boolean => !!WEAPON_BASES[baseId].melee;
 
@@ -68,7 +69,7 @@ export function rollTrait(rng: Rng, baseId: string, tier: number): Trait {
   const id = rng.weighted(traitPool(baseId).filter((x) => traitMin(x) <= tier), (x) => TRAITS[x].weight ?? 1);
   const min = traitMin(id), tiers: number[] = [];
   for (let t = min; t <= tier; t++) tiers.push(t);
-  return { id, tier: rng.weighted(tiers, (t) => Math.pow(TRAIT_TUNING.tierFall, t - min)) };
+  return { id, tier: rng.weighted(tiers, (t) => pow(TRAIT_TUNING.tierFall, t - min)) };
 }
 /** A weapon's parts (one from before there were parts reads as all of its own rarity). */
 export const partsOf = (g: Gear): Part[] => g.parts ?? makeParts(g.baseId, g.rarity);
@@ -94,7 +95,7 @@ export function makeGear(id: number, baseId: string, rarity: number, rng?: Rng, 
 
 export function rollLine(rng: Rng): number {
   const g = GEAR_TUNING;
-  return Math.round((g.rollMin + (g.rollMax - g.rollMin) * Math.pow(rng.next(), g.rollSkew)) * 100) / 100;
+  return Math.round((g.rollMin + (g.rollMax - g.rollMin) * pow(rng.next(), g.rollSkew)) * 100) / 100;
 }
 
 /** The best rarity that can turn up on a floor of this level: the rarest tiers wait higher in the climb. */
@@ -107,7 +108,7 @@ export const levelLuck = (level: number, luck = 1) => luck * (1 + (level - 1) * 
 export function rollRarity(rng: Rng, luck = 1, cap = RARITY_MAX): number {
   // luck > 1 makes the rarer tiers more likely
   const idx = RARITIES.map((_, i) => i).filter((i) => i <= cap);
-  return rng.weighted(idx, (i) => RARITIES[i].dropWeight * Math.pow(luck, i / 3));
+  return rng.weighted(idx, (i) => RARITIES[i].dropWeight * pow(luck, i / 3));
 }
 
 /**

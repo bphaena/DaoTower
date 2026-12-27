@@ -94,7 +94,7 @@ export interface PlayerLook { hair: number; hairColor: number; band: number; ski
 /** One piece of furniture in your house. */
 export interface Furniture { id: string; tx: number; ty: number; solid: boolean }
 
-export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'carriage' | 'market' | 'hall' | 'found' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'plot' | 'worldMap'; // worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
+export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'carriage' | 'market' | 'hall' | 'found' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'plot' | 'worldMap' | 'meet' | 'wait'; // meet: stopped on a road, and asked for a toll or the price on your head; wait: lying in wait, somebody comes (src/sim/travel.ts): neither has a prop. worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
 /** what lies in the furnace: the weapon in your hands, or the robe or boots you wear */
 export type FurnaceItem = 'weapon' | 'robe' | 'boots';
 export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number; item?: FurnaceItem };
@@ -342,6 +342,7 @@ export type PropKind =
   | 'waystone' // a temporary stone between your home and the Tower (src/sim/travel.ts)
   | 'plot' // a plot of tilled earth in the yard of your house: a picture of what the world holds planted there (src/sim/farming.ts)
   | 'board' // a market's board and counter, on the square of a settlement that trades (src/sim/market.ts)
+  | 'wagon' // on a road's map: a caravan's cart or a carriage (look: 'cart' or 'coach'; open: it holds nothing more). E takes what it carries, once nobody guards it (src/sim/roads.ts)
   | 'stake' // a surveyor's stake on wild ground that can be settled: found a settlement of your own here (src/sim/founding.ts)
   | 'building' // a settlement's Town Hall or one of its buildings (look: 'hall', 'hallRuin', or a building of BUILDINGS): to look at
   | 'house' | 'npc' // overworld scenery
@@ -411,8 +412,21 @@ export interface AreaState {
   waveT: number; // ambush: time until the next wave
 }
 
+/** A meeting on a road, for as long as the party stands on that road's map (src/sim/roads.ts). Never saved: what happened is written back to the party met as the map is left. */
+export interface Meet {
+  party: number; // the id of the party met (Overworld.parties); -1: nobody
+  ask?: 'toll' | 'price'; // what it asks of you: bandits a toll, a patrol the price on your head
+  paid?: boolean; // ...and you paid
+  fought?: boolean; // steel was drawn
+  stood: number; // how many of its people stood on the map as you arrived
+  each: number; // how many of the party's people each of them stands for
+  took: number; // the worth, in gems at the usual prices, of what you took from it
+}
+
 export interface Floor {
   def: FloorDef;
+  truce?: boolean; // a road's map: nobody has drawn steel, and its people stand where they are (src/sim/roads.ts)
+  meet?: Meet; // a road's map: whom you met there
   dealt?: number[]; // the ids of the vault and the puzzle rooms that were emptied before you left this floor and came back (Run.reach.taken)
   band?: number; // a wild place, for this visit only: how many bandits of its camp stood there when you arrived and still stand (src/sim/wild.ts)
   slots?: number[]; roomSlots?: number[]; // a tower floor, for this visit only: the numbers of the enemies that were there when you arrived, and of those of the guardian's room (src/sim/refill.ts)
@@ -441,6 +455,7 @@ export type Location =
   | { kind: 'overworld'; nodeId: number } // a place of the world's graph (Overworld.nodes): built from the world's state each time you arrive (src/sim/nodes.ts)
   | { kind: 'tower'; segment: number; floor: number } // segment = how far up the climb (0 = the first land of this world)
   | { kind: 'house' }
+  | { kind: 'road'; from: number; to: number; party: number; left: number; back: number; rest: number[]; pace: number; by?: 'carriage' } // a meeting on the road between two places (src/sim/roads.ts): `from` the place you left, `to` the one ahead, `party` whom you met (-1: nobody), `left` and `back` the days still to walk either way, `rest` the places of your way after `to`, `pace` your days for a day of road. NEVER SAVED: a save made here wakes you in the place you left
   | { kind: 'test' } // the test room: a world of its own, never saved (src/sim/testroom.ts)
   | { kind: 'heaven' };
 
@@ -626,7 +641,11 @@ export type Action =
   | { type: 'swear'; town: number } // ...swear it to the kingdom of this town
   | { type: 'stall'; id: string; out: boolean } // ...leave all of one thing at your market stall here to be sold, or take it back
   | { type: 'ride'; to: number } // at a carriage post: hire a carriage to this town or city (src/sim/travel.ts)
-  | { type: 'travel'; to: number } // at a road's gate (the place it leads to), or on the world map (a place you know): walk there
+  | { type: 'travel'; to: number; watch?: boolean } // at a road's gate (the place it leads to), or on the world map (a place you know): walk there. watch: stop for whoever you meet on the road. On a road's map: walk on, or back
+  | { type: 'lieInWait'; to: number } // at a road's gate: lie in wait beside that road (src/sim/travel.ts)
+  | { type: 'waitChoice'; stop: boolean } // lying in wait, somebody comes: stop them, or let them pass
+  | { type: 'meetChoice'; pay: boolean } // stopped on a road: pay what is asked, or fight
+  | { type: 'payPrice' } // at a Town Hall: pay the price on your head there (src/sim/wanted.ts)
   | { type: 'leave'; to: 'down' | 'town' } // at the pad you arrive on: back down a floor, or out of the tower to the overworld (the way back up is the tower gate)
   | { type: 'rebirth'; difficulty: DifficultyId; echo: number } // a new incarnation. echo = which vault item to bring (-1 = none)
   | { type: 'revisit' } // from the Heavenly Realm, back to the world you left
@@ -681,7 +700,7 @@ export interface World {
   enemies: Enemy[];
   allies: Ally[];
   /** Test switches (owner, 2026-12-18). Never saved: they are off again whenever the game is loaded. */
-  cheats: { god: boolean; kill: boolean; keep: boolean; calm: boolean; lore?: boolean; map?: boolean; enemyHp: number; loot: number; time: number }; // test rules: never saved (src/sim/testrules.ts)
+  cheats: { god: boolean; kill: boolean; keep: boolean; calm: boolean; lore?: boolean; map?: boolean; roads?: boolean; enemyHp: number; loot: number; time: number }; // test rules: never saved (src/sim/testrules.ts)
   projectiles: Projectile[];
   pickups: Pickup[];
   shockwaves: Shockwave[];
@@ -689,6 +708,7 @@ export interface World {
   beams: Beam[];
   events: SimEvent[];
   status: 'playing' | 'lost'; // lost = a Hardcore death: the journey is over
+  wait?: { party: number; to: number; until: number; seen: number[] }; // lying in wait beside the road to `to`: this party has come, and you wait until this day at the latest (src/sim/travel.ts). Never saved.
   test?: string; // this world is the test room, playing this scenario (src/data/testroom.ts). Never saved.
   testT?: number; // the test room: how long its enemies have all been down
   deathT: number; // counts down after the whole party has fallen

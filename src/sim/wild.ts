@@ -17,6 +17,7 @@ import { ENEMIES } from '../data/enemies';
 import { GOODS, GROUNDS, WILDS, YEAR_DAYS } from '../data/overworld';
 import { RESOURCES, WILD_RESOURCE } from '../data/resources';
 import { dropGems, dropItem, newId, rngOf } from './core';
+import { dropPack } from './inventory';
 import { makeChampion, spawnEnemy } from './enemies';
 import { levelLuck, rarityCap, rollItem } from './gear';
 import { center, tileHeight } from './map';
@@ -226,6 +227,14 @@ export function breakCamp(w: World, nodeId: number): void {
   if (q) { q.look = 'ruin'; q.name = camp.name ? `${camp.name}, broken` : 'A broken camp'; }
   w.floor.def.objective = 'The wilds. The bandit camp here is broken; roads lead on from the gates in the edge';
   dropGems(w, x, y, B.gems * camp.size, 200);
+  // THE CAMP'S CHEST (Phase 3, piece 2): what its band took on the roads lies here too, goods and gems: every unit of
+  // it was really taken from somebody's cart (src/sim/parties.ts)
+  if (camp.chest) {
+    const pack: Record<string, number> = {};
+    GOODS.forEach((g, k) => { const n = Math.floor(camp.chest![k] ?? 0); if (n > 0) pack[WILD_RESOURCE[g]] = n; });
+    dropPack(w, x + 30, y, pack);
+    if ((camp.chest[4] ?? 0) >= 1) dropGems(w, x - 30, y, Math.floor(camp.chest[4]), 120);
+  }
   dropItem(w, x, y, rollItem(newId(w), rngOf(w), levelLuck(lvl, B.luck * (camp.name ? B.holdLuck : 1)), rarityCap(lvl), null), 120);
   wikiBroke(w); // the wiki: what breaking a camp gives is known from now on
   w.events.push({ type: 'camp', name: camp.name ?? null, x, y });

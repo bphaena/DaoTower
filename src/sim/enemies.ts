@@ -11,6 +11,7 @@ import { effectiveStats } from './gear';
 import { inBossRoom } from './map';
 import { clearLine, dirToPlayer } from './path';
 import type { Enemy, Player, Projectile, World, Zone } from './types';
+import { pow } from './steady';
 
 /** An enemy's health at this level, before what a floor walked back down to, a champion's size or a test rule does to it. */
 export const enemyHpAt = (type: string, level: number): number => { const def = ENEMIES[type]; return def.hp * (1 + (level - 1) * LEVEL_SCALING.hpPerLevel) * earlyMult(level, EARLY.hp) * TUNING.enemyHp * (def.boss ? TUNING.bossHp : 1); };
@@ -230,7 +231,7 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
   // being shoved back
   if (Math.abs(e.kx) + Math.abs(e.ky) > 1) {
     moveBody(w.floor, e, e.kx * dt, e.ky * dt, def.radius);
-    const fr = Math.pow(0.002, dt);
+    const fr = pow(0.002, dt);
     e.kx *= fr; e.ky *= fr;
   }
   // stunned by a parry or a kick (or by charging into a wall): cannot act

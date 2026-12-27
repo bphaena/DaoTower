@@ -38,6 +38,8 @@ export interface ScenarioDef {
   enemies: { type: string; n: number }[];
   enemyLevel: number;
   again: number; // seconds after the last one falls before they are back
+  /** A scene on a road of the world (Phase 3, piece 2): a party of this kind (a row of PARTY_KINDS) is met there, so many strong, at `enemyLevel`. A band asks its toll; a caravan carries `cargo` (food, ore, wood, luxuries). Nobody comes back: pick the scene again. */
+  road?: { kind: string; guards: number; cargo?: number[] };
 }
 
 export const SCENARIOS: ScenarioDef[] = [
@@ -297,5 +299,48 @@ export const SCENARIOS: ScenarioDef[] = [
     prof: 1,
     enemies: [{ type: 'hellhound', n: 1 }],
     enemyLevel: 1, again: 60,
+  },
+  {
+    // Phase 3, piece 2 (the owner, archive N142: "the test-room scenes THE ROAD: AN AMBUSH and THE SIEGE")
+    id: 'ambush', name: 'THE ROAD: AN AMBUSH',
+    blurb: 'You have stepped out in front of a loaded caravan. Its guards stand and wait: nobody fights until steel is drawn. Rob it, or let it be.',
+    lines: [
+      'They stand in truce: walk among them',
+      'E at a cart, or a blow: steel is drawn',
+      'With no guard left, E at a cart takes',
+      'what it carries, as far as your pack holds',
+      'In the world, one who lives to tell',
+      'puts a price on your head',
+    ],
+    level: 6,
+    weapon: { base: 'saber', rarity: 2, skills: ['saber', null, null] },
+    offhand: { base: 'bow', rarity: 2 },
+    gems: 200,
+    robe: { base: 'battle', rarity: 2, art: 'fire' }, boots: { base: 'leather', rarity: 2, art: 'windstep' },
+    prof: 3,
+    enemies: [],
+    enemyLevel: 4, again: 0,
+    road: { kind: 'caravan', guards: 5, cargo: [30, 60, 40, 12] },
+  },
+  {
+    id: 'toll', name: 'THE ROAD: A TOLL',
+    blurb: 'Bandits have stopped you on the road and ask a toll: a fifth of your gems, or a fight. The way back is never barred.',
+    lines: [
+      '1: pay the toll, and they stand aside',
+      '2: draw steel',
+      'Walked away from the question? Press E',
+      'at the gate they bar, on the right',
+      'The gate on the left is the way back',
+      'In the world, a beaten band is off its road',
+    ],
+    level: 6,
+    weapon: { base: 'saber', rarity: 2, skills: ['saber', null, null] },
+    offhand: { base: 'bow', rarity: 2 },
+    gems: 400,
+    robe: { base: 'battle', rarity: 2, art: 'fire' }, boots: { base: 'leather', rarity: 2, art: 'windstep' },
+    prof: 3,
+    enemies: [],
+    enemyLevel: 4, again: 0,
+    road: { kind: 'band', guards: 15 },
   },
 ];

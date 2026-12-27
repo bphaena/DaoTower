@@ -17,6 +17,7 @@ import { ELEMENT_TUNING } from '../data/elements';
 import { effectiveStats, type EffectiveStats } from './gear';
 import { inBossRoom, tileAtWorld, tileHeight } from './map';
 import { T_SOLID, type Gear, type Player, type Projectile, type World } from './types';
+import { pow } from './steady';
 
 export function useArt(w: World, p: Player, id: string): void {
   const art = ARTS[id];
@@ -124,7 +125,7 @@ export function cutChance(p: Player, g: Gear, st: EffectiveStats, shotDamage: nu
   if (g.durability <= 0 || !st.melee) return 0;
   if (shotDamage <= 0) return c.max;
   const strength = ((st.damage * levelDamageMult(p)) / shotDamage) * (1 + c.perRarity * g.rarity);
-  const k = Math.pow(strength, c.power);
+  const k = pow(strength, c.power);
   return Math.max(c.min, Math.min(c.max, k / (k + c.even)));
 }
 

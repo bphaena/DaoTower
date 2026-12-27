@@ -12,10 +12,11 @@
 
 import { DEEDS, DEED_PERKS } from '../../data/buildings';
 import { FOUNDING } from '../../data/founding';
+import { WANTED } from '../../data/roads';
 import { GOODS_OF, MARKET } from '../../data/economy';
 import { BUILDINGS, GOODS, GOOD_NAMES, RULES, TIERS, TIER_MAX, type BuildingId, type Good } from '../../data/overworld';
 import { THINGS } from '../../data/recipes';
-import { awakeLeft, bringsOf, buildBlock, buildCost, canLeave, charterBlock, charterOf, claimAlert, dateWords, deedPrice, dueOf, foodNeed, freeSlots, grantsCharter, hallAt, hallCost, holdings, nextBuilding, orderBlock, ownedSlot, packCount, purseLeft, saleOf, settlementOf, stallStock, stewardOf, swearChoices, unitsCarried, waiting, worthHere } from '../../sim/sim';
+import { ledgerShut, wantedLine, awakeLeft, bringsOf, buildBlock, buildCost, canLeave, charterBlock, charterOf, claimAlert, dateWords, deedPrice, dueOf, foodNeed, freeSlots, grantsCharter, hallAt, hallCost, holdings, nextBuilding, orderBlock, ownedSlot, packCount, purseLeft, saleOf, settlementOf, stallStock, stewardOf, swearChoices, unitsCarried, waiting, worthHere } from '../../sim/sim';
 import type { Overworld, Settlement } from '../../sim/sim';
 import type { Action } from '../../sim/types';
 import { css, type ListState } from '../ui';
@@ -44,6 +45,7 @@ const goodsWords = (goods: Partial<Record<Good, number>>, round = false): string
 export function hallKey(m: MenuHost, n: number): Action | null {
   const s = hallAt(m.world);
   if (!s) return null;
+  if (s.hall && ledgerShut(m.world)) return n === 1 ? { type: 'payPrice' } : n === 2 ? { type: 'collect' } : null;
   if (!s.hall) return n === 1 ? { type: 'give', g: 'wood' } : n === 2 ? { type: 'give', g: 'ore' } : n === 3 ? { type: 'raise' } : n === 4 ? { type: 'collect' } : null;
   if (tab === 3 && s.steward) return n === 1 ? { type: 'collect', slot: -1 } : n === 2 ? { type: 'rest' } : null; // (your share; your bed)
   if (tab === 3) return n === 1 ? { type: 'charter' } : null;
@@ -73,6 +75,21 @@ export function drawHallMenu(m: MenuHost) {
     u.fit(640, Y + 414, 'Left to itself the place raises its hall after a year, once it has the wood and the ore, or when its liege pays.', 12, '#a8a0b8', PW - 80, 0.5, 0.5, 9);
     u.fit(640, Y + 436, 'The world\'s history tells who raised it.', 12, '#a8a0b8', PW - 80, 0.5, 0.5, 9);
     if (u.button(X + 340, Y + 470, 400, 40, waits ? '[4] COLLECT WHAT WAITS FOR YOU HERE' : '[4] nothing waits for you here', waits, MINE)) m.actions.push({ type: 'collect' });
+    return;
+  }
+
+  // ---- a price on your head with the law this place keeps: its ledger is shut until it is paid (src/sim/wanted.ts)
+  const price = ledgerShut(w);
+  if (price > 0) {
+    const can = p.gems >= price;
+    u.text(640, Y + 110, 'ITS LEDGER IS SHUT TO YOU', 18, '#ff6a5a', 0.5, 0.5);
+    u.fit(640, Y + 146, wantedLine(o, s, true) ?? '', 15, '#ffffff', PW - 80, 0.5, 0.5);
+    u.fit(640, Y + 180, 'Until it is paid nothing is bought or chartered here, no carriage of theirs carries you, and their patrols stop you on the road.', 13, '#e8e0f0', PW - 80, 0.5, 0.5, 9);
+    u.fit(640, Y + 204, 'Shops, boards, healers, inns and your home are never shut to you.', 13, '#e8e0f0', PW - 80, 0.5, 0.5, 9);
+    if (u.button(X + 290, Y + 240, 500, 46, `[1] PAY THE PRICE: ${price.toLocaleString('en-US')} gems`, can, 0xff9a7a)) m.actions.push({ type: 'payPrice' });
+    if (!can) u.fit(640, Y + 304, `You carry ${p.gems.toLocaleString('en-US')} gems.`, 12, '#ff9a7a', PW - 80, 0.5, 0.5);
+    u.fit(640, Y + 336, `It is paid at any Town Hall of that law, or to a patrol of it on the road. Unpaid, it is forgotten ${WANTED.years} years after it was last raised.`, 12, '#a8a0b8', PW - 80, 0.5, 0.5, 9);
+    if (u.button(X + 340, Y + 470, 400, 40, waits ? '[2] COLLECT WHAT WAITS FOR YOU HERE' : '[2] nothing waits for you here', waits, MINE)) m.actions.push({ type: 'collect' });
     return;
   }
 

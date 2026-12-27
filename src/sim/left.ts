@@ -7,7 +7,7 @@ import { REST } from '../data/overworld';
 import type { FloorDrop, Location, World } from './types';
 
 /** The name a place goes by in `Run.left`: a floor of the tower, a place of the overworld, or your house. */
-export const locKey = (loc: Location): string => (loc.kind === 'tower' ? `t${loc.segment}:${loc.floor}` : loc.kind === 'overworld' ? `o${loc.nodeId}` : loc.kind);
+export const locKey = (loc: Location): string => (loc.kind === 'tower' ? `t${loc.segment}:${loc.floor}` : loc.kind === 'overworld' ? `o${loc.nodeId}` : loc.kind === 'road' ? `o${loc.from}` : loc.kind); // (a road's map is never the same twice: what falls on it lies in the place you left)
 
 /** On leaving a floor: what a death dropped there and nobody picked up is written down under the floor's name. */
 export function stashDrops(w: World): void {
@@ -16,7 +16,9 @@ export function stashDrops(w: World): void {
   const left = (w.run.left ??= []), at = locKey(w.loc);
   let e = left.find((x) => x.at === at);
   if (!e) { e = { at, drops: [] }; left.push(e); }
-  for (const k of lying) e.drops.push(k.pack ? { x: k.x, y: k.y, pack: k.pack } : { x: k.x, y: k.y, item: (k.armor ?? k.gear)! });
+  // (from a road: with no spot of its own, x -1: it is laid where you walk into that place, src/sim/world.ts)
+  const road = w.loc.kind === 'road';
+  for (const k of lying) { const x = road ? -1 : k.x, y = road ? -1 : k.y; e.drops.push(k.pack ? { x, y, pack: k.pack } : { x, y, item: (k.armor ?? k.gear)! }); }
   // (a life remembers only so many places: the oldest is forgotten, with what lay there)
   while (left.length > REST.leftMax) left.shift();
 }

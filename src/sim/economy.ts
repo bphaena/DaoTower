@@ -43,6 +43,7 @@ import { dateOf, seasonCount } from './clock';
 import { enemies, headsOf, roadsFrom, roadsOf, settlementAt, warring, type Book, type Flow, type Overworld, type Settlement } from './overworld';
 import { blighted, droughtYear, foodNeed, isCapital, madeOf, nextBuilding, tierCeiling } from './settlements';
 import { orderOf } from './founding';
+import { pow } from './steady';
 
 const OTHERS = ['ore', 'wood', 'lux'] as const;
 const count = (s: Settlement, b: BuildingId): number => s.buildings.reduce((n, x) => n + (x === b ? 1 : 0), 0);
@@ -160,17 +161,17 @@ export function keepOf(s: Settlement, g: Good, want: number): number {
 /** How many times the base price a good costs where so much is held and so much wanted: never under the floor, never over the ceiling, never anything but a number. */
 export function multOf(have: number, want: number): number {
   const q = scarceOf(have, want);
-  return q >= Q_HIGH ? ECON.ceiling : q <= Q_LOW ? ECON.floor : Math.pow(q, ECON.curve); // (the bounds by name: a power does not come back to the digit)
+  return q >= Q_HIGH ? ECON.ceiling : q <= Q_LOW ? ECON.floor : pow(q, ECON.curve); // (the bounds by name: a power does not come back to the digit)
 }
 // (The season's rules ask which of two prices is the higher a great many times, and a power is slow to work out: so
 // they compare how SCARCE a good is, wanted over held, kept within the bounds that give the price its floor and its
 // ceiling. The price is that number to the power ECON.curve, so whatever is scarcer is dearer, and by as much.)
-const Q_LOW = Math.pow(ECON.floor, 1 / ECON.curve), Q_HIGH = Math.pow(ECON.ceiling, 1 / ECON.curve);
+const Q_LOW = pow(ECON.floor, 1 / ECON.curve), Q_HIGH = pow(ECON.ceiling, 1 / ECON.curve);
 /** The share of what it wants that a place never sells below: there its own price would pass ECON.trade.sellUnder. */
-const SELL_FLOOR = Math.pow(ECON.trade.sellUnder, -1 / ECON.curve);
+const SELL_FLOOR = pow(ECON.trade.sellUnder, -1 / ECON.curve);
 /** The same for food, which is eaten a season at a time after the selling: the share of its want below which food is dear. A place keeps that and what it eats this season. */
-const FOOD_FLOOR = Math.pow(ECON.dear, -1 / ECON.curve);
-const Q_MARGIN = Math.pow(1 + ECON.trade.margin, 1 / ECON.curve), Q_SHORT = Math.pow(ECON.shortAt, 1 / ECON.curve), Q_EASED = Math.pow(ECON.easedAt, 1 / ECON.curve);
+const FOOD_FLOOR = pow(ECON.dear, -1 / ECON.curve);
+const Q_MARGIN = pow(1 + ECON.trade.margin, 1 / ECON.curve), Q_SHORT = pow(ECON.shortAt, 1 / ECON.curve), Q_EASED = pow(ECON.easedAt, 1 / ECON.curve);
 /** How scarce a good is where so much is held and so much wanted: wanted over held, within the bounds of the price's floor and ceiling, and never anything but a number. */
 export function scarceOf(have: number, want: number): number {
   if (!(have > 0)) return Q_HIGH;
@@ -255,7 +256,7 @@ function move(o: Overworld, from: Settlement, to: Settlement, g: Good, n: number
 /** What a place holds back of a good today, whatever is offered: so many seasons of its own use and all it has set aside; but a place with less food than its people eat in a season holds nothing back, and gives its last timber for grain. (Asked on the day a cart is loaded or a caravan buys: a desk is worked out once a season.) */
 export const holdNow = (s: Settlement, d: Desk, g: Good): number => (g !== 'food' && s.stores.food < d.use.food ? 0 : d.firm[g]);
 /** How scarce a good is where it costs so many times the usual price (what a trader works out from a price he has heard). */
-export const scarceAt = (mult: number): number => Math.min(Q_HIGH, Math.max(Q_LOW, Math.pow(Math.max(mult, 1e-6), 1 / ECON.curve)));
+export const scarceAt = (mult: number): number => Math.min(Q_HIGH, Math.max(Q_LOW, pow(Math.max(mult, 1e-6), 1 / ECON.curve)));
 /** What a way between two settlements carries each way in a season, in gems' worth: by the tiers of the two places, and more with a market at either end. */
 export const roomOf = (a: Settlement, b: Settlement): number => ECON.trade.load * (a.tier + b.tier) * (a.buildings.includes('market') || b.buildings.includes('market') ? ECON.trade.market : 1);
 /** So much of a good has gone from one settlement to another in the season now running: onto the list of what moved (one entry a good and a direction between two places). */
@@ -288,7 +289,7 @@ export function loadCart(a: Settlement, d: Desk, theirs: number[], room: number)
     }
     if (out < 0 || back < 0 || out === back || most / least <= Q_MARGIN) break;
     const gOut = GOODS[out], gBack = GOODS[back];
-    const vOut = ECON.base[gOut] * Math.pow(qOut * theirs[out], ECON.curve / 2), vBack = ECON.base[gBack] * Math.pow(qBack * theirs[back], ECON.curve / 2);
+    const vOut = ECON.base[gOut] * pow(qOut * theirs[out], ECON.curve / 2), vBack = ECON.base[gBack] * pow(qBack * theirs[back], ECON.curve / 2);
     const worth = Math.min(step, room, (sa[gOut] - holdNow(a, d, gOut)) * vOut * 0.5, d.want[gBack] * T.gulp * vBack);
     const n = Math.floor(worth / vOut);
     if (n < 1) break;
@@ -325,7 +326,7 @@ export function swapCart(o: Overworld, a: Settlement, dA: Desk, b: Settlement, d
     if (out < 0 || back < 0 || out === back || most / least <= Q_MARGIN) { fits = false; out = out2; back = back2; most = most2; least = least2; }
     if (out < 0 || back < 0 || out === back || most / least <= Q_MARGIN) break;
     const gOut = GOODS[out], gBack = GOODS[back];
-    const vOut = ECON.base[gOut] * Math.pow(qa[out] * qb[out], ECON.curve / 2), vBack = ECON.base[gBack] * Math.pow(qa[back] * qb[back], ECON.curve / 2);
+    const vOut = ECON.base[gOut] * pow(qa[out] * qb[out], ECON.curve / 2), vBack = ECON.base[gBack] * pow(qa[back] * qb[back], ECON.curve / 2);
     let worth = Math.min(step, room, cart[out] * vOut, (sb[gBack] - holdNow(b, dB, gBack)) * vBack * 0.5, dB.want[gOut] * T.gulp * vOut, dA.want[gBack] * T.gulp * vBack);
     if (fits) worth = Math.min(worth, (dB.keep[gOut] - sb[gOut]) * vOut, (dA.keep[gBack] - sa[gBack] - got[back]) * vBack);
     // (whole units, and the caravan never gets more than it gave: what is left of a unit stays where it is)

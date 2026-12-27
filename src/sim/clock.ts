@@ -48,7 +48,8 @@ export const today = (w: World): WorldDate => dateOf(w.overworld.day);
 export const daySeconds = (w: World): number => (w.loc.kind === 'tower' ? CLOCK.daySeconds.tower : CLOCK.daySeconds.overworld);
 /** Is the clock running? Not outside the world (the test room, the Heavenly Realm), not once the journey is lost, and not while every player has a menu open. */
 export function clockRuns(w: World): boolean {
-  if (w.test || w.loc.kind === 'test' || w.loc.kind === 'heaven' || w.status !== 'playing') return false;
+  // (nor on a road's map: a meeting is a moment of the day it happens on, src/sim/roads.ts)
+  if (w.test || w.loc.kind === 'test' || w.loc.kind === 'heaven' || w.loc.kind === 'road' || w.status !== 'playing') return false;
   return w.players.length === 0 || w.players.some((p) => p.menu === null);
 }
 /** How many days go by in `dt` real seconds, here and now (0 while the clock stands still). */

@@ -9,7 +9,9 @@ import { GEAR_TUNING } from '../data/weapons';
 import { dist, dropGems, dropItem, healPlayer, newId, rngOf, spawnPickup } from './core';
 import { WAY_DOWN } from '../data/balance';
 import { floorLeft } from './areas';
-import { daysWords, learnPlace, ride, travel, tripTo, useWaystone, waystoneTo } from './travel';
+import { barred, drawSteel, payAsked, robWagon, wagonLabel } from './roads';
+import { canWait, daysWords, learnPlace, leaveRoad, lieInWait, ride, travel, tripTo, useWaystone, waitChoice, waystoneTo } from './travel';
+import { ledgerShut, payPrice } from './wanted';
 import { wikiLife } from './wiki';
 import { placeTitle } from './nodes';
 import { awakeLeft, ownHallHere, sleep } from './rest';
@@ -38,6 +40,7 @@ import { allSegmentsCleared, ascend, canGoDown, cleanLook, gateFloor, goDown, en
 import { ensureParts, feedMaterial, feedSpare, offerFor, rollSpin, settleSpin, spinCost, takeSpin } from './machine';
 import { addSpare, sparesFull } from './spares';
 import { extractPart, fitPart, floorPurity, forgePart, scrapPart, smelt, visitSmith } from './smithing';
+import { pow } from './steady';
 
 // ---------------------------------------------------------------- using things
 
@@ -112,8 +115,11 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
     } else if (q.kind === 'brazier' || q.kind === 'chime' || q.kind === 'stone') {
       label = trialLabel(w, q);
     } else if (q.kind === 'roadGate' && q.to !== undefined) {
-      label = `the ROAD to ${placeTitle(w.overworld, q.to)}`;
-      note = `${daysWords(tripTo(w, q.to)?.days ?? q.days ?? 1)} on foot`;
+      // (on a road's own map: one gate leads on, the other back the way you came)
+      label = w.loc.kind === 'road' ? (q.to === w.loc.to ? `the ROAD ON to ${placeTitle(w.overworld, q.to)}` : `the ROAD BACK to ${placeTitle(w.overworld, q.to)}`) : `the ROAD to ${placeTitle(w.overworld, q.to)}`;
+      note = w.loc.kind === 'road' ? (q.to === w.loc.to && barred(w) ? 'They bar the way' : `${daysWords(q.days ?? 0)} on foot`) : `${daysWords(tripTo(w, q.to)?.days ?? q.days ?? 1)} on foot`;
+    } else if (q.kind === 'wagon') {
+      label = wagonLabel(w, q);
     } else if (q.kind === 'board') {
       // what is dear and what is cheap here today, before you open it: the board is where prices are read (rule C)
       const s = counterAt(w), rows = s ? boardOf(w.overworld, s) : [];
@@ -225,6 +231,7 @@ export function interact(w: World, p: Player): void {
     }
     case 'waystone': if (waystoneTo(w) !== null) openMenu(w, p, 'waystone', prop); break;
     case 'roadGate': if (prop.to !== undefined) openMenu(w, p, 'road', prop); break;
+    case 'wagon': robWagon(w, p, prop); break;
     case 'inn': openMenu(w, p, 'inn', prop); break;
     case 'board': if (counterAt(w)) { openMenu(w, p, 'market', prop); wikiLife(w, 'market'); } break;
     case 'building': if (isHall(prop) && hallAt(w)) { openMenu(w, p, 'hall', prop); wikiLife(w, 'deed'); } break;
@@ -335,7 +342,12 @@ export function inFurnace(p: Player): Item | null {
 }
 
 export function doAction(w: World, p: Player, a: Action): void {
-  if (a.type === 'closeMenu') { p.menu = null; return; }
+  if (a.type === 'closeMenu') {
+    // (walking away from the roadside is the end of the wait: whoever came goes by)
+    if (p.menu?.kind === 'wait') { delete w.wait; for (const q of w.players) if (q.menu?.kind === 'wait') q.menu = null; }
+    p.menu = null;
+    return;
+  }
   if (a.type === 'cheat') { setCheat(w, a.which, a.on); return; }
   if (!p.menu) return;
   const menu = p.menu.kind;
@@ -343,9 +355,47 @@ export function doAction(w: World, p: Player, a: Action): void {
   if (a.type === 'travel') {
     // walk a road: through its gate (to the place the gate leads to), or by picking a place you know on the world map
     if (!(menu === 'road' && prop.kind === 'roadGate' && prop.to === a.to) && menu !== 'worldMap') return;
+    // (from a road's own map: on, or back: src/sim/travel.ts)
+    if (w.loc.kind === 'road') {
+      if (menu !== 'road') return;
+      for (const q of w.players) q.menu = null;
+      if (!leaveRoad(w, a.to)) { w.events.push({ type: 'sound', name: 'deny' }); return; }
+      w.events.push({ type: 'sound', name: 'buy' }, { type: 'save' });
+      return;
+    }
     if (!tripTo(w, a.to)) { w.events.push({ type: 'sound', name: 'deny' }); return; }
     for (const q of w.players) q.menu = null;
-    travel(w, a.to);
+    travel(w, a.to, !!a.watch);
+    w.events.push({ type: 'sound', name: 'buy' }, { type: 'save' });
+    return;
+  }
+  if (a.type === 'lieInWait') {
+    // beside a road, from its gate: the days run until somebody comes (src/sim/travel.ts)
+    if (!(menu === 'road' && prop.kind === 'roadGate' && prop.to === a.to) || !canWait(w, a.to)) { w.events.push({ type: 'sound', name: 'deny' }); return; }
+    for (const q of w.players) q.menu = null;
+    lieInWait(w, a.to);
+    w.events.push({ type: 'save' });
+    return;
+  }
+  if (a.type === 'waitChoice') {
+    if (menu !== 'wait' || !w.wait) return;
+    waitChoice(w, a.stop);
+    w.events.push({ type: 'save' });
+    return;
+  }
+  if (a.type === 'meetChoice') {
+    // stopped on a road: pay what is asked, or fight (src/sim/roads.ts)
+    // (asked again at the gate they bar, if the question was walked away from)
+    if ((menu !== 'meet' && menu !== 'road') || w.loc.kind !== 'road' || !barred(w)) return;
+    if (a.pay) { if (!payAsked(w, p)) { w.events.push({ type: 'sound', name: 'deny' }); return; } w.events.push({ type: 'sound', name: 'buy' }); }
+    else drawSteel(w, 'Steel is drawn.');
+    for (const q of w.players) if (q.menu?.kind === 'meet' || q.menu?.kind === 'road') q.menu = null;
+    return;
+  }
+  if (a.type === 'payPrice') {
+    // at a Town Hall: the price on your head, paid to the law this place keeps (src/sim/wanted.ts)
+    if (menu !== 'hall') return;
+    if (!payPrice(w, p)) { w.events.push({ type: 'sound', name: 'deny' }); return; }
     w.events.push({ type: 'sound', name: 'buy' }, { type: 'save' });
     return;
   }
@@ -587,7 +637,8 @@ export function doAction(w: World, p: Player, a: Action): void {
     // ---- a Town Hall's ledger (src/sim/buildings.ts)
     case 'deed': {
       if (menu !== 'hall' || !isHall(prop)) return;
-      const b = hallAt(w)?.buildings[a.slot], why = buyDeed(w, p, a.slot);
+      // (a ledger is shut to somebody with a price on their head there: src/sim/wanted.ts)
+      const b = hallAt(w)?.buildings[a.slot], why = ledgerShut(w) ? 'the ledger is shut to you: there is a price on your head here' : buyDeed(w, p, a.slot);
       if (why) { w.events.push({ type: 'notice', text: why[0].toUpperCase() + why.slice(1) + '.', color: 0xff9a7a }); return deny(); }
       if (b === 'farm' || b === 'workshop') redrawPlace(w); // (its field, its workbench)
       return done();
@@ -612,7 +663,7 @@ export function doAction(w: World, p: Player, a: Action): void {
     }
     case 'charter': {
       if (menu !== 'hall' || !isHall(prop)) return;
-      const s = hallAt(w), why = s ? buyCharter(w, p, s) : 'not here';
+      const s = hallAt(w), why = ledgerShut(w) ? 'the ledger is shut to you: there is a price on your head here' : s ? buyCharter(w, p, s) : 'not here';
       if (why) { w.events.push({ type: 'notice', text: why[0].toUpperCase() + why.slice(1) + '.', color: 0xff9a7a }); return deny(); }
       return done();
     }
@@ -780,7 +831,7 @@ export function stepPickups(w: World, dt: number): void {
   spreadItems(w, dt);
   for (const pk of w.pickups) {
     pk.age += dt;
-    const fr = Math.pow(0.02, dt);
+    const fr = pow(0.02, dt);
     pk.vx *= fr; pk.vy *= fr;
     const nx = pk.x + pk.vx * dt, ny = pk.y + pk.vy * dt;
     if (tileHeight(tileAtWorld(w.floor, nx, ny)) === 0) { pk.x = nx; pk.y = ny; } else { pk.vx = 0; pk.vy = 0; }

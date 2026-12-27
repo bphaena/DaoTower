@@ -167,7 +167,7 @@ export type FactKind =
   | 'awakening' // the beasts of a monsters' deep come out; where: the deep; n: the settlements they emptied
   | 'tide' // a tide of beasts pours out of the Tower; where: the Tower; n: the settlements it emptied
   | 'raided' | 'struck' | 'sacked' | 'took' // who: the attacking settlement; whom: the one attacked. struck: a blow to its Town Hall, n: how many now; sacked: the blow that fells it, n: its new tier; took: n: the faction it was taken from
-  | 'broke' // who: the settlement; whom: the faction it left
+  | 'broke' // who: the settlement; whom: the faction it left. why.k 'crisis': a succession crisis where no more crowns could stand; n: the places that went with it, itself counted
   | 'swore' // who: the settlement; whom: the settlement it swore to
   | 'famine' // who: the settlement
   | 'drought' // a year of bad harvests, everywhere
@@ -235,6 +235,9 @@ export interface Gone { id: number; name: string; node: number; day: number }
  * world's seed, and outlives a life (owner, 2026-12-23, archive N104: "a world keeps its history across lives").
  * Plain JSON, saved whole (src/sim/save.ts).
  */
+/** A price on the party's head: who set it (a kingdom, or a free settlement for itself), how many gems, and the day it was last added to. */
+export interface Wanted { by: Ref; gems: number; day: number }
+
 export interface Overworld {
   seed: number; // the world it belongs to (Run.seed)
   day: number; // the clock: days since the first day of year 1, with a fraction (src/sim/clock.ts)
@@ -257,6 +260,7 @@ export interface Overworld {
   parties?: Party[]; // EVERYTHING ON THE ROADS (Phase 3, piece 1; src/sim/parties.ts)
   partySeq?: number; // the next party's id
   passed?: Passed[]; // who passed along each road in the last few days: the thin first transit log (the owner's standing rule B1)
+  wanted?: Wanted[]; // the prices on the party's head, by who set each (src/sim/wanted.ts)
   roadNotes?: RoadNote[]; // what happened on the roads of late, the newest (PARTIES.notesKept)
   notes?: MarketNote[]; // shortages begun and eased, the newest (ECON.notesKept)
   fields?: Record<string, Plot>; // WHAT IS PLANTED (Phase 2, piece 4; src/sim/farming.ts): by place and plot ("12:3"; "12:in" is the planter in the house there), the crop and the day it went in. Everything else about a plot is worked out from the days gone by.

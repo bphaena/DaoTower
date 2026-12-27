@@ -110,6 +110,7 @@ export function whyWords(o: Overworld, f: Fact): string {
       return `${came}${march}${stood}${help}`;
     }
     case 'broke': case 'defected': {
+      if (w.k === 'crisis') return `${cap(whom)} held ${w.n ?? 'many'} places, and ${who} lay ${w.m === 1 ? 'a road' : `${w.m ?? 'some'} roads`} from its capital; the land already had as many crowns as it bears, so it raised none of its own${w.y ? `; nothing had changed the map in ${w.y} years` : ''}.`;
       const one = UNREST[w.k]?.(w) ?? 'restless', two = w.k2 ? UNREST[w.k2]?.(w) : undefined;
       return `It was ${one}${two ? `, and ${two}` : ''}.`;
     }
@@ -158,7 +159,9 @@ function whatWords(o: Overworld, f: Fact): string {
     case 'struck': return `Soldiers of ${who} storm ${whom} and set fire to its Town Hall: the ${nth(f.n ?? 1)} blow of the ${RULES.war.blows} that would fell it.`;
     case 'sacked': return `Soldiers of ${who} storm ${whom} once more: its Town Hall falls, and it is ${aTier(f.n ?? 0)} now.`;
     case 'took': return `${who} takes ${whom} from ${o.factions[f.n ?? -1]?.name ?? 'its lords'}.`;
-    case 'broke': return `${who} breaks away from ${whom}.`;
+    case 'broke': return f.why?.k === 'crisis'
+      ? `A succession crisis splits ${whom}: ${who} breaks away${(f.n ?? 1) > 1 ? `, and ${(f.n ?? 1) - 1 === 1 ? 'one place follows' : `${(f.n ?? 1) - 1} places follow`} it` : ''}.`
+      : `${who} breaks away from ${whom}.`;
     case 'swore': return `${who} swears itself to ${whom}.`;
     case 'claimed': return `${who} lays claim to ${whom} for ${o.factions[f.n ?? -1]?.name ?? 'its kingdom'}, and waits a season for its steward's answer.`;
     case 'famine': return `There is famine in ${who}.`;

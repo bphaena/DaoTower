@@ -82,7 +82,7 @@ export function toSave(w: World): SaveData {
     records, vault, kept, worlds,
     run: copy({
       run: w.run,
-      loc: w.loc,
+      loc: w.loc.kind === 'road' ? { kind: 'overworld', nodeId: w.loc.from } : w.loc, // (a road's map is never saved: you wake in the place you left)
       players: w.players.map((p) => ({
         weapon: p.weapon, offhand: p.offhand, robe: p.robe, boots: p.boots, look: p.look, boon: p.boon,
         hp: p.dead ? p.maxHp : p.hp, maxHp: p.maxHp, gems: p.gems, level: p.level, xp: p.xp, kills: p.kills, pack: p.pack, belt: p.belt, blood: p.blood, blood2: p.blood2, form: p.form, prof: p.prof, practice: p.practice, binds: p.binds, machines: p.machines, heat: p.heat, leans: p.leans, fed: p.fed, parts: p.parts, purity: p.purity, lessons: p.lessons, spares: p.spares,

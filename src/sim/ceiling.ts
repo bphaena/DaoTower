@@ -29,6 +29,7 @@ import { rollSpin, settleSpin, spinCost, takeSpin } from './machine';
 import { Rng } from './rng';
 import { forgeOdds, hiddenSmithLevel, purityAt, purityCap, townSmithLevel } from './smithing';
 import type { Gear, Player, World } from './types';
+import { pow } from './steady';
 
 // ------------------------------------------------------------------ what each floor can give
 export interface FloorCeiling {
@@ -83,7 +84,7 @@ export function floorCeilings(order: number[]): FloorCeiling[] {
 /** The share of dropped parts that are of the floor's best tier, for a plain drop on a floor this many floors up (what rollRarity does, with that floor's luck). */
 export function capShare(n: number): number {
   const cap = rarityCap(n), luck = levelLuck(n);
-  const w = RARITIES.slice(0, cap + 1).map((r, i) => r.dropWeight * Math.pow(luck, i / 3));
+  const w = RARITIES.slice(0, cap + 1).map((r, i) => r.dropWeight * pow(luck, i / 3));
   return w[cap] / w.reduce((s, x) => s + x, 0);
 }
 

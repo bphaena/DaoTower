@@ -428,7 +428,7 @@ export function cleanParties(o: Overworld): void {
   if (!(fin(o.partySeq) && o.partySeq >= 0)) { if (parties.length) o.partySeq = parties.reduce((n, p) => Math.max(n, p.id), 0); else delete o.partySeq; }
   const passed = Array.isArray(o.passed) ? o.passed.filter((x) => x && node(x.a) && node(x.b) && typeof x.k === 'string' && ref(x.of) && fin(x.day)).slice(-PARTIES.passedMost) : [];
   if (passed.length) o.passed = passed; else delete o.passed;
-  const notes = Array.isArray(o.roadNotes) ? o.roadNotes.filter((x) => x && fin(x.day) && node(x.by) && typeof x.k === 'string' && ref(x.of) && node(x.to) && nums(x.took, 5)).slice(-PARTIES.notesKept) : [];
+  const notes = Array.isArray(o.roadNotes) ? o.roadNotes.filter((x) => x && fin(x.day) && (x.by === -1 || node(x.by)) && typeof x.k === 'string' && ref(x.of) && node(x.to) && nums(x.took, 5)).slice(-PARTIES.notesKept) : [];
   if (notes.length) o.roadNotes = notes; else delete o.roadNotes;
   const ids = new Set(o.settlements.map((s) => s.id));
   const good = (g: unknown): g is Good => GOODS.includes(g as Good);

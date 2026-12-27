@@ -25,6 +25,7 @@
 import { DROPS } from '../data/balance';
 import { STRAIN } from '../data/skilltable';
 import type { Gear, Player } from './types';
+import { pow } from './steady';
 
 /** The best tier that turns up at this level (a fraction: it rises a little with every level). */
 export const readyTier = (level: number): number => DROPS.rarityCapBase + (Math.max(1, level) - 1) / DROPS.rarityCapEvery;
@@ -36,5 +37,5 @@ export const weaponTier = (g: Gear): number => { const parts = g.parts ?? []; re
 export function heft(p: Player, g: Gear | null | undefined): number {
   if (!g) return 1;
   const tier = weaponTier(g), best = readyTier(p.level);
-  return Math.max(STRAIN.lightest, Math.pow(STRAIN.heavyPerTier, Math.min(tier, best) - suitTier(p.level)) * Math.pow(STRAIN.heavyAbove, Math.max(0, tier - best)));
+  return Math.max(STRAIN.lightest, pow(STRAIN.heavyPerTier, Math.min(tier, best) - suitTier(p.level)) * pow(STRAIN.heavyAbove, Math.max(0, tier - best)));
 }

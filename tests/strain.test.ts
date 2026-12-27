@@ -328,13 +328,15 @@ describe('the test room (owner, 2026-12-21, N77: built first)', () => {
     for (const sc of SCENARIOS) {
       const w = createTestWorld(7, sc.id), p = w.players[0];
       expect(w.test, sc.id).toBe(sc.id);
-      expect(w.loc.kind).toBe('test');
-      expect(w.floor.def.kind).toBe('test');
+      // (a scene on a road stands on a road's own map, with the party met there: tests/roads.test.ts)
+      expect(w.loc.kind).toBe(sc.road ? 'road' : 'test');
+      if (!sc.road) expect(w.floor.def.kind).toBe('test');
       expect(p.level).toBe(sc.level);
       expect(p.weapon?.baseId ?? null).toBe(sc.weapon?.base ?? null);
       expect(p.offhand?.baseId ?? null).toBe(sc.offhand?.base ?? null);
       expect(p.robe?.art ?? null).toBe(sc.robe?.art ?? null);
-      expect(w.enemies.length).toBe(sc.enemies.reduce((n, e) => n + e.n, 0));
+      if (!sc.road) expect(w.enemies.length).toBe(sc.enemies.reduce((n, e) => n + e.n, 0));
+      else expect(w.enemies.length).toBeGreaterThan(0);
       expect(sc.lines.length).toBeLessThanOrEqual(6);
       for (const line of sc.lines) expect(line.length, line).toBeLessThanOrEqual(46);
       expect(p.hp).toBe(p.maxHp);
@@ -832,7 +834,7 @@ describe('the two sums: an ability draws mainly from the item, a skill mainly fr
     const before = skillMult(p);
     run(w, { switchWeapon: true });
     expect(skillMult(p) / before).toBeCloseTo(1 + SUMS.skillFromItemMost, 6);
-    expect(SCENARIOS.map((s) => s.id)).toEqual(['strain', 'passives', 'skills', 'binds', 'sums', 'elements', 'heavy', 'parts', 'materials', 'forge', 'worn', 'charges', 'wornforge']);
+    expect(SCENARIOS.map((s) => s.id)).toEqual(['strain', 'passives', 'skills', 'binds', 'sums', 'elements', 'heavy', 'parts', 'materials', 'forge', 'worn', 'charges', 'wornforge', 'ambush', 'toll']);
   });
 });
 

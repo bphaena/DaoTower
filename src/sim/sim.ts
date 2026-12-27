@@ -30,6 +30,7 @@ import { stepPlayer } from './player';
 import { restartTestRoom, stepTestRoom } from './testroom';
 import { stepWiki } from './wiki';
 import { stepClock } from './calendar';
+import { noteRoad } from './roads';
 import { stepTravel } from './travel';
 import { stepWild } from './wild';
 import { stepFarm } from './farming';
@@ -54,7 +55,8 @@ export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): voi
   if (w.players.some((p) => !p.dead)) {
     stepBossRoom(w, dt);
     stepMercy(w, dt);
-    for (const e of w.enemies) if (!e.dead) stepEnemy(w, e, dt);
+    // (on a road's map nobody moves until steel is drawn: src/sim/roads.ts)
+    if (!w.floor.truce) for (const e of w.enemies) if (!e.dead) stepEnemy(w, e, dt);
     separateEnemies(w);
     stepAllies(w, dt);
     stepTrials(w, dt);
@@ -110,7 +112,7 @@ function resolveDeath(w: World): void {
   // ONE RULE FOR A DEATH ANYWHERE IN THE WORLD (the owner, archive N115, N124): you wake in the last bed you slept
   // in, and a day has gone by. Not in the Heavenly Realm, and not under the test rule "nothing lost", which keeps
   // you on the floor to try again.
-  const wake = !kept && (w.loc.kind === 'tower' || w.loc.kind === 'overworld' || w.loc.kind === 'house');
+  const wake = !kept && (w.loc.kind === 'tower' || w.loc.kind === 'overworld' || w.loc.kind === 'house' || w.loc.kind === 'road');
   for (const p of w.players) {
     const carried = [p.weapon, p.offhand, p.robe, p.boots].filter((g): g is Gear | Armor => !!g);
     for (const g of carried) g.durability = Math.max(0, g.durability - diff.durabilityLoss);
@@ -140,6 +142,7 @@ function resolveDeath(w: World): void {
   }
   if (wake) {
     // what you dropped lies where you fell: leaving the floor writes it down with the life (src/sim/left.ts)
+    noteRoad(w); // (a death on a road: the meeting is settled before the day goes by)
     const at = wakeInBed(w);
     w.events.push({ type: 'respawn', mode: diff.onDeath, at });
     w.events.push({ type: 'save' });
@@ -203,7 +206,10 @@ export { spendPresses } from './input';
 export { clockRuns, dateOf, dateWords, dayOfYear, daySeconds, seasonWords, today, type WorldDate } from './clock';
 export { openOverworld } from './worlds';
 export { passTime, stepWorld } from './calendar';
-export { partyCard, roadKey, roadMarks, type RoadMark } from './roadwords';
+export { heardRows, metWords, partyCard, partyWords, roadKey, roadMarks, type HeardRow, type RoadMark } from './roadwords';
+export { askedOf, barred, fightersOf, loadWorth, loaded, metParty, roadLevel, standing, tollOf } from './roads';
+export { stageBand, stageParty } from './testroom';
+export { ledgerShut, lawName, lawOf, priceAt, priceBy, pricesOn, setPrice, wantedHere, wantedLine } from './wanted';
 export { atlasOf, cuesOf, warKnown, inspectCard, knownPlaces, mapOpens, marketMap, partyNode, placeLines, tickerRows, toggleMap, type Atlas, type AtlasPlace, type AtlasRoad, type MarketMap, type TickerRow } from './atlas';
 export { awakeLeft, bedOf, innHere, nightLeft, ownHallHere, sleep, wakeInBed } from './rest';
 export {
@@ -211,12 +217,12 @@ export {
   grantsCharter, nameChoices, nameOk, orderBlock, orderMost, orderOf, partyName, setOrder, siteBlock, siteDangers, siteHere, siteWords, stewardOf, swearChoices, swearTo,
 } from './founding';
 export { abandon, foodNeed, nextBuilding } from './settlements';
-export { settlementAt, settlementOf, type Overworld, type Settlement } from './overworld';
+export { settlementAt, settlementOf, type Overworld, type Party, type Settlement } from './overworld';
 export { liesAt, locKey } from './left';
 export { emptied } from './refill';
 export { enterHome, enterPlace } from './world';
 export { shopPrice, shopStock, stockPlace } from './shops';
 export { boardWhy } from './pricewords';
 export { agoWords, headlineOf } from './headline';
-export { daysWords, learnPlace, partySpeed, ride, ridesFrom, ridesShut, travel, tripTo, useWaystone, waystoneTo, type Ride, type Trip } from './travel';
+export { canWait, daysWords, learnPlace, leaveRoad, lieInWait, partySpeed, ride, ridesFrom, ridesShut, travel, tripTo, useWaystone, waitChoice, waystoneTo, type Ride, type Trip } from './travel';
 export { buildingName, gatesOf, lotsOf, markPlan, placeDef, placePlan, wildPlan, placeSize, placeTitle, placeWords, postIn, type Lot, type LotUse, type RoadGate } from './nodes';

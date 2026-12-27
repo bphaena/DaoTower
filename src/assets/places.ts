@@ -193,6 +193,23 @@ export const carriage: Painter = outlined(66, 44, (c) => {
   r(c, 45, 30, 3, 12, '#6a4a2a'); r(c, 56, 30, 3, 12, '#6a4a2a'); r(c, 42, 22, 3, 8, '#3a2412');
 });
 
+/** A caravan's cart (66 x 44, a stall's size): sacks, a crate and a barrel under a tied cloth, and the ox that pulls it. */
+export const cart: Painter = outlined(66, 44, (c) => {
+  // the bed and its sides
+  r(c, 3, 22, 38, 9, WOOD); r(c, 3, 22, 38, 2, WOOD_L); r(c, 3, 29, 38, 2, WOOD_D); r(c, 3, 14, 2, 10, WOOD_D); r(c, 39, 14, 2, 10, WOOD_D);
+  // the load: sacks, a crate, a barrel, a cloth tied over the back of it
+  r(c, 6, 13, 9, 9, '#c8b078'); r(c, 7, 12, 7, 2, '#d8c490'); r(c, 9, 16, 3, 1, '#8a7448');
+  r(c, 15, 10, 11, 12, '#8a6238'); r(c, 15, 10, 11, 2, WOOD_L); r(c, 19, 12, 2, 10, WOOD_D); r(c, 15, 15, 11, 1, WOOD_D);
+  r(c, 27, 12, 9, 10, '#6a4a2a'); r(c, 27, 14, 9, 1, '#3a3440'); r(c, 27, 19, 9, 1, '#3a3440'); r(c, 28, 11, 7, 2, '#8a6238');
+  r(c, 4, 9, 14, 5, '#3a5a8a'); r(c, 4, 9, 14, 1, '#5a7aaa'); r(c, 16, 12, 3, 4, '#3a5a8a');
+  // the wheels
+  r(c, 6, 29, 12, 12, '#2a2430'); r(c, 9, 32, 6, 6, WOOD_L); r(c, 11, 34, 2, 2, '#2a2430'); r(c, 26, 29, 12, 12, '#2a2430'); r(c, 29, 32, 6, 6, WOOD_L); r(c, 31, 34, 2, 2, '#2a2430');
+  // the shaft and the ox
+  r(c, 41, 26, 6, 2, WOOD_D);
+  r(c, 45, 19, 15, 11, '#a08060'); r(c, 45, 19, 15, 2, '#b89878'); r(c, 57, 14, 7, 9, '#a08060'); r(c, 62, 18, 2, 3, '#e8d8c0'); r(c, 60, 16, 1, 1, '#0c0810'); r(c, 57, 12, 2, 3, '#e8e0d0'); r(c, 62, 12, 2, 3, '#e8e0d0');
+  r(c, 46, 30, 3, 12, '#7a6048'); r(c, 56, 30, 3, 12, '#7a6048'); r(c, 44, 21, 2, 7, '#5a4030');
+});
+
 /** A market's board (30 x 34): a roofed notice board with a tag for each of the four goods, and a counter with a pair of scales before it. */
 export const board: Painter = outlined(30, 34, (c) => {
   r(c, 3, 6, 2, 26, WOOD_D); r(c, 25, 6, 2, 26, WOOD_D);

@@ -8,7 +8,7 @@ import { CLOCK, GOODS, GOOD_NAMES } from '../data/overworld';
 import { PARTIES, PARTY_KINDS, WORDS } from '../data/parties';
 import { dateWords } from './clock';
 import { partyName } from './founding';
-import { nameOf, settlementAt, settlementOf, type Overworld, type Party, type Ref, type RoadNote } from './overworld';
+import { nameOf, settlementAt, settlementOf, type Overworld, type Party, type Ref, type RoadNote, type Settlement } from './overworld';
 import { endOf, heardOf, kindOf, whereIs } from './parties';
 
 const num = (n: number): string => Math.round(n).toLocaleString('en-US');
@@ -42,6 +42,12 @@ export function partyWords(o: Overworld, p: Party): string {
   // (a camp's own: "a band of bandits from Seven Graves Den", "a band of bandits from the Grey Bog")
   if (p.of.kind === 'place') return `${name} from ${o.nodes[p.of.id]?.camp?.name ?? `the ${o.nodes[p.of.id]?.name ?? 'wilds'}`}`;
   return `${name} of ${whose(o, p.of)}`;
+}
+
+/** A party as somebody meeting it would say it: "A caravan of Amber Ford, bound for Wind Haven"; a band, which lies in wait, is bound for nowhere. */
+export function metWords(o: Overworld, p: Party, title: (node: number) => string = (node) => placeName(o, node)): string {
+  const s = partyWords(o, p), bound = kindOf(p)?.travel !== 'watch' && p.to !== p.from;
+  return `${s.charAt(0).toUpperCase()}${s.slice(1)}${bound ? `, bound for ${title(p.to)}` : ''}`; // (`title`: how the place is called on the signposts)
 }
 
 // ------------------------------------------------------------------ the inspector's marks and cards
@@ -115,7 +121,26 @@ export function partyCard(o: Overworld, id: number, day = o.day): string[] | nul
 export function roadNoteWords(o: Overworld, n: RoadNote): string {
   const kind = PARTY_KINDS[n.k]?.name ?? 'a party', goods = loadWords(n.took.slice(0, 4)), gems = n.took[4] ?? 0;
   const lost = goods && gems ? `${goods} lost, and its strongbox of ${num(gems)} gems` : goods ? `${goods} lost` : `its strongbox of ${num(gems)} gems taken`;
-  return `${cap(campName(o, n.by))} stopped ${kind} of ${whose(o, n.of)} on its way to ${placeName(o, n.to)}: ${lost}.`;
+  return `${n.by < 0 ? 'You' : cap(campName(o, n.by))} stopped ${kind} of ${whose(o, n.of)} on its way to ${placeName(o, n.to)}: ${lost}.`;
+}
+
+/** WORD FROM THE ROAD, at a market's board: what this place has heard of prices elsewhere, the freshest first. Each: the place, how many times the usual each good cost there, and how many days old the word is. */
+export interface HeardRow { node: number; name: string; mult: number[]; days: number }
+export function heardRows(o: Overworld, s: Settlement, day = o.day): HeardRow[] {
+  const rows: HeardRow[] = [];
+  for (const w of s.heard ?? []) {
+    const of = w.k === 'prices' && w.of.kind === 'settlement' ? settlementOf(o, w.of.id) : undefined;
+    if (of && w.v.length === GOODS.length) rows.push({ node: of.node, name: of.name, mult: w.v.map((v: number) => v / 100), days: Math.max(0, Math.floor(day - w.day)) });
+  }
+  return rows.sort((a, b) => a.days - b.days || a.name.localeCompare(b.name));
+}
+
+/** Whom the party passed on a road, in words: "2 caravans and a patrol". */
+export function passedWords(met: readonly Party[]): string {
+  const count = new Map<string, number>();
+  for (const p of met) count.set(p.kind, (count.get(p.kind) ?? 0) + 1);
+  const parts = [...count].map(([k, n]) => (n === 1 ? PARTY_KINDS[k]?.name ?? 'a party' : `${n} ${PARTY_KINDS[k]?.many ?? 'parties'}`));
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0] ?? 'nobody';
 }
 
 // ------------------------------------------------------------------ the roads of a world, in lines

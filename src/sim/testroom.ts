@@ -12,6 +12,8 @@ import { addToPack } from './inventory';
 import { smithXpFor } from './smithing';
 import { makeArmor, makeGear, overallRarity, refreshMaxHp, traitsOf } from './gear';
 import type { Armor, Player, PlayerLook, World } from './types';
+import { roadsOf, settlementAt, towerOf, type Overworld, type Party } from './overworld';
+import { sendParty } from './parties';
 import { blankWorld, clearMoment, loadFloor, makePlayer } from './world';
 
 export const scenarioOf = (w: World): ScenarioDef | undefined => SCENARIOS.find((s) => s.id === w.test);
@@ -96,15 +98,59 @@ function enemies(w: World, sc: ScenarioDef): void {
   });
 }
 
+/**
+ * STAGED ON A ROAD, for a scene of the test room and for the automated check: a party of the world's own kind, made
+ * as every party is (`sendParty`), where it can be met at once.
+ * A band: lying on the road between a wild place and a settlement beside it (the place is given a camp if it has
+ * none). Answers where to walk from and to.
+ */
+export function stageBand(o: Overworld, guards: number, level?: number): { from: number; to: number; party: Party } | null {
+  const wild = o.nodes.find((n) => !settlementAt(o, n.id) && n.id !== towerOf(o) && roadsOf(o, n.id).some((r) => settlementAt(o, r.to)));
+  if (!wild) return null;
+  const from = roadsOf(o, wild.id).find((r) => settlementAt(o, r.to))!.to;
+  wild.camp ??= { size: 36, since: o.day };
+  wild.camp.watch = from;
+  o.parties = (o.parties ?? []).filter((p) => !(p.from === wild.id && p.of.kind === 'place'));
+  const party = sendParty(o, 'band', { kind: 'place', id: wild.id }, [wild.id, from], o.day - 1, { kind: 'place', id: from }, guards, { days: 30, level });
+  return party ? { from, to: wild.id, party } : null;
+}
+/**
+ * A party of a settlement (a caravan, a carriage, a patrol) setting out along a road on a day. Given a load, it is
+ * staged as loaded and under way with these guards (its first stop behind it): its town's stores are not asked, as
+ * they would be for a caravan of the world's own, which stays at home when nothing is worth the road.
+ */
+export function stageParty(o: Overworld, kind: string, from: number, to: number, left: number, guards: number, cargo?: number[], level?: number): Party | null {
+  const s = settlementAt(o, from);
+  const p = s ? sendParty(o, kind, { kind: 'settlement', id: s.id }, [from, to], left, { kind: 'place', id: to }, guards, { cargo: cargo ? [...cargo] : undefined, level, n: 4 }) : null;
+  if (p && cargo) { p.at = 1; p.got = [0, 0, 0, 0]; }
+  return p;
+}
+
+/** A SCENE ON A ROAD (ScenarioDef.road): met by the same rules as in a life (src/sim/roads.ts). A band asks its toll; anybody else has just left a settlement, and was stopped by you. */
+function roadScene(w: World, sc: ScenarioDef): void {
+  const o = w.overworld, R = sc.road!;
+  o.parties = [];
+  const town = settlementAt(o, o.home) ?? o.settlements[0];
+  let from = town.node, to = roadsOf(o, town.node)[0].to, party: Party | null = null;
+  const band = R.kind === 'band' ? stageBand(o, R.guards, sc.enemyLevel) : null;
+  if (band) ({ from, to, party } = band);
+  else party = stageParty(o, R.kind === 'band' ? 'patrol' : R.kind, from, to, o.day, R.guards, R.cargo, sc.enemyLevel);
+  loadFloor(w, { kind: 'road', from, to, party: party ? party.id : -1, left: 1, back: 1, rest: [], pace: 1 });
+  if (band && w.floor.meet) w.floor.meet.ask = 'toll';
+}
+
 function setUp(w: World, sc: ScenarioDef): void {
-  const f = w.floor;
-  w.enemies = []; w.allies = []; w.projectiles = []; w.pickups = []; w.shockwaves = []; w.zones = []; w.beams = [];
+  if (sc.road) roadScene(w, sc); // (it lays the road's own map, with the party met standing on it)
+  const f = w.floor, met = sc.road ? [...w.enemies] : [];
+  w.enemies = met; w.allies = []; w.projectiles = []; w.pickups = []; w.shockwaves = []; w.zones = []; w.beams = [];
   w.players.forEach((p, i) => {
     dress(w, p, sc);
     p.x = f.spawn.x + (i - (w.players.length - 1) / 2) * 40; p.y = f.spawn.y;
   });
   enemies(w, sc);
   w.testT = 0;
+  // (stopped on a road: the question is on the screen at once)
+  if (w.floor.meet?.ask) for (const q of w.players) q.menu = { kind: 'meet', propId: -1 };
 }
 
 /** Everyone fell: the room starts over, and nothing is lost. */
@@ -118,7 +164,7 @@ export function restartTestRoom(w: World): void {
 /** The room's enemies come back a little after the last of them falls. */
 export function stepTestRoom(w: World, dt: number): void {
   const sc = scenarioOf(w);
-  if (!sc) return;
+  if (!sc || sc.road) return; // (nobody comes back onto a road: the scene is picked again)
   if (w.enemies.some((e) => !e.dead)) { w.testT = 0; return; }
   w.testT = (w.testT ?? 0) + dt;
   if (w.testT >= sc.again) { enemies(w, sc); w.testT = 0; }

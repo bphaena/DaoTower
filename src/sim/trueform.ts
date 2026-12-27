@@ -2,6 +2,7 @@
 
 import { TRUE_FORM } from '../data/trueform';
 import type { RunRecord } from './types';
+import { pow } from './steady';
 
 type Deeds = Pick<RunRecord, 'outcome' | 'difficulty' | 'level' | 'deaths'> & Partial<Pick<RunRecord, 'champions' | 'chests' | 'breakthroughs'>>;
 
@@ -31,7 +32,7 @@ export function trueForm(records: RunRecord[]): TrueForm {
   const ranked = lives
     .map((x) => ({ index: x.index, value: x.r.value ?? lifeValue(x.r), weight: 0, base: x.index === baseIndex }))
     .sort((a, b) => b.value - a.value);
-  ranked.forEach((x, i) => { x.weight = Math.max(Math.pow(t.rankDecay, i), x.base ? t.baseFloor : 0); });
+  ranked.forEach((x, i) => { x.weight = Math.max(pow(t.rankDecay, i), x.base ? t.baseFloor : 0); });
   const power = Math.round(ranked.reduce((sum, x) => sum + x.value * x.weight, 0));
   const level = lives.length ? 1 + Math.floor(Math.sqrt(power / t.powerPerLevel)) : 0;
   return {

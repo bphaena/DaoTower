@@ -31,6 +31,7 @@ import { gems, noteWords } from './pricewords';
 import { roadLines, roadNoteWords } from './roadwords';
 import { FREE, daysFrom, isBig, kingdomsOf, roadsOf, settlementAt, settlementOf, towerOf, wayBetween, type Feud } from './overworld';
 import { isCapital } from './settlements';
+import { wantedLine } from './wanted';
 import { liesAt } from './left';
 import { hasMarket } from './market';
 import type { FactKind, Overworld } from './overworld';
@@ -76,6 +77,7 @@ export interface Atlas {
 export function partyNode(w: World): number {
   const t = towerOf(w.overworld);
   if (w.loc.kind === 'overworld' && w.overworld.nodes[w.loc.nodeId]) return w.loc.nodeId;
+  if (w.loc.kind === 'road' && w.overworld.nodes[w.loc.from]) return w.loc.from; // (on a road: the place you left)
   return w.loc.kind === 'tower' && t >= 0 ? t : w.overworld.home;
 }
 
@@ -206,6 +208,7 @@ export function placeLines(w: World, id: number, whole = !!w.cheats.map): string
     if (!s.hall) lines.push('Its Town Hall has fallen and is not yet raised again.');
     else if (s.blows?.length) lines.push(`Its Town Hall has been struck ${s.blows.length === 1 ? 'once' : 'twice'} of late.`);
     if (liege) lines.push(`It answers to ${liege.name}.`);
+    { const price = wantedLine(o, s); if (price) lines.push(price); } // (a price on your head there: src/sim/wanted.ts)
     // where to trade what (every settlement trades the four goods; wares and gear need a market: src/sim/market.ts)
     lines.push(hasMarket(s) ? 'A market: goods, wares of the Tower, gear.' : 'A trade board: the four goods only.');
     // the settlement the party founded: its steward's news, known wherever you are

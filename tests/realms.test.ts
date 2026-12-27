@@ -153,6 +153,47 @@ describe('kingdoms rise (owner, archive N124: "it\'s ok for third nations to pop
     }
     expect(splits).toBeGreaterThan(SEEDS.length / 2);
   });
+  it('where four crowns stand no fifth is raised: after a long quiet the pretender\'s side breaks away and stands free behind him', () => {
+    // (Phase 3: a kingdom of nineteen places stood a century beside three crowns of one town each, and no rule could
+    // split it while they stood)
+    let broke = 0;
+    for (const seed of SEEDS.slice(0, 4)) {
+      const o = makeWorld(seed);
+      const big = (): number | undefined => kingdomsOf(o).find((k) => holdingsOf(o, k).length >= RULES.realms.crisis.holdings + 2);
+      for (let y = 0; y < 400 && !(kingdomsOf(o).length >= RULES.realms.most && big() !== undefined); y++) advanceWorld(o, o.day + YEAR_DAYS);
+      if (kingdomsOf(o).length < RULES.realms.most || big() === undefined) continue;
+      const crowns = kingdomsOf(o), held = new Map(crowns.map((k) => [k, holdingsOf(o, k).length])), seen = o.chronicle.length;
+      // while the map still changes, four crowns are left to their wars
+      o.shift = o.day - (RULES.realms.crisis.quiet - 1) * YEAR_DAYS;
+      const before = JSON.stringify(o.settlements.map((s) => [s.faction, s.liege]));
+      realms(o, sure(), SPRING);
+      expect(o.chronicle.slice(seen).filter((f) => f.why?.k === 'crisis')).toEqual([]);
+      expect(JSON.stringify(o.settlements.map((s) => [s.faction, s.liege]))).toBe(before);
+      // after the quiet: the far side of every large kingdom stands free, and no crown is raised
+      o.shift = o.day - RULES.realms.crisis.quiet * YEAR_DAYS;
+      realms(o, sure(), SPRING);
+      expect(kingdomsOf(o)).toEqual(crowns);
+      for (const f of o.chronicle.slice(seen).filter((x) => x.why?.k === 'crisis')) {
+        broke++;
+        expect(f.what).toBe('broke');
+        const him = settlementOf(o, f.who!.id)!, parent = f.whom!.id, side = o.settlements.filter((s) => s === him || (s.faction === FREE && s.liege !== null && (s.liege === him.id || settlementOf(o, settlementOf(o, s.liege)?.liege ?? -1) === him || settlementOf(o, s.liege)?.liege === him.id)));
+        expect(him.faction).toBe(FREE); expect(him.liege).toBe(null);
+        expect(him.freeUntil).toBeGreaterThan(o.day); // (he means it: he swears himself to nobody for some years)
+        expect(f.n).toBeGreaterThanOrEqual(2);
+        expect(side.length).toBeGreaterThanOrEqual(f.n!);
+        expect(held.get(parent)! - holdingsOf(o, parent).length).toBe(f.n);
+        expect(holdingsOf(o, parent).length).toBeGreaterThanOrEqual(2);
+        expect(settlementOf(o, o.factions[parent].capital)!.faction).toBe(parent);
+        expect(isShift(f)).toBe(true);
+        expect(factWords(o, f)).toMatch(/^A succession crisis splits the .+: .+ breaks away, and (one place follows|\d+ places follow) it\. The .+ held \d+ places, and /);
+        expect(whyWords(o, f)).toMatch(/^The .+ held \d+ places, and .+ lay (a road|\d+ roads) from its capital; the land already had as many crowns as it bears, so it raised none of its own; nothing had changed the map in \d+ years\.$/);
+        expect(factWords(o, f) + whyWords(o, f)).not.toMatch(clean);
+      }
+      advanceWorld(o, o.day + 60);
+      expect(soundWorld(o), `seed ${seed}: the world a year after it`).toBe(true);
+    }
+    expect(broke).toBeGreaterThan(0);
+  });
   it('the quiet makes a shock likelier, counted from the last thing that changed the map, and never past its cap', () => {
     const o = makeWorld(SEEDS[2]);
     o.shift = o.day;

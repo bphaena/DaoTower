@@ -7,7 +7,7 @@ import { TEST_RULES } from '../data/balance';
 import { RARITY_MAX } from '../data/rarities';
 import type { Player, World } from './types';
 
-export type Switch = 'god' | 'kill' | 'keep' | 'calm' | 'lore' | 'map'; // lore: the wiki reads as known in full (src/sim/wiki.ts); map: the world map shows every place (src/sim/atlas.ts)
+export type Switch = 'god' | 'kill' | 'keep' | 'calm' | 'lore' | 'map' | 'roads'; // roads: nobody stops the party on a road (src/sim/travel.ts); // lore: the wiki reads as known in full (src/sim/wiki.ts); map: the world map shows every place (src/sim/atlas.ts)
 export type Dial = 'enemyHp' | 'loot' | 'time'; // time: how fast the world's clock runs (owner, archive N104: "We can have a slider for testing")
 
 /** The switches a new session starts with: everything off, everything as the game is meant to be. */

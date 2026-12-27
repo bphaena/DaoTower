@@ -72,6 +72,8 @@ export const ENEMY_ELEMENTS: Record<string, Element[]> = Object.fromEntries([
   ...of(['water'], 'frosthound', 'fenlurker'),
   ...of(['water', 'wood'], 'mirecrawler'),
   ...of(['metal'], 'bandit', 'banditarcher', 'banditbrute', 'banditchief'),
+  // the people of the roads (Phase 3, piece 2): steel, as the bandits who rob them
+  ...of(['metal'], 'guard', 'guardarcher', 'soldier', 'soldierarcher', 'captain'),
 ]);
 
 export interface EffectDef {

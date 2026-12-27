@@ -282,6 +282,13 @@ const list: EnemyDef[] = [
   enemy('bandit', 'Bandit Cutthroat', 'lunger', '', 0xff8a7a, { gems: 16 }),
   enemy('banditarcher', 'Bandit Archer', 'lobber', 'arrow', 0xe8d09a, { gems: 16, ai: { shotSpeed: 320, range: 330 } }),
   enemy('banditbrute', 'Bandit Bruiser', 'ringer', 'stone', 0xc8a06a, { minLevel: 1, hp: 120, gems: 40 }),
+  // THE PEOPLE OF THE ROADS (Phase 3 of the overworld, piece 2): a caravan's hired guards and a kingdom's soldiers.
+  // Met on a road (src/sim/roads.ts), never in the tower; which party has which is a row of PARTY_KINDS.
+  enemy('guard', 'Road Guard', 'lunger', '', 0x8aa0b8, { gems: 6 }),
+  enemy('guardarcher', 'Guard Archer', 'lobber', 'arrow', 0xa8b8c8, { gems: 6, ai: { shotSpeed: 320, range: 330 } }),
+  enemy('soldier', 'Soldier', 'lunger', '', 0x6ab8ff, { gems: 8 }),
+  enemy('soldierarcher', 'Soldier Archer', 'lobber', 'arrow', 0x9ad0ff, { gems: 8, ai: { shotSpeed: 340, range: 340 } }),
+  enemy('captain', 'Captain', 'fanner', 'arrow', 0xffe08a, { hp: 80, gems: 30, xp: 20, scale: 1.1, lines: { death: 'FALL BACK!' } }),
   enemy('banditchief', 'Bandit Chief', 'fanner', 'arrow', 0xffd23e, { hp: 70, gems: 60, xp: 20, scale: 1.1, lines: { death: 'THE BAND IS BROKEN!' } }),
 ];
 

@@ -8,10 +8,14 @@ import { tileAt, tileHeight } from '../src/sim/map';
 import { FREE, daysFrom, enemies, isKingdom, roadsOf, settlementAt, towerOf, wayBetween, type Fact, type Ref } from '../src/sim/overworld';
 import { fromSave, migrate, toSave } from '../src/sim/save';
 import { agoWords, headlineOf } from '../src/sim/sim';
-import { createWorld, enterTower, gatesOf, interactTarget, knownPlaces, partyNode, partySpeed, placeTitle, postIn, ride, ridesFrom, ridesShut, toggleMap, travel, tripTo } from '../src/sim/sim';
+import { createWorld as newWorld, enterTower, gatesOf, interactTarget, knownPlaces, partyNode, partySpeed, placeTitle, postIn, ride, ridesFrom, ridesShut, toggleMap, travel, tripTo } from '../src/sim/sim';
 import type { Floor, Prop, World } from '../src/sim/types';
 import { enterPlace } from '../src/sim/world';
 import { act, run } from './helpers';
+
+// THE WALKS OF THIS FILE ARE ON A CLEAR ROAD (the test switch `roads`): they are about the walk itself, its days and
+// its gates. Who stops you on a road, and what follows, is tests/roads.test.ts (Phase 3, piece 2).
+const createWorld: typeof newWorld = (...args) => { const w = newWorld(...args); w.cheats.roads = true; return w; };
 
 const SEEDS = [11, 2024, 77123, 1739456708, 500600, 9];
 

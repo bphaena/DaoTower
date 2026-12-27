@@ -38,8 +38,9 @@ import { DISHES } from '../sim/farming';
 import { passTime } from '../sim/calendar';
 import { hallKey, hallState, resetHall, setHallTab } from './menus/hallMenu';
 import { foundKey, foundState, foundType, foundTyping, resetFound, setFoundName, stopFoundTyping } from './menus/foundMenu';
-import { abandon, chartersNear, claimAlert, siteBlock, siteDangers, stewardOf } from '../sim/sim';
+import { abandon, chartersNear, claimAlert, lawOf, setPrice, settlementAt, siteBlock, siteDangers, stageBand, stageParty, stewardOf } from '../sim/sim';
 import { marketKey, marketState, resetMarket, setMarketTab } from './menus/marketMenu';
+import { meetKey, roadGateKey, waitKey } from './menus/travelMenus';
 import { testListScroll } from './menus/pauseMenu';
 import { H, rarCol, S, W, type Img } from './menus/host';
 import { PAUSE_TABS } from './menus/pauseMenu';
@@ -263,6 +264,10 @@ export class GameScene extends Phaser.Scene {
       hook.abandonOwn = () => { const o = this.world.overworld, s = stewardOf(o); if (s) abandon(o, s, { k: 'dwindled' }); delete o.founder; delete o.charter; return !stewardOf(o); }; // (the part "found" puts the world back)
       hook.enterPlace = (id: number) => enterPlace(this.world, id); // stand in any place of the world (the roads are walked in the part "overworld")
       hook.ground = () => (this.textures.get('floor_bg').getSourceImage() as HTMLCanvasElement).toDataURL(); // the ground painted under the place you stand in, whole (a tile to 16 pixels)
+      // the roads (Phase 3, piece 2): somebody put on a road to be met, a price on your head where you stand
+      hook.roadBand = () => { const b = stageBand(this.world.overworld, 100000); return b ? { from: b.from, to: b.to, party: b.party.id } : null; };
+      hook.roadParty = (kind: string, to: number, inDays: number, guards: number) => { const o = this.world.overworld, here = this.world.loc.kind === 'overworld' ? this.world.loc.nodeId : -1; return stageParty(o, kind, here, to, o.day + inDays, guards, kind === 'caravan' ? [20, 30, 25, 6] : undefined)?.id ?? -1; };
+      hook.price = (gems: number) => { const o = this.world.overworld, s = this.world.loc.kind === 'overworld' ? settlementAt(o, this.world.loc.nodeId) : undefined; return s ? setPrice(o, lawOf(o, s), gems) : 0; };
       hook.testRoom = (scenario: string) => { this.ended = true; this.scene.start('Game', { mode: 'test', scenario }); };
       hook.killMe = () => { const p = this.me; p.invuln = 0; p.dashT = 0; p.hp = 1; damagePlayer(this.world, p, 999); };
     }
@@ -298,7 +303,9 @@ export class GameScene extends Phaser.Scene {
         return n === 0 ? { type: 'toHeaven' } : n <= this.world.run.order.length ? { type: 'enterTower', segment: n - 1 } : null;
       case 'ascend': return n === 1 ? { type: 'ascend' } : n === 2 ? { type: 'returnTown' } : null;
       case 'waystone': return n === 1 ? { type: 'waystone' } : null;
-      case 'road': { const to = this.world.floor.props.find((q) => q.id === this.me.menu?.propId)?.to; return n === 1 && to !== undefined ? { type: 'travel', to } : null; }
+      case 'road': return roadGateKey(this, n);
+      case 'meet': return meetKey(n);
+      case 'wait': return waitKey(n);
       case 'worldMap': return n === 1 && tripTo(this.world, worldMapState().sel) ? { type: 'travel', to: worldMapState().sel } : null;
       case 'way': return n === 1 ? { type: 'leave', to: 'down' } : n === 2 ? { type: 'leave', to: 'town' } : null;
       case 'rebirth':
@@ -404,7 +411,7 @@ export class GameScene extends Phaser.Scene {
         if (ev.same) break; // (the place you stand in was drawn again, with what you built in it: no arrival)
         const theme = THEMES[w.floor.def.theme];
         const seg = w.loc.kind === 'tower' ? segmentAt(w.run, w.loc.segment) : null;
-        const sub = w.loc.kind === 'tower' ? `${seg!.name}  ·  floor ${w.loc.floor + 1} of ${seg!.floors.length}  ·  ${floorLevel(w.run, w.loc.segment, w.loc.floor)} of ${totalFloors(w.run)} in all` : w.loc.kind === 'overworld' ? placeWords(w.overworld, w.loc.nodeId) : w.loc.kind === 'house' ? 'Press E on an empty spot to put furniture there' : w.loc.kind === 'test' ? 'Nothing here is saved. What to try is on the left' : 'You have ascended';
+        const sub = w.loc.kind === 'tower' ? `${seg!.name}  ·  floor ${w.loc.floor + 1} of ${seg!.floors.length}  ·  ${floorLevel(w.run, w.loc.segment, w.loc.floor)} of ${totalFloors(w.run)} in all` : w.loc.kind === 'overworld' ? placeWords(w.overworld, w.loc.nodeId) : w.loc.kind === 'road' ? `Between ${placeTitle(w.overworld, w.loc.from)} and ${placeTitle(w.overworld, w.loc.to)}` : w.loc.kind === 'house' ? 'Press E on an empty spot to put furniture there' : w.loc.kind === 'test' ? 'Nothing here is saved. What to try is on the left' : 'You have ascended';
         // a settlement's one line of news, under its name as you walk in (owner, archive N127: "A"); a little longer on screen, to be read
         const news = w.loc.kind === 'overworld' ? headlineOf(w, w.loc.nodeId) ?? undefined : undefined;
         this.say(w.floor.def.title, sub, css(theme.color), news ? 6 : 4, news);
@@ -750,6 +757,7 @@ export class GameScene extends Phaser.Scene {
       case 'stake': return { spr: standing('prop_stake') };
       case 'plot': return { spr: this.add.image(p.x, p.y, `prop_plot_${p.look ?? 'empty'}`).setScale(S).setDepth(0.5) }; // (tilled earth, flat on the ground: what grows in it is the world's)
       case 'signpost': return { spr: standing('prop_signpost') };
+      case 'wagon': return { spr: standing(p.look === 'coach' ? 'prop_carriage' : 'prop_cart') }; // (on a road's map: src/sim/roads.ts)
       case 'waystone': return { spr: standing('prop_waystone'), glow: this.add.image(p.x, p.y - 30, 'fx_glow').setScale(2.2).setTint(0x7ad8ff).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
       case 'npc': return { spr: standing(`char_${p.look ?? 'villager'}_0`, base), shadow: this.add.image(p.x, base - 1, 'fx_shadow').setDepth(1).setScale(S) };
       case 'furnace': return { spr: standing('prop_furnace'), glow: this.add.image(p.x, p.y - 12, 'fx_glow').setScale(2.2).setTint(0xff7a2e).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
@@ -1109,6 +1117,7 @@ export class GameScene extends Phaser.Scene {
         case 'inn': this.wui.text(p.x, p.y - 172, 'INN', 14, '#e0b0ff', 0.5, 1); break;
         case 'plot': if (v.spr.texture.key !== `prop_plot_${p.look ?? 'empty'}`) v.spr.setTexture(`prop_plot_${p.look ?? 'empty'}`); break; // (a crop comes up, ripens, is cut)
         case 'carriage': this.wui.text(p.x, p.y - 118, 'CARRIAGES', 14, '#e8d09a', 0.5, 1); break;
+        case 'wagon': if (p.name === 'yours') this.wui.text(p.x, p.y - 118, 'YOUR CARRIAGE', 12, '#e8d09a', 0.5, 1); else if (p.open) v.spr.setTint(0xb0b0b8); break; // (emptied: greyed)
         case 'board': this.wui.text(p.x, p.y - 96, hasMarket(counterAt(this.world)) ? 'MARKET' : 'TRADE BOARD', 14, '#ffd27a', 0.5, 1); break;
         case 'stake': this.wui.text(p.x, p.y - 88, 'OPEN GROUND', 12, '#7fe0a0', 0.5, 1); break;
         case 'door': this.wui.text(p.x, p.y - 62, '▼ OUTSIDE ▼', 12, '#ffd23e', 0.5, 1, pulse); break;

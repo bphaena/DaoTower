@@ -17,7 +17,7 @@ import { WILD_RESOURCE, FLOOR_RESOURCE, LAND_FRUIT, RESOURCES } from '../data/re
 import { WEAPON_BASES } from '../data/weapons';
 import * as D from './draw';
 import * as T from './things';
-import { BUILDING_ART, BUILDING_SIZE, board, carriage, gatehouse, inn, rampartTower, roadGate, signpost, stake, waystone } from './places';
+import { BUILDING_ART, BUILDING_SIZE, board, carriage, cart, gatehouse, inn, rampartTower, roadGate, signpost, stake, waystone } from './places';
 import { CARD_H, CARD_W, partCard } from './cards';
 import { MATERIALS } from '../data/materials';
 
@@ -52,6 +52,11 @@ export const LOOKS: Record<string, D.Look> = {
   farmer: { skin: '#d8a070', hair: '#c8a05a', head: 'hat', top: '#9a8a4a', pants: '#5a4a2a', shoes: '#3a2a1a', extra: ['apron'] },
   merchant: { skin: '#e8c4a8', hair: '#3a2a1a', head: 'hat', top: '#7a3a8a', top2: '#ffd23e', pants: '#3a2a4a', shoes: '#1a1020', extra: ['robe', 'sash'], wide: true },
   guard: { skin: '#e0b088', hair: '#3a3a44', head: 'helm', top: '#5a6a7a', top2: '#b8302a', pants: '#3a4450', shoes: '#1a1a22', extra: ['pauldrons', 'blade'] },
+  // the people of the roads (Phase 3, piece 2): a caravan's hired guards (the `guard` above is one), a kingdom's soldiers in blue, their captain
+  guardarcher: { skin: '#e0b088', hair: '#3a3a44', head: 'hat', top: '#5a6a7a', top2: '#b8302a', pants: '#3a4450', shoes: '#1a1a22', extra: ['bow'] },
+  soldier: { skin: '#e0b088', hair: '#2a2a33', head: 'helm', top: '#3a5a9a', top2: '#c8c8d8', pants: '#2a3450', shoes: '#14141c', extra: ['pauldrons', 'blade'] },
+  soldierarcher: { skin: '#e8c4a8', hair: '#2a2a33', head: 'helm', top: '#3a5a9a', top2: '#c8c8d8', pants: '#2a3450', shoes: '#14141c', extra: ['bow'] },
+  captain: { skin: '#e0b088', hair: '#1a1420', head: 'helm', top: '#2a3a7a', top2: '#ffd23e', pants: '#1c2440', shoes: '#000', eye: '#1a1020', extra: ['pauldrons', 'cape', 'blade', 'sash'], wide: true },
   // the bandits of the world's camps and strongholds: leather, a red rag, whatever they stole
   bandit: { skin: '#d8a070', hair: '#2a1a0a', head: 'hood', top: '#5a3a2a', top2: '#8a2a24', pants: '#3a2a1a', shoes: '#1a1008', eye: '#1a1020', extra: ['blade', 'sash'] },
   banditarcher: { skin: '#e0b088', hair: '#3a2a1a', head: 'hat', top: '#4a5a3a', top2: '#8a2a24', pants: '#3a3a2a', shoes: '#1a1008', eye: '#1a1020', extra: ['bow'] },
@@ -206,6 +211,7 @@ function build(): Record<string, ImageAsset> {
   m.prop_signpost = gen(16, 26, signpost);
   m.prop_inn = gen(BUILDING_SIZE.w, BUILDING_SIZE.h, inn);
   m.prop_carriage = gen(66, 44, carriage);
+  m.prop_cart = gen(66, 44, cart); // a caravan's cart on a road's map (src/sim/roads.ts); a carriage there is the post's own picture
   m.prop_stake = gen(18, 30, stake); // wild ground that can be settled (src/sim/founding.ts)
   m.prop_board = gen(30, 34, board); // a market's board and counter (src/sim/market.ts)
   // a plot of the yard, by how it stands (src/sim/farming.ts: `plotLook`)

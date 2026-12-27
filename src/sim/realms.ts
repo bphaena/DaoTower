@@ -123,20 +123,43 @@ export function calmOf(o: Overworld): number {
   return Math.min(RULES.omens.calmMost, quiet * quiet);
 }
 
-/** A succession crisis: a large kingdom splits in two. Once a year, in spring. */
+/**
+ * A succession crisis: a large kingdom splits in two. Once a year, in spring. WHERE THE LAND ALREADY HAS AS MANY
+ * CROWNS AS IT BEARS (RULES.realms.most), the pretender raises none: his side BREAKS AWAY and stands free behind
+ * him (Phase 3: a kingdom of nineteen places stood a century beside three crowns of one town each, which no rule
+ * could split while they stood: the long run's line "no place changes hands"). It comes only out of a long quiet
+ * (`crisis.quiet` years in which nothing changed the map). He may proclaim a kingdom like any free town once a crown
+ * has fallen.
+ */
 function crisis(o: Overworld, rng: Rng): void {
   const X = RULES.realms.crisis, still = stillYears(o), calm = calmOf(o);
   for (const k of kingdomsOf(o)) {
-    if (kingdomsOf(o).length >= RULES.realms.most) return;
+    const full = kingdomsOf(o).length >= RULES.realms.most;
+    if (full && still < X.quiet) return; // (while the map still changes, four crowns are left to their wars)
     const hold = holdingsOf(o, k), cap = settlementOf(o, o.factions[k].capital);
     if (!cap || hold.length < X.holdings) continue;
     if (!rng.chance(Math.min(1, X.chance * (hold.length / X.holdings) * calm * (kingdomsOf(o).length === 1 ? X.alone : 1)))) continue;
     const fromCap = roadsFrom(o, cap.node);
-    const pretender = hold.filter((s) => s !== cap && s.tier >= 2 && fromCap[s.node] >= X.roads).sort((x, y) => y.people - x.people || x.id - y.id)[0];
+    // the pretender: the strongest place far from the capital THAT ANOTHER WOULD FOLLOW (each half keeps two places or
+    // more). The strongest alone was asked until Phase 3: where nobody lay nearer to it than to the capital, an empire
+    // that held everything could never split, whatever its size (world 23757 stood so for four centuries)
+    let pretender: Settlement | undefined, side: Settlement[] = [];
+    for (const s of hold.filter((x) => x !== cap && x.tier >= 2 && fromCap[x.node] >= X.roads).sort((x, y) => y.people - x.people || x.id - y.id)) {
+      const fromHim = roadsFrom(o, s.node), his = hold.filter((x) => x !== cap && (x === s || fromHim[x.node] < fromCap[x.node]));
+      if (his.length >= 2 && hold.length - his.length >= 2) { pretender = s; side = his; break; }
+    }
     if (!pretender) continue;
-    const fromHim = roadsFrom(o, pretender.node);
-    const side = hold.filter((s) => s !== cap && (s === pretender || fromHim[s.node] < fromCap[s.node]));
-    if (side.length < 2 || hold.length - side.length < 2) continue;
+    if (full) {
+      const lords = side.map((s) => settlementOf(o, s.liege));
+      side.forEach((s, i) => {
+        s.faction = FREE; s.loyalty = RULES.loyalty.start;
+        s.liege = s === pretender ? null : lords[i] && side.includes(lords[i]!) ? lords[i]!.id : pretender.id;
+      });
+      pretender.loyalty = 1;
+      pretender.freeUntil = Math.floor(o.day) + rng.int(RULES.free.years[0], RULES.free.years[1]) * YEAR_DAYS; // (it means it: it swears itself to nobody for some years)
+      note(o, 'broke', S(pretender), F(k), pretender.node, side.length, { k: 'crisis', n: hold.length, m: fromCap[pretender.node], ...(still >= RULES.omens.calmYears ? { y: still } : {}) });
+      continue;
+    }
     const id = newKingdom(o, pretender);
     for (const s of side) {
       const liege = settlementOf(o, s.liege);
