@@ -9,6 +9,18 @@ How to use it: before changing a built system, search this file for its file nam
 How it grows: when a phase closes, its summary moves here from `CLAUDE.md`, under a new heading with the date, **added at the top, above the older parts**. Nothing in this file is ever deleted or reworded.
 
 
+## The continuous world, pieces 0 and 1 (2026-12-27; the owner's go, archive N146): the land as rules
+
+The plan: `docs/OVERWORLD_CONTINUOUS.md`. How it works: `docs/HOW_IT_WORKS.md`, "The land between the places". Every pick: `docs/DECISIONS.md`, "The continuous world, pieces 0 and 1".
+
+- **The plan of the land** (`src/sim/continent.ts`, `src/data/continent.ts`): `planOf(o)` (kept beside `o.nodes`, never saved); a place's ring (`Site`), its ground now (`footOf`), its gates (`LandGate`, `gateTile`), the lane from a gate to the ring's edge (`laneOf`); a road's line (`roadLine`, `roadsIn`; a party's spot on it by `pointOn`), its ambush place (`ambushOf`); rivers (`riversIn`, `riverRows`); the ground of a tile (`groundAt`, `seaAt`); which place a tile is on (`siteAt`). **Through:** the land's dice are `hash` and `noise` only (whole numbers; never the world's dice, never `Math.random`); a way over the land is found only by `findWay`.
+- **Chunks** (`src/sim/chunks.ts`): `makeChunk`, its fingerprint `chunkPrint`, what it was made under `chunkKey`; the chunks kept `landOf`, `chunkAt`, `trimLand`; the party's square `layLand` (any rectangle, for a test or a tool: `layRect`). **Through:** a chunk is asked for only by `chunkAt`; nothing of a chunk is saved.
+- **A place set into the land** (`src/sim/land.ts`): `standOf`, `setStand`, `setPlaces`. **`src/sim/nodes.ts` is still the only file that turns a place into a map:** `buildPlace(..., land = true)` gives it a real edge; `gatesOf` asks the plan; a place's dice are `placeSeed`.
+- **THE LAND in the inspector** (`src/sim/landsketch.ts`: `landSketch`; `src/game/menus/inspectorMenu.ts`); a chunk's picture (`src/game/chunkPicture.ts`: `paintChunk`).
+- **Tests:** `tests/chunks.test.ts` (the fingerprint `LAND_PRINT` moves only when the way the land is made is changed on purpose, and must then be checked on Linux too), `tests/continent.test.ts`; a picture of the land for looking at: `tests/landpic.ts`.
+
+---
+
 ## Phase 3 of the overworld (2026-12-26; the owner's go, archive N142): parties, the road, a host, the Tower's law, an outlaw's camp
 
 Built in six pieces on the alpha in one day, straight through, then audited by a fresh reviewer. The plan and what the owner is owed after playing: `docs/OVERWORLD_PHASE3.md` (section 12). How each works: `docs/HOW_IT_WORKS.md` ("Parties on the roads", "The road you walk", "A host at your gates", "The Tower's law", "An outlaw's camp"). Every pick: `docs/DECISIONS.md`, "Phase 3, piece 1" to "Phase 3: the end-of-phase audit".

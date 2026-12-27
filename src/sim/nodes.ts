@@ -20,6 +20,7 @@ import { siteBlock } from './founding';
 import { plotLook } from './farming';
 import { center, floorKit } from './map';
 import { hasCounter, hasMarket } from './market';
+import { gateTile, planOf } from './continent';
 import { roadsOf, settlementAt, towerOf, type Overworld, type Settlement } from './overworld';
 import type { Rng } from './rng';
 import { T_ALT, T_FLOOR, T_LOW, T_PATH, T_POOL, T_SOLID, T_WALL, type Floor, type PropKind } from './types';
@@ -58,30 +59,16 @@ export function lotsOf(w: number, h: number): Lot[] {
 export interface RoadGate { to: number; days: number; side: 'n' | 'e' | 's' | 'w'; tx: number; ty: number }
 
 /**
- * The gates of a place: one for each road, on the side that faces where it leads (by where the two places lie on the
- * world's map). A side with one gate has it in the middle, at the end of the place's own road; with more, they are
- * spread along it in the order the places lie.
+ * The gates of a place: one for each road, on the side that faces where it leads. A side with one gate has it in the
+ * middle, at the end of the place's own road; with more, they are spread about the middle in the order the places
+ * lie. WHERE A GATE STANDS IS THE LAND'S TO SAY (src/sim/continent.ts: the continuous world, archive N145): it is the
+ * same number of tiles from the middle of its side whatever the place's size, so that a road outside never has to
+ * move when a place grows.
  */
 export function gatesOf(o: Overworld, nodeId: number, w: number, h: number): RoadGate[] {
-  const n = o.nodes[nodeId];
-  if (!n) return [];
-  const cx = Math.floor(w / 2), cy = Math.floor(h / 2), tower = nodeId === towerOf(o);
-  const sides: Record<RoadGate['side'], { to: number; days: number; along: number }[]> = { n: [], e: [], s: [], w: [] };
-  for (const r of roadsOf(o, nodeId)) {
-    const m = o.nodes[r.to], dx = m.x - n.x, dy = m.y - n.y;
-    const side: RoadGate['side'] = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : dy > 0 ? 's' : 'n';
-    sides[side].push({ to: r.to, days: r.days, along: side === 'n' || side === 's' ? m.x : m.y });
-  }
-  const out: RoadGate[] = [];
-  for (const side of ['n', 'e', 's', 'w'] as const) {
-    const list = sides[side].sort((a, b) => a.along - b.along || a.to - b.to), flat = side === 'n' || side === 's', len = flat ? w : h;
-    list.forEach((g, i) => {
-      let at = list.length === 1 ? (flat ? cx : cy) : Math.max(4, Math.min(len - 5, Math.round((len * (i + 1)) / (list.length + 1))));
-      if (tower && side === 'n' && Math.abs(at - cx) < 8) at = cx + (i % 2 ? -10 : 10); // (the Tower's own gate has the middle of its north wall)
-      out.push({ to: g.to, days: g.days, side, tx: side === 'w' ? 0 : side === 'e' ? w - 1 : at, ty: side === 'n' ? 0 : side === 's' ? h - 1 : at });
-    });
-  }
-  return out;
+  if (!o.nodes[nodeId]) return [];
+  const days = new Map(roadsOf(o, nodeId).map((r) => [r.to, r.days]));
+  return planOf(o).sites[nodeId].gates.filter((g) => days.has(g.to)).map((g) => ({ to: g.to, days: days.get(g.to)!, side: g.side, ...gateTile(g, w, h) }));
 }
 
 /** Does a carriage post stand in this settlement? Every town and city has one (src/sim/travel.ts). */
@@ -167,11 +154,25 @@ export function placeDef(o: Overworld, nodeId: number): FloorDef {
   };
 }
 
-/** Build the map of the place `nodeId` of the world `o`. `rng` is the place's own dice (from the world's seed), for its trees. */
-export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: () => number }): Floor {
+/** The dice of a place's own map: from the seed of the life, and which place it is. */
+export const placeSeed = (seed: number, nodeId: number): number => ((seed ^ (0x51ed270b + nodeId * 0x27d4eb2f)) >>> 0) || 1;
+
+/**
+ * Build the map of the place `nodeId` of the world `o`. `rng` is the place's own dice (from the world's seed), for its trees.
+ *
+ * `land` (the continuous world, archive N145; src/sim/land.ts): the place is built to be SET INTO THE LAND where it
+ * stands. Everything in it is the same; only its edge is real: a wall where the settlement has built one (and the
+ * Tower's own north side), open ground where it has not; a way two tiles wide through it at each road, as wide as
+ * the road outside; and a river runs out through it on both sides.
+ */
+export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: () => number }, land = false): Floor {
   const def = placeDef(o, nodeId), s = settlementAt(o, nodeId);
   const { w, h, set, get, addProp, addStall, floor } = floorKit(def, ids);
   const cx = Math.floor(w / 2), cy = Math.floor(h / 2), L = PLACES.lot;
+  if (land && !(def.walls ?? 0)) {
+    const court = nodeId === towerOf(o);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if ((x === 0 || y === 0 || x === w - 1 || y === h - 1) && !(court && y === 0)) set(x, y, T_FLOOR);
+  }
   const path = (x: number, y: number) => { if (get(x, y) === T_FLOOR) set(x, y, T_PATH); };
   // the two roads, and the square where they cross: you arrive on it
   for (let y = 1; y < h - 1; y++) { path(cx - 1, y); path(cx, y); }
@@ -274,6 +275,11 @@ export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: 
     const { flat, ix, iy } = inside(g);
     if (flat) for (let x = Math.min(ix, cx - 1); x <= Math.max(ix, cx); x++) path(x, iy);
     else for (let y = Math.min(iy, cy - 1); y <= Math.max(iy, cy); y++) path(ix, y);
+    if (land) {
+      // the way in: through the edge (a wall's too), two tiles wide, and as wide for the first tile inside it
+      if (flat) { set(g.tx, g.ty, T_PATH); set(g.tx - 1, g.ty, T_PATH); path(ix - 1, iy); }
+      else { set(g.tx, g.ty, T_PATH); set(g.tx, g.ty - 1, T_PATH); path(ix, iy - 1); }
+    }
   }
   // a wild place is walked into by a road: where you stand when nothing says otherwise is inside its first gate, never
   // in the middle, where a bandit camp may be (src/sim/wild.ts)
@@ -295,10 +301,11 @@ export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: 
   };
   if (G.river) {
     const R = PLACES.river, town = !!s;
-    for (let x = 1; x < w - 1; x++) {
+    // (set into the land, it runs out through the edge on both sides, a wall's too: the land carries it on)
+    for (let x = land ? 0 : 1; x < (land ? w : w - 1); x++) {
       const mid = town ? cy + R.town : cy + R.wild + Math.round(Math.sin(x / 5 + nodeId) * R.sway);
-      const from = town ? mid : mid - R.half, to = town ? mid + 1 : mid + R.half;
-      for (let y = from; y <= to; y++) if (y > 1 && y < h - 2 && get(x, y) === T_FLOOR) set(x, y, T_POOL);
+      const from = town ? mid : mid - R.half, to = town ? mid + 1 : mid + R.half, rim = x === 0 || x === w - 1;
+      for (let y = from; y <= to; y++) if (y > 1 && y < h - 2 && (get(x, y) === T_FLOOR || (rim && get(x, y) === T_WALL))) set(x, y, T_POOL);
       // its banks: pebbles (never in a street)
       for (const y of [from - 1, to + 1]) if (!town && y > 1 && y < h - 2 && get(x, y) === T_FLOOR) set(x, y, T_ALT);
     }
@@ -383,6 +390,8 @@ export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: 
       p.walk = { x: p.x + (k ? -1 : 1) * 5 * TILE, y: p.y };
     }
   }
+  // (on the land a tree says which ground's tree it is: the map it stands on is of many grounds)
+  if (land) for (const p of floor.props) if (p.kind === 'decor' && !p.look) p.look = def.tileset;
   return floor;
 }
 

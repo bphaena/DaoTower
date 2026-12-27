@@ -18,7 +18,7 @@ import { restStrain, restedStrain } from './strain';
 import { dropPack, type Pack } from './inventory';
 
 import { buildFloor } from './map';
-import { buildPlace, placeDef } from './nodes';
+import { buildPlace, placeDef, placeSeed } from './nodes';
 import { buildRoad, noteRoad, populateRoad, roadDef } from './roads';
 import { leaveSiege } from './siege';
 import { wantedLine } from './wanted';
@@ -123,8 +123,8 @@ export function cleanLook(look?: Partial<PlayerLook> | null): PlayerLook {
 
 /** Every floor of a world is laid out from the world's seed, so it is the same each time you come back to it. */
 export function floorSeed(seed: number, loc: Location): number {
-  const a = loc.kind === 'tower' ? (loc.segment + 1) * 0x9e3779b1 + (loc.floor + 1) * 0x85ebca6b : loc.kind === 'overworld' ? 0x51ed270b + loc.nodeId * 0x27d4eb2f : loc.kind === 'road' ? 0x7b1c3d5f + Math.min(loc.from, loc.to) * 0x27d4eb2f + Math.max(loc.from, loc.to) * 0x165667b1 : loc.kind === 'house' ? 0x40053e11 : 0x7ea7beef;
-  return ((seed ^ a) >>> 0) || 1;
+  const a = loc.kind === 'tower' ? (loc.segment + 1) * 0x9e3779b1 + (loc.floor + 1) * 0x85ebca6b : loc.kind === 'road' ? 0x7b1c3d5f + Math.min(loc.from, loc.to) * 0x27d4eb2f + Math.max(loc.from, loc.to) * 0x165667b1 : loc.kind === 'house' ? 0x40053e11 : 0x7ea7beef;
+  return loc.kind === 'overworld' ? placeSeed(seed, loc.nodeId) : ((seed ^ a) >>> 0) || 1;
 }
 
 /** The land that stands at step `pos` of this world's climb. */

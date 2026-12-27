@@ -76,11 +76,11 @@ The five lines that make it checkable were Fable's, in the cancelled plan. They 
 
 Each piece ends committed and pushed to the alpha with the tests, the build, and the browser check's parts for what changed, their pictures looked at. **The game keeps working on every commit:** the continuous world is built beside the boxes behind one switch, the switch is turned at the end of piece 2, and the boxes are deleted in piece 4. Times are my working time and are estimates; this is new ground, so read them as plus or minus a third.
 
-### Piece 0. Prove the numbers first (about 3 hours)
+### Piece 0. Prove the numbers first (about 3 hours) — BUILT 2026-12-27: every line that can be measured before the land is walked holds (`docs/REVIEW_LOG.md` has the table)
 
 A throwaway chunk maker, window and picture painter, measured against section 7 before the game is cut open. **If a line of section 7 cannot be met, I stop and say so** (that is a real blocker, the one kind the autopilot stops for).
 
-### Piece 1. The land, as rules only (about 10 hours; seen in the inspector, not walked)
+### Piece 1. The land, as rules only (about 10 hours; seen in the inspector, not walked) — BUILT 2026-12-27. **One thing is less than written below: about 4 roads in 100 are too short to hold an ambush place, and have none** (`docs/DECISIONS.md`, "The continuous world, pieces 0 and 1")
 
 - **The continent plan:** each place's footprint (room is kept for a place to grow to a city); **each road a curved line** that goes round other places and crosses water only at a bridge or a ford; **rivers** through the river crossings; **ridges** with their passes; the land of each stretch by the nearest place's ground, with ragged borders.
 - **The chunks:** ground by land (the tiles the seven grounds already have), trees, rocks, pools, brush; the road; **natural places for an ambush set by the land itself, at least one on every road** (a bridge, a cut through rock, a bend in thick wood, a causeway through a marsh, a hollow lane): what the five grounds of 3.5 were for, as parts of the world instead of separate maps.

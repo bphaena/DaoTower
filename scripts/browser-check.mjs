@@ -696,9 +696,15 @@ try {
     // the ticker with everything in it, and the world as a whole
     await click(755, 609); await sleep(200);
     check(!(await page.evaluate('window.__dst.inspector().big')), 'TICKER should switch between the big things and everything');
-    await click(952, 609); await sleep(200);
+    await click(884, 609); await sleep(200);
     check((await page.evaluate('window.__dst.inspector().sel')) === -1, 'THE WORLD TODAY should put the world\'s own card back');
     await shot('inspector-everything');
+    // THE LAND (the continuous world, piece 1): the whole continent as it lies, and back to the map of places
+    await click(1021, 609); await sleep(900);
+    { const li = await page.evaluate('window.__dst.inspector()'); check(li.land === true && li.landDots > 100000, `THE LAND should show the whole continent, sampled (${JSON.stringify(li)})`); }
+    await shot('inspector-the-land'); await faultsNow('the inspector, THE LAND');
+    await click(1021, 609); await sleep(300);
+    check((await page.evaluate('window.__dst.inspector().land')) === false, 'THE MAP should lead back from THE LAND to the map of places');
     // every card again, in the world as it stands eleven years on
     for (const s of await spotsOf('inspect')) { await click(s.x, s.y); await faultsNow(`inspector after the steps, place ${s.what}`); }
     // the switch that shows the player's own map whole

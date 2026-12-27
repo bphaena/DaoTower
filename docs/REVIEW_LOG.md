@@ -2306,3 +2306,37 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 **Checks run after the mends.** `npm test`: 824 tests, 822 passed, 2 skipped, on Windows and the same in Linux under Node 22 (the worlds' fingerprints did not move). `npm run build`. `npm run world:soak`: every world held. `npm run check:guide`. **The whole browser check: passed, 592 pictures, no console errors** (world 386365123). **All of it was run once more after the pictures' mends,** on the code as pushed: the same counts, the whole browser check passed again, and the mended screens were looked at (the road's menu, a host's arrival, the won battle, the map with a claim and with soldiers on a camp).
 
 **Not checked.** Two players at once in any of it (reasoned, never run). Paying a price to a free town whose only Town Hall is a ruin (it can only lapse). The runner on the screen was played by the tests, not watched in a browser.
+
+## The continuous world, pieces 0 and 1: the numbers proven, and the land as rules (2026-12-27, Fable; the owner's go, archive N146)
+
+**What changed.** New: `src/data/continent.ts` (every number of the land, and the lines of the plan's section 7), `src/sim/continent.ts` (the plan of the land: where places lie, gates, roads, rivers, ambush places), `src/sim/chunks.ts` (a chunk; the chunks kept; the party's square of them), `src/sim/land.ts` (a place set into the land), `src/sim/landsketch.ts` and THE LAND in the World Sim Inspector, `src/game/chunkPicture.ts` (a chunk's picture). Changed: `src/sim/nodes.ts` (`gatesOf` asks the plan; `buildPlace` can build a place to be set into the land; `placeSeed`). For the measuring only, deleted in piece 2: `src/game/LandProbe.ts`, `scripts/land-probe.mjs` (in a check build alone). **The game is still walked place by place.**
+
+**What a tester sees today.** The gates of a place's side that has two or three roads stand a few tiles from where they stood (a gate is now the same distance from the middle of its side whatever the place's size). THE LAND in the inspector.
+
+**How it was checked.**
+
+- `npm test`: 36 files, 833 tests, 831 passed, 2 skipped (the two that were skipped before). New: `tests/chunks.test.ts` (5) and `tests/continent.test.ts` (5).
+- **The same land on Windows and Linux:** the two files run under Node 22 in Linux gave the fingerprint written in the test.
+- `npm run build`.
+- **The browser check's parts `road`, `siege` and `overworld`** (a gate's menu, a gate under siege, the inspector): each passed with no console errors. Looked at: the road's menu at a gate, a town on arrival, THE LAND.
+- **Piece 0's measurements** (`node scripts/land-probe.mjs`; a headless browser with no graphics card, so it measures the game's work and not the screen):
+
+| The plan's line | Measured |
+|---|---|
+| a chunk: 2 ms on average, 8 at worst | 0.22 ms on average, 2.7 to 4.8 at worst (2,100 chunks of three worlds) |
+| the plan: under 50 ms | 0.1 ms as a rule, 2.2 at worst in twenty worlds |
+| a frame while walking: half under 8 ms, 99 in 100 under 16, none over 33 | on foot: 0, 0.1 and 18.7 ms; at a flying sword's pace: 0, 5.5 and 12 to 21 ms. **The land alone, with nobody on it: the real line is measured in piece 2's part `walk`** |
+| chunks kept: 64 at most | 64 |
+| chunk pictures: 16 at most | 16 (850 trees drawn at most) |
+| memory: within 15 MB after ten minutes | four walks of 186 chunks each, swept between: 26.9, 27.1, 27.2, 27.3 MB at the start of each (0.4 MB during a walk) |
+| nothing the size of the continent | the biggest array ever made held 25,600 numbers (the party's own square); the continent is 1,458,405 tiles |
+
+**What the tests found while it was built, and what was done.**
+
+- **A thing to hide behind stood in a river** where a short road's ambush place met water: rivers are laid first now, and an ambush place is built on open ground only.
+- **An ambush place squeezed between two places' rooms had half a bank.** It is set only on a stretch clear of every ring, river and other road, 13 tiles long at least; **a road with no such stretch has none** (9 of 212 in three worlds, each named in the test's output). **This is less than the plan's "at least one on every road", and is said to the owner.**
+- **A bridge was as narrow as the road's middle** on a river crossed aslant, so a cart could not turn on it: a bridge is the road and its verges, four tiles.
+
+**Laying one square of chunks takes 5 to 12 ms when five new chunks and a road are made in one frame** (a border crossed with nothing made ahead). The plan's line is one chunk made in a frame: piece 2 makes them ahead of the party, one a frame, and finds a road or a river a frame.
+
+**Not checked.** Nothing of this is walked yet. The frame and memory lines are of the land alone. The sketch in the inspector finds every road and river of a world at once (about a fifth of a second the first time): a testing screen only.

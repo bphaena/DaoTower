@@ -1206,3 +1206,19 @@ The day after the plan for Phase 3.5 was pushed, the owner cancelled it: "**CANC
 
 - **A guard the owner added:** "Keep Piece 0 + Piece 1's performance, walkability, and cross-OS chunk fingerprint tests 100% green before turning the switch in Piece 2."
 - **How it runs:** pieces 0 to 4 straight through on the alpha ("do NOT promote to `beta`"); at the end the whole browser check and the fresh reviewer's audit "checking every Section 7 line (frames, memory, save size, exploits, and pictures)", Medium and High faults mended; then the stop.
+
+## The continuous world, pieces 0 and 1: the land as rules (2026-12-27; Fable's picks made while building, under the owner's go of N146)
+
+The plan left these open. Each is a first choice with its number in `src/data/continent.ts`, and each can be turned.
+
+- **Room is kept round every place for a city, from the start** (96 by 72 tiles; the plan's hole 8). The cost: two places near each other on the map stand with only a short road between their rooms (the shortest is 15 tiles), though their own grounds are much further apart.
+- **A gate stands the same number of tiles from the middle of its side whatever the place's size** (so that no road ever moves when a place grows). **This moved gates in today's game** on a side that has two or three roads. A side with one road keeps its gate in the middle.
+- **A chunk holds the land only; a place is still built by `src/sim/nodes.ts` and set into it.** So the 27 files that know a settlement's layout learn nothing new.
+- **Sea round the continent,** with a ragged shore. The plan did not say what lies beyond the last place; a wall of nothing would have been the other choice.
+- **Roads and rivers are found when the party first comes near,** never all at once (one to four milliseconds each; all of them at once would be a quarter of a second on arrival).
+- **A river runs west to east through each river crossing** (as the river inside the place already did): down to the nearer shore on one side, up to a lake on the other. It can be crossed only where a road bridges it.
+- **A bridge is four tiles wide** (the road and its verges), so that a cart can cross one that lies aslant.
+- **Crags** (walls of rock on a ridge and in a pass, lines of thick wood in a forest, hedges, meres in a marsh): each inside its own square of the land, so there is always a way round. This is what "ridges with their passes" became: a ridge is a maze with many ways through, never a wall with one door. Honest reason: one door that the dice might close is a soft-lock; many ways cannot be.
+- **A road's ambush place is built by the land's own rule, the same on every ground** (banks close in for 15 tiles, a gap in each bank, cover beyond): rock where the ground is rock, thick wood in a forest, water in a marsh. The plan named five kinds (a bridge, a cut, a bend in thick wood, a causeway, a hollow lane); a bridge is a chokepoint of its own wherever a road meets a river, and the other four are this one rule on four grounds.
+- **LESS THAN THE PLAN SAID: about 4 roads in 100 have no ambush place.** The plan promised "at least one on every road". A road between two places whose rooms all but touch (or beside a river all its way) has no stretch that can hold one without half of it lying in a place's room, and a half-built one failed the owner's rule D. On such a road a band will wait at the roadside (piece 3). To give every road one, the room kept round a place would have to shrink, which gives up "a place that grows never moves a road". **The owner may want to choose the other way.**
+- **Everything in whole numbers** (the land's own dice are a mixing of bits, its smooth noise is weighed in whole numbers): no sine, no power. The one square root is rounded down before it is used.
