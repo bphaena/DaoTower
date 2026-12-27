@@ -1135,3 +1135,29 @@ The owner's nine notes are whole in archive N143, and worked through in `docs/V3
   - the symmetry rule is a north star for how the six mutations are written, not a task.
 - **Left open, as questions 78 to 87 of the V3 plan's 9.5 (each for the plan of its phase; none settled here):** the save's new line and what a `.daotower` file holds; which screens become HTML and when; how many people, and the two rules for one person near and far; how deep the pre-run goes and what the tests' fast mode is; banter (`T` is already the key that swaps the two sets of binds); courts beside N121's parked trials; the heist loop; progression (what a Realm is; the sixth element; skills kept across lives); the workbench; the names of the later games (the owner's road calls the 3D game Dao Tower 3, these notes "Dao Tower 2").
 - **`CLAUDE.md` is held strictly under 15 KB** (the owner: "keeping `CLAUDE.md` strictly under 15 KB"). Its rule lines B1, B3, B4 and B6 were reworded to the above; the rules whole are `docs/V3_PLAN.md`, section 10.
+
+## The owner's Phase 3 playtest feedback, and the plan for Phase 3.5 (2026-12-26, archive N144; documents only)
+
+The owner played THE ROAD: AN AMBUSH on the alpha: "it felt like a second-week high school comp-sci class project. It was weak, flat, and boring — not even as good as a single fight on a Tower floor, and I would never want to do it twice". Their words whole are archive N144. Nothing was built. The plan is `docs/OVERWORLD_PHASE3_5.md`, and it waits for the owner's go ("Go on Phase 3.5 Autopilot!").
+
+- **LOCKED by the owner: THE QUALITY BAR FOR OVERWORLD COMBAT, from now on.**
+  - **"Overworld combat (road ambushes, tolls, sieges, camp raids, duels) MUST be as good as a Tower floor — if not better."**
+  - "Never ship flat unit-test-fixture rectangles with frozen placeholder sprites for playable combat!"
+  - It is standing rule D in `CLAUDE.md`. It binds every phase after this one, duels included when they are built.
+- **Decided by the owner, with it:**
+  - **Spontaneous caravan ambushes stay "doable anytime if you spot one on the road and are strong enough"**; the Thieves' Guild of Phases 4 and 5 "adds the full multi-step `Scout → Plan → Recruit → Set Up → Execute` questline on top" (as N143, item 6, said).
+  - **The fleeing last witness is kept**: "a great mechanic — keep it!" (it was a Fable's pick of Phase 3's audit, and was owed to the owner as question 3 of `docs/OVERWORLD_PHASE3.md`, section 12. Whether he is too fast or too slow to catch is still to ask.)
+  - **Phase 3.5 comes before Phase 4**, and overhauls only "the combat arenas, enemy choreography/mini-bosses, loot feel, and battle HUD clarity": "do NOT rebuild Phase 3's sim/economy/party rules".
+- **Fable's reading of the bar (a word from the owner changes it): five lines every playable overworld fight must pass before it is pushed** (the plan, section 2): ground (full cover, low cover, a chokepoint, a second way round; "no lawn": no open patch of 8 by 8 tiles), people (three roles in a fight of four or more, a leader with three told moves, nobody frozen), an opening you see and hear, a payoff that falls on the ground with words, a clean screen. The first two are held by tests, the rest by the audit and the pictures.
+- **Fable's picks of the plan (its section 9; none is built, each waits for the owner's word):**
+  1. the opening strike: two and a half times the harm on a first blow from hiding, those within four tiles caught off guard for a second and a quarter; only on the unaware, never in the Tower;
+  2. the convoy is halted at a felled tree and alive, not rolling in;
+  3. a guarded wagon can be broken open by blows on its lock once steel is drawn;
+  4. at half down the Siege Captain takes the field, and a led host breaks when he falls (the six minutes stand);
+  5. a Caravan Master for caravans of four guards or more; the runner is the last of the rank and file, sent by his captain, who never runs;
+  6. the captain's gear always, and a merchant's lockbox on one cart in four, worth at most 15 in 100 of the load and counted in the price on your head;
+  7. five grounds for the seven lands (Wooded Pass, Rocky Canyon, River Bridge, Marsh Causeway, Sunken Lane), 44 by 24 tiles, each mirrored and re-scattered.
+- **Other picks inside the plan:** a town with a host at its gate is built in battle dress by `src/sim/nodes.ts` (barricades as low cover, a killing ground, the townsfolk indoors) and built as it was afterwards; a militiaman within five tiles of a player is struck back half as often; the wall's archers loose together every four seconds; goods leave a cart when they are picked up, not when they fall, so what is left on the road is still the caravan's; the captain has about the health he has today, and what changes is his moves.
+- **What Fable holds itself to:** Phase 3's rules of the world are not touched (the plan's section 4 lists them); no new saved field, the save stays version 15 and `WORLDGEN.version` 8; none of the new enemies or grounds goes into the Tower.
+- **Checked against the game and said:** the road's map is 32 by 16 tiles (the note says "32×18"); why the guards were frozen, why the host's captain is barely met, and what lay over what on the siege's screen (the plan, section 5).
+- **Phase 3's owed questions** (section 12 of its plan) wait for the play of Phase 3.5: 1 and 2 are asked of the new siege, 3 is answered in part, 4 to 6 stand.

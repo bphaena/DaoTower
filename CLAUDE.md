@@ -7,11 +7,11 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 ## Where things stand (2026-12-26)
 
 - **Three places to play.** Main (open testing): V2.5, released 2026-12-22. Beta (friends): last moved 2026-12-23. **Alpha (all new work): the whole overworld so far. Do NOT move alpha to beta without the owner's word.**
-- **Built and closed on the alpha:** Phases 1 and 2 of the overworld, every pick accepted (N139). How each works: `docs/HOW_IT_WORKS.md`; how each was built: `docs/HISTORY_LOG.md`.
-- **NOW: PHASE 3 IS BUILT AND SELF-AUDITED; WAITING FOR THE OWNER'S PLAYTEST FEEDBACK.** All six pieces of `docs/OVERWORLD_PHASE3.md` are on the alpha; the playtest path is at the top of the guide's news. **Build nothing new until they have played and answered.** Then mend what they found and ask what that plan's section 12 owes them, one at a time.
-- **Then Phase 4's plan. LOCKED for it (N143): piece 0, before any named NPC, moves the save from `localStorage` to `IndexedDB`, with a one-click Export / Import of a `.daotower` file. Rule B6 is ANSWERED: Hybrid UI** (the world in Phaser; text-, data- and social-heavy screens as HTML/DOM overlays). Do not ask it again.
-- **Phases 4 and 5 together are the "Heart Check"** (N140): voice, scheming NPCs and live combat stakes together. Blueprint: `docs/V3_PLAN.md`, 9.14 to 9.17; open questions for Phase 4's plan: 64, 65 and 69 to 87 of its 9.5.
-- **Decided rules of the world:** the Tower admits three cultivators (players, companions, co-op; summoned skeletons do not count). What is put off is QUEUED, never cut (the queue is at the top of `docs/ROADMAP.md`); nothing goes to `docs/CUT_IDEAS.md` without the owner's word "cut".
+- **Phases 1 and 2 are closed (N139). Phase 3 is built and audited; the owner played it (N144): its rules stand, its fights were flat.**
+- **NOW: THE PLAN FOR PHASE 3.5, THE COMBAT OVERHAUL (`docs/OVERWORLD_PHASE3_5.md`), WAITS FOR THE OWNER'S GO: "Go on Phase 3.5 Autopilot!". Build nothing of it before that.** It changes only the fight, never Phase 3's rules of the world. After it is played: what section 12 of Phase 3's plan still owes, one at a time.
+- **Then Phase 4's plan. LOCKED for it (N143): piece 0, before any named NPC, moves the save from `localStorage` to `IndexedDB`, with a one-click Export / Import of a `.daotower` file. Rule B6 is ANSWERED: Hybrid UI.** Do not ask it again.
+- **Phases 4 and 5 together are the "Heart Check"** (N140). Blueprint: `docs/V3_PLAN.md`, 9.14 to 9.17; open questions for Phase 4's plan: 64, 65 and 69 to 87 of its 9.5.
+- **Decided rules of the world:** the Tower admits three cultivators (players, companions, co-op; summoned skeletons do not count). What is put off is QUEUED, never cut; nothing goes to `docs/CUT_IDEAS.md` without the owner's word "cut".
 - **Never settle a contradiction between two things the owner said: ask, one at a time.** Never lock in an "[AGY proposal]" unasked.
 
 ## Code rules that bite (each cost a bug once)
@@ -77,11 +77,12 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 - **A. Architecture.** (1) A day / season / year clock; never run the economy or people on the year alone. (2) Nothing lasting on a `Floor`. (3) A graph of places apart from the tile maps: only the place the party stands in is drawn; the rest ticks on the graph. (4) The same actor on and off the screen: one id, faction, weapon and inventory. (5) Layers only look down: graph and clock → settlements and economy → events and traces → NPCs, beliefs, schemes, prayers → dialogue, info hubs, UI. (6) The home always has a clean way to the Tower Gate: `tests/bot.ts` and the browser check stay green on every commit.
 - **B. Guardrails.** (1) Thin slices first, each proven fun before it widens: four resource buckets; a cast that scales (N143: 30 to 60 continent movers, local notables by place, never all pairs) over a light tier of residents and grunts; schemes as one stack of three layers (six world-state mutations, missions and parties, scored Action Cards), **never an open-ended GOAP solver**; transit logs and combat marks first, **never handmade clues**. (2) A dev-only World Sim Inspector. (3) Health tests in Vitest (20 seeds, 50 to 100 years): fail a world that is dead, collapsed, soft-locked, boring, too deadly, too slow to make, or over the save's line (500 KB until Phase 4's piece 0). (4) Worldgen bounded: two cities across a contested belt, 150 to 250 years, capitals cannot die in the pre-run (a deeper, slower one is wanted: question 81). (5) Prune the save from day one, behind named constants. (6) Text-heavy screens behind `MenuHost`, **as HTML/DOM overlays (Hybrid, N143)**; the world stays in Phaser.
 - **C. Hard stops.** `docs/OVERWORLD_PHASE<N>.md` first, then ONE pause for the owner's approval of it; never build a piece of an unapproved plan. Era 1 only (single player, before ascension). One question at a time. Tell the player about the world in the world, not with more HUD.
+- **D. The combat bar (LOCKED, N144).** "Overworld combat (road ambushes, tolls, sieges, camp raids, duels) MUST be as good as a Tower floor — if not better." No flat rectangles with frozen placeholder people: every such fight passes the five lines of that plan's section 2 (`docs/OVERWORLD_PHASE3_5.md`).
 
 ## How a phase is run (the owner, N135 and N139)
 
 - **Plan, one stop for the owner's go, then the pieces straight through on autopilot.** Each piece is pushed to the alpha with its checks, then the next begins. A choice the plan leaves open is a "Fable's pick": written in `docs/DECISIONS.md` and the plan, and said at the end. Stop early only for a real blocker or for two things the owner said that cannot both hold.
-- **The end-of-phase self-audit**, by a fresh reviewer (a sub-agent given the code, not the conclusions): (1) new sums, exploits (endless money, `NaN`, soft-locks), the 1,000-year and soak lines; (2) save migrations, layer boundaries, `w.players[0]` leaks; (3) every new or changed picture for text overlaps or clipping at 1280 by 720. Mend Medium and High faults before reporting; write what was found, mended and left in `docs/REVIEW_LOG.md`.
+- **The end-of-phase self-audit**, by a fresh reviewer (a sub-agent given the code, not the conclusions): (1) new sums, exploits (endless money, `NaN`, soft-locks), the 1,000-year and soak lines; (2) save migrations, layer boundaries, `w.players[0]` leaks; (3) every new or changed picture for text overlaps or clipping at 1280 by 720; (4) every overworld fight against rule D. Mend Medium and High faults before reporting; write what was found, mended and left in `docs/REVIEW_LOG.md`.
 - **The owner plays the Soul Milestones** (live road combat, ambushes, sieges; named NPCs and sects; schemes, romance, betrayal, honor). A phase that holds one ends with the owner playing it; a plumbing phase ends with the audit and a report, and the next plan is the stop.
 - Say how long a step should take before starting it; `/cost` shows the spend.
 
@@ -90,12 +91,12 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 - `GAME_BRIEF.md`: the design and how to work with the owner. Read at the start.
 - **`IDEAS_6.md`: the short list of ideas not built yet. READ ON DEMAND ONLY: when writing a new phase plan, NOT during autopilot coding of an approved phase (the owner, N142).** Add a short entry for each new idea.
 - `docs/IDEAS_ARCHIVE.md`: everything the owner has said, word for word, as N1, N2, ... A new message goes at the bottom as the next N. Never reword it. Read the sections you need.
-- `docs/OVERWORLD_PHASE3.md`: Phase 3's plan, built; **section 12 is what the owner is owed.** `docs/OVERWORLD_PHASE1.md`, `docs/OVERWORLD_PHASE2.md`: the closed plans.
+- `docs/OVERWORLD_PHASE3_5.md`: the plan in hand. `docs/OVERWORLD_PHASE3.md`: built; **section 12 is what the owner is owed.** `docs/OVERWORLD_PHASE1.md` and `2`: closed.
 - `docs/V3_PLAN.md`: the six phases (9.3), the blueprint of Phases 4 and 5 (9.14 to 9.17), the open questions (9.5), the standing rules whole (10). Read when planning.
 - `docs/ROADMAP.md`: what is next, and the queue after the Heart Check. `docs/DECISIONS.md`: every pick and judgment call.
 - `docs/HOW_IT_WORKS.md`: every mechanic and number in plain language. Read the part you are about to change; update it with every change.
 - `docs/REVIEW_LOG.md`: an entry for every finished piece (what changed, how it was checked, what was not).
 - **`docs/HISTORY_LOG.md`: archive only, never read at a session's start.** The build diary (see the first code rule).
 - `public/guide/index.html`: the testers' guide. Update it whenever a change alters what a tester sees or presses (and its date in two places), then `npm run check:guide`.
-- `docs/STRONGEST_BY_FLOOR.md` and `docs/worlds/`: written by the game; never edit them by hand.
+- `docs/STRONGEST_BY_FLOOR.md` and `docs/worlds/`: written by the game; never edit by hand.
 - `docs/CHECKLIST.md` (design items D1 to D76), `docs/CUT_IDEAS.md` (only what the owner cut), `docs/HANDOFF_TASKS.md` (for another model picking this up).

@@ -3014,3 +3014,52 @@ Commit and push these docs updates to `alpha` (keeping `CLAUDE.md` under 15 KB),
 - **Taken as the owner's newer word, each written with what it replaces:** the save upgrade's time (N121 had it "Until Phase 5/6 or Saves Cross ~1 MB", as a `.json` file); the 500 KB line of rule B3; the count of named movers (N141 wrote "~15–25 per world"; "30" is written nowhere in these notes); rule B4's fast pre-run for a played world; the decision of 2026-12-18 on the game's own menu toolkit; the five-slot line of N131's forge (now squares over four families of cards); the deep forge's time (N131: "Late Era 1 / Phase 6"; now the queue after the Heart Check).
 - **Checked against the game, and said to the owner:** `T` is already a key (it swaps the two sets of binds); five elements are built (wood, fire, earth, metal, water) and the sixth is not named; a new life keeps the true form, the Blacksmithing level and the wiki today, and no skill; the owner's road (N109) calls the online game Dao Tower 2 and the 3D one Dao Tower 3, and this note calls the 3D one "Dao Tower 2".
 - **Nothing was moved to `docs/CUT_IDEAS.md`. Nothing was built.** The next thing is the owner's Phase 3 playtest feedback.
+
+## N144. The owner's Phase 3 playtest feedback: THE ROAD: AN AMBUSH "felt like a second-week high school comp-sci class project"; a hard quality bar, locked ("Overworld combat ... MUST be as good as a Tower floor — if not better"); spontaneous ambushes stay; the fleeing last witness is kept; write the plan for Phase 3.5 and stop once (owner, with the outside reviewer "AGY", 2026-12-26)
+
+Sent at the start of a fresh session, after the owner played Phase 3 on the alpha. Recorded here exactly as it arrived, between the two lines of marks:
+
+```text
+Fresh session! Read `CLAUDE.md` and `GAME_BRIEF.md` as usual, plus inspect the Phase 3 road/siege combat files (`src/sim/roads.ts`, `src/data/roads.ts`, `src/sim/siege.ts`, `src/data/battle.ts`, `src/data/enemies.ts`, `src/sim/enemies.ts`, `src/sim/nodes.ts`, and `docs/OVERWORLD_PHASE3.md`) before planning.
+
+====================================================================
+1. BLUNT HONEST PHASE 3 PLAYTEST FEEDBACK (`THE ROAD: AN AMBUSH`)
+====================================================================
+- I played `THE ROAD: AN AMBUSH` on alpha and honestly: **it felt like a second-week high school comp-sci class project.** It was weak, flat, and boring — not even as good as a single fight on a Tower floor, and I would never want to do it twice:
+  - A flat empty green rectangle with 2 frozen guards sitting beside a motionless cart waiting to be bonked.
+  - Zero actual *ambush* terrain, cover, chokepoints, surprise opening strike, formation choreography, or combat punch.
+  - Looting felt weird and disconnected (invisible pack numbers with zero physical drop feel; confusing where stolen goods went).
+- **HARD QUALITY BAR FROM NOW ON (LOCK THIS IN `docs/DECISIONS.md` & `CLAUDE.md`):**
+  > **"Overworld combat (road ambushes, tolls, sieges, camp raids, duels) MUST be as good as a Tower floor — if not better."**
+  Never ship flat unit-test-fixture rectangles with frozen placeholder sprites for playable combat!
+- **Note on spontaneous vs. planned heists:** Keep spontaneous caravan ambushes doable anytime if you spot one on the road and are strong enough (while the Thieves' Guild in Phases 4–5 adds the full multi-step `Scout → Plan → Recruit → Set Up → Execute` questline on top!).
+- **Good thing to keep:** The **fleeing last witness** rule from the Phase 3 self-audit is a great mechanic — keep it!
+
+====================================================================
+2. YOUR IMMEDIATE TASK: WRITE `docs/OVERWORLD_PHASE3_5.md` (AND STOP ONCE FOR REVIEW)
+====================================================================
+Before we start Phase 4, write a crisp, focused plan **`docs/OVERWORLD_PHASE3_5.md`** (2–3 tight pieces — do NOT rebuild Phase 3's sim/economy/party rules, ONLY overhaul the **combat arenas, enemy choreography/mini-bosses, loot feel, and battle HUD clarity**!) covering:
+
+1. **Real Handcrafted-Template Overworld Combat Arenas (Zero Flat Grass Lawns!):**
+   - Replace the empty 32×18 road strip with **terrain-matched Tactical Ambush Arenas** (e.g., *Wooded Pass*, *Rocky Canyon*, *River Bridge*, *Marsh Causeway* matched to the road's ground) featuring **real walls/boulders/fallen logs/cover**, **chokepoints**, and **ambush brush / vantage spots** where you can actually spring a surprise opening strike!
+   - Upgrade **Town & Camp Siege Arenas** with real defensive chokepoints/barricades and clean defender sightlines.
+
+2. **Real Combat Choreography & Tower-Grade Enemy Variety:**
+   - **Road Convoys:** Give ambushes genuine tension, weight, and pacing — guards react and snap into **Shield/Vanguard + Rear Archers + a real Captain mini-boss** (using distinct telegraphed attack patterns on par with Tower champions/mini-bosses, not basic reskinned walking sticks!), wagon cover, and the dramatic fleeing witness sprint!
+   - **Sieges (`THE SIEGE` & live home/camp defense):** Distinct wave pacing, a real telegraphed **Siege Captain mini-boss**, punchier militia & wall-archer interplay, and a cleaner top battle HUD strip (no overlapping building labels or stacked illegible `militia` text).
+
+3. **Visceral Ground Loot & Crystal-Clear Payoff:**
+   - Smashing/robbing wagons pops **real visible loot pickups, gems, and occasional guard/merchant gear or materials** onto the ground with clear floating pickup feedback (`+40 ORE → PACK (sell at Market Board)`, `+85 GEMS`) so looting feels juicy and unmistakable (including in `THE ROAD: AN AMBUSH` test room!).
+
+Log this feedback in `docs/IDEAS_ARCHIVE.md` (next N), write **`docs/OVERWORLD_PHASE3_5.md`** with concise open questions + `Fable's picks`, commit and push to `alpha`, and **STOP ONCE** so AGY and I can review the Phase 3.5 combat overhaul plan before saying `"Go on Phase 3.5 Autopilot!"`!
+```
+
+**What was done with it (2026-12-26). Documents only: no game code changed, no tests or browser check run.**
+
+- **The plan is `docs/OVERWORLD_PHASE3_5.md`**: three pieces (the ground; the fight; the payoff, the strip and the close), about 22 hours, seven questions each with a Fable's pick. **Nothing of it is built. The stop is the owner's review of it; the go is "Go on Phase 3.5 Autopilot!".**
+- **The bar is LOCKED**, in the owner's words, in `docs/DECISIONS.md` and `CLAUDE.md` (standing rule D). The plan's section 2 turns it into five lines a fight must pass (ground, people, an opening, a payoff you see, a clean screen), two of them tests; "No lawn" is one: no open patch of 8 by 8 tiles on a fight's ground. The five lines are Fable's reading of the bar, not the owner's words.
+- **Kept, as said:** the fleeing last witness (the plan makes a scene of it and, as question 5, has a captain send him); spontaneous ambushes "doable anytime" (the planned heist of N143, item 6, is added on top in Phases 4 and 5, and the grounds mark the spots its "Set Up" step will use).
+- **Checked against the game, and said to the owner:** the road's map is 32 by 16 tiles, where the note says "32×18"; the guards are frozen because nobody is moved at all while the truce holds; the captain of a host of 20 cannot enter before eight are down and ten down ends the battle, so he is barely met; the battle's line is drawn over the names of buildings and every militiaman carries the word "militia"; townsfolk stroll through the fight. The Tower's own letter-pictures for hand-drawn places (`src/data/areas.ts`) and its tiles (walls, low cover, water) are what the new grounds are made of: no new kind of tile.
+- **Three rules of a fight would change, each asked as a question of the plan and none settled:** whether a guarded wagon can be broken open (3), what ends a siege (4), who runs when a captain leads (5).
+- **Phase 3's owed questions** (`docs/OVERWORLD_PHASE3.md`, section 12): 3 is answered in part ("keep it!"); 1 and 2 are asked of the new siege; 4 to 6 stand. All wait for the play of Phase 3.5.
+- **Where it is written:** `docs/OVERWORLD_PHASE3_5.md`; `docs/DECISIONS.md`, "The owner's Phase 3 playtest feedback"; `IDEAS_6.md`, section 23; `docs/V3_PLAN.md`, 9.18; the top of `docs/ROADMAP.md`; `docs/OVERWORLD_PHASE3.md`, section 12; `docs/HANDOFF_TASKS.md`; `CLAUDE.md`. Nothing was moved to `docs/CUT_IDEAS.md`.

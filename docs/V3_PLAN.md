@@ -1169,6 +1169,14 @@ Question 85.
 - **The symmetry rule.** "*The world is made and moved by things players do — if a player isn't doing it, an NPC does it (either can be King or foot soldier)*" ("100% symmetric roles/mutations paired with player-only fast-forward & delegation"). It is the six mutations of 9.16 said as a law: a thing a player can do is a thing a person of the world can do. It reaches back to question 30 (who climbs the Tower).
 - **A 3D voxel north star ("Dao Tower 2").** "Voxel world (slightly better looking than Valheim via lighting/fog/water) with **prefab buildings** placed by players and NPCs, tree chopping, road making, and *Ne Zha*-style terrain/cloud-island shaping, reusing our engine-agnostic `src/sim/` + HTML/DOM UI!" (The owner's road of N109 names the online game Dao Tower 2 and the 3D one Dao Tower 3: question 87.)
 
+### 9.18 Phase 3.5, the combat overhaul, comes before Phase 4 (the owner with the outside reviewer, 2026-12-26, archive N144)
+
+The owner played Phase 3 and found its fights flat ("not even as good as a single fight on a Tower floor"). **Before Phase 4:** `docs/OVERWORLD_PHASE3_5.md`, three pieces that change only the fight (the ground, the fight, the payoff and the battle strip) and none of Phase 3's rules of the world. It waits for the owner's go.
+
+- **A new standing rule, D (LOCKED): "Overworld combat (road ambushes, tolls, sieges, camp raids, duels) MUST be as good as a Tower floor — if not better."** It binds every later phase: Phase 4's duels and snubs that come to blows, Phase 5's planned heist ("**Execute Plan** in a real high-juice combat arena", 9.17, item 6) and the commander's work.
+- **With question 84 (the heist loop):** the owner again: "Keep spontaneous caravan ambushes doable anytime". The grounds of Phase 3.5 mark the spots (the block, hiding spots, posts by role) that the heist's "Set Up" step will place people on.
+- **With question 3 of Phase 3's owed list:** the fleeing last witness is kept ("a great mechanic — keep it!").
+
 ## 10. The standing engineering and build rules (the owner's, 2026-12-23, archive N111)
 
 **Status: the owner's rules, to be followed strictly in all overworld, economy and social work.** The owner wrote them with the outside reviewer and handed them over with the words "I think they're worth writing down and sticking to". They restate E1 to E12 (9.2) as rules. Their text is below, unchanged. After it: what Fable said about them to the owner the same day. **The plan for Phase 1 that follows them is `docs/OVERWORLD_PHASE1.md`.**
