@@ -1111,3 +1111,27 @@ The plan: "at its fire, break it (as now) or keep it. One camp a world, kept wit
 - **A loaded world drops** a party that could never leave the roads, and a siege by somebody who is not in the world.
 - **Left, and said:** a battle starts over from its first wave when the game is loaded in the middle of it (what fell before is forgotten; the place's militia is whole again too). A price your own band raises never lapses while the band works (each taking renews it). A carriage's strongbox is new gems (40 to 120, three a post a season).
 - **For the owner to know (written at the time, said again by the reviewer):** in piece 1 the rule of a crisis was widened (a land that already bears its crowns and whose map has not changed for 15 years lets a pretender's side break away free) so that the 10,000-year line "no hundred years without a place changing hands" holds with trade on the roads; and three health lines were reworded (the save's size is judged as lived worlds plus rested ones; a new world may be 100 KB lived, 75 KB rested; one count of claims 5 to 8). `WORLDGEN.version` went 7 to 8: a world begun on an older alpha build is made again from its seed.
+
+## Before the Phase 3 playtest feedback: the owner's notes of archive N143 (2026-12-26; documents only)
+
+The owner's nine notes are whole in archive N143, and worked through in `docs/V3_PLAN.md`, 9.17. Nothing was built. This entry says what is locked, what was taken as the owner's newer word over an older one, and what Fable read or left open.
+
+- **LOCKED by the owner for the start of Phase 4.**
+  - **Piece 0, "BEFORE ADDING ANY NAMED NPCs": the save moves from `localStorage` to `IndexedDB`** ("auto-migrating existing saves"), with "a 1-click **`Export / Import Save (.daotower)`** file download/upload button for backups and sharing worlds".
+  - **Rule B6 is answered: Hybrid.** The world is walked in Phaser; "text-, data-, and social-heavy screens (Dialogue, Venue Scene Cards, Rumors, People/Town rosters, Heist Planning, Markets/Ledgers, Technique Workbench)" are HTML/DOM overlays. The rule asked for both sides to be laid out first; the owner chose before that. The choice stands. The costs of it are written as question 79, for the plan, not to reopen it.
+- **Taken as the owner's newer word, each written beside what it replaces (never merged silently):**
+  - the save upgrade's time: N121 parked it "Until Phase 5/6 or Saves Cross ~1 MB", as a `.json` file; now piece 0 of Phase 4, a `.daotower` file;
+  - rule B3's 500 KB line: "Kill the 500 KB `localStorage` ceiling permanently". **No code changed today, so the tests still hold it (`HEALTH.saveBytes`) until piece 0 is built;** what line takes its place is question 78;
+  - the count of named movers: N141 wrote "~15–25 per world" and the owner now says "Drop any artificial 30-mover cap" ("30" is written nowhere in these notes; read as the cap of N141). Now 30 to 60 continent movers and local notables by place, in full only in the player's region;
+  - rule B4's fast pre-run: a played world may take "up to a couple minutes" to make; the bounds on its years and the capitals that cannot die were not spoken of and stand;
+  - the decision of 2026-12-18 (the game's own menu toolkit, "on the condition it can be changed later"): the condition was kept, and it is now used;
+  - N131's forge: a line of five named slots becomes squares over four families of cards, and the deep forge moves from "Late Era 1 / Phase 6" to the queue after the Heart Check;
+  - N141's defeat table: the outcome is chosen by the one who won, and "ruthless enemies with no use for you DO choose **`Execute / Sacrifice`**" (as N142 already said of Hardcore). Normal is left by the owner to question 77.
+- **Fable's readings (a word from the owner changes any of them):**
+  - items 3 to 8 are built with Phases 4 and 5 when their plans are approved; item 8's full pass and all of item 9 are in the queue after the Heart Check, and none of it is cut;
+  - `TowerClear / Legacy` is a sixth Root Want beside N139's five;
+  - the three promotion triggers answer the second half of question 76;
+  - "zero captivity soft-locks" in the social soak is the health test question 77 asked for;
+  - the symmetry rule is a north star for how the six mutations are written, not a task.
+- **Left open, as questions 78 to 87 of the V3 plan's 9.5 (each for the plan of its phase; none settled here):** the save's new line and what a `.daotower` file holds; which screens become HTML and when; how many people, and the two rules for one person near and far; how deep the pre-run goes and what the tests' fast mode is; banter (`T` is already the key that swaps the two sets of binds); courts beside N121's parked trials; the heist loop; progression (what a Realm is; the sixth element; skills kept across lives); the workbench; the names of the later games (the owner's road calls the 3D game Dao Tower 3, these notes "Dao Tower 2").
+- **`CLAUDE.md` is held strictly under 15 KB** (the owner: "keeping `CLAUDE.md` strictly under 15 KB"). Its rule lines B1, B3, B4 and B6 were reworded to the above; the rules whole are `docs/V3_PLAN.md`, section 10.

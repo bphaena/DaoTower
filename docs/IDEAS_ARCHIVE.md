@@ -2930,3 +2930,87 @@ STEP 2: ONE TINY PHASE 3 EDGE-CASE GUARD + GO ON PHASE 3 AUTOPILOT!
 - **The guard for the live siege** is written into `docs/OVERWORLD_PHASE3.md`, piece 3, and into its section 3.
 - **Questions 75 to 77** stay parked for Phase 4's plan, with the owner's note on question 77: "restoring "killed/sacrificed" for lethal/Hardcore cases in the Phase 4 Defeat Table".
 - **The go for Phase 3** is written into the plan, `docs/DECISIONS.md`, `docs/ROADMAP.md` and `CLAUDE.md`. Its pieces are built straight through, on the alpha only.
+
+## N143. Before the Phase 3 playtest feedback: Phase 4's piece 0 (the save to `IndexedDB`, `.daotower` files); rule B6 answered (Hybrid HTML/DOM screens); three hard causality laws and social tests; a cast that scales, promotion, a deep-history pre-run; banter in a frozen fight, courts and councils, the winner picks the defeat; the heist loop; four buckets of progression; the technique workbench; five long-term north stars for the queue (owner, with the outside reviewer, 2026-12-26)
+
+Sent after Phase 3 reached its Soul Milestone and before the owner's playtest feedback, with the word that the chat would be cleared right after it was committed. Recorded here exactly as it arrived, between the two lines of marks:
+
+```text
+DOCS-ONLY PASS (no game code changes, no tests/browser check needed). I am going to `/clear` right after this commit before giving you my Phase 3 playtest feedback, so make sure everything below is cleanly written down in the repo!
+
+Please log all new owner design notes below cleanly into `docs/IDEAS_ARCHIVE.md` (next N number), `IDEAS_6.md`, `docs/V3_PLAN.md`, `docs/ROADMAP.md`, and `docs/DECISIONS.md` — keeping `CLAUDE.md` strictly under 15 KB (just note in `CLAUDE.md` that Phase 3 is built & self-audited, Rule B6 = Hybrid HTML/DOM UI, Phase 4 Piece 0 = IndexedDB + `.daotower` saves, and we are waiting on Phase 3 playtest feedback).
+
+====================================================================
+1. LOCKED FOR PHASE 4 START (ASAP PIECE 0 + RULE B6 ANSWERED)
+====================================================================
+1. **PHASE 4 PIECE 0 (ASAP — BEFORE ADDING ANY NAMED NPCs): SAVE STORAGE UPGRADE**
+   - Kill the 500 KB `localStorage` ceiling permanently before Phase 4 adds people.
+   - Migrate automatic browser persistence from `localStorage` → **`IndexedDB`** (50 MB–1 GB+, async, auto-migrating existing saves) **PLUS** a 1-click **`Export / Import Save (.daotower)`** file download/upload button for backups and sharing worlds.
+
+2. **RULE B6 ANSWERED — HYBRID UI (UI & DATA CLARITY PRIORITY)**
+   - Owner's choice: **Hybrid**. Keep walking around 2D pixel towns/maps in Phaser, **AND** upgrade text-, data-, and social-heavy screens (Dialogue, Venue Scene Cards, Rumors, People/Town rosters, Heist Planning, Markets/Ledgers, Technique Workbench) to crisp **HTML/DOM overlays** on top of Phaser! (Bonus: those HTML overlays also transfer straight onto a future 3D Three.js canvas.)
+
+====================================================================
+2. PHASE 4–5 SOCIAL REALISM, SCALE & OPERATIONS UPDATES
+====================================================================
+3. **THE 3 HARD CAUSALITY LAWS (KILLING THE "TELEPORTING MAID") + SOCIAL TESTING**
+   - *North-star test:* Being the Princess's secret lover, attending a Duke's ball where he offers his daughter, and having the Princess *who is legitimately there* see you dancing and blow up the royal social circle — NEVER a maid randomly teleporting from across the kingdom to confront you at a noble ball!
+   - Enforce 3 hard laws in Phase 5:
+     1. **Physical Presence & Real Venue Guest Lists (`location` + `canEnter`):** Every Venue builds its Guest List ONLY from NPCs physically at that node who pass `venue.canEnter(npc)` (nobles, invited guests, or local mansion staff — zero teleporting!).
+     2. **Room Witnessing / Delayed Rumor (`WitnessCheck` / `Settlement.heard`):** Reactions fire ONLY when witnessed inside the room or heard via a `Word` rumor — never off omniscient global affinity triggers.
+     3. **Status & Fear Gating in Utility AI:** A Royal Princess at the Duke's Ball scores `PublicConfrontation` #1; a Commoner Maid pouring wine at the exact same ball fails `PublicConfrontation` and instead scores `SlipOutInTears`, `LeakSecretToRival`, or **`Poison / Sabotage`** (1 of our ~15 starter cards: checks food/drink/room access + grievance + low honor + cunning; counterable with High `Perception` to spot/expose/swap cups!).
+   - **Automated Social Testing (Phase 5):**
+     - Headless **Social Soak Fuzzing** (100 simulated lives in Vitest asserting zero teleporting, zero unauthorized gate-crashing, zero nonsense targets, variety floor, zero captivity soft-locks).
+     - Printed story transcripts (**`npm run social:report`**) showing guest lists, witnesses, and winning Action Card scores.
+     - 1-click Test-Room smoke scenarios (*Duke's Ball w/ Secret Princess*, *Merchant Concubine Pivot*, *Snubbed Banquet → Thugs → Allied Sect Master*, *Thieves' Guild Red Door → Coup*).
+
+4. **SCALABLE LOCAL-LOD CAST, CONCRETE PROMOTION & DEEP-HISTORY PRE-RUN**
+   - **Drop any artificial 30-mover cap** (now that IndexedDB removes the 500 KB limit!). Architect Phase 4–5 cleanly for **~5–10 notables per village & ~10–20 per big city** (scaling later alongside growing the map from 48 → **~80–100 places**, ~500–1,000 living notables total; start Phase 4–5 Heart Check with a clean starter density on 48 places so `social:report` is fast to tune, with scaling as config dials):
+     - **Active-Bubble / Local-LOD:** ~30–60 Continent Movers (Kings, Heirs, Sect Masters, Guild Bosses, player's close allies/lovers/rivals) run full schemes anywhere; Local Notables run full Utility AI in the player's region + lightweight 1-roll seasonal updates far away.
+     - **Local-Ties-Only Evaluation (`O(N × ~4)` — NEVER `N × N` all-pairs!)** + **Dead-Mover Gravestone Compaction** (~60-byte gravestones once dead movers' active feuds settle).
+     - **Concrete Tier 2 → Tier 1 Promotion Triggers & Standout Survivor Filter:** Inside the 6 World-State Mutations, promote ONLY on (a) hired/promoted as lieutenant/steward, (b) deep bond/romance (`affection >= 60` or `kin`), or (c) **"Ruined Their Life"** (player killed their `kin`/master, destroyed their workplace/home, framed/imprisoned them, or stole their livelihood) — capped at **at most 1 standout survivor per razed settlement** with a qualifying spark (`bold`/`vengeful`/`martial_talent`), while all other widows/survivors stay lightweight Tier 2 and spread `atrocity`/`terror` rumors triggering a Righteous Coalition Hunt!
+   - **Deep-History Pre-Run ("In-World Historian" Depth):** Owner is completely happy with a longer New World generation (even up to a couple minutes with a progress bar / live history ticker) if it creates person-level history deep enough that becoming an **in-world historian** is possible and fascinating! *(Keep a fast-mode toggle for Vitest/GitHub CI tests so automated checks stay fast.)*
+
+5. **MID-COMBAT TIME-FREEZE BANTER, MULTI-SPEAKER COURTS/COUNCILS & UTILITY-PICKED DEFEAT OUTCOMES**
+   - **Mid-Combat Xianxia Trash Talk:** Freeze combat cleanly for crisp 2–3 line parley/banter moments (`T` key or boss phase/surrender thresholds: Taunt, Offer Mercy/Recruit, Demand Surrender, Strike) that can shift enemy `fear`/`boldness` — plus optional ~1.5s Ultimate Skill cut-in barks later.
+   - **Opt-In Multi-Speaker Venues (Courts & War-Council Round Tables):** Same Venue + GuestList engine with a Multi-Speaker Queue where each advisor/judge/witness speaks 1 sharp line from their `sliders + wants + beliefs`, and the player chooses verdict/battle plan/cross-exam (always opt-in; auto-resolved by stewards/generals if skipped).
+   - **Winner's Utility AI Picks the Defeat Outcome:** Orthodox Sect Masters carry a `TowerClear / Legacy` Root Want and read `tower_climb` rumors. When defeating the top Tower climber via `CallPatron`, the Sect Master chooses **`Imprison & Reform / Force-Train at Sect HQ`** instead of killing a priceless asset — while ruthless enemies with no use for you DO choose **`Execute / Sacrifice`** (Hardcore = true death; Normal behavior finalized in Phase 4 Q77).
+
+6. **MULTI-STEP HEIST / OPERATION LOOP (THIEVES' GUILD & OUTLAW CORE — PHASES 4–5)**
+   - Give ambushes/heists a full reusable operation loop: **Scout** target merchant/convoy (guards, route, cargo, patrol timing) → **Make a Plan** (steal carriages / bring your own wagons / carry-only? kill everyone vs. ransom hostages?) → **Recruit Grunts** → **Set Up** → **Execute Plan** in a real high-juice combat arena → **Fallout**.
+   - **Both routes work:** Early game, the **Thieves' Guild** questline teaches and guides you through planning heists; **spontaneous caravan heists** remain doable anytime if you spot a caravan on the road and are strong enough on your own!
+
+====================================================================
+3. PROGRESSION, TECHNIQUE WORKBENCH & POST-HEART-CHECK QUEUE (NEVER CUT!)
+====================================================================
+7. **4-BUCKET SKILL PROGRESSION MODEL (ZERO 50-TREE BLOAT)**
+   - **Bucket 1 — Realm & 3 Core Pillars (`Might/Realm`, `Perception`, `Presence`):** Realm sets global raw strength/speed/HP/Qi (a Realm-8 Sword God with Fists Lv 0 still flattens a Realm-1 Mortal Boxer unarmed! Weapon Mastery gives efficiency/strain reduction/techniques/edge vs. same-Realm peers). `Perception` & `Presence` carry all insight and social checks without cluttered sub-trees.
+   - **Bucket 2 — 3 Compact Use-Based Proficiencies:** Weapon Masteries (built), **6 Elemental Attunements** (level by using elements, demon blood, spirit veins → unlocks Yin/Yang & advanced Forge glyphs), and **3 Crafts** (Blacksmithing, merged **Cooking & Alchemy**, Gardening).
+   - **Bucket 3 — Acquired School / Sect Manuals:** Start with basics + Fate Prelude starter; hunt focused 4–7 node School Manuals in the world.
+   - **Bucket 4 — Equipment & Gear:** Removable raw stats & item-bound perks (e.g., Wind Boots for dashes/low strain); skills live permanently in your soul across incarnations.
+
+8. **TECHNIQUE WORKBENCH ARCHITECTURE (THIN 3-SLOT DOJO IN PHASE 4 → FULL POST-HEART-CHECK PASS)**
+   - Left-to-right **Workbench Squares** scaling with Realm (Mortal 2–3, Mid 4–5, Ultimate 6–8) over **~35–50 core cards across 4 families** (`Shape/Delivery` [req ≥1], `Motion/Trigger`, `Element/Intent`, `Amplifier/Twist`) executed by ONE generic left-to-right executor (stackable cards like `[Charge]→[Beam]→[Force]×3` = massive Kamehameha blast with steep Strain!).
+   - **Elemental Cards & School Resonance:** Cards belong to elemental schools (Pure Element Resonance = +power/+stability; Dual-Element Fusion = fusion effect at stability cost).
+   - **3 Reasons Manuals, Schools & Gear ALWAYS Matter:** (1) Exclusive **Signature / Apex Cards** found only in specific Sects/worlds; (2) **Manual Usage Mastery** ("becoming one with the skill" in order, respecting weapon/stat reqs) grants a Perfected Blueprint (-30–50% Strain/Qi, +Stability) that can later be customized on the bench; (3) **Gear Bond Epiphany** — maxing Bond on gear carrying a basic art permanently internalizes it AND unlocks a hidden Advanced Card variant!
+   - **In-Game Combo / Macro Sequencer:** 2–3 quick combo slots chaining finished skills (e.g., `Shield + Elemental Ward`), paying exact combined Qi/Strain/cooldowns.
+   - **Soft-Gated Skill Observation (No Arbitrary Level Walls):** `Perception` gates how many glyphs you can read from a master's cast; **Strain & Stability** gate casting observed recipes early (allowing dangerous Qi-Deviation attempts or stabilized watered-down mortal-shadow blueprints).
+   - **Procedural Worldgen Skill Evolution & 1,000-Year Sect Schisms:** Worldgen procedurally mutates/recombines base school manuals so every world's schools feel distinct; during long seclusion (100–1,000 yrs), player-founded Sects (teaching your saved custom techniques!) can split into **2–3 feuding descendant branches**, each mutating 1 slot of your recipe!
+
+9. **POST-HEART-CHECK QUEUE & LONG-TERM NORTH STARS (LOG-ONLY)**
+   - **2D Flight & Diverse Endgame Movement Styles (Tower & Technique Pass):** Overworld Flight (3×–5× speed ignoring ground tolls/patrols, unlocked mid-late realm) + 2D Combat Flight (elevated sprite over shadow gliding over lava/mire/shockwaves, balanced by Qi/Strain drain & zero sky cover; thunder/stagger knocks flyers down) + varied endgame styles (Flying Sword, Cloud-Step, Ice-Path skating, Teleport Kunai, Body-Cultivator Sky-Leaps).
+   - **The Dao Pullback (Cosmic Balance):** Pushing the world too far in one direction causes the Dao itself to accelerate rival prodigies, empower opposing factions, or sharpen Tribulations.
+   - **Zero-Weapon Puppetmaster Ascension Path:** Viable path to ascend via closed-door cultivation + puppetry/minions controlling rulers and fighting for you.
+   - **Heavenly Court Power Structure & Advanced Element Evolution (Eras 2–3 / Queue):** **2 Heavenly Kings (Yin & Yang)** balancing the Dao, each commanding **6 Elemental Heavenly Lords (12 Lords total)** across **6 base elements** (5 Wuxing + 1 sixth element like Lightning/Void) split into Yin/Yang forms, expanding later with **3rd & 4th advanced forms** plus **combined/fusion elements**.
+   - **Core World Symmetry Rule & 3D Voxel North Star ("Dao Tower 2"):** *"The world is made and moved by things players do — if a player isn't doing it, an NPC does it (either can be King or foot soldier)"* (100% symmetric roles/mutations paired with player-only fast-forward & delegation). Far-future 3D direction: Voxel world (slightly better looking than Valheim via lighting/fog/water) with **prefab buildings** placed by players and NPCs, tree chopping, road making, and *Ne Zha*-style terrain/cloud-island shaping, reusing our engine-agnostic `src/sim/` + HTML/DOM UI!
+
+Commit and push these docs updates to `alpha` (keeping `CLAUDE.md` under 15 KB), and confirm you're ready for `/clear`!
+```
+
+**What was done with it (2026-12-26). Documents only: no game code changed, no tests or browser check run.**
+
+- **Where it is written.** In short: `IDEAS_6.md`, section 22. The working copy, with what each note meets in what stands and Fable's holes: `docs/V3_PLAN.md`, section 9.17; the questions it answers (19 and 37 of its 9.5) and the ten it raises (78 to 87); section 10 (rule B6 answered; rule B1's count, B3's save line and B4's pre-run changed). The order of work and the queue: the top of `docs/ROADMAP.md`. Readings and holes: `docs/DECISIONS.md`, "Before the Phase 3 playtest feedback". `CLAUDE.md` says the four things asked for and is under 15 KB.
+- **Locked for the start of Phase 4:** piece 0 (the save moves to `IndexedDB`, with a one-click Export / Import of a `.daotower` file, before any named NPC is added); rule B6 is answered, Hybrid.
+- **Taken as the owner's newer word, each written with what it replaces:** the save upgrade's time (N121 had it "Until Phase 5/6 or Saves Cross ~1 MB", as a `.json` file); the 500 KB line of rule B3; the count of named movers (N141 wrote "~15–25 per world"; "30" is written nowhere in these notes); rule B4's fast pre-run for a played world; the decision of 2026-12-18 on the game's own menu toolkit; the five-slot line of N131's forge (now squares over four families of cards); the deep forge's time (N131: "Late Era 1 / Phase 6"; now the queue after the Heart Check).
+- **Checked against the game, and said to the owner:** `T` is already a key (it swaps the two sets of binds); five elements are built (wood, fire, earth, metal, water) and the sixth is not named; a new life keeps the true form, the Blacksmithing level and the wiki today, and no skill; the owner's road (N109) calls the online game Dao Tower 2 and the 3D one Dao Tower 3, and this note calls the 3D one "Dao Tower 2".
+- **Nothing was moved to `docs/CUT_IDEAS.md`. Nothing was built.** The next thing is the owner's Phase 3 playtest feedback.
