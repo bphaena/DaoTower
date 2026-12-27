@@ -17,6 +17,7 @@ import { tickSeason } from './seasons';
 import { stockPlace } from './shops';
 import { Rng } from './rng';
 import type { World } from './types';
+import { wikiLife } from './wiki';
 
 /** A season has turned: what that brings, lowest layer first. */
 function turnSeason(w: World): void {
@@ -38,6 +39,7 @@ function hostNews(w: World, day0: number): void {
   const o = w.overworld, a = hostAlert(o);
   if (!a || w.test) return;
   const at = endOf(o, a.p), crossed = (d: number): boolean => day0 < d && o.day >= d;
+  wikiLife(w, 'host'); // (a host marches on a place of the party's: its page of the wiki is listed)
   if (crossed(at - 1) && at > o.day) w.events.push({ type: 'notice', text: `The host of ${a.by} reaches ${a.s.name} tomorrow.`, color: 0xff6a5a });
   else if (crossed(a.p.left) && at > o.day) w.events.push({ type: 'notice', text: `A host has set out from ${a.by} for ${a.s.name}: it is ${num(at - o.day)} days away.`, color: 0xff6a5a });
 }

@@ -134,6 +134,8 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 
 ### Piece 4. The Tower admits three (about 1 hour)
 
+**BUILT AND PUSHED TO THE ALPHA, 2026-12-26.** How it works: `docs/HOW_IT_WORKS.md`, "The Tower's law". How it was checked: `docs/REVIEW_LOG.md`. **Where the build differs from the lines below (Fable's picks, `docs/DECISIONS.md`):** a party over three is refused whole (the gate does not choose who waits); the gate's screen says the law to everyone, in red to a party it bars. **All four wiki pages of piece 6 were written here** (the roads, a price on your head, a host at your gates, the Tower's law), each found by doing the thing once.
+
 - **One number and one check** (`TOWER.partyMost` in `src/data/balance.ts`; asked where the gate is entered and where a pad leads up): more than three cultivators do not pass, and the gate says why in the world's words. Militia, soldiers and anyone who fights beside you in the overworld stay outside it.
 - **Who counts (the owner, N141):** players, and from Phase 4 companions; Era 2's co-op is three too (D57 said two). A summoned skeleton is not a cultivator and does not count.
 - A page in the wiki's THE WORLD; a test.
@@ -147,7 +149,7 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 
 ### Piece 6. Closing the phase (about 4 hours)
 
-- The wiki's THE WORLD gains pages (the roads and who walks them, a price on your head, a host and a siege, the Tower's law); the testers' guide; `docs/HOW_IT_WORKS.md`; a pass over every number of section 5 with the test-room scenes; `npm run world:report`, `npm run world:soak`; the whole browser check.
+- The wiki's THE WORLD gains pages (the roads and who walks them, a price on your head, a host and a siege, the Tower's law: **written with piece 4**); the testers' guide; `docs/HOW_IT_WORKS.md`; a pass over every number of section 5 with the test-room scenes; `npm run world:report`, `npm run world:soak`; the whole browser check.
 - **The end-of-phase self-audit** by a fresh reviewer (N135): new sums and exploits, save and layers, every new picture. Medium and High faults are mended before the report.
 - **Then the owner plays it: the first Soul Milestone.** A twenty-minute path is written into the guide: the two test-room scenes; then, in a world, a gate's "who passed", a wait beside a road, a robbery, a price on your head, and SEND A HOST from the inspector at a settlement of yours.
 

@@ -81,6 +81,11 @@ export const LIFE_WORDS = {
   farm: { name: 'Farming and cooking', color: 0x9adf6a, hint: 'Something of the ground behind a house', what: 'A handful of a crop is its own seed: put it in a plot and it grows by the days of the world, whether you are there or not.' },
   deed: { name: 'Buildings of your own', color: 0x7fe0a0, hint: "Something of a Town Hall's ledger", what: 'At a Town Hall you can buy the deed of a farm, a mine, a sawmill, a workshop or a market, or build one in a free slot. It is yours, and your house\'s after you.' },
   found: { name: 'A settlement of your own', color: 0x7fe0a0, hint: 'Something of open ground', what: 'Where a stake stands on wild ground, a settlement can be founded: one in a world, yours and your house\'s after you.' },
+  // Phase 3 of the overworld: the roads, a price on your head, a host, the Tower's law
+  road: { name: 'The roads, and who walks them', color: 0xe8d09a, hint: 'Something of a gate in the edge of a place', what: 'Caravans, hired carriages, patrols and bandits\' bands walk the roads, each taking the days its road takes. Mostly a walk is what it was: the days pass, and a line tells you whom you passed.' },
+  wanted: { name: 'A price on your head', color: 0xff6a5a, hint: 'Something a robber learns', what: 'Rob somebody on a road, or draw steel on them, and let one of their people live to tell: the kingdom they belonged to (or their free town) puts a price on your head.' },
+  host: { name: 'A host at your gates', color: 0xff4a3a, hint: 'Something that marches on a home', what: 'An army that comes for your home, or for a settlement you founded, marches there along the roads. Be in the place when it arrives, and you fight it at the gate.' },
+  law: { name: "The Tower's law", color: 0xc0b4ff, hint: "Something of the Tower's gate", what: 'The Tower admits a few cultivators at a time, and no army: whoever fights beside you in the world outside stays outside.' },
 };
 
 const oneIn = (chance: number) => `about 1 floor in ${Math.round(1 / chance)}`;

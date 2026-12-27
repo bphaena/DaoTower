@@ -20,6 +20,10 @@ import { CROPS, FARM, KITCHEN, plantWords } from '../data/farming';
 import { DEEDS } from '../data/buildings';
 import { MARKET } from '../data/economy';
 import { FOUNDING } from '../data/founding';
+import { BATTLE } from '../data/battle';
+import { PARTY_KINDS } from '../data/parties';
+import { ROAD, WANTED } from '../data/roads';
+import { towerLawWords } from './towerlaw';
 import { FLOOR_RESOURCE, RESOURCES, WILD_RESOURCE } from '../data/resources';
 import { PASSIVES, SKILL_TABLE } from '../data/skilltable';
 import { TRAITS, WEAPON_BASES } from '../data/weapons';
@@ -128,9 +132,10 @@ export function wikiWorld(w: World): void {
 }
 /**
  * HOW THE WORLD LIVES: the party did one of these things for the first time (opened a market's board, a plot, a Town
- * Hall's ledger, the founding screen; founded a settlement), and its page is listed. Called from src/sim/interact.ts.
+ * Hall's ledger, the founding screen; founded a settlement; since Phase 3: read a road's gate, had a price put on
+ * its head, had a host march on a place of its own, stood at the Tower's gate), and its page is listed.
  */
-export function wikiLife(w: World, what: 'market' | 'farm' | 'deed' | 'found' | 'steward'): void {
+export function wikiLife(w: World, what: 'market' | 'farm' | 'deed' | 'found' | 'steward' | 'road' | 'wanted' | 'host' | 'law'): void {
   if (w.test) return;
   const found: string[] = [];
   const see = (key: string, name: string) => { if (once(w, key)) found.push(name); };
@@ -359,6 +364,29 @@ function lifeEntry(w: World, p: Player, kind: keyof typeof LIFE_WORDS): WikiEntr
     lines.push({ text: `A deed costs ${DEEDS.priceSeasons} seasons of what the building would bring you there, at the day's prices. Its share is ${pct(DEEDS.share)} of what it adds to what the place makes, less ${pct(DEEDS.upkeep)} upkeep, taken as goods at the Town Hall.` });
     lines.push({ text: `${DEEDS.keep} seasons of a share wait at most. A hungry place keeps its food. A farm of your own has a field you plant; a workshop has a workbench; at a market of your own you sell at the full price and can leave goods to be sold.` });
     lines.push({ text: `A building that falls with its place is a ruin, raised again for ${pct(DEEDS.ruin)} of the wood and ore. A fallen Town Hall is raised out of the place's stores: give it wood and ore, and the world remembers who did.` });
+  } else if (kind === 'road') {
+    const R = ROAD, band = PARTY_KINDS.band.fighters!;
+    lines.push({ text: `A bandit camp's band lies in wait on one road beside its camp. If it stops you it asks a toll: ${pct(R.toll.share)} of the gems you carry, ${R.toll.least} at the least. Pay and it stands aside, or draw steel. The way back is never barred. A band is ${band.least} to ${band.most} on the road.` });
+    lines.push({ text: `At a gate you can also lie in wait beside the road, up to ${R.waitMost} days at a time, or walk it and stop whoever you pass. You see whose they are, how many walk with them and whether they carry a load before you step out.` });
+    lines.push({ text: 'Nobody fights until steel is drawn. Once nobody guards a cart, what it carries is yours as far as your pack has room; a carriage has a strongbox. What you take never reaches the town that waited for it, and its prices show it.' });
+    lines.push({ text: `The road's people are stronger the further from your home: level ${R.level.base} on the roads out of it, ${R.level.perRoad} more a road, ${R.level.most} at most; a captain or a chief ${R.level.lead} more.` });
+    lines.push({ text: 'A market board keeps what its place has heard of prices elsewhere, and how old the word is: caravans carry it.', to: 'overworld:life:price' });
+  } else if (kind === 'wanted') {
+    const X = WANTED;
+    lines.push({ text: `The price is ${X.times} times the worth of what you took, ${X.least} gems at the least. If nobody of theirs got away, nobody knows.` });
+    lines.push({ text: 'While it stands, that kingdom\'s patrols stop you on its roads (pay, or fight), and in its places the carriage post and the Town Hall\'s deeds and charters are shut to you. Shops, markets, inns, healers and your own house serve you as before.' });
+    lines.push({ text: `Pay it at any Town Hall of that kingdom or to a patrol that stops you, or wait: it is forgotten after ${X.years} years.` });
+  } else if (kind === 'host') {
+    const B = BATTLE;
+    lines.push({ text: `Three things march: the host of a kingdom whose claim you refused, a war's army sent against one of those places, and once a year the raiders of a bandit camp beside one. A host musters ${B.muster} days (raiders ${B.raidMuster}), then walks the roads, and is told in red wherever you are.` });
+    lines.push({ text: 'No rest sleeps past it: a bed, a wait or a walk into the place stops on the day the host reaches the gate. If nobody of yours is there, the dice of war decide.' });
+    lines.push({ text: `They are ${B.host.base}, and ${B.host.perTimes} more for each time they outnumber the place, ${B.host.most} at most. They come in by the gate of their road, ${B.wave.size} at a time, and make for the square.` });
+    lines.push({ text: `Beside you stand the place's militia, one for each ${B.militia.per} of its people (${B.militia.least} to ${B.militia.most}). Each wall holds the gate ${B.wave.gateSeconds} seconds longer and puts ${B.archers.perWall} archers beside it.` });
+    lines.push({ text: `They break when ${pct(B.breakAt)} of them are down or their captain falls, and give up after ${B.minutes} minutes. They win by holding the square ${B.hold.seconds} seconds with nobody of yours in it. Fall or walk out, and the dice decide with what was left of them.` });
+  } else if (kind === 'law') {
+    lines.push({ text: `${towerLawWords()} More than that, and its gate stays shut until some wait outside; the same is asked at every pad that leads up.` });
+    lines.push({ text: 'A cultivator is one of you, or a companion who walks with you. What an art calls up for a while is not one, and does not count.' });
+    lines.push({ text: 'Militia, soldiers and anyone else who fights beside you in the world never pass the gate.', to: 'overworld:mark:tower' });
   } else {
     lines.push({ text: `It takes ${F.hall.wood} wood and ${F.hall.ore} ore for its Town Hall, and food for its first store: ${F.own.food} on your own, ${F.charter.food} under a kingdom. All of it is carried there in your pack.` });
     lines.push({ text: `Under a kingdom: buy a charter (${F.charter.gems} gems) at the Town Hall of a town or city of it within ${F.charter.roads} roads of the ground. It sends ${F.charter.settlers} settlers and is the liege. On your own: ${F.own.first} people follow you, and it answers to nobody.` });
@@ -368,7 +396,7 @@ function lifeEntry(w: World, p: Player, kind: keyof typeof LIFE_WORDS): WikiEntr
       stage = 2;
       lines.push({ text: `You are its steward. At its Town Hall you order what it builds next, give it goods, sleep for nothing, and take a share: ${pct(F.share)} of what it can spare each season, ${F.keep} seasons at most.` });
       lines.push({ text: `To a free settlement of yours up to ${F.own.come} people a season come from places within ${F.own.roads} roads that are hungry, struck or disloyal, while it can feed them.` });
-      lines.push({ text: `A kingdom near enough may lay claim to a free one. The claim waits a season for your answer and is said in red wherever you arrive. Yield and it is their vassal; refuse and the dice of war decide. Unanswered, your steward yields to ${F.claim.yield} times your people and refuses less.` });
+      lines.push({ text: `A kingdom near enough may lay claim to a free one. The claim waits a season for your answer and is said in red wherever you arrive. Yield and it is their vassal; refuse and their host marches on you. Unanswered, your steward yields to ${F.claim.yield} times your people and refuses less.`, to: 'overworld:life:host' });
       lines.push({ text: 'The world\'s history calls you its Founder from then on, and its Lord once it has grown into a town.' });
     } else next = 'Found one: what its steward does.';
   }

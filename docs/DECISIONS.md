@@ -1058,3 +1058,14 @@ The plan (`docs/OVERWORLD_PHASE3.md`, piece 3 and section 5) left these open, or
 - **SEND A HOST comes whether or not there is a war on** (`HostWhy.test`), with no muster, from the nearest kingdom that does not hold the place; settled by the war's weights if you are not there. A host of the world's own turns for home when its war has ended.
 - **The words:** a place that held by a fought battle is told "The defenders of X break the host of Y at its gate." (the reason `fought`, a term the rule weighed: the battle's ending); a camp thrown back, "X throws back the raiders of Y at its gate."
 - **How strong a host is, is left for piece 6's pass over the numbers:** a soldier's level follows the place (1 at home), so a life that has climbed far finds its home's defence easy. Whether it should follow the defender instead is a question for the owner after the playtest, not a pick.
+
+## Phase 3, piece 4: the Tower admits three (2026-12-26; Fable's picks on autopilot, archive N142)
+
+The owner's rule (N141): "The Tower admits three cultivators at a time"; players and, from Phase 4, companions; a summoned skeleton does not count. What the plan left open:
+
+- **A party over three is refused whole.** The gate does not choose who waits outside: it says how many must, and the party decides. (Phase 4 gives the way to leave a companion somewhere.)
+- **Asked in two places:** at the gate, and at every pad that leads up a floor (a party that grew on a floor goes no higher). The way down and out is never barred.
+- **The gate's screen says the law to everybody,** in grey; in red, with the button greyed, to a party it bars. Told in the world, not with more HUD (rule C).
+- **The numbers are words** ("three", "four", "one must wait outside"), as a gate would say them.
+- **Today nobody is barred:** a game has one player. The rule is one function (`cultivators` in `src/sim/towerlaw.ts`) so that Phase 4 adds companions in one place.
+- **The wiki's four pages of Phase 3 were written with this piece,** not piece 6: the roads and who walks them (found at a road's gate), a price on your head (found when one is put on it), a host at your gates (found when a host sets out for a place of yours), the Tower's law (found at the Tower's gate). Nothing is learned in the test room, as before.

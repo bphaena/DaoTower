@@ -72,6 +72,9 @@ export const DEATH = {
 // Walking into the very corner of a wall: if stepping sideways by up to this many pixels would clear it, you slide round.
 export const MOVE = { cornerNudge: 12 };
 
+/** The Tower's law (the owner, archive N141): it admits this many cultivators at a time. Players, and from Phase 4 companions; a summoned skeleton is not one (src/sim/towerlaw.ts). */
+export const TOWER = { partyMost: 3 };
+
 export const DASH = {
   speed: 660,
   time: 0.15,

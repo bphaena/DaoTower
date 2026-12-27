@@ -33,6 +33,7 @@ import { kindOf } from './parties';
 import type { Rng } from './rng';
 import { T_FLOOR, T_PATH, type Floor, type Location, type Player, type Prop, type World } from './types';
 import { lawName, lawOf, priceBy, clearPrice, setPrice } from './wanted';
+import { wikiLife } from './wiki';
 
 type RoadLoc = Extract<Location, { kind: 'road' }>;
 const num = (n: number): string => Math.round(n).toLocaleString('en-US');
@@ -287,6 +288,7 @@ export function noteRoad(w: World): void {
   // (nor has a settlement of your own a price for its steward)
   if (owner && !owner.steward && !def.stops && (m.fought || m.took > 0) && alive > 0 && !w.test) {
     const by = lawOf(o, owner), total = setPrice(o, by, Math.max(WANTED.least, Math.round(WANTED.times * m.took)));
+    wikiLife(w, 'wanted');
     if (total > 0) w.events.push({ type: 'notice', text: `${alive === 1 ? 'One of them' : `${alive} of them`} lived to tell: ${lawName(o, by)} has a price of ${num(total)} gems on your head.`, color: 0xff6a5a });
   }
 }

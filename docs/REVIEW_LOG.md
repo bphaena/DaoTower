@@ -2239,3 +2239,13 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 - **You could lie down again with the host at the gate** (woken on its day, a second night would have let the weights have it). Nobody sleeps in a place with a host at its gate.
 
 **Not checked, and left.** The whole browser check (at the phase's end). Two or three cultivators in a battle (piece 4 admits them; the rules count every player). **For the playtest and piece 6's pass over the numbers:** a soldier's level follows the place, so a life that has climbed far finds its home easy to hold; how long a battle of 44 feels; whether the militia holds too well or too little. The test room's list is 16 long and its Phase 3 scenes are at the bottom.
+
+## Phase 3, piece 4: the Tower admits three; the wiki's four pages of Phase 3 (2026-12-26, Fable; the owner's go, archive N142)
+
+**What changed.** `TOWER.partyMost` (3) in `src/data/balance.ts`; a new file `src/sim/towerlaw.ts` (`cultivators`, `towerAdmits`, `towerBars`, `towerLawWords`); the action `enterTower` and the pad that leads up ask `towerBars` and say why in a notice; the gate's screen says the law (grey; red, with the button greyed, to a party it bars). The wiki's THE WORLD has four more pages (`LIFE_WORDS` in `src/data/wiki.ts`, written in `src/sim/wiki.ts` from the game's tables): the roads, a price on your head, a host at your gates, the Tower's law; each found by doing the thing once (a road's gate, `setPrice` after a robbery, a host setting out or a battle begun, the Tower's gate). The page of a settlement of your own says a refused claim sends a host.
+
+**Checks run.** `npm test`: 801 tests, 799 passed, 2 skipped, on Windows and the same in Linux under Node 22. `npm run build`. The browser check's part `floor` (the gate's screen as it is and barred to four, and the wiki's five changed pages opened with everything known), passed with no console errors, its pictures looked at. `npm run check:guide`. No rule of the world moved: no world report or soak was needed, and the fingerprints stand.
+
+**Found on the way, and mended.** A test counted the world's pages as 25 (now 29). The browser check's `floor` part had no fault helper of its own.
+
+**Not checked, and left.** The conquered world's gate screen (the same line, lower; it is pictured by the part `lands`, in the whole check at the phase's end). Nobody is barred in play today (one player): the rule is proven by tests with two to six cultivators and a fourth added on a floor.

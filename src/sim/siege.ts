@@ -27,6 +27,7 @@ import { FREE, isKingdom, roadsFrom, settlementAt, settlementOf, type Settlement
 import { enterPlace } from './world';
 import type { Ally, Battle, World } from './types';
 import { banditLevel, wildLevel } from './wild';
+import { wikiLife } from './wiki';
 
 const count = (s: Settlement, b: string): number => s.buildings.reduce((n, x) => n + (x === b ? 1 : 0), 0);
 
@@ -93,6 +94,7 @@ export function beginSiege(w: World, scene?: { total: number; level: number }): 
     w.allies.push({ id: newId(w), ownerId: -1, kind: 'wallarcher', x: at.x, y: at.y, life: 1e9, cd: 0.6 + i * 0.2, damage: A.damage + A.damagePerLevel * (level - 1), facing: 1, moving: false, dead: false, post: { x: at.x, y: at.y }, hp: 1e9, maxHp: 1e9, range: A.range * TILE });
   }
   w.battle = b;
+  wikiLife(w, 'host');
   for (const p of w.players) p.menu = null;
   w.events.push({ type: 'notice', text: `THE HOST OF ${who.by.toUpperCase()} IS AT THE GATE: ${who.total} of them. ${walls ? 'The gate holds a little while.' : 'There is no wall to hold them.'}`, color: 0xff4a3a });
   w.events.push({ type: 'siege', what: 'begun', title: 'A HOST AT THE GATE', sub: `The host of ${who.by}, ${who.total} strong. ${walls ? 'The wall holds the gate a while.' : 'No wall holds them.'} Keep the square` });

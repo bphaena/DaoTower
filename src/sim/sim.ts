@@ -214,6 +214,7 @@ export { askedOf, barred, fightersOf, loadWorth, loaded, metParty, roadLevel, st
 export { stageBand, stageParty } from './testroom';
 export { ledgerShut, lawName, lawOf, priceAt, priceBy, pricesOn, setPrice, wantedHere, wantedLine } from './wanted';
 export { hostAlert, hostLine, hostsOn, launchHost, settleSiege, type HostAlert } from './battle';
+export { cultivators, towerAdmits, towerBars, towerLawWords } from './towerlaw';
 export { battleLine, beginSiege, devClaim, devHost, hostStanding, hostTarget, siegeHere } from './siege';
 export { atlasOf, cuesOf, warKnown, inspectCard, knownPlaces, mapOpens, marketMap, partyNode, placeLines, tickerRows, toggleMap, type Atlas, type AtlasPlace, type AtlasRoad, type MarketMap, type TickerRow } from './atlas';
 export { awakeLeft, bedOf, innHere, nightLeft, ownHallHere, sleep, wakeInBed } from './rest';

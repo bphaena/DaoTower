@@ -1615,7 +1615,15 @@ try {
     check((await world((w) => w.loc.nodeId)) === home, 'The waystone at the Tower should lead home');
     await shot('home-by-waystone');
   }
-  await toGate(); await sleep(200); await key('e'); await shot('tower-gate'); await key('1', 1500);
+  const gateFaults = async (what) => { for (const x of await page.evaluate('[...window.__dst.textFaults(), ...(window.__dst.buttonFaults ? window.__dst.buttonFaults() : [])]')) faults.push(what + ': ' + x); };
+  await toGate(); await sleep(200); await key('e'); await shot('tower-gate'); await gateFaults('the Tower gate, with its law');
+  // THE TOWER'S LAW (Phase 3, piece 4): it admits three. A party of four is barred, in red (the same cultivator stands in three more times, for a moment)
+  await world((w) => { const p = w.players[0]; w.players.push(p, p, p); }); await sleep(300);
+  await shot('tower-gate-barred'); await gateFaults('the Tower gate, barred to four');
+  await key('1', 600);
+  check(await world((w) => w.loc.kind === 'overworld'), 'The Tower should not admit four cultivators');
+  await world((w) => { w.players.length = 1; }); await sleep(200);
+  await key('1', 1500);
   check(await world((w) => w.loc.kind === 'tower' && w.loc.segment === 0 && w.loc.floor === 0 && w.floor.def.level === 1), 'The tower gate did not lead to the first floor of the first land');
   // ---------------------------------------------------------------- V3 stage 1: the floor's key areas
   await shot('tower-arrive');
@@ -1785,7 +1793,10 @@ try {
     check(await world((w) => w.cheats.lore === true), 'KNOW ALL should be a test switch');
     for (const sec of ['enemies', 'lands', 'overworld', 'places', 'materials', 'gear', 'skills', 'elements']) { await spot('wiki:sec:' + sec); await shot('wiki-all-' + sec); }
     // the world outside the tower (Phase 1, piece 5): its longest pages
-    await spot('wiki:sec:overworld'); await spot('wiki:row:overworld:ground:forest'); await shot('wiki-all-world-ground');
+    await spot('wiki:sec:overworld');
+    // (Phase 3: the roads, a price on your head, a host at your gates, the Tower's law; and a settlement of your own, whose claim now sends a host)
+    for (const k of ['found', 'road', 'wanted', 'host', 'law']) { await spot('wiki:row:overworld:life:' + k); check((await wiki()).open === 'overworld:life:' + k, 'The wiki should open the page "' + k + '"'); await shot('wiki-all-world-' + k); await gateFaults('the wiki, the page "' + k + '"'); }
+    await spot('wiki:row:overworld:ground:forest'); await shot('wiki-all-world-ground');
     await spot('wiki:row:overworld:tier:3'); await shot('wiki-all-world-town');
     await page.mouse.move(400, 300); for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 200); await sleep(60); } await sleep(200);
     await spot('wiki:row:overworld:camp'); await shot('wiki-all-world-camp');

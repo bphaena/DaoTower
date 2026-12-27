@@ -14,6 +14,7 @@ import { canWait, daysWords, learnPlace, leaveRoad, lieInWait, ride, travel, tri
 import { ledgerShut, payPrice } from './wanted';
 import { hostAlert, launchHost } from './battle';
 import { wikiLife } from './wiki';
+import { towerBars } from './towerlaw';
 import { placeTitle } from './nodes';
 import { awakeLeft, ownHallHere, sleep } from './rest';
 import { CROPS, aboutDays } from '../data/farming';
@@ -231,7 +232,7 @@ export function interact(w: World, p: Player): void {
       break;
     }
     case 'waystone': if (waystoneTo(w) !== null) openMenu(w, p, 'waystone', prop); break;
-    case 'roadGate': if (prop.to !== undefined) openMenu(w, p, 'road', prop); break;
+    case 'roadGate': if (prop.to !== undefined) { openMenu(w, p, 'road', prop); wikiLife(w, 'road'); } break;
     case 'wagon': robWagon(w, p, prop); break;
     case 'inn': openMenu(w, p, 'inn', prop); break;
     case 'board': if (counterAt(w)) { openMenu(w, p, 'market', prop); wikiLife(w, 'market'); } break;
@@ -244,13 +245,18 @@ export function interact(w: World, p: Player): void {
     case 'towerSmith': openMenu(w, p, 'smith', prop); visitSmith(w, p); break;
     case 'towerShop': openMenu(w, p, 'merchant', prop); break;
     case 'worldGate': openMenu(w, p, 'rebirth', prop); break;
-    case 'towerGate': openMenu(w, p, allSegmentsCleared(w) && !w.run.ascended ? 'ascend' : 'tower', prop); break;
+    case 'towerGate': openMenu(w, p, allSegmentsCleared(w) && !w.run.ascended ? 'ascend' : 'tower', prop); wikiLife(w, 'law'); break;
     case 'home': enterHouse(w); break;
     case 'door': leaveHouse(w); break;
     case 'chest': openChest(w, prop); break;
     case 'portal':
       if (w.loc.kind !== 'tower') break;
-      if (!w.floor.def.final) enterTower(w, w.loc.segment, w.loc.floor + 1);
+      if (!w.floor.def.final) {
+        // (the Tower's law is asked again where a pad leads up: src/sim/towerlaw.ts)
+        const bars = towerBars(w);
+        if (bars) { w.events.push({ type: 'notice', text: bars, color: 0xff9a7a }, { type: 'sound', name: 'deny' }); break; }
+        enterTower(w, w.loc.segment, w.loc.floor + 1);
+      }
       else if (allSegmentsCleared(w) && !w.run.ascended) openMenu(w, p, 'ascend', prop); // the last ruler has fallen: ascend now, or go home first
       else homeFromLand(w); // (a land's ruler has fallen: the next climb of any land starts at its first floor)
       break;
@@ -597,6 +603,8 @@ export function doAction(w: World, p: Player, a: Action): void {
       if (!run.ascended && allSegmentsCleared(w)) return;
       const seg = run.ascended ? a.segment ?? 0 : run.segmentsCleared;
       if (seg < 0 || seg >= run.order.length) return;
+      // THE TOWER'S LAW: three cultivators at a time (src/sim/towerlaw.ts). The gate says why, in the world's words
+      { const bars = towerBars(w); if (bars) { w.events.push({ type: 'notice', text: bars, color: 0xff9a7a }); return deny(); } }
       p.menu = null;
       enterTower(w, seg, gateFloor(run, seg)); // (a land you walked out of part way: back to the floor you had reached)
       return;

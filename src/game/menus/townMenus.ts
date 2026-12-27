@@ -6,7 +6,7 @@ import { TOWN } from '../../data/balance';
 import { THEMES } from '../../data/floors';
 import { GEAR_TUNING } from '../../data/weapons';
 import { armorStats, effectiveStats, gearTraitSlots, gearTraits, isArmor, itemName } from '../../sim/gear';
-import { storageCap, gateFloor, healPrice, healRate, keeperName, qiPrice, segmentAt, serviceMult, shopPrice, shopStock } from '../../sim/sim';
+import { towerBars, towerLawWords, storageCap, gateFloor, healPrice, healRate, keeperName, qiPrice, segmentAt, serviceMult, shopPrice, shopStock } from '../../sim/sim';
 import { type Item } from '../../sim/types';
 import { css } from '../ui';
 import { W, rarCol, type MenuHost } from './host';
@@ -90,9 +90,11 @@ export function drawStorageMenu(m: MenuHost) {
 
 export function drawTowerMenu(m: MenuHost) {
   const u = m.hud, w = m.world, run = w.run, n = run.order.length;
+  // the Tower's law (three cultivators at a time): said at the gate, and in red to a party it bars
+  const bars = towerBars(w);
   if (run.ascended) {
     // D48: a world you have ascended from. Climb any of its lands again, or go back up.
-    const { X, Y } = menuPanel(m, 'THE TOWER', 0xc0b4ff, 640, 190 + n * 50, 'You have conquered this world. Its lands can be climbed again.');
+    const { X, Y } = menuPanel(m, 'THE TOWER', 0xc0b4ff, 640, 214 + n * 50, 'You have conquered this world. Its lands can be climbed again.');
     for (let i = 0; i < n; i++) {
       const seg = segmentAt(run, i);
       const at = gateFloor(run, i); // (a land you walked out of part way: back to the floor you had reached)
@@ -100,11 +102,12 @@ export function drawTowerMenu(m: MenuHost) {
     }
     if (u.button(X + 60, Y + 88 + n * 50, 520, 42, '[F] Return to the Heavenly Realm', true, 0xffe89a)) m.actions.push({ type: 'toHeaven' });
     u.text(640, Y + 148 + n * 50, 'Dying here only wears your gear. Nothing more is written on the stele.', 12, '#c8b8e0', 0.5, 0.5);
+    u.fit(640, Y + 172 + n * 50, bars ?? towerLawWords(), 12, bars ? '#ff9a7a' : '#9a8ab0', 600, 0.5, 0.5);
     return;
   }
   const seg = segmentAt(run, run.segmentsCleared);
   const col = THEMES[seg.theme].color;
-  const { X, Y } = menuPanel(m, 'THE TOWER', 0xc0b4ff, 760, 340, `Lands conquered: ${run.segmentsCleared} of ${n}`);
+  const { X, Y } = menuPanel(m, 'THE TOWER', 0xc0b4ff, 760, 366, `Lands conquered: ${run.segmentsCleared} of ${n}`);
   // the climb so far: the lands behind you, the one ahead, and the unknown beyond
   for (let i = 0; i < n; i++) {
     const s2 = segmentAt(run, i), done = i < run.segmentsCleared, next = i === run.segmentsCleared;
@@ -116,6 +119,7 @@ export function drawTowerMenu(m: MenuHost) {
   u.text(640, Y + 136, seg.name.toUpperCase(), 28, css(col), 0.5, 0.5);
   u.text(640, Y + 168, seg.blurb, 14, '#ffffff', 0.5, 0.5);
   const at = gateFloor(run, run.segmentsCleared);
-  if (u.button(X + 120, Y + 196, 520, 50, at > 0 ? `[1] RETURN TO FLOOR ${at + 1}: ${seg.floors[at].title}` : '[1] ENTER THE TOWER', true, col)) m.actions.push({ type: 'enterTower' });
+  if (u.button(X + 120, Y + 196, 520, 50, at > 0 ? `[1] RETURN TO FLOOR ${at + 1}: ${seg.floors[at].title}` : '[1] ENTER THE TOWER', !bars, col)) m.actions.push({ type: 'enterTower' });
+  u.fit(640, Y + 316, bars ?? towerLawWords(), 13, bars ? '#ff9a7a' : '#9a8ab0', 700, 0.5, 0.5);
   u.text(640, Y + 272, 'You can walk back out from the pad you arrive on, on any floor,\nand come back to the floor you reached. Time runs at half speed in the tower.', 13, '#c8b8e0', 0.5, 0.5);
 }
