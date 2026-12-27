@@ -239,7 +239,7 @@ Named people, hiring, talking, companions, schools, residents, interiors (Phase 
 
 ## 12. THE PHASE 3 SOUL MILESTONE: built, audited, PLAYED BY THE OWNER (2026-12-26, archive N144)
 
-**THE OWNER PLAYED IT (N144). The rules of the world stand; the fights do not pass.** THE ROAD: AN AMBUSH "felt like a second-week high school comp-sci class project ... not even as good as a single fight on a Tower floor". **Next is `docs/OVERWORLD_PHASE3_5.md`, the combat overhaul, which waits for the owner's go.** Of what is owed below: **3 is answered in part** (the last of a cart's people runs: "a great mechanic — keep it!"; too fast or too slow is still to ask); **1 and 2** are asked of the new siege; **4 to 6 stand.** All of it waits for the play of Phase 3.5. What follows is as it was written before the play.
+**THE OWNER PLAYED IT (N144). The rules of the world stand; the fights do not pass.** THE ROAD: AN AMBUSH "felt like a second-week high school comp-sci class project ... not even as good as a single fight on a Tower floor". **Next was to be `docs/OVERWORLD_PHASE3_5.md`, the combat overhaul; the owner cancelled it the next day (2026-12-27, N145) for `docs/OVERWORLD_CONTINUOUS.md`, one continuous walkable world, which waits for the owner's go.** Of what is owed below: **3 is answered in part** (the last of a cart's people runs: "a great mechanic — keep it!"; too fast or too slow is still to ask); **1, 2 and 4 to 6 stand.** All of it waits until the continuous world has been walked. What follows is as it was written before the play.
 
 All six pieces are on the alpha. Sections 2 and 11 hold but for their last line: **the owner has not played it yet.**
 

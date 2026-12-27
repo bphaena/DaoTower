@@ -1171,11 +1171,24 @@ Question 85.
 
 ### 9.18 Phase 3.5, the combat overhaul, comes before Phase 4 (the owner with the outside reviewer, 2026-12-26, archive N144)
 
+**CANCELLED by the owner the next day (2026-12-27, archive N145): see 9.19. The standing rule D below stands; the plan it names does not.**
+
 The owner played Phase 3 and found its fights flat ("not even as good as a single fight on a Tower floor"). **Before Phase 4:** `docs/OVERWORLD_PHASE3_5.md`, three pieces that change only the fight (the ground, the fight, the payoff and the battle strip) and none of Phase 3's rules of the world. It waits for the owner's go.
 
 - **A new standing rule, D (LOCKED): "Overworld combat (road ambushes, tolls, sieges, camp raids, duels) MUST be as good as a Tower floor — if not better."** It binds every later phase: Phase 4's duels and snubs that come to blows, Phase 5's planned heist ("**Execute Plan** in a real high-juice combat arena", 9.17, item 6) and the commander's work.
 - **With question 84 (the heist loop):** the owner again: "Keep spontaneous caravan ambushes doable anytime". The grounds of Phase 3.5 mark the spots (the block, hiding spots, posts by role) that the heist's "Set Up" step will place people on.
 - **With question 3 of Phase 3's owed list:** the fleeing last witness is kept ("a great mechanic — keep it!").
+
+### 9.19 One continuous, chunk-streamed walkable world replaces Phase 3.5, before Phase 4 (the owner with the outside reviewer, 2026-12-27, archive N145)
+
+"**CANCEL `docs/OVERWORLD_PHASE3_5.md` (do NOT build the 5 separate ambush mini-arenas)!** ... we want to replace the disconnected node-boxes with **ONE CONTINUOUS, CHUNK-STREAMED WALKABLE WORLD** (like *Elder Scrolls: Arena* / *Kenshi*) right now ... **BEFORE** Phases 4 & 5 build Named NPCs, interiors, schedules, and companions on top of them!" The plan is `docs/OVERWORLD_CONTINUOUS.md`; it waits for the owner's go.
+
+- **Standing rule A3 is clarified: Dual-Scale Chunk Streaming.** "off-screen sim stays 100% on the lightweight 48-node graph; on-screen view streams only a small active ring of deterministic chunks — NEVER allocating one giant full-continent tile array in RAM!" (Written under the rule's own words in section 10.)
+- **The six phases of 9.3 keep their numbers.** This is a step between Phase 3 and Phase 4, as Phase 3.5 was to be. Phase 4's piece 0 (the save to `IndexedDB`) and rule B6 (Hybrid) are untouched.
+- **What it changes for the blueprint of Phases 4 and 5 (9.14 to 9.17):** named people, interiors, schedules and companions are built on a land, not on boxes: a person on a road is a body in the ring like a party's; "transit logs and combat marks" (rule B1) have real ground to lie on; the planned heist (9.17, item 6) is set at a real bend or bridge; flight (the queue) has distance to be fast over; the 3D north star reuses the same chunk streaming ("directly proves out the exact chunk-streaming architecture we will later reuse for 3D Voxels").
+- **What it does not change:** rule A5's layers (the lower layers never learn a continent exists); rule A2 (nothing lasting on a `Floor`, and now nothing lasting in a chunk); rule B5 (no chunk is ever saved); rule D.
+- **With question 81 (a deeper, slower pre-run) and the 80 to 100 places of the queue:** the land's size becomes a number of the plan, not a rebuild.
+- **Log only, for the queue after the Heart Check:** Legendary World Events (`IDEAS_6.md`, section 25).
 
 ## 10. The standing engineering and build rules (the owner's, 2026-12-23, archive N111)
 
@@ -1187,6 +1200,7 @@ Their heading: "Standing Engineering & Build Rules — Overworld, Economy & Soci
 1. **Finer World Clock First:** Never run Economy or Social sims on the coarse `year` tick alone. Build a `day / season / year` clock driven by overworld travel time, tower floor clears, resting, and seclusion.
 2. **Zero Persistent State on `Floor`:** All persistent overworld state (Map Nodes, Settlements, Town Halls, Buildings, Ruins, Economy inventories/prices, Crops, Named NPCs, Active Events, Combat Marks, Transit Logs, Major Facts) MUST live as plain JSON on `w.run.overworld`. `loadFloor()` only hydrates the current node from `w.run.overworld`.
 3. **Node Graph Separate From Tilemaps:** Never build one giant continuous tilemap. Use a lightweight strategic Node & Edge Graph (20–30 geographic nodes); only the node the player stands in renders at 60 FPS, while all off-screen worldgen, economy, parties, vassals, and schemes tick on the graph.
+   - **Clarified by the owner, 2026-12-27 (archive N145), as Dual-Scale Chunk Streaming:** "off-screen sim stays 100% on the lightweight 48-node graph; on-screen view streams only a small active ring of deterministic chunks — NEVER allocating one giant full-continent tile array in RAM!" This is the owner's newer word, and it replaces "Never build one giant continuous tilemap" and "only the node the player stands in renders" above: the world is one continuous land to walk, streamed in chunks; everything off the screen still ticks on the graph. The plan is `docs/OVERWORLD_CONTINUOUS.md` (9.19).
 4. **Stable Actor IDs & Real Gear Everywhere:** Every Named NPC and moving party keeps the same `npcId`, faction, weapon (`baseId` + element), and inventory off-screen and on-screen so procedural traces and mid-event arrivals stay 100% consistent.
 5. **Strict One-Way Layer Dependencies:** `World Graph & Clock` → `Settlements & Economy` → `Events & Traces` → `NPCs, Beliefs, Schemes & Prayers` → `Dialogue, Info Hubs & UI`. Higher layers may read lower layers; never create circular dependencies.
 6. **Keep the Automated Bot Path Alive:** The starting settlement must always keep a clean, reachable path to the Tower Gate so `tests/bot.ts` and `scripts/browser-check.mjs` stay green on every commit.

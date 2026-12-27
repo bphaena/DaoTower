@@ -3063,3 +3063,69 @@ Log this feedback in `docs/IDEAS_ARCHIVE.md` (next N), write **`docs/OVERWORLD_P
 - **Three rules of a fight would change, each asked as a question of the plan and none settled:** whether a guarded wagon can be broken open (3), what ends a siege (4), who runs when a captain leads (5).
 - **Phase 3's owed questions** (`docs/OVERWORLD_PHASE3.md`, section 12): 3 is answered in part ("keep it!"); 1 and 2 are asked of the new siege; 4 to 6 stand. All wait for the play of Phase 3.5.
 - **Where it is written:** `docs/OVERWORLD_PHASE3_5.md`; `docs/DECISIONS.md`, "The owner's Phase 3 playtest feedback"; `IDEAS_6.md`, section 23; `docs/V3_PLAN.md`, 9.18; the top of `docs/ROADMAP.md`; `docs/OVERWORLD_PHASE3.md`, section 12; `docs/HANDOFF_TASKS.md`; `CLAUDE.md`. Nothing was moved to `docs/CUT_IDEAS.md`.
+
+## N145. A change of direction: Phase 3.5 is CANCELLED ("do NOT build the 5 separate ambush mini-arenas"); in its place ONE CONTINUOUS, CHUNK-STREAMED WALKABLE WORLD, before Phases 4 and 5; rule A3 clarified as Dual-Scale Chunk Streaming; live party materialization; the Tower stays instanced; and, log only, Legendary World Events (2026-12-27)
+
+Sent the day after the plan for Phase 3.5 was pushed, in the same session. Recorded here exactly as it arrived, between the two lines of marks:
+
+```text
+CHANGE OF DIRECTION — **CANCEL `docs/OVERWORLD_PHASE3_5.md` (do NOT build the 5 separate ambush mini-arenas)!**
+
+Instead of adding 5 separate ambush arena mini-maps as a band-aid over disconnected teleport boxes, we want to replace the disconnected node-boxes with **ONE CONTINUOUS, CHUNK-STREAMED WALKABLE WORLD** (like *Elder Scrolls: Arena* / *Kenshi*) right now — while only ~4 files (`nodes.ts`, `roads.ts`, `travel.ts`, `GameScene.ts`) assume discrete boxes, **BEFORE** Phases 4 & 5 build Named NPCs, interiors, schedules, and companions on top of them!
+
+====================================================================
+1. WHY THIS CHANGE (OWNER'S WORDS — LOG IN `docs/IDEAS_ARCHIVE.md` NEXT N)
+====================================================================
+- Building separate ambush mini-arenas feels like bloat.
+- The "long walk" between places is a classic Xianxia trope: it gives organic world interactions as a mortal early on, makes **Flying on a Sword** later feel genuinely fast and magical, lets you scout/stalk caravans and flee patrols cross-country on real terrain, AND directly proves out the exact chunk-streaming architecture we will later reuse for 3D Voxels!
+- **Keep fast travel 100% intact:** Hired Carriages and the home↔Tower Waystone remain for QOL so walking is always fun and never a forced chore.
+- **Keep the good combat/UX lessons from Phase 3.5:** Physical ground loot pickups with clear text (`+40 ORE → PACK`, `+85 GEMS`) when robbing wagons, live moving convoys/fleeing witness on real roads (never frozen test fixtures), and a clean non-overlapping battle HUD.
+
+====================================================================
+2. THE 3 ARCHITECTURAL GUARDRAILS FOR `docs/OVERWORLD_CONTINUOUS.md`
+====================================================================
+Please design this cleanly around **Dual-Scale Chunk Streaming** (clarifying Rule A3: off-screen sim stays 100% on the lightweight 48-node graph; on-screen view streams only a small active ring of deterministic chunks — NEVER allocating one giant full-continent tile array in RAM!):
+
+1. **Macro Graph Unchanged + Micro 32×32 Deterministic Chunks (`src/sim/chunks.ts`):**
+   - Keep `Overworld`, `worldgen.ts`, `economy.ts`, `settlements.ts`, `realms.ts`, `founding.ts`, `wanted.ts`, `outlaw.ts`, and all 10,000-year soak / longevity / cross-OS fingerprint rules **100% intact!**
+   - Map each of the 48 nodes onto real continuous continent coordinates, spaced **~120–180 tiles apart** (~25–45 seconds on foot as a mortal; ~6–10 seconds on a flying sword later — punchy *Kenshi / BotW* pacing, not 40 minutes of empty grass!).
+   - Generate **32×32 tile chunks** deterministically from `(worldSeed, chunkX, chunkY)` — keeping only a **3×3 or 5×5 active chunk window** around the player in RAM for locked 60 FPS!
+   - Stamp towns (with real open/breachable gates & walls), bandit camps, ruins, landmarks, the Tower, rivers/bridges, ridges/passes, forests, marshes, and curved/organic dirt roads connecting linked nodes directly into the chunks.
+
+2. **Live Party Materialization (Replaces Separate `road` Box Maps!):**
+   - Retire the disconnected `Location.kind === 'road'` box-map hack.
+   - Any macro `Party` (`caravan`, `carriage`, `patrol`, `band`, `host`) whose interpolated position along its road falls inside the active chunk window **materializes live and physically walks/rolls along the real road**!
+   - Players can pass peacefully, stalk a convoy through real trees, ambush it at a natural bridge/bend/pass, break a wagon open for real ground loot pickups, chase down the fleeing last witness along the real road, flee cross-country off-road to lose patrols, or watch a marching siege host physically walk up to their town's real gate!
+   - When a materialized party leaves the active window (or on fast-travel / save), its updated guards, cargo, and witness bounty write cleanly back to `Overworld.parties`.
+   - Keep `TEST ROOM: THE ROAD: AN AMBUSH` and `THE SIEGE` working cleanly on real continuous chunks.
+
+3. **Keep the Tower Instanced & Separate:**
+   - The Tower stands physically at the center of the continuous continent; stepping through the Tower Gate enters instanced Tower floors exactly as today (zero changes to Tower combat, Tower floors, or `tests/bot.ts`).
+
+====================================================================
+3. ONE TINY LOG-ONLY ADDITION (POST-HEART-CHECK QUEUE)
+====================================================================
+- Log into `docs/IDEAS_ARCHIVE.md` and `IDEAS_6.md` (do NOT build now): **Legendary World Events** telegraphed ahead of time via rumors (`Settlement.heard`), such as a massive **Legendary / Imperial Tribute Caravan** (extra-long multi-wagon train with heavy elite guards and a high-realm Escort Elder you can heist, escort, or infiltrate), plus Grand Martial Tournaments, Secret Realm openings, and Royal Weddings.
+
+====================================================================
+4. YOUR IMMEDIATE TASK (DOCS-ONLY — STOP ONCE FOR REVIEW)
+====================================================================
+1. Mark `docs/OVERWORLD_PHASE3_5.md` as superseded/replaced by the continuous world plan (keep `CLAUDE.md` strictly under 15 KB).
+2. Log the owner's notes & Rule A3 clarification in `docs/IDEAS_ARCHIVE.md`, `IDEAS_6.md`, `docs/V3_PLAN.md`, `docs/DECISIONS.md`, and `docs/ROADMAP.md`.
+3. Write **`docs/OVERWORLD_CONTINUOUS.md`** (in your crisp pieces/files/holes/questions format, with `Fable's picks`, honest time/complexity estimates, and exact performance/memory/save-size checks).
+4. Commit and push the docs to `alpha` and **STOP ONCE** so AGY and I can review `docs/OVERWORLD_CONTINUOUS.md` before saying `"Go on Continuous World Autopilot!"`!
+```
+
+**What was done with it (2026-12-27). Documents only: no game code changed, no tests or browser check run.**
+
+- **Phase 3.5 is cancelled.** `docs/OVERWORLD_PHASE3_5.md` is kept as the record, marked CANCELLED and SUPERSEDED at its top; nothing of it was built. Nothing went to `docs/CUT_IDEAS.md`: what this message keeps of it (ground loot with words, live convoys and the fleeing witness, a clean battle strip) is in the new plan, and the rest of its fight (roles and formations, captains with told moves, the opening strike from hiding, a siege in named waves, a town dressed for battle, a camp's palisade) is queued and asked as the new plan's question 6.
+- **The plan is `docs/OVERWORLD_CONTINUOUS.md`**: five pieces (prove the numbers; the land as rules; walking it; the people of the roads, live; the close), about 51 hours, seven questions each with a Fable's pick, and a table of the lines it must hold (frames, a border crossing, a chunk's making, memory, the save, the world's fingerprints). **Nothing of it is built. The stop is the owner's review of it; the go is "Go on Continuous World Autopilot!".**
+- **Rule A3 is clarified, in the owner's words:** "off-screen sim stays 100% on the lightweight 48-node graph; on-screen view streams only a small active ring of deterministic chunks — NEVER allocating one giant full-continent tile array in RAM!" Written into `CLAUDE.md` (standing rule A3) and under the rule's own words in `docs/V3_PLAN.md`, section 10. **Two older words it replaces, said so and not merged silently:** rule A3 as given in N111 ("Never build one giant continuous tilemap ... only the node the player stands in renders") and the outlaw's brief of N128 ("never a giant empty seamless road map").
+- **Standing rule D (the combat bar, N144) is still locked.** Its five lines move from the cancelled plan to section 5 of the new one, read on open land. **Said to the owner plainly: the new plan alone holds three of the five and half of two** (no roles, no leader's told moves, no strike of your own from hiding): its question 6.
+- **Checked against the game, and said to the owner:**
+  - "only ~4 files ... assume discrete boxes": four files make the boxes; about 27 ask which place the party stands in, about 30 rule files read the map under your feet, and 24 test and check files walk the boxes. The plan is shaped so that nearly all keep working untouched (a place is still built by `src/sim/nodes.ts` and still answers "which place am I in"; the map under your feet is still a `Floor`, a window that slides).
+  - **One clash that is the owner's to settle, asked as question 1:** a day lasts 90 seconds and a road is "two days" on the graph, but at "~120–180 tiles apart" it is walked in about 38 seconds. Fable's pick: one clock, and a road's days are a loaded cart's, not yours.
+  - The map's own numbers fit the scale asked for: places 200 map units apart, so 0.75 tiles to a unit gives about 150 tiles between neighbours and a continent of about 1,200 by 900 tiles (about 1,100 chunks).
+  - The whole continent's tiles would be only about 1 MB; the rule against one giant array matters for the pictures (over a gigabyte), the bodies and 3D. The plan follows it to the letter all the same.
+- **Legendary World Events are logged only** (`IDEAS_6.md`, section 25; the queue after the Heart Check in `docs/ROADMAP.md`). Not designed, not built.
+- **Where it is written:** `docs/OVERWORLD_CONTINUOUS.md`; `docs/DECISIONS.md`, "A change of direction"; `IDEAS_6.md`, sections 24 and 25 (and a line on 23); `docs/V3_PLAN.md`, 9.19 and section 10; the top of `docs/ROADMAP.md` and its queue; `docs/OVERWORLD_PHASE3.md`, section 12; `docs/OVERWORLD_PHASE3_5.md`, its top; `docs/HANDOFF_TASKS.md`; `CLAUDE.md`.
