@@ -1,6 +1,6 @@
 # The overworld made continuous: one walkable world, streamed in chunks (the plan)
 
-Written 2026-12-27 by Fable at the owner's word (archive N145: "replace the disconnected node-boxes with **ONE CONTINUOUS, CHUNK-STREAMED WALKABLE WORLD** (like *Elder Scrolls: Arena* / *Kenshi*) right now ... **BEFORE** Phases 4 & 5 build Named NPCs, interiors, schedules, and companions on top of them!"). **It replaces `docs/OVERWORLD_PHASE3_5.md`, which is cancelled. NOT APPROVED YET, AND NOTHING OF IT IS BUILT. This is the one stop: the owner and the outside reviewer read it; the go is "Go on Continuous World Autopilot!".** Where it chooses something the owner did not say, it is marked **Fable's pick**. Every number is a first guess.
+Written 2026-12-27 by Fable at the owner's word (archive N145: "replace the disconnected node-boxes with **ONE CONTINUOUS, CHUNK-STREAMED WALKABLE WORLD** (like *Elder Scrolls: Arena* / *Kenshi*) right now ... **BEFORE** Phases 4 & 5 build Named NPCs, interiors, schedules, and companions on top of them!"). **It replaces `docs/OVERWORLD_PHASE3_5.md`, which is cancelled. APPROVED 2026-12-27 (archive N146: "GO ON CONTINUOUS WORLD AUTOPILOT!"), with all seven picks of section 10 as written; built on autopilot, pieces 0 to 4.** Where it chooses something the owner did not say, it is marked **Fable's pick**. Every number is a first guess.
 
 **Why, in the owner's words (N145):** "Building separate ambush mini-arenas feels like bloat." "The "long walk" between places is a classic Xianxia trope: it gives organic world interactions as a mortal early on, makes **Flying on a Sword** later feel genuinely fast and magical, lets you scout/stalk caravans and flee patrols cross-country on real terrain, AND directly proves out the exact chunk-streaming architecture we will later reuse for 3D Voxels!"
 
@@ -97,6 +97,7 @@ A throwaway chunk maker, window and picture painter, measured against section 7 
 - **The save:** where you stand on the land is two numbers on the save you have (version 15 stays). A save from before the change wakes you on the square of the place you were in. Nothing of a chunk is ever saved.
 - **Kept working, each with its test:** the waystone, carriages, your house, beds and the death rule, founding at a stake, the yard and the fields, a camp you keep, the rest that never sleeps past a host.
 - **The browser check's walking parts are rewritten** (it reaches places by walking the land, on a clear road), and a new part `walk` measures the frames (section 7). `tests/bot.ts` is not touched.
+- **Before the switch (the owner, N146): "Keep Piece 0 + Piece 1's performance, walkability, and cross-OS chunk fingerprint tests 100% green before turning the switch in Piece 2."**
 - **At the end of this piece the switch is turned:** the alpha is the continuous world, with nobody on its roads yet but marks on the map.
 
 ### Piece 3. The people of the roads, live (about 14 hours)
@@ -165,7 +166,7 @@ Rules kept: no rules in `src/game`; no new `w.players[0]` (the window is given a
 10. **Rule D on open ground.** A plain is a plain: I can promise an ambush place on every road, not cover in every field. And the people of a fight are no cleverer than Phase 3's: they move now, but they have no roles and no captain's moves. *Fix:* said in section 5, line by line; what to do about it is question 6.
 11. **What I am least sure of:** roads that look "curved/organic" and still never trap a cart or a walker. The walk test over three worlds is the judge, and it is in piece 1 for that reason.
 
-## 10. Questions for the owner (each with Fable's pick; a word changes any of them)
+## 10. Questions for the owner (ALL SEVEN ANSWERED 2026-12-27, N146: "Approve all 7 of `Fable's picks` in Section 10 as written". Each pick below is now the owner's.)
 
 1. **The clock against the walk.** A day is 90 seconds; a road is "two days"; you will walk it in 38 seconds.
    - **Fable's pick: one clock, as now. A road's days are what a loaded cart takes, and you on foot are four to five times quicker than a cart.** Carts roll slowly across your screen (about half a minute to cross it), which is what stalking and ambushing want; everything counted in days (crops, shares, a host's muster) is untouched. What it costs: you get round the world much faster by the calendar than today, so a season holds more robbing (the outlaw's yardstick test will be measured again, and I say so before changing its number); a carriage is instant for you but takes more days than your own feet would.

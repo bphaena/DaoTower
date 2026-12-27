@@ -8,7 +8,7 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 
 - **Three places to play.** Main (open testing): V2.5, released 2026-12-22. Beta (friends): last moved 2026-12-23. **Alpha (all new work): the whole overworld so far. Do NOT move alpha to beta without the owner's word.**
 - **Phases 1 and 2 are closed (N139). Phase 3 is built and audited; the owner played it (N144): its rules stand, its fights were flat.**
-- **NOW: THE PLAN FOR ONE CONTINUOUS WORLD (`docs/OVERWORLD_CONTINUOUS.md`; N145 cancelled Phase 3.5) WAITS FOR THE OWNER'S GO: "Go on Continuous World Autopilot!". Build nothing of it before that.** It changes what is walked and drawn, never the world's rules. Then: its question 6, and Phase 3's section 12.
+- **NOW: ONE CONTINUOUS WORLD (`docs/OVERWORLD_CONTINUOUS.md`; N145 cancelled Phase 3.5) HAS ITS GO (N146, all seven picks approved) AND IS BUILT ON AUTOPILOT, pieces 0 to 4. Built so far: none.** It changes what is walked and drawn, never the world's rules. Then: the pass on the fight (its question 6), and Phase 3's section 12.
 - **Then Phase 4's plan. LOCKED for it (N143): piece 0, before any named NPC, moves the save from `localStorage` to `IndexedDB`, with a one-click Export / Import of a `.daotower` file. Rule B6 is ANSWERED: Hybrid UI.** Do not ask it again.
 - **Phases 4 and 5 together are the "Heart Check"** (N140). Blueprint: `docs/V3_PLAN.md`, 9.14 to 9.17; open questions for Phase 4's plan: 64, 65 and 69 to 87 of its 9.5.
 - **Decided rules of the world:** the Tower admits three cultivators (players, companions, co-op; summoned skeletons do not count). What is put off is QUEUED, never cut; nothing goes to `docs/CUT_IDEAS.md` without the owner's word "cut".

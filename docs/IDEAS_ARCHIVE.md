@@ -3129,3 +3129,31 @@ Please design this cleanly around **Dual-Scale Chunk Streaming** (clarifying Rul
   - The whole continent's tiles would be only about 1 MB; the rule against one giant array matters for the pictures (over a gigabyte), the bodies and 3D. The plan follows it to the letter all the same.
 - **Legendary World Events are logged only** (`IDEAS_6.md`, section 25; the queue after the Heart Check in `docs/ROADMAP.md`). Not designed, not built.
 - **Where it is written:** `docs/OVERWORLD_CONTINUOUS.md`; `docs/DECISIONS.md`, "A change of direction"; `IDEAS_6.md`, sections 24 and 25 (and a line on 23); `docs/V3_PLAN.md`, 9.19 and section 10; the top of `docs/ROADMAP.md` and its queue; `docs/OVERWORLD_PHASE3.md`, section 12; `docs/OVERWORLD_PHASE3_5.md`, its top; `docs/HANDOFF_TASKS.md`; `CLAUDE.md`.
+
+## N146. The go for the continuous world: "GO ON CONTINUOUS WORLD AUTOPILOT!"; all seven of Fable's picks approved as written; pieces 0 and 1's tests green before the switch is turned (2026-12-27)
+
+Sent after the owner and the outside reviewer read `docs/OVERWORLD_CONTINUOUS.md` at commit `ec9fdb1`. Recorded here exactly as it arrived, between the two lines of marks:
+
+```text
+Reviewed `docs/OVERWORLD_CONTINUOUS.md` (`ec9fdb1`) — the Dual-Scale Chunk Streaming design, true continent coordinates, and Section 7 performance/memory/save gates look rock-solid!
+
+- Approve all 7 of `Fable's picks` in Section 10 as written:
+  - Q1: Keep the single 90s/day clock (slow rolling carts ~30s across screen; you on foot ~38s between neighbors).
+  - Q2: 0.75 tiles/map-unit, 5×5 sim chunk window, 3×3+ render textures.
+  - Q3: YES — let the player intercept and break a marching siege host right on the road before it reaches the gate!
+  - Q4: Real wall & gate tiles (gate breaks at 15s/wall).
+  - Q5: Thin wildlife (~1 pack per 3 wild chunks, clear near towns) + gathering spots.
+  - Q6: Keep the ~10h combat-roles / Captains / opening-strike pass separate after I walk the continuous world so this streaming refactor stays clean.
+  - Q7: Old saves load cleanly on the town square of the place you stood in.
+- Keep Piece 0 + Piece 1's performance, walkability, and cross-OS chunk fingerprint tests 100% green before turning the switch in Piece 2.
+
+**GO ON CONTINUOUS WORLD AUTOPILOT!**
+Build all five pieces (Pieces 0 through 4) straight through on `alpha` (do NOT promote to `beta`), run the full browser check + fresh-reviewer End-of-Phase Self-Audit checking every Section 7 line (frames, memory, save size, exploits, and pictures), fix any Medium/High issues found, and stop when ready so AGY can audit and I can take my first real walk across the continent!
+```
+
+**What was done with it (2026-12-27).**
+
+- **The plan is approved and is being built**, pieces 0 to 4 straight through on the alpha (never moved to the beta). All seven questions of its section 10 are answered as Fable's picks stood; they are marked ANSWERED there and in `docs/DECISIONS.md`.
+- **One guard added by the owner:** piece 0's and piece 1's performance, walkability and cross-OS chunk fingerprint tests stay green before the switch is turned in piece 2 (written into the plan's piece 2).
+- **The stop is the end of piece 4:** the whole browser check, the fresh reviewer's self-audit against every line of section 7, Medium and High faults mended; then the outside reviewer audits and the owner walks the continent.
+- Which pieces are built is said in `CLAUDE.md`, "Where things stand".

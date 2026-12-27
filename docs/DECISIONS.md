@@ -1191,3 +1191,18 @@ The day after the plan for Phase 3.5 was pushed, the owner cancelled it: "**CANC
   6. What 3.5 planned for the fight itself (roles, captains, the opening strike, named waves, the town's battle dress, the palisade) is queued as one short pass after the land is walked and before Phase 4. **Said plainly: without it, rule D's lines 2 and 3 are only half held.**
   7. Old saves load and wake the party on the square of the place it stood in.
 - **Said to the owner, because the estimate depends on it:** more than four files assume boxes (about 27 ask the place, about 30 read the map, 24 tests and checks walk the boxes; the browser check is 2,600 lines). The plan's time is about 51 hours, against Phase 3's 26.
+
+## The continuous world has its go; its seven questions are answered (2026-12-27, archive N146)
+
+"**GO ON CONTINUOUS WORLD AUTOPILOT!**" The owner, with the outside reviewer, read `docs/OVERWORLD_CONTINUOUS.md` at `ec9fdb1` and approved "all 7 of `Fable's picks` in Section 10 as written". So these are no longer picks; they are the owner's:
+
+1. **One clock, 90 seconds a day.** A road's days are a loaded cart's ("slow rolling carts ~30s across screen; you on foot ~38s between neighbors").
+2. **0.75 tiles to a map unit; a 5 by 5 chunk window for the rules; pictures for the 3 by 3 in sight and a few more.**
+3. **A marching host can be met and broken on the road** ("YES — let the player intercept and break a marching siege host right on the road before it reaches the gate!").
+4. **Walls and gates are real tiles; a gate breaks at Phase 3's 15 seconds a wall.**
+5. **Thin wildlife** ("~1 pack per 3 wild chunks, clear near towns") and spots to gather.
+6. **The pass on the fight itself (roles, captains, the opening strike; about 10 hours) is kept apart**, after the owner has walked the land, "so this streaming refactor stays clean".
+7. **Old saves load on the square of the place the party stood in.**
+
+- **A guard the owner added:** "Keep Piece 0 + Piece 1's performance, walkability, and cross-OS chunk fingerprint tests 100% green before turning the switch in Piece 2."
+- **How it runs:** pieces 0 to 4 straight through on the alpha ("do NOT promote to `beta`"); at the end the whole browser check and the fresh reviewer's audit "checking every Section 7 line (frames, memory, save size, exploits, and pictures)", Medium and High faults mended; then the stop.
