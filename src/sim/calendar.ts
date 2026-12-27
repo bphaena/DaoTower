@@ -10,7 +10,8 @@
 
 import { dateOf, daysIn, passDays, seasonCount } from './clock';
 import { restockShop } from './core';
-import { tickSeason } from './settlements';
+import { stepRoads } from './parties';
+import { tickSeason } from './seasons';
 import { stockPlace } from './shops';
 import { Rng } from './rng';
 import type { World } from './types';
@@ -30,6 +31,7 @@ function turnSeason(w: World): void {
 /** Let this many days go by, with everything they bring. */
 export function passTime(w: World, days: number): void {
   passDays(w, days, turnSeason);
+  stepRoads(w.overworld, w.overworld.day); // (everything on the roads moves on to this moment: src/sim/parties.ts. A season's turn has already brought home what was due before it)
 }
 /**
  * THE INSPECTOR'S STEP (the owner's standing rule B2: "step 1 year or 10"): the world moves on this many days at

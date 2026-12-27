@@ -1002,3 +1002,21 @@ A fresh reviewer read Phase 2's code with no conclusions given (`docs/REVIEW_LOG
 - **A guard for the live siege (the owner):** sleeping, resting or waiting in a settlement a host is marching on stops "cleanly on the day the host reaches the gate", and the battle is fought; it is never slept past and settled by dice. **Fable's pick, the same rule a step wider:** a walk or a ride that would end in that place after the host's day stops at the gate on that day, and so does the day a death costs if your bed is there.
 - **Questions 75 to 77 of the V3 plan stay parked for Phase 4's plan.** The owner on 77: "restoring "killed/sacrificed" for lethal/Hardcore cases in the Phase 4 Defeat Table".
 - **The Context Diet:** `CLAUDE.md` is kept under about 15 KB, with "Where things stand" in about ten lines; when a phase closes its summary moves to `docs/HISTORY_LOG.md` (archive only, never read at a session's start; nothing deleted). `IDEAS_6.md` is read on demand only: when a new phase plan is written, not during autopilot coding of an approved phase. **Fable's pick:** the short file keeps about ten "code rules that bite", so the functions everything must go through are still read each session.
+
+## Phase 3, piece 1: parties on the roads (2026-12-26; Fable's picks on autopilot, archive N142)
+
+Each of these was left open by the plan. The owner can change any of them.
+
+- **The caravan decides its own load.** The plan had the season's trade decide what goes where, and the caravan only carry it. Built: a caravan is loaded at home by what its town has heard of the far end's prices, and trades there by the true prices of that day. It is the only way "traders act on delayed intel they actually gathered" (N139) can be wrong in a way that shows.
+- **One caravan a road a season, sent by the bigger place** (of two alike, the one founded first), so that it is home before the season ends. A road too long to walk there and back in a season carries nothing.
+- **Trade happens after the season's eating.** Until Phase 3 it was before. A caravan leaves when the season's rules have run.
+- **Whole units on a cart.** Tried in hundredths of a unit: 5% more trade, and a cart you rob in piece 2 would hold parts of things.
+- **A camp's band watches the busiest road beside its camp**, and the old "a camp lets half the trade through" is gone. It is milder than the old rule: a camp now harms one road, and only the carts it stops.
+- **A camp's chest is spent a quarter each season** (the plan: "holds what the band took in the last year"), and may hold a carriage's strongbox.
+- **A patrol walks the busiest road of its place.** A first try sent it toward a camp first: camps then stopped almost nothing.
+- **Word of prices** is trusted as it is for 30 days, less and less until 120 days, then forgotten; 24 words a place at most.
+- **A world on the shelf is saved with its roads empty** (everything walks its road out, goods arrive, who passed is forgotten). Without it six worlds would not fit the 500 KB the owner's rule B3 allows.
+- **A conductor of seasons, `src/sim/seasons.ts`:** the settlements' rules are handed the roads' steps and never call up to them (rule A5).
+- **The tests' time limit is 40 seconds** (it was 20): a world takes about 350 ms to make where it took about 200, and GitHub's machine is three times slower.
+- **`WORLDGEN.version` is 8:** the pre-run's numbers moved, so a world made before is not the same world.
+- **Left as it is, to look at in piece 6:** the roads carry about a third less than Phase 2's trade did (21,100 gems' worth a season where it was 33,700, over ten worlds), and a good is high a little more often. The economy's health lines hold.

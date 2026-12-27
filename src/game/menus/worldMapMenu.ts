@@ -7,13 +7,15 @@
 
 import { playSound } from '../../assets/loader';
 import { copyCount, copyText, justCopied, lastCopied } from '../clipboard';
-import { atlasOf, claimAlert, daysWords, placeLines, tripTo, type Atlas, type AtlasPlace, type MarketMap } from '../../sim/sim';
+import { atlasOf, claimAlert, daysWords, placeLines, tripTo, type Atlas, type AtlasPlace, type MarketMap, type RoadMark } from '../../sim/sim';
 import { css, wrapText } from '../ui';
 import type Phaser from 'phaser';
 import type { MenuHost } from './host';
 
 /** What a map on the screen remembers: the place picked (-1: none yet). */
-export interface MapView { sel: number }
+export interface MapView { sel: number; party?: number } // the place picked; the party picked on the roads (the inspector only), -1 for none
+/** What is on the roads today, for the inspector's map: a mark for each party, and the key to the marks. */
+export interface RoadsView { marks: RoadMark[]; key: { mark: string; color: number; name: string; n: number }[] }
 const mine: MapView = { sel: -1 };
 /** For the browser check: the place picked on the world map. */
 export const worldMapState = () => ({ sel: mine.sel, copied: lastCopied(), copies: copyCount() });
@@ -78,7 +80,7 @@ function priceColor(mult: number, over: MarketMap): number {
  * filled by its price (its realm's colour is the ring round it) and named with it, and last season's trade in the
  * good is drawn along the roads as arrows, the thicker the more went that way.
  */
-export function drawAtlas(m: MenuHost, a: Atlas, box: Box, view: MapView, tag: string, over?: MarketMap): void {
+export function drawAtlas(m: MenuHost, a: Atlas, box: Box, view: MapView, tag: string, over?: MarketMap, roads?: RoadsView): void {
   const u = m.hud, g = u.g, padX = 62, padTop = 30, padBottom = 34;
   const kx = (box.w - padX * 2) / Math.max(1, a.bounds.x1 - a.bounds.x0), ky = (box.h - padTop - padBottom) / Math.max(1, a.bounds.y1 - a.bounds.y0);
   const X = (x: number): number => box.x + padX + (x - a.bounds.x0) * kx, Y = (y: number): number => box.y + padTop + (y - a.bounds.y0) * ky;
@@ -162,6 +164,31 @@ export function drawAtlas(m: MenuHost, a: Atlas, box: Box, view: MapView, tag: s
     if (p.glint) { const gx = x + r + 6, gy = y + r + 2; glint(g, gx, gy); taken.push({ x: gx - 6, y: gy - 6, r: gx + 6, b: gy + 6 }); }
     if (p.here) { g.fillStyle(0xffffff, 1); g.fillTriangle(x - 5, y - r - (p.kind === 'tower' ? 22 : 11), x + 5, y - r - (p.kind === 'tower' ? 22 : 11), x, y - r - (p.kind === 'tower' ? 15 : 4)); }
   }
+  // what is on the roads today (the inspector only): a mark for each party, where it is on its road. A click picks it
+  let onMark: RoadMark | null = null;
+  if (roads) {
+    let best = 9;
+    for (const k of roads.marks) {
+      const pa = at.get(k.a), pb = at.get(k.b);
+      if (!pa || !pb) continue;
+      const x1 = X(pa.x), y1 = Y(pa.y), x2 = X(pb.x), y2 = Y(pb.y), len = Math.hypot(x2 - x1, y2 - y1) || 1;
+      // (beside the road, on the right of its way: two that meet do not lie on each other; and never on a place's own
+      // disc: one that is just leaving or arriving is drawn a little way out)
+      // (clear of each end's own disc, however big the place: a caravan standing in a city can still be picked)
+      const fa = Math.min(0.5, (radiusOf(pa) + 8) / len), fb = Math.min(0.5, (radiusOf(pb) + 8) / len);
+      const f = Math.max(fa, Math.min(1 - fb, k.f));
+      const x = x1 + (x2 - x1) * f - ((y2 - y1) / len) * 5, y = y1 + (y2 - y1) * f + ((x2 - x1) / len) * 5;
+      roadMark(g, k.mark, x, y, k.color);
+      if (k.id === view.party) g.lineStyle(2, 0xffffff, 0.95).strokeCircle(x, y, 9);
+      taken.push({ x: x - 6, y: y - 6, r: x + 6, b: y + 6 });
+      m.spots.push({ x, y, what: `${tag}-party:${k.id}` });
+      const d = Math.hypot(u.mx - x, u.my - y);
+      if (inside && d < best) { best = d; onMark = k; }
+    }
+    // (a mark under the pointer is what a click picks, not the place beside it; but on a place's own disc, the place)
+    const disc = hover ? radiusOf(hover as AtlasPlace) + 1 : -1;
+    if (onMark && near > disc) hover = null; else onMark = null;
+  }
   // the names, each where it has room: the most telling first
   type Label = { p: AtlasPlace; s: string; size: number; color: string; order: ('below' | 'above' | 'right' | 'left')[]; rank: number };
   const labels: Label[] = [];
@@ -171,6 +198,13 @@ export function drawAtlas(m: MenuHost, a: Atlas, box: Box, view: MapView, tag: s
     for (let i = 0; i < steps; i++) { const mult = Math.exp(Math.log(over.floor) + ((Math.log(over.ceiling) - Math.log(over.floor)) * i) / (steps - 1)); g.fillStyle(priceColor(mult, over), 1).fillRect(kx0 + (i * bar) / steps, ky0, bar / steps + 1, 10); }
     u.fit(kx0 + bar + 10, ky0 + 5, `${over.name.toUpperCase()}: grey is the usual ${over.usual} gems, green cheaper, red higher. Arrows: last season's trade.`, 10, '#c8b8e0', box.w - bar - 30, 0, 0.5, 9);
     taken.push({ x: box.x, y: ky0 - 6, r: box.x + box.w, b: box.y + box.h });
+  } else if (roads) {
+    // the key to the marks on the roads, along the foot of the map
+    const ky0 = box.y + box.h - 14;
+    let kx = box.x + 12;
+    u.text(kx, ky0, roads.key.length ? 'ON THE ROADS THIS SEASON' : 'NOTHING IS ON THE ROADS', 10, '#c8b8e0', 0, 0.5); kx += 158;
+    for (const k of roads.key) { const s = `${k.n} ${k.name}`; roadMark(g, k.mark, kx, ky0, k.color); u.text(kx + 10, ky0, s, 10, '#c8b8e0', 0, 0.5); kx += 10 + s.length * 6 + 16; }
+    taken.push({ x: box.x, y: ky0 - 10, r: box.x + box.w, b: box.y + box.h });
   }
   for (const p of a.places) {
     if (p.kind === 'tower') labels.push({ p, s: 'THE TOWER', size: 12, color: css(0xc0b4ff), order: ['below', 'above', 'right', 'left'], rank: 0 });
@@ -205,12 +239,28 @@ export function drawAtlas(m: MenuHost, a: Atlas, box: Box, view: MapView, tag: s
   }
   // pointing and picking
   const sel = at.get(view.sel);
-  if (sel) g.lineStyle(2, 0xffffff, 0.95).strokeCircle(X(sel.x), Y(sel.y) - (sel.kind === 'tower' ? 6 : 0), radiusOf(sel) + (sel.kind === 'tower' ? 11 : 8));
+  // (one ring at a time: with a party picked on the roads, the ring is round its mark)
+  if (sel && !((view.party ?? -1) >= 0)) g.lineStyle(2, 0xffffff, 0.95).strokeCircle(X(sel.x), Y(sel.y) - (sel.kind === 'tower' ? 6 : 0), radiusOf(sel) + (sel.kind === 'tower' ? 11 : 8));
   if (hover) {
     const h = hover as AtlasPlace;
     if (h.id !== view.sel) g.lineStyle(1.5, 0xffffff, 0.5).strokeCircle(X(h.x), Y(h.y) - (h.kind === 'tower' ? 6 : 0), radiusOf(h) + (h.kind === 'tower' ? 11 : 8));
-    if (u.click && h.id !== view.sel) { view.sel = h.id; playSound(m, 'menu'); }
+    if (u.click && h.id !== view.sel) { view.sel = h.id; if (view.party !== undefined) view.party = -1; playSound(m, 'menu'); }
+    else if (u.click && (view.party ?? -1) >= 0) { view.party = -1; playSound(m, 'menu'); } // (back from a party's card to the place's)
   }
+  if (onMark) {
+    const k = onMark as RoadMark;
+    if (u.click && k.id !== view.party) { view.party = k.id; playSound(m, 'menu'); }
+  }
+}
+
+/** A party's mark on a map of the roads: a cart, a coach, a shield, a blade, a banner (PARTY_KINDS, `mark`). */
+function roadMark(g: Phaser.GameObjects.Graphics, mark: string, x: number, y: number, color: number) {
+  g.fillStyle(color, 1).lineStyle(1.5, 0x0b0710, 1);
+  if (mark === 'cart') { g.fillRect(x - 3.5, y - 3.5, 7, 7); g.strokeRect(x - 3.5, y - 3.5, 7, 7); }
+  else if (mark === 'coach') shape(g, [[x, y - 5], [x + 5, y], [x, y + 5], [x - 5, y]], true);
+  else if (mark === 'shield') { g.fillCircle(x, y, 4); g.strokeCircle(x, y, 4); }
+  else if (mark === 'blade') shape(g, [[x, y - 5.5], [x + 5, y + 4], [x - 5, y + 4]], true);
+  else { g.fillRect(x - 4, y - 6, 9, 6); g.strokeRect(x - 4, y - 6, 9, 6); g.lineStyle(2, color, 1).lineBetween(x - 4, y - 6, x - 4, y + 6); }
 }
 
 /** The key to the map's marks, in two columns. */

@@ -347,7 +347,7 @@ function lifeEntry(w: World, p: Player, kind: keyof typeof LIFE_WORDS): WikiEntr
     lines.push({ text: 'Every settlement has a board on its square. A plain village\'s is a trade board: the four goods only. Where a market stands (your home, every town and city, a village that has built one) the board also sells what has come down from the Tower and buys gear.' });
   } else if (kind === 'price') {
     lines.push({ text: 'What a place makes follows its ground and its buildings; what it uses follows its people, its size, its court and its wars. A drought, a blight, a raid or a siege shows in the price a season later.' });
-    lines.push({ text: 'Each season settlements a road or two apart trade what is cheap in one for what is costly in the other. A bandit camp halves a road, and a war between two kingdoms shuts it.' });
+    lines.push({ text: 'Each season settlements a road or two apart trade what is cheap in one for what is costly in the other. The goods ride in caravans: a bandit camp\'s band lies in wait on one road beside it and takes half of each load it stops, unless a patrol walks that road. A war between two kingdoms shuts a road.' });
     lines.push({ text: `Services follow the goods: the healer and a bed follow food, the blacksmith and a shop's weapons follow ore, robes, boots and qi follow luxuries. Never under ${pct(M.service.least)} of the usual, never over ${M.service.most} times.` });
     lines.push({ text: 'What you buy and sell is weighed too: buy a place short and it asks more next season, and a place that remembers you buying much of a good builds for it.' });
   } else if (kind === 'farm') {

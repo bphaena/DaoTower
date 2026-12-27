@@ -6,12 +6,14 @@
 // printed page of a world's markets (`marketReport`, written by `npm run world:report`).
 
 import { ECON } from '../data/economy';
-import { BUILDINGS, GOODS, GOOD_NAMES, GROUNDS, TIERS, YEAR_DAYS, type Good } from '../data/overworld';
-import { dateWords, seasonWords } from './clock';
+import { BUILDINGS, CLOCK, GOODS, GOOD_NAMES, GROUNDS, TIERS, YEAR_DAYS, type Good } from '../data/overworld';
+import { dateWords, nextSeason, seasonWords } from './clock';
 import { BOUGHT, DUES, MADE, SOLD, TAKEN, USED, bookOf, multsOf, priceParts, routesOf, wantsOf, type Cause, type PriceParts, type WantKind, type Wants } from './economy';
 import { BANDITS, FREE, nameOf, settlementOf, type Flow, type MarketNote, type Overworld, type Settlement } from './overworld';
 import { isCapital } from './settlements';
 import { partyName } from './founding';
+import { stepRoads } from './parties';
+import { caravanLines, roadLines, roadNews } from './roadwords';
 import { advanceWorld } from './worldgen';
 
 const num = (n: number): string => Math.round(n).toLocaleString('en-US');
@@ -50,7 +52,7 @@ function causeWords(o: Overworld, p: PriceParts, c: Cause): string {
     case 'party': { const n = c.n ?? 0, when = c.at ? 'last season' : 'this season'; return n > 0 ? `${partyName(o)} bought ${num(n)} here ${when}` : `${partyName(o)} sold ${num(-n)} here ${when}`; }
     case 'sold': return (c.n ?? 0) > 0 ? `it exported ${num(c.n ?? 0)} to its neighbours last season` : `it took in ${num(-(c.n ?? 0))} from its neighbours last season`;
     case 'shut': return `the war has shut its ${(c.s ?? []).length === 1 ? 'road' : 'roads'} to ${listed((c.s ?? []).map((id) => nameOf(o, id)))}`;
-    case 'camp': return `bandits on the ${o.nodes[c.at ?? 0]?.name ?? 'road'} take half of what passes`;
+    case 'camp': return `bandits from the ${o.nodes[c.at ?? 0]?.name ?? 'wilds'} lie in wait on the road its caravans take`;
     case 'full': return 'its storehouses hold all they can';
     case 'alone': return 'no settlement lies within two roads of it: nothing comes in and nothing goes out';
   }
@@ -145,7 +147,7 @@ export function marketSummary(o: Overworld): string[] {
   const shut = routesOf(o).filter((r) => r.shut).length, camps = routesOf(o).filter((r) => r.camp && !r.shut).length;
   return [
     `Prices today. ${lines.join('. ')}.`,
-    `Trade last season: ${flows.length ? `${num(worth)} gems' worth of goods moved, in ${flows.length} loads between ${new Set(flows.flatMap((f) => [f.from, f.to])).size} places` : 'nothing moved'}. Of the ${routesOf(o).length} ways between settlements a road or two apart, ${shut ? `${shut} ${shut === 1 ? 'is' : 'are'} shut by war` : 'none is shut by war'} and ${camps ? `${camps} ${camps === 1 ? 'passes' : 'pass'} a bandit camp` : 'none passes a bandit camp'}.`,
+    `Trade last season: ${flows.length ? `${num(worth)} gems' worth of goods moved, in ${flows.length} loads between ${new Set(flows.flatMap((f) => [f.from, f.to])).size} places` : 'nothing moved'}. Of the ${routesOf(o).length} ways between settlements a road or two apart, ${shut ? `${shut} ${shut === 1 ? 'is' : 'are'} shut by war` : 'none is shut by war'} and ${camps ? `${camps} ${camps === 1 ? 'is' : 'are'} watched by a band of bandits` : 'none is watched by bandits'}.`,
   ];
 }
 
@@ -189,9 +191,18 @@ export function marketReport(world: Overworld, later: number[] = [10, 25, 50]): 
   for (const s of o.settlements) { const m = multsOf(o, s); for (const g of GOODS) if (m[g] >= ECON.dear) dear.push({ s, g, m: m[g] }); }
   dear.sort((x, y) => y.m - x.m || x.s.id - y.s.id);
   L.push(...(dear.length ? dear.map((d) => `- **${d.s.name}**, ${low(d.g)} at ${gems(ECON.base[d.g] * d.m)} gems (${d.m.toFixed(1)} times the usual): ${priceWhy(o, d.s, d.g)}.`) : ['- No price is high anywhere today.']), '');
-  L.push('## What moved along the roads last season', '', 'Settlements a road or two apart swap what each finds cheap for what the other finds cheap, value for value. Trade moves goods and never makes any.', '');
+  L.push('## What moved along the roads last season', '', 'Settlements a road or two apart swap what each finds cheap for what the other finds cheap, value for value. Trade moves goods and never makes any. Since Phase 3 the goods ride in caravans: they leave the seller\'s stores when the caravan leaves and reach the buyer when it arrives.', '');
   const flows = flowLines(o);
   L.push(...(flows.length ? flows.map((x) => `- ${x}.`) : ['- Nothing moved.']), '');
+  // ON THE ROADS (Phase 3): this season's parties, looked at half way through it, when the carts are loaded
+  const r = JSON.parse(JSON.stringify(world)) as Overworld, half = Math.min(nextSeason(r.day) - 0.5, r.day + CLOCK.seasonDays / 2);
+  stepRoads(r, half, true);
+  L.push('## On the roads', '', `**${dateWords(half)}**, half way through the season. A caravan is loaded by what its own town holds and by what it has HEARD of the other town's prices; there it trades by the true prices of that day, and it brings home what was not worth selling. A camp's band lies in wait on one road and takes half of each load it stops, by its strength against the guards'; never on a day a patrol walks that road.`, '');
+  L.push(...roadLines(r, half).map((x) => `- ${x}`), '');
+  const carts = caravanLines(r, half);
+  L.push('### The caravans of this season', '', ...(carts.length ? carts.map((x) => `- ${x}.`) : ['- None.']), '');
+  const news = roadNews(r, 12);
+  L.push('### Robbed on the roads lately', '', ...(news.length ? news.map((x) => `- ${x}`) : ['- Nobody.']), '');
   L.push('## Shortages lately told', '', ...((o.notes ?? []).length ? [...(o.notes ?? [])].reverse().slice(0, 16).map((n) => `- ${seasonWords(n.day)}: ${noteWords(o, n)}`) : ['- None.']), '');
   L.push('## If nobody did anything: the same markets, later', '');
   for (const years of later) {

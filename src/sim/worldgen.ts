@@ -15,7 +15,9 @@ import { CLOCK, GRAPH, GROUNDS, LANDMARKS, NAMES, WORLDGEN, WORLDS, YEAR_DAYS, t
 import { dateOf, nextSeason, seasonCount } from './clock';
 import { BANDITS, FREE, KINGDOM_A, KINGDOM_B, atWar, daysFrom, isKingdom, roadsFrom, roadsOf, settlementAt, towerOf, warsOn, type Edge, type MapNode, type Overworld, type Settlement } from './overworld';
 import { Rng } from './rng';
-import { addSettlement, freshName, isCapital, landWorth, note, tickSeason } from './settlements';
+import { addSettlement, freshName, isCapital, landWorth, note } from './settlements';
+import { tickSeason } from './seasons';
+import { stepRoads } from './parties';
 
 const GROUND_IDS = Object.keys(GROUNDS) as GroundId[];
 
@@ -163,6 +165,7 @@ export function advanceWorld(o: Overworld, toDay: number, prerun = false): numbe
     turned++;
   }
   if (toDay > o.day) o.day = toDay;
+  stepRoads(o, o.day, true); // (what the newest season put on the roads has gone as far as this day)
   return turned;
 }
 

@@ -621,6 +621,40 @@ try {
     const capital = await world((w) => { const o = w.overworld; return o.settlements.find((s) => s.id === o.factions[0].capital).node; });
     const cs = every.find((s) => s.what === `inspect:${capital}`);
     await click(cs.x, cs.y); await shot('inspector-capital');
+    // Phase 3, piece 1: STEP A DAY, and what is on the roads: a mark for each party where it is, a card at a click
+    const dayNow = () => world((w) => w.overworld.day);
+    const day0 = await dayNow();
+    for (let i = 0; i < 3; i++) { await click(105, 609); await sleep(250); }
+    check(Math.abs((await dayNow()) - day0 - 3) < 1e-6, `STEP A DAY, three times, should move the world on by three days (${(await dayNow()) - day0})`);
+    const onRoads = await world((w) => (w.overworld.parties ?? []).length);
+    check(onRoads > 10, `A world should have its season's parties (${onRoads})`);
+    const marks = await spotsOf('inspect-party');
+    check(marks.length > 3 && marks.length === (await page.evaluate('window.__dst.inspector().marks')), `The inspector's map should mark the parties that are on the roads today (${marks.length})`);
+    await shot('inspector-roads');
+    await faultsNow('inspector, the roads');
+    let cards = 0;
+    for (const s of marks.slice(0, 40)) {
+      await click(s.x, s.y);
+      const st = await page.evaluate('window.__dst.inspector()');
+      // (a mark that lies under another, or on a place's disc, gives that one's card: counted, not failed)
+      if (st.party === Number(s.what.split(':')[1])) { cards++; check(/^A /.test(st.head) && st.card > 3, `A party's card should say what it is (${st.head})`); }
+      await faultsNow(`inspector, the card of ${s.what}`);
+    }
+    check(cards >= Math.min(3, marks.length), `A click on a mark should give the party's card (${cards} of ${marks.length})`);
+    await shot('inspector-party');
+    // the card of a caravan, which has the most to say
+    const cart = await world((w) => { const p = (w.overworld.parties ?? []).find((x) => x.kind === 'caravan' && x.at > 0 && (x.cargo ?? []).some((n) => n > 0)); return p ? p.id : -1; });
+    const cartSpot = (await spotsOf('inspect-party')).find((s) => s.what === `inspect-party:${cart}`);
+    if (cartSpot) {
+      await click(cartSpot.x, cartSpot.y);
+      // (a mark another mark lies on gives that one's card: said, not failed; but never a place's card)
+      const got = await page.evaluate('window.__dst.inspector().party');
+      check(got >= 0, 'A click on a loaded caravan\'s mark should give a party\'s card, not a place\'s');
+      if (got !== cart) console.log(`  (the loaded caravan's mark lies under another party's: the picture shows party ${got})`);
+      await shot('inspector-caravan'); await faultsNow('inspector, a loaded caravan');
+    }
+    await click(cs.x, cs.y);
+    check((await page.evaluate('window.__dst.inspector().party')) === -1, 'A click on a place should put the party\'s card away');
     // Phase 2, piece 1: the card tells what things cost there and why, and the map can show one good's price everywhere, with last season's trade in it
     check(await world((w) => { const o = w.overworld; return o.settlements.every((s) => Array.isArray(s.books) && s.books.length === 24) && Array.isArray(o.flows) && o.flows.length > 0; }), 'Every settlement should keep its books, and the world last season\'s trade');
     const priceViews = [['food', 672], ['ore', 782], ['wood', 892], ['lux', 1002]];
@@ -641,14 +675,14 @@ try {
     const savedDay = () => page.evaluate('JSON.stringify(Object.entries(localStorage).sort()).length');
     const dateNow = () => world((w) => { const d = w.overworld.day; return { day: d, year: 1 + Math.floor(d / 60) }; });
     const d0 = await dateNow(), size0 = await savedDay();
-    await click(128, 609); await sleep(300);
+    await click(261, 609); await sleep(300);
     const d1 = await dateNow();
     check(Math.abs(d1.day - d0.day - 15) < 1e-6, `STEP A SEASON should move the world on by a season (${d1.day - d0.day} days)`);
     await shot('inspector-a-season');
-    await click(332, 609); await sleep(300);
+    await click(417, 609); await sleep(300);
     const d2 = await dateNow();
     check(Math.abs(d2.day - d1.day - 60) < 1e-6, 'STEP A YEAR should move the world on by a year');
-    await click(536, 609); await sleep(600);
+    await click(573, 609); await sleep(600);
     const d3 = await dateNow();
     check(d3.year === d2.year + 10, 'STEP 10 YEARS should move the world on by ten years');
     check((await page.evaluate('window.__dst.inspector().fresh')) > 0, 'Ten years should bring something for the ticker to tell');
@@ -656,9 +690,9 @@ try {
     check((await savedDay()) !== size0 || await page.evaluate(`JSON.stringify(Object.entries(localStorage)).includes('"day":${d3.day}')`), 'The world should be saved after a step');
     check(await world((w) => w.overworld.settlements.some((s) => s.home)), 'Your home should still stand after eleven years');
     // the ticker with everything in it, and the world as a whole
-    await click(740, 609); await sleep(200);
+    await click(755, 609); await sleep(200);
     check(!(await page.evaluate('window.__dst.inspector().big')), 'TICKER should switch between the big things and everything');
-    await click(944, 609); await sleep(200);
+    await click(952, 609); await sleep(200);
     check((await page.evaluate('window.__dst.inspector().sel')) === -1, 'THE WORLD TODAY should put the world\'s own card back');
     await shot('inspector-everything');
     // every card again, in the world as it stands eleven years on

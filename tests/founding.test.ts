@@ -496,7 +496,9 @@ describe('a claim: "A claim on your settlement waits one season for your answer 
   });
 
   it('unanswered: nothing for a season; then your steward yields to four times your people, and refuses a smaller host', () => {
-    const big = claimed(5), small = claimed(1);
+    // (eight times its people, not five: in the season that passes the new settlement grows by a third and the claimant
+    // may lose people, and the rule asks four times of the day it is answered)
+    const big = claimed(8), small = claimed(1);
     // (not yet: the season has not turned)
     answerClaims(big.o, new Rng(1));
     expect(big.s.claim).toBeTruthy();
@@ -669,11 +671,15 @@ describe('the wiki: THE WORLD tells how the world lives, each page found by doin
 describe('the audit of Phase 2 (docs/REVIEW_LOG.md): a steward\'s order', () => {
   it('what a steward orders is what the place saves for', () => {
     const { o, s } = founded();
-    const free = wantAll(o, s);
+    // (what it sets aside, asked of the rule itself: a place so small that it wants less than the least any place
+    // wants, ECON.wantLeast, shows only a part of it in what it wants)
+    const aside = { food: 0, ore: 0, wood: 0, lux: 0 }, set = { food: 0, ore: 0, wood: 0, lux: 0 };
+    const free = wantAll(o, s, aside);
     s.order = 'wall';
-    const walled = wantAll(o, s), own = nextBuilding(o, s);
+    const walled = wantAll(o, s, set), own = nextBuilding(o, s);
     expect(orderOf(s)).toBe('wall');
-    expect(walled.ore - free.ore).toBeCloseTo(BUILDINGS.wall.ore - (own ? BUILDINGS[own].ore : 0), 6);
-    expect(walled.wood - free.wood).toBeCloseTo(BUILDINGS.wall.wood - (own ? BUILDINGS[own].wood : 0), 6);
+    expect(set.ore - aside.ore).toBeCloseTo(BUILDINGS.wall.ore - (own ? BUILDINGS[own].ore : 0), 6);
+    expect(set.wood - aside.wood).toBeCloseTo(BUILDINGS.wall.wood - (own ? BUILDINGS[own].wood : 0), 6);
+    expect(walled.ore).toBeGreaterThan(free.ore); expect(walled.wood).toBeGreaterThan(free.wood);
   });
 });

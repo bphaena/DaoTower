@@ -203,6 +203,7 @@ export { spendPresses } from './input';
 export { clockRuns, dateOf, dateWords, dayOfYear, daySeconds, seasonWords, today, type WorldDate } from './clock';
 export { openOverworld } from './worlds';
 export { passTime, stepWorld } from './calendar';
+export { partyCard, roadKey, roadMarks, type RoadMark } from './roadwords';
 export { atlasOf, cuesOf, warKnown, inspectCard, knownPlaces, mapOpens, marketMap, partyNode, placeLines, tickerRows, toggleMap, type Atlas, type AtlasPlace, type AtlasRoad, type MarketMap, type TickerRow } from './atlas';
 export { awakeLeft, bedOf, innHere, nightLeft, ownHallHere, sleep, wakeInBed } from './rest';
 export {

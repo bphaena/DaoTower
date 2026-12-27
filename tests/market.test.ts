@@ -9,7 +9,7 @@ import { ECON, GOODS_OF, GOOD_THING, MARKET, SERVICE_GOOD, type Service } from '
 import { GOODS, PLACES, YEAR_DAYS, type Good } from '../src/data/overworld';
 import { floorPurse } from '../src/sim/ceiling';
 import { seasonCount } from '../src/sim/clock';
-import { multOf, priceOf, priceParts, wantAll } from '../src/sim/economy';
+import { multOf, priceOf, priceParts, useOf, wantAll } from '../src/sim/economy';
 import { isArmor } from '../src/sim/gear';
 import { headlineOf } from '../src/sim/headline';
 import { deedPrice } from '../src/sim/buildings';
@@ -359,7 +359,8 @@ describe('the season\'s dealings are kept with the world, and gone when the seas
     expect(priceOf(o, s, 'ore')).toBeGreaterThanOrEqual(before); // (its own price moves, a little: the storehouse is large)
     expect(s.stores.ore).toBeCloseTo(store - bought, 9);
     const named = priceParts(o, s, 'ore').causes.find((c) => c.k === 'party');
-    if (bought >= ECON.soldNamed * (store / 6)) { expect(named?.n).toBe(bought); expect(named?.at).toBe(0); expect(priceWords(o, s, 'ore')).not.toMatch(BLANK); }
+    // (the rule's own line: so much of what the place uses in a season)
+    if (bought >= ECON.soldNamed * useOf(o, s, 'ore')) { expect(named?.n).toBe(bought); expect(named?.at).toBe(0); expect(priceWords(o, s, 'ore')).not.toMatch(BLANK); }
     // it survives a save
     const w2 = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 5)!, s2 = w2.overworld.settlements.find((x) => x.id === s.id)!;
     expect(s2.counter).toEqual(s.counter); expect(s2.demand).toEqual(s.demand);

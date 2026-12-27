@@ -9,14 +9,14 @@ import { TILE } from '../src/data/balance';
 import { DEEDS } from '../src/data/buildings';
 import { ECON, GOODS_OF, GOOD_THING, MARKET } from '../src/data/economy';
 import { FARM } from '../src/data/farming';
-import { BUILDINGS, CLOCK, GOODS, PLACES, RULES, TIERS, type BuildingId, type Good } from '../src/data/overworld';
+import { BUILDINGS, CLOCK, GOODS, HEADLINE, PLACES, RULES, TIERS, YEAR_DAYS, type BuildingId, type Good } from '../src/data/overworld';
 import { placeLines } from '../src/sim/atlas';
 import { cleanDeeds, fallTo, ownerShare, raisedAgain } from '../src/sim/buildings';
 import { nextSeason } from '../src/sim/clock';
 import { priceOf } from '../src/sim/economy';
 import { headlineOf } from '../src/sim/headline';
 import { factWords } from '../src/sim/inspect';
-import { settlementAt, type Overworld, type Settlement } from '../src/sim/overworld';
+import { isBig, settlementAt, type Overworld, type Settlement } from '../src/sim/overworld';
 import { groundPurity, purityOf } from '../src/sim/purity';
 import { fromSave, migrate, toSave } from '../src/sim/save';
 import { MAKER } from '../src/sim/settlements';
@@ -40,6 +40,12 @@ function atHall(w: World): Prop {
   return prop;
 }
 /** A world with the party in a settlement that fits (never the home unless asked), rich in gems, with its Town Hall's ledger open. */
+/**
+ * A place with no great news of its own these last years (taken, sacked, grown): there what the party does is the
+ * headline. (Where an army took the place last summer, that stays its news for as long as the rule says: HEADLINE.)
+ */
+const quiet = (o: Overworld, x: Settlement): boolean => !o.chronicle.some((f) => isBig(f) && o.day - f.day < HEADLINE.big * YEAR_DAYS
+  && ((f.who?.kind === 'settlement' && f.who.id === x.id) || (f.whom?.kind === 'settlement' && f.whom.id === x.id) || !!f.why?.hit?.includes(x.id)));
 function inPlace(seed: number, pick: (o: Overworld, s: Settlement) => boolean): { w: World; o: Overworld; s: Settlement } {
   const w = createWorld(seed), o = w.overworld;
   const s = o.settlements.find((x) => !x.home && x.hall && pick(o, x));
@@ -392,7 +398,7 @@ describe('what a deed outlives: "what you own is your house\'s, not one life\'s"
 describe('rebuilding: "raise a fallen Town Hall at once by bringing its wood and ore; build in an empty slot the building you choose, which is then yours. The chronicle and the headline tell it"', () => {
   it('a fallen Town Hall: its ledger is closed; you give wood and ore, raise it, and the world tells who did', () => {
     const w = createWorld(SEEDS[0]), o = w.overworld, p = w.players[0];
-    const s = o.settlements.find((x) => !x.home && x.tier === 2)!;
+    const s = o.settlements.find((x) => !x.home && x.tier === 2 && quiet(o, x))!;
     s.hall = false; s.stores.wood = 10; s.stores.ore = 5;
     enterPlace(w, s.node);
     expect(hallProp(w).look).toBe('hallRuin');
@@ -439,7 +445,7 @@ describe('rebuilding: "raise a fallen Town Hall at once by bringing its wood and
 
   it('building in a free slot: its wood and ore from your pack, the rest of its deed\'s price in gems; it is yours, it stands on the map, the world tells it', () => {
     // (in a world a hundred and sixty years old every slot is built on: a slot is free where a place has just grown, or in a settlement of your own. Here one is cleared)
-    const { w, o, s } = inPlace(SEEDS[0], (o2, x) => x.tier === 2 && count(x, 'sawmill') < RULES.mostAlike && x.buildings[x.buildings.length - 1] !== 'sawmill' && o2.nodes[x.node].rich.wood > 0.3), p = w.players[0];
+    const { w, o, s } = inPlace(SEEDS[0], (o2, x) => x.tier === 2 && quiet(o2, x) && count(x, 'sawmill') < RULES.mostAlike && x.buildings[x.buildings.length - 1] !== 'sawmill' && o2.nodes[x.node].rich.wood > 0.3), p = w.players[0];
     s.buildings.pop(); enterPlace(w, s.node); atHall(w);
     const c = buildCost(o, s, 'sawmill'), n = s.buildings.length;
     expect(c.wood).toBe(BUILDINGS.sawmill.wood);

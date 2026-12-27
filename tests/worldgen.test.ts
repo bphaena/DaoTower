@@ -9,7 +9,9 @@ import { CHRONICLE, EPITHET, GRAPH, HEALTH, LANDMARKS, NAMES, PROTECTED, RULES, 
 import { dateOf, seasonCount } from '../src/sim/clock';
 import { epithetOf, factWords, ruinsWords, settlementCard, storyOf, tensionWords, ticker, towerWords, whyWords, worldLines, worldReport, worldSvg } from '../src/sim/inspect';
 import { FREE, KINGDOM_A, KINGDOM_B, atWar, daysFrom, feudOf, headsOf, holdingsOf, isBig, kingdomsOf, roadsFrom, roadsOf, settlementAt, settlementOf, towerOf, warsOn, type Fact, type Overworld } from '../src/sim/overworld';
-import { blighted, borders, isCapital, lure, tensionParts, tickSeason, tierCeiling, warName, withinReach } from '../src/sim/settlements';
+import { blighted, borders, isCapital, lure, tensionParts, tierCeiling, warName, withinReach } from '../src/sim/settlements';
+import { restRoads } from '../src/sim/parties';
+import { tickSeason } from '../src/sim/seasons';
 import { marketReport } from '../src/sim/pricewords';
 import { soundWorld } from '../src/sim/worlds';
 import { advanceWorld, homeChoices, homeScore, makeGraph, makeWorld, pastOf, weakCut, worldAt } from '../src/sim/worldgen';
@@ -20,9 +22,17 @@ const home = (o: Overworld) => o.settlements.find((s) => s.home);
 /**
  * The twenty worlds, each run a hundred years on with nobody acting in it: made once, the first time a test asks.
  * `told` is everything the chronicle said in those years, small things too (gathered year by year, before they are
- * pruned), and `mid` is the world's size saved at fifty years.
+ * pruned), and `mid` is the world's size saved at fifty years: lived in, and at rest on the shelf (its roads empty).
  */
-type Run = { seed: number; ms: number; start: Overworld; end: Overworld; told: Fact[]; mid: number };
+type Run = { seed: number; ms: number; start: Overworld; end: Overworld; told: Fact[]; mid: [number, number] };
+/** A world's size saved: as it is lived in, and at rest on the shelf. (The world itself is left as it is.) */
+function sizes(o: Overworld): [number, number] {
+  const text = JSON.stringify(o), copy = JSON.parse(text) as Overworld;
+  restRoads(copy);
+  return [text.length, JSON.stringify(copy).length];
+}
+/** A whole save's worlds: the one lived in, and the others it keeps whole, at rest. */
+const saved = (lived: number, rested: number): number => lived + rested * (WORLDS.kept - 1);
 let theRuns: Run[] | null = null;
 function runs(): Run[] {
   return (theRuns ??= SEEDS.map((seed) => {
@@ -30,12 +40,12 @@ function runs(): Run[] {
     const first = worldAt(seed + 1, 0); void first; // (a seed nobody has made: its whole pre-run is timed, not a remembered copy)
     const ms = performance.now() - t0;
     const o = makeWorld(seed), start = JSON.parse(JSON.stringify(o)) as Overworld, told: Fact[] = [];
-    let mid = 0;
+    let mid: [number, number] = [0, 0];
     for (let y = 1; y <= HEALTH.years; y++) {
       const from = o.day;
       advanceWorld(o, start.day + YEAR_DAYS * y);
       told.push(...o.chronicle.filter((f) => f.day > from));
-      if (y === 50) mid = JSON.stringify(o).length;
+      if (y === 50) mid = sizes(o);
     }
     return { seed, ms, start, end: o, told, mid };
   }));
@@ -197,7 +207,13 @@ describe('the season\'s rules', () => {
     for (const n of o.nodes) expect(n.ruins.length).toBeLessThanOrEqual(RULES.ruinsKept);
     expect(o.chronicle[0].day).toBe(0); // (the founding of the two capitals)
     expect([...o.chronicle].sort((a, b) => a.day - b.day)).toEqual(o.chronicle); // (in order of time)
-    expect(JSON.stringify(o).length).toBeLessThan(70_000); // (60,000 until Phase 2: a world now keeps each place's books and last season's trade, about 6 KB)
+    // (60,000 until Phase 2: a world then kept each place's books and last season's trade, about 6 KB. Since Phase 3 a
+    // world being lived in also holds a season's parties on its roads, about 20 KB; a world on the shelf rests with its
+    // roads empty, and what each place has heard of the others' prices is the 5 KB it has grown by)
+    expect(JSON.stringify(o).length).toBeLessThan(100_000);
+    restRoads(o);
+    expect(o.parties).toBeUndefined();
+    expect(JSON.stringify(o).length).toBeLessThan(75_000);
     expect(soundWorld(o)).toBe(true);
   });
 });
@@ -398,10 +414,11 @@ describe('THE HEALTH TESTS: twenty worlds, each run a hundred years on with nobo
     expect(lively).toBeGreaterThanOrEqual(HEALTH.lively.worlds);
   });
   it('none is over 500 KB saved, nor are as many as a save keeps whole', () => {
-    const sizes = made.map((m) => JSON.stringify(m.end).length);
-    const worst = Math.max(...sizes);
-    console.log(`a world saved after ${HEALTH.years} years: ${Math.round(worst / 1024)} KB at most; ${WORLDS.kept} of them: ${Math.round((worst * WORLDS.kept) / 1024)} KB (the cap is ${HEALTH.saveBytes / 1000} KB)`);
-    expect(worst * WORLDS.kept).toBeLessThan(HEALTH.saveBytes);
+    const all = made.map((m) => sizes(m.end));
+    const lived = Math.max(...all.map((s) => s[0])), rested = Math.max(...all.map((s) => s[1]));
+    console.log(`a world saved after ${HEALTH.years} years: ${Math.round(lived / 1024)} KB at most while it is lived in, ${Math.round(rested / 1024)} KB at rest on the shelf; one lived in and ${WORLDS.kept - 1} at rest: ${Math.round(saved(lived, rested) / 1024)} KB (the cap is ${HEALTH.saveBytes / 1000} KB)`);
+    expect(saved(lived, rested)).toBeLessThan(HEALTH.saveBytes);
+    expect(lived).toBeLessThan(HEALTH.saveBytes / 4); // (and no one world is a quarter of the cap by itself)
   });
   // ---- the owner's brief of 2026-12-23 (archive N119, B4)
   it('none is a phony war: the kingdoms always meet somewhere, and every war has a battle (owner, archive N119)', () => {
@@ -460,7 +477,7 @@ describe('THE HEALTH TESTS: twenty worlds, each run a hundred years on with nobo
       longest = Math.max(longest, gap);
       expect(gap / YEAR_DAYS, `seed ${seed}: years with nothing that shaped the world`).toBeLessThan(HEALTH.quietYears);
       expect(told.filter((f) => f.day <= start.day + 50 * YEAR_DAYS && isBig(f)).length, `seed ${seed}: the first fifty years`).toBeGreaterThanOrEqual(HEALTH.lively.big);
-      expect(mid * WORLDS.kept, `seed ${seed}: saved at fifty years`).toBeLessThan(HEALTH.saveBytes);
+      expect(saved(mid[0], mid[1]), `seed ${seed}: saved at fifty years`).toBeLessThan(HEALTH.saveBytes);
     }
     console.log(`the longest stretch with nothing that shaped a world: ${Math.round(longest / YEAR_DAYS)} years (the line is ${HEALTH.quietYears})`);
   });
@@ -720,10 +737,12 @@ describe('the Tower in the middle of the map, and what else the owner asked on t
     expect(per).toBeGreaterThanOrEqual(0.2); expect(per).toBeLessThanOrEqual(2.5);
     // the rule itself, on one world: a tide is forced by a sure chance
     const o = makeWorld(SEEDS[0]), t = towerOf(o), roads = roadsFrom(o, t), was = RULES.omens.tide.chance;
+    const spring = (Math.floor(o.day / YEAR_DAYS) + 1) * YEAR_DAYS;
+    advanceWorld(o, spring - 1); // (the omens are read in spring: who stands near the Tower is counted on the last day of winter)
     const near = o.settlements.filter((s) => roads[s.node] <= RULES.omens.tide.roads), before = new Map(near.map((s) => [s.id, s.people]));
     expect(near.length).toBeGreaterThan(0);
     const doomed = near.filter((s) => s.tier <= (roads[s.node] <= 1 ? RULES.omens.tide.breaks : 1) && !s.home && !isCapital(o, s));
-    try { RULES.omens.tide.chance = 1; advanceWorld(o, (Math.floor(o.day / YEAR_DAYS) + 1) * YEAR_DAYS); } finally { RULES.omens.tide.chance = was; } // (to the next spring)
+    try { RULES.omens.tide.chance = 1; advanceWorld(o, spring); } finally { RULES.omens.tide.chance = was; } // (to the next spring)
     const f = o.chronicle.filter((x) => x.what === 'tide').pop()!;
     expect(f).toBeTruthy();
     expect(f.n).toBe(doomed.length);

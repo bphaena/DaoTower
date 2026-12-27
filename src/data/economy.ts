@@ -107,8 +107,8 @@ export const ECON = {
     load: 90,
     /** A market at either end carries this many times as much. */
     market: 2,
-    /** A bandit camp on the way lets this share through. */
-    camp: 0.5,
+    // ("a bandit camp on the way lets half through" was a number here until Phase 3: now its band stops real caravans
+    // on the road it watches and takes half of each load it stops. PARTIES.band in src/data/parties.ts)
     /** Carrying costs: goods move only while one good is this much dearer at one end, measured against another good, than at the other end. (0.12 until the tuning of N133: neighbours' prices were never further apart than that, which left nothing for a trader.) */
     margin: 0.25,
     /** Each road's trade is settled in this many steps a season (smaller steps overshoot less). */

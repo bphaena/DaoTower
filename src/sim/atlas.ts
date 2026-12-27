@@ -28,6 +28,7 @@ import { dateWords, seasonWords } from './clock';
 import { multsOf } from './economy';
 import { epithetOf, factWords, markWords, ruinsWords, settlementCard, towerWords, worldLines } from './inspect';
 import { gems, noteWords } from './pricewords';
+import { roadLines, roadNoteWords } from './roadwords';
 import { FREE, daysFrom, isBig, kingdomsOf, roadsOf, settlementAt, settlementOf, towerOf, wayBetween, type Feud } from './overworld';
 import { isCapital } from './settlements';
 import { liesAt } from './left';
@@ -249,7 +250,7 @@ const about = (n: number): string => (n >= 1000 ? Math.round(n / 100) * 100 : Ma
  */
 export function inspectCard(w: World, id: number): string[] {
   const o = w.overworld;
-  if (id < 0 || !o.nodes[id]) return ['The world today', ...worldLines(o)];
+  if (id < 0 || !o.nodes[id]) return ['The world today', ...worldLines(o), ...roadLines(o)];
   const s = settlementAt(o, id);
   if (!s) return placeLines(w, id, true);
   // (a settlement's card opens with "Name: what it is": the name is the heading, the rest the card's first line)
@@ -289,9 +290,10 @@ export function tickerRows(w: World, bigOnly: boolean, most = 300): TickerRow[] 
     if (bigOnly && !isBig(f)) continue;
     out.push({ day: f.day, when: seasonWords(f.day), what: factWords(o, f) });
   }
-  // (the markets' own small news, among everything: a shortage that began or ended)
-  if (!bigOnly && o.notes?.length) {
-    for (const n of o.notes) out.push({ day: n.day, when: seasonWords(n.day), what: noteWords(o, n) });
+  // (the markets' own small news, among everything: a shortage that began or ended; and the roads': a caravan stopped)
+  if (!bigOnly && (o.notes?.length || o.roadNotes?.length)) {
+    for (const n of o.notes ?? []) out.push({ day: n.day, when: seasonWords(n.day), what: noteWords(o, n) });
+    for (const n of o.roadNotes ?? []) out.push({ day: n.day, when: seasonWords(n.day), what: roadNoteWords(o, n) });
     out.sort((x, y) => y.day - x.day);
     out.length = Math.min(out.length, most);
   }

@@ -8,7 +8,9 @@ import { describe, expect, it } from 'vitest';
 import { ECON, ECONOMY_HEALTH } from '../src/data/economy';
 import { CLOCK, GOODS, RULES, YEAR_DAYS, type Good } from '../src/data/overworld';
 import { marketMap, tickerRows } from '../src/sim/atlas';
-import { BOUGHT, SOLD, USED, bookOf, crownOf, desksOf, imports, keepOf, multOf, multsOf, priceOf, priceParts, routesFrom, routesOf, shortOf, trade, useOf, wantAll, wantsOf } from '../src/sim/economy';
+import { BOUGHT, SOLD, TAKEN, USED, bookOf, crownOf, desksOf, imports, keepOf, multOf, multsOf, openBooks, priceOf, priceParts, routesFrom, routesOf, shortOf, useOf, wantAll, wantsOf } from '../src/sim/economy';
+import { nextSeason } from '../src/sim/clock';
+import { launch, stepRoads } from '../src/sim/parties';
 import { settlementCard, whyWords, worldLines } from '../src/sim/inspect';
 import { enemies, roadsFrom, roadsOf, settlementAt, settlementOf, warring, type Overworld } from '../src/sim/overworld';
 import { flowLines, gems, marketLines, marketReport, noteWords, priceMark, priceWhy, priceWords, pricesLine } from '../src/sim/pricewords';
@@ -21,6 +23,14 @@ const SEEDS = [7919, 23757, 63352, 15838, 31676];
 const copy = (o: Overworld): Overworld => JSON.parse(JSON.stringify(o)) as Overworld;
 const total = (o: Overworld, g: Good): number => o.settlements.reduce((n, s) => n + s.stores[g], 0);
 const BLANK = /undefined|NaN|null|\[object|Infinity|lost place/;
+/** A SEASON'S TRADE, TO ITS END (since Phase 3 it rides in caravans: src/sim/parties.ts): everything on the roads walks its road out, the caravans come home, and the books are opened on what they dealt. `fresh`: this season's parties are launched anew first (after the test has changed the world). */
+function trade(o: Overworld, fresh = false): void {
+  if (fresh) { o.parties = []; launch(o); }
+  stepRoads(o, nextSeason(o.day) - 0.001, true);
+  openBooks(o);
+}
+/** What is on the roads and in the camps' chests of a good (its place in GOODS). */
+const abroad = (o: Overworld, k: number): number => (o.parties ?? []).reduce((n, p) => n + (p.cargo?.[k] ?? 0) + (p.got?.[k] ?? 0), 0) + o.nodes.reduce((n, x) => n + (x.camp?.chest?.[k] ?? 0), 0);
 
 describe('the price: the base, times what a place wants over what it holds, between a floor and a ceiling', () => {
   it('is the usual price where a place holds what it wants, dearer with less, cheaper with more, and never out of its bounds or anything but a number', () => {
@@ -112,20 +122,24 @@ describe('the price: the base, times what a place wants over what it holds, betw
 });
 
 describe('trade along the roads: goods for goods, value for value, between settlements a road or two apart', () => {
-  it('moves goods and never makes or loses any; what one place sold another bought, and the books and the roads agree', () => {
+  it('moves goods and never makes or loses any; what one place sold another bought or a band took, and the books and the roads agree', () => {
     for (const seed of SEEDS) {
-      const o = makeWorld(seed), before = GOODS.map((g) => total(o, g));
+      const o = makeWorld(seed), before = GOODS.map((g, k) => total(o, g) + abroad(o, k));
       for (const s of o.settlements) s.books = new Array<number>(24).fill(0);
-      trade(o, desksOf(o));
-      GOODS.forEach((g, i) => expect(total(o, g), `seed ${seed}: ${g}`).toBeCloseTo(before[i], 4));
+      trade(o);
+      // (what is not in a storehouse is on a cart or in a camp's chest: none made, none lost)
+      GOODS.forEach((g, k) => expect(total(o, g) + abroad(o, k), `seed ${seed}: ${g}`).toBe(before[k]));
+      expect((o.parties ?? []).some((p) => p.kind === 'caravan'), `seed ${seed}: a caravan is not home at the season's end`).toBe(false);
       expect(o.flows!.length, `seed ${seed}: nothing moved`).toBeGreaterThan(0);
       for (const g of GOODS) {
-        const bought = o.settlements.reduce((n, s) => n + bookOf(s, g)![BOUGHT], 0), sold = o.settlements.reduce((n, s) => n + bookOf(s, g)![SOLD], 0);
+        const sum = (col: number): number => o.settlements.reduce((n, s) => n + bookOf(s, g)![col], 0);
         const moved = o.flows!.filter((f) => f.g === g).reduce((n, f) => n + f.n, 0);
-        expect(bought).toBeCloseTo(sold, 4);
-        expect(moved).toBeCloseTo(sold, 4);
+        // (a caravan's town books what it bought when the cart is home: what a band took on the way back was sold and never bought)
+        expect(sum(BOUGHT)).toBeLessThanOrEqual(sum(SOLD));
+        expect(sum(SOLD) - sum(BOUGHT)).toBeLessThanOrEqual(sum(TAKEN));
+        expect(moved).toBe(sum(SOLD));
       }
-      for (const s of o.settlements) for (const g of GOODS) expect(s.stores[g], `seed ${seed}: ${s.name} holds less than nothing`).toBeGreaterThanOrEqual(-1e-9);
+      for (const s of o.settlements) for (const g of GOODS) { expect(s.stores[g], `seed ${seed}: ${s.name} holds less than nothing`).toBeGreaterThanOrEqual(0); expect(Number.isInteger(s.stores[g]), `seed ${seed}: ${s.name} holds a part of a unit`).toBe(true); }
       for (const f of o.flows!) {
         const from = settlementOf(o, f.from)!, to = settlementOf(o, f.to)!;
         expect(f.n).toBeGreaterThan(0);
@@ -138,7 +152,7 @@ describe('trade along the roads: goods for goods, value for value, between settl
   it('a good that has gone one way along a road in a season does not come back along it', () => {
     for (const seed of SEEDS) {
       const o = makeWorld(seed);
-      trade(o, desksOf(o));
+      trade(o);
       const way = new Set(o.flows!.map((f) => `${f.from}>${f.to}:${f.g}`));
       for (const f of o.flows!) expect(way.has(`${f.to}>${f.from}:${f.g}`), `seed ${seed}: ${f.g} went both ways between ${f.from} and ${f.to}`).toBe(false);
     }
@@ -147,7 +161,7 @@ describe('trade along the roads: goods for goods, value for value, between settl
     let shut = 0, told = 0;
     for (const seed of SEEDS) {
       const o = makeWorld(seed); // (a world is handed over at war)
-      trade(o, desksOf(o));
+      trade(o);
       for (const f of o.flows!) expect(enemies(o, settlementOf(o, f.from)!.faction, settlementOf(o, f.to)!.faction), `seed ${seed}: goods passed between enemies`).toBe(false);
       for (const r of routesOf(o)) {
         expect(r.shut).toBe(enemies(o, r.a.faction, r.b.faction));
@@ -164,32 +178,31 @@ describe('trade along the roads: goods for goods, value for value, between settl
     expect(shut).toBeGreaterThan(0);
     expect(told).toBe(shut);
   });
-  it('a bandit camp on the wild place between two settlements lets half through', () => {
-    let tried = 0, less = 0, open = 0, robbed = 0;
+  it('a bandit camp on the wild place between two settlements: where its band lies in wait on their road it is among the reasons for their prices, and it takes from what passes (tests/parties.test.ts has the rest)', () => {
+    let tried = 0, took = 0, watched = 0;
     for (const seed of SEEDS) {
       const o = makeWorld(seed);
       for (const r of routesOf(o).filter((x) => x.via !== null && !x.camp && !x.shut).slice(0, 8)) {
-        const worth = (w: Overworld): number => (w.flows ?? []).filter((f) => (f.from === r.a.id && f.to === r.b.id) || (f.from === r.b.id && f.to === r.a.id)).reduce((n, f) => n + f.n * ECON.base[f.g], 0);
-        const free = copy(o), held = copy(o);
-        held.nodes[r.via!].camp = { since: held.day, size: 8 };
-        trade(free, desksOf(free)); trade(held, desksOf(held));
-        expect(routesOf(held).find((x) => x.a.id === r.a.id && x.b.id === r.b.id)!.camp).toBe(true);
-        if (worth(free) < 50) continue; // (little went that way in any case)
+        const held = copy(o);
+        held.nodes[r.via!].camp = { since: held.day, size: 80 };
+        trade(held, true);
         tried++;
-        // The camp halves what the road CAN carry. A road that was not full can still carry as much as before, or
-        // more when the other roads the camp sits on now bring its two ends less: so the line for one road is its
-        // halved load (counted here at the usual prices, both ways, while the load is counted one way at the prices
-        // the two ends strike, which are never under half the usual), and the halving is shown over all the roads.
-        const load = ECON.trade.load * (r.a.tier + r.b.tier) * (r.a.buildings.includes('market') || r.b.buildings.includes('market') ? ECON.trade.market : 1) * ECON.trade.camp;
-        expect(worth(held), `seed ${seed}: ${r.a.name} and ${r.b.name}`).toBeLessThanOrEqual((2 * load) / ECON.floor + 1);
-        open += worth(free); robbed += worth(held);
-        if (worth(held) < worth(free) * 0.8) less++;
-        expect(priceParts(held, settlementOf(held, r.a.id)!, 'ore').causes.some((c) => c.k === 'camp' && c.at === r.via)).toBe(true);
+        // (a band watches one road beside its camp, the one that carried the most: only the ways that take that road are robbed)
+        const watch = held.nodes[r.via!].camp!.watch, on = watch === r.a.node || watch === r.b.node;
+        expect(watch).not.toBeUndefined();
+        if (on) watched++;
+        expect(routesOf(held).find((x) => x.a.id === r.a.id && x.b.id === r.b.id)!.camp).toBe(on);
+        // (and it is a reason for a place's prices where any of that place's ways takes the watched road)
+        const robbed = routesOf(held).some((x) => (x.a.id === r.a.id || x.b.id === r.a.id) && x.via === r.via && x.camp && !x.shut);
+        expect(priceParts(held, settlementOf(held, r.a.id)!, 'ore').causes.some((c) => c.k === 'camp' && c.at === r.via)).toBe(robbed);
+        if (on) expect(robbed).toBe(true);
+        if (on) expect(priceWords(held, settlementOf(held, r.a.id)!, 'ore') + priceWhy(held, settlementOf(held, r.a.id)!, 'ore')).not.toMatch(/half of what passes/);
+        took += (held.nodes[r.via!].camp!.chest ?? []).slice(0, 4).reduce((n, x) => n + x, 0);
       }
     }
     expect(tried).toBeGreaterThan(3);
-    expect(less).toBeGreaterThan(0);
-    expect(robbed, 'over all the roads, less goes by a road with a camp on it').toBeLessThan(open);
+    expect(watched).toBeGreaterThan(3);
+    expect(took, 'no band took anything from any caravan').toBeGreaterThan(0);
   });
   it('a place with none of a good gets some from a neighbour that has plenty, and pays for it in what it has', () => {
     let seen = 0;
@@ -203,7 +216,9 @@ describe('trade along the roads: goods for goods, value for value, between settl
       b.stores.ore = want.ore * 4; // (plenty: the seller is past its storehouses with it)
       a.stores.food = wantsOf(o, a).all.food * 2;
       const paidWith = GOODS.map((g) => a.stores[g]);
-      trade(o, desksOf(o));
+      // (a trader goes by what his town has heard: here each end has fresh word of the other)
+      for (const [x, y] of [[a, b], [b, a]]) { const m = multsOf(o, y); x.heard = [{ k: 'prices', of: { kind: 'settlement', id: y.id }, v: GOODS.map((g) => Math.round(m[g] * 100)), day: o.day }]; }
+      trade(o, true);
       expect(a.stores.ore, `seed ${seed}: ${a.name} got no ore from ${b.name}`).toBeGreaterThan(0);
       expect(GOODS.some((g, i) => g !== 'ore' && a.stores[g] < paidWith[i])).toBe(true);
       expect(flowLines(o).join('\n')).toMatch(new RegExp(`${b.name} sent [\\d,]+ Ore to ${a.name}`));
@@ -335,7 +350,7 @@ describe('the owner\'s read of the printed markets (archive N133): capitals that
         advanceWorld(o, o.day + YEAR_DAYS / 4);
         const before = copy(o), desks = desksOf(before);
         const starving = new Set(before.settlements.filter((s) => s.stores.food < foodNeed(s)).map((s) => s.id));
-        trade(before, desks);
+        trade(before);
         for (const f of before.flows ?? []) {
           if (starving.has(f.from)) continue;
           const s = settlementOf(before, f.from)!, want = desks.get(s.id)!.want[f.g];
@@ -389,11 +404,14 @@ describe('the owner\'s read of the printed markets (archive N133): capitals that
     for (const seed of SEEDS) {
       const o = makeWorld(seed);
       for (let season = 0; season < 8; season++) {
+        // (who answered to whom as the season began: a vassal that paid its tribute and was taken from its liege in the
+        // same season did send it, and the words say so truly)
+        const was = new Map(o.settlements.map((v) => [v.id, v.liege ?? null]));
         advanceWorld(o, o.day + YEAR_DAYS / 4);
         for (const s of o.settlements) for (const g of GOODS) {
           const words = priceWords(o, s, g), liege = o.settlements.find((v) => v.id === s.liege);
-          if (!(liege && liege.faction === s.faction)) expect(words, `seed ${seed}: ${s.name}, ${g}`).not.toMatch(/to its liege/);
-          if (!o.settlements.some((v) => v.liege === s.id && v.faction === s.faction)) expect(words, `seed ${seed}: ${s.name}, ${g}`).not.toMatch(/its vassals sent it/);
+          if (!(liege && liege.faction === s.faction) && (was.get(s.id) ?? null) === null) expect(words, `seed ${seed}: ${s.name}, ${g}`).not.toMatch(/to its liege/);
+          if (!o.settlements.some((v) => v.liege === s.id && v.faction === s.faction) && ![...was.values()].includes(s.id)) expect(words, `seed ${seed}: ${s.name}, ${g}`).not.toMatch(/its vassals sent it/);
           if (priceParts(o, s, g).causes.some((c) => c.k === 'relief')) { relief++; expect(g).toBe('food'); }
         }
       }

@@ -21,6 +21,7 @@ import { makeChampion, spawnEnemy } from './enemies';
 import { levelLuck, rarityCap, rollItem } from './gear';
 import { center, tileHeight } from './map';
 import { roadsFrom, settlementAt, towerOf, type Camp, type Overworld } from './overworld';
+import { disband } from './parties';
 import { Rng } from './rng';
 import { note } from './settlements';
 import { T_ALT, T_FLOOR, T_PATH, type Floor, type World } from './types';
@@ -217,6 +218,7 @@ export function breakCamp(w: World, nodeId: number): void {
   if (!n || !camp) return; // (the world's own soldiers were there first)
   const stood = Math.floor((o.day - camp.since) / YEAR_DAYS), lvl = banditLevel(o, nodeId);
   n.camp = null;
+  disband(o, nodeId); // (its band leaves the road it lay in wait on: src/sim/parties.ts)
   note(o, 'cleared', { kind: 'party', id: 0 }, null, nodeId, stood, { k: 'hero', m: Math.round(camp.size), ...(camp.name ? { name: camp.name } : {}) });
   // on the ground: the camp lies broken, and its loot is yours
   const q = w.floor.props.find((x) => x.kind === 'building' && x.look === 'camp');

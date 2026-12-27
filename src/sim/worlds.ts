@@ -15,6 +15,7 @@ import { cleanFields } from './farming';
 import { cleanSteward } from './founding';
 import { cleanMarkets } from './market';
 import { BANDITS, FREE, type Fact, type Overworld, type ShelvedWorld, type WorldStub } from './overworld';
+import { cleanParties, restRoads } from './parties';
 import type { World } from './types';
 import { makeWorld, worldAt } from './worldgen';
 
@@ -28,7 +29,7 @@ export const isWhole = (x: ShelvedWorld): x is Overworld => Array.isArray((x as 
  */
 export function openOverworld(w: World, seed: number): Overworld {
   if (w.overworld && w.overworld.seed === seed) return w.overworld;
-  if (w.overworld) w.shelf.unshift(w.overworld);
+  if (w.overworld) { restRoads(w.overworld); w.shelf.unshift(w.overworld); } // (a world nobody is living in rests with its roads empty: src/sim/parties.ts)
   const at = w.shelf.findIndex((o) => o.seed === seed);
   const known = at >= 0 ? w.shelf.splice(at, 1)[0] : null;
   w.overworld = !known ? makeWorld(seed) : isWhole(known) ? known : remade(known);
@@ -116,6 +117,7 @@ export function cleanWorlds(raw: unknown): ShelvedWorld[] {
       for (const s of whole.settlements) cleanDeeds(s);
       cleanSteward(whole);
       cleanMarkets(whole);
+      cleanParties(whole);
       if (climb) whole.climb = climb; else delete whole.climb;
       if (fields) whole.fields = fields; else delete whole.fields;
       out.push(whole);

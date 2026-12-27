@@ -5,21 +5,21 @@
 // asks: the map, the cards, the ticker and the step are the rules' (src/sim/atlas.ts, src/sim/calendar.ts).
 
 import { CLOCK, GOODS, GOOD_NAMES, YEAR_DAYS, type Good } from '../../data/overworld';
-import { atlasOf, dateWords, inspectCard, marketMap, setCheat, stepWorld, tickerRows, turnDial } from '../../sim/sim';
+import { atlasOf, dateWords, inspectCard, marketMap, partyCard, roadKey, roadMarks, setCheat, stepWorld, tickerRows, turnDial } from '../../sim/sim';
 import { css, wrapText, type ListState } from '../ui';
 import type { MenuHost } from './host';
 import { drawAtlas, drawSeed, type MapView } from './worldMapMenu';
 
 type Row = { s: string; color: string };
-const view: MapView = { sel: -1 }; // the place picked on the map (-1: the world as a whole)
+const view: MapView = { sel: -1, party: -1 }; // the place picked on the map (-1: the world as a whole), and the party picked on its roads (-1: none)
 const state: { big: boolean; since: number; show: Good | null } = { big: true, since: Infinity, show: null }; // the ticker shows only what shaped the world; the day the last step began on; the good whose price the map shows (null: the realms)
 const cardList: ListState = { scroll: 0 }, tickList: ListState = { scroll: 0 };
-let cardKey = '', cardRows: Row[] = [], tickKey = '', tickRows: Row[] = [], fresh = 0;
+let cardKey = '', cardRows: Row[] = [], tickKey = '', tickRows: Row[] = [], fresh = 0, marksNow = 0;
 
 /** For the browser check: what the inspector shows. */
-export const inspectorState = () => ({ sel: view.sel, big: state.big, show: state.show, fresh, ticker: tickRows.length, card: cardRows.length });
+export const inspectorState = () => ({ sel: view.sel, party: view.party ?? -1, marks: marksNow, head: cardHead, big: state.big, show: state.show, fresh, ticker: tickRows.length, card: cardRows.length });
 /** A new game starts with the inspector on the world as a whole. */
-export function resetInspector(): void { view.sel = -1; state.big = true; state.since = Infinity; state.show = null; cardList.scroll = tickList.scroll = 0; cardKey = tickKey = ''; }
+export function resetInspector(): void { view.sel = -1; view.party = -1; state.big = true; state.since = Infinity; state.show = null; cardList.scroll = tickList.scroll = 0; cardKey = tickKey = ''; }
 
 const PINK = 0xff5ad8, ROW = 14, SIZE = 11, CHAR = SIZE * 0.6;
 
@@ -34,34 +34,39 @@ export function drawInspector(m: MenuHost) {
   u.text(30, 12, 'WORLD INSPECTOR', 26, css(PINK));
   drawSeed(m, 1250, 10);
   u.text(936, 22, dateWords(o.day), 13, '#e8e0f0', 1, 0.5);
-  u.text(30, 46, 'A testing screen: the whole world as the rules see it. Click a place for its card. A step moves the world on for good, as if those days had been lived.', 11, '#9a8ab0');
+  u.text(30, 46, 'A testing screen: the whole world as the rules see it. Click a place, or a mark on a road, for its card. A step moves the world on for good, as if those days had been lived.', 11, '#9a8ab0');
 
   // the whole map
   const a = atlasOf(w, true);
   if (view.sel >= 0 && !a.places.some((p) => p.id === view.sel)) view.sel = -1;
-  const was = view.sel;
-  drawAtlas(m, a, { x: 30, y: 68, w: 640, h: 500 }, view, 'inspect', state.show ? marketMap(w, state.show) : undefined);
-  if (view.sel !== was) cardList.scroll = 0;
+  // (what is on the roads today: on the map of the realms. The map of a price shows last season's trade instead)
+  const marks = state.show ? [] : roadMarks(o);
+  marksNow = marks.length;
+  if ((view.party ?? -1) >= 0 && !marks.some((k) => k.id === view.party)) view.party = -1; // (its road has ended)
+  const was = view.sel, wasParty = view.party;
+  drawAtlas(m, a, { x: 30, y: 68, w: 640, h: 500 }, view, 'inspect', state.show ? marketMap(w, state.show) : undefined, state.show ? undefined : { marks, key: roadKey(o) });
+  if (view.sel !== was || view.party !== wasParty) cardList.scroll = 0;
+  const party = (view.party ?? -1) >= 0 ? marks.find((k) => k.id === view.party) : undefined, whole = view.sel < 0 && !party;
 
   // the card of what is picked (or of the world), in lines that wrap and scroll
   const px = 682, pw = 568, inner = pw - 32, perLine = inner / CHAR;
-  const key = `${view.sel}|${o.day}|${o.chronicle.length}`;
+  const key = `${view.sel}|${view.party}|${o.day}|${o.chronicle.length}`;
   if (key !== cardKey) {
     cardKey = key;
-    const lines = inspectCard(w, view.sel);
+    const lines = (party ? partyCard(o, party.id) : null) ?? inspectCard(w, view.sel);
     cardRows = [];
     lines.forEach((line, i) => {
       if (i === 0) return;
       // (the world's own card: the line of each kingdom that stands is written in that kingdom's colour, which is the key to the map beside it)
-      const realm = view.sel < 0 ? o.factions.find((f) => f.kind === 'kingdom' && f.capital !== null && line.toLowerCase().startsWith(`${f.name.toLowerCase()}`) && line.includes('capital')) : undefined;
-      for (const part of wrapText(view.sel < 0 ? `· ${line}` : line, perLine)) cardRows.push({ s: part, color: realm ? css(realm.color) : '#e8e0f0' });
+      const realm = whole ? o.factions.find((f) => f.kind === 'kingdom' && f.capital !== null && line.toLowerCase().startsWith(`${f.name.toLowerCase()}`) && line.includes('capital')) : undefined;
+      for (const part of wrapText(whole ? `· ${line}` : line, perLine)) cardRows.push({ s: part, color: realm ? css(realm.color) : '#e8e0f0' });
       cardRows.push({ s: '', color: '#e8e0f0' });
     });
     cardRows.pop();
     cardHead = lines[0];
   }
   const picked = a.places.find((p) => p.id === view.sel);
-  u.panel(px, 68, pw, 246, picked?.kind === 'settlement' ? picked.color : 0x6a5a8a);
+  u.panel(px, 68, pw, 246, party ? party.color : picked?.kind === 'settlement' ? picked.color : 0x6a5a8a);
   // (a settlement's card begins with a long line that says what it is: its name is the heading, the rest is the first line of the card)
   u.fit(px + 16, 76, cardHead, 14, '#ffffff', inner);
   scrollText(m, px + 16, 100, inner + 8, 206, cardRows, cardList);
@@ -88,14 +93,15 @@ export function drawInspector(m: MenuHost) {
 
   // the steps, and the switches
   const step = (days: number) => { state.since = o.day; stepWorld(w, days); };
-  const bw = 196, gap = 8, bx = (i: number) => 30 + i * (bw + gap);
+  const bw = 196, gap = 8, bx = (i: number) => 30 + i * (bw + gap), sw = 150, sx = (i: number) => 30 + i * (sw + 6);
   u.text(30, 578, 'MOVE THE WORLD ON', 11, '#c8b8e0');
-  if (u.button(bx(0), 594, bw, 30, 'STEP A SEASON', true, PINK)) step(CLOCK.seasonDays);
-  if (u.button(bx(1), 594, bw, 30, 'STEP A YEAR', true, PINK)) step(YEAR_DAYS);
-  if (u.button(bx(2), 594, bw, 30, 'STEP 10 YEARS', true, PINK)) step(YEAR_DAYS * 10);
-  u.text(bx(3), 578, 'SHOW', 11, '#c8b8e0');
-  if (u.button(bx(3), 594, bw, 30, state.big ? 'TICKER: BIG THINGS' : 'TICKER: EVERYTHING', true, state.big ? 0x6a5a8a : PINK)) state.big = !state.big;
-  if (u.button(bx(4), 594, bw, 30, 'THE WORLD TODAY', view.sel >= 0, 0xffd23e)) { view.sel = -1; cardList.scroll = 0; }
+  if (u.button(sx(0), 594, sw, 30, 'STEP A DAY', true, PINK)) step(1);
+  if (u.button(sx(1), 594, sw, 30, 'STEP A SEASON', true, PINK)) step(CLOCK.seasonDays);
+  if (u.button(sx(2), 594, sw, 30, 'STEP A YEAR', true, PINK)) step(YEAR_DAYS);
+  if (u.button(sx(3), 594, sw, 30, 'STEP 10 YEARS', true, PINK)) step(YEAR_DAYS * 10);
+  u.text(660, 578, 'SHOW', 11, '#c8b8e0');
+  if (u.button(660, 594, 190, 30, state.big ? 'TICKER: BIG THINGS' : 'TICKER: EVERYTHING', true, state.big ? 0x6a5a8a : PINK)) state.big = !state.big;
+  if (u.button(858, 594, 188, 30, 'THE WORLD TODAY', !whole, 0xffd23e)) { view.sel = -1; view.party = -1; cardList.scroll = 0; }
   u.text(bx(0), 636, 'TEST SWITCHES', 11, '#c8b8e0');
   if (u.button(bx(0), 652, bw, 30, `CLOCK: x${w.cheats.time}`, true, w.cheats.time !== 1 ? PINK : 0x6a5a8a)) turnDial(w, 'time');
   if (u.button(bx(1), 652, bw + 60, 30, `YOUR OWN MAP: ${w.cheats.map ? 'ALL PLACES' : 'what you know'}`, true, w.cheats.map ? PINK : 0x6a5a8a)) setCheat(w, 'map', !w.cheats.map);

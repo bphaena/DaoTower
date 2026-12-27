@@ -444,7 +444,7 @@ describe('other places: "a town or a city also a shop, a blacksmith and an inn w
     expect(shopStock(back).map((e) => e.item.id)).toEqual(left);
     // a season on: new shelves here (the season turned while you stood in the shop)
     passTime(w, CLOCK.seasonDays);
-    expect(shopStock(w).length).toBe(n);
+    expect(shopStock(w).length).toBeGreaterThanOrEqual(3); // (how many, by the season: where ore or luxuries run short a shelf is thinner, src/sim/shops.ts)
     expect(shopStock(w).some((e) => left.includes(e.item.id))).toBe(false);
     // shelves of seasons gone by are forgotten: only this season's are kept
     expect(Object.keys(w.run.stock ?? {})).toEqual([String(town.node)]);
@@ -454,7 +454,7 @@ describe('other places: "a town or a city also a shop, a blacksmith and an inn w
     raw.run.run.bed = 9999;
     const safe = fromSave(migrate(raw)!, 3)!;
     expect(safe.run.bed).toBeUndefined();
-    expect(shopStock(safe).length).toBe(n); // (filled again on waking there)
+    expect(shopStock(safe).map((e) => e.item.baseId)).toEqual(shopStock(w).map((e) => e.item.baseId)); // (filled again on waking there: this season's shelves, by the same dice)
   });
 
   it('the inn: you sleep until morning, wake mended, and that bed is where you wake from now on; your own bed takes it back', () => {

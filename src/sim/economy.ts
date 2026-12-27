@@ -17,22 +17,25 @@
 //   priceParts  the named terms behind a price (as tension has its parts): what it wants and for what, what it made,
 //               used, bought, sold and lost last season, and what stands in the way. A reason is only ever a term a
 //               rule weighed: none is made up afterwards (the owner, archive N117 and N118)
-//   trade       each season, after the harvest: every two settlements a road or two apart swap what one finds cheap
-//               for what the other finds cheap, value for value, until nothing is worth carrying. TRADE MOVES GOODS
-//               AND NEVER MAKES ANY. It takes the place of the fixed barter
+//   loadCart, swapCart   A SEASON'S TRADE, CARRIED (Phase 3): every two settlements a road or two apart trade by a
+//               caravan (src/sim/parties.ts). It is loaded at home with what is cheap there and, BY WHAT ITS TOWN HAS
+//               HEARD, dear at the other end; there it swaps value for value at the true prices of the day, and it
+//               carries home what it bought and what was not worth selling. TRADE MOVES GOODS AND NEVER MAKES ANY
 //   imports     a place still short of food after that buys from further off, at twice the price (the market makers
 //               of the owner's brief): never a closed door, and still real food from a real place
 //   marketNotes a shortage that begins or ends is written down (for the inspector's ticker, and later the headlines)
 //
 // WARS, BLIGHTS, RAIDS AND BANDITS have no number of their own here. A war shuts the roads between enemies, a raid
-// carries stores off, a blight cuts the harvest, a camp halves what passes it: all of that already happens, and the
-// prices follow.
+// carries stores off, a blight cuts the harvest, a camp's band robs the caravans on the road it watches: all of that
+// already happens, and the prices follow.
 //
 // SETTLEMENTS HOLD NO GEMS (said to the owner in the plan, hole 5): the world trades goods for goods. The player's
 // gems come in with the counter, in piece 2.
 //
-// WHAT MOVED ALONG EACH ROAD LAST SEASON is kept (`Overworld.flows`): the inspector shows it, and Phase 3 turns it
-// into caravans that can be met on the road (rule A4: the same thing on and off the screen).
+// WHAT MOVED ALONG EACH ROAD LAST SEASON is kept (`Overworld.flows`): the inspector shows it. Since Phase 3 the goods
+// ride in caravans that take the road's days and can be stopped on the way (rule A4: the same thing on and off the
+// screen): what has moved in the season now running is `Overworld.moving`, and a settlement's dealings on the road
+// are kept beside its books (`Settlement.road`) until the season turns.
 
 import { ECON } from '../data/economy';
 import { BUILDINGS, GOODS, RULES, TIERS, TIER_MAX, type BuildingId, type Good } from '../data/overworld';
@@ -58,9 +61,23 @@ export function book(s: Settlement, g: Good, col: number, n: number): void {
 export function bookOf(s: Settlement, g: Good): Book | null {
   return s.books && s.books.length === 24 ? (s.books.slice(ROW[g], ROW[g] + 6) as Book) : null;
 }
-/** A new season: every book is opened at nothing. */
+/**
+ * A new season: every book is opened at nothing, and what each place bought, sold and lost on the roads in the
+ * season that has ended is written into it (so the books of a season hold the trade of the caravans that came home
+ * before it, whole). What moved in that season becomes "last season's loads".
+ */
 export function openBooks(o: Overworld): void {
-  for (const s of o.settlements) { if (s.books && s.books.length === 24) s.books.fill(0); else s.books = new Array<number>(24).fill(0); }
+  for (const s of o.settlements) {
+    if (s.books && s.books.length === 24) s.books.fill(0); else s.books = new Array<number>(24).fill(0);
+    if (s.road && s.road.length === 12) GOODS.forEach((g, k) => { book(s, g, BOUGHT, s.road![k * 3]); book(s, g, SOLD, s.road![k * 3 + 1]); book(s, g, TAKEN, s.road![k * 3 + 2]); });
+    delete s.road;
+  }
+  o.flows = o.moving ?? [];
+  delete o.moving;
+}
+/** A settlement's dealings on the road in the season now running: so much more of a good bought (0), sold (1) or lost to bandits (2). */
+export function dealt(s: Settlement, k: number, col: 0 | 1 | 2, n: number): void {
+  (s.road ?? (s.road = new Array<number>(12).fill(0)))[k * 3 + col] += n;
 }
 
 // ------------------------------------------------------------------ what a place uses and wants
@@ -168,17 +185,18 @@ export function multsOf(o: Overworld, s: Settlement, w: Wants = wantsOf(o, s)): 
 }
 
 // ------------------------------------------------------------------ who trades with whom
-export interface Route { a: Settlement; b: Settlement; via: number | null; days: number; camp: boolean; shut: boolean } // a has the smaller id; via: the wild place between them, if they are two roads apart; shut: they are enemies in a war
+export interface Route { a: Settlement; b: Settlement; via: number | null; days: number; camp: boolean; shut: boolean } // a has the smaller id; camp: the band of a camp on the wild place between them lies in wait on one of the way's two roads this season; via: the wild place between them, if they are two roads apart; shut: they are enemies in a war
 /**
  * Every two settlements that can trade: joined by one road, or by two with a wild place between them (a settlement
- * between them trades with each). A war shuts the way between enemies; a bandit camp on the wild place halves it.
+ * between them trades with each). A war shuts the way between enemies; the band of a bandit camp on the wild place
+ * robs the caravans on the one road it watches (`Camp.watch`: src/sim/parties.ts).
  */
 export function routesOf(o: Overworld): Route[] {
   // (who lies a road or two from whom changes only when a settlement is founded or lost: the pairs are remembered
   // beside the list of settlements while it is the same list of the same length; camps and wars are asked each time)
   let known = paired.get(o.settlements);
   if (!known || known.n !== o.settlements.length || known.edges !== o.edges) { known = { n: o.settlements.length, edges: o.edges, pairs: pairsOf(o) }; paired.set(o.settlements, known); }
-  for (const p of known.pairs) { p.camp = p.via !== null && !!o.nodes[p.via].camp; p.shut = p.a.faction !== p.b.faction && enemies(o, p.a.faction, p.b.faction); }
+  for (const p of known.pairs) { const camp = p.via === null ? null : o.nodes[p.via].camp; p.camp = !!camp && (camp.watch === p.a.node || camp.watch === p.b.node); p.shut = p.a.faction !== p.b.faction && enemies(o, p.a.faction, p.b.faction); }
   return known.pairs;
 }
 const paired = new WeakMap<Settlement[], { n: number; edges: unknown; pairs: Route[] }>();
@@ -207,17 +225,17 @@ export const standOf = (s: Settlement): number => s.tier * 1000 + s.buildings.le
 /** What a place wants at the end of a season: what was worked out at its start, unless the place has changed since (it built, rose, fell or was struck) or is new. */
 export const wantNow = (o: Overworld, s: Settlement, desks: Desks): Record<Good, number> => { const d = desks.get(s.id); return d && d.as === standOf(s) ? d.want : wantAll(o, s); };
 /** A settlement's desk for the season's trade: what it wants, what it holds back whatever is offered (so many seasons of its own use), and the most it keeps. Worked out once a season. */
-export interface Desk { want: Record<Good, number>; use: Record<Good, number>; save: Record<Good, number>; hold: Record<Good, number>; keep: Record<Good, number>; as: number } // use: what it uses up in a season; save: what it has set aside for a building, a tier or a fallen Town Hall; as: what the place was when this was worked out (`standOf`)
+export interface Desk { want: Record<Good, number>; use: Record<Good, number>; save: Record<Good, number>; hold: Record<Good, number>; firm: Record<Good, number>; keep: Record<Good, number>; as: number } // use: what it uses up in a season; save: what it has set aside for a building, a tier or a fallen Town Hall; hold: what it holds back whatever is offered, as it stood when this was worked out; firm: the same for a place that is not starving (a caravan asks `holdNow`, on the day it loads); as: what the place was when this was worked out (`standOf`)
 export type Desks = Map<number, Desk>;
 export function desksOf(o: Overworld): Desks {
   const desks: Desks = new Map();
   for (const s of o.settlements) {
-    const save = { food: 0, ore: 0, wood: 0, lux: 0 }, want = wantAll(o, s, save), use = { food: 0, ore: 0, wood: 0, lux: 0 }, hold = { food: 0, ore: 0, wood: 0, lux: 0 }, keep = { food: 0, ore: 0, wood: 0, lux: 0 };
+    const save = { food: 0, ore: 0, wood: 0, lux: 0 }, want = wantAll(o, s, save), use = { food: 0, ore: 0, wood: 0, lux: 0 }, hold = { food: 0, ore: 0, wood: 0, lux: 0 }, firm = { food: 0, ore: 0, wood: 0, lux: 0 }, keep = { food: 0, ore: 0, wood: 0, lux: 0 };
     // (a seller holds back so many seasons of its own use, and all it has set aside. But a place with less food than
     // its people eat this season holds nothing back: it gives its last timber for grain)
     const starving = s.stores.food < foodNeed(s);
-    for (const g of GOODS) { use[g] = useOf(o, s, g); hold[g] = starving && g !== 'food' ? 0 : Math.max(ECON.trade.hold[g] * use[g] + save[g], g === 'food' ? want[g] * FOOD_FLOOR + use[g] + crownOf(o, s, g) : want[g] * SELL_FLOOR); keep[g] = keepOf(s, g, want[g]); }
-    desks.set(s.id, { want, use, save, hold, keep, as: standOf(s) });
+    for (const g of GOODS) { use[g] = useOf(o, s, g); firm[g] = Math.max(ECON.trade.hold[g] * use[g] + save[g], g === 'food' ? want[g] * FOOD_FLOOR + use[g] + crownOf(o, s, g) : want[g] * SELL_FLOOR); hold[g] = starving && g !== 'food' ? 0 : firm[g]; keep[g] = keepOf(s, g, want[g]); }
+    desks.set(s.id, { want, use, save, hold, firm, keep, as: standOf(s) });
   }
   return desks;
 }
@@ -234,62 +252,90 @@ function move(o: Overworld, from: Settlement, to: Settlement, g: Good, n: number
   flows.push(f);
 }
 
+/** What a place holds back of a good today, whatever is offered: so many seasons of its own use and all it has set aside; but a place with less food than its people eat in a season holds nothing back, and gives its last timber for grain. (Asked on the day a cart is loaded or a caravan buys: a desk is worked out once a season.) */
+export const holdNow = (s: Settlement, d: Desk, g: Good): number => (g !== 'food' && s.stores.food < d.use.food ? 0 : d.firm[g]);
+/** How scarce a good is where it costs so many times the usual price (what a trader works out from a price he has heard). */
+export const scarceAt = (mult: number): number => Math.min(Q_HIGH, Math.max(Q_LOW, Math.pow(Math.max(mult, 1e-6), 1 / ECON.curve)));
+/** What a way between two settlements carries each way in a season, in gems' worth: by the tiers of the two places, and more with a market at either end. */
+export const roomOf = (a: Settlement, b: Settlement): number => ECON.trade.load * (a.tier + b.tier) * (a.buildings.includes('market') || b.buildings.includes('market') ? ECON.trade.market : 1);
+/** So much of a good has gone from one settlement to another in the season now running: onto the list of what moved (one entry a good and a direction between two places). */
+function moved(o: Overworld, from: Settlement, to: Settlement, g: Good, n: number, via: number | null): void {
+  const flows = (o.moving ??= []);
+  for (const f of flows) if (f.from === from.id && f.to === to.id && f.g === g && !f.far) { f.n += n; return; }
+  const f: Flow = { from: from.id, to: to.id, g, n };
+  if (via !== null) f.via = via;
+  flows.push(f);
+}
+
 /**
- * A SEASON'S TRADE. Along every way two settlements trade by, in a few steps: of all the goods, the one that is
- * dearest at the far end measured against the one that is dearest at the near end goes out, and that other comes
- * back, worth the same at the price between the two. It stops when no good is worth its carrying (ECON.trade.margin),
- * when the road has carried its load, or when a seller is down to what it keeps for itself. So a hungry mining
- * village gives ore for grain, and both are better off: goods for goods, and none made or lost.
+ * A CARAVAN IS LOADED at home (Phase 3, piece 1; the owner, archive N139: traders "act on delayed intel they
+ * actually gathered"). Its town knows its own stores; of the other end it knows only what it has heard: `theirs` is
+ * how scarce it believes each good to be there. Of all its goods, the one it believes dearest there, measured against
+ * the one it believes cheapest there, goes onto the cart, in a few steps, until nothing looks worth the road, the
+ * cart is full, or the town is down to what it keeps for itself. Whole units: THE GOODS LEAVE ITS STORES NOW. What it
+ * will bring back is settled at the other end, by the true prices there (`swapCart`). Returns the cart: food, ore,
+ * wood, luxuries.
  */
-export function trade(o: Overworld, desks: Desks): void {
-  const T = ECON.trade, N = GOODS.length;
-  o.flows = [];
-  // (each place's side of the season's trade, as plain rows of four: how scarce each good is there, what it wants,
-  // holds back and keeps. Worked out once, and again only for a good that has just moved)
-  interface Side { s: Settlement; q: number[]; want: number[]; hold: number[]; keep: number[]; market: boolean }
-  const sides = new Map<number, Side>();
-  for (const s of o.settlements) {
-    const d = desks.get(s.id)!;
-    sides.set(s.id, { s, q: GOODS.map((g) => scarceOf(s.stores[g], d.want[g])), want: GOODS.map((g) => d.want[g]), hold: GOODS.map((g) => d.hold[g]), keep: GOODS.map((g) => d.keep[g]), market: count(s, 'market') > 0 });
-  }
-  const went = [0, 0, 0, 0];
-  for (const R of routesOf(o)) {
-    if (R.shut) continue;
-    const A = sides.get(R.a.id)!, B = sides.get(R.b.id)!, a = A.s, b = B.s, sa = a.stores, sb = b.stores;
-    const since = o.flows.length;
-    let room = T.load * (a.tier + b.tier) * (A.market || B.market ? T.market : 1) * (R.camp ? T.camp : 1);
-    const step = room / T.steps;
-    // (a good that has gone one way along a road this season does not come back along it: went[k] is 1 once it has
-    // gone from a to b, -1 from b to a)
-    went[0] = went[1] = went[2] = went[3] = 0;
-    for (let i = 0; i < T.steps && room > 0.5; i++) {
-      // how many times scarcer each good is at b than at a: the one that is most so goes out, the one least so comes back
-      // (to go out, a must have some to spare; to come back, b must. Goods the taker has room for come first. If
-      // there are none worth the road, a place takes in payment what the other has, even more than its storehouses
-      // hold: settlements have no coin, and what cannot be kept is gone by the season's end, as ever)
-      let out = -1, back = -1, most = 0, least = Infinity, out2 = -1, back2 = -1, most2 = 0, least2 = Infinity;
-      for (let k = 0; k < N; k++) {
-        const r = B.q[k] / A.q[k], g = GOODS[k];
-        if (went[k] >= 0 && sa[g] - A.hold[k] >= 1) { if (r > most2) { most2 = r; out2 = k; } if (r > most && B.keep[k] - sb[g] >= 1) { most = r; out = k; } }
-        if (went[k] <= 0 && sb[g] - B.hold[k] >= 1) { if (r < least2) { least2 = r; back2 = k; } if (r < least && A.keep[k] - sa[g] >= 1) { least = r; back = k; } }
-      }
-      let fits = true;
-      if (out < 0 || back < 0 || out === back || most / least <= Q_MARGIN) { fits = false; out = out2; back = back2; most = most2; least = least2; }
-      if (out < 0 || back < 0 || out === back || most / least <= Q_MARGIN) break;
-      const gOut = GOODS[out], gBack = GOODS[back];
-      const vOut = ECON.base[gOut] * Math.pow(A.q[out] * B.q[out], ECON.curve / 2), vBack = ECON.base[gBack] * Math.pow(A.q[back] * B.q[back], ECON.curve / 2);
-      // (half of what can be spared at each step, and never more than a share of what the taker wants: so the two
-      // prices close on each other and do not cross)
-      let worth = Math.min(step, room, (sa[gOut] - A.hold[out]) * vOut * 0.5, (sb[gBack] - B.hold[back]) * vBack * 0.5, B.want[out] * T.gulp * vOut, A.want[back] * T.gulp * vBack);
-      if (fits) worth = Math.min(worth, (B.keep[out] - sb[gOut]) * vOut, (A.keep[back] - sa[gBack]) * vBack);
-      if (!(worth > 0.25)) break;
-      move(o, a, b, gOut, worth / vOut, R.via, since);
-      move(o, b, a, gBack, worth / vBack, R.via, since);
-      went[out] = 1; went[back] = -1;
-      A.q[out] = scarceOf(sa[gOut], A.want[out]); B.q[out] = scarceOf(sb[gOut], B.want[out]);
-      A.q[back] = scarceOf(sa[gBack], A.want[back]); B.q[back] = scarceOf(sb[gBack], B.want[back]);
-      room -= worth;
+export function loadCart(a: Settlement, d: Desk, theirs: number[], room: number): number[] {
+  const T = ECON.trade, N = GOODS.length, cart = [0, 0, 0, 0], hoped = [0, 0, 0, 0], went = [0, 0, 0, 0], sa = a.stores;
+  const step = room / T.steps;
+  for (let i = 0; i < T.steps && room > 0.5; i++) {
+    let out = -1, back = -1, most = 0, least = Infinity, qOut = 1, qBack = 1;
+    for (let k = 0; k < N; k++) {
+      const g = GOODS[k], q = scarceOf(sa[g] + hoped[k], d.want[g]), r = theirs[k] / q;
+      if (went[k] >= 0 && sa[g] - holdNow(a, d, g) >= 1 && r > most) { most = r; out = k; qOut = q; }
+      if (went[k] <= 0 && r < least) { least = r; back = k; qBack = q; }
     }
+    if (out < 0 || back < 0 || out === back || most / least <= Q_MARGIN) break;
+    const gOut = GOODS[out], gBack = GOODS[back];
+    const vOut = ECON.base[gOut] * Math.pow(qOut * theirs[out], ECON.curve / 2), vBack = ECON.base[gBack] * Math.pow(qBack * theirs[back], ECON.curve / 2);
+    const worth = Math.min(step, room, (sa[gOut] - holdNow(a, d, gOut)) * vOut * 0.5, d.want[gBack] * T.gulp * vBack);
+    const n = Math.floor(worth / vOut);
+    if (n < 1) break;
+    sa[gOut] -= n; cart[out] += n; hoped[back] += (n * vOut) / vBack;
+    went[out] = 1; went[back] = -1;
+    room -= n * vOut;
+  }
+  return cart;
+}
+
+/**
+ * A CARAVAN TRADES at the far end of its road: what is on its cart for what it wants to bring home, value for value
+ * at the price between the two places ON THIS DAY, in a few steps, until no good is worth its carrying, the cart has
+ * done its season's worth, or the seller there is down to what it keeps for itself. (It is the swap that every road
+ * made at once until Phase 3; the caravan's side is its cart, not its town's whole stores.) Whole units. What it
+ * sells goes into that place's stores now; what it buys goes onto the cart (`got`) and reaches home when it does.
+ */
+export function swapCart(o: Overworld, a: Settlement, dA: Desk, b: Settlement, dB: Desk, cart: number[], got: number[], room: number, via: number | null): void {
+  const T = ECON.trade, N = GOODS.length, sa = a.stores, sb = b.stores, went = [0, 0, 0, 0], qa = [0, 0, 0, 0], qb = [0, 0, 0, 0];
+  const step = room / T.steps;
+  for (let i = 0; i < T.steps && room > 0.5; i++) {
+    // how many times scarcer each good is there than at home: the one that is most so is sold, the one least so
+    // comes back (goods each taker has room for come first; if there are none, a place takes in payment what the
+    // other has, even more than its storehouses hold: settlements have no coin)
+    let out = -1, back = -1, most = 0, least = Infinity, out2 = -1, back2 = -1, most2 = 0, least2 = Infinity;
+    for (let k = 0; k < N; k++) {
+      const g = GOODS[k];
+      qa[k] = scarceOf(sa[g] + cart[k] + got[k], dA.want[g]); qb[k] = scarceOf(sb[g], dB.want[g]);
+      const r = qb[k] / qa[k];
+      if (went[k] >= 0 && cart[k] >= 1) { if (r > most2) { most2 = r; out2 = k; } if (r > most && dB.keep[g] - sb[g] >= 1) { most = r; out = k; } }
+      if (went[k] <= 0 && sb[g] - holdNow(b, dB, g) >= 1) { if (r < least2) { least2 = r; back2 = k; } if (r < least && dA.keep[g] - sa[g] - got[k] >= 1) { least = r; back = k; } }
+    }
+    let fits = true;
+    if (out < 0 || back < 0 || out === back || most / least <= Q_MARGIN) { fits = false; out = out2; back = back2; most = most2; least = least2; }
+    if (out < 0 || back < 0 || out === back || most / least <= Q_MARGIN) break;
+    const gOut = GOODS[out], gBack = GOODS[back];
+    const vOut = ECON.base[gOut] * Math.pow(qa[out] * qb[out], ECON.curve / 2), vBack = ECON.base[gBack] * Math.pow(qa[back] * qb[back], ECON.curve / 2);
+    let worth = Math.min(step, room, cart[out] * vOut, (sb[gBack] - holdNow(b, dB, gBack)) * vBack * 0.5, dB.want[gOut] * T.gulp * vOut, dA.want[gBack] * T.gulp * vBack);
+    if (fits) worth = Math.min(worth, (dB.keep[gOut] - sb[gOut]) * vOut, (dA.keep[gBack] - sa[gBack] - got[back]) * vBack);
+    // (whole units, and the caravan never gets more than it gave: what is left of a unit stays where it is)
+    const nBack = Math.floor(worth / vBack), nOut = Math.min(cart[out], Math.ceil((nBack * vBack) / vOut));
+    if (nBack < 1 || nOut < 1) break;
+    cart[out] -= nOut; sb[gOut] += nOut; sb[gBack] -= nBack; got[back] += nBack;
+    dealt(a, out, 1, nOut); dealt(b, out, 0, nOut); dealt(b, back, 1, nBack);
+    moved(o, a, b, gOut, nOut, via); moved(o, b, a, gBack, nBack, via);
+    went[out] = 1; went[back] = -1;
+    room -= nOut * vOut;
   }
 }
 
@@ -359,7 +405,8 @@ export function closeBooks(o: Overworld): void {
  *   sold           what it sold to its neighbours last season beyond what it bought of them (n), or bought beyond
  *                  what it sold (n < 0): named when it is a tenth or more of a season's use
  *   shut           the settlements it would trade with and cannot: they are enemies in a war (s)
- *   camp           a bandit camp on the way to a place it trades with (at: the camp's place)
+ *   camp           the band of a bandit camp lies in wait on the road its caravans take to a place it trades with
+ *                  (at: the camp's place)
  *   full           it holds all it keeps: what more comes is not kept
  *   alone          no settlement lies within a road or two: it trades with nobody
  */

@@ -41,7 +41,7 @@ import { fallTo, lastOwn, ownerShare, raisedAgain, stallSeason, stallShares } fr
 import { FOUNDING } from '../data/founding';
 import { drawSettlers, layDue, orderDone, orderOf } from './founding';
 import { askedFor, marketSeason } from './market';
-import { DUES, MADE, TAKEN, USED, book, closeBooks, crownOf, desksOf, imports, keepOf, marketNotes, openBooks, trade, useOf, wantNow, type Desks } from './economy';
+import { DUES, MADE, TAKEN, USED, book, closeBooks, crownOf, desksOf, imports, keepOf, marketNotes, openBooks, useOf, wantNow, type Desks } from './economy';
 import { omens } from './omens';
 import { dateOf, seasonCount } from './clock';
 import { FREE, isBig, isKingdom, isShift, atWar, enemies, feudOf, headsOf, holdingsOf, kingdomsOf, nameOf, roadsFrom, roadsOf, settlementAt, settlementOf, warring, type Fact, type FactKind, type Feud, type MapNode, type Overworld, type Ref, type Settlement, type Why, type WhyKind } from './overworld';
@@ -153,7 +153,14 @@ function ruin(o: Overworld, s: Settlement, why: 'abandoned' | 'sacked' | 'taken'
 
 // ------------------------------------------------------------------ the season
 /** One season of the world's rules. `prerun`: the world's history is being made (capitals cannot die, a war is sparked: WORLDGEN). */
-export function tickSeason(o: Overworld, prerun = false): void {
+/**
+ * THE ROADS' PART OF A SEASON (Phase 3): what is still on the roads arrives before the season's rules begin, and the
+ * new season's parties are launched as they end. The roads are a layer above this one (the owner's standing rule A5:
+ * the lower layers never call up), so whoever conducts the season hands their steps over (src/sim/seasons.ts).
+ */
+export interface Roads { arrive(o: Overworld): void; launch(o: Overworld, desks: Desks): void }
+export function settleSeason(o: Overworld, prerun: boolean, roads: Roads): void {
+  roads.arrive(o); // (last season's caravans are home, and what they dealt goes into the books that open next)
   const rng = seasonDice(o), season = dateOf(o.day).season;
   const aided = new Set<number>();
   openBooks(o);
@@ -162,7 +169,8 @@ export function tickSeason(o: Overworld, prerun = false): void {
   omens(o, rng, season);
   make(o, season, rng);
   const desks = desksOf(o); // (what each place wants, holds back and keeps this season: worked out once)
-  trade(o, desks); // (goods for goods along the roads: src/sim/economy.ts. It took the place of the fixed barter)
+  // (goods for goods along the roads: since Phase 3 they ride in caravans, which set out as this season's rules end
+  // and are home before the next turns: src/sim/parties.ts, src/sim/economy.ts)
   stallShares(o); // (a market stall somebody owns: its share of what came in)
   feed(o, aided);
   imports(o, desks); // (a place still short of food buys from further off, at twice the price)
@@ -179,6 +187,7 @@ export function tickSeason(o: Overworld, prerun = false): void {
   if (atWar(o)) raids(o, rng, prerun, season, without);
   camps(o, rng, season);
   tidy(o, desks);
+  roads.launch(o, desks); // (this season's caravans, carriages, patrols and bands: each has its day to set out; they deal by this season's desks)
 }
 
 function make(o: Overworld, season: number, rng: Rng): void {

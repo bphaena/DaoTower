@@ -10,7 +10,8 @@ import { epithetOf, factWords, storyOf, whyWords, worldLines } from '../src/sim/
 import { omens } from '../src/sim/omens';
 import { calmOf, newKingdom, realms, spokenOf, stillYears, tidyFactions } from '../src/sim/realms';
 import { Rng } from '../src/sim/rng';
-import { hostDue, isCapital, tickSeason } from '../src/sim/settlements';
+import { hostDue, isCapital } from '../src/sim/settlements';
+import { tickSeason } from '../src/sim/seasons';
 import { soundWorld } from '../src/sim/worlds';
 import { advanceWorld, makeWorld } from '../src/sim/worldgen';
 
@@ -25,6 +26,9 @@ function freeTown(o: Overworld): { town: Settlement; follower: Settlement } | nu
     const follower = roadsOf(o, town.node).map((r) => settlementAt(o, r.to)).find((n): n is Settlement => !!n && !isCapital(o, n) && n.people < town.people && !n.home && n.faction === town.faction);
     if (!follower || town.home) continue;
     for (const v of o.settlements) if (v.liege === town.id || v.liege === follower.id) v.liege = o.factions[v.faction].capital;
+    // (the places that were free already swear themselves to the first kingdom: with dice that always say yes each
+    // free town would proclaim a kingdom of its own, lowest number first, until the world holds as many as it may)
+    for (const v of o.settlements) if (v.faction === FREE && !v.home) { v.faction = KINGDOM_A; v.liege = o.factions[KINGDOM_A].capital; delete v.freeUntil; }
     town.faction = FREE; town.liege = null; follower.faction = FREE; follower.liege = town.id;
     return { town, follower };
   }

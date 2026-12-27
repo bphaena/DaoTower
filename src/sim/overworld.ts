@@ -27,7 +27,7 @@ export interface MapNode {
 export interface Landmark { kind: MarkKind; name: string }
 /** A road between two places, with its length in days on foot. */
 export interface Edge { a: number; b: number; days: number }
-export interface Camp { since: number; size: number; name?: string; back?: true } // since: the day it appeared; size: how many bandits; name: it has stood long enough to be a stronghold with a name; back: the band had a lair before, which was stormed, and has come back
+export interface Camp { since: number; size: number; name?: string; back?: true; chest?: number[]; watch?: number } // since: the day it appeared; size: how many bandits; name: it has stood long enough to be a stronghold with a name; back: the band had a lair before, which was stormed, and has come back; chest: what its band has taken on the roads and not yet spent: food, ore, wood, luxuries, gems (src/sim/parties.ts)
 export interface Ruin { name: string; day: number; why: 'abandoned' | 'sacked' | 'taken'; by?: string; cause?: WhyKind } // by: who did it, by the name they had then (a settlement, or a bandit stronghold); cause: why a place was abandoned
 
 /** People living in a place, around a Town Hall. Tier 1 Settlement, 2 Village, 3 Town, 4 City (TIERS). */
@@ -66,6 +66,8 @@ export interface Settlement {
   due?: Partial<Record<Good, number>>; // the steward's share of its spare, waiting at its Town Hall (FOUNDING.keep seasons of it at most)
   claim?: Claim; // a kingdom's claim on it that waits for its steward's answer
   came?: { n: number; from: number }; // the people who came to it last season, and the settlement most of them left
+  heard?: Word[]; // WHAT IT HAS HEARD (Phase 3; src/sim/parties.ts): the newest word of each kind about each subject, brought by a party that had been there. Phase 3 has one kind, the prices of a place it trades with
+  road?: number[]; // its dealings on the roads in the season now running: bought, sold and lost of each good (twelve numbers), written into its books when the season turns (src/sim/economy.ts)
 }
 /** A building the party owns: the day it became theirs; what waits in it for them, by good (two seasons of its share at most); a market stall also holds what was left to be sold, and the gems it took. `built`: the party raised it. */
 /** A kingdom's claim on the party's free settlement: the settlement that makes it, its kingdom, the day it was made, how many times the place's people the claimant had. */
@@ -73,6 +75,41 @@ export interface Claim { by: number; k: number; day: number; m: number }
 export interface Deed { since: number; wait?: Partial<Record<Good, number>>; stock?: Record<string, number>; pure?: Record<string, number>; gems?: number; built?: true } // pure: how pure each thing left at a stall is (it comes back as pure as it was left)
 /** A market's dealings with the party in one season (src/sim/market.ts): the units of each good the party has put into the place's stores (taken out: below zero), and the gems the place has paid the party beyond what the party paid it. `last`: the units of the season before, kept for the reasons of a price. */
 export interface Counter { season: number; net: Record<Good, number>; out: number; last?: Record<Good, number>; wares?: Record<string, number> } // wares: how many of each thing come down from the Tower the party has bought here this season (src/sim/climb.ts)
+/**
+ * A WORD THAT TRAVELS (Phase 3, piece 1; the owner's check, archive N141): its kind (a row of WORDS in
+ * src/data/parties.ts), whom or what it is about, its numbers, and the day it was true. A place keeps the newest of
+ * each kind about each subject (`Settlement.heard`), and it comes only with a party that has been where it was true.
+ * Phase 3 writes one kind, `prices` (the four prices of a settlement, each in hundredths of the usual price). A rumour
+ * of the player's fame or threat (Phases 4 and 5) is another row, carried the same way.
+ */
+export interface Word { k: string; of: Ref; v: number[]; day: number }
+/**
+ * A PARTY ON A ROAD (Phase 3, piece 1): one shape for everything that moves (a caravan, a carriage, a patrol, a band
+ * of bandits, a host). Its kind is a row of PARTY_KINDS (src/data/parties.ts). WHERE IT IS ON A GIVEN DAY IS WORKED
+ * OUT from the day it left and its road (`whereIs`, src/sim/parties.ts): never stored.
+ */
+export interface Party {
+  id: number; // never used twice in one world
+  kind: string; // a row of PARTY_KINDS
+  of: Ref; // whose it is: a settlement, a camp's place, later a named person
+  from: number; to: number; via: number[]; // the places it sets out from and is bound for, and those between
+  left: number; // the day it sets out
+  days: number; // how long its road takes it, one way (a band: how long it lies in wait)
+  n?: number; // how many times it walks its road there and back (a patrol): once, if not said
+  at: number; // how many of its stops are behind it
+  aim: Ref; // what it is for, and at what: the market it is bound for, the place a host marches on, later a person it seeks
+  guards: number; // how many fight for it
+  level?: number; // how strong each of them is (piece 2)
+  cargo?: number[]; // what it carries to sell: food, ore, wood, luxuries
+  got?: number[]; // what it has bought and carries home
+  gems?: number; // a strongbox
+  word?: Word[]; // the word it carries
+  hit?: number; // the place of the camp whose band last stopped it
+}
+/** Who passed along a road: between two places (the smaller id first), what kind of party, whose, and the day. Kept a few days (PARTIES.passedDays). */
+export interface Passed { a: number; b: number; k: string; of: Ref; day: number }
+/** A thing that happened on a road, for the inspector's ticker and the boards: a band (of the camp at `by`) stopped a party of a kind, whose it was and where it was bound, and what it took (food, ore, wood, luxuries, gems). */
+export interface RoadNote { day: number; by: number; k: string; of: Ref; to: number; took: number[] }
 /** A good's line in a settlement's books for a season: made, used, bought, sold, dues (tribute: got from vassals +, sent to a liege -), taken (by raiders or bandits). */
 export type Book = [number, number, number, number, number, number];
 /** What moved between two settlements in a season (their ids): so much of a good, by a wild place between them (`via`), or from further off at twice the price (`far`). */
@@ -215,7 +252,12 @@ export interface Overworld {
   shift?: number; // the day of the last thing that changed the map (`isShift`): the rare shocks count their quiet years from it
   home: number; // the place of the home village
   lairs?: string[]; // every name a bandit stronghold of this world has had: none is given twice (owner, archive N120)
-  flows?: Flow[]; // what moved along the roads in the last season (Phase 2, piece 1): shown by the inspector, and what Phase 3 turns into caravans
+  flows?: Flow[]; // what moved along the roads in the last season (Phase 2, piece 1): shown by the inspector
+  moving?: Flow[]; // what has moved along the roads in the season now running: it becomes `flows` when the season turns
+  parties?: Party[]; // EVERYTHING ON THE ROADS (Phase 3, piece 1; src/sim/parties.ts)
+  partySeq?: number; // the next party's id
+  passed?: Passed[]; // who passed along each road in the last few days: the thin first transit log (the owner's standing rule B1)
+  roadNotes?: RoadNote[]; // what happened on the roads of late, the newest (PARTIES.notesKept)
   notes?: MarketNote[]; // shortages begun and eased, the newest (ECON.notesKept)
   fields?: Record<string, Plot>; // WHAT IS PLANTED (Phase 2, piece 4; src/sim/farming.ts): by place and plot ("12:3"; "12:in" is the planter in the house there), the crop and the day it went in. Everything else about a plot is worked out from the days gone by.
   climb?: number[]; // THE WORLD REMEMBERS THE CLIMB (Phase 2, piece 3; src/sim/climb.ts): for each step of the climb, the day its land was first cleared, by the party, in any life. What its markets sell follows
@@ -253,13 +295,14 @@ export const nameOf = (o: Overworld, id: number): string => settlementOf(o, id)?
 // world's history: so what is worked out from a list of roads is remembered beside that list while the game runs
 // (never saved, and gone with the world).
 interface Road { to: number; days: number }
-const graphs = new WeakMap<Edge[], { edges: number; roads: Road[][]; hops: (number[] | undefined)[] }>();
-function graphOf(o: Overworld): { edges: number; roads: Road[][]; hops: (number[] | undefined)[] } {
+interface Graph { edges: number; roads: Road[][]; hops: (number[] | undefined)[]; days: (number[] | undefined)[]; ways: Map<number, number[]> }
+const graphs = new WeakMap<Edge[], Graph>();
+function graphOf(o: Overworld): Graph {
   let g = graphs.get(o.edges);
   if (!g || g.edges !== o.edges.length || g.roads.length !== o.nodes.length) {
     const roads: Road[][] = o.nodes.map(() => []);
     for (const e of o.edges) { roads[e.a]?.push({ to: e.b, days: e.days }); roads[e.b]?.push({ to: e.a, days: e.days }); }
-    g = { edges: o.edges.length, roads, hops: [] };
+    g = { edges: o.edges.length, roads, hops: [], days: [], ways: new Map() };
     graphs.set(o.edges, g);
   }
   return g;
@@ -281,6 +324,11 @@ export function daysFrom(o: Overworld, from: number): number[] {
     for (const r of roadsOf(o, at)) if (dist[at] + r.days < dist[r.to]) dist[r.to] = dist[at] + r.days;
   }
 }
+/** The same, remembered beside the roads (which never change): for what asks it of the same place every season. Not to be changed by the caller. */
+export function daysTable(o: Overworld, from: number): readonly number[] {
+  const g = graphOf(o);
+  return (g.days[from] ??= daysFrom(o, from));
+}
 /** How many roads lie between one place and every other (Infinity: none lead there). */
 export function roadsFrom(o: Overworld, from: number): readonly number[] {
   const g = graphOf(o), known = g.hops[from];
@@ -294,7 +342,15 @@ export function roadsFrom(o: Overworld, from: number): readonly number[] {
 }
 /** The places along the shortest way from one place to another, both ends included (empty: no road leads there). */
 export function wayBetween(o: Overworld, from: number, to: number): number[] {
-  const dist = daysFrom(o, to);
+  // (the roads never change: a way once found is remembered beside them, and a copy handed out)
+  const g = graphOf(o), key = from * 4096 + to, known = g.ways.get(key);
+  if (known) return known.slice();
+  const found = findWay(o, from, to);
+  g.ways.set(key, found);
+  return found.slice();
+}
+function findWay(o: Overworld, from: number, to: number): number[] {
+  const dist = daysTable(o, to);
   if (dist[from] === Infinity) return [];
   const way = [from];
   for (let at = from; at !== to;) {

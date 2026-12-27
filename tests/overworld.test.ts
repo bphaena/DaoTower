@@ -8,6 +8,7 @@ import type { Overworld } from '../src/sim/overworld';
 import { isWhole } from '../src/sim/worlds';
 import { makeWorld, worldAt } from '../src/sim/worldgen';
 import { passTime } from '../src/sim/calendar';
+import { restRoads } from '../src/sim/parties';
 import { fromSave, migrate, toSave } from '../src/sim/save';
 import { createTestWorld, createWorld, enterTower, rebirth, setCheat, step, turnDial } from '../src/sim/sim';
 import { emptyInput } from '../src/sim/types';
@@ -263,7 +264,8 @@ describe('a world keeps its history across lives (owner, archive N104): its last
   it('a save holds a bounded number of worlds, the newest whole (the owner\'s rule B5: prune from day one), and stays far under 500 KB', () => {
     const w = createWorld(1, 'normal');
     passTime(w, YEAR_DAYS * 100);
-    for (let s = 2; s < WORLDS.kept + 3; s++) w.shelf.push(worldAt(s, dayOfYear(400)));
+    // (a world goes onto the shelf at rest, its roads empty: `openOverworld`)
+    for (let s = 2; s < WORLDS.kept + 3; s++) { const o = worldAt(s, dayOfYear(400)); restRoads(o); w.shelf.push(o); }
     for (let s = 100; s < 100 + WORLDS.remembered + 30; s++) w.shelf.push({ seed: s, day: 5 });
     const data = toSave(w);
     expect(data.worlds!.length).toBe(WORLDS.kept + WORLDS.remembered);
