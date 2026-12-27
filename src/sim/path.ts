@@ -3,13 +3,13 @@
 // cannot see its target simply steps to whichever neighbouring tile has the lower number.
 
 import { TILE } from '../data/balance';
-import { tileAt, tileAtWorld, tileHeight } from './map';
+import { tileAt, tileAtWorld, tileHeight, tileIndex } from './map';
 import type { Enemy, Floor, World } from './types';
 
 const REACH = 90; // tiles: how far from a player the field is worked out
 const REFRESH = 0.3; // seconds between updates
 
-interface Field { floor: Floor; tx: number; ty: number; at: number; dist: Int16Array }
+interface Field { floor: Floor; ox: number; oy: number; tx: number; ty: number; at: number; dist: Int16Array }
 const fields = new WeakMap<World, Map<number, Field>>();
 
 const walkable = (f: Floor, tx: number, ty: number) => { const t = tileAt(f, tx, ty); return tileHeight(t) === 0; };
@@ -27,9 +27,13 @@ function fieldFor(w: World, p: { id: number; x: number; y: number }, big: boolea
   const tx = Math.floor(p.x / TILE), ty = Math.floor(p.y / TILE);
   const key = p.id * 2 + (big ? 1 : 0);
   let fl = m.get(key);
-  if (fl && fl.floor === f && ((fl.tx === tx && fl.ty === ty) || w.time - fl.at < REFRESH)) return fl;
+  // (on the land the map is a window that slides: a field worked out before it moved is of no use)
+  if (fl && fl.floor === f && fl.ox === f.ox && fl.oy === f.oy && ((fl.tx === tx && fl.ty === ty) || w.time - fl.at < REFRESH)) return fl;
   const dist = new Int16Array(f.w * f.h).fill(-1);
-  let q = [tx + ty * f.w];
+  // (the field is kept by a tile's place on the map; `walkable` is asked by its true spot)
+  const lx = tx - f.ox, ly = ty - f.oy;
+  if (lx < 0 || ly < 0 || lx >= f.w || ly >= f.h) { fl = { floor: f, ox: f.ox, oy: f.oy, tx, ty, at: w.time, dist }; m.set(key, fl); return fl; }
+  let q = [lx + ly * f.w];
   dist[q[0]] = 0;
   for (let d = 1; d <= REACH && q.length; d++) {
     const next: number[] = [];
@@ -38,13 +42,13 @@ function fieldFor(w: World, p: { id: number; x: number; y: number }, big: boolea
       for (let k = 0; k < 4; k++) {
         const nx = x + (k === 0 ? 1 : k === 1 ? -1 : 0), ny = y + (k === 2 ? 1 : k === 3 ? -1 : 0);
         const ni = nx + ny * f.w;
-        if (nx < 0 || ny < 0 || nx >= f.w || ny >= f.h || dist[ni] >= 0 || !(big ? roomy(f, nx, ny) : walkable(f, nx, ny))) continue;
+        if (nx < 0 || ny < 0 || nx >= f.w || ny >= f.h || dist[ni] >= 0 || !(big ? roomy(f, nx + f.ox, ny + f.oy) : walkable(f, nx + f.ox, ny + f.oy))) continue;
         dist[ni] = d; next.push(ni);
       }
     }
     q = next;
   }
-  fl = { floor: f, tx, ty, at: w.time, dist };
+  fl = { floor: f, ox: f.ox, oy: f.oy, tx, ty, at: w.time, dist };
   m.set(key, fl);
   return fl;
 }
@@ -72,11 +76,12 @@ export function dirToPlayer(w: World, e: Enemy, p: { id: number; x: number; y: n
   } else if (clearLine(f, e.x, e.y, p.x, p.y)) return straight();
   const fl = fieldFor(w, p, big);
   const tx = Math.floor(e.x / TILE), ty = Math.floor(e.y / TILE);
-  const here = fl.dist[tx + ty * f.w];
+  const at = (x: number, y: number): number => { const i = tileIndex(f, x, y); return i < 0 ? -1 : fl.dist[i]; };
+  const here = at(tx, ty);
   let best = here < 0 ? 32767 : here, bx = -1, by = -1;
   for (let k = 0; k < 4; k++) {
     const nx = tx + (k === 0 ? 1 : k === 1 ? -1 : 0), ny = ty + (k === 2 ? 1 : k === 3 ? -1 : 0);
-    const v = nx < 0 || ny < 0 || nx >= f.w || ny >= f.h ? -1 : fl.dist[nx + ny * f.w];
+    const v = at(nx, ny);
     if (v >= 0 && v < best) { best = v; bx = nx; by = ny; }
   }
   if (bx < 0) return straight(); // too far away or boxed in: just head toward them
@@ -94,5 +99,5 @@ export function dirToPlayer(w: World, e: Enemy, p: { id: number; x: number; y: n
  */
 export function dirToSpot(w: World, e: Enemy, x: number, y: number, radius = 13): { x: number; y: number } {
   const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
-  return dirToPlayer(w, e, { id: -1 - (tx + ty * w.floor.w), x, y }, radius);
+  return dirToPlayer(w, e, { id: -1 - ((tx & 0xffff) + (ty & 0xffff) * 65536), x, y }, radius);
 }

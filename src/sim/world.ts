@@ -7,7 +7,7 @@ import { DEFAULT_LOOK, LOOK_SIZES } from '../data/looks';
 import { GEAR_TUNING } from '../data/weapons';
 import { TEST_FLOOR } from '../data/testroom';
 import { populateFloor } from './areas';
-import { dropItem, newId, restockShop, rngOf } from './core';
+import { blocked, newId, openGround, restockShop, rngOf } from './core';
 import { echoOf, gearName, isArmor, itemName, makeGear, refreshMaxHp, wear } from './gear';
 import { groveSeed } from './grove';
 import { hideoutSeed } from './hideout';
@@ -15,7 +15,7 @@ import { trialSeed } from './trials';
 import { noCheats } from './testrules';
 import { freshBinds } from './binds';
 import { restStrain, restedStrain } from './strain';
-import { dropPack, type Pack } from './inventory';
+import { type Pack } from './inventory';
 
 import { buildFloor } from './map';
 import { buildPlace, placeDef, placeSeed } from './nodes';
@@ -29,7 +29,10 @@ import { dateOf } from './clock';
 import { openOverworld } from './worlds';
 import { settlementAt, towerOf } from './overworld';
 import { stockPlace } from './shops';
-import { stashDrops, takeLeft } from './left';
+import { layDrop, stashDrops, takeLeft } from './left';
+import { CONTINENT } from '../data/continent';
+import { arrivalSpot, blankLand, enterLand, landMode, layWindow, locAt, noteLand } from './window';
+import { hereFloor } from './here';
 import { noteFloor, recallFloor } from './refill';
 import { noteWild, populateWild } from './wild';
 import { T_FLOOR, type PropKind, type FloorDrop, type Item, type Kept, type Location, type Player, type ShelvedWorld, type PlayerLook, type Run, type RunRecord, type World } from './types';
@@ -143,6 +146,7 @@ export function totalFloors(run: Run): number {
 
 export function floorDefAt(w: World, loc: Location): FloorDef {
   if (loc.kind === 'overworld') return placeDef(w.overworld, loc.nodeId);
+  if (loc.kind === 'land') return placeDef(w.overworld, loc.near); // (never built from: the land's map has words of its own, src/sim/window.ts)
   if (loc.kind === 'road') return roadDef(w.overworld, loc);
   if (loc.kind === 'house') return HOUSE_FLOOR;
   if (loc.kind === 'heaven') return HEAVEN_FLOOR;
@@ -156,14 +160,19 @@ export function floorDefAt(w: World, loc: Location): FloorDef {
 export type { FloorDrop } from './types';
 
 /** Build the floor at `loc` and put the party at its start. */
-export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): void {
+export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = [], at?: { x: number; y: number }): void {
+  // ON THE LAND (the continuous world: src/sim/window.ts) a place is not a map of its own: the party is set down on the
+  // land where the place lies (or at the spot `at`, from a save), and the map is laid round it. Without the land, a
+  // spot between the places is the square of the nearest.
+  const land = landMode(w) && (loc.kind === 'overworld' || loc.kind === 'land');
+  if (loc.kind === 'land' && !land) loc = { kind: 'overworld', nodeId: w.overworld.nodes[loc.near] ? loc.near : w.overworld.home };
   // the floor being left: what a death dropped there stays where it lies, written down with the life (src/sim/left.ts)
   // and, of a floor of the tower, what was taken from it and who was beaten on it (noteTaken, src/sim/refill.ts)
   // (and of a road's map: what happened in the meeting, written back to the party met: src/sim/roads.ts)
   // (and of a battle at a gate: walking out of it leaves it to the weights. A place made again under the party's feet
   // while it is fought keeps both sides where they stand: src/sim/siege.ts)
   const fought = w.battle && loc.kind === 'overworld' && loc.nodeId === w.battle.node ? { e: w.enemies, a: w.allies } : null;
-  if (w.floor) { if (!fought) leaveSiege(w); noteRoad(w); noteTaken(w); noteFloor(w); noteWild(w); stashDrops(w); }
+  if (w.floor) { if (!fought) leaveSiege(w); noteRoad(w); noteTaken(w); noteFloor(w); noteWild(w); noteLand(w); stashDrops(w); }
   const def = floorDefAt(w, loc);
   const rng = new Rng(floorSeed(w.run.seed, loc));
   // how far this climb has got: a floor below that has been cleared before (owner, 2026-12-18: a way back down)
@@ -176,9 +185,12 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): voi
   }
   // (in the overworld the climb is remembered: you can walk out of a land part way and come back to the floor you had
   // reached (leaveTower). A land that is finished forgets it: landDone.)
+  // (on the land: where the party will stand decides which place it is in, if any)
+  const spot = !land ? null : at ?? arrivalSpot(w, loc.kind === 'overworld' ? loc.nodeId : (loc as { near: number }).near);
+  if (land) loc = locAt(w, spot!.x, spot!.y);
   w.loc = loc;
   // (a place of the overworld is drawn from the world's lasting state: src/sim/nodes.ts. Nothing lasting is kept on it)
-  w.floor = loc.kind === 'overworld' ? buildPlace(w.overworld, loc.nodeId, rng, { next: () => newId(w) }) : loc.kind === 'road' ? buildRoad(w.overworld, loc, rng, { next: () => newId(w) }) : buildFloor(def, rng, { next: () => newId(w) }, loc.kind === 'house' ? w.run.house : []);
+  w.floor = land ? blankLand(w, loc as Extract<Location, { kind: 'overworld' | 'land' }>, spot!) : loc.kind === 'overworld' ? buildPlace(w.overworld, loc.nodeId, rng, { next: () => newId(w) }) : loc.kind === 'road' ? buildRoad(w.overworld, loc, rng, { next: () => newId(w) }) : buildFloor(def, rng, { next: () => newId(w) }, loc.kind === 'house' ? w.run.house : []);
   w.enemies = fought ? fought.e : []; w.allies = fought ? fought.a : []; w.projectiles = []; w.pickups = []; w.shockwaves = []; w.zones = []; w.beams = [];
   w.deathT = 0;
   const f = w.floor;
@@ -186,6 +198,13 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): voi
     p.x = f.spawn.x + (i - (w.players.length - 1) / 2) * 40; p.y = f.spawn.y;
     clearMoment(p);
   });
+  // (the land's map is laid round where they stand, with every place it touches, its beasts, and what a death left there)
+  if (land) {
+    layWindow(w, f, Math.floor(spot!.x / (TILE * CONTINENT.chunk)), Math.floor(spot!.y / (TILE * CONTINENT.chunk)));
+    enterLand(w);
+    // (a saved spot where something stands now, the land having been made a little differently since: the nearest open ground)
+    for (const p of w.players) if (blocked(f, p.x, p.y, PLAYER.radius)) { const g = openGround(f, p.x, p.y); p.x = g.x; p.y = g.y; }
+  }
   f.mercyT = DROPS.mercyQiEvery;
   // a floor you come back down to: its guardian, its enemies (stronger: AWAKENED in src/data/blood.ts) and its
   // things to gather are back; its chests were emptied the first time
@@ -201,16 +220,13 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = []): voi
     // review, 2026-12-20, bug 8), the way a puzzle room does here (trials.ts). Its champion then carries no key.
     for (const a of f.areas) if (a.activity === 'vault' && (again || taken!.rooms.includes(a.id))) {
       a.doorOpen = true; a.state = 'cleared';
-      for (const i of a.door) f.tiles[i] = T_FLOOR;
+      for (const i of a.door) f.tiles[i] = T_FLOOR; // tiles-ok: a vault's door, on a floor of the tower
     }
   }
-  for (const d0 of [...drops, ...(w.test ? [] : takeLeft(w, loc))]) {
+  // (on the land what a death left is laid with the map, wherever it lies on it: src/sim/left.ts)
+  for (const d0 of [...drops, ...(w.test || land ? [] : takeLeft(w, loc))]) {
     // (what fell on a road lies where you walk into the place you left: a road's map is never the same twice)
-    const d = d0.x < 0 ? { ...d0, x: f.spawn.x, y: f.spawn.y + 30 } : d0;
-    if (d.pack) dropPack(w, d.x, d.y, d.pack);
-    if (!d.item) continue;
-    const pk = dropItem(w, d.x, d.y, d.item, 0);
-    pk.vx = 0; pk.vy = 0; pk.keep = true;
+    layDrop(w, d0.x < 0 ? { ...d0, x: f.spawn.x, y: f.spawn.y + 30 } : d0);
   }
   wikiFloor(w); // the wiki: this land and this floor are known from now on
   wikiWorld(w); // ...and, in the overworld, this kind of ground and the kinds of thing that stand on it
@@ -242,11 +258,13 @@ export function enterPlace(w: World, nodeId: number, at?: PropKind, to?: number)
  * edge whichever wall the thing is in. `to`: the road's gate that leads to that place (the gate you came in by).
  */
 export function standAt(w: World, kind: PropKind, to?: number): void {
-  const f = w.floor, q = f.props.find((x) => x.kind === kind && (to === undefined || x.to === to));
+  // (the place's own map: on the land its corner lies where the place lies)
+  const f = hereFloor(w), q = f.props.find((x) => x.kind === kind && (to === undefined || x.to === to));
   if (!q) return;
-  const side = q.x < TILE || q.x > (f.w - 1) * TILE; // (in the west or east edge: stand beside it, not below it)
-  const lo = TILE * 1.5, x = Math.max(lo, Math.min((f.w - 1.5) * TILE, q.x)), y = Math.max(lo, Math.min((f.h - 1.5) * TILE, side ? q.y : q.y + TILE));
-  w.players.forEach((p, i) => { p.x = Math.max(lo, Math.min((f.w - 1.5) * TILE, x + (i - (w.players.length - 1) / 2) * 40)); p.y = y; });
+  const X = f.ox * TILE, Y = f.oy * TILE;
+  const side = q.x < X + TILE || q.x > X + (f.w - 1) * TILE; // (in the west or east edge: stand beside it, not below it)
+  const lo = TILE * 1.5, x = Math.max(X + lo, Math.min(X + (f.w - 1.5) * TILE, q.x)), y = Math.max(Y + lo, Math.min(Y + (f.h - 1.5) * TILE, side ? q.y : q.y + TILE));
+  w.players.forEach((p, i) => { p.x = Math.max(X + lo, Math.min(X + (f.w - 1.5) * TILE, x + (i - (w.players.length - 1) / 2) * 40)); p.y = y; });
 }
 /** D8 — back to your home in the overworld. (D25's year for each land cleared is gone: "let the clock alone move time", owner, archive N114. The clock is src/sim/clock.ts.) */
 export function enterHome(w: World): void {

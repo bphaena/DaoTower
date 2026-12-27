@@ -31,6 +31,8 @@ export function roadGateKey(m: MenuHost, n: number): Action | null {
     if (to === w.loc.to && barred(w)) return n === 1 ? { type: 'meetChoice', pay: true } : n === 2 ? { type: 'meetChoice', pay: false } : null;
     return n === 1 ? { type: 'travel', to } : null;
   }
+  // (on the land a road is walked on your own feet: its signpost offers the one thing, to watch it)
+  if (w.floor.land) return n === 1 && canWait(w, to) ? { type: 'lieInWait', to } : null;
   return n === 1 ? { type: 'travel', to } : n === 2 && canWait(w, to) ? { type: 'lieInWait', to } : n === 3 && tripTo(w, to) ? { type: 'travel', to, watch: true } : null;
 }
 
@@ -62,6 +64,7 @@ export function drawRoadMenu(m: MenuHost) {
     u.fit(640, Y + 192, 'What happened here is known when you leave: who fell, what was taken, and who lived to tell of it.', 12, '#a8a0b8', PW - 60, 0.5, 0.5, 9);
     return;
   }
+  if (w.floor.land) { drawSignpost(m, to); return; }
   const trip = tripTo(w, to), lines = placeLines(w, to).slice(1), PW = 720, PH = 456;
   const { X, Y } = menuPanel(m, 'THE ROAD', 0xd8bc80, PW, PH);
   u.fit(640, Y + 58, `to ${placeTitle(w.overworld, to)}`, 18, '#ffffff', PW - 60, 0.5, 0.5);
@@ -82,6 +85,28 @@ export function drawRoadMenu(m: MenuHost) {
   if (u.button(X + 100, Y + PH - 108, half, 38, `[2] Lie in wait here (${daysWords(ROAD.waitMost)})`, canWait(w, to), 0xc8a070)) m.actions.push({ type: 'lieInWait', to });
   if (u.button(X + 112 + half, Y + PH - 108, half, 38, '[3] Walk, and stop who I pass', true, 0xc8a070)) m.actions.push({ type: 'travel', to, watch: true });
   u.fit(640, Y + PH - 54, 'The world does not wait while you walk. A walk is stopped only by somebody who stops you.', 12, '#a8a0b8', PW - 60, 0.5, 0.5, 9);
+}
+
+/**
+ * ON THE LAND (the continuous world, archive N145): a road's signpost. Where the road leads, what you know of that
+ * place and who has passed, and WATCH THE ROAD. There is no "set out": the road is walked on your own feet, out
+ * through the gate.
+ */
+function drawSignpost(m: MenuHost, to: number) {
+  const u = m.hud, w = m.world, trip = tripTo(w, to), lines = placeLines(w, to).slice(1), PW = 720, PH = 430;
+  const { X, Y } = menuPanel(m, 'THE SIGNPOST', 0xd8bc80, PW, PH);
+  u.fit(640, Y + 58, `the road to ${placeTitle(w.overworld, to)}`, 18, '#ffffff', PW - 60, 0.5, 0.5);
+  let y = Y + 84;
+  for (const line of lines) {
+    const tall = Math.ceil(wrapText(line, (PW - 80) / (12 * 0.6)).length * 12 * 1.25);
+    if (y + tall > Y + PH - 170) { u.text(X + 40, y, '…', 12, '#9a8ab0'); break; }
+    u.wrapped(X + 40, y, PW - 80, line, 12, '#e8e0f0');
+    y += tall + 6;
+  }
+  if (trip) u.fit(640, Y + PH - 152, `${cap(daysWords(trip.road))} for a loaded cart.`, 13, '#ffd23e', PW - 60, 0.5, 0.5);
+  u.fit(640, Y + PH - 134, 'On your own feet it is a short walk: out through the gate, and along the road.', 13, '#ffd23e', PW - 60, 0.5, 0.5);
+  if (u.button(X + 100, Y + PH - 116, PW - 200, 46, `[1] WATCH THE ROAD (${daysWords(ROAD.waitMost)} at most)`, canWait(w, to), 0xc8a070)) m.actions.push({ type: 'lieInWait', to });
+  u.fit(640, Y + PH - 50, 'You wait beside the road, and the days run, until somebody is about to come by.', 12, '#a8a0b8', PW - 60, 0.5, 0.5, 9);
 }
 
 /** Stopped on a road: who stands in it, what they ask, and the two answers. (No prop: it stays until it is answered or walked away from.) */

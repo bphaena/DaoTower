@@ -13,9 +13,21 @@ import { T_BOSS, T_FLOOR, T_LOW, T_PATH, T_POOL, T_SOLID, T_WALL, type Floor, ty
 export { T_PATH };
 export const LOW_HEIGHT = 16;
 
+/**
+ * THE ONE WAY TO READ A TILE OF THE MAP UNDER THE PARTY'S FEET (the continuous world, archive N145). `tx`, `ty` are a
+ * tile's TRUE spot: on the land the map is a window whose corner lies at (f.ox, f.oy) and moves with the party; on
+ * every other map the corner is 0, 0. Past the map's edge there is only wall. tests/window.test.ts fails the build
+ * on a rule that reads `tiles[` by any other way.
+ */
 export function tileAt(f: Floor, tx: number, ty: number): number {
+  tx -= f.ox; ty -= f.oy;
   if (tx < 0 || ty < 0 || tx >= f.w || ty >= f.h) return T_WALL;
   return f.tiles[ty * f.w + tx];
+}
+/** Where a tile's TRUE spot lies in `f.tiles` (-1: not on this map). For the few rules that must write a tile, or keep a number for one. */
+export function tileIndex(f: Floor, tx: number, ty: number): number {
+  tx -= f.ox; ty -= f.oy;
+  return tx < 0 || ty < 0 || tx >= f.w || ty >= f.h ? -1 : ty * f.w + tx;
 }
 export function tileAtWorld(f: Floor, x: number, y: number): number {
   return tileAt(f, Math.floor(x / TILE), Math.floor(y / TILE));
@@ -64,7 +76,7 @@ export function floorKit(def: FloorDef, ids: { next: () => number }) {
     return p;
   };
   const midX = Math.floor(w / 2);
-  const floor: Floor = { def, w, h, tiles, props, spawn: { x: center(midX), y: center(h - 3) }, time: 0, mercyT: 0, webs: [], objectiveDone: false, bossAwake: false, gate: [], gateClosed: false, fightT: 0, areas: [], keys: 0, risers: [], stock: [] };
+  const floor: Floor = { def, w, h, ox: 0, oy: 0, tiles, props, spawn: { x: center(midX), y: center(h - 3) }, time: 0, mercyT: 0, webs: [], objectiveDone: false, bossAwake: false, gate: [], gateClosed: false, fightT: 0, areas: [], keys: 0, risers: [], stock: [] };
   return { w, h, tiles, set, get, props, addProp, addStall, midX, floor };
 }
 

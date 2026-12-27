@@ -74,6 +74,27 @@ export const CONTINENT = {
   ambush: { half: 7, least: 6, reach: 6, ring: 4 },
   /** Away from any place the land is this much thicker with trees and low things than a wild place's own ground. */
   wildness: 1,
+
+  // ---- walking it (piece 2: src/sim/window.ts)
+  /** The map under the party's feet is laid again when the party is this many tiles past the edge of its middle chunk (so that a step back and forth over a chunk's edge lays nothing). */
+  slack: 4,
+  /** When a day turns, a place or a chunk on the map that the party is at least this many tiles from is looked at again: what the world has changed there, and what has come back (src/sim/window.ts). Beyond what a screen shows. */
+  refresh: 24,
+  /** Chunks are made ahead of the party in a square of this many round its own, one in a step (the kept chunks, `cache`, must hold them all). */
+  ahead: 7,
+  /** The party has left a place when it is this many tiles outside its ground; a place where it fights a host, this many. */
+  leave: 3, battleLeave: 10,
+  /**
+   * THE BEASTS BETWEEN THE PLACES (the owner, N146: "Thin wildlife (~1 pack per 3 wild chunks, clear near towns) +
+   * gathering spots"). `share`: of 256 chunks of wild land, how many hold a pack. None within `town` tiles of the
+   * room kept for a settled place, nor within `road` tiles of a road. A beast that strays `leash` tiles from where
+   * it lives, or to within `settled` tiles of a settled place's ground, turns for home and notices nobody on the way.
+   */
+  beasts: { share: 85, town: 30, road: 6, leash: 26, settled: 2 },
+  /** Things to gather between the places: of 256 chunks, how many hold one spot. */
+  gather: { share: 72 },
+  /** What a life remembers of the land between the places (a pack beaten, a spot gathered): this many chunks at most, the oldest forgotten first. */
+  memo: 60,
 };
 
 /** The grounds by number, as a chunk writes them (one byte a tile). The last is the sea. */

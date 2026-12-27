@@ -171,7 +171,10 @@ describe('the World Sim Inspector (the owner\'s standing rule B2: "step 1 year o
     stepWorld(a, b.overworld.day - a.overworld.day);
     expect(JSON.stringify({ ...b.overworld, day: 0 })).toBe(JSON.stringify({ ...a.overworld, day: 0 }));
     expect(b.run.year).toBe(a.run.year);
-    expect(JSON.stringify(b.run.shop)).toBe(JSON.stringify(a.run.shop));
+    // (the same shelf, thing for thing. Not the number each thing is known by: the lived world has handed out more
+    // numbers on the way, to the things of the land round the party as the days turned)
+    const things = (s: unknown): string => JSON.stringify(s, (k, v) => (k === 'id' && typeof v === 'number' ? 0 : v));
+    expect(things(b.run.shop)).toBe(things(a.run.shop));
   });
   it('ten years at once are ten years of seasons, one after the other; only the last is told, and the world is saved', () => {
     const a = createWorld(23757, 'normal'), b = createWorld(23757, 'normal');

@@ -22,11 +22,14 @@ import { fromSave, migrate, toSave } from '../src/sim/save';
 import { BAND, bandSize, banditLevel, beastsOf, createWorld, enterHome, enterPlace, headlineOf, isWild, passTime, wikiEntries, wildLevel } from '../src/sim/sim';
 import { T_ALT, T_FLOOR, T_PATH, type World } from '../src/sim/types';
 import { atFire, run } from './helpers';
+import { hereFloor } from '../src/sim/here';
 
 const SEEDS = [11, 2024, 77123, 1739456708, 500600, 9];
 const wilds = (o: Overworld) => o.nodes.filter((n) => isWild(o, n.id));
-const beasts = (w: World) => w.enemies.filter((e) => e.slot! < BAND);
-const band = (w: World) => w.enemies.filter((e) => e.slot! >= BAND);
+// (those of the place the party stands in: on the land the map round it may hold other wild places, and packs between them)
+const mineOf = (w: World) => w.enemies.filter((e) => w.loc.kind === 'overworld' && e.place === w.loc.nodeId);
+const beasts = (w: World) => mineOf(w).filter((e) => e.slot! < BAND);
+const band = (w: World) => mineOf(w).filter((e) => e.slot! >= BAND);
 const tile = (q: { x: number; y: number }) => [Math.floor(q.x / TILE), Math.floor(q.y / TILE)] as const;
 /** a world with a camp (a stronghold if asked) in a wild place, and the party standing in it */
 function atCamp(seed: number, hold = false): { w: World; node: number } {
@@ -55,10 +58,11 @@ describe('beasts in the wild places: "matched to terrain: forests, marshes, ridg
     let seen = 0;
     for (const seed of SEEDS) {
       const w = createWorld(seed), o = w.overworld;
-      expect(w.enemies.length, 'at home').toBe(0);
+      expect(mineOf(w).length, 'at home').toBe(0);
+      expect(w.enemies.some((e) => e.state !== 'idle'), 'nobody has noticed the party at home').toBe(false);
       for (const n of wilds(o)) {
         enterPlace(w, n.id);
-        const f = w.floor, mine = beasts(w), kinds = beastsOf(o, n.id);
+        const f = hereFloor(w), mine = beasts(w), kinds = beastsOf(o, n.id);
         expect(mine.length, `beasts on the ${n.name} (${n.ground})`).toBeGreaterThanOrEqual(WILDS.packs[n.ground]); // (at least a beast for each pack)
         const gates = f.props.filter((q) => q.kind === 'roadGate').map(tile);
         for (const e of mine) {
@@ -75,8 +79,10 @@ describe('beasts in the wild places: "matched to terrain: forests, marshes, ridg
         expect(tileHeight(tileAt(f, ...tile(p)))).toBe(0);
         seen++;
       }
-      for (const s of o.settlements.slice(0, 6)) { enterPlace(w, s.node); expect(w.enemies.length, s.name).toBe(0); }
-      enterPlace(w, towerOf(o)); expect(w.enemies.length, 'at the Tower').toBe(0);
+      // (on a place's own ground: beyond it, on the land, the wilds have their beasts, and none of them has seen the party arrive)
+      const calm = (name: string) => { expect(mineOf(w).length, name).toBe(0); expect(w.enemies.some((e) => e.state !== 'idle'), name).toBe(false); };
+      for (const s of o.settlements.slice(0, 6)) { enterPlace(w, s.node); calm(s.name); }
+      enterPlace(w, towerOf(o)); calm('at the Tower');
     }
     expect(seen).toBeGreaterThan(40);
   });
@@ -168,11 +174,11 @@ describe('bandits at the camps and strongholds: "if the player wipes out all ban
     for (const hold of [false, true]) {
       const { w, node } = atCamp(11, hold), o = w.overworld, camp = o.nodes[node].camp!, mine = band(w);
       expect(mine.length).toBe(bandSize(camp));
-      const prop = w.floor.props.find((q) => q.kind === 'building' && q.look === 'camp')!;
+      const prop = hereFloor(w).props.find((q) => q.kind === 'building' && q.look === 'camp')!;
       for (const e of mine) {
         expect([WILDS.bandits.blade, WILDS.bandits.archer, WILDS.bandits.brute, WILDS.bandits.chief]).toContain(e.type);
         expect(Math.hypot(e.x - prop.x, e.y - prop.y) / TILE).toBeLessThanOrEqual(WILDS.bandits.ring[1] + 1.5);
-        expect(tileHeight(tileAt(w.floor, ...tile(e)))).toBe(0);
+        expect(tileHeight(tileAt(hereFloor(w), ...tile(e)))).toBe(0);
         expect(e.level).toBeGreaterThanOrEqual(banditLevel(o, node));
       }
       expect(banditLevel(o, node)).toBeGreaterThan(wildLevel(o, node));
@@ -195,16 +201,16 @@ describe('bandits at the camps and strongholds: "if the player wipes out all ban
         n.camp = { since: o.day - 100, size: 80 };
         enterPlace(w, n.id);
         const mine = band(w), tag = `${seed} ${n.name} (${n.ground})`;
-        const prop = w.floor.props.find((q) => q.kind === 'building' && q.look === 'camp')!;
-        const gates = w.floor.props.filter((q) => q.kind === 'roadGate').map(tile);
+        const prop = hereFloor(w).props.find((q) => q.kind === 'building' && q.look === 'camp')!;
+        const gates = hereFloor(w).props.filter((q) => q.kind === 'roadGate').map(tile);
         expect(mine.length, tag).toBe(WILDS.bandits.most);
-        expect(w.floor.band, tag).toBe(WILDS.bandits.most);
+        expect(hereFloor(w).band, tag).toBe(WILDS.bandits.most);
         expect(new Set(mine.map((e) => tile(e).join())).size, tag).toBe(mine.length); // (no two on one tile)
         for (const e of mine) {
           const [tx, ty] = tile(e), far = Math.hypot(e.x - prop.x, e.y - prop.y) / TILE;
-          expect(tileHeight(tileAt(w.floor, tx, ty)), tag).toBe(0);
+          expect(tileHeight(tileAt(hereFloor(w), tx, ty)), tag).toBe(0);
           expect(far, tag).toBeLessThanOrEqual(WILDS.bandits.ringMost + 1.5);
-          if (tileAt(w.floor, tx, ty) === T_PATH) onRoad++;
+          if (tileAt(hereFloor(w), tx, ty) === T_PATH) onRoad++;
           for (const [gx, gy] of gates) expect(Math.hypot(tx - gx, ty - gy), tag).toBeGreaterThanOrEqual(WILDS.bandits.gateClear);
         }
         n.camp = null;
@@ -250,15 +256,15 @@ describe('bandits at the camps and strongholds: "if the player wipes out all ban
       expect(gems()).toBeGreaterThan(before);
       expect(w.pickups.filter((k) => k.gear || k.armor).length).toBeGreaterThan(finds);
       // on the ground the camp lies broken, at once
-      expect(w.floor.props.some((q) => q.look === 'camp')).toBe(false);
-      expect(w.floor.props.some((q) => q.look === 'ruin' && /broken/i.test(q.name ?? ''))).toBe(true);
+      expect(hereFloor(w).props.some((q) => q.look === 'camp')).toBe(false);
+      expect(hereFloor(w).props.some((q) => q.look === 'ruin' && /broken/i.test(q.name ?? ''))).toBe(true);
       // it is the news of the settlements near it, as you walk in
       const near = o.settlements.filter((s) => roadsFrom(o, s.node)[node] <= HEADLINE.near);
       if (near.length) expect(near.some((s) => /wandering cultivator broke/.test(headlineOf(w, s.node) ?? ''))).toBe(true);
       // and it stays gone: no bandits, no camp, however long you wait (unless the world's rules make another)
       enterPlace(w, o.home); enterPlace(w, node);
       expect(band(w).length).toBe(0);
-      expect(w.floor.props.some((q) => q.look === 'camp')).toBe(false);
+      expect(hereFloor(w).props.some((q) => q.look === 'camp')).toBe(false);
       expect(w.run.wilds?.[node]?.band).toBeUndefined();
       // saved with the world
       const back = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 3)!;
@@ -294,7 +300,7 @@ describe('bandits at the camps and strongholds: "if the player wipes out all ban
 });
 
 describe('things to gather in the wilds: "matched to what that ground is rich in (Food / Ore / Wood / Luxuries)" (owner, archive N128)', () => {
-  const spots = (w: World) => w.floor.props.filter((q) => q.kind === 'node');
+  const spots = (w: World) => hereFloor(w).props.filter((q) => q.kind === 'node');
 
   it('every wild place has gathering spots of the four things of the world, on ground you can walk to; a ground gives most of what it is rich in', () => {
     const things = Object.values(WILD_RESOURCE), seen: Record<string, Record<string, number>> = {};
@@ -308,7 +314,7 @@ describe('things to gather in the wilds: "matched to what that ground is rich in
         for (const q of mine) {
           expect(things).toContain(q.look);
           expect(q.open).toBe(false);
-          expect(tileHeight(tileAt(w.floor, ...tile(q)))).toBe(0);
+          expect(tileHeight(tileAt(hereFloor(w), ...tile(q)))).toBe(0);
           (seen[n.ground] ??= {})[q.look!] = (seen[n.ground][q.look!] ?? 0) + 1;
         }
       }
@@ -350,10 +356,10 @@ describe('things to gather in the wilds: "matched to what that ground is rich in
 
   it('a spot\'s day of regrowth belongs to the tile it stands on: it is remembered by tile, and passes to no other spot when the place is built differently (the review of piece 5)', () => {
     for (const seed of SEEDS) {
-      const { w, node } = atCamp(seed), o = w.overworld, p = w.players[0], fw = w.floor.w;
+      const { w, node } = atCamp(seed), o = w.overworld, p = w.players[0], fw = hereFloor(w).w;
       const picked = [spots(w)[2], spots(w)[5]];
       for (const q of picked) gatherNode(w, p, q);
-      const keys = picked.map((q) => tile(q)[0] + tile(q)[1] * fw).sort((a, b) => a - b);
+      const keys = picked.map((q) => tile(q)[0] - hereFloor(w).ox + (tile(q)[1] - hereFloor(w).oy) * fw).sort((a, b) => a - b); // (a spot is known by its tile in the place's own map)
       enterPlace(w, o.home);
       expect(Object.keys(w.run.wilds![node].got!).map(Number).sort((a, b) => a - b), String(seed)).toEqual(keys);
       // other hands break the camp while you are away: its lot is open ground now, the trees and the beasts stand elsewhere
@@ -361,7 +367,7 @@ describe('things to gather in the wilds: "matched to what that ground is rich in
       enterPlace(w, node);
       expect(band(w).length).toBe(0);
       // whatever stands where now: a spot is bare only if it stands on a tile that was gathered
-      for (const q of spots(w)) expect(!!q.open, `${seed}: the spot at ${tile(q)}`).toBe(keys.includes(tile(q)[0] + tile(q)[1] * fw));
+      for (const q of spots(w)) expect(!!q.open, `${seed}: the spot at ${tile(q)}`).toBe(keys.includes(tile(q)[0] - hereFloor(w).ox + (tile(q)[1] - hereFloor(w).oy) * fw));
       // and all of it has grown back in time
       enterPlace(w, o.home); passTime(w, WILDS.nodeDays + 1); enterPlace(w, node);
       expect(spots(w).every((q) => !q.open)).toBe(true);

@@ -34,6 +34,7 @@ import { enterPlace } from './world';
 import type { Ally, Battle, World } from './types';
 import { banditLevel, wildLevel } from './wild';
 import { wikiLife } from './wiki';
+import { hereFloor } from './here';
 
 const count = (s: Settlement, b: string): number => s.buildings.reduce((n, x) => n + (x === b ? 1 : 0), 0);
 
@@ -92,12 +93,12 @@ function spot(w: World, x: number, y: number, i: number): { x: number; y: number
 
 /** THE BATTLE BEGINS: the host is counted, the gate found, the militia and the wall's archers take their posts. */
 export function beginSiege(w: World, scene?: { total: number; level: number }): boolean {
-  const g = groundHere(w), d = g?.s, who = g ? (d ? hostOf(w, d) : stormOf(w, g)) : null, f = w.floor;
+  const g = groundHere(w), d = g?.s, who = g ? (d ? hostOf(w, d) : stormOf(w, g)) : null, f = hereFloor(w), X = f.ox * TILE, Y = f.oy * TILE; // (the place's own map: on the land its corner lies where the place lies)
   if (!g || !who || w.battle) return false;
   if (scene) { who.total = scene.total; who.level = scene.level; } // (a scene of the test room: at its own strength)
   const sg = g.siege, fire = d ? undefined : fireOf(w), gate = f.props.find((q) => q.kind === 'roadGate' && q.to === sg.from) ?? f.props.find((q) => q.kind === 'roadGate');
   // (where they come in: a step inside the gate of the road they marched; a place with no gate at all, its north edge)
-  const gx = gate ? Math.max(TILE * 2.5, Math.min((f.w - 2.5) * TILE, gate.x)) : f.spawn.x, gy = gate ? Math.max(TILE * 2.5, Math.min((f.h - 2.5) * TILE, gate.y)) : TILE * 2.5;
+  const gx = gate ? Math.max(X + TILE * 2.5, Math.min(X + (f.w - 2.5) * TILE, gate.x)) : f.spawn.x, gy = gate ? Math.max(Y + TILE * 2.5, Math.min(Y + (f.h - 2.5) * TILE, gate.y)) : Y + TILE * 2.5;
   const gt = openGround(f, gx, gy), walls = d ? count(d, 'wall') : 0, level = Math.max(1, wildLevel(w.overworld, g.node));
   // (the heart of the place: a settlement's square; a camp's fire)
   const heart = fire ? openGround(f, fire.x, fire.y + TILE) : f.spawn;

@@ -206,7 +206,7 @@ export function stepBossRoom(w: World, dt: number): void {
   const first = w.players.find((p) => !p.dead && inBossRoom(f, p.x, p.y) && p.y < (br.ty + br.th - 1) * TILE);
   if (!first) return;
   f.bossAwake = true; f.fightT = 0;
-  for (const i of f.gate) f.tiles[i] = T_SOLID;
+  for (const i of f.gate) f.tiles[i] = T_SOLID; // tiles-ok: a guardian's doorway, on a floor of the tower (its corner is 0)
   f.gateClosed = true;
   // nobody gets left outside
   for (const p of w.players) if (!p.dead && p !== first && !inBossRoom(f, p.x, p.y)) { p.x = first.x; p.y = first.y; p.menu = null; }

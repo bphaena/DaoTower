@@ -12,6 +12,7 @@ import { settlementAt } from './overworld';
 import { restStrain } from './strain';
 import type { World } from './types';
 import { enterPlace, standAt } from './world';
+import { hereFloor } from './here';
 
 /** The place of the bed this life wakes in: the last one slept in, as long as it still stands; else the home's. */
 export function bedOf(w: World): number {
@@ -25,7 +26,7 @@ export function bedOf(w: World): number {
 }
 
 /** Whether the place the party stands in has a bed to sleep in for it: an inn (a town's or a city's). */
-export const innHere = (w: World): boolean => w.loc.kind === 'overworld' && w.floor.props.some((q) => q.kind === 'inn');
+export const innHere = (w: World): boolean => w.loc.kind === 'overworld' && hereFloor(w).props.some((q) => q.kind === 'inn');
 
 /** Whether the party stands in the settlement it founded: its Town Hall keeps a bed for its steward, free. */
 export const ownHallHere = (w: World): boolean => w.loc.kind === 'overworld' && !!settlementAt(w.overworld, w.loc.nodeId)?.steward;

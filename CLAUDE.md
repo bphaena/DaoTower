@@ -2,13 +2,13 @@
 
 A cultivation-themed tower-climbing action game for the browser. The owner (GitHub `bphaena`) designs it and cannot code: Claude writes all code, art and sound. **At the start of a session read this file and `GAME_BRIEF.md`** (its section 0 says how to work with the owner: plain language, exact steps, one question at a time, never ask them to edit files). Everything else is read on demand (the index at the bottom says when). The owner's full words are in `docs/IDEAS_ARCHIVE.md`: **before designing or building an idea, read the N sections its entry names there.**
 
-**Keep this file strictly under 15 KB (the owner, archive N142, N143).** "Where things stand" is about ten lines. When a phase closes, its summary moves to `docs/HISTORY_LOG.md`, and nothing is ever deleted.
+**Keep this file strictly under 15 KB (the owner, N142, N143).** "Where things stand" is about ten lines. When a phase closes, its summary moves to `docs/HISTORY_LOG.md`, and nothing is ever deleted.
 
 ## Where things stand (2026-12-27)
 
 - **Three places to play.** Main (open testing): V2.5, released 2026-12-22. Beta (friends): last moved 2026-12-23. **Alpha (all new work): the whole overworld so far. Do NOT move alpha to beta without the owner's word.**
 - **Phases 1 and 2 are closed (N139). Phase 3 is built and audited; the owner played it (N144): its rules stand, its fights were flat.**
-- **NOW: ONE CONTINUOUS WORLD (`docs/OVERWORLD_CONTINUOUS.md`; N145 cancelled Phase 3.5) HAS ITS GO (N146: all seven picks approved) AND IS BUILT ON AUTOPILOT. Of pieces 0 to 4, built: 0 and 1.** It changes what is walked and drawn, never the world's rules. Then: its question 6, and Phase 3's section 12.
+- **NOW: ONE CONTINUOUS WORLD (`docs/OVERWORLD_CONTINUOUS.md`; N145 cancelled Phase 3.5) (THE GO: N146) IS BUILT ON AUTOPILOT. Of pieces 0 to 4, built: 0, 1 and 2 (the alpha is walked as one land).** It changes what is walked and drawn, never the world's rules. Then: its question 6, and Phase 3's section 12.
 - **Then Phase 4's plan. LOCKED for it (N143): piece 0, before any named NPC, moves the save from `localStorage` to `IndexedDB`, with a one-click Export / Import of a `.daotower` file. Rule B6 is ANSWERED: Hybrid UI.** Do not ask it again.
 - **Phases 4 and 5 together are the "Heart Check"** (N140). Blueprint: `docs/V3_PLAN.md`, 9.14 to 9.17; open questions for Phase 4's plan: 64, 65 and 69 to 87 of its 9.5.
 - **Decided rules of the world:** the Tower admits three cultivators (players, companions, co-op; summoned skeletons do not count). What is put off is QUEUED, never cut; nothing goes to `docs/CUT_IDEAS.md` without the owner's word "cut".
@@ -18,6 +18,7 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 
 - **Before changing a built system, read its part of `docs/HOW_IT_WORKS.md`, and search `docs/HISTORY_LOG.md` for its file name:** the entry names the functions everything must go through.
 - `src/sim/nodes.ts` is the only file that turns a place into a `Floor`. Nothing lasting lives on a `Floor`: lasting state is plain JSON with the world (`World.overworld`) or the life (`Run`), by place.
+- **On the land `w.floor` is the whole map round the party** (laid only by `layWindow`, `src/sim/window.ts`): a place's rule asks `hereFloor(w)`; a tile is read by `tileAt`; the wilds' memory is written by `noteLand`.
 - New saved fields are optional and cleaned on load (`cleanWorlds` in `src/sim/worlds.ts`); the save version is 15 and stays unless that is impossible. `WORLDGEN.version` is 8: raise it when the pre-run's numbers move.
 - Never ask "kingdom A or B": `isKingdom`, `kingdomsOf`, `feudOf`, `enemies`, `warring`. Walk seasons with `nextSeason`, never `seasonCount`.
 - A reason the game tells (`Why`, `priceParts`) is only ever a term the rule weighed. Never invent one afterwards.
@@ -34,10 +35,10 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 
 - A long shell command fails on this Windows machine: write a patch script to a file and run it. A patch keeps a file's line endings (`git ls-files --eol <file>`; the archive and `docs/DECISIONS.md` are CRLF). `text.split(a).join(b)` is safe; `text.replace(a, () => b)` needs the function; never give `replace` the new text itself.
 - Write a commit message to its own file, then `git commit -F`. Lines after a heredoc's `EOF` run even if the chain before it failed.
-- Never run two test runs, or a test run and a browser check, at the same time (the browser check plays by the clock).
+- Never run two test runs, or a test run and a browser check, at the same time.
 - `gh` is not installed. Runs: `https://api.github.com/repos/bphaena/DaoTower/actions/runs?per_page=2` (a push to `alpha` is "Alpha tests", then "Build and publish", about 5 to 10 minutes). A failed test's name: `.../check-runs/<job id>/annotations`. After a push, confirm the alpha serves the new build (find the `assets/index-*.js` name, look for a string only the new build has).
-- A new world takes about 350 ms to make, and GitHub's machine is three times slower (a test's limit is 40 seconds). GitHub runs Node 22 on Linux: to play a failure of its here, WSL has a copy at `/tmp/dao` (`npx -y -p node@22 node node_modules/vitest/vitest.mjs run`).
-- `npm run check:browser` takes about 10 minutes: run it in the background and **read the last lines of its output**. It prints its world seed; `DST_SEED=<n>` plays that world again. `DST_ONLY=<part>` plays one part. Each run clears `scripts/shots/`.
+- GitHub's machine is three times slower than this one (a test's limit is 40 seconds). It runs Node 22 on Linux: to play a failure of its here, WSL has a copy at `/tmp/dao` (`npx -y -p node@22 node node_modules/vitest/vitest.mjs run`).
+- `npm run check:browser` plays a build of its own: run it in the background and **read the last lines of its output**. It prints its world seed; `DST_SEED=<n>` plays that world again. `DST_ONLY=<part>` plays one part. Each run clears `scripts/shots/`.
 - The browser check fails on text over text or off the screen, but cannot see text over a picture or out of its panel: **look at the pictures of every screen you changed, set up with the fullest content it can hold.**
 - To try a rule of the world: a throwaway test file that prints, run with `--silent=false`, deleted after. After a change to the world's rules: `npm run world:report` (read one) and `npm run world:soak`. After a change to drops, tiers, the forge, the machine or guardians: `npm run list:strongest`.
 - When the automated player (`tests/bot.ts`) fails after a balance change, find out whether the map or the player is at fault before loosening its test.
@@ -47,9 +48,9 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 | What | Command |
 |---|---|
 | Play locally | `npm run dev`, then http://localhost:5173/DaoTower/ |
-| Tests (about a minute) | `npm test` |
+| Tests (about 3 minutes) | `npm test` |
 | Build (also type-checks) | `npm run build` |
-| Browser check (about 10 minutes; pictures in `scripts/shots/`) | `npm run check:browser` |
+| Browser check (about 15 minutes; pictures in `scripts/shots/`) | `npm run check:browser` |
 | Check the testers' guide | `npm run check:guide` |
 | Print worlds to read (`docs/worlds/`) | `npm run world:report` |
 | Two worlds over 10,000 years (about 40 seconds) | `npm run world:soak` |
@@ -88,15 +89,15 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 
 ## Documents, and when to read them
 
-- `GAME_BRIEF.md`: the design and how to work with the owner. Read at the start.
+- `GAME_BRIEF.md`: the design and how to work with the owner.
 - **`IDEAS_6.md`: the short list of ideas not built yet. READ ON DEMAND ONLY: when writing a new phase plan, NOT during autopilot coding of an approved phase (the owner, N142).** Add a short entry for each new idea.
 - `docs/IDEAS_ARCHIVE.md`: everything the owner has said, word for word, as N1, N2, ... A new message goes at the bottom as the next N. Never reword it. Read the sections you need.
-- `docs/OVERWORLD_CONTINUOUS.md`: the plan in hand. `docs/OVERWORLD_PHASE3.md`: built; **section 12 is what the owner is owed.** `docs/OVERWORLD_PHASE1.md` and `2`: closed.
-- `docs/V3_PLAN.md`: the six phases (9.3), the blueprint of Phases 4 and 5 (9.14 to 9.17), the open questions (9.5), the standing rules whole (10). Read when planning.
+- `docs/OVERWORLD_CONTINUOUS.md`: the plan in hand. `docs/OVERWORLD_PHASE3.md`: built; **section 12 is what the owner is owed.**
+- `docs/V3_PLAN.md`: the six phases (9.3), Phases 4 and 5 (9.14 to 9.17), open questions (9.5), the standing rules whole (10).
 - `docs/ROADMAP.md`: what is next, and the queue after the Heart Check. `docs/DECISIONS.md`: every pick and judgment call.
 - `docs/HOW_IT_WORKS.md`: every mechanic and number in plain language. Read the part you are about to change; update it with every change.
-- `docs/REVIEW_LOG.md`: an entry for every finished piece (what changed, how it was checked, what was not).
+- `docs/REVIEW_LOG.md`: an entry for every finished piece (what changed, how checked, what not).
 - **`docs/HISTORY_LOG.md`: archive only, never read at a session's start.** The build diary (see the first code rule).
 - `public/guide/index.html`: the testers' guide. Update it whenever a change alters what a tester sees or presses (and its date in two places), then `npm run check:guide`.
 - `docs/STRONGEST_BY_FLOOR.md` and `docs/worlds/`: written by the game; never edit by hand.
-- `docs/CHECKLIST.md` (design items D1 to D76), `docs/CUT_IDEAS.md` (only what the owner cut), `docs/HANDOFF_TASKS.md` (for another model picking this up).
+- `docs/CHECKLIST.md` (design items D1 to D76), `docs/CUT_IDEAS.md` (only what the owner cut), `docs/HANDOFF_TASKS.md` (for another model).

@@ -18,6 +18,7 @@ import { shade } from '../assets/draw';
 import { battleLine, dateWords, affinityLevel, chargesLeft, skillCharges, profAlong, profLevel, keyOf, restOf, skillsOf, heldFor, allSegmentsCleared, areaAt, areaHint, deathRule, hideoutOf, interactTarget, questAreas, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
 import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Bind, type Player } from '../sim/types';
 import { css } from './ui';
+import { drawLandMap } from './landMap';
 import { drawFurnaceMenu } from './menus/furnaceMenu';
 import { drawWayMenu } from './menus/wayMenu';
 import { drawCarriageMenu, drawInnMenu, drawMeetMenu, drawRoadMenu, drawWaitMenu, drawWaystoneMenu } from './menus/travelMenus';
@@ -427,9 +428,11 @@ function drawArrows(m: HudHost, card: Box | null) {
   if (br && (m.bossFound || f.def.final) && !f.objectiveDone && !f.bossAwake) edgeArrow(br.doorX, br.doorY, f.def.final ? 'THRONE ROOM' : 'SEALED CHAMBER', THEMES[f.def.theme].color);
   const portal = f.props.find((q) => q.kind === 'portal');
   if (portal?.open) edgeArrow(portal.x, portal.y, f.def.final ? 'PORTAL' : 'WAY UP', 0x35d455);
-  if (f.def.kind === 'place') {
+  if (f.def.kind === 'place' && !(f.land && w.loc.kind !== 'overworld')) {
     // the way to the Tower: its gate where it stands, else the waystone that leads to it
-    const gate = f.props.find((q) => q.kind === 'towerGate'), stone = f.props.find((q) => q.kind === 'waystone');
+    // (on the land: those of the place stood in, and none out in the open)
+    const mine = (q: { node?: number }) => !f.land || (w.loc.kind === 'overworld' && q.node === w.loc.nodeId);
+    const gate = f.props.find((q) => q.kind === 'towerGate' && mine(q)), stone = f.props.find((q) => q.kind === 'waystone' && mine(q));
     if (gate) edgeArrow(gate.x, gate.y, 'TOWER', 0xc0b4ff); else if (stone) edgeArrow(stone.x, stone.y, 'WAYSTONE', 0x7ad8ff);
   }
   for (const k of w.pickups) if (k.keep && !p.weapon) edgeArrow(k.x, k.y, 'YOUR GEAR', 0xffa23e);
@@ -493,6 +496,7 @@ function drawMinimap(m: HudHost, time: number, dt: number) {
   const hide = m.paused || p.dead;
   m.miniImg?.setVisible(!hide);
   if (!m.miniImg || hide) return;
+  if (f.land) { mapBlock = drawLandMap(m, time); return; } // (on the land: the map of the land round the party, src/game/landMap.ts)
   m.exploreT -= dt;
   if (m.exploreT <= 0) { m.exploreT = 0.15; explore(m); }
   const x0 = m.miniImg.x, y0 = m.miniImg.y, mk = m.miniK, k = mk / TILE;

@@ -282,6 +282,13 @@ export function chunkAt(o: Overworld, land: Land, cx: number, cy: number, ids: {
   c.used = ++land.tick;
   return c;
 }
+/** Is the chunk at (cx, cy) made, and still good for what stands near it? (So that the chunks ahead of the party can be made one at a time: src/sim/window.ts.) */
+export function hasChunk(o: Overworld, land: Land, cx: number, cy: number): boolean {
+  const c = land.chunks.get(spot(cx, cy));
+  return !!c && (c.key === '' || c.key === chunkKey(o, land.plan, cx, cy));
+}
+/** A number for a chunk by where it lies: for what a life remembers of it (src/sim/wildland.ts). */
+export const chunkSpot = (cx: number, cy: number): number => spot(cx, cy);
 /** Forget the chunks used longest ago, down to what may be kept (never one of the `keepers`: the party's own window). */
 export function trimLand(land: Land, keepers: ReadonlySet<Chunk>): void {
   const over = land.chunks.size - CONTINENT.cache;

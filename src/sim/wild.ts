@@ -20,13 +20,15 @@ import { dropGems, dropItem, newId, rngOf } from './core';
 import { dropPack } from './inventory';
 import { makeChampion, spawnEnemy } from './enemies';
 import { levelLuck, rarityCap, rollItem } from './gear';
-import { center, tileHeight } from './map';
+import { hereFloor, placeFloor } from './here';
+import type { Stand } from './land';
+import { center, tileAt, tileHeight } from './map';
 import { roadsFrom, settlementAt, towerOf, type Camp, type Overworld } from './overworld';
 import { campFolk, canKeep } from './outlaw';
 import { disband } from './parties';
 import { Rng } from './rng';
 import { note } from './settlements';
-import { T_ALT, T_FLOOR, T_PATH, type Floor, type World } from './types';
+import { T_ALT, T_FLOOR, T_PATH, type Enemy, type Floor, type World } from './types';
 import { wikiBroke } from './wiki';
 
 /** A camp's bandits are numbered from here (`Enemy.slot`); a place's beasts from 0. So the two are never taken for each other. */
@@ -56,17 +58,18 @@ export const beastsOf = (o: Overworld, nodeId: number): readonly string[] => WIL
  * belongs to that tile, so it can never pass to another spot when the place is built a little differently (a camp
  * that came or went moves the trees). Until the review of piece 5 it was the spot's place in the list, 0 to 7.
  */
-const spotKey = (f: Floor, q: { x: number; y: number }): number => Math.floor(q.x / TILE) + Math.floor(q.y / TILE) * f.w;
+const spotKey = (f: Floor, q: { x: number; y: number }): number => Math.floor(q.x / TILE) - f.ox + (Math.floor(q.y / TILE) - f.oy) * f.w; // (counted from the place's own corner: the same number wherever the place lies on the land)
 
 /** Every tile that can be walked to from where you arrive. */
 function reachOf(f: Floor): Uint8Array {
-  const seen = new Uint8Array(f.w * f.h), q = [Math.floor(f.spawn.x / TILE) + Math.floor(f.spawn.y / TILE) * f.w];
+  // (a tile is numbered within the place's own map, and read by its true spot)
+  const seen = new Uint8Array(f.w * f.h), q = [Math.floor(f.spawn.x / TILE) - f.ox + (Math.floor(f.spawn.y / TILE) - f.oy) * f.w];
   seen[q[0]] = 1;
   for (let k = 0; k < q.length; k++) {
     const x = q[k] % f.w, y = (q[k] - x) / f.w;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const nx = x + dx, ny = y + dy, ni = nx + ny * f.w;
-      if (nx < 0 || ny < 0 || nx >= f.w || ny >= f.h || seen[ni] || tileHeight(f.tiles[ni]) > 0) continue;
+      if (nx < 0 || ny < 0 || nx >= f.w || ny >= f.h || seen[ni] || tileHeight(tileAt(f, nx + f.ox, ny + f.oy)) > 0) continue;
       seen[ni] = 1; q.push(ni);
     }
   }
@@ -77,16 +80,23 @@ function reachOf(f: Floor): Uint8Array {
  * Right after a wild place has been built: its beasts and its bandits are placed (by the place's own dice, so they
  * stand where they stood), numbered, and what the life remembers of the place is taken away again.
  */
-export function populateWild(w: World, rng: Rng): void {
+export function populateWild(w: World, rng: Rng, at?: Stand): void {
   const o = w.overworld, loc = w.loc;
-  if (loc.kind !== 'overworld' || w.test || !isWild(o, loc.nodeId)) return;
-  const f = w.floor, n = o.nodes[loc.nodeId], W = WILDS, B = W.bandits;
-  const can = reachOf(f), taken = new Set<number>();
-  const tileOf = (q: { x: number; y: number }): [number, number] => [Math.floor(q.x / TILE), Math.floor(q.y / TILE)];
+  // ON THE LAND (src/sim/window.ts) a wild place is filled as it comes onto the map under the party's feet (`at`: the
+  // place as it stands there), not when the party walks in: so its beasts are there to be seen from outside it. Every
+  // tile below is counted within the place's own map (`f`), whose corner lies where the place lies.
+  if (!at && w.floor.land) return;
+  const nodeId = at ? at.node : loc.kind === 'overworld' ? loc.nodeId : -1;
+  if (nodeId < 0 || w.test || !isWild(o, nodeId)) return;
+  const f = at ? at.floor : w.floor, n = o.nodes[nodeId], W = WILDS, B = W.bandits, X = f.ox, Y = f.oy;
+  const can = reachOf(f), taken = new Set<number>(), mine: Enemy[] = [];
+  const put = (type: string, x: number, y: number, level: number): Enemy => { const e = spawnEnemy(w, type, center(x + X), center(y + Y), level); if (at) e.place = nodeId; mine.push(e); return e; };
+  const tileOf = (q: { x: number; y: number }): [number, number] => [Math.floor(q.x / TILE) - X, Math.floor(q.y / TILE) - Y];
+  const tile = (x: number, y: number): number => tileAt(f, x + X, y + Y);
   const gates = f.props.filter((q) => q.kind === 'roadGate').map(tileOf);
   const campProp = f.props.find((q) => q.kind === 'building' && q.look === 'camp'), camp = campProp ? tileOf(campProp) : null;
   // open ground you can walk to (never a road: the roads stay clear)
-  const open = (tx: number, ty: number) => tx > 1 && ty > 1 && tx < f.w - 2 && ty < f.h - 2 && !!can[tx + ty * f.w] && (f.tiles[tx + ty * f.w] === T_FLOOR || f.tiles[tx + ty * f.w] === T_ALT);
+  const open = (tx: number, ty: number) => tx > 1 && ty > 1 && tx < f.w - 2 && ty < f.h - 2 && !!can[tx + ty * f.w] && (tile(tx, ty) === T_FLOOR || tile(tx, ty) === T_ALT);
   // nothing waits where you walk in, and the beasts keep clear of the bandits
   const quiet = (tx: number, ty: number) => gates.every(([gx, gy]) => Math.hypot(tx - gx, ty - gy) >= W.clear) && (!camp || Math.hypot(tx - camp[0], ty - camp[1]) >= W.campClear);
 
@@ -102,7 +112,7 @@ export function populateWild(w: World, rng: Rng): void {
       const x = tx + rng.int(-2, 2), y = ty + rng.int(-2, 2), i = x + y * f.w;
       if (!open(x, y) || !quiet(x, y) || taken.has(i)) continue;
       taken.add(i); m++;
-      spawnEnemy(w, type, center(x), center(y), level + (rng.chance(POPULATION.eliteChance) ? 1 : 0)).slot = slot++;
+      put(type, x, y, level + (rng.chance(POPULATION.eliteChance) ? 1 : 0)).slot = slot++;
     }
     k++;
   }
@@ -111,7 +121,7 @@ export function populateWild(w: World, rng: Rng): void {
   if (n.camp?.own && campProp) {
     campProp.name = n.camp.name ? `${n.camp.name}, yours` : 'Your camp';
     f.def.objective = 'Your camp. At its fire: your share of what the band takes, and a bed';
-    campFolk(w, wildLevel(o, n.id));
+    campFolk(w, wildLevel(o, n.id), n.id);
   }
   // the bandits of the camp the world's rules made here, round it. A stronghold has a chief
   if (n.camp && camp && !n.camp.own) {
@@ -119,7 +129,7 @@ export function populateWild(w: World, rng: Rng): void {
     // river or a marsh leaves too little room round the camp, the ring is widened until the whole band has a place: so
     // no camp is ever found empty, which could not be broken (the review of piece 5)
     const post = (x: number, y: number) => {
-      const t = f.tiles[x + y * f.w];
+      const t = tile(x, y);
       return x > 1 && y > 1 && x < f.w - 2 && y < f.h - 2 && !!can[x + y * f.w] && (t === T_FLOOR || t === T_ALT || t === T_PATH)
         && gates.every(([gx, gy]) => Math.hypot(x - gx, y - gy) >= B.gateClear);
     };
@@ -137,7 +147,7 @@ export function populateWild(w: World, rng: Rng): void {
     for (let i = 0; i < count; i++) {
       const [x, y] = spots.splice(rng.int(0, spots.length - 1), 1)[0];
       const chief = hold && i === 0;
-      const e = spawnEnemy(w, chief ? B.chief : i % 3 === 2 ? B.archer : hold && i % 4 === 1 ? B.brute : B.blade, center(x), center(y), lvl);
+      const e = put(chief ? B.chief : i % 3 === 2 ? B.archer : hold && i % 4 === 1 ? B.brute : B.blade, x, y, lvl);
       if (chief) makeChampion(e);
       e.slot = BAND + i;
     }
@@ -155,39 +165,58 @@ export function populateWild(w: World, rng: Rng): void {
     for (const g of GOODS) { good = g; roll -= rich[g]; if (roll < 0) break; }
     const id = WILD_RESOURCE[good];
     nodeTaken.add(i); k++;
-    if (RESOURCES[id]) f.props.push({ id: newId(w), kind: 'node', x: center(tx), y: center(ty), look: id, open: false });
+    if (RESOURCES[id]) f.props.push({ id: newId(w), kind: 'node', x: center(tx + X), y: center(ty + Y), look: id, open: false, ...(at ? { node: nodeId } : {}) });
   }
 
   // what the life remembers of this place: the beaten are not back yet, the wounded have mended a part of the way
   const memo = w.run.wilds?.[n.id], now = o.day;
   if (memo) {
     // (and a spot gathered not long ago is still bare)
-    for (const q of f.props) if (q.kind === 'node' && (memo.got?.[spotKey(f, q)] ?? -Infinity) > now) q.open = true;
+    for (const q of f.props) if (q.kind === 'node' && (memo.got?.[spotKey(f, q)] ?? -Infinity) > now) { q.open = true; if (at) (at.picked ??= {})[spotKey(f, q)] = memo.got![spotKey(f, q)]; }
     // (a camp made after the one remembered is another band: nothing is remembered of it)
     const known = (s: number) => s < BAND || (!!n.camp && memo.band === n.camp.since);
-    w.enemies = w.enemies.filter((e) => !(known(e.slot!) && (memo.away[e.slot!] ?? -Infinity) > now));
+    const gone = new Set(mine.filter((e) => known(e.slot!) && (memo.away[e.slot!] ?? -Infinity) > now));
+    w.enemies = w.enemies.filter((e) => !gone.has(e));
     const mended = Math.min(1, Math.max(0, (now - memo.day) / W.days));
-    for (const e of w.enemies) {
+    for (const e of mine) {
+      if (gone.has(e)) continue;
       const h = known(e.slot!) ? memo.hurt?.[e.slot!] : undefined;
       if (h !== undefined) e.hp = Math.max(1, Math.round(e.maxHp * Math.min(1, h + (1 - h) * mended)));
     }
   }
-  f.slots = w.enemies.map((e) => e.slot!);
-  f.band = w.enemies.filter((e) => e.slot! >= BAND).length;
+  const stand = mine.filter((e) => w.enemies.includes(e));
+  f.slots = stand.map((e) => e.slot!);
+  f.band = stand.filter((e) => e.slot! >= BAND).length;
 }
 
+/** The enemies of a wild place that still stand on the map: on the land, those set down in that place; else everybody. */
+const folkOfPlace = (w: World, nodeId: number): Enemy[] => (w.floor.land ? w.enemies.filter((e) => e.place === nodeId) : w.enemies);
+
 /** On leaving a wild place: who was beaten there and who is wounded, written down with the life. */
-export function noteWild(w: World): void {
-  const f = w.floor, loc = w.loc, o = w.overworld;
-  if (loc.kind !== 'overworld' || w.test || !f || !f.slots || !isWild(o, loc.nodeId)) return;
-  const n = o.nodes[loc.nodeId], now = o.day, W = WILDS, old = w.run.wilds?.[n.id];
+export function noteWild(w: World, at?: Stand): void {
+  const loc = w.loc, o = w.overworld;
+  // (on the land: each wild place on the map under the party's feet is written down as it leaves that map, or as the game is saved: src/sim/window.ts)
+  if (!at && w.floor?.land) return;
+  const nodeId = at ? at.node : loc.kind === 'overworld' ? loc.nodeId : -1, f = at ? at.floor : w.floor;
+  if (nodeId < 0 || w.test || !f || !f.slots || !isWild(o, nodeId)) return;
+  const n = o.nodes[nodeId], now = o.day, W = WILDS, old = w.run.wilds?.[n.id];
   const band = n.camp?.since, sameBand = band !== undefined && old?.band === band;
   const away: Record<number, number> = {};
-  for (const [slot, day] of Object.entries(old?.away ?? {})) if (day > now && (+slot < BAND || sameBand)) away[+slot] = day;
+  for (const [slot, day] of Object.entries(old?.away ?? {})) {
+    if (day > now && (+slot < BAND || sameBand)) away[+slot] = day;
+    else if (at && !f.slots.includes(+slot)) at.due = true; // (its day has come while the place stood on the map: it is set down anew when the party is far: src/sim/window.ts)
+  }
   // beaten on this visit: there when you arrived, not there now. They are back one by one over WILDS.days
-  const alive = new Map(w.enemies.filter((e) => !e.dead && e.slot !== undefined).map((e) => [e.slot!, e]));
+  const alive = new Map(folkOfPlace(w, nodeId).filter((e) => !e.dead && e.slot !== undefined).map((e) => [e.slot!, e]));
   const beaten = f.slots.filter((s) => !alive.has(s)).sort((a, b) => a - b);
-  const spread = (list: number[]) => list.forEach((s, i) => { away[s] = now + (W.days * (i + 1)) / list.length; });
+  // (on the land this is written at every save and when the place leaves the map: a beast's day back is fixed the
+  // first time it is seen beaten, and said the same each time after)
+  const led: Record<number, number> = at ? (at.gone ??= {}) : {};
+  const spread = (list: number[]) => {
+    const fresh = list.filter((s) => led[s] === undefined);
+    fresh.forEach((s, i) => { led[s] = now + (W.days * (i + 1)) / fresh.length; });
+    for (const s of list) { if (led[s] > now) away[s] = led[s]; else if (at) at.due = true; }
+  };
   spread(beaten.filter((s) => s < BAND));
   if (band !== undefined) spread(beaten.filter((s) => s >= BAND));
   const hurt: Record<number, number> = {};
@@ -197,7 +226,8 @@ export function noteWild(w: World): void {
   for (const q of f.props) {
     if (q.kind !== 'node' || !q.open) continue;
     const key = spotKey(f, q), was = old?.got?.[key] ?? -Infinity;
-    got[key] = was > now ? was : now + W.nodeDays;
+    const till = at ? ((at.picked ??= {})[key] ??= now + W.nodeDays) : was > now ? was : now + W.nodeDays;
+    if (till > now) got[key] = till; else if (at) at.due = true;
   }
   const some = (x: object) => Object.keys(x).length > 0;
   const all = (w.run.wilds ??= {});
@@ -212,7 +242,7 @@ export function noteWild(w: World): void {
 export function campBeaten(w: World): boolean {
   if (w.loc.kind !== 'overworld') return false;
   const camp = w.overworld.nodes[w.loc.nodeId]?.camp;
-  return !!camp && !camp.own && !w.enemies.some((e) => !e.dead && (e.slot ?? -1) >= BAND);
+  return !!camp && !camp.own && !folkOfPlace(w, w.loc.nodeId).some((e) => !e.dead && (e.slot ?? -1) >= BAND);
 }
 /**
  * Each step in a wild place: when the last bandit of the camp there has fallen, the camp is beaten. A party that
@@ -220,9 +250,10 @@ export function campBeaten(w: World): boolean {
  * For any other party it is broken at once, as it always was.
  */
 export function stepWild(w: World): void {
-  const f = w.floor;
-  if (w.loc.kind !== 'overworld' || !f.band) return;
-  if (w.enemies.some((e) => !e.dead && (e.slot ?? -1) >= BAND)) return;
+  if (w.loc.kind !== 'overworld') return;
+  const f = hereFloor(w); // (the place's own map: on the land the map under the party's feet may hold another place too)
+  if (!f.band) return;
+  if (folkOfPlace(w, w.loc.nodeId).some((e) => !e.dead && (e.slot ?? -1) >= BAND)) return;
   f.band = 0;
   if (!canKeep(w)) { breakCamp(w, w.loc.nodeId); return; }
   const camp = w.overworld.nodes[w.loc.nodeId]?.camp, q = f.props.find((x) => x.kind === 'building' && x.look === 'camp');
@@ -243,10 +274,10 @@ export function breakCamp(w: World, nodeId: number): void {
   disband(o, nodeId); // (its band leaves the road it lay in wait on: src/sim/parties.ts)
   note(o, 'cleared', { kind: 'party', id: 0 }, null, nodeId, stood, { k: 'hero', m: Math.round(camp.size), ...(camp.name ? { name: camp.name } : {}) });
   // on the ground: the camp lies broken, and its loot is yours
-  const q = w.floor.props.find((x) => x.kind === 'building' && x.look === 'camp');
-  const x = q ? q.x : w.floor.spawn.x, y = q ? q.y + TILE : w.floor.spawn.y;
+  const pf = placeFloor(w, nodeId) ?? w.floor, q = pf.props.find((x) => x.kind === 'building' && x.look === 'camp');
+  const x = q ? q.x : pf.spawn.x, y = q ? q.y + TILE : pf.spawn.y;
   if (q) { q.look = 'ruin'; q.name = camp.name ? `${camp.name}, broken` : 'A broken camp'; }
-  w.floor.def.objective = 'The wilds. The bandit camp here is broken; roads lead on from the gates in the edge';
+  pf.def.objective = 'The wilds. The bandit camp here is broken; roads lead on from the gates in the edge';
   dropGems(w, x, y, B.gems * camp.size, 200);
   // THE CAMP'S CHEST (Phase 3, piece 2): what its band took on the roads lies here too, goods and gems: every unit of
   // it was really taken from somebody's cart (src/sim/parties.ts)

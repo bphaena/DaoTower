@@ -223,6 +223,9 @@ export interface Enemy {
   runs?: number; // running from a fight (the last of a robbed cart's people: src/sim/roads.ts): he fights nobody and makes for his home spot, at this share of his speed
   march?: number; // on the march: idle, it walks to its home round the walls at this share of its speed, instead of milling about where it was placed
   slot?: number; // a tower floor's own: its place in the floor's first filling, the same on every visit (src/sim/refill.ts)
+  place?: number; // on the land: the wild place it was set down in (src/sim/wild.ts). Its `slot` is counted within that place
+  pack?: number; // on the land between the places: the chunk whose pack it is one of (src/sim/wildland.ts)
+  back?: true; // on the land: it has strayed too far from where it lives, or onto settled ground, and is walking home; it notices nobody until it is there (src/sim/window.ts)
   burnT?: number; burnDps?: number; burnTick?: number; // set alight by a demon form
   burnBy?: number; // the id of the player who lit it: a kill by the fire is theirs (enemies are never saved)
   webbed?: boolean; // standing in a web this step
@@ -393,6 +396,7 @@ export interface Prop {
   walk?: { x: number; y: number }; // folk: the far end of their stroll (the screen walks them there and back); none = they stand
   plot?: number; // plot: which of the yard's plots it is (what grows in it is the world's: Overworld.fields)
   to?: number; days?: number; // a road's gate and its signpost: the place the road leads to, and its length in days on foot
+  node?: number; // on the land (src/sim/window.ts): the place this stands in. The map under the party's feet may hold several places
 }
 
 // The puzzle of a puzzle room (src/sim/trials.ts). Plain numbers, like everything on a floor.
@@ -455,6 +459,14 @@ export interface Floor {
   slots?: number[]; roomSlots?: number[]; // a tower floor, for this visit only: the numbers of the enemies that were there when you arrived, and of those of the guardian's room (src/sim/refill.ts)
   again?: boolean; // you have cleared this floor before in this climb and walked back down: its chests are already empty
   w: number; h: number;
+  /**
+   * THE LAND (the continuous world, archive N145; src/sim/window.ts): the tile of the land this map's top left corner
+   * lies on. Everything that stands or moves is at its TRUE spot on the land, and the map under the party's feet is a
+   * window that slides with it. Every other map (a floor of the tower, your house, a place built by itself) begins at 0, 0.
+   * READ A TILE ONLY THROUGH `tileAt` (src/sim/map.ts), which knows of the corner: tests/window.test.ts fails on any other read.
+   */
+  ox: number; oy: number;
+  land?: LandWindow; // the window on the land: what it is made of now (never saved; laid again whenever the party crosses into another chunk)
   tiles: Uint8Array;
   props: Prop[];
   bossRoom?: { tx: number; ty: number; tw: number; th: number; doorX: number; doorY: number }; // interior, in tiles; door in world pixels
@@ -473,9 +485,21 @@ export interface Floor {
   stock: ShopItem[]; // what the hidden merchant of this floor has for sale (empty when there is none)
 }
 
+/**
+ * The window on the land under the party's feet (src/sim/window.ts): the chunk in its middle, the chunks it is laid from
+ * (the screen paints them), which ground each of its tiles is, the places set into it (each still built by
+ * src/sim/nodes.ts), and a number that goes up each time it is laid again.
+ */
+export interface LandWindow {
+  cx: number; cy: number; chunks: Chunk[]; ground: Uint8Array; stands: Stand[]; rev: number;
+  /** the land between the places, chunk by chunk (src/sim/wildland.ts): how many beasts of its pack were set down, and its thing to gather */
+  wild: Map<number, ChunkWild>; /** the day the map last looked at what the world has changed on it */ day: number;
+}
+
 // Where the party is.
 export type Location =
   | { kind: 'overworld'; nodeId: number } // a place of the world's graph (Overworld.nodes): built from the world's state each time you arrive (src/sim/nodes.ts)
+  | { kind: 'land'; near: number } // on the land between the places (the continuous world: src/sim/window.ts). near: the place whose country this is (the nearest)
   | { kind: 'tower'; segment: number; floor: number } // segment = how far up the climb (0 = the first land of this world)
   | { kind: 'house' }
   | { kind: 'road'; from: number; to: number; party: number; left: number; back: number; rest: number[]; pace: number; by?: 'carriage' } // a meeting on the road between two places (src/sim/roads.ts): `from` the place you left, `to` the one ahead, `party` whom you met (-1: nobody), `left` and `back` the days still to walk either way, `rest` the places of your way after `to`, `pace` your days for a day of road. NEVER SAVED: a save made here wakes you in the place you left
@@ -545,6 +569,8 @@ export interface Run {
   kitchen?: Record<number, { day: number; n: number }>;
   /** what this life remembers of the wild places it fought in, by place (src/sim/wild.ts): who is beaten and when each is back */
   wilds?: Record<number, WildMemo>;
+  /** what this life remembers of the land between the places (src/sim/wildland.ts): packs beaten, spots gathered. A short list with a top */
+  land?: LandMemo[];
   /** on Hard: what a death dropped on floors the party is not on, by place (src/sim/left.ts) */
   left?: { at: string; drops: FloorDrop[] }[];
 }
@@ -559,6 +585,10 @@ export interface WildMemo { day: number; away: Record<number, number>; hurt?: Re
 /** A thing a death left on a floor: a piece of gear, or a whole pack. */
 export interface FloorDrop { x: number; y: number; item?: Item; pack?: Record<string, number> }
 
+import type { ChunkWild } from './wildland';
+import type { Chunk } from './chunks';
+import type { LandMemo } from './wildland';
+import type { Stand } from './land';
 // A world's lasting state (the overworld: its clock, places, settlements, factions and chronicle) is src/sim/overworld.ts.
 export type { Overworld, ShelvedWorld } from './overworld';
 import type { Overworld, ShelvedWorld } from './overworld';
@@ -585,6 +615,8 @@ export type SimEvent =
   | { type: 'notice'; text: string; color: number } // a short line for the party that belongs to no spot in the world (a new page in the wiki, a place put on your map): the screen shows it in a lane of its own, clear of the big words in the middle
   | { type: 'sound'; name: string }
   | { type: 'floor'; same?: true } // same: the place the party stands in was drawn again (something was built in it): no arrival
+  | { type: 'land' } // on the land: the map under the party's feet was laid again round it (src/sim/window.ts). Nothing moved; the screen makes pictures for what came onto it
+  | { type: 'arrive'; node?: number; left?: number } // on the land: the party walked onto the ground of the place `node` (its name is said), or off the ground of `left` into the open land
   | { type: 'shockwave'; x: number; y: number }
   | { type: 'dash'; x: number; y: number }
   | { type: 'parry'; x: number; y: number; melee: boolean }

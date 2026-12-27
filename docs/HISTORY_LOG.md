@@ -9,6 +9,20 @@ How to use it: before changing a built system, search this file for its file nam
 How it grows: when a phase closes, its summary moves here from `CLAUDE.md`, under a new heading with the date, **added at the top, above the older parts**. Nothing in this file is ever deleted or reworded.
 
 
+## The continuous world, piece 2 (2026-12-27; the owner's go, archive N146): the land walked, the switch turned
+
+The plan: `docs/OVERWORLD_CONTINUOUS.md`. How it works: `docs/HOW_IT_WORKS.md`, "Walking the land". Every pick: `docs/DECISIONS.md`, "The continuous world, piece 2".
+
+- **The map round the party** (`src/sim/window.ts`): the switch `LAND.on` and `landMode(w)` (the test room is not on the land yet); `layWindow` (the only maker of that map: chunks, the places set into them, their things, the beasts and spots of the land), `enterLand`, `stepLand` (called once a step by `sim.ts`: lays the map again when the party has walked into another chunk, turns the day with `newDay`, makes chunks ahead with `ahead`, says where the party is with `locAt` / `cross` / `setLoc`, and keeps beasts to their ground with `leash`); `noteLand` (writes the wilds' memory; safe to call any number of times); `partySpot`, `arrivalSpot`. **Through:** nothing else writes `w.loc` on the land or lays that map; a tile is read by `tileAt` / `tileIndex` of `src/sim/map.ts` (the test in `tests/window.test.ts` lists the only files that may index `tiles[` and the lines marked `// tiles-ok`).
+- **The place you stand in** (`src/sim/here.ts`): `hereFloor(w)`, `placeFloor(w, node)`. A rule of a place (a market, a shop, a bed, a field, a siege's gate, a redraw after building) asks these, never `w.floor`, which on the land is the whole map. A thing of a place carries `Prop.node`.
+- **The beasts and spots between the places** (`src/sim/wildland.ts`): `packOf`, `spotOf` (what a chunk holds, from the seed), `fillChunk`, `noteChunk`, `cleanLandMemo`; the life's memory `Run.land` (60 chunks at most). A wild place's own: `populateWild(w, rng, at)` and `noteWild(w, at)` in `src/sim/wild.ts`, with each place's ledgers on its `Stand` (`src/sim/land.ts`: `gone`, `picked`, `due`, `sig`).
+- **The save** (`src/sim/save.ts`): `SavedRun.at`, `SavedRun.land`; `loadFloor(w, loc, drops, at)` in `src/sim/world.ts`. What a death left (`src/sim/left.ts`: `keyAt`, `layDrop`, `layLeft`) is kept by place at true spots.
+- **The signpost's screen** (`src/sim/interact.ts`, `src/game/menus/travelMenus.ts`: `drawSignpost`); a gate has no prompt.
+- **The scene** (`src/game/landView.ts`: `LandView`, a picture a chunk; `src/game/landMap.ts`: the corner map; `GameScene.sayPlace`, `owedProps`, the events `land` and `arrive`).
+- **Tests:** `tests/window.test.ts`; the helpers `walkTo`, `walkRoad`, `roadSpots`, `botStep` in `tests/helpers.ts` (**the automated player is shown a place as a map of its own; `tests/bot.ts` is untouched**). The browser check's part `walk`; its `H(w)` is the place the party stands in.
+- **Deleted:** the probe of piece 0 (`src/game/LandProbe.ts`, `scripts/land-probe.mjs`).
+- **Still the old boxes until piece 3:** `Location 'road'` (`src/sim/roads.ts`), reached by a watch, the world map's walk and a stopped carriage; the test room's scenes.
+
 ## The continuous world, pieces 0 and 1 (2026-12-27; the owner's go, archive N146): the land as rules
 
 The plan: `docs/OVERWORLD_CONTINUOUS.md`. How it works: `docs/HOW_IT_WORKS.md`, "The land between the places". Every pick: `docs/DECISIONS.md`, "The continuous world, pieces 0 and 1".

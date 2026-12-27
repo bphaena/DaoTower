@@ -38,6 +38,7 @@ import { MARKET } from '../src/data/economy';
 import { emptyInput, T_FLOOR, T_POOL, T_WALL, type InputCmd, type World } from '../src/sim/types';
 import { run, act, open, dummy, openArena, die, dieThere } from './helpers';
 import { REFILL } from '../src/data/balance';
+import { planOf, siteAt } from '../src/sim/continent';
 import { leaveTower, passTime, placeLines, setCheat } from '../src/sim/sim';
 import { towerOf } from '../src/sim/overworld';
 
@@ -72,7 +73,10 @@ describe('3. the overworld', () => {
   it('has the way to the tower (a waystone, since the Tower is a place of its own), a healer, storage, a shop and a walk-up blacksmith, and nothing to fight', () => {
     const w = createWorld(1, 'normal');
     for (const k of ['waystone', 'healer', 'storage', 'shop', 'smith']) expect(w.floor.props.some((q) => q.kind === k)).toBe(true);
-    expect(w.enemies.length).toBe(0);
+    // (nothing to fight where people live: out on the land beyond the home's ground there are beasts in the wilds)
+    const o = w.overworld, plan = planOf(o);
+    expect(w.enemies.filter((e) => siteAt(o, plan, Math.floor(e.x / TILE), Math.floor(e.y / TILE)) === o.home).length).toBe(0);
+    expect(w.enemies.some((e) => e.state !== 'idle')).toBe(false);
   });
   it('you can walk up to every service', () => {
     const w = createWorld(1, 'normal');

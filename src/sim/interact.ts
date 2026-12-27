@@ -45,6 +45,7 @@ import { ensureParts, feedMaterial, feedSpare, offerFor, rollSpin, settleSpin, s
 import { addSpare, sparesFull } from './spares';
 import { extractPart, fitPart, floorPurity, forgePart, scrapPart, smelt, visitSmith } from './smithing';
 import { pow } from './steady';
+import { hereFloor } from './here';
 
 // ---------------------------------------------------------------- using things
 
@@ -84,6 +85,8 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
   for (const q of w.floor.props) {
     const d = dist(p.x, p.y, q.x, q.y) - 20;
     if (d > PLAYER.interactRadius || d >= bd) continue;
+    // (on the land: a place's things are dealt with from its own ground, where every rule knows which place it is)
+    if (q.node !== undefined && !(w.loc.kind === 'overworld' && w.loc.nodeId === q.node)) continue;
     if (q.kind === 'furniture') {
       // only the piece you face (or stand on), so furniture can be put side by side
       const qx = Math.floor(q.x / TILE), qy = Math.floor(q.y / TILE);
@@ -118,6 +121,13 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
       if (mat) note2 = mat; // a line of its own: one line holding both ran under the weapon's name
     } else if (q.kind === 'brazier' || q.kind === 'chime' || q.kind === 'stone') {
       label = trialLabel(w, q);
+    } else if (q.kind === 'signpost' && q.to !== undefined && w.floor.land) {
+      // ON THE LAND A GATE IS A WAY, NOT A MENU (the continuous world, archive N145): you walk out through it. The
+      // signpost beside it is where the road is read, and watched
+      label = `the SIGNPOST: the road to ${placeTitle(w.overworld, q.to)}`;
+      note = 'Who is on it, and WATCH THE ROAD';
+    } else if (q.kind === 'roadGate' && q.to !== undefined && w.floor.land) {
+      label = undefined;
     } else if (q.kind === 'roadGate' && q.to !== undefined) {
       // (on a road's own map: one gate leads on, the other back the way you came)
       label = w.loc.kind === 'road' ? (q.to === w.loc.to ? `the ROAD ON to ${placeTitle(w.overworld, q.to)}` : `the ROAD BACK to ${placeTitle(w.overworld, q.to)}`) : `the ROAD to ${placeTitle(w.overworld, q.to)}`;
@@ -202,7 +212,7 @@ function redrawPlace(w: World): void {
   enterPlace(w, w.loc.nodeId);
   w.pickups = lying;
   for (let i = w.events.length - 1; i >= 0; i--) { const ev = w.events[i]; if (ev.type === 'floor') { ev.same = true; break; } }
-  const hall = w.floor.props.find(isHall);
+  const hall = hereFloor(w).props.find(isHall);
   w.players.forEach((q, i) => { q.x = was[i].x; q.y = was[i].y; q.menu = was[i].hall && hall ? { kind: 'hall', propId: hall.id } : null; });
 }
 
@@ -239,7 +249,8 @@ export function interact(w: World, p: Player): void {
       break;
     }
     case 'waystone': if (waystoneTo(w) !== null) openMenu(w, p, 'waystone', prop); break;
-    case 'roadGate': if (prop.to !== undefined) { openMenu(w, p, 'road', prop); wikiLife(w, 'road'); } break;
+    case 'roadGate': if (prop.to !== undefined && !w.floor.land) { openMenu(w, p, 'road', prop); wikiLife(w, 'road'); } break;
+    case 'signpost': if (prop.to !== undefined && w.floor.land) { openMenu(w, p, 'road', prop); wikiLife(w, 'road'); } break;
     case 'wagon': robWagon(w, p, prop); break;
     case 'inn': openMenu(w, p, 'inn', prop); break;
     case 'board': if (counterAt(w)) { openMenu(w, p, 'market', prop); wikiLife(w, 'market'); } break;
@@ -371,7 +382,7 @@ export function doAction(w: World, p: Player, a: Action): void {
   const prop = w.floor.props.find((q) => q.id === p.menu!.propId) ?? ({ id: -1 } as Prop);
   if (a.type === 'travel') {
     // walk a road: through its gate (to the place the gate leads to), or by picking a place you know on the world map
-    if (!(menu === 'road' && prop.kind === 'roadGate' && prop.to === a.to) && menu !== 'worldMap') return;
+    if (!(menu === 'road' && prop.kind === 'roadGate' && prop.to === a.to) && menu !== 'worldMap') return; // (on the land a road is walked on your own feet, and its screen, at the signpost, offers no walk)
     // (from a road's own map: on, or back: src/sim/travel.ts)
     if (w.loc.kind === 'road') {
       if (menu !== 'road') return;
@@ -388,7 +399,7 @@ export function doAction(w: World, p: Player, a: Action): void {
   }
   if (a.type === 'lieInWait') {
     // beside a road, from its gate: the days run until somebody comes (src/sim/travel.ts)
-    if (!(menu === 'road' && prop.kind === 'roadGate' && prop.to === a.to) || !canWait(w, a.to)) { w.events.push({ type: 'sound', name: 'deny' }); return; }
+    if (!(menu === 'road' && (prop.kind === 'roadGate' || prop.kind === 'signpost') && prop.to === a.to) || !canWait(w, a.to)) { w.events.push({ type: 'sound', name: 'deny' }); return; }
     for (const q of w.players) q.menu = null;
     lieInWait(w, a.to);
     w.events.push({ type: 'save' });
@@ -787,7 +798,7 @@ export function doAction(w: World, p: Player, a: Action): void {
       p.gems -= def.price;
       run.house.push({ id: def.id, tx: m.tx, ty: m.ty, solid: def.solid });
       w.floor.props.push({ id: newId(w), kind: 'furniture', x: center(m.tx), y: center(m.ty), look: def.id });
-      if (def.solid) w.floor.tiles[m.ty * w.floor.w + m.tx] = T_SOLID;
+      if (def.solid) w.floor.tiles[m.ty * w.floor.w + m.tx] = T_SOLID; // tiles-ok: inside your house (its corner is 0)
       p.menu = null;
       w.events.push({ type: 'props' });
       return done();
@@ -797,7 +808,7 @@ export function doAction(w: World, p: Player, a: Action): void {
       const tx = Math.floor(prop.x / TILE), ty = Math.floor(prop.y / TILE);
       run.house = run.house.filter((h) => h.tx !== tx || h.ty !== ty);
       w.floor.props = w.floor.props.filter((q) => q !== prop);
-      w.floor.tiles[ty * w.floor.w + tx] = T_FLOOR;
+      w.floor.tiles[ty * w.floor.w + tx] = T_FLOOR; // tiles-ok: inside your house (its corner is 0)
       p.gems += Math.floor((FURNITURE[prop.look ?? '']?.price ?? 0) * HOUSE.refund);
       pieceGone(w, p, prop.look ?? ''); // (a larder's food goes with you; a planter's crop is lost)
       p.menu = null;

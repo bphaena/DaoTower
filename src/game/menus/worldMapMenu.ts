@@ -162,7 +162,14 @@ export function drawAtlas(m: MenuHost, a: Atlas, box: Box, view: MapView, tag: s
     // the live cues, by what you have heard: smoke over a place attacked lately, a glint on one that grew
     if (p.smoke) { const sx = x + (p.here ? 8 : 2), sy = y - r - 4; smoke(g, sx, sy); taken.push({ x: sx - 3, y: sy - 15, r: sx + 11, b: sy + 3 }); }
     if (p.glint) { const gx = x + r + 6, gy = y + r + 2; glint(g, gx, gy); taken.push({ x: gx - 6, y: gy - 6, r: gx + 6, b: gy + 6 }); }
-    if (p.here) { g.fillStyle(0xffffff, 1); g.fillTriangle(x - 5, y - r - (p.kind === 'tower' ? 22 : 11), x + 5, y - r - (p.kind === 'tower' ? 22 : 11), x, y - r - (p.kind === 'tower' ? 15 : 4)); }
+    if (p.here && !a.at) { g.fillStyle(0xffffff, 1); g.fillTriangle(x - 5, y - r - (p.kind === 'tower' ? 22 : 11), x + 5, y - r - (p.kind === 'tower' ? 22 : 11), x, y - r - (p.kind === 'tower' ? 15 : 4)); }
+  }
+  // between the places: the party's mark is where it truly stands on the land
+  if (a.at) {
+    const x = Math.max(box.x + 8, Math.min(box.x + box.w - 8, X(a.at.x))), y = Math.max(box.y + 14, Math.min(box.y + box.h - 6, Y(a.at.y)));
+    g.fillStyle(0x17121f, 1).fillTriangle(x - 7, y - 12, x + 7, y - 12, x, y + 1);
+    g.fillStyle(0xffffff, 1).fillTriangle(x - 5, y - 11, x + 5, y - 11, x, y - 2);
+    taken.push({ x: x - 7, y: y - 12, r: x + 7, b: y + 1 });
   }
   // what is on the roads today (the inspector only): a mark for each party, where it is on its road. A click picks it
   let onMark: RoadMark | null = null;

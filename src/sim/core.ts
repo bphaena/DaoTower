@@ -408,7 +408,7 @@ export function killEnemy(w: World, e: Enemy, by: Player | null): void {
   // The guardian room is cleared when everything that belongs to it is beaten: that opens the way up.
   if (e.bossRoom && !w.enemies.some((o) => o.bossRoom && !o.dead)) {
     completeObjective(w);
-    for (const i of w.floor.gate) w.floor.tiles[i] = T_BOSS; // the doorway opens again
+    for (const i of w.floor.gate) w.floor.tiles[i] = T_BOSS; // the doorway opens again // tiles-ok: a guardian's doorway, on a floor of the tower
     w.floor.gateClosed = false;
     w.events.push({ type: 'bossRoomCleared' });
     if (w.floor.def.final && w.loc.kind === 'tower') {

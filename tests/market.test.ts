@@ -26,6 +26,7 @@ import {
 import type { World } from '../src/sim/types';
 import { advanceWorld, makeWorld } from '../src/sim/worldgen';
 import { act, open } from './helpers';
+import { hereFloor } from '../src/sim/here';
 
 const SEEDS = [7919, 23757, 63352, 15838, 31676];
 const BLANK = /undefined|NaN|null|\[object|Infinity/;
@@ -49,7 +50,7 @@ describe('where a board stands: on the square of every settlement (the owner, ar
       for (const n of o.nodes) {
         const s = settlementAt(o, n.id);
         enterPlace(w, n.id);
-        const has = w.floor.props.filter((q) => q.kind === 'board').length;
+        const has = hereFloor(w).props.filter((q) => q.kind === 'board').length;
         expect(has, `seed ${seed}: ${n.name}`).toBe(hasCounter(s) ? 1 : 0);
         expect(!!counterAt(w)).toBe(hasCounter(s));
         if (!has) { bare++; continue; }
@@ -63,7 +64,7 @@ describe('where a board stands: on the square of every settlement (the owner, ar
         const t = interactTarget(w, p)!;
         expect(t.prop).toBe(board); expect(t.label).toMatch(hasMarket(s) ? /MARKET/ : /TRADE BOARD/);
         // the place says which it is as you walk in (but for your home and a town, which say what else they have), and on the map
-        if (!hasMarket(s)) expect(w.floor.def.objective).toMatch(/TRADE BOARD/);
+        if (!hasMarket(s)) expect(hereFloor(w).def.objective).toMatch(/TRADE BOARD/);
         expect(placeLines(w, n.id, true).some((l) => (hasMarket(s) ? /^A market: / : /^A trade board: /).test(l)), `seed ${seed}: ${n.name}`).toBe(true);
         if (t.note) { notes++; expect(t.note).toMatch(/^(High|Cheap) here: /); expect(t.note).not.toMatch(BLANK); }
       }

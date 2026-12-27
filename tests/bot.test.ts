@@ -9,7 +9,8 @@ import { RARITIES } from '../src/data/rarities';
 import { gearName } from '../src/sim/gear';
 import { createWorld, segmentAt, step } from '../src/sim/sim';
 import type { World } from '../src/sim/types';
-import { botInput, newBot } from './bot';
+import { newBot } from './bot';
+import { botStep } from './helpers';
 
 function describeWhere(w: World): string {
   return w.loc.kind === 'tower' ? `${segmentAt(w.run, w.loc.segment).id} floor ${w.loc.floor + 1}` : w.loc.kind;
@@ -23,7 +24,7 @@ function playRun(seed: number, difficulty: DifficultyId, unkillable: boolean, mi
   let sawHomeAfterALand = false;
   while (w.status === 'playing' && w.loc.kind !== 'heaven' && steps < 60 * 60 * minutes) {
     if (unkillable) w.players[0].hp = w.players[0].maxHp;
-    step(w, { 0: botInput(w, bot) }); w.events.length = 0; steps++;
+    step(w, { 0: botStep(w, bot) }); w.events.length = 0; steps++; // (tests/bot.ts itself is untouched: `botStep` shows it a place of the land as a map of its own, tests/helpers.ts)
     const here = describeWhere(w);
     if (here !== last) {
       last = here;

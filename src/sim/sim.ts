@@ -34,6 +34,7 @@ import { noteRoad, stepRoadFight } from './roads';
 import { leaveSiege, stepSiege } from './siege';
 import { stepTravel } from './travel';
 import { stepWild } from './wild';
+import { stepLand } from './window';
 import { stepFarm } from './farming';
 import { wakeInBed } from './rest';
 import { T_BOSS, type Armor, type Gear, type InputCmd, type World } from './types';
@@ -53,6 +54,7 @@ export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): voi
     const cmd = inputs[p.id];
     if (cmd) stepPlayer(w, p, cmd, dt);
   }
+  stepLand(w); // on the land: the map follows the party, and which place it stands in is asked (src/sim/window.ts)
   if (w.players.some((p) => !p.dead)) {
     stepBossRoom(w, dt);
     stepMercy(w, dt);
@@ -115,7 +117,7 @@ function resolveDeath(w: World): void {
   // ONE RULE FOR A DEATH ANYWHERE IN THE WORLD (the owner, archive N115, N124): you wake in the last bed you slept
   // in, and a day has gone by. Not in the Heavenly Realm, and not under the test rule "nothing lost", which keeps
   // you on the floor to try again.
-  const wake = !kept && (w.loc.kind === 'tower' || w.loc.kind === 'overworld' || w.loc.kind === 'house' || w.loc.kind === 'road');
+  const wake = !kept && (w.loc.kind === 'tower' || w.loc.kind === 'overworld' || w.loc.kind === 'land' || w.loc.kind === 'house' || w.loc.kind === 'road');
   for (const p of w.players) {
     const carried = [p.weapon, p.offhand, p.robe, p.boots].filter((g): g is Gear | Armor => !!g);
     for (const g of carried) g.durability = Math.max(0, g.durability - diff.durabilityLoss);
@@ -157,7 +159,7 @@ function resolveDeath(w: World): void {
   for (const e of w.enemies) if (!e.dead) resetEnemy(w, e);
   if (!f.objectiveDone) {
     f.bossAwake = false; f.fightT = 0;
-    for (const i of f.gate) f.tiles[i] = T_BOSS;
+    for (const i of f.gate) f.tiles[i] = T_BOSS; // tiles-ok: a guardian's doorway, on a floor of the tower
     f.gateClosed = false;
   }
   w.events.push({ type: 'respawn', mode: kept ? 'kept' : diff.onDeath });

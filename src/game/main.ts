@@ -3,7 +3,6 @@ import { EndScene } from './EndScene';
 import { feedbackOpen, feedbackReady } from './feedback';
 import { GameScene } from './GameScene';
 import { TEST_HOOKS } from './env';
-import { LandProbe } from './LandProbe';
 import { TitleScene } from './TitleScene';
 import { textFaults } from './textcheck';
 
@@ -30,12 +29,10 @@ const game = new Phaser.Game({
   backgroundColor: '#0b0710',
   pixelArt: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [TitleScene, GameScene, EndScene, ...(TEST_HOOKS ? [LandProbe] : [])],
+  scene: [TitleScene, GameScene, EndScene],
   // the big picture is shrunk or stretched to the window smoothly (the pixel art is already drawn in whole pixels)
   callbacks: { postBoot: (g) => { g.canvas.style.imageRendering = 'auto'; } },
 });
 
 // handy for automated browser checks
 (window as unknown as Record<string, unknown>).__dst = { game, feedbackReady, feedbackOpen, textFaults: () => textFaults(game) };
-// (piece 0 of the continuous world: walk a view along the land's roads and measure it. A development or check build only)
-if (TEST_HOOKS) (window as unknown as { __dst: Record<string, unknown> }).__dst.landProbe = (pace: number, seed?: number) => { for (const s of game.scene.getScenes(true)) game.scene.stop(s.scene.key); game.scene.start('LandProbe', { pace, seed }); };

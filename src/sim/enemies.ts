@@ -248,7 +248,8 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
   // Enemies do nothing until a player comes close (or attacks them). Guardian-room enemies wait
   // for the fight to start (a player walking into the room).
   if (e.state === 'idle') {
-    const noticed = e.bossRoom ? w.floor.bossAwake : !!t && d < POPULATION.aggroRange;
+    // (on the land a beast walking home notices nobody: src/sim/window.ts)
+    const noticed = e.bossRoom ? w.floor.bossAwake : !e.back && !!t && d < POPULATION.aggroRange;
     if ((e.angry && (!e.bossRoom || w.floor.bossAwake)) || noticed) {
       setState(e, 'chase');
       if (!e.bossRoom) for (const o of w.enemies) if (o.state === 'idle' && !o.dead && !o.bossRoom && dist(e.x, e.y, o.x, o.y) < POPULATION.alertRange) o.angry = true;

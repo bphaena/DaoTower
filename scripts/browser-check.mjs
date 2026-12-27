@@ -29,6 +29,7 @@ const PARTS = {
   title: 'the overworld and every service in it, the slot machine, your house, and saving (close the browser, continue)',
   machine: 'the slot machine at the furnace (lock a reel, spin)',
   overworld: 'the world map (M) and the World Sim Inspector on the pause screen: every place clicked, a season, a year and ten years stepped',
+  walk: "the land walked (the continuous world, piece 2): out of the home's gate on your own feet, along a road to the next place and on along another and back, with the pictures; what a frame cost, how many pictures and chunks were ever alive, and that memory did not grow",
   rest: 'a death and the bed (wake at home a day later; after a night at an inn, wake at the inn; an inn that is lost falls back to home), and a tower floor that remembers who was beaten on it',
   market: "a market's board at home and in a town: its prices and reasons, one bought and sold back by the keys, a shelf bought out (the smith asks more), a purse spent; the smith's, the shop's and the inn's prices there",
   hall: "a Town Hall's ledger (deeds bought, shares waiting, collecting), the BUILD tab and a building raised, YOUR STALL with goods left and a season's sale, the field behind a farm of your own, a fallen Town Hall given wood and ore and raised",
@@ -73,10 +74,15 @@ let browser;
 const faults = []; // words that could not be read, on any picture taken
 try {
   for (let i = 0; i < 40; i++) { try { if ((await fetch(URL)).ok) break; } catch { /* not up yet */ } await sleep(250); }
-  try { browser = await chromium.launch({ channel: 'msedge' }); } catch { browser = await chromium.launch({ channel: 'chrome' }); }
+  // (the two flags let the part "walk" read what the game holds in memory, after a sweep: they change nothing of how it plays)
+  const FLAGS = ['--enable-precise-memory-info', '--js-flags=--expose-gc'];
+  try { browser = await chromium.launch({ channel: 'msedge', args: FLAGS }); } catch { browser = await chromium.launch({ channel: 'chrome', args: FLAGS }); }
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e)));
+  // H(w): THE MAP OF THE PLACE THE PARTY STANDS IN. On the land (the continuous world) the map under the party's feet
+  // holds every place near it, and the land between; a floor of the tower, a road's map or your house is its own map.
+  await page.addInitScript('window.H = (w) => (window.__dst && window.__dst.here ? window.__dst.here() : w.floor)');
   let n = 0;
   // every picture is also read for words that cannot be read: text over text, or off the screen (owner, 2026-12-22: "text sometimes overlap making them unreadable").
   // They are gathered and told together at the end, so one run finds them all.
@@ -93,21 +99,21 @@ try {
   // cannot die (kept topped up, because a level-up works the real health out again)
   const god = () => page.evaluate('clearInterval(window.__god); window.__god = setInterval(() => { const p = window.__dst.world && window.__dst.world().players[0]; if (p && !p.dead) { p.maxHp = 100000; p.hp = 100000; } }, 40)');
   const mortal = () => page.evaluate('clearInterval(window.__god)');
-  const where = () => world((w) => ({ kind: w.loc.kind, seg: w.loc.segment ?? -1, floor: w.loc.floor ?? -1, final: !!w.floor.def.final, boss: w.floor.def.boss, theme: w.floor.def.theme, level: w.floor.def.level, year: w.run.year, cleared: w.run.segmentsCleared }));
+  const where = () => world((w) => ({ kind: w.loc.kind, seg: w.loc.segment ?? -1, floor: w.loc.floor ?? -1, final: !!H(w).def.final, boss: H(w).def.boss, theme: H(w).def.theme, level: H(w).def.level, year: w.run.year, cleared: w.run.segmentsCleared }));
   /** stand in front of something in the overworld / heaven */
-  const goTo = (kind) => page.evaluate(`(() => { const w = window.__dst.world(); const q = w.floor.props.find((x) => x.kind === '${kind}'); const p = w.players[0]; p.menu = null; p.x = q.x; p.y = q.y + 48; })()`);
-  const intoRoom = () => world((w) => { const b = w.floor.bossRoom; const p = w.players[0]; p.x = b.doorX; p.y = b.doorY - 150; });
-  const toPortal = () => world((w) => { const q = w.floor.props.find((x) => x.kind === 'portal'); const p = w.players[0]; p.x = q.x; p.y = q.y + 48; });
+  const goTo = (kind) => page.evaluate(`(() => { const w = window.__dst.world(); const q = H(w).props.find((x) => x.kind === '${kind}'); const p = w.players[0]; p.menu = null; p.x = q.x; p.y = q.y + 48; })()`);
+  const intoRoom = () => world((w) => { const b = H(w).bossRoom; const p = w.players[0]; p.x = b.doorX; p.y = b.doorY - 150; });
+  const toPortal = () => world((w) => { const q = H(w).props.find((x) => x.kind === 'portal'); const p = w.players[0]; p.x = q.x; p.y = q.y + 48; });
   const reload = async () => { await page.reload(); await sleep(1800); };
   // (the helpers below were written beside the step that first used them; they live here so a part played alone has
   // them too. Handoff task 24, 2026-12-21)
   // the tower gate stands at the Tower, a place of its own (Phase 1, piece 4): from anywhere else the waystone leads there first
   const toGate = async () => {
-    if (!(await world((w) => w.floor.props.some((q) => q.kind === 'towerGate')))) { await goTo('waystone'); await sleep(200); await key('e'); await key('1', 1500); }
+    if (!(await world((w) => H(w).props.some((q) => q.kind === 'towerGate')))) { await goTo('waystone'); await sleep(200); await key('e'); await key('1', 1500); }
     await goTo('towerGate');
   };
   const face = async (tx, ty) => { await page.evaluate(`(() => { const p = window.__dst.world().players[0]; p.menu = null; p.x = ${tx - 0.5} * 48; p.y = ${ty + 0.5} * 48; })()`); await page.mouse.move(1100, 345); await sleep(250); };
-  const areaOf = (act) => `w.floor.areas.find((a) => a.activity === '${act}')`;
+  const areaOf = (act) => `H(w).areas.find((a) => a.activity === '${act}')`;
   const toArea = (act, dy = 70) => page.evaluate(`(() => { const w = window.__dst.world(), a = ${areaOf(act)}, p = w.players[0]; p.x = a.x; p.y = a.y + ${dy}; })()`);
   // (the dead about to rise in the undead lands count as the area's enemies too: they go as well, or an arena in the
   // Grave Wilds never counts as cleared. That failed the check once, 2026-12-20, on a world that began there)
@@ -555,7 +561,7 @@ try {
   await goTo('mirror'); await sleep(200); await key('e'); await shot('mirror'); await key('1'); await key('3'); await key('3'); await sleep(200); await shot('mirror-changed');
   check(await world((w) => w.players[0].look.hair === 3 && w.players[0].look.band === 3), 'The mirror did not change your look');
   await key('e');
-  await world((w) => { const q = w.floor.props.find((x) => x.kind === 'door'); const p = w.players[0]; p.menu = null; p.x = q.x; p.y = q.y - 48; });
+  await world((w) => { const q = H(w).props.find((x) => x.kind === 'door'); const p = w.players[0]; p.menu = null; p.x = q.x; p.y = q.y - 48; });
   await sleep(200); await key('e', 1200);
   check(await world((w) => w.loc.kind === 'overworld'), 'The door did not lead back outside');
 
@@ -729,25 +735,38 @@ try {
     {
       const from = await world((w) => ({ node: w.loc.nodeId, day: w.overworld.day, home: w.overworld.home }));
       check(from.node === from.home, 'The roads are walked from home');
-      const gates = await world((w) => w.floor.props.filter((q) => q.kind === 'roadGate').map((g) => ({ to: g.to, days: g.days })));
+      const gates = await world((w) => H(w).props.filter((q) => q.kind === 'roadGate').map((g) => ({ to: g.to, days: g.days })));
       const roads = await world((w) => w.overworld.edges.filter((e) => e.a === w.loc.nodeId || e.b === w.loc.nodeId).length);
       check(gates.length === roads && roads > 0, `Your home should have a gate for each of its ${roads} roads, not ${gates.length}`);
       // stand inside the edge at a gate: the prompt names where the road leads and how long it is
-      const stand = (to) => page.evaluate(`(() => { const w = window.__dst.world(), f = w.floor, T = 48, g = f.props.find((q) => q.kind === 'roadGate' && q.to === ${to}), p = w.players[0]; p.menu = null; p.x = Math.max(T * 1.5, Math.min((f.w - 1.5) * T, g.x)); p.y = Math.max(T * 1.5, Math.min((f.h - 1.5) * T, g.y)); })()`);
+      const stand = (to) => page.evaluate(`(() => { const w = window.__dst.world(), f = H(w), T = 48, X = f.ox * T, Y = f.oy * T, g = f.props.find((q) => q.kind === 'roadGate' && q.to === ${to}), p = w.players[0]; p.menu = null; p.x = Math.max(X + T * 1.5, Math.min(X + (f.w - 1.5) * T, g.x)); p.y = Math.max(Y + T * 1.5, Math.min(Y + (f.h - 1.5) * T, g.y)); })()`);
       for (const g of gates) { await stand(g.to); await sleep(500); await shot(`road-gate-${gates.indexOf(g) + 1}`); await faultsNow(`the gate of the road to place ${g.to}`); }
       const g = gates[0];
-      await stand(g.to); await sleep(300); await key('e', 400); await shot('road-menu'); await faultsNow('the road\'s menu');
-      check((await menuKind()) === 'road', 'E at a road\'s gate should open the road');
-      await sleep(600);
+      // THE LAND IS ONE (the continuous world, piece 2): a gate is a way and not a menu, the signpost beside it is where
+      // the road is read, and the road is walked on your own feet
+      await stand(g.to); await sleep(300); await key('e', 400);
+      check((await menuKind()) === null, 'E at a gate should open nothing: a gate is a way, not a menu');
+      await page.evaluate(`(() => { const w = window.__dst.world(), q = H(w).props.find((x) => x.kind === 'signpost' && x.to === ${g.to}), p = w.players[0]; p.menu = null; p.x = q.x; p.y = q.y + 30; })()`);
+      await sleep(500); await shot('road-signpost'); await faultsNow('before a signpost');
+      await key('e', 400); await shot('road-menu'); await faultsNow('the signpost\'s screen');
+      check((await menuKind()) === 'road', 'E at a road\'s signpost should open its screen');
+      await key('e', 300);
+      check((await menuKind()) === null, 'E should close the signpost\'s screen');
       const dayAtMenu = await world((w) => w.overworld.day);
-      await key('1', 1800); await shot('road-arrived');
-      const there = await world((w) => ({ node: w.loc.nodeId, day: w.overworld.day, seen: w.run.seen ?? [], back: w.floor.props.some((q) => q.kind === 'roadGate' && q.to === w.overworld.home) }));
-      check(there.node === g.to, `[1] at the gate should walk the road to place ${g.to} (now in ${there.node})`);
-      check(there.day - dayAtMenu > g.days * 0.5 && there.day - dayAtMenu < g.days + 0.5, `A road of ${g.days} days should take about that long, not ${(there.day - dayAtMenu).toFixed(2)}`);
+      await page.evaluate(`(() => { const d = window.__dst, w = d.world(), q = H(w).props.find((x) => x.kind === 'roadGate' && x.to === ${g.to}), p = w.players[0]; p.x = q.x; p.y = q.y; d.walk(d.roadLine(${from.home}, ${g.to})); })()`);
+      await sleep(2500); await shot('road-walking-out'); await faultsNow('walking out of the gate');
+      for (let i = 0; i < 240 && (await page.evaluate('window.__dst.walking()')) > 0; i++) { await sleep(500); if (i === 16) { await shot('road-walking'); await faultsNow('walking the road'); } }
+      check((await page.evaluate('window.__dst.walking()')) === 0, 'The walk along the road should come to its far end');
+      check((await page.evaluate(`window.__dst.walkIn(${g.to}, ${from.home})`)) === 2, 'The place at the end of the road should be on the map under your feet, with a gate that leads back');
+      for (let i = 0; i < 40 && (await page.evaluate('window.__dst.walking()')) > 0; i++) await sleep(250);
+      await sleep(600); await shot('road-arrived');
+      const there = await world((w) => ({ kind: w.loc.kind, node: w.loc.nodeId, day: w.overworld.day, seen: w.run.seen ?? [], back: H(w).props.some((q) => q.kind === 'roadGate' && q.to === w.overworld.home) }));
+      check(there.kind === 'overworld' && there.node === g.to, `Walking in through the gate should be arriving in place ${g.to} (now ${there.kind} ${there.node})`);
+      check(there.day - dayAtMenu > 0 && there.day - dayAtMenu < g.days, `A road of ${g.days} cart's days should take your own feet a part of that, not ${(there.day - dayAtMenu).toFixed(2)}`);
       check(there.seen.includes(g.to) && there.back, 'The place you walked to should be on your map, with a gate that leads back');
       await sleep(2800); await shot('road-place'); await faultsNow('the place at the end of the road');
       // every gate of this place, for the pictures and the words
-      const gates2 = await world((w) => w.floor.props.filter((q) => q.kind === 'roadGate').map((q) => q.to));
+      const gates2 = await world((w) => H(w).props.filter((q) => q.kind === 'roadGate').map((q) => q.to));
       for (const to of gates2) { await stand(to); await sleep(500); await shot(`road-place-gate-${gates2.indexOf(to) + 1}`); await faultsNow(`a gate of place ${g.to}, to ${to}`); }
       // and back by the world map: pick your home, [1] walks there
       await key('m', 500);
@@ -758,8 +777,8 @@ try {
       check(await world((w) => w.loc.nodeId === w.overworld.home && !w.players[0].menu), '[1] on the world map should walk to the place picked, and close the map');
       await shot('home-by-road');
       // home again, by the gate of the road you came by
-      check(await world(`(w) => { const p = w.players[0], q = w.floor.props.find((x) => x.kind === 'roadGate' && x.to === ${g.to}); return Math.hypot(p.x - q.x, p.y - q.y) < 48 * 1.7; }`), 'You should arrive by the gate of the road you walked');
-      await page.evaluate('(() => { const w = window.__dst.world(), p = w.players[0]; p.x = w.floor.spawn.x; p.y = w.floor.spawn.y; })()');
+      check(await world(`(w) => { const p = w.players[0], q = H(w).props.find((x) => x.kind === 'roadGate' && x.to === ${g.to}); return Math.hypot(p.x - q.x, p.y - q.y) < 48 * 1.7; }`), 'You should arrive by the gate of the road you walked');
+      await page.evaluate('(() => { const w = window.__dst.world(), p = w.players[0]; p.x = H(w).spawn.x; p.y = H(w).spawn.y; })()');
     }
     // ---------------------------------------------- other places (Phase 1, piece 4, step 4): a town's shop, blacksmith and inn; the wilds
     {
@@ -785,7 +804,7 @@ try {
         await sleep(300); await shot('banner-fullest'); await faultsNow('the fullest banner with a headline');
         await page.evaluate('window.__dst.banner().t = 0');
       }
-      check(await world((w) => ['shop', 'smith', 'inn'].every((k) => w.floor.props.some((q) => q.kind === k)) && !w.floor.props.some((q) => q.kind === 'healer' || q.kind === 'waystone')), 'A town should have a shop, a blacksmith and an inn, and no healer or waystone');
+      check(await world((w) => ['shop', 'smith', 'inn'].every((k) => H(w).props.some((q) => q.kind === k)) && !H(w).props.some((q) => q.kind === 'healer' || q.kind === 'waystone')), 'A town should have a shop, a blacksmith and an inn, and no healer or waystone');
       await near('shop', 'town-shop-prompt'); await key('e', 400); await shot('town-shop'); await faultsNow('a town\'s shop');
       check((await menuKind()) === 'shop' && await world((w) => (w.run.stock?.[w.loc.nodeId]?.items.length ?? 0) >= 3), 'A town\'s shop should have shelves of its own');
       await key('e', 300);
@@ -800,7 +819,7 @@ try {
       check(slept.hp === slept.max && !slept.menu && slept.bed === slept.at, 'Sleeping at the inn should mend you and make its bed the one you wake in');
       check(slept.day > before + 0.2 && slept.day - Math.floor(slept.day) < 0.05, `You should wake in the morning (day ${before.toFixed(2)} to ${slept.day.toFixed(2)})`);
       // the carriage post (Phase 1, piece 4, step 7): its list with too few gems, then a ride
-      check(await world((w) => w.floor.props.filter((q) => q.kind === 'carriage').length === 1), 'A town should have a carriage post');
+      check(await world((w) => H(w).props.filter((q) => q.kind === 'carriage').length === 1), 'A town should have a carriage post');
       await near('carriage', 'town-carriage-prompt');
       const gemsWas = await world((w) => { const g = w.players[0].gems; w.players[0].gems = 3; return g; });
       await key('e', 400); await shot('town-carriage-poor'); await faultsNow('the carriage post, too poor to ride');
@@ -812,7 +831,7 @@ try {
       await shot('town-carriage'); await faultsNow('the carriage post');
       if (offer.rides.length) {
         await key('1', 3200); await shot('town-carriage-arrived'); await faultsNow('stepping down from the carriage');
-        const rode = await world((w) => ({ at: w.loc.nodeId, day: w.overworld.day, gems: w.players[0].gems, menu: w.players[0].menu, post: w.floor.props.some((q) => q.kind === 'carriage') }));
+        const rode = await world((w) => ({ at: w.loc.nodeId, day: w.overworld.day, gems: w.players[0].gems, menu: w.players[0].menu, post: H(w).props.some((q) => q.kind === 'carriage') }));
         const r = offer.rides[0];
         check(rode.at === r.to && !rode.menu && rode.gems === 5000 - r.price, `The carriage should take you to the first place on its list for its price (${JSON.stringify(r)}, ${JSON.stringify(rode)})`);
         check(Math.abs(rode.day - offer.day - r.days) < 0.2 && r.days < r.foot, `A carriage should take a third of the days on foot (${r.days} of ${r.foot}; ${(rode.day - offer.day).toFixed(2)} passed)`);
@@ -828,7 +847,7 @@ try {
       for (const [what, id] of [['camp', places.camp], ['landmark', places.mark], ['ruins', places.ruin]]) {
         if (id < 0) continue;
         await go(id, `wild-${what}`);
-        check(await world((w) => w.floor.props.some((q) => q.kind === 'building' && q.name) && w.enemies.length > 0), `A wild place should show its ${what}, and its beasts should roam it`);
+        check(await world((w) => H(w).props.some((q) => q.kind === 'building' && q.name) && w.enemies.length > 0), `A wild place should show its ${what}, and its beasts should roam it`);
         await god(); // (the pictures are taken among what lives there)
         await near('building', `wild-${what}-near`);
         if (what === 'camp') {
@@ -844,7 +863,7 @@ try {
           await key('e', 500);
           check(await world((w) => w.players[0].menu && w.players[0].menu.kind === 'camp'), 'E at a beaten camp\'s fire should open its choice');
           await key('1', 900); await shot('wild-camp-broken'); await faultsNow('a camp broken');
-          const after = await world((w) => { const o = w.overworld, f = o.chronicle[o.chronicle.length - 1]; return { camp: !!o.nodes[w.loc.nodeId].camp, what: f.what, who: f.who && f.who.kind, ruin: w.floor.props.some((q) => q.look === 'ruin' && /broken/i.test(q.name || '')), loot: w.pickups.length }; });
+          const after = await world((w) => { const o = w.overworld, f = o.chronicle[o.chronicle.length - 1]; return { camp: !!o.nodes[w.loc.nodeId].camp, what: f.what, who: f.who && f.who.kind, ruin: H(w).props.some((q) => q.look === 'ruin' && /broken/i.test(q.name || '')), loot: w.pickups.length }; });
           check(!after.camp && after.what === 'cleared' && after.who === 'party' && after.ruin && after.loot > 0, `Beating the last bandit should break the camp in the world, write it in the chronicle and leave its loot (${JSON.stringify(after)})`);
           const banner = await page.evaluate('window.__dst.banner().text');
           check(/BROKEN|FALLEN/.test(banner), `The screen should say the camp is broken (it says "${banner}")`);
@@ -856,7 +875,7 @@ try {
           const had = await world((w) => Object.values(w.players[0].pack).reduce((a, b) => a + b, 0));
           await goTo('node'); await sleep(400); await shot(`wild-${what}-gather`); await faultsNow('a gathering spot');
           await key('e', 400);
-          const got = await world((w) => ({ pack: Object.values(w.players[0].pack).reduce((a, b) => a + b, 0), bare: w.floor.props.filter((q) => q.kind === 'node' && q.open).length, all: w.floor.props.filter((q) => q.kind === 'node').length }));
+          const got = await world((w) => ({ pack: Object.values(w.players[0].pack).reduce((a, b) => a + b, 0), bare: H(w).props.filter((q) => q.kind === 'node' && q.open).length, all: H(w).props.filter((q) => q.kind === 'node').length }));
           check(got.pack > had && got.bare === 1 && got.all >= 4, `E at a gathering spot in the wilds should put what grows there in your pack (${JSON.stringify(got)}, ${had} before)`);
         }
         await mortal();
@@ -872,7 +891,7 @@ try {
         const looks = await world((w) => { const o = w.overworld, out = {}; for (const n of o.nodes) { if (n.mark && n.mark.kind === 'tower') continue; const k = (o.settlements.some((s) => s.node === n.id) ? 'settled-' : 'wild-') + n.ground; if (!(k in out)) out[k] = n.id; } return out; });
         for (const [k, id] of Object.entries(looks)) {
           await go(id, `ground-${k}`); await whole(`ground-${k}`);
-          const seen = await world((w) => ({ set: w.floor.def.tileset, want: 'ground_' + w.overworld.nodes[w.loc.nodeId].ground, folk: w.floor.props.filter((q) => q.kind === 'folk').length, settled: w.overworld.settlements.some((s) => s.node === w.loc.nodeId) }));
+          const seen = await world((w) => ({ set: H(w).def.tileset, want: 'ground_' + w.overworld.nodes[w.loc.nodeId].ground, folk: H(w).props.filter((q) => q.kind === 'folk').length, settled: w.overworld.settlements.some((s) => s.node === w.loc.nodeId) }));
           check(seen.set === seen.want, `A place should be painted with its own ground (${k}: ${seen.set})`);
           check(seen.settled ? seen.folk > 0 : seen.folk === 0, `People should walk a settlement's streets, and nobody a wild place (${k}: ${seen.folk})`);
         }
@@ -881,11 +900,11 @@ try {
         for (const level of [1, 2]) {
           if (level === 2) await world(`(w) => { w.overworld.settlements.find((x) => x.node === ${places.town}).buildings.push('wall'); }`);
           await go(places.town, `walls-${level}`); await whole(`walls-${level}`);
-          const got = await world((w) => ({ walls: w.floor.def.walls, lot: w.floor.props.some((q) => q.kind === 'building' && q.look === 'wall'), gates: w.floor.props.filter((q) => q.kind === 'roadGate').length, guards: w.floor.props.filter((q) => q.kind === 'folk' && q.look === 'guard').length, towers: w.floor.props.filter((q) => q.kind === 'rampart').length }));
+          const got = await world((w) => ({ walls: H(w).def.walls, lot: H(w).props.some((q) => q.kind === 'building' && q.look === 'wall'), gates: H(w).props.filter((q) => q.kind === 'roadGate').length, guards: H(w).props.filter((q) => q.kind === 'folk' && q.look === 'guard').length, towers: H(w).props.filter((q) => q.kind === 'rampart').length }));
           check(got.walls === level && !got.lot, `A wall should stand round the place and never in a lot (level ${got.walls}, in a lot: ${got.lot})`);
           check(got.guards === level * got.gates + 2 && got.towers === (level === 2 ? 4 : 0), `A walled place should have guards at its gates and by its barracks, and corner towers on a heavy wall (${JSON.stringify(got)})`);
           await near('roadGate', `walls-${level}-gate`);
-          await world((w) => { const p = w.players[0]; p.x = 48 * 4; p.y = w.floor.h * 48 - 48 * 4; }); await sleep(900); await shot(`walls-${level}-corner`);
+          await world((w) => { const p = w.players[0], f = H(w); p.x = (f.ox + 4) * 48; p.y = (f.oy + f.h - 4) * 48; }); await sleep(900); await shot(`walls-${level}-corner`);
         }
         await world(`(w) => { w.overworld.settlements.find((x) => x.node === ${places.town}).buildings = ${JSON.stringify(was)}; }`);
       }
@@ -896,12 +915,87 @@ try {
     }
   } // (end of part "overworld")
 
+  if (part('walk')) { // ========================================= part "walk" (DST_ONLY=walk): the continuous world, piece 2: the land walked, and what it costs
+    // THE NUMBERS OF THE PLAN'S SECTION 7 (docs/OVERWORLD_CONTINUOUS.md), measured on a real walk by the keys: from home
+    // along a road to the next place, and on along another, and back. What a frame of the game's own work cost; that no
+    // frame painted more than one picture of the land; how many pictures, chunks and bodies were ever alive; and that
+    // what the game holds in memory has not grown. (DST_WALK_LEGS=<n> walks more roads: the phase's end walks for ten minutes.)
+    const faultsNow = async (what) => { for (const x of await page.evaluate('[...window.__dst.textFaults(), ...(window.__dst.buttonFaults ? window.__dst.buttonFaults() : [])]')) faults.push(what + ': ' + x); };
+    const LEGS = Math.max(2, Number(process.env.DST_WALK_LEGS ?? 4));
+    // (THE WILDS ARE AS THEY ARE for this walk: the test switch `roads`, which also keeps the packs of the land in their
+    // woods, is off, so what is measured is the land with its beasts on it. The walker cannot die.)
+    await page.evaluate('window.__roadsOn = true');
+    const home = await world((w) => { for (const q of w.players) q.menu = null; w.cheats.roads = false; return w.overworld.home; });
+    await page.evaluate('window.__dst.enterPlace(' + home + ')'); await sleep(1500);
+    await god();
+    const heap = () => page.evaluate('(() => { if (window.gc) window.gc(); return performance.memory ? performance.memory.usedJSHeapSize / 1e6 : 0; })()');
+    const walked = async (limit) => { for (let i = 0; i < limit * 4 && (await page.evaluate('window.__dst.walking()')) > 0; i++) await sleep(250); return (await page.evaluate('window.__dst.walking()')) === 0; };
+    const leg = async (from, to, name) => {
+      await page.evaluate('(() => { const d = window.__dst, w = d.world(), q = H(w).props.find((x) => x.kind === "roadGate" && x.to === ' + to + '), p = w.players[0]; p.menu = null; p.x = q.x; p.y = q.y; d.walk(d.roadLine(' + from + ', ' + to + ')); })()');
+      if (name) { await sleep(5000); await shot(name + '-1'); await faultsNow('the land walked: ' + name); await sleep(7000); await shot(name + '-2'); await faultsNow('the land walked, further on: ' + name); }
+      check(await walked(240), 'The walk from place ' + from + ' to place ' + to + ' should come to the end of its road');
+      check((await page.evaluate('window.__dst.walkIn(' + to + ', ' + from + ')')) === 2, 'Place ' + to + ' should be on the map under your feet at the end of its road, with a gate that leads back');
+      check(await walked(30), 'The party should walk in through the gate of place ' + to);
+      await sleep(300);
+      check(await world('(w) => w.loc.kind === "overworld" && w.loc.nodeId === ' + to), 'Walking in through its gate should be arriving in place ' + to);
+    };
+    // the first walk warms everything a first walk makes once (a ground's pictures, a town's); then the count begins
+    const way = await world((w) => { const o = w.overworld, next = (a, not) => { const r = o.edges.filter((e) => e.a === a || e.b === a).map((e) => (e.a === a ? e.b : e.a)); return r.find((x) => !not.includes(x)) ?? r[0]; }; const a = next(o.home, []), b = next(a, [o.home]); return { a, b }; });
+    await shot('walk-home'); await faultsNow('at home on the land, the small map in the corner');
+    await leg(home, way.a, 'walk-road');
+    await sleep(2500); await shot('walk-arrived'); await faultsNow('arrived on foot');
+    // the map of the world from the open land: its mark is where you truly stand, between two places
+    await leg(way.a, home, '');
+    await page.evaluate('(() => { const d = window.__dst, l = d.roadLine(' + home + ', ' + way.a + '); d.walk(l.slice(0, Math.floor(l.length / 2))); })()');
+    check(await walked(120), 'The walk to the middle of the road should end');
+    check(await world((w) => w.loc.kind === 'land'), 'The middle of a road should be the open land');
+    await key('m', 500); await shot('walk-world-map'); await faultsNow('the map of the world, opened on the open land');
+    check(await world((w) => w.players[0].menu?.kind === 'worldMap'), 'M should open the map of the world on the open land');
+    await key('m', 300);
+    await page.evaluate('(() => { const d = window.__dst, l = d.roadLine(' + home + ', ' + way.a + '); d.walk(l.slice(Math.floor(l.length / 2))); })()');
+    check(await walked(120), 'The walk on from the middle of the road should end');
+    check((await page.evaluate('window.__dst.walkIn(' + way.a + ', ' + home + ')')) === 2 && await walked(30), 'The party should walk in through the gate at the road\'s end');
+    await sleep(300);
+    const heap0 = await heap();
+    await page.evaluate('window.__dst.frames(true)');
+    const made0 = (await page.evaluate('window.__dst.land()')).made;
+    const t0 = Date.now();
+    let at = way.a, back = home, peak = { pictures: 0, chunks: 0, bodies: 0, onMap: 0 };
+    for (let i = 0; i < LEGS; i++) {
+      // (to and fro over two roads: home, the next place, the one beyond it)
+      const to = i % 4 === 0 ? way.b : i % 4 === 1 ? way.a : i % 4 === 2 ? home : way.a;
+      await leg(at, to, i === 0 ? 'walk-road-on' : '');
+      back = at; at = to;
+      const l = await page.evaluate('window.__dst.land()');
+      peak = { pictures: Math.max(peak.pictures, l.most), chunks: Math.max(peak.chunks, l.chunks), bodies: Math.max(peak.bodies, l.bodies), onMap: Math.max(peak.onMap, l.onMap) };
+    }
+    peak.bodies = Math.max(peak.bodies, await page.evaluate('window.__dst.bodiesMost()'));
+    void back;
+    const secs = (Date.now() - t0) / 1000;
+    const fr = await page.evaluate('window.__dst.frames()'), land = await page.evaluate('window.__dst.land()');
+    const heap1 = await heap();
+    const q = (a, f) => (a.length ? a.slice().sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * f))] : 0);
+    const work = { half: q(fr.work, 0.5), most: q(fr.work, 0.99), worst: q(fr.work, 1) }, gap = { half: q(fr.gap, 0.5), most: q(fr.gap, 0.99), worst: q(fr.gap, 1) };
+    console.log('THE LAND WALKED: ' + LEGS + ' roads in ' + secs.toFixed(0) + ' s, ' + fr.work.length + ' frames. The game\'s own work in a frame: half under ' + work.half.toFixed(2) + ' ms, 99 in 100 under ' + work.most.toFixed(2) + ' ms, the worst ' + work.worst.toFixed(2) + ' ms. From one frame to the next: half ' + gap.half.toFixed(1) + ' ms, 99 in 100 under ' + gap.most.toFixed(1) + ' ms, the worst ' + gap.worst.toFixed(1) + ' ms.');
+    console.log('   pictures of the land alive at most: ' + peak.pictures + ' (line: 16); painted in one frame at most: ' + land.mostInFrame + ' (line: 1); a picture took ' + q(land.paintMs, 0.5).toFixed(1) + ' ms (half), ' + q(land.paintMs, 1).toFixed(1) + ' ms (worst). Chunks kept at most: ' + peak.chunks + ' (line: 64), on the map: ' + peak.onMap + ' (25), made on the way: ' + (land.made - made0) + '. Bodies at most: ' + peak.bodies + '. Memory: ' + heap0.toFixed(1) + ' MB before, ' + heap1.toFixed(1) + ' MB after.');
+    check(work.half < 8 && work.most < 16 && work.worst < 33, 'A frame\'s work on the land is over its line (half under 8 ms, 99 in 100 under 16, none over 33): ' + JSON.stringify(work));
+    check(peak.pictures <= 16 && land.mostInFrame <= 1, 'The land\'s pictures are over their line (16 alive, one painted in a frame): ' + peak.pictures + ' alive, ' + land.mostInFrame + ' in a frame');
+    check(peak.chunks <= 64 && peak.onMap === 25, 'The chunks kept are over their line (64 kept, 25 on the map): ' + JSON.stringify(peak));
+    check(!heap0 || heap1 - heap0 <= 15, 'What the game holds in memory grew by more than 15 MB over the walk: ' + heap0.toFixed(1) + ' to ' + heap1.toFixed(1) + ' MB');
+    // home again, by the waystone's way (as any part ends), and the roads clear again for the parts that follow
+    await mortal();
+    await page.evaluate('window.__roadsOn = false');
+    await world((w) => { w.cheats.roads = true; });
+    await page.evaluate('window.__dst.enterPlace(' + home + ')'); await sleep(1500);
+    check(await world((w) => w.loc.kind === 'overworld' && w.loc.nodeId === w.overworld.home), 'The part should end at home');
+  } // (end of part "walk")
+
   if (part('rest')) { // ========================================= part "rest" (DST_ONLY=rest): Phase 1, piece 4, steps 5 and 6
     // (it leaves the journey as it found it: at home, no death counted, gear whole, the climb forgotten, the home bed)
     const was = await world((w) => { const p = w.players[0]; const s = { god: w.cheats.god, deaths: w.run.deaths, gems: p.gems, dur: [p.weapon, p.offhand, p.robe, p.boots].map((g) => (g ? g.durability : null)) }; w.cheats.god = false; return s; });
     const faultsNow = async (what) => { for (const x of await page.evaluate('[...window.__dst.textFaults(), ...(window.__dst.buttonFaults ? window.__dst.buttonFaults() : [])]')) faults.push(`${what}: ${x}`); };
     const at = () => world((w) => ({ kind: w.loc.kind, node: w.loc.nodeId, home: w.overworld.home, day: w.overworld.day, dead: w.players[0].dead, hp: w.players[0].hp, max: w.players[0].maxHp }));
-    const nearProp = (kind) => world(`(w) => { const p = w.players[0], q = w.floor.props.find((x) => x.kind === '${kind}'); return !!q && Math.hypot(p.x - q.x, p.y - q.y) < 48 * 1.6; }`);
+    const nearProp = (kind) => world(`(w) => { const p = w.players[0], q = H(w).props.find((x) => x.kind === '${kind}'); return !!q && Math.hypot(p.x - q.x, p.y - q.y) < 48 * 1.6; }`);
     // a floor of the tower: six of its wanderers are beaten, then you fall
     await page.evaluate('window.__dst.enterTower(0, 0)'); await sleep(900);
     const full = await world((w) => w.enemies.length);
@@ -955,7 +1049,7 @@ try {
     const home = await world((w) => w.overworld.home);
     // your home has a board on its square: E opens it
     await page.evaluate(`window.__dst.enterPlace(${home})`); await sleep(1200);
-    check(await world((w) => w.floor.props.filter((q) => q.kind === 'board').length === 1), 'Your home should have a market board on its square');
+    check(await world((w) => H(w).props.filter((q) => q.kind === 'board').length === 1), 'Your home should have a market board on its square');
     check(await page.evaluate("window.__dst.painted('prop_board')"), 'The market board should have a picture');
     await goTo('board'); await sleep(300); await shot('market-board-at-home'); await faultsNow('before the board at home');
     await key('e', 500);
@@ -1069,7 +1163,7 @@ try {
     if (hamlet) {
       await page.evaluate(`window.__dst.enterPlace(${hamlet.node})`); await sleep(1200);
       await shot('market-village-arrival'); await faultsNow('walking into a village with a trade board');
-      check(await world((w) => w.floor.props.filter((q) => q.kind === 'board').length === 1 && /TRADE BOARD/.test(w.floor.def.objective)), 'A plain village should have a trade board on its square, and say so as you walk in');
+      check(await world((w) => H(w).props.filter((q) => q.kind === 'board').length === 1 && /TRADE BOARD/.test(H(w).def.objective)), 'A plain village should have a trade board on its square, and say so as you walk in');
       await world((w) => { const p = w.players[0]; p.gems = 100000; p.pack = { pinewood: 40 }; });
       await goTo('board'); await sleep(300); await shot('market-village-board'); await faultsNow('before a village\'s trade board');
       await key('e', 500);
@@ -1101,11 +1195,11 @@ try {
     if (toSpring > 0) { await page.evaluate('window.__dst.passTime(' + toSpring + ')'); await sleep(600); }
     check(await world((w) => Math.floor((w.overworld.day % 60) / 15) === 0), 'It should be spring now');
     await world((w) => { const p = w.players[0]; p.gems = 5000; Object.assign(p.pack, { wheat: 20, greens: 6, tea: 6, wildmillet: 6, pinewood: 8, rawmeat: 4 }); delete w.overworld.fields; });
-    const plotCount = await world((w) => w.floor.props.filter((q) => q.kind === 'plot').length);
+    const plotCount = await world((w) => H(w).props.filter((q) => q.kind === 'plot').length);
     check(plotCount === 6, 'Your home should have six plots in its yard, not ' + plotCount);
     for (const key of ['prop_plot_empty', 'prop_plot_sown', 'prop_plot_grow', 'prop_plot_lost', 'prop_plot_ripe_wheat', 'prop_plot_ripe_greens', 'prop_plot_ripe_tea', 'furn_stove', 'furn_larder', 'furn_planter', 'res_wheat', 'res_bread', 'res_sandwich', 'res_rawmeat'])
       check(await page.evaluate('window.__dst.painted("' + key + '")'), 'There should be a picture ' + key);
-    const onPlot = (i) => world('(w) => { const q = w.floor.props.filter((x) => x.kind === "plot").sort((a, b) => a.plot - b.plot)[' + i + ']; const p = w.players[0]; p.menu = null; p.x = q.x; p.y = q.y; }');
+    const onPlot = (i) => world('(w) => { const q = H(w).props.filter((x) => x.kind === "plot").sort((a, b) => a.plot - b.plot)[' + i + ']; const p = w.players[0]; p.menu = null; p.x = q.x; p.y = q.y; }');
     // an empty plot: E opens it, 1 plants wheat
     await onPlot(0); await sleep(300); await shot('farm-yard-empty'); await faultsNow('before an empty plot');
     await key('e', 500);
@@ -1118,7 +1212,7 @@ try {
     // the yard in every state: sown, half grown, ripe, lost to winter (what is planted is the world's own: written there as the days would have left it)
     await world((w) => { const o = w.overworld, h = o.home, d = o.day; Object.assign(o.fields, { [h + ':1']: { crop: 'tea', day: d - 9 }, [h + ':2']: { crop: 'wheat', day: d - 12 }, [h + ':3']: { crop: 'greens', day: d - 6 }, [h + ':4']: { crop: 'wheat', day: d - 35 } }); });
     await sleep(500);
-    const looks = await world((w) => w.floor.props.filter((q) => q.kind === 'plot').sort((a, b) => a.plot - b.plot).map((q) => q.look).join(' '));
+    const looks = await world((w) => H(w).props.filter((q) => q.kind === 'plot').sort((a, b) => a.plot - b.plot).map((q) => q.look).join(' '));
     check(looks === 'sown grow ripe_wheat ripe_greens lost empty', 'The plots should show how they stand, not: ' + looks);
     await onPlot(1); await sleep(300); await shot('farm-yard-growing'); await faultsNow('before a growing plot');
     await key('e', 500); await shot('farm-plot-growing'); await faultsNow('a growing plot');
@@ -1185,7 +1279,7 @@ try {
     if (await menu()) await key('e', 300);
     // the weapon rack: your Storage holds fourteen
     await world((w) => { const p = w.players[0]; p.x = 8.5 * 48; p.y = 8.5 * 48; });
-    await world((w) => { const q = w.floor.props.find((x) => x.kind === 'door'); const p = w.players[0]; p.menu = null; p.x = q.x; p.y = q.y - 48; }); await sleep(200); await key('e', 1200);
+    await world((w) => { const q = H(w).props.find((x) => x.kind === 'door'); const p = w.players[0]; p.menu = null; p.x = q.x; p.y = q.y - 48; }); await sleep(200); await key('e', 1200);
     check(await world((w) => w.loc.kind === 'overworld'), 'The door should lead outside');
     for (let i = 0; i < 14; i++) await page.evaluate("window.__dst.giveSpare('sword', " + (i % 6) + ')');
     await world('(w) => { w.run.storage.push(...w.players[0].spares.splice(-14).slice(0, Math.max(0, 14 - w.run.storage.length))); }');
@@ -1232,7 +1326,7 @@ try {
     const town = await world((w) => { const o = w.overworld; const s = o.settlements.filter((x) => !x.home && x.hall && x.buildings.includes('market') && x.buildings.includes('farm') && x.buildings.indexOf('market') < x.buildings.length - 1 && x.buildings.indexOf('farm') < x.buildings.length - 1).sort((a, b) => b.buildings.length - a.buildings.length || b.people - a.people)[0]; return s ? { id: s.id, node: s.node, name: s.name, buildings: [...s.buildings] } : null; });
     check(!!town, 'A world should have a place with a market and a farm');
     const S = 'w.overworld.settlements.find((x) => x.id === ' + town.id + ')';
-    const toHall = () => world((w) => { const q = w.floor.props.find((x) => x.kind === 'building' && (x.look === 'hall' || x.look === 'hallRuin')); const p = w.players[0]; p.menu = null; p.x = q.x; p.y = q.y + 48; });
+    const toHall = () => world((w) => { const q = H(w).props.find((x) => x.kind === 'building' && (x.look === 'hall' || x.look === 'hallRuin')); const p = w.players[0]; p.menu = null; p.x = q.x; p.y = q.y + 48; });
     // (in an old world every slot is built on: its last building is cleared away, so that one slot is free to build in)
     await world('(w) => { ' + S + '.buildings.pop(); }');
     await page.evaluate('window.__dst.enterPlace(' + town.node + ')'); await sleep(1200);
@@ -1246,7 +1340,7 @@ try {
     for (const slot of [slots.market, slots.farm, slots.other]) if (slot >= 0) { await page.evaluate("window.__dst.act({ type: 'deed', slot: " + slot + ' })'); await sleep(500); }
     check(await world('(w) => Object.keys(' + S + '.deeds || {}).length') >= 2, 'Buying at the ledger should give deeds');
     check(await menu() === 'hall', 'The ledger should stay open when a farm is bought and the place is drawn again');
-    const field = await world((w) => w.floor.props.filter((q) => q.kind === 'plot').length);
+    const field = await world((w) => H(w).props.filter((q) => q.kind === 'plot').length);
     check(field >= 6, 'A farm you own should have a field of plots, not ' + field);
     // the ledger at its fullest: shares waiting everywhere, a stall's gems, ruins
     await world('(w) => { const s = ' + S + '; for (const k of Object.keys(s.deeds)) s.deeds[k].wait = { food: 38.6, ore: 12.2, wood: 7.9, lux: 3.4 }; s.deeds[' + slots.market + '].gems = 1234; s.ruined = ["mine", "granary"]; }');
@@ -1280,7 +1374,7 @@ try {
     await page.evaluate('window.__dst.passTime(' + (untilSeason + 0.01) + ')'); await sleep(600);
     check(await world('(w) => (' + S + '.deeds[' + slots.market + '].gems || 0)') > 87, 'A stall should sell what was left when the season opens');
     // the field behind your farm
-    const plotAt = await world((w) => { const q = w.floor.props.filter((x) => x.kind === 'plot').sort((a, b) => a.plot - b.plot)[0]; const p = w.players[0]; p.menu = null; if (q) { p.x = q.x; p.y = q.y; } return q ? q.plot : -1; });
+    const plotAt = await world((w) => { const q = H(w).props.filter((x) => x.kind === 'plot').sort((a, b) => a.plot - b.plot)[0]; const p = w.players[0]; p.menu = null; if (q) { p.x = q.x; p.y = q.y; } return q ? q.plot : -1; });
     check(plotAt >= 6, "A farm's field should be numbered after a yard's plots");
     await sleep(400); await shot('hall-farm-field'); await faultsNow('the field behind a farm of your own');
     await key('e', 500);
@@ -1318,7 +1412,7 @@ try {
     const was = await world((w) => { const p = w.players[0]; return { gems: p.gems, pack: { ...p.pack }, node: w.loc.kind === 'overworld' ? w.loc.nodeId : w.overworld.home }; });
     const faultsNow = async (what) => { for (const x of await page.evaluate('[...window.__dst.textFaults(), ...(window.__dst.buttonFaults ? window.__dst.buttonFaults() : [])]')) faults.push(what + ': ' + x); };
     const menu = () => world((w) => w.players[0].menu && w.players[0].menu.kind);
-    const toThing = (kind) => page.evaluate("(() => { const w = window.__dst.world(), p = w.players[0]; const q = w.floor.props.find((x) => " + (kind === 'hall' ? "x.kind === 'building' && (x.look === 'hall' || x.look === 'hallRuin')" : "x.kind === 'stake'") + "); p.menu = null; if (q) { p.x = q.x; p.y = q.y + 48; } return !!q; })()");
+    const toThing = (kind) => page.evaluate("(() => { const w = window.__dst.world(), p = w.players[0]; const q = H(w).props.find((x) => " + (kind === 'hall' ? "x.kind === 'building' && (x.look === 'hall' || x.look === 'hallRuin')" : "x.kind === 'stake'") + "); p.menu = null; if (q) { p.x = q.x; p.y = q.y + 48; } return !!q; })()");
     const sites = await page.evaluate('window.__dst.sites()');
     check(sites.length > 0, 'A world should have wild ground a settlement can be founded on');
     // the ground with a town that can grant a charter near it, and the most to be warned of
@@ -1368,7 +1462,7 @@ try {
     await key(town ? '1' : '2', 1500);
     check(await world('(w) => !!' + O), 'The key should found the settlement');
     check(await world('(w) => ' + O + '.name') === 'Wasde Mere', 'It should bear the typed name');
-    check(await world((w) => w.floor.props.some((q) => q.kind === 'building' && q.look === 'hall')), 'Its Town Hall should stand');
+    check(await world((w) => H(w).props.some((q) => q.kind === 'building' && q.look === 'hall')), 'Its Town Hall should stand');
     await shot('found-founded'); await faultsNow('the place just founded');
     // STEWARD, at its fullest: a claim waiting, an order, a share, people who came
     await world('(w) => { const o = w.overworld, s = ' + O + ', a = o.settlements.filter((x) => x.faction < 2 && x.hall && !x.steward).sort((x, y) => y.people - x.people)[0]; s.faction = 2; s.liege = null; s.stores = { food: 1234.6, ore: 88.2, wood: 141.7, lux: 12.4 }; s.due = { food: 61.4, ore: 9.8, wood: 22.6, lux: 3.2 }; s.came = { n: 15, from: a.id }; s.order = "barracks"; s.claim = { by: a.id, k: a.faction, day: Math.floor(o.day), m: Math.round(a.people / s.people) }; }');
@@ -1415,7 +1509,9 @@ try {
     const faultsNow = async (what) => { for (const x of await page.evaluate('[...window.__dst.textFaults(), ...(window.__dst.buttonFaults ? window.__dst.buttonFaults() : [])]')) faults.push(what + ': ' + x); };
     const menuKind = () => world((w) => w.players[0].menu?.kind ?? null);
     const spotsOf = (tag) => page.evaluate("window.__dst.spots().filter((s) => s.what.startsWith('" + tag + ":'))");
-    const stand = (to) => page.evaluate('(() => { const w = window.__dst.world(), f = w.floor, T = 48, g = f.props.find((q) => q.kind === "roadGate" && q.to === ' + to + '), p = w.players[0]; p.menu = null; p.x = Math.max(T * 1.5, Math.min((f.w - 1.5) * T, g.x)); p.y = Math.max(T * 1.5, Math.min((f.h - 1.5) * T, g.y)); })()');
+    const stand = (to) => page.evaluate('(() => { const w = window.__dst.world(), f = H(w), T = 48, X = f.ox * T, Y = f.oy * T, g = f.props.find((q) => q.kind === "roadGate" && q.to === ' + to + '), p = w.players[0]; p.menu = null; p.x = Math.max(X + T * 1.5, Math.min(X + (f.w - 1.5) * T, g.x)); p.y = Math.max(Y + T * 1.5, Math.min(Y + (f.h - 1.5) * T, g.y)); })()');
+    // (on the land a road is read, and watched, at the signpost beside its gate)
+    const atPost = (to) => page.evaluate('(() => { const w = window.__dst.world(), q = H(w).props.find((x) => x.kind === "signpost" && x.to === ' + to + '), p = w.players[0]; p.menu = null; p.x = q.x; p.y = q.y + 30; })()');
     const was = await world((w) => { const p = w.players[0], o = w.overworld; window.__parties = o.parties; o.parties = []; return { node: w.loc.nodeId, gems: p.gems, pack: { ...p.pack }, camps: o.nodes.map((n) => !!n.camp) }; });
     await page.evaluate('window.__roadsOn = true');
     await world((w) => { w.cheats.roads = false; });
@@ -1426,11 +1522,16 @@ try {
     check(band, 'There should be a wild place beside a settlement, to put a band on its road');
     await page.evaluate('window.__dst.enterPlace(' + band.from + ')'); await sleep(1200);
     await world((w) => { w.players[0].gems = 1234; });
-    await stand(band.to); await sleep(300); await key('e', 400); await shot('road-menu-three-ways'); await faultsNow("the road's screen with its three ways");
-    check((await menuKind()) === 'road', "E at a road's gate should open the road");
+    // (on the land: the road is read at its signpost, which offers the watch; a walk that a band can stop is the world map's)
+    await atPost(band.to); await sleep(300); await key('e', 400); await shot('road-signpost-watch'); await faultsNow("the signpost's screen, with the watch");
+    check((await menuKind()) === 'road', "E at a road's signpost should open its screen");
+    await key('e', 300);
     const day0 = await world((w) => w.overworld.day);
+    await world('(w) => { const s = (w.run.seen ??= []); if (!s.includes(' + band.to + ')) s.push(' + band.to + '); }');
+    await key('m', 500);
+    { const sp = (await spotsOf('map')).find((s) => s.what === 'map:' + band.to); check(sp, 'The place at the end of the band\'s road should be on your map'); await click(sp.x, sp.y); await sleep(200); }
     await key('1', 1800);
-    const met = await world((w) => ({ kind: w.loc.kind, truce: w.floor.truce, ask: w.floor.meet?.ask, menu: w.players[0].menu?.kind, n: w.enemies.filter((e) => !e.dead).length, day: w.overworld.day, wagons: w.floor.props.filter((q) => q.kind === 'wagon').length }));
+    const met = await world((w) => ({ kind: w.loc.kind, truce: H(w).truce, ask: H(w).meet?.ask, menu: w.players[0].menu?.kind, n: w.enemies.filter((e) => !e.dead).length, day: w.overworld.day, wagons: H(w).props.filter((q) => q.kind === 'wagon').length }));
     check(met.kind === 'road' && met.truce === true && met.ask === 'toll' && met.menu === 'meet', 'A band lying on your road should stop you and ask its toll (' + JSON.stringify(met) + ')');
     check(met.n >= 3 && met.wagons === 0, 'The band should stand in the road, with no wagon (' + JSON.stringify(met) + ')');
     await sleep(2600); await shot('road-stopped-toll'); await faultsNow('stopped on the road: the toll');
@@ -1438,14 +1539,14 @@ try {
     await key('e', 400);
     check((await menuKind()) === null, 'E should close the question');
     await sleep(1200); await shot('road-truce'); await faultsNow("a road's map, in truce");
-    check(await world((w) => w.enemies.map((e) => Math.round(e.x) + ':' + Math.round(e.y)).join()) === still && await world((w) => w.floor.truce === true), 'Nobody should move while nobody has drawn steel');
+    check(await world((w) => w.enemies.map((e) => Math.round(e.x) + ':' + Math.round(e.y)).join()) === still && await world((w) => H(w).truce === true), 'Nobody should move while nobody has drawn steel');
     check(Math.abs((await world((w) => w.overworld.day)) - met.day) < 1e-6, "The clock should stand still on a road's map");
     await stand(band.to); await sleep(400); await shot('road-gate-barred-before'); await faultsNow('before the gate they bar');
     await key('e', 400);
     check((await menuKind()) === 'road', 'E at the gate they bar should ask again');
     await shot('road-gate-barred'); await faultsNow('the gate they bar');
     await key('1', 500);
-    check(await world((w) => w.players[0].gems === 1234 - 247 && w.floor.meet.paid === true && w.floor.truce === true && !w.players[0].menu), '[1] should pay a fifth of your gems, and they stand aside');
+    check(await world((w) => w.players[0].gems === 1234 - 247 && H(w).meet.paid === true && H(w).truce === true && !w.players[0].menu), '[1] should pay a fifth of your gems, and they stand aside');
     await shot('road-toll-paid'); await faultsNow('the toll paid');
     await stand(band.from); await sleep(300); await key('e', 400); await shot('road-gate-back'); await faultsNow('the road back');
     check((await menuKind()) === 'road', 'The way back should have its screen');
@@ -1458,28 +1559,28 @@ try {
     // ---- LYING IN WAIT: a caravan comes, is stopped, stands in truce; a hand on its cart draws steel; with no guard left its load is yours
     await page.evaluate('window.__dst.enterPlace(' + band.from + ')'); await sleep(1200);
     await world((w) => { const p = w.players[0]; for (const id of ['wildmillet', 'ironstone', 'pinewood', 'riverjade']) delete p.pack[id]; });
-    const to2 = await world('(w) => (w.floor.props.find((q) => q.kind === "roadGate" && q.to !== ' + band.to + ') ?? w.floor.props.find((q) => q.kind === "roadGate")).to');
+    const to2 = await world('(w) => (H(w).props.find((q) => q.kind === "roadGate" && q.to !== ' + band.to + ') ?? H(w).props.find((q) => q.kind === "roadGate")).to');
     await world('(w) => { const o = w.overworld; o.parties = (o.parties ?? []).filter((p) => p.id !== ' + band.party + '); }');
     const cid = await page.evaluate('window.__dst.roadParty("caravan", ' + to2 + ', 0.4, 4)');
     check(cid > 0, 'A caravan should be sent from where you stand');
-    await stand(to2); await sleep(300); await key('e', 400);
-    await key('2', 1500);
+    await atPost(to2); await sleep(300); await key('e', 400);
+    await key('1', 1500); // ([1] WATCH THE ROAD)
     check((await menuKind()) === 'wait' && await world('(w) => w.wait && w.wait.party === ' + cid), 'Lying in wait, a caravan that comes should be yours to stop or to let pass');
     await shot('road-wait'); await faultsNow('lying in wait: somebody comes');
     await key('1', 1800);
-    const cart = await world((w) => ({ kind: w.loc.kind, truce: w.floor.truce, ask: w.floor.meet?.ask ?? null, n: w.enemies.filter((e) => !e.dead).length, wagons: w.floor.props.filter((q) => q.kind === 'wagon' && !q.open).length, load: (w.overworld.parties.find((p) => p.id === w.loc.party)?.cargo ?? []).reduce((a, b) => a + b, 0) }));
+    const cart = await world((w) => ({ kind: w.loc.kind, truce: H(w).truce, ask: H(w).meet?.ask ?? null, n: w.enemies.filter((e) => !e.dead).length, wagons: H(w).props.filter((q) => q.kind === 'wagon' && !q.open).length, load: (w.overworld.parties.find((p) => p.id === w.loc.party)?.cargo ?? []).reduce((a, b) => a + b, 0) }));
     check(cart.kind === 'road' && cart.truce === true && cart.ask === null && cart.n >= 1 && cart.wagons >= 1 && cart.load > 0, 'A stopped caravan should stand in truce beside its loaded cart (' + JSON.stringify(cart) + ')');
     check(await page.evaluate("window.__dst.painted('prop_cart')"), 'A cart should have a picture');
     await sleep(2600); await shot('road-caravan-truce'); await faultsNow('a stopped caravan');
-    const toCart = () => world((w) => { const q = w.floor.props.find((x) => x.kind === 'wagon' && x.name !== 'yours'), p = w.players[0]; p.menu = null; p.x = q.x; p.y = q.y + 56; });
+    const toCart = () => world((w) => { const q = H(w).props.find((x) => x.kind === 'wagon' && x.name !== 'yours'), p = w.players[0]; p.menu = null; p.x = q.x; p.y = q.y + 56; });
     await toCart(); await sleep(500); await shot('road-cart-guarded'); await faultsNow('before a guarded cart');
     await key('e', 500);
-    check(await world((w) => w.floor.truce === false && w.floor.meet.fought === true), 'E at a guarded cart should draw steel');
+    check(await world((w) => H(w).truce === false && H(w).meet.fought === true), 'E at a guarded cart should draw steel');
     await sleep(700); await shot('road-steel-drawn'); await faultsNow('steel is drawn');
     await world((w) => { for (const e of w.enemies) e.dead = true; });
     await sleep(500); await toCart(); await sleep(500); await shot('road-cart-unguarded'); await faultsNow('before an unguarded cart');
     await key('e', 600);
-    const got = await world((w) => { const p = w.players[0]; return { goods: ['wildmillet', 'ironstone', 'pinewood', 'riverjade'].reduce((n, id) => n + (p.pack[id] ?? 0), 0), took: w.floor.meet.took, left: (w.overworld.parties.find((q) => q.id === w.loc.party)?.cargo ?? []).reduce((a, b) => a + b, 0) }; });
+    const got = await world((w) => { const p = w.players[0]; return { goods: ['wildmillet', 'ironstone', 'pinewood', 'riverjade'].reduce((n, id) => n + (p.pack[id] ?? 0), 0), took: H(w).meet.took, left: (w.overworld.parties.find((q) => q.id === w.loc.party)?.cargo ?? []).reduce((a, b) => a + b, 0) }; });
     check(got.goods > 0 && got.took > 0 && got.goods + got.left === cart.load, 'With no guard left, E at the cart should move its load into your pack, unit for unit (' + JSON.stringify(got) + ', it carried ' + cart.load + ')');
     await shot('road-robbed'); await faultsNow('a cart robbed');
     await stand(band.from); await sleep(300); await key('e', 400); await key('1', 1800);
@@ -1489,7 +1590,7 @@ try {
     // ---- A PRICE ON YOUR HEAD: said as you arrive, on the map's card, a ledger shut, no carriage; paid at the Town Hall
     const town = await world((w) => (w.overworld.settlements.find((s) => !s.home && s.tier === 3 && s.hall) ?? w.overworld.settlements.find((s) => !s.home && s.tier >= 3 && s.hall)).node);
     await page.evaluate('window.__dst.enterPlace(' + town + ')'); await sleep(1200);
-    const kinds = () => world((w) => w.floor.props.map((q) => q.kind + (q.look ? ':' + q.look : '')).sort().join());
+    const kinds = () => world((w) => H(w).props.map((q) => q.kind + (q.look ? ':' + q.look : '')).sort().join());
     const open = await kinds();
     check((await page.evaluate('window.__dst.price(4321)')) === 4321, 'A price should be set with the law of the town you stand in');
     await world((w) => { w.players[0].gems = 5000; if (!(w.run.seen ?? []).includes(w.loc.nodeId)) (w.run.seen ??= []).push(w.loc.nodeId); });
@@ -1501,18 +1602,18 @@ try {
     check(spot, 'The town should be on your map');
     await click(spot.x, spot.y); await sleep(250); await shot('wanted-map-card'); await faultsNow("the map's card of a place where you are wanted");
     await key('m', 400);
-    if (await world((w) => w.floor.props.some((q) => q.kind === 'carriage'))) {
+    if (await world((w) => H(w).props.some((q) => q.kind === 'carriage'))) {
       await goTo('carriage'); await sleep(300); await key('e', 500);
       check((await page.evaluate('window.__dst.rides()')).length === 0, 'No carriage should carry somebody with a price on their head there');
       await shot('wanted-carriage'); await faultsNow('a carriage post, wanted'); await key('e', 300);
     }
     // (shops, boards, healers and inns are never shut)
-    check((await kinds()) === open && await world((w) => w.floor.props.some((q) => q.kind === 'board')), 'A town where you are wanted should have everything it had before: nothing of it is shut away');
+    check((await kinds()) === open && await world((w) => H(w).props.some((q) => q.kind === 'board')), 'A town where you are wanted should have everything it had before: nothing of it is shut away');
     await goTo('board'); await sleep(300); await key('e', 500);
     check((await menuKind()) === 'market', 'A board should open for somebody who is wanted');
     await page.evaluate('window.__dst.marketTab(3)'); await sleep(300); await shot('market-word-of-the-roads'); await faultsNow("a market's word of the roads");
     await page.evaluate('window.__dst.marketTab(0)'); await key('e', 300);
-    const toHall = () => world((w) => { const q = w.floor.props.find((x) => x.kind === 'building' && (x.look === 'hall' || x.look === 'hallRuin')); const p = w.players[0]; p.menu = null; p.x = q.x; p.y = q.y + 48; });
+    const toHall = () => world((w) => { const q = H(w).props.find((x) => x.kind === 'building' && (x.look === 'hall' || x.look === 'hallRuin')); const p = w.players[0]; p.menu = null; p.x = q.x; p.y = q.y + 48; });
     await toHall(); await sleep(300); await key('e', 500);
     check((await menuKind()) === 'hall', 'E at the Town Hall should open it');
     await shot('wanted-ledger-shut'); await faultsNow('a ledger shut by a price');
@@ -1537,11 +1638,11 @@ try {
     await world((w) => { w.events.push({ type: 'save' }); }); await sleep(400);
     await mortal();
     await page.evaluate("window.__dst.testRoom('toll')"); await sleep(1800);
-    check(await world((w) => w.test === 'toll' && w.loc.kind === 'road' && w.floor.meet?.ask === 'toll' && w.players[0].menu?.kind === 'meet' && w.players[0].gems === 400), 'THE ROAD: A TOLL should begin with the question on the screen');
+    check(await world((w) => w.test === 'toll' && w.loc.kind === 'road' && H(w).meet?.ask === 'toll' && w.players[0].menu?.kind === 'meet' && w.players[0].gems === 400), 'THE ROAD: A TOLL should begin with the question on the screen');
     await shot('test-road-toll'); await faultsNow('the test room: a toll');
     await key('e', 400); await sleep(1500); await shot('test-road-toll-lines'); await faultsNow('the test room: a toll, its lines');
     await page.evaluate("window.__dst.testRoom('ambush')"); await sleep(1800);
-    check(await world((w) => w.test === 'ambush' && w.loc.kind === 'road' && w.floor.truce === true && w.floor.props.filter((q) => q.kind === 'wagon').length === 2 && !w.players[0].menu), 'THE ROAD: AN AMBUSH should begin in truce, beside two loaded carts');
+    check(await world((w) => w.test === 'ambush' && w.loc.kind === 'road' && H(w).truce === true && H(w).props.filter((q) => q.kind === 'wagon').length === 2 && !w.players[0].menu), 'THE ROAD: AN AMBUSH should begin in truce, beside two loaded carts');
     await sleep(1500); await shot('test-road-ambush'); await faultsNow('the test room: an ambush');
     await key('Tab'); await sleep(300);
     await click(800, 618); await sleep(900);
@@ -1570,7 +1671,7 @@ try {
     await page.evaluate('window.__dst.enterPlace(' + home + ')'); await sleep(1300);
     await shot('siege-banner'); await faultsNow('a host on its way, the arrival banner');
     await key('m', 500); await shot('siege-map-line'); await faultsNow('a host on its way, the world map'); await key('m', 300);
-    const hall = await world((w) => { const q = w.floor.props.find((x) => x.kind === 'building' && x.look === 'hall'), p = w.players[0]; if (q) { p.x = q.x; p.y = q.y + 70; p.menu = { kind: 'hall', propId: q.id }; } return !!q; });
+    const hall = await world((w) => { const q = H(w).props.find((x) => x.kind === 'building' && x.look === 'hall'), p = w.players[0]; if (q) { p.x = q.x; p.y = q.y + 70; p.menu = { kind: 'hall', propId: q.id }; } return !!q; });
     if (hall) { await sleep(500); await shot('siege-hall-line'); await faultsNow('a host on its way, the ledger'); }
     await world((w) => { for (const q of w.players) q.menu = null; });
     // ---- THE OWNER'S GUARD: days asked for past the host's day stop ON it, and the battle is yours
@@ -1612,7 +1713,7 @@ try {
 
   if (part('outlaw')) { // ===================================== part "outlaw" (DST_ONLY=outlaw): Phase 3, piece 5, an outlaw's camp
     const faultsNow = async (what) => { for (const x of await page.evaluate('[...window.__dst.textFaults(), ...(window.__dst.buttonFaults ? window.__dst.buttonFaults() : [])]')) faults.push(what + ': ' + x); };
-    const atFire = () => world((w) => { const q = w.floor.props.find((x) => x.kind === 'building' && (x.look === 'camp' || x.look === 'ruin')), p = w.players[0]; if (q) { p.menu = null; p.x = q.x; p.y = q.y + 48; } return !!q; });
+    const atFire = () => world((w) => { const q = H(w).props.find((x) => x.kind === 'building' && (x.look === 'camp' || x.look === 'ruin')), p = w.players[0]; if (q) { p.menu = null; p.x = q.x; p.y = q.y + 48; } return !!q; });
     await world((w) => { for (const q of w.players) q.menu = null; });
     await god();
     // ---- a stronghold in the wilds, with a chest: walked into
@@ -1688,11 +1789,11 @@ try {
   // the waystone at home leads to the Tower's own place (Phase 1, piece 4, step 2), and no time passes
   {
     const home = await world((w) => w.overworld.home), day = await world((w) => w.overworld.day);
-    check(await world((w) => w.loc.kind === 'overworld' && w.loc.nodeId === w.overworld.home && !w.floor.props.some((q) => q.kind === 'towerGate')), 'The floor part should begin at home, where there is no tower gate any more');
+    check(await world((w) => w.loc.kind === 'overworld' && w.loc.nodeId === w.overworld.home && !H(w).props.some((q) => q.kind === 'towerGate')), 'The floor part should begin at home, where there is no tower gate any more');
     await goTo('waystone'); await sleep(250); await shot('waystone-prompt'); await key('e'); await shot('waystone');
     check(await world((w) => w.players[0].menu?.kind === 'waystone'), 'E at the waystone should open it');
     await key('1', 1500); await shot('tower-place');
-    check(await world((w) => w.loc.kind === 'overworld' && w.loc.nodeId !== w.overworld.home && w.floor.def.title === 'The Tower' && w.floor.props.some((q) => q.kind === 'towerGate')), 'The waystone should lead to the Tower\'s own place, where the gate stands');
+    check(await world((w) => w.loc.kind === 'overworld' && w.loc.nodeId !== w.overworld.home && H(w).def.title === 'The Tower' && H(w).props.some((q) => q.kind === 'towerGate')), 'The waystone should lead to the Tower\'s own place, where the gate stands');
     check((await world((w) => w.overworld.day)) - day < 0.2, 'Stepping through the waystone should take no time');
     // ...and back: the stone at the Tower leads home
     await goTo('waystone'); await sleep(250); await key('e'); await shot('waystone-home'); await key('1', 1500);
@@ -1708,7 +1809,7 @@ try {
   check(await world((w) => w.loc.kind === 'overworld'), 'The Tower should not admit four cultivators');
   await world((w) => { w.players.length = 1; }); await sleep(200);
   await key('1', 1500);
-  check(await world((w) => w.loc.kind === 'tower' && w.loc.segment === 0 && w.loc.floor === 0 && w.floor.def.level === 1), 'The tower gate did not lead to the first floor of the first land');
+  check(await world((w) => w.loc.kind === 'tower' && w.loc.segment === 0 && w.loc.floor === 0 && H(w).def.level === 1), 'The tower gate did not lead to the first floor of the first land');
   // ---------------------------------------------------------------- V3 stage 1: the floor's key areas
   await shot('tower-arrive');
   // the slot machine takes the whole screen on a tower floor too: the map must not show through it (owner, 2026-12-22:
@@ -1716,7 +1817,7 @@ try {
   {
     const mapShown = () => page.evaluate('window.__dst.mapShown()');
     check(await mapShown(), 'A tower floor should show its map');
-    check(await world((w) => w.floor.props.some((q) => q.kind === 'furnace') && !!w.players[0].weapon), 'The first floor should have a furnace, and the hero a weapon');
+    check(await world((w) => H(w).props.some((q) => q.kind === 'furnace') && !!w.players[0].weapon), 'The first floor should have a furnace, and the hero a weapon');
     const was = await world((w) => [w.players[0].x, w.players[0].y]);
     await goTo('furnace'); await sleep(200); await key('e'); await sleep(200);
     check(await world((w) => w.players[0].menu?.kind === 'furnace'), 'E at a furnace on a tower floor should open the machine');
@@ -1727,19 +1828,19 @@ try {
   }
   // (rich ground is not hidden but is not in the floor's list either: it is added on about one floor in two, as the rule
   // test "every floor gets every one of its areas" also allows. World 741059123 failed here, 2026-12-21)
-  check(await world((w) => w.floor.areas.length >= 6 && w.floor.areas.filter((a) => !a.hidden && a.activity !== 'grove').length === w.floor.def.areas.length), 'The floor should have every one of its key areas');
-  check(await world((w) => w.floor.tiles.includes(7)), 'The floor should have roads');
+  check(await world((w) => H(w).areas.length >= 6 && H(w).areas.filter((a) => !a.hidden && a.activity !== 'grove').length === H(w).def.areas.length), 'The floor should have every one of its key areas');
+  check(await world((w) => H(w).tiles.includes(7)), 'The floor should have roads');
   await god();
   await toArea('clear'); await sleep(700); await shot('area-camp');
   check(await areaIs('clear', 'entered'), 'Walking into a camp should count as finding it');
-  check(await world((w) => { const a = w.floor.areas.find((q) => q.activity === 'clear'); return w.floor.props.find((q) => q.id === a.chests[0]).locked === true; }), 'A camp\'s chest should be sealed while its enemies live');
+  check(await world((w) => { const a = H(w).areas.find((q) => q.activity === 'clear'); return H(w).props.find((q) => q.id === a.chests[0]).locked === true; }), 'A camp\'s chest should be sealed while its enemies live');
   await emptyArea('clear'); await sleep(500); await shot('area-cleared');
   check(await areaIs('clear', 'cleared') && await world((w) => w.run.areas === 1), 'Emptying a camp should clear it');
-  await world((w) => { const a = w.floor.areas.find((q) => q.activity === 'clear'), c = w.floor.props.find((q) => q.id === a.chests[0]), p = w.players[0]; w.pickups.length = 0; p.x = c.x; p.y = c.y + 48; });
+  await world((w) => { const a = H(w).areas.find((q) => q.activity === 'clear'), c = H(w).props.find((q) => q.id === a.chests[0]), p = w.players[0]; w.pickups.length = 0; p.x = c.x; p.y = c.y + 48; });
   await sleep(200); await key('e', 500);
-  check(await world((w) => { const a = w.floor.areas.find((q) => q.activity === 'clear'); return w.floor.props.find((q) => q.id === a.chests[0]).open === true; }), 'A cleared camp\'s chest should open');
+  check(await world((w) => { const a = H(w).areas.find((q) => q.activity === 'clear'); return H(w).props.find((q) => q.id === a.chests[0]).open === true; }), 'A cleared camp\'s chest should open');
   // V3 stage 2: gather what grows in the cleared camp, and see it in the pack
-  await world((w) => { const a = w.floor.areas.find((q) => q.activity === 'clear'), n = w.floor.props.find((q) => q.kind === 'node' && q.area === a.id), p = w.players[0]; p.x = n.x; p.y = n.y + 20; });
+  await world((w) => { const a = H(w).areas.find((q) => q.activity === 'clear'), n = H(w).props.find((q) => q.kind === 'node' && q.area === a.id), p = w.players[0]; p.x = n.x; p.y = n.y + 20; });
   await sleep(400); await shot('gather-spot'); await key('e', 400); await shot('gathered');
   check(await world((w) => Object.values(w.players[0].pack).reduce((n, v) => n + v, 0) >= 1 && w.run.gathered >= 1), 'E at a gathering spot should put something in your pack');
   await key('Tab'); await key('c'); await shot('pause-pack');
@@ -1754,12 +1855,12 @@ try {
   check(await world((w) => !w.cheats.keep && w.cheats.enemyHp === 1 && w.cheats.loot === 0), 'The test rules should turn back to normal');
   await key('Tab');
   await toArea('ambush', 40); await sleep(700); await shot('area-ambush');
-  check(await world((w) => { const a = w.floor.areas.find((q) => q.activity === 'ambush'); return a.wave === 1 && w.enemies.some((e) => e.area === a.id); }), 'Walking up to the bait should spring the ambush');
+  check(await world((w) => { const a = H(w).areas.find((q) => q.activity === 'ambush'); return a.wave === 1 && w.enemies.some((e) => e.area === a.id); }), 'Walking up to the bait should spring the ambush');
   await emptyArea('ambush');
   await toArea('seal'); await sleep(600); await emptyArea('seal'); await sleep(500); await shot('area-shrine');
   check(await areaIs('seal', 'cleared'), 'Defeating a shrine\'s keepers should break its seal');
   await mortal();
-  await world((w) => { const p = w.players[0]; p.x = w.floor.spawn.x; p.y = w.floor.spawn.y; p.maxHp = 100; p.hp = 100; });
+  await world((w) => { const p = w.players[0]; p.x = H(w).spawn.x; p.y = H(w).spawn.y; p.maxHp = 100; p.hp = 100; });
   await sleep(300);
   await page.mouse.move(900, 200);
   await page.keyboard.down('d'); await page.mouse.down(); await sleep(600);
@@ -1778,7 +1879,7 @@ try {
   await page.mouse.down({ button: 'right' }); await sleep(120); await shot('kick'); await sleep(500); await page.mouse.up({ button: 'right' });
   // a sword on the ground: look at it, pick it up, swing it
   // (on clear ground: where you arrive, with nothing else lying about, so E can only mean the sword)
-  await world((w) => { const p = w.players[0]; p.x = w.floor.spawn.x; p.y = w.floor.spawn.y; w.pickups.length = 0; w.pickups.push({ id: 99001, kind: 'gear', x: p.x, y: p.y, vx: 0, vy: 0, value: 0, age: 1, dead: false, gear: { id: 99002, baseId: 'saber', rarity: 5, parts: [{ slot: 'blade', rarity: 5, land: null, traits: [{ id: 'lifesteal', tier: 5 }, null] }, { slot: 'hilt', rarity: 5, land: null, traits: [{ id: 'reach', tier: 3 }, null] }, { slot: 'handle', rarity: 5, land: null, traits: [null, null] }], rolls: { damage: 1.2, fireRate: 1, magSize: 1, reloadTime: 1.1 }, breakthroughs: 1, durability: 80, mag: 6, reserve: 0 } }); });
+  await world((w) => { const p = w.players[0]; p.x = H(w).spawn.x; p.y = H(w).spawn.y; w.pickups.length = 0; w.pickups.push({ id: 99001, kind: 'gear', x: p.x, y: p.y, vx: 0, vy: 0, value: 0, age: 1, dead: false, gear: { id: 99002, baseId: 'saber', rarity: 5, parts: [{ slot: 'blade', rarity: 5, land: null, traits: [{ id: 'lifesteal', tier: 5 }, null] }, { slot: 'hilt', rarity: 5, land: null, traits: [{ id: 'reach', tier: 3 }, null] }, { slot: 'handle', rarity: 5, land: null, traits: [null, null] }], rolls: { damage: 1.2, fireRate: 1, magSize: 1, reloadTime: 1.1 }, breakthroughs: 1, durability: 80, mag: 6, reserve: 0 } }); });
   await sleep(300); await shot('weapon-on-ground');
   // a tall card (six traits, one of them two lines long) with momentum and a parry chain running: it stands on the left, between
   // the lines under your health and the prompt (with both of those running, the last line may touch its top: the owner's
@@ -1807,7 +1908,7 @@ try {
   // (in the spire's land a caster steps through the air as soon as you come near, out of the seal's ring: world
   // 109394123 failed here every time. So for this step their step is not ready, and the press comes at once.
   // Fable's review, 2026-12-20)
-  await world((w) => { if (w.floor.def.theme === 'spire') for (const e of w.enemies) if (!e.bossRoom) e.buffT = Math.max(e.buffT, 4); });
+  await world((w) => { if (H(w).def.theme === 'spire') for (const e of w.enemies) if (!e.bossRoom) e.buffT = Math.max(e.buffT, 4); });
   await nearPack(70); await sleep(100); await key('g', 250); await shot('art-frost-seal');
   check(await world((w) => w.enemies.some((e) => e.frozenT > 0) && w.players[0].artCd > 0), 'Frost Seal did not freeze anything');
   await sleep(600); await shot('frozen');
@@ -1850,8 +1951,8 @@ try {
       check(s, `The wiki should draw "${what}"`); await click(s.x, s.y); await page.mouse.move(640, 700); await sleep(200);
     };
     const wiki = () => page.evaluate('window.__dst.wiki()');
-    const land = await world((w) => w.floor.def.theme);
-    check(await world((w) => { const k = w.kept.wiki?.[0] ?? {}; return k['land:' + w.floor.def.theme] === 1 && k['floor:' + w.floor.def.tileset] === 1; }), 'Arriving on a floor should put its land and the floor in the wiki');
+    const land = await world((w) => H(w).def.theme);
+    check(await world((w) => { const k = w.kept.wiki?.[0] ?? {}; return k['land:' + H(w).def.theme] === 1 && k['floor:' + H(w).def.tileset] === 1; }), 'Arriving on a floor should put its land and the floor in the wiki');
     check(await world((w) => Object.keys(w.kept.wiki?.[0] ?? {}).some((k) => k.startsWith('weapon:'))), 'The weapon you carry should be in the wiki within a second or two');
     // one kind of enemy killed often enough to know it in full, another only met (as a few floors of play would leave it)
     await page.evaluate(`(() => { const w = window.__dst.world(), k = w.kept.wiki[0]; window.__wikiWas = JSON.stringify(k);
@@ -1906,22 +2007,22 @@ try {
   }
 
   // ---------------------------------------------------------------- chests and champions
-  await page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0], f = w.floor; const c = f.props.find((x) => x.kind === 'chest' && x.area === undefined);
+  await page.evaluate(`(() => { const w = window.__dst.world(), p = w.players[0], f = H(w); const c = f.props.find((x) => x.kind === 'chest' && x.area === undefined);
     for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { const tx = Math.floor(c.x / 48) + dx, ty = Math.floor(c.y / 48) + dy; if (f.tiles[ty * f.w + tx] === 0) { p.x = (tx + 0.5) * 48; p.y = (ty + 0.5) * 48; break; } } })()`);
   await sleep(400); await shot('chest'); await key('e', 500); await shot('chest-open');
-  check(await world((w) => w.run.chests === 2 && w.floor.props.some((x) => x.kind === 'chest' && x.area === undefined && x.open)), 'The chest did not open');
+  check(await world((w) => w.run.chests === 2 && H(w).props.some((x) => x.kind === 'chest' && x.area === undefined && x.open)), 'The chest did not open');
   check(await world((w) => { const n = w.enemies.filter((e) => e.champion).length; return n >= 1; }), 'Every floor should have a champion, in its arena');
   await world((w) => { const e = w.enemies.find((x) => x.champion); const p = w.players[0]; p.x = e.x; p.y = e.y + 170; });
   await page.mouse.move(640, 230); await sleep(900); await shot('champion');
   await page.mouse.down(); await sleep(1500); await page.mouse.up();
   // the arena's champion holds the key to the vault
-  check(await world((w) => { const a = w.floor.areas.find((q) => q.activity === 'vault'); return !a.doorOpen; }), 'The vault should start shut');
+  check(await world((w) => { const a = H(w).areas.find((q) => q.activity === 'vault'); return !a.doorOpen; }), 'The vault should start shut');
   await toArea('elite', 110); await sleep(600); await shot('area-arena');
   await emptyArea('elite'); await sleep(400);
-  check(await world((w) => w.floor.keys === 1), 'The arena\'s champion should leave the vault key');
-  await world((w) => { const a = w.floor.areas.find((q) => q.activity === 'vault'), i = a.door[1], p = w.players[0]; p.x = (i % w.floor.w + 0.5) * 48; p.y = (Math.floor(i / w.floor.w) + 1.6) * 48; });
+  check(await world((w) => H(w).keys === 1), 'The arena\'s champion should leave the vault key');
+  await world((w) => { const a = H(w).areas.find((q) => q.activity === 'vault'), i = a.door[1], p = w.players[0]; p.x = (i % H(w).w + 0.5) * 48; p.y = (Math.floor(i / H(w).w) + 1.6) * 48; });
   await sleep(600); await shot('area-vault');
-  check(await world((w) => w.floor.areas.find((q) => q.activity === 'vault').doorOpen && w.floor.keys === 0), 'Bringing the key to the vault should open it');
+  check(await world((w) => H(w).areas.find((q) => q.activity === 'vault').doorOpen && H(w).keys === 0), 'Bringing the key to the vault should open it');
   } // (end of part "floor")
 
   if (part('stage2')) { // ======================================= part "stage2" (DST_ONLY=stage2)
@@ -1931,16 +2032,16 @@ try {
     let found = false;
     for (let s = 0; s < 5 && !found; s++) for (let f = 0; f < 4 && !found; f++) {
       await page.evaluate(`window.__dst.enterTower(${s}, ${f})`); await sleep(400);
-      found = await world((w) => w.floor.areas.some((a) => a.activity === 'haven'));
+      found = await world((w) => H(w).areas.some((a) => a.activity === 'haven'));
     }
     if (!found) console.log('(this world hides no market on its first four floors of any land: about one world in five hundred. Not checked this time.)');
     else {
       await god(); await sleep(600);
-      check(await world((w) => { const a = w.floor.areas.find((q) => q.activity === 'haven'); return a.hidden && a.state === 'untouched' && w.floor.stock.length === 3; }), 'A hidden market should start unfound, with three things for sale');
+      check(await world((w) => { const a = H(w).areas.find((q) => q.activity === 'haven'); return a.hidden && a.state === 'untouched' && H(w).stock.length === 3; }), 'A hidden market should start unfound, with three things for sale');
       await shot('hidden-market-somewhere');
       await world((w) => { for (const e of w.enemies) if (!e.bossRoom) e.dead = true; const p = w.players[0]; p.gems = 100000; p.weapon.durability = 30; });
       await goTo('towerSmith'); await sleep(900); await shot('hidden-market-found');
-      check(await world((w) => w.floor.areas.find((q) => q.activity === 'haven').state === 'entered'), 'Walking into the hidden market should find it');
+      check(await world((w) => H(w).areas.find((q) => q.activity === 'haven').state === 'entered'), 'Walking into the hidden market should find it');
       await key('e'); await pastTalk(); await shot('hidden-smith');
       check(await world((w) => w.players[0].menu?.kind === 'smith'), 'E beside the hidden smith should open the smith');
       await key('1');
@@ -1949,7 +2050,7 @@ try {
       await goTo('towerShop'); await sleep(300); await key('e'); await page.mouse.move(600, 300); await sleep(200); await shot('hidden-merchant');
       check(await world((w) => w.players[0].menu?.kind === 'merchant'), 'E beside the hidden merchant should open their wares');
       await key('1');
-      check(await world((w) => w.floor.stock.length === 2), 'Buying from the hidden merchant did not work');
+      check(await world((w) => H(w).stock.length === 2), 'Buying from the hidden merchant did not work');
       await key('e'); await sleep(300); await shot('hidden-market-bought');
       await key('Tab'); await sleep(200); await key('Tab');
     }
@@ -1965,31 +2066,31 @@ try {
     check(await world((w) => w.loc.floor === 1), 'The pad you arrive on should do nothing until you step away from it');
     await world((w) => { const p = w.players[0]; w.enemies = w.enemies.filter((e) => e.bossRoom); p.y -= 220; });
     await sleep(300);
-    await world((w) => { const p = w.players[0], q = w.floor.props.find((x) => x.kind === 'arrival'); p.x = q.x; p.y = q.y - 40; });
+    await world((w) => { const p = w.players[0], q = H(w).props.find((x) => x.kind === 'arrival'); p.x = q.x; p.y = q.y - 40; });
     await sleep(400); await shot('way-down-prompt'); await key('e', 400); await shot('way-back-menu');
     check(await world((w) => w.players[0].menu?.kind === 'way' && w.loc.floor === 1), 'E at the pad should open the way back: down a floor, or out to the overworld');
     await key('1', 900); await shot('way-down-arrived');
-    check(await world((w) => w.loc.floor === 0 && w.floor.again === true && w.floor.props.filter((q) => q.kind === 'chest').every((q) => q.open)), '[1] at the pad should lead to the floor below, with its chests already empty');
+    check(await world((w) => w.loc.floor === 0 && H(w).again === true && H(w).props.filter((q) => q.kind === 'chest').every((q) => q.open)), '[1] at the pad should lead to the floor below, with its chests already empty');
     // out to the overworld from a land's first floor (owner, 2026-12-22, archive N100), and back by the tower gate to the floor reached
     const yearWas = await world((w) => w.run.year);
     await world((w) => { const p = w.players[0]; w.enemies = w.enemies.filter((e) => e.bossRoom); p.y -= 220; });
     await sleep(300);
-    await world((w) => { const p = w.players[0], q = w.floor.props.find((x) => x.kind === 'arrival'); p.x = q.x; p.y = q.y - 40; });
+    await world((w) => { const p = w.players[0], q = H(w).props.find((x) => x.kind === 'arrival'); p.x = q.x; p.y = q.y - 40; });
     await sleep(400); await shot('way-out-prompt'); await key('e', 400); await shot('way-back-menu-first-floor');
     await key('1', 500);
     check(await world((w) => w.loc.kind === 'tower' && w.loc.floor === 0), 'On a land\'s first floor [1] should do nothing: nothing lies below');
     await key('2', 1500); await shot('way-out-overworld');
     check(await world((w) => w.loc.kind === 'overworld' && w.run.reach && w.run.reach.floor === 1 && w.run.segmentsCleared === 0), '[2] at the pad should lead out to the overworld, and how far you climbed should be kept');
     check((await world((w) => w.run.year)) === yearWas, 'No time should pass when you leave a land part way');
-    check(await world((w) => w.floor.def.title === 'The Tower'), 'Out by the pad you should stand at the Tower, before its gate');
+    check(await world((w) => H(w).def.title === 'The Tower'), 'Out by the pad you should stand at the Tower, before its gate');
     await toGate(); await sleep(300); await shot('tower-gate-return-prompt'); await key('e'); await shot('tower-gate-return'); await key('1', 1500);
-    check(await world((w) => w.loc.kind === 'tower' && w.loc.segment === 0 && w.loc.floor === 1 && !w.floor.again), 'The tower gate should lead back to the floor you had reached');
+    check(await world((w) => w.loc.kind === 'tower' && w.loc.segment === 0 && w.loc.floor === 1 && !H(w).again), 'The tower gate should lead back to the floor you had reached');
     await page.evaluate('window.__dst.enterTower(0, 0)'); await sleep(900);
-    check(await world((w) => w.loc.floor === 0 && w.floor.again === true), 'Back on the first floor, as a floor walked back down to');
+    check(await world((w) => w.loc.floor === 0 && H(w).again === true), 'Back on the first floor, as a floor walked back down to');
     // V3 stage 2: monster blood. Drink the last potion of this land from the belt, become its true monster, press V.
-    const land = await world((w) => w.floor.def.theme);
+    const land = await world((w) => H(w).def.theme);
     await world((w) => {
-      const p = w.players[0], theme = w.floor.def.theme, n = w.run.order.length && w.floor && Object.keys(p).length ? 0 : 0;
+      const p = w.players[0], theme = H(w).def.theme, n = w.run.order.length && H(w) && Object.keys(p).length ? 0 : 0;
       const floors = (theme === 'demons' || theme === 'spire') ? 5 : 4;
       p.blood = { [theme]: Array.from({ length: floors - 1 }, (_, i) => i) };
       const id = 'blood_' + theme + '_' + (floors - 1);
@@ -1997,7 +2098,7 @@ try {
       return n;
     });
     await sleep(300); await shot('blood-on-belt'); await key('1', 900); await shot('true-monster');
-    check(await world((w) => w.players[0].form === w.floor.def.theme), `Drinking the last ${land} potion should make you its true monster`);
+    check(await world((w) => w.players[0].form === H(w).def.theme), `Drinking the last ${land} potion should make you its true monster`);
     await key('Tab'); await key('c'); await shot('pause-true-monster'); await key('Tab');
     await key('v', 500); await shot('transformed');
     check(await world((w) => w.players[0].formT > 0), 'V should transform a true monster');
@@ -2013,7 +2114,7 @@ try {
     const other = land === 'undead' ? 'swamp' : 'undead';
     await world(`(w) => { const p = w.players[0], id = 'blood_${other}_0'; p.pack = { ...p.pack, [id]: 1 }; p.belt = [id, null, null]; p.beltCd = 0; }`);
     await key('1', 700); await shot('blood-ask');
-    check(await world((w) => w.players[0].form === w.floor.def.theme && !!w.players[0].bloodAsk), 'A potion of another land should ask before it ends your blood');
+    check(await world((w) => w.players[0].form === H(w).def.theme && !!w.players[0].bloodAsk), 'A potion of another land should ask before it ends your blood');
     await world((w) => { w.players[0].beltCd = 0; }); await key('1', 700); await shot('blood-switched');
     check(await world(`(w) => { const p = w.players[0]; return p.form === null && Object.keys(p.blood).join() === '${other}'; }`), 'Pressing again should drink it and end the old blood');
     await world((w) => { const p = w.players[0]; p.blood = {}; p.form = null; p.formT = 0; p.formCd = 0; p.maxHp = 100000; p.hp = 100000; });
@@ -2028,7 +2129,7 @@ try {
     await page.mouse.up(); await world((w) => { const p = w.players[0]; p.weapon = window.__weaponBefore; p.strain = 0; });
     // Puzzle rooms (owner, 2026-12-19): find one of each puzzle in this world, look at it, and solve it.
     await god();
-    const trial = (fn) => world(`(w) => { const f = w.floor, a = f.areas.find((x) => x.activity === 'trial'), t = a.trial, p = w.players[0]; const q = (id) => f.props.find((x) => x.id === id); return (${fn})(w, f, a, t, p, q); }`);
+    const trial = (fn) => world(`(w) => { const f = H(w), a = f.areas.find((x) => x.activity === 'trial'), t = a.trial, p = w.players[0]; const q = (id) => f.props.find((x) => x.id === id); return (${fn})(w, f, a, t, p, q); }`);
     const atDoor = () => trial((w, f, a, t, p) => { const i = a.door[1]; p.x = ((i % f.w) + 0.5) * 48; p.y = (Math.floor(i / f.w) + 2.5) * 48; });
     // fruit on the scenery (handoff task 11, 2026-12-20): in every land, a piece holding fruit shows it, and a kick
     // knocks it down and leaves it bare
@@ -2036,7 +2137,7 @@ try {
       const seg = await world(`(w) => w.run.order.findIndex((i) => ['demons', 'undead', 'swamp', 'spiders', 'spire'][i] === '${theme}')`);
       await page.evaluate(`window.__dst.enterTower(${seg}, 0)`); await sleep(700);
       const tree = await world((w) => {
-        const all = w.floor.props.filter((q) => q.kind === 'decor');
+        const all = H(w).props.filter((q) => q.kind === 'decor');
         const t = all.find((q) => q.fruit && !all.some((o) => o !== q && Math.hypot(o.x - q.x, o.y - q.y) < 100));
         if (!t) return null;
         w.enemies = w.enemies.filter((e) => e.bossRoom);
@@ -2049,7 +2150,7 @@ try {
       const before = await world(things);
       await page.mouse.move(520, 350); await sleep(500); await shot(`fruit-${theme}`);
       await page.keyboard.down('f'); await sleep(150); await page.keyboard.up('f'); await sleep(600); await shot(`fruit-${theme}-kicked`);
-      check(await world(`(w) => { const t = w.floor.props.find((q) => q.id === ${tree}); return t.open && !t.fruit; }`), `A kick should knock the fruit off the ${theme} land's scenery`);
+      check(await world(`(w) => { const t = H(w).props.find((q) => q.id === ${tree}); return t.open && !t.fruit; }`), `A kick should knock the fruit off the ${theme} land's scenery`);
       check(await world(things) > before, `The ${theme} land's fruit should fall when kicked`);
     }
     // awareness (handoff task 12, 2026-12-20): hold Z standing still and the view pulls out, further at a higher level;
@@ -2059,7 +2160,7 @@ try {
       const level = await world((w) => w.players[0].level);
       const stand = async (seg, fl, mid) => {
         await page.evaluate(`window.__dst.enterTower(${seg}, ${fl})`); await sleep(700);
-        await world(`(w) => { w.enemies = w.enemies.filter((e) => e.bossRoom); const p = w.players[0]; ${mid ? 'const a = w.floor.areas.find((x) => !x.hidden); p.x = a.x; p.y = a.y;' : ''} }`);
+        await world(`(w) => { w.enemies = w.enemies.filter((e) => e.bossRoom); const p = w.players[0]; ${mid ? 'const a = H(w).areas.find((x) => !x.hidden); p.x = a.x; p.y = a.y;' : ''} }`);
         await page.mouse.move(640, 360); await sleep(600);
       };
       const hold = async (name) => { await page.keyboard.down('z'); await sleep(1200); await shot(name); const z = await aware(); await page.keyboard.up('z'); await sleep(400); return z; };
@@ -2112,19 +2213,19 @@ try {
     // spots, then clear it and gather one
     {
       const seed = await world((w) => w.run.seed);
-      const find = `(() => { const w = window.__dst.world(); for (let s = 0; s < w.run.order.length; s++) for (let fl = 0; fl < 3; fl++) { w.run.reach = null; window.__dst.enterTower(s, fl); if (w.floor.areas.some((a) => a.activity === 'grove')) return true; } return false; })()`;
+      const find = `(() => { const w = window.__dst.world(); for (let s = 0; s < w.run.order.length; s++) for (let fl = 0; fl < 3; fl++) { w.run.reach = null; window.__dst.enterTower(s, fl); if (H(w).areas.some((a) => a.activity === 'grove')) return true; } return false; })()`;
       let have = await page.evaluate(find);
       for (let s = 1; s < 40 && !have; s++) { await world(`(w) => { w.run.seed = ${s}; }`); have = await page.evaluate(find); }
       check(have, 'No floor with rich ground could be found');
       await sleep(700);
-      await world((w) => { const g = w.floor.areas.find((a) => a.activity === 'grove'); const p = w.players[0]; p.x = g.x; p.y = (g.ty + g.h + 2) * 48; p.invuln = 8; w.enemies = w.enemies.filter((e) => e.bossRoom || e.area === g.id); for (const e of w.enemies) e.angry = false; });
+      await world((w) => { const g = H(w).areas.find((a) => a.activity === 'grove'); const p = w.players[0]; p.x = g.x; p.y = (g.ty + g.h + 2) * 48; p.invuln = 8; w.enemies = w.enemies.filter((e) => e.bossRoom || e.area === g.id); for (const e of w.enemies) e.angry = false; });
       await page.mouse.move(640, 200); await sleep(500); await shot('grove');
-      check(await world((w) => { const g = w.floor.areas.find((a) => a.activity === 'grove'); return w.enemies.filter((e) => e.area === g.id).length >= 5 && w.floor.props.filter((q) => q.kind === 'node' && q.area === g.id).length === 6; }), 'Rich ground should have its guards and six gathering spots');
-      await world((w) => { const g = w.floor.areas.find((a) => a.activity === 'grove'); for (const e of w.enemies) if (e.area === g.id) e.dead = true; const n = w.floor.props.find((q) => q.kind === 'node' && q.area === g.id); const p = w.players[0]; p.x = n.x; p.y = n.y + 40; });
+      check(await world((w) => { const g = H(w).areas.find((a) => a.activity === 'grove'); return w.enemies.filter((e) => e.area === g.id).length >= 5 && H(w).props.filter((q) => q.kind === 'node' && q.area === g.id).length === 6; }), 'Rich ground should have its guards and six gathering spots');
+      await world((w) => { const g = H(w).areas.find((a) => a.activity === 'grove'); for (const e of w.enemies) if (e.area === g.id) e.dead = true; const n = H(w).props.find((q) => q.kind === 'node' && q.area === g.id); const p = w.players[0]; p.x = n.x; p.y = n.y + 40; });
       await sleep(5000); // (after the "CLEARED" banner)
       const before = await world((w) => Object.values(w.players[0].pack).reduce((a, b) => a + b, 0));
       await key('e', 600); await shot('grove-cleared');
-      check(await world((w) => w.floor.areas.find((a) => a.activity === 'grove').state === 'cleared'), 'Rich ground should count as cleared once its guards fall');
+      check(await world((w) => H(w).areas.find((a) => a.activity === 'grove').state === 'cleared'), 'Rich ground should count as cleared once its guards fall');
       check(await world((w) => Object.values(w.players[0].pack).reduce((a, b) => a + b, 0)) > before, 'A gathering spot in rich ground should give the floor\'s find');
       await world(`(w) => { w.run.seed = ${seed}; }`);
     }
@@ -2132,7 +2233,7 @@ try {
     // the legend and two hint lines; none of them may run off the screen or into each other
     {
       const seed = await world((w) => w.run.seed);
-      const both = `(() => { const w = window.__dst.world(); for (let s = 0; s < w.run.order.length; s++) for (let fl = 0; fl < 3; fl++) { w.run.reach = null; window.__dst.enterTower(s, fl); if (w.floor.def.kind === 'fight' && w.floor.areas.some((a) => a.activity === 'haven') && w.floor.areas.some((a) => a.activity === 'trial')) return true; } return false; })()`;
+      const both = `(() => { const w = window.__dst.world(); for (let s = 0; s < w.run.order.length; s++) for (let fl = 0; fl < 3; fl++) { w.run.reach = null; window.__dst.enterTower(s, fl); if (H(w).def.kind === 'fight' && H(w).areas.some((a) => a.activity === 'haven') && H(w).areas.some((a) => a.activity === 'trial')) return true; } return false; })()`;
       let have = await page.evaluate(both);
       for (let s = 1; s < 40 && !have; s++) { await world(`(w) => { w.run.seed = ${s}; }`); have = await page.evaluate(both); }
       check(have, 'No floor with both a hidden market and a puzzle room could be found');
@@ -2195,7 +2296,9 @@ try {
       await world(`(w) => { w.run.seed = ${seed}; }`);
     }
     check(puzzles === 4, 'All four kinds of puzzle room should have been checked');
-    await world((w) => { w.run.reach = { segment: 0, floor: 1 }; });
+    // (the last puzzle's floor was emptied by this check's own hand, a few lines up: that is not to be remembered as beaten.
+    // In a world whose last puzzle is on the first land's first floor, the part "lands" found no pack there: world 639094123)
+    await world((w) => { w.floor.slots = undefined; w.run.reach = { segment: 0, floor: 1 }; });
     await page.evaluate('window.__dst.enterTower(0, 0)'); await sleep(900);
   }
   } // (end of part "stage2")
@@ -2226,13 +2329,13 @@ try {
       await sleep(500); await shot(`${t.theme}-${f + 1}-floor`);
       if (!t.final && (f === 0 || s > 0)) { await nearPack(140); await page.mouse.move(640, 240); await sleep(1500); await shot(`${t.theme}-${f + 1}-pack`); }
       await intoRoom(); await page.mouse.move(640, 150); await page.mouse.down(); await sleep(t.final ? 4500 : 3000); await shot(`${t.theme}-${f + 1}-${t.boss}`); await page.mouse.up();
-      check(await world((w) => w.floor.gateClosed), 'The guardian room should seal while the fight is on');
+      check(await world((w) => H(w).gateClosed), 'The guardian room should seal while the fight is on');
       await page.evaluate('window.__dst.clearRoom()'); await sleep(900);
       if (s === 0 && f === 0) await shot('chamber-cleared');
       await toPortal(); await sleep(300);
       // the way up says what the floor still holds (owner, 2026-12-21): areas not cleared, gathering spots
       // (after the "CHAMBER CLEARED" banner has gone; the floor's enemies are left alone, or its areas would clear themselves)
-      if (s === 0 && f === 0) { await sleep(4200); await shot('way-up-prompt'); check(await world((w) => w.floor.props.some((q) => q.kind === 'node' && !q.open)) , 'The first floor should still have gathering spots at the way up'); }
+      if (s === 0 && f === 0) { await sleep(4200); await shot('way-up-prompt'); check(await world((w) => H(w).props.some((q) => q.kind === 'node' && !q.open)) , 'The first floor should still have gathering spots at the way up'); }
       if (t.final) { await shot(`${t.theme}-ruler-beaten`); await key('e', s === lands - 1 ? 500 : 1500); break; }
       await key('e', 1500);
     }

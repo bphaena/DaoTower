@@ -17,16 +17,32 @@ import type { Overworld } from './overworld';
 import { Rng } from './rng';
 import type { Floor } from './types';
 
-/** A place as it stands on the land: which place, the tile of the land its top left corner is on, and its own map (whose things are already at their true spots on the land). */
-export interface Stand { node: number; x: number; y: number; floor: Floor }
+/**
+ * A place as it stands on the land: which place, the tile of the land its top left corner is on, and its own map: its
+ * things at their true spots on the land, each marked with the place it stands in, and its corner (`floor.ox`,
+ * `floor.oy`) where the place lies, so that `tileAt` reads it like any map. `rng`: the place's own dice, as far as
+ * building it has thrown them (its beasts are set down with what follows: src/sim/wild.ts).
+ */
+export interface Stand {
+  node: number; x: number; y: number; floor: Floor; rng: Rng;
+  /**
+   * WHAT HAS HAPPENED HERE SINCE IT WAS SET DOWN (a wild place: src/sim/wild.ts), so that what the life remembers of
+   * it says the same however often it is written: each beast beaten, by its slot, and each spot gathered, by its key,
+   * with the day it is back. `due`: one of those days has come, and the place is to be set down anew.
+   */
+  gone?: Record<number, number>; picked?: Record<number, number>; due?: true;
+  /** what stands here, as one line of text: to see whether the world has changed the place since (src/sim/window.ts) */
+  sig?: string;
+}
 
 /** Build the place `node` to be set into the land. `seed`: the seed of the life (a place's trees are the same every time). */
 export function standOf(o: Overworld, plan: Plan, node: number, seed: number, ids: { next: () => number }): Stand {
-  const f = footOf(o, plan, node), floor = buildPlace(o, node, new Rng(placeSeed(seed, node)), ids, true);
+  const f = footOf(o, plan, node), rng = new Rng(placeSeed(seed, node)), floor = buildPlace(o, node, rng, ids, true);
   const dx = f.x * TILE, dy = f.y * TILE;
-  for (const p of floor.props) { p.x += dx; p.y += dy; if (p.walk) { p.walk.x += dx; p.walk.y += dy; } }
+  for (const p of floor.props) { p.x += dx; p.y += dy; p.node = node; if (p.walk) { p.walk.x += dx; p.walk.y += dy; } }
   floor.spawn = { x: floor.spawn.x + dx, y: floor.spawn.y + dy };
-  return { node, x: f.x, y: f.y, floor };
+  floor.ox = f.x; floor.oy = f.y;
+  return { node, x: f.x, y: f.y, floor, rng };
 }
 
 /** Lay a place's tiles over the land's, as much of it as the map holds. */

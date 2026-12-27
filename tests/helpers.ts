@@ -9,12 +9,65 @@ import { portalOf } from '../src/sim/map';
 import { createWorld, enterTower, segmentAt, step } from '../src/sim/sim';
 import { towerOf } from '../src/sim/overworld';
 import { enterPlace } from '../src/sim/world';
+import { hereFloor, placeFloor } from '../src/sim/here';
+import { planOf, roadLine } from '../src/sim/continent';
+import { botInput, type Bot } from './bot';
 import { makeParts, traitsOf } from '../src/sim/gear';
-import { emptyInput, type Action, type Gear, type InputCmd, type World } from '../src/sim/types';
+import { emptyInput, type Action, type Gear, type InputCmd, type SimEvent, type World } from '../src/sim/types';
 
 /** Tests that build every floor of many worlds take about 2.5 s here and twice that on GitHub's machine, which is
  *  past vitest's 5 s limit (the publish of 2026-12-20, commit 197b03d, failed so): they get longer. */
 export const FLOOR_TEST_TIME = 30_000;
+
+/**
+ * THE WORLD AS THE AUTOMATED PLAYER SEES IT (the continuous world, piece 2). `tests/bot.ts` is not to be touched (the
+ * owner, archive N145: "zero changes to Tower combat, floors or tests/bot.ts"), and it finds its way by counting a
+ * map's tiles from the map's own corner, as a floor of the tower is counted. On the land a place lies somewhere on a
+ * continent. So in a place of the overworld the player is shown that place as a map of its own, counted from its own
+ * corner (which is what it is: src/sim/here.ts), exactly as a person sees a screen and not coordinates; and where it
+ * aims is put back where it lies. In the tower, and anywhere that is not the land, it is handed the world itself.
+ */
+export function botStep(w: World, bot: Bot): InputCmd {
+  if (!w.floor.land || w.loc.kind !== 'overworld') return botInput(w, bot);
+  const f = hereFloor(w), dx = f.ox * TILE, dy = f.oy * TILE;
+  const at = <T extends { x: number; y: number }>(q: T): T => Object.assign(Object.create(q) as T, { x: q.x - dx, y: q.y - dy });
+  const floor = Object.assign(Object.create(f) as World['floor'], { ox: 0, oy: 0, props: f.props.map(at) });
+  const view = Object.assign(Object.create(w) as World, { floor, players: w.players.map(at), enemies: w.enemies.map(at), pickups: w.pickups.map(at), projectiles: w.projectiles.map(at), shockwaves: w.shockwaves.map(at) });
+  const cmd = botInput(view, bot);
+  cmd.aimX += dx; cmd.aimY += dy;
+  return cmd;
+}
+
+/** ON THE LAND: walk the first player to a spot by the keys, as a player would (straight at it); what the rules told on the way is added to `heard`. */
+export function walkTo(w: World, x: number, y: number, heard: SimEvent[] = [], most = 3000): SimEvent[] {
+  const p = w.players[0];
+  for (let s = 0; s < most && Math.hypot(x - p.x, y - p.y) > 14; s++) {
+    const dx = x - p.x, dy = y - p.y;
+    step(w, { 0: { ...emptyInput(), aimX: p.x, aimY: p.y - 100, moveX: Math.abs(dx) > 6 ? Math.sign(dx) : 0, moveY: Math.abs(dy) > 6 ? Math.sign(dy) : 0 } });
+    heard.push(...w.events);
+    w.events.length = 0;
+  }
+  return heard;
+}
+/** ON THE LAND: a road's tiles as spots, from the place `a` to the place `b`. */
+export function roadSpots(w: World, a: number, b: number): { x: number; y: number }[] {
+  const r = roadLine(planOf(w.overworld), a, b)!, pts = Array.from(r.x, (x, i) => ({ x: x * TILE + TILE / 2, y: r.y[i] * TILE + TILE / 2 }));
+  return r.a === a ? pts : pts.reverse();
+}
+/**
+ * ON THE LAND: walk the road from the place stood in to a neighbour, on your own feet: set down in the gate, along the
+ * road's own tiles, and in through the gate that leads back, a tile onto the neighbour's ground (which is arriving).
+ */
+export function walkRoad(w: World, to: number, heard: SimEvent[] = []): SimEvent[] {
+  const from = (w.loc as { nodeId: number }).nodeId, p = w.players[0], gate = hereFloor(w).props.find((q) => q.kind === 'roadGate' && q.to === to)!;
+  p.menu = null; p.x = gate.x; p.y = gate.y;
+  for (const s of roadSpots(w, from, to)) walkTo(w, s.x, s.y, heard);
+  const f = placeFloor(w, to)!, back = f.props.find((q) => q.kind === 'roadGate' && q.to === from)!;
+  walkTo(w, back.x, back.y, heard, 600);
+  const tx = Math.max(f.ox + 2, Math.min(f.ox + f.w - 3, Math.floor(back.x / TILE))), ty = Math.max(f.oy + 2, Math.min(f.oy + f.h - 3, Math.floor(back.y / TILE)));
+  walkTo(w, (tx + 0.5) * TILE, (ty + 0.5) * TILE, heard, 600);
+  return heard;
+}
 
 export const run = (w: World, cmd: Partial<InputCmd> = {}, steps = 1) => {
   for (let i = 0; i < steps; i++) step(w, { 0: { ...emptyInput(), aimX: w.players[0].x, aimY: w.players[0].y - 100, ...cmd } });
@@ -23,8 +76,8 @@ export const act = (w: World, ...actions: Action[]) => run(w, { actions });
 /** stand next to a prop of the overworld / heaven and open it */
 export function open(w: World, kind: string) {
   // (the tower gate stands at the Tower, a place of its own: a test that asks for it from anywhere else in the overworld is taken there, as the waystone would)
-  if (kind === 'towerGate' && w.loc.kind === 'overworld' && !w.floor.props.some((q) => q.kind === kind)) enterPlace(w, towerOf(w.overworld), 'towerGate');
-  const p = w.players[0], prop = w.floor.props.find((q) => q.kind === kind)!;
+  if (kind === 'towerGate' && w.loc.kind === 'overworld' && !hereFloor(w).props.some((q) => q.kind === kind)) enterPlace(w, towerOf(w.overworld), 'towerGate');
+  const p = w.players[0], prop = hereFloor(w).props.find((q) => q.kind === kind)!;
   p.menu = null;
   p.x = prop.x; p.y = prop.y + TILE;
   run(w, { interact: true });
@@ -32,7 +85,7 @@ export function open(w: World, kind: string) {
 }
 /** At the fire of the camp in the place the party stands in: open it, and answer (Phase 3, piece 5: a beaten camp is broken or kept there; a chief takes his share, sleeps, or sends the band away). */
 export function atFire(w: World, what: 'break' | 'keep' | 'take' | 'sleep' | 'leave'): void {
-  const p = w.players[0], fire = w.floor.props.find((q) => q.kind === 'building' && q.look === 'camp')!;
+  const p = w.players[0], fire = hereFloor(w).props.find((q) => q.kind === 'building' && q.look === 'camp')!;
   p.menu = null;
   p.x = fire.x; p.y = fire.y + TILE;
   run(w, { interact: true });
@@ -44,12 +97,12 @@ export function clearFloor(w: World) {
   const p = w.players[0], br = w.floor.bossRoom!;
   p.x = (br.tx + br.tw / 2) * TILE; p.y = (br.ty + br.th - 3) * TILE;
   run(w);
-  expect(w.floor.bossAwake).toBe(true);
+  expect(hereFloor(w).bossAwake).toBe(true);
   for (const e of w.enemies.filter((q) => q.bossRoom)) killEnemy(w, e, p);
   run(w);
 }
 export function usePortal(w: World) {
-  const p = w.players[0], portal = portalOf(w.floor)!;
+  const p = w.players[0], portal = portalOf(hereFloor(w))!;
   p.x = portal.x; p.y = portal.y + TILE;
   run(w, { interact: true });
 }

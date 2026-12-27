@@ -376,6 +376,25 @@ export function ambushOf(plan: Plan, line: RoadLine): { k: number; half: number;
   return { k: line.ambush, half: line.half, poor: line.poor };
 }
 
+/**
+ * ONE PIECE OF WORK AHEAD OF THE PARTY: of the roads and rivers that may cross a rectangle of the land, find one that
+ * is not found yet; else settle one road's ambush place. True if something was done (so the caller does nothing else
+ * heavy in that step: src/sim/window.ts), false when all of it is ready.
+ */
+export function warmOne(plan: Plan, r: Rect): boolean {
+  const hits = (b: Rect): boolean => !(b.x >= r.x + r.w || b.y >= r.y + r.h || b.x + b.w <= r.x || b.y + b.h <= r.y);
+  for (const road of plan.roads.values()) if (!road.line && hits(road.box)) { road.line = findRoad(plan, road.a, road.b); return true; }
+  for (const rv of plan.rivers) if (!rv.line && hits(rv.box)) { rv.line = findRiver(plan, rv); return true; }
+  for (const road of plan.roads.values()) if (road.line && road.line.ambush < 0 && hits(road.box)) { ambushOf(plan, road.line); return true; }
+  return false;
+}
+/** The place nearest a tile of the land (by its middle): whose country that tile is. -1 on a land with no places. */
+export function nearSite(plan: Plan, x: number, y: number): number {
+  let best = -1, bd = Infinity;
+  for (const s of plan.sites) { const dx = s.cx - x, dy = s.cy - y, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = s.node; } }
+  return best;
+}
+
 /** The roads that may cross a rectangle of the land, each found if it was not yet. */
 export function roadsIn(plan: Plan, r: Rect): RoadLine[] {
   const out: RoadLine[] = [];

@@ -152,8 +152,10 @@ export function stepFarm(w: World): void {
   const o = w.overworld, rested = (w.run.rested ?? 0) > o.day ? FARM.rested : 0;
   for (const p of w.players) p.rested = rested;
   if (!rested && w.run.rested !== undefined) delete w.run.rested;
-  if (w.loc.kind !== 'overworld') return;
-  for (const q of w.floor.props) if (q.kind === 'plot' && q.plot !== undefined) q.look = plotLook(o, w.loc.nodeId, q.plot); // (the screen draws a plot by its look)
+  if (w.loc.kind !== 'overworld' && w.loc.kind !== 'land') return;
+  // (on the land a plot says which place's it is: the map under the party's feet may hold several places)
+  const here = w.loc.kind === 'overworld' ? w.loc.nodeId : -1;
+  for (const q of w.floor.props) if (q.kind === 'plot' && q.plot !== undefined && (q.node ?? here) >= 0) q.look = plotLook(o, q.node ?? here, q.plot); // (the screen draws a plot by its look)
 }
 
 // ------------------------------------------------------------------ meat

@@ -28,6 +28,7 @@ import type { World } from '../src/sim/types';
 import { advanceWorld } from '../src/sim/worldgen';
 import { nextSeason } from '../src/sim/clock';
 import { atFire, die, run } from './helpers';
+import { hereFloor } from '../src/sim/here';
 
 const BLANK = /undefined|NaN|null|\[object/;
 const S = (s: Settlement): Ref => ({ kind: 'settlement', id: s.id });
@@ -76,7 +77,7 @@ describe('a beaten camp: "at its fire, break it (as now) or keep it" (the plan, 
     expect(o.nodes[node].camp).not.toBe(null);
     expect(w.events.filter((e) => e.type === 'camp')).toHaveLength(1);
     expect(w.events.find((e) => e.type === 'camp')).toMatchObject({ beaten: true });
-    expect(w.floor.def.objective).toMatch(/break it, or keep it/);
+    expect(hereFloor(w).def.objective).toMatch(/break it, or keep it/);
     // a chest of what its band had taken: it lies at the fire when the camp is broken, every unit of it
     o.nodes[node].camp!.chest = [7, 0, 3, 0, 40];
     const gems = () => w.pickups.filter((k) => k.kind === 'gems').reduce((n, k) => n + (k.value ?? 0), 0), before = gems();
@@ -91,7 +92,7 @@ describe('a beaten camp: "at its fire, break it (as now) or keep it" (the plan, 
   });
 
   it('nothing is asked while one of the band stands, in the test room, or of a party that has a camp already', () => {
-    const { w } = atCamp(), p = w.players[0], fire = w.floor.props.find((q) => q.kind === 'building' && q.look === 'camp')!;
+    const { w } = atCamp(), p = w.players[0], fire = hereFloor(w).props.find((q) => q.kind === 'building' && q.look === 'camp')!;
     p.x = fire.x; p.y = fire.y + 48;
     for (const e of band(w)) { e.x = fire.x + 2000; e.y = fire.y + 2000; } // (far off: nobody strikes the one who tries the fire)
     run(w, { interact: true });
@@ -144,8 +145,8 @@ describe('keeping it: one camp in a world, kept with the world like a deed', () 
       enterPlace(w, o.home); passTime(w, 3); enterPlace(w, node);
       expect(band(w)).toHaveLength(0);
       expect(w.allies.filter((a) => a.kind === 'outlaw')).toHaveLength(folkOf(camp));
-      expect(w.floor.props.find((q) => q.kind === 'building' && q.look === 'camp')!.name).toBe(hold ? `${camp.name}, yours` : 'Your camp');
-      expect(w.floor.def.objective).toMatch(/^Your camp/);
+      expect(hereFloor(w).props.find((q) => q.kind === 'building' && q.look === 'camp')!.name).toBe(hold ? `${camp.name}, yours` : 'Your camp');
+      expect(hereFloor(w).def.objective).toMatch(/^Your camp/);
       const lines = placeLines(w, node).join(' ');
       expect(lines).toMatch(/YOURS: a band of about/);
       expect(lines).not.toMatch(BLANK);
@@ -372,7 +373,7 @@ describe('what it costs: "kingdoms storm camps as they always have, and a stormi
     run(w);
     const b = w.battle!;
     expect(b).toMatchObject({ node, camp: true, by: a.name });
-    const fire = w.floor.props.find((q) => q.kind === 'building' && q.look === 'camp')!;
+    const fire = hereFloor(w).props.find((q) => q.kind === 'building' && q.look === 'camp')!;
     expect(Math.hypot(b.sx - fire.x, b.sy - (fire.y + 48))).toBeLessThan(48 * 3);
     expect(b.militia).toBe(folkOf(camp));
     expect(b.total).toBeGreaterThanOrEqual(BATTLE.host.base);
@@ -416,11 +417,13 @@ describe('what it costs: "kingdoms storm camps as they always have, and a stormi
     run(n.w);
     const b = n.w.battle!, p = n.w.players[0];
     n.w.allies = n.w.allies.filter((x) => x.kind !== 'outlaw'); // (the band at the fire has fallen)
-    for (let i = 0; i < 6000 && n.w.battle; i++) { p.x = b.gx > b.sx ? 60 : (n.w.floor.w - 2) * 48; p.y = b.gy > b.sy ? 60 : (n.w.floor.h - 2) * 48; p.hp = p.maxHp; p.invuln = 5; run(n.w, {}, 5); }
+    // (the far corner of the camp's own ground from the fight)
+    const cf = hereFloor(n.w), cx = cf.ox * 48, cy = cf.oy * 48;
+    for (let i = 0; i < 6000 && n.w.battle; i++) { p.x = cx + (b.gx > b.sx ? 60 : (cf.w - 2) * 48); p.y = cy + (b.gy > b.sy ? 60 : (cf.h - 2) * 48); p.hp = p.maxHp; p.invuln = 5; run(n.w, {}, 5); }
     expect(n.w.battle).toBeUndefined();
     expect(n.o.nodes[n.node].camp).toBe(null);
     expect(n.w.events.some((e) => e.type === 'siege' && e.what === 'lost' && e.title === 'YOUR CAMP IS BROKEN')).toBe(true);
-    expect(n.w.floor.props.some((q) => q.kind === 'building' && q.look === 'camp')).toBe(false);
+    expect(hereFloor(n.w).props.some((q) => q.kind === 'building' && q.look === 'camp')).toBe(false);
     expect(n.w.loc).toMatchObject({ kind: 'overworld', nodeId: n.node });
   });
 

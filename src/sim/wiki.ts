@@ -369,7 +369,7 @@ function lifeEntry(w: World, p: Player, kind: keyof typeof LIFE_WORDS): WikiEntr
   } else if (kind === 'road') {
     const R = ROAD, band = PARTY_KINDS.band.fighters!;
     lines.push({ text: `A bandit camp's band lies in wait on one road beside its camp. If it stops you it asks a toll: ${pct(R.toll.share)} of the gems you carry, ${R.toll.least} at the least. Pay and it stands aside, or draw steel. The way back is never barred. A band is ${band.least} to ${band.most} on the road.` });
-    lines.push({ text: `At a gate you can also lie in wait beside the road, up to ${R.waitMost} days at a time, or walk it and stop whoever you pass. You see whose they are, how many walk with them and whether they carry a load before you step out.` });
+    lines.push({ text: `At a road's signpost you can watch the road, up to ${R.waitMost} days at a time. When somebody comes you see whose they are, how many walk with them and whether they carry a load before you step out, or let them pass.` });
     lines.push({ text: 'Nobody fights until steel is drawn. Once nobody guards a cart, what it carries is yours as far as your pack has room; a carriage has a strongbox. What you take never reaches the town that waited for it, and its prices show it.' });
     lines.push({ text: `The road's people are stronger the further from your home: level ${R.level.base} on the roads out of it, ${R.level.perRoad} more a road, ${R.level.most} at most; a captain or a chief ${R.level.lead} more.` });
     lines.push({ text: 'A market board keeps what its place has heard of prices elsewhere, and how old the word is: caravans carry it.', to: 'overworld:life:price' });

@@ -13,6 +13,7 @@ import { cultivators, towerAdmits, towerBars, towerLawWords } from '../src/sim/t
 import type { World } from '../src/sim/types';
 import { wikiEntries, wikiLife } from '../src/sim/wiki';
 import { act, clearFloor, open, run, usePortal } from './helpers';
+import { hereFloor } from '../src/sim/here';
 
 const BLANK = /undefined|NaN|null|\[object/;
 const notices = (w: World): string[] => w.events.filter((e) => e.type === 'notice').map((e) => (e as { text: string }).text);
@@ -84,8 +85,9 @@ describe('the wiki: four pages of Phase 3, each found by doing the thing once, e
     for (const id of ['road', 'wanted', 'host', 'law']) { expect(page(id), id).toBeTruthy(); expect(page(id).known, id).toBe(false); expect(page(id).name).toBe('? ? ?'); }
     // a gate in the edge of a place
     enterPlace(w, home.node);
-    const gate = w.floor.props.find((q) => q.kind === 'roadGate' && q.to === roadsOf(o, home.node)[0].to)!;
-    p.x = Math.max(72, Math.min((w.floor.w - 1.5) * 48, gate.x)); p.y = Math.max(72, Math.min((w.floor.h - 1.5) * 48, gate.y));
+    // (on the land a gate is a way and not a menu: the road is read at the signpost beside it)
+    const post = hereFloor(w).props.find((q) => q.kind === 'signpost' && q.to === roadsOf(o, home.node)[0].to)!;
+    p.x = post.x; p.y = post.y + 30;
     run(w, { interact: true });
     expect(p.menu?.kind).toBe('road');
     expect(page('road').known).toBe(true);

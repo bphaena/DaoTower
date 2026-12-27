@@ -56,6 +56,11 @@ import { BLOOD, FORMS, FORM_POWER } from '../data/blood';
 import { STRAIN } from '../data/skilltable';
 import { EFFECTS, ELEMENTS } from '../data/elements';
 import { enemyElements } from '../sim/elements';
+import { LandView } from './landView';
+import { planOf, roadLine } from '../sim/continent';
+import { paintLandMap } from './landMap';
+import { landOf } from '../sim/chunks';
+import { hereFloor, placeFloor } from '../sim/here';
 
 interface View { spr: Img; shadow?: Img; glow?: Img; gun?: Img; extra?: Img }
 /** How fast somebody strolls along a settlement's street, in pixels a millisecond (a picture's pace: no rule reads it). */
@@ -91,6 +96,24 @@ export class GameScene extends Phaser.Scene {
   spots: { x: number; y: number; what: string }[] = [];
   echoPick = -1; // which of the true form's things to bring into a new life
   private floorImg?: Img;
+  /** the land's pictures, chunk by chunk (the continuous world: src/game/landView.ts) */
+  land!: LandView;
+  /** the party has just been set down somewhere: everything in sight is painted in that frame */
+  private landFresh = false;
+  /** on the land: some things on the map have no picture yet */
+  private propsOwed = false;
+  /** the rules laid the map again in this frame */
+  private landLaid = false;
+  /** the most enemies and allies ever on the map at once in this journey (the browser check's part `walk`) */
+  private bodiesMost = 0;
+  /** spots the browser check has asked to be walked to, in turn (test builds only) */
+  private autoWalk: { x: number; y: number }[] = [];
+  /** what each of the last frames cost, in milliseconds (the browser check's part `walk`) */
+  private frameMs: number[] = [];
+  /** and how long after the frame before it each came */
+  private gapMs: number[] = [];
+  /** which place's name was last said in the big words, and when */
+  private saidPlace = { node: -1, at: -1e9 };
   hud!: Ui;
   private wui!: Ui;
   banner: { text: string; sub: string; t: number; color: string; news?: string; alert?: string } = { text: '', sub: '', t: 0, color: '#ffffff' };
@@ -127,6 +150,8 @@ export class GameScene extends Phaser.Scene {
     this.floorImg = undefined; this.acc = 0; this.ended = false; this.actions = []; this.snapCamera = true; this.paused = false; this.hitstop = 0;
     this.edges = noEdges(); this.savedT = 0; this.saveFailed = false; this.banner.t = 0; this.notices = [];
     this.floorG = this.add.graphics().setDepth(0.8);
+    this.land = new LandView(this);
+    this.autoWalk = []; this.frameMs = []; this.gapMs = []; this.propsOwed = false; this.bodiesMost = 0; this.saidPlace = { node: -1, at: -1e9 };
     fitCamera(this, RES);
     // The HUD, the map and the menus get a camera of their own, so the world's camera can pull out for awareness while
     // all of that stays the size it is (handoff task 12, 2026-12-20). Each object is shown by one camera or the other:
@@ -263,8 +288,25 @@ export class GameScene extends Phaser.Scene {
       // wild ground a settlement can be founded on, with what threatens it and who grants a charter for it (the part "found")
       hook.sites = () => this.world.overworld.nodes.filter((n) => !siteBlock(this.world.overworld, n.id)).map((n) => ({ id: n.id, dangers: siteDangers(this.world.overworld, n.id).length, charters: chartersNear(this.world.overworld, n.id).map((s) => ({ id: s.id, node: s.node, people: s.people })) }));
       hook.abandonOwn = () => { const o = this.world.overworld, s = stewardOf(o); if (s) abandon(o, s, { k: 'dwindled' }); delete o.founder; delete o.charter; return !stewardOf(o); }; // (the part "found" puts the world back)
+      // the browser check's walk (the part `walk`): a road's line, in pixels of the land; spots to walk to in turn; what the frames cost
+      hook.roadLine = (a: number, b: number) => { const r = roadLine(planOf(this.world.overworld), a, b); if (!r) return null; const pts = Array.from(r.x, (x, i) => ({ x: x * TILE + TILE / 2, y: r.y[i] * TILE + TILE / 2 })); return r.a === a ? pts : pts.reverse(); };
+      hook.walk = (pts: { x: number; y: number }[]) => { this.autoWalk = pts.slice(); return this.autoWalk.length; };
+      hook.walking = () => this.autoWalk.length;
+      // (and in through the gate of the place `node` that leads back to `from`, a tile or two onto its ground: which is arriving there)
+      hook.walkIn = (node: number, from: number) => {
+        const f = placeFloor(this.world, node), g = f?.props.find((q) => q.kind === 'roadGate' && q.to === from);
+        if (!f || !g) return 0;
+        const tx = Math.max(f.ox + 2, Math.min(f.ox + f.w - 3, Math.floor(g.x / TILE))), ty = Math.max(f.oy + 2, Math.min(f.oy + f.h - 3, Math.floor(g.y / TILE)));
+        this.autoWalk = [{ x: g.x, y: g.y }, { x: (tx + 0.5) * TILE, y: (ty + 0.5) * TILE }];
+        return 2;
+      };
+      hook.frames = (clear?: boolean) => { const f = { work: this.frameMs.slice(), gap: this.gapMs.slice() }; if (clear) { this.frameMs = []; this.gapMs = []; } return f; };
+      hook.land = () => ({ pictures: this.land.count, most: this.land.most, painted: this.land.painted, mostInFrame: this.land.mostInFrame, trees: this.land.trees, paintMs: this.land.paintMs.slice(-400), chunks: landOf(planOf(this.world.overworld)).chunks.size, made: landOf(planOf(this.world.overworld)).made, onMap: this.world.floor.land?.chunks.length ?? 0, bodies: this.world.enemies.length + this.world.allies.length, things: this.world.floor.props.length, views: this.propV.size }); // the land's pictures and what is kept of it (the part `walk`)
+      hook.bodiesMost = () => this.bodiesMost; // the most enemies and allies that were ever on the map at once
+      hook.here = () => hereFloor(this.world); // the map of the place the party stands in (on the land, the map under its feet holds more than that place)
       hook.enterPlace = (id: number) => enterPlace(this.world, id); // stand in any place of the world (the roads are walked in the part "overworld")
-      hook.ground = () => (this.textures.get('floor_bg').getSourceImage() as HTMLCanvasElement).toDataURL(); // the ground painted under the place you stand in, whole (a tile to 16 pixels)
+      // the ground painted under the place you stand in, whole (a tile to 16 pixels); on the land, the land round you as the small map has it (a tile to a pixel)
+      hook.ground = () => (this.world.floor.land && this.miniTex ? this.miniTex.canvas : this.textures.get('floor_bg').getSourceImage() as HTMLCanvasElement).toDataURL();
       // the roads (Phase 3, piece 2): somebody put on a road to be met, a price on your head where you stand
       hook.roadBand = () => { const b = stageBand(this.world.overworld, 100000); return b ? { from: b.from, to: b.to, party: b.party.id } : null; };
       hook.roadParty = (kind: string, to: number, inDays: number, guards: number) => { const o = this.world.overworld, here = this.world.loc.kind === 'overworld' ? this.world.loc.nodeId : -1; return stageParty(o, kind, here, to, o.day + inDays, guards, kind === 'caravan' ? [20, 30, 25, 6] : undefined)?.id ?? -1; };
@@ -335,7 +377,9 @@ export class GameScene extends Phaser.Scene {
 
   update(time: number, deltaMs: number) {
     if (this.ended) return;
-    const w = this.world;
+    const w = this.world, frame0 = performance.now();
+    if (TEST_HOOKS) this.bodiesMost = Math.max(this.bodiesMost, w.enemies.length + w.allies.length);
+    if (TEST_HOOKS && this.frameMs.length < 100000) { this.gapMs.push(deltaMs); this.events.once(Phaser.Scenes.Events.POST_UPDATE, () => this.frameMs.push(performance.now() - frame0)); }
     const dt = Math.min(0.1, deltaMs / 1000);
     const cmd = this.readInput();
     if (this.hitstop > 0) this.hitstop -= dt;
@@ -371,6 +415,12 @@ export class GameScene extends Phaser.Scene {
     this.wui.end();
     updateAwareness(this, cmd, dt);
     updateCamera(this, dt);
+    // (the land's pictures for what the camera shows now, and a little beyond: one new one in a frame)
+    this.cameras.main.preRender();
+    // (and none in a frame in which the rules laid the map again: never both in one frame, the plan's section 7)
+    this.land.sync(w.floor, this.cameras.main.worldView, this.landFresh, this.landLaid ? 0 : 1);
+    if (this.propsOwed && !this.landLaid) this.owedProps();
+    this.landFresh = false; this.landLaid = false;
     drawHud(this, time, dt);
     filterCameras(this);
 
@@ -393,9 +443,13 @@ export class GameScene extends Phaser.Scene {
     const menu = !!this.me.menu;
     if (this.me.menu?.kind !== 'found') stopFoundTyping();
     const still = foundTyping(); // (W, A, S and D are letters of a name while one is typed)
+    // (the browser check's walk: the keys are held for it toward each spot in turn, so what it measures is a real walk)
+    let ax = 0, ay = 0;
+    while (this.autoWalk.length && Math.hypot(this.autoWalk[0].x - this.me.x, this.autoWalk[0].y - this.me.y) < 16) this.autoWalk.shift();
+    if (this.autoWalk.length && !menu && !this.paused) { const t = this.autoWalk[0]; ax = Math.abs(t.x - this.me.x) > 6 ? Math.sign(t.x - this.me.x) : 0; ay = Math.abs(t.y - this.me.y) > 6 ? Math.sign(t.y - this.me.y) : 0; }
     return {
-      moveX: still ? 0 : (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0),
-      moveY: still ? 0 : (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0),
+      moveX: still ? 0 : ax || (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0),
+      moveY: still ? 0 : ay || (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0),
       aimX: wp.x, aimY: wp.y + 16,
       fire: down && !menu,
       kick: !menu && (ptr.rightButtonDown() || k.F.isDown),
@@ -411,21 +465,29 @@ export class GameScene extends Phaser.Scene {
       case 'floor': {
         this.buildFloor();
         if (ev.same) break; // (the place you stand in was drawn again, with what you built in it: no arrival)
-        const theme = THEMES[w.floor.def.theme];
-        const seg = w.loc.kind === 'tower' ? segmentAt(w.run, w.loc.segment) : null;
-        const sub = w.loc.kind === 'tower' ? `${seg!.name}  ·  floor ${w.loc.floor + 1} of ${seg!.floors.length}  ·  ${floorLevel(w.run, w.loc.segment, w.loc.floor)} of ${totalFloors(w.run)} in all` : w.loc.kind === 'overworld' ? placeWords(w.overworld, w.loc.nodeId) : w.loc.kind === 'road' ? `Between ${placeTitle(w.overworld, w.loc.from)} and ${placeTitle(w.overworld, w.loc.to)}` : w.loc.kind === 'house' ? 'Press E on an empty spot to put furniture there' : w.loc.kind === 'test' ? 'Nothing here is saved. What to try is on the left' : 'You have ascended';
-        // a settlement's one line of news, under its name as you walk in (owner, archive N127: "A"); a little longer on screen, to be read
-        // (not where a host marches on this very place: the red line below says exactly that)
-        const marched = !w.test && !w.battle && w.loc.kind === 'overworld' && hostAlert(w.overworld)?.node === w.loc.nodeId && !claimAlert(w.overworld);
-        const news = w.loc.kind === 'overworld' && !marched ? headlineOf(w, w.loc.nodeId) ?? undefined : undefined;
-        this.say(w.floor.def.title, sub, css(theme.color), news ? 6 : 4, news);
-        // a claim that waits on your own settlement: said in red on every arrival, anywhere, until it is answered
-        const claim = w.test ? null : claimAlert(w.overworld), host = w.test || w.battle ? null : hostLine(w.overworld);
-        if (claim) { const d = Math.ceil(claim.days); this.banner.alert = `A CLAIM ON ${claim.s.name.toUpperCase()} WAITS FOR YOUR ANSWER: ${d} DAY${d === 1 ? '' : 'S'} LEFT`; this.banner.t = Math.max(this.banner.t, 7); }
-        // (and a host on its way to your home or your settlement, the same way: Phase 3)
-        else if (host) { this.banner.alert = host; this.banner.t = Math.max(this.banner.t, 7); }
+        if (w.loc.kind === 'overworld') this.saidPlace = { node: w.loc.nodeId, at: this.time.now };
+        this.sayPlace();
         cam.fadeIn(400, 11, 7, 16);
         playSound(this, 'portal');
+        break;
+      }
+      case 'land': {
+        // on the land the map under the party's feet was laid again round it: pictures for the things that came onto it, none for those that left
+        const on = new Set(w.floor.props.map((p) => p.id));
+        for (const [id, v] of this.propV) if (!on.has(id)) { this.kill(v); this.propV.delete(id); }
+        // (what came onto it is far from the party, a town's hundreds of things among it: their pictures are made a few a frame, the nearest at once)
+        this.owedProps(true);
+        this.landLaid = true;
+        if (this.miniTex) paintLandMap(this.miniTex, w.floor);
+        break;
+      }
+      case 'arrive': {
+        // on the land the party walked onto a place's ground: its name, whose it is and its line of news, as on any arrival, with no fade.
+        // (Walking in and out of a gate does not say it over and over.)
+        if (ev.node === undefined || (this.saidPlace.node === ev.node && this.time.now - this.saidPlace.at < 30000)) break;
+        this.saidPlace = { node: ev.node, at: this.time.now };
+        this.sayPlace();
+        playSound(this, 'menu');
         break;
       }
       case 'save':
@@ -660,6 +722,23 @@ export class GameScene extends Phaser.Scene {
   /** A big message across the screen for a few seconds, and a line under it. */
   /** The big words in the middle of the screen. `news`: one more line under them, for a place's headline (src/sim/headline.ts). */
   say(text: string, sub: string, color: string, seconds: number, news?: string) { this.banner = { text, sub, t: seconds, color, news }; }
+  /** The big words of an arrival: where the party is, a settlement's line of news, and in red a claim or a host that waits. */
+  private sayPlace() {
+    const w = this.world;
+    const theme = THEMES[w.floor.def.theme];
+    const seg = w.loc.kind === 'tower' ? segmentAt(w.run, w.loc.segment) : null;
+    const sub = w.loc.kind === 'tower' ? `${seg!.name}  ·  floor ${w.loc.floor + 1} of ${seg!.floors.length}  ·  ${floorLevel(w.run, w.loc.segment, w.loc.floor)} of ${totalFloors(w.run)} in all` : w.loc.kind === 'overworld' ? placeWords(w.overworld, w.loc.nodeId) : w.loc.kind === 'land' ? `the open land, near ${placeTitle(w.overworld, w.loc.near)}` : w.loc.kind === 'road' ? `Between ${placeTitle(w.overworld, w.loc.from)} and ${placeTitle(w.overworld, w.loc.to)}` : w.loc.kind === 'house' ? 'Press E on an empty spot to put furniture there' : w.loc.kind === 'test' ? 'Nothing here is saved. What to try is on the left' : 'You have ascended';
+    // a settlement's one line of news, under its name as you walk in (owner, archive N127: "A"); a little longer on screen, to be read
+    // (not where a host marches on this very place: the red line below says exactly that)
+    const marched = !w.test && !w.battle && w.loc.kind === 'overworld' && hostAlert(w.overworld)?.node === w.loc.nodeId && !claimAlert(w.overworld);
+    const news = w.loc.kind === 'overworld' && !marched ? headlineOf(w, w.loc.nodeId) ?? undefined : undefined;
+    this.say(w.floor.def.title, sub, css(theme.color), news ? 6 : 4, news);
+    // a claim that waits on your own settlement: said in red on every arrival, anywhere, until it is answered
+    const claim = w.test ? null : claimAlert(w.overworld), host = w.test || w.battle ? null : hostLine(w.overworld);
+    if (claim) { const d = Math.ceil(claim.days); this.banner.alert = `A CLAIM ON ${claim.s.name.toUpperCase()} WAITS FOR YOUR ANSWER: ${d} DAY${d === 1 ? '' : 'S'} LEFT`; this.banner.t = Math.max(this.banner.t, 7); }
+    // (and a host on its way to your home or your settlement, the same way: Phase 3)
+    else if (host) { this.banner.alert = host; this.banner.t = Math.max(this.banner.t, 7); }
+  }
 
   private matchSaidAt = 0; // when a matchup was last said in words over a hit
   private wornSaidAt = 0; // when it was last said in words that what you wear resisted a hit, or was weak to it
@@ -682,9 +761,27 @@ export class GameScene extends Phaser.Scene {
     this.hidden = [];
     const f = this.world.floor, ts = TILESETS[f.def.tileset];
     for (const m of [this.enemyV, this.projV, this.pickV, this.propV, this.allyV]) { for (const v of m.values()) this.kill(v); m.clear(); }
-    this.floorImg?.destroy();
+    this.floorImg?.destroy(); this.floorImg = undefined;
     if (this.textures.exists('floor_bg')) this.textures.remove('floor_bg');
     this.cameras.main.setBackgroundColor(css(ts.wall.dark));
+    this.land.reset();
+    if (f.land) {
+      // ON THE LAND there is no one picture: the land is painted a chunk at a time as the party walks (src/game/landView.ts)
+      for (const p of f.props) this.propV.set(p.id, this.makeProp(p));
+      this.snapCamera = true; this.landFresh = true;
+      this.miniImg?.destroy(); this.miniImg = undefined; this.miniTex = undefined;
+      if (this.textures.exists('minimap')) this.textures.remove('minimap');
+      this.explored = new Uint8Array(0);
+      this.bossFound = false; this.exploreT = 0; this.keyNote = 0;
+      // the small map in the corner: the land the rules hold round the party, a pixel a tile (src/game/landMap.ts)
+      const mc = document.createElement('canvas');
+      mc.width = f.w; mc.height = f.h;
+      this.miniTex = this.textures.addCanvas('minimap', mc)!;
+      this.miniK = 1;
+      this.miniImg = this.add.image(W - 24 - f.w, 92, 'minimap').setOrigin(0).setScrollFactor(0).setDepth(100000.5).setAlpha(0.92);
+      paintLandMap(this.miniTex, f);
+      return;
+    }
     const canvas = document.createElement('canvas');
     // painted at art size (16 pixels a tile) and shown at 3x, so even huge floors are one small picture
     const A = TILE / S;
@@ -764,11 +861,11 @@ export class GameScene extends Phaser.Scene {
       case 'decor': {
         // fruit on it, if it holds some (it is hidden once a kick knocks it down)
         const fruit = LAND_FRUIT[theme], kind = TILESETS[f.def.tileset]?.decor.kind, key = `prop_fruit_${kind}_${fruit}`;
-        return { spr: standing(`prop_${f.def.tileset}_decor`), extra: p.fruit && this.textures.exists(key) ? standing(key, base - 1.5) : undefined };
+        return { spr: standing(`prop_${p.look ?? f.def.tileset}_decor`), extra: p.fruit && this.textures.exists(key) ? standing(key, base - 1.5) : undefined }; // (on the land a tree says which ground's tree it is)
       }
       case 'house': return { spr: standing(`prop_house_${p.id % 2}`) };
       case 'building': return { spr: standing(`prop_building_${p.look}`) };
-      case 'roadGate': return { spr: standing(f.def.walls ? `prop_gatehouse${f.def.walls}` : 'prop_roadgate') };
+      case 'roadGate': { const walls = this.wallsAt(p); return { spr: standing(walls ? `prop_gatehouse${walls}` : 'prop_roadgate') }; }
       case 'rampart': return { spr: standing('prop_rampart') };
       case 'folk': return { spr: standing(`char_${p.look ?? 'villager'}_0`, base), shadow: this.add.image(p.x, base - 1, 'fx_shadow').setDepth(1).setScale(S) };
       case 'inn': return { spr: standing('prop_inn') };
@@ -798,6 +895,24 @@ export class GameScene extends Phaser.Scene {
       }
       default: return { spr: standing(`prop_${p.kind}`) }; // healer, shop, smith, storage, stele, home, door, mirror
     }
+  }
+
+  /** How heavy a wall stands round the place a thing stands in (on the land the map may hold several places). */
+  /** On the land: make the pictures still owed to the things on the map, a few a frame (`now`: and at once every one near enough to be seen soon). */
+  private owedProps(now = false) {
+    const NEAR = 30 * TILE;
+    let left = now ? 0 : 24;
+    this.propsOwed = false;
+    for (const p of this.world.floor.props) {
+      if (this.propV.has(p.id)) continue;
+      if (now ? Math.abs(p.x - this.me.x) < NEAR && Math.abs(p.y - this.me.y) < NEAR : left-- > 0) this.propV.set(p.id, this.makeProp(p));
+      else this.propsOwed = true;
+    }
+  }
+
+  private wallsAt(p: Prop): number {
+    const w = this.world;
+    return (p.node !== undefined ? placeFloor(w, p.node)?.def.walls : w.floor.def.walls) ?? 0;
   }
 
   private kill(v: View) { v.spr.destroy(); v.shadow?.destroy(); v.glow?.destroy(); v.gun?.destroy(); v.extra?.destroy(); }
@@ -1131,7 +1246,13 @@ export class GameScene extends Phaser.Scene {
           break;
         }
         // (not while the big words of an arrival stand: at a north gate they are just where these would be)
-        case 'roadGate': if (p.to !== undefined && this.banner.t <= 0) this.wui.text(p.x, p.y - GATE_LABEL[Math.min(2, f.def.walls ?? 0)], `TO ${placeTitle(w.overworld, p.to).toUpperCase()}`, 11, '#e8d09a', p.x < TILE ? 0 : p.x > (f.w - 1) * TILE ? 1 : 0.5, 1); break;
+        case 'roadGate': {
+          if (p.to === undefined || this.banner.t > 0) break;
+          // (a gate in the west or east edge of its place has its words beside it, not across it)
+          const pf = p.node !== undefined ? placeFloor(w, p.node) ?? f : f, X = pf.ox * TILE;
+          this.wui.text(p.x, p.y - GATE_LABEL[Math.min(2, this.wallsAt(p))], `TO ${placeTitle(w.overworld, p.to).toUpperCase()}`, 11, '#e8d09a', p.x < X + TILE ? 0 : p.x > X + (pf.w - 1) * TILE ? 1 : 0.5, 1);
+          break;
+        }
         case 'building':
           if (v.spr.texture.key !== `prop_building_${p.look}`) v.spr.setTexture(`prop_building_${p.look}`); // (a camp broken while you stand there lies in ruins)
           this.wui.text(p.x, p.y - 172, (p.name ?? buildingName(p.look)).toUpperCase(), 12, p.look === 'hallRuin' || p.look === 'ruin' ? '#c89a8a' : p.look === 'camp' ? '#ff8a7a' : p.look?.startsWith('mark_') ? '#c0a0ff' : '#e8dcc0', 0.5, 1); break;

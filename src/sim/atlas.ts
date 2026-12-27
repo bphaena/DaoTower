@@ -20,6 +20,8 @@
 //
 // IN THIS PIECE THE MAP ONLY SHOWS. Travel comes with piece 4 (docs/OVERWORLD_PHASE1.md).
 
+import { TILE } from '../data/balance';
+import { CONTINENT } from '../data/continent';
 import { ECON } from '../data/economy';
 import { ATLAS, BUILDINGS, GOOD_NAMES, GROUNDS, TIERS, type Good } from '../data/overworld';
 import { waiting } from './buildings';
@@ -35,6 +37,7 @@ import { isCapital } from './settlements';
 import { wantedLine } from './wanted';
 import { liesAt } from './left';
 import { hasMarket } from './market';
+import { partySpot } from './window';
 import type { FactKind, Overworld } from './overworld';
 import type { Player, World } from './types';
 
@@ -72,6 +75,7 @@ export interface Atlas {
   roads: AtlasRoad[];
   spots: { id: number; x: number; y: number }[]; // where the roads that lead off the known map point (no more is known of them)
   here: number; // the place the party is in
+  at?: { x: number; y: number }; // on the land between the places: where the party truly stands, in the map's own units (the map marks that spot, not the nearest place)
   headline: string[]; // the date, where you are, and war or peace
 }
 
@@ -80,6 +84,7 @@ export function partyNode(w: World): number {
   const t = towerOf(w.overworld);
   if (w.loc.kind === 'overworld' && w.overworld.nodes[w.loc.nodeId]) return w.loc.nodeId;
   if (w.loc.kind === 'road' && w.overworld.nodes[w.loc.from]) return w.loc.from; // (on a road: the place you left)
+  if (w.loc.kind === 'land' && w.overworld.nodes[w.loc.near]) return w.loc.near; // (on the land between the places: the place whose country it is)
   return w.loc.kind === 'tower' && t >= 0 ? t : w.overworld.home;
 }
 
@@ -181,7 +186,8 @@ export function atlasOf(w: World, whole = !!w.cheats.map): Atlas {
     const off = ka ? (kb ? -1 : e.b) : e.a;
     if (off >= 0) spots.set(off, { id: off, x: o.nodes[off].x, y: o.nodes[off].y });
   }
-  const at = settlementAt(o, here), headline = [dateWords(o.day), `You are ${here === tower ? 'in the Tower' : `in ${at?.name ?? `the ${o.nodes[here].name}`}`}.`];
+  const at = settlementAt(o, here), where = here === tower ? 'the Tower' : at?.name ?? `the ${o.nodes[here].name}`;
+  const headline = [dateWords(o.day), w.loc.kind === 'land' ? `You are on the open land, near ${where}.` : `You are in ${where}.`];
   // (war or peace as the party has heard it: word of a new war or a new truce may still be on the road)
   const both = (f: Feud): string => `${cap(o.factions[f.a].name)} and ${o.factions[f.b].name}`;
   // (the oldest war is told in full, and the rest counted: a headline is one line)
@@ -189,7 +195,7 @@ export function atlasOf(w: World, whole = !!w.cheats.map): Atlas {
   const more = wars.length > 1 ? ` ${wars.length - 1 === 1 ? 'One more war is' : `${wars.length - 1} more wars are`} being fought.` : '';
   if (told) headline.push(`${told.warSince === null ? `${both(told)} are at war, by the last word to reach you.` : `${both(told)} are at war since ${seasonWords(told.warSince)}${told.warName ? `: ${told.warName}` : ''}.`}${more}`);
   else if (o.feuds.length) headline.push(o.feuds.some((f) => f.warSince !== null) ? 'The kingdoms are at peace, by the last word to reach you.' : o.feuds.length === 1 ? `${both(o.feuds[0])} are at peace.` : 'The kingdoms are at peace.');
-  return { whole, bounds: { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }, places, roads, spots: [...spots.values()], here, headline };
+  return { whole, bounds: { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }, places, roads, spots: [...spots.values()], here, ...(w.loc.kind === 'land' ? { at: { x: partySpot(w).x / TILE / CONTINENT.scale, y: partySpot(w).y / TILE / CONTINENT.scale } } : {}), headline };
 }
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -249,7 +255,7 @@ export function placeLines(w: World, id: number, whole = !!w.cheats.map): string
   const here = partyNode(w);
   if (id === tower && here !== tower) lines.push(towerWords(o, here).replace(/^The Tower stands on [^:]+: /, 'It is ').replace(' Its gate is never closed.', ''));
   else if (id !== here) { const d = daysFrom(o, here)[id]; if (Number.isFinite(d)) lines.push(`${d === 1 ? '1 day' : `${d} days`} by road from where you are.`); }
-  else lines.push('You are here.');
+  else lines.push(w.loc.kind === 'land' ? 'You are on the open land beside it.' : 'You are here.');
   return lines;
 }
 const aTier = (tier: number): string => `a ${TIERS[tier]?.name ?? 'place'}`;

@@ -16,11 +16,12 @@ import { serviceAt, serviceMult } from './market';
 import { settlementAt } from './overworld';
 import { Rng } from './rng';
 import type { ShopItem, World } from './types';
+import { hereFloor } from './here';
 
 /** The place whose shop the party stands at: null at home (its shop is `Run.shop`) and wherever there is no shop. */
 function shopPlace(w: World): number | null {
   if (w.loc.kind !== 'overworld' || w.loc.nodeId === w.overworld.home) return null;
-  return w.floor.props.some((q) => q.kind === 'shop') ? w.loc.nodeId : null;
+  return hereFloor(w).props.some((q) => q.kind === 'shop') ? w.loc.nodeId : null;
 }
 
 /** What a thing on a shop's shelf costs today where the party stands: a weapon follows the price of ore there, a robe or boots that of luxuries (the hidden merchant's prices follow nothing). */

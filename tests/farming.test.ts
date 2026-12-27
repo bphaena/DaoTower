@@ -25,6 +25,7 @@ import {
 import { T_ALT, T_BOSS, T_FLOOR, T_PATH, type MenuKind, type Prop, type World } from '../src/sim/types';
 import { enterHouse } from '../src/sim/world';
 import { act, run } from './helpers';
+import { hereFloor } from '../src/sim/here';
 
 const BLANK = /undefined|NaN|null|\[object|Infinity/;
 /** Let the days go by until the given day of the given season (0 spring ... 3 winter). */
@@ -32,7 +33,7 @@ function toSeason(w: World, season: number, dayIn = 0): void {
   const o = w.overworld, at = ((o.day % YEAR_DAYS) + YEAR_DAYS) % YEAR_DAYS, want = season * CLOCK.seasonDays + dayIn;
   passTime(w, (want - at + YEAR_DAYS) % YEAR_DAYS || (Number.isInteger(o.day) ? 0 : YEAR_DAYS));
 }
-const plots = (w: World): Prop[] => w.floor.props.filter((q) => q.kind === 'plot').sort((a, b) => a.plot! - b.plot!);
+const plots = (w: World): Prop[] => hereFloor(w).props.filter((q) => q.kind === 'plot').sort((a, b) => a.plot! - b.plot!);
 /** Stand at a plot of the yard and press E. */
 function at(w: World, i: number): Prop {
   const p = w.players[0], prop = plots(w)[i];
@@ -56,7 +57,7 @@ function stand(w: World, prop: Prop, kind: MenuKind): Prop {
   return prop;
 }
 /** The piece of furniture of this kind in the house the party stands in: stand before it with its screen open. */
-const useIt = (w: World, id: string): Prop => stand(w, w.floor.props.find((q) => q.kind === 'furniture' && q.look === id)!, 'furniture');
+const useIt = (w: World, id: string): Prop => stand(w, hereFloor(w).props.find((q) => q.kind === 'furniture' && q.look === id)!, 'furniture');
 /** Put a piece of furniture into the house, go in, and open its screen. */
 function piece(w: World, id: string, tx = 5, ty = 5): Prop {
   w.run.house.push({ id, tx, ty, solid: FURNITURE[id].solid });
@@ -67,16 +68,17 @@ function piece(w: World, id: string, tx = 5, ty = 5): Prop {
 describe('the yard of your house: "Plots in the yard of your house, on the home\'s own map"', () => {
   it('every home has its six plots, on open ground a walker can reach, and the same ones each time you come back', () => {
     for (const seed of [7919, 23757, 63352, 15838, 31676, 11, 4242, 99991]) {
-      const w = createWorld(seed), f = w.floor;
+      const w = createWorld(seed), f = hereFloor(w);
       const mine = plots(w);
       expect(mine.length, `world ${seed}`).toBe(FARM.yard);
       expect(mine.map((q) => q.plot)).toEqual([0, 1, 2, 3, 4, 5]);
       // each can be walked to from the square: a flood over what can be walked on, from where you arrive
-      const seen = new Set<number>(), start = { tx: Math.floor(f.spawn.x / TILE), ty: Math.floor(f.spawn.y / TILE) }, queue = [start];
+      // (counted in the home's own tiles, from its own corner)
+      const seen = new Set<number>(), start = { tx: Math.floor(f.spawn.x / TILE) - f.ox, ty: Math.floor(f.spawn.y / TILE) - f.oy }, queue = [start];
       const walk = (tx: number, ty: number) => !seen.has(ty * f.w + tx) && [T_FLOOR, T_PATH, T_ALT, T_BOSS].includes(f.tiles[ty * f.w + tx]);
       seen.add(start.ty * f.w + start.tx);
       while (queue.length) { const c = queue.pop()!; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const tx = c.tx + dx, ty = c.ty + dy; if (tx < 0 || ty < 0 || tx >= f.w || ty >= f.h || !walk(tx, ty)) continue; seen.add(ty * f.w + tx); queue.push({ tx, ty }); } }
-      for (const q of mine) expect(seen.has(Math.floor(q.y / TILE) * f.w + Math.floor(q.x / TILE)), `world ${seed}: plot ${q.plot} can be reached`).toBe(true);
+      for (const q of mine) expect(seen.has((Math.floor(q.y / TILE) - f.oy) * f.w + Math.floor(q.x / TILE) - f.ox), `world ${seed}: plot ${q.plot} can be reached`).toBe(true);
       const where = mine.map((q) => `${q.x},${q.y}`);
       enterPlace(w, w.overworld.nodes.find((n) => isWild(w.overworld, n.id))!.id);
       enterHome(w);
@@ -228,7 +230,7 @@ describe('nothing grows on a `Floor` (standing rule A2)', () => {
     plant(w, p, o.home, 2, 'wheat'); plant(w, p, o.home, 4, 'tea');
     const planted = JSON.parse(JSON.stringify(o.fields));
     run(w);
-    expect(JSON.stringify(w.floor)).not.toMatch(/"crop"|"day"/);
+    expect(JSON.stringify(hereFloor(w))).not.toMatch(/"crop"|"day"/);
     expect(plots(w).map((q) => q.look)).toEqual(['empty', 'empty', 'sown', 'empty', 'sown', 'empty']);
     // away for a while, with nothing ticking: the plot is as far along as the days say
     enterPlace(w, o.nodes.find((n) => isWild(o, n.id))!.id);
@@ -292,7 +294,7 @@ describe('cooking: "wheat → bread → + meat → a sandwich", the owner\'s cha
     enterHome(w);
     // one handful of wheat, bought at the board of your own village
     p.gems = 500;
-    stand(w, w.floor.props.find((q) => q.kind === 'board')!, 'market');
+    stand(w, hereFloor(w).props.find((q) => q.kind === 'board')!, 'market');
     expect(buyWare(w, p, 'wheat', 1)).toBe(1);
     p.menu = null;
     // sown, grown, cut; sown again until there is grain for a loaf
@@ -311,7 +313,7 @@ describe('cooking: "wheat → bread → + meat → a sandwich", the owner\'s cha
     // the workbench does not cook, and does not offer to
     expect(craftable(p).some((r) => r.at)).toBe(false);
     enterHome(w);
-    stand(w, w.floor.props.find((q) => q.kind === 'workbench')!, 'craft');
+    stand(w, hereFloor(w).props.find((q) => q.kind === 'workbench')!, 'craft');
     act(w, { type: 'craft', id: 'bread' });
     expect(packCount(p, 'bread')).toBe(0);
     // the stove in your house does
@@ -361,7 +363,7 @@ describe('cooking: "wheat → bread → + meat → a sandwich", the owner\'s cha
     const w = createWorld(23757), o = w.overworld, p = w.players[0];
     const town = o.settlements.find((s) => !s.home && s.tier >= PLACES.townTier)!;
     enterPlace(w, town.node);
-    const board = w.floor.props.find((q) => q.kind === 'board')!;
+    const board = hereFloor(w).props.find((q) => q.kind === 'board')!;
     for (const id of waresOf(o, town, w.run.order).filter((r) => !r.tower && r.id !== 'hempcloth').map((r) => r.id)) {
       p.gems = 100_000;
       stand(w, board, 'market');
@@ -379,7 +381,7 @@ describe('an inn\'s kitchen: "an inn sells bread and sandwiches out of the place
     const w = createWorld(seed), s = w.overworld.settlements.find((x) => !x.home && x.tier >= PLACES.townTier)!;
     enterPlace(w, s.node);
     const p = w.players[0];
-    stand(w, w.floor.props.find((q) => q.kind === 'inn')!, 'inn');
+    stand(w, hereFloor(w).props.find((q) => q.kind === 'inn')!, 'inn');
     p.gems = 10_000;
     return { w, s, p };
   };
@@ -452,7 +454,7 @@ describe('the bed: "a bed cannot be used to harvest faster than the clock allows
     const town = o.settlements.find((s) => !s.home && s.tier >= PLACES.townTier)!;
     enterPlace(w, town.node);
     p.gems = 1000;
-    stand(w, w.floor.props.find((q) => q.kind === 'inn')!, 'inn');
+    stand(w, hereFloor(w).props.find((q) => q.kind === 'inn')!, 'inn');
     const day = o.day, gems = p.gems;
     act(w, { type: 'sleep' });
     expect([o.day, p.gems]).toEqual([day, gems]);
@@ -509,7 +511,7 @@ describe('furniture with a use (the owner: it "feels useless")', () => {
     for (const f of useful) expect(f.about!.length).toBeGreaterThan(8);
     const w = createWorld(7919), p = w.players[0];
     piece(w, 'stove');
-    const stove = w.floor.props.find((q) => q.look === 'stove')!;
+    const stove = hereFloor(w).props.find((q) => q.look === 'stove')!;
     p.menu = null; p.x = stove.x; p.y = stove.y; // (the piece you stand on or face)
     expect(interactTarget(w, p)).toMatchObject({ prop: stove, label: 'Stove: use or take away', note: 'Bake bread, make sandwiches' });
   });

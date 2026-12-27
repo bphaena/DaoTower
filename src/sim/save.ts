@@ -33,6 +33,10 @@ import { cleanWorlds, worldsToSave } from './worlds';
 import { RESOURCES } from '../data/resources';
 import type { ShelvedWorld } from './overworld';
 import type { Armor, FloorMemo, Gear, Item, Kept, Location, LoosePart, Part, PlayerLook, Run, RunRecord, Trait, World } from './types';
+import { TILE } from '../data/balance';
+import { footOf, planOf } from './continent';
+import { cleanLandMemo } from './wildland';
+import { LAND, noteLand, partySpot } from './window';
 
 export interface SavedPlayer {
   weapon: Gear | null; offhand: Gear | null;
@@ -57,6 +61,15 @@ export interface SavedRun {
   players: SavedPlayer[];
   drops: FloorDrop[]; // what a death left on the current floor (Hard)
   nextId: number;
+  /**
+   * THE LAND (the continuous world, archive N145; src/sim/window.ts). `at`: where the party stands on the land, in
+   * pixels of the land: the two numbers that are all of the land a save holds (never a chunk, a tile or a body).
+   * `land`: this save was written on the land, so what lies on the ground (`drops`, `Run.left`) is at its true spot
+   * there. A save from before has neither: the party wakes on the square of the place it stood in, and what lay in a
+   * place is moved to where that place lies (the owner, N146, question 7).
+   */
+  at?: [number, number];
+  land?: 1;
 }
 export interface SaveData {
   version: number;
@@ -77,6 +90,9 @@ export function toSave(w: World): SaveData {
   const records = copy(w.records).slice(-SAVE.maxRecords);
   const vault = copy(w.vault), kept = copy(w.kept), worlds = copy(worldsToSave(w));
   if (w.status !== 'playing') return { version: SAVE.version, records, vault, kept, worlds, run: null }; // (the life is over; its world is not)
+  // (on the land: what the life remembers of the wilds on the map under its feet is written down now, so that a loaded game finds them as they were left)
+  noteLand(w);
+  const onLand = !!w.floor.land && (w.loc.kind === 'overworld' || w.loc.kind === 'land'), spot = onLand ? partySpot(w) : null;
   return {
     version: SAVE.version,
     records, vault, kept, worlds,
@@ -89,6 +105,8 @@ export function toSave(w: World): SaveData {
       })),
       drops: w.pickups.filter((k) => k.keep && (k.gear || k.armor || k.pack) && !k.dead).map((k) => (k.pack ? { x: k.x, y: k.y, pack: k.pack } : { x: k.x, y: k.y, item: (k.armor ?? k.gear)! })),
       nextId: w.nextId,
+      ...(spot ? { at: [Math.round(spot.x), Math.round(spot.y)] as [number, number] } : {}),
+      ...(LAND.on ? { land: 1 as const } : {}),
     }),
   };
 }
@@ -293,6 +311,7 @@ function validRun(s: SavedRun): boolean {
   if (!loc) return false;
   if (loc.kind === 'tower') return !!SEGMENTS[run.order[loc.segment]]?.floors[loc.floor];
   if (loc.kind === 'overworld') return typeof loc.nodeId === 'number'; // (which place, and whether it still is one: fromSave)
+  if (loc.kind === 'land') return typeof loc.near === 'number'; // (the same)
   return loc.kind === 'heaven' || loc.kind === 'house';
 }
 
@@ -317,7 +336,21 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
   // Where the life stands in its world. A world keeps its places for as long as it is the same making of it; one made
   // again by a newer worldgen is another world under the same seed, and the life wakes at its (new) home, never at a
   // place that is gone (Phase 1, piece 4). So does a journey from before places could be stood in.
-  if (c.loc.kind === 'overworld' && (w.run.made !== w.overworld.made || !Number.isInteger(c.loc.nodeId) || !w.overworld.nodes[c.loc.nodeId])) c.loc = { kind: 'overworld', nodeId: w.overworld.home };
+  if (c.loc.kind === 'overworld' && (w.run.made !== w.overworld.made || !Number.isInteger(c.loc.nodeId) || !w.overworld.nodes[c.loc.nodeId])) { c.loc = { kind: 'overworld', nodeId: w.overworld.home }; delete c.at; }
+  if (c.loc.kind === 'land' && (w.run.made !== w.overworld.made || !Number.isInteger(c.loc.near) || !w.overworld.nodes[c.loc.near])) { c.loc = { kind: 'overworld', nodeId: w.overworld.home }; delete c.at; }
+  // THE SPOT ON THE LAND: two whole numbers inside the land, or the party wakes on the square of its place
+  let at: { x: number; y: number } | undefined;
+  if (LAND.on && (c.loc.kind === 'overworld' || c.loc.kind === 'land')) {
+    const plan = planOf(w.overworld), a = c.at as unknown;
+    if (c.land === 1 && Array.isArray(a) && a.length === 2 && a.every((v) => typeof v === 'number' && Number.isFinite(v)) && a[0] >= 0 && a[1] >= 0 && a[0] < plan.w * TILE && a[1] < plan.h * TILE) at = { x: a[0], y: a[1] };
+    // A SAVE FROM BEFORE THE LAND WAS ONE: what lay on the ground of a place was counted from that place's own corner.
+    // It is moved to where the place lies now.
+    if (c.land !== 1) {
+      const move = (node: number, list: FloorDrop[] | undefined): void => { const f = w.overworld.nodes[node] ? footOf(w.overworld, plan, node) : null; if (f) for (const d of list ?? []) if (d && Number.isFinite(d.x) && d.x >= 0) { d.x += f.x * TILE; d.y += f.y * TILE; } };
+      if (c.loc.kind === 'overworld') move(c.loc.nodeId, c.drops);
+      for (const e of Array.isArray(c.run.left) ? c.run.left : []) if (e && typeof e.at === 'string' && e.at.startsWith('o') && Array.isArray(e.drops)) move(+e.at.slice(1), e.drops);
+    }
+  }
   // (what the life had learned of the map: places of this making of the world only, each once)
   w.run.seen = w.run.made === w.overworld.made && Array.isArray(w.run.seen) ? [...new Set(w.run.seen.filter((id) => Number.isInteger(id) && !!w.overworld.nodes[id]))] : [];
   // (the shelves of other places' shops, and the bed this life wakes in: of this making of the world only)
@@ -343,6 +376,8 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
     if (w.run.made === w.overworld.made && wl && typeof wl === 'object') for (const [k, m] of Object.entries(wl as NonNullable<Run['wilds']>))
       if (Number.isInteger(+k) && w.overworld.nodes[+k] && m && Number.isFinite(m.day) && m.away && typeof m.away === 'object' && nums(m.away) && nums(m.hurt) && nums(m.got) && (m.band === undefined || Number.isFinite(m.band))) ok[+k] = m;
     if (Object.keys(ok).length) w.run.wilds = ok; else delete w.run.wilds; }
+  // (and of the land between them: a short list of whole numbers, of this making of the world)
+  { const lm = w.run.made === w.overworld.made ? cleanLandMemo(w.run.land) : undefined; if (lm) w.run.land = lm; else delete w.run.land; }
   w.run.made = w.overworld.made;
   { const r = w.run.reach as unknown; if (!r || typeof r !== 'object' || !Number.isInteger((r as { segment: unknown }).segment) || !Number.isInteger((r as { floor: unknown }).floor)) w.run.reach = null; }
   // (what the climb remembers of its floors: numbers only, or it is forgotten and the floors are full again)
@@ -400,6 +435,6 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
     p.hp = Math.max(1, Math.min(p.maxHp, sp.hp));
     w.players.push(p);
   });
-  loadFloor(w, c.loc, (c.drops ?? []).map((d) => (d.pack ? { ...d, pack: cleanPack(d.pack) } : d)));
+  loadFloor(w, c.loc, (c.drops ?? []).map((d) => (d.pack ? { ...d, pack: cleanPack(d.pack) } : d)), at);
   return w;
 }

@@ -41,6 +41,7 @@ import { settlementAt, type Counter, type Flow, type MarketNote, type Overworld,
 import { ownsStall } from './buildings';
 import { groundPurity, purityAt, purityCap, purityOf } from './purity';
 import type { ArmorSlot, Item, LoosePart, Player, World } from './types';
+import { hereFloor } from './here';
 
 const none = (): Record<Good, number> => ({ food: 0, ore: 0, wood: 0, lux: 0 });
 
@@ -63,7 +64,7 @@ export const isGoodThing = (id: string): boolean => (Object.values(GOOD_THING) a
 
 /** The settlement whose counter the party stands at (a place with a market's board in it), or null. */
 export function counterAt(w: World): Settlement | null {
-  if (w.loc.kind !== 'overworld' || !w.floor.props.some((q) => q.kind === 'board')) return null;
+  if (w.loc.kind !== 'overworld' || !hereFloor(w).props.some((q) => q.kind === 'board')) return null;
   const s = settlementAt(w.overworld, w.loc.nodeId);
   return hasCounter(s) ? s : null;
 }

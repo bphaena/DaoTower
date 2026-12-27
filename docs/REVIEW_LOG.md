@@ -2340,3 +2340,35 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 **Laying one square of chunks takes 5 to 12 ms when five new chunks and a road are made in one frame** (a border crossed with nothing made ahead). The plan's line is one chunk made in a frame: piece 2 makes them ahead of the party, one a frame, and finds a road or a river a frame.
 
 **Not checked.** Nothing of this is walked yet. The frame and memory lines are of the land alone. The sketch in the inspector finds every road and river of a world at once (about a fifth of a second the first time): a testing screen only.
+
+## The continuous world, piece 2: the land walked, and the switch turned (2026-12-27, Fable; the owner's go, archive N146)
+
+**What changed.** New: `src/sim/window.ts` (the map round the party: laid, slid, the day turned, where the party is, beasts kept to their ground), `src/sim/here.ts` (the place you stand in), `src/sim/wildland.ts` (the packs and the things to gather between the places, and what a life remembers of them), `src/game/landView.ts` (a picture a chunk), `src/game/landMap.ts` (the corner map), `tests/window.test.ts`. Changed: the tile's one reader (`src/sim/map.ts`, `path.ts`), `types.ts` (a map's corner, `Location 'land'`, the events `land` and `arrive`), `world.ts` and `save.ts` (the land is loaded and saved: two numbers), `land.ts`, `chunks.ts`, `continent.ts`, `wild.ts`, `outlaw.ts`, `enemies.ts`, `left.ts`, and the rules of a place that now ask `hereFloor` (`market.ts`, `shops.ts`, `rest.ts`, `farming.ts`, `siege.ts`, `interact.ts`, `atlas.ts`, `travel.ts`); the scene, the HUD, the signpost's screen and the world map. Deleted: piece 0's probe. Every pick: `docs/DECISIONS.md`, "The continuous world, piece 2".
+
+**What a tester sees today.** One land: out of a gate and along the road on your own feet to the next place, with nothing loading. A gate opens no screen; the signpost beside it does (THE SIGNPOST, with WATCH THE ROAD). A small map in the corner. Thin packs of beasts and things to gather between the places. The world map marks where you stand between two places. An old save wakes on the square of the place it stood in. **Not yet:** nobody walks the roads as bodies (piece 3): a watch, the world map's quick walk and a carriage still meet them on Phase 3's small road map.
+
+**How it was checked.**
+
+- `npm test`: 37 files, 847 tests, 845 passed, 2 skipped (the two skipped before). New: `tests/window.test.ts` (13). Moved onto the land: the helpers and 13 test files that walked boxes. **`tests/bot.ts` is byte for byte what it was, and the automated player climbs all five lands and ascends on the land** (through `botStep`), on Normal and Hard; it costs the same time as before the land (measured with the switch on and off: 15.3 and 14.4 seconds for the same 25 minutes of play).
+- **The owner's guard (N146: "Keep Piece 0 + Piece 1's performance, walkability, and cross-OS chunk fingerprint tests 100% green before turning the switch"):** `tests/chunks.test.ts` and `tests/continent.test.ts` green on Windows and, with `window`, `travel` and `wild`, under Node 22 in Linux (65 tests; the fingerprint is the one written in the test).
+- `npm run build`. `npm run check:guide`.
+- **The whole browser check: passed, 603 pictures, no console errors** (world 639094123), on the land from its first screen to its last: every place screen (rest, market, farm, hall, found, siege, outlaw), the signpost and the watch, the new part `walk`, the Tower's five lands, a death on Normal, Hard and Hardcore, ascension. Its walking stretches are moved onto the land (`H(w)` is the place the party stands in; a road is walked by the keys along its own line). **A flaw of the check's own was found by the first whole run and mended:** in a world whose last puzzle room lies on the first land's first floor, the check's emptying of that floor was remembered as beaten, and the next part found no pack to photograph (not the land's doing: the same part passed alone on that world).
+- **The plan's section 7, measured on the real walk** (the browser check's part `walk`: four roads by the keys, after three to warm up, with the wilds as they are; a headless browser with no graphics card, so it measures the game's work and not the screen):
+
+| The plan's line | Measured |
+|---|---|
+| a frame's work: half under 8 ms, 99 in 100 under 16, none over 33 | **half 0.1 ms, 99 in 100 under 0.3 ms, the worst 22 to 25 ms** in four runs of 15,600 to 21,400 frames (from one frame to the next: 7 ms, 12 at worst) |
+| at most one chunk made and one picture painted in a frame | one made a step by the rules; one painted in a frame at most (counted), none in a frame in which the map was laid again |
+| chunk pictures: 16 alive at most | 13 to 16; a picture takes 5.6 to 6.5 ms as a rule, 13 to 31 at worst (the first, cold) |
+| chunks: 25 on the map, 64 kept | 25 and 64 |
+| memory | 48.9 MB before the counted walk, 48.0 after (four runs: never more than 0.5 MB up) (the ten-minute walk over 300 chunks is the phase's end) |
+| the save after a 300-chunk walk: within 4 KB, no chunk, tile or body in it | a test: it grows by under 4 KB, and holds `at`, `land` and the life's list of at most 60 chunks |
+| the world's rules: fingerprints the same with and without a continent | the tests of pieces 0 and 1, green; no rule of the graph was touched |
+| the Tower: `tests/bot.ts` untouched and green | held |
+
+- **In Node:** a place built in 1.1 ms at most, a wild place filled in 3.4, five new chunks laid in 2, the 25 chunks' beasts and spots in 0.3; the worst step of a whole road's walk 11 ms.
+- **Pictures looked at:** the home on arrival with the corner map; a gate and its signpost's prompt; THE SIGNPOST; the open road in forest and on grass, with the corner map; arrival in a village by its gate; the map of the world opened between two places (the mark on the road, "You are on the open land, near ..."); a town, a walled town's gate, a bandit camp in a fight, a founding stake in a wild marsh, the Tower's court, a host in a town's streets, soldiers at a camp, waking at home after a death on Normal and on Hard.
+
+**Faults found while building, and mended.** The wilds' memory counted a beaten pack twice when it was written at a save and again on leaving (it is now a ledger that says the same however often it is written). With one map kept round the party, a wild place beside the home never grew back (the day-turn now catches up what is far from the party). The chunks kept went to 71 (trimmed in the step that makes them). The browser check read the ground's picture from a texture the land does not have.
+
+**Not checked, or left.** Two players at once on the land (the map is laid round the middle of the party; never run with two). **Nobody of the roads is a body yet: rule D's lines for a road fight are piece 3's.** The world map's quick walk stays (a pick, said to the owner). On a road's small map (a watch, a stopped walk) everything is Phase 3's, untouched. The ten-minute walk over 300 chunks for the memory line is run at the phase's end.

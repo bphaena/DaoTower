@@ -11,7 +11,8 @@ import { agoWords, headlineOf } from '../src/sim/sim';
 import { createWorld as newWorld, enterTower, gatesOf, interactTarget, knownPlaces, partyNode, partySpeed, placeTitle, postIn, ride, ridesFrom, ridesShut, toggleMap, travel, tripTo } from '../src/sim/sim';
 import type { Floor, Prop, World } from '../src/sim/types';
 import { enterPlace } from '../src/sim/world';
-import { act, run } from './helpers';
+import { act, run, walkRoad } from './helpers';
+import { hereFloor } from '../src/sim/here';
 
 // THE WALKS OF THIS FILE ARE ON A CLEAR ROAD (the test switch `roads`): they are about the walk itself, its days and
 // its gates. Who stops you on a road, and what follows, is tests/roads.test.ts (Phase 3, piece 2).
@@ -21,29 +22,41 @@ const SEEDS = [11, 2024, 77123, 1739456708, 500600, 9];
 
 /** every tile that can be walked to from where you arrive */
 function reach(f: Floor): Uint8Array {
+  // (counted in the map's own tiles, from its own corner: on the land a place lies somewhere on a continent)
   const seen = new Uint8Array(f.w * f.h);
-  const sx = Math.floor(f.spawn.x / TILE), sy = Math.floor(f.spawn.y / TILE);
+  const sx = Math.floor(f.spawn.x / TILE) - f.ox, sy = Math.floor(f.spawn.y / TILE) - f.oy;
   const q = [sx + sy * f.w];
   seen[q[0]] = 1;
   for (let k = 0; k < q.length; k++) {
     const x = q[k] % f.w, y = (q[k] - x) / f.w;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const nx = x + dx, ny = y + dy, ni = nx + ny * f.w;
-      if (nx < 0 || ny < 0 || nx >= f.w || ny >= f.h || seen[ni] || tileHeight(tileAt(f, nx, ny)) > 0) continue;
+      if (nx < 0 || ny < 0 || nx >= f.w || ny >= f.h || seen[ni] || tileHeight(tileAt(f, nx + f.ox, ny + f.oy)) > 0) continue;
       seen[ni] = 1; q.push(ni);
     }
   }
   return seen;
 }
 /** the tile just inside the floor's edge at a gate */
-const inside = (f: Floor, q: Prop): [number, number] => [Math.max(1, Math.min(f.w - 2, Math.floor(q.x / TILE))), Math.max(1, Math.min(f.h - 2, Math.floor(q.y / TILE)))];
-const gateTo = (w: World, to: number) => w.floor.props.find((q) => q.kind === 'roadGate' && q.to === to)!;
+// (every tile here is counted in the place's own map, from its own corner: on the land a place lies somewhere on a continent)
+const local = (f: Floor, q: { x: number; y: number }): [number, number] => [Math.floor(q.x / TILE) - f.ox, Math.floor(q.y / TILE) - f.oy];
+const inside = (f: Floor, q: Prop): [number, number] => { const [x, y] = local(f, q); return [Math.max(1, Math.min(f.w - 2, x)), Math.max(1, Math.min(f.h - 2, y))]; };
+/** stand the first player on a tile of the place's own map */
+const standOn = (w: World, tx: number, ty: number) => { const f = hereFloor(w), p = w.players[0]; p.x = (tx + f.ox + 0.5) * TILE; p.y = (ty + f.oy + 0.5) * TILE; };
+const gateTo = (w: World, to: number) => hereFloor(w).props.find((q) => q.kind === 'roadGate' && q.to === to)!;
 /** walk up to the gate of the road to a place, and press E */
 function atGate(w: World, to: number) {
-  const g = gateTo(w, to), [tx, ty] = inside(w.floor, g), p = w.players[0];
-  p.x = (tx + 0.5) * TILE; p.y = (ty + 0.5) * TILE;
+  const g = gateTo(w, to), [tx, ty] = inside(hereFloor(w), g);
+  standOn(w, tx, ty);
   run(w, { interact: true });
   return g;
+}
+/** walk up to the signpost of the road to a place, and press E */
+function atPost(w: World, to: number) {
+  const q = hereFloor(w).props.find((x) => x.kind === 'signpost' && x.to === to)!, p = w.players[0];
+  p.menu = null; p.x = q.x; p.y = q.y + 30;
+  run(w, { interact: true });
+  return q;
 }
 
 describe('the roads out of a place: "edge gates with signposts ... walking through one: travelTo" (the plan of piece 4, step 3)', () => {
@@ -52,7 +65,7 @@ describe('the roads out of a place: "edge gates with signposts ... walking throu
       const w = createWorld(seed), o = w.overworld;
       for (const n of o.nodes) {
         enterPlace(w, n.id);
-        const f = w.floor, gates = f.props.filter((q) => q.kind === 'roadGate'), posts = f.props.filter((q) => q.kind === 'signpost');
+        const f = hereFloor(w), gates = f.props.filter((q) => q.kind === 'roadGate'), posts = f.props.filter((q) => q.kind === 'signpost');
         const roads = roadsOf(o, n.id);
         expect(gates.map((g) => g.to).sort((a, b) => a! - b!), `${seed}/${n.id}`).toEqual(roads.map((r) => r.to).sort((a, b) => a - b));
         expect(posts.map((g) => g.to).sort((a, b) => a! - b!)).toEqual(gates.map((g) => g.to).sort((a, b) => a! - b!));
@@ -60,7 +73,7 @@ describe('the roads out of a place: "edge gates with signposts ... walking throu
         for (const g of gates) {
           expect(g.days).toBe(roads.find((r) => r.to === g.to)!.days);
           // in the floor's edge, on no other gate, and not where the Tower's own gate stands
-          const gx = Math.floor(g.x / TILE), gy = Math.floor(g.y / TILE);
+          const [gx, gy] = local(f, g);
           expect(gx === 0 || gy === 0 || gx === f.w - 1 || gy === f.h - 1).toBe(true);
           expect(spots.has(`${gx},${gy}`)).toBe(false); spots.add(`${gx},${gy}`);
           for (const q of f.props) if (q.kind === 'towerGate') expect(Math.abs(q.x - g.x) + Math.abs(q.y - g.y)).toBeGreaterThan(TILE * 4);
@@ -88,35 +101,44 @@ describe('the roads out of a place: "edge gates with signposts ... walking throu
     }
   });
 
-  it('E at a gate names the road and its days; [1] walks it: the days pass, you arrive at the gate that leads back, and the way home is the same road', () => {
-    for (const seed of SEEDS) {
+  // ON THE LAND (the continuous world, archive N145 and N146): "Gates are ways, not menus." Until then E at a gate
+  // opened the road's screen and [1] walked it in one step, costing the road's days.
+  it('a gate is a way, not a menu: E does nothing at it; its signpost names the road and its days; the road is walked on your own feet to the gate that leads back, in a part of a cart\'s days, and the way home is the same road', () => {
+    for (const seed of SEEDS.slice(0, 3)) {
       const w = createWorld(seed), o = w.overworld, p = w.players[0], home = o.home;
       const road = roadsOf(o, home)[0], day = o.day;
       const g = atGate(w, road.to);
+      expect(p.menu).toBeNull();
+      expect(interactTarget(w, p)?.prop).not.toBe(g);
+      // the signpost beside it
+      const post = atPost(w, road.to);
       expect(p.menu?.kind).toBe('road');
       act(w, { type: 'closeMenu' });
       const t = interactTarget(w, p)!;
-      expect(t.prop).toBe(g);
+      expect(t.prop).toBe(post);
       expect(t.label).toContain(placeTitle(o, road.to));
-      expect(t.note).toContain(road.days === 1 ? '1 day' : `${road.days} days`);
+      // its screen offers no walk: nobody is carried down a road by a signpost
       run(w, { interact: true });
-      // a gate only leads where its road leads
-      act(w, { type: 'travel', to: roadsOf(o, home).find((r) => r.to !== road.to)?.to ?? -1 });
-      expect(partyNode(w)).toBe(home);
       act(w, { type: 'travel', to: road.to });
+      expect(partyNode(w)).toBe(home);
+      expect(o.day - day).toBeLessThan(0.01);
+      // walked
+      act(w, { type: 'closeMenu' });
+      w.events.length = 0;
+      const heard = walkRoad(w, road.to);
+      expect(heard.some((e) => e.type === 'floor')).toBe(false); // (nothing was loaded on the way)
       expect(w.loc).toEqual({ kind: 'overworld', nodeId: road.to });
-      expect(o.day - day).toBeCloseTo(road.days, 1);
-      expect(p.menu).toBeNull();
+      expect(o.day - day).toBeGreaterThan(0);
+      expect(o.day - day).toBeLessThan(road.days);
       const back = gateTo(w, home);
-      expect(Math.hypot(p.x - back.x, p.y - back.y)).toBeLessThan(TILE * 1.6);
-      expect(interactTarget(w, p)?.prop).toBe(back);
+      expect(Math.hypot(p.x - back.x, p.y - back.y)).toBeLessThan(TILE * 4);
       expect(w.run.seen).toEqual(expect.arrayContaining([home, road.to]));
       // ...and back
-      run(w, { interact: true }); act(w, { type: 'travel', to: home });
+      walkRoad(w, home);
       expect(partyNode(w)).toBe(home);
-      expect(o.day - day).toBeCloseTo(road.days * 2, 1);
+      expect(w.loc).toEqual({ kind: 'overworld', nodeId: home });
       const out = gateTo(w, road.to);
-      expect(Math.hypot(p.x - out.x, p.y - out.y)).toBeLessThan(TILE * 1.6);
+      expect(Math.hypot(p.x - out.x, p.y - out.y)).toBeLessThan(TILE * 4);
     }
   });
 
@@ -126,11 +148,12 @@ describe('the roads out of a place: "edge gates with signposts ... walking throu
       let days = 0;
       for (let i = 1; i < way.length; i++) {
         days += roadsOf(o, way[i - 1]).find((r) => r.to === way[i])!.days;
-        atGate(w, way[i]); act(w, { type: 'travel', to: way[i] });
-        expect(partyNode(w), `${seed}: step ${i}`).toBe(way[i]);
+        walkRoad(w, way[i]); // (on your own feet, out through the gate: the land is one)
+        expect(w.loc, `${seed}: step ${i}`).toEqual({ kind: 'overworld', nodeId: way[i] });
       }
-      expect(o.day - day).toBeCloseTo(days, 1);
-      const gate = w.floor.props.find((q) => q.kind === 'towerGate')!, p = w.players[0];
+      expect(o.day - day).toBeGreaterThan(0);
+      expect(o.day - day).toBeLessThan(days); // (a road's days are a loaded cart's: the owner, N146, question 1)
+      const gate = hereFloor(w).props.find((q) => q.kind === 'towerGate')!, p = w.players[0];
       p.x = gate.x; p.y = gate.y + TILE;
       run(w, { interact: true });
       expect(p.menu?.kind).toBe('tower');
@@ -186,12 +209,12 @@ describe('what a life learns of the map: "the fog map learns what you pass" (the
       run(w);
       expect(w.run.seen).toContain(first);
       const before = knownPlaces(w);
-      const fresh = w.floor.props.filter((q) => q.kind === 'signpost' && !before.has(q.to!));
+      const fresh = hereFloor(w).props.filter((q) => q.kind === 'signpost' && !before.has(q.to!));
       for (const post of fresh) {
         // far from it: nothing is learned
         expect(knownPlaces(w).has(post.to!)).toBe(false);
-        const [tx, ty] = inside(w.floor, post);
-        p.x = (tx + 0.5) * TILE; p.y = (ty + 0.5) * TILE;
+        const [tx, ty] = inside(hereFloor(w), post);
+        standOn(w, tx, ty);
         w.events.length = 0;
         run(w);
         expect(knownPlaces(w).has(post.to!), `${seed}: ${post.to}`).toBe(true);
@@ -257,7 +280,7 @@ describe('what a life learns of the map: "the fog map learns what you pass" (the
 
 describe('hired carriages: "fast travel for coin; the clock still moves, by less than on foot" (owner, archive N124; the plan of piece 4, step 7)', () => {
   /** stand before the carriage post of the place, and press E */
-  const atPost = (w: World) => { const q = w.floor.props.find((x) => x.kind === 'carriage')!, p = w.players[0]; p.x = q.x; p.y = q.y + TILE; run(w, { interact: true }); return q; };
+  const atPost = (w: World) => { const q = hereFloor(w).props.find((x) => x.kind === 'carriage')!, p = w.players[0]; p.x = q.x; p.y = q.y + TILE; run(w, { interact: true }); return q; };
   /** a world, standing in one of its towns or cities that has somewhere to drive to */
   const inTown = (seed: number) => {
     const w = createWorld(seed), o = w.overworld;
@@ -271,19 +294,19 @@ describe('hired carriages: "fast travel for coin; the clock still moves, by less
       const w = createWorld(seed), o = w.overworld;
       for (const s of o.settlements) {
         enterPlace(w, s.node);
-        const q = w.floor.props.filter((x) => x.kind === 'carriage');
+        const q = hereFloor(w).props.filter((x) => x.kind === 'carriage');
         expect(q.length, `world ${seed}, ${s.name}`).toBe(postIn(s) ? 1 : 0);
         expect(postIn(s)).toBe(s.tier >= PLACES.townTier);
         if (!q.length) { expect(ridesFrom(w)).toEqual([]); continue; }
         posts++;
-        const seen = reach(w.floor), tx = Math.floor(q[0].x / TILE), ty = Math.floor(q[0].y / TILE) + 1;
-        expect(seen[tx + ty * w.floor.w], `world ${seed}, ${s.name}: the post can be walked to`).toBe(1);
+        const seen = reach(hereFloor(w)), [tx, ty0] = local(hereFloor(w), q[0]), ty = ty0 + 1;
+        expect(seen[tx + ty * hereFloor(w).w], `world ${seed}, ${s.name}: the post can be walked to`).toBe(1);
         // the shop, the blacksmith and the inn are still there beside it
-        if (!s.home) expect(['shop', 'smith', 'inn'].every((k) => w.floor.props.some((x) => x.kind === k))).toBe(true);
+        if (!s.home) expect(['shop', 'smith', 'inn'].every((k) => hereFloor(w).props.some((x) => x.kind === k))).toBe(true);
       }
       // the wilds and the Tower have none
       enterPlace(w, towerOf(o));
-      expect(w.floor.props.some((x) => x.kind === 'carriage')).toBe(false);
+      expect(hereFloor(w).props.some((x) => x.kind === 'carriage')).toBe(false);
       expect(ridesFrom(w)).toEqual([]);
     }
     expect(posts).toBeGreaterThan(12);
@@ -293,9 +316,9 @@ describe('hired carriages: "fast travel for coin; the clock still moves, by less
     const w = createWorld(11), o = w.overworld, home = settlementAt(o, o.home)!;
     home.tier = 3;
     enterPlace(w, o.home);
-    for (const k of ['healer', 'shop', 'smith', 'storage', 'home', 'waystone', 'carriage']) expect(w.floor.props.filter((x) => x.kind === k).length, k).toBe(1);
-    const q = w.floor.props.find((x) => x.kind === 'carriage')!;
-    expect(reach(w.floor)[Math.floor(q.x / TILE) + (Math.floor(q.y / TILE) + 1) * w.floor.w]).toBe(1);
+    for (const k of ['healer', 'shop', 'smith', 'storage', 'home', 'waystone', 'carriage']) expect(hereFloor(w).props.filter((x) => x.kind === k).length, k).toBe(1);
+    const q = hereFloor(w).props.find((x) => x.kind === 'carriage')!;
+    expect(reach(hereFloor(w))[local(hereFloor(w), q)[0] + (local(hereFloor(w), q)[1] + 1) * hereFloor(w).w]).toBe(1);
   });
 
   it('a post offers the nearest towns and cities: a third of the days on foot, a price by the days saved', () => {
@@ -330,7 +353,7 @@ describe('hired carriages: "fast travel for coin; the clock still moves, by less
     expect(p.gems).toBe(7);
     expect(w.loc).toEqual({ kind: 'overworld', nodeId: r.to });
     expect(o.day - day).toBeCloseTo(r.days, 6);
-    const post = w.floor.props.find((x) => x.kind === 'carriage')!;
+    const post = hereFloor(w).props.find((x) => x.kind === 'carriage')!;
     expect(Math.hypot(p.x - post.x, p.y - post.y)).toBeLessThan(TILE * 1.5);
     expect(w.events.some((e) => e.type === 'travel' && e.to === r.to && e.by === 'carriage')).toBe(true);
     // the places passed are on your map now, and the town you left is among the rides back

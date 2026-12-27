@@ -345,8 +345,8 @@ export function ride(w: World, p: Player, to: number): boolean {
 
 /** Each step in a place of the overworld: the place you stand in is learned, and so is any place a signpost you come near names. */
 export function stepTravel(w: World): void {
-  if (w.loc.kind !== 'overworld' || w.floor.def.kind !== 'place') return;
-  learnPlace(w, w.loc.nodeId);
+  if ((w.loc.kind !== 'overworld' && w.loc.kind !== 'land') || w.floor.def.kind !== 'place') return;
+  if (w.loc.kind === 'overworld') learnPlace(w, w.loc.nodeId);
   const near = PLACES.signRead * TILE;
   for (const q of w.floor.props) {
     if (q.kind !== 'signpost' || q.to === undefined || (w.run.seen ?? []).includes(q.to)) continue;

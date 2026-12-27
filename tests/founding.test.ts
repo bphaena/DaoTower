@@ -29,6 +29,7 @@ import {
 import type { Prop, World } from '../src/sim/types';
 import { advanceWorld, makeWorld } from '../src/sim/worldgen';
 import { act, run } from './helpers';
+import { hereFloor } from '../src/sim/here';
 
 const SEEDS = [7919, 23757, 63352, 15838, 31676];
 const BLANK = /undefined|NaN|null|\[object|Infinity/;
@@ -36,7 +37,7 @@ const season = (w: World, n = 1) => { for (let i = 0; i < n; i++) passTime(w, ne
 const sites = (o: Overworld) => o.nodes.filter((n) => !siteBlock(o, n.id));
 /** Stand at the first thing of this kind in the place and press E. */
 function at(w: World, find: (q: Prop) => boolean): Prop {
-  const p = w.players[0], prop = w.floor.props.find(find)!;
+  const p = w.players[0], prop = hereFloor(w).props.find(find)!;
   p.menu = null; p.x = prop.x; p.y = prop.y + TILE;
   run(w, { interact: true });
   return prop;
@@ -67,7 +68,7 @@ describe('where: "a wild place you stand in that the world\'s own rule allows (n
       expect(sites(o).length).toBeGreaterThan(2);
       for (const n of o.nodes) {
         enterPlace(w, n.id);
-        const stake: Prop[] = w.floor.props.filter((q) => q.kind === 'stake'), ok = !siteBlock(o, n.id);
+        const stake: Prop[] = hereFloor(w).props.filter((q) => q.kind === 'stake'), ok = !siteBlock(o, n.id);
         expect(stake.length, `${n.name}: ${siteBlock(o, n.id)}`).toBe(ok ? 1 : 0);
         expect(siteHere(w)).toBe(ok);
         if (!ok) continue;
@@ -157,8 +158,8 @@ describe('on your own: "no charter. You stock it yourself ... It is a free settl
     expect(unitsCarried(p, 'ore')).toBe(had.ore - c.ore);
     expect(unitsCarried(p, 'food')).toBe(had.food - c.food);
     // the place is a settlement now, and the party stands before its Town Hall
-    expect(w.floor.props.some((q) => q.kind === 'stake')).toBe(false);
-    const hall = w.floor.props.find((q) => q.kind === 'building' && q.look === 'hall')!;
+    expect(hereFloor(w).props.some((q) => q.kind === 'stake')).toBe(false);
+    const hall = hereFloor(w).props.find((q) => q.kind === 'building' && q.look === 'hall')!;
     expect(hall).toBeTruthy();
     expect(Math.hypot(p.x - hall.x, p.y - hall.y)).toBeLessThan(TILE * 3);
     expect(p.menu).toBeNull();
@@ -427,7 +428,7 @@ describe('a claim: "A claim on your settlement waits one season for your answer 
     expect(atlasOf(w).places.some((x) => x.claim >= 0)).toBe(true);
     // the hall's own prompt
     enterPlace(w, s.node);
-    const p = w.players[0], hall = w.floor.props.find((q) => q.kind === 'building' && q.look === 'hall')!;
+    const p = w.players[0], hall = hereFloor(w).props.find((q) => q.kind === 'building' && q.look === 'hall')!;
     p.x = hall.x; p.y = hall.y + TILE;
     expect(interactTarget(w, p)?.note).toMatch(/A CLAIM WAITS FOR YOUR ANSWER/);
     expect(factWords(o, fact) + placeLines(w, s.node).join(' ')).not.toMatch(BLANK);
@@ -610,7 +611,7 @@ describe('it is your house\'s (the owner, archive N130, answer 4): "the next lif
     o.charter = { s: a.id, day: 5 };
     const kept = JSON.parse(JSON.stringify({ steward: s.steward, order: s.order, due: s.due, claim: s.claim }));
     expect(kept.due.food).toBeGreaterThan(0);
-    expect(JSON.stringify(w.floor)).not.toMatch(/"steward"|"claim"|"due"/);
+    expect(JSON.stringify(hereFloor(w))).not.toMatch(/"steward"|"claim"|"due"/);
     const back = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 3)!;
     const s2 = stewardOf(back.overworld)!;
     expect({ steward: s2.steward, order: s2.order, due: s2.due, claim: s2.claim }).toEqual(kept);

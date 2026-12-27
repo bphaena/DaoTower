@@ -27,11 +27,12 @@ import {
 import type { Prop, World } from '../src/sim/types';
 import { advanceWorld, makeWorld } from '../src/sim/worldgen';
 import { act, open, run } from './helpers';
+import { hereFloor } from '../src/sim/here';
 
 const SEEDS = [7919, 23757, 63352, 15838, 31676];
 const BLANK = /undefined|NaN|null|\[object|Infinity/;
 const count = (s: Settlement, b: BuildingId): number => s.buildings.filter((x) => x === b).length;
-const hallProp = (w: World): Prop => w.floor.props.find((q) => q.kind === 'building' && (q.look === 'hall' || q.look === 'hallRuin'))!;
+const hallProp = (w: World): Prop => hereFloor(w).props.find((q) => q.kind === 'building' && (q.look === 'hall' || q.look === 'hallRuin'))!;
 /** Stand before the Town Hall of the place the party is in and press E. */
 function atHall(w: World): Prop {
   const p = w.players[0], prop = hallProp(w);
@@ -73,7 +74,7 @@ describe('a Town Hall\'s ledger: "the Town Hall opens (E): its ledger lists the 
       expect(p.menu?.kind).toBe('hall');
       p.menu = null;
       // a farm, a mine: pictures still
-      const other = w.floor.props.find((q) => q.kind === 'building' && q.look !== 'hall' && q.look !== 'hallRuin');
+      const other = hereFloor(w).props.find((q) => q.kind === 'building' && q.look !== 'hall' && q.look !== 'hallRuin');
       if (other) { p.x = other.x; p.y = other.y + TILE; expect(interactTarget(w, p)?.prop === other).toBe(false); }
     }
   });
@@ -214,7 +215,7 @@ describe('what else a deed gives: "a farm also gives you a field of 12 plots; a 
   it('a farm you own has a field behind it, numbered after a yard\'s plots; you plant and harvest there; nobody else\'s farm has one', () => {
     for (const seed of SEEDS.slice(0, 3)) {
       const { w, o, s } = inPlace(seed, hasSale('farm')), p = w.players[0], slot = forSale(o, s, 'farm');
-      const plots = () => w.floor.props.filter((q) => q.kind === 'plot');
+      const plots = () => hereFloor(w).props.filter((q) => q.kind === 'plot');
       expect(plots().length).toBe(0);
       act(w, { type: 'deed', slot });
       expect(p.menu?.kind).toBe('hall'); // (the place was drawn again, and the ledger is still open)
@@ -224,7 +225,7 @@ describe('what else a deed gives: "a farm also gives you a field of 12 plots; a 
       expect(new Set(field.map((q) => q.plot)).size).toBe(field.length);
       expect(Math.min(...field.map((q) => q.plot!))).toBe(FARM.yard);
       // each plot is on open earth a walker can stand on, and none under a building
-      for (const q of field) expect(w.floor.tiles[Math.floor(q.y / TILE) * w.floor.w + Math.floor(q.x / TILE)]).not.toBe(5);
+      for (const q of field) expect(hereFloor(w).tiles[Math.floor(q.y / TILE) * hereFloor(w).w + Math.floor(q.x / TILE)]).not.toBe(5);
       // plant and look
       addToPack(p, 'greens', 3);
       const i = field[0].plot!;
@@ -242,7 +243,7 @@ describe('what else a deed gives: "a farm also gives you a field of 12 plots; a 
     if (!s.buildings.includes('farm')) s.buildings[0] = 'farm';
     s.deeds = { [s.buildings.indexOf('farm')]: { since: 0 } };
     enterPlace(w, o.home);
-    const nums = w.floor.props.filter((q) => q.kind === 'plot').map((q) => q.plot!);
+    const nums = hereFloor(w).props.filter((q) => q.kind === 'plot').map((q) => q.plot!);
     expect(nums.filter((n) => n < FARM.yard).length).toBe(FARM.yard);
     expect(nums.filter((n) => n >= FARM.yard).length).toBeGreaterThanOrEqual(4);
     expect(new Set(nums).size).toBe(nums.length);
@@ -250,9 +251,9 @@ describe('what else a deed gives: "a farm also gives you a field of 12 plots; a 
 
   it('a workshop you own has a workbench beside it', () => {
     const { w, o, s } = inPlace(SEEDS[0], hasSale('workshop')), slot = forSale(o, s, 'workshop');
-    expect(w.floor.props.some((q) => q.kind === 'workbench')).toBe(false);
+    expect(hereFloor(w).props.some((q) => q.kind === 'workbench')).toBe(false);
     act(w, { type: 'deed', slot });
-    expect(w.floor.props.filter((q) => q.kind === 'workbench').length).toBe(1);
+    expect(hereFloor(w).props.filter((q) => q.kind === 'workbench').length).toBe(1);
     open(w, 'workbench');
     expect(w.players[0].menu?.kind).toBe('craft');
   });
@@ -323,7 +324,7 @@ describe('what a deed outlives: "what you own is your house\'s, not one life\'s"
     act(w, { type: 'deed', slot });
     season(w);
     const deeds = JSON.parse(JSON.stringify(s.deeds));
-    expect(JSON.stringify(w.floor)).not.toContain('"deeds"');
+    expect(JSON.stringify(hereFloor(w))).not.toContain('"deeds"');
     const back = fromSave(migrate(JSON.parse(JSON.stringify(toSave(w))))!, 3)!;
     expect(settlementAt(back.overworld, s.node)!.deeds).toEqual(deeds);
     const next = createWorld(w.run.seed, 'normal', { worlds: migrate(toSave(w))!.worlds });
@@ -462,7 +463,7 @@ describe('rebuilding: "raise a fallen Town Hall at once by bringing its wood and
     expect(packCount(p, 'pinewood')).toBe(40 - c.wood);
     expect(packCount(p, 'ironstone')).toBe(40 - c.ore);
     expect(p.gems).toBe(gems - c.gems);
-    expect(w.floor.props.filter((q) => q.kind === 'building' && q.look === 'sawmill').length).toBe(count(s, 'sawmill'));
+    expect(hereFloor(w).props.filter((q) => q.kind === 'building' && q.look === 'sawmill').length).toBe(count(s, 'sawmill'));
     expect(p.menu?.kind).toBe('hall');
     const fact = o.chronicle[o.chronicle.length - 1];
     expect(fact.what).toBe('built');
@@ -497,7 +498,7 @@ describe('rebuilding: "raise a fallen Town Hall at once by bringing its wood and
     expect(s.buildings.length).toBeLessThanOrEqual(TIERS[s.tier].slots);
     if (freeSlots(s) === 0) expect(buildBlock(o, s, p, 'farm')).toBe('no free slot');
     // a village with a market you built has a counter
-    expect(ownedSlot(s, 'market') >= 0 ? w.floor.props.some((q) => q.kind === 'board') : true).toBe(true);
+    expect(ownedSlot(s, 'market') >= 0 ? hereFloor(w).props.some((q) => q.kind === 'board') : true).toBe(true);
   });
 
   it('a mine bought, its ore collected and sold where it was made never beats the purse, and a deed is never free', () => {
@@ -507,7 +508,7 @@ describe('rebuilding: "raise a fallen Town Hall at once by bringing its wood and
     const gems = p.gems;
     for (let i = 0; i < 4; i++) {
       season(w); atHall(w); act(w, { type: 'collect' });
-      if (w.floor.props.some((q) => q.kind === 'board')) { open(w, 'board'); const had = p.gems; sellGood(w, p, 'ironstone', packCount(p, 'ironstone')); expect(p.gems - had).toBeLessThanOrEqual(purseOf(o, s)); }
+      if (hereFloor(w).props.some((q) => q.kind === 'board')) { open(w, 'board'); const had = p.gems; sellGood(w, p, 'ironstone', packCount(p, 'ironstone')); expect(p.gems - had).toBeLessThanOrEqual(purseOf(o, s)); }
     }
     expect(Number.isFinite(p.gems)).toBe(true);
     expect(p.gems).toBeGreaterThanOrEqual(gems);

@@ -25,6 +25,7 @@ import { roomFor } from './market';
 import { type Camp, type MapNode, type Overworld } from './overworld';
 import { BAND_TOOK, disband } from './parties';
 import { groundPurity } from './purity';
+import { hereFloor, placeFloor } from './here';
 import { note } from './settlements';
 import type { Player, Prop, World } from './types';
 import { lawOf, setPrice } from './wanted';
@@ -41,7 +42,7 @@ export const canKeep = (w: World): boolean => !w.test && !ownCamp(w.overworld);
 /** What a camp is called: a stronghold's name, or the ground it stands on. */
 export const campName = (n: MapNode): string => n.camp?.name ?? `the camp on the ${n.name}`;
 /** The camp's fire: the building it is drawn as, in the place the party stands in. */
-export const fireOf = (w: World): Prop | undefined => w.floor.props.find((q) => q.kind === 'building' && q.look === 'camp');
+export const fireOf = (w: World, node?: number): Prop | undefined => ((node === undefined ? null : placeFloor(w, node)) ?? hereFloor(w)).props.find((q) => q.kind === 'building' && q.look === 'camp');
 
 // THE BAND'S TAKINGS ARE ON THE CHIEF'S HEAD (told by the roads: src/sim/parties.ts, `waylay`)
 BAND_TOOK.told = (o, _camp, owner, worth) => { setPrice(o, lawOf(o, owner), Math.round(worth * OUTLAW.blame)); };
@@ -52,8 +53,9 @@ export const folkOf = (camp: Camp): number => Math.max(OUTLAW.folk.least, Math.m
  * The band at the fire of the party's own camp, drawn where the party stands: fighters of the party's side with a
  * post and no owner (the allies' rules, as a place's militia: src/sim/siege.ts). They stand until soldiers come.
  */
-export function campFolk(w: World, level: number): void {
-  const camp = campHere(w), fire = fireOf(w), M = BATTLE.militia;
+export function campFolk(w: World, level: number, node?: number): void {
+  // (`node`: on the land the camp's place is filled as it comes onto the map under the party's feet, before the party stands in it)
+  const own = node === undefined ? null : w.overworld.nodes[node]?.camp, camp = node === undefined ? campHere(w) : own?.own ? own : null, fire = fireOf(w, node), M = BATTLE.militia;
   if (!camp || !fire || w.allies.some((a) => a.kind === 'outlaw' && !a.dead)) return;
   const hp = M.hp + M.hpPerLevel * (Math.max(1, level) - 1);
   for (let i = 0, n = folkOf(camp); i < n; i++) {
@@ -81,9 +83,9 @@ export function keepCamp(w: World, level: number): boolean {
   delete w.run.wilds?.[n.id]; // (nobody is remembered as beaten there: they are the party's own now)
   const fire = fireOf(w);
   if (fire) fire.name = camp.name ? `${camp.name}, yours` : 'Your camp';
-  w.floor.def.objective = 'Your camp. At its fire: your share of what the band takes, and a bed';
+  hereFloor(w).def.objective = 'Your camp. At its fire: your share of what the band takes, and a bed';
   campFolk(w, level);
-  w.events.push({ type: 'camp', name: camp.name ?? null, x: fire?.x ?? w.floor.spawn.x, y: fire?.y ?? w.floor.spawn.y, kept: true });
+  w.events.push({ type: 'camp', name: camp.name ?? null, x: fire?.x ?? hereFloor(w).spawn.x, y: fire?.y ?? hereFloor(w).spawn.y, kept: true });
   w.events.push({ type: 'save' });
   return true;
 }
@@ -126,7 +128,7 @@ export function giveUpCamp(w: World): boolean {
   w.allies = w.allies.filter((a) => a.kind !== 'outlaw');
   const fire = fireOf(w);
   if (fire) { fire.look = 'ruin'; fire.name = 'A camp, left cold'; }
-  w.floor.def.objective = 'The wilds. Roads lead on from the gates in the edge';
+  hereFloor(w).def.objective = 'The wilds. Roads lead on from the gates in the edge';
   w.events.push({ type: 'save' });
   return true;
 }
