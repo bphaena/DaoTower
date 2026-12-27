@@ -94,7 +94,7 @@ export interface PlayerLook { hair: number; hairColor: number; band: number; ski
 /** One piece of furniture in your house. */
 export interface Furniture { id: string; tx: number; ty: number; solid: boolean }
 
-export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'carriage' | 'market' | 'hall' | 'camp' | 'found' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'plot' | 'worldMap' | 'meet' | 'wait'; // meet: stopped on a road, and asked for a toll or the price on your head; wait: lying in wait, somebody comes (src/sim/travel.ts): neither has a prop. worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
+export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'carriage' | 'market' | 'hall' | 'camp' | 'found' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'plot' | 'worldMap' | 'meet'; // meet: stopped on a road, and asked for a toll or the price on your head; wait: lying in wait, somebody comes (src/sim/travel.ts): neither has a prop. worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
 /** what lies in the furnace: the weapon in your hands, or the robe or boots you wear */
 export type FurnaceItem = 'weapon' | 'robe' | 'boots';
 export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number; item?: FurnaceItem; party?: number }; // party: the menu 'meet': which party of the roads asks (src/sim/roads.ts)
@@ -373,7 +373,6 @@ export type PropKind =
   | 'waystone' // a temporary stone between your home and the Tower (src/sim/travel.ts)
   | 'plot' // a plot of tilled earth in the yard of your house: a picture of what the world holds planted there (src/sim/farming.ts)
   | 'board' // a market's board and counter, on the square of a settlement that trades (src/sim/market.ts)
-  | 'wagon' // on a road's map: a caravan's cart or a carriage (look: 'cart' or 'coach'; open: it holds nothing more). E takes what it carries, once nobody guards it (src/sim/roads.ts)
   | 'stake' // a surveyor's stake on wild ground that can be settled: found a settlement of your own here (src/sim/founding.ts)
   | 'building' // a settlement's Town Hall or one of its buildings (look: 'hall', 'hallRuin', or a building of BUILDINGS): to look at
   | 'house' | 'npc' // overworld scenery
@@ -446,7 +445,7 @@ export interface AreaState {
 
 /**
  * A PARTY OF THE ROADS MADE BODIES on the land (src/sim/muster.ts), for as long as it is near the party of players.
- * Never saved: what happened to it is written back to the party itself as it leaves (src/sim/meets.ts, `noteMeet`).
+ * Never saved: what happened to it is written back to the party itself as it leaves (src/sim/roads.ts, `noteMeet`).
  */
 export interface Muster {
   party: number; // the id of the party (Overworld.parties)
@@ -455,6 +454,7 @@ export interface Muster {
   stood: number; // how many of its people have been set down
   carts: number; // ...and how many carts roll with them
   fell: number; // ...and how many of its people have fallen (a cart is no person)
+  lead?: true; leadFell?: true; // one leads it (a captain, a chief), set down at its head; and he has fallen
   each: number; // how many of the party's people each of them stands for
   took: number; // the worth, in gems at the usual prices, of what you took from it
   peace: boolean; // nobody has drawn steel
@@ -517,8 +517,8 @@ export interface LandWindow {
   cx: number; cy: number; chunks: Chunk[]; ground: Uint8Array; stands: Stand[]; rev: number;
   /** the land between the places, chunk by chunk (src/sim/wildland.ts): how many beasts of its pack were set down, and its thing to gather */
   wild: Map<number, ChunkWild>; /** the day the map last looked at what the world has changed on it */ day: number;
-  /** the parties of the roads that are bodies on this map now, by party (src/sim/muster.ts); and the bands that were paid their toll, with the day */
-  musters: Map<number, Muster>; paid: Map<number, number>; /** the first load picked up on this map has said where it goes */ loadTold?: boolean;
+  /** the parties of the roads that are bodies on this map now, by party (src/sim/muster.ts). (Nothing lasting: a toll paid is the band's own memory, `Party.paid`) */
+  musters: Map<number, Muster>; /** the first load picked up on this map has said where it goes */ loadTold?: boolean;
 }
 
 // Where the party is.
@@ -791,8 +791,7 @@ export interface World {
   status: 'playing' | 'lost'; // lost = a Hardcore death: the journey is over
   battle?: Battle; // a host is being fought at the gate of the place the party stands in (src/sim/siege.ts). Never saved
   test?: string; // this world is the test room, playing this scenario (src/data/testroom.ts). Never saved.
-  testLand?: true; // ...a scene of it that is played on the land of the test world (a road, a siege): src/sim/testroom.ts
-  testDay?: number; // ...and how many days that scene has run (the test world's own clock stands still): the roads' people walk by it (src/sim/muster.ts)
+  testDay?: number; // ...how many days a scene of it on a road has run (the test world's own clock stands still): the roads' people walk by it (src/sim/muster.ts)
   testT?: number; // the test room: how long its enemies have all been down
   deathT: number; // counts down after the whole party has fallen
   endT: number; // countdown before the end screen shows

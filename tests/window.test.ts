@@ -2,7 +2,7 @@
 // party's feet follows it over the land, a place is arrived in by walking onto its ground, the wilds remember, a
 // death's drops lie where they fell, and a save holds two numbers of all of it.
 import { readdirSync, readFileSync } from 'node:fs';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { TILE } from '../src/data/balance';
 import { CONTINENT } from '../src/data/continent';
 import { WILDS } from '../src/data/overworld';
@@ -12,16 +12,12 @@ import { killEnemy } from '../src/sim/core';
 import { tileAt } from '../src/sim/map';
 import { roadsOf, settlementAt, towerOf } from '../src/sim/overworld';
 import { fromSave, migrate, toSave } from '../src/sim/save';
-import { createWorld, passTime, placeDef, step } from '../src/sim/sim';
+import { createWorld, enterTower, passTime, placeDef, step } from '../src/sim/sim';
 import { emptyInput, T_SOLID, T_WALL, type SimEvent, type World } from '../src/sim/types';
 import { isWild } from '../src/sim/wild';
 import { packOf, spotOf } from '../src/sim/wildland';
-import { LAND } from '../src/sim/window';
 import { enterPlace, loadFloor } from '../src/sim/world';
 import { die, roadSpots, run, walkRoad, walkTo } from './helpers';
-
-beforeAll(() => { LAND.on = true; });
-afterAll(() => { LAND.on = false; });
 
 const N = CONTINENT.chunk;
 const fresh = (seed = 7919, diff: 'normal' | 'hard' = 'normal'): World => { const w = createWorld(seed, diff); w.cheats.roads = true; w.events.length = 0; return w; };
@@ -304,20 +300,23 @@ describe('The land walked: a death, and the save', () => {
   });
 
   it('a save from before the land was one wakes on the square of the place it stood in, and what lay there lies there still (the owner, N146, question 7)', () => {
-    // written the old way: the switch off
-    LAND.on = false;
-    let data: ReturnType<typeof toSave>, town: number, dartId: number, lay: { x: number; y: number };
-    try {
-      const w = createWorld(500600, 'hard'), o = w.overworld, p = w.players[0];
-      town = o.settlements.find((s) => !s.home && s.tier >= 2)!.node;
-      enterPlace(w, town);
-      dartId = p.weapon!.id; lay = { x: p.x, y: p.y };
-      die(w);
-      enterPlace(w, town); // (the drops lie on the map now, in the place's own tiles, and the save is written standing there)
-      data = JSON.parse(JSON.stringify(toSave(w)));
-      expect((data.run as { land?: number }).land).toBeUndefined();
-      expect((data.run as { at?: unknown }).at).toBeUndefined();
-    } finally { LAND.on = true; }
+    // WRITTEN THE OLD WAY. The code that wrote such a save is deleted (the continuous world, piece 4), so the save is
+    // made as that code made it: no spot on the land, no mark that the ground is counted from the land's corner, and
+    // what lies on the ground of the place counted from the place's own corner.
+    const w = createWorld(500600, 'hard'), me = w.players[0];
+    const town = w.overworld.settlements.find((s) => !s.home && s.tier >= 2)!.node, corner = footOf(w.overworld, planOf(w.overworld), town);
+    enterPlace(w, town);
+    const dartId = me.weapon!.id, lay = { x: me.x - corner.x * TILE, y: me.y - corner.y * TILE };
+    die(w);
+    enterPlace(w, town); // (the drops lie on the map now, and the save is written standing there)
+    const data: ReturnType<typeof toSave> = JSON.parse(JSON.stringify(toSave(w)));
+    {
+      const r = data.run as unknown as { land?: number; at?: unknown; loc: unknown; drops: { x: number; y: number }[] };
+      expect(r.drops.length).toBeGreaterThan(0);
+      delete r.land; delete r.at;
+      r.loc = { kind: 'overworld', nodeId: town };
+      for (const d of r.drops) { d.x -= corner.x * TILE; d.y -= corner.y * TILE; }
+    }
     const back = fromSave(migrate(data)!, 3)!, o = back.overworld, plan = planOf(o), foot = footOf(o, plan, town);
     expect(back.loc).toEqual({ kind: 'overworld', nodeId: town });
     const p = back.players[0];
@@ -327,5 +326,32 @@ describe('The land walked: a death, and the save', () => {
     expect(lying.gear!.id).toBe(dartId);
     expect(Math.hypot(lying.x - (lay.x + foot.x * TILE), lying.y - (lay.y + foot.y * TILE))).toBeLessThan(TILE * 2);
     void settlementAt; void towerOf;
+  });
+});
+
+describe('what the audit of the continuous world found, and what holds now (piece 4)', () => {
+  it('a save from before the land was one THAT WAS MADE IN THE TOWER: what a death left in a place is moved to where the place lies now, too', () => {
+    const w = createWorld(500600, 'hard'), me = w.players[0];
+    const town = w.overworld.settlements.find((s) => !s.home && s.tier >= 2)!.node, corner = footOf(w.overworld, planOf(w.overworld), town);
+    enterPlace(w, town);
+    const lay = { x: me.x, y: me.y };
+    die(w);
+    enterTower(w, 0, 0);
+    const data: ReturnType<typeof toSave> = JSON.parse(JSON.stringify(toSave(w)));
+    const r = data.run as unknown as { land?: number; at?: unknown; loc: { kind: string }; run: { left?: { at: string; drops: { x: number; y: number }[] }[] } };
+    expect(r.loc.kind).toBe('tower');
+    const left = (r.run.left ?? []).find((e) => e.at === 'o' + town)!;
+    expect(left.drops.length).toBeGreaterThan(0);
+    // (written the old way: counted from the place's own corner, and no mark that the ground is the land's)
+    delete r.land; delete r.at;
+    for (const d of left.drops) { d.x -= corner.x * TILE; d.y -= corner.y * TILE; }
+    const back = fromSave(migrate(data)!, 3)!;
+    expect(back.loc.kind).toBe('tower');
+    const moved = back.run.left!.find((e) => e.at === 'o' + town)!;
+    expect(moved.drops).toHaveLength(left.drops.length);
+    for (const d of moved.drops) expect(Math.hypot(d.x - lay.x, d.y - lay.y)).toBeLessThan(TILE * 3);
+    // and saved again it is the new way, and is not moved twice
+    const again = fromSave(migrate(JSON.parse(JSON.stringify(toSave(back))))!, 3)!;
+    for (const d of again.run.left!.find((e) => e.at === 'o' + town)!.drops) expect(Math.hypot(d.x - lay.x, d.y - lay.y)).toBeLessThan(TILE * 3);
   });
 });

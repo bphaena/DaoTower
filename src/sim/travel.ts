@@ -38,9 +38,9 @@ export function useWaystone(w: World): boolean {
 }
 
 // ROADS (step 3 of piece 4). Every road out of a place has a gate in the place's edge (src/sim/nodes.ts) and a
-// signpost beside it. You travel on foot through a gate, or by picking a place you know on the world map: the
-// world's clock moves on by the road's days divided by your speed (boots count), with everything those days bring,
-// and you arrive at the gate you came by. A place is learned when a signpost names it or you stand in it; what a
+// signpost beside it. A gate is a way: you walk through it and along the road on your own feet (the continuous
+// world). The quick walk is by picking a place you know on the world map: the world's clock moves on by the road's
+// days divided by your speed (boots count), with everything those days bring, and you arrive at the gate you came by. A place is learned when a signpost names it or you stand in it; what a
 // life has learned is kept with the life (`Run.seen`).
 
 /** A place is on the party's map from now on. True if it was not before. */

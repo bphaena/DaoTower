@@ -189,8 +189,8 @@ export function populateWild(w: World, rng: Rng, at?: Stand): void {
   f.band = stand.filter((e) => e.slot! >= BAND).length;
 }
 
-/** The enemies of a wild place that still stand on the map: on the land, those set down in that place; else everybody. */
-const folkOfPlace = (w: World, nodeId: number): Enemy[] => (w.floor.land ? w.enemies.filter((e) => e.place === nodeId) : w.enemies);
+/** The enemies of a wild place that still stand on the map: those set down in that place. */
+const folkOfPlace = (w: World, nodeId: number): Enemy[] => w.enemies.filter((e) => e.place === nodeId);
 
 /** On leaving a wild place: who was beaten there and who is wounded, written down with the life. */
 export function noteWild(w: World, at?: Stand): void {

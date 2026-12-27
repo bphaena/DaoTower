@@ -36,7 +36,7 @@ export interface PartyKindDef {
    * `least` or more than `most` on the ground. A kind without this row cannot be met on a road.
    */
   fighters?: { blade: string; archer: string; lead?: string; per: number; least: number; most: number };
-  /** What its goods ride in, on the road's map: a cart or a coach. None: it carries nothing you could take. */
+  /** What its goods ride in, on the road: a cart or a coach, a body with a lock (src/sim/carts.ts). None: it carries nothing you could take. */
   wagon?: 'cart' | 'coach';
 }
 export const PARTY_KINDS: Record<string, PartyKindDef> = {

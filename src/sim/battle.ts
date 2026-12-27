@@ -114,9 +114,14 @@ DOES.assault = (o, p, _i, node, day, last) => { if (last) reachGate(o, p, node, 
  */
 export function hostLost(o: Overworld, p: Party, left: number): void {
   const h = p.host;
-  if (!h || !(o.parties ?? []).includes(p)) return;
+  if (!h) return;
+  // (IT CAME TO ITS GATE WHILE ITS SOLDIERS WERE STILL BEING FOUGHT ON THE ROAD: the host that waits there is this one,
+  // with this very reason, and those who fell on the road are not at the gate. A host the world has settled already,
+  // or one that turned back, is past writing to.)
+  const on = (o.parties ?? []).includes(p);
+  if (!on && !o.settlements.some((s) => s.siege?.h === h) && !o.nodes.some((n) => n.camp?.siege?.h === h)) return;
   const was = h.left ?? 1, now = Math.max(0.01, Math.min(was, left));
-  p.guards = Math.max(1, Math.round((p.guards * now) / was));
+  if (on) p.guards = Math.max(1, Math.round((p.guards * now) / was));
   h.left = Math.round(now * 1000) / 1000;
 }
 /**

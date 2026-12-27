@@ -18,7 +18,7 @@ import { restStrain, restedStrain } from './strain';
 import { type Pack } from './inventory';
 
 import { buildFloor } from './map';
-import { buildPlace, placeDef, placeSeed } from './nodes';
+import { placeDef, placeSeed } from './nodes';
 import { noteMusters } from './muster';
 import { leaveSiege } from './siege';
 import { wantedLine } from './wanted';
@@ -31,7 +31,7 @@ import { settlementAt, towerOf } from './overworld';
 import { stockPlace } from './shops';
 import { layDrop, stashDrops, takeLeft } from './left';
 import { CONTINENT } from '../data/continent';
-import { arrivalSpot, blankLand, enterLand, landMode, layWindow, locAt, noteLand } from './window';
+import { arrivalSpot, blankLand, enterLand, layWindow, locAt, noteLand } from './window';
 import { hereFloor } from './here';
 import { noteFloor, recallFloor } from './refill';
 import { noteWild, populateWild } from './wild';
@@ -161,10 +161,8 @@ export type { FloorDrop } from './types';
 /** Build the floor at `loc` and put the party at its start. */
 export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = [], at?: { x: number; y: number }): void {
   // ON THE LAND (the continuous world: src/sim/window.ts) a place is not a map of its own: the party is set down on the
-  // land where the place lies (or at the spot `at`, from a save), and the map is laid round it. Without the land, a
-  // spot between the places is the square of the nearest.
-  const land = landMode(w) && (loc.kind === 'overworld' || loc.kind === 'land');
-  if (loc.kind === 'land' && !land) loc = { kind: 'overworld', nodeId: w.overworld.nodes[loc.near] ? loc.near : w.overworld.home };
+  // land where the place lies (or at the spot `at`, from a save), and the map is laid round it.
+  const land = loc.kind === 'overworld' || loc.kind === 'land';
   // the floor being left: what a death dropped there stays where it lies, written down with the life (src/sim/left.ts)
   // and, of a floor of the tower, what was taken from it and who was beaten on it (noteTaken, src/sim/refill.ts)
   // (and of the land: what happened to each party of the roads that was bodies on it is written back to it: src/sim/muster.ts)
@@ -189,7 +187,7 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = [], at?:
   if (land) loc = locAt(w, spot!.x, spot!.y);
   w.loc = loc;
   // (a place of the overworld is drawn from the world's lasting state: src/sim/nodes.ts. Nothing lasting is kept on it)
-  w.floor = land ? blankLand(w, loc as Extract<Location, { kind: 'overworld' | 'land' }>, spot!) : loc.kind === 'overworld' ? buildPlace(w.overworld, loc.nodeId, rng, { next: () => newId(w) }) : buildFloor(def, rng, { next: () => newId(w) }, loc.kind === 'house' ? w.run.house : []);
+  w.floor = land ? blankLand(w, loc as Extract<Location, { kind: 'overworld' | 'land' }>, spot!) : buildFloor(def, rng, { next: () => newId(w) }, loc.kind === 'house' ? w.run.house : []);
   w.enemies = fought ? fought.e : []; w.allies = fought ? fought.a : []; w.projectiles = []; w.pickups = []; w.shockwaves = []; w.zones = []; w.beams = [];
   w.deathT = 0;
   const f = w.floor;
@@ -223,7 +221,7 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = [], at?:
   }
   // (on the land what a death left is laid with the map, wherever it lies on it: src/sim/left.ts)
   for (const d0 of [...drops, ...(w.test || land ? [] : takeLeft(w, loc))]) {
-    // (what fell on a road lies where you walk into the place you left: a road's map is never the same twice)
+    // (a save from before the land was one: what fell on a road's small map had no spot, and lies where the party arrives)
     layDrop(w, d0.x < 0 ? { ...d0, x: f.spawn.x, y: f.spawn.y + 30 } : d0);
   }
   wikiFloor(w); // the wiki: this land and this floor are known from now on

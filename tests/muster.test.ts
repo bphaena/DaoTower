@@ -382,3 +382,62 @@ describe('a host on the real road (the owner\'s yes, N146: "let the player inter
     void CLOCK; void standing; void witnesses;
   });
 });
+
+describe('what the audit of the continuous world found, and what holds now (piece 4)', () => {
+  it('A PARTY THAT LEAVES THE ROADS WHILE ITS PEOPLE STILL STAND BEFORE YOU IS SETTLED ALL THE SAME: a robbed caravan that reaches its market does not take the price with it', () => {
+    const r = robbed(), { w, o } = r;
+    expect(pricesOn(o)).toEqual([]);
+    // (it reaches its market: the roads take it off, as they do: src/sim/parties.ts)
+    o.parties = o.parties!.filter((x) => x !== r.c);
+    w.events.length = 0;
+    run(w, {}, 3);
+    expect(mustersOf(w)).toHaveLength(0);
+    expect(bodiesOf(w, r.c)).toHaveLength(0);
+    expect(priceBy(o, r.by)).toBe(r.price);
+    expect(notices(w).filter((t) => /lived to tell/.test(t))).toHaveLength(1);
+    noteMusters(w); run(w, {}, 3);
+    expect(priceBy(o, r.by)).toBe(r.price); // (once)
+  });
+
+  it('a host that comes to its gate while its soldiers are still fought on the road stands there without those who fell; one the world has settled already is past writing to', () => {
+    for (const waits of [true, false]) {
+      const h = hostOnRoad(), { w, o } = h;
+      run(w, {}, 60);
+      const m = mustersOf(w).find((x) => x.party === h.p.id)!, full = m.host!.full;
+      for (const e of peopleOf(w, m).filter((x) => !x.champion).slice(0, 2)) strike(w, e);
+      expect(m.fell).toBe(2);
+      // (its day has come: the roads take it off, and it waits at its gate with its own reason; or the world settled it there and then)
+      o.parties = o.parties!.filter((x) => x !== h.p);
+      if (waits) h.d.siege = { by: h.p.of, day: o.day, from: h.p.from, h: h.p.host! } as never;
+      // (the very step its day comes, before the battle at the gate begins: src/sim/sim.ts steps the roads' bodies first)
+      noteMusters(w);
+      expect(mustersOf(w)).toHaveLength(0);
+      if (waits) expect(h.p.host!.left).toBeCloseTo((full - 2) / full, 9);
+      else expect(h.p.host!.left).toBeUndefined();
+      delete h.d.siege;
+    }
+  });
+
+  it('A COLUMN NEVER GOES FURTHER IN A STEP THAN A COLUMN CAN WALK: left behind by its own true place, it hurries up the road on its feet', () => {
+    const { w, o, home, next } = emptyRoads();
+    const c = coming(o, 'caravan', home, next, 8, 4, LOAD);
+    standOnRoad(w, home, next);
+    run(w, {}, 30);
+    const m = mustersOf(w)[0];
+    // (as after a halt, or a fight: its head is eight tiles short of where the party truly is)
+    const s0 = m.s;
+    run(w, {}, 2);
+    const way = Math.sign(m.s - s0) || 1;
+    m.s -= way * 8000;
+    const was = new Map(bodiesOf(w, c).map((e) => [e.id, { x: e.x, y: e.y }]));
+    let most = 0;
+    for (let i = 0; i < 240; i++) {
+      run(w);
+      for (const e of bodiesOf(w, c)) { const q = was.get(e.id)!; most = Math.max(most, Math.hypot(e.x - q.x, e.y - q.y)); was.set(e.id, { x: e.x, y: e.y }); }
+    }
+    // (a step is a sixtieth of a second: the fastest a body regains its place is its column's fastest pace times MUSTER.hurry)
+    expect(most).toBeLessThan((MUSTER.pace.most * MUSTER.hurry) / 60 + 2);
+    expect(most).toBeGreaterThan(0.5);
+    expect(m.peace).toBe(true);
+  });
+});

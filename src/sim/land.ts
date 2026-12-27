@@ -37,7 +37,7 @@ export interface Stand {
 
 /** Build the place `node` to be set into the land. `seed`: the seed of the life (a place's trees are the same every time). */
 export function standOf(o: Overworld, plan: Plan, node: number, seed: number, ids: { next: () => number }): Stand {
-  const f = footOf(o, plan, node), rng = new Rng(placeSeed(seed, node)), floor = buildPlace(o, node, rng, ids, true);
+  const f = footOf(o, plan, node), rng = new Rng(placeSeed(seed, node)), floor = buildPlace(o, node, rng, ids);
   const dx = f.x * TILE, dy = f.y * TILE;
   for (const p of floor.props) { p.x += dx; p.y += dy; p.node = node; if (p.walk) { p.walk.x += dx; p.walk.y += dy; } }
   floor.spawn = { x: floor.spawn.x + dx, y: floor.spawn.y + dy };

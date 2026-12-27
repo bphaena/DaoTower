@@ -215,7 +215,6 @@ function build(): Record<string, ImageAsset> {
   m.prop_signpost = gen(16, 26, signpost);
   m.prop_inn = gen(BUILDING_SIZE.w, BUILDING_SIZE.h, inn);
   m.prop_carriage = gen(66, 44, carriage);
-  m.prop_cart = gen(66, 44, cart); // a caravan's cart on a road's map (src/sim/roads.ts); a carriage there is the post's own picture
   m.prop_stake = gen(18, 30, stake); // wild ground that can be settled (src/sim/founding.ts)
   m.prop_board = gen(30, 34, board); // a market's board and counter (src/sim/market.ts)
   // a plot of the yard, by how it stands (src/sim/farming.ts: `plotLook`)

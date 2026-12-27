@@ -27,9 +27,8 @@ const num = (n: number): string => Math.round(n).toLocaleString('en-US');
 export function roadGateKey(m: MenuHost, n: number): Action | null {
   const w = m.world, to = w.floor.props.find((q) => q.id === m.me.menu?.propId)?.to;
   if (to === undefined) return null;
-  // (on the land a road is walked on your own feet: its signpost offers the one thing, to watch it)
-  if (w.floor.land) return n === 1 && canWait(w, to) ? { type: 'lieInWait', to } : null;
-  return n === 1 ? { type: 'travel', to } : n === 2 && canWait(w, to) ? { type: 'lieInWait', to } : null;
+  // (a road is walked on your own feet: its signpost offers the one thing, to watch it)
+  return n === 1 && canWait(w, to) ? { type: 'lieInWait', to } : null;
 }
 
 /** What is asked of you on a road, and the two answers. */
@@ -43,28 +42,10 @@ function askRows(m: MenuHost, meet: Muster, X: number, y: number, PW: number): v
   if (!can) u.fit(640, y + 156, `You carry ${num(m.me.gems)} gems.`, 12, '#ff9a7a', PW - 60, 0.5, 0.5);
 }
 
-/** A road's gate: where the road leads, what you know of that place, how long the walk is, and the step onto it. */
+/** A road's screen, at its signpost. (Until the continuous world's piece 4 a gate had a screen of its own, with "Set out": deleted with the old maps.) */
 export function drawRoadMenu(m: MenuHost) {
-  const u = m.hud, w = m.world, o = w.overworld, gate = w.floor.props.find((q) => q.id === m.me.menu?.propId), to = gate?.to;
-  if (to === undefined) return;
-  if (w.floor.land) { drawSignpost(m, to); return; }
-  const trip = tripTo(w, to), lines = placeLines(w, to).slice(1), PW = 720, PH = 456;
-  const { X, Y } = menuPanel(m, 'THE ROAD', 0xd8bc80, PW, PH);
-  u.fit(640, Y + 58, `to ${placeTitle(w.overworld, to)}`, 18, '#ffffff', PW - 60, 0.5, 0.5);
-  let y = Y + 84;
-  for (const line of lines) {
-    const tall = Math.ceil(wrapText(line, (PW - 80) / (12 * 0.6)).length * 12 * 1.25);
-    if (y + tall > Y + PH - 206) { u.text(X + 40, y, '…', 12, '#9a8ab0'); break; }
-    u.wrapped(X + 40, y, PW - 80, line, 12, '#e8e0f0');
-    y += tall + 6;
-  }
-  if (!trip) return;
-  const quick = trip.days < trip.road;
-  u.fit(640, Y + PH - 197, `${daysWords(trip.days)} on foot${quick ? ` (${daysWords(trip.road)} by the signpost: your boots are quick)` : ''}.`, 13, '#ffd23e', PW - 60, 0.5, 0.5);
-  u.fit(640, Y + PH - 178, `You would arrive on ${dateWords(w.overworld.day + trip.days)}.`, 13, '#ffd23e', PW - 60, 0.5, 0.5);
-  if (u.button(X + 100, Y + PH - 162, PW - 200, 46, '[1] Set out', true, 0xd8bc80)) m.actions.push({ type: 'travel', to });
-  if (u.button(X + 100, Y + PH - 108, PW - 200, 38, `[2] Watch the road (${daysWords(ROAD.waitMost)} at most)`, canWait(w, to), 0xc8a070)) m.actions.push({ type: 'lieInWait', to });
-  u.fit(640, Y + PH - 54, 'The world does not wait while you walk. A walk is stopped only by somebody who stops you.', 12, '#a8a0b8', PW - 60, 0.5, 0.5, 9);
+  const to = m.world.floor.props.find((q) => q.id === m.me.menu?.propId)?.to;
+  if (to !== undefined) drawSignpost(m, to);
 }
 
 /**

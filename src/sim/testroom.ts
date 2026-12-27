@@ -169,7 +169,7 @@ export function stageHostOnRoad(w: World, ahead = 20): { party: Party; by: strin
 function roadScene(w: World, sc: ScenarioDef): { x: number; y: number } | null {
   const o = w.overworld, R = sc.road!;
   o.parties = [];
-  w.testLand = true; w.testDay = 0;
+  w.testDay = 0;
   const town = settlementAt(o, o.home) ?? o.settlements[0];
   let from = town.node, to = roadsOf(o, town.node)[0].to;
   const band = R.kind === 'band' ? stageBand(o, R.guards, sc.enemyLevel) : null;
@@ -193,7 +193,6 @@ const SCENE = { short: 15, ahead: 10 };
 function siegeScene(w: World): void {
   const o = w.overworld, d = settlementAt(o, o.home) ?? o.settlements[0];
   o.parties = [];
-  w.testLand = true;
   delete w.battle;
   const a = o.settlements.filter((s) => s !== d && isKingdom(o, s.faction)).sort((x, y) => y.people - x.people || x.id - y.id)[0];
   if (a) d.siege = { by: { kind: 'settlement', id: a.id }, day: o.day, from: roadsOf(o, d.node)[0].to, h: { c: 'war', k: a.faction, roads: 1, test: 1 } };
@@ -201,7 +200,7 @@ function siegeScene(w: World): void {
 }
 
 function setUp(w: World, sc: ScenarioDef): void {
-  delete w.testLand; delete w.testDay;
+  delete w.testDay;
   const spot = sc.road ? roadScene(w, sc) : null; // (it lays the land round a road of the test world, with the party staged on it)
   if (sc.siege) siegeScene(w); // (and this one round its home town)
   const f = w.floor, at = spot ?? f.spawn;

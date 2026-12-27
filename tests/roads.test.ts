@@ -740,3 +740,66 @@ describe('more of the road: a hired carriage, and a death', () => {
     expect(priceBy(o, lawOf(o, town))).toBe(WANTED.least); // (they all lived to tell of it)
   });
 });
+
+describe('what the audit of the continuous world found, and what holds now (piece 4)', () => {
+  it('NEVER MORE BODIES THAN PEOPLE: a band cut down to its last man and left is one man the next time, not three, and then it is broken', () => {
+    const s = stoppedByBand(SEEDS[0], 300, 3), { w, o, m } = s;
+    expect(m.stood).toBe(3);
+    cutDown(w, m, 1);
+    goFar(w); run(w, {}, 30);
+    expect(s.band.guards).toBe(1);
+    expect(fightersOf(o, s.band)).toMatchObject({ n: 1, each: 1 });
+    standOnRoad(w, s.a, s.camp, 8); run(w, {}, 30);
+    const again = mustersOf(w).find((x) => x.party === s.band.id)!;
+    expect(again.stood).toBe(1);
+    expect(bodiesOf(w, s.band)).toHaveLength(1);
+    cutDown(w, again);
+    goFar(w); run(w, {}, 30);
+    expect(o.parties!.includes(s.band)).toBe(false);
+    // and every kind: nobody stands more bodies than it has people
+    for (const kind of Object.keys(PARTY_KINDS)) for (let g = 1; g <= 12; g++) {
+      const f = fightersOf(o, { ...s.band, kind, guards: g });
+      if (f) { expect(f.n, kind + ' of ' + g).toBeLessThanOrEqual(g); expect(f.n * f.each).toBeCloseTo(g, 9); }
+    }
+  });
+
+  it('A CHIEF WHO FELL IS NOT AT ITS HEAD AGAIN: a stronghold\'s band has one chief, once', () => {
+    const f = fresh(), b = banded(f.o, 9), { w, o } = f;
+    o.nodes[b.camp].camp!.name = 'The Red Hold';
+    standOnRoad(w, b.a, b.camp, 8); run(w, {}, 30);
+    const m = mustersOf(w).find((x) => x.party === b.band.id)!;
+    const chief = bodiesOf(w, b.band).filter((e) => e.champion);
+    expect(chief).toHaveLength(1);
+    strike(w, chief[0]);
+    expect(m.fell).toBe(1);
+    goFar(w); run(w, {}, 30);
+    expect(b.band.noLead).toBe(true);
+    expect(fightersOf(o, b.band)!.lead).toBe(false);
+    standOnRoad(w, b.a, b.camp, 8); run(w, {}, 30);
+    expect(bodiesOf(w, b.band).length).toBeGreaterThan(0);
+    expect(bodiesOf(w, b.band).some((e) => e.champion)).toBe(false);
+    // (and it is saved with the band)
+    const back = fromSave(toSave(w), 3)!;
+    expect(back.overworld.parties!.find((x) => x.id === b.band.id)!.noLead).toBe(true);
+  });
+
+  it('A BAND YOU PAID REMEMBERS IT ITSELF: the map laid anew, or the game saved and loaded, and it still lets you by that day', () => {
+    const s = stoppedByBand();
+    walkOn(s.w, s.a, s.camp, () => !!s.m.asked);
+    act(s.w, { type: 'meetChoice', pay: true });
+    expect(s.p.gems).toBe(240);
+    expect(s.band.paid).toBeCloseTo(s.o.day, 1);
+    // the map is laid anew under your feet (as a waystone, a death or a walk by the map lays it)
+    standOnRoad(s.w, s.a, s.camp, 12); run(s.w, {}, 30);
+    const m = mustersOf(s.w).find((x) => x.party === s.band.id)!;
+    expect(walkOn(s.w, s.a, s.camp, () => tiles(s.p, s.amb) < 1.5)).toBe(true);
+    expect(m.out).toBeFalsy(); expect(s.p.menu).toBeNull(); expect(s.p.gems).toBe(240);
+    // saved and loaded
+    const back = fromSave(toSave(s.w), 3)!, q = back.players[0];
+    back.cheats.roads = false;
+    standOnRoad(back, s.a, s.camp, 12); run(back, {}, 30);
+    const m2 = mustersOf(back).find((x) => x.party === s.band.id)!;
+    expect(walkOn(back, s.a, s.camp, () => tiles(q, s.amb) < 1.5)).toBe(true);
+    expect(m2.out).toBeFalsy(); expect(q.menu).toBeNull(); expect(q.gems).toBe(240);
+  });
+});

@@ -61,9 +61,12 @@ export function roadLevel(o: Overworld, a: number, b: number): number {
 export function fightersOf(o: Overworld, p: Party): { n: number; each: number; lead: boolean } | null {
   const def = kindOf(p), row = def?.fighters;
   if (!def || !row || !(p.guards > 0)) return null;
-  const n = Math.max(row.least, Math.min(row.most, Math.round(p.guards / row.per)));
-  // (a band has a chief only if its camp is a stronghold, as in the camp itself: src/sim/wild.ts)
-  const lead = !!row.lead && (!def.stops || !!o.nodes[p.from]?.camp?.name);
+  // (NEVER MORE BODIES THAN IT HAS PEOPLE. `least` alone once stood three bandits for a band of one: a band cut down to
+  // its last man and left was three again the next time, for ever, and each of them dropped what a bandit drops.)
+  const n = Math.max(1, Math.min(Math.ceil(p.guards), Math.max(row.least, Math.min(row.most, Math.round(p.guards / row.per)))));
+  // (a band has a chief only if its camp is a stronghold, as in the camp itself: src/sim/wild.ts. And a leader who
+  // fell is not at its head the next time it is met: `Party.noLead`)
+  const lead = !!row.lead && !p.noLead && (!def.stops || !!o.nodes[p.from]?.camp?.name);
   return { n, each: p.guards / n, lead };
 }
 
@@ -90,6 +93,7 @@ export function fellOf(w: World, e: Enemy): void {
   const m = e.party === undefined || e.cart ? undefined : musterOf(w, e.party);
   if (!m) return;
   m.fell++;
+  if (m.lead && e.slot === 0) m.leadFell = true;
   if (m.runner === e.id) delete m.runner;
 }
 
@@ -152,7 +156,7 @@ export function payAsked(w: World, m: Muster, payer: Player): boolean {
     const camp = o.nodes[p.from]?.camp;
     if (camp && sum > 0) { const chest = (camp.chest ??= [0, 0, 0, 0, 0]); chest[4] = (chest[4] ?? 0) + sum; }
     m.paid = true;
-    w.floor.land?.paid.set(p.id, o.day);
+    p.paid = Math.round(o.day * 100) / 100; // (the band's own memory, saved with it: a map that is laid anew forgets nothing of it)
     w.events.push({ type: 'notice', text: sum > 0 ? `You pay the toll: ${num(sum)} gems. They stand aside.` : 'You have nothing. They laugh, and stand aside.', color: 0xffd23e });
     return true;
   }
@@ -211,7 +215,7 @@ export function stepMeet(w: World, m: Muster, p: Party, dt: number, at: Stage): 
     // A BAND, at its road's ambush place
     const B = MUSTER.band, camp = o.nodes[p.from]?.camp, l = f.land;
     const d = live.reduce((n, q) => Math.min(n, dist(q.x, q.y, at.x, at.y) / TILE), Infinity);
-    const paid = (l?.paid.get(p.id) ?? -99) > o.day - B.paidDays;
+    const paid = (p.paid ?? -99) > o.day - B.paidDays;
     if (!m.out) {
       // (the band of a camp of your own never bars your way, nor one you paid today; and none steps out on a day a patrol walks its road)
       if (!camp || camp.own || paid || d >= B.sight) return;
@@ -355,7 +359,15 @@ export function meetLine(w: World): { text: string; color: number } | null {
 
 // ------------------------------------------------------------------ writing it back
 /** What a meeting came to, in numbers: how many of the party's people were set down, how many of them can still tell, how many of its people each stood for, what was taken, and whether steel was drawn. */
-export interface Tally { id: number; stood: number; alive: number; each: number; took: number; fought: boolean; host?: [number, number] } // host: how many soldiers marched when it was set down, and how many it was sent with
+export interface Tally { id: number; stood: number; alive: number; each: number; took: number; fought: boolean; host?: [number, number]; noLead?: true } // host: how many soldiers marched when it was set down, and how many it was sent with; noLead: its leader fell
+
+/**
+ * THE PARTY A MUSTER WAS MADE OF, ITSELF. A party can leave the roads while its bodies still stand before you (a
+ * caravan reaches its market, a band's season ends, a host comes to its gate): what happened is still written, to
+ * the party as it was, so that its camp's dead are dead and the law hears of a robbery all the same.
+ */
+const WAS = new WeakMap<Muster, Party>();
+export const keepParty = (m: Muster, p: Party): void => { WAS.set(m, p); };
 
 /**
  * A MEETING IS SETTLED: what happened is written to the party, and to the law. The same sums as Phase 3's `noteRoad`.
@@ -366,6 +378,8 @@ export function settleMeet(w: World, p: Party, t: Tally): void {
   const o = w.overworld, def = kindOf(p), fell = Math.max(0, t.stood - t.alive);
   if (!def) return;
   if (p.host) { if (fell > 0 && t.host) hostLost(o, p, Math.max(0, t.host[0] - fell) / Math.max(1, t.host[1])); return; }
+  const on = (o.parties ?? []).includes(p); // (false: it left the roads while its bodies stood, and this is written to what it was)
+  if (t.noLead) p.noLead = true;
   if (fell > 0) {
     const lost = fell * t.each;
     p.guards = t.alive > 0 ? Math.max(1, Math.round(p.guards - lost)) : 0;
@@ -376,6 +390,7 @@ export function settleMeet(w: World, p: Party, t: Tally): void {
   if (!def.wagon && t.stood > 0 && t.alive === 0) {
     // nobody of it is left, and it had nothing but its people: it is off the roads. A band is broken for what is left
     // of the season (its camp stands, the weaker for it); a patrol walks no more, and nobody lived to tell
+    if (!on) return; // (it is off the roads already, and the camp's watch may be a new band's)
     o.parties = (o.parties ?? []).filter((x) => x !== p);
     const camp = def.stops ? o.nodes[p.from]?.camp : undefined;
     if (camp) delete camp.watch;
@@ -395,12 +410,12 @@ export function settleMeet(w: World, p: Party, t: Tally): void {
 /** A meeting's tally as it stands. Null: nothing happened in it (a party seen and left alone is written back as exactly what it was). */
 export function tallyOf(w: World, m: Muster): Tally | null {
   if (m.broke || (!m.fought && m.took <= 0 && m.fell <= 0)) return null;
-  return { id: m.party, stood: m.stood, alive: witnesses(w, m), each: m.each, took: m.took, fought: !!m.fought, ...(m.host ? { host: [m.host.total, m.host.full] as [number, number] } : {}) };
+  return { id: m.party, stood: m.stood, alive: witnesses(w, m), each: m.each, took: m.took, fought: !!m.fought, ...(m.host ? { host: [m.host.total, m.host.full] as [number, number] } : {}), ...(m.leadFell ? { noLead: true as const } : {}) };
 }
 /** A PARTY'S BODIES ARE LEAVING THE MAP: what happened is written back to it, once. (src/sim/muster.ts takes the bodies off.) */
 export function noteMeet(w: World, m: Muster): void {
-  const t = tallyOf(w, m), p = partyOf(w.overworld, m.party);
-  m.fought = false; m.took = 0; m.fell = 0; m.stood = 0; // (settled: were it asked again, there is nothing more to write)
+  const t = tallyOf(w, m), p = partyOf(w.overworld, m.party) ?? WAS.get(m);
+  m.fought = false; m.took = 0; m.fell = 0; m.stood = 0; delete m.leadFell; // (settled: were it asked again, there is nothing more to write)
   if (t && p) settleMeet(w, p, t);
 }
 /** The tallies of the meetings going on now, for a save made in the middle of them (src/sim/save.ts). */
@@ -417,7 +432,7 @@ export function cleanTallies(x: unknown): Tally[] {
   for (const t of x.slice(0, MUSTER.most) as Partial<Tally>[]) {
     if (!t || typeof t !== 'object' || !fin(t.id) || !fin(t.stood) || !fin(t.alive) || !fin(t.each) || !fin(t.took)) continue;
     const host = Array.isArray(t.host) && t.host.length === 2 && t.host.every(fin) ? ([t.host[0], t.host[1]] as [number, number]) : undefined;
-    out.push({ id: t.id, stood: Math.min(64, t.stood), alive: Math.min(t.stood, t.alive), each: Math.min(1e4, t.each), took: Math.min(1e7, t.took), fought: !!t.fought, ...(host ? { host } : {}) });
+    out.push({ id: t.id, stood: Math.min(64, t.stood), alive: Math.min(t.stood, t.alive), each: Math.min(1e4, t.each), took: Math.min(1e7, t.took), fought: !!t.fought, ...(host ? { host } : {}), ...(t.noLead === true ? { noLead: true as const } : {}) });
   }
   return out;
 }

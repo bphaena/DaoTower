@@ -112,7 +112,7 @@ A throwaway chunk maker, window and picture painter, measured against section 7 
 - **The test room:** THE ROAD: AN AMBUSH, THE ROAD: A TOLL and THE SIEGE on a small made land of real chunks (a town, a road with a bridge, a wild place).
 - **Tests** (`tests/muster.test.ts`, with `roads.test.ts` and `battle.test.ts` rewritten on the land): a party seen and left alone writes back exactly what it was; a meeting is still the party's own numbers; a robbery moves real goods; nobody got away, no price; leaving by every way (walking off, a save, a carriage, the waystone, a death) writes back once and only once; a host reaches its gate on its day whether or not you watched it come.
 
-### Piece 4. The close (about 8 hours)
+### Piece 4. The close (about 8 hours) — BUILT 2026-12-27. The boxes' code is gone; the soak prints the same as before the continuous world; the walk is measured with six parties on every road; a fresh reviewer found one High and four Medium faults, all mended (`docs/REVIEW_LOG.md`; the picks: `docs/DECISIONS.md`, "The continuous world, piece 4"). **THE STOP: the owner walks the land, and the outside reviewer audits.**
 
 The boxes' code is deleted. The testers' guide (a new path to play), the wiki's pages, `docs/HOW_IT_WORKS.md`. `npm run world:soak` and the fingerprints, to show the world's rules did not move. **The whole browser check**, every changed screen photographed at its fullest and looked at. **The self-audit by a fresh reviewer:** exploits (beasts that come back for endless gems, a cart robbed twice, a party written back twice or never), the save, the layers, every picture, section 7's lines measured again, and rule D fight by fight. **Then the owner walks it.**
 

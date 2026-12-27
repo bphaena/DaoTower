@@ -38,6 +38,8 @@ export class Ui {
   wheel = 0;
   /** a band of the screen kept clear (in this layer's own coordinates): a word whose spot falls inside it is not drawn. The battle strip's, for the words of the world under it. */
   keep: { x0: number; y0: number; x1: number; y1: number } | null = null;
+  /** More such places, the same way: the corners of the HUD on the land, where the roads' people walk under it. */
+  keeps: { x0: number; y0: number; x1: number; y1: number }[] = [];
 
   constructor(private scene: Phaser.Scene, private depth: number, private scroll: number) {
     this.g = scene.add.graphics().setDepth(depth).setScrollFactor(scroll);
@@ -89,7 +91,7 @@ export class Ui {
   }
 
   /** Whether a word at this spot is kept off the screen (`keep`): what is drawn beside a word asks, and goes with it. */
-  hidden(x: number, y: number): boolean { const k = this.keep; return !!k && x >= k.x0 && x <= k.x1 && y >= k.y0 && y <= k.y1; }
+  hidden(x: number, y: number): boolean { const k = this.keep; return (!!k && x >= k.x0 && x <= k.x1 && y >= k.y0 && y <= k.y1) || this.keeps.some((q) => x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1); }
 
   image(x: number, y: number, key: string, scale = 3, tint = 0xffffff, rotation = 0): Phaser.GameObjects.Image {
     let im = this.images[this.ni++];

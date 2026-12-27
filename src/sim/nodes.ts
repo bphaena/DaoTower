@@ -160,16 +160,17 @@ export const placeSeed = (seed: number, nodeId: number): number => ((seed ^ (0x5
 /**
  * Build the map of the place `nodeId` of the world `o`. `rng` is the place's own dice (from the world's seed), for its trees.
  *
- * `land` (the continuous world, archive N145; src/sim/land.ts): the place is built to be SET INTO THE LAND where it
- * stands. Everything in it is the same; only its edge is real: a wall where the settlement has built one (and the
- * Tower's own north side), open ground where it has not; a way two tiles wide through it at each road, as wide as
- * the road outside; and a river runs out through it on both sides.
+ * The place is built to be SET INTO THE LAND where it stands (the continuous world, archive N145; src/sim/land.ts):
+ * its edge is real. A wall where the settlement has built one (and the Tower's own north side), open ground where it
+ * has not; a way two tiles wide through it at each road, as wide as the road outside; and a river runs out through
+ * it on both sides. (Until the continuous world's piece 4 it could also be built as a map of its own, walled all
+ * round: deleted with the old maps.)
  */
-export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: () => number }, land = false): Floor {
+export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: () => number }): Floor {
   const def = placeDef(o, nodeId), s = settlementAt(o, nodeId);
   const { w, h, set, get, addProp, addStall, floor } = floorKit(def, ids);
   const cx = Math.floor(w / 2), cy = Math.floor(h / 2), L = PLACES.lot;
-  if (land && !(def.walls ?? 0)) {
+  if (!(def.walls ?? 0)) {
     const court = nodeId === towerOf(o);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if ((x === 0 || y === 0 || x === w - 1 || y === h - 1) && !(court && y === 0)) set(x, y, T_FLOOR);
   }
@@ -275,11 +276,9 @@ export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: 
     const { flat, ix, iy } = inside(g);
     if (flat) for (let x = Math.min(ix, cx - 1); x <= Math.max(ix, cx); x++) path(x, iy);
     else for (let y = Math.min(iy, cy - 1); y <= Math.max(iy, cy); y++) path(ix, y);
-    if (land) {
-      // the way in: through the edge (a wall's too), two tiles wide, and as wide for the first tile inside it
-      if (flat) { set(g.tx, g.ty, T_PATH); set(g.tx - 1, g.ty, T_PATH); path(ix - 1, iy); }
-      else { set(g.tx, g.ty, T_PATH); set(g.tx, g.ty - 1, T_PATH); path(ix, iy - 1); }
-    }
+    // the way in: through the edge (a wall's too), two tiles wide, and as wide for the first tile inside it
+    if (flat) { set(g.tx, g.ty, T_PATH); set(g.tx - 1, g.ty, T_PATH); path(ix - 1, iy); }
+    else { set(g.tx, g.ty, T_PATH); set(g.tx, g.ty - 1, T_PATH); path(ix, iy - 1); }
   }
   // a wild place is walked into by a road: where you stand when nothing says otherwise is inside its first gate, never
   // in the middle, where a bandit camp may be (src/sim/wild.ts)
@@ -302,7 +301,7 @@ export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: 
   if (G.river) {
     const R = PLACES.river, town = !!s;
     // (set into the land, it runs out through the edge on both sides, a wall's too: the land carries it on)
-    for (let x = land ? 0 : 1; x < (land ? w : w - 1); x++) {
+    for (let x = 0; x < w; x++) {
       const mid = town ? cy + R.town : cy + R.wild + Math.round(Math.sin(x / 5 + nodeId) * R.sway);
       const from = town ? mid : mid - R.half, to = town ? mid + 1 : mid + R.half, rim = x === 0 || x === w - 1;
       for (let y = from; y <= to; y++) if (y > 1 && y < h - 2 && (get(x, y) === T_FLOOR || (rim && get(x, y) === T_WALL))) set(x, y, T_POOL);
@@ -390,8 +389,8 @@ export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: 
       p.walk = { x: p.x + (k ? -1 : 1) * 5 * TILE, y: p.y };
     }
   }
-  // (on the land a tree says which ground's tree it is: the map it stands on is of many grounds)
-  if (land) for (const p of floor.props) if (p.kind === 'decor' && !p.look) p.look = def.tileset;
+  // (a tree says which ground's tree it is: the map it stands on is of many grounds)
+  for (const p of floor.props) if (p.kind === 'decor' && !p.look) p.look = def.tileset;
   return floor;
 }
 

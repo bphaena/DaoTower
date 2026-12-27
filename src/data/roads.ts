@@ -1,10 +1,8 @@
 // THE ROAD YOU WALK: every number (Phase 3 of the overworld, piece 2; the plan is docs/OVERWORLD_PHASE3.md, section 5).
-// The rules that read these: src/sim/roads.ts (a meeting on a road as a map), src/sim/wanted.ts (a price on your
+// The rules that read these: src/sim/roads.ts (a meeting on a road, in the open), src/sim/wanted.ts (a price on your
 // head), src/sim/travel.ts (a walk that can be stopped, lying in wait). Every number is a first guess of Fable's.
 
 export const ROAD = {
-  /** The map of a meeting, in tiles: a stretch of road across the ground of the wilder end. */
-  size: [32, 16] as readonly [number, number],
   /** You lie in wait beside a road for this many days at a time, at most. */
   waitMost: 3,
   short: 16, // tiles short of whoever would stop it a quick walk sets you down on the real road (src/sim/travel.ts)
@@ -16,9 +14,6 @@ export const ROAD = {
    * your home, `perRoad` more for each road further, `most` at most. A leader (a captain, a chief) is `lead` more.
    */
   level: { base: 1, perRoad: 1, most: 8, lead: 2 },
-  /** You walk in this many tiles from the road's end, and nobody stands nearer that end than `clear` tiles. */
-  spawn: 5,
-  clear: 8,
   /**
    * THE LAST OF A CART'S PEOPLE RUNS: once steel is drawn on a caravan or a carriage that had `least` people or more and
    * one is left standing, he makes for the road's far gate at `pace` times his speed. If he gets there, he tells.

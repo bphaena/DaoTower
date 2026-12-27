@@ -14,15 +14,16 @@
 // NOTHING OF THIS IS SAVED but the spot the party stands on (two numbers: src/sim/save.ts). The window, the chunks,
 // the places set into them and everybody on them are made again from the world (the owner's rules A2 and A3).
 //
-// THE SWITCH: until `LAND.on`, a place is still a map of its own, as before the land was one. It is turned on at the
-// end of piece 2, and the old way is deleted in piece 4.
+// THERE IS NO OTHER WAY TO STAND IN A PLACE: until the continuous world's piece 4 a switch kept the old way, a map of
+// its own for each place. It is deleted. The Tower's floors, a house's inside and the test room's arenas are still
+// maps of their own (src/sim/world.ts, `loadFloor`).
 
-import { POPULATION, TILE } from '../data/balance';
+import { PLAYER, POPULATION, TILE } from '../data/balance';
 import { CONTINENT, LAND_GROUNDS } from '../data/continent';
 import type { FloorDef } from '../data/floors';
 import { chunkSpot, hasChunk, chunkAt, landOf, layLand, trimLand } from './chunks';
 import { footOf, nearSite, planOf, siteAt, sitesIn, warmOne } from './continent';
-import { newId } from './core';
+import { blocked, newId, openGround } from './core';
 import { setStand, standOf, type Stand } from './land';
 import { layLeft, stashOutside } from './left';
 import { settlementAt, type Overworld } from './overworld';
@@ -34,10 +35,6 @@ import { wikiWorld } from './wiki';
 import { noteWild, populateWild } from './wild';
 import { fillChunk, noteChunk } from './wildland';
 
-/** THE SWITCH (see above). A test of the land turns it on for itself. */
-export const LAND = { on: true };
-/** Is this world walked as one land? Not the test room, which is a room of its own: but its scenes of the roads and of a siege are played on the land of the test world (`World.testLand`, src/sim/testroom.ts). */
-export const landMode = (w: World): boolean => LAND.on && (!w.test || !!w.testLand);
 
 const N = CONTINENT.chunk;
 const ids = (w: World) => ({ next: () => newId(w) });
@@ -113,7 +110,7 @@ export function layWindow(w: World, f: Floor, cx: number, cy: number): void {
   }
   for (const st of stands) setStand(map, st);
   f.tiles = map.tiles; f.ox = map.ox; f.oy = map.oy; f.w = map.w; f.h = map.h;
-  f.land = { cx, cy, chunks: map.chunks, ground: map.ground, stands, rev: (prev?.rev ?? 0) + 1, wild, day: prev?.day ?? Math.floor(o.day), musters: prev?.musters ?? new Map(), paid: prev?.paid ?? new Map(), ...(prev?.loadTold ? { loadTold: true } : {}) };
+  f.land = { cx, cy, chunks: map.chunks, ground: map.ground, stands, rev: (prev?.rev ?? 0) + 1, wild, day: prev?.day ?? Math.floor(o.day), musters: prev?.musters ?? new Map(), ...(prev?.loadTold ? { loadTold: true } : {}) };
   // nobody is left standing off the map
   const x0 = map.ox * TILE, y0 = map.oy * TILE, x1 = (map.ox + map.w) * TILE, y1 = (map.oy + map.h) * TILE;
   const off = (q: { x: number; y: number }): boolean => q.x < x0 || q.y < y0 || q.x >= x1 || q.y >= y1;
@@ -133,6 +130,11 @@ export function layWindow(w: World, f: Floor, cx: number, cy: number): void {
   }
   layLeft(w, off);
   gatherProps(w, f);
+  // (A PLACE THAT CAME ONTO THE MAP ANEW while somebody stood on its ground, because it grew or shrank: nobody is left inside a wall of it)
+  if (prev && came.length) {
+    for (const q of w.players) if (blocked(f, q.x, q.y, PLAYER.radius)) { const g = openGround(f, q.x, q.y); q.x = g.x; q.y = g.y; }
+    for (const e of w.enemies) if (e.party !== undefined && !e.dead && blocked(f, e.x, e.y, 12)) { const g = openGround(f, e.x, e.y); e.x = g.x; e.y = g.y; }
+  }
 }
 type LandWindow = NonNullable<Floor['land']>;
 

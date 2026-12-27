@@ -81,7 +81,7 @@ try {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e)));
   // H(w): THE MAP OF THE PLACE THE PARTY STANDS IN. On the land (the continuous world) the map under the party's feet
-  // holds every place near it, and the land between; a floor of the tower, a road's map or your house is its own map.
+  // holds every place near it, and the land between; a floor of the tower or your house is its own map.
   await page.addInitScript('window.H = (w) => (window.__dst && window.__dst.here ? window.__dst.here() : w.floor)');
   let n = 0;
   // every picture is also read for words that cannot be read: text over text, or off the screen (owner, 2026-12-22: "text sometimes overlap making them unreadable").
@@ -929,7 +929,24 @@ try {
     await page.evaluate('window.__dst.enterPlace(' + home + ')'); await sleep(1500);
     await god();
     const heap = () => page.evaluate('(() => { if (window.gc) window.gc(); return performance.memory ? performance.memory.usedJSHeapSize / 1e6 : 0; })()');
-    const walked = async (limit) => { for (let i = 0; i < limit * 4 && (await page.evaluate('window.__dst.walking()')) > 0; i++) await sleep(250); return (await page.evaluate('window.__dst.walking()')) === 0; };
+    // (THE ROADS' PEOPLE ARE ON THEM, piece 3: whoever the world has on these roads, and on each counted road six
+    // parties more, sent to meet the walker. A band that bars the road is paid, so the walk goes on: the walker
+    // carries the gems for it, and has its own back at the end.)
+    const gems0 = await world((w) => { const g = w.players[0].gems; w.players[0].gems = 100000; return g; });
+    const met = { parties: 0, sent: [], seen: new Set(), tolls: 0 };
+    const walked = async (limit) => {
+      for (let i = 0; i < limit * 4 && (await page.evaluate('window.__dst.walking()')) > 0; i++) {
+        await sleep(250);
+        const ms = await page.evaluate('window.__dst.musters().map((m) => m.party)');
+        met.parties = Math.max(met.parties, ms.length); for (const id of ms) met.seen.add(id);
+        if (await world((w) => w.players[0].menu?.kind === 'meet')) { await key('1', 150); met.tolls++; if (await world((w) => !!w.players[0].menu)) await key('e', 150); }
+      }
+      return (await page.evaluate('window.__dst.walking()')) === 0;
+    };
+    const send = async (from, to) => {
+      const kinds = ['caravan', 'patrol', 'carriage', 'caravan', 'patrol', 'caravan'];
+      for (let k = 0; k < kinds.length; k++) { const id = await page.evaluate('window.__dst.coming("' + kinds[k] + '", ' + to + ', ' + from + ', ' + (4 + k * 9) + ', 6' + (kinds[k] === 'patrol' ? '' : ', [5, 5, 5, 2]') + ')'); if (id > 0) met.sent.push(id); }
+    };
     const leg = async (from, to, name) => {
       await page.evaluate('(() => { const d = window.__dst, w = d.world(), q = H(w).props.find((x) => x.kind === "roadGate" && x.to === ' + to + '), p = w.players[0]; p.menu = null; p.x = q.x; p.y = q.y; d.walk(d.roadLine(' + from + ', ' + to + ')); })()');
       if (name) { await sleep(5000); await shot(name + '-1'); await faultsNow('the land walked: ' + name); await sleep(7000); await shot(name + '-2'); await faultsNow('the land walked, further on: ' + name); }
@@ -964,6 +981,7 @@ try {
     for (let i = 0; i < LEGS; i++) {
       // (to and fro over two roads: home, the next place, the one beyond it)
       const to = i % 4 === 0 ? way.b : i % 4 === 1 ? way.a : i % 4 === 2 ? home : way.a;
+      await send(at, to);
       await leg(at, to, i === 0 ? 'walk-road-on' : '');
       back = at; at = to;
       const l = await page.evaluate('window.__dst.land()');
@@ -978,6 +996,9 @@ try {
     const work = { half: q(fr.work, 0.5), most: q(fr.work, 0.99), worst: q(fr.work, 1) }, gap = { half: q(fr.gap, 0.5), most: q(fr.gap, 0.99), worst: q(fr.gap, 1) };
     console.log('THE LAND WALKED: ' + LEGS + ' roads in ' + secs.toFixed(0) + ' s, ' + fr.work.length + ' frames. The game\'s own work in a frame: half under ' + work.half.toFixed(2) + ' ms, 99 in 100 under ' + work.most.toFixed(2) + ' ms, the worst ' + work.worst.toFixed(2) + ' ms. From one frame to the next: half ' + gap.half.toFixed(1) + ' ms, 99 in 100 under ' + gap.most.toFixed(1) + ' ms, the worst ' + gap.worst.toFixed(1) + ' ms.');
     console.log('   pictures of the land alive at most: ' + peak.pictures + ' (line: 16); painted in one frame at most: ' + land.mostInFrame + ' (line: 1); a picture took ' + q(land.paintMs, 0.5).toFixed(1) + ' ms (half), ' + q(land.paintMs, 1).toFixed(1) + ' ms (worst). Chunks kept at most: ' + peak.chunks + ' (line: 64), on the map: ' + peak.onMap + ' (25), made on the way: ' + (land.made - made0) + '. Bodies at most: ' + peak.bodies + '. Memory: ' + heap0.toFixed(1) + ' MB before, ' + heap1.toFixed(1) + ' MB after.');
+    console.log('   the roads\' people: ' + met.sent.length + ' parties sent to meet the walker, ' + met.seen.size + ' were bodies on the way, ' + met.parties + ' at once at most (line: 6); tolls paid: ' + met.tolls + '.');
+    check(met.parties <= 6, 'More than six parties of the roads were bodies at once: ' + met.parties);
+    check(!met.sent.length || met.seen.size > 0, 'Parties were sent to meet the walker, and none was ever a body on the road');
     check(work.half < 8 && work.most < 16 && work.worst < 33, 'A frame\'s work on the land is over its line (half under 8 ms, 99 in 100 under 16, none over 33): ' + JSON.stringify(work));
     check(peak.pictures <= 16 && land.mostInFrame <= 1, 'The land\'s pictures are over their line (16 alive, one painted in a frame): ' + peak.pictures + ' alive, ' + land.mostInFrame + ' in a frame');
     check(peak.chunks <= 64 && peak.onMap === 25, 'The chunks kept are over their line (64 kept, 25 on the map): ' + JSON.stringify(peak));
@@ -985,7 +1006,7 @@ try {
     // home again, by the waystone's way (as any part ends), and the roads clear again for the parts that follow
     await mortal();
     await page.evaluate('window.__roadsOn = false');
-    await world((w) => { w.cheats.roads = true; });
+    await world('(w) => { w.cheats.roads = true; const o = w.overworld, sent = ' + JSON.stringify(met.sent) + '; o.parties = (o.parties ?? []).filter((p) => !sent.includes(p.id)); w.players[0].gems = ' + gems0 + '; }');
     await page.evaluate('window.__dst.enterPlace(' + home + ')'); await sleep(1500);
     check(await world((w) => w.loc.kind === 'overworld' && w.loc.nodeId === w.overworld.home), 'The part should end at home');
   } // (end of part "walk")
@@ -1541,7 +1562,11 @@ try {
     check(met.kind === 'land' && met.menu === null && met.day > day0, 'A band lying on your road should stop the walk by the map, and set you down on the road short of it (' + JSON.stringify(met) + ')');
     await sleep(1200);
     let bm = await mine(band.party);
-    check(bm && bm.up >= 3 && !bm.out && bm.peace && bm.carts === 0, 'The band should be bodies in its trees, with no cart, and not yet in the road (' + JSON.stringify(bm) + ')');
+    // (A ROAD CAN BE SHORTER THAN A BAND SEES: between two places that lie side by side the walk is set down at the road's
+    // very start, and that is within the ten tiles the band sees. Then it is right that the band stands in the road at once.)
+    const sees = await page.evaluate('(() => { const d = window.__dst, p = d.world().players[0], at = d.roadSpot(' + band.from + ', ' + band.to + ', 0); return Math.hypot(p.x - at.x, p.y - at.y) / 48 < 10; })()');
+    if (sees) console.log('   (the band\'s road is so short that its start is within the band\'s sight: the band stands in the road at once)');
+    check(bm && bm.up >= 3 && bm.out === sees && bm.peace && bm.carts === 0, 'The band should be bodies in its trees, with no cart, and not yet in the road unless it sees you where you are set down (' + JSON.stringify(bm) + ')');
     check((await line()) === null, 'Nothing should be said in the battle strip while nobody asks and nobody fights');
     await sleep(800); await shot('road-band-ahead'); await faultsNow('set down on the road, a band ahead');
     // you walk on: it steps out of the trees and bars the road

@@ -2390,3 +2390,68 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 **Faults found by the pictures and the checks, and mended.** The names of a column's people lay on each other (a party at peace is named once). A fallen load lay hidden behind its cart (a hidden piece is drawn just in front of the cart). Loot words lay on each other and were half faded within a third of a second (the land's words are now a list: read whole, the newest lowest, the older moved up a line; the Tower's are untouched). A place's big name lay over a meeting. A soldier's element squares stayed when the strip hid his name. The signpost's hint was cut off. A column moved two steps in three (a half-pixel dead zone in its walk). The strip said "0 of 0 guards still stand" of an unguarded cart. **Three flaws of the browser check's own:** it counted a load on the ground with the player standing in it (pieces at your feet are picked up at once); it expected the chronicle to tell of a broken host whose sender had changed sides during the march (the world rightly lets such a host come to nothing); and, found by a whole run in world 447853123, its "inn in a town that shrank" left the town a town's numbers of people, so a season that happened to turn before the death grew it back.
 
 **Not checked, or left.** Frames with six parties on the map (piece 4 measures it). Two players at once. A host whose sender changed sides can still be struck on the road, and nothing comes of it either way. Patrols and bands do not fight each other (Phase 5's). The switch `LAND`, and the `wagon` prop's drawing, are still in the code (piece 4 deletes them). The fight pass (question 6: roles, captains, an opening strike) is its own work after the owner walks.
+
+## The continuous world, piece 4: the close, and the end-of-phase self-audit (2026-12-27, Fable; the owner's go, archive N146)
+
+**What changed.** Deleted: the switch (`LAND`, `landMode`, `World.testLand`), the place builder's box form, a gate's old screen, the `wagon` prop and its picture, the tables' numbers for a meeting's own map, the menu kind `wait`. Mended after the audit (below): `src/sim/roads.ts`, `muster.ts`, `battle.ts`, `save.ts`, `window.ts`, `interact.ts`, `parties.ts`, `overworld.ts` (two new optional fields of a party: `paid`, `noLead`). Screen: no word of the world under the HUD's corners on the land (`Ui.keeps`); a cart's room in its column. Nothing of the Tower, and `tests/bot.ts` has not a line changed since before the continuous world.
+
+**What a tester sees today.** The same land and the same roads as after piece 3. A band is as many bandits as it has. A chief falls once. A band you paid remembers it through a waystone or a load. A robbed caravan cannot shake off the price by reaching its market. A held-up column hurries on its feet. Names are not drawn under the HUD's corners.
+
+**How it was checked.**
+
+- `npm test`: 38 files, 871 tests, **869 passed, 2 skipped** (the two skipped before). Seven new, each named for the audit: never more bodies than people; a chief falls once; a paid band remembers through a map laid anew and through a save; a party that leaves the roads is settled all the same; a host at its gate without its road dead; a column never goes further in a step than a column can walk; an old save made in the Tower.
+- **Linux (WSL, Node 22):** the land and road tests (`muster`, `roads`, `chunks`, `continent`, `window`, `travel`, `wild`, `battle`, `outlaw`, `nodes`): 10 files, 181 passed.
+- `npm run build`: passed. `npm run check:guide`: passed.
+- **`npm run world:soak`, against the code from before the continuous world (`058bed4`, in a worktree): the printout is the same letter for letter**, before and after the audit's mends (world 7919: 966 wars, 103 kingdoms risen, 101 fallen, 100 KB; world 1739456708: 879 wars, 80 risen, 78 fallen, 96 KB).
+- **The whole browser check, with the ten-minute walk (`DST_WALK_LEGS=20`): passed, 616 pictures, no console errors** (world 347651123), on the code as pushed. Pictures looked at: the caravan passing, the walk with parties on the road, the loot words, the signpost, the host's column and fight, the band ahead on a short road.
+
+**Section 7 of the plan, line by line.**
+
+| The line | Measured |
+|---|---|
+| Frames: half under 8 ms, 99 in 100 under 16, none over 33 | **0.20 ms, 1.50 ms, worst 28.70 ms**, over 72,428 frames of a 503-second walk of 20 roads, **with six parties sent to meet the walker on every road** (30 were bodies on the way, 6 at once at most, 55 bodies at most) |
+| At most one chunk picture painted in a frame | 1 |
+| Making a chunk: 2 ms on average; the plan under 50 ms | the tests `chunks` and `continent`, here and on Linux |
+| Chunks: 25 on the map, 64 kept | 25 and 64 (637 made on the way) |
+| Chunk pictures: 16 alive | 15 |
+| Memory after ten minutes' walking: within 15 MB | **50.4 MB before, 51.5 MB after** |
+| Bodies: 6 parties, 80 bodies | the test in `tests/muster.test.ts`; 6 and 55 on the walk |
+| The save: no chunk, tile, picture or body; within 4 KB after a long walk | the tests in `tests/window.test.ts` |
+| The world's rules | the soak, above; and the test that a watched and an unwatched world's roads are the same day for day |
+| The same land on every machine | the chunk fingerprint test passes on Windows and on Linux |
+| The Tower | `tests/bot.ts` untouched; the automated player's tests pass |
+
+**The self-audit: a fresh reviewer** (a sub-agent given the code and the plan, not the conclusions; reading only). Found, most severe first:
+
+| # | Severity | What | Done |
+|---|---|---|---|
+| 1 | **High** | **Endless bandits, chiefs and captains.** A kind's "at least so many bodies" stood three bandits for a band of one man: cut down to its last man and left, it was three again, for ever, and a stronghold's band had a new chief each time. | **Mended.** A party never stands more bodies than it has people; a leader who fell is not there again (`Party.noLead`). Two tests. |
+| 2 | Medium | **A party that left the roads while its bodies stood was never settled:** a robbed caravan reaching its market took the price with it; a band's dead were forgotten at the season's turn; a host's road dead at its day. | **Mended** (`keepParty`): settled to what it was. A host is written to if it waits at its gate (the party inside the place); **left:** a host the world settles on arrival with nobody in the place keeps the world's own weights (Phase 3's rule). Two tests. |
+| 3 | Medium | **A column jumped up to 14 tiles in one frame**, through anything, after a halt or a short fight. | **Mended:** its head moves at most 260 pixels a second. One test. |
+| 4 | Medium | **An old save made in the Tower or the house lost what a death left in a place** (never moved onto the land). | **Mended.** One test. |
+| 5 | Medium/Low | A settlement that grows beside the party could leave a body inside a new wall. | **Mended:** bodies in a wall of a place that came anew are put on open ground. Not tested by a grown town. |
+| 6 | Low/Medium | **Lasting state on a `Floor`** (rule A2): the toll paid lived on the map, so any waystone or load made the band ask again. | **Mended:** `Party.paid`. One test. |
+| 7 | Low | Pieces of a load outlived their party when the place was drawn anew. | **Mended.** |
+| 8 | Low | A far party taken off to make room for one that then could not stand, every 0.35 s. | **Mended.** |
+| 9 | Low | A walk by the map looks only at the first who would stop it; a dead branch in `walkLegs`. | Left. |
+| 10 | Low | The land remembers the last 60 chunks' packs and spots; the 61st is back early. | Left (too slow to farm). |
+| 11 | Low | A tampered save's tally can thin a party (a self-cheat); no `NaN` or crash path found. | Left. |
+| 12 | Low | Frame cost: a band's look at all parties each step; O(n²) separation of 80 bodies. | Left: measured above, far under the line. |
+| 13 | Low | The screen imports some rules directly, not through `sim.ts`. | Left: as dozens of such imports did before. |
+| 14 | Low | A road with no way found would be a straight line; walkability is tested on 3 worlds, placing on 20. | Left. |
+| - | Low | Dead tables and stale comments left by the deleted maps. | **Removed.** |
+
+Checked by the reviewer and found sound: a cart's load is conserved and never taken twice; no meeting is settled twice; every way of leaving settles; a witness cannot be killed after he has told; the wilds do not come back early across a save, a death or a day; the save's new fields are optional and cleaned; no `Math.random`, no `Math.pow`, no screen code and no new `w.players[0]` in the rules; the plan and the chunks use only plain arithmetic.
+
+**Rule D, fight by fight** (the five lines: ground, people, an opening, a payoff you see, a clean screen).
+
+| Fight | Holds | Short of the bar |
+|---|---|---|
+| A band's toll | ground (the ambush place: cover, a chokepoint, a way round), the opening (it steps out with a sound, asks at six tiles), people who walk, a way out | no leader's own move and no roles (the plan's question 6); on a road with no ambush place it stands on open ground |
+| Robbing a caravan or carriage | people walking, the lock, the load on the ground piece for piece, the last guard running, the list of what you took | the player has no opening strike of their own (question 6) |
+| A patrol that wants you | it leaves its road and comes, asks, can be lost | it follows into a town, where nobody minds it |
+| A host on the road | a column at peace until struck, the strip counts it down, THE HOST BREAKS and runs | its next soldiers appear at the column's tail, they do not march up |
+| The shown waylay | a halt and a band in the road | shown, not fought (by design) |
+| A siege at a gate, a camp raid | Phase 3's rules on the real ground of the place | not gone over again line by line in this audit |
+
+**Not checked.** Two players at once on the land (never run). A real graphics card (the check's browser has none: it measures the game's work, not the screen). A town growing beside the party (mend 5 is by reading). The Low findings left above. One cosmetic thing seen and left: a cart's lock bar (not a word) can show beside the HUD's hint line at the top of the screen.

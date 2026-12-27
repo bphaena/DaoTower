@@ -36,7 +36,7 @@ import type { Armor, FloorMemo, Gear, Item, Kept, Location, LoosePart, Part, Pla
 import { TILE } from '../data/balance';
 import { footOf, planOf } from './continent';
 import { cleanLandMemo } from './wildland';
-import { LAND, noteLand, partySpot } from './window';
+import { noteLand, partySpot } from './window';
 import { cleanTallies, pendingMeets, settlePending, type Tally } from './roads';
 
 export interface SavedPlayer {
@@ -114,7 +114,7 @@ export function toSave(w: World): SaveData {
       drops: w.pickups.filter((k) => k.keep && (k.gear || k.armor || k.pack) && !k.dead).map((k) => (k.pack ? { x: k.x, y: k.y, pack: k.pack } : { x: k.x, y: k.y, item: (k.armor ?? k.gear)! })),
       nextId: w.nextId,
       ...(spot ? { at: [Math.round(spot.x), Math.round(spot.y)] as [number, number] } : {}),
-      ...(LAND.on ? { land: 1 as const } : {}),
+      land: 1 as const,
       ...(meets.length ? { meets } : {}),
     }),
   };
@@ -351,12 +351,16 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
   if (w.run.made === w.overworld.made && c.meets !== undefined) settlePending(w, cleanTallies(c.meets));
   // THE SPOT ON THE LAND: two whole numbers inside the land, or the party wakes on the square of its place
   let at: { x: number; y: number } | undefined;
-  if (LAND.on && (c.loc.kind === 'overworld' || c.loc.kind === 'land')) {
+  if (c.loc.kind === 'overworld' || c.loc.kind === 'land') {
     const plan = planOf(w.overworld), a = c.at as unknown;
     if (c.land === 1 && Array.isArray(a) && a.length === 2 && a.every((v) => typeof v === 'number' && Number.isFinite(v)) && a[0] >= 0 && a[1] >= 0 && a[0] < plan.w * TILE && a[1] < plan.h * TILE) at = { x: a[0], y: a[1] };
-    // A SAVE FROM BEFORE THE LAND WAS ONE: what lay on the ground of a place was counted from that place's own corner.
-    // It is moved to where the place lies now.
+  }
+  // A SAVE FROM BEFORE THE LAND WAS ONE: what lay on the ground of a place was counted from that place's own corner.
+  // It is moved to where the place lies now. (WHEREVER THE SAVE WAS MADE: one made in the Tower or in your house has
+  // what a death left in a place too, and once those were left at the land's far corner for good.)
+  {
     if (c.land !== 1) {
+      const plan = planOf(w.overworld);
       const move = (node: number, list: FloorDrop[] | undefined): void => { const f = w.overworld.nodes[node] ? footOf(w.overworld, plan, node) : null; if (f) for (const d of list ?? []) if (d && Number.isFinite(d.x) && d.x >= 0) { d.x += f.x * TILE; d.y += f.y * TILE; } };
       if (c.loc.kind === 'overworld') move(c.loc.nodeId, c.drops);
       for (const e of Array.isArray(c.run.left) ? c.run.left : []) if (e && typeof e.at === 'string' && e.at.startsWith('o') && Array.isArray(e.drops)) move(+e.at.slice(1), e.drops);

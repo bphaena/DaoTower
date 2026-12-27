@@ -9,6 +9,18 @@ How to use it: before changing a built system, search this file for its file nam
 How it grows: when a phase closes, its summary moves here from `CLAUDE.md`, under a new heading with the date, **added at the top, above the older parts**. Nothing in this file is ever deleted or reworded.
 
 
+## The continuous world, piece 4 (2026-12-27; the owner's go, archive N146): the close, and its audit
+
+The plan: `docs/OVERWORLD_CONTINUOUS.md`. Every pick: `docs/DECISIONS.md`, "The continuous world, piece 4". What the audit found: `docs/REVIEW_LOG.md`.
+
+- **Deleted:** `LAND`, `landMode` (`src/sim/window.ts`), `World.testLand`, `buildPlace`'s box form (`src/sim/nodes.ts`: a place is built only to be set into the land), a gate's screen (`interact.ts`, `travelMenus.ts`: `drawRoadMenu` is the signpost's; the action `travel` is the world map's alone, `lieInWait` the signpost's alone), the `wagon` prop, `ROAD.size` / `spawn` / `clear`, `CARTS.life`, the menu kind `wait`. `MUSTER.most` and `MUSTER.bodies` are `LAND_LINES.parties` and `LAND_LINES.bodies`.
+- **The functions everything must go through, new with the audit** (`src/sim/roads.ts`): `fightersOf` is the one place that says how many bodies a party stands (never more than its people; no leader once `Party.noLead`); `keepParty` (called by `raise` in `src/sim/muster.ts`) remembers the party a muster was made of, so `noteMeet` settles one that has left the roads; `settleMeet` writes `Party.noLead`; `payAsked` writes `Party.paid` (the band's memory of a toll: nothing of it is on a `Floor`). `hostLost` (`src/sim/battle.ts`) also writes to a host that waits at its gate with the same reason. Both new fields are cleaned by `cleanParties`.
+- **A column's head** (`stepMuster`) moves toward its true place by `MUSTER.pace.most` a step at most; it is set down afresh only when more than `MUSTER.jump` tiles off and out of sight. `shortOf` goes further back along a winding road until `MUSTER.clear` of the way off in a straight line. A cart's room in its column is `MUSTER.cart` ranks.
+- **Old saves:** `fromSave` moves what a death left in a place (`run.left`, `o<N>`) onto the land wherever the save was made, not only when it was made standing in a place.
+- **The screen:** `Ui.keeps` (`src/game/ui.ts`) is a list of bands where no word of the world is drawn; `GameScene` fills it with `HUD_CORNERS` on the land.
+- **The browser check:** its part `walk` sends six parties to meet the walker on every counted road and pays any toll asked; its part `road` allows a band that sees the spot where the walk was set down.
+
+
 ## The continuous world, piece 3 (2026-12-27; the owner's go, archive N146): the people of the roads, live
 
 The plan: `docs/OVERWORLD_CONTINUOUS.md`. How it works: `docs/HOW_IT_WORKS.md`, "The roads, met in the open" and "A host at your gates". Every pick: `docs/DECISIONS.md`, "The continuous world, piece 3".

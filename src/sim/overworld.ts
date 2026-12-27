@@ -111,6 +111,8 @@ export interface Party {
   word?: Word[]; // the word it carries
   hit?: number; // the place of the camp whose band last stopped it
   host?: HostWhy; // a host: why it marches (piece 3)
+  paid?: number; // a band: the day the party of players last paid its toll (it lets them by for MUSTER.band.paidDays)
+  noLead?: true; // its leader (a captain, a chief) fell to the party of players: nobody leads it when it is met again
 }
 /** Who passed along a road: between two places (the smaller id first), what kind of party, whose, and the day. Kept a few days (PARTIES.passedDays). */
 export interface Passed { a: number; b: number; k: string; of: Ref; day: number }

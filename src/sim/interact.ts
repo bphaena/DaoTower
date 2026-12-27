@@ -210,7 +210,7 @@ function redrawPlace(w: World): void {
   if (w.loc.kind !== 'overworld') return;
   const was = w.players.map((q) => ({ x: q.x, y: q.y, hall: q.menu?.kind === 'hall' })), lying = w.pickups;
   enterPlace(w, w.loc.nodeId);
-  w.pickups = lying;
+  w.pickups = lying.filter((k) => k.kind !== 'load'); // (a piece of a cart's load goes with its party, which was taken off the map just now: src/sim/muster.ts)
   for (let i = w.events.length - 1; i >= 0; i--) { const ev = w.events[i]; if (ev.type === 'floor') { ev.same = true; break; } }
   const hall = hereFloor(w).props.find(isHall);
   w.players.forEach((q, i) => { q.x = was[i].x; q.y = was[i].y; q.menu = was[i].hall && hall ? { kind: 'hall', propId: hall.id } : null; });
@@ -250,8 +250,8 @@ export function interact(w: World, p: Player): void {
       break;
     }
     case 'waystone': if (waystoneTo(w) !== null) openMenu(w, p, 'waystone', prop); break;
-    case 'roadGate': if (prop.to !== undefined && !w.floor.land) { openMenu(w, p, 'road', prop); wikiLife(w, 'road'); } break;
-    case 'signpost': if (prop.to !== undefined && w.floor.land) { openMenu(w, p, 'road', prop); wikiLife(w, 'road'); } break;
+    // (a gate is a way, not a screen: you walk through it. Its road is read at the signpost beside it)
+    case 'signpost': if (prop.to !== undefined) { openMenu(w, p, 'road', prop); wikiLife(w, 'road'); } break;
     case 'inn': openMenu(w, p, 'inn', prop); break;
     case 'board': if (counterAt(w)) { openMenu(w, p, 'market', prop); wikiLife(w, 'market'); } break;
     case 'building':
@@ -379,8 +379,8 @@ export function doAction(w: World, p: Player, a: Action): void {
   const menu = p.menu.kind;
   const prop = w.floor.props.find((q) => q.id === p.menu!.propId) ?? ({ id: -1 } as Prop);
   if (a.type === 'travel') {
-    // walk a road: through its gate (to the place the gate leads to), or by picking a place you know on the world map
-    if (!(menu === 'road' && prop.kind === 'roadGate' && prop.to === a.to) && menu !== 'worldMap') return; // (on the land a road is walked on your own feet, and its screen, at the signpost, offers no walk)
+    // the quick walk: by picking a place you know on the world map (a road is walked on your own feet, and its screen, at the signpost, offers no walk)
+    if (menu !== 'worldMap') return;
     if (!tripTo(w, a.to)) { w.events.push({ type: 'sound', name: 'deny' }); return; }
     for (const q of w.players) q.menu = null;
     travel(w, a.to);
@@ -388,8 +388,8 @@ export function doAction(w: World, p: Player, a: Action): void {
     return;
   }
   if (a.type === 'lieInWait') {
-    // beside a road, from its gate: the days run until somebody comes (src/sim/travel.ts)
-    if (!(menu === 'road' && (prop.kind === 'roadGate' || prop.kind === 'signpost') && prop.to === a.to) || !canWait(w, a.to)) { w.events.push({ type: 'sound', name: 'deny' }); return; }
+    // beside a road, from its signpost: the days run until somebody comes (src/sim/travel.ts)
+    if (!(menu === 'road' && prop.kind === 'signpost' && prop.to === a.to) || !canWait(w, a.to)) { w.events.push({ type: 'sound', name: 'deny' }); return; }
     for (const q of w.players) q.menu = null;
     lieInWait(w, a.to);
     w.events.push({ type: 'save' });

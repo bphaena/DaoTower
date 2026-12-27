@@ -32,7 +32,7 @@ import { tileAtWorld } from './map';
 import type { Overworld, Party } from './overworld';
 import { kindOf, whereIs } from './parties';
 import { dirToSpot } from './path';
-import { fightersOf, mustersOf, noteMeet, partyOf, peopleOf, roadLevel, stepMeet, wagonsOf, type Stage } from './roads';
+import { fightersOf, keepParty, mustersOf, noteMeet, partyOf, peopleOf, roadLevel, stepMeet, wagonsOf, type Stage } from './roads';
 import { marchOf } from './siege';
 import { T_PATH, type Enemy, type Floor, type Muster, type Player, type World } from './types';
 
@@ -103,19 +103,26 @@ export function shortOf(o: Overworld, a: number, b: number, of: Spot, short: num
   if (!line || line.x.length < 2) return null;
   let bk = 0, bd = Infinity;
   for (let k = 0; k < line.x.length; k++) { const q = mid(line, k), d = Math.abs(q.x - of.x) + Math.abs(q.y - of.y); if (d < bd) { bd = d; bk = k; } }
-  const dir = line.a === a ? 1 : -1, q = along(line, line.at[bk] - dir * short * 1000);
+  // (SO MANY TILES BY THE ROAD IS NOT SO MANY AS THE CROW FLIES: where the road winds, a spot `short` tiles back along
+  // it lay within a band's sight, and the band stood in the road before the party had taken a step. So the spot goes
+  // further back along the road, a tile at a time, until it is MUSTER.clear of that way off in a straight line, or
+  // the road ends.)
+  const dir = line.a === a ? 1 : -1, end = line.at[line.x.length - 1], far = short * MUSTER.clear * TILE;
+  let u = line.at[bk] - dir * short * 1000, q = along(line, u);
+  while (Math.hypot(q.x - of.x, q.y - of.y) < far && u > 0 && u < end) { u -= dir * 1000; q = along(line, u); }
   return { x: q.x, y: q.y };
 }
 
 // ------------------------------------------------------------------ where each of it stands
 /** How far behind its column's head a body walks (tiles), and to which side of the road's middle. `rank`: a host's soldier, by his place among those who live. */
 function slotOf(m: Muster, e: Enemy, rank: number): { back: number; side: number } {
-  const S = MUSTER.spacing, i = m.host ? rank : e.slot ?? 0;
+  const S = MUSTER.spacing, C = MUSTER.cart, i = m.host ? rank : e.slot ?? 0;
   if (m.host) return { back: Math.floor(i / 2) * S, side: i % 2 ? 1 : -1 };
   const front = Math.ceil(m.stood / 2), ranks = Math.ceil(front / 2);
-  if (e.cart) return { back: (ranks + i * 2 + 0.75) * S, side: 0 };
+  // (a cart with its mule is as long as three ranks of people: MUSTER.cart. On a road that runs across the screen two carts closer than that lay on each other)
+  if (e.cart) return { back: (ranks + i * C + C / 2 - 0.25) * S, side: 0 };
   if (i < front) return { back: Math.floor(i / 2) * S, side: i % 2 ? 1 : -1 };
-  return { back: (ranks + m.carts * 2 + Math.floor((i - front) / 2) + 0.5) * S, side: (i - front) % 2 ? 1 : -1 };
+  return { back: (ranks + m.carts * C + Math.floor((i - front) / 2) + 0.5) * S, side: (i - front) % 2 ? 1 : -1 };
 }
 /** A body's place in its column on the road. */
 function columnSpot(m: Muster, at: Place, e: Enemy, rank: number): Spot {
@@ -187,13 +194,14 @@ function raise(w: World, l: LandWindow, p: Party, at: Place): Muster | null {
       const lead = who.lead && i === 0, type = lead ? row.lead! : i % 3 === 2 ? row.archer : row.blade;
       if (!ENEMIES[type]) { m.fell++; continue; }
       const e = spawnEnemy(w, type, at.x, at.y, level + (lead ? ROAD.level.lead : 0));
-      if (lead) makeChampion(e);
+      if (lead) { makeChampion(e); m.lead = true; }
       e.party = p.id; e.slot = i; e.peace = true;
       made.push(e);
     }
     if (def.wagon) { m.carts = wagonsOf(p); for (let c = 0; c < m.carts; c++) made.push(spawnCart(w, m, p, c, level, at.x, at.y)); }
   }
   l.musters.set(p.id, m);
+  keepParty(m, p);
   stand(w, m, p, at, made);
   return m;
 }
@@ -270,12 +278,15 @@ export function stepMuster(w: World, dt: number): void {
     // hurries; and when the gap is more than a walk and nobody is by to see, it is set down afresh
     const was = m.s;
     if (m.peace && m.halt <= 0 && !m.home) {
-      const off = at.u - m.s;
-      if (Math.abs(off) <= MUSTER.jump * 1000) m.s = at.u;
-      else if (gap(head.x, head.y) > MUSTER.near * 0.6 && gap(at.x, at.y) > MUSTER.near * 0.6) { m.s = at.u; stand(w, m, p, at, bodies); }
-      else m.s += Math.sign(off) * Math.min(Math.abs(off), (MUSTER.pace.most / TILE) * 1000 * dt);
+      // (NEVER FURTHER IN A STEP THAN A COLUMN CAN WALK. Once its head was put at its true place whenever that was within
+      // MUSTER.jump tiles: after a halt of nine seconds, or a short fight, the whole column was seven tiles further on
+      // in one frame, through whatever stood between.)
+      const off = at.u - m.s, most = (MUSTER.pace.most / TILE) * 1000 * dt;
+      if (Math.abs(off) <= most) m.s = at.u;
+      else if (Math.abs(off) > MUSTER.jump * 1000 && gap(head.x, head.y) > MUSTER.near * 0.6 && gap(at.x, at.y) > MUSTER.near * 0.6) { m.s = at.u; stand(w, m, p, at, bodies); }
+      else m.s += Math.sign(off) * most;
     }
-    const pace = dt > 0 ? (Math.abs(m.s - was) / 1000) * TILE / dt : 0;
+    const pace = dt > 0 ? Math.min(MUSTER.pace.most, ((Math.abs(m.s - was) / 1000) * TILE) / dt) : 0;
     const stage: Stage = { line, dir: at.dir, x: head.x, y: head.y, px: (k) => mid(line, Math.max(0, Math.min(line.x.length - 1, k))) };
     stepMeet(w, m, p, dt, stage);
     if (!l.musters.has(m.party) || m.broke) continue;
@@ -326,15 +337,17 @@ export function stepMuster(w: World, dt: number): void {
   }
   come.sort((x, y) => x.d - y.d || x.p.id - y.p.id);
   for (const c of come) {
+    const n = bodiesOf(o, c.p), up = w.enemies.reduce((k, e) => k + (e.dead ? 0 : 1), 0);
     if (l.musters.size >= MUSTER.most) {
       // (full: one at peace, untouched and further off than this one makes room for it)
       let far: Muster | null = null, fd = c.d + 6;
       for (const m of l.musters.values()) { if (!m.peace || m.fought || m.took > 0 || m.out || m.broke) continue; const h = along(roadLine(plan, m.a, m.b)!, m.s), d = gap(h.x, h.y); if (d > fd) { fd = d; far = m; } }
       if (!far) break;
-      dismiss(w, far);
-    }
-    const n = bodiesOf(o, c.p);
-    if (w.enemies.reduce((k, e) => k + (e.dead ? 0 : 1), 0) + n > MUSTER.bodies) continue;
+      // (and only if the nearer one then has room to stand: else the further one was taken off for nothing, and set down again at the next look)
+      const out: Muster = far, frees = w.enemies.reduce((k, e) => k + (!e.dead && e.party === out.party ? 1 : 0), 0);
+      if (up - frees + n > MUSTER.bodies) continue;
+      dismiss(w, out);
+    } else if (up + n > MUSTER.bodies) continue;
     raise(w, l, c.p, c.at);
   }
 }

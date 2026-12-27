@@ -75,6 +75,8 @@ const GATE_LABEL = [80, 88, 116];
 /** A word over the land (a load picked up, a lock broken): how long it is shown in milliseconds, how far it rises, a line's height, how near two must be side by side to count as at one spot, and how far over a new word the older ones are still its list. */
 const LAND_WORDS = { ms: 1900, rise: 46, line: 26, wide: 300, reach: 260 };
 /** What a cart's picture hides of the ground behind it, in pixels: so far to each side of it, and so far up from its wheels. */
+/** The HUD's corners on the land (screen pixels, a word's own half width allowed for): the life and gems, the date and the hint, the small map. */
+const HUD_CORNERS = [{ x0: 0, y0: 0, x1: 400, y1: 124 }, { x0: 600, y0: 0, x1: 1280, y1: 82 }, { x0: 990, y0: 0, x1: 1280, y1: 286 }];
 const CART_HIDES = { w: 112, h: 126 };
 type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean; art: boolean; belt: number; form: boolean; skill: number; slot: number; swapSet: boolean; map: boolean };
 const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, reload: false, interact: false, art: false, belt: 0, form: false, skill: 0, slot: 0, swapSet: false, map: false });
@@ -427,7 +429,10 @@ export class GameScene extends Phaser.Scene {
     this.wui.begin();
     // (while the battle strip is up, no word of the world is drawn under it: a building's name, a militiaman's, anybody's)
     { const cam = this.cameras.main, z = this.aware, on = !this.me.menu && !this.paused && !!(battleLine(w) ?? meetLine(w));
-      this.wui.keep = on ? { x0: cam.scrollX + (640 - 400) * z, y0: cam.scrollY + 76 * z, x1: cam.scrollX + (640 + 400) * z, y1: cam.scrollY + 136 * z } : null; }
+      this.wui.keep = on ? { x0: cam.scrollX + (640 - 400) * z, y0: cam.scrollY + 76 * z, x1: cam.scrollX + (640 + 400) * z, y1: cam.scrollY + 136 * z } : null;
+      // (ON THE LAND the roads' people walk under the corners of the HUD, as nobody of a Tower floor's room does: a
+      // caravan's name and its carts' LOCKED lay on the date and on the small map. No word of the world is drawn there.)
+      this.wui.keeps = w.floor.land && !this.me.menu ? HUD_CORNERS.map((q) => ({ x0: cam.scrollX + q.x0 * z, y0: cam.scrollY + q.y0 * z, x1: cam.scrollX + q.x1 * z, y1: cam.scrollY + q.y1 * z })) : []; }
     this.syncPlayers(time);
     this.syncEnemies(time);
     this.syncAllies(time);
@@ -937,7 +942,6 @@ export class GameScene extends Phaser.Scene {
       case 'stake': return { spr: standing('prop_stake') };
       case 'plot': return { spr: this.add.image(p.x, p.y, `prop_plot_${p.look ?? 'empty'}`).setScale(S).setDepth(0.5) }; // (tilled earth, flat on the ground: what grows in it is the world's)
       case 'signpost': return { spr: standing('prop_signpost') };
-      case 'wagon': return { spr: standing(p.look === 'coach' ? 'prop_carriage' : 'prop_cart') }; // (on a road's map: src/sim/roads.ts)
       case 'waystone': return { spr: standing('prop_waystone'), glow: this.add.image(p.x, p.y - 30, 'fx_glow').setScale(2.2).setTint(0x7ad8ff).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
       case 'npc': return { spr: standing(`char_${p.look ?? 'villager'}_0`, base), shadow: this.add.image(p.x, base - 1, 'fx_shadow').setDepth(1).setScale(S) };
       case 'furnace': return { spr: standing('prop_furnace'), glow: this.add.image(p.x, p.y - 12, 'fx_glow').setScale(2.2).setTint(0xff7a2e).setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 3) };
@@ -1339,7 +1343,6 @@ export class GameScene extends Phaser.Scene {
         case 'inn': this.wui.text(p.x, p.y - 172, 'INN', 14, '#e0b0ff', 0.5, 1); break;
         case 'plot': if (v.spr.texture.key !== `prop_plot_${p.look ?? 'empty'}`) v.spr.setTexture(`prop_plot_${p.look ?? 'empty'}`); break; // (a crop comes up, ripens, is cut)
         case 'carriage': this.wui.text(p.x, p.y - 118, 'CARRIAGES', 14, '#e8d09a', 0.5, 1); break;
-        case 'wagon': if (p.name === 'yours') this.wui.text(p.x, p.y - 118, 'YOUR CARRIAGE', 12, '#e8d09a', 0.5, 1); else if (p.open) v.spr.setTint(0xb0b0b8); break; // (emptied: greyed)
         case 'board': this.wui.text(p.x, p.y - 96, hasMarket(counterAt(this.world)) ? 'MARKET' : 'TRADE BOARD', 14, '#ffd27a', 0.5, 1); break;
         case 'stake': this.wui.text(p.x, p.y - 88, 'OPEN GROUND', 12, '#7fe0a0', 0.5, 1); break;
         case 'door': this.wui.text(p.x, p.y - 62, '▼ OUTSIDE ▼', 12, '#ffd23e', 0.5, 1, pulse); break;
