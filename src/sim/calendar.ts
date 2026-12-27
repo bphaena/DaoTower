@@ -34,6 +34,8 @@ function turnSeason(w: World): void {
 /** Where the party of players stands, for the world's rules: the place it is in (its own house is in its home); -1 in the Tower, on a road, in the test room. */
 export const standing = (w: World): number => (w.test ? -1 : w.loc.kind === 'overworld' ? w.loc.nodeId : w.loc.kind === 'house' ? w.overworld.home : -1);
 const num = (n: number): string => (Math.round(n * 10) / 10).toString();
+/** Days as the red line of a host counts them (`hostLine` in src/sim/battle.ts): whole, and never none. */
+const whole = (days: number): string => { const d = Math.max(1, Math.ceil(days)); return `${d} day${d === 1 ? '' : 's'}`; };
 /** A host on its way to a place of the party's is told on the day it sets out and on its last day, wherever the party is (rule C: in the world's words, as a line). */
 function hostNews(w: World, day0: number): void {
   const o = w.overworld, a = hostAlert(o);
@@ -41,7 +43,7 @@ function hostNews(w: World, day0: number): void {
   const at = endOf(o, a.p), crossed = (d: number): boolean => day0 < d && o.day >= d;
   wikiLife(w, 'host'); // (a host marches on a place of the party's: its page of the wiki is listed)
   if (crossed(at - 1) && at > o.day) w.events.push({ type: 'notice', text: `The host of ${a.by} reaches ${a.name} tomorrow.`, color: 0xff6a5a });
-  else if (crossed(a.p.left) && at > o.day) w.events.push({ type: 'notice', text: `A host has set out from ${a.by} for ${a.name}: it is ${num(at - o.day)} days away.`, color: 0xff6a5a });
+  else if (crossed(a.p.left) && at > o.day) w.events.push({ type: 'notice', text: `A host has set out from ${a.by} for ${a.name}: it is there in ${whole(at - o.day)}.`, color: 0xff6a5a });
 }
 /**
  * Let this many days go by, with everything they bring. `to`: where the party will stand when they are over (a walk

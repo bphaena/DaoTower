@@ -211,21 +211,29 @@ export function drawAtlas(m: MenuHost, a: Atlas, box: Box, view: MapView, tag: s
     else if (p.kind === 'settlement') labels.push({ p, s: cost.has(p.id) ? `${p.name} ${cost.get(p.id)!.price}` : p.name, size: p.capital ? 13 : 12, color: p.home ? css(GOLD) : '#ffffff', order: ['below', 'above', 'right', 'left'], rank: p.here || p.home ? 0 : 5 - p.tier });
     if (p.camp && p.camp !== 'bandits') labels.push({ p, s: p.camp, size: 10, color: css(CAMP), order: ['above', 'right', 'left', 'below'], rank: 6 });
     if (p.mark) labels.push({ p, s: p.mark, size: 10, color: css(MARK), order: ['above', 'below', 'right', 'left'], rank: 7 });
-    if (p.kind === 'wild') labels.push({ p, s: p.name, size: 10, color: '#8a7aa0', order: ['below', 'above', 'right', 'left'], rank: 8 });
+    if (p.kind === 'wild') labels.push({ p, s: p.name, size: 10, color: p.here || p.host ? '#ffffff' : '#8a7aa0', order: ['below', 'above', 'right', 'left'], rank: p.here || p.host ? 0 : 8 });
   }
   labels.sort((p, q) => p.rank - q.rank || p.p.id - q.p.id);
   const fits = (q: Rect): boolean => q.x >= box.x + 3 && q.y >= box.y + 3 && q.r <= box.x + box.w - 3 && q.b <= box.y + box.h - 3 && !taken.some((t) => hits(q, t));
   for (const l of labels) {
     const x = X(l.p.x), y = Y(l.p.y), r = radiusOf(l.p) + (l.p.home ? 5 : 0), w = l.s.length * l.size * 0.6 + 6, h = l.size + 4;
     const up = l.p.kind === 'tower' ? 22 : r + (l.p.here ? 12 : 3), down = l.p.kind === 'tower' ? 9 : r + 3;
-    for (const where of l.order) {
-      const q: Rect = where === 'below' ? { x: x - w / 2, y: y + down, r: x + w / 2, b: y + down + h } : where === 'above' ? { x: x - w / 2, y: y - up - h, r: x + w / 2, b: y - up }
-        : where === 'right' ? { x: x + r + 9, y: y - h / 2, r: x + r + 9 + w, b: y + h / 2 } : { x: x - r - 11 - w, y: y - h / 2, r: x - r - 11, b: y + h / 2 };
-      if (!fits(q)) continue;
-      taken.push(q);
-      g.fillStyle(0x17121f, 0.78).fillRect(q.x + 1, q.y + 1, q.r - q.x - 2, q.b - q.y - 2); // (so that a road under a name does not strike it through)
-      u.text((q.x + q.r) / 2, (q.y + q.b) / 2, l.s, l.size, l.color, 0.5, 0.5);
-      break;
+    // (the place you stand in, and a place a host marches on, are always named: a name that finds no room beside its
+    // dot is tried a little further out)
+    const must = l.rank === 0 && (l.p.here || !!l.p.host);
+    let put = false;
+    for (const e of must ? [0, 12, 24, 36] : [0]) {
+      for (const where of l.order) {
+        const q: Rect = where === 'below' ? { x: x - w / 2, y: y + down + e, r: x + w / 2, b: y + down + e + h } : where === 'above' ? { x: x - w / 2, y: y - up - e - h, r: x + w / 2, b: y - up - e }
+          : where === 'right' ? { x: x + r + 9 + e, y: y - h / 2, r: x + r + 9 + e + w, b: y + h / 2 } : { x: x - r - 11 - e - w, y: y - h / 2, r: x - r - 11 - e, b: y + h / 2 };
+        if (!fits(q)) continue;
+        taken.push(q);
+        g.fillStyle(0x17121f, 0.78).fillRect(q.x + 1, q.y + 1, q.r - q.x - 2, q.b - q.y - 2); // (so that a road under a name does not strike it through)
+        u.text((q.x + q.r) / 2, (q.y + q.b) / 2, l.s, l.size, l.color, 0.5, 0.5);
+        put = true;
+        break;
+      }
+      if (put) break;
     }
   }
   // how long each road is, where there is still room

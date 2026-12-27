@@ -127,11 +127,9 @@ export function beginSiege(w: World, scene?: { total: number; level: number }): 
   wikiLife(w, 'host');
   for (const p of w.players) p.menu = null;
   if (b.camp) {
-    w.events.push({ type: 'notice', text: `THE SOLDIERS OF ${who.by.toUpperCase()} HAVE COME FOR YOUR CAMP: ${who.total} of them.`, color: 0xff4a3a });
     w.events.push({ type: 'siege', what: 'begun', title: 'SOLDIERS AT YOUR CAMP', sub: `The soldiers of ${who.by}, ${who.total} strong. Your band stands with you. Keep the fire` });
     return true;
   }
-  w.events.push({ type: 'notice', text: `THE HOST OF ${who.by.toUpperCase()} IS AT THE GATE: ${who.total} of them. ${walls ? 'The gate holds a little while.' : 'There is no wall to hold them.'}`, color: 0xff4a3a });
   w.events.push({ type: 'siege', what: 'begun', title: 'A HOST AT THE GATE', sub: `The host of ${who.by}, ${who.total} strong. ${walls ? 'The wall holds the gate a while.' : 'No wall holds them.'} Keep the square` });
   return true;
 }
@@ -189,6 +187,7 @@ export function battleLine(w: World): { text: string; color: number } | null {
   if (!b) return null;
   const left = b.total - b.fell, breakAt = Math.ceil(b.total * BATTLE.breakAt), H = BATTLE.hold;
   if (b.hold > 0.5) return { text: `THEY HOLD ${b.camp ? 'YOUR FIRE' : 'THE SQUARE'}: ${Math.max(0, Math.ceil(H.seconds - b.hold))} seconds until the ${b.camp ? 'camp' : 'place'} is theirs. Drive them from it!`, color: 0xff4a3a };
+  if (b.sent === 0 && b.camp) return { text: `THE SOLDIERS OF ${b.by.toUpperCase()}: ${b.total} are coming for your fire.`, color: 0xff9a7a };
   if (b.sent === 0) return { text: `THE HOST OF ${b.by.toUpperCase()}: ${b.total} at the gate${b.walls ? `. The gate holds ${Math.max(0, Math.ceil(b.next - b.t))} seconds more` : ''}.`, color: 0xff9a7a };
   return { text: `THE HOST OF ${b.by.toUpperCase()}: ${left} of ${b.total} still stand. They break when ${breakAt} are down${b.lead ? ', or their captain' : ''}.`, color: 0xff9a7a };
 }

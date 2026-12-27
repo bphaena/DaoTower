@@ -8,6 +8,19 @@ How to use it: before changing a built system, search this file for its file nam
 
 How it grows: when a phase closes, its summary moves here from `CLAUDE.md`, under a new heading with the date, **added at the top, above the older parts**. Nothing in this file is ever deleted or reworded.
 
+
+## Phase 3 of the overworld (2026-12-26; the owner's go, archive N142): parties, the road, a host, the Tower's law, an outlaw's camp
+
+Built in six pieces on the alpha in one day, straight through, then audited by a fresh reviewer. The plan and what the owner is owed after playing: `docs/OVERWORLD_PHASE3.md` (section 12). How each works: `docs/HOW_IT_WORKS.md` ("Parties on the roads", "The road you walk", "A host at your gates", "The Tower's law", "An outlaw's camp"). Every pick: `docs/DECISIONS.md`, "Phase 3, piece 1" to "Phase 3: the end-of-phase audit".
+
+- **Piece 1, parties on the roads** (`src/sim/parties.ts`, `src/data/parties.ts`, `src/sim/roadwords.ts`): caravans carry the trade (one a road a season), carriages, patrols, bandits' bands; word of prices travels with them. **Through:** a party is made only by `sendParty`; the roads move only by `stepRoads`; word travels only by `carryWord`; a season's parties by `launch`; a shelved world by `restRoads`; a loaded one by `cleanParties`. `src/sim/steady.ts` (`pow`) so that every machine makes the same world; `WORLDGEN.version` 8.
+- **Piece 2, the road you walk** (`src/sim/roads.ts`, `src/sim/travel.ts`, `src/sim/wanted.ts`, `src/data/roads.ts`): a walk is stopped only by who stops you; a meeting is a map made by `roads.ts`; tolls, lying in wait, robbing a cart. **Through:** a price on the party's head only by `setPrice`; who still guards a cart is `standing(w)`, who can tell is `witnesses(w)` (the last of a cart's people runs: `stepRoadFight`); what happened is written once, on leaving, by `noteRoad`; a test's walk is on a clear road (`w.cheats.roads`).
+- **Piece 3, a host at your gates** (`src/sim/battle.ts`, `src/sim/siege.ts`, `src/data/battle.ts`, `src/sim/calendar.ts`): a refused claim, a war's army and a camp's raid march on the party's home and its settlement; the party there, it is fought. **Through:** a host is sent only by `launchHost`, settled only by `settleSiege`; the clock jumps only by `passTime` (it stops on a host's day, and asks `LEAVING.battle` before the party walks out of a fight); a battle is `w.battle`, never saved.
+- **Piece 4, the Tower admits three** (`src/sim/towerlaw.ts`): `towerBars` at the gate and at the pad up. The wiki's pages of Phase 3 (`wikiLife`).
+- **Piece 5, an outlaw's camp** (`src/sim/outlaw.ts`, `src/data/outlaw.ts`, `src/game/menus/campMenu.ts`): a beaten camp waits at its fire; kept, it pays a share and costs a price and a storming. **Through:** `keepCamp`, `takeMine`, `giveUpCamp`; the band's takings reach the price by `BAND_TOOK`; a camp cleared by soldiers by `stormCamp`; a host's target is a settlement or the place of the party's own camp (`Target`).
+- **Piece 6, the close:** the guide's twenty-minute path; the audit (`docs/REVIEW_LOG.md`, "Phase 3, piece 6"): three Medium faults mended (a battle left by a road was settled whole; a robbed cart vanished on load; the robbery's price could never be owed).
+- **Tests:** `tests/parties.test.ts`, `tests/roads.test.ts`, `tests/battle.test.ts`, `tests/towerlaw.test.ts`, `tests/outlaw.test.ts`, `tests/steady.test.ts`. The browser check's parts `road`, `siege`, `outlaw` (and `floor` for the gate).
+
 ---
 
 ## Part 1. `CLAUDE.md` as it stood on 2026-12-26, whole (the diary of 2026-12-18 to 2026-12-26: V2.1 to the end of Phase 2 of the overworld, and the planning of Phase 3)

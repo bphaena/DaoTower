@@ -388,7 +388,11 @@ export function drawHud(m: HudHost, time: number, dt: number) {
     // a place's headline (src/sim/headline.ts): one line under the rest, smaller and gold, never wider than the banner's room
     if (m.banner.news) u.fit(640, sub.length > BANNER_LINE ? 266 : 244, m.banner.news, 17, '#ffd98a', 700, 0.5, 0.5).setAlpha(a);
     // a claim that waits on your settlement, loudly in red wherever you arrive (the owner, archive N130)
-    if (m.banner.alert) u.fit(640, (sub.length > BANNER_LINE ? 266 : 244) + (m.banner.news ? 28 : 0), m.banner.alert, 18, '#ff5a4a', 700, 0.5, 0.5).setAlpha(a);
+    if (m.banner.alert) {
+      const ay = (sub.length > BANNER_LINE ? 266 : 244) + (m.banner.news ? 28 : 0), aw = Math.min(700, m.banner.alert.length * 18 * 0.6) + 24;
+      u.rect(640 - aw / 2, ay - 14, aw, 28, 0x14060a, 0.78 * a); // (a backing: it lies across whatever the place is made of)
+      u.fit(640, ay, m.banner.alert, 18, '#ff5a4a', 700, 0.5, 0.5).setAlpha(a);
+    }
     if (sub.length > BANNER_LINE) {
       const mid = sub.length / 2; let cut = -1;
       for (let i = 0; i < sub.length; i++) if (sub[i] === ' ' && (cut < 0 || Math.abs(i - mid) < Math.abs(cut - mid))) cut = i;

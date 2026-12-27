@@ -818,7 +818,7 @@ export function doAction(w: World, p: Player, a: Action): void {
         if (!canKeep(w)) { w.events.push({ type: 'notice', text: 'You are chief of a camp in this world already: one band is all that will follow you.', color: 0xff9a7a }); return deny(); }
         shut();
         if (!keepCamp(w, wildLevel(w.overworld, w.loc.nodeId))) return deny();
-        w.events.push({ type: 'notice', text: 'The band is yours. Your share of its chest waits at the fire, with your share of all it takes from now on: and what it takes is on your head.', color: 0xffc86a });
+        w.events.push({ type: 'notice', text: 'The band is yours. Your share waits at the fire. What it takes is on your head.', color: 0xffc86a });
         return done('levelup');
       }
       if (!own) return deny();

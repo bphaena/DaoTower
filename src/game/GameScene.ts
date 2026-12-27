@@ -39,7 +39,7 @@ import { passTime } from '../sim/calendar';
 import { hallKey, hallState, resetHall, setHallTab } from './menus/hallMenu';
 import { campKey, resetCamp } from './menus/campMenu';
 import { foundKey, foundState, foundType, foundTyping, resetFound, setFoundName, stopFoundTyping } from './menus/foundMenu';
-import { abandon, chartersNear, claimAlert, hostLine, lawOf, setPrice, settlementAt, siteBlock, siteDangers, stageBand, stageParty, stewardOf } from '../sim/sim';
+import { abandon, chartersNear, claimAlert, hostAlert, hostLine, lawOf, setPrice, settlementAt, siteBlock, siteDangers, stageBand, stageParty, stewardOf } from '../sim/sim';
 import { marketKey, marketState, resetMarket, setMarketTab } from './menus/marketMenu';
 import { meetKey, roadGateKey, waitKey } from './menus/travelMenus';
 import { testListScroll } from './menus/pauseMenu';
@@ -415,7 +415,9 @@ export class GameScene extends Phaser.Scene {
         const seg = w.loc.kind === 'tower' ? segmentAt(w.run, w.loc.segment) : null;
         const sub = w.loc.kind === 'tower' ? `${seg!.name}  ·  floor ${w.loc.floor + 1} of ${seg!.floors.length}  ·  ${floorLevel(w.run, w.loc.segment, w.loc.floor)} of ${totalFloors(w.run)} in all` : w.loc.kind === 'overworld' ? placeWords(w.overworld, w.loc.nodeId) : w.loc.kind === 'road' ? `Between ${placeTitle(w.overworld, w.loc.from)} and ${placeTitle(w.overworld, w.loc.to)}` : w.loc.kind === 'house' ? 'Press E on an empty spot to put furniture there' : w.loc.kind === 'test' ? 'Nothing here is saved. What to try is on the left' : 'You have ascended';
         // a settlement's one line of news, under its name as you walk in (owner, archive N127: "A"); a little longer on screen, to be read
-        const news = w.loc.kind === 'overworld' ? headlineOf(w, w.loc.nodeId) ?? undefined : undefined;
+        // (not where a host marches on this very place: the red line below says exactly that)
+        const marched = !w.test && !w.battle && w.loc.kind === 'overworld' && hostAlert(w.overworld)?.node === w.loc.nodeId && !claimAlert(w.overworld);
+        const news = w.loc.kind === 'overworld' && !marched ? headlineOf(w, w.loc.nodeId) ?? undefined : undefined;
         this.say(w.floor.def.title, sub, css(theme.color), news ? 6 : 4, news);
         // a claim that waits on your own settlement: said in red on every arrival, anywhere, until it is answered
         const claim = w.test ? null : claimAlert(w.overworld), host = w.test || w.battle ? null : hostLine(w.overworld);

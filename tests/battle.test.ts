@@ -216,7 +216,7 @@ describe('the owner\'s guard (archive N142): "resting MUST stop cleanly on the d
     launchHost(o, a, home, { c: 'war', k: a.faction, roads: 2, test: 1 });
     const due = hostsOn(o, home)[0];
     passTime(w, BATTLE.muster + 0.1);
-    expect(notices(w).some((t) => new RegExp(`^A host has set out from ${a.name} for ${home.name}: it is [\\d.]+ days away\\.$`).test(t))).toBe(true);
+    expect(notices(w).some((t) => new RegExp(`^A host has set out from ${a.name} for ${home.name}: it is there in \\d+ days?\\.$`).test(t))).toBe(true);
     passTime(w, due.day - o.day - 0.5);
     expect(notices(w)).toContain(`The host of ${a.name} reaches ${home.name} tomorrow.`);
   });

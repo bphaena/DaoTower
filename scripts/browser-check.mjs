@@ -1588,7 +1588,7 @@ try {
     // the host is broken: half of it down
     for (let i = 0; i < 40 && await world((w) => !!w.battle); i++) { await world((w) => { if (!w.battle) return; w.battle.hold = 0; w.enemies = w.enemies.filter((e) => !e.host); w.battle.next = w.battle.t; }); await sleep(350); }
     check(await world((w) => { const o = w.overworld, s = o.settlements.find((x) => x.home), f = [...o.chronicle].reverse().find((x) => x.what === 'held'); return !w.battle && !s.siege && !w.enemies.some((e) => e.host) && !w.allies.some((a) => a.post) && !!f && f.why && f.why.k === 'fought' && f.who.id === s.id; }), 'With half the host down the battle should end: the place held, told as fought, and nothing of the battle left');
-    await sleep(600); await shot('siege-held'); await faultsNow('the battle, won');
+    await sleep(1200); await shot('siege-held'); await faultsNow('the battle, won');
     // ---- THE TEST ROOM'S SCENE (a world of its own; leaving goes to the title, and CONTINUE brings the journey back)
     await world((w) => { w.events.push({ type: 'save' }); }); await sleep(400);
     await page.evaluate("window.__dst.testRoom('siege')"); await sleep(1800);

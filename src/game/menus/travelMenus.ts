@@ -74,7 +74,8 @@ export function drawRoadMenu(m: MenuHost) {
   }
   if (!trip) return;
   const quick = trip.days < trip.road;
-  u.fit(640, Y + PH - 184, `${daysWords(trip.days)} on foot${quick ? ` (${daysWords(trip.road)} by the signpost: your boots are quick)` : ''}. You would arrive on ${dateWords(w.overworld.day + trip.days)}.`, 13, '#ffd23e', PW - 60, 0.5, 0.5);
+  u.fit(640, Y + PH - 197, `${daysWords(trip.days)} on foot${quick ? ` (${daysWords(trip.road)} by the signpost: your boots are quick)` : ''}.`, 13, '#ffd23e', PW - 60, 0.5, 0.5);
+  u.fit(640, Y + PH - 178, `You would arrive on ${dateWords(w.overworld.day + trip.days)}.`, 13, '#ffd23e', PW - 60, 0.5, 0.5);
   if (u.button(X + 100, Y + PH - 162, PW - 200, 46, '[1] Set out', true, 0xd8bc80)) m.actions.push({ type: 'travel', to });
   // (Phase 3, piece 2: the road is a place where things happen)
   const half = (PW - 200 - 12) / 2;

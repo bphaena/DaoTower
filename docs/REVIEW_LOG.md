@@ -2268,7 +2268,7 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 
 ## Phase 3, piece 6: closing the phase, and the end-of-phase self-audit (2026-12-26, Fable; the owner's go, archive N142)
 
-**What changed in the close.** The guide's twenty-minute path ("The roads, the host and the camp", at the top of its news). The pass over the numbers: measured, no number changed (`docs/DECISIONS.md`, "Phase 3, piece 6"). `npm run world:report` printed the three worlds again: not a byte moved since piece 3. The whole browser check stopped at an older step that still expected a camp to be broken the moment its last bandit falls (piece 5 changed that on purpose, and I had played only the new part): the step now answers at the fire.
+**What changed in the close.** The guide's twenty-minute path ("The roads, the host and the camp", at the top of its news). The pass over the numbers: measured, no number changed (`docs/DECISIONS.md`, "Phase 3, piece 6"). `npm run world:report` printed the three worlds again: not a byte differs from the ones in the repository. The whole browser check stopped at an older step that still expected a camp to be broken the moment its last bandit falls (piece 5 changed that on purpose, and I had played only the new part): the step now answers at the fire.
 
 **The audit, heads 1 and 2 (sums and exploits; saves, layers, one-player leaks).** A fresh reviewer was given the commits and the rules, not the conclusions, and could run throwaway tests. It proved five of its findings with tests of its own.
 
@@ -2288,6 +2288,21 @@ With those, the same six worlds give 4 or 5 lands each. The test's own bar was n
 
 *Checked and found sound by the reviewer:* no `Math.pow`, `Math.random` or clock of the machine in the rules; no import upward or out of the sim; no new `players[0]`; every jump of the clock through `passTime`; goods conserved in every taking; break, keep and give up cannot be chained for double loot; forty hand-damaged saves all loaded sound and lived 34 days; nothing of a battle or a road's map is saved; every battle ends; lists are capped.
 
-**Checks run after the mends.** `npm test`: 824 tests, 822 passed, 2 skipped, on Windows and the same in Linux under Node 22 (the worlds' fingerprints did not move). `npm run build`. `npm run world:soak`: every world held. `npm run check:guide`. **The whole browser check: passed, 592 pictures, no console errors** (world 386365123).
+**The audit, head 3 (every new or changed picture at 1280 by 720).** A second fresh reviewer looked at all 88 pictures of Phase 3's screens from the whole browser check, one by one. No "undefined", "NaN", empty brackets or long decimals anywhere. It named one High fault, eleven Medium and a list of Low.
+
+*Mended:*
+
+- **The High one was the picture, not the screen:** the won battle was photographed on the frame of a hit's red flash (0.12 seconds, as old as the game), so the banner could not be judged. The check now waits for the flash to pass; the picture was looked at again.
+- **The road's menu cut the day of arrival in the middle of the year** when your boots are quick ("...Year 16…"). The arrival has a line of its own.
+- **A host's days were counted two ways on one screen** ("AT ITS GATE IN 12 DAYS" over "it is 11.5 days away"). The notice counts as the red line does.
+- **A place a host marches on said so twice as you walked in** (its gold headline, then the red line). The red line alone now; and **the red line has a dark backing** (it lay red on a red awning, and across the claim's town too).
+- **A battle's beginning was said three times** (the clock's notice, the battle's notice, the banner). The battle's own notice is gone: the banner says how many, and of the wall.
+- **The notice of a camp kept was cut short.** Shortened to fit its bar.
+- **The world map left the place you stand in without a name** when it lay at the map's edge or under a host's rings (your founded settlement; your camp's wild place). The place you stand in and a place a host marches on are always named now, a little further from the dot if need be.
+- **At a camp the battle's first line spoke of "the host ... at the gate".** It speaks of soldiers and your fire.
+
+*Left (each older than Phase 3, or a still's chance), for a pass over the screen as a whole:* an enemy's or a building's name tag in the world can lie under a line of the HUD or under a banner while it fades (the HUD's lines have no backing); the card of a weapon on the ground cuts its strain row; a test-room scene's wrapped line gets a second bullet; "to The Grey Thicket" with a capital in the middle of a sentence; the HUD's gems without a comma where menus have one; the inspector's ticker runs under its scroll bar at the right edge; the wiki's page on the Tower's law says "a few" in its first line and "three" in its second.
+
+**Checks run after the mends.** `npm test`: 824 tests, 822 passed, 2 skipped, on Windows and the same in Linux under Node 22 (the worlds' fingerprints did not move). `npm run build`. `npm run world:soak`: every world held. `npm run check:guide`. **The whole browser check: passed, 592 pictures, no console errors** (world 386365123). **All of it was run once more after the pictures' mends,** on the code as pushed: the same counts, the whole browser check passed again, and the mended screens were looked at (the road's menu, a host's arrival, the won battle, the map with a claim and with soldiers on a camp).
 
 **Not checked.** Two players at once in any of it (reasoned, never run). Paying a price to a free town whose only Town Hall is a ruin (it can only lapse). The runner on the screen was played by the tests, not watched in a browser.

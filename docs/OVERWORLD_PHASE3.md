@@ -151,6 +151,8 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 
 ### Piece 6. Closing the phase (about 4 hours)
 
+**DONE, 2026-12-26.** The audit and what it found: `docs/REVIEW_LOG.md`, "Phase 3, piece 6". One rule was added by it, a Fable's pick: the last of a cart's people runs (`docs/DECISIONS.md`, "Phase 3: the end-of-phase audit").
+
 - The wiki's THE WORLD gains pages (the roads and who walks them, a price on your head, a host and a siege, the Tower's law: **written with piece 4**); the testers' guide; `docs/HOW_IT_WORKS.md`; a pass over every number of section 5 with the test-room scenes; `npm run world:report`, `npm run world:soak`; the whole browser check.
 - **The end-of-phase self-audit** by a fresh reviewer (N135): new sums and exploits, save and layers, every new picture. Medium and High faults are mended before the report.
 - **Then the owner plays it: the first Soul Milestone.** A twenty-minute path is written into the guide: the two test-room scenes; then, in a world, a gate's "who passed", a wait beside a road, a robbery, a price on your head, and SEND A HOST from the inspector at a settlement of yours.
@@ -234,3 +236,20 @@ Named people, hiring, talking, companions, schools, residents, interiors (Phase 
 - A fresh reviewer has audited it, and what it found is mended or said (`docs/REVIEW_LOG.md`).
 - The testers' guide, the in-game wiki and `docs/HOW_IT_WORKS.md` describe it; `docs/worlds/` is printed again.
 - **The owner has played the road and the siege** and said whether the combat stakes are there. Then the question of web-page text panels (rule B6), and the plan for Phase 4.
+
+## 12. THE PHASE 3 SOUL MILESTONE: built, audited, waiting for the owner's play (2026-12-26)
+
+All six pieces are on the alpha. Sections 2 and 11 hold but for their last line: **the owner has not played it yet.**
+
+**The twenty-minute path** is at the top of the guide's news ("The roads, the host and the camp"): the test room's THE ROAD: AN AMBUSH and THE SIEGE; then, in a world, a road gate's "who passed" and a wait beside the road, a robbery, the price it puts on your head, and SEND A HOST from the inspector with a night's sleep at home until it arrives; if there is time, a bandit camp kept and held.
+
+**Owed to the owner after the play (each is in `docs/DECISIONS.md` under its piece):**
+
+1. *Is the home's defence too easy, about right, or too hard* for the character you played? (A soldier's level follows the place, 1 at a quiet home. It could follow the defender instead.)
+2. *Did the militia feel like help?* (A town's 12 break a small host by themselves; a village's 6 cannot.)
+3. *The last of a cart's people runs* (added by the audit, a Fable's pick): should he, and is he too fast or too slow to catch?
+4. *Is a chief's share worth the price on your head?* (It is small on purpose: about 300 gems' worth at a big camp's fire at most, against 13,000 for a climb of the first land.)
+5. *The picks of pieces 2 to 5,* to confirm or change: the toll is a fifth of your gems; a price is twice what you took and shuts only the carriage post and the ledger; a refused claim's host waits a day at the gate for you; a battle you leave is settled with what still stood; a beaten camp waits at its fire; half the band yields; soldiers march on your camp and it is cleared if you are away.
+6. *Known and left:* the roads carry a third less than Phase 2's trade; one place can stay short of one good for the whole of a 10,000-year run; a battle starts over if the game is loaded in the middle of it; a price your own band raises never lapses while the band works.
+
+**Then:** the question of web-page text panels (rule B6), one question, with both sides laid out; and the plan for Phase 4, with questions 64, 65 and 69 to 77 of `docs/V3_PLAN.md`, 9.5.
