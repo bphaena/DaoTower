@@ -735,6 +735,7 @@ describe('more of the road: a hired carriage, and a death', () => {
     expect(m.peace).toBe(false);
     w.cheats.god = false;
     const deaths = w.run.deaths;
+    for (const q of w.players) q.gems = 0; // (with an empty purse the Hall can take nothing of the price: the days alone will settle it)
     die(w);
     expect(w.loc).toMatchObject({ kind: 'room', room: 'hall' });
     expect(o.cast!.held).toMatchObject({ k: 'cell' });

@@ -89,6 +89,8 @@ export function beginLife(w: World, seed: number, difficulty: DifficultyId, play
   // the world this life is lived in: as the last life in it left it, or new (a world keeps its history across lives)
   w.run.year = dateOf(openOverworld(w, seed).day).year;
   w.run.made = w.overworld.made;
+  // (a new life is nobody's captive: the last life's cell, its day of capture, its school's mark and its trials are not this one's)
+  { const c = w.overworld.cast; if (c) { delete c.held; delete c.taken; delete c.mark; delete c.tried; } }
   w.players = [];
   for (let i = 0; i < playerCount; i++) {
     const p = makePlayer(w, i, looks[i]);

@@ -19,8 +19,8 @@ import { BATTLE } from '../data/battle';
 import { GOOD_THING } from '../data/economy';
 import { OUTLAW } from '../data/outlaw';
 import { GOODS, YEAR_DAYS, type Good } from '../data/overworld';
-import { newId, openGround } from './core';
-import { addToPack } from './inventory';
+import { dropItem, newId, openGround } from './core';
+import { addToPack, dropPack } from './inventory';
 import { roomFor } from './market';
 import { type Camp, type MapNode, type Overworld } from './overworld';
 import { deedWord } from './people';
@@ -84,6 +84,14 @@ export function keepCamp(w: World, level: number): boolean {
   delete w.run.wilds?.[n.id]; // (nobody is remembered as beaten there: they are the party's own now)
   const fire = fireOf(w);
   if (fire) fire.name = camp.name ? `${camp.name}, yours` : 'Your camp';
+  // (and what the band took from the party itself is laid at the fire: src/sim/defeat.ts)
+  if (camp.yours) {
+    const x = fire?.x ?? hereFloor(w).spawn.x, y = (fire?.y ?? hereFloor(w).spawn.y) + TILE;
+    if (camp.yours.pack) dropPack(w, x, y, camp.yours.pack);
+    (camp.yours.items ?? []).forEach((it, i) => { const pk = dropItem(w, x + (i - 2) * 28, y + 28, it, 0); pk.vx = 0; pk.vy = 0; pk.keep = true; });
+    delete camp.yours;
+    w.events.push({ type: 'notice', text: 'What they took from you lies at the fire.', color: 0x8affc8 });
+  }
   hereFloor(w).def.objective = 'Your camp. At its fire: your share of what the band takes, and a bed';
   campFolk(w, level);
   w.events.push({ type: 'camp', name: camp.name ?? null, x: fire?.x ?? hereFloor(w).spawn.x, y: fire?.y ?? hereFloor(w).spawn.y, kept: true });

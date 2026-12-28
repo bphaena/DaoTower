@@ -93,7 +93,7 @@ export interface Cast {
   you?: { fame: number; threat: number; day: number; n: number };
   /** the party's rank in one school (piece 5: src/sim/schools.ts): which, 1 student or 2 disciple, since what day */
   member?: { sc: number; r: number; day: number; tried?: number };
-  /** the day a trial was last tried at a school (never saved) */
+  /** the day a trial was last tried at a school (dropped when a save is loaded, and when a new life begins) */
   tried?: Record<number, number>;
   /** LOSING TO PEOPLE (piece 6: src/sim/defeat.ts): a captivity, the lives the party owes, a school's mark on it, and the day it was last taken */
   held?: import('./defeat').Held; owed?: import('./defeat').Owed[]; mark?: { sc: number; until: number }; taken?: number;

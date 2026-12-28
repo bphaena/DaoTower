@@ -3270,3 +3270,12 @@ Before starting Piece 4, fix two tiny dialogue-prose nits caught in `docs/people
 ```
 
 **What was done with it (2026-12-27).** The two nits first: a temper is now said as a whole sentence of its own (`TAG_SAID` in `src/data/lines.ts`), and the narrator's line has eight shapes of which one keeps "before he answers" (`SHAPES`). Then half B, piece by piece (`docs/HISTORY_LOG.md`).
+
+## N151. Two side branches to merge into the alpha at the next commit: tower-content, then art-pass (owner, 2026-12-27, during the audit of Phase 4)
+
+```
+Add this to the queue in CLAUDE.md ("Where things stand") and docs/ROADMAP.md, to do at your next commit: merge the two side branches into alpha, one at a time, tower-content first, then art-pass.
+tower-content adds new enemy and boss moves for Tower lands 2 to 5, and already contains alpha up to piece 7. If docs/STRONGEST_BY_FLOOR.md clashes, take either copy and run npm run list:strongest.
+art-pass repaints the pictures (only src/assets/draw.ts, hero.ts and places.ts).
+After both: run the tests, the build and the whole browser check, and have the pictures looked at (every screen changed, since the art changed everywhere). Write the new Tower moves up in HOW_IT_WORKS, HISTORY_LOG, REVIEW_LOG and the testers' guide, and note the art pass in HISTORY_LOG and REVIEW_LOG.
+```

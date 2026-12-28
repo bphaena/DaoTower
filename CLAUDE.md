@@ -7,9 +7,10 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 ## Where things stand (2026-12-27)
 
 - **Three places to play.** Main (open testing): V2.5, released 2026-12-22. Beta (friends): last moved 2026-12-23. **Alpha (all new work): the whole overworld so far. Do NOT move alpha to beta without the owner's word.**
-- **Phases 1 to 3 and the continuous world are closed (N148). Its fights are rough: the fight pass and three horn calls are QUEUED for after the Heart Check, never built now.**
-- **NOW: PHASE 4, HALF B ON AUTOPILOT (N150): pieces 0 to 7 of `docs/OVERWORLD_PHASE4.md` are built. NEXT: the whole browser check and the self-audit.** Then STOP for the owner's Soul Milestone.
-- N149: no Technique Table in Phase 4; parley is `V`, never `T`. Rule B6: Hybrid UI. A hand changes only by `src/sim/hire.ts`.
+- **Phases 1 to 3 and the continuous world are closed (N148). Its fights are rough: the fight pass and three horn calls are QUEUED for after the Heart Check.**
+- **NOW: PHASE 4, HALF B ON AUTOPILOT (N150): pieces 0 to 7 of `docs/OVERWORLD_PHASE4.md` are built. NEXT: the self-audit's mends.** Then STOP for the owner's Soul Milestone.
+- **QUEUED for the next commit (N151): merge `tower-content`, then `art-pass`, one at a time; then all checks and every picture (`docs/ROADMAP.md`).**
+- N149: no Technique Table in Phase 4; parley is `V`, never `T`. A hand changes only by `src/sim/hire.ts`.
 - **Phases 4 and 5 together are the "Heart Check"** (N140). Blueprint: `docs/V3_PLAN.md`, 9.14 to 9.17, 9.20, 9.21.
 - **Decided rules of the world:** the Tower admits three cultivators (players, companions, co-op; summoned skeletons do not count). What is put off is QUEUED, never cut; nothing goes to `docs/CUT_IDEAS.md` without the owner's word "cut".
 - **Never settle a contradiction between two things the owner said: ask, one at a time.** Never lock in an "[AGY proposal]" unasked.
@@ -41,7 +42,7 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 - `gh` is not installed. Runs: `https://api.github.com/repos/bphaena/DaoTower/actions/runs?per_page=2` (a push to `alpha` is "Alpha tests", then "Build and publish", 5 to 10 minutes). A failed test's name: `.../check-runs/<job id>/annotations`. After a push, confirm the alpha serves the new build (a string only it has, in `assets/index-*.js`).
 - GitHub's machine is three times slower (a test's limit is 40 seconds), Node 22 on Linux: WSL has a copy at `/tmp/dao` (`npx -y -p node@22 node node_modules/vitest/vitest.mjs run`).
 - `npm run check:browser` plays a build of its own: **read the last lines of its output**. It prints its world seed; `DST_SEED=<n>` replays it; `DST_ONLY=<part>` plays one part. Each run clears `scripts/shots/`.
-- **Have every changed screen's pictures looked at, with the fullest content it can hold** (the check cannot see text over a picture).
+- **Have every changed screen's pictures looked at, with the fullest content it can hold** (the check is blind to text over a picture).
 - To try a rule: a throwaway test that prints (`--silent=false`), deleted after. After a change to the world's rules: `npm run world:report` (read one) and `npm run world:soak`. After a change to drops, tiers, the forge, the machine or guardians: `npm run list:strongest`.
 - When the bot (`tests/bot.ts`) fails after a balance change, find whether map or player is at fault before loosening it.
 
@@ -58,7 +59,7 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 | Two worlds over 10,000 years | `npm run world:soak` |
 | Check the published game | `node scripts/live-check.mjs alpha` (or `main`; nothing: the beta) |
 
-**Checks before a push (the owner, N123):** to the alpha: the tests, the build, and the browser check's parts for the screens that changed, their pictures looked at. The whole browser check before the alpha moves to the beta, before a release, and at a phase's end. Documents only: none. Say in the report which checks were run.
+**Checks before a push (the owner, N123):** to the alpha: the tests, the build, and the browser check's parts for the screens that changed, their pictures looked at. The whole browser check before the alpha moves to the beta, before a release, and at a phase's end. Documents only: none. Say which checks were run.
 
 ## Publishing
 
@@ -106,7 +107,7 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 - `docs/ROADMAP.md`: what is next, and the queue after the Heart Check. `docs/DECISIONS.md`: every pick.
 - `docs/HOW_IT_WORKS.md`: every mechanic and number in plain words; updated with every change.
 - `docs/REVIEW_LOG.md`: each finished piece (changed, checked, not checked).
-- `docs/HISTORY_LOG.md`: the build diary.
+- `docs/HISTORY_LOG.md`: the diary.
 - `public/guide/index.html`: the testers' guide. Update it whenever a change alters what a tester sees or presses (and its date in two places), then `npm run check:guide`.
 - `docs/STRONGEST_BY_FLOOR.md`, `docs/worlds/`: written by the game, never by hand.
-- `docs/CHECKLIST.md` (design items D1 to D76), `docs/CUT_IDEAS.md` (only the owner's cuts), `docs/HANDOFF_TASKS.md` (for another model).
+- `docs/CHECKLIST.md` (D1 to D76), `docs/CUT_IDEAS.md` (only the owner's cuts), `docs/HANDOFF_TASKS.md` (for another model).

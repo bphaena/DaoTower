@@ -115,6 +115,8 @@ function resolveDeath(w: World): void {
   const kept = w.cheats.keep;
   // FALLEN TO PEOPLE, on the land or in a place: the one who won chooses what becomes of the party (src/sim/defeat.ts).
   // Not a death, on any difficulty, unless he leaves it for dead.
+  // (felled while breaking out of a cell: back on the straw, whoever's blow it was, on any difficulty)
+  if (w.overworld.cast?.held?.out && takenBy(w, {})) return;
   if (!kept && w.loc.kind !== 'tower' && w.loc.kind !== 'heaven' && w.loc.kind !== 'house') { const win = winnerOf(w); if (win && takenBy(w, win)) return; }
   delete w.fellTo;
   const diff = kept ? { onDeath: 'wear' as const, durabilityLoss: 0 } : deathRule(w);

@@ -20,7 +20,7 @@ import { TILE } from '../data/balance';
 import { PARLEY, PARLEY_LINES, type Temper } from '../data/parley';
 import { personOf } from './cast';
 import { dist } from './core';
-import { takenBy } from './defeat';
+import { cellNear, takenBy } from './defeat';
 import { followMost, followers, recruit } from './hire';
 import { settlementAt } from './overworld';
 import { mark, pillarsNow } from './pillars';
@@ -50,6 +50,17 @@ const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const SAID = new WeakMap<object, number>();
 const has = (k: object | undefined, bit: number): boolean => !!k && ((SAID.get(k) ?? 0) & bit) !== 0;
 const note = (k: object | undefined, bit: number): void => { if (k) SAID.set(k, (SAID.get(k) ?? 0) | bit); };
+
+/** The day each party, or place, last gave a mark of Presence for words: one a day from each, however often it is met again. Never saved. */
+const EARNED = new WeakMap<object, Map<string, number>>();
+function earn(w: World, e: Enemy): void {
+  const o = w.overworld, key = e.party !== undefined ? `p${e.party}` : `n${w.loc.kind === 'overworld' ? w.loc.nodeId : w.loc.kind === 'room' ? w.loc.node : -1}`;
+  let days = EARNED.get(o);
+  if (!days) EARNED.set(o, (days = new Map()));
+  if (days.get(key) === Math.floor(o.day)) return;
+  days.set(key, Math.floor(o.day));
+  mark(w, 'pre', 1);
+}
 
 // ------------------------------------------------------------------ who speaks
 /** The one who speaks for a party: its leader while he stands, else its first fighter. */
@@ -210,7 +221,7 @@ export function answer(w: World, p: Player, id: string): void {
     const x = weigh(w, p, e, 'mercy');
     if (x.sum + dice(w, e, 2) < PARLEY.pass) { end(w, L.mercy.no, false); return; }
     standDown(w, e);
-    mark(w, 'pre', 1);
+    earn(w, e);
     let text = L.mercy.ok;
     if (e.party !== undefined && x.sum >= PARLEY.mercy.recruit && followers(w.overworld).length < followMost(w)) { const name = recruit(w, mix(w.overworld.seed ^ 0x51ed, e.party * 131 + Math.floor(w.overworld.day))); if (name) text += ` ${L.recruit} (${name}: YOUR HOUSEHOLD, on the pause screen.)`; }
     end(w, text, true);
@@ -220,7 +231,7 @@ export function answer(w: World, p: Player, id: string): void {
     if (!works(w, p, e, 'surrender', 3)) { end(w, L.surrender.no, false); return; }
     const n = purse(w, p, e);
     standDown(w, e);
-    mark(w, 'pre', 1);
+    earn(w, e);
     end(w, `${L.surrender.ok}${n > 0 ? ` They throw down ${n} gems.` : ''}`, true);
     return;
   }
@@ -240,7 +251,8 @@ export function answer(w: World, p: Player, id: string): void {
     return;
   }
   if (id === 'cell') {
-    // (he takes you without the beating: src/sim/defeat.ts)
+    // (he takes you without the beating: src/sim/defeat.ts; with no cell of that law to take you to, the answer is not one)
+    if (!cellNear(w, { who: e.who })) { w.events.push({ type: 'notice', text: 'There is no cell of this law near enough to take you to.', color: 0xff9a7a }, { type: 'sound', name: 'deny' }); return; }
     delete w.parley;
     for (const q of w.players) if (q.menu?.kind === 'parley') q.menu = null;
     calmPlace(w);
@@ -255,7 +267,7 @@ export function faceDown(w: World, p: Player, m: Muster): void {
   const e = speakerOf(w, m);
   if (!e || !asking(w, m)) return;
   for (const q of w.players) if (q.menu?.kind === 'meet' && q.menu.party === m.party) q.menu = null;
-  if (works(w, p, e, 'face', 4)) { m.paid = true; mark(w, 'pre', 1); w.events.push({ type: 'notice', text: PARLEY_LINES.face.ok, color: 0x8affc8 }, { type: 'sound', name: 'buy' }); }
+  if (works(w, p, e, 'face', 4)) { yieldMeet(w, m); earn(w, e); w.events.push({ type: 'notice', text: PARLEY_LINES.face.ok, color: 0x8affc8 }, { type: 'sound', name: 'buy' }); }
   else drawSteel(w, m, PARLEY_LINES.face.no);
 }
 /** How facing them down stands, for the panel that asks (null: nobody asks). */

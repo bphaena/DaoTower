@@ -2565,3 +2565,35 @@ Checked by the reviewer and found sound: a cart's load is conserved and never ta
 **Found by the checks and mended:** a scene's lines lay over a room's own sign (the four scenes' lines are short now); the hire key was written H (it is I).
 
 **Known and left:** no wiki pages; a card's words do not change with the person's sex beyond he/she; a tie does nothing yet but change how its person hears you (Phase 5 pulls on it).
+
+## Phase 4: the end-of-phase self-audit (2026-12-27; two fresh reviewers given the code, not the conclusions; Sonnet for the pictures)
+
+**Checks run at the close:** `npm run world:soak` (two worlds, 10,000 years: "Every world held to the long run's lines"); the tests; the build; the whole browser check; the pictures of each new screen looked at by a Sonnet sub-agent, part by part, as the pieces were pushed.
+
+**Found and mended (High):**
+- *Facing down a band's toll was an endless Presence farm* (the band forgot it and stepped out again; a mark each time). Now written back by `yieldMeet`, and one mark a day from one party or place (`earn`, `src/sim/parley.ts`).
+- *Felled in a breakout by a nameless guard was an ordinary death* (the end, on Hardcore), *and afterwards counted as an escape.* `resolveDeath` now asks the breakout first.
+
+**Found and mended (Medium):**
+- A patrol faced down, or yielded by mercy, asked again at once and drew steel seven seconds later: it stands aside now.
+- The cell cleared a price of any size for 100 gems or four days: the Hall now takes the price from the held purse first.
+- A breakout more than doubled the price instead of adding 60 (`setPrice` adds): mended.
+- A new life in the world woke in the last life's cell, with its goods: `beginLife` clears the captivity, the mark, the day of capture and the trials.
+- Keeping a camp lost what its band had taken from you: it is laid at the fire.
+- On Hard, robbed twice, the weapon in hand was the first thing lost: spares go first now.
+- Held for labour in a camp that was then destroyed: you are released.
+- A person against killing, with no Hall near, still left you for dead: now an ordinary fall, the purse kept.
+- "The cell" answered where the law has no cell ended the fight for nothing: the answer is refused.
+- A recruit by mercy ignored the household's limit of 24.
+- Save cleaning: a captivity's days are bounded from today; `handSeq` and stored pack counts are cleaned.
+
+**Sound, as the reviewers traced it:** save version 15, every new field optional and cleaned; nothing transient saved; no `Math.random`, `Date` or `Math.pow` in the new rules; no new `w.players[0]`; wages, robbery, ransom and the prelude make no gems; every reason shown is a term the sum weighed.
+
+**Left, and why:**
+- **Rule D (the combat bar).** The trial bout (open mats, one attack pattern, no weapon in hand), the cell's breakout (two like guards at one door, no line across the top) and the watch's challenge do not pass the five lines. They join the queued fight pass (N148: after the Heart Check).
+- What a band took from you is lost if the world's soldiers break the camp (told in the documents; no notice in the game).
+- `Camp.yours` items in a hand-edited save are checked lightly, and a held purse has no upper bound.
+- Once-only flags of a parley are forgotten when a party leaves the screen and comes back (the purse of a surrender only ever moves real gems; marks are now one a day).
+- Two schools' trials, alternated, give a slow mark of Presence a day each; the day's trial comes back on a reload.
+- The roster's follow, word and dismiss buttons call the rules directly, not as Actions (a server would need them as Actions).
+- A follower's health refills on every floor; `followMost` is written as 3 (the Tower's three); a farmhand works one day when several pass at once.

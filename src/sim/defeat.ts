@@ -21,7 +21,7 @@
 
 import { PLAYER, TILE } from '../data/balance';
 import { DEFEAT, DEFEAT_LINES, OUTCOME_NAMES, type Outcome } from '../data/defeat';
-import { ROOMS } from '../data/rooms';
+import { PRESENCE, ROOMS } from '../data/rooms';
 import { passTime } from './calendar';
 import { fullName, personOf, type Cast, type Person } from './cast';
 import { dist } from './core';
@@ -121,6 +121,8 @@ export function choose(w: World, win: Winner): { what: Outcome; node: number; wh
   if (hall) sums.push(['cell', P.cell.base + P.cell.honor * honor]);
   if (sc) sums.push(['experiment', P.experiment.base + P.experiment.cunning * cunning]);
   sums.sort((a, b) => b[1] - a[1]);
+  // (one whose temper is against killing, where there is no cell and no school to carry you to: an ordinary fall, the purse kept)
+  if (sums[0][0] === 'execute' && sums[0][1] <= 0) return null;
   const what = sums[0][0];
   return { what, node: what === 'cell' ? hall!.node : what === 'experiment' ? sc!.node : here, who: name };
 }
@@ -132,6 +134,9 @@ function forced(w: World, win: Winner, what: Outcome): { what: Outcome; node: nu
   const who = p ? cap(partyWords(o, p)) : win.who ? seenOf(o, win.who)?.name ?? 'The watch' : 'The watch';
   return { what, node: what === 'cell' ? hall?.node ?? -1 : what === 'robbed' || what === 'labour' ? camp : here, who };
 }
+
+/** Is there a cell this one could take the party to (the watch's challenge offers it only then)? */
+export const cellNear = (w: World, win: Winner): boolean => !w.overworld.cast?.held && forced(w, win, 'cell').node >= 0;
 
 // ------------------------------------------------------------------ doing it
 /** The fallen stand again, whole (as after any death that is not the end). */
@@ -166,7 +171,7 @@ function toCamp(w: World, node: number, goods: Held['goods'], gear: boolean): vo
     for (const [k, n] of Object.entries(g.pack)) if (n > 0) (yours.pack ??= {})[k] = (yours.pack![k] ?? 0) + n;
   }
   if (gear) for (const p of w.players) {
-    const all: Item[] = [p.weapon, p.offhand, p.robe, p.boots, ...p.spares].filter((x): x is NonNullable<typeof x> => !!x) as Item[];
+    const all: Item[] = [...p.spares, p.boots, p.robe, p.offhand, p.weapon].filter((x): x is NonNullable<typeof x> => !!x) as Item[];
     (yours.items ??= []).push(...all);
     p.weapon = null; p.offhand = null; p.robe = null; p.boots = null; p.spares = [];
     refreshMaxHp(p);
@@ -223,6 +228,14 @@ export function takenBy(w: World, win: Winner, force?: Outcome): boolean {
     const cell = what === 'cell', days = Math.min(DEFEAT.most, between(o, 7, cell ? DEFEAT.cell.days : DEFEAT.labour.days));
     const goods = strip(w);
     if (!cell) toCamp(w, node, goods, false);
+    else {
+      // (the days settle only what the purse could not: a cell is never the cheap way to clear a great price)
+      const s = settlementAt(o, node), law = s ? lawOf(o, s) : undefined;
+      let owe = law ? priceBy(o, law) : 0, took = 0;
+      for (const g of Object.values(goods)) { const n = Math.min(g.gems, owe); g.gems -= n; owe -= n; took += n; }
+      if (law && took > 0) { clearPrice(o, law); setPrice(o, law, owe); // (setPrice adds: the price is set down, then what is left of it put back)
+        w.events.push({ type: 'notice', text: `The Hall takes ${took} gems of the price on your head from your purse.`, color: 0xffd23e }); }
+    }
     c.held = { k: cell ? 'cell' : 'labour', node, since: day, until: day + days, goods: cell ? goods : {} };
     putIn(w, c.held);
   }
@@ -298,11 +311,11 @@ export function heldChoice(w: World, p: Player, what: string): void {
     h.out = true;
     for (const q of w.players) if (q.menu?.kind === 'held') q.menu = null;
     const s = settlementAt(o, h.node);
-    if (s) setPrice(o, lawOf(o, s), priceBy(o, lawOf(o, s)) + DEFEAT.cell.breakout);
+    if (s) setPrice(o, lawOf(o, s), DEFEAT.cell.breakout); // (setPrice adds to what the law already had)
     let up = 0;
     for (const e of bodies(w)) if (seenOf(o, e.who!)?.fights) { delete e.peace; e.angry = true; up++; }
     const f = w.floor, door = f.props.find((q) => q.kind === 'door');
-    for (let i = up; i < 2; i++) { const e = spawnEnemy(w, 'guard', (door?.x ?? f.spawn.x) + (i ? 40 : -40), (door?.y ?? f.spawn.y) - TILE * 2, Math.max(1, p.level)); e.angry = true; }
+    for (let i = up; i < 2; i++) { const e = spawnEnemy(w, 'guard', (door?.x ?? f.spawn.x) + (i ? 40 : -40), (door?.y ?? f.spawn.y) - TILE * 2, s ? PRESENCE.guardLevel[Math.min(s.tier, PRESENCE.guardLevel.length - 1)] : Math.max(1, p.level)); e.angry = true; }
     w.events.push({ type: 'notice', text: `You force the cell's door. The Hall's guards draw steel: reach the south door. (${s ? cap(lawName(o, lawOf(o, s))) : 'The law'} puts ${DEFEAT.cell.breakout} gems more on your head.)`, color: 0xff6a5a }, { type: 'sound', name: 'bossRoom' });
     return;
   }
@@ -342,6 +355,7 @@ export function stepDefeat(w: World): void {
   if (!c || !h || w.status !== 'playing' || w.players.every((p) => p.dead)) return;
   if (w.loc.kind === 'tower' || w.loc.kind === 'heaven' || (w.test && !w.testPeople)) return;
   const room = h.k === 'cell' ? 'hall' : 'safehouse', inside = w.loc.kind === 'room' && w.loc.node === h.node && w.loc.room === room;
+  if (h.k === 'labour' && !o.nodes[h.node]?.camp) { release(w, 'The camp is broken, and nobody keeps you. You make for the nearest roofs.'); return; }
   if (h.out) { if (!inside) release(w, 'You are out, with what was yours from the chest. They will not forget it.'); return; }
   if (o.day >= h.until) { release(w, h.k === 'cell' ? 'Your days are served. They give you back what was yours, and the door.' : 'The work is done. They walk you to the road, and you make for the nearest roofs.'); return; }
   if (!inside) { putIn(w, h); return; }
@@ -355,7 +369,8 @@ export function cleanDefeat(o: Overworld): void {
   const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
   const h = c.held as Held | undefined;
   if (h && typeof h === 'object' && (h.k === 'cell' || h.k === 'labour') && num(h.node) && o.nodes[h.node] && num(h.since) && num(h.until) && h.goods && typeof h.goods === 'object') {
-    h.until = Math.min(h.until, h.since + DEFEAT.most);
+    h.since = Math.min(h.since, o.day);
+    h.until = Math.min(h.until, h.since + DEFEAT.most, o.day + DEFEAT.most);
     const goods: Held['goods'] = {};
     for (const [k, g] of Object.entries(h.goods)) if (g && typeof g === 'object') { const pack: Record<string, number> = {}; for (const [m, n] of Object.entries(g.pack ?? {})) if (num(n) && n > 0) pack[m] = Math.floor(n); goods[Number(k)] = { gems: num(g.gems) ? Math.max(0, Math.floor(g.gems)) : 0, pack }; }
     c.held = { k: h.k, node: h.node, since: h.since, until: h.until, goods }; // (one that was breaking out wakes back on the straw)
@@ -369,7 +384,7 @@ export function cleanDefeat(o: Overworld): void {
     if (!n.camp || y === undefined) continue;
     const pack: Record<string, number> = {};
     for (const [k, v] of Object.entries(y?.pack ?? {})) if (num(v) && v > 0) pack[k] = Math.floor(v);
-    const items = (Array.isArray(y?.items) ? y!.items! : []).filter((x) => x && typeof x === 'object' && num((x as { durability?: number }).durability)).slice(-DEFEAT.yours);
+    const items = (Array.isArray(y?.items) ? y!.items! : []).filter((x) => x && typeof x === 'object' && num((x as { durability?: number }).durability) && num((x as { id?: number }).id)).slice(-DEFEAT.yours);
     if (Object.keys(pack).length || items.length) n.camp.yours = { ...(Object.keys(pack).length ? { pack } : {}), ...(items.length ? { items } : {}) }; else delete n.camp.yours;
   }
 }

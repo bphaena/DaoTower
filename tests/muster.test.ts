@@ -174,6 +174,7 @@ describe('leaving by every way writes back once, and only once', () => {
   it('a death', () => {
     const r = robbed();
     r.w.cheats.god = false;
+    for (const q of r.w.players) q.gems = 0; // (the fall is to the law's cell, and with an empty purse the Hall takes nothing of the price: src/sim/defeat.ts)
     die(r.w);
     expect(r.w.status).toBe('playing');
     settled(r);

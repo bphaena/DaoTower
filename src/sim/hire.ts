@@ -193,7 +193,7 @@ export function hire(w: World, p: Player, key: string, job: string): Hand | stri
  */
 export function recruit(w: World, seed: number): string {
   const o = w.overworld, c = o.cast, home = settlementAt(o, o.home);
-  if (!c || !home || followers(o).length >= followMost(w)) return '';
+  if (!c || !home || followers(o).length >= followMost(w) || (c.hands?.length ?? 0) >= HANDS.most) return '';
   const wage = Math.max(1, Math.round(JOBS.grunt.wage * HIRES.fighter.wage));
   const f = [(seed >>> 0) || 1, JOB_IDS.indexOf('grunt'), JOBS.grunt.wage, HANDS.recruitLoyalty, 50, 0, Math.floor(o.day - 26 * YEAR_DAYS)];
   const h: Hand = { id: (c.handSeq = (c.handSeq ?? 0) + 1), job: 'fighter', s: home.id, f, wage, loy: HANDS.recruitLoyalty, since: Math.floor(o.day), with: 1 };
@@ -474,13 +474,14 @@ export function cleanHands(o: Overworld): void {
     if (!c.hands.length) delete c.hands;
     else c.handSeq = Math.max(ok(c.handSeq) ? c.handSeq : 0, ...c.hands.map((h) => h.id));
   }
+  if (c.handSeq !== undefined && !ok(c.handSeq)) delete c.handSeq;
   if (c.stores && typeof c.stores === 'object') {
     for (const k of Object.keys(c.stores)) {
       const v = c.stores[+k];
       if (!v || typeof v !== 'object') { delete c.stores[+k]; continue; }
       if (v.g && !(Array.isArray(v.g) && v.g.length === 4 && v.g.every((x) => ok(x) && x >= 0))) delete v.g;
       if (v.gems !== undefined && !(ok(v.gems) && v.gems >= 0)) delete v.gems;
-      if (v.pack) { if (typeof v.pack !== 'object') delete v.pack; else for (const id of Object.keys(v.pack)) if (!(ok(v.pack[id]) && v.pack[id] >= 1)) delete v.pack[id]; }
+      if (v.pack) { if (typeof v.pack !== 'object') delete v.pack; else for (const id of Object.keys(v.pack)) if (!(ok(v.pack[id]) && v.pack[id] >= 1)) delete v.pack[id]; else v.pack[id] = Math.floor(v.pack[id]); }
       tidy(c, +k);
     }
     if (c.stores && !Object.keys(c.stores).length) delete c.stores;

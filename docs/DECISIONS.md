@@ -1422,3 +1422,11 @@ The plan: `docs/OVERWORLD_CONTINUOUS.md`, piece 3. How it works: `docs/HOW_IT_WO
 - **An old world never dealt its cards is dealt them at its next new life** (not on CONTINUE). *Why:* simpler than marking old worlds, and a tester's standing world gets to see it once.
 - **The four scenes are rooms and roads of the test world itself,** with whoever really lives there (an inn may have no innkeeper that year). In those four alone the test world's people are bodies, can be hired, and can hold you, and in the cell its clock runs.
 - **The wiki was not given pages for people, parley or captivity** (the plan lists "the wiki"): the guide and `docs/HOW_IT_WORKS.md` carry it; wiki pages wait for the owner's word on what a player should be told outright.
+
+## Phase 4, the end-of-phase audit: Fable's picks (2026-12-27)
+
+- **The Hall takes the price on your head from the purse it keeps, at the cell's door.** *Why:* the audit found that a price of any size could be cleared for four days or 100 gems by choosing the cell. Now the cell costs what paying costs if you can pay, and days only for what you cannot.
+- **One party, or one place, gives one mark of Presence a day for words.** *Why:* a toll could be faced down over and over for a mark each time.
+- **Facing a party down is written back as a yielded meeting** (`yieldMeet`): a band holds it as a toll paid today; a patrol does not ask again while it sees you.
+- **A new life in a world keeps the household, the rank in a school and the lives owed; it does not keep a captivity, a school's mark or the day's trials.** The first three are for the owner to rule on if this is wrong (a new life is read here as the same house going on).
+- **The fights of this phase are not yet at the combat bar (rule D):** the trial bout, the cell's breakout and the watch's challenge go on the queued fight pass with the roads' fights (after the Heart Check, N148), not mended now.

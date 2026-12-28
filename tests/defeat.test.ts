@@ -20,6 +20,7 @@ import { drawSteel, musterOf, peopleOf } from '../src/sim/roads';
 import { leaveRoom } from '../src/sim/rooms';
 import { fromSave, toSave } from '../src/sim/save';
 import { createWorld } from '../src/sim/sim';
+import { beginLife } from '../src/sim/world';
 import { lawOf, priceBy, setPrice } from '../src/sim/wanted';
 import { breakCamp } from '../src/sim/wild';
 import type { Party } from '../src/sim/overworld';
@@ -131,6 +132,9 @@ describe('losing to people', () => {
     expect(h.until - h.since).toBeLessThanOrEqual(DEFEAT.most);
     expect(w.loc).toMatchObject({ kind: 'room', room: 'hall', node: h.node });
     expect(p.gems).toBe(0);
+    // (the audit: a cell is never the cheap way to clear a great price: the Hall takes the price from the purse it keeps, as far as it goes)
+    expect(priceBy(o, lawOf(o, town))).toBe(0);
+    expect(h.goods[p.id].gems).toBe(420);
     expect(p.menu).toMatchObject({ kind: 'held' });
     expect(heldView(w)!.rows.map((r) => [r.id, !!r.off])).toEqual([['serve', false], ['pay', false], ['break', false]]);
     // (the days pass by themselves: a held party's screen does not stop the clock, and it cannot be walked away from)
@@ -143,7 +147,7 @@ describe('losing to people', () => {
     const price = heldPrice(o, h);
     act(w, { type: 'held', what: 'pay' });
     expect(heldOf(o)).toBeUndefined();
-    expect(p.gems).toBe(500 - price); // (from your own purse: no gem is made)
+    expect(p.gems).toBe(500 - 80 - price); // (from your own purse: no gem is made; and the Hall took the price on your head out of it at the door)
     expect(p.pack).toEqual({ herb: 3 });
     expect(priceBy(o, lawOf(o, settlementAt(o, h.node)!))).toBe(0);
     expect(w.loc).toEqual({ kind: 'overworld', nodeId: h.node });
@@ -155,7 +159,7 @@ describe('losing to people', () => {
     act(w, { type: 'held', what: 'serve' });
     expect(heldOf(o)).toBeUndefined();
     expect(o.day).toBeGreaterThanOrEqual(until - 0.01);
-    expect(p.gems).toBe(500 - price);
+    expect(p.gems).toBe(500 - 80 - price);
   });
 
   it('BREAKING OUT: the guards draw steel, the price on your head rises, and through the door you have your goods; felled, you are back on the straw', () => {
@@ -171,13 +175,16 @@ describe('losing to people', () => {
     expect(foes.length).toBeGreaterThanOrEqual(2);
     // felled by one of them: back in the cell, the days as they were
     p.invuln = 0; p.hp = 1;
-    foes[0].who ??= 'f0:0';
-    damagePlayer(w, p, 9999, false, foes[0]);
+    // (the audit: by ANY blow, a nameless guard's too, and on Hardcore as well: never an ordinary death, never a way out)
+    w.run.difficulty = 'hardcore';
+    const deaths = w.run.deaths;
+    damagePlayer(w, p, 9999, false, spawnEnemy(w, 'guard', p.x + 30, p.y, 1));
     run(w, {}, Math.ceil(DEATH.delay * 60) + 2);
     expect(p.dead).toBe(false);
     expect(heldOf(o)).toMatchObject({ k: 'cell', until: h.until });
     expect(heldOf(o)!.out).toBeUndefined();
     expect(p.gems).toBe(0);
+    expect([w.status, w.run.deaths]).toEqual(['playing', deaths]);
     // again, and out through the door
     act(w, { type: 'held', what: 'break' });
     leaveRoom(w);
@@ -185,6 +192,18 @@ describe('losing to people', () => {
     expect(heldOf(o)).toBeUndefined();
     expect(p.gems).toBe(200);
     expect(priceBy(o, law)).toBeGreaterThanOrEqual(before + DEFEAT.cell.breakout);
+  });
+
+  it('a new life in the world is nobody\'s captive (the audit)', () => {
+    const w = createWorld(31), o = w.overworld, p = me(w);
+    p.gems = 200;
+    expect(takenBy(w, { who: 'f0:0' }, 'cell')).toBe(true);
+    beginLife(w, 31, w.run.difficulty, 1, []);
+    expect(heldOf(o)).toBeUndefined();
+    expect(o.cast!.taken).toBeUndefined();
+    run(w, {}, 5);
+    expect(me(w).menu).toBeNull();
+    expect(w.loc.kind).toBe('overworld');
   });
 
   it('FORCED LABOUR: the choices are honest; one who walks with you carries you out instead, and the debt is remembered', () => {

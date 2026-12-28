@@ -13,7 +13,8 @@ import { handsOf } from '../src/sim/hire';
 import { roadsOf, settlementAt, towerOf } from '../src/sim/overworld';
 import { callOut, faceDown, parleyRows, speakerOf, voiceTo, weigh } from '../src/sim/parley';
 import { sendParty } from '../src/sim/parties';
-import { drawSteel, musterOf, peopleOf } from '../src/sim/roads';
+import { drawSteel, musterOf, partyOf, peopleOf } from '../src/sim/roads';
+import { pillarsOf } from '../src/sim/pillars';
 import type { Muster, World } from '../src/sim/types';
 import { act, emptyRoads, run, standOnRoad, strike } from './helpers';
 
@@ -148,6 +149,13 @@ describe('words in a fight', () => {
     expect(m.paid).toBe(true);
     expect(m.peace).toBe(true);
     expect(me(w).gems).toBe(gems);
+    // (the audit: the band remembers it as a toll paid, so it does not step out again to be faced down again; and
+    // one party's words give one mark of Presence a day, however often it is met)
+    expect(partyOf(w.overworld, m.party)!.paid).toBeCloseTo(w.overworld.day, 1);
+    const marks = pillarsOf(w.run).preMarks;
+    m.out = true; m.ask = 'toll'; m.asked = true; m.paid = false;
+    faceDown(w, me(w), m);
+    expect(pillarsOf(w.run).preMarks).toBe(marks);
     const weak = band(7919, 12, false, 0), m2 = weak.m;
     m2.out = true; m2.ask = 'toll'; m2.asked = true; m2.paid = false;
     for (const e of peopleOf(weak.w, m2)) e.level = me(weak.w).level + 8;

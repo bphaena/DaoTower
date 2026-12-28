@@ -247,7 +247,7 @@ export function stepMeet(w: World, m: Muster, p: Party, dt: number, at: Stage): 
     const P = MUSTER.patrol, owner = ownerOf(o, p), price = owner ? priceBy(o, lawOf(o, owner)) : 0;
     if (price <= 0) { if (m.out) { m.out = false; m.asked = false; delete m.ask; m.home = true; } return; }
     if (!m.out) {
-      if (!sees) return;
+      if (!sees || m.paid) return; // (faced down, or yielded to words: it stands aside, and does not ask again)
       m.out = true; m.ask = 'price'; m.asked = false; m.paid = false; m.quiet = 0; m.t = 0;
       delete m.home;
       w.events.push({ type: 'notice', text: `${capital(partyWords(o, p))} has seen you: there is a price on your head. Pay it, fight, or lose them.`, color: 0xff6a5a }, { type: 'sound', name: 'bossRoom' });

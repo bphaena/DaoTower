@@ -3085,7 +3085,7 @@ try {
     check(await page.evaluate("window.__dst.enterRoom('school')"), "The school's court should be walked into"); await sleep(1200);
     const all = await page.evaluate('window.__dst.bodies()');
     const first = all.find((x) => /first disciple/.test(x.what || ''));
-    check(first, 'The first disciple should stand in the court: ' + JSON.stringify(all.map((x) => x.what)));
+    check(first, 'The first disciple should stand in the court (part school): ' + JSON.stringify(all.map((x) => x.what)) + ' ' + JSON.stringify(await world((w) => ({ test: w.test || null, status: w.status, loc: w.loc, day: w.overworld.day, battle: !!w.battle, held: !!w.overworld.cast.held, enemies: w.enemies.length, people: w.overworld.cast.people.filter((q) => q.node === w.loc.node).length }))));
     let spoke = false;
     for (const [dx, dy] of [[-44, 30], [44, 30], [0, 40], [-40, -6], [40, -6]]) {
       await stand(first.x + dx, first.y + dy); await sleep(200);
