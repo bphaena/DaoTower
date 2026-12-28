@@ -3185,3 +3185,41 @@ Commit and push this docs-only update to `alpha` (verify `CLAUDE.md` is still un
 ```
 
 **What was done with it (2026-12-27).** Documents only: the rules are in `CLAUDE.md`, "Quota and context efficiency" (the file kept under 15 KB by tighter wording elsewhere), and in `docs/DECISIONS.md`. No code changed; no tests or browser check run, as the message says.
+
+## N148. The continuous world walked ("works structurally", caravans and sieges "rough/Atari-like"); the fight pass of question 6 and three horn calls queued for after the Heart Check; a host that vanished at the gate, to mend in Phase 4's piece 0; player wagons, hijacked carts and bandit loot-carts; the order to write the plan for Phase 4 and stop once (owner, with the outside reviewer, 2026-12-27)
+
+Sent after a `/clear`, the continuous world's five pieces built and the owner having walked it. Recorded here exactly as written:
+
+```text
+Fresh Phase 4 planning kickoff (docs-only pass — do NOT start coding yet; stop once with `docs/OVERWORLD_PHASE4.md` for our review!).
+
+====================================================================
+1. CONTINUOUS WORLD PLAYTEST CLOSURE & BUG TO FIX IN PIECE 0
+====================================================================
+- I walked the continuous world on `alpha` (`4c0346c`). The seamless world works structurally, though caravans and sieges still feel rough/Atari-like right now — we are **NOT** building an RTS and **NOT** detouring into the ~10h Q6 combat-roles pass right now. Queue Q6's combat roles / Captain mini-bosses / opening strike + **3 simple Mount & Blade horn calls (`Follow / Hold / Charge`)** cleanly into the **Post-Heart-Check Combat & World Overhaul** so we move straight into the **Heart Check (Phases 4 & 5)**!
+- **URGENT BUG FOUND IN PLAYTEST (fix inside Phase 4 Piece 0!):** While a host was marching on my town, I ran back just outside the city wall (`Location: 'land'`), and the instant it hit its arrival day the sim saw `standsIn !== s.node`, auto-resolved the whole siege off-screen ("the host took it"), and vanished the entire army right in front of me! **Fix:** Never auto-resolve a host off-screen while the player is within active chunk-window sight of the target settlement — trigger the live siege / keep the host live on screen instead!
+- **One new Phase 4–5 design note to log (`IDEAS_ARCHIVE.md` next N, `IDEAS_6.md`, `docs/V3_PLAN.md`):**
+  - **Player Wagons / Caravans, Hijacking Intact Carts & Bandit Loot-Carts:** Reusing `carts.ts` & `muster.ts`, players should be able to buy/own wagons or form escorted caravans (with Phase 4 hired grunts, or automated player caravans while delving) to haul 10× goods/weapons/founding mats/people/captives, **OR hijack an enemy merchant's intact wagon & mule** instead of smashing its lock. Bandits returning from a robbery should also roll a **real loot-cart back to camp** so righteous players or rival outlaws can intercept it mid-haul (fulfilling the Core World Symmetry Rule!).
+
+====================================================================
+2. YOUR IMMEDIATE TASK: WRITE `docs/OVERWORLD_PHASE4.md` (STOP FOR REVIEW)
+====================================================================
+Write a crisp, tightly scoped **`docs/OVERWORLD_PHASE4.md`** (in your pieces/files/holes/questions format, with `Fable's picks`, keeping `CLAUDE.md` strictly under 15 KB and following your new Quota & Context Efficiency rules) covering:
+
+- **Piece 0 (ASAP Foundation — BEFORE adding any Named NPCs!):**
+  1. Fix the **siege-vanish bug** (never auto-resolve a host while the player is within chunk-window sight of the target settlement).
+  2. **Save Storage Upgrade:** Migrate automatic browser saves from `localStorage` → **`IndexedDB`** (50 MB–1 GB+, async, seamless one-time migration of existing `localStorage` saves) **PLUS** 1-click **`Export / Import Save (.daotower)`** file download/upload on the pause/title screen.
+  3. **Hybrid HTML/DOM UI Foundation (Rule B6):** Build a clean, styled HTML/DOM overlay host on top of Phaser (crisp typography, scrolling, clickable rows, hover cards, zero canvas text-clipping!) — powering ALL new Phase 4–5 social/people/dialogue/school screens AND upgrading key cluttered menus where cleanly helpful (while keeping Phaser 100% for 60 FPS walking & combat).
+
+- **Core Phase 4 Pieces (Setting Up the Phase 5 Heart Check!):**
+  - **3-Tier / Local-LOD Cast & Hireable Grunts:** Continent Movers + Local Notables + lightweight Job-Bound Residents & **Hireable Grunts/Stewards** (keeping farms, shops, deeds, estates running while you delve), concrete Tier 2→1 promotion triggers + Standout Survivor filter + dead-mover gravestone compaction. *(Keep 48 places and a crisp starter density for the Heart Check so debugging/tuning is fast, with Local-LOD scaling to ~100 places & 5–20 notables/town as config dials!)*
+  - **Enterable Key Buildings & Unified `School` System:** Enterable Inns, Town Halls, Schools/Dojos, Guild Halls, and Safehouses (reusing Your House architecture); unified `School` system for Dojos, Sects, Ascetic Caves & Knight Orders; **thin 3-slot Technique Table** ("watch master → recreate → train") as Phase 4's starter taste of the Workbench; `Kingdom ↔ Sect` patronage links & Sect Masters.
+  - **Expressive 2nd/3rd-Person HTML/DOM Dialogue & Mid-Combat Time-Freeze Parley:** Clean, readable, atmospheric dialogue & character sheets (NOT dry stat-table boxes!) + `T`-key / phase-threshold frozen-combat Xianxia banter/parley.
+  - **3 Lean Core Pillars (`Might/Realm`, `Perception`, `Presence`), Lightweight `kin` Links, Thin Fate Prelude New Game (with `[Skip]`), & 5-Outcome Defeat Table (humanoid factions, with anti-softlock escape/ransom guarantee).**
+
+- **Close with ONLY the concise open questions needed to lock Phase 4** (pulling in the relevant open questions from `docs/V3_PLAN.md` §9.5 — e.g., Q64, Q65, Q75–Q87 — each with a clear `Fable's pick` default).
+
+Commit and push `docs/OVERWORLD_PHASE4.md` + doc updates to `alpha` (verify `CLAUDE.md` stays under 15 KB) and **STOP ONCE** so AGY and I can review the Phase 4 plan before saying `"Go on Phase 4 Autopilot!"`!
+```
+
+**What was done with it (2026-12-27).** Documents only: `docs/OVERWORLD_PHASE4.md` is written and waits for the owner's go ("Go on Phase 4 Autopilot!"); nothing of it is built, and no code changed, so no tests or browser check were run. The fight pass of the continuous world's question 6, with the three horn calls, is in the queue after the Heart Check under the owner's name for it, the "Post-Heart-Check Combat & World Overhaul" (`docs/ROADMAP.md`; `IDEAS_6.md`, section 26). The host that vanished is found in the code (`reachGate` and `settleLeft` in `src/sim/battle.ts` ask the place the party stands in, and on the land that is none) and is the first part of the plan's piece 0. The wagons' note is `IDEAS_6.md`, section 27, and `docs/V3_PLAN.md`, 9.20. `docs/DECISIONS.md`, "The plan for Phase 4".

@@ -7,10 +7,10 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 ## Where things stand (2026-12-27)
 
 - **Three places to play.** Main (open testing): V2.5, released 2026-12-22. Beta (friends): last moved 2026-12-23. **Alpha (all new work): the whole overworld so far. Do NOT move alpha to beta without the owner's word.**
-- **Phases 1 and 2 closed (N139). Phase 3 built, audited and played (N144): its rules stand, its fights were flat.**
-- **NOW: ONE CONTINUOUS WORLD (`docs/OVERWORLD_CONTINUOUS.md`; the go: N146) IS BUILT AND AUDITED, pieces 0 to 4. THE STOP: the owner walks it, AGY audits.** Then: its question 6, and Phase 3's section 12.
-- **Then Phase 4's plan. LOCKED for it (N143): piece 0, before any named NPC, moves the save from `localStorage` to `IndexedDB`, with a one-click Export / Import of a `.daotower` file. Rule B6 is ANSWERED: Hybrid UI.** Do not ask it again.
-- **Phases 4 and 5 together are the "Heart Check"** (N140). Blueprint: `docs/V3_PLAN.md`, 9.14 to 9.17; open questions for Phase 4's plan: 64, 65 and 69 to 87 of its 9.5.
+- **Phases 1 to 3 closed; the continuous world built, audited and walked (N148). Its fights are rough: the fight pass and three horn calls are QUEUED for after the Heart Check, never built now.**
+- **NOW: PHASE 4'S PLAN (`docs/OVERWORLD_PHASE4.md`) IS WRITTEN, NOTHING BUILT. THE STOP: the owner's "Go on Phase 4 Autopilot!"**, and their word on its section 10 (14 questions, each with a pick).
+- **Its piece 0, before any named NPC:** the host that vanished at the gate (N148), the save to `IndexedDB` with `.daotower` files, the HTML/DOM screens. **Rule B6 is ANSWERED: Hybrid UI.** Do not ask it again.
+- **Phases 4 and 5 together are the "Heart Check"** (N140). Blueprint: `docs/V3_PLAN.md`, 9.14 to 9.17 and 9.20.
 - **Decided rules of the world:** the Tower admits three cultivators (players, companions, co-op; summoned skeletons do not count). What is put off is QUEUED, never cut; nothing goes to `docs/CUT_IDEAS.md` without the owner's word "cut".
 - **Never settle a contradiction between two things the owner said: ask, one at a time.** Never lock in an "[AGY proposal]" unasked.
 
@@ -99,7 +99,7 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 - `GAME_BRIEF.md`: the design and how to work with the owner.
 - **`IDEAS_6.md`: ideas not built yet. Only for writing a new phase plan, never during autopilot coding (N142).** Add each new idea, short.
 - `docs/IDEAS_ARCHIVE.md`: the owner's words, verbatim, as N1, N2, ... A new message goes at the bottom. Never reword.
-- `docs/OVERWORLD_CONTINUOUS.md`: the plan in hand. `docs/OVERWORLD_PHASE3.md`: built; **section 12 is what the owner is owed.**
+- `docs/OVERWORLD_PHASE4.md`: the plan in hand. `docs/OVERWORLD_PHASE3.md`: built; **section 12 is still owed.**
 - `docs/V3_PLAN.md`: the six phases (9.3), open questions (9.5), the standing rules whole (10).
 - `docs/ROADMAP.md`: what is next, and the queue after the Heart Check. `docs/DECISIONS.md`: every pick and judgment call.
 - `docs/HOW_IT_WORKS.md`: every mechanic and number in plain words; update it with every change.

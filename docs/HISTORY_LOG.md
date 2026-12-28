@@ -9,6 +9,12 @@ How to use it: before changing a built system, search this file for its file nam
 How it grows: when a phase closes, its summary moves here from `CLAUDE.md`, under a new heading with the date, **added at the top, above the older parts**. Nothing in this file is ever deleted or reworded.
 
 
+## Where things stood on 2026-12-27, before Phase 4's plan (moved here from `CLAUDE.md` at the owner's walk of the land, archive N148)
+
+- Phases 1 and 2 closed (N139). Phase 3 built, audited and played (N144): its rules stand, its fights were flat.
+- One continuous world (`docs/OVERWORLD_CONTINUOUS.md`; the go: N146) built and audited, pieces 0 to 4. The stop was: the owner walks it, the outside reviewer audits. **Walked 2026-12-27 (N148): "works structurally", caravans and sieges "rough/Atari-like".** What was to follow (its question 6, the fight pass) was queued by the owner for after the Heart Check; Phase 3's section 12 is still owed.
+- Locked for Phase 4 (N143): piece 0, before any named NPC, moves the save from `localStorage` to `IndexedDB`, with a one-click Export / Import of a `.daotower` file; rule B6 answered, Hybrid UI. The open questions for Phase 4's plan were 64, 65 and 69 to 87 of the V3 plan's 9.5.
+
 ## The continuous world, piece 4 (2026-12-27; the owner's go, archive N146): the close, and its audit
 
 The plan: `docs/OVERWORLD_CONTINUOUS.md`. Every pick: `docs/DECISIONS.md`, "The continuous world, piece 4". What the audit found: `docs/REVIEW_LOG.md`.
