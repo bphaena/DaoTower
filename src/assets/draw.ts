@@ -306,13 +306,13 @@ export function tileFloor(t: TilesetDef['floor']): Painter {
   return (c) => {
     // Ground is to be walked on, not looked at: its marks are drawn close to its own colour, over a faint grain,
     // so that walls, cover, water and people stand out from it at once.
-    const base = hex(t.base), alt = mix(t.alt, t.base, 0.42), speck = mix(t.speck, t.base, 0.5);
+    const base = hex(t.base), alt = mix(t.alt, t.base, 0.6), speck = mix(t.speck, t.base, 0.55), patch = mix(t.alt, t.base, 0.8);
     r(c, 0, 0, 16, 16, base);
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const g = grit(x, y, t.base & 255); if (g < 0.1) r(c, x, y, 1, 1, 'rgba(20,12,34,0.10)'); else if (g > 0.93) r(c, x, y, 1, 1, 'rgba(255,255,255,0.05)'); }
     switch (t.pattern) {
       case 'soil': r(c, 2, 3, 3, 1, alt); r(c, 9, 1, 4, 1, alt); r(c, 6, 8, 5, 1, alt); r(c, 1, 12, 3, 1, alt); r(c, 11, 13, 4, 1, alt); r(c, 13, 6, 1, 1, speck); r(c, 4, 10, 1, 1, speck); break;
       case 'grass': r(c, 2, 2, 1, 2, alt); r(c, 6, 5, 1, 2, alt); r(c, 11, 3, 1, 2, alt); r(c, 13, 10, 1, 2, alt); r(c, 4, 12, 1, 2, alt); r(c, 9, 9, 1, 2, alt); r(c, 14, 1, 1, 1, speck); r(c, 7, 13, 1, 1, speck); break;
-      case 'cracks': r(c, 0, 0, 8, 8, alt); r(c, 8, 8, 8, 8, alt); r(c, 3, 4, 4, 1, shade(t.base, 0.72)); r(c, 6, 5, 1, 3, shade(t.base, 0.72)); r(c, 10, 11, 3, 1, shade(t.base, 0.72)); r(c, 12, 12, 1, 1, speck); break;
+      case 'cracks': r(c, 0, 0, 8, 8, patch); r(c, 8, 8, 8, 8, patch); r(c, 3, 4, 4, 1, shade(t.base, 0.72)); r(c, 6, 5, 1, 3, shade(t.base, 0.72)); r(c, 10, 11, 3, 1, shade(t.base, 0.72)); r(c, 12, 12, 1, 1, speck); break;
       case 'flagstones': r(c, 0, 0, 16, 1, alt); r(c, 0, 8, 16, 1, alt); r(c, 5, 0, 1, 8, alt); r(c, 12, 8, 1, 8, alt); r(c, 9, 4, 1, 1, speck); break;
       case 'brick': for (let y = 0; y < 16; y += 4) { r(c, 0, y + 3, 16, 1, alt); r(c, (y * 2 + 3) % 16, y, 1, 3, alt); r(c, (y * 2 + 11) % 16, y, 1, 3, alt); } r(c, 6, 6, 2, 1, speck); break;
       case 'carpet': r(c, 0, 0, 16, 1, alt); r(c, 0, 0, 1, 16, alt); r(c, 7, 7, 2, 2, speck); r(c, 3, 3, 1, 1, speck); r(c, 12, 12, 1, 1, speck); r(c, 3, 12, 1, 1, alt); r(c, 12, 3, 1, 1, alt); break;
@@ -320,7 +320,7 @@ export function tileFloor(t: TilesetDef['floor']): Painter {
       // the overworld's grounds (owner, archive N128)
       case 'furrows': for (let y = 0; y < 16; y += 4) { r(c, 0, y + 2, 16, 1, alt); r(c, (y * 3 + 2) % 14, y, 2, 1, speck); r(c, (y * 5 + 9) % 14, y + 1, 1, 1, speck); } break;
       case 'flowers': r(c, 2, 2, 1, 2, shade(t.base, 1.15)); r(c, 11, 3, 1, 2, shade(t.base, 1.15)); r(c, 6, 9, 1, 2, shade(t.base, 1.15)); r(c, 4, 5, 2, 2, alt); r(c, 12, 9, 2, 2, alt); r(c, 8, 13, 2, 2, alt); r(c, 9, 2, 2, 2, speck); r(c, 1, 11, 2, 2, speck); r(c, 14, 14, 1, 1, lite(t.speck, 0.5)); r(c, 6, 1, 1, 1, lite(t.alt, 0.5)); break;
-      case 'rock': { const d = shade(t.base, 0.87); r(c, 1, 1, 6, 3, alt); r(c, 11, 7, 4, 3, alt); r(c, 2, 12, 5, 2, alt); r(c, 0, 5, 9, 1, d); r(c, 9, 5, 1, 6, d); r(c, 9, 11, 7, 1, d); r(c, 4, 6, 1, 5, d); r(c, 13, 2, 1, 1, speck); r(c, 6, 14, 1, 1, speck); break; }
+      case 'rock': { const d = shade(t.base, 0.92); r(c, 1, 1, 6, 3, patch); r(c, 11, 7, 4, 3, patch); r(c, 2, 12, 5, 2, patch); r(c, 0, 5, 9, 1, d); r(c, 9, 5, 1, 6, d); r(c, 9, 11, 7, 1, d); r(c, 4, 6, 1, 5, d); r(c, 13, 2, 1, 1, speck); r(c, 6, 14, 1, 1, speck); break; }
       case 'litter': r(c, 1, 2, 5, 3, alt); r(c, 9, 8, 6, 3, alt); r(c, 3, 11, 4, 2, alt); r(c, 7, 4, 2, 1, speck); r(c, 12, 13, 2, 1, speck); r(c, 2, 8, 1, 1, speck); r(c, 13, 2, 1, 1, speck); r(c, 10, 3, 3, 1, shade(t.base, 0.72)); r(c, 5, 14, 3, 1, shade(t.base, 0.72)); break;
       case 'mud': r(c, 2, 3, 6, 1, alt); r(c, 9, 9, 5, 1, alt); r(c, 1, 12, 4, 1, alt); r(c, 10, 3, 4, 2, shade(t.base, 0.7)); r(c, 4, 7, 3, 2, shade(t.base, 0.7)); r(c, 11, 4, 2, 1, shade(t.base, 1.5)); r(c, 6, 13, 1, 2, speck); r(c, 13, 12, 1, 2, speck); r(c, 1, 6, 1, 2, speck); break;
     }
@@ -472,7 +472,7 @@ export function tileLow(t: TilesetDef['low']): Painter {
   if (t.kind === 'web') return (c) => {
     // a thick knot of spider silk, lying over the ground
     r(c, 3, 13, 10, 2, 'rgba(0,0,0,0.25)');
-    c.globalAlpha = 0.6; for (let i = 0; i < 14; i++) { r(c, 1 + i, 1 + i, 1, 1, b); r(c, 14 - i, 1 + i, 1, 1, b); }
+    c.globalAlpha = 0.42; for (let i = 0; i < 14; i++) { r(c, 1 + i, 1 + i, 1, 1, b); r(c, 14 - i, 1 + i, 1, 1, b); }
     r(c, 7, 1, 1, 14, b); r(c, 1, 7, 14, 1, b); c.globalAlpha = 1;
     r(c, 4, 4, 8, 1, a); r(c, 4, 11, 8, 1, a); r(c, 4, 4, 1, 8, a); r(c, 11, 4, 1, 8, a);
     r(c, 6, 6, 4, 4, a); r(c, 6, 6, 3, 1, lite(t.a, 0.4)); r(c, 7, 7, 2, 2, k); r(c, 7, 7, 1, 1, lite(t.c, 0.5));
