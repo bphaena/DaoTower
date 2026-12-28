@@ -29,6 +29,7 @@ const PARTS = {
   title: 'the overworld and every service in it, the slot machine, your house, and saving (close the browser, continue)',
   dom: "the web-page screens (Phase 4, piece 0): YOUR SAVE on the pause and title screens (a file written, read, refused, REPLACE, TAKE ONE WORLD, UNDO), the feedback box, the wiki by the keys and a card on pointing; each in a window of 1280 by 720 and of 960 by 540. Played last",
   rooms: "rooms, and people you can see (Phase 4, piece 2): a city's streets with its people in them, a first glance at one of them, in at the inn's door, the innkeeper and the counter, the Town Hall and its desk, a school's court, and a blow that is seen",
+  voice: "a voice (Phase 4, piece 3): E beside an innkeeper, things asked and answered in the panel along the foot of the screen, \"why do you want to know?\" and its three answers, a gift, the counter by asking for his service, and PEOPLE on the pause screen",
   people: "the people of the world (Phase 4, piece 1): THE PEOPLE in the inspector, everyone place by place, the four tiers by their keys, the card of a ruler, of a notable and of a resident; in a window of 1280 by 720 and of 960 by 540",
   machine: 'the slot machine at the furnace (lock a reel, spin)',
   overworld: 'the world map (M) and the World Sim Inspector on the pause screen: every place clicked, a season, a year and ten years stepped',
@@ -2918,6 +2919,76 @@ try {
     const home = await world((w) => { w.overworld.wanted = []; for (const q of w.players) q.menu = null; return w.overworld.home; });
     await page.evaluate('window.__dst.enterPlace(' + home + ')'); await sleep(1200);
   } // (end of part "rooms")
+
+  if (part('voice')) { // ====================================== part "voice" (DST_ONLY=voice): Phase 4, piece 3, speaking with people
+    const talkUp = () => page.evaluate("window.__dst.domScreens().includes('talk')");
+    const stand = (x, y) => world(`(w) => { const p = w.players[0]; p.menu = null; p.x = ${x}; p.y = ${y}; }`);
+    const talk = () => world((w) => { const m = w.players[0].menu; return m && m.kind === 'talk' ? { who: m.who, n: m.talk?.n ?? 0, ask: m.talk?.ask ?? null, last: m.talk?.log[m.talk.log.length - 1] ?? null } : null; });
+    const city = await world((w) => { for (const q of w.players) q.menu = null; const o = w.overworld; const s = o.settlements.filter((x) => !x.home && x.hall && window.__dst.rooms(x.node).includes('inn')).sort((a, b) => b.people - a.people)[0]; w.players[0].gems = Math.max(w.players[0].gems, 200); return s ? { node: s.node, name: s.name } : null; });
+    check(city, 'A world should have a city with an inn');
+    await page.evaluate('window.__dst.enterPlace(' + city.node + ')'); await sleep(1200);
+    check(await page.evaluate("window.__dst.enterRoom('inn')"), 'The inn should be walked into'); await sleep(1200);
+    const all = await page.evaluate('window.__dst.bodies()');
+    // (somebody with a name, the innkeeper first: he is spoken to from beside him, clear of his counter)
+    let spoke = null;
+    for (const b of [...all.filter((x) => x.what === 'the innkeeper'), ...all.filter((x) => x.named), ...all]) {
+      for (const [dx, dy] of [[-44, 30], [44, 30], [0, 40], [-40, -6], [40, -6]]) {
+        await stand(b.x + dx, b.y + dy); await sleep(200);
+        await key('e', 400);
+        if (await talkUp() && (await talk())?.who === b.who) { spoke = b; break; }
+        await world((w) => { w.players[0].menu = null; }); await sleep(150);
+      }
+      if (spoke) break;
+    }
+    check(spoke, 'E beside someone in the inn should open the panel');
+    await shot('voice-first-glance');
+    await key('1', 500);
+    let t = await talk();
+    check(t && t.n === 1 && t.last && t.last.says.length > 10 && !/undefined|NaN/.test(t.last.says + t.last.narr), 'Asking about the place should be answered in words: ' + JSON.stringify(t));
+    await shot('voice-of-the-place');
+    await key('2', 500); await key('3', 500);
+    t = await talk();
+    check(t && t.n === 3, 'Asking about the roads and the news should be answered: ' + JSON.stringify(t));
+    await shot('voice-the-news');
+    // (their family is a touchy thing to ask a stranger: "why do you want to know?")
+    await world((w) => { const c = w.overworld.cast, who = w.players[0].menu.who; if (who[0] === 'p') { const p = c.people.find((x) => 'p' + x.id === who); if (p.mind) { p.mind.trust = Math.min(p.mind.trust, 0); p.mind.aff = Math.min(p.mind.aff, 0); } } });
+    await key('7', 500);
+    t = await talk();
+    if (t.ask) {
+      await shot('voice-why-do-you-want-to-know');
+      await key('1', 500);
+      t = await talk();
+      check(t && !t.ask, 'A plain answer to "why" should be heard: ' + JSON.stringify(t));
+    }
+    await shot('voice-after-why');
+    const gems = await world((w) => w.players[0].gems);
+    await key('g', 500);
+    t = await talk();
+    check(t && t.last && (await world((w) => w.players[0].gems)) <= gems, 'A gift should be answered: ' + JSON.stringify(t));
+    await shot('voice-a-gift');
+    await key('i', 500); // (hiring is the next piece's: he says so)
+    await shot('voice-hire');
+    if (spoke.what === 'the innkeeper') {
+      await key('r', 600);
+      check(await world((w) => w.players[0].menu?.kind === 'inn'), "Asking the innkeeper for his service should open the inn's screen");
+      await key('e', 400);
+    }
+    await world((w) => { w.players[0].menu = null; }); await sleep(300);
+    check(!(await talkUp()), 'The panel should close with the conversation');
+    // PEOPLE, on the pause screen
+    const met = await page.evaluate('window.__dst.met()');
+    check(met.rows.length >= 1 && met.pillars.per >= 2 && met.pillars.pre >= 2, 'The one you spoke with should be among the people you have met: ' + JSON.stringify(met).slice(0, 300));
+    await key('Tab'); await sleep(300);
+    await shot('voice-pause-screen');
+    await click(309, 68); await sleep(500);
+    check(await page.evaluate("window.__dst.domScreens().includes('met')"), 'PEOPLE on the pause screen should open the people you have met');
+    await shot('voice-people');
+    await key('Escape', 400);
+    check(!(await page.evaluate("window.__dst.domScreens().includes('met')")), 'Esc should close PEOPLE');
+    await key('Tab'); await sleep(300);
+    const home = await world((w) => { for (const q of w.players) q.menu = null; return w.overworld.home; });
+    await page.evaluate('window.__dst.enterPlace(' + home + ')'); await sleep(1200);
+  } // (end of part "voice")
 
   if (part('people')) { // ===================================== part "people" (DST_ONLY=people): Phase 4, piece 1, the inspector's THE PEOPLE
     const st = () => page.evaluate('window.__dst.peopleBox()');

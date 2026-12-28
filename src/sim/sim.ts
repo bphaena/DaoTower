@@ -236,6 +236,9 @@ export { castLines, peopleByPlace, peopleCard, type PeoplePlace, type PeopleRow 
 export { bodies, bodyOf, seenAt, seenOf, speakTarget, syncPresence, whereOf, witnessesOf, type Seen } from './presence';
 export { enterRoom, entryLabel, leaveRoom, roomOf, roomsAt } from './rooms';
 export { glanceOf, type Glance } from './glance';
+export { catchesLie, moodOf, MOOD_WORDS, narrate, openness, say, subjectOf, talkOptions, type Subject, type TalkOption } from './dialogue';
+export { metCard, metRows, type MetRow } from './met';
+export { cleanPillars, mark, marksFor, mightWord, PILLAR_NAMES, pillarsLine, pillarsNow, pillarsOf, readsFrom, type Pillar, type Pillars } from './pillars';
 export { emptied } from './refill';
 export { enterHome, enterPlace } from './world';
 export { shopPrice, shopStock, stockPlace } from './shops';

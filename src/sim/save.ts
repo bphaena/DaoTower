@@ -38,6 +38,7 @@ import { footOf, planOf } from './continent';
 import { cleanLandMemo } from './wildland';
 import { noteLand, partySpot } from './window';
 import { cleanTallies, pendingMeets, settlePending, type Tally } from './roads';
+import { cleanPillars } from './pillars';
 
 export interface SavedPlayer {
   weapon: Gear | null; offhand: Gear | null;
@@ -378,6 +379,7 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
       && e.drops.every((d) => d && Number.isFinite(d.x) && Number.isFinite(d.y) && ((d.item && validItem(d.item)) || (!d.item && d.pack && typeof d.pack === 'object'))));
     if (left.length) w.run.left = left.map((e) => ({ at: e.at, drops: e.drops.map((d) => (d.pack ? { ...d, pack: cleanPack(d.pack) } : d)) })); else delete w.run.left; }
   // (the household: when it last woke and until when it is rested are days; the larder is a pack; a kitchen's count is by place)
+  cleanPillars(w.run);
   if (!Number.isFinite(w.run.woke)) delete w.run.woke; else w.run.woke = Math.min(w.run.woke!, w.overworld.day);
   if (!Number.isFinite(w.run.rested)) delete w.run.rested;
   { const larder = cleanPack(w.run.larder); if (Object.keys(larder).length) w.run.larder = larder; else delete w.run.larder; }

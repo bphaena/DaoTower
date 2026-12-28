@@ -8,8 +8,8 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 
 - **Three places to play.** Main (open testing): V2.5, released 2026-12-22. Beta (friends): last moved 2026-12-23. **Alpha (all new work): the whole overworld so far. Do NOT move alpha to beta without the owner's word.**
 - **Phases 1 to 3 and the continuous world are closed (N148). Its fights are rough: the fight pass and three horn calls are QUEUED for after the Heart Check, never built now.**
-- **NOW: PHASE 4, HALF A ON AUTOPILOT (N149): pieces 0 to 3 of `docs/OVERWORLD_PHASE4.md`; its section 0 holds the owner's changes. THE STOP: after piece 3's push, report and point to `npm run people:report`.** Pieces 4 to 7 wait for the owner's word.
-- **Built: pieces 0 to 2. NEXT: piece 3.** N149: no Technique Table in Phase 4; parley is `V`, never `T`. **Rule B6 is ANSWERED: Hybrid UI.**
+- **NOW: PHASE 4, HALF A IS BUILT (N149): pieces 0 to 3 of `docs/OVERWORLD_PHASE4.md`; its section 0 holds the owner's changes. STOPPED: the owner reads `npm run people:report`.** Pieces 4 to 7 and the self-audit wait for the owner's word.
+- **NEXT, on the owner's word: half B.** N149: no Technique Table in Phase 4; parley is `V`, never `T`. **Rule B6 is ANSWERED: Hybrid UI.**
 - **Phases 4 and 5 together are the "Heart Check"** (N140). Blueprint: `docs/V3_PLAN.md`, 9.14 to 9.17, 9.20, 9.21.
 - **Decided rules of the world:** the Tower admits three cultivators (players, companions, co-op; summoned skeletons do not count). What is put off is QUEUED, never cut; nothing goes to `docs/CUT_IDEAS.md` without the owner's word "cut".
 - **Never settle a contradiction between two things the owner said: ask, one at a time.** Never lock in an "[AGY proposal]" unasked.
@@ -29,7 +29,7 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 - A party's bodies come and go only by `src/sim/muster.ts`; steel only by `drawSteel`; a meeting is written back only by `settleMeet`; a load only by `takeLoad`; a price only by `setPrice`; a test walks a clear road (`w.cheats.roads`). A camp is kept, emptied and left only by `keepCamp`, `takeMine`, `giveUpCamp`.
 - **No `Math.pow` in a rule: `pow` of `src/sim/steady.ts`** (machines differ in its last digit).
 - A web-page screen is `showScreen` / `openScreen` of `src/game/dom.ts`: words set as text only, and its `sig` names all it shows. Checks read the save by `__dst.saveText()`.
-- A person changes only by `src/sim/acts.ts` (`raise` alone names a resident); links by `makeKin` / `makeTie`; people never write to the world. Where one is: `whereOf`, never stored; a body with `who`: `syncPresence`.
+- A person changes only by `src/sim/acts.ts` (`raise` alone names a resident); links by `makeKin` / `makeTie`; people never write to the world. Where one is: `whereOf`, never stored; a body with `who`: `syncPresence`; talk: `say`.
 - No new `w.players[0]`. All dice from the world's seed. Every new system gets its own file.
 - Phases 3 to 5: a party, a battle, a person or a scheme is handed the graph, factions and chronicle it lives in; nothing is keyed to "the 48 places" or "two kingdoms"; kinds are rows of tables in `src/data` (N140: a land of the Tower may reuse them later).
 

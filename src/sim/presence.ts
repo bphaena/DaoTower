@@ -19,6 +19,8 @@ import { PLAYER, TILE } from '../data/balance';
 import { POSTS } from '../data/people';
 import { JOBS } from '../data/jobs';
 import { BODY_LOOKS, PRESENCE, ROOMS } from '../data/rooms';
+import { PILLARS } from '../data/lines';
+import { mark } from './pillars';
 import { YEAR_DAYS } from '../data/overworld';
 import { CHANGES, die, slay, sway } from './acts';
 import { type Folk, type Person, PARTY_ID, folkView, fullName, livingAt, personOf, yearsOld } from './cast';
@@ -279,5 +281,5 @@ export function speakTarget(w: World, x: number, y: number, reach: number): { e:
 /** The party speaks to one of them: a named person remembers the day he first met it. */
 export function meetWho(w: World, key: string): void {
   const c = w.overworld.cast, p = c && key[0] === 'p' ? personOf(c, Number(key.slice(1))) : undefined;
-  if (c && p && p.mind?.met === undefined) sway(w.overworld, c, p, {}, { k: 'met' }, true);
+  if (c && p && p.mind?.met === undefined) { sway(w.overworld, c, p, {}, { k: 'met' }, true); mark(w, 'per', PILLARS.met); }
 }

@@ -121,8 +121,19 @@ textarea.dp-field{height:170px;resize:none}
 
 /* SPEAKING WITH SOMEONE (src/game/menus/talkBox.ts): a panel along the foot of the screen, the world above it */
 .dp-back.tk{align-items:flex-end;justify-content:center;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(8,4,6,.72))}
-.tk-box{position:relative;width:820px;margin:0 0 26px;padding:14px 26px 10px}
-.tk-title{font-size:26px;white-space:normal;overflow-wrap:anywhere}
-.tk-sub{font-size:13px;color:var(--dim);margin:0 0 10px;padding:0 0 8px;border-bottom:1px solid rgba(201,162,58,.45)}
-.tk-line{font-family:var(--book);font-size:17px;line-height:1.5;margin:0 0 6px;color:var(--ink);overflow-wrap:anywhere}
-.tk-close{text-align:right;font-size:12px;margin:8px 0 0}
+.tk-box{position:relative;width:1000px;margin:0 0 18px;padding:12px 24px 8px}
+.tk-head{display:flex;gap:14px;align-items:flex-start}
+.tk-pic{width:56px;height:56px;object-fit:contain;image-rendering:pixelated;background:#0b0507;border:1px solid var(--gold);padding:2px;flex:none}
+.tk-you{font-size:12px;white-space:nowrap;padding-top:6px}
+.tk-body{min-height:84px}
+.tk-old{font-size:14px;color:var(--faint);line-height:1.35}
+.tk-narr{font-style:italic;color:var(--dim)}
+.tk-opts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 0}
+.tk-opts .dp-btn{font-size:12px;padding:5px 9px}
+.mt-mood{flex:none;white-space:nowrap;font-size:12px;margin-left:10px}
+.mt-name{flex:none;white-space:nowrap;margin-right:12px}
+.tk-lab{font:bold 11px var(--mono);color:var(--gold);width:78px;flex:none}
+.tk-title{font-size:24px;white-space:normal;overflow-wrap:anywhere;margin:0}
+.tk-sub{font-size:13px;color:var(--dim);margin:0 0 8px}
+.tk-line{font-family:var(--book);font-size:16px;line-height:1.42;margin:0 0 5px;color:var(--ink);overflow-wrap:anywhere}
+.tk-close{text-align:right;font-size:12px;margin:4px 0 0}

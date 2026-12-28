@@ -1351,3 +1351,16 @@ The plan: `docs/OVERWORLD_CONTINUOUS.md`, piece 3. How it works: `docs/HOW_IT_WO
 - **Who fights back:** guards, swords for hire, the fighting posts, and anyone of might 25 or more. Everybody else runs.
 - **One court in a place** (the oldest school's); in a city built full it takes the lot of the last house.
 - **Not built in piece 2:** a person travelling as a party of the roads (piece 4's hands and escorts need it first); a bond that grows by speaking with a resident (piece 3's talk).
+
+## Phase 4, piece 3: Fable's picks (2026-12-27; the owner's go, archive N149)
+
+- **Hire and Spar answer honestly that they are not built yet,** as the owner's own placeholder does for Learn Technique: hiring is piece 4's, a spar is piece 5's (half B, which waits for the owner's word). A resident does say the wage he would take: it is his row's.
+- **The numbers of the sum** (`TALK` in `src/data/lines.ts`): Presence counts 6 a step; touchiness from -10 (the place) to 45 (their people); a plain answer +20, a lie that holds +45. *Why:* a stranger (Presence 2, trust 0) is told of the place, the roads, the Tower, the news and himself, and is asked why about a person and his family; a price on your head makes even the place a "why".
+- **A lie's dice are fixed for the person, the topic and the day.** *Why:* asking again must not roll again.
+- **Warming (small talk, flattery, a gift) works twice a day a person,** counted beside the cast and not saved. *Why:* no endless affection from one purse; a day is 90 seconds, so it is not worth a saved field.
+- **Pillars:** begin 2 and 2, end at 10, a step costs 4 marks for each step held. Marks only for things done once a person (met, told of himself, told of his people, warmed, cowed, befriended), so they cannot be farmed from one person. The prelude's three points are piece 6's.
+- **Perception on the road** is how far off a party's label is read (6 tiles + 2 a step). *Why:* the plan's "how far off a band lying in wait is seen", without a new rule for the band itself (the fight pass is queued).
+- **What a person has told you is kept in his mind toward you** (`self`, `told`): PEOPLE shows kin and ties only after he told them.
+- **The news** is the people's annals of the place and the chronicle's newest fact of it, in the words those already had. Nothing new is recorded for talk.
+- **The voice** is a lead by mood and a gesture by post or job (tables in `src/data/lines.ts`); it holds no fact.
+- **PEOPLE opens from the pause screen** beside YOUR SAVE (a web-page screen), not a seventh tab: the tabs' row is full.

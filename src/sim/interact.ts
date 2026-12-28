@@ -50,6 +50,7 @@ import { hereFloor } from './here';
 import { ROOMS } from '../data/rooms';
 import { enterRoom, entryLabel, leaveRoom } from './rooms';
 import { meetWho, speakTarget } from './presence';
+import { say } from './dialogue';
 
 // ---------------------------------------------------------------- using things
 
@@ -393,6 +394,7 @@ export function doAction(w: World, p: Player, a: Action): void {
   }
   if (a.type === 'cheat') { setCheat(w, a.which, a.on); return; }
   if (!p.menu) return;
+  if (a.type === 'say') { if (p.menu.kind === 'talk') say(w, p, a.what); return; }
   const menu = p.menu.kind;
   const prop = w.floor.props.find((q) => q.id === p.menu!.propId) ?? ({ id: -1 } as Prop);
   if (a.type === 'travel') {

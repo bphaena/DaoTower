@@ -11,7 +11,7 @@ import { CHAMPION, ENEMIES } from '../data/enemies';
 import { THEMES, TILESETS } from '../data/floors';
 import { FURNITURE, FURNITURE_IDS } from '../data/house';
 import { FIT_SOLID, type FitLook } from '../data/rooms';
-import { bodies, bodyOf, enterRoom, roomsAt, seenOf } from '../sim/sim';
+import { bodies, bodyOf, enterRoom, metRows, pillarsNow, readsFrom, roomsAt, seenOf } from '../sim/sim';
 import { LOOK_SIZES } from '../data/looks';
 import { RARITIES } from '../data/rarities';
 import { WEAPON_BASES } from '../data/weapons';
@@ -326,6 +326,7 @@ export class GameScene extends Phaser.Scene {
       hook.rooms = (node: number) => roomsAt(this.world.overworld, node);
       hook.enterRoom = (room: string) => enterRoom(this.world, room);
       hook.bodies = () => bodies(this.world).map((e) => ({ who: e.who, x: e.x, y: e.y, peace: !!e.peace, type: e.type, named: e.who![0] === 'p', what: seenOf(this.world.overworld, e.who!)?.what }));
+      hook.met = () => ({ rows: metRows(this.world.overworld), pillars: pillarsNow(this.world.run) });
       hook.strikeWho = (who: string, dead: boolean) => { const e = bodyOf(this.world, who); if (e) hurtEnemy(this.world, e, dead ? 1e7 : 1, this.me); return !!e; };
       // the ground painted under the place you stand in, whole (a tile to 16 pixels); on the land, the land round you as the small map has it (a tile to a pixel)
       hook.ground = () => (this.world.floor.land && this.miniTex ? this.miniTex.canvas : this.textures.get('floor_bg').getSourceImage() as HTMLCanvasElement).toDataURL();
@@ -1162,7 +1163,8 @@ export class GameScene extends Phaser.Scene {
         if (!e.peace && e.hp < e.maxHp) this.wui.bar(e.x - 20, e.y + 8, 40, 4, e.hp / e.maxHp, 0xff5a5a);
       } else if (e.party !== undefined && e.peace) {
         const o = this.world.overworld, p = heads.get(e.party) === e.id ? partyOf(o, e.party) : undefined;
-        if (p) { const words = partyWords(o, p); this.wui.text(e.x, top - 2, words[0].toUpperCase() + words.slice(1), 11, '#e8d09a', 0.5, 1); }
+        // (PERCEPTION: what a party is, is read from so far off: src/sim/pillars.ts)
+        if (p && Math.hypot(e.x - this.me.x, e.y - this.me.y) <= readsFrom(this.world)) { const words = partyWords(o, p); this.wui.text(e.x, top - 2, words[0].toUpperCase() + words.slice(1), 11, '#e8d09a', 0.5, 1); }
       } else if (!def.boss) {
         const label = e.champion ? `★ CHAMPION ${def.name} Lv${e.level} ★` : `${def.name} Lv${e.level}`, size = e.champion ? 13 : 11, ly = top - (winding || e.stunT > 0 || frozen ? 24 : 2);
         this.wui.text(e.x, ly, label, size, e.champion ? '#ffd23e' : '#d8c8f0', 0.5, 1);

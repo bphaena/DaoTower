@@ -127,6 +127,8 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 
 ### Piece 3. A voice (about 14 hours)
 
+**BUILT 2026-12-27.** Fable's picks are in `docs/DECISIONS.md` ("Phase 4, piece 3"): Hire and Spar answer honestly that their rules come later (pieces 4 and 5), as Learn Technique does; the numbers of the sum; how the two pillars earn marks; a lie's dice are the same all day. Fifty conversations: `npm run people:report` (`docs/people/conversations.md`).
+
 - **The dialogue screen** (web page, low on the screen, the world still visible behind): the person's portrait from their look, name and post, and narration in the second and third person: *"Wary of a stranger with a price on his head, the innkeeper wipes the same cup twice before she answers."*
 - **ASK ABOUT:** this place, the roads, the news, people they are tied to, themselves, the Tower, you. **ACT:** the service they keep, Hire, Flatter, Give, Threaten, Learn Technique (a master's; in Phase 4 it answers "Techniques are not yet added — coming in the combat pass", N149), Challenge to spar. (Bribe, Propose and Confront with Evidence are Phase 5's.)
 - **Whether they answer** is the brief's own sum (`trust + Presence + warmth + the situation >= how touchy the topic is`). Short of it they ask **"why do you want to know?"**: answer, turn it aside, or lie; a lie is weighed against how sharp they are, and a caught lie is remembered. Small talk warms most people and visibly annoys one who `hates_small_talk`.

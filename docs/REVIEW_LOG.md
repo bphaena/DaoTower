@@ -2503,3 +2503,15 @@ Checked by the reviewer and found sound: a cart's load is conserved and never ta
 **Not checked:** the whole browser check; the parts `overworld` and `siege` (a town's streets now hold bodies while a host fights there: the tests of sieges pass, the pictures were not looked at); Node 22 on Linux before the push.
 
 **Known and left:** on walking in, the place's title lies over the top of a room until it fades, and the foot of the HUD lies over a room's south wall and its bottom-left corner; in a crowd that has drawn steel the red labels lie on each other; a person in front of a table is drawn over it; while speaking, the panel hides the lower third of a room; a place with more gates than guards has gates without one; a roused guard forgets the fight when you leave the map (the price does not).
+
+## Phase 4, piece 3: a voice (2026-12-27, Fable; the owner's go, archive N149)
+
+**Changed:** new `src/data/lines.ts`, `src/sim/dialogue.ts`, `src/sim/pillars.ts`, `src/sim/met.ts`, `src/game/menus/metBox.ts`, `tests/dialogue.test.ts`. Touched: `talkBox.ts` (the panel: picture, what is said, the options), `dom.css`, `pauseMenu.ts` (PEOPLE), `GameScene.ts` (a party's label by Perception; the check's hook), `types.ts` (the action `say`, a conversation on the screen `talk`, `Run.pillars`), `cast.ts` (`Mind.self`, `Mind.told`), `interact.ts`, `save.ts` (`cleanPillars`), `presence.ts` (a mark for a first meeting), `sim.ts`, the people report (fifty conversations), the browser check (part `voice`).
+
+**Checked:** the tests (all); the build; the browser check's parts `voice` and `rooms`, their pictures looked at by a Sonnet sub-agent at 1280 by 720 and 960 by 540; `npm run people:report`, the conversations read; `npm run check:guide`.
+
+**Found by the checks and mended:** the roads' answer listed every place of the world (`roadsFrom` is how many roads lie between, not a list of neighbours); a smith answered "Learn Technique" as a master would; PEOPLE lay on a button of the gear tab (moved beside YOUR SAVE).
+
+**Not checked:** the whole browser check; Node 22 on Linux before the push (GitHub's run is the check).
+
+**Known and left:** PEOPLE's rows were tidied after the last picture look (a name on one line, the place said once): the part `voice` passed again, that picture was not looked at again; the news of a quiet place is one old fact of the chronicle, or nothing; the warming count is not saved (a reload gives two more that day); a threat is seen by nobody (no word spreads from it yet); the save version is still 15.

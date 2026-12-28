@@ -97,7 +97,10 @@ export interface Furniture { id: string; tx: number; ty: number; solid: boolean 
 export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'carriage' | 'market' | 'hall' | 'camp' | 'found' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'plot' | 'worldMap' | 'meet' | 'talk'; // meet: stopped on a road, and asked for a toll or the price on your head; wait: lying in wait, somebody comes (src/sim/travel.ts): neither has a prop. worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
 /** what lies in the furnace: the weapon in your hands, or the robe or boots you wear */
 export type FurnaceItem = 'weapon' | 'robe' | 'boots';
-export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number; item?: FurnaceItem; party?: number; who?: string }; // party: the menu 'meet': which party of the roads asks (src/sim/roads.ts)
+export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number; item?: FurnaceItem; party?: number; who?: string; talk?: TalkState };
+/** A conversation with one of the world's people (src/sim/dialogue.ts): what has been said, and the topic he has asked "why do you want to know?" about. Never saved. */
+export interface TalkLine { you: string; narr: string; says: string }
+export interface TalkState { log: TalkLine[]; n: number; ask?: string } // party: the menu 'meet': which party of the roads asks (src/sim/roads.ts)
 
 export interface Player {
   id: number;
@@ -592,6 +595,8 @@ export interface Run {
   bed?: number;
   /** The day the party last woke from a bed (src/sim/rest.ts): it lies down again only after half a day awake (the owner, archive N130, answer 7). */
   woke?: number;
+  /** Perception and Presence, and the marks toward the next step of each (src/sim/pillars.ts): the life's. */
+  pillars?: { per: number; pre: number; perMarks: number; preMarks: number };
   /** A night in your own bed leaves the party rested until this day: a little more strain tolerance (src/sim/rest.ts). */
   rested?: number;
   /** What lies in the larder of your house: food kept out of the pack (src/sim/farming.ts). */
@@ -744,6 +749,7 @@ export type Action =
   | { type: 'rest' }
   | { type: 'setLook'; look: PlayerLook }
   | { type: 'cheat'; which: 'god' | 'kill' | 'keep'; on: boolean }
+  | { type: 'say'; what: string } // to the one you speak with: one of talkOptions (src/sim/dialogue.ts)
   | { type: 'closeMenu' };
 
 // What one player wants to do this step. The simulation only ever sees these.

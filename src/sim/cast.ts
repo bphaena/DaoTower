@@ -29,7 +29,7 @@ export interface Tie { id: number; k: TieKind; v: number; day: number; over?: nu
 /** A post: its kind (a row of POSTS) and what it belongs to: a settlement (`s`, its id), a kingdom (`f`), a school (`sc`, its id) or a stronghold (`n`, its place). */
 export interface Post { k: string; s?: number; f?: number; sc?: number; n?: number }
 /** What a person makes of the party (-100 to 100 each): the day they first met, and the lies he has caught. Absent until something touches it. */
-export interface Mind { trust: number; fear: number; aff: number; met?: number; lies?: number }
+export interface Mind { trust: number; fear: number; aff: number; met?: number; lies?: number; self?: 1; told?: 1 } // self, told: he has told the party of himself, and of his kin and ties (piece 3)
 export interface Person {
   id: number; // never used twice in one world; the party is 0
   name: string; // the given name

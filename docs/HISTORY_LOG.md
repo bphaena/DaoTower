@@ -264,3 +264,11 @@ The inn, the Town Hall and a school's court are walked into; a place's people st
 **Everything goes through:** `buildRoom` (`src/sim/nodes.ts`: the only maker of a room's map); `enterRoom` / `leaveRoom` (`src/sim/rooms.ts`); `roomsAt` (which rooms a place has: the builder and the people agree by it); `whereOf` / `seenAt` (who is where today, never stored); `syncPresence` (the only maker of a body with `who`); `MET.hit` / `MET.slain` (told by `core.ts`); `slay` in `acts.ts` (a resident's death).
 
 **Traps met:** a body's key for a resident is his row, and rows move (a body remembers his seed, and the rows after a killed one are renumbered); `hook.strike` was taken (the check's is `strikeWho`); `hallAt`, `innHere`, `standing` and `sight` had to learn that a room is in its place; the camera follows the player unless the room fits the screen.
+
+## Phase 4, piece 3: a voice (2026-12-27, Fable; the owner's go, archive N149)
+
+People are spoken with: seven things to ask, eight to do, "why do you want to know?", lies, the two pillars, PEOPLE on the pause screen, and fifty printed conversations.
+
+**Everything goes through:** `say(w, p, what)` (`src/sim/dialogue.ts`: the only way a conversation moves; the action `say`); `talkOptions` (what can be said now); `subjectOf` (a named person or a resident as one shape); `openness` (the sum) and `moodOf`; `mark` (`src/sim/pillars.ts`: the only way a pillar grows); `metRows` / `metCard` (PEOPLE). A mind still changes only by `sway`, `catchLie`, `give`, `bond` of `acts.ts`.
+
+**Traps met:** `roadsFrom(o, a)` is the count of roads to every place (a neighbour is a 1), not a list; a resident who becomes somebody changes key in the middle of a conversation (`menu.who` is rewritten); every number of a conversation is in `TALK`, every word of the voice in `src/data/lines.ts`.
