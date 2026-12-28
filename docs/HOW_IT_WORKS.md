@@ -921,8 +921,16 @@ A host is a party on the roads like any other (`sendParty`, a row of `PARTY_KIND
 
 **When it reaches the gate (`reachGate`).** If the reason it marched is gone (the war ended in a truce, the place changed hands, the claim lapsed), it turns for home and nothing comes of it. Otherwise:
 
-- **Nobody of yours stands in the place:** it is settled at once by `settleSiege`, with **the same weights and the same lines in the chronicle as before Phase 3** (`strike` for a war's army, `settleClaim` for a claim, `campRob` for a raid: the old code, moved into functions, its dice in the same order).
-- **You stand there:** it waits at the gate (`Settlement.siege`, saved with the world), and the battle begins.
+- **Nobody of yours is in sight of the place:** it is settled at once by `settleSiege`, with **the same weights and the same lines in the chronicle as before Phase 3** (`strike` for a war's army, `settleClaim` for a claim, `campRob` for a raid: the old code, moved into functions, its dice in the same order).
+- **You are in sight of it:** it waits at the gate (`Settlement.siege`, saved with the world, with the marching party it is), and the battle begins.
+
+**IN SIGHT OF A PLACE (Phase 4, piece 0; the owner, archive N148: a host "vanished at the gate" before the eyes of somebody standing just outside).** Until Phase 4 every one of these rules asked "do you stand IN the place", and on the one land a player a few steps outside the gate did not: the host was settled by dice and its soldiers were taken off the road in front of them. Now they ask one question, `sightOf(w)` in `src/sim/sight.ts`: **a place is in sight when its ground touches the three by three chunks of land round any living player** (about 48 tiles each way; `CONTINENT.sight`), and it stays in sight for 8 seconds after (`sightGrace`), so a step back and forth at the edge changes nothing. The place you stand in is always first; indoors in your house, only your home.
+
+- **The clock stops** on the day a host reaches the gate of any place in sight, not only the one you stand in.
+- **The soldiers who marched up the road ARE the host at the gate:** when the battle begins, the living bodies of the marching party become its first soldiers where they stand, and the rest come in by the gate in waves as before. They hold (at peace, as on the road) until the first wave comes or one of them is struck.
+- **The battle is on the place's own ground whether you stand inside or outside it,** and you can walk in and out of the gate during it. **YOU ARE GONE** is the place passing out of sight (walked far off, a waystone, a carriage, a death, the Tower), never a step over the gate's line: then it is settled by the dice of war, once.
+- **A save made while a host waits in sight** wakes with the host at the gate and the battle beginning again.
+- Left as it is: a place taken or plundered while you watch from outside is drawn again when you next come near or at the day's turn, not at that instant.
 
 **The battle (`src/sim/siege.ts`; `World.battle`, never saved, never on a `Floor`).**
 
@@ -1267,6 +1275,7 @@ After the fifth ruler, the portal asks whether to ascend. Ascending writes the l
 
 Built 2026-12-23 on the alpha (owner, archive N84: "It fills out as you find things, go places, and fight enemies. It will have all data on things like enemies after you kill enough of them (like weaknesses and abilities)"; N105: what it knows is kept across lives). Every number is a first guess (`WIKI` in `src/data/wiki.ts`).
 
+- **A web-page screen since 2026-12-27** (see "Web-page screens"): its lists scroll, a long page is read whole by scrolling (it used to be written smaller and then cut short), the arrow keys walk it, and a line that leads to another page shows that page's name when pointed at.
 - **Where.** The sixth tab of the pause screen, WIKI. Eight sections on the left with how much of each is known ("ENEMIES 6/53"), the pages of the section in the middle, the open page on the right. A page not found yet is "? ? ?".
 - **What lists a page, and what fills it in:**
 
@@ -1291,6 +1300,17 @@ Built 2026-12-23 on the alpha (owner, archive N84: "It fills out as you find thi
 - **Nothing is learned in the test room.**
 - **KNOW ALL** (a test switch on the WIKI tab, `cheats.lore`): every page reads as filled in. Nothing is written into what you know, and it is off again when the game is loaded.
 
+## Web-page screens (the Hybrid UI)
+
+Built 2026-12-27 on the alpha (Phase 4, piece 0; the owner's rule B6, answered in archive N143: "Keep walking around 2D pixel towns/maps in Phaser, AND upgrade text-, data-, and social-heavy screens ... to crisp HTML/DOM overlays").
+
+- **One layer** (`src/game/dom.ts`) lies exactly over the game's picture and is scaled with it, so a screen on it is placed in the same 1280 by 720 units as everything else, in a window of any size. **One stylesheet** (`src/game/dom.css`) gives every such screen one look: dark lacquer panels with a thin gold line, a book face for titles and narration, Courier for numbers; no font is downloaded.
+- **A screen on it is still one function in `src/game/menus/`**, given the scene as a `MenuHost`; it says what is in it and acts only by sending actions to the rules. A screen drawn every frame (`showScreen`) is built again only when what it shows changes, keeps where its lists were scrolled and which row had the keys, and comes down the first frame nobody asks for it. A box that stands until closed is `openScreen`.
+- **The screens on it so far:** YOUR SAVE, the feedback box, the wiki, the Town Hall's ledger. The maps, the HUD and every other menu are drawn by Phaser as before.
+- **What it gives:** lists that scroll with the wheel or a scroll bar, long lines that wrap instead of being written smaller or cut short, rows and links to click, and a card that opens when something is pointed at (in the wiki: a line that leads to another page shows that page's name).
+- **The keys alone work every one.** A screen that takes the whole screen (the save box, the feedback box, the ledger) stills the game's own keys, as a text box does: the arrows (or W and S, or Tab) walk its rows and buttons, Enter or Space presses, a number written on a button presses it, Esc closes. The ledger: the number keys as before, left and right turn its tabs, E closes. The wiki leaves the pause screen its keys (C, Tab, Esc) and adds the arrows: up and down through the pages, left and right through the sections.
+- **Its words are checked like Phaser's** (`src/game/domcheck.ts`): cut off, outside its panel, lying over other words, or holding a blank that was never filled in ("undefined", "NaN"). The browser check takes every picture with such a screen on it twice, in a window of 1280 by 720 and of 960 by 540, and fails on any of these in either.
+
 ## The printed list of the strongest thing on each floor
 
 `docs/STRONGEST_BY_FLOOR.md` is written by the game's own rules (`src/sim/ceiling.ts`), not by hand. `npm run list:strongest` prints it again, and a test fails when the printed copy no longer matches the game. It is a tool for balancing, not part of the game: nothing in play reads it.
@@ -1302,6 +1322,12 @@ Built 2026-12-23 on the alpha (owner, archive N84: "It fills out as you find thi
 ## Saving
 
 - Saved in this browser, automatically: on arriving at any floor, after coming back from a death, and after anything done in the overworld.
+- **Where it is kept (Phase 4, piece 0; the owner, archive N143: "Kill the 500 KB `localStorage` ceiling permanently").** In the browser's large store, IndexedDB (`src/game/storage.ts` is still the only file that touches the browser's storage; the rules of it, with no browser in them, are `src/game/savestore.ts`). The save is **read once, before the title appears, and then lives in memory**, so every screen reads it at once as before. Each save queues a write; writes asked for while one is under way become one, the newest. **As a tab is hidden or closed** the newest text is also left in the old small store, and the next sitting takes whichever is newer, so nothing is lost to a closed tab.
+- **The one-time move.** A save found in the old place (`localStorage`) is copied into the large store, read back to prove it, and marked as moved. The old text is left where it is and never read again.
+- **A browser that refuses the large store** (some private windows) keeps saving the old way, and the title says so in red; one that keeps nothing at all says that, and to use EXPORT SAVE.
+- **A save as a file: YOUR SAVE** (`src/game/menus/saveMenu.ts`; `src/sim/savefile.ts`). On the title (key F, or the button top left) and on the pause screen (top left). It says what the save holds (the life, each world with its year and home, finished lives, the vault, its size). **EXPORT SAVE** writes the whole save as `daotower-<date>.daotower` (plain text). **IMPORT A FILE**, on the title only (a game being played would write over it), reads a file and **first shows what it holds, changing nothing**; then **REPLACE MY SAVE** (asked twice) or **TAKE THIS WORLD** beside any world of the file you do not already have (it goes onto your shelf of worlds behind the one you live in; your life, records and vault are untouched; a world you already have is never written over). The save an import changed is kept for **one UNDO**, across closed browsers, until the next import; undoing also loses what was played since.
+- **A file is refused in words, and nothing is changed,** when it is empty, too large (24 MB), broken, not a save of this game, or from a newer build than the one reading it.
+- **The save's lines** (in place of the old 500 KB; `HEALTH` in `src/data/overworld.ts`, tested on twenty worlds after a hundred years): a world lived in under 400 KB, a whole save under 2 MB, read and cleaned in under 150 ms.
 - Continue puts you where you were: the overworld, the Heavenly Realm, or the start of the tower floor you were on.
 - Each copy of the game (beta, main, each old version) has its own save.
 - The save has a version number so updates can upgrade old saves, one step per version: V1 saves gain the three new lands, V2 saves gain the count of areas cleared, V3 stage 1 saves gain an empty pack. Nothing is lost. A weapon in a save that carries a trait this version of the game does not know (renamed or removed by an update) is kept, with that one slot empty (2026-12-21). A weapon saved before traits had tiers keeps its traits: they move onto its parts in order, each at its part's tier, and one that finds no free slot is lost.
@@ -1309,7 +1335,7 @@ Built 2026-12-23 on the alpha (owner, archive N84: "It fills out as you find thi
 - **Save version 13 (the world's clock):** a save also holds the lasting state of every world it has known, the one you are in first, whether or not a journey is in progress: 6 worlds whole and 40 more by their seed and date alone (`WORLDS` in `src/data/overworld.ts`).
 - **Save version 14 (a world with a history):** a saved world holds its places, settlements, factions and chronicle (20 to 30 KB each). A save from before has its world made from its seed, with its history, the first time it loads; so is any saved world that is not whole and sound (`cleanWorlds` in `src/sim/worlds.ts`): a save is never refused for it.
 - **Save version 15 (a place you stand in):** the journey remembers which place of the world it stands in. A journey saved in the old town wakes in its home's place. A journey whose world has been made again by a newer version of the map maker wakes at its new home.
-- Clearing the browser's site data deletes the save.
+- Clearing the browser's site data deletes the save (a file made with EXPORT SAVE is yours to keep).
 
 ## How the code is organized
 

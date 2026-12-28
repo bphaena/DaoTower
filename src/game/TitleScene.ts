@@ -9,7 +9,9 @@ import type { PlayerLook } from '../sim/types';
 import { realmName } from '../sim/core';
 import { addFeedbackButton, setFeedbackInfo } from './feedback';
 import { RES } from './main';
-import { BUILT, CHANNEL, loadLook, loadSave, saveLook } from './storage';
+import { closeAllScreens, domModal } from './dom';
+import { openSaveBox } from './menus/saveMenu';
+import { BUILT, CHANNEL, loadLook, loadSave, saveLook, storageLine } from './storage';
 import { fitCamera, FONT } from './ui';
 
 export const CONTROLS: [string, string][] = [
@@ -60,7 +62,7 @@ export class TitleScene extends Phaser.Scene {
     const run = save.run;
     const menu = this.add.container(0, 0), pick = this.add.container(0, 0).setVisible(false), dress = this.add.container(0, 0).setVisible(false);
     let started = false;
-    const start = (data: object) => { if (started) return; started = true; unlockAudio(); playSound(this, 'buy'); this.scene.start('Game', data); };
+    const start = (data: object) => { if (started || domModal()) return; closeAllScreens(); started = true; unlockAudio(); playSound(this, 'buy'); this.scene.start('Game', data); };
     const button = (into: Phaser.GameObjects.Container, x: number, y: number, w: number, h: number, label: string, color: number, fn: () => void, size = 30) => {
       const box = this.add.rectangle(x, y, w, h, 0x1c1228, 0.96).setStrokeStyle(3, color).setInteractive({ useHandCursor: true });
       const t = this.add.text(x, y, label, { fontFamily: FONT, fontSize: `${size}px`, fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5);
@@ -89,7 +91,14 @@ export class TitleScene extends Phaser.Scene {
     const asc = save.records.filter((r) => r.outcome === 'ascended').length, fallen = save.records.length - asc;
     if (save.records.length) menu.add(this.add.text(cx, 590, `Finished lives on this save:  ${asc} ascended,  ${fallen} fallen`, { fontFamily: FONT, fontSize: '15px', color: '#ffe89a' }).setOrigin(0.5));
     menu.add(this.add.text(cx, 640, CONTROLS.slice(0, 9).map(([k, v]) => `${k} ${v.split(':')[0].split('(')[0].trim()}`).join('    '), { fontFamily: FONT, fontSize: '12px', color: '#8878a0', align: 'center', wordWrap: { width: 1220 } }).setOrigin(0.5));
-    menu.add(this.add.text(cx, 696, 'Your game is saved in this browser as you play.', { fontFamily: FONT, fontSize: '13px', color: '#8878a0' }).setOrigin(0.5));
+    // where the save is kept, said only when it is not where it should be (a private window)
+    const kept = storageLine();
+    menu.add(this.add.text(cx, 696, kept || 'Your game is saved in this browser as you play.  [F] makes a file of it.', { fontFamily: FONT, fontSize: '13px', color: kept ? '#ff8a8a' : '#8878a0' }).setOrigin(0.5));
+    // YOUR SAVE: a file of it written out, or one brought in (src/game/menus/saveMenu.ts). What it changes is read again by starting this screen afresh.
+    const saveBox = () => { if (!menu.visible || started) return; unlockAudio(); playSound(this, 'menu'); openSaveBox(this.game, { canImport: true, onChanged: () => this.scene.restart() }); };
+    const sb = button(menu, 141, 73, 250, 34, '[F]  YOUR SAVE', 0xc9a23a, () => undefined, 16);
+    sb.off('pointerdown'); sb.on('pointerup', saveBox); // (opened when the click is let go, so the box never sees half a click)
+    this.input.keyboard?.on('keydown-F', saveBox);
 
     // --- second screen: the difficulty box (D41)
     pick.add(this.add.text(cx, 352, 'CHOOSE WHAT DEATH COSTS', { fontFamily: FONT, fontSize: '22px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5));

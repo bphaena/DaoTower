@@ -415,7 +415,10 @@ export const HEALTH = {
   past: 12, // boring: fewer than this many things that shaped the world in its history
   lively: { big: 5, worlds: 15 }, // boring: fewer than this many of the worlds have this many things that shape them in the hundred years after
   homeBlows: 10, // too deadly: the home village is sacked or taken more often than this in the hundred years
-  saveBytes: 500_000, // over 500 KB saved
+  // THE SAVE'S LINES (Phase 4, piece 0: the save moved to IndexedDB, and the 500 KB line of the old store went with it; docs/OVERWORLD_PHASE4.md, section 5)
+  saveBytes: 2_000_000, // a whole save (one world lived in, the rest at rest on the shelf) over 2 MB
+  worldBytes: 400_000, // one world that is lived in, with its people, over 400 KB
+  saveReadMs: 150, // a save that takes longer than this to read and clean
   // (added with the owner's brief of 2026-12-23, archive N119)
   camps: 1, // no hook: fewer bandit camps or strongholds than this on the first day
   ruinWorlds: 8, // no hook: fewer than this many of the worlds have the ruins of an abandoned place still standing empty on the first day (every world has its ancient temple besides)

@@ -6,7 +6,9 @@
 import { describe, expect, it } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { CHRONICLE, EPITHET, GRAPH, HEALTH, LANDMARKS, NAMES, PROTECTED, RULES, TIERS, TIER_MAX, WORLDGEN, WORLDS, YEAR_DAYS } from '../src/data/overworld';
+import { SAVE } from '../src/data/balance';
 import { dateOf, seasonCount } from '../src/sim/clock';
+import { migrate } from '../src/sim/save';
 import { epithetOf, factWords, ruinsWords, settlementCard, storyOf, tensionWords, ticker, towerWords, whyWords, worldLines, worldReport, worldSvg } from '../src/sim/inspect';
 import { FREE, KINGDOM_A, KINGDOM_B, atWar, daysFrom, feudOf, headsOf, holdingsOf, isBig, kingdomsOf, roadsFrom, roadsOf, settlementAt, settlementOf, towerOf, warsOn, type Fact, type Overworld } from '../src/sim/overworld';
 import { blighted, borders, isCapital, lure, tensionParts, tierCeiling, warName, withinReach } from '../src/sim/settlements';
@@ -413,12 +415,19 @@ describe('THE HEALTH TESTS: twenty worlds, each run a hundred years on with nobo
     console.log(`the twenty worlds:\n${lines.join('\n')}\n  lively afterwards: ${lively} of ${made.length} (at least ${HEALTH.lively.worlds} must be)`);
     expect(lively).toBeGreaterThanOrEqual(HEALTH.lively.worlds);
   });
-  it('none is over 500 KB saved, nor are as many as a save keeps whole', () => {
+  it('none is over the save\'s lines: a world lived in, a whole save, and the time it takes to read one', () => {
     const all = made.map((m) => sizes(m.end));
     const lived = Math.max(...all.map((s) => s[0])), rested = Math.max(...all.map((s) => s[1]));
-    console.log(`a world saved after ${HEALTH.years} years: ${Math.round(lived / 1024)} KB at most while it is lived in, ${Math.round(rested / 1024)} KB at rest on the shelf; one lived in and ${WORLDS.kept - 1} at rest: ${Math.round(saved(lived, rested) / 1024)} KB (the cap is ${HEALTH.saveBytes / 1000} KB)`);
+    console.log(`a world saved after ${HEALTH.years} years: ${Math.round(lived / 1024)} KB at most while it is lived in, ${Math.round(rested / 1024)} KB at rest on the shelf; one lived in and ${WORLDS.kept - 1} at rest: ${Math.round(saved(lived, rested) / 1024)} KB (the lines: ${HEALTH.worldBytes / 1000} KB a world lived in, ${HEALTH.saveBytes / 1000} KB a whole save)`);
     expect(saved(lived, rested)).toBeLessThan(HEALTH.saveBytes);
-    expect(lived).toBeLessThan(HEALTH.saveBytes / 4); // (and no one world is a quarter of the cap by itself)
+    expect(lived).toBeLessThan(HEALTH.worldBytes);
+    // (read and cleaned: the largest of them, as a save holds it; the best of three, so a busy machine does not fail it)
+    const big = made.reduce((a, b) => (sizes(a.end)[0] >= sizes(b.end)[0] ? a : b)).end;
+    const text = JSON.stringify({ version: SAVE.version, records: [], vault: [], worlds: [big], run: null });
+    let best = Infinity;
+    for (let i = 0; i < 3; i++) { const t0 = performance.now(); expect(migrate(JSON.parse(text))).toBeTruthy(); best = Math.min(best, performance.now() - t0); }
+    console.log(`a save of ${Math.round(text.length / 1024)} KB read and cleaned in ${best.toFixed(1)} ms (the line is ${HEALTH.saveReadMs})`);
+    expect(best).toBeLessThan(HEALTH.saveReadMs);
   });
   // ---- the owner's brief of 2026-12-23 (archive N119, B4)
   it('none is a phony war: the kingdoms always meet somewhere, and every war has a battle (owner, archive N119)', () => {

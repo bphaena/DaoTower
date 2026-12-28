@@ -29,6 +29,7 @@ import { skillsOf } from '../../sim/abilities';
 import { practiceAlong, practiceLevel, practised, restOf } from '../../sim/practice';
 import { strainCost, tolerance } from '../../sim/strain';
 import { SCENARIOS } from '../../data/testroom';
+import { openSaveBox } from './saveMenu';
 import { drawWiki } from './wikiMenu';
 
 // what this menu remembers (the tab itself is kept by the scene, because the C key changes it too)
@@ -244,7 +245,9 @@ export function drawPause(m: MenuHost) {
     m.ended = true;
     m.scene.start('Title');
   }
-  if (feedbackReady() && !feedbackOpen() && u.button(650, 596, 300, 44, 'SEND FEEDBACK', true, 0x2ee6d6)) openFeedback(m.game);
+  // your save as a file (src/game/menus/saveMenu.ts). Only written out here: a file is brought in on the title, where no game is being played over it
+  if (!w.test && u.button(30, 56, 196, 24, 'YOUR SAVE  ►', true, 0xc9a23a)) { playSound(m, 'menu'); openSaveBox(m.game, { canImport: false }); }
+  if (feedbackReady() && !feedbackOpen() && u.button(30, 84, 196, 24, 'SEND FEEDBACK', true, 0x2ee6d6)) openFeedback(m.game);
   u.text(640, 662, w.test ? 'This is the test room: nothing here is saved, and your journey is as you left it.' : w.loc.kind === 'tower' ? 'Your journey was saved when you entered this floor. If you leave now, you carry on from the start of this floor.' : 'Your journey is saved.', 12, '#c8b8e0', 0.5, 0.5);
 }
 

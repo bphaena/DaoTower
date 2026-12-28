@@ -27,6 +27,7 @@ const typedSeed = SEED_ASKED ?? String(100000 + Math.floor(Math.random() * 89999
 // screen and the new game are played in every run; then each part, in this order:
 const PARTS = {
   title: 'the overworld and every service in it, the slot machine, your house, and saving (close the browser, continue)',
+  dom: "the web-page screens (Phase 4, piece 0): YOUR SAVE on the pause and title screens (a file written, read, refused, REPLACE, TAKE ONE WORLD, UNDO), the feedback box, the wiki by the keys and a card on pointing; each in a window of 1280 by 720 and of 960 by 540. Played last",
   machine: 'the slot machine at the furnace (lock a reel, spin)',
   overworld: 'the world map (M) and the World Sim Inspector on the pause screen: every place clicked, a season, a year and ten years stepped',
   walk: "the land walked (the continuous world, piece 2): out of the home's gate on your own feet, along a road to the next place and on along another and back, with the pictures; what a frame cost, how many pictures and chunks were ever alive, and that memory did not grow",
@@ -90,6 +91,14 @@ try {
     const file = `${String(++n).padStart(2, '0')}-${name}`;
     await page.screenshot({ path: `scripts/shots/${file}.png` });
     for (const f of await page.evaluate('[...window.__dst.textFaults(), ...(window.__dst.buttonFaults ? window.__dst.buttonFaults() : [])]')) faults.push(`${file}: ${f}`);
+    // A WEB-PAGE SCREEN IS ALSO LOOKED AT IN A SMALL WINDOW (Phase 4, piece 0; the owner, archive N149: "overlap checks at 1280×720 & 960×540"):
+    // the layer is scaled with the canvas, and what a browser does to small letters is not what it does to large ones.
+    if ((await page.evaluate('window.__dst.domScreens ? window.__dst.domScreens().length : 0')) > 0) {
+      await page.setViewportSize({ width: 960, height: 540 }); await sleep(250);
+      await page.screenshot({ path: `scripts/shots/${file}-at-960.png` });
+      for (const f of await page.evaluate('window.__dst.textFaults()')) faults.push(`${file}, in a window of 960 by 540: ${f}`);
+      await page.setViewportSize({ width: 1280, height: 720 }); await sleep(250);
+    }
   };
   // (NOBODY STOPS THE AUTOMATED PLAYER ON A ROAD, but in the part "road": the test switch `roads`, set before every look at the world)
   const world = (fn) => page.evaluate(`((w) => { if (w && w.cheats && !window.__roadsOn) w.cheats.roads = true; return (${fn})(w); })(window.__dst.world())`);
@@ -682,7 +691,7 @@ try {
     check((await page.evaluate('window.__dst.inspector().show')) === null, 'REALMS should put the map of who holds what back');
     await click(cs.x, cs.y);
     // step a season, a year, ten years: the world moves on, and is saved
-    const savedDay = () => page.evaluate('JSON.stringify(Object.entries(localStorage).sort()).length');
+    const savedDay = () => page.evaluate('window.__dst.saveText().length');
     const dateNow = () => world((w) => { const d = w.overworld.day; return { day: d, year: 1 + Math.floor(d / 60) }; });
     const d0 = await dateNow(), size0 = await savedDay();
     await click(261, 609); await sleep(300);
@@ -697,7 +706,7 @@ try {
     check(d3.year === d2.year + 10, 'STEP 10 YEARS should move the world on by ten years');
     check((await page.evaluate('window.__dst.inspector().fresh')) > 0, 'Ten years should bring something for the ticker to tell');
     await shot('inspector-10-years');
-    check((await savedDay()) !== size0 || await page.evaluate(`JSON.stringify(Object.entries(localStorage)).includes('"day":${d3.day}')`), 'The world should be saved after a step');
+    check((await savedDay()) !== size0 || await page.evaluate(`window.__dst.saveText().includes('"day":${d3.day}')`), 'The world should be saved after a step');
     check(await world((w) => w.overworld.settlements.some((s) => s.home)), 'Your home should still stand after eleven years');
     // the ticker with everything in it, and the world as a whole
     await click(755, 609); await sleep(200);
@@ -2560,7 +2569,7 @@ try {
   await key('Enter', 1200);
   check((await scene()) === 'title', 'The end screen should lead back to the title');
   await shot('title-after-hardcore');
-  const save = JSON.parse(await page.evaluate('localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith("daotower-save-")))'));
+  const save = JSON.parse(await page.evaluate('window.__dst.saveText()'));
   check(save.run === null && save.records.length === 2 && save.records[1].outcome === 'fallen' && save.records[1].difficulty === 'hardcore', 'Hardcore: the save should hold no journey, and the record of the fallen life: ' + JSON.stringify(save).slice(0, 300));
   // and there is nothing to continue
   await key('Enter'); await shot('new-game-only');
@@ -2572,7 +2581,7 @@ try {
     if ((await scene()) === 'title') { await page.evaluate("window.__dst.start('new', 'normal')"); await sleep(1500); }
     check((await scene()) === 'game', 'A journey should be running before the test room is opened');
     await world((w) => { w.players[0].gems = 4321; w.events.push({ type: 'save' }); }); await sleep(400);
-    const saved = () => page.evaluate('JSON.stringify(Object.entries(localStorage).sort())');
+    const saved = () => page.evaluate('window.__dst.saveText()');
     const before = await saved();
     check(before.includes('4321'), 'The journey should be saved before the test room is opened');
     // the pause screen: NO STRAIN, and the way into the test room
@@ -2821,6 +2830,107 @@ try {
     await key('Enter', 1800); await shot('after-test-room');
     check((await scene()) === 'game' && await world((w) => !w.test && w.players[0].gems === 4321), 'CONTINUE after the test room should bring back the journey as it was');
   } // (end of "strain")
+
+  if (part('dom')) { // ======================================== part "dom" (DST_ONLY=dom): Phase 4, piece 0, the web-page layer and the save as a file
+    const screens = () => page.evaluate('window.__dst.domScreens()');
+    const has = (id) => page.evaluate(`!!document.querySelector('#dst-dom [data-id="${id}"]')`);
+    const noteOf = () => page.evaluate(`(document.querySelector('#dst-dom [data-id="save:note"]') || {}).textContent || ''`);
+    const mineN = () => page.evaluate(`document.querySelectorAll('#dst-dom [data-id^="save:mine:"]').length`);
+    const give = async (name, text) => { await page.setInputFiles('#dst-dom [data-id="save:file"]', { name, mimeType: 'application/octet-stream', buffer: Buffer.from(text, 'utf8') }); await sleep(500); };
+    check((await page.evaluate('window.__dst.storageMode()')) === 'deep', 'The save should be kept in the large store (IndexedDB)');
+    // ---- the pause screen: YOUR SAVE writes a file, and brings none in
+    await world((w) => { w.players[0].menu = null; });
+    await key('Tab'); await click(128, 68); await sleep(300);
+    check((await screens()).includes('save') && await page.evaluate('window.__dst.domModal()'), 'YOUR SAVE on the pause screen should open the save box');
+    check(!(await has('save:import')), 'On the pause screen the save box should bring no file in');
+    await shot('dom-save-pause');
+    await key('1', 400);
+    const out = await page.evaluate('window.__dst.lastExport()');
+    check(out && /^daotower-\d{4}-\d\d-\d\d\.daotower$/.test(out.name), 'EXPORT SAVE should write daotower-<date>.daotower: ' + JSON.stringify(out && out.name));
+    const file = JSON.parse(out.text);
+    check(file.file === 'DAO SPIRIT TOWER SAVE' && JSON.stringify(file.save) === await page.evaluate('window.__dst.saveText()'), 'The file should hold the whole save, as it is kept');
+    await shot('dom-save-exported');
+    // (a key of the game does nothing under a box: the pause screen is still up when it closes)
+    await key('c', 150); await key('Escape', 300);
+    check((await screens()).length === 0 && await page.evaluate('window.__dst.paused()'), 'Esc should close the save box and leave the pause screen as it was');
+    // ---- the feedback box (shown here whether or not the owner's form is set up)
+    await page.evaluate('window.__dst.feedbackShow()'); await sleep(300);
+    await page.keyboard.type('The ledger reads well now. 1 2 3 e w s', { delay: 5 });
+    await shot('dom-feedback');
+    check(await page.evaluate('window.__dst.paused()') && (await screens()).includes('feedback'), 'Typing in the feedback box should not reach the game');
+    await key('Escape', 300);
+    check((await screens()).length === 0, 'Esc should close the feedback box');
+    // ---- the wiki, by the keys, and a card on pointing
+    for (let i = 0; i < 5; i++) await key('c', 120);
+    check(await page.evaluate("window.__dst.pauseTab() === 'wiki'") && (await screens()).includes('wiki') && !(await page.evaluate('window.__dst.domModal()')), 'The wiki should be a web-page screen that leaves the pause screen its keys');
+    await page.evaluate("document.querySelector('#dst-dom [data-id=\"wiki:all\"]').click()"); await sleep(250);
+    const w0 = await page.evaluate('window.__dst.wiki()');
+    await key('ArrowRight', 200); await key('ArrowDown', 200); await key('ArrowDown', 200);
+    const w1 = await page.evaluate('window.__dst.wiki()');
+    check(w1.section !== w0.section && w1.open && w1.open !== w0.open, 'The arrows should walk the wiki: ' + JSON.stringify([w0, w1]));
+    await key('ArrowLeft', 200);
+    check((await page.evaluate('window.__dst.wiki()')).section === w0.section, 'The left arrow should turn back to the section before');
+    await shot('dom-wiki-keys');
+    const link = await page.evaluate('window.__dst.spots().find((q) => q.what.startsWith("wiki:link:"))');
+    if (link) { await page.mouse.move(link.x, link.y); await sleep(300); check(await page.evaluate("!!document.querySelector('#dst-dom [data-card]')"), 'Pointing at a line that leads to a page should open its card'); await shot('dom-wiki-card'); await page.mouse.move(640, 700); await sleep(200); }
+    check(!(await page.evaluate("!!document.querySelector('#dst-dom [data-card]')")), 'A card should close when the pointer leaves');
+    await page.evaluate("document.querySelector('#dst-dom [data-id=\"wiki:all\"]').click()"); await sleep(200);
+    await key('c', 120); await key('Tab', 300);
+    check((await screens()).length === 0, 'Leaving the pause screen should take the wiki down');
+    // ---- the title: a file brought in. First the game is left as it was saved
+    const before = await page.evaluate('window.__dst.saveText()');
+    await key('Tab'); await click(800, 618); await sleep(900);
+    check((await scene()) === 'title', 'RETURN TO THE TITLE should go to the title');
+    const mine = await page.evaluate('window.__dst.saveText()'), mineFile = JSON.stringify({ file: 'DAO SPIRIT TOWER SAVE', format: 1, build: 'check', channel: 'check', when: '2026-12-27', save: JSON.parse(mine) });
+    await key('f', 400);
+    check((await screens()).includes('save') && await has('save:import'), 'F on the title should open the save box, with IMPORT');
+    await shot('dom-save-title');
+    await key('Enter', 300); // (the keys alone: the first button has them, and it is EXPORT SAVE)
+    check(/Written: daotower-/.test(await noteOf()), 'Enter on the first button should export: ' + await noteOf());
+    // a broken file, a file of something else, and a file of a newer build: refused in words, nothing changed
+    await give('broken.daotower', mineFile.slice(0, 300));
+    check(/cannot be read/.test(await noteOf()), 'A broken file should be refused in words: ' + await noteOf());
+    await shot('dom-save-refused');
+    await give('notes.json', '{"hello":"world"}');
+    check(/not a save of this game/.test(await noteOf()), 'A file of something else should be refused: ' + await noteOf());
+    await give('newer.daotower', JSON.stringify({ file: 'DAO SPIRIT TOWER SAVE', format: 1, save: { ...JSON.parse(mine), version: 999 } }));
+    check(/newer build/.test(await noteOf()), 'A file of a newer build should be refused: ' + await noteOf());
+    check((await page.evaluate('window.__dst.saveText()')) === mine, 'A refused file should change nothing');
+    // a file with another world in it: what it holds is shown first; TAKE ONE WORLD takes that world and nothing else
+    const other = JSON.parse(mine); other.worlds[0].seed += 1; other.run = null;
+    const n0 = await mineN();
+    await give('a-friend.daotower', JSON.stringify({ file: 'DAO SPIRIT TOWER SAVE', format: 1, build: 'a-friend-build', when: '2026-12-25', save: other }));
+    check(await has('save:replace') && await has('save:take:' + other.worlds[0].seed), 'A file that reads should show what it holds, with REPLACE MY SAVE and TAKE THIS WORLD');
+    check((await page.evaluate('window.__dst.saveText()')) === mine, 'Showing what a file holds should change nothing');
+    await shot('dom-save-file-holds');
+    await page.click('#dst-dom [data-id="save:take:' + other.worlds[0].seed + '"]'); await sleep(500);
+    check((await mineN()) === n0 + 1 && /on your shelf/.test(await noteOf()), 'TAKE THIS WORLD should put the world on your shelf: ' + await noteOf());
+    check(JSON.stringify(JSON.parse(await page.evaluate('window.__dst.saveText()')).run) === JSON.stringify(JSON.parse(mine).run), 'TAKE ONE WORLD should not touch your life');
+    await shot('dom-save-world-taken');
+    // UNDO, by the keys
+    check(await has('save:undo'), 'After an import there should be one UNDO');
+    await key('3', 300); await shot('dom-save-undo-ask'); await key('1', 500);
+    check((await page.evaluate('window.__dst.saveText()')) === mine && (await mineN()) === n0 && !(await has('save:undo')), 'UNDO should bring back the save as it was, once');
+    // REPLACE MY SAVE, asked twice, and undone
+    await give('a-friend.daotower', JSON.stringify({ file: 'DAO SPIRIT TOWER SAVE', format: 1, build: 'a-friend-build', when: '2026-12-25', save: other }));
+    await key('1', 300); await shot('dom-save-replace-ask');
+    await key('2', 300); check(await has('save:replace') && (await page.evaluate('window.__dst.saveText()')) === mine, 'NO should go back with nothing changed');
+    await key('1', 300); await key('1', 600);
+    check(JSON.parse(await page.evaluate('window.__dst.saveText()')).run === null && (await scene()) === 'title', 'REPLACE MY SAVE should make the save the file\'s');
+    await shot('dom-save-replaced');
+    // (it is kept across a closed browser: the save, and the one UNDO)
+    for (let i = 0; i < 40 && await page.evaluate('window.__dst.savePending()'); i++) await sleep(100);
+    await reload();
+    check(JSON.parse(await page.evaluate('window.__dst.saveText()')).run === null, 'A save brought in should still be there after the browser is closed');
+    await key('f', 400); check(await has('save:undo'), 'The one UNDO should be kept across a closed browser');
+    await key('3', 300); await key('1', 600);
+    check((await page.evaluate('window.__dst.saveText()')) === mine, 'UNDO should bring your own save back whole');
+    await key('Escape', 400);
+    check((await screens()).length === 0 && (await scene()) === 'title', 'Esc should close the save box on the title');
+    await shot('dom-title-after');
+    await key('Enter', 1800);
+    check((await scene()) === 'game' && (await page.evaluate('window.__dst.saveText()')).length > 0 && before.length > 0, 'CONTINUE should bring back the journey after all of it');
+  } // (end of "dom")
 
   // ---------------------------------------------------------------- 10. no casino words on any menu the player can open (spot check of the data shown)
   const words = await page.evaluate('document.title');

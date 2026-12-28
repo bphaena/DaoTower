@@ -1304,3 +1304,19 @@ The plan: `docs/OVERWORLD_CONTINUOUS.md`, piece 3. How it works: `docs/HOW_IT_WO
 - **Change 4, the owner's, log only:** three to five real paths to ascension, old monsters of the overworld explained, and the Wild Lands (`IDEAS_6.md`, section 28; `docs/V3_PLAN.md`, 9.21). Not designed, not built.
 - **The go is for pieces 0 to 3 only; the stop is after piece 3's push.** The alpha is not moved to the beta.
 - **Fable's reading:** the owner's list for piece 0 names "Wiki/Feedback/Ledger", so the Town Hall's ledger becomes a web page in piece 0, not piece 4. With no table, piece 5's trial is the court's drill and a spar, and gives a rank only; the test-room scene is THE SCHOOL: A TRIAL; the whole is about 88 hours, half A about 50.
+
+## Phase 4, piece 0: Fable's picks (2026-12-27; the owner's go, archive N149)
+
+- **"In sight of" a place** is its ground touching the three by three chunks round any living player, held 8 seconds after (`CONTINENT.sight`, `sightGrace`). Why: it is what the screen can show, and the grace stops a step at the edge from flickering a battle.
+- **The marching bodies become the host at the gate**, holding at peace until the first wave or a blow. Why: the owner's fault was soldiers vanishing; the same bodies staying is the proof it is mended.
+- **A place taken while watched from outside is drawn again at the next laying of the land or the day's turn**, not at that instant. Left, and written in the review.
+- **IMPORT is on the title only; EXPORT on the title and the pause screen.** Why: a game being played would write its own save over what was brought in.
+- **The one UNDO is kept until the next import** (not forgotten when you play on), and its question says that what was played since is lost. Why: a tester who imports the wrong file may notice only after playing.
+- **TAKE ONE WORLD refuses a world whose seed you already have** and puts a taken world behind the one you live in.
+- **The whole Town Hall screen moved to the web-page layer, not its LEDGER tab alone.** Why: one screen in two looks would read as a fault. Its numbers, words and number keys are unchanged.
+- **The ledger, the save box and the feedback box take the whole screen and still the game's keys; the wiki does not** (it lives inside the pause screen, whose keys go on working).
+- **E closes the ledger and never presses a button**; Enter and Space press. Why: E has closed every menu of this game so far.
+- **Every picture with a web-page screen on it is taken twice by the browser check** (1280 by 720, 960 by 540), not only the four new screens: a later screen is covered without anybody remembering to.
+- **The feedback button on the pause screen moved to the top left, under YOUR SAVE.** It was drawn on top of RETURN TO THE TITLE (never seen: the owner's form is not set up, so the button does not show).
+- **The feedback box's remembered name moved behind `src/game/storage.ts`**, the one file that may touch the browser's storage.
+- **The save's lines are tested as `HEALTH.worldBytes` (400 KB), `saveBytes` (2 MB) and `saveReadMs` (150)**, the read as the best of three.

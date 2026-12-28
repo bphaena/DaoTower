@@ -2455,3 +2455,19 @@ Checked by the reviewer and found sound: a cart's load is conserved and never ta
 | A siege at a gate, a camp raid | Phase 3's rules on the real ground of the place | not gone over again line by line in this audit |
 
 **Not checked.** Two players at once on the land (never run). A real graphics card (the check's browser has none: it measures the game's work, not the screen). A town growing beside the party (mend 5 is by reading). The Low findings left above. One cosmetic thing seen and left: a cart's lock bar (not a word) can show beside the HUD's hint line at the top of the screen.
+
+## Phase 4, piece 0: a host in your sight, the save in IndexedDB and as a file, the web-page layer (2026-12-27, Fable; the owner's go, archive N149)
+
+**What changed.** (a) A host, a siege and the clock's stop ask "in sight of" a place, not "stands in" it; the marching bodies become the host at the gate. (b) The save is read once before the title and kept in memory, written to IndexedDB, moved over once from the old store, and can be exported and imported as a `.daotower` file (REPLACE, TAKE ONE WORLD, one UNDO). (c) One web-page layer scaled with the canvas, with YOUR SAVE, the feedback box, the wiki and the whole Town Hall screen on it, worked by the keys alone, and a text check of its own.
+
+**How it was checked.**
+
+- **Tests:** the whole suite, 887 passed and 2 skipped (39 files). New: 7 tests of "in sight of" in `tests/battle.test.ts` (the owner's own case: standing outside the gate as the host arrives; the same bodies; gone settles once; a step back and forth; a save made in sight), 11 in `tests/storage.test.ts` (the move, a refusing browser, writes becoming one, the tab closing mid-write, a refused write, the file's round trip, five kinds of refused file, TAKE ONE WORLD, UNDO across sittings), and the save's three lines in `tests/worldgen.test.ts`.
+- **The build:** passed.
+- **The browser check, by part** (not the whole check): the new part `dom` (twice), `hall`, `found`, `siege`, `floor`. All passed with no console errors and no unreadable text, each web-page picture in a window of 1280 by 720 and of 960 by 540.
+- **Pictures, looked at by a Sonnet sub-agent** (never opened in the main session): 25 of the save box, feedback box and wiki; 22 of the Town Hall; 14 of the STEWARD and CHARTER tabs; 15 of the siege; 40 of the wiki's pages. Found and mended: the ledger's last row looked sliced, and a long wiki page ran past its panel with nothing saying it scrolls (now every list that goes on says "scroll for more", and the ledger's lists are framed). Found and left: in a window of 960 by 540 the smallest letters are about 9 pixels high, small but readable; the CHARTER and STEWARD tabs have some empty space; a hover card closes when the window is resized.
+- **The guide:** updated, its wiki picture replaced, `npm run check:guide` passed.
+
+**Seen in the siege pictures and not from this piece:** soldiers' name tags lie over each other and over the battle's line in a melee (the fight pass, queued); one picture was taken mid-shake of a blow.
+
+**Not checked.** The whole browser check (owed before the alpha moves to the beta). `npm run world:soak` and `world:report` (no rule of the world's seasons changed; the soak's fingerprints are checked in piece 1). A real private window, a real full disk, and a real closed tab (stood in for by test stores). Safari and Firefox. Two players. The feedback box's SEND (the owner's form is not set up). A place taken while watched from outside is drawn again only at the next laying of the land or the day's turn.

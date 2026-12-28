@@ -1,111 +1,117 @@
 // The pause screen's WIKI tab (owner, archive N84, N101, N105): what you have found, where you have been and what
-// you have fought, section by section. It only draws: what is known and what a page says come from the rules
+// you have fought, section by section. It only shows: what is known and what a page says come from the rules
 // (src/sim/wiki.ts), so this screen holds no facts of its own.
+//
+// SINCE PHASE 4 IT IS A SCREEN OF THE WEB-PAGE LAYER (src/game/dom.ts; the owner's rule B6, Hybrid): its lists scroll
+// as a page scrolls, a long page is read whole instead of being written smaller and cut short, and a line that leads
+// to another page is a link. It is not modal: the pause screen's own keys (C, Tab, Esc) work as before, and the
+// arrows walk it: up and down through the pages, left and right through the sections.
 
 import { playSound } from '../../assets/loader';
 import { WIKI_SECTIONS, type WikiSection } from '../../data/wiki';
 import { sectionOf, setCheat, wikiCount, wikiEntries, wikiRead, type WikiEntry } from '../../sim/sim';
-import { css, wrapText, type ListState } from '../ui';
+import { button, el, hoverCard, panel, pip, picOf, row, scroller, showScreen, spotOf } from '../dom';
+import { css } from '../ui';
 import type { MenuHost } from './host';
 
 // what this screen remembers: the section that is up, the page picked in each, how far its list is scrolled
 let section: WikiSection = 'enemies';
 const picked: Partial<Record<WikiSection, string>> = {};
-const rows: ListState = { scroll: 0 };
+/** A page to bring into its list's sight at the next drawing. */
+let jump = '';
 /** For the browser check: the section that is up and the page open in it. */
 export const wikiState = () => ({ section, open: shownKey });
 let shownKey = '';
 /** Forget what was open (a new game or a new sitting starts at the first section). */
-export function resetWiki(): void { section = 'enemies'; rows.scroll = 0; for (const k of Object.keys(picked)) delete picked[k as WikiSection]; }
+export function resetWiki(): void { section = 'enemies'; jump = ''; for (const k of Object.keys(picked)) delete picked[k as WikiSection]; }
 
 const TOP = 104, HIGH = 440;
 const LX = 30, LW = 214; // the sections
 const MX = 254, MW = 330; // the pages of a section
 const RX = 594, RW = 656; // the page that is open
-const ROW = 30;
 
 /** Small squares: how far a page has filled in. */
-function pips(m: MenuHost, x: number, y: number, e: WikiEntry) {
-  if (e.stages < 2) return;
-  for (let i = 0; i < e.stages; i++) {
-    const on = i < e.stage, px = x + i * 11;
-    m.hud.rect(px, y, 8, 8, on ? e.color : 0x2b2433); m.hud.frame(px, y, 8, 8, on ? e.color : 0x4a4a5a, 1);
-  }
+function pips(e: WikiEntry): HTMLElement | null {
+  if (e.stages < 2) return null;
+  const box = el('span', 'wk-pips');
+  for (let i = 0; i < e.stages; i++) { const p = pip(i < e.stage ? css(e.color) : '#2b2433'); p.style.outline = `1px solid ${i < e.stage ? css(e.color) : '#4a4a5a'}`; box.append(p); }
+  return box;
 }
+/** The colour a page's name is written in (a land of the dark is not written in the dark). */
+const nameColor = (e: WikiEntry): string => css(e.color === 0x1a1022 ? 0x8a4dff : e.color);
 
 export function drawWiki(m: MenuHost) {
-  const u = m.hud, w = m.world, p = m.me;
-  // ---- the sections
-  u.panel(LX, TOP, LW, HIGH, 0x5af0ff);
-  u.text(LX + 14, TOP + 10, 'THE WIKI', 12, '#c8b8e0');
-  WIKI_SECTIONS.forEach((s, i) => {
-    const y = TOP + 32 + i * 34, n = wikiCount(w, p, s.id), on = s.id === section; // (eight sections: a button of 30 every 34)
-    m.spots.push({ x: LX + LW / 2, y: y + 15, what: `wiki:sec:${s.id}` });
-    if (u.button(LX + 10, y, LW - 20, 30, `${s.name}  ${n.known}/${n.of}`, !on, 0x5af0ff)) { section = s.id; rows.scroll = 0; playSound(m, 'menu'); }
-    if (on) u.frame(LX + 10, y, LW - 20, 30, 0xffd23e, 2);
-    if (n.fresh) u.rect(LX + LW - 22, y + 5, 7, 7, 0xffd23e); // something in it is new
-  });
-  u.wrapped(LX + 14, TOP + 314, LW - 28, 'It fills in as you find things, go places and fight. What it knows is yours: it is kept when you die, and in your next life.', 11, '#9a8ab0');
-  // the test switch: every page as it reads when filled in (never saved, and nothing is written into what you know)
+  const w = m.world, p = m.me;
   const all = !!w.cheats.lore;
-  m.spots.push({ x: LX + LW / 2, y: TOP + HIGH - 22, what: 'wiki:all' });
-  if (u.button(LX + 10, TOP + HIGH - 36, LW - 20, 26, `TESTING: KNOW ALL ${all ? 'ON' : 'off'}`, true, all ? 0xff5ad8 : 0x6a5a8a)) setCheat(w, 'lore', !all);
-
-  // ---- the pages of the section that is up
   const def = WIKI_SECTIONS.find((s) => s.id === section)!, list = wikiEntries(w, p, section);
-  u.panel(MX, TOP, MW, HIGH, 0x5af0ff);
-  u.fit(MX + 14, TOP + 10, def.long, 12, '#c8b8e0', MW - 28);
-  let open = list.find((e) => e.key === picked[section]) ?? list.find((e) => e.known) ?? list[0];
-  const hit = u.list(MX + 10, TOP + 34, MW - 20, HIGH - 44, ROW, list.length, rows, (i, x, y, rw, over) => {
-    const e = list[i], sel = e === open;
-    u.rect(x, y, rw, ROW - 2, sel ? 0x4a2f66 : over ? 0x2b1d3a : 0x1c1420);
-    m.spots.push({ x: x + rw / 2, y: y + ROW / 2, what: `wiki:row:${e.key}` });
-    if (e.known) {
-      const right = (e.stages > 1 ? e.stages * 11 + 6 : 0) + (e.fresh ? 30 : 0);
-      u.rect(x + 8, y + 10, 8, 8, e.color); u.fit(x + 24, y + 7, e.name, 13, '#ffffff', rw - 34 - right); pips(m, x + rw - e.stages * 11 - 4, y + 10, e);
-      if (e.fresh) u.text(x + rw - right - 2, y + 9, 'NEW', 10, '#ffd23e');
-    }
-    else u.text(x + 24, y + 7, '? ? ?', 13, '#6a5a80');
-  });
-  if (hit >= 0) { open = list[hit]; picked[section] = open.key; playSound(m, 'menu'); }
-
+  const open = list.find((e) => e.key === picked[section]) ?? list.find((e) => e.known) ?? list[0];
   shownKey = open?.key ?? '';
-  if (open?.fresh) wikiRead(w, p, open.key); // the page on the screen has been read
-  // ---- the page that is open
-  u.panel(RX, TOP, RW, HIGH, open?.known ? open.color : 0x4a4a5a);
-  if (!open) return;
-  if (!open.known) {
-    u.text(RX + RW / 2, TOP + 120, '? ? ?', 40, '#6a5a80', 0.5, 0.5);
-    u.text(RX + RW / 2, TOP + 170, open.sub, 14, '#c8b8e0', 0.5, 0.5);
-    u.wrapped(RX + 60, TOP + 220, RW - 120, def.blurb, 13, '#9a8ab0');
-    return;
-  }
-  const pic = open.icon && m.textures.exists(open.icon) ? open.icon : null, tx = RX + (pic ? 104 : 22);
-  if (pic) { u.rect(RX + 16, TOP + 14, 76, 76, 0x120a1c); u.frame(RX + 16, TOP + 14, 76, 76, open.color, 1); const im = u.image(RX + 54, TOP + 52, pic, 3); const big = Math.max(im.width, im.height) * 3; if (big > 68) im.setScale((3 * 68) / big); }
-  u.fit(tx, TOP + 16, open.name, 24, css(open.color === 0x1a1022 ? 0x8a4dff : open.color), RX + RW - 22 - tx);
-  u.fit(tx, TOP + 50, open.sub, 12, '#c8b8e0', RX + RW - 22 - tx - (open.stages > 1 ? open.stages * 11 + 10 : 0));
-  pips(m, RX + RW - 22 - open.stages * 11, TOP + 53, open);
-  let y = TOP + (pic ? 104 : 82);
-  const bottom = TOP + HIGH - (open.next ? 44 : 14), wide = RW - 44;
-  // a long page is written smaller so that all of it fits (a land with five floors); only past that is it cut short
-  const shown = open.lines.map((line) => (line.to ? `${line.text}  ►` : line.text));
-  const tallAt = (size: number, text: string) => Math.ceil(wrapText(text, wide / (size * 0.6)).length * size * 1.25);
-  const size = [13, 12, 11].find((sz) => y + shown.reduce((sum, t) => sum + tallAt(sz, t) + 8, 0) <= bottom + 8) ?? 11;
-  for (const [i, line] of open.lines.entries()) {
-    const text = shown[i], tall = tallAt(size, text);
-    if (y + tall > bottom) { u.text(RX + 22, y, '…', size, '#9a8ab0'); break; }
-    const over = !!line.to && u.mx >= RX + 14 && u.mx <= RX + RW - 14 && u.my >= y - 3 && u.my < y + tall + 3;
-    if (over) u.rect(RX + 14, y - 3, RW - 28, tall + 6, 0x2b1d3a);
-    u.wrapped(RX + 22, y, wide, text, size, line.to ? '#5af0ff' : '#ffffff');
-    if (line.to) {
-      m.spots.push({ x: RX + 60, y: y + 8, what: `wiki:link:${line.to}` });
-      // a line that leads to another page: a click opens it, in whichever section it lives
-      if (over && u.click) {
-        const to = sectionOf(line.to);
-        if (to) { section = to; picked[to] = line.to; const at = wikiEntries(w, p, to).findIndex((e) => e.key === line.to); rows.scroll = Math.max(0, at - 4); playSound(m, 'menu'); }
-      }
+  const counts = WIKI_SECTIONS.map((s) => wikiCount(w, p, s.id));
+  const go = (to: WikiSection, key?: string): void => { section = to; if (key) picked[to] = key; jump = key ?? ''; playSound(m, 'menu'); };
+  const step = (by: number): void => { const i = list.indexOf(open), to = list[Math.max(0, Math.min(list.length - 1, i + by))]; if (to && to !== open) { picked[section] = to.key; jump = to.key; playSound(m, 'menu'); } };
+  const turn = (by: number): void => { const i = WIKI_SECTIONS.findIndex((s) => s.id === section); go(WIKI_SECTIONS[(i + by + WIKI_SECTIONS.length) % WIKI_SECTIONS.length].id); };
+  const onKey = (ev: KeyboardEvent): boolean => {
+    if (ev.key === 'ArrowDown') step(1); else if (ev.key === 'ArrowUp') step(-1); else if (ev.key === 'ArrowRight') turn(1); else if (ev.key === 'ArrowLeft') turn(-1); else return false;
+    return true;
+  };
+  // (what the screen shows, in one line: it is built again only when this changes)
+  const sig = [section, shownKey, all, counts.map((n) => `${n.known}/${n.of}${n.fresh ? '*' : ''}`).join(','), list.map((e) => `${e.known ? e.stage : '?'}${e.fresh ? '*' : ''}`).join(''), open ? open.lines.length : 0].join('|');
+  const root = showScreen(m.game, 'wiki', { cls: 'wk', onKey }, sig, (r) => {
+    // ---- the sections
+    const secs = panel(LX, TOP, LW, HIGH, el('div', 'dp-head', 'THE WIKI'));
+    WIKI_SECTIONS.forEach((s, i) => {
+      const n = counts[i], on = s.id === section;
+      const line = row(`wiki:sec:${s.id}`, on, () => go(s.id), el('span', 'dp-grow', s.name), el('span', 'dp-dim', `${n.known}/${n.of}`), n.fresh ? pip('#ffd23e') : null);
+      line.dataset.spot = `wiki:sec:${s.id}`;
+      secs.append(line);
+    });
+    secs.append(el('p', 'dp-note wk-about', 'It fills in as you find things, go places and fight. What it knows is yours: it is kept when you die, and in your next life.'));
+    // the test switch: every page as it reads when filled in (never saved, and nothing is written into what you know)
+    const know = button(`TESTING: KNOW ALL ${all ? 'ON' : 'off'}`, () => setCheat(w, 'lore', !all), { quiet: !all, id: 'wiki:all' });
+    know.classList.add('wk-all'); know.dataset.spot = 'wiki:all';
+    secs.append(know);
+    // ---- the pages of the section that is up
+    const rows = scroller('pages', HIGH - 56);
+    for (const e of list) {
+      const line = row(`wiki:row:${e.key}`, e === open, () => { picked[section] = e.key; playSound(m, 'menu'); },
+        e.known ? pip(css(e.color)) : el('span', 'dp-pip'),
+        el('span', `dp-grow${e.known ? '' : ' wk-unknown'}`, e.known ? e.name : '? ? ?'),
+        e.known && e.fresh ? el('span', 'dp-tag', 'NEW') : null, e.known ? pips(e) : null);
+      line.dataset.spot = `wiki:row:${e.key}`;
+      rows.append(line);
     }
-    y += tall + 8;
-  }
-  if (open.next) { u.rect(RX + 14, TOP + HIGH - 38, RW - 28, 1, 0x4a4a5a); u.fit(RX + 22, TOP + HIGH - 30, `Still to learn  ·  ${open.next}`, 12, '#ffd23e', RW - 44); }
+    // ---- the page that is open
+    const page = panel(RX, TOP, RW, HIGH);
+    page.style.borderColor = open?.known ? nameColor(open) : '#5a4a3a';
+    if (open && !open.known) {
+      page.append(el('div', 'wk-none', el('div', 'wk-q', '? ? ?'), el('div', 'dp-dim', open.sub), el('p', 'dp-note', def.blurb)));
+    } else if (open) {
+      const url = open.icon ? picOf(m.game, open.icon) : '';
+      const name = el('h2', 'dp-title', open.name);
+      name.style.color = nameColor(open);
+      const img = url ? el('img', 'wk-pic') : null;
+      if (img) { img.src = url; img.alt = ''; img.style.borderColor = nameColor(open); }
+      const text = scroller('page', 0);
+      text.classList.add('wk-text');
+      for (const line of open.lines) {
+        if (!line.to) { text.append(el('p', 'dp-p', line.text)); continue; }
+        const to = line.to, link = el('p', 'dp-p dp-link', `${line.text}  ►`);
+        link.dataset.spot = `wiki:link:${to}`; link.dataset.id = `wiki:link:${to}`;
+        // a line that leads to another page: a click opens it, in whichever section it lives
+        link.addEventListener('click', () => { const sec = sectionOf(to); if (sec) go(sec, to); });
+        // (pointed at: the page it leads to, as far as you know it)
+        hoverCard(link, () => { const sec = sectionOf(to), e = sec ? wikiEntries(w, p, sec).find((x) => x.key === to) : undefined; return e ? [el('b', '', e.known ? e.name : '? ? ?'), el('div', 'dp-dim', e.sub)] : []; });
+        text.append(link);
+      }
+      page.append(el('div', 'wk-top', img, el('div', 'dp-grow', name, el('div', 'wk-sub', el('span', 'dp-grow dp-dim', open.sub), pips(open)))),
+        text);
+      if (open.next) page.append(el('div', 'wk-next', `Still to learn  ·  ${open.next}`));
+    }
+    r.append(secs, panel(MX, TOP, MW, HIGH, el('div', 'dp-head', def.long), rows), page);
+  });
+  // (a page opened from somewhere else, by a link or the keys, is brought into its list's sight)
+  if (jump) { root.querySelector<HTMLElement>(`[data-spot="wiki:row:${CSS.escape(jump)}"]`)?.scrollIntoView({ block: 'nearest' }); if (jump === shownKey || !jump.includes(':')) jump = ''; }
+  if (open?.fresh) wikiRead(w, p, open.key); // the page on the screen has been read
+  // where each thing a click works was drawn (for the automated check): only what is in sight
+  for (const e of root.querySelectorAll<HTMLElement>('[data-spot]')) { const s = spotOf(e); if (s.seen) m.spots.push({ x: s.x, y: s.y, what: e.dataset.spot! }); }
 }

@@ -141,8 +141,15 @@ export function undoImport(): boolean {
   store.keep(null);
   return true;
 }
+/** For the automated browser check: the save as it is kept, as text. */
+export const saveText = (): string => store.read() ?? '';
 /** For the automated browser check: is a write still on its way to the store? */
 export const savePending = (): boolean => store.pending;
+
+/** The name last given with a piece of feedback, so it need not be typed again. */
+const NAME_KEY = 'daotower-feedback-name';
+export function loadName(): string { try { return localStorage.getItem(NAME_KEY) ?? ''; } catch { return ''; } }
+export function saveName(name: string): void { try { localStorage.setItem(NAME_KEY, name); } catch { /* it just won't be remembered */ } }
 
 /** The look you last chose, so a new game starts with it. */
 const LOOK_KEY = `daotower-look-${CHANNEL}`;

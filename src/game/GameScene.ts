@@ -24,6 +24,7 @@ import { CHIME_COLORS } from '../data/trials';
 import { TEST_HOOKS } from './env';
 import { T_ALT, T_BOSS, T_LOW, T_POOL, T_WALL, type Action, type Ally, type Enemy, type Gear, type InputCmd, type Player, type PlayerLook, type Prop, type SimEvent, type World } from '../sim/types';
 import type { EndData } from './EndScene';
+import { closeAllScreens, sweepScreens } from './dom';
 import { setFeedbackInfo } from './feedback';
 import { RES } from './main';
 import { loadLook, loadSave, saveLook, writeSave } from './storage';
@@ -156,6 +157,7 @@ export class GameScene extends Phaser.Scene {
 
   create() {
     createAssets(this);
+    this.events.once('shutdown', closeAllScreens); // (no web-page screen outlives the game it was opened in)
     this.enemyV = new Map(); this.playerV = new Map(); this.projV = new Map(); this.pickV = new Map(); this.propV = new Map(); this.allyV = new Map();
     this.pauseTab = 'gear'; this.testList = false; this.inspect = false; this.echoPick = -1; resetMachine(); resetSmith(); resetMarket(); resetHall(); resetCamp(); resetFound(); resetWiki(); resetWorldMap(); resetInspector();
     this.floorImg = undefined; this.acc = 0; this.ended = false; this.actions = []; this.snapCamera = true; this.paused = false; this.hitstop = 0;
@@ -456,6 +458,7 @@ export class GameScene extends Phaser.Scene {
     if (this.propsOwed && !this.landLaid) this.owedProps();
     this.landFresh = false; this.landLaid = false;
     drawHud(this, time, dt);
+    sweepScreens(); // (a web-page screen nobody drew this frame comes down: src/game/dom.ts)
     filterCameras(this);
 
     if (w.status === 'lost' && w.endT <= 0) {

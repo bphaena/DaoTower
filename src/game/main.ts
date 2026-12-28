@@ -1,10 +1,12 @@
 import Phaser from 'phaser';
 import { EndScene } from './EndScene';
-import { feedbackOpen, feedbackReady } from './feedback';
+import { domModal, domScreens } from './dom';
+import { domFaults } from './domcheck';
+import { feedbackOpen, feedbackReady, openFeedback } from './feedback';
 import { GameScene } from './GameScene';
 import { TEST_HOOKS } from './env';
 import { TitleScene } from './TitleScene';
-import { initStorage, lastExport, savePending, storageMode } from './storage';
+import { initStorage, lastExport, savePending, saveText, storageMode } from './storage';
 import { textFaults } from './textcheck';
 
 export const GAME_W = 1280;
@@ -38,6 +40,6 @@ const game = new Phaser.Game({
 });
 
 // handy for automated browser checks
-(window as unknown as Record<string, unknown>).__dst = { game, feedbackReady, feedbackOpen, textFaults: () => textFaults(game), storageMode, savePending, lastExport };
+(window as unknown as Record<string, unknown>).__dst = { game, feedbackReady, feedbackOpen, textFaults: () => [...textFaults(game), ...domFaults()], domScreens, domModal, feedbackShow: TEST_HOOKS ? () => openFeedback(game, undefined, true) : undefined, storageMode, savePending, saveText, lastExport };
 }
 void initStorage().then(start, start);
