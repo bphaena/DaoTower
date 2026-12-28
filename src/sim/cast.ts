@@ -91,6 +91,10 @@ export interface Cast {
   bonds?: Record<number, number>; // the party's bond with a resident, by his seed (at PEOPLE.bond he is named)
   shut?: Record<string, number>; // doors shut because the party killed who kept them: "settlement id:post" to the day it opens
   you?: { fame: number; threat: number; day: number; n: number };
+  /** the party's rank in one school (piece 5: src/sim/schools.ts): which, 1 student or 2 disciple, since what day */
+  member?: { sc: number; r: number; day: number; tried?: number };
+  /** the day a trial was last tried at a school (never saved) */
+  tried?: Record<number, number>;
   hands?: Hand[]; // THE PARTY'S HOUSEHOLD (piece 4; src/sim/hire.ts)
   handSeq?: number; // the next hand's id
   stores?: Record<number, Kept>; // THE HOUSEHOLD'S STOREROOM in each settlement it has hands in: a farmhand's harvest, and what a steward gathers // WORD OF THE PARTY: what its deeds add up to, and how far through the chronicle they have been told

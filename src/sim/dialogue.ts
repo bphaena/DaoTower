@@ -12,11 +12,13 @@
 // A person changes only by src/sim/acts.ts (`sway`, `catchLie`, `give`, `bond`); nothing here writes to the world.
 // A conversation is the screen 'talk' of the one who speaks (`Player.menu.talk`): it is never saved.
 
-import { DEEDS, type Deed, ASKS_WHY, DECLINES, GESTURES, LEADS, LEADS_PRICE, type Mood, NO_SPARRING, NO_TECHNIQUES, PILLARS, REFUSALS, SHAPES, TAG_SAID, TALK, TOPICS, type Topic, WHYS, type Why } from '../data/lines';
+import { DEEDS, type Deed, ASKS_WHY, DECLINES, GESTURES, LEADS, LEADS_PRICE, type Mood, NO_TECHNIQUES, PILLARS, REFUSALS, SHAPES, TAG_SAID, TALK, TOPICS, type Topic, WHYS, type Why } from '../data/lines';
 import { GOODS, GOOD_NAMES, TIERS, YEAR_DAYS } from '../data/overworld';
 import { POSTS, type Tag, WANT_WORDS } from '../data/people';
 import { HANDS, HIRES } from '../data/jobs';
 import { bond, catchLie, give, sway } from './acts';
+import { RANKS } from '../data/schools';
+import { memberOf, practiceWith, rankTrust, schoolOfPerson, standingWords, startSpar, trialWith } from './schools';
 import { cheer, dismissHand, handOf, handOfPerson, handView, hire, hireOffers, setFollow } from './hire';
 import { anyOf, type Cast, folkView, fullName, holderOf, nameById, PARTY_ID, type Person, personOf, placeName, stoneOf, yearsOld } from './cast';
 import { priceParts } from './economy';
@@ -53,7 +55,8 @@ export function subjectOf(o: Overworld, key: string): Subject | null {
     if (!p) return null;
     const m = p.mind;
     const mine = handOfPerson(o, p.id);
-    return { key, seen, person: p, ...(mine ? { hand: mine.id, job: HIRES[mine.job]?.name, wage: mine.wage } : {}), node: p.node, sett: settlementAt(o, p.node), trust: m?.trust ?? 0, fear: m?.fear ?? 0, aff: m?.aff ?? 0, lies: m?.lies ?? 0, tags: p.tags, honor: p.sl[0] ?? 0, greed: p.sl[1] ?? 0, boldness: p.sl[2] ?? 0, cunning: p.sl[3] ?? 0, craft: p.post?.k ?? 'any', grudge: p.ties.some((t) => t.id === PARTY_ID && t.k === 'grudge') };
+    const rank = rankTrust(o, p, settlementAt(o, p.node)?.faction);
+    return { key, seen, person: p, ...(mine ? { hand: mine.id, job: HIRES[mine.job]?.name, wage: mine.wage } : {}), node: p.node, sett: settlementAt(o, p.node), trust: (m?.trust ?? 0) + rank, fear: m?.fear ?? 0, aff: m?.aff ?? 0, lies: m?.lies ?? 0, tags: p.tags, honor: p.sl[0] ?? 0, greed: p.sl[1] ?? 0, boldness: p.sl[2] ?? 0, cunning: p.sl[3] ?? 0, craft: p.post?.k ?? 'any', grudge: p.ties.some((t) => t.id === PARTY_ID && t.k === 'grudge') };
   }
   if (key[0] === 'h') {
     const h = handOf(o, Number(key.slice(1))), hs = h ? settlementOf(o, h.s) : undefined;
@@ -200,6 +203,8 @@ export function talkOptions(w: World, p: Player): { ask: TalkOption[]; act: Talk
   if (!s) return none;
   if (p.menu?.talk?.ask) return { ask: [], act: [], why: (Object.keys(WHYS) as Why[]).map((k) => ({ id: `why:${k}`, label: WHYS[k].label })) };
   // (he has said what he would be hired as: the answers are the work, each with its wage; one that cannot be done now is not offered)
+  // (he has named the trial: stand to it, or not)
+  if (p.menu?.talk?.bout) return { ask: [], act: [], why: [{ id: 'bout:go', label: p.menu.talk.bout === 'trial' ? 'STAND TO THE TRIAL' : 'STEP ONTO THE MATS' }, { id: 'bout:no', label: 'NOT NOW' }] };
   if (p.menu?.talk?.offer) return { ask: [], act: [], why: [...hireOffers(w, p, s.key).offers.filter((x) => !x.block).map((x) => ({ id: `hire:${x.job}`, label: `HIRE AS ${x.name.toUpperCase()}: ${x.wage} GEMS` })), { id: 'hire:no', label: 'NOT NOW' }] };
   const act: Deed[] = ['talk', 'flatter', 'give', 'threaten'];
   if (serviceOf(w, s)) act.push('service');
@@ -286,6 +291,14 @@ export function say(w: World, p: Player, what: string): void {
   if (!s) { p.menu = null; return; }
   const [kind, id] = what.split(':'), pending = menu.talk?.ask as Topic | undefined;
   if (menu.talk?.offer) menu.talk.offer = undefined; // (whatever is said next, the offer is answered or let lie)
+  const bout = menu.talk?.bout;
+  if (bout) menu.talk!.bout = undefined;
+  if (kind === 'bout') {
+    if (id !== 'go' || !bout) { push(w, p, s, 'You say another day.', '"The mats will be here."'); return; }
+    const why = startSpar(w, p, s.key, bout === 'trial');
+    if (why) push(w, p, s, 'You step forward.', '"Not today."', `It cannot be done: ${why}.`);
+    return;
+  }
   if (kind === 'hire') {
     if (id === 'no') { push(w, p, s, 'You say you will think on it.', '"As you like."'); return; }
     const old = bodyOf(w, s.key), was = s.folk ? { sid: s.folk.s.id, i: s.folk.i } : null, made = hire(w, p, s.key, id);
@@ -399,8 +412,24 @@ export function say(w: World, p: Player, what: string): void {
       push(w, p, s, you, `"${NO_TECHNIQUES}."`, fill('{He} shakes {his} head.', s));
       return;
     case 'spar':
-      if (!s.seen.fights) { push(w, p, s, you, '"I am no fighter."'); return; }
-      push(w, p, s, you, `"Another day." (${NO_SPARRING}.)`);
-      return;
+      {
+        if (!s.seen.fights) { push(w, p, s, you, '"I am no fighter."'); return; }
+        const sc = schoolOfPerson(c, s.person), t = trialWith(o, s.person), mine = memberOf(o);
+        if (!sc || !s.person) { push(w, p, s, you, '"I do not play at fighting. Ask at a school: its first disciple gives the trial."'); return; }
+        if (bodyOf(w, s.key) === undefined) { push(w, p, s, you, '"Not here."'); return; }
+        if (t && !t.block) {
+          push(w, p, s, you, `"Then stand to the trial for a ${t.name} of ${sc.name}. ${t.you} touches of yours before ${t.him} of mine. Nobody is hurt on these mats."`,
+            `A ${t.name}'s rank opens ${t.opens}. ${standingWords(o, sc)}${t.leaves ? ` You would be of ${t.leaves} no longer.` : ''}`);
+          menu.talk!.bout = 'trial';
+          return;
+        }
+        if (practiceWith(o, s.person)) {
+          push(w, p, s, you, `"A bout, then. Three touches."`, t?.block ? `(${t.block.charAt(0).toUpperCase()}${t.block.slice(1)}.)` : mine ? `You are a ${RANKS[mine.r].name} here: there is no rank above it.` : '');
+          menu.talk!.bout = 'practice';
+          return;
+        }
+        push(w, p, s, you, '"The court is for its own."', t?.block ? `It cannot be done: ${t.block}.` : '');
+        return;
+      }
   }
 }

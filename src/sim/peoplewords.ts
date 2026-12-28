@@ -9,6 +9,7 @@ import { JOBS } from '../data/jobs';
 import { YEAR_DAYS } from '../data/overworld';
 import { PEOPLE, POSTS, SLIDERS, SLIDER_WORDS, TAG_WORDS, TIES, WANT_WORDS } from '../data/people';
 import { HIRES } from '../data/jobs';
+import { RANKS } from '../data/schools';
 import { type Annal, type Cast, NOBODY, PARTY_ID, type Person, type Stone, anyOf, folkView, fullName, nameById, personOf, placeName, postWords, schoolKind, stoneOf, yearsOld } from './cast';
 import { dateOf } from './clock';
 import { type FactKind, type Overworld, kingdomsOf, nameOf, settlementOf } from './overworld';
@@ -101,6 +102,8 @@ export function annalWords(o: Overworld, c: Cast, a: Annal): string {
       return `${w.name ?? 'A school'} opened its doors ${why[w.k] ?? `at ${at}`}.`;
     }
     case 'structure:closed': return `${w.name ?? 'A school'} closed its doors${w.k === 'fell' ? ', its kingdom fallen' : w.k === 'gone' ? ', the place it stood in gone' : w.k === 'court' ? `, ${sName || 'its town'} being no capital any more` : ''}.`;
+    case 'membership:ranked': return `You became a ${RANKS[a.n ?? 1]?.name ?? 'student'} of ${w.post ?? 'a school'}${w.name ? `, by ${w.name}'s trial` : ''}.`;
+    case 'membership:unranked': return `You left ${w.post ?? 'a school'}.`;
     case 'structure:reseated': return `${w.name ?? 'A school'} moved to ${at}.`;
     case 'structure:razed': return `You laid ${sName || at} waste.`;
     default: return `${who(c, a.who)}: ${a.a}, ${a.k}.`;

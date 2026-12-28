@@ -31,6 +31,7 @@ const PARTS = {
   rooms: "rooms, and people you can see (Phase 4, piece 2): a city's streets with its people in them, a first glance at one of them, in at the inn's door, the innkeeper and the counter, the Town Hall and its desk, a school's court, and a blow that is seen",
   voice: "a voice (Phase 4, piece 3): E beside an innkeeper, things asked and answered in the panel along the foot of the screen, \"why do you want to know?\" and its three answers, a gift, the counter by asking for his service, and PEOPLE on the pause screen",
   hire: "hands for hire (Phase 4, piece 4): somebody of your home asked to work, the offer and its wage, hired by a key, a fighter beside you with his name, HOUSEHOLD on the pause screen (a steward's page, a fighter's), the Hall's ledger with your household and TAKE",
+  school: "a school's trial (Phase 4, piece 5): into a school's court, SPAR said to its first disciple, the trial named, the bout with its line across the top (the drill, the touches), nobody hurt, a student's rank, practice offered after, PEOPLE with your rank",
   people: "the people of the world (Phase 4, piece 1): THE PEOPLE in the inspector, everyone place by place, the four tiers by their keys, the card of a ruler, of a notable and of a resident; in a window of 1280 by 720 and of 960 by 540",
   machine: 'the slot machine at the furnace (lock a reel, spin)',
   overworld: 'the world map (M) and the World Sim Inspector on the pause screen: every place clicked, a season, a year and ten years stepped',
@@ -3070,6 +3071,71 @@ try {
     await world((w) => { const c = w.overworld.cast; for (const h of [...(c.hands || [])]) window.__dst.dismiss(h.id); delete c.stores; for (const q of w.players) q.menu = null; });
     check((await hands()).length === 0, 'Dismissed, the household should be empty');
   } // (end of part "hire")
+
+  if (part('school')) { // ===================================== part "school" (DST_ONLY=school): Phase 4, piece 5, a school's trial
+    const talkUp = () => page.evaluate("window.__dst.domScreens().includes('talk')");
+    const stand = (x, y) => world(`(w) => { const p = w.players[0]; p.menu = null; p.x = ${x}; p.y = ${y}; }`);
+    const talk = () => world((w) => { const m = w.players[0].menu; return m && m.kind === 'talk' ? { who: m.who, bout: m.talk?.bout ?? null, last: m.talk?.log[m.talk.log.length - 1] ?? null } : null; });
+    const place = await world((w) => { for (const q of w.players) q.menu = null; const o = w.overworld; delete o.cast.member; delete o.cast.tried; const s = o.settlements.filter((x) => window.__dst.rooms(x.node).includes('school')).sort((a, b) => b.people - a.people)[0]; return s ? { node: s.node, name: s.name } : null; });
+    check(place, 'A world should have a place with a school court');
+    await page.evaluate('window.__dst.enterPlace(' + place.node + ')'); await sleep(1200);
+    check(await page.evaluate("window.__dst.enterRoom('school')"), "The school's court should be walked into"); await sleep(1200);
+    const all = await page.evaluate('window.__dst.bodies()');
+    const first = all.find((x) => /first disciple/.test(x.what || ''));
+    check(first, 'The first disciple should stand in the court: ' + JSON.stringify(all.map((x) => x.what)));
+    let spoke = false;
+    for (const [dx, dy] of [[-44, 30], [44, 30], [0, 40], [-40, -6], [40, -6]]) {
+      await stand(first.x + dx, first.y + dy); await sleep(200);
+      await key('e', 400);
+      if (await talkUp() && (await talk())?.who === first.who) { spoke = true; break; }
+      await world((w) => { w.players[0].menu = null; }); await sleep(150);
+    }
+    check(spoke, 'E beside the first disciple should open the panel');
+    await key('p', 500);
+    let t = await talk();
+    check(t && t.bout === 'trial' && /touches of yours/.test(t.last.says), 'SPAR should be answered with the trial: ' + JSON.stringify(t));
+    await shot('school-the-trial-named');
+    await key('1', 600);
+    let sp = await page.evaluate('window.__dst.spar()');
+    check(sp && sp.needYou === 3 && !(await talkUp()), 'Standing to it should begin the bout: ' + JSON.stringify(sp));
+    await sleep(900); await shot('school-the-drill');
+    // (a real swing at him, and his at you: nobody is hurt)
+    const hp = await world((w) => w.players[0].hp);
+    const at = await world((w) => { const e = w.enemies.find((x) => x.id === w.spar.foe), p = w.players[0]; p.x = e.x - 40; p.y = e.y; return { x: e.x, y: e.y }; });
+    await page.mouse.move(700, 360); await page.mouse.down(); await sleep(3000); await page.mouse.up();
+    await shot('school-the-bout');
+    sp = await page.evaluate('window.__dst.spar()');
+    const hpNow = await world((w) => w.players[0].hp);
+    check(hpNow >= hp, 'Nobody should be hurt in a bout: ' + hp + ' then ' + hpNow + ' ' + JSON.stringify(sp));
+    // (the rest of the touches are given, so that the part does not hang on the dice of a fight)
+    for (let n = 0; n < 6; n++) { const now = await page.evaluate('window.__dst.spar()'); if (!now || now.over !== undefined) break; await page.evaluate('window.__dst.sparTouch()'); await sleep(150); }
+    await sleep(400);
+    const m = await page.evaluate('window.__dst.member()');
+    sp = await page.evaluate('window.__dst.spar()');
+    check(m && m.r === 1 ? true : sp && sp.won === false, 'The bout should end with a rank, or be lost fairly: ' + JSON.stringify([m, sp]));
+    await shot('school-the-bout-over');
+    for (const x of await page.evaluate('[...window.__dst.textFaults(), ...(window.__dst.buttonFaults ? window.__dst.buttonFaults() : [])]')) faults.push('a bout: ' + x);
+    await sleep(3000);
+    check(!(await page.evaluate('window.__dst.spar()')), 'The bout should be cleared away');
+    check((await page.evaluate('window.__dst.bodies()')).some((x) => x.who === first.who && x.peace), 'He should be at peace again');
+    // (a student now: the same man offers practice, and names why the next trial is not his)
+    if (m) {
+      await world((w) => { w.overworld.cast.tried = {}; });
+      const b = (await page.evaluate('window.__dst.bodies()')).find((x) => x.who === first.who);
+      for (const [dx, dy] of [[-44, 30], [44, 30], [0, 40]]) { await stand(b.x + dx, b.y + dy); await sleep(200); await key('e', 400); if (await talkUp()) break; }
+      await key('p', 500);
+      t = await talk();
+      check(t && t.bout === 'practice', 'A student should be offered a bout for practice: ' + JSON.stringify(t));
+      await shot('school-practice-offered');
+      await key('2', 400);
+      await world((w) => { w.players[0].menu = null; }); await sleep(300);
+      await key('Tab'); await sleep(300); await click(309, 68); await sleep(500);
+      await shot('school-people-page');
+      await key('Escape', 400); await key('Tab'); await sleep(300);
+    }
+    const home = await world((w) => { for (const q of w.players) q.menu = null; delete w.overworld.cast.member; return w.overworld.home; });
+    await page.evaluate('window.__dst.enterPlace(' + home + ')'); await sleep(1200);
+  } // (end of part "school")
 
   if (part('people')) { // ===================================== part "people" (DST_ONLY=people): Phase 4, piece 1, the inspector's THE PEOPLE
     const st = () => page.evaluate('window.__dst.peopleBox()');

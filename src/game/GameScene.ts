@@ -11,7 +11,7 @@ import { CHAMPION, ENEMIES } from '../data/enemies';
 import { THEMES, TILESETS } from '../data/floors';
 import { FURNITURE, FURNITURE_IDS } from '../data/house';
 import { FIT_SOLID, type FitLook } from '../data/rooms';
-import { bodies, bodyOf, dismissHand, enterRoom, handView, handsOf, hire, hireOffers, metRows, pillarsNow, readsFrom, roomsAt, seenOf } from '../sim/sim';
+import { bodies, bodyOf, memberOf, dismissHand, enterRoom, handView, handsOf, hire, hireOffers, metRows, pillarsNow, readsFrom, roomsAt, seenOf } from '../sim/sim';
 import { LOOK_SIZES } from '../data/looks';
 import { RARITIES } from '../data/rarities';
 import { WEAPON_BASES } from '../data/weapons';
@@ -327,6 +327,9 @@ export class GameScene extends Phaser.Scene {
       hook.enterRoom = (room: string) => enterRoom(this.world, room);
       hook.bodies = () => bodies(this.world).map((e) => ({ who: e.who, x: e.x, y: e.y, peace: !!e.peace, type: e.type, named: e.who![0] === 'p', what: seenOf(this.world.overworld, e.who!)?.what }));
       hook.met = () => ({ rows: metRows(this.world.overworld), pillars: pillarsNow(this.world.run) });
+      hook.spar = () => (this.world.spar ? { ...this.world.spar } : null);
+      hook.sparTouch = () => { const e = this.world.enemies.find((x) => x.id === this.world.spar?.foe); if (e && this.world.spar) { this.world.spar.gap = 0; hurtEnemy(this.world, e, 1, this.me); } };
+      hook.member = () => { const m = memberOf(this.world.overworld); return m ? { school: m.sc.name, r: m.r, rank: m.rank } : null; };
       hook.hands = () => handsOf(this.world.overworld).map((h) => handView(this.world, h));
       hook.hireAs = (key: string, job: string) => { const h = hire(this.world, this.me, key, job); return typeof h === 'string' ? h : h.id; };
       hook.dismiss = (id: number) => dismissHand(this.world, id);

@@ -29,3 +29,36 @@ export const SCHOOLS = {
   /** A school whose seat is gone is closed; a kingdom or a capital without its school raises one after so many years of standing. */
   raiseYears: 3,
 };
+
+// ------------------------------------------------------------------ piece 5: standings, ranks, the trial
+/** A SCHOOL'S STANDING TOWARD A KINGDOM NEAR IT (the plan: "within four roads"): the chance, in a hundred, that it is allied or hostile when it is first weighed; else neutral. A knight order is allied to its own kingdom and hostile to whoever that kingdom is at war with. */
+export const STANDING = {
+  roads: 4,
+  allied: 30, hostile: 20,
+  /** A patron's tie between a master and the ruler he serves, both ways (TIES.patron). */
+  tie: 40,
+  words: { '1': 'allied to', '0': 'neutral toward', '-1': 'hostile to' } as Record<string, string>,
+};
+/** THE RANKS OF A SCHOOL, the lowest first, in words; what each opens is told by `opens`. */
+export interface RankDef { name: string; opens: string }
+export const RANKS: RankDef[] = [
+  { name: 'outsider', opens: 'nothing: the court is for its own' },
+  { name: 'student', opens: 'the court: a bout for practice with anyone of the school, any day' },
+  { name: 'disciple', opens: "the master's ear, and the school's standing with its patron counted as yours" },
+];
+/**
+ * THE TRIAL FOR A RANK (the plan: "the court's drill and a spar to three touches with the school's own fighter"; it is
+ * SOFT: it gives a rank, and closes nothing). `you`, `him`: the touches each needs. `with`: whose post you face.
+ * `days`: how long you must have held the rank below. `time`: the bout's limit, in seconds. `drill`: the first seconds,
+ * in which he only shows the form and does not strike. A bout lost is tried again the next day.
+ */
+export const TRIAL = {
+  ranks: [null, { you: 3, him: 3, with: 'disciple', days: 0 }, { you: 5, him: 3, with: 'master', days: 5 }] as (null | { you: number; him: number; with: string; days: number })[],
+  time: 75, drill: 4,
+  /** A practice bout: three touches each, nothing at stake. */
+  practice: { you: 3, him: 3 },
+  /** What rank does to how the school's own people hear you (trust), a step; and, a disciple's, what the patron's people and those hostile to the school make of you. */
+  trust: 12, patron: 12, hostile: -12,
+  /** Passing a trial is a mark of Presence. */
+  marks: 1,
+};

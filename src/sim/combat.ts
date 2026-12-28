@@ -62,7 +62,7 @@ export function stepAllies(w: World, dt: number): void {
     const owner = w.players.find((p) => p.id === a.ownerId) ?? null;
     let tgt: { x: number; y: number } | null = null, reach = 0, foe = null as World['enemies'][number] | null, bd = t.allySight;
     for (const e of w.enemies) {
-      if (e.dead || e.peace || e.cart || (e.bossRoom && !f.bossAwake)) continue; // (nor anybody of the roads who is at peace with you: src/sim/muster.ts)
+      if (e.dead || e.peace || e.spar || e.cart || (e.bossRoom && !f.bossAwake)) continue; // (nor anybody of the roads who is at peace with you: src/sim/muster.ts)
       const d = dist(a.x, a.y, e.x, e.y);
       if (d < bd) { bd = d; foe = e; }
     }

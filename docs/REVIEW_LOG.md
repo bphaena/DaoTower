@@ -2529,3 +2529,15 @@ Checked by the reviewer and found sound: a cart's load is conserved and never ta
 **Not checked:** the whole browser check (it is the phase's end); `world:soak` (hands do not touch the world's own rules).
 
 **Known and left:** on poor ground a plot of greens gives one, and the farmhand plants that one again: such a yard earns nothing (it is the player's own rule, a seed a plot); a follower has no picture of his own face (every fighter looks alike); a fighter never dies in your service; the household of a world left behind is forgotten.
+
+## Phase 4, piece 5: schools (2026-12-27, Fable; the owner's go for half B, archive N150)
+
+**Changed:** new `src/sim/schools.ts`, `tests/schools.test.ts`. Touched: `src/data/schools.ts` (`STANDING`, `RANKS`, `TRIAL`), `cast.ts` (`Cast.member`), `acts.ts` (`setRank`), `core.ts` (the `SPAR` hook in `hurtEnemy` and `damagePlayer`), `types.ts` (`Enemy.spar`, `World.spar`), `combat.ts` (an ally stands aside), `dialogue.ts` (SPAR, and a rank's trust), `met.ts` and `metBox.ts` (a school's standing, your rank), `hud.ts` (the bout's line), `peoplewords.ts`, `sim.ts`, `worlds.ts`, the browser check (part `school`).
+
+**Checked:** the tests (all); the build; the browser check's part `school`, its pictures looked at by a Sonnet sub-agent.
+
+**Found by the checks and mended:** standings were first stored on the school, and a world made again from its seed and date no longer matched itself (two old tests): they are worked out now. A swing held past the last touch struck a man at peace and put a price on the player's head: no blow in the court harms anyone during a bout or just after.
+
+**Not checked:** the whole browser check; a real fight's fairness against every kind of body a school's fighter can have (the owner's to feel).
+
+**Known and left:** a sect and a cave cannot be joined yet; a standing never changes; the rank is not shown on the HUD, only in PEOPLE and in what people say.

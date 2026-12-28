@@ -154,6 +154,8 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 - **No Technique Table (the owner, N149).** A master's **Learn Technique** says, in his own voice and then plainly: **"Techniques are not yet added — coming in the combat pass"**. No school teaches a skill in Phase 4; nothing is added to the skill table. The table, the nine cards and every school's technique are built together in the Post-Heart-Check Combat & Technique Pass (`docs/ROADMAP.md`).
 - **The trial is soft** (question 6): it gives a rank. The Tower stays open as today.
 
+**BUILT 2026-12-27.** Fable's picks are in `docs/DECISIONS.md` ("Phase 4, piece 5"): a standing is worked out from the seed, never stored (so it cannot drift yet); the trial is one bout whose first seconds are the drill; nobody in the court can be hurt while a bout is on; a sect's and a cave's courts cannot be walked into yet.
+
 ### Piece 6. Words in a fight, and losing to people (about 10 hours)
 
 - **Parley** (`src/sim/parley.ts`): a party's leader, and any named person, carries a small speech mark when steel is drawn. **V** within reach (the owner, N149; T stays the swap of your two sets of binds, always) freezes everything and opens a strip of two or three lines: TAUNT, OFFER MERCY (RECRUIT), DEMAND SURRENDER, STRIKE, each weighed on their boldness and fear, what they believe of your power, how the fight stands, and your Presence. When a leader is first under half his health, or half his side is down, **he** calls the halt, and what he offers follows his temper. A band's toll and a patrol's demand are asked on the same strip. Beasts and the Tower's enemies are never spoken to.

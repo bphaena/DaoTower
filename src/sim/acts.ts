@@ -343,6 +343,13 @@ export function openSchool(o: Overworld, c: Cast, k: string, name: string, node:
   tell(c, { day: today(o), a: 'structure', k: 'opened', who: NOBODY, at: node, why: { ...why, name } });
   return sc;
 }
+/** The party is given a rank in a school (and is of no other school any more), or leaves it (rank 0). */
+export function setRank(o: Overworld, c: Cast, sc: School, r: number, why: AnnalWhy): void {
+  if (r <= 0) { if (c.member?.sc === sc.id) delete c.member; }
+  else c.member = { sc: sc.id, r, day: today(o) };
+  tell(c, { day: today(o), a: 'membership', k: r > 0 ? 'ranked' : 'unranked', who: PARTY_ID, at: sc.node, n: r, why: { ...why, post: sc.name } });
+  CHANGES.n++;
+}
 /** A school closes: its doors are shut for good, and its people hold no post of it any more. */
 export function closeSchool(o: Overworld, c: Cast, sc: School, why: AnnalWhy): void {
   c.schools = c.schools.filter((x) => x.id !== sc.id);

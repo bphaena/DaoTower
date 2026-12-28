@@ -171,4 +171,3 @@ export const ASKS_WHY = ['"Why do you want to know?"', '"And why would you want 
 /** THE OWNER'S WORDS (archive N149): what a master answers to "Learn Technique" until the combat pass. */
 export const NO_TECHNIQUES = 'Techniques are not yet added — coming in the combat pass';
 /** The same honesty for the two acts whose rules are later pieces of this phase. */
-export const NO_SPARRING = 'Sparring is not yet added — coming with the schools';

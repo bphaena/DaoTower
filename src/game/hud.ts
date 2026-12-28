@@ -15,7 +15,7 @@ import { realmName, unarmedMult, xpToNext } from '../sim/core';
 import { effectiveStats, gearName, wornStats } from '../sim/gear';
 import { T_PATH } from '../sim/map';
 import { shade } from '../assets/draw';
-import { battleLine, meetLine, dateWords, affinityLevel, chargesLeft, skillCharges, profAlong, profLevel, keyOf, restOf, skillsOf, heldFor, allSegmentsCleared, areaAt, areaHint, deathRule, hideoutOf, interactTarget, questAreas, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
+import { battleLine, sparLine, meetLine, dateWords, affinityLevel, chargesLeft, skillCharges, profAlong, profLevel, keyOf, restOf, skillsOf, heldFor, allSegmentsCleared, areaAt, areaHint, deathRule, hideoutOf, interactTarget, questAreas, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
 import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Bind, type Player } from '../sim/types';
 import { css } from './ui';
 import { drawLandMap } from './landMap';
@@ -371,7 +371,7 @@ export function drawHud(m: HudHost, time: number, dt: number) {
 
   // THE BATTLE STRIP: how a battle at a gate stands (src/sim/siege.ts), or a meeting on the road (src/sim/roads.ts: who
   // they are, how many still stand, what you have taken), in one line in a band of its own at the top of the screen
-  const fight = p.menu || m.paused ? null : battleLine(m.world) ?? meetLine(m.world);
+  const fight = p.menu || m.paused ? null : battleLine(m.world) ?? sparLine(m.world) ?? meetLine(m.world);
   if (fight) {
     // (on a dark strip of its own: it lies over the place's roofs and signs)
     const wide = Math.min(760, fight.text.length * 0.6 * 17) + 28;

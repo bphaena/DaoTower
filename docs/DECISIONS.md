@@ -1379,3 +1379,16 @@ The plan: `docs/OVERWORLD_CONTINUOUS.md`, piece 3. How it works: `docs/HOW_IT_WO
 - **Followers are never on a floor:** each is stood again beside you every step from the household's list (`standFollowers`), so nothing new is saved but `with` on his row.
 - **Hands in a world you have left** (remembered as a stub) are not kept: the household is the living world's.
 - **HOUSEHOLD opens from the pause screen** under PEOPLE; the Hall's ledger shows the hands of that place and the strongroom.
+
+## Phase 4, piece 5: Fable's picks (2026-12-27; the owner's go for half B, archive N150)
+
+- **A school's standing toward a kingdom is worked out, never stored** (`standingOf`, `src/sim/schools.ts`): by the world's seed, the school and the kingdom (30 in 100 allied, 20 hostile, else neutral, within four roads of the kingdom's capital); a knight order by its oath (allied to its own kingdom, hostile to whoever that kingdom is at war with, however far). *Why:* a world you have left is made again from its seed and its date alone, and a stored standing broke that law in the tests. So a standing does not drift with events yet: that is Phase 5's to add, as a fact of the chronicle.
+- **The patron** is the nearest kingdom a school is allied to; "the link both ways" is told by the people: the master's page says whose ruler his school serves, the ruler's page whose patron he is (`patronLink`). `patronOf` and the master are what Phase 5's `CallPatron` pulls on.
+- **The trial is one bout.** The plan's "court's drill and a spar": the drill is the bout's first 4 seconds, in which the school's fighter shows the form and nothing of his counts; then touches. A drill of its own (forms to follow) waits for the combat pass, with the techniques.
+- **A touch is a blow that lands; nobody is hurt.** While a bout is on, and for 2.5 seconds after it is called, no blow in that court harms anyone: not you, not him, not a student standing too near. *Why:* a third touch with the button still held would otherwise be a blow on a man at peace, and a price on your head.
+- **Ranks:** outsider, student, disciple. A student's trial is the first disciple's to give: 3 touches before his 3. A disciple's is the master's: 5 before his 3, after 5 days as a student. 75 seconds, or time is called against you. One trial a day at a school. A lost trial costs nothing.
+- **What a rank opens:** student: practice bouts with the school's own, any day, and its people hear you better (+12 trust a rank). Disciple: the master's ear (+24 with the school's own), and the school's standing counted as yours: +12 with the people of its patron kingdom, -12 with those of a kingdom it is hostile to.
+- **One school at a time:** winning another school's trial leaves the first (said before you stand to it).
+- **The rank is kept with the world's people** (`Cast.member`), so it is forgotten with a world left behind, as the household is.
+- **Your hired fighter stands aside in a bout,** and Learn Technique keeps the owner's words (N149).
+- **Only schools with a body to speak to can be joined today:** a branch hall, a dojo, an order (in settlements). A sect on its landmark and an ascetic's cave have masters in the world's lists but no court to walk into yet.

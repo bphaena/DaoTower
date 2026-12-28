@@ -100,7 +100,7 @@ export type FurnaceItem = 'weapon' | 'robe' | 'boots';
 export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number; item?: FurnaceItem; party?: number; who?: string; talk?: TalkState };
 /** A conversation with one of the world's people (src/sim/dialogue.ts): what has been said, and the topic he has asked "why do you want to know?" about. Never saved. */
 export interface TalkLine { you: string; narr: string; says: string }
-export interface TalkState { log: TalkLine[]; n: number; ask?: string; offer?: true } // offer: he has said what he would be hired as, and waits for the answer (src/sim/hire.ts) // party: the menu 'meet': which party of the roads asks (src/sim/roads.ts)
+export interface TalkState { log: TalkLine[]; n: number; ask?: string; offer?: true; bout?: 'trial' | 'practice' } // offer: he has said what he would be hired as, and waits for the answer (src/sim/hire.ts) // party: the menu 'meet': which party of the roads asks (src/sim/roads.ts)
 
 export interface Player {
   id: number;
@@ -232,6 +232,7 @@ export interface Enemy {
   place?: number; // on the land: the wild place it was set down in (src/sim/wild.ts). Its `slot` is counted within that place
   pack?: number; // on the land between the places: the chunk whose pack it is one of (src/sim/wildland.ts)
   party?: number; // on the land: one of a party of the roads made bodies (src/sim/muster.ts): the party's id. Its `slot` is its place in the column
+  spar?: true; // he is faced in a bout on a school's mats: a blow on him is a touch, and does no harm (src/sim/schools.ts)
   peace?: true; // ...while nobody has drawn steel on that party: it fights nobody, notices nobody, and walks where its column walks
   who?: string; // one of the world's people seen as a body (src/sim/presence.ts): a named person 'p<id>', or a resident 'f<settlement>:<row>'. He is at peace until struck
   walk?: { x: number; y: number; back?: true }; // ...the far end of his stroll
@@ -804,6 +805,7 @@ export interface World {
   beams: Beam[];
   events: SimEvent[];
   status: 'playing' | 'lost'; // lost = a Hardcore death: the journey is over
+  spar?: import('./schools').Spar; // a bout on a school's mats (src/sim/schools.ts). Never saved
   battle?: Battle; // a host is being fought at the gate of the place the party stands in (src/sim/siege.ts). Never saved
   test?: string; // this world is the test room, playing this scenario (src/data/testroom.ts). Never saved.
   testDay?: number; // ...how many days a scene of it on a road has run (the test world's own clock stands still): the roads' people walk by it (src/sim/muster.ts)
