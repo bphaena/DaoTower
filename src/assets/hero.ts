@@ -137,5 +137,5 @@ export function hero(l: HeroLook, frame: number): (c: Ctx) => void {
       r(c, 12, hy + 2, 12, 2, b); r(c, 11, hy + 2, 1, 2, b); r(c, 22, hy + 2, 3, 2, bD); r(c, 12, hy + 3, 12, 1, bD);
       r(c, 17, hy + 2, 2, 2, lift(l.band, 0.55));
     }
-  });
+  }, '#0c0810', true);
 }
