@@ -2597,3 +2597,11 @@ Checked by the reviewer and found sound: a cart's load is conserved and never ta
 - Two schools' trials, alternated, give a slow mark of Presence a day each; the day's trial comes back on a reload.
 - The roster's follow, word and dismiss buttons call the rules directly, not as Actions (a server would need them as Actions).
 - A follower's health refills on every floor; `followMost` is written as 3 (the Tower's three); a farmhand works one day when several pass at once.
+
+## Two side branches merged into the alpha: tower-content, then art-pass (2026-12-27, Fable; the owner, archive N151)
+
+**Changed:** `tower-content` (`src/data/enemies.ts`, `src/data/floors.ts`, `src/sim/enemies.ts`, `src/sim/combat.ts`, `tests/tower-content.test.ts`, `docs/STRONGEST_BY_FLOOR.md`): the moves of lands 2 to 5, a guardian's trait, the pools of a guardian's room, wider guardian rooms. `art-pass` (`src/assets/draw.ts`, `hero.ts`, `places.ts`): every picture repainted. Both merged without a clash, one at a time, the tests run between them.
+
+**Checked:** CHECKS_LINE
+
+**Not checked:** how the new moves feel to play (that is the owner's and the testers'); the balance of lands 2 to 5 against the automated player beyond what its tests ask.

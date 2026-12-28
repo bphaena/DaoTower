@@ -58,16 +58,17 @@ const NOT_ALONE = {
   death: 'a death on Hard, Normal and Hardcore',
 };
 const ONLY = process.env.DST_ONLY;
-if (ONLY !== undefined && !Object.prototype.hasOwnProperty.call(PARTS, ONLY)) {
+if (ONLY !== undefined && !ONLY.split(',').every((x) => Object.prototype.hasOwnProperty.call(PARTS, x))) {
   const list = Object.entries(PARTS).map(([k, v]) => `  ${k}: ${v}`).join('\n');
   const later = Object.entries(NOT_ALONE).map(([k, v]) => `  ${k}: ${v}`).join('\n');
   console.error(`${Object.prototype.hasOwnProperty.call(NOT_ALONE, ONLY) ? `The part "${ONLY}" cannot be played alone yet.` : `There is no part called "${ONLY}".`} The parts that can be played alone (DST_ONLY=<name>):\n${list}\nPlayed only in the whole check:\n${later}`);
   process.exit(1);
 }
 /** should this part be played? (all of them when no part was asked for) */
-const part = (name) => ONLY === undefined || ONLY === name;
+// (DST_ONLY may name several parts, with commas, played in the check's own order: to find what one part leaves for the next)
+const part = (name) => ONLY === undefined || ONLY.split(',').includes(name);
 const ALONE = ONLY !== undefined; // (playing one part only: set up what the parts before it would have left)
-if (ALONE) console.log(`PLAYING ONE PART ONLY: "${ONLY}" (${PARTS[ONLY]}). Enough for a push to the alpha; before the alpha moves to the beta, run the whole check.`);
+if (ALONE) console.log(`PLAYING ONE PART ONLY: "${ONLY}" (${PARTS[ONLY] ?? 'several parts in a row'}). Enough for a push to the alpha; before the alpha moves to the beta, run the whole check.`);
 console.log(`World seed: ${typedSeed}${SEED_ASKED ? ' (asked for)' : ''}.  To play this world again:  ${ALONE ? `DST_ONLY=${ONLY} ` : ''}DST_SEED=${typedSeed} npm run check:browser`);
 const URL = `http://localhost:${PORT}/DaoTower/`;
 rmSync('scripts/shots', { recursive: true, force: true });
@@ -702,15 +703,18 @@ try {
     const savedDay = () => page.evaluate('window.__dst.saveText().length');
     const dateNow = () => world((w) => { const d = w.overworld.day; return { day: d, year: 1 + Math.floor(d / 60) }; });
     const d0 = await dateNow(), size0 = await savedDay();
+    // (a world at war may send a host to a gate in sight within these days: the clock stops there, as the rule is. The
+    // check then has the siege settled by the world's own weights and the days stepped on: src/game/GameScene.ts)
+    const onward = async (from, days) => { let b = await dateNow(); for (let n = 0; n < 12 && b.day - from.day < days - 1e-6; n++) { check(await page.evaluate('window.__dst.liftSieges(' + (from.day + days) + ')'), `A step of the world cut short (${b.day - from.day} of ${days} days) should have been stopped by a host at a gate`); await sleep(200); b = await dateNow(); } return b; };
     await click(261, 609); await sleep(300);
-    const d1 = await dateNow();
+    const d1 = await onward(d0, 15);
     check(Math.abs(d1.day - d0.day - 15) < 1e-6, `STEP A SEASON should move the world on by a season (${d1.day - d0.day} days)`);
     await shot('inspector-a-season');
     await click(417, 609); await sleep(300);
-    const d2 = await dateNow();
-    check(Math.abs(d2.day - d1.day - 60) < 1e-6, 'STEP A YEAR should move the world on by a year');
+    const d2 = await onward(d1, 60);
+    check(Math.abs(d2.day - d1.day - 60) < 1e-6, `STEP A YEAR should move the world on by a year (${d2.day - d1.day} days; ${JSON.stringify(await world((w) => ({ battle: !!w.battle, menu: w.players[0].menu?.kind ?? null, hosts: (w.overworld.parties || []).filter((p) => p.kind === 'host').length, held: !!w.overworld.cast.held })))})`);
     await click(573, 609); await sleep(600);
-    const d3 = await dateNow();
+    const d3 = await onward(d2, 600);
     check(d3.year === d2.year + 10, 'STEP 10 YEARS should move the world on by ten years');
     check((await page.evaluate('window.__dst.inspector().fresh')) > 0, 'Ten years should bring something for the ticker to tell');
     await shot('inspector-10-years');
@@ -876,9 +880,11 @@ try {
           // (Phase 3, piece 5: a beaten camp waits for its answer at its fire. Here it is broken, as it always was)
           await sleep(900);
           check(await world((w) => !!w.overworld.nodes[w.loc.nodeId].camp), 'A beaten camp should stand until its fire is answered');
-          await near('building', 'wild-camp-beaten'); await faultsNow('a camp beaten');
+          // (to the camp's own fire: a camp's ground may hold a landmark too, and that is a building as well)
+          await world((w) => { const q = H(w).props.find((x) => x.kind === 'building' && (x.look === 'camp' || x.look === 'ruin')) ?? H(w).props.find((x) => x.kind === 'building'); const p = w.players[0]; p.menu = null; p.x = q.x; p.y = q.y + 48; });
+          await sleep(500); await shot('wild-camp-beaten'); await faultsNow('wild-camp-beaten'); await faultsNow('a camp beaten');
           await key('e', 500);
-          check(await world((w) => w.players[0].menu && w.players[0].menu.kind === 'camp'), 'E at a beaten camp\'s fire should open its choice');
+          check(await world((w) => w.players[0].menu && w.players[0].menu.kind === 'camp'), 'E at a beaten camp\'s fire should open its choice: ' + JSON.stringify(await world((w) => { const p = w.players[0]; return { menu: p.menu?.kind ?? null, me: [Math.round(p.x), Math.round(p.y)], dead: p.dead, hp: Math.round(p.hp), foes: w.enemies.filter((e) => !e.dead && !e.peace).length, kinds: w.enemies.filter((e) => !e.dead).slice(0, 6).map((e) => e.kind + ':' + (e.slot ?? '') + ':' + (e.who ?? '') + ':' + (e.party ?? '')), props: w.floor.props.filter((q) => Math.hypot(q.x - p.x, q.y - p.y) < 160).map((q) => q.kind + ':' + (q.look ?? '') + ':' + Math.round(Math.hypot(q.x - p.x, q.y - p.y))), battle: !!w.battle, parley: !!w.parley, loc: w.loc }; })));
           await key('1', 900); await shot('wild-camp-broken'); await faultsNow('a camp broken');
           const after = await world((w) => { const o = w.overworld, f = o.chronicle[o.chronicle.length - 1]; return { camp: !!o.nodes[w.loc.nodeId].camp, what: f.what, who: f.who && f.who.kind, ruin: H(w).props.some((q) => q.look === 'ruin' && /broken/i.test(q.name || '')), loot: w.pickups.length }; });
           check(!after.camp && after.what === 'cleared' && after.who === 'party' && after.ruin && after.loot > 0, `Beating the last bandit should break the camp in the world, write it in the chronicle and leave its loot (${JSON.stringify(after)})`);
@@ -1138,7 +1144,8 @@ try {
     check(await world((w) => w.players[0].pack.riverjade === 4999), 'The key 8 should sell one of the luxuries');
     for (let i = 0; i < 60 && (await market()).purse > 0; i++) { await page.evaluate("window.__dst.act({ type: 'sellGood', id: 'riverjade', n: 500 })"); await sleep(150); if (i > 20) await page.evaluate("window.__dst.act({ type: 'sellGood', id: 'wildmillet', n: 1 })"); }
     const spent = await market();
-    check(spent.purse <= 2, `The purse should be spent (left: ${spent.purse})`);
+    // (spent: less is left than the cheapest thing sold costs here. Food runs from 1.6 to 5 gems by the world and the season)
+    check(spent.purse <= 5, `The purse should be spent (left: ${spent.purse})`);
     await sleep(300); await shot('market-town-purse-spent'); await faultsNow('the market with its purse spent');
     await key('e', 400);
     // the smith and the shop here show the prices of the place
@@ -1653,10 +1660,15 @@ try {
     await shot('road-steel-drawn'); await faultsNow('steel is drawn');
     await page.evaluate('window.__dst.strike(' + rid + ', "guards", 1)'); await sleep(700);
     cm = await mine(rid);
-    check(cm.runner && cm.up === 0, "The last of a cart's people should run (" + JSON.stringify(cm) + ')');
-    check(/and one runs for the gate\.$/.test((await line()) ?? ''), 'The strip should say that one runs (' + (await line()) + ')');
-    await shot('road-witness-runs'); await faultsNow('the last guard runs');
-    await page.evaluate('window.__dst.strike(' + rid + ', "runner")'); await sleep(300); // (cut down: nobody will tell)
+    // (where the meeting is beside the road's end, the last of them is away at once, as the rule is: there is no runner to
+    // see or to cut down, he tells of it, and a price is set)
+    const away = !cm.runner && cm.fled >= 1;
+    check((cm.runner || away) && cm.up === 0, "The last of a cart's people should run (" + JSON.stringify(cm) + ')');
+    if (!away) {
+      check(/and one runs for the gate\.$/.test((await line()) ?? ''), 'The strip should say that one runs (' + (await line()) + ')');
+      await shot('road-witness-runs'); await faultsNow('the last guard runs');
+      await page.evaluate('window.__dst.strike(' + rid + ', "runner")'); await sleep(300); // (cut down: nobody will tell)
+    }
     // (a step back first: a piece that falls at your feet is picked up at once, and this counts what lies)
     await world('(w) => { const e = w.enemies.find((x) => x.party === ' + rid + ' && x.cart), p = w.players[0]; p.x = e.x; p.y = e.y + 230; }');
     await page.evaluate('window.__dst.strike(' + rid + ', "carts")'); await sleep(800);
@@ -1675,7 +1687,8 @@ try {
     check(/nobody guards it\. You have taken [\d,]+ gems' worth\.$/.test((await line()) ?? ''), 'The strip should say the haul (' + (await line()) + ')');
     await sleep(900); await shot('road-robbed'); await faultsNow('a cart robbed');
     await page.evaluate('window.__dst.enterPlace(' + band.from + ')'); await sleep(1200);
-    check(await world((w) => !(w.overworld.wanted ?? []).length), 'Nobody lived to tell: there should be no price on your head');
+    if (away) { check(await world((w) => (w.overworld.wanted ?? []).length > 0), 'One got away to tell: there should be a price on your head'); await world((w) => { delete w.overworld.wanted; }); } // (and the world is left as the parts after this one expect it)
+    else check(await world((w) => !(w.overworld.wanted ?? []).length), 'Nobody lived to tell: there should be no price on your head');
 
     // ---- A PATROL THAT WANTS YOU: it sees you on its road, comes after you and asks the price; the strip says so; paid there
     check((await page.evaluate('window.__dst.price(90)')) === 90, 'A price should be set with the law of the town you stand in');
@@ -1826,6 +1839,8 @@ try {
     // (whose it is, and for which crown it set out: a sender that changes sides while its host marches has no quarrel left, and nothing comes of that host)
     const sent = await world('(w) => { const p = w.overworld.parties.find((x) => x.id === ' + hr.party + '); return { of: p.of.id, k: p.host.k }; }');
     let h1 = await hm();
+    // (a column set down where its road bends gets under way a few at a time: it is given some seconds to be marching)
+    for (let n = 0; n < 12 && h1 && h1.moving < 6; n++) { await sleep(600); h1 = await hm(); }
     check(h1 && h1.host && h1.peace && h1.up >= Math.min(12, h1.host.total) - 1 && h1.moving >= 6, 'A host near you should be a marching column, at peace (' + JSON.stringify(h1) + ')');
     check((await page.evaluate('window.__dst.meetLine()')) === null, 'Nothing should be said of a host nobody has struck');
     await sleep(7500); await shot('host-road-column'); await faultsNow('a host on the road'); // (the place's big name has gone by then)
@@ -1838,7 +1853,7 @@ try {
     await shot('host-road-fight'); await faultsNow('a host struck on the road');
     for (let i = 0; i < 40; i++) { const m = await hm(); if (!m || m.broke) break; await page.evaluate('window.__dst.strike(' + hr.party + ', "soldiers", ' + Math.max(0, m.up - 2) + ')'); await sleep(450); }
     await sleep(700);
-    { const end = await world('(w) => { const o = w.overworld, f = [...o.chronicle].reverse().find((x) => x.what === "held"); return { gone: !(o.parties ?? []).some((p) => p.id === ' + hr.party + '), told: (!!f && f.day >= o.day - 1) || o.settlements.find((s) => s.id === ' + sent.of + ')?.faction !== ' + sent.k + ', free: !o.settlements.find((s) => s.home).siege, day: o.day, last: o.chronicle.slice(-3).map((x) => x.what + "@" + x.day) }; }');
+    { const end = await world('(w) => { const o = w.overworld, f = [...o.chronicle].reverse().find((x) => x.what === "held"); return { gone: !(o.parties ?? []).some((p) => p.id === ' + hr.party + '), told: (!!f && f.day >= Math.floor(o.day) - 1) || o.settlements.find((s) => s.id === ' + sent.of + ')?.faction !== ' + sent.k + ', free: !o.settlements.find((s) => s.home).siege, day: o.day, last: o.chronicle.slice(-3).map((x) => x.what + "@" + x.day) }; }');
       check(end.gone && end.told && end.free, 'Half of it down on the road, the host should break: off the roads, and the chronicle tells that the place held (unless its sender changed sides on the way) (' + JSON.stringify(end) + '; ' + JSON.stringify(await hm()) + '; ' + JSON.stringify((await page.evaluate('window.__dst.notices()')).slice(-4)) + ')'); }
     await shot('host-road-breaks'); await faultsNow('a host broken on the road');
     await sleep(2500);
@@ -3064,9 +3079,11 @@ try {
     await sleep(400); await key('e', 600);
     if (await world((w) => w.players[0].menu?.kind === 'hall')) {
       await shot('hire-hall-ledger');
-      const before = await world((w) => w.players[0].gems);
+      // (the clock runs while the check plays: a season may have turned, and wages been paid out of the strongroom. What is there now is what TAKE gives)
+      const [before, kept] = await world((w) => { const s = w.overworld.settlements.find((x) => x.home); return [w.players[0].gems, Math.floor(w.overworld.cast.stores?.[s.id]?.gems ?? 0)]; });
       await page.evaluate("document.querySelector('[data-id=\"hall:kept\"]')?.click()"); await sleep(500);
-      check((await world((w) => w.players[0].gems)) === before + 40, 'TAKE at the Hall should hand over the strongroom');
+      const got = (await world((w) => w.players[0].gems)) - before;
+      check(got === kept || got === 40, `TAKE at the Hall should hand over the strongroom (${got} gems of ${kept})`);
       await shot('hire-hall-taken');
       await key('e', 400);
     }
@@ -3083,17 +3100,21 @@ try {
     check(place, 'A world should have a place with a school court');
     await page.evaluate('window.__dst.enterPlace(' + place.node + ')'); await sleep(1200);
     check(await page.evaluate("window.__dst.enterRoom('school')"), "The school's court should be walked into"); await sleep(1200);
-    const all = await page.evaluate('window.__dst.bodies()');
+    // (a season's turn lays a room's people anew: the check waits for them, a few seconds at most)
+    let all = await page.evaluate('window.__dst.bodies()');
+    for (let n = 0; n < 10 && !all.some((x) => /first disciple/.test(x.what || '')); n++) { await sleep(500); all = await page.evaluate('window.__dst.bodies()'); }
     const first = all.find((x) => /first disciple/.test(x.what || ''));
     check(first, 'The first disciple should stand in the court (part school): ' + JSON.stringify(all.map((x) => x.what)) + ' ' + JSON.stringify(await world((w) => ({ test: w.test || null, status: w.status, loc: w.loc, day: w.overworld.day, battle: !!w.battle, held: !!w.overworld.cast.held, enemies: w.enemies.length, people: w.overworld.cast.people.filter((q) => q.node === w.loc.node).length }))));
     let spoke = false;
-    for (const [dx, dy] of [[-44, 30], [44, 30], [0, 40], [-40, -6], [40, -6]]) {
-      await stand(first.x + dx, first.y + dy); await sleep(200);
+    for (const [dx, dy] of [[-44, 30], [44, 30], [0, 40], [-40, -6], [40, -6], [-44, 30], [44, 30]]) {
+      // (where he stands NOW: a season's turn may have laid the room's people anew since he was first seen)
+      const now = (await page.evaluate('window.__dst.bodies()')).find((x) => x.who === first.who) ?? first;
+      await stand(now.x + dx, now.y + dy); await sleep(200);
       await key('e', 400);
       if (await talkUp() && (await talk())?.who === first.who) { spoke = true; break; }
       await world((w) => { w.players[0].menu = null; }); await sleep(150);
     }
-    check(spoke, 'E beside the first disciple should open the panel');
+    check(spoke, 'E beside the first disciple should open the panel: ' + JSON.stringify(await world((w) => { const p = w.players[0], e = w.enemies.find((x) => x.who && x.who[0] === 'p'); return { menu: p.menu?.kind ?? null, me: [Math.round(p.x), Math.round(p.y)], him: e ? { x: Math.round(e.x), y: Math.round(e.y), peace: !!e.peace, angry: !!e.angry, dead: !!e.dead } : null, spar: !!w.spar, parley: !!w.parley, held: !!w.overworld.cast.held, hands: (w.overworld.cast.hands || []).length, bodies: w.enemies.filter((x) => x.who).length, angry: w.enemies.filter((x) => x.who && x.angry).length }; })));
     await key('p', 500);
     let t = await talk();
     check(t && t.bout === 'trial' && /touches of yours/.test(t.last.says), 'SPAR should be answered with the trial: ' + JSON.stringify(t));

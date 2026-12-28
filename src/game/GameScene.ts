@@ -42,7 +42,7 @@ import { passTime } from '../sim/calendar';
 import { hallKey, hallState, resetHall, setHallTab } from './menus/hallMenu';
 import { campKey, resetCamp } from './menus/campMenu';
 import { foundKey, foundState, foundType, foundTyping, resetFound, setFoundName, stopFoundTyping } from './menus/foundMenu';
-import { abandon, chartersNear, claimAlert, hostAlert, hostLine, lawOf, setPrice, settlementAt, siteBlock, siteDangers, stageBand, stageComing, stageHostOnRoad, stageParty, stewardOf } from '../sim/sim';
+import { abandon, chartersNear, claimAlert, hostAlert, hostLine, settleSiege, stepWorld, lawOf, setPrice, settlementAt, siteBlock, siteDangers, stageBand, stageComing, stageHostOnRoad, stageParty, stewardOf } from '../sim/sim';
 import { marketKey, marketState, resetMarket, setMarketTab } from './menus/marketMenu';
 import { meetKey, roadGateKey } from './menus/travelMenus';
 import { parleyKey } from './menus/parleyMenu';
@@ -362,6 +362,9 @@ export class GameScene extends Phaser.Scene {
       hook.roadSpot = roadSpot;
       hook.onRoad = (a: number, b: number, short: number) => { const at = roadSpot(a, b, short); if (at) loadFloor(this.world, { kind: 'land', near: a }, [], at); return at; };
       hook.coming = (kind: string, a: number, b: number, ahead: number, guards: number, cargo?: number[]) => stageComing(this.world.overworld, kind, a, b, ahead, guards, cargo)?.id ?? -1;
+      // (the automated check's steps of the world: a host that reached a gate in sight stopped the clock, as the rule is. The
+      // siege is settled by the world's own weights, as if the party had walked away, and the days are stepped on to `until`)
+      hook.liftSieges = (until: number) => { const o = this.world.overworld, held = o.settlements.filter((s) => s.siege); if (!held.length || this.world.battle) return false; for (const s of held) settleSiege(o, s); if (until > o.day) stepWorld(this.world, until - o.day); return true; };
       hook.hostOnRoad = (ahead?: number) => { const h = stageHostOnRoad(this.world, ahead); return h ? { party: h.party.id, by: h.by, day: h.day, from: h.from } : null; };
       // (what: 'touch' a light blow on a cart's lock; 'carts' every lock broken; 'guards' everybody who stands, but the first `spare`; 'soldiers' the same but never a captain; 'runner' whoever runs)
       hook.strike = (party: number, what: string, spare = 0) => {

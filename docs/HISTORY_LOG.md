@@ -272,3 +272,16 @@ People are spoken with: seven things to ask, eight to do, "why do you want to kn
 **Everything goes through:** `say(w, p, what)` (`src/sim/dialogue.ts`: the only way a conversation moves; the action `say`); `talkOptions` (what can be said now); `subjectOf` (a named person or a resident as one shape); `openness` (the sum) and `moodOf`; `mark` (`src/sim/pillars.ts`: the only way a pillar grows); `metRows` / `metCard` (PEOPLE). A mind still changes only by `sway`, `catchLie`, `give`, `bond` of `acts.ts`.
 
 **Traps met:** `roadsFrom(o, a)` is the count of roads to every place (a neighbour is a 1), not a list; a resident who becomes somebody changes key in the middle of a conversation (`menu.who` is rewritten); every number of a conversation is in `TALK`, every word of the voice in `src/data/lines.ts`.
+
+## Phase 4, pieces 4 to 7, and the audit (2026-12-27, Fable; the owner's go for half B, archive N150)
+
+- **Piece 4, hands for hire** (`src/sim/hire.ts`, `src/data/jobs.ts`): a farmhand, a stallkeeper, a steward, a fighter who follows you into the Tower. **A hand is taken on, changed and let go only by this file** (`hire`, `recruit`, `setFollow`, `setWord`, `dismissHand`, `handsSeason`, `stepHands`); the person behind it changes only by `src/sim/acts.ts`; cleaned on load by `cleanHands`.
+- **Piece 5, schools** (`src/sim/schools.ts`, `src/data/schools.ts`): a standing toward each kingdom (`standingOf`), a patron (`patronOf`), a trial bout that gives a rank (`trialWith`, `startSpar`, the bout's step). No Technique Table (N149). Cleaned by `cleanSchools`.
+- **Piece 6, words in a fight, and losing to people** (`src/sim/parley.ts`, `src/sim/defeat.ts`): `voiceTo` / `callOut` / `answer` / `faceDown` and the one sum `weigh`; a fall to people goes through `resolveDeath` → `winnerOf` → `takenBy` (never a second road to a captivity); a captivity is kept by `stepDefeat`, answered by the action `held`, ended only by `release`. Cleaned by `cleanDefeat`.
+- **Piece 7, the Fate Prelude and four scenes of people** (`src/sim/prelude.ts`, `src/sim/testroom.ts`): the game opens it (`openPrelude`), never the rules; `answerPrelude`; `World.testPeople` lets a test world's people live in the four scenes.
+- **The audit** (two fresh reviewers; `docs/REVIEW_LOG.md`): two High and eleven Medium faults mended. Rules that came of it: **`setPrice` ADDS to a price** (set one down with `clearPrice` first); a party faced down is written back by `yieldMeet`; a mark of Presence for words is given only by `earn` (one a day from one party or place); `beginLife` clears a captivity.
+
+## Two side branches merged into the alpha (2026-12-27; the owner, archive N151)
+
+- **`tower-content`: the Tower's lands 2 to 5 fight with moves of their own** (`src/data/enemies.ts`: `LAND_KITS`, `BOSS_TRAITS`, `BOSS_TRAIT_TUNING`; `src/data/floors.ts`: `ARENA`, each land's `hazard`; the moves themselves in `src/sim/enemies.ts`; `tests/tower-content.test.ts`). Only inside the Tower: the overworld's beasts and people have no kit.
+- **`art-pass`: the pictures repainted** (only `src/assets/draw.ts`, `hero.ts`, `places.ts`): calmer ground, a rim light and a shaded underside on every outlined picture, richer buildings with lit windows and lanterns, quieter rock and webs. No key, size or proportion changed.
