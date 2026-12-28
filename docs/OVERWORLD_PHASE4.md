@@ -1,10 +1,23 @@
 # The overworld, Phase 4: named people, schools and hands for hire (the plan)
 
-Written 2026-12-27 by Fable at the owner's word (archive N148: "Fresh Phase 4 planning kickoff (docs-only pass — do NOT start coding yet; stop once with `docs/OVERWORLD_PHASE4.md` for our review!)"). **Nothing here is built. It waits for the owner's "Go on Phase 4 Autopilot!".** Where it chooses something the owner did not say, it is marked **Fable's pick**. Every number is a first guess. The blueprint it is cut from: `docs/V3_PLAN.md`, 9.14 to 9.17 and 9.20.
+Written 2026-12-27 by Fable at the owner's word (archive N148: "Fresh Phase 4 planning kickoff (docs-only pass — do NOT start coding yet; stop once with `docs/OVERWORLD_PHASE4.md` for our review!)"). **THE GO IS GIVEN (the owner, N149, 2026-12-27): every pick of section 10 approved, with four changes (section 0), FOR HALF A ONLY: pieces 0, 1, 2 and 3. Pieces 4 to 7 and the self-audit wait for the owner's next word.** Where it chooses something the owner did not say, it is marked **Fable's pick**. Every number is a first guess. The blueprint it is cut from: `docs/V3_PLAN.md`, 9.14 to 9.17 and 9.20.
+
+## 0. The owner's go, and what it changed (N149, 2026-12-27)
+
+"Approve all `Fable's picks` across Questions 1–14 WITH these four clean adjustments". Each is carried into the sections below, marked N149.
+
+1. **No Technique Table in Phase 4.** "defer the 3-slot Technique Table to the Post-Heart-Check Combat & Technique Pass ... so all techniques are built together when we next touch combat." **Kept, all of it:** "Piece 5's Schools, Dojos, Sects, Ascetic Caves, Knight Orders, Masters, Ranks, Trials & `Kingdom↔Sect` Patronage". A master's **Learn Technique** answers with the owner's honest line: **"Techniques are not yet added — coming in the combat pass"**.
+2. **Twenty ties a person, not four** ("`kin` + social ties, still strictly `O(N)` with zero `N×N` all-pairs loops!"), "so Kings, Sect Masters, and rich merchants never run out of relationship slots in Phase 5."
+3. **Parley is `V`** ("Voice/Parley"). "Do **NOT** overload `T` (active weapon-set swap)."
+4. **Log only, not built in Phase 4:** three to five real paths to ascension, and the overworld's "Wild Lands" (`IDEAS_6.md`, section 28; `docs/V3_PLAN.md`, 9.21).
+
+**The go is for half A:** "Build **Pieces 0, 1, 2, and 3** straight through on `alpha` (do NOT promote to `beta`) ... **STOP after Piece 3 pushes**, report your status and point us to `people:report`". Half B (pieces 4 to 7 and the self-audit) is launched by the owner after they and the outside reviewer have looked at the web-page screens and read the dialogue samples.
+
+**One reading of mine, said plainly:** the owner's list for piece 0 names "Wiki/Feedback/Ledger", so the Town Hall's ledger moves onto the web-page layer in piece 0 (the plan had it in piece 4); piece 4 only adds the staff to it.
 
 ## 1. What Phase 4 is, in one paragraph
 
-Today the world has kingdoms, prices, roads and armies, and nobody in it has a name. After Phase 4 it has **people**: a king and his heir, a sect's master, the innkeeper of your home, the smith's daughter, each with a post, a family, a temper and something they want, living and dying by the world's seasons whether you watch or not. You can **walk into** an inn, a Town Hall and a school; **talk** to anyone, in narration that reads like a story and not like a table; **hire** hands to work your fields and stalls, a steward to run what you own while you climb, and fighters to walk beside you; **learn a technique** by watching a master and rebuilding it at a table; **speak in the middle of a fight**; and **lose to people without it being a death**: robbed, gaoled, put to work, experimented on or rescued, always with a way out. **Phase 4 does not make people scheme.** That is Phase 5, and the two together are the Heart Check: this phase builds everyone and everything a scheme will need, and gives them a voice first.
+Today the world has kingdoms, prices, roads and armies, and nobody in it has a name. After Phase 4 it has **people**: a king and his heir, a sect's master, the innkeeper of your home, the smith's daughter, each with a post, a family, a temper and something they want, living and dying by the world's seasons whether you watch or not. You can **walk into** an inn, a Town Hall and a school; **talk** to anyone, in narration that reads like a story and not like a table; **hire** hands to work your fields and stalls, a steward to run what you own while you climb, and fighters to walk beside you; **join a school**, pass its trial and take its rank (its techniques come with the combat pass, N149); **speak in the middle of a fight**; and **lose to people without it being a death**: robbed, gaoled, put to work, experimented on or rescued, always with a way out. **Phase 4 does not make people scheme.** That is Phase 5, and the two together are the Heart Check: this phase builds everyone and everything a scheme will need, and gives them a voice first.
 
 ## 2. What you will be able to do when it is done
 
@@ -17,8 +30,8 @@ Today the world has kingdoms, prices, roads and armies, and nobody in it has a n
 7. Open **PEOPLE** and read everyone you have met: who they are, whose kin, how they stand to you, in words.
 8. Hire a farmhand, a stallkeeper and a steward, climb the Tower, and come home to fields harvested, shares carried to your Storage and wages paid.
 9. Hire two fighters at an inn, and take them along the road and into the Tower (the Tower admits three).
-10. Watch a master's technique, rebuild it at the three squares of the Technique Table, drill it in the court, and keep it.
-11. Press **T** in a fight with people: everything stops, two or three lines are said, and the fight may end there.
+10. Join a school, pass its trial in the court and take its rank; ask its master to teach you and be told honestly: "Techniques are not yet added — coming in the combat pass" (N149).
+11. Press **V** in a fight with people: everything stops, two or three lines are said, and the fight may end there.
 12. Fall to a patrol and wake in a cell: pay, break out, or serve the days.
 
 ## 3. What is settled (not to be asked again)
@@ -34,9 +47,9 @@ Today the world has kingdoms, prices, roads and armies, and nobody in it has a n
 | **Three lean pillars** | `Might / Realm`, `Perception`, `Presence`. "Do NOT build a bloated RPG stat sheet" (N141, fix 3) |
 | **Light `kin` links** | `{ npcId, role: 'spouse' \| 'parent' \| 'child' \| 'concubine' }`, "zero baby-raising sim needed yet" (N141, fix 4) |
 | **One `School` system** | "Dojos, Sects, Ascetic Caves & Knight Orders"; a sect has a standing toward each kingdom near it and a terrifying master (N135, N141, N148) |
-| **A thin Technique Table** | three slots, "watch master → recreate → train" (N131, N143, N148). The full workbench is in the queue. |
+| **No Technique Table in Phase 4** | "defer the 3-slot Technique Table to the Post-Heart-Check Combat & Technique Pass" (N149; it takes the place of the thin table of N131, N143 and N148). Queued, never cut. |
 | **Dialogue is narrated, and comes with the people** | second and third person; "NOT dry stat-table boxes!" (R12, N140, N148) |
-| **Banter in a frozen fight** | "`T` key or boss phase/surrender thresholds: Taunt, Offer Mercy/Recruit, Demand Surrender, Strike" (N143) |
+| **Banter in a frozen fight** | "`T` key or boss phase/surrender thresholds: Taunt, Offer Mercy/Recruit, Demand Surrender, Strike" (N143). **The key is `V`, never `T`** (N149) |
 | **Losing to people** | the five outcomes, "with anti-softlock escape/ransom guarantee"; beasts and the Tower keep the day and the bed (N141, fix 6); the one who won chooses (N143) |
 | **A thin Fate Prelude** | 3 or 4 early-life cards "anchored to real places and NPCs", always with a skip (N139) |
 | **The Tower admits three** | players and companions; summoned skeletons do not count (N141) |
@@ -64,7 +77,7 @@ Today the world has kingdoms, prices, roads and armies, and nobody in it has a n
 | **Continent movers** (full rules everywhere) | about 30 to 40 a world: each kingdom's ruler, heir and marshal; each school's master and first disciple; 3 rich merchants; 2 rival prodigies; the chief of each named stronghold |
 | **Local notables** (a name, a post, sliders, wants, kin) | a village 3, a town 5, a city 7, a capital 9: about 130 a world. (The owner's later dial: 5 to 10 and 10 to 20.) |
 | **Residents and grunts** (packed: a seed, a job, a wage, loyalty, strength, 1 or 2 traits) | a village 4, a town 8, a city 12, a capital 16: about 220 a world |
-| **Ties** | 4 a person at most: kin first, then master or patron, a rival, a friend |
+| **Ties** | **20 a person at most, kin and social ties together (the owner, N149)**: kin first, then master or patron, rivals, friends. Made and read one person at a time; never a loop over every pair |
 | **A person** | 1 or 2 of six wants (`Status`, `Wealth`, `Safety`, `Power`, `Loyalty`, `Legacy`); four sliders, -100 to 100; 2 tags of 12 |
 | **A gravestone** | about 60 bytes, once nobody living holds a grievance over the dead, or 5 years on; 400 a world; rulers and masters are never dropped |
 | **Schools** | 6 to 9 a world: the 1 or 2 sects there are; a branch hall at your home; a dojo in each capital; one ascetic's cave; one knight order a kingdom |
@@ -72,9 +85,9 @@ Today the world has kingdoms, prices, roads and armies, and nobody in it has a n
 | **Rooms** | an inn, a Town Hall, a school: about 24 by 16 tiles each |
 | **Bodies** | 24 people at most as bodies in the window, inside the 80 the land already holds to |
 | **Perception, Presence** | 1 to 10 each; a new life starts at 2 and 2; the prelude gives 3 more to spread |
-| **Technique Table** | 3 squares; 9 cards (3 shapes, 3 motions, 3 elements); one technique a school |
+| **Technique Table** | none in Phase 4 (N149): built with every other technique in the combat pass |
 | **Fighters who follow** | 1, or 2 at Presence 4 and over |
-| **Parley** | within 6 tiles of a speaker; once by T and once by a threshold in a fight |
+| **Parley** | within 6 tiles of a speaker; once by **V** (N149) and once by a threshold in a fight |
 | **Captivity** | 6 days at most; a day of grace after it in which nobody can take you again |
 | **The save's lines** | one lived world with its people under 400 KB; a whole save under 2 MB; read and cleaned in under 150 ms |
 
@@ -88,12 +101,12 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 
 **(b) The save moves.** The save is read once before the title appears and then lives in memory, so every screen still reads it at once as now; each `save` event queues a write to `IndexedDB`, and a tab that is hidden or closed flushes the queue. **The one-time move:** a save found in `localStorage` is copied in, read back to prove it, and marked moved; the old text is left where it is and never read again. A browser that refuses `IndexedDB` (a private window) keeps saving as today and says so on the title. **EXPORT SAVE** on the title and pause screens downloads `daotower-<date>.daotower` (plain text: the whole save, the build that wrote it). **IMPORT** on the title reads a file through `migrate` and the cleaners like any old save, shows what it holds, and offers REPLACE MY SAVE or TAKE ONE WORLD; the save it replaced is kept as one UNDO. A file from a newer build, or one that will not read, is refused in words and changes nothing. *Tests:* a round trip is identical; the move; the refusal; a broken file; a write asked for as the tab hides.
 
-**(c) Web-page screens.** One layer laid exactly over the canvas and scaled with it (`src/game/dom.ts`, one stylesheet): a panel, a scrolling list, rows you click or walk with the keys, a card that opens on pointing, buttons. A screen on it is still one function in `src/game/menus/` behind `MenuHost`, describes its contents and acts only through the rules. While one is open the scene's keys are stilled, as a text box stills them, and **every such screen can be worked by the keys alone.** A twin of the text check (`src/game/domcheck.ts`) reads every web-page text for being cut off, outside its panel, lying over another, or holding an unfilled blank, and the browser check calls it wherever it calls the old one. **Proved on three real screens before anything is built on it: the save box, the wiki, and the feedback box moved onto it.** Phaser keeps the world, the HUD and every fight.
+**(c) Web-page screens.** One layer laid exactly over the canvas and scaled with it (`src/game/dom.ts`, one stylesheet): a panel, a scrolling list, rows you click or walk with the keys, a card that opens on pointing, buttons. A screen on it is still one function in `src/game/menus/` behind `MenuHost`, describes its contents and acts only through the rules. While one is open the scene's keys are stilled, as a text box stills them, and **every such screen can be worked by the keys alone.** A twin of the text check (`src/game/domcheck.ts`) reads every web-page text for being cut off, outside its panel, lying over another, or holding an unfilled blank, and the browser check calls it wherever it calls the old one. **Proved on four real screens before anything is built on it: the save box, the wiki, the feedback box and the Town Hall's ledger moved onto it (the ledger by the owner's list for piece 0, N149).** The look is question 10's: dark lacquer, a thin gold line. Phaser keeps the world, the HUD and every fight.
 
 ### Piece 1. The cast, as rules only (about 12 hours; read in the inspector and a printed report, not met)
 
 - **People are made on the day a world's history ends**, with dice of their own, from the world as it stands: who rules what, which places are rich, which fell. A world made before Phase 4 gets its people the first time it is loaded. The save version stays 15.
-- **Three tiers** (section 5), kin links, ties, wants, sliders, tags. **A lineage pass** names the dead rulers of each kingdom from the chronicle's own facts, so a living king has a named father who "took Stonebridge in 212" (question 3).
+- **Three tiers** (section 5), kin links, ties (20 a person at most, N149), wants, sliders, tags. **A lineage pass** names the dead rulers of each kingdom from the chronicle's own facts, so a living king has a named father who "took Stonebridge in 212" (question 3).
 - **The six mutations** (`src/sim/acts.ts`): `Position`, `Ownership`, `Body`, `Minds`, `Membership`, `Structure`. From here on, everything a person does, and every social thing the player does, changes the world only through them; each writes one fact with who did it and why. Promotion to tier 1 happens only inside them, by the owner's three triggers.
 - **A season's life** (`lifeRoll`, called by `tickSeason`): a person may die (by what befell his place, or by age past 60), marry, take an empty post, or move. A post left empty is filled by an heir, a promoted resident, or someone new. **In Phase 4 this is the one rule for near and far alike** (the near and far split comes with Phase 5's cards). **People read the world's rules and never write to them:** a king is whoever leads his kingdom; when a town is sacked its people flee or die. So the soak prints the same with people in it.
 - **Word of you** (the owner's pipe B): a deed's fact also sends a `fame` or `threat` word along `carryWord`; a person believes of your power what his place has heard.
@@ -111,10 +124,10 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 ### Piece 3. A voice (about 14 hours)
 
 - **The dialogue screen** (web page, low on the screen, the world still visible behind): the person's portrait from their look, name and post, and narration in the second and third person: *"Wary of a stranger with a price on his head, the innkeeper wipes the same cup twice before she answers."*
-- **ASK ABOUT:** this place, the roads, the news, people they are tied to, themselves, the Tower, you. **ACT:** the service they keep, Hire, Flatter, Give, Threaten, Ask to be taught, Challenge to spar. (Bribe, Propose and Confront with Evidence are Phase 5's.)
+- **ASK ABOUT:** this place, the roads, the news, people they are tied to, themselves, the Tower, you. **ACT:** the service they keep, Hire, Flatter, Give, Threaten, Learn Technique (a master's; in Phase 4 it answers "Techniques are not yet added — coming in the combat pass", N149), Challenge to spar. (Bribe, Propose and Confront with Evidence are Phase 5's.)
 - **Whether they answer** is the brief's own sum (`trust + Presence + warmth + the situation >= how touchy the topic is`). Short of it they ask **"why do you want to know?"**: answer, turn it aside, or lie; a lie is weighed against how sharp they are, and a caught lie is remembered. Small talk warms most people and visibly annoys one who `hates_small_talk`.
 - **Every fact said is the rule's own** (a price's reasons, the chronicle's why, what the place has heard): the voice chooses how it is said, by mood, temper and what is happening in the place that day; it never invents a reason.
-- **The three pillars arrive here.** `Might / Realm` is no new number: the level, the lands cleared and the gear, said as one word. `Perception` and `Presence` grow by what you do (things noticed; deals kept, surrenders won, bonds made) and are read by the sum above, by what a person's page shows you, by how far off a band lying in wait is seen, and by the table of piece 5.
+- **The three pillars arrive here.** `Might / Realm` is no new number: the level, the lands cleared and the gear, said as one word. `Perception` and `Presence` grow by what you do (things noticed; deals kept, surrenders won, bonds made) and are read by the sum above, by what a person's page shows you, and by how far off a band lying in wait is seen.
 - **PEOPLE**, on the pause screen: everyone you have met, in words (warm, wary, afraid), with the kin and ties you have learned. Numbers are the inspector's.
 - *Tests:* every topic and act said to 500 people of 20 worlds with no blank, no `undefined`, no reason the rule did not weigh; a floor on variety.
 
@@ -123,28 +136,29 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 - **Jobs are rows** (`src/data/jobs.ts`): farmhand, stallkeeper, steward, fighter. Hired by talking, from those a place has for hire; a wage a season from your Storage; loyalty that rises when paid and falls when not; a hand may leave, and a greedy, disloyal one may rob you once and run, down a real road.
 - **Staff add, and take nothing away** (question 5): a farmhand harvests and replants; a keeper sells more at a stall; **a steward** gathers every share that waits for you in his place, carries it to your Storage past the two-season limit, pays the wages, answers a kingdom's claim by your standing word, and sends one line a season. Hiring a steward promotes him to tier 1 (the owner's trigger).
 - **Fighters follow** on the land and into rooms, and **up to two enter the Tower with you**: across floors, into a ruler's room, saved by their own id. The Tower does not grow harder for them, and they are as strong as the place that raised them, not as you.
-- **The household's roster** (web page), and the Town Hall's ledger redone on the same layer with its staff in it.
+- **The household's roster** (web page), and the Town Hall's ledger (a web page since piece 0) gains its staff.
 
-### Piece 5. Schools (about 12 hours)
+### Piece 5. Schools (about 8 hours; no Technique Table, N149)
 
 - **One `School`** (`src/sim/schools.ts`; kinds are rows: sect, dojo or hall, cave, order): a master, a first disciple, students; **a standing toward each kingdom within four roads** (allied, neutral, hostile) and, where one is allied, a patron link both ways. The link and the master are what Phase 5's `CallPatron` will pull on.
 - **Joining:** outsider, student, disciple, by the school's trial. One school at a time.
-- **The Technique Table** (web page): the master performs; over him you read as many of the three squares as your Perception allows; "Show me slower" shows one more; you rebuild it from nine cards; a wrong build costs nothing but his telling you which square; then the court's drill and a spar to three touches. **Each school's technique is a real new skill of the body** in the one skill table, with strain by the table's own rule, so the printed list of the strongest thing per floor can count it. A technique you only watched, and read whole, can be rebuilt without being taught.
-- **The trial is soft** (question 6): it gives a technique and a rank. The Tower stays open as today.
+- **Ranks and the trial:** the trial is the court's drill and a spar to three touches with the school's own fighter; passing it gives the rank, in words, and what the rank opens (the court, the master's ear, the school's standing with its patron counted as yours).
+- **No Technique Table (the owner, N149).** A master's **Learn Technique** says, in his own voice and then plainly: **"Techniques are not yet added — coming in the combat pass"**. No school teaches a skill in Phase 4; nothing is added to the skill table. The table, the nine cards and every school's technique are built together in the Post-Heart-Check Combat & Technique Pass (`docs/ROADMAP.md`).
+- **The trial is soft** (question 6): it gives a rank. The Tower stays open as today.
 
 ### Piece 6. Words in a fight, and losing to people (about 10 hours)
 
-- **Parley** (`src/sim/parley.ts`): a party's leader, and any named person, carries a small speech mark when steel is drawn. **T** within reach freezes everything and opens a strip of two or three lines: TAUNT, OFFER MERCY (RECRUIT), DEMAND SURRENDER, STRIKE, each weighed on their boldness and fear, what they believe of your power, how the fight stands, and your Presence. When a leader is first under half his health, or half his side is down, **he** calls the halt, and what he offers follows his temper. A band's toll and a patrol's demand are asked on the same strip. Beasts and the Tower's enemies are never spoken to.
+- **Parley** (`src/sim/parley.ts`): a party's leader, and any named person, carries a small speech mark when steel is drawn. **V** within reach (the owner, N149; T stays the swap of your two sets of binds, always) freezes everything and opens a strip of two or three lines: TAUNT, OFFER MERCY (RECRUIT), DEMAND SURRENDER, STRIKE, each weighed on their boldness and fear, what they believe of your power, how the fight stands, and your Presence. When a leader is first under half his health, or half his side is down, **he** calls the halt, and what he offers follows his temper. A band's toll and a patrol's demand are asked on the same strip. Beasts and the Tower's enemies are never spoken to.
 - **Defeat by people** (`src/sim/defeat.ts`; rows in `src/data/defeat.ts`): **ROBBED** (what you carried goes to their chest as real goods, to be won back; you wake at your last bed), **IMPRISONED** (a cell in a real Town Hall: pay the price, break out, or serve the days), **FORCED LABOUR** (a camp or a mine: work it off, slip away, be bought out), **EXPERIMENTED ON** (a hostile school: you wake at its gate days later with a mark on you), **RESCUED** (someone who cares was near: nothing lost, and you owe them). The one who won chooses by a sum of his own temper and wants; a party with no named leader uses its kind's row.
 - **The guarantee, as a health test:** from every captivity, over 200 seeds, a player who presses nothing is free within six days with a clear way to the Tower Gate; nobody is taken twice in a day.
 
 ### Piece 7. The Fate Prelude, and the close (about 10 hours)
 
 - **The prelude** (web page; first life in a world): three cards drawn from eight patterns (`src/data/prelude.ts`), each filled with real people and places round your home, each with **[SKIP]**. A choice gives a point of Perception or Presence, or a small start, and one real tie: a friend, a mentor, a grudge, a debt. Skipping gives the even start and no ties.
-- **Four test-room scenes:** THE INN: A STRANGER; THE SCHOOL: A LESSON; THE ROAD: A PARLEY; THE HALL: A CELL.
+- **Four test-room scenes:** THE INN: A STRANGER; THE SCHOOL: A TRIAL; THE ROAD: A PARLEY; THE HALL: A CELL.
 - The guide, the wiki, `docs/HOW_IT_WORKS.md`. `npm run world:soak` and the fingerprints. **The whole browser check.** **The self-audit by a fresh reviewer** (exploits: wages that pay more than they cost, a hand hired and robbed in a loop, a ransom that makes gems, a parley that ends any fight; the save and the move; the layers; every picture; rule D fight by fight). **Then the owner plays it** (section 12).
 
-**All eight together: about 92 hours of my working time** (the continuous world was about 51). It is the heaviest phase, as the V3 plan said it would be. Question 1 is what waits if you want it shorter.
+**All eight together: about 88 hours of my working time (half A, pieces 0 to 3: about 50)** (the continuous world was about 51). It is the heaviest phase, as the V3 plan said it would be. Question 1 is what waits if you want it shorter.
 
 ## 7. The lines it must hold (each a test, or a measured part of the browser check)
 
@@ -154,7 +168,7 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 | **The Tower** | `tests/bot.ts` untouched and green; a Tower floor's fingerprint unchanged |
 | **The save** | section 5's three lines; a round trip through a `.daotower` file identical; no save lost to a closed tab in the test |
 | **Making people** | under 60 ms a world; a season of everyone's lives under 5 ms |
-| **Ties** | never more than 4; a test fails the build on any loop over every pair of people |
+| **Ties** | never more than 20 (N149); a test fails the build on any loop over every pair of people |
 | **A world's people over 1,000 years** | tier 1 between 120 and 260; under 150 KB of the save; no post of a ruler or a master empty for more than a season |
 | **Web-page screens** | no fault from the twin text check at 1280 by 720 and at 960 by 540; every one worked by keys alone; the walk's frame lines unmoved |
 | **Voice** | no blank, no invented reason; no one sentence more than 1 in 12 of 200 greetings |
@@ -167,7 +181,7 @@ Phase 4 adds three kinds of fight and changes how the old ones open. The fight p
 
 | The fight | Ground | People | An opening | A payoff | A clean screen |
 |---|---|---|---|---|---|
-| A spar in a school's court | pillars, racks, a second way round | one opponent with three told moves (the technique being taught) | a bow and a called start | the rank, in words | the battle strip |
+| A spar in a school's court | pillars, racks, a second way round | one opponent with three told moves | a bow and a called start | the rank, in words | the battle strip |
 | The watch answering in a town | the town's own streets and buildings | **as a patrol today: no roles** | the sergeant's challenge, on the parley strip | none taken | the battle strip |
 | Breaking out of a cell | the Hall's own room and door | a gaoler and the watch: **as above** | your own first move | your own goods, back from the chest | the battle strip |
 | Every fight of the roads | as built | as built | **better:** the ask is spoken, and a halt can be called | as built | as built |
@@ -184,7 +198,7 @@ Phase 4 adds three kinds of fight and changes how the old ones open. The fight p
 | `src/sim/nodes.ts`, `world.ts`, `towerlaw.ts`, `save.ts`, `worlds.ts`, `inspect.ts` | as today | rooms; followers across floors; new saved fields, optional and cleaned on load |
 | `src/game/storage.ts` | UI | `IndexedDB`, the move, files; still the only file that touches storage |
 | `src/game/dom.ts`, `dom.css`, `domcheck.ts` (new) | UI | the web-page layer and its check |
-| `src/game/menus/`: `dialogueMenu`, `peopleMenu`, `rosterMenu`, `techniqueMenu`, `preludeMenu`, `saveMenu` (new); `wikiMenu`, `hallMenu`, `inspectorMenu` | UI | one function a screen |
+| `src/game/menus/`: `dialogueMenu`, `peopleMenu`, `rosterMenu`, `preludeMenu`, `saveMenu` (new); `wikiMenu`, `hallMenu`, `inspectorMenu` | UI | one function a screen |
 | `tests/`: `people`, `acts`, `hire`, `schools`, `dialogue`, `parley`, `defeat`, `prelude`, `storage`; `scripts/people-report.ts`; `scripts/browser-check.mjs` | checks | nine new test files; five new parts of the browser check |
 
 Rules kept: no rules in `src/game`; layers only look down (people read settlements, never the other way); no new `w.players[0]`; nothing lasting on a `Floor`; all dice from the world's seed; no `Math.pow` in a rule.
@@ -203,22 +217,22 @@ Rules kept: no rules in `src/game`; layers only look down (people read settlemen
 10. **Old worlds get their people on loading,** made from the world as it stands that day, not as it stood when its history ended. Said, not hidden.
 11. **Fighters in the Tower** may die in a breath on a late land, or make an early one too easy. *Fix:* a dial; the automated player hires nobody, so its climb still measures the Tower alone.
 12. **Being robbed of everything feels bad.** *Fix:* the goods are real and lie in a chest you can take back; a day of grace.
-13. **A frozen fight as a free breath.** *Fix:* the clock stands, so nothing recovers; once by T and once by a threshold.
+13. **A frozen fight as a free breath.** *Fix:* the clock stands, so nothing recovers; once by V and once by a threshold.
 
-## 10. Questions for the owner (each with a Fable's pick; "approve all picks" is enough)
+## 10. Questions for the owner: ALL FOURTEEN PICKS APPROVED (N149, 2026-12-27), with the changes marked below
 
-1. **The size (about 92 hours).** **Fable's pick:** all eight pieces in this order, since you named each. If shorter: the Fate Prelude and the school's technique wait until after Phase 5 (about 17 hours less), and nothing else moves.
+1. **The size (about 92 hours).** **Fable's pick:** all eight pieces in this order, since you named each. If shorter: the Fate Prelude and the school's technique wait until after Phase 5 (about 17 hours less), and nothing else moves. **N149: approved, and the school's technique alone waits (for the combat pass); built in two halves, pieces 0 to 3 first.**
 2. **The starter cast (question 80).** **Fable's pick:** section 5's counts on the 48 places; a notable is always a named person of tier 1; the residents stay beside him; "your region" is three roads, a dial Phase 5 will use.
 3. **How deep the history goes (question 81).** **Fable's pick:** now, the lineage pass (the dead rulers named from the chronicle, in milliseconds). The long person-by-person history with a progress bar, and libraries to read it in, wait in the queue with the larger map, so the Heart Check's worlds stay quick to make and tune.
 4. **When the people a place runs on are dead (question 76).** **Fable's pick:** at your home an heir opens the door next morning (the Tower Gate, your House, your Storage and the home's four services never shut); anywhere else the door is shut for a season and says why.
 5. **What staff are for (question 63's rest).** **Fable's pick:** they only add. Nothing Phase 2 gave you stops paying because nobody was hired.
-6. **Trials and the Tower (question 64).** **Fable's pick:** soft. A school's trial gives a technique and a rank; the Tower stays open to anyone, so the automated player needs no key. Hard gates and a Final Trial wait for the Tower's own pass.
+6. **Trials and the Tower (question 64).** **Fable's pick:** soft. A school's trial gives a rank (N149: no technique in Phase 4); the Tower stays open to anyone, so the automated player needs no key. Hard gates and a Final Trial wait for the Tower's own pass.
 7. **The Fate Prelude (question 65).** **Fable's pick:** three cards; your home stays the place most out of the way; first life in a world only (a later life's Awakening is Phase 6's).
 8. **Losing to people, by difficulty (question 77).** **Fable's pick:** the five outcomes on every difficulty. A ruthless winner with no use for you chooses EXECUTE: on Normal and Hard you are left for dead (robbed, and you wake in your bed); **on Hardcore it is a true death.** On Hard, ROBBED takes what you wear as well, in place of gear lying where you fell.
-9. **T (question 82).** **Fable's pick:** T is parley only while a speaker's mark is lit within reach; at every other moment it swaps your binds as today. Or: T always talks, and the swap moves to Tab.
+9. **T (question 82).** **Fable's pick:** T is parley only while a speaker's mark is lit within reach; at every other moment it swaps your binds as today. Or: T always talks, and the swap moves to Tab. **N149, the owner's answer in place of the pick: "Do NOT overload `T` ... Bind Mid-Combat Parley to its own dedicated key `V` (Voice/Parley)."**
 10. **Which old screens become web pages, and the look (question 79).** **Fable's pick:** the wiki, the feedback box and the Town Hall's ledger in this phase; the market's board with Phase 5; the maps stay Phaser. The look: dark lacquer panels with a thin gold line, a book face for narration, the game's own Courier for numbers, from fonts every computer already has.
 11. **The save file (question 78).** **Fable's pick:** a file is the whole save; importing offers REPLACE or TAKE ONE WORLD, with one UNDO; the old `localStorage` save is copied, never deleted; section 5's lines in place of 500 KB.
-12. **Pillars and the thin table (questions 85 and 86).** **Fable's pick:** no Realm number yet (`Might / Realm` is what you already have, as one word); Perception and Presence belong to the life; a taught technique is a real skill and, like every skill today, is not kept by the next life. What the soul keeps is the workbench's question, in the queue.
+12. **Pillars and the thin table (questions 85 and 86).** **Fable's pick:** no Realm number yet (`Might / Realm` is what you already have, as one word); Perception and Presence belong to the life; a taught technique is a real skill and, like every skill today, is not kept by the next life. What the soul keeps is the workbench's question, in the queue. **N149: approved; the thin table itself moves to the combat pass, so nothing is taught in Phase 4.**
 13. **News (question 75).** **Fable's pick:** each of the three ways news moves stays as you approved it; a person simply knows what his place knows.
 14. **Wagons, hijacked carts and bandit loot-carts (N148).** **Fable's pick:** none in Phase 4; all three in Phase 5's plan with the heist loop, where "bring your own wagons" already stands. Phase 4 keeps the shapes ready: a hired band on a road is a party, and a load moves only by `takeLoad`.
 
@@ -226,12 +240,12 @@ Rules kept: no rules in `src/game`; layers only look down (people read settlemen
 
 ## 11. What is not in Phase 4
 
-Schemes, Action Cards, venues, organizations, ranks in a guild, secrets, coups, romance, bribes and evidence (Phase 5). The fight pass and the horn calls; wagons of your own (the queue, N148). A Realm with rules of its own; a sixth element; skills kept by the soul; the full workbench (the queue). Aging, births and child-rearing; the deep pre-run; more than 48 places. Day and night; hours. Two players. The old row's "3–5 handmade starter stories": the prelude's cards, filled from real people, stand in their place (**Fable's pick**; queued, not cut). **Still owed from Phase 3** (`docs/OVERWORLD_PHASE3.md`, section 12: the home's defence, the militia, the witness's speed, the chief's share): they concern the fights the queue will rework, and I will ask them there unless you say otherwise.
+Schemes, Action Cards, venues, organizations, ranks in a guild, secrets, coups, romance, bribes and evidence (Phase 5). The fight pass and the horn calls; wagons of your own (the queue, N148). **The three-slot Technique Table and every school's technique (N149: the combat pass).** Several paths to ascension and the Wild Lands (N149: log only). A Realm with rules of its own; a sixth element; skills kept by the soul; the full workbench (the queue). Aging, births and child-rearing; the deep pre-run; more than 48 places. Day and night; hours. Two players. The old row's "3–5 handmade starter stories": the prelude's cards, filled from real people, stand in their place (**Fable's pick**; queued, not cut). **Still owed from Phase 3** (`docs/OVERWORLD_PHASE3.md`, section 12: the home's defence, the militia, the witness's speed, the chief's share): they concern the fights the queue will rework, and I will ask them there unless you say otherwise.
 
 ## 12. When it is done
 
 - Everything in section 2 can be done on the alpha, and every line of section 7 is held and printed.
 - `npm test`, the build, `npm run world:soak` and the whole browser check pass; the automated player still climbs all five lands and ascends.
 - A fresh reviewer has audited it; what it found is mended or said (`docs/REVIEW_LOG.md`).
-- **The Soul Milestone, played by the owner (about 30 minutes):** skip nothing of the prelude; talk to five people at home; walk into the inn and hire a fighter; learn the home hall's technique; fall to a patrol on purpose and get out of the cell; call a halt in a fight with a band; stand outside your wall as a host arrives.
+- **The Soul Milestone, played by the owner (about 30 minutes):** skip nothing of the prelude; talk to five people at home; walk into the inn and hire a fighter; join the home hall and pass its trial; fall to a patrol on purpose and get out of the cell; call a halt in a fight with a band; stand outside your wall as a host arrives.
 - Then the plan for Phase 5, and the stop for its approval.

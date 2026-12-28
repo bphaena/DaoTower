@@ -8,9 +8,9 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 
 - **Three places to play.** Main (open testing): V2.5, released 2026-12-22. Beta (friends): last moved 2026-12-23. **Alpha (all new work): the whole overworld so far. Do NOT move alpha to beta without the owner's word.**
 - **Phases 1 to 3 closed; the continuous world built, audited and walked (N148). Its fights are rough: the fight pass and three horn calls are QUEUED for after the Heart Check, never built now.**
-- **NOW: PHASE 4'S PLAN (`docs/OVERWORLD_PHASE4.md`) IS WRITTEN, NOTHING BUILT. THE STOP: the owner's "Go on Phase 4 Autopilot!"**, and their word on its section 10 (14 questions, each with a pick).
-- **Its piece 0, before any named NPC:** the host that vanished at the gate (N148), the save to `IndexedDB` with `.daotower` files, the HTML/DOM screens. **Rule B6 is ANSWERED: Hybrid UI.** Do not ask it again.
-- **Phases 4 and 5 together are the "Heart Check"** (N140). Blueprint: `docs/V3_PLAN.md`, 9.14 to 9.17 and 9.20.
+- **NOW: PHASE 4, HALF A ON AUTOPILOT (N149): pieces 0 to 3 of `docs/OVERWORLD_PHASE4.md`; its section 0 holds the owner's changes. THE STOP: after piece 3's push, report and point to `npm run people:report`.** Pieces 4 to 7 wait for the owner's word.
+- **Built so far: nothing.** N149: no Technique Table in Phase 4; 20 ties a person; parley is `V`, never `T`. **Rule B6 is ANSWERED: Hybrid UI.** Do not ask it again.
+- **Phases 4 and 5 together are the "Heart Check"** (N140). Blueprint: `docs/V3_PLAN.md`, 9.14 to 9.17, 9.20, 9.21.
 - **Decided rules of the world:** the Tower admits three cultivators (players, companions, co-op; summoned skeletons do not count). What is put off is QUEUED, never cut; nothing goes to `docs/CUT_IDEAS.md` without the owner's word "cut".
 - **Never settle a contradiction between two things the owner said: ask, one at a time.** Never lock in an "[AGY proposal]" unasked.
 

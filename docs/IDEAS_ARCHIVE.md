@@ -3223,3 +3223,33 @@ Commit and push `docs/OVERWORLD_PHASE4.md` + doc updates to `alpha` (verify `CLA
 ```
 
 **What was done with it (2026-12-27).** Documents only: `docs/OVERWORLD_PHASE4.md` is written and waits for the owner's go ("Go on Phase 4 Autopilot!"); nothing of it is built, and no code changed, so no tests or browser check were run. The fight pass of the continuous world's question 6, with the three horn calls, is in the queue after the Heart Check under the owner's name for it, the "Post-Heart-Check Combat & World Overhaul" (`docs/ROADMAP.md`; `IDEAS_6.md`, section 26). The host that vanished is found in the code (`reachGate` and `settleLeft` in `src/sim/battle.ts` ask the place the party stands in, and on the land that is none) and is the first part of the plan's piece 0. The wagons' note is `IDEAS_6.md`, section 27, and `docs/V3_PLAN.md`, 9.20. `docs/DECISIONS.md`, "The plan for Phase 4".
+
+## N149. The go for Phase 4, HALF A ONLY (pieces 0 to 3): all fourteen picks approved with four changes (no Technique Table in Phase 4; 20 ties a person; parley on `V`, never `T`; and, log only, three to five paths to ascension and the overworld's "Wild Lands") (owner, with the outside reviewer, 2026-12-27)
+
+Sent after a `/clear`, in answer to the plan for Phase 4. Recorded here exactly as written:
+
+```text
+Reviewed `docs/OVERWORLD_PHASE4.md` (`d825b5a`) — great plan! Approve all `Fable's picks` across Questions 1–14 WITH these four clean adjustments (update `docs/OVERWORLD_PHASE4.md` & `docs/DECISIONS.md` first, keeping `CLAUDE.md` under 15 KB):
+
+1. **Group systems cleanly — defer the 3-slot Technique Table to the Post-Heart-Check Combat & Technique Pass:**
+   - Keep ALL of **Piece 5's Schools, Dojos, Sects, Ascetic Caves, Knight Orders, Masters, Ranks, Trials & `Kingdom↔Sect` Patronage** in Phase 4!
+   - Drop only the **3-slot Technique Table / rebuilding techniques** out of Phase 4 so all techniques are built together when we next touch combat. Give a Master's `"Learn Technique"` dialogue option a clean, honest placeholder (`"Techniques are not yet added — coming in the combat pass"`).
+2. **Raise Ties cap from `4` → `20` total ties per person** (`kin` + social ties, still strictly `O(N)` with zero `N×N` all-pairs loops!) so Kings, Sect Masters, and rich merchants never run out of relationship slots in Phase 5.
+3. **Question 9 (Parley key):** Do **NOT** overload `T` (active weapon-set swap). Bind Mid-Combat Parley to its own dedicated key **`V`** (Voice/Parley).
+4. **One LOG-ONLY addition for `docs/IDEAS_ARCHIVE.md` / `docs/V3_PLAN.md` / `IDEAS_6.md` (do NOT build in Phase 4):**
+   - **3–5 Viable Paths to Ascension & Overworld "Wild Lands" (Tower Bleed):** Keep multiple real ascension paths (Tower Grinder, Sect Prodigy, Outlaw/Shadow King, Merchant/Lord/Crafter, Explorer/Historian). Explain Final-Boss-tier Overworld Old Monsters via Tower-Seal scars / broken Dao-hearts (hoarding relics in Sect vaults rather than village markets), and use dangerous outer **Wild Lands** (Mystic Mountains, Dark Forests, Demon Rifts, Ancient Ruins — Tower Qi leaking into the overworld) to provide mid-to-high-tier materials, exp, and safer-to-retreat testing grounds from Day 1 while Tower clears still boost public markets!
+
+====================================================================
+GO ON PHASE 4 AUTOPILOT — HALF A ONLY (PIECES 0, 1, 2, AND 3)
+====================================================================
+To protect quota and let us review the new HTML/DOM UI and Dialogue voice before building Pieces 4–7 on top:
+- Build **Pieces 0, 1, 2, and 3** straight through on `alpha` (do NOT promote to `beta`):
+  - **Piece 0:** Siege-vanish bug fix (`in sight of`), `IndexedDB` + `.daotower` Export/Import with UNDO, and the **Hybrid HTML/DOM UI layer** (dark lacquer + gold line, Wiki/Feedback/Ledger + overlap checks at 1280×720 & 960×540).
+  - **Piece 1:** Scalable 3-Tier / Local-LOD Cast, `20` ties cap, `kin`, 6 World-State Mutations, promotion triggers, gravestones, 1,000-yr people test.
+  - **Piece 2:** Enterable Inns, Town Halls & School Courts + residents/bodies on the land.
+  - **Piece 3:** Expressive 2nd/3rd-person HTML/DOM Dialogue, `PEOPLE` screen, and **`npm run people:report`** (50 sample conversations).
+- Follow your **Quota & Context Efficiency** rules strictly (`model: "sonnet"` sub-agent for screenshot checks — NEVER open PNGs in the main coding session!).
+- **STOP after Piece 3 pushes**, report your status and point us to `people:report` so AGY and I can inspect the HTML/DOM UI screenshots and read the dialogue samples, then `/clear` and launch Half B (`Pieces 4–7` + Self-Audit)!
+```
+
+**What was done with it (2026-12-27).** First the documents: `docs/OVERWORLD_PHASE4.md` carries the four changes (its section 0 lists them), `docs/DECISIONS.md` has "The go for Phase 4, half A", the log-only idea is in `IDEAS_6.md` (section 28) and `docs/V3_PLAN.md` (9.21), and the Technique Table is moved whole into the queue after the Heart Check (`docs/ROADMAP.md`). Then pieces 0 to 3 are built on the alpha, each pushed with its checks; the stop is after piece 3's push. Pieces 4 to 7 and the self-audit wait for the owner's next word.
