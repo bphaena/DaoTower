@@ -215,6 +215,7 @@ export interface Battle {
   level: number; blade: string; archer: string; lead?: string; leadId?: number; by: string;
   militia: number; walls: number;
   camp?: true; // fought at the fire of the party's own camp (src/sim/outlaw.ts), not on a settlement's square
+  held?: number[]; // the soldiers who marched here in the party's sight and stand before the gate (their ids): they come in with the first wave, or the moment one of them is struck
 }
 
 export interface Enemy {

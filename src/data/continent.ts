@@ -85,6 +85,13 @@ export const CONTINENT = {
   /** The party has left a place when it is this many tiles outside its ground; a place where it fights a host, this many. */
   leave: 3, battleLeave: 10,
   /**
+   * IN SIGHT OF A PLACE (Phase 4, piece 0; the owner, N148: "Never auto-resolve a host off-screen while the player is
+   * within active chunk-window sight of the target settlement"): any of its ground lies within this many chunks to
+   * each side of the chunk one of the party stands in (1: the 3 by 3 round it). Out of that square for `sightGrace`
+   * seconds, the party has left (src/sim/sight.ts).
+   */
+  sight: 1, sightGrace: 8,
+  /**
    * THE BEASTS BETWEEN THE PLACES (the owner, N146: "Thin wildlife (~1 pack per 3 wild chunks, clear near towns) +
    * gathering spots"). `share`: of 256 chunks of wild land, how many hold a pack. None within `town` tiles of the
    * room kept for a settled place, nor within `road` tiles of a road. A beast that strays `leash` tiles from where

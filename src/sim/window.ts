@@ -27,7 +27,6 @@ import { blocked, newId, openGround } from './core';
 import { setStand, standOf, type Stand } from './land';
 import { layLeft, stashOutside } from './left';
 import { settlementAt, type Overworld } from './overworld';
-import { leaveSiege } from './siege';
 import { stockPlace } from './shops';
 import type { Enemy, Floor, Location, Prop, World } from './types';
 import { wantedLine } from './wanted';
@@ -175,8 +174,7 @@ export function locAt(w: World, x: number, y: number, was?: Location): LandLoc {
  */
 function cross(w: World, to: LandLoc): void {
   const was = w.loc;
-  // (walking away from a battle leaves it to the weights, as leaving its place always did: src/sim/siege.ts)
-  if (w.battle && was.kind === 'overworld' && was.nodeId === w.battle.node && !(to.kind === 'overworld' && to.nodeId === was.nodeId)) leaveSiege(w);
+  // (walking off a place's ground no longer leaves a battle there: it is left when the place is out of sight. src/sim/sight.ts, src/sim/siege.ts)
   setLoc(w, to);
   if (to.kind !== 'overworld') { w.events.push({ type: 'arrive', left: was.kind === 'overworld' ? was.nodeId : -1 }); return; }
   wikiWorld(w);

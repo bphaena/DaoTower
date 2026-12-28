@@ -4,6 +4,7 @@ import { feedbackOpen, feedbackReady } from './feedback';
 import { GameScene } from './GameScene';
 import { TEST_HOOKS } from './env';
 import { TitleScene } from './TitleScene';
+import { initStorage, lastExport, savePending, storageMode } from './storage';
 import { textFaults } from './textcheck';
 
 export const GAME_W = 1280;
@@ -21,6 +22,8 @@ Phaser.GameObjects.GameObjectFactory.prototype.text = function (this: Phaser.Gam
   return t;
 };
 
+// THE SAVE IS READ FIRST, once, and then lives in memory (src/game/storage.ts): no screen ever waits for it.
+function start(): void {
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
@@ -35,4 +38,6 @@ const game = new Phaser.Game({
 });
 
 // handy for automated browser checks
-(window as unknown as Record<string, unknown>).__dst = { game, feedbackReady, feedbackOpen, textFaults: () => textFaults(game) };
+(window as unknown as Record<string, unknown>).__dst = { game, feedbackReady, feedbackOpen, textFaults: () => textFaults(game), storageMode, savePending, lastExport };
+}
+void initStorage().then(start, start);

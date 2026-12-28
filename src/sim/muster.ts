@@ -266,6 +266,9 @@ export function stepMuster(w: World, dt: number): void {
     const p = partyOf(o, m.party), bodies = w.enemies.filter((e) => e.party === m.party && !e.dead);
     if (m.broke) { if (!bodies.length) l.musters.delete(m.party); continue; }
     const now = p ? placeOf(o, plan, p, day) : null, same = !!now && now.a === m.a && now.b === m.b;
+    // (A HOST THAT HAS REACHED ITS GATE IN SIGHT OF THE PARTY: it is off the roads, and its bodies stand where they are
+    // until the battle takes them as its own. src/sim/siege.ts; the owner, N148: it never vanishes in front of you)
+    if (!p && m.host && atGate(o, m.party)) continue;
     // (off the roads, or on another road now: at peace it is taken off, and set down again where it is; in a fight it fights on where it stands)
     if (!p || (m.peace && !same)) { dismiss(w, m); continue; }
     const line = same ? now!.line : roadLine(plan, m.a, m.b);
@@ -351,6 +354,8 @@ export function stepMuster(w: World, dt: number): void {
     raise(w, l, c.p, c.at);
   }
 }
+/** Does the host that was this party wait at a gate now (src/sim/battle.ts: `Siege.p`)? */
+const atGate = (o: Overworld, party: number): boolean => o.settlements.some((s) => s.siege?.p === party) || o.nodes.some((n) => n.camp?.siege?.p === party);
 /** How many bodies a party would be, at most. */
 function bodiesOf(o: Overworld, p: Party): number {
   if (p.host) return MUSTER.host.most;

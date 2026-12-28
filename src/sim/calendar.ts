@@ -11,6 +11,7 @@
 import { dateOf, daysIn, passDays, seasonCount } from './clock';
 import { restockShop } from './core';
 import { hostAlert, hostDay, ownCampAt, settleLeft, standIn } from './battle';
+import { sightOf } from './sight';
 import { settlementAt } from './overworld';
 import { endOf, stepRoads } from './parties';
 import { tickSeason } from './seasons';
@@ -52,7 +53,8 @@ function hostNews(w: World, day0: number): void {
  * A REST NEVER SLEEPS PAST A HOST (the owner's guard, archive N142: "resting MUST stop cleanly on the day the host
  * reaches the gate so the player wakes up for their own battle"). Every way the clock moves comes through here: the
  * clock running by itself, a bed, a rest, a wait beside a road, a walk, a ride, the day a death costs, the
- * inspector's step. If a host reaches the gate of the place the party stands in (or arrives in) within these days,
+ * inspector's step. If a host reaches the gate of a place the party is IN SIGHT OF (src/sim/sight.ts: the place it
+ * stands in, and on the land any place whose ground is pictured round it; or the place it arrives in) within these days,
  * THE CLOCK STOPS ON THAT DAY: the rest of the days are not lived, the host waits at the gate (`Settlement.siege`),
  * and the battle is fought (src/sim/siege.ts). True: the days were cut short by a host.
  */
@@ -62,19 +64,22 @@ export function passTime(w: World, days: number, to?: number, again = 0): boolea
   // (the party walks out of a battle being fought, by a road, a carriage or a waystone: the battle is settled FIRST, with
   // what still stood of the host. Else the weights below would settle the host whole, as if nobody had fought it)
   if (w.battle && to !== undefined && to !== w.battle.node) LEAVING.battle?.(w);
-  const o = w.overworld, at = to === undefined ? standing(w) : to, day0 = o.day;
-  const stop = at >= 0 && days > 0 ? hostDay(o, at, o.day, o.day + days) : null;
-  standIn(o, to === undefined || stop !== null ? at : -1);
+  const o = w.overworld, day0 = o.day;
+  // (the places a host would be seen at: where the party stands and what it is in sight of; a walk or a ride, where it ends)
+  const seen: number[] = to !== undefined ? (to >= 0 ? [to] : []) : w.test ? [] : sightOf(w);
+  let stop: number | null = null;
+  if (days > 0) for (const n of seen) { const d = hostDay(o, n, o.day, o.day + days); if (d !== null && (stop === null || d < stop)) stop = d; }
+  standIn(o, to === undefined || stop !== null ? seen : []);
   if (!w.test) settleLeft(o); // (the party has walked away from a host at a gate: the weights settle it now. src/sim/battle.ts)
   passDays(w, stop !== null ? stop - o.day : days, turnSeason);
   if (stop !== null && o.day < stop) o.day = stop; // (the sum of two days may fall a hair short of the day itself)
   stepRoads(o, o.day); // (everything on the roads moves on to this moment: src/sim/parties.ts. A season's turn has already brought home what was due before it)
   hostNews(w, day0);
-  const camp = ownCampAt(o, at); // (the party's own camp can be stormed too: src/sim/outlaw.ts)
-  const cut = stop !== null && (!!settlementAt(o, at)?.siege || !!camp?.siege);
+  // (the party's own camp can be stormed too: src/sim/outlaw.ts)
+  const hit = stop === null ? undefined : seen.find((n) => !!settlementAt(o, n)?.siege || !!ownCampAt(o, n)?.siege), cut = hit !== undefined;
   // (the host that was due turned for home, its reason gone: the rest of the days are lived after all)
   if (stop !== null && !cut && again < 4 && day0 + days - o.day > 1e-6) return passTime(w, day0 + days - o.day, to, again + 1);
-  if (cut) w.events.push({ type: 'notice', text: settlementAt(o, at)?.siege ? `A HOST IS AT THE GATES OF ${settlementAt(o, at)!.name.toUpperCase()}.` : `SOLDIERS ARE AT ${(camp?.name ?? 'your camp').toUpperCase()}.`, color: 0xff4a3a });
+  if (hit !== undefined) w.events.push({ type: 'notice', text: settlementAt(o, hit)?.siege ? `A HOST IS AT THE GATES OF ${settlementAt(o, hit)!.name.toUpperCase()}.` : `SOLDIERS ARE AT ${(ownCampAt(o, hit)?.name ?? 'your camp').toUpperCase()}.`, color: 0xff4a3a });
   return cut;
 }
 /**

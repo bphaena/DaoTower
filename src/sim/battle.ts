@@ -15,6 +15,10 @@
 // WAITS AT THE GATE (`Settlement.siege`) and is fought (src/sim/siege.ts, the layer above); how the fight went is
 // then handed to the same weights. Nothing here knows of a screen, a player or a `Floor`: who "stands in a place" is
 // told to this file from above (`standIn`), and is never saved.
+//
+// "STANDS IN" IS "IN SIGHT OF" (Phase 4, piece 0; the owner, archive N148: a host vanished in front of them as they
+// stood a step outside their wall). What this file is told from above is every place the party of players is in
+// sight of (src/sim/sight.ts): a host that reaches the gate of any of them waits there to be fought.
 
 import { BATTLE } from '../data/battle';
 import { RULES } from '../data/overworld';
@@ -39,11 +43,16 @@ const holder = (o: Overworld, d: Target): { siege?: Siege } | null => (typeof d 
 export const targetAt = (o: Overworld, node: number): Target | null => settlementAt(o, node) ?? (ownCampAt(o, node) ? node : null);
 
 // ------------------------------------------------------------------ who stands where (told from above; never saved)
-const stands = new WeakMap<Overworld, number>();
-/** The party of players stands in this place (-1: in none). Told by whoever moves the clock (src/sim/calendar.ts). */
-export function standIn(o: Overworld, node: number): void { if (node >= 0) stands.set(o, node); else stands.delete(o); }
-/** The place the party of players stands in, as this file was last told (-1: none). */
-export const standsIn = (o: Overworld): number => stands.get(o) ?? -1;
+const stands = new WeakMap<Overworld, readonly number[]>();
+/** The party of players stands in this place, or is in sight of these (the one it stands in first; -1 or none: in none). Told by whoever moves the clock (src/sim/calendar.ts). */
+export function standIn(o: Overworld, node: number | readonly number[]): void {
+  const all = (typeof node === 'number' ? [node] : node).filter((n) => n >= 0);
+  if (all.length) stands.set(o, all); else stands.delete(o);
+}
+/** The place the party of players stands in (the first it is in sight of), as this file was last told (-1: none). */
+export const standsIn = (o: Overworld): number => stands.get(o)?.[0] ?? -1;
+/** Is the party of players in sight of this place, as this file was last told? */
+export const watched = (o: Overworld, node: number): boolean => !!stands.get(o)?.includes(node);
 
 /** A host's own dice: the world's seed, the host, and the day. */
 const diceOf = (o: Overworld, id: number, day: number): Rng => new Rng(((Math.imul(o.seed ^ 0x51e9e, 0x9e3779b1) + Math.imul(id + 1, 0x85ebca6b) + Math.imul(Math.floor(day * 100), 0xc2b2ae35)) >>> 0) || 1);
@@ -91,7 +100,7 @@ function stillDue(o: Overworld, d: Target, by: Ref, h: HostWhy): boolean {
   return h.k !== undefined && who.a.faction === h.k && isKingdom(o, h.k) && d.faction !== h.k && (!!h.test || enemies(o, h.k, d.faction));
 }
 /**
- * THE HOST IS AT THE GATE. If the party of players stands in the place, it waits there to be fought
+ * THE HOST IS AT THE GATE. If the party of players is in sight of the place, it waits there to be fought
  * (`Settlement.siege`; src/sim/siege.ts). Otherwise the weights settle it at once.
  */
 function reachGate(o: Overworld, p: Party, node: number, day: number): void {
@@ -101,8 +110,8 @@ function reachGate(o: Overworld, p: Party, node: number, day: number): void {
   if (d === null || !at || !h) return;
   if (!stillDue(o, d, p.of, h)) { if (typeof d !== 'number' && h.c === 'claim' && d.claim?.host) delete d.claim; return; }
   if (at.siege) return; // (one host at a gate at a time: a second finds the first there and turns back)
-  at.siege = { by: p.of, day: Math.round(day * 100) / 100, from: p.via.length ? p.via[p.via.length - 1] : p.from, h };
-  if (standsIn(o) !== node) settleSiege(o, d);
+  at.siege = { by: p.of, day: Math.round(day * 100) / 100, from: p.via.length ? p.via[p.via.length - 1] : p.from, h, p: p.id };
+  if (!watched(o, node)) settleSiege(o, d);
 }
 DOES.assault = (o, p, _i, node, day, last) => { if (last) reachGate(o, p, node, day); };
 
@@ -178,10 +187,10 @@ export function settleSiege(o: Overworld, d: Target, live?: Fought): 'held' | 't
   if (d.faction !== faction) return 'taken';
   return o.chronicle.slice(facts).some((f) => f.what === 'held') ? 'held' : 'raided';
 }
-/** Every host that waits at a gate with nobody inside to fight it is settled (a safety: a siege never outlives the party's leaving). */
+/** Every host that waits at a gate with nobody in sight of it to fight it is settled (a safety: a siege never outlives the party's leaving). */
 export function settleLeft(o: Overworld): void {
-  for (const s of o.settlements) if (s.siege && standsIn(o) !== s.node) settleSiege(o, s);
-  for (const n of o.nodes) if (n.camp?.siege && standsIn(o) !== n.id) { if (n.camp.own) settleSiege(o, n.id); else delete n.camp.siege; }
+  for (const s of o.settlements) if (s.siege && !watched(o, s.node)) settleSiege(o, s);
+  for (const n of o.nodes) if (n.camp?.siege && !watched(o, n.id)) { if (n.camp.own) settleSiege(o, n.id); else delete n.camp.siege; }
 }
 
 // ------------------------------------------------------------------ what is told of a host that is coming
@@ -231,6 +240,7 @@ export function cleanHosts(o: Overworld): void {
   for (const n of o.nodes) if (n.camp && n.camp.siege !== undefined && !(n.camp.own && whole(n.camp.siege, ['camp']) && n.camp.siege.by.kind === 'settlement')) delete n.camp.siege;
   for (const s of o.settlements) {
     if (s.siege !== undefined && !whole(s.siege, ['claim', 'war', 'raid'])) delete s.siege;
+    if (s.siege && s.siege.p !== undefined && !fin(s.siege.p)) delete s.siege.p;
     if (s.claim && s.claim.host !== undefined && s.claim.host !== true) delete s.claim.host;
   }
 }

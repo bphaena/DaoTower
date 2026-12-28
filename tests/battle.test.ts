@@ -20,7 +20,10 @@ import { createTestWorld, createWorld, enterPlace } from '../src/sim/sim';
 import { lieInWait, travel } from '../src/sim/travel';
 import type { World } from '../src/sim/types';
 import { advanceWorld } from '../src/sim/worldgen';
-import { die, run } from './helpers';
+import { die, goFar, roadSpots, run } from './helpers';
+import { TILE } from '../src/data/balance';
+import { placeFloor } from '../src/sim/here';
+import { sightOf } from '../src/sim/sight';
 
 const BLANK = /undefined|NaN|null|\[object/;
 const STORE = (s: Settlement): number[] => Object.values(s.stores).map((x) => Math.round(x));
@@ -528,5 +531,126 @@ describe('to see it without waiting a year: the inspector\'s SEND A HOST, and th
     expect(again.battle).toMatchObject({ total: sc.siege!.host, sent: 0, fell: 0 });
     expect(again.players[0].dead).toBe(false);
     expect(again.enemies.some((e) => e.host)).toBe(false);
+  });
+});
+
+describe('IN SIGHT OF A PLACE (Phase 4, piece 0; the owner, archive N148: "Never auto-resolve a host off-screen while the player is within active chunk-window sight of the target settlement — trigger the live siege / keep the host live on screen instead!")', () => {
+  /** The first player is set down on the road to `to`, a few tiles outside the place's ground: on the land, not in the place. */
+  function stepOut(w: World, home: Settlement, to: number, tiles = 6): void {
+    const f = placeFloor(w, home.node)!, p = w.players[0];
+    const out = roadSpots(w, home.node, to).find((s) => { const tx = s.x / TILE, ty = s.y / TILE; return tx < f.ox - tiles || ty < f.oy - tiles || tx >= f.ox + f.w + tiles || ty >= f.oy + f.h + tiles; })!;
+    p.x = out.x; p.y = out.y;
+    run(w, {}, 2);
+    expect(w.loc.kind).toBe('land');
+  }
+  /** The road the host comes by, as the place sees it: the neighbour it comes from. */
+  const cameBy = (o: Overworld, home: Settlement): number => { const p = hostsOn(o, home)[0].p; return p.via.length ? p.via[p.via.length - 1] : p.from; };
+
+  it('the owner\'s exact case: standing just outside the wall on the host\'s day, nothing is settled: the clock stops, the host waits at the gate, and the battle is fought', () => {
+    const { w, o, home, day } = marched();
+    stepOut(w, home, roadsOf(o, home.node)[0].to);
+    expect(sightOf(w)).toContain(home.node);
+    const facts = o.chronicle.length, people = home.people;
+    expect(passTime(w, 60)).toBe(true);
+    expect(o.day).toBeCloseTo(day, 5);
+    expect(home.siege).toBeTruthy();
+    expect(o.chronicle.length).toBe(facts);
+    expect(notices(w).some((t) => /A HOST IS AT THE GATES OF/.test(t))).toBe(true);
+    run(w);
+    expect(w.loc.kind).toBe('land');
+    expect(w.battle).toMatchObject({ node: home.node });
+    expect(w.allies.some((a) => a.kind === 'militia')).toBe(true);
+    expect(home.people).toBe(people);
+    // fought from outside the wall, it ends as any battle does
+    w.players[0].invuln = 9999;
+    breakHost(w);
+    expect(w.battle).toBeUndefined();
+    expect(home.siege).toBeUndefined();
+    expect(notices(w).some((t) => /BREAKS AND RUNS/.test(t))).toBe(true);
+    expect(w.enemies.some((e) => e.host)).toBe(false);
+  });
+
+  it('the clock\'s own running stops on the host\'s day for a place in sight, and a rest beside the road does not sleep past it', () => {
+    const { w, o, home, day } = marched();
+    stepOut(w, home, roadsOf(o, home.node)[0].to);
+    stepWorld(w, CLOCK.seasonDays * 40);
+    expect(o.day).toBeCloseTo(day, 5);
+    expect(home.siege).toBeTruthy();
+  });
+
+  it('THE SAME BODIES: the soldiers who marched up the road in your sight are the host at the gate, never taken off and made again', () => {
+    const { w, o, home, day } = marched();
+    const by = cameBy(o, home), party = hostsOn(o, home)[0].p.id;
+    w.cheats.god = true;
+    stepOut(w, home, by, 9);
+    expect(passTime(w, day - o.day - 0.06)).toBe(false);
+    w.cheats.roads = false;
+    let marching: number[] = [];
+    for (let i = 0; i < 900 && !home.siege && !w.battle; i++) { run(w); const now = w.enemies.filter((e) => e.party === party && !e.dead).map((e) => e.id); if (now.length) marching = now; }
+    expect(marching.length).toBeGreaterThan(0);
+    run(w, {}, 2);
+    const b = w.battle!;
+    expect(b).toMatchObject({ node: home.node });
+    const host = w.enemies.filter((e) => e.host && !e.dead).map((e) => e.id);
+    for (const id of marching) expect(host).toContain(id);
+    expect(b.sent).toBe(host.length);
+    expect(w.enemies.some((e) => e.party === party)).toBe(false);
+    expect(w.floor.land!.musters.has(party)).toBe(false);
+    // they come on with the first wave, and the battle counts every one of them exactly once
+    breakHost(w);
+    expect(w.battle).toBeUndefined();
+    expect(b.fell).toBeLessThanOrEqual(b.total);
+  });
+
+  it('YOU ARE GONE is the place passing out of sight: it is settled once, and only once, with what still stood', () => {
+    const { w, o, home } = marched();
+    stepOut(w, home, roadsOf(o, home.node)[0].to);
+    expect(passTime(w, 60)).toBe(true);
+    run(w);
+    expect(w.battle).toBeTruthy();
+    w.events.length = 0;
+    const heard: string[] = [];
+    for (let i = 0; i < 4 && w.battle; i++) { goFar(w); heard.push(...notices(w)); w.events.length = 0; }
+    for (let i = 0; i < 700 && w.battle; i++) { run(w); heard.push(...notices(w)); w.events.length = 0; }
+    expect(w.battle).toBeUndefined();
+    expect(home.siege).toBeUndefined();
+    expect(heard.filter((t) => /^Without you, |is gone from/.test(t))).toHaveLength(1);
+    expect(sightOf(w)).not.toContain(home.node);
+    expect(w.enemies.some((e) => e.host)).toBe(false);
+  });
+
+  it('a step back and forth over the edge of sight is not leaving: the place stays in sight a few seconds', () => {
+    const { w, home } = marched();
+    expect(sightOf(w)).toEqual([home.node]);
+    const p = w.players[0], was = { x: p.x, y: p.y };
+    p.x += 60 * TILE; // (two chunks off: its ground is out of the square, and still on the map)
+    run(w, {}, 30);
+    if (w.floor.land!.stands.some((s) => s.node === home.node)) expect(sightOf(w)).toContain(home.node);
+    p.x = was.x; p.y = was.y;
+    run(w, {}, 2);
+    expect(sightOf(w)[0]).toBe(home.node);
+  });
+
+  it('a save made in sight of the gate wakes with the host still at it, and the battle begins', () => {
+    const { w, o, home } = marched();
+    stepOut(w, home, roadsOf(o, home.node)[0].to);
+    expect(passTime(w, 60)).toBe(true);
+    const back = fromSave(JSON.parse(JSON.stringify(toSave(w))), 5)!;
+    const there = settlementAt(back.overworld, back.overworld.home)!;
+    expect(back.loc.kind).toBe('land');
+    expect(there.siege).toBeTruthy();
+    run(back, {}, 2);
+    expect(there.siege).toBeTruthy();
+    expect(back.battle).toMatchObject({ node: there.node });
+  });
+
+  it('nobody in sight: it is settled by the weights on its day, exactly as before', () => {
+    const { w, o, home } = marched();
+    for (let i = 0; i < 5; i++) goFar(w);
+    expect(sightOf(w)).not.toContain(home.node);
+    expect(passTime(w, 60)).toBe(false);
+    expect(home.siege).toBeUndefined();
+    expect(hostsOn(o, home)).toHaveLength(0);
+    expect(w.battle).toBeUndefined();
   });
 });
