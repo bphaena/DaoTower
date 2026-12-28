@@ -129,7 +129,7 @@ const SEED = new WeakMap<Enemy, number>();
 
 /** The place and the room whose people are bodies now, or null: the party is in no place. */
 function here(w: World): { node: number; room: string | null } | null {
-  if (w.test || w.status !== 'playing') return null;
+  if ((w.test && !w.testPeople) || w.status !== 'playing') return null;
   if (w.loc.kind === 'room') return { node: w.loc.node, room: w.loc.room };
   return w.loc.kind === 'overworld' ? { node: w.loc.nodeId, room: null } : null;
 }

@@ -170,6 +170,8 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 - **Four test-room scenes:** THE INN: A STRANGER; THE SCHOOL: A TRIAL; THE ROAD: A PARLEY; THE HALL: A CELL.
 - The guide, the wiki, `docs/HOW_IT_WORKS.md`. `npm run world:soak` and the fingerprints. **The whole browser check.** **The self-audit by a fresh reviewer** (exploits: wages that pay more than they cost, a hand hired and robbed in a loop, a ransom that makes gems, a parley that ends any fight; the save and the move; the layers; every picture; rule D fight by fight). **Then the owner plays it** (section 12).
 
+**BUILT 2026-12-27** (the prelude, the four scenes, the documents; the whole browser check and the self-audit are written up in `docs/REVIEW_LOG.md`). Fable's picks are in `docs/DECISIONS.md` ("Phase 4, piece 7"): the game opens the prelude, never the rules (so the automated player and every test begin as before); a card's person is the nearest holder of one of its pattern's posts; a tie is how that person thinks of you, and a debt is kept with the lives you owe; an old world that was never dealt its cards is dealt them at its next new life.
+
 **All eight together: about 88 hours of my working time (half A, pieces 0 to 3: about 50)** (the continuous world was about 51). It is the heaviest phase, as the V3 plan said it would be. Question 1 is what waits if you want it shorter.
 
 ## 7. The lines it must hold (each a test, or a measured part of the browser check)

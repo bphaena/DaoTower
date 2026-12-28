@@ -390,14 +390,17 @@ export function inFurnace(p: Player): Item | null {
 
 import { callOut, faceDown } from './parley';
 import { heldChoice } from './defeat';
+import { answerPrelude } from './prelude';
 export function doAction(w: World, p: Player, a: Action): void {
   if (a.type === 'closeMenu') {
     if (p.menu?.kind === 'held') return; // (a cell's screen is not walked away from: src/sim/defeat.ts)
+    if (p.menu?.kind === 'prelude') return; // (a card is answered or skipped, on its own buttons: src/sim/prelude.ts)
     p.menu = null;
     return;
   }
   if (a.type === 'voice') { if (!callOut(w, p)) w.events.push({ type: 'sound', name: 'deny' }); return; }
   if (a.type === 'held') { if (p.menu?.kind === 'held') heldChoice(w, p, a.what); return; }
+  if (a.type === 'prelude') { answerPrelude(w, p, a.pick); return; }
   if (a.type === 'meetFace') { const m = p.menu?.kind === 'meet' ? askerOf(w, p) : undefined; if (m) faceDown(w, p, m); return; }
   if (a.type === 'cheat') { setCheat(w, a.which, a.on); return; }
   if (!p.menu) return;

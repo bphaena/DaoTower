@@ -8,7 +8,7 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 
 - **Three places to play.** Main (open testing): V2.5, released 2026-12-22. Beta (friends): last moved 2026-12-23. **Alpha (all new work): the whole overworld so far. Do NOT move alpha to beta without the owner's word.**
 - **Phases 1 to 3 and the continuous world are closed (N148). Its fights are rough: the fight pass and three horn calls are QUEUED for after the Heart Check, never built now.**
-- **NOW: PHASE 4, HALF B ON AUTOPILOT (N150): pieces 0 to 6 of `docs/OVERWORLD_PHASE4.md` are built. NEXT: 7 (prelude, test rooms, whole browser check, self-audit).** Then STOP for the owner's Soul Milestone.
+- **NOW: PHASE 4, HALF B ON AUTOPILOT (N150): pieces 0 to 7 of `docs/OVERWORLD_PHASE4.md` are built. NEXT: the whole browser check and the self-audit.** Then STOP for the owner's Soul Milestone.
 - N149: no Technique Table in Phase 4; parley is `V`, never `T`. Rule B6: Hybrid UI. A hand changes only by `src/sim/hire.ts`.
 - **Phases 4 and 5 together are the "Heart Check"** (N140). Blueprint: `docs/V3_PLAN.md`, 9.14 to 9.17, 9.20, 9.21.
 - **Decided rules of the world:** the Tower admits three cultivators (players, companions, co-op; summoned skeletons do not count). What is put off is QUEUED, never cut; nothing goes to `docs/CUT_IDEAS.md` without the owner's word "cut".

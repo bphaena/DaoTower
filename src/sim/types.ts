@@ -94,7 +94,7 @@ export interface PlayerLook { hair: number; hairColor: number; band: number; ski
 /** One piece of furniture in your house. */
 export interface Furniture { id: string; tx: number; ty: number; solid: boolean }
 
-export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'carriage' | 'market' | 'hall' | 'camp' | 'found' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'plot' | 'worldMap' | 'meet' | 'talk' | 'parley' | 'held'; // meet: stopped on a road, and asked for a toll or the price on your head; wait: lying in wait, somebody comes (src/sim/travel.ts): neither has a prop. worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
+export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'carriage' | 'market' | 'hall' | 'camp' | 'found' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'plot' | 'worldMap' | 'meet' | 'talk' | 'parley' | 'held' | 'prelude'; // meet: stopped on a road, and asked for a toll or the price on your head; wait: lying in wait, somebody comes (src/sim/travel.ts): neither has a prop. worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
 /** what lies in the furnace: the weapon in your hands, or the robe or boots you wear */
 export type FurnaceItem = 'weapon' | 'robe' | 'boots';
 export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number; item?: FurnaceItem; party?: number; who?: string; talk?: TalkState };
@@ -742,6 +742,7 @@ export type Action =
   | { type: 'voice' } // V: call out to the one who speaks for those you fight (src/sim/parley.ts)
   | { type: 'parley'; id: string } // an answer on the strip of words in a fight: a row of parleyRows
   | { type: 'meetFace' } // asked for a toll or a price: face them down (src/sim/parley.ts)
+  | { type: 'prelude'; pick: number } // the Fate Prelude's card in hand: 0 or 1 a choice, -1 skip it, -2 skip all (src/sim/prelude.ts)
   | { type: 'held'; what: string } // held in a cell or a camp: serve, pay, break out, slip away (src/sim/defeat.ts)
   | { type: 'meetChoice'; pay: boolean } // asked for a toll or a price on the road: pay it, or draw steel (src/sim/roads.ts)
   | { type: 'camp'; what: 'break' | 'keep' | 'take' | 'sleep' | 'leave' } // at a camp's fire: break a beaten camp or keep it; as its chief, take your share, sleep, or send the band away (src/sim/outlaw.ts)
@@ -814,6 +815,7 @@ export interface World {
   spar?: import('./schools').Spar; // a bout on a school's mats (src/sim/schools.ts). Never saved
   battle?: Battle; // a host is being fought at the gate of the place the party stands in (src/sim/siege.ts). Never saved
   test?: string; // this world is the test room, playing this scenario (src/data/testroom.ts). Never saved.
+  testPeople?: true; // ...a scene of it in a place of the test world (Phase 4, piece 7): its people are bodies, can be hired, and can hold you, as in a life
   testDay?: number; // ...how many days a scene of it on a road has run (the test world's own clock stands still): the roads' people walk by it (src/sim/muster.ts)
   testT?: number; // the test room: how long its enemies have all been down
   deathT: number; // counts down after the whole party has fallen

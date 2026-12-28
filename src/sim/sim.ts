@@ -252,6 +252,7 @@ export { glanceOf, type Glance } from './glance';
 export { catchesLie, moodOf, MOOD_WORDS, narrate, openness, say, subjectOf, talkOptions, type Subject, type TalkOption } from './dialogue';
 export { metCard, metRows, type MetRow } from './met';
 export { answer, callOut, faceDown, faceHint, parleyRows, parleyView, speakerOf, voiceTo, weigh, type Parley, type ParleyRow } from './parley';
+export { answerPrelude, dealt, fateLine, openPrelude, preludeDue, preludeView, type Fate, type PreludeView } from './prelude';
 export { choose, heldChoice, heldOf, heldPrice, heldView, markDays, markTrust, owes, rescuerOf, takenBy, winnerOf, type Held, type Winner } from './defeat';
 export { cleanSchools, kingdomsNear, memberLines, memberOf, patronOf, practiceWith, rankIn, patronLink, rankTrust, sparLine, standingOf, standingWords, startSpar, trialWith, type Spar, type TrialView } from './schools';
 export { cleanHands, dismissHand, followMost, followers, greedyHand, handOf, handView, handsOf, handsSeason, hire, hireOffers, keptWords, loyaltyWord, plotsOf, setFollow, setWord, standFollowers, stepHands, stewardAt, storeHere, storeOf, takeKept, type HandView, type Offer } from './hire';

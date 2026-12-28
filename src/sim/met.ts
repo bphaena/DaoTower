@@ -12,6 +12,7 @@ import { sliderWord } from './peoplewords';
 import { pillarsNow } from './pillars';
 import { RANKS } from '../data/schools';
 import { patronLink, rankIn, schoolOfPerson, standingWords } from './schools';
+import { fateLine } from './prelude';
 import type { World } from './types';
 
 /** A narrator's sentence about a person, with the he and she filled in. */
@@ -63,6 +64,7 @@ export function metCard(w: World, key: string): string[] {
   const sc = schoolOfPerson(c, p);
   if (sc && p.died === undefined) out.push(`${sc.name.charAt(0).toUpperCase()}${sc.name.slice(1)}. ${standingWords(o, sc)}${rankIn(o, sc) ? ` You are a ${RANKS[rankIn(o, sc)].name} of it.` : ''}`);
   if (p.died === undefined && patronLink(o, p)) out.push(patronLink(o, p));
+  if (fateLine(o, p)) out.push(fateLine(o, p)); // (a tie from before the road: src/sim/prelude.ts)
   if (p.died === undefined) {
     const s = subjectOf(o, key);
     if (s) { const mood = moodOf(o, s); out.push(`${He} ${mood === 'hostile' || mood === 'plain' ? '' : 'is '}${MOOD_WORDS[mood]}.`); }

@@ -2555,3 +2555,13 @@ Checked by the reviewer and found sound: a cart's load is conserved and never ta
 **Not checked:** the whole browser check; `world:soak` (nothing of the world's own rules moved: a captivity only moves gems between the party and a camp's chest); how often each outcome falls in real play (the owner's to feel).
 
 **Known and left:** V is both the voice and the third bind (the owner's to settle). The cell and the camp's room are plain rooms with a held screen, not a scene to play. A rescuer is told in a notice, not seen carrying you. The mark takes no health (`DEFEAT.experiment.hp` is not used). A debt owed (`Cast.owed`) is remembered and not yet called in (Phase 5).
+
+## Phase 4, piece 7: the Fate Prelude, and four scenes of people (2026-12-27, Fable; the owner's go for half B, archive N150)
+
+**Changed:** new `src/data/prelude.ts`, `src/sim/prelude.ts`, `src/game/menus/preludeMenu.ts`, `tests/prelude.test.ts`, `tests/scenes.test.ts`. Touched: `cast.ts` (`Cast.fate`), `pillars.ts` (`raisePillar`), `types.ts` (menu and action `prelude`, `World.testPeople`), `interact.ts`, `player.ts`, `worlds.ts` (`cleanPrelude`), `met.ts` (the tie's line), `sim.ts`, `hud.ts`, `GameScene.ts` (opened on a new life), `src/data/testroom.ts` and `src/sim/testroom.ts` (four scenes; `place`), `presence.ts`, `hire.ts`, `clock.ts`, `defeat.ts` (the test world's people live in those four scenes), `scripts/browser-check.mjs` (part `fate`), `tests/strain.test.ts` (the list of scenes).
+
+**Checked:** the tests (all); the build; the browser check's part `fate`, its pictures looked at by a Sonnet sub-agent.
+
+**Found by the checks and mended:** a scene's lines lay over a room's own sign (the four scenes' lines are short now); the hire key was written H (it is I).
+
+**Known and left:** no wiki pages; a card's words do not change with the person's sex beyond he/she; a tie does nothing yet but change how its person hears you (Phase 5 pulls on it).

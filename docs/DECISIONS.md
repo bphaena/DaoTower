@@ -1410,3 +1410,15 @@ The plan: `docs/OVERWORLD_CONTINUOUS.md`, piece 3. How it works: `docs/HOW_IT_WO
 - **A rescuer never carries you out of the law's cell.**
 - **The mark** is 8 less trust with everybody for 10 days, and no health.
 - **None of it in the test room;** piece 7's scenes set a captivity up themselves.
+
+## Phase 4, piece 7: Fable's picks (2026-12-27; the owner's go for half B, archive N150)
+
+- **The game opens the prelude, never the rules.** A world made by `createWorld` begins as it always did; the scene calls `openPrelude` on a new life. *Why:* the automated player and 980 tests begin a world and walk; rule A6 (the home always has a clean way to the Tower Gate, the bot green on every commit).
+- **Three cards of eight patterns,** chosen and filled by the world's seed and its people as they stand: the same world deals the same cards.
+- **A card's person** is the nearest living holder of one of its pattern's posts, at home first, then one road away; no person is on two cards. A pattern nobody near fits is passed over.
+- **Each answer gives exactly one thing and one tie.** The thing: +1 Perception, +1 Presence, or gems (40 or 60). So the most a prelude gives is the plan's "3 more to spread".
+- **A tie is how that person thinks of you** (trust and liking, by `sway`), told on his page; a debt is also kept with the lives you owe (`Cast.owed`), for Phase 5 to call in. No tie is a new kind of record.
+- **Skip is per card, and for all.** Escape does not close a card (so it is never skipped by accident).
+- **An old world never dealt its cards is dealt them at its next new life** (not on CONTINUE). *Why:* simpler than marking old worlds, and a tester's standing world gets to see it once.
+- **The four scenes are rooms and roads of the test world itself,** with whoever really lives there (an inn may have no innkeeper that year). In those four alone the test world's people are bodies, can be hired, and can hold you, and in the cell its clock runs.
+- **The wiki was not given pages for people, parley or captivity** (the plan lists "the wiki"): the guide and `docs/HOW_IT_WORKS.md` carry it; wiki pages wait for the owner's word on what a player should be told outright.

@@ -11,7 +11,7 @@ import { CHAMPION, ENEMIES } from '../data/enemies';
 import { THEMES, TILESETS } from '../data/floors';
 import { FURNITURE, FURNITURE_IDS } from '../data/house';
 import { FIT_SOLID, type FitLook } from '../data/rooms';
-import { bodies, bodyOf, heldView, leaveRoom, memberOf, parleyRows, takenBy, voiceTo, dismissHand, enterRoom, handView, handsOf, hire, hireOffers, metRows, pillarsNow, readsFrom, roomsAt, seenOf } from '../sim/sim';
+import { bodies, bodyOf, heldView, leaveRoom, openPrelude, preludeView, memberOf, parleyRows, takenBy, voiceTo, dismissHand, enterRoom, handView, handsOf, hire, hireOffers, metRows, pillarsNow, readsFrom, roomsAt, seenOf } from '../sim/sim';
 import { LOOK_SIZES } from '../data/looks';
 import { RARITIES } from '../data/rarities';
 import { WEAPON_BASES } from '../data/weapons';
@@ -199,6 +199,8 @@ export class GameScene extends Phaser.Scene {
     const loaded = this.startData.mode === 'continue' ? fromSave(save, fightSeed) : null;
     // (the test room is a world of its own: the save is neither read into it nor written from it)
     this.world = this.startData.mode === 'test' ? createTestWorld(fightSeed, this.startData.scenario ?? '', this.startData.look ?? loadLook()) : loaded ?? createWorld(this.startData.seed ?? fightSeed, this.startData.difficulty ?? 'normal', { records: save.records, vault: save.vault, kept: save.kept, worlds: save.worlds, look: this.startData.look ?? loadLook() });
+    // (THE FATE PRELUDE, before a world's first life: src/sim/prelude.ts. The automated check plays without it unless it asks.)
+    if (this.startData.mode !== 'test' && !loaded && !(window as { __noPrelude?: boolean }).__noPrelude) openPrelude(this.world);
     this.hud = new Ui(this, 100000, 0);
     this.wui = new Ui(this, 90000, 1);
     this.miniImg = undefined; this.miniTex = undefined;
@@ -335,6 +337,8 @@ export class GameScene extends Phaser.Scene {
       hook.parley = () => (this.world.parley ? { ...this.world.parley, rows: parleyRows(this.world, this.me) } : null);
       hook.voiceTo = () => voiceTo(this.world, this.me)?.id ?? null;
       hook.held = () => heldView(this.world);
+      hook.prelude = () => preludeView(this.world);
+      hook.openPrelude = () => openPrelude(this.world);
       hook.takenBy = (win: { party?: number; who?: string }, force?: string) => takenBy(this.world, win, force as never);
       hook.spar = () => (this.world.spar ? { ...this.world.spar } : null);
       hook.sparTouch = () => { const e = this.world.enemies.find((x) => x.id === this.world.spar?.foe); if (e && this.world.spar) { this.world.spar.gap = 0; hurtEnemy(this.world, e, 1, this.me); } };

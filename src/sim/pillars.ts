@@ -31,6 +31,12 @@ export function cleanPillars(run: Run): void {
   run.pillars = { per: whole(p.per, 1, PILLARS.most, PILLARS.start), pre: whole(p.pre, 1, PILLARS.most, PILLARS.start), perMarks: whole(p.perMarks, 0, 1e6, 0), preMarks: whole(p.preMarks, 0, 1e6, 0) };
 }
 
+/** A pillar is a step or more higher at once (the Fate Prelude: src/sim/prelude.ts), never past the most it can be. */
+export function raisePillar(run: Run, k: Pillar, n: number): void {
+  const p = pillarsOf(run);
+  p[k] = Math.max(1, Math.min(PILLARS.most, p[k] + Math.floor(n)));
+}
+
 /** The party earns marks toward a pillar. When a step is reached the game says so. */
 export function mark(w: World, k: Pillar, n: number): void {
   if (!(n > 0)) return;

@@ -1376,6 +1376,18 @@ Built 2026-12-27 on the alpha (Phase 4, piece 6). Files: `src/data/parley.ts` (`
 - **The guarantee.** No captivity is longer than 6 days, and the held screen does not stop the clock: a party that presses nothing is let go, whole, at a place with people. Nobody is taken twice in a day (a second fall within a day is an ordinary death). Tested over 200 worlds.
 - **For the code:** a fall to people goes only through `takenBy`; a captivity (`Cast.held`) ends only by `release`; what was taken lies in `Camp.yours`. None of it applies in the test room.
 
+
+## The Fate Prelude, and the test room's scenes of people
+
+Built 2026-12-27 on the alpha (Phase 4, piece 7). Files: `src/data/prelude.ts` (`PRELUDE`, `FATE_PATTERNS`), `src/sim/prelude.ts`, `src/game/menus/preludeMenu.ts`, `tests/prelude.test.ts`, `tests/scenes.test.ts`.
+
+- **When.** Before the first life in a world begins (a new game; never CONTINUE, never the test room), a box opens: **BEFORE THE ROAD**, three cards. A world is dealt its cards once; a world from before this build is dealt them at its next new life.
+- **A card** is one of eight patterns (the swept court, the short winter, the first blade, the fever, the night watch, the errands, the shrine steps, the quarrel), chosen by the world's seed, and it is about a **real living person**: the nearest holder of one of the pattern's posts (a master, an elder, a smith...) at your home or one road from it. Three cards, three different people.
+- **[1] and [2]** are its two answers. Each says what it gives before you choose: **one** of +1 Perception, +1 Presence or a few gems (40 or 60), **and one tie** with that person: a friend (he trusts you 20 more and likes you 30 more), a mentor (35 and 15), a grudge (20 and 30 less), or a debt (10 and 5 more, and the debt is kept with the lives you owe). His page under PEOPLE says so.
+- **[3] SKIP THIS CARD, [4] SKIP THEM ALL.** A skipped card gives nothing and costs nothing: the even start (2 and 2) and no ties. A card cannot be closed with Escape.
+- **For the code:** the game opens it (`openPrelude`, by the scene on a new life); a world made by a test or by the automated player begins as before. What was answered is `Cast.fate`. The automated check sets `window.__noPrelude` and opens it itself in its part `fate`.
+- **The test room has four scenes of people** (the list is twenty long now): **THE INN: A STRANGER** (inside an inn among its people, with 600 gems), **THE SCHOOL: A TRIAL** (in a court with its first disciple), **THE ROAD: A PARLEY** (a band's toll, to face down or fight and speak in), **THE HALL: A CELL** (held, with 300 gems in the Hall's chest). They are rooms and roads of the test world, by the same rules as in a life; in these four the place's people are bodies and can be hired (`World.testPeople`), and in the cell the days pass. A fall starts the scene over. Nothing of it is saved.
+
 ## Hands for hire (your household)
 
 Built 2026-12-27 on the alpha (Phase 4, piece 4). Files: `src/data/jobs.ts` (`HIRES`, `HANDS`: every number), `src/sim/hire.ts` (the rules), `src/game/menus/rosterBox.ts` (the web page), `tests/hire.test.ts`.

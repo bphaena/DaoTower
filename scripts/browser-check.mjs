@@ -32,6 +32,7 @@ const PARTS = {
   voice: "a voice (Phase 4, piece 3): E beside an innkeeper, things asked and answered in the panel along the foot of the screen, \"why do you want to know?\" and its three answers, a gift, the counter by asking for his service, and PEOPLE on the pause screen",
   hire: "hands for hire (Phase 4, piece 4): somebody of your home asked to work, the offer and its wage, hired by a key, a fighter beside you with his name, HOUSEHOLD on the pause screen (a steward's page, a fighter's), the Hall's ledger with your household and TAKE",
   parley: "words in a fight, and losing to people (Phase 4, piece 6): a band with steel drawn and the [V] speak mark, the strip with four things to say, what came of it, the leader's halt and its answer, worked in a camp's room (the held screen), let go, the law's cell, a breakout",
+  fate: "the Fate Prelude and the test room's four scenes of people (Phase 4, piece 7): the first card, an answer told and the second card, a card skipped, the life beginning; THE INN: A STRANGER (and speaking with one), THE SCHOOL: A TRIAL, THE ROAD: A PARLEY, THE HALL: A CELL (and paid out of it)",
   school: "a school's trial (Phase 4, piece 5): into a school's court, SPAR said to its first disciple, the trial named, the bout with its line across the top (the drill, the touches), nobody hurt, a student's rank, practice offered after, PEOPLE with your rank",
   people: "the people of the world (Phase 4, piece 1): THE PEOPLE in the inspector, everyone place by place, the four tiers by their keys, the card of a ruler, of a notable and of a resident; in a window of 1280 by 720 and of 960 by 540",
   machine: 'the slot machine at the furnace (lock a reel, spin)',
@@ -90,6 +91,7 @@ try {
   // H(w): THE MAP OF THE PLACE THE PARTY STANDS IN. On the land (the continuous world) the map under the party's feet
   // holds every place near it, and the land between; a floor of the tower or your house is its own map.
   await page.addInitScript('window.H = (w) => (window.__dst && window.__dst.here ? window.__dst.here() : w.floor)');
+  await page.addInitScript('window.__noPrelude = true'); // (a new life's Fate Prelude is opened by the part that plays it)
   let n = 0;
   // every picture is also read for words that cannot be read: text over text, or off the screen (owner, 2026-12-22: "text sometimes overlap making them unreadable").
   // They are gathered and told together at the end, so one run finds them all.
@@ -3220,6 +3222,74 @@ try {
     const home = await world((w) => w.overworld.home);
     await page.evaluate('window.__dst.enterPlace(' + home + ')'); await sleep(1200);
   } // (end of part "parley")
+
+  if (part('fate')) { // ======================================= part "fate" (DST_ONLY=fate): Phase 4, piece 7, the Fate Prelude and the test room's four scenes of people
+    const menuKind = () => world((w) => w.players[0].menu?.kind ?? null);
+    const prelude = () => page.evaluate('window.__dst.prelude()');
+    const up = (id) => page.evaluate("window.__dst.domScreens().includes('" + id + "')");
+    // ---- THE FATE PRELUDE, opened on this world as the game opens it on a new life
+    const was = await world((w) => { const p = w.players[0], c = w.overworld.cast; for (const q of w.players) q.menu = null; delete c.fate; return { gems: p.gems, pillars: w.run.pillars ? { ...w.run.pillars } : null, minds: c.people.map((q) => (q.mind ? { ...q.mind } : null)), owed: c.owed ? [...c.owed] : null }; });
+    check(await page.evaluate('window.__dst.openPrelude()'), 'The Fate Prelude should open on a world that has not been dealt it'); await sleep(700);
+    let v = await prelude();
+    check(v && v.n === 1 && v.of === 3 && v.rows.length === 2 && (await up('prelude')) && (await menuKind()) === 'prelude', 'Its first card should be up, with two answers: ' + JSON.stringify(v));
+    check(v && !/[{}]|undefined/.test([v.title, v.text, ...v.rows.flatMap((r) => [r.label, r.hint])].join(' ')), 'A card should be filled with a real person and place: ' + JSON.stringify(v));
+    await shot('fate-the-first-card');
+    await key('Escape', 400);
+    check((await menuKind()) === 'prelude', 'A card is answered or skipped, not closed');
+    await key('1', 700);
+    v = await prelude();
+    check(v && v.n === 2 && v.told, 'An answer should be told, and the second card dealt: ' + JSON.stringify(v));
+    await shot('fate-the-second-card');
+    await key('3', 700);
+    v = await prelude();
+    check(v && v.n === 3 && !v.told, 'SKIP THIS CARD should deal the third: ' + JSON.stringify(v));
+    await shot('fate-the-third-card');
+    await key('2', 900);
+    check((await prelude()) === null && (await menuKind()) === null && !(await up('prelude')), 'After the third card the life should begin');
+    await shot('fate-the-life-begins');
+    { const got = await world((w) => ({ picks: w.overworld.cast.fate.picks.length, p: w.run.pillars })); check(got.picks === 2, 'Two cards were answered: ' + JSON.stringify(got)); }
+    check(!(await page.evaluate('window.__dst.openPrelude()')), 'A world is dealt its prelude once');
+    // (as it was)
+    await world('(w) => { const p = w.players[0], c = w.overworld.cast, was = ' + JSON.stringify(was) + '; p.gems = was.gems; if (was.pillars) w.run.pillars = was.pillars; else delete w.run.pillars; c.people.forEach((q, i) => { if (was.minds[i]) q.mind = was.minds[i]; else delete q.mind; }); if (was.owed) c.owed = was.owed; else delete c.owed; c.fate = { day: Math.floor(w.overworld.day), picks: [] }; }');
+
+    // ---- THE TEST ROOM'S FOUR SCENES OF PEOPLE
+    await page.evaluate("window.__dst.testRoom('stranger')"); await sleep(1800);
+    check(await world((w) => w.test === 'stranger' && w.loc.kind === 'room' && w.loc.room === 'inn'), 'THE INN: A STRANGER should begin inside an inn');
+    { const all = await page.evaluate('window.__dst.bodies()'); check(all.length >= 1, 'Its people should be in it: ' + JSON.stringify(all.map((x) => x.what))); 
+      await shot('scene-the-inn');
+      let spoke = false;
+      // (one who stands at the counter is behind the counter's own screen: anybody of the room will do)
+      for (const b of [...all].reverse().slice(0, 5)) for (const [dx, dy] of [[-44, 30], [44, 30], [0, 40]]) {
+        if (spoke) break;
+        await world('(w) => { const p = w.players[0]; p.menu = null; p.x = ' + (b.x + dx) + '; p.y = ' + (b.y + dy) + '; }'); await sleep(200);
+        await key('e', 500);
+        if (await up('talk')) { spoke = true; break; }
+        await world((w) => { w.players[0].menu = null; }); await sleep(150);
+      }
+      check(spoke, 'E beside someone in the inn should come to speaking with them');
+      await shot('scene-the-inn-speaking');
+      await key('Escape', 400);
+    }
+    await page.evaluate("window.__dst.testRoom('trial')"); await sleep(1800);
+    check(await world((w) => w.test === 'trial' && w.loc.kind === 'room' && w.loc.room === 'school'), "THE SCHOOL: A TRIAL should begin inside a school's court");
+    { const all = await page.evaluate('window.__dst.bodies()'); check(all.some((x) => /first disciple/.test(x.what || '')), 'The first disciple should stand in the court: ' + JSON.stringify(all.map((x) => x.what))); }
+    await shot('scene-the-school');
+    await page.evaluate("window.__dst.testRoom('parley')"); await sleep(1800);
+    check(await world((w) => w.test === 'parley' && w.loc.kind === 'land' && !w.players[0].menu), 'THE ROAD: A PARLEY should begin on a real road of the test world');
+    { const m = (await page.evaluate('window.__dst.musters()'))[0]; check(m && m.stood >= 2, 'Its band should lie on the road: ' + JSON.stringify(m)); }
+    await shot('scene-the-road');
+    await page.evaluate("window.__dst.testRoom('cell')"); await sleep(1800);
+    { const h = await page.evaluate('window.__dst.held()'); check(h && h.rows.length === 3 && (await up('held')) && await world((w) => w.test === 'cell' && w.loc.kind === 'room' && w.loc.room === 'hall' && w.players[0].gems === 0), 'THE HALL: A CELL should begin held in a Town Hall, the purse taken: ' + JSON.stringify(h)); }
+    await shot('scene-the-cell');
+    await key('2', 1500);
+    check((await page.evaluate('window.__dst.held()')) === null && await world((w) => w.loc.kind === 'overworld' && w.players[0].gems > 0 && w.players[0].gems < 300), 'Paid, you should walk out with the rest of your purse');
+    await shot('scene-the-cell-paid');
+    await key('Tab'); await sleep(300);
+    await click(800, 618); await sleep(900);
+    check((await scene()) === 'title', 'Leaving the test room should go to the title screen');
+    await key('Enter', 1800);
+    check((await scene()) === 'game' && await world((w) => !w.test && w.loc.kind === 'overworld'), 'CONTINUE after the test room should bring back the journey');
+  } // (end of part "fate")
 
   if (part('people')) { // ===================================== part "people" (DST_ONLY=people): Phase 4, piece 1, the inspector's THE PEOPLE
     const st = () => page.evaluate('window.__dst.peopleBox()');

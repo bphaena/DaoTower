@@ -340,7 +340,7 @@ export function heldView(w: World): { title: string; lines: string[]; rows: { id
 export function stepDefeat(w: World): void {
   const o = w.overworld, c = o.cast, h = c?.held;
   if (!c || !h || w.status !== 'playing' || w.players.every((p) => p.dead)) return;
-  if (w.loc.kind === 'tower' || w.loc.kind === 'heaven' || w.test) return;
+  if (w.loc.kind === 'tower' || w.loc.kind === 'heaven' || (w.test && !w.testPeople)) return;
   const room = h.k === 'cell' ? 'hall' : 'safehouse', inside = w.loc.kind === 'room' && w.loc.node === h.node && w.loc.room === room;
   if (h.out) { if (!inside) release(w, 'You are out, with what was yours from the chest. They will not forget it.'); return; }
   if (o.day >= h.until) { release(w, h.k === 'cell' ? 'Your days are served. They give you back what was yours, and the door.' : 'The work is done. They walk you to the road, and you make for the nearest roofs.'); return; }

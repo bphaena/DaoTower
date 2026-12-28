@@ -20,6 +20,7 @@ import { cleanCast } from './people';
 import { cleanHands } from './hire';
 import { cleanSchools } from './schools';
 import { cleanDefeat } from './defeat';
+import { cleanPrelude } from './prelude';
 import { cleanWanted } from './wanted';
 import { cleanHosts } from './battle';
 import type { World } from './types';
@@ -128,6 +129,7 @@ export function cleanWorlds(raw: unknown): ShelvedWorld[] {
       cleanHosts(whole);
       cleanCast(whole); // (a world made before Phase 4 gets its people now: src/sim/people.ts)
       cleanSchools(whole); // (and its schools' standings and the party's rank: src/sim/schools.ts)
+      cleanPrelude(whole); // (and what the Fate Prelude dealt: src/sim/prelude.ts)
       cleanDefeat(whole); // (and a captivity, the lives owed and a school's mark: src/sim/defeat.ts)
       cleanHands(whole); // (and the party's household in it is made sound: src/sim/hire.ts)
       if (climb) whole.climb = climb; else delete whole.climb;

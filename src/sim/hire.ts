@@ -238,7 +238,7 @@ export function cheer(o: Overworld, id: number, n: number): void {
 // ------------------------------------------------------------------ the storeroom
 /** Where the party stands, if it is in a settlement (its streets, or a room of it; its own house is in its home). */
 function settlementHere(w: World): Settlement | undefined {
-  if (w.test) return undefined;
+  if (w.test && !w.testPeople) return undefined;
   const node = w.loc.kind === 'overworld' ? w.loc.nodeId : w.loc.kind === 'room' ? w.loc.node : w.loc.kind === 'house' ? w.overworld.home : -1;
   return node >= 0 ? settlementAt(w.overworld, node) : undefined;
 }
@@ -351,7 +351,7 @@ STALL.more = (o, s) => (handsOf(o).some((h) => h.s === s.id && h.job === 'keeper
 /** Once a step: the day's farm work, when a day has turned, and the fighters who follow. */
 export function stepHands(w: World): void {
   const o = w.overworld, c = o.cast;
-  if (!c?.hands || w.test) return;
+  if (!c?.hands || (w.test && !w.testPeople)) return;
   const day = Math.floor(o.day);
   if (worked.get(c) !== day) { worked.set(c, day); farmDay(o, c); }
   standFollowers(w);
