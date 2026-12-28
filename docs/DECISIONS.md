@@ -1337,3 +1337,17 @@ The plan: `docs/OVERWORLD_CONTINUOUS.md`, piece 3. How it works: `docs/HOW_IT_WO
 - **The save's old lines** (a world under 100 KB, six under 500 KB) are kept for the world without its people; with them the plan's lines hold (400 KB, 2 MB).
 - **THE PEOPLE in the inspector is a box of its own** (`src/game/menus/peopleBox.ts`), opened by a new button; WORLD TODAY, THE LAND and BACK were narrowed to make room.
 
+
+## Phase 4, piece 2: Fable's picks (2026-12-27; the owner's go, archive N149)
+
+- **A room is a location of its own kind** (`room`, with its place), like your house: the clock, the law, the inn and the Hall answer for it as for its place. **It is never saved:** a game saved indoors wakes in the place. *Why:* nothing lasting on a `Floor`, and no new saved field.
+- **The door is at the east end of a building's front; E before the middle of the front is still today's screen.** *Why:* nobody is made to walk into a room to sleep or read the ledger, and the automated player, the tests and the browser check go on as they did (rule A6).
+- **A thing is always E's first; a person is E's only where no thing is in reach.** *Why:* found by the tests: a person standing before a waystone took E from it, and the automated player stuck.
+- **A room is 24 tiles by 14, not "about 24 by 16".** *Why:* the screen is 15 tiles high; at 16 the room scrolled and its back wall, counter and desk were cut off (the picture check). It is shown whole and held still.
+- **The people of the streets stand on the spots the anonymous street people had,** and those pictures are no longer drawn. Only the place the party stands in has bodies (at most 24).
+- **Whereabouts:** 7 days in 10 at a post's room; 4 free days in 10 at the inn (a drunkard always); a resident 2 in 10; a server always in the inn, a guard always in the streets. (`PRESENCE`.)
+- **A witness is any other of the place's people within 520 pixels.** A blow seen: 60 gems on your head; a killing seen: 500. **A killing nobody saw names nobody:** no price, no grudge, no word; the annals say he was found dead. *Why:* Phase 3's rule (the living who saw), and a reason told is only one the rule weighed.
+- **A resident who is killed is not named first** (`slay`): the owner's three triggers stay the only way a resident is named.
+- **Who fights back:** guards, swords for hire, the fighting posts, and anyone of might 25 or more. Everybody else runs.
+- **One court in a place** (the oldest school's); in a city built full it takes the lot of the last house.
+- **Not built in piece 2:** a person travelling as a party of the roads (piece 4's hands and escorts need it first); a bond that grows by speaking with a resident (piece 3's talk).

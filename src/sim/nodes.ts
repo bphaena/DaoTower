@@ -15,6 +15,7 @@ import { TILE } from '../data/balance';
 import type { FloorDef } from '../data/floors';
 import { FARM } from '../data/farming';
 import { BUILDINGS, PLACES, TIERS } from '../data/overworld';
+import { FIT_SOLID, ROOMS } from '../data/rooms';
 import { fieldPlots, ownedSlot } from './buildings';
 import { siteBlock } from './founding';
 import { plotLook } from './farming';
@@ -118,6 +119,47 @@ export function markPlan(o: Overworld, nodeId: number, s: Settlement, lots: numb
   return lot < lots ? [{ lot, kind: 'building', look: `mark_${n.mark.kind}`, name: n.mark.name }] : [];
 }
 
+/**
+ * A SCHOOL SEATED HERE (Phase 4, piece 2; the schools are the cast's: src/sim/cast.ts): its court stands in the first
+ * lot past everything else, with its own name over it. One school is shown in a place (the oldest).
+ */
+export function schoolPlan(o: Overworld, nodeId: number, used: readonly LotUse[], lots: number): LotUse[] {
+  const sc = schoolAt(o, nodeId);
+  if (!sc || nodeId === towerOf(o)) return [];
+  // (a place built full gives it the lot of its last house)
+  const free = Math.max(-1, ...used.map((u) => u.lot)) + 1, lot = free < lots ? free : Math.max(-1, ...used.filter((u) => u.kind === 'house').map((u) => u.lot));
+  return lot >= 0 ? [{ lot, kind: 'building', look: 'school', name: sc.name }] : [];
+}
+/** The school whose court stands in this place: the oldest seated here. */
+export const schoolAt = (o: Overworld, nodeId: number) => (o.cast?.schools ?? []).filter((x) => x.node === nodeId).sort((a, b) => a.since - b.since || a.id - b.id)[0];
+
+/** The room behind a lot's door, if it has one a party can walk into (a row of ROOMS). */
+export const roomOfLot = (u: LotUse): string | null => (u.kind === 'inn' ? 'inn' : u.kind === 'building' && (u.look === 'hall' || u.look === 'school') ? u.look : null);
+
+/** The floor's own words for a room of this place. */
+export function roomDef(o: Overworld, nodeId: number, room: string): FloorDef {
+  const r = ROOMS[room] ?? ROOMS.inn, s = settlementAt(o, nodeId), sc = room === 'school' ? schoolAt(o, nodeId) : undefined;
+  const name = sc ? sc.name : r.name.replace(/^(the|a) /, '');
+  return { kind: 'house', theme: 'overworld', tileset: 'house', title: s && !sc ? `${name} of ${s.name}` : name, objective: 'Indoors. E beside someone: speak. The south door leads out', width: r.w, height: r.h };
+}
+/**
+ * BUILD THE INSIDE OF A BUILDING (Phase 4, piece 2): one room of ROOMS, its door in the south wall, its fittings where
+ * the table says. Nothing of the world is kept on it: who stands in it today is src/sim/presence.ts's to say.
+ */
+export function buildRoom(o: Overworld, nodeId: number, room: string, ids: { next: () => number }): Floor {
+  const r = ROOMS[room] ?? ROOMS.inn;
+  const { w, h, get, addProp, midX, floor } = floorKit(roomDef(o, nodeId, room), ids);
+  floor.spawn = { x: center(midX), y: center(h - 3) };
+  addProp('door', midX, h - 1, false);
+  r.fit.forEach(([look, tx, ty], i) => {
+    if (tx < 1 || ty < 1 || tx >= w - 1 || ty >= h - 1 || get(tx, ty) !== T_FLOOR) return;
+    const p = addProp('fitting', tx, ty, FIT_SOLID[look]);
+    p.look = look;
+    if (r.use && r.use.fit === i) p.use = r.use.menu;
+  });
+  return floor;
+}
+
 /** The words over a place as you arrive: what it is, and whose. */
 export function placeWords(o: Overworld, nodeId: number): string {
   const n = o.nodes[nodeId], s = settlementAt(o, nodeId);
@@ -184,7 +226,9 @@ export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: 
   if (s || !tower) {
     if (s) for (let y = cy - 3; y <= cy + 2; y++) for (let x = cx - 3; x <= cx + 2; x++) path(x, y);
     const lots = lotsOf(w, h);
-    for (const u of s ? [...placePlan(s, lots.length), ...markPlan(o, nodeId, s, lots.length)] : wildPlan(o, nodeId, lots.length)) {
+    const plan = s ? [...placePlan(s, lots.length), ...markPlan(o, nodeId, s, lots.length)] : wildPlan(o, nodeId, lots.length);
+    const court = schoolPlan(o, nodeId, plan, lots.length);
+    for (const u of [...plan.filter((x) => !court.some((y) => y.lot === x.lot)), ...court]) {
       const lot = lots[u.lot];
       if (u.kind === 'stall') addStall(u.look as PropKind, lot.x + 2, lot.y + 3);
       else {
@@ -193,6 +237,10 @@ export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: 
         const p = addProp(u.kind === 'building' ? 'building' : u.kind === 'home' ? 'home' : u.kind === 'inn' ? 'inn' : 'house', lot.x + 3, lot.y + 3, false);
         p.x += TILE / 2;
         if (u.kind === 'building') { p.look = u.look; if (u.name) p.name = u.name; }
+        // ITS DOOR (Phase 4, piece 2): at the east end of its front, for a building the party can walk into. (E before
+        // the middle of the front is still today's screen: the inn's bed, the Hall's ledger.)
+        const room = roomOfLot(u);
+        if (room && (room !== 'hall' || s?.hall)) { const d = addProp('entry', lot.x + 6, lot.y + 3, false); d.look = room; if (u.name) d.name = u.name; }
       }
       // the lane in front of it, as far as the north-south road
       const lane = lot.y + 4;
@@ -395,4 +443,4 @@ export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: 
 }
 
 /** The name of what stands in a building's lot, for the words over it. */
-export const buildingName = (look: string | undefined): string => (look === 'hall' ? 'Town Hall' : look === 'hallRuin' ? 'Town Hall, in ruins' : look === 'ruin' ? 'Ruins' : look === 'camp' ? 'A bandit camp' : look && look in BUILDINGS ? BUILDINGS[look as keyof typeof BUILDINGS].name : '');
+export const buildingName = (look: string | undefined): string => (look === 'hall' ? 'Town Hall' : look === 'hallRuin' ? 'Town Hall, in ruins' : look === 'ruin' ? 'Ruins' : look === 'school' ? 'School' : look === 'camp' ? 'A bandit camp' : look && look in BUILDINGS ? BUILDINGS[look as keyof typeof BUILDINGS].name : '');

@@ -9,7 +9,7 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 - **Three places to play.** Main (open testing): V2.5, released 2026-12-22. Beta (friends): last moved 2026-12-23. **Alpha (all new work): the whole overworld so far. Do NOT move alpha to beta without the owner's word.**
 - **Phases 1 to 3 and the continuous world are closed (N148). Its fights are rough: the fight pass and three horn calls are QUEUED for after the Heart Check, never built now.**
 - **NOW: PHASE 4, HALF A ON AUTOPILOT (N149): pieces 0 to 3 of `docs/OVERWORLD_PHASE4.md`; its section 0 holds the owner's changes. THE STOP: after piece 3's push, report and point to `npm run people:report`.** Pieces 4 to 7 wait for the owner's word.
-- **Built: pieces 0 and 1** (the cast: `npm run people:report`). **NEXT: piece 2.** N149: no Technique Table in Phase 4; parley is `V`, never `T`. **Rule B6 is ANSWERED: Hybrid UI.**
+- **Built: pieces 0 to 2. NEXT: piece 3.** N149: no Technique Table in Phase 4; parley is `V`, never `T`. **Rule B6 is ANSWERED: Hybrid UI.**
 - **Phases 4 and 5 together are the "Heart Check"** (N140). Blueprint: `docs/V3_PLAN.md`, 9.14 to 9.17, 9.20, 9.21.
 - **Decided rules of the world:** the Tower admits three cultivators (players, companions, co-op; summoned skeletons do not count). What is put off is QUEUED, never cut; nothing goes to `docs/CUT_IDEAS.md` without the owner's word "cut".
 - **Never settle a contradiction between two things the owner said: ask, one at a time.** Never lock in an "[AGY proposal]" unasked.
@@ -29,7 +29,7 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 - A party's bodies come and go only by `src/sim/muster.ts`; steel only by `drawSteel`; a meeting is written back only by `settleMeet`; a load only by `takeLoad`; a price only by `setPrice`; a test walks a clear road (`w.cheats.roads`). A camp is kept, emptied and left only by `keepCamp`, `takeMine`, `giveUpCamp`.
 - **No `Math.pow` in a rule: `pow` of `src/sim/steady.ts`** (machines differ in its last digit).
 - A web-page screen is `showScreen` / `openScreen` of `src/game/dom.ts`: words set as text only, and its `sig` names all it shows. Checks read the save by `__dst.saveText()`.
-- A person changes only by `src/sim/acts.ts` (`raise` alone names a resident); links by `makeKin` / `makeTie`; people never write to the world.
+- A person changes only by `src/sim/acts.ts` (`raise` alone names a resident); links by `makeKin` / `makeTie`; people never write to the world. Where one is: `whereOf`, never stored; a body with `who`: `syncPresence`.
 - No new `w.players[0]`. All dice from the world's seed. Every new system gets its own file.
 - Phases 3 to 5: a party, a battle, a person or a scheme is handed the graph, factions and chronicle it lives in; nothing is keyed to "the 48 places" or "two kingdoms"; kinds are rows of tables in `src/data` (N140: a land of the Tower may reuse them later).
 
@@ -38,7 +38,7 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 - Long shell commands fail here (Windows): run a patch script from a file. A patch keeps line endings (`git ls-files --eol <file>`; the archive and `docs/DECISIONS.md` are CRLF), and swaps with `text.split(a).join(b)`, never `replace` with the new text itself.
 - Commit with `git commit -F <file>`. Lines after a heredoc's `EOF` run even if the chain failed.
 - Never run two test runs, or a test run and a browser check, at once.
-- `gh` is not installed. Runs: `https://api.github.com/repos/bphaena/DaoTower/actions/runs?per_page=2` (a push to `alpha` is "Alpha tests", then "Build and publish", about 5 to 10 minutes). A failed test's name: `.../check-runs/<job id>/annotations`. After a push, confirm the alpha serves the new build (a string only it has, in `assets/index-*.js`).
+- `gh` is not installed. Runs: `https://api.github.com/repos/bphaena/DaoTower/actions/runs?per_page=2` (a push to `alpha` is "Alpha tests", then "Build and publish", 5 to 10 minutes). A failed test's name: `.../check-runs/<job id>/annotations`. After a push, confirm the alpha serves the new build (a string only it has, in `assets/index-*.js`).
 - GitHub's machine is three times slower (a test's limit is 40 seconds), Node 22 on Linux: WSL has a copy at `/tmp/dao` (`npx -y -p node@22 node node_modules/vitest/vitest.mjs run`).
 - `npm run check:browser` plays a build of its own: **read the last lines of its output**. It prints its world seed; `DST_SEED=<n>` replays it; `DST_ONLY=<part>` plays one part. Each run clears `scripts/shots/`.
 - **Have every changed screen's pictures looked at, with the fullest content it can hold** (the check cannot see text over a picture).
@@ -56,7 +56,7 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 | Check the testers' guide | `npm run check:guide` |
 | Print worlds to read (`docs/worlds/`) | `npm run world:report` |
 | Two worlds over 10,000 years | `npm run world:soak` |
-| Check the published game | `node scripts/live-check.mjs alpha` (or `main`, or nothing for the beta) |
+| Check the published game | `node scripts/live-check.mjs alpha` (or `main`; nothing: the beta) |
 
 **Checks before a push (the owner, N123):** to the alpha: the tests, the build, and the browser check's parts for the screens that changed, their pictures looked at. The whole browser check before the alpha moves to the beta, before a release, and at a phase's end. Documents only: none. Say in the report which checks were run.
 
@@ -64,7 +64,7 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 
 - Repo: https://github.com/bphaena/DaoTower (public). Alpha (branch `alpha`): https://bphaena.github.io/DaoTower/alpha/ . Beta (branch `main`): `/DaoTower/beta/`. Main game: `/DaoTower/` (changes only when the owner says "release it": a new entry at the top of `versions.json`). Old versions: `/DaoTower/versions/`.
 - **All new work is committed and pushed to `alpha`**, in small working steps with plain-English messages. The beta moves only when the owner says so (merge `alpha` into `main`, push). `pages.yml` and `scripts/build-site.mjs` are always read from `main`.
-- Each place has its own save slot in the browser (`CHANNEL` in `src/game/storage.ts`).
+- Each place has its own save slot (`CHANNEL`, `src/game/storage.ts`).
 - Never force-push. Never commit secrets. **Never touch the owner's LOOT LOOT SPINN folder or repo.**
 
 ## How the code is organized (four layers, keep them apart)
@@ -94,7 +94,7 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 - **Plan, one stop for the owner's go, then the pieces straight through on autopilot.** Each piece is pushed to the alpha with its checks, then the next begins. A choice the plan leaves open is a "Fable's pick": written in `docs/DECISIONS.md` and the plan, and said at the end. Stop early only for a real blocker or for two things the owner said that cannot both hold.
 - **The end-of-phase self-audit**, by a fresh reviewer (a sub-agent given the code, not the conclusions): (1) new sums, exploits (endless money, `NaN`, soft-locks), the 1,000-year and soak lines; (2) save migrations, layer boundaries, `w.players[0]` leaks; (3) every new or changed picture at 1280 by 720 (the Sonnet picture check); (4) every overworld fight against rule D. Mend Medium and High faults before reporting; write what was found, mended and left in `docs/REVIEW_LOG.md`.
 - **The owner plays the Soul Milestones** (live road combat, ambushes, sieges; named NPCs and sects; schemes, romance, betrayal, honor). A phase that holds one ends with the owner playing it; a plumbing phase ends with the audit and a report, and the next plan is the stop.
-- Say how long a step should take first; `/cost` shows the spend.
+- Say how long a step takes first; `/cost` shows the spend.
 
 ## Documents, and when to read them
 

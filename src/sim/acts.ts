@@ -285,6 +285,20 @@ export function die(o: Overworld, c: Cast, p: Person, why: DeathWhy): void {
     }
   } else tell(c, { day: p.died, a: 'body', k: 'died', who: p.id, at: p.node, n: yearsOld(p, p.died), why: { k: why.k, ...(why.fact ? { fact: why.fact } : {}), ...(why.s !== undefined ? { s: why.s } : {}), ...(why.name ? { name: why.name } : {}), post: p.post?.k } });
 }
+/**
+ * A RESIDENT IS KILLED BY THE PARTY (src/sim/presence.ts). His row is gone (another comes with the season), and the
+ * fact is told with his name. `seen`: somebody saw whose hand it was; then the place hears of the threat. Returns his name.
+ */
+export function slay(o: Overworld, c: Cast, s: Settlement, i: number, seen: boolean): string | null {
+  const l = c.folk[s.id], f = l?.[i];
+  if (!l || !f) return null;
+  const v = folkView(f), name = `${v.clan} ${v.name}`;
+  l.splice(i, 1);
+  if (c.bonds) delete c.bonds[f[0]];
+  tell(c, { day: today(o), a: 'body', k: seen ? 'slew' : 'died', who: seen ? PARTY_ID : NOBODY, at: s.node, n: Math.floor((o.day - v.born) / YEAR_DAYS), why: { k: 'slain', name, post: v.jobName } });
+  if (seen) spreadWord(o, c, s.node, 'threat', PEOPLE.word.kill);
+  return name;
+}
 /** Is a door of this place shut because the party killed who kept it? The day it opens, or 0. */
 export function doorShut(o: Overworld, s: Settlement, post: string): number {
   const until = o.cast?.shut?.[`${s.id}:${post}`];

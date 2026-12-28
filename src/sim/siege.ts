@@ -303,8 +303,8 @@ export function stepSiege(w: World, dt: number): void {
     if (w.status !== 'playing') return;
     if (groundHere(w)) { beginSiege(w); return; }
     // (inside your own house while a host waits at your home's gate: it does not wait for ever)
-    if (w.loc.kind === 'house' && !w.test) {
-      const home = settlementAt(o, o.home);
+    if ((w.loc.kind === 'house' || w.loc.kind === 'room') && !w.test) {
+      const home = settlementAt(o, w.loc.kind === 'room' ? w.loc.node : o.home); // (or indoors in any place: src/sim/rooms.ts)
       if (home?.siege && o.day > home.siege.day + BATTLE.wait) {
         const by = hostAlertName(w, home), out = settleSiege(o, home);
         w.events.push({ type: 'notice', text: out === 'held' ? `${home.name} threw back the host of ${by} while you stayed indoors.` : `The host of ${by} had its way with ${home.name} while you stayed indoors.`, color: out === 'held' ? 0x8affc8 : 0xff6a5a });

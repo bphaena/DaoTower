@@ -19,6 +19,7 @@ import * as D from './draw';
 import * as T from './things';
 import { BUILDING_ART, BUILDING_SIZE, board, carriage, cart, gatehouse, inn, rampartTower, roadGate, signpost, stake, waystone } from './places';
 import { CARD_H, CARD_W, partCard } from './cards';
+import { FIT_ART, entry } from './rooms';
 import { MATERIALS } from '../data/materials';
 
 export type ImageAsset =
@@ -202,6 +203,9 @@ function build(): Record<string, ImageAsset> {
   for (const id of Object.keys(ARMOR_BASES)) m[`arm_${id}`] = gen(16, 16, T.armorIcon(id));
   // a settlement's Town Hall and what stands in its building slots (src/sim/nodes.ts)
   for (const [id, paint] of Object.entries(BUILDING_ART)) m[`prop_building_${id}`] = gen(BUILDING_SIZE.w, BUILDING_SIZE.h, paint);
+  // the inside of a building, and the door into it (src/data/rooms.ts)
+  for (const [id, f] of Object.entries(FIT_ART)) m[`prop_fit_${id}`] = gen(f.w, f.h, f.draw);
+  m.prop_entry = gen(20, 30, entry);
   m.prop_waystone = gen(20, 34, waystone);
   m.prop_roadgate = gen(26, 32, roadGate);
   // a settlement's stone wall (owner, archive N128): its tiles, its gatehouses, the corner towers of a heavy one; and a bridge

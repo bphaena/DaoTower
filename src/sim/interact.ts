@@ -47,11 +47,14 @@ import { addSpare, sparesFull } from './spares';
 import { extractPart, fitPart, floorPurity, forgePart, scrapPart, smelt, visitSmith } from './smithing';
 import { pow } from './steady';
 import { hereFloor } from './here';
+import { ROOMS } from '../data/rooms';
+import { enterRoom, entryLabel, leaveRoom } from './rooms';
+import { meetWho, speakTarget } from './presence';
 
 // ---------------------------------------------------------------- using things
 
 /** `note` is a second, smaller line under the prompt: what the thing is for, or what you would be leaving (owner, 2026-12-21). */
-export interface InteractTarget { prop?: Prop; pickupId?: number; party?: number; spot?: { tx: number; ty: number }; label: string; note?: string; note2?: string } // note2: a third line, smaller (a gathering spot: what the thing is as a material)
+export interface InteractTarget { prop?: Prop; pickupId?: number; party?: number; who?: string; spot?: { tx: number; ty: number }; label: string; note?: string; note2?: string } // note2: a third line, smaller (a gathering spot: what the thing is as a material)
 
 /** What is the player standing next to that E would use? Also used by the screen to show the prompt. */
 export function interactTarget(w: World, p: Player): InteractTarget | null {
@@ -138,6 +141,11 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
       if (s && !hasMarket(s)) label = 'the TRADE BOARD: buy and sell the four goods'; // (a plain village's: wares and gear are a market's)
       const dear = rows.filter((r) => r.mult >= ECON.dear).map((r) => GOOD_NAMES[r.g].toLowerCase()), cheap = rows.filter((r) => r.mult <= ECON.cheap).map((r) => GOOD_NAMES[r.g].toLowerCase());
       if (dear.length || cheap.length) note = [dear.length ? `High here: ${dear.join(', ')}` : '', cheap.length ? `Cheap here: ${cheap.join(', ')}` : ''].filter(Boolean).join('. ');
+    } else if (q.kind === 'entry') {
+      label = entryLabel(q) || undefined;
+    } else if (q.kind === 'fitting') {
+      // (inside a building: its counter or its desk opens the screen its front opens; the rest is to look at)
+      label = q.use && w.loc.kind === 'room' ? ROOMS[w.loc.room]?.use?.label : undefined;
     } else if (q.kind === 'building' && isHall(q) && hallAt(w)) {
       // a settlement's Town Hall: its ledger of buildings (src/sim/buildings.ts); a fallen one can be raised again
       const s = hallAt(w)!, wait = Object.values(s.deeds ?? {}).some((d) => waiting(d).any);
@@ -168,6 +176,10 @@ export function interactTarget(w: World, p: Player): InteractTarget | null {
     }
     if (label) { bd = d; best = { prop: q, label, note, note2 }; }
   }
+  // ONE OF THE PLACE'S PEOPLE (Phase 4, piece 2; src/sim/presence.ts): the nearest at peace, where no thing is in
+  // reach (a thing is always E's first: nobody who stands before a counter or a gate takes it from you)
+  const who = best ? null : speakTarget(w, p.x, p.y, PLAYER.interactRadius);
+  if (who) best = { who: who.e.who, label: `speak with ${who.seen.what}` };
   if (!best && w.loc.kind === 'house') {
     // D10: an empty spot in front of you is somewhere to put furniture
     if (spotFree(w, p, faceX, faceY)) best = { spot: { tx: faceX, ty: faceY }, label: 'put furniture here' };
@@ -200,7 +212,9 @@ function reap(w: World, p: Player, node: number, i: number | 'in', x: number, y:
 }
 
 /** Is this picture a settlement's Town Hall, standing or fallen? */
-const isHall = (q: Prop): boolean => q.kind === 'building' && (q.look === 'hall' || q.look === 'hallRuin');
+const isHall = (q: Prop): boolean => (q.kind === 'building' && (q.look === 'hall' || q.look === 'hallRuin')) || (q.kind === 'fitting' && q.use === 'hall'); // (or the desk inside it: src/sim/rooms.ts)
+/** An inn's front, or the counter inside it. */
+const isInn = (q: Prop): boolean => q.kind === 'inn' || (q.kind === 'fitting' && q.use === 'inn');
 /**
  * The place the party stands in has changed under its feet (a building built, a field of its own, a Town Hall
  * raised): its map is made again from the world's state, as it is whenever a place is walked into, and everybody
@@ -225,6 +239,7 @@ export function interact(w: World, p: Player): void {
   if (p.menu) { p.menu = null; return; }
   const t = interactTarget(w, p);
   if (!t) return;
+  if (t.who !== undefined) { meetWho(w, t.who); p.menu = { kind: 'talk', propId: -1, who: t.who }; w.events.push({ type: 'sound', name: 'menu' }); return; }
   if (t.party !== undefined) { p.menu = { kind: 'meet', propId: -1, party: t.party }; w.events.push({ type: 'sound', name: 'menu' }); return; }
   if (t.pickupId !== undefined) {
     const pk = w.pickups.find((q) => q.id === t.pickupId)!;
@@ -268,7 +283,9 @@ export function interact(w: World, p: Player): void {
     case 'worldGate': openMenu(w, p, 'rebirth', prop); break;
     case 'towerGate': openMenu(w, p, allSegmentsCleared(w) && !w.run.ascended ? 'ascend' : 'tower', prop); wikiLife(w, 'law'); break;
     case 'home': enterHouse(w); break;
-    case 'door': leaveHouse(w); break;
+    case 'door': if (w.loc.kind === 'room') leaveRoom(w); else leaveHouse(w); break;
+    case 'entry': if (prop.look) enterRoom(w, prop.look); break;
+    case 'fitting': if (prop.use === 'inn') openMenu(w, p, 'inn', prop); else if (prop.use === 'hall' && hallAt(w)) { openMenu(w, p, 'hall', prop); wikiLife(w, 'deed'); } break;
     case 'chest': openChest(w, prop); break;
     case 'portal':
       if (w.loc.kind !== 'tower') break;
@@ -488,7 +505,7 @@ export function doAction(w: World, p: Player, a: Action): void {
       // the workbench makes what is made; a dish is cooked at the stove in your house, or by an inn's kitchen for a fee
       const r = recipeOf(a.id);
       if (!r) return;
-      const stove = menu === 'furniture' && FURNITURE[prop.look ?? '']?.use === 'stove', kitchen = menu === 'inn' && prop.kind === 'inn';
+      const stove = menu === 'furniture' && FURNITURE[prop.look ?? '']?.use === 'stove', kitchen = menu === 'inn' && isInn(prop);
       if (r.at === 'stove' ? !stove && !kitchen : menu !== 'craft') return;
       const fee = kitchen ? cookFee(w) : 0;
       if (p.gems < fee || !craft(p, a.id)) return deny();
@@ -511,7 +528,7 @@ export function doAction(w: World, p: Player, a: Action): void {
       if (menu !== 'furniture' || FURNITURE[prop.look ?? '']?.use !== 'larder' || !larderMove(w, p, a.id, a.out)) return deny();
       return done('switch');
     case 'buyDish': {
-      if (menu !== 'inn' || prop.kind !== 'inn') return;
+      if (menu !== 'inn' || !isInn(prop)) return;
       const why = buyDish(w, p, a.id);
       if (why) { w.events.push({ type: 'notice', text: why[0].toUpperCase() + why.slice(1) + '.', color: 0xff9a7a }); return deny(); }
       w.events.push({ type: 'gather', id: a.id, n: 1, x: p.x, y: p.y, playerId: p.id });
@@ -624,7 +641,7 @@ export function doAction(w: World, p: Player, a: Action): void {
       return;
     case 'sleep':
       // an inn's bed: the night goes by, everybody is mended, and this is the bed you wake in from now on
-      if (menu !== 'inn' || prop.kind !== 'inn') return;
+      if (menu !== 'inn' || !isInn(prop)) return;
       { // (a bed costs a little, by the price of food here; the one who asks pays for the party)
         const price = bedPrice(w);
         if (awakeLeft(w) > 0) { w.events.push({ type: 'notice', text: 'You are not tired yet: you have been awake less than half a day.', color: 0xff9a7a }); return deny(); }

@@ -109,7 +109,7 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
     const m = p.menu;
     const prop = f.props.find((q) => q.id === m.propId);
     const at = prop ?? (m.kind === 'decorate' && m.tx !== undefined && m.ty !== undefined ? { x: center(m.tx), y: center(m.ty) } : null);
-    if (m.kind !== 'worldMap' && m.kind !== 'meet' && (!at || dist(p.x, p.y, at.x, at.y) > PLAYER.interactRadius + 60)) p.menu = null; // (the world map is no prop's: it stays until it is closed)
+    if (m.kind !== 'worldMap' && m.kind !== 'meet' && m.kind !== 'talk' && (!at || dist(p.x, p.y, at.x, at.y) > PLAYER.interactRadius + 60)) p.menu = null; // (the world map is no prop's: it stays until it is closed)
   }
   if (cmd.map) toggleMap(w, p);
   for (const a of cmd.actions) { doAction(w, p, a); if (w.floor !== f) return; } // an action may have taken us to another floor

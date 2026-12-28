@@ -81,10 +81,11 @@ export function annalWords(o: Overworld, c: Cast, a: Annal): string {
       const age = a.n !== undefined ? `, at ${a.n}` : '';
       const what = w.post ? `, ${POSTS[w.post]?.name ?? w.post},` : '';
       if (w.k === 'age') return `${who(c, a.who)}${what} died of old age${age}.`;
+      if (w.k === 'slain') return `${w.name ?? who(c, a.who)}${what} was found dead${at ? ` in ${at}` : ''}${age}: nobody saw whose hand it was.`;
       if (w.k === 'lair') return `${who(c, a.who)}${what} died when ${w.name ?? 'the stronghold'} was cleared${w.s !== undefined ? ` by ${nameOf(o, w.s)}` : ''}.`;
       return `${who(c, a.who)}${what} died when ${sName || at} ${befell(w.fact)}${age}.`;
     }
-    case 'body:slew': return `${a.who === PARTY_ID ? 'You' : who(c, a.who)} killed ${who(c, a.whom ?? NOBODY)}${w.post ? `, ${POSTS[w.post]?.name ?? w.post}` : ''}${at ? `, at ${at}` : ''}.`;
+    case 'body:slew': return `${a.who === PARTY_ID ? 'You' : who(c, a.who)} killed ${a.whom === undefined && w.name ? w.name : who(c, a.whom ?? NOBODY)}${w.post ? `, ${POSTS[w.post]?.name ?? w.post}` : ''}${at ? `, at ${at}` : ''}.`;
     case 'minds:swayed': return `${q ? fullName(q) : 'Someone'} thinks ${(a.n ?? 0) >= 0 ? 'better' : 'worse'} of you.`;
     case 'minds:caught': return `${who(c, a.who)} caught you in a lie.`;
     case 'ownership:gave': return `${a.who === PARTY_ID ? 'You' : who(c, a.who)} gave ${a.whom === PARTY_ID ? 'you' : who(c, a.whom ?? NOBODY)} ${a.n ?? 0} gems.`;

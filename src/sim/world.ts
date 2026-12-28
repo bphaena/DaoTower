@@ -18,7 +18,7 @@ import { restStrain, restedStrain } from './strain';
 import { type Pack } from './inventory';
 
 import { buildFloor } from './map';
-import { placeDef, placeSeed } from './nodes';
+import { buildRoom, placeDef, placeSeed, roomDef } from './nodes';
 import { noteMusters } from './muster';
 import { leaveSiege } from './siege';
 import { wantedLine } from './wanted';
@@ -148,6 +148,7 @@ export function floorDefAt(w: World, loc: Location): FloorDef {
   if (loc.kind === 'overworld') return placeDef(w.overworld, loc.nodeId);
   if (loc.kind === 'land') return placeDef(w.overworld, loc.near); // (never built from: the land's map has words of its own, src/sim/window.ts)
   if (loc.kind === 'house') return HOUSE_FLOOR;
+  if (loc.kind === 'room') return roomDef(w.overworld, loc.node, loc.room); // (the inside of a building: src/sim/rooms.ts)
   if (loc.kind === 'heaven') return HEAVEN_FLOOR;
   if (loc.kind === 'test') return TEST_FLOOR;
   const level = floorLevel(w.run, loc.segment, loc.floor);
@@ -187,7 +188,7 @@ export function loadFloor(w: World, loc: Location, drops: FloorDrop[] = [], at?:
   if (land) loc = locAt(w, spot!.x, spot!.y);
   w.loc = loc;
   // (a place of the overworld is drawn from the world's lasting state: src/sim/nodes.ts. Nothing lasting is kept on it)
-  w.floor = land ? blankLand(w, loc as Extract<Location, { kind: 'overworld' | 'land' }>, spot!) : buildFloor(def, rng, { next: () => newId(w) }, loc.kind === 'house' ? w.run.house : []);
+  w.floor = land ? blankLand(w, loc as Extract<Location, { kind: 'overworld' | 'land' }>, spot!) : loc.kind === 'room' ? buildRoom(w.overworld, loc.node, loc.room, { next: () => newId(w) }) : buildFloor(def, rng, { next: () => newId(w) }, loc.kind === 'house' ? w.run.house : []);
   w.enemies = fought ? fought.e : []; w.allies = fought ? fought.a : []; w.projectiles = []; w.pickups = []; w.shockwaves = []; w.zones = []; w.beams = [];
   w.deathT = 0;
   const f = w.floor;

@@ -28,6 +28,7 @@ const typedSeed = SEED_ASKED ?? String(100000 + Math.floor(Math.random() * 89999
 const PARTS = {
   title: 'the overworld and every service in it, the slot machine, your house, and saving (close the browser, continue)',
   dom: "the web-page screens (Phase 4, piece 0): YOUR SAVE on the pause and title screens (a file written, read, refused, REPLACE, TAKE ONE WORLD, UNDO), the feedback box, the wiki by the keys and a card on pointing; each in a window of 1280 by 720 and of 960 by 540. Played last",
+  rooms: "rooms, and people you can see (Phase 4, piece 2): a city's streets with its people in them, a first glance at one of them, in at the inn's door, the innkeeper and the counter, the Town Hall and its desk, a school's court, and a blow that is seen",
   people: "the people of the world (Phase 4, piece 1): THE PEOPLE in the inspector, everyone place by place, the four tiers by their keys, the card of a ruler, of a notable and of a resident; in a window of 1280 by 720 and of 960 by 540",
   machine: 'the slot machine at the furnace (lock a reel, spin)',
   overworld: 'the world map (M) and the World Sim Inspector on the pause screen: every place clicked, a season, a year and ten years stepped',
@@ -2831,6 +2832,92 @@ try {
     await key('Enter', 1800); await shot('after-test-room');
     check((await scene()) === 'game' && await world((w) => !w.test && w.players[0].gems === 4321), 'CONTINUE after the test room should bring back the journey as it was');
   } // (end of "strain")
+
+  if (part('rooms')) { // ====================================== part "rooms" (DST_ONLY=rooms): Phase 4, piece 2, rooms and people you can see
+    const talkUp = () => page.evaluate("window.__dst.domScreens().includes('talk')");
+    const bodies = () => page.evaluate('window.__dst.bodies()');
+    const stand = (x, y) => world(`(w) => { const p = w.players[0]; p.menu = null; p.x = ${x}; p.y = ${y}; }`);
+    const loc = () => world((w) => w.loc);
+    // a city that has an inn, a Town Hall and a school's court
+    const city = await world((w) => { for (const q of w.players) q.menu = null; const o = w.overworld; const s = o.settlements.filter((x) => !x.home && x.hall && window.__dst.rooms(x.node).length === 3).sort((a, b) => b.people - a.people)[0]; return s ? { node: s.node, name: s.name } : null; });
+    check(city, 'A world should have a city with an inn, a Town Hall and a school');
+    await page.evaluate('window.__dst.enterPlace(' + city.node + ')'); await sleep(1500);
+    let all = await bodies();
+    check(all.length >= 6 && all.length <= 24 && all.every((b) => b.peace), 'The streets of ' + city.name + ' should hold its people, at peace, no more than 24: ' + all.length);
+    await shot('rooms-streets');
+    // a first glance at somebody in the street: a named person if one walks there
+    // (stood beside whoever has no thing of the place within E's reach: a thing is always E's first)
+    let spoke = null;
+    for (const b of [...all.filter((x) => x.named), ...all.filter((x) => !x.named)]) {
+      await stand(b.x - 44, b.y + 30); await sleep(250);
+      await key('e', 400);
+      if (await talkUp()) { spoke = b; break; }
+      await world((w) => { w.players[0].menu = null; }); await sleep(150);
+    }
+    check(spoke, 'E beside one of the people of the street should open a first glance');
+    check(await world((w) => w.players[0].menu?.kind === 'talk'), 'Speaking with someone is a screen of the rules');
+    await shot('rooms-glance-in-the-street');
+    await key('e', 400);
+    check(!(await talkUp()), 'E should step back from the one you speak with');
+    // in at the inn's door
+    const door = await world((w) => { const q = H(w).props.find((x) => x.kind === 'entry' && x.look === 'inn'); return q ? { x: q.x, y: q.y } : null; });
+    check(door, 'The inn of ' + city.name + ' should have a door');
+    await stand(door.x, door.y + 48); await sleep(400);
+    await shot('rooms-the-inn-door');
+    await key('e', 1500);
+    check((await loc()).kind === 'room' && (await loc()).room === 'inn', 'E at the door of the inn should lead inside: ' + JSON.stringify(await loc()));
+    all = await bodies();
+    check(all.length >= 1 && all.length <= 24, 'The inn should have people in it: ' + all.length);
+    await shot('rooms-inside-the-inn');
+    const keeper = all.find((b) => b.what === 'the innkeeper') ?? all.find((b) => b.named) ?? all[0];
+    await stand(keeper.x, keeper.y + 96); await sleep(300); // (before the counter he stands behind)
+    await stand(keeper.x + 40, keeper.y + 6); await sleep(250);
+    await key('e', 400);
+    if (!(await talkUp())) { await world((w) => { w.players[0].menu = null; }); const other = all.find((b) => b !== keeper && b.named) ?? all.find((b) => b !== keeper); await stand(other.x - 44, other.y + 30); await sleep(250); await key('e', 400); }
+    check(await talkUp(), 'E beside someone in the inn should open a first glance');
+    await shot('rooms-glance-in-the-inn');
+    await key('e', 400);
+    const counter = await world((w) => { const q = w.floor.props.find((x) => x.use === 'inn'); return { x: q.x, y: q.y }; });
+    await stand(counter.x, counter.y + 48); await sleep(300);
+    await shot('rooms-the-counter-prompt');
+    await key('e', 500);
+    check(await world((w) => w.players[0].menu?.kind === 'inn'), "E at the inn's counter should open the inn's screen");
+    await shot('rooms-the-counter');
+    await key('e', 400);
+    // out by the door, to the street before it
+    const out = await world((w) => { const q = w.floor.props.find((x) => x.kind === 'door'); return { x: q.x, y: q.y }; });
+    await stand(out.x, out.y - 48); await sleep(300);
+    await key('e', 1500);
+    check((await loc()).kind === 'overworld' && (await loc()).nodeId === city.node, 'E at the door inside should lead back to the street');
+    // the Town Hall and its desk
+    check(await page.evaluate("window.__dst.enterRoom('hall')"), 'The Town Hall should be walked into'); await sleep(1200);
+    await shot('rooms-inside-the-hall');
+    const desk = await world((w) => { const q = w.floor.props.find((x) => x.use === 'hall'); return { x: q.x, y: q.y }; });
+    await stand(desk.x, desk.y + 48); await sleep(300);
+    await key('e', 600);
+    check(await world((w) => w.players[0].menu?.kind === 'hall'), "E at the Hall's desk should open its ledger");
+    await key('e', 400);
+    await world((w) => { w.players[0].menu = null; });
+    // a school's court
+    await page.evaluate('window.__dst.enterPlace(' + city.node + ')'); await sleep(1200);
+    check(await page.evaluate("window.__dst.enterRoom('school')"), "The school's court should be walked into"); await sleep(1200);
+    await shot('rooms-inside-the-school');
+    all = await bodies();
+    if (all.length) { const m = all.find((b) => b.what === 'the master') ?? all[0]; await stand(m.x - 44, m.y + 30); await sleep(250); await key('e', 400); if (await talkUp()) { await shot('rooms-glance-in-the-school'); await key('e', 400); } }
+    // a blow that is seen, in the street
+    await page.evaluate('window.__dst.enterPlace(' + city.node + ')'); await sleep(1500);
+    all = await bodies();
+    const soft = all.find((b) => !b.named && b.type !== 'guard') ?? all[0];
+    await world(`(w) => { const e = w.enemies.filter((x) => x.who && x.who !== '${soft.who}' && !x.dead).slice(0, 3); e.forEach((x, i) => { x.x = ${soft.x} + 60 + i * 40; x.y = ${soft.y} + 20; }); }`);
+    await stand(soft.x - 50, soft.y); await sleep(200);
+    check(await page.evaluate("window.__dst.strikeWho('" + soft.who + "', false)"), 'A blow should land on ' + JSON.stringify(soft) + ' of ' + JSON.stringify((await bodies()).map((b) => b.who)) + ' at ' + JSON.stringify(await loc())); await sleep(900);
+    const after = await world((w) => ({ price: (w.overworld.wanted ?? []).reduce((n, x) => n + x.gems, 0), roused: w.enemies.filter((e) => e.who && !e.peace).length }));
+    check(after.price > 0 && after.roused >= 2, 'A blow that is seen should put a price on your head and rouse those who saw: ' + JSON.stringify(after));
+    await shot('rooms-a-blow-that-was-seen');
+    // (the world is left as it was found: no price, and the party at home)
+    const home = await world((w) => { w.overworld.wanted = []; for (const q of w.players) q.menu = null; return w.overworld.home; });
+    await page.evaluate('window.__dst.enterPlace(' + home + ')'); await sleep(1200);
+  } // (end of part "rooms")
 
   if (part('people')) { // ===================================== part "people" (DST_ONLY=people): Phase 4, piece 1, the inspector's THE PEOPLE
     const st = () => page.evaluate('window.__dst.peopleBox()');

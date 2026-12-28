@@ -290,6 +290,15 @@ const list: EnemyDef[] = [
   enemy('soldier', 'Soldier', 'lunger', '', 0x6ab8ff, { gems: 8 }),
   enemy('soldierarcher', 'Soldier Archer', 'lobber', 'arrow', 0x9ad0ff, { gems: 8, ai: { shotSpeed: 340, range: 340 } }),
   enemy('captain', 'Captain', 'fanner', 'arrow', 0xffe08a, { hp: 80, gems: 30, xp: 20, scale: 1.1, lines: { death: 'FALL BACK!' } }),
+  // THE PEOPLE OF A PLACE (Phase 4 of the overworld, piece 2; src/sim/presence.ts): the bodies its own people are seen
+  // as. At peace until struck; most of them only run. They give nothing, and are no page of the wiki (`thing`): who
+  // each of them is, is the cast's to say. (A place's guard fights as a Road Guard does.)
+  enemy('townsman', 'Townsman', 'lunger', '', 0xc8b090, { gems: 0, xp: 0, spawnWeight: 0, thing: true }),
+  enemy('townswoman', 'Townswoman', 'lunger', '', 0xd8a0b0, { gems: 0, xp: 0, spawnWeight: 0, thing: true }),
+  enemy('farmer', 'Farmhand', 'lunger', '', 0xb8a060, { gems: 0, xp: 0, spawnWeight: 0, thing: true }),
+  enemy('villager', 'Villager', 'lunger', '', 0xa8b8a0, { gems: 0, xp: 0, spawnWeight: 0, thing: true }),
+  enemy('merchant', 'Merchant', 'lunger', '', 0xe8c860, { gems: 0, xp: 0, spawnWeight: 0, thing: true }),
+  enemy('elder', 'Elder', 'lunger', '', 0xb090e0, { gems: 0, xp: 0, spawnWeight: 0, thing: true }),
   // THE CARTS OF THE ROADS (src/sim/carts.ts): bodies that roll with their column and have a lock for health. They do
   // nothing by themselves, give nothing when the lock breaks but their real load, and are no page of the wiki (`thing`)
   enemy('cart', 'Caravan Cart', 'lunger', '', 0xc8a878, { hp: 90, gems: 0, xp: 0, radius: 20, scale: 1, speed: 0, thing: true }),

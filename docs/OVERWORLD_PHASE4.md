@@ -117,6 +117,8 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 
 ### Piece 2. Rooms, and people you can see (about 12 hours)
 
+**BUILT 2026-12-27.** Fable's picks are in `docs/DECISIONS.md` ("Phase 4, piece 2"): a room is a place of its own kind that is never saved; the door is at the east end of a building's front and E before its middle is still today's screen; a thing is always E's first, a person only where no thing is in reach; a killing nobody saw names nobody. **Not built here:** a person on the road as a party (piece 4's), and bonding with a resident by speaking (piece 3's).
+
 - **`ROOMS`, a table** (`src/data/rooms.ts`), built by `src/sim/nodes.ts` like your house: a new `Location` kind for the inside of a lot. **Walked in Phase 4: the inn, the Town Hall, the school.** A Guild Hall and a Safehouse are rows whose rooms are drawn and tested, and no settlement has one until Phase 5's organizations place them (**Fable's pick**). Cottages stay shells.
 - **Where a person is, is worked out from the day, never stored:** at his post most days, at the inn on some, on the road when he travels (as a party of Phase 3). A day is 90 seconds, so nobody keeps hours.
 - **In the window a person is a body** at peace, like a caravan's guard. A town's guards are residents now: they answer a blow struck in their sight and a patrol's chase through the gate (the hole the continuous world left open).

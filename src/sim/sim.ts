@@ -37,6 +37,7 @@ import { stepWild } from './wild';
 import { stepLand } from './window';
 import { stepFarm } from './farming';
 import { wakeInBed } from './rest';
+import { stepPresence } from './presence';
 import { T_BOSS, type Armor, type Gear, type InputCmd, type World } from './types';
 import { STEP, clearMoment, makeRecord } from './world';
 export { loreOf, sectionOf, wikiCount, wikiEntries, wikiFresh, wikiRead, type Lore, type WikiEntry, type WikiLine } from './wiki';
@@ -59,6 +60,7 @@ export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): voi
     stepBossRoom(w, dt);
     stepMercy(w, dt);
     for (const e of w.enemies) if (!e.dead) stepEnemy(w, e, dt);
+    stepPresence(w, dt); // (the people of the place the party stands in, as bodies: src/sim/presence.ts)
     stepMuster(w, dt); // (the parties of the roads that are bodies on the land: they walk, wait and ask. src/sim/muster.ts)
     separateEnemies(w);
     stepAllies(w, dt);
@@ -116,7 +118,7 @@ function resolveDeath(w: World): void {
   // ONE RULE FOR A DEATH ANYWHERE IN THE WORLD (the owner, archive N115, N124): you wake in the last bed you slept
   // in, and a day has gone by. Not in the Heavenly Realm, and not under the test rule "nothing lost", which keeps
   // you on the floor to try again.
-  const wake = !kept && (w.loc.kind === 'tower' || w.loc.kind === 'overworld' || w.loc.kind === 'land' || w.loc.kind === 'house');
+  const wake = !kept && (w.loc.kind === 'tower' || w.loc.kind === 'overworld' || w.loc.kind === 'land' || w.loc.kind === 'house' || w.loc.kind === 'room');
   for (const p of w.players) {
     const carried = [p.weapon, p.offhand, p.robe, p.boots].filter((g): g is Gear | Armor => !!g);
     for (const g of carried) g.durability = Math.max(0, g.durability - diff.durabilityLoss);
@@ -231,6 +233,9 @@ export { abandon, foodNeed, nextBuilding } from './settlements';
 export { settlementAt, settlementOf, type Overworld, type Party, type Settlement } from './overworld';
 export { liesAt, locKey } from './left';
 export { castLines, peopleByPlace, peopleCard, type PeoplePlace, type PeopleRow } from './peoplewords';
+export { bodies, bodyOf, seenAt, seenOf, speakTarget, syncPresence, whereOf, witnessesOf, type Seen } from './presence';
+export { enterRoom, entryLabel, leaveRoom, roomOf, roomsAt } from './rooms';
+export { glanceOf, type Glance } from './glance';
 export { emptied } from './refill';
 export { enterHome, enterPlace } from './world';
 export { shopPrice, shopStock, stockPlace } from './shops';

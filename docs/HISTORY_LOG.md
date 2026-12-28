@@ -256,3 +256,11 @@ A world has people: movers, notables, residents, schools, kin, ties, gravestones
 - **Faults met:** see the review log's entry (stones over their cap, schools doubling, posts filled before the season's deaths).
 - **Files:** `src/data/people.ts`, `jobs.ts`, `schools.ts`; `src/sim/cast.ts`, `kin.ts`, `acts.ts`, `people.ts`, `peoplewords.ts`; `src/game/menus/peopleBox.ts`; `scripts/people-report.mjs`; `tests/people.test.ts`, `tests/acts.test.ts`.
 
+
+## Phase 4, piece 2: rooms, and people you can see (2026-12-27, Fable; the owner's go, archive N149)
+
+The inn, the Town Hall and a school's court are walked into; a place's people stand in its streets and rooms as bodies at peace; E beside one opens a first glance; a blow and a killing are the world's.
+
+**Everything goes through:** `buildRoom` (`src/sim/nodes.ts`: the only maker of a room's map); `enterRoom` / `leaveRoom` (`src/sim/rooms.ts`); `roomsAt` (which rooms a place has: the builder and the people agree by it); `whereOf` / `seenAt` (who is where today, never stored); `syncPresence` (the only maker of a body with `who`); `MET.hit` / `MET.slain` (told by `core.ts`); `slay` in `acts.ts` (a resident's death).
+
+**Traps met:** a body's key for a resident is his row, and rows move (a body remembers his seed, and the rows after a killed one are renumbered); `hook.strike` was taken (the check's is `strikeWho`); `hallAt`, `innHere`, `standing` and `sight` had to learn that a room is in its place; the camera follows the player unless the room fits the screen.

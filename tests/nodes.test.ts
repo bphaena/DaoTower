@@ -5,7 +5,7 @@ import { SAVE, TILE } from '../src/data/balance';
 import { TILESETS } from '../src/data/floors';
 import { GROUNDS, PLACES, TIERS, WORLDGEN, type GroundId } from '../src/data/overworld';
 import { tileAt, tileHeight } from '../src/sim/map';
-import { buildPlace, gatesOf, lotsOf, placeDef, placePlan, placeSize, wallsOf } from '../src/sim/nodes';
+import { buildPlace, gatesOf, lotsOf, placeDef, placePlan, placeSize, schoolAt, wallsOf } from '../src/sim/nodes';
 import { settlementAt, towerOf } from '../src/sim/overworld';
 import { Rng } from '../src/sim/rng';
 import { fromSave, migrate, toSave } from '../src/sim/save';
@@ -145,7 +145,7 @@ describe('a place you stand in: "Location gains { kind: \'overworld\', nodeId }"
         const f = placeOf(w, s.node), built = f.props.filter((q) => q.kind === 'building');
         const lots = lotsOf(f.w, f.h).length, fit = Math.min(s.buildings.length, Math.max(0, lots - PLACES.firstSlot));
         expect(built.filter((q) => q.look === 'hall' || q.look === 'hallRuin').map((q) => q.look)).toEqual([s.hall ? 'hall' : 'hallRuin']);
-        expect(built.filter((q) => q.look !== 'hall' && q.look !== 'hallRuin' && q.look !== 'ruin' && !q.look!.startsWith('mark_')).map((q) => q.look)).toEqual(s.buildings.slice(0, fit).filter((b) => b !== 'wall'));
+        expect(built.filter((q) => q.look !== 'hall' && q.look !== 'hallRuin' && q.look !== 'ruin' && q.look !== 'school' && !q.look!.startsWith('mark_')).map((q) => q.look)).toEqual(s.buildings.slice(0, fit).filter((b) => b !== 'wall'));
         // what fell with a tier it lost lies in ruins past its houses, where there is room, each with its name (Phase 2, piece 5)
         const ruins = built.filter((q) => q.look === 'ruin');
         expect(ruins.length).toBeLessThanOrEqual((s.ruined ?? []).length);
@@ -515,8 +515,10 @@ describe('other places: "a town or a city also a shop, a blacksmith and an inn w
         if (n.mark) { want.push(n.mark.name); marks++; }
         if (n.camp) { want.push(n.camp.name ?? 'A bandit camp'); camps++; }
         for (const r of n.ruins.filter((x) => x.why === 'abandoned').slice(-PLACES.ruinsShown)) { want.push(`The ruins of ${r.name}`); ruins++; }
-        expect(shown.map((q) => q.name), `${seed}/${n.id}`).toEqual(want);
         expect(wildPlan(o, n.id, 99).map((u) => u.name)).toEqual(want);
+        // (and the court of a school seated there, after them: Phase 4, piece 2)
+        const sc = schoolAt(o, n.id);
+        expect(shown.map((q) => q.name), `${seed}/${n.id}`).toEqual(sc ? [...want, sc.name] : want);
         const can = reach(f);
         for (const q of shown) expect(can[below(f, q)]).toBe(1);
         for (let i = 0; i < f.tiles.length; i++) if (tileHeight(f.tiles[i]) === 0) expect(can[i], `${seed}/${n.id}: tile ${i}`).toBe(1);

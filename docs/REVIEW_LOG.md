@@ -2491,3 +2491,15 @@ Checked by the reviewer and found sound: a cart's load is conserved and never ta
 
 **Not checked:** the whole browser check (only the part `people`; the inspector's narrowed buttons are also pressed by the parts `overworld` and `siege`, by the same coordinates, not run); the tests on Node 22 / Linux before the push (GitHub runs them); the rule that sways a mind, a bond and a ruined life in play (piece 3 and later call them; here they are tested as rules); how the numbers feel (chances of death, weddings, promotion) beyond reading the reports.
 
+
+## Phase 4, piece 2: rooms, and people you can see (2026-12-27, Fable; the owner's go, archive N149)
+
+**Changed:** new `src/data/rooms.ts`, `src/sim/rooms.ts`, `src/sim/presence.ts`, `src/sim/glance.ts`, `src/assets/rooms.ts`, `src/game/menus/talkBox.ts`, `tests/rooms.test.ts`. Touched: `nodes.ts` (`buildRoom`, `roomDef`, `schoolPlan`, the doors), `types.ts` (location `room`, props `entry` and `fitting`, a body's `who` and `walk`, the screen `talk`), `world.ts`, `calendar.ts`, `sight.ts`, `buildings.ts`, `rest.ts`, `sim.ts`, `save.ts`, `siege.ts`, `interact.ts`, `player.ts`, `core.ts` (`MET.hit`, `MET.slain`), `acts.ts` (`slay`), `peoplewords.ts`, `data/enemies.ts` (six rows of townspeople), `GameScene.ts`, `camera.ts`, `hud.ts`, `dom.css`, the manifest and `places.ts` (a school), the browser check (part `rooms`), two tests of `tests/nodes.test.ts` (a school's court is a building of a place now).
+
+**Checked:** the tests (all); the build; the browser check's part `rooms`, its pictures looked at by a Sonnet sub-agent at 1280 by 720 and 960 by 540; `npm run check:guide`.
+
+**Found by the checks and mended:** a person before a waystone or a counter took E from it, and the automated player stuck (a thing is E's first now); a city built full had no lot for its school (it takes the last house's); rooms 16 tiles high scrolled and lost their back wall (14 high, shown whole); a street of labels lay on each other (a label shows as you come near); the notices of a blow were too long for their lane.
+
+**Not checked:** the whole browser check; the parts `overworld` and `siege` (a town's streets now hold bodies while a host fights there: the tests of sieges pass, the pictures were not looked at); Node 22 on Linux before the push.
+
+**Known and left:** on walking in, the place's title lies over the top of a room until it fades, and the foot of the HUD lies over a room's south wall and its bottom-left corner; in a crowd that has drawn steel the red labels lie on each other; a person in front of a table is drawn over it; while speaking, the panel hides the lower third of a room; a place with more gates than guards has gates without one; a roused guard forgets the fight when you leave the map (the price does not).

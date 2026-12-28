@@ -94,10 +94,10 @@ export interface PlayerLook { hair: number; hairColor: number; band: number; ski
 /** One piece of furniture in your house. */
 export interface Furniture { id: string; tx: number; ty: number; solid: boolean }
 
-export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'carriage' | 'market' | 'hall' | 'camp' | 'found' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'plot' | 'worldMap' | 'meet'; // meet: stopped on a road, and asked for a toll or the price on your head; wait: lying in wait, somebody comes (src/sim/travel.ts): neither has a prop. worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
+export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'carriage' | 'market' | 'hall' | 'camp' | 'found' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'plot' | 'worldMap' | 'meet' | 'talk'; // meet: stopped on a road, and asked for a toll or the price on your head; wait: lying in wait, somebody comes (src/sim/travel.ts): neither has a prop. worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
 /** what lies in the furnace: the weapon in your hands, or the robe or boots you wear */
 export type FurnaceItem = 'weapon' | 'robe' | 'boots';
-export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number; item?: FurnaceItem; party?: number }; // party: the menu 'meet': which party of the roads asks (src/sim/roads.ts)
+export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number; item?: FurnaceItem; party?: number; who?: string }; // party: the menu 'meet': which party of the roads asks (src/sim/roads.ts)
 
 export interface Player {
   id: number;
@@ -228,6 +228,8 @@ export interface Enemy {
   pack?: number; // on the land between the places: the chunk whose pack it is one of (src/sim/wildland.ts)
   party?: number; // on the land: one of a party of the roads made bodies (src/sim/muster.ts): the party's id. Its `slot` is its place in the column
   peace?: true; // ...while nobody has drawn steel on that party: it fights nobody, notices nobody, and walks where its column walks
+  who?: string; // one of the world's people seen as a body (src/sim/presence.ts): a named person 'p<id>', or a resident 'f<settlement>:<row>'. He is at peace until struck
+  walk?: { x: number; y: number; back?: true }; // ...the far end of his stroll
   cart?: true; // ...its cart or coach: a body that rolls with the column, with a lock for health (src/sim/carts.ts). Broken open (health 0) it still stands
   stuck?: number; // ...seconds a body at peace has pushed at something in its way (then it finds the way round)
   leaves?: true; // one of a host that broke on the road: he runs, and is gone once nobody is near
@@ -385,7 +387,9 @@ export type PropKind =
   | 'node' // a gathering spot in a key area (look = the resource; open = gathered)
   | 'brazier' | 'chime' | 'rune' | 'stone' | 'plate' // the pieces of a puzzle room's puzzle (open = lit / the stone rests on the plate)
   | 'towerSmith' | 'towerShop' // the hidden market: a blacksmith and a merchant inside the tower
-  | 'home' | 'door' | 'mirror' | 'furniture' // your house
+  | 'home' | 'door' | 'mirror' | 'furniture' // your house (a door is also the way out of a room: src/sim/rooms.ts)
+  | 'entry' // the door of a building you can walk into (look: which room of ROOMS; name: the school's own name)
+  | 'fitting' // a thing that stands in a room (look: which, src/data/rooms.ts; use: the screen it opens)
   | 'stele' | 'worldGate' | 'altar'; // the Heavenly Realm
 
 export interface Prop {
@@ -404,6 +408,7 @@ export interface Prop {
   plot?: number; // plot: which of the yard's plots it is (what grows in it is the world's: Overworld.fields)
   to?: number; days?: number; // a road's gate and its signpost: the place the road leads to, and its length in days on foot
   node?: number; // on the land (src/sim/window.ts): the place this stands in. The map under the party's feet may hold several places
+  use?: 'inn' | 'hall'; // fitting: the screen of today's it opens (the inn's counter, the Hall's desk)
 }
 
 // The puzzle of a puzzle room (src/sim/trials.ts). Plain numbers, like everything on a floor.
@@ -528,6 +533,7 @@ export type Location =
   | { kind: 'land'; near: number } // on the land between the places (the continuous world: src/sim/window.ts). near: the place whose country this is (the nearest)
   | { kind: 'tower'; segment: number; floor: number } // segment = how far up the climb (0 = the first land of this world)
   | { kind: 'house' }
+  | { kind: 'room'; node: number; room: string } // inside a building of the place `node` (a row of ROOMS: src/sim/rooms.ts). Never saved: a save made in a room wakes in its place
   | { kind: 'test' } // the test room: a world of its own, never saved (src/sim/testroom.ts)
   | { kind: 'heaven' };
 

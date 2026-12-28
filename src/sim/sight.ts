@@ -25,6 +25,7 @@ const seen = new WeakMap<Floor, Map<number, number>>();
 /** The places the party of players is in sight of: the one it stands in first (its own house is in its home), then the others. */
 export function sightOf(w: World): number[] {
   if (w.loc.kind === 'house') return [w.overworld.home];
+  if (w.loc.kind === 'room') return [w.loc.node]; // (indoors in a place: src/sim/rooms.ts)
   if (w.loc.kind !== 'overworld' && w.loc.kind !== 'land') return [];
   const here = w.loc.kind === 'overworld' ? w.loc.nodeId : -1, out = here >= 0 ? [here] : [], l = w.floor?.land;
   if (!l) return out;

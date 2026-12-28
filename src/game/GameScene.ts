@@ -10,6 +10,8 @@ import { CLOCK } from '../data/overworld';
 import { CHAMPION, ENEMIES } from '../data/enemies';
 import { THEMES, TILESETS } from '../data/floors';
 import { FURNITURE, FURNITURE_IDS } from '../data/house';
+import { FIT_SOLID, type FitLook } from '../data/rooms';
+import { bodies, bodyOf, enterRoom, roomsAt, seenOf } from '../sim/sim';
 import { LOOK_SIZES } from '../data/looks';
 import { RARITIES } from '../data/rarities';
 import { WEAPON_BASES } from '../data/weapons';
@@ -320,6 +322,11 @@ export class GameScene extends Phaser.Scene {
       hook.bodiesMost = () => this.bodiesMost; // the most enemies and allies that were ever on the map at once
       hook.here = () => hereFloor(this.world); // the map of the place the party stands in (on the land, the map under its feet holds more than that place)
       hook.enterPlace = (id: number) => enterPlace(this.world, id); // stand in any place of the world (the roads are walked in the part "overworld")
+      // (Phase 4, piece 2: the rooms of a place and the people seen in it)
+      hook.rooms = (node: number) => roomsAt(this.world.overworld, node);
+      hook.enterRoom = (room: string) => enterRoom(this.world, room);
+      hook.bodies = () => bodies(this.world).map((e) => ({ who: e.who, x: e.x, y: e.y, peace: !!e.peace, type: e.type, named: e.who![0] === 'p', what: seenOf(this.world.overworld, e.who!)?.what }));
+      hook.strikeWho = (who: string, dead: boolean) => { const e = bodyOf(this.world, who); if (e) hurtEnemy(this.world, e, dead ? 1e7 : 1, this.me); return !!e; };
       // the ground painted under the place you stand in, whole (a tile to 16 pixels); on the land, the land round you as the small map has it (a tile to a pixel)
       hook.ground = () => (this.world.floor.land && this.miniTex ? this.miniTex.canvas : this.textures.get('floor_bg').getSourceImage() as HTMLCanvasElement).toDataURL();
       // the roads (Phase 3, piece 2): somebody put on a road to be met, a price on your head where you stand
@@ -766,7 +773,7 @@ export class GameScene extends Phaser.Scene {
     const w = this.world;
     const theme = THEMES[w.floor.def.theme];
     const seg = w.loc.kind === 'tower' ? segmentAt(w.run, w.loc.segment) : null;
-    const sub = w.loc.kind === 'tower' ? `${seg!.name}  ·  floor ${w.loc.floor + 1} of ${seg!.floors.length}  ·  ${floorLevel(w.run, w.loc.segment, w.loc.floor)} of ${totalFloors(w.run)} in all` : w.loc.kind === 'overworld' ? placeWords(w.overworld, w.loc.nodeId) : w.loc.kind === 'land' ? `the open land, near ${placeTitle(w.overworld, w.loc.near)}` : w.loc.kind === 'house' ? 'Press E on an empty spot to put furniture there' : w.loc.kind === 'test' ? 'Nothing here is saved. What to try is on the left' : 'You have ascended';
+    const sub = w.loc.kind === 'tower' ? `${seg!.name}  ·  floor ${w.loc.floor + 1} of ${seg!.floors.length}  ·  ${floorLevel(w.run, w.loc.segment, w.loc.floor)} of ${totalFloors(w.run)} in all` : w.loc.kind === 'overworld' ? placeWords(w.overworld, w.loc.nodeId) : w.loc.kind === 'land' ? `the open land, near ${placeTitle(w.overworld, w.loc.near)}` : w.loc.kind === 'room' ? `indoors, in ${placeTitle(w.overworld, w.loc.node)}` : w.loc.kind === 'house' ? 'Press E on an empty spot to put furniture there' : w.loc.kind === 'test' ? 'Nothing here is saved. What to try is on the left' : 'You have ascended';
     // a settlement's one line of news, under its name as you walk in (owner, archive N127: "A"); a little longer on screen, to be read
     // (not where a host marches on this very place: the red line below says exactly that)
     const marched = !w.test && !w.battle && w.loc.kind === 'overworld' && hostAlert(w.overworld)?.node === w.loc.nodeId && !claimAlert(w.overworld);
@@ -941,7 +948,13 @@ export class GameScene extends Phaser.Scene {
       case 'building': return { spr: standing(`prop_building_${p.look}`) };
       case 'roadGate': { const walls = this.wallsAt(p); return { spr: standing(walls ? `prop_gatehouse${walls}` : 'prop_roadgate') }; }
       case 'rampart': return { spr: standing('prop_rampart') };
-      case 'folk': return { spr: standing(`char_${p.look ?? 'villager'}_0`, base), shadow: this.add.image(p.x, base - 1, 'fx_shadow').setDepth(1).setScale(S) };
+      case 'folk': {
+        // (in a world with people of its own a spot of the streets is only where one of them stands: src/sim/presence.ts)
+        if (this.world.overworld.cast) return { spr: standing(`char_${p.look ?? 'villager'}_0`, base).setVisible(false) };
+        return { spr: standing(`char_${p.look ?? 'villager'}_0`, base), shadow: this.add.image(p.x, base - 1, 'fx_shadow').setDepth(1).setScale(S) };
+      }
+      case 'entry': return { spr: standing('prop_entry', base + 2), glow: this.add.image(p.x, p.y - 70, 'fx_glow').setScale(1.2).setTint(0xffd23e).setBlendMode(Phaser.BlendModes.ADD).setDepth(base + 3) };
+      case 'fitting': return FIT_SOLID[p.look as FitLook] ? { spr: standing(`prop_fit_${p.look}`) } : { spr: this.add.image(p.x, p.y, `prop_fit_${p.look}`).setScale(S).setDepth(0.6) };
       case 'inn': return { spr: standing('prop_inn') };
       case 'board': return { spr: standing('prop_board') };
       case 'stake': return { spr: standing('prop_stake') };
@@ -1141,6 +1154,12 @@ export class GameScene extends Phaser.Scene {
         if (open) v.spr.setTint(0xb0b0b8); else if (e.hurtT <= 0) v.spr.clearTint();
         this.wui.text(e.x, top - 2, open ? 'OPEN' : 'LOCKED', 11, open ? '#a8a0b8' : '#ffd23e', 0.5, 1);
         if (!open) this.wui.bar(e.x - 24, e.y + 14, 48, 5, e.hp / e.maxHp, 0xffd23e);
+      } else if (e.who !== undefined) {
+        // one of the place's own people: what he is seen to be (his name is his to give: E)
+        const s = seenOf(this.world.overworld, e.who);
+        // (at peace he is named as you come near: a street of labels would lie on each other)
+        if (s && (!e.peace || Math.hypot(e.x - this.me.x, e.y - this.me.y) < 150)) this.wui.text(e.x, top - 2, e.peace ? s.what.replace(/^(a|the) /, '').toUpperCase() : `${s.what.replace(/^(a|the) /, '').toUpperCase()} Lv${e.level}`, 11, e.peace ? '#e8dcc0' : '#ff8a7a', 0.5, 1);
+        if (!e.peace && e.hp < e.maxHp) this.wui.bar(e.x - 20, e.y + 8, 40, 4, e.hp / e.maxHp, 0xff5a5a);
       } else if (e.party !== undefined && e.peace) {
         const o = this.world.overworld, p = heads.get(e.party) === e.id ? partyOf(o, e.party) : undefined;
         if (p) { const words = partyWords(o, p); this.wui.text(e.x, top - 2, words[0].toUpperCase() + words.slice(1), 11, '#e8d09a', 0.5, 1); }

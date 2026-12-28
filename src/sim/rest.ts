@@ -26,7 +26,7 @@ export function bedOf(w: World): number {
 }
 
 /** Whether the place the party stands in has a bed to sleep in for it: an inn (a town's or a city's). */
-export const innHere = (w: World): boolean => w.loc.kind === 'overworld' && hereFloor(w).props.some((q) => q.kind === 'inn');
+export const innHere = (w: World): boolean => (w.loc.kind === 'overworld' && hereFloor(w).props.some((q) => q.kind === 'inn')) || (w.loc.kind === 'room' && w.loc.room === 'inn'); // (or at the counter inside it: src/sim/rooms.ts)
 
 /** Whether the party stands in the settlement it founded: its Town Hall keeps a bed for its steward, free. */
 export const ownHallHere = (w: World): boolean => w.loc.kind === 'overworld' && !!settlementAt(w.overworld, w.loc.nodeId)?.steward;
@@ -52,7 +52,7 @@ export const awakeLeft = (w: World): number => Math.max(0, (w.run.woke ?? -Infin
  * (the world lives it), and this is the bed you wake in from now on.
  */
 export function sleep(w: World): boolean {
-  const at = w.loc.kind === 'house' ? w.overworld.home : (innHere(w) || ownHallHere(w) || ownCampHere(w)) && w.loc.kind === 'overworld' ? w.loc.nodeId : -1;
+  const at = w.loc.kind === 'house' ? w.overworld.home : w.loc.kind === 'room' && innHere(w) ? w.loc.node : (innHere(w) || ownHallHere(w) || ownCampHere(w)) && w.loc.kind === 'overworld' ? w.loc.nodeId : -1;
   // (nobody sleeps while a host is in the streets, or waits at the gate of the place the bed is in: the owner's guard, archive N142)
   if (at < 0 || w.status !== 'playing' || awakeLeft(w) > 0 || w.battle) return false;
   if (settlementAt(w.overworld, at)?.siege || w.overworld.nodes[at]?.camp?.siege) { w.events.push({ type: 'notice', text: 'A host is at the gate: nobody sleeps.', color: 0xff6a5a }); return false; }

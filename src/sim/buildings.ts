@@ -54,7 +54,7 @@ export function holdings(o: Overworld): { s: Settlement; slot: number; b: Buildi
   return out;
 }
 /** The settlement whose Town Hall the party stands in the place of. */
-export const hallAt = (w: World): Settlement | null => (w.loc.kind === 'overworld' ? settlementAt(w.overworld, w.loc.nodeId) ?? null : null);
+export const hallAt = (w: World): Settlement | null => (w.loc.kind === 'overworld' ? settlementAt(w.overworld, w.loc.nodeId) ?? null : w.loc.kind === 'room' && w.loc.room === 'hall' ? settlementAt(w.overworld, w.loc.node) ?? null : null); // (or at the desk inside it: src/sim/rooms.ts)
 
 // ------------------------------------------------------------------ what a building brings, and what it costs
 const mean = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);

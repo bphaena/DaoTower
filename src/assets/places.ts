@@ -108,6 +108,16 @@ export const barracks: Painter = outlined(W, H, (c) => {
   r(c, 62, 46, 14, 12, WOOD); r(c, 62, 46, 14, 2, WOOD_L); r(c, 66, 42, 6, 4, '#8a8a9c');
 });
 
+/** A school's court (a sect, a dojo, a hall of learning): white walls, a dark curved roof, a round gate and two banners. */
+export const school: Painter = outlined(W, H, (c) => {
+  r(c, 4, 30, 90, 30, '#e8e4dc'); r(c, 4, 56, 90, 4, '#8a8478'); r(c, 4, 30, 90, 2, '#f8f4ec');
+  roof(c, 0, 12, 98, '#2c3848'); r(c, 0, 22, 5, 3, GOLD); r(c, 93, 22, 5, 3, GOLD); r(c, 30, 6, 38, 8, '#e8e4dc'); roof(c, 24, -8, 50, '#2c3848');
+  r(c, 38, 36, 22, 24, '#3a2412'); r(c, 40, 38, 18, 22, '#1c1418'); r(c, 42, 36, 14, 2, '#1c1418'); r(c, 44, 44, 10, 16, '#c8b070');
+  for (const x of [14, 76]) { r(c, x, 32, 8, 20, '#2c4a8a'); r(c, x, 50, 8, 2, GOLD); r(c, x + 3, 37, 2, 8, '#e8e4dc'); }
+  r(c, 28, 40, 6, 8, WOOD_D); r(c, 29, 41, 4, 6, '#ffe8a0'); r(c, 64, 40, 6, 8, WOOD_D); r(c, 65, 41, 4, 6, '#ffe8a0');
+  r(c, 45, 18, 8, 8, '#1c1420'); r(c, 47, 20, 4, 4, '#7ad8e8');
+});
+
 /** A market: a row of stalls under bright awnings. */
 export const market: Painter = outlined(W, H, (c) => {
   const stallAt = (x: number, awning: string, light: string, goods: string) => {
@@ -276,7 +286,7 @@ export const landmark = (kind: string): Painter => outlined(W, H, (c) => {
 
 /** Every building's painter, by the name src/sim/nodes.ts gives its prop (`look`). */
 export const BUILDING_ART: Record<string, Painter> = {
-  hall, hallRuin, farm, mine, sawmill, workshop, granary, wall, barracks, market,
+  hall, hallRuin, farm, mine, sawmill, workshop, granary, wall, barracks, market, school,
   // what a wild place shows (src/sim/nodes.ts, `wildPlan`)
   ruin, camp, mark_vein: landmark('vein'), mark_peak: landmark('peak'), mark_deep: landmark('deep'), mark_temple: landmark('temple'), mark_sect: landmark('sect'),
 };

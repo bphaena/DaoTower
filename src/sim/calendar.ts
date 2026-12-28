@@ -33,7 +33,7 @@ function turnSeason(w: World): void {
 }
 
 /** Where the party of players stands, for the world's rules: the place it is in (its own house is in its home); -1 in the Tower, on a road, in the test room. */
-export const standing = (w: World): number => (w.test ? -1 : w.loc.kind === 'overworld' ? w.loc.nodeId : w.loc.kind === 'house' ? w.overworld.home : -1);
+export const standing = (w: World): number => (w.test ? -1 : w.loc.kind === 'overworld' ? w.loc.nodeId : w.loc.kind === 'house' ? w.overworld.home : w.loc.kind === 'room' ? w.loc.node : -1);
 const num = (n: number): string => (Math.round(n * 10) / 10).toString();
 /** Days as the red line of a host counts them (`hostLine` in src/sim/battle.ts): whole, and never none. */
 const whole = (days: number): string => { const d = Math.max(1, Math.ceil(days)); return `${d} day${d === 1 ? '' : 's'}`; };

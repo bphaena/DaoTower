@@ -2,14 +2,15 @@
 // are made in GameScene.create. Moved out of GameScene.ts as it was (handoff task 29, 2026-12-21).
 
 import type Phaser from 'phaser';
-import { AWARENESS } from '../data/balance';
-import { type InputCmd, type Player } from '../sim/types';
+import { AWARENESS, TILE } from '../data/balance';
+import { type InputCmd, type Player, type World } from '../sim/types';
 import { RES } from './main';
 import { H, W } from './menus/host';
 
 /** What the camera needs from the scene. */
 export type CameraHost = Phaser.Scene & {
   readonly me: Player;
+  readonly world: World;
   readonly paused: boolean;
   readonly keys: Record<string, Phaser.Input.Keyboard.Key>;
   /** how much more of the world the view shows (1 = as normal) */
@@ -50,7 +51,9 @@ export function updateCamera(m: CameraHost, dt: number) {
   // the camera shows W * z by H * z of the world (awareness pulls it out). What follows you, easing, is the middle of
   // the view, a little ahead toward the mouse; so the view pulls out around you, not around its top left corner
   const cx = cam.scrollX + (W * was) / 2, cy = cam.scrollY + (H * was) / 2;
-  const tx = p.x + (ptr.x / RES - W / 2) * 0.18, ty = p.y - 20 + (ptr.y / RES - H / 2) * 0.18;
+  // (inside a building the whole room is shown, held still: src/sim/rooms.ts)
+  const f = m.world.floor, room = m.world.loc.kind === 'room' && f.w * TILE <= W && f.h * TILE <= H;
+  const tx = room ? (f.w * TILE) / 2 : p.x + (ptr.x / RES - W / 2) * 0.18, ty = room ? (f.h * TILE) / 2 - 14 : p.y - 20 + (ptr.y / RES - H / 2) * 0.18;
   const k = m.snapCamera ? 1 : 1 - Math.pow(0.0005, dt);
   m.snapCamera = false;
   cam.setZoom(RES / z);

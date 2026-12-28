@@ -317,7 +317,8 @@ export function hurtEnemy(w: World, e: Enemy, baseDamage: number, by: Player | n
   // guardian room enemies cannot be picked off from the doorway: the fight starts when you step inside
   if (e.bossRoom && !w.floor.bossAwake) return 0;
   if (e.state === 'morph') return 0;
-  if (by && !e.cart) wikiMet(w, e.type); // the wiki lists it from the first hit
+  if (by && !e.cart && e.who === undefined) wikiMet(w, e.type); // the wiki lists it from the first hit
+  if (by && e.who !== undefined) MET.hit?.(w, e);
   // (one of a party of the roads, or its cart: a blow draws steel, and the meeting remembers it. src/sim/roads.ts)
   if (by && e.party !== undefined) MET.struck?.(w, e);
   if (by && w.cheats.kill) baseDamage = Math.max(baseDamage, e.hp);
@@ -342,7 +343,7 @@ export function hurtEnemy(w: World, e: Enemy, baseDamage: number, by: Player | n
 }
 
 /** What the meetings on the roads are told of a body of theirs (src/sim/roads.ts, src/sim/carts.ts put their functions here: the core stands below them). */
-export const MET: { struck?: (w: World, e: Enemy) => void; fell?: (w: World, e: Enemy) => void; broke?: (w: World, e: Enemy) => void } = {};
+export const MET: { struck?: (w: World, e: Enemy) => void; fell?: (w: World, e: Enemy) => void; broke?: (w: World, e: Enemy) => void; hit?: (w: World, e: Enemy) => void; slain?: (w: World, e: Enemy) => void } = {}; // (hit, slain: one of a place's own people, src/sim/presence.ts)
 
 export function killEnemy(w: World, e: Enemy, by: Player | null): void {
   // (a cart is no life: its lock breaks, and it stands there open. src/sim/carts.ts)
@@ -352,6 +353,8 @@ export function killEnemy(w: World, e: Enemy, by: Player | null): void {
   e.dead = true;
   e.hp = 0;
   if (e.party !== undefined) MET.fell?.(w, e);
+  // (one of a place's own people: a death of the world's, not a kill of the climb. Nothing drops, nothing is learned)
+  if (e.who !== undefined) { MET.slain?.(w, e); w.events.push({ type: 'kill', x: e.x, y: e.y, enemy: e.type }); return; }
   w.run.kills++;
   wikiKill(w, e);
   w.events.push({ type: 'kill', x: e.x, y: e.y, enemy: e.type });
