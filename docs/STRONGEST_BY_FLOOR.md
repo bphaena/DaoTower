@@ -107,28 +107,28 @@ And what those sums mean: about how many gems a floor holds as you arrive (what 
 
 | Floor | Where | Gems on the floor, about | Gems from the first floor to here, about |
 |---|---|---|---|
-| 1 | The Demon Lands: The Demon Wilds | 1,840 | 1,840 |
-| 2 | The Demon Lands: The Demon Kingdom Outskirts | 2,229 | 4,069 |
-| 3 | The Demon Lands: The Demon Capital | 2,515 | 6,584 |
-| 4 | The Demon Lands: The Demon Palace | 3,195 | 9,779 |
-| 5 | The Demon Lands: The Demon Throne Room | 1,080 | 10,859 |
-| 6 | The Lands of the Dead: The Grave Wilds | 5,588 | 16,447 |
-| 7 | The Lands of the Dead: The Necropolis Outskirts | 4,782 | 21,229 |
-| 8 | The Lands of the Dead: The City of the Dead | 4,769 | 25,998 |
-| 9 | The Lands of the Dead: The Bone Throne | 1,820 | 27,818 |
-| 10 | The Sunken Mire: The Drowned Marsh | 6,661 | 34,479 |
-| 11 | The Sunken Mire: The Goblin Warrens | 7,215 | 41,694 |
-| 12 | The Sunken Mire: The Orc War Camp | 6,113 | 47,807 |
-| 13 | The Sunken Mire: The Warlord's Hall | 2,040 | 49,847 |
-| 14 | The Silk Deeps: The Webbed Tunnels | 9,252 | 59,099 |
-| 15 | The Silk Deeps: The Hatchery | 7,782 | 66,881 |
-| 16 | The Silk Deeps: The City of Silk | 9,643 | 76,524 |
-| 17 | The Silk Deeps: The Broodmother's Nest | 2,730 | 79,254 |
-| 18 | The Black Spire: The Spire Gardens | 11,884 | 91,138 |
-| 19 | The Black Spire: The Apprentice Halls | 14,076 | 105,214 |
-| 20 | The Black Spire: The Forbidden Library | 10,522 | 115,736 |
-| 21 | The Black Spire: The Laboratory | 8,825 | 124,561 |
-| 22 | The Black Spire: The Archmage's Sanctum | 3,640 | 128,201 |
+| 1 | The Demon Lands: The Demon Wilds | 1,844 | 1,844 |
+| 2 | The Demon Lands: The Demon Kingdom Outskirts | 2,237 | 4,081 |
+| 3 | The Demon Lands: The Demon Capital | 2,859 | 6,940 |
+| 4 | The Demon Lands: The Demon Palace | 3,560 | 10,500 |
+| 5 | The Demon Lands: The Demon Throne Room | 1,080 | 11,580 |
+| 6 | The Lands of the Dead: The Grave Wilds | 5,552 | 17,132 |
+| 7 | The Lands of the Dead: The Necropolis Outskirts | 4,982 | 22,114 |
+| 8 | The Lands of the Dead: The City of the Dead | 5,012 | 27,126 |
+| 9 | The Lands of the Dead: The Bone Throne | 1,820 | 28,946 |
+| 10 | The Sunken Mire: The Drowned Marsh | 6,621 | 35,567 |
+| 11 | The Sunken Mire: The Goblin Warrens | 7,380 | 42,947 |
+| 12 | The Sunken Mire: The Orc War Camp | 6,553 | 49,500 |
+| 13 | The Sunken Mire: The Warlord's Hall | 2,040 | 51,540 |
+| 14 | The Silk Deeps: The Webbed Tunnels | 9,299 | 60,839 |
+| 15 | The Silk Deeps: The Hatchery | 7,937 | 68,776 |
+| 16 | The Silk Deeps: The City of Silk | 10,414 | 79,190 |
+| 17 | The Silk Deeps: The Broodmother's Nest | 2,730 | 81,920 |
+| 18 | The Black Spire: The Spire Gardens | 11,907 | 93,827 |
+| 19 | The Black Spire: The Apprentice Halls | 13,512 | 107,339 |
+| 20 | The Black Spire: The Forbidden Library | 10,301 | 117,640 |
+| 21 | The Black Spire: The Laboratory | 8,490 | 126,130 |
+| 22 | The Black Spire: The Archmage's Sanctum | 3,640 | 129,770 |
 
 ## What this list leaves out
 

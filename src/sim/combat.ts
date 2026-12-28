@@ -4,7 +4,7 @@
 import { ARMOR_TUNING, ARTS } from '../data/armor';
 import { DEBUFFS, DROPS, PARRY, PLAYER, SWORD_CUT, TILE } from '../data/balance';
 import { BATTLE } from '../data/battle';
-import { ENEMIES } from '../data/enemies';
+import { ENEMIES, LAND_KITS } from '../data/enemies';
 import { THEMES } from '../data/floors';
 import { RARITIES } from '../data/rarities';
 import { GEAR_TUNING, TRAIT_TUNING, WEAPON_BASES } from '../data/weapons';
@@ -289,7 +289,7 @@ export function stepProjectiles(w: World, dt: number): void {
         if (p.parryT > 0 && !pr.unblockable && d < PARRY.radius + pr.radius) {
           // parried: the shot is sent back where the player is aiming, faster and much harder
           const sp = Math.hypot(pr.vx, pr.vy) * PARRY.reflectSpeedMult;
-          pr.fromPlayer = true; pr.ownerId = p.id; pr.parried = true; pr.homing = 0; pr.effect = '';
+          pr.fromPlayer = true; pr.ownerId = p.id; pr.parried = true; pr.homing = 0; pr.effect = ''; pr.explode = 0; // (a parried prism never splits)
           pr.vx = Math.cos(p.aim) * sp; pr.vy = Math.sin(p.aim) * sp;
           // only the first shot a press catches hits back like your weapon; the rest return what they carried
           pr.damage = p.parryCaught ? pr.damage : Math.max(pr.damage, hitPower(p)) * p.parryMult;
@@ -315,6 +315,15 @@ export function endProjectile(w: World, pr: Projectile, x: number, y: number): v
     // a player's own lotus carries its crit bonus, life drain and weapon into the blast; a parried shot keeps none of them
     const shot = owner && !pr.parried ? { critBonus: pr.critBonus, lifesteal: pr.lifesteal, gear: gearOf(owner, pr.gearId) } : undefined;
     explodeAt(w, x, y, pr.explode, pr.damage, owner, shot);
+  }
+  // the spire's prism (src/sim/enemies.ts): an enemy shot that carries a burst splits into that many shards where it ends
+  if (pr.explode > 0 && !pr.fromPlayer) {
+    const c = LAND_KITS.arcane.prism, sp = Math.hypot(pr.vx, pr.vy) * c.shardSpeed, a0 = Math.atan2(pr.vy, pr.vx);
+    for (let i = 0; i < pr.explode; i++) {
+      const a = a0 + ((i + 0.5) / pr.explode) * Math.PI * 2;
+      spawnProjectile(w, { look: pr.look, spin: pr.spin, ownerId: pr.ownerId, x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, damage: pr.damage * c.shardDamage, radius: 6, life: c.shardLife, effect: pr.effect, effectTime: pr.effectTime });
+    }
+    w.events.push({ type: 'sound', name: 'enemyFan' });
   }
   // the demon lands: a shot that misses keeps burning where it landed
   const burn = THEMES[w.floor.def.theme]?.twist?.burn;

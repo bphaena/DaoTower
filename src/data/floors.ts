@@ -247,7 +247,33 @@ export interface ThemeDef {
   swarmer: string; // the pack enemy that comes with a warlord
   twist?: LandTwist; // what makes this land's enemies and guardians fight differently from every other land's
   twistLine?: string; // told to the player on arriving in the land
+  hazard?: ArenaHazard; // what stands in pools on the floor of this land's guardian rooms while the fight lasts
 }
+
+// THE FLOOR OF A GUARDIAN ROOM. While a guardian fights, a few pools of its land's own hazard lie on the floor of its
+// room, out toward the corners and the sides: never in the doorway, never in the middle. They are shown as warning
+// circles first, they stay where they are for the whole fight (so they can be learned and fought around), and they
+// are gone the moment the guardian falls. Standing in one hurts a little every moment; dashing across is free.
+// Where the pools lie is one of three plans, rolled with the guardian's trait (src/sim/enemies.ts).
+export interface ArenaHazard {
+  name: string; // "lava", for the tests and the notes
+  color: number;
+  look: 'pool' | 'cloud';
+  radius: number;
+  tick: number; // damage a second while standing in it, at level 1 (it grows as the guardian's own blows do)
+  effect: '' | 'slow' | 'weak';
+  effectTime: number;
+}
+export const ARENA = {
+  warn: 1.4, // seconds the pools show as warning circles before they are there
+  renew: 8, // the pools are laid again this often, on the same spots (so a fight that is over leaves none behind)
+  // the three plans: where each pool lies, as a share of the room's width and height from its middle (the door is at the bottom)
+  plans: [
+    [[-0.38, -0.34], [0.38, -0.34], [-0.38, 0.34], [0.38, 0.34]], // the four corners
+    [[-0.4, 0], [0.4, 0], [0, -0.36]], // the two sides and the far wall
+    [[-0.2, -0.33], [0.2, -0.33], [-0.4, 0.14], [0.4, 0.14]], // a crown round the far end
+  ],
+};
 
 // Each land fights its own way. Every knob is optional; a land sets the few that make it itself.
 export interface LandTwist {
@@ -265,22 +291,27 @@ export const THEMES: Record<string, ThemeDef> = {
   demons: {
     id: 'demons', name: 'Demons', color: 0xff3b1e, enemyPool: ['imp', 'hellhound', 'cultist', 'witch', 'brute'], swarmer: 'fiendling',
     twist: { burn: { chance: 0.45, bossChance: 0.14, radius: 34, time: 2.6, tick: 5 } }, twistLine: 'Their fire keeps burning where it lands.',
+    hazard: { name: 'lava', color: 0xff5a1e, look: 'pool', radius: 80, tick: 5, effect: '', effectTime: 0 },
   },
   undead: {
     id: 'undead', name: 'Undead', color: 0x3aff7a, enemyPool: ['bonearcher', 'ghoul', 'wraith', 'plaguebearer', 'deathknight'], swarmer: 'skeleton',
     twist: { revive: { chance: 0.34, delay: 2.4, hp: 0.5 } }, twistLine: 'The dead do not always stay down.',
+    hazard: { name: 'grave mist', color: 0x3aff7a, look: 'cloud', radius: 84, tick: 3, effect: 'weak', effectTime: 1.2 },
   },
   swamp: {
     id: 'swamp', name: 'Orcs and Goblins', color: 0xd8c832, enemyPool: ['slinger', 'warg', 'shaman', 'sapper', 'crusher'], swarmer: 'runt',
     twist: { horde: { extra: 0.5, hp: 0.72 } }, twistLine: 'They come in mobs. Each one is weak. There are a lot of them.',
+    hazard: { name: 'mire', color: 0x6a8a2a, look: 'pool', radius: 84, tick: 3, effect: 'slow', effectTime: 0.6 },
   },
   spiders: {
     id: 'spiders', name: 'Spiders', color: 0xc84dff, enemyPool: ['spitter', 'cavespider', 'weaver', 'venomsac', 'silkguard'], swarmer: 'spiderling',
     twist: { shotEffect: { effect: 'slow', time: 1.2 }, lunge: 1.3 }, twistLine: 'Their venom slows you, and they leap from further away.',
+    hazard: { name: 'venom', color: 0xa0ff4a, look: 'pool', radius: 78, tick: 4, effect: 'slow', effectTime: 0.4 },
   },
   spire: {
     id: 'spire', name: 'The Dark Wizard', color: 0x5ac8ff, enemyPool: ['apprentice', 'armor', 'hexer', 'alchemist', 'golem'], swarmer: 'homunculus',
     twist: { homing: 0.75, shotSpeed: 0.82, blink: { every: 5, range: 170 } }, twistLine: 'Their spells follow you, and their casters step through the air.',
+    hazard: { name: 'aether', color: 0x8a6aff, look: 'pool', radius: 80, tick: 4, effect: 'weak', effectTime: 0.8 },
   },
   overworld: { id: 'overworld', name: 'Overworld', color: 0xffd23e, enemyPool: [], swarmer: '' },
   heaven: { id: 'heaven', name: 'Heavenly Realm', color: 0xffe89a, enemyPool: [], swarmer: '' },
@@ -331,14 +362,16 @@ export interface FloorDef {
 }
 
 // Guardian room interior sizes in tiles (the screen shows about 27 x 15), by the guardian's behaviour.
+// (Each two tiles wider and two taller than they were until 2026-12-28: the cover stands where it stood from the walls,
+// so the middle of the room is that much more open ground to fight on, with room for the land's pools round the edge.)
 export const BOSS_ROOM = { doorWidth: 3 };
 export const BOSS_ROOMS: Record<Behavior | 'default', { width: number; height: number }> = {
-  default: { width: 26, height: 18 },
-  lobber: { width: 26, height: 18 }, lunger: { width: 26, height: 18 }, fanner: { width: 26, height: 18 }, bomber: { width: 26, height: 18 }, ringer: { width: 26, height: 18 }, swarmer: { width: 26, height: 18 },
-  warlord: { width: 26, height: 18 },
-  duelist: { width: 28, height: 18 },
-  sorcerer: { width: 28, height: 20 },
-  tyrant: { width: 30, height: 20 },
+  default: { width: 28, height: 20 },
+  lobber: { width: 28, height: 20 }, lunger: { width: 28, height: 20 }, fanner: { width: 28, height: 20 }, bomber: { width: 28, height: 20 }, ringer: { width: 28, height: 20 }, swarmer: { width: 28, height: 20 },
+  warlord: { width: 28, height: 20 },
+  duelist: { width: 30, height: 20 },
+  sorcerer: { width: 29, height: 21 }, // (an odd size: tests/save.test.ts, "the enemy health dial", reads the first enemy of one floor, and its health must halve evenly)
+  tyrant: { width: 32, height: 22 },
 };
 
 export interface SegmentDef {
@@ -352,13 +385,19 @@ export interface SegmentDef {
 const SEAL = 'Find the SEALED CHAMBER. Its guardian holds the way up';
 const BIG: AreaKind[] = ['camp', 'nest', 'shrine', 'arena', 'vault', 'hall', 'camp', 'nest'];
 const MID: AreaKind[] = ['camp', 'shrine', 'nest', 'arena', 'vault', 'hall'];
+// A FLOOR OF ROOMS: EVERY ROOM IS WORTH THE WALK. A floor of rooms 128 by 86 has ten rooms to give out (sixteen cells,
+// less the guardian's and the one you arrive in). Six areas left four of them as bare halls with nothing at the end of
+// their corridors. Now seven of the ten are areas, and what is left over is where the floor's furnaces and loose
+// chests stand (they are set down in bare halls: src/sim/map.ts) and where its rich ground is cut into the rock
+// (eight left one floor in ninety with no rock for it: tests/floors.test.ts, "rich ground").
+const ROOMY: AreaKind[] = [...MID, 'shrine'];
 function fight(theme: string, tileset: string, title: string, shape: FloorShape, width: number, height: number, boss: string, o: Partial<FloorDef> = {}): FloorDef {
   const big = width >= 140;
-  return { kind: 'fight', theme, tileset, title, objective: SEAL, shape, width, height, boss, areas: big ? BIG : MID, wanderers: big ? 7 : 5, furnaces: big ? 3 : 2, partitions: Math.round((width * height) / 500), clutter: 0.36, chests: 2, ...o };
+  return { kind: 'fight', theme, tileset, title, objective: SEAL, shape, width, height, boss, areas: big ? BIG : shape === 'rooms' ? ROOMY : MID, wanderers: big ? 7 : 5, furnaces: big ? 3 : 2, partitions: Math.round((width * height) / 500), clutter: 0.36, chests: 2, ...o };
 }
 /** The last floor of a segment: nothing but an antechamber and the ruler's throne room. */
 function throne(theme: string, tileset: string, title: string, boss: string): FloorDef {
-  return { kind: 'fight', theme, tileset, title, objective: 'The ruler of this land waits beyond the door', shape: 'open', width: 42, height: 36, boss, areas: [], wanderers: 0, furnaces: 0, partitions: 0, clutter: 0, chests: 0, final: true };
+  return { kind: 'fight', theme, tileset, title, objective: 'The ruler of this land waits beyond the door', shape: 'open', width: 44, height: 40, boss, areas: [], wanderers: 0, furnaces: 0, partitions: 0, clutter: 0, chests: 0, final: true };
 }
 
 // D2, D3, D4 — the five lands. Each world climbs them in its own order (Q1), and the enemies get
@@ -371,7 +410,7 @@ export const SEGMENTS: SegmentDef[] = [
       fight('demons', 'demon_wilds', 'The Demon Wilds', 'pools', 156, 104, 'chieftain', { partySize: 4, enemyPool: ['hellhound', 'imp'], clutter: 0.4 }),
       fight('demons', 'demon_outskirts', 'The Demon Kingdom Outskirts', 'cave', 156, 104, 'crimsonblade'),
       fight('demons', 'demon_city', 'The Demon Capital', 'rooms', 128, 86, 'hellpriest'),
-      fight('demons', 'demon_palace', 'The Demon Palace', 'rooms', 128, 86, 'general', { partySize: 6, clutter: 0.28, areas: ['hall', 'camp', 'shrine', 'arena', 'vault', 'hall'] }),
+      fight('demons', 'demon_palace', 'The Demon Palace', 'rooms', 128, 86, 'general', { partySize: 6, clutter: 0.28, areas: ['hall', 'camp', 'shrine', 'arena', 'vault', 'hall', 'camp'] }),
       throne('demons', 'demon_palace', 'The Demon Throne Room', 'demonking'),
     ],
   },
@@ -389,7 +428,7 @@ export const SEGMENTS: SegmentDef[] = [
     floors: [
       fight('swamp', 'swamp_marsh', 'The Drowned Marsh', 'pools', 156, 104, 'goblinking', { partySize: 6, enemyPool: ['warg', 'slinger'], clutter: 0.45 }),
       fight('swamp', 'swamp_warrens', 'The Goblin Warrens', 'cave', 156, 104, 'boghag'),
-      fight('swamp', 'swamp_camp', 'The Orc War Camp', 'rooms', 128, 86, 'blademaster', { clutter: 0.42, areas: ['camp', 'camp', 'nest', 'arena', 'vault', 'hall'] }),
+      fight('swamp', 'swamp_camp', 'The Orc War Camp', 'rooms', 128, 86, 'blademaster', { clutter: 0.42, areas: ['camp', 'camp', 'nest', 'arena', 'vault', 'hall', 'shrine'] }),
       throne('swamp', 'swamp_camp', "The Warlord's Hall", 'orcwarlord'),
     ],
   },
@@ -406,8 +445,9 @@ export const SEGMENTS: SegmentDef[] = [
     id: 'spire', theme: 'spire', name: 'The Black Spire', blurb: 'Five floors of cold spellcraft. The Archmage holds the sanctum.',
     floors: [
       fight('spire', 'spire_gardens', 'The Spire Gardens', 'pools', 156, 104, 'headmaster', { partySize: 5, enemyPool: ['armor', 'apprentice'], clutter: 0.45 }),
-      fight('spire', 'spire_halls', 'The Apprentice Halls', 'rooms', 156, 104, 'spellblade', { areas: ['hall', 'camp', 'shrine', 'arena', 'vault', 'hall', 'nest', 'camp'] }),
-      fight('spire', 'spire_library', 'The Forbidden Library', 'rooms', 128, 86, 'ironcolossus', { areas: ['hall', 'shrine', 'hall', 'arena', 'vault', 'camp'] }),
+      // (128 wide, not 156: fourteen rooms to give out in place of twenty-four, so twelve areas leave no row of bare halls)
+      fight('spire', 'spire_halls', 'The Apprentice Halls', 'rooms', 128, 104, 'spellblade', { wanderers: 7, furnaces: 3, areas: ['hall', 'camp', 'shrine', 'arena', 'vault', 'hall', 'nest', 'camp', 'shrine', 'nest'] }),
+      fight('spire', 'spire_library', 'The Forbidden Library', 'rooms', 128, 86, 'ironcolossus', { areas: ['hall', 'shrine', 'hall', 'arena', 'vault', 'camp', 'nest'] }),
       fight('spire', 'spire_sanctum', 'The Laboratory', 'cave', 128, 86, 'grandalchemist', { partySize: 6, areas: ['nest', 'shrine', 'nest', 'arena', 'vault', 'camp'] }),
       throne('spire', 'spire_sanctum', "The Archmage's Sanctum", 'archmage'),
     ],
