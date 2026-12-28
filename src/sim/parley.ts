@@ -170,12 +170,12 @@ export function parleyRows(w: World, p: Player): ParleyRow[] {
   if (!s || !e || s.said) return [];
   const row = (n: number, id: string, label: string, what?: Said): ParleyRow => ({ n, id, label, hint: what ? hintOf(weigh(w, p, e, what)) : '' });
   if (s.mode === 'challenge') return [
-    { n: 1, id: 'cell', label: 'PUT UP YOUR STEEL (you go to the cell)', hint: 'You are held, and what you carry is kept for you.' },
-    { n: 2, id: 'pay', label: `PAY THE PRICE ON YOUR HEAD: ${s.price} gems`, hint: p.gems >= (s.price ?? 0) ? 'It is paid, and they stand down.' : `You carry ${p.gems} gems.`, off: p.gems < (s.price ?? 0) },
+    { n: 1, id: 'cell', label: 'YIELD: GO TO THE CELL', hint: 'You are held, and what you carry is kept for you.' },
+    { n: 2, id: 'pay', label: `PAY THE PRICE: ${s.price} gems`, hint: p.gems >= (s.price ?? 0) ? 'It is paid, and they stand down.' : `You carry ${p.gems} gems.`, off: p.gems < (s.price ?? 0) },
     { n: 3, id: 'strike', label: 'STRIKE', hint: 'Words are done.' },
   ];
   if (s.mode === 'halt' && s.offer !== 'none') return [
-    { n: 1, id: 'accept', label: s.offer === 'purse' ? 'TAKE WHAT THEY CARRY, AND LET THEM GO' : 'LET THEM GO', hint: s.offer === 'purse' ? 'They throw down their purse and walk away.' : 'They walk away. It is over.' },
+    { n: 1, id: 'accept', label: s.offer === 'purse' ? 'TAKE THE PURSE, LET THEM GO' : 'LET THEM GO', hint: s.offer === 'purse' ? 'They throw down their purse and walk away.' : 'They walk away. It is over.' },
     { n: 2, id: 'strike', label: 'STRIKE', hint: 'You finish it.' },
   ];
   if (s.mode === 'halt') return [row(1, 'surrender', 'DEMAND SURRENDER', 'surrender'), { n: 2, id: 'strike', label: 'STRIKE', hint: 'You finish it.' }];

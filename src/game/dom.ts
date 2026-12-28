@@ -56,6 +56,9 @@ export function domLayer(g: Phaser.Game): HTMLDivElement {
   window.addEventListener('keydown', onKey, true);
   // nothing clicked or wheeled on a screen reaches the game underneath
   for (const type of ['mousedown', 'mouseup', 'pointerdown', 'pointerup', 'click', 'wheel', 'contextmenu', 'touchstart', 'touchend']) layer.addEventListener(type, (ev) => ev.stopPropagation());
+  // (but a button let go over a screen is let go for the game too: a mouse pressed on the world, with a screen opening under
+  // it, would else stay "held" and fire by itself when the screen closed. Found by the browser check, 2026-12-28)
+  for (const type of ['mouseup', 'pointerup', 'touchend']) layer.addEventListener(type, () => { for (const p of g.input.pointers) { p.buttons = 0; p.isDown = false; } });
   fit();
   return layer;
 }

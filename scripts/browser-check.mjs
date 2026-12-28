@@ -3100,13 +3100,17 @@ try {
     check(place, 'A world should have a place with a school court');
     await page.evaluate('window.__dst.enterPlace(' + place.node + ')'); await sleep(1200);
     check(await page.evaluate("window.__dst.enterRoom('school')"), "The school's court should be walked into"); await sleep(1200);
+    const snap = () => world((w) => { const p = w.players[0]; return { t: Math.round(w.time * 10) / 10, angry: w.enemies.filter((e) => e.who && e.angry).map((e) => e.who + ':' + Math.round(e.hp) + '/' + Math.round(e.maxHp)), allies: (w.allies || []).map((a) => a.kind + ':' + (a.hand ?? '')), machines: (p.machines || []).length, robe: p.robe?.art ?? null, boots: p.boots?.art ?? null, price: (w.overworld.wanted ?? []).map((x) => x.gems), shots: w.projectiles.map((s) => JSON.stringify(s).slice(0, 300)), gear: [p.weapon?.baseId, p.weapon?.skill ?? p.weapon?.ability ?? null, p.offhand?.baseId, p.form, JSON.stringify(p.binds).slice(0, 200), p.fireHeld, p.drawing, p.burstLeft, p.charge], input: JSON.stringify(window.__dst.lastInput?.() ?? null).slice(0, 300), zones: w.zones.length, waves: w.shockwaves.length, parley: !!w.parley, menu: p.menu?.kind ?? null, notices: window.__dst.notices().slice(-5).map((n) => n.text) }; });
+    const snaps = [await snap()];
     // (a season's turn lays a room's people anew: the check waits for them, a few seconds at most)
     let all = await page.evaluate('window.__dst.bodies()');
     for (let n = 0; n < 10 && !all.some((x) => /first disciple/.test(x.what || '')); n++) { await sleep(500); all = await page.evaluate('window.__dst.bodies()'); }
     const first = all.find((x) => /first disciple/.test(x.what || ''));
     check(first, 'The first disciple should stand in the court (part school): ' + JSON.stringify(all.map((x) => x.what)) + ' ' + JSON.stringify(await world((w) => ({ test: w.test || null, status: w.status, loc: w.loc, day: w.overworld.day, battle: !!w.battle, held: !!w.overworld.cast.held, enemies: w.enemies.length, people: w.overworld.cast.people.filter((q) => q.node === w.loc.node).length }))));
+    snaps.push(await snap());
     let spoke = false;
     for (const [dx, dy] of [[-44, 30], [44, 30], [0, 40], [-40, -6], [40, -6], [-44, 30], [44, 30]]) {
+      if (snaps.length < 6) snaps.push(await snap());
       // (where he stands NOW: a season's turn may have laid the room's people anew since he was first seen)
       const now = (await page.evaluate('window.__dst.bodies()')).find((x) => x.who === first.who) ?? first;
       await stand(now.x + dx, now.y + dy); await sleep(200);
@@ -3114,7 +3118,7 @@ try {
       if (await talkUp() && (await talk())?.who === first.who) { spoke = true; break; }
       await world((w) => { w.players[0].menu = null; }); await sleep(150);
     }
-    check(spoke, 'E beside the first disciple should open the panel: ' + JSON.stringify(await world((w) => { const p = w.players[0], e = w.enemies.find((x) => x.who && x.who[0] === 'p'); return { menu: p.menu?.kind ?? null, me: [Math.round(p.x), Math.round(p.y)], him: e ? { x: Math.round(e.x), y: Math.round(e.y), peace: !!e.peace, angry: !!e.angry, dead: !!e.dead } : null, spar: !!w.spar, parley: !!w.parley, held: !!w.overworld.cast.held, hands: (w.overworld.cast.hands || []).length, bodies: w.enemies.filter((x) => x.who).length, angry: w.enemies.filter((x) => x.who && x.angry).length }; })));
+    check(spoke, 'E beside the first disciple should open the panel: ' + JSON.stringify(snaps) + ' ' + JSON.stringify(await world((w) => { const p = w.players[0], e = w.enemies.find((x) => x.who && x.who[0] === 'p'); return { menu: p.menu?.kind ?? null, me: [Math.round(p.x), Math.round(p.y)], him: e ? { x: Math.round(e.x), y: Math.round(e.y), peace: !!e.peace, angry: !!e.angry, dead: !!e.dead } : null, spar: !!w.spar, parley: !!w.parley, held: !!w.overworld.cast.held, hands: (w.overworld.cast.hands || []).length, bodies: w.enemies.filter((x) => x.who).length, angry: w.enemies.filter((x) => x.who && x.angry).length }; })));
     await key('p', 500);
     let t = await talk();
     check(t && t.bout === 'trial' && /touches of yours/.test(t.last.says), 'SPAR should be answered with the trial: ' + JSON.stringify(t));

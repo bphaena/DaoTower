@@ -4,12 +4,12 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 
 **Keep this file strictly under 15 KB (the owner, N142, N143).** "Where things stand" is about ten lines. When a phase closes, its summary moves to `docs/HISTORY_LOG.md`, and nothing is ever deleted.
 
-## Where things stand (2026-12-27)
+## Where things stand (2026-12-28)
 
 - **Three places to play.** Main (open testing): V2.5, released 2026-12-22. Beta (friends): last moved 2026-12-23. **Alpha (all new work): the whole overworld so far. Do NOT move alpha to beta without the owner's word.**
 - **Phases 1 to 3 and the continuous world are closed (N148). Its fights are rough: the fight pass and three horn calls are QUEUED for after the Heart Check.**
-- **NOW: PHASE 4, HALF B ON AUTOPILOT (N150): pieces 0 to 7 of `docs/OVERWORLD_PHASE4.md` are built. NEXT: the self-audit's mends.** Then STOP for the owner's Soul Milestone.
-- **QUEUED for the next commit (N151): merge `tower-content`, then `art-pass`, one at a time; then all checks and every picture (`docs/ROADMAP.md`).**
+- **NOW: PHASE 4, HALF B ON AUTOPILOT (N150): pieces 0 to 7 of `docs/OVERWORLD_PHASE4.md` are built and audited. NEXT: the owner plays the Soul Milestone.**
+- N151, done: `tower-content` and `art-pass` are merged into the alpha, all checks run (`docs/REVIEW_LOG.md`).
 - N149: no Technique Table in Phase 4; parley is `V`, never `T`. A hand changes only by `src/sim/hire.ts`.
 - **Phases 4 and 5 together are the "Heart Check"** (N140). Blueprint: `docs/V3_PLAN.md`, 9.14 to 9.17, 9.20, 9.21.
 - **Decided rules of the world:** the Tower admits three cultivators (players, companions, co-op; summoned skeletons do not count). What is put off is QUEUED, never cut; nothing goes to `docs/CUT_IDEAS.md` without the owner's word "cut".
