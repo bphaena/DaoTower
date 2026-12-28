@@ -1,6 +1,17 @@
 # Reset Pass 1: a playable Act 1, "ANY Two Villages" (the plan)
 
-Written 2026-12-28 by Fable at the owner's word (archive N153: "Write a complete, piece-by-piece engineering plan in `docs/ACT1_RESET_PLAN.md`, then **STOP and wait for the owner's review** before coding"). **NOTHING OF IT IS BUILT. It waits for the owner's review.** Where it chooses something the owner did not say, it is marked **Fable's pick**; every pick is a question in section 11, and "go" with no answers takes them all. Every number is a first guess and a named constant in `src/data`. What the code holds today (section 3) was read from the code on 2026-12-28, with file and line.
+Written 2026-12-28 by Fable at the owner's word (archive N153: "Write a complete, piece-by-piece engineering plan in `docs/ACT1_RESET_PLAN.md`, then **STOP and wait for the owner's review** before coding"). **THE GO IS GIVEN (the owner, N154, 2026-12-28): all sixteen picks of section 11 approved, with four revisions (the section below), and PIECE 1 (1A AND 1B) IS TO BE BUILT, THEN THE STOP FOR THE OWNER'S FIRST PLAYTEST. Pieces 2 to 5 wait for the owner's word after it.** Where it chooses something the owner did not say, it is marked **Fable's pick**; every pick is a question in section 11, and "go" with no answers takes them all. Every number is a first guess and a named constant in `src/data`. What the code holds today (section 3) was read from the code on 2026-12-28, with file and line.
+
+## The owner's go, and what it changed (N154, 2026-12-28)
+
+"Approve all 16 of your Section 11 picks WITH these 4 exact revisions". Each is carried into the sections below, marked N154.
+
+1. **A village's cave has a rung 0 mini-boss.** "Starting **settlement/village caves** must have **Rung 0 elite mini-bosses** (tense, beatable ~12–15s solo or ~8s with a friend BEFORE clearing Tower Floor 1, so Act 1 board quests are fun right away instead of a 69-second bullet sponge!)". "**Town & Road caves** stay Rung 1–2. Village Watch & Captain stay Rung 1 (so a fresh starter STILL gets wrecked by guards until clearing Tower Floor 1!)." (5.1, 5.6, piece 4, line 23.)
+2. **The Hermit Crag (question 12): the meditation.** "pressing `E` at a Sacred Peak describes it AND lets you sit/meditate there to clear Strain and cut remaining **Broken** duration in half." (Piece 1A. **Fable's pick on what was not said:** once a day, so that it cannot be sat at five times to end Broken; the day is the bed's own, so a bed and the peak do not both halve it the same day.)
+3. **The Lego speed guardrail (piece 3).** "building any custom Lego block stays **≤2 clicks** (no nested menu soup), alongside the 3 ready-made likely blocks on open."
+4. **Logged, not built in Act 1** (`docs/ROADMAP.md`): Act 2's piece 1 is a **Traditional Drag-and-Drop Paper-Doll Inventory & Equipment Overhaul**; and a **Layered Stateful Anime Portrait Builder** runs in parallel on the branch `portrait-builder`, strictly inside `src/game/portraits/*`, against a shared `PortraitState` contract. **"Do NOT create or touch `src/game/portraits/*` in this session".** It is wired into `talkBox.ts`, `metBox.ts` and `rosterBox.ts` "in a tiny merge step after Piece 1 or Piece 3".
+
+**The go:** "IMMEDIATELY BUILD PIECE 1 (1A + 1B) AND STOP FOR PLAYTEST STOP #1"; "do NOT start Piece 2 until the owner plays Piece 1 and reports back!"
 
 ## 0. Why this plan exists
 
@@ -104,9 +115,9 @@ The owner: "You start WEAK (town guards wreck a fresh mortal). Clearing **Tower 
 
 | Rung | Floors cleared | Who |
 |---|---|---|
-| 0 | none | you on your first day; common folk; a militia of townsfolk; the beasts and footpads of the woods near a village |
-| 1 | 1 | the watch of a settlement or village, and its captain; a village hall's first disciple; your Rival at the start; a cave's mini-boss |
-| 2 | 2 | a town's watch; a sword for hire; a toll band of the roads; a village hall's master |
+| 0 | none | you on your first day; common folk; a militia of townsfolk; the beasts and footpads of the woods near a village; **the elite mini-boss of a settlement's or village's cave (N154)** |
+| 1 | 1 | the watch of a settlement or village, and its captain (N154: they stay here, so a fresh life is still wrecked by the watch); a village hall's first disciple; your Rival at the start; the mini-boss of a town's cave |
+| 2 | 2 | a town's watch; a sword for hire; a toll band of the roads; a village hall's master; the mini-boss of a cave by the roads, far from any village |
 | 3 | 3 | a town's captain; a patrol's soldiers; caravan guards |
 | 4, 5 | 4, 5 (the first land) | a city's watch, then its captain; a stronghold's men, then its chief |
 | 6 to 8 | the second land | a capital's watch and captain; knights; a dojo's master; a host's soldiers; prodigies |
@@ -122,7 +133,8 @@ The owner: "You start WEAK (town guards wreck a fresh mortal). Clearing **Tower 
 | watch, bow (1 in 3) | 6 | 5 | shooter; keeps his distance |
 | captain | 14 | 3.3 | duelist, and one told heavy blow that cannot be parried |
 | master | 22 | 3 | duelist, two told moves |
-| cave mini-boss | 25 | 4 | his kind's own (5.5) |
+| a village cave's elite mini-boss, rung 0 (N154) | 13 (about 8 with a friend) | 5 | his kind's own (piece 4) |
+| a town's or a road's cave mini-boss, rung 1 to 2 | 25 | 4 | his kind's own |
 
   *Worked, a village (rung 1):* a first life at rung 1 does about 58 a second and has 106 health: a spear guard has about 460 health and hits for 27; the captain about 810 and 32. *The same guard against a fresh mortal (rung 0, 52 a second, 100 health):* 21 a second gets through, so 22 seconds to fell him, and his blow lands for 47: three of them.
 - **The watch, counted** (`PEOPLE.watch`): settlement 2, village 3, town 5, city 8, capital 12, **besides** the captain; residents rise to match (6, 7, 11, 16, capital 22).
@@ -174,7 +186,7 @@ The owner: "You start WEAK (town guards wreck a fresh mortal). Clearing **Tower 
 | A request's pay | 20 to 60 gems near a village, from the place's market purse (real gems; none are made), and 4 to 10 favour |
 | Favour of a place | −100 to 100, kept by place; fades 1 a season toward 0 |
 | Caves | 1 or 2 within 2 to 5 chunks of every settlement, off the road; one between each pair of neighbours |
-| A cave | 3 to 5 rooms and a mini-boss room; level 1 to 3 near a village; refills after 60 days with someone new |
+| A cave | 3 to 5 rooms and a mini-boss room; level 1 to 3 near a village; refills after 60 days with someone new. **Its mini-boss's rung (N154): 0 by a settlement or village, 1 by a town or city, 2 by the roads far from any village** |
 | A cave's best find | Blue; never above what the Tower's first floor drops |
 | A moot | called at favour 60, or by an ambitious rival after two seasons; 12 days from call to count |
 
@@ -194,7 +206,7 @@ About **105 hours of work** in all (an estimate; earlier plans ran close to thei
 - **Either hand:** `spareToHand(p, i, hand)`; the SPARES tab's rows read TO MAIN [1] and TO SECOND [2].
 - **Actions while paused** (new `src/sim/menuacts.ts`, `runPaused(w, playerId, actions)`): the short list of actions a paused screen may send (equip, to the pack, drop, follow, wait, a steward's word, dismiss) runs through `doAction` at once. HOUSEHOLD and the gear buttons send actions; the dev cheats stay direct calls, and are listed as such in the review log.
 - **`TOWER.partyMost`:** `followMost` and the roster's words read it; `towerAdmits` is used by the gate or removed.
-- **The small things:** `endSpar` clears `state` and `stateT`. The first glance says what you are to him today (a student of his school; the one who beat him on the mats) and keeps "does not know you" for before the first word. The three painted figures leave the home. A porter's offer says "PACKHAND: carries and works; he does not fight", and every hire row names fighter or non-fighter. A landmark has E: its name, what it is and what it gives today, from the wiki's own page (question 12: what a peak should do). In a test-room scene with people, WORLD INSPECTOR, PEOPLE and HOUSEHOLD are shown (sending a host stays off).
+- **The small things:** `endSpar` clears `state` and `stateT`. The first glance says what you are to him today (a student of his school; the one who beat him on the mats) and keeps "does not know you" for before the first word. The three painted figures leave the home. A porter's offer says "PACKHAND: carries and works; he does not fight", and every hire row names fighter or non-fighter. A landmark has E: its name, what it is and what it gives today, from the wiki's own page. **At a sacred peak (the Hermit Crag) E also offers to sit and meditate (N154): your strain is cleared and what is left of being Broken is cut in half, once a day** (`src/sim/peak.ts`). In a test-room scene with people, WORLD INSPECTOR, PEOPLE and HOUSEHOLD are shown (sending a host stays off).
 - **Wants that fit** (`src/sim/acts.ts`, `CONTRA` in `src/data/people.ts`): a want is drawn weighted by the slider it leans on (rich: greed; to command: boldness; to be safe: the lack of it; to keep faith: honor), and the opposites cannot meet (rich with greed under −20; safe with reckless or the bold spark; command with timid; faith with faithless; soft-hearted with bloodthirsty; the bold spark with a timid slider). A world from before is mended once on load, the want giving way to the slider.
 
 **1B. The spine, the watch, Broken, the walls (about 15 hours).**
@@ -270,6 +282,7 @@ About **105 hours of work** in all (an estimate; earlier plans ran close to thei
 - **The narrator** speaks when a mood changes, not on every line.
 - **The other way round, proved:** your Rival's challenge, a friend's invitation to a request and a neighbour's news reach you as blocks through the same `speak`.
 - **The panel** (`talkBox.ts`, rewritten): what was said, with its links; three columns of blocks (verb, about, whom), by number keys or the mouse.
+- **The speed guardrail (the owner, N154): "building any custom Lego block stays ≤2 clicks (no nested menu soup), alongside the 3 ready-made likely blocks on open."** So: the three likeliest blocks for this person stand ready-made when the panel opens (one press each); any other block is a verb and then one more choice, the "about" and the "whom" being offered together as one list of whole endings ("their relationship with Wen Hua"). A link in an answer is one click and opens its follow-ups already built. A test walks every block the panel can build and counts the presses.
 - `people:report` writes fifty conversations in the new form for the owner and the reviewer to read **before piece 4**.
 
 ### Piece 4. The board, companions for a share, the woods and the caves (about 25 hours)
@@ -300,7 +313,7 @@ About **105 hours of work** in all (an estimate; earlier plans ran close to thei
 - **Caves** (`src/sim/caves.ts`, `src/data/caves.ts`, `Overworld.caves?: Record<number, { cleared?: number; by?: Ref; kind: string }>`):
   - Where they are is worked out from the world's seed and the settlement (never stored); a mouth stands in the woods with a path of trampled ground to it.
   - **A new kind of place you stand in**, `{ kind: 'cave', id }`, built only by `src/sim/nodes.ts` (`buildCave`) with the Tower's `buildFloor` and a row of `CAVE_KINDS` shaped like a land (`ThemeDef`), so `populateFloor` and the kits work in it.
-  - Three kinds to begin with: a **goblin warren** (slingers and wargs; a Goblin Chief), a **bandit den** (people, so words work in the fight; a Bandit Captain at rung 1, with a real chest of real gems), a **beast lair** (an Ogre with a told slam that cannot be parried).
+  - Three kinds to begin with: a **goblin warren** (slingers and wargs; a Goblin Chief), a **bandit den** (people, so words work in the fight; a Bandit Captain, with a real chest of real gems), a **beast lair** (an Ogre with a told slam that cannot be parried). **The mini-boss stands on the rung of where the cave is (N154): 0 by a settlement or village, an elite who is tense and falls to about 13 seconds of a fresh life's fire (about 8 with a friend); 1 by a town; 2 by the far roads.**
   - Cleared: the chronicle and the nearest places hear it (fame 3, favour 8), the request is done, and after 60 days someone new moves in.
   - Fall in one and you are Broken at its mouth; the den robs you into its chest, to be won back.
   - A game saved in a cave wakes at its mouth (as a room does).
@@ -356,7 +369,7 @@ About **105 hours of work** in all (an estimate; earlier plans ran close to thei
 | 20 | Every settlement of 20 worlds holds its count of requests within 10 days, each with a reason the world holds; gems are conserved across 500 requests done; no request can be done twice | `tests/guild.test.ts` |
 | 21 | A share: the tally pays him his percent to the gem; parting never skips it; an offer under his ask by more than the slack is refused with its heaviest term | `tests/hire.test.ts` |
 | 22 | **Every settlement of 20 worlds has a cave in reach whose mouth can be walked to from its gate** (checked on the laid land for 3 worlds, by the chunks' rule for all); a cave is the same from its seed; cleared, it writes its fact and refills in 60 days; nothing in it is better than Blue | `tests/caves.test.ts` |
-| 23 | An average duelist with one friend clears the first cave of a village at rung 0 in at least 12 of 20; alone, in fewer than 8 | `tests/feel.test.ts` |
+| 23 | **A village cave's mini-boss is rung 0 (N154):** a fresh life's fire fells him in 12 to 15 seconds alone and about 8 with a friend (on paper, printed by `feel:report`); an average duelist clears the first cave of a village at rung 0 alone in at least 12 of 20, and with one friend in at least 16. A town's cave mini-boss is rung 1, a far road's rung 2 | `tests/feel.test.ts` |
 | 24 | **A moot forced in every village of 20 worlds ends within its days with one chief;** each of the three endings is reached by a scripted party; a village the party never saw fills its head the same season | `tests/succession.test.ts` |
 | 25 | The world is unchanged where it must be: the 1,000-year and 10,000-year lines, the health lines, a world's size (under 400 KB; this pass adds under 20 KB), a save's read time | `tests/longevity.test.ts`, `npm run world:soak` |
 | 26 | `src/game/GameScene.ts` no longer than 1,450 lines and `src/sim/interact.ts` no longer than 950; nothing in `src/sim` imports the screen, the clock of the machine, or `Math.random` | `tests/hygiene.test.ts` |
@@ -388,9 +401,12 @@ About **105 hours of work** in all (an estimate; earlier plans ran close to thei
 - **Phase 5's Utility AI.** People still do not scheme. The Rival is one person following four plain rules (he takes requests, keeps pace, challenges, stands at the moot), not a brain.
 - **The fight pass** (roles for every party of the roads, three horn calls) and **the siege**, which the owner found "awful": queued, and Act 4's by N153. *The roads' bands and patrols get a rung, so the spine holds on the road; their fights are otherwise as they are.*
 - **The Technique Table** (N149).
+- **The portrait builder and the paper-doll inventory (N154).** The Layered Stateful Anime Portrait Builder is built on its own branch (`portrait-builder`) inside `src/game/portraits/*`, which this pass never creates or touches; its merge is a small step after piece 1 or piece 3. The drag-and-drop inventory is Act 2's piece 1.
 - **Hooks left for later, and nothing more:** `Request.src.kpi` (Act 4); `Guild.hold` (Act 2's mail); the `Report` row (Act 3); the root's `known` (whoever tests it, Acts 2 and 3); `Settlement.chief` and the oath owed at the capital (Act 2).
 
-## 11. Questions for the owner (one at a time; "go" with no answers takes every pick)
+## 11. Questions for the owner: ALL SIXTEEN PICKS APPROVED (N154, 2026-12-28), with the revisions marked
+
+**The owner: "Approve all 16 of your Section 11 picks WITH these 4 exact revisions". Nothing below is to be asked again.** Question 12 was answered otherwise than the pick (the meditation); the cave's mini-boss and the Lego guardrail are revisions to sections 5 and 6.
 
 1. **"Tower Floor 1": one floor, or one land?** The Tower has 22 floors in 5 lands. **Fable's pick: one floor**, as written (N153 says "Lands" where it means lands: "Tower Lands 1–5"). Then the first land alone is five rungs. *It matters again in Act 3 ("train in Tower Floors 1–2 for a 1-year deadline"): two floors are a quarter of an hour's play. Asked again when Act 3 is planned.*
 2. **The weight of a realm (5.1) as the way the spine is made true.** A level is too small a step for "loses to the guard, then beats the captain"; a rung's weight makes it a rule a player can see. **Pick: yes.** The other way is health bars alone, which a good player will always get round.
@@ -403,7 +419,7 @@ About **105 hours of work** in all (an estimate; earlier plans ran close to thei
 9. **A share is settled in gems at the tally,** gear kept counted at what the board would pay, rather than a friend choosing things from the loot. **Pick: gems.**
 10. **A request is paid from the place's market purse** (real gems that trade brought there), so a poor village pays little. **Pick: yes.**
 11. **The Fate Prelude is dealt to no new world;** a world that has its cards keeps their ties. **Pick: yes.**
-12. **What should a sacred peak (the Hermit Crag) do?** Nothing reads it today. **Pick for now:** E tells what it is, honestly. An idea to rule on: a place to sit that mends strain and half of being Broken.
+12. **What should a sacred peak (the Hermit Crag) do?** Nothing reads it today. ~~Pick for now: E tells what it is, honestly.~~ **ANSWERED (N154): the meditation.** E describes it and lets you sit: strain cleared, what is left of Broken cut in half (once a day: Fable's pick).
 13. **The Guild Hall as a room in towns and cities; in a village the board on the square and the hopefuls at the inn.** **Pick: yes.**
 14. **If your Rival dies**, nobody is named in his place in Act 1; the moot runs with whoever else would claim. **Pick: yes.**
 15. **As chief you get what a founder's steward has, and a board to post to; no taxes, laws or orders to the watch yet.** **Pick: yes** (Act 4).
@@ -420,7 +436,7 @@ About **105 hours of work** in all (an estimate; earlier plans ran close to thei
 5. **Requests could print money** as packs and caves refill. *So:* pay comes from a purse that trade fills; the test conserves gems over 500 requests.
 6. **A village of seven residents is a thin cast.** *So:* the youths; and the first page names the neighbours' people too, so the two villages read as one small world.
 7. **Stories made at the end of history have no annals behind them.** *So:* `makeShared` writes the annals it needs, with their days, at the moment the cast is made, and from then on the same kinds arise by the season's own rules.
-8. **The block panel could be three menus deep for "hello".** *So:* E on a person opens with the three likeliest blocks for him already built (his service; the news; the open thread you last had), and the columns behind them.
+8. **The block panel could be three menus deep for "hello".** *So:* E on a person opens with the three likeliest blocks for him already built (his service; the news; the open thread you last had), and any other block is two presses at most (the owner's guardrail, N154).
 9. **A moot in every village every few years could churn the world.** *So:* once in five years a place, measured in the soak; the health lines must not move.
 10. **Changing might and the watch changes every new world's people.** *So:* `WORLDGEN.version` 9, `people:report` and `world:report` printed and read, the soak run.
 11. **Old saves.** *So:* every new field is optional; a world from before is given roots, youths, the watch, stories and its first board on load; a life already begun gets no first page, only the PEOPLE entries.

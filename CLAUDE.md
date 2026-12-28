@@ -6,12 +6,13 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 
 ## Where things stand (2026-12-28)
 
-- **Three places to play.** Main (open testing): V2.5 (2026-12-22). Beta (friends): moved 2026-12-23. **Alpha (all new work): the whole overworld so far. Do NOT move alpha to beta without the owner's word.**
-- **THE RESET (N153): the owner found the overworld "a dry tech demo". Phase 5's Utility AI is PAUSED (never cut: Act 4). Era 1 is 5 Acts (`docs/ROADMAP.md`): ONE Act built to fun before the next is planned.**
-- **NOW: RESET PASS 1, a playable Act 1: `docs/ACT1_RESET_PLAN.md` WAITS FOR THE OWNER'S REVIEW. NO GAME CODE before their go.** Its section 11: questions, one at a time.
+- **Three places to play.** Main (open testing): V2.5. Beta (friends): moved 2026-12-23. **Alpha: all new work. Do NOT move alpha to beta without the owner's word.**
+- **THE RESET (N153): the owner found the overworld "a dry tech demo". Phase 5's Utility AI is PAUSED (never cut: Act 4). Era 1 is 5 Acts (`docs/ROADMAP.md`): ONE Act built to fun before the next.**
+- **NOW: RESET PASS 1 (`docs/ACT1_RESET_PLAN.md`; all picks approved, N154). PIECE 1 (1A, 1B) IS BEING BUILT. Then PLAYTEST STOP #1: do NOT start piece 2 before the owner's word.**
+- **Never create or touch `src/game/portraits/*`** (branch `portrait-builder`, N154).
 - **"ANY Two Villages":** no special starter village: every Act 1 system takes any settlement or pair of neighbours (the next settlement along each road), tested on all.
-- Phases 1 to 4: closed. QUEUED: the fight pass, horn calls, the siege, the Technique Table. Parley is LEFT ALT (N152), never `T` or `V`. A hand changes only by `src/sim/hire.ts`.
-- **Decided rules of the world:** the Tower admits three cultivators (players, companions, co-op; summoned skeletons do not count). What is put off is QUEUED, never cut; nothing goes to `docs/CUT_IDEAS.md` without the owner's word "cut".
+- QUEUED: the fight pass, horn calls, the siege, the Technique Table. Parley is LEFT ALT (N152), never `T` or `V`. A hand changes only by `src/sim/hire.ts`.
+- **Decided rules of the world:** the Tower admits three cultivators (players, companions, co-op; not summoned skeletons). What is put off is QUEUED, never cut; nothing goes to `docs/CUT_IDEAS.md` without the owner's word "cut".
 - **Never settle a contradiction between two things the owner said: ask, one at a time.** Never lock in an "[AGY proposal]" unasked.
 
 ## Code rules that bite (each cost a bug once)

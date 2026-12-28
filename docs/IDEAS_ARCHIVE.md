@@ -3400,3 +3400,32 @@ Design `docs/ACT1_RESET_PLAN.md` strictly around **Reset Pass 1: Playable Act 1 
 ```
 
 **What was done with it (2026-12-28). Documents only; no game code.** The plan is `docs/ACT1_RESET_PLAN.md` (five pieces; its sixteen questions are its section 11) and waits for the owner's review. Phase 5's continent-wide Utility AI is paused, never cut: it is Act 4's (`docs/ROADMAP.md`, "The 5-Act Sandbox Spine"). Every item of sections 2A to 2D is listed there under the Act that holds it, and in short in `IDEAS_6.md`, sections 30 to 33. Phase 4's Soul Milestone was this playtest: Phase 4 is closed as built, and what the play found is Reset Pass 1's piece 1. `docs/DECISIONS.md`, "The reset after the first deep playtest"; `docs/V3_PLAN.md`, 9.22.
+
+## N154. The go for Reset Pass 1, PIECE 1 ONLY: all sixteen picks approved with four revisions (a village cave's mini-boss at rung 0; the Hermit Crag's meditation; a Lego block in two clicks at most; and, logged only, Act 2's drag-and-drop paper-doll inventory and the parallel `portrait-builder` branch); build 1A and 1B and stop for Playtest Stop #1 (owner, with the outside reviewer, 2026-12-28)
+
+```
+We reviewed `docs/ACT1_RESET_PLAN.md` (and confirmed `b5fa195` Left Alt Parley looks great!). Approve all 16 of your Section 11 picks WITH these 4 exact revisions — update `docs/ACT1_RESET_PLAN.md`, `docs/ROADMAP.md`, `docs/IDEAS_ARCHIVE.md`, and `docs/DECISIONS.md` first, then **IMMEDIATELY BUILD PIECE 1 (1A + 1B) AND STOP FOR PLAYTEST STOP #1**:
+
+### Plan Revisions to Apply First (4 Clean Updates)
+1. **Village Cave Mini-Boss Rung Fix (Section 5.1 & 5.6):**
+   - Starting **settlement/village caves** must have **Rung 0 elite mini-bosses** (tense, beatable ~12–15s solo or ~8s with a friend BEFORE clearing Tower Floor 1, so Act 1 board quests are fun right away instead of a 69-second bullet sponge!).
+   - **Town & Road caves** stay Rung 1–2. Village Watch & Captain stay Rung 1 (so a fresh starter STILL gets wrecked by guards until clearing Tower Floor 1!).
+2. **Hermit Crag / Sacred Peak (Q12):**
+   - Pick the meditation option: pressing `E` at a Sacred Peak describes it AND lets you sit/meditate there to clear Strain and cut remaining **Broken** duration in half.
+3. **Lego Dialogue Speed Guardrail (Piece 3):**
+   - Explicitly record that building any custom Lego block stays **≤2 clicks** (no nested menu soup), alongside the 3 ready-made likely blocks on open.
+4. **Roadmap & Shared Contract Additions (Do NOT Build in Act 1 — Log Cleanly):**
+   - **Act 2, Piece 1 — Traditional Drag-and-Drop Paper-Doll Inventory & Equipment Overhaul:** Unified HTML/DOM drag-and-drop inventory & equip slots built right alongside `Belt → Backpack → Cart → Caravan` carry progression: **Clothes/Outfit**, **Armor**, **Shoes/Boots**, **Rings/Necklaces/Jewelry**, **Main Weapon**, **Second Weapon**, **Consumables**, and **Item Bags/Pouches** (Exploding Pearl Pouch, Paper-Bomb Bag, Small Backpack, Large Backpack, Coin Purse).
+   - **Parallel Spoke — Layered Stateful Anime Portrait Builder (`portrait-builder` branch, running in parallel right now):** Runs strictly inside `src/game/portraits/*` against a shared `PortraitState` contract (`seed`, `sex`, `age`, persistent unique `marks[]`/scars, `outfitId`/`armorId`/`headgearId`/`jewelryId`, `mood`, and situational `overlays[]` like `blood`, `mud`, `formalMakeup`, `bareFace`, `disguised` for e.g. a siege general or a princess sneaking into a village festival!). **Do NOT create or touch `src/game/portraits/*` in this session** — we will wire it into `talkBox.ts` / `metBox.ts` / `rosterBox.ts` in a tiny merge step after Piece 1 or Piece 3.
+
+---
+
+### NOW GO: Build Act 1 — Piece 1 (1A + 1B) and STOP
+Build **Piece 1A (Hands & Eyes)** and **Piece 1B (Tower-Floor Power Spine, Real Town Defense/Witnesses/Alarm, Broken State, Unblockable Boss Attacks, and `npm run feel:report`)** cleanly per `docs/ACT1_RESET_PLAN.md`:
+- Keep `GameScene.ts` and `interact.ts` lean — put new logic in the clean dedicated modules planned (`src/sim/spine.ts`, `src/sim/alarm.ts`, `src/sim/broken.ts`, `src/sim/reach.ts`, `src/sim/menuacts.ts`, `src/game/camera.ts`, `src/game/tags.ts`, etc.).
+- Verify every single playtest bug from Piece 1 is squashed (sheathed/peace mode + click-to-interact, Left Alt blur/focus safety, centered room camera + HUD safe margins, minimap/objective non-overlap, clean name-tags, direct 2nd-weapon slot equip, want/greed contradictions fixed, sparring stuck animation + `"they don't know you"` fixed, mannequins removed, Porter/non-fighter labels clear, Hermit Crag meditation working, Test Room showing Inspector/People/Household, `HOUSEHOLD` buttons routed through `Actions`, `TOWER.partyMost` clean).
+- Run `npm test`, `npm run build`, `npm run feel:report` (`docs/feel/duels.md`), the relevant browser checks (including Left Alt focus & room-camera/HUD-overlap checks), and have a **Sonnet sub-agent** inspect the screenshots (never load PNGs into your own context).
+- Push to `alpha` and **STOP for Playtest Stop #1** — do NOT start Piece 2 until the owner plays Piece 1 and reports back!
+```
+
+**What was done with it (2026-12-28).** The four revisions first, in the plan ("The owner's go, and what it changed"), the roadmap (Act 2's piece 1; the parallel spoke) and `docs/DECISIONS.md` ("The go for Reset Pass 1, piece 1"). Then piece 1, in two pushes (`docs/HISTORY_LOG.md`, `docs/REVIEW_LOG.md`).
