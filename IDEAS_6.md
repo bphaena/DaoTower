@@ -465,3 +465,25 @@ Whole in N143; the working copy, with what each meets and Fable's holes: `docs/V
 
 - **The owner:** "defer the 3-slot Technique Table to the Post-Heart-Check Combat & Technique Pass ... Drop only the **3-slot Technique Table / rebuilding techniques** out of Phase 4 so all techniques are built together when we next touch combat."
 - So the thin table of sections 3 and 22 (item 8) is no longer Phase 4's: it is built with the full workbench and the fight pass of section 26. Phase 4 keeps every school, master, rank and trial; a master's Learn Technique says "Techniques are not yet added — coming in the combat pass".
+
+## 30. The reset: a 5-Act Sandbox Spine, and "ANY Two Villages" (2026-12-28, N153). **THE ORDER OF ERA 1 NOW. Phase 5's Utility AI is PAUSED (Act 4), never cut. Read N153 before planning any Act.**
+
+- **The owner:** "STOP adding continent-wide Phase 5 social plumbing on top of an un-fun overworld loop. Re-center Era 1 around a 5-Act Sandbox-Aware Spine, building ONE Act to genuinely fun before starting the next." And: "we NEVER hardcode a special "Starter Village.""
+- The Acts and everything each holds: `docs/ROADMAP.md`, "The 5-Act Sandbox Spine". Act 1's plan: `docs/ACT1_RESET_PLAN.md`.
+
+## 31. The Spiritual Root (2026-12-28, N153). **A PILLAR. The data model is Act 1's (planned, not built); the payoff is Acts 2 to 5.**
+
+- "Mortal / Common / Fine / Rare / Hero-Heavenly", hidden or untested early. "Root is ceiling & rarity, NOT free Level 1 combat stats — only ~2–3 people across an entire kingdom possess a Hero-grade root."
+- Why the King summons you and the Other Hero (Act 3), why Sects compete for you, why nobles seek your bloodline (Act 4); "later hooks into the 6 Elements × Yin/Yang system".
+
+## 32. Literal Mail (2026-12-28, N153). **A PILLAR. Built in Act 2 with couriers; Act 1's guild only keeps a place for the hold. Not designed further.**
+
+- Physical letters carried by Couriers, Caravans and Military Supply Trains: to your home; by supply train if you lead a long siege; held at the Adventurer's Guild if you have no home or are in the Tower. A robbed courier delays, loses or exposes its letters.
+
+## 33. Acts 2 to 5: what waits, in the owner's list (2026-12-28, N153). **LOG ONLY until each Act is planned. Whole in N153 and in the roadmap.**
+
+- **Act 2:** the road to the Capital; a Courier / Delivery system; Physical Carry Progression (Belt → Backpack → Cart → Multi-Cart NPC Caravan); a Day/Night Cycle and Clock Display; Every Building Enterable (Many Locked); Gradual Town Growth and Outer Build Plots.
+- **Act 3:** the 1-Year Demon Clock; the Other Hero; three real outcomes of a missed deadline (the Martyr's Statue among them); a Real Prison Mini-Dungeon; the Corpse / Witness / Investigation / Crime and Justice System.
+- **Act 4:** autonomous NPC brains (Phase 5); the Kingdom KPI Pipeline; Advanced Resource Gathering, Slavery and Laws; Tactical RTS-Style Sieges; Wilderness High-Level Set-Pieces and Cult Temples; Layered Anime Paper-Doll Portraits; the Technique Workbench / 4-Bucket Skills / 2D Flight.
+- **Act 5:** the remaining Tower floors; the "Mysterious Wandering Hero"; Ascension.
+- **Small notes kept:** mid-combat parley "IS FUN — keep and sharpen it!"; for multiplayer later, a mutual freeze-frame parley.

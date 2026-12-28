@@ -6,12 +6,11 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 
 ## Where things stand (2026-12-28)
 
-- **Three places to play.** Main (open testing): V2.5, released 2026-12-22. Beta (friends): last moved 2026-12-23. **Alpha (all new work): the whole overworld so far. Do NOT move alpha to beta without the owner's word.**
-- **Phases 1 to 3 and the continuous world are closed (N148). Its fights are rough: the fight pass and three horn calls are QUEUED for after the Heart Check.**
-- **NOW: PHASE 4, HALF B ON AUTOPILOT (N150): pieces 0 to 7 of `docs/OVERWORLD_PHASE4.md` are built and audited. NEXT: the owner plays the Soul Milestone.**
-- N151, done: `tower-content` and `art-pass` are merged into the alpha, all checks run (`docs/REVIEW_LOG.md`).
-- N149: no Technique Table in Phase 4; parley is LEFT ALT (N152), never `T` or `V`. A hand changes only by `src/sim/hire.ts`.
-- **Phases 4 and 5 together are the "Heart Check"** (N140). Blueprint: `docs/V3_PLAN.md`, 9.14 to 9.17, 9.20, 9.21.
+- **Three places to play.** Main (open testing): V2.5 (2026-12-22). Beta (friends): moved 2026-12-23. **Alpha (all new work): the whole overworld so far. Do NOT move alpha to beta without the owner's word.**
+- **THE RESET (N153): the owner found the overworld "a dry tech demo". Phase 5's Utility AI is PAUSED (never cut: Act 4). Era 1 is 5 Acts (`docs/ROADMAP.md`): ONE Act built to fun before the next is planned.**
+- **NOW: RESET PASS 1, a playable Act 1: `docs/ACT1_RESET_PLAN.md` WAITS FOR THE OWNER'S REVIEW. NO GAME CODE before their go.** Its section 11: questions, one at a time.
+- **"ANY Two Villages":** no special starter village: every Act 1 system takes any settlement or pair of neighbours (the next settlement along each road), tested on all.
+- Phases 1 to 4: closed. QUEUED: the fight pass, horn calls, the siege, the Technique Table. Parley is LEFT ALT (N152), never `T` or `V`. A hand changes only by `src/sim/hire.ts`.
 - **Decided rules of the world:** the Tower admits three cultivators (players, companions, co-op; summoned skeletons do not count). What is put off is QUEUED, never cut; nothing goes to `docs/CUT_IDEAS.md` without the owner's word "cut".
 - **Never settle a contradiction between two things the owner said: ask, one at a time.** Never lock in an "[AGY proposal]" unasked.
 
@@ -102,9 +101,9 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 - `GAME_BRIEF.md`: the design, and working with the owner.
 - **`IDEAS_6.md`: ideas not built yet. Only for writing a new phase plan, never during autopilot coding (N142).** Add each new idea, short.
 - `docs/IDEAS_ARCHIVE.md`: the owner's words, verbatim, as N1, N2, ... A new message goes at the bottom. Never reword.
-- `docs/OVERWORLD_PHASE4.md`: the plan in hand. `docs/OVERWORLD_PHASE3.md`: built; **section 12 is still owed.**
+- `docs/ACT1_RESET_PLAN.md`: the plan in hand. `docs/OVERWORLD_PHASE3.md`: built; **section 12 is still owed.**
 - `docs/V3_PLAN.md`: the six phases (9.3), open questions (9.5), the standing rules whole (10).
-- `docs/ROADMAP.md`: what is next, and the queue after the Heart Check. `docs/DECISIONS.md`: every pick.
+- `docs/ROADMAP.md`: the 5 Acts, what is next, the queue. `docs/DECISIONS.md`: every pick.
 - `docs/HOW_IT_WORKS.md`: every mechanic and number in plain words; updated with every change.
 - `docs/REVIEW_LOG.md`: each finished piece (changed, checked, not checked).
 - `docs/HISTORY_LOG.md`: the diary.

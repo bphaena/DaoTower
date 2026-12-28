@@ -9,6 +9,18 @@ How to use it: before changing a built system, search this file for its file nam
 How it grows: when a phase closes, its summary moves here from `CLAUDE.md`, under a new heading with the date, **added at the top, above the older parts**. Nothing in this file is ever deleted or reworded.
 
 
+## Where things stood on 2026-12-28, before the reset (moved here from `CLAUDE.md` at the owner's first deep playtest of the merged alpha, archive N153)
+
+- **Three places to play.** Main (open testing): V2.5, released 2026-12-22. Beta (friends): last moved 2026-12-23. **Alpha (all new work): the whole overworld so far. Do NOT move alpha to beta without the owner's word.**
+- **Phases 1 to 3 and the continuous world are closed (N148). Its fights are rough: the fight pass and three horn calls are QUEUED for after the Heart Check.**
+- **NOW: PHASE 4, HALF B ON AUTOPILOT (N150): pieces 0 to 7 of `docs/OVERWORLD_PHASE4.md` are built and audited. NEXT: the owner plays the Soul Milestone.**
+- N151, done: `tower-content` and `art-pass` are merged into the alpha, all checks run (`docs/REVIEW_LOG.md`).
+- N149: no Technique Table in Phase 4; parley is LEFT ALT (N152), never `T` or `V`. A hand changes only by `src/sim/hire.ts`.
+- **Phases 4 and 5 together are the "Heart Check"** (N140). Blueprint: `docs/V3_PLAN.md`, 9.14 to 9.17, 9.20, 9.21.
+
+**What became of it (2026-12-28).** The owner played the Soul Milestone of Phase 4 on the merged alpha (`8d3b1f7`) and found the overworld "a dry tech demo / spreadsheet with opaque menus and paper-thin moment-to-moment gameplay". Phase 4 is closed as built. Phase 5 was not started: its continent-wide Utility AI is paused and belongs to Act 4 of the new 5-Act Sandbox Spine (`docs/ROADMAP.md`). What the play found is piece 1 of `docs/ACT1_RESET_PLAN.md`.
+
+
 ## Where things stood on 2026-12-27, before Phase 4's plan (moved here from `CLAUDE.md` at the owner's walk of the land, archive N148)
 
 - Phases 1 and 2 closed (N139). Phase 3 built, audited and played (N144): its rules stand, its fights were flat.
