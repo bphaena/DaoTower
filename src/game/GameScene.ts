@@ -219,7 +219,16 @@ export class GameScene extends Phaser.Scene {
     press('Q', () => { this.edges.switchWeapon = true; });
     // X, C, V and G are the four bind slots (BINDS.keys, in that order): what each does is up to the player's set (src/sim/binds.ts)
     // (V speaks when there is one to speak to in a fight, and is your third bind at every other moment: src/sim/parley.ts. THE OWNER'S TO SETTLE: docs/DECISIONS.md, "Phase 4, piece 6")
-    press('V', () => { if (this.paused) return; if (!this.me.menu && voiceTo(this.world, this.me)) this.actions.push({ type: 'voice' }); else this.edges.slot = 3; });
+    press('V', () => { if (!this.paused) this.edges.slot = 3; });
+    // parley is LEFT ALT (the owner, N152): V is a bind and nothing else. The browser is kept from taking Alt for its own menu
+    this.input.keyboard!.on('keydown-ALT', (ev: KeyboardEvent) => {
+      if (ev.location !== 1) return;
+      if (!ev.repeat && !foundTyping() && !this.paused && !this.me.menu && voiceTo(this.world, this.me)) this.actions.push({ type: 'voice' });
+    });
+    // (Phaser hands a key on a frame late, too late to stop the browser: that is done on the window itself)
+    const noMenu = (ev: KeyboardEvent) => { if (ev.code === 'AltLeft') ev.preventDefault(); };
+    window.addEventListener('keydown', noMenu); window.addEventListener('keyup', noMenu);
+    this.events.once('shutdown', () => { window.removeEventListener('keydown', noMenu); window.removeEventListener('keyup', noMenu); });
     press('G', () => {
       if (this.paused) { setCheat(this.world, 'god', !this.world.cheats.god); return; }
       this.edges.slot = 4;
@@ -1184,7 +1193,7 @@ export class GameScene extends Phaser.Scene {
         const s = seenOf(this.world.overworld, e.who);
         // (at peace he is named as you come near: a street of labels would lie on each other)
         if (s && (!e.peace || Math.hypot(e.x - this.me.x, e.y - this.me.y) < 150)) this.wui.text(e.x, top - 2, e.peace ? s.what.replace(/^(a|the) /, '').toUpperCase() : `${s.what.replace(/^(a|the) /, '').toUpperCase()} Lv${e.level}`, 11, e.peace ? '#e8dcc0' : '#ff8a7a', 0.5, 1);
-        if (e.id === this.speakId) this.wui.text(e.x, top - 18, '[V] SPEAK', 15, '#ffe890', 0.5, 1);
+        if (e.id === this.speakId) this.wui.text(e.x, top - 18, '[L-ALT] SPEAK', 15, '#ffe890', 0.5, 1);
         if (!e.peace && e.hp < e.maxHp) this.wui.bar(e.x - 20, e.y + 8, 40, 4, e.hp / e.maxHp, 0xff5a5a);
       } else if (e.party !== undefined && e.peace) {
         const o = this.world.overworld, p = heads.get(e.party) === e.id ? partyOf(o, e.party) : undefined;
@@ -1194,7 +1203,7 @@ export class GameScene extends Phaser.Scene {
         const label = e.champion ? `★ CHAMPION ${def.name} Lv${e.level} ★` : `${def.name} Lv${e.level}`, size = e.champion ? 13 : 11, ly = top - (winding || e.stunT > 0 || frozen ? 24 : 2);
         this.wui.text(e.x, ly, label, size, e.champion ? '#ffd23e' : '#d8c8f0', 0.5, 1);
         // (the one who can be spoken to in this fight: the mark sits on top of his own name, never under another's)
-        if (e.id === this.speakId) this.wui.text(e.x, ly - size - 5, '[V] SPEAK', 15, '#ffe890', 0.5, 1);
+        if (e.id === this.speakId) this.wui.text(e.x, ly - size - 5, '[L-ALT] SPEAK', 15, '#ffe890', 0.5, 1);
         // what it is made of: a square for the element it leans to, and a smaller one for its other, just left of its name
         if (!this.wui.hidden(e.x, ly)) enemyElements(e.type).forEach((el, i) => {
           const sq = i ? 6 : 9, dx = e.x - label.length * size * 0.3 - 16 - i * 12, dy = ly - size - 1 + (9 - sq);

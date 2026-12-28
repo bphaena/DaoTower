@@ -31,7 +31,7 @@ const PARTS = {
   rooms: "rooms, and people you can see (Phase 4, piece 2): a city's streets with its people in them, a first glance at one of them, in at the inn's door, the innkeeper and the counter, the Town Hall and its desk, a school's court, and a blow that is seen",
   voice: "a voice (Phase 4, piece 3): E beside an innkeeper, things asked and answered in the panel along the foot of the screen, \"why do you want to know?\" and its three answers, a gift, the counter by asking for his service, and PEOPLE on the pause screen",
   hire: "hands for hire (Phase 4, piece 4): somebody of your home asked to work, the offer and its wage, hired by a key, a fighter beside you with his name, HOUSEHOLD on the pause screen (a steward's page, a fighter's), the Hall's ledger with your household and TAKE",
-  parley: "words in a fight, and losing to people (Phase 4, piece 6): a band with steel drawn and the [V] speak mark, the strip with four things to say, what came of it, the leader's halt and its answer, worked in a camp's room (the held screen), let go, the law's cell, a breakout",
+  parley: "words in a fight, and losing to people (Phase 4, piece 6): a band with steel drawn and the [L-ALT] speak mark, the strip with four things to say, what came of it, the leader's halt and its answer, worked in a camp's room (the held screen), let go, the law's cell, a breakout",
   fate: "the Fate Prelude and the test room's four scenes of people (Phase 4, piece 7): the first card, an answer told and the second card, a card skipped, the life beginning; THE INN: A STRANGER (and speaking with one), THE SCHOOL: A TRIAL, THE ROAD: A PARLEY, THE HALL: A CELL (and paid out of it)",
   school: "a school's trial (Phase 4, piece 5): into a school's court, SPAR said to its first disciple, the trial named, the bout with its line across the top (the drill, the touches), nobody hurt, a student's rank, practice offered after, PEOPLE with your rank",
   people: "the people of the world (Phase 4, piece 1): THE PEOPLE in the inspector, everyone place by place, the four tiers by their keys, the card of a ruler, of a notable and of a resident; in a window of 1280 by 720 and of 960 by 540",
@@ -3186,9 +3186,11 @@ try {
     check(await beside(), 'One of the band should stand to be spoken to'); await sleep(400);
     check((await page.evaluate('window.__dst.voiceTo()')) !== null, 'With steel drawn, the one who speaks for them can be spoken to');
     await shot('parley-the-speak-mark');
-    await key('v', 500);
+    await key('v', 300);
+    check((await menuKind()) !== 'parley', 'V is a bind and should not open the words (the owner, N152)');
+    await key('AltLeft', 500);
     let s = await parley();
-    check(s && s.mode === 'you' && s.rows.length === 4 && (await menuKind()) === 'parley', 'V should open the strip with four things to say: ' + JSON.stringify(s));
+    check(s && s.mode === 'you' && s.rows.length === 4 && (await menuKind()) === 'parley', 'Left Alt should open the strip with four things to say: ' + JSON.stringify(s));
     await shot('parley-the-strip');
     { const day = await world((w) => w.overworld.day); await sleep(700); check((await world((w) => w.overworld.day)) === day, 'The world should stand still while the strip is up'); }
     await key('2', 500);

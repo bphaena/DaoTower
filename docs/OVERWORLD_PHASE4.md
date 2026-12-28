@@ -8,7 +8,7 @@ Written 2026-12-27 by Fable at the owner's word (archive N148: "Fresh Phase 4 pl
 
 1. **No Technique Table in Phase 4.** "defer the 3-slot Technique Table to the Post-Heart-Check Combat & Technique Pass ... so all techniques are built together when we next touch combat." **Kept, all of it:** "Piece 5's Schools, Dojos, Sects, Ascetic Caves, Knight Orders, Masters, Ranks, Trials & `Kingdom↔Sect` Patronage". A master's **Learn Technique** answers with the owner's honest line: **"Techniques are not yet added — coming in the combat pass"**.
 2. **Twenty ties a person, not four** ("`kin` + social ties, still strictly `O(N)` with zero `N×N` all-pairs loops!"), "so Kings, Sect Masters, and rich merchants never run out of relationship slots in Phase 5."
-3. **Parley is `V`** ("Voice/Parley"). "Do **NOT** overload `T` (active weapon-set swap)."
+3. **Parley is `V`** ("Voice/Parley"; **moved to LEFT ALT by the owner, N152, 2026-12-28**: V stayed a bind key). "Do **NOT** overload `T` (active weapon-set swap)."
 4. **Log only, not built in Phase 4:** three to five real paths to ascension, and the overworld's "Wild Lands" (`IDEAS_6.md`, section 28; `docs/V3_PLAN.md`, 9.21).
 
 **The go is for half A:** "Build **Pieces 0, 1, 2, and 3** straight through on `alpha` (do NOT promote to `beta`) ... **STOP after Piece 3 pushes**, report your status and point us to `people:report`". Half B (pieces 4 to 7 and the self-audit) is launched by the owner after they and the outside reviewer have looked at the web-page screens and read the dialogue samples.

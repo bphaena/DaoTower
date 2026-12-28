@@ -10,7 +10,7 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 - **Phases 1 to 3 and the continuous world are closed (N148). Its fights are rough: the fight pass and three horn calls are QUEUED for after the Heart Check.**
 - **NOW: PHASE 4, HALF B ON AUTOPILOT (N150): pieces 0 to 7 of `docs/OVERWORLD_PHASE4.md` are built and audited. NEXT: the owner plays the Soul Milestone.**
 - N151, done: `tower-content` and `art-pass` are merged into the alpha, all checks run (`docs/REVIEW_LOG.md`).
-- N149: no Technique Table in Phase 4; parley is `V`, never `T`. A hand changes only by `src/sim/hire.ts`.
+- N149: no Technique Table in Phase 4; parley is LEFT ALT (N152), never `T` or `V`. A hand changes only by `src/sim/hire.ts`.
 - **Phases 4 and 5 together are the "Heart Check"** (N140). Blueprint: `docs/V3_PLAN.md`, 9.14 to 9.17, 9.20, 9.21.
 - **Decided rules of the world:** the Tower admits three cultivators (players, companions, co-op; summoned skeletons do not count). What is put off is QUEUED, never cut; nothing goes to `docs/CUT_IDEAS.md` without the owner's word "cut".
 - **Never settle a contradiction between two things the owner said: ask, one at a time.** Never lock in an "[AGY proposal]" unasked.

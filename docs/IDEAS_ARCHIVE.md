@@ -3279,3 +3279,9 @@ tower-content adds new enemy and boss moves for Tower lands 2 to 5, and already 
 art-pass repaints the pictures (only src/assets/draw.ts, hero.ts and places.ts).
 After both: run the tests, the build and the whole browser check, and have the pictures looked at (every screen changed, since the art changed everywhere). Write the new Tower moves up in HOW_IT_WORKS, HISTORY_LOG, REVIEW_LOG and the testers' guide, and note the art pass in HISTORY_LOG and REVIEW_LOG.
 ```
+
+## N152. Parley on Left Alt (owner, 2026-12-28, answering "V is parley and also the third bind: which moves?")
+
+```
+Can we use left alt? Do that if so
+```
