@@ -94,7 +94,7 @@ export interface PlayerLook { hair: number; hairColor: number; band: number; ski
 /** One piece of furniture in your house. */
 export interface Furniture { id: string; tx: number; ty: number; solid: boolean }
 
-export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'carriage' | 'market' | 'hall' | 'camp' | 'found' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'plot' | 'worldMap' | 'meet' | 'talk' | 'parley' | 'held' | 'prelude'; // meet: stopped on a road, and asked for a toll or the price on your head; wait: lying in wait, somebody comes (src/sim/travel.ts): neither has a prop. worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
+export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'carriage' | 'market' | 'hall' | 'camp' | 'found' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'plot' | 'worldMap' | 'meet' | 'talk' | 'parley' | 'held' | 'prelude' | 'mark'; // meet: stopped on a road, and asked for a toll or the price on your head; wait: lying in wait, somebody comes (src/sim/travel.ts): neither has a prop. worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
 /** what lies in the furnace: the weapon in your hands, or the robe or boots you wear */
 export type FurnaceItem = 'weapon' | 'robe' | 'boots';
 export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number; item?: FurnaceItem; party?: number; who?: string; talk?: TalkState };
@@ -143,6 +143,7 @@ export interface Player {
   purity: Record<string, number>; // how pure each material in the pack is, 0 to 1: a stack holds one blended purity (owner, archive N96, N97)
   lessons: number; // free Blacksmithing lessons owed by a smith: one for every floor cleared since you were taught (owner, archive N95)
   spares: Gear[]; // spare weapons, carried in the pack and not fought with (src/sim/spares.ts)
+  sheathed?: boolean; ground?: string; // the weapon is put up, on the ground of a settlement, a room or your house (src/sim/reach.ts; never saved)
   holdE: { id: number; t: number } | null; // E is down on a weapon on the ground while both hands are full: let go to pack it, keep holding to swap (not saved)
   skillUsed?: Record<string, number>; // how many charges of each weapon skill are spent and resting (never saved; none: one, while it rests). A skill you have twice over has two charges: src/sim/abilities.ts
   skillRest: Record<string, number>; flurryT: number; // each weapon skill's rest, by the skill's id (never saved); daggers cutting for free
@@ -169,6 +170,7 @@ export interface Player {
   gems: number;
   level: number; xp: number; // cultivation
   boon: number; // the true form's gift to this life: this much more strain tolerance (0.16 = +16%; it was health and damage before N76)
+  frail?: boolean; // Broken: lighter blows, less health, slower (set each step from Run.broken: src/sim/broken.ts; never saved)
   rested?: number; // a night in your own bed: this much more strain tolerance while it lasts (set each step from Run.rested: src/sim/farming.ts; never saved)
   boostT: number; boostStacks: number; // battle momentum
   invuln: number;
@@ -600,6 +602,12 @@ export interface Run {
   woke?: number;
   /** Perception and Presence, and the marks toward the next step of each (src/sim/pillars.ts): the life's. */
   pillars?: { per: number; pre: number; perMarks: number; preMarks: number };
+  /** BROKEN (src/sim/broken.ts): the party fell on the land, and is weak until this day. eased: the day what was left was last cut in half (a bed, a sacred peak). */
+  broken?: { until: number; eased?: number };
+  /** The day the party last sat at a sacred peak (src/sim/peak.ts): once a day. */
+  sat?: number;
+  /** Floors of the Tower this life has cleared: its rung (src/sim/spine.ts). */
+  seals?: number;
   /** A night in your own bed leaves the party rested until this day: a little more strain tolerance (src/sim/rest.ts). */
   rested?: number;
   /** What lies in the larder of your house: food kept out of the pack (src/sim/farming.ts). */
@@ -757,6 +765,12 @@ export type Action =
   | { type: 'rest' }
   | { type: 'setLook'; look: PlayerLook }
   | { type: 'cheat'; which: 'god' | 'kill' | 'keep'; on: boolean }
+  | { type: 'steel' } // H: draw your weapon, or put it up (src/sim/reach.ts)
+  | { type: 'spare'; i: number; hand: 'weapon' | 'offhand' } // the pack: spare weapon number `i` into that hand (src/sim/spares.ts)
+  | { type: 'hand'; hand: 'weapon' | 'offhand'; to: 'pack' | 'ground' } // a weapon you carry ready: into the pack, or onto the ground
+  | { type: 'dropSpare'; i: number } // the pack: leave spare number `i` on the ground
+  | { type: 'roster'; id: number; what: 'follow' | 'wait' | 'yield' | 'refuse' | 'noword' | 'dismiss' } // HOUSEHOLD: a word to one of your hands (src/sim/hire.ts)
+  | { type: 'meditate' } // at a sacred peak: sit (src/sim/peak.ts)
   | { type: 'say'; what: string } // to the one you speak with: one of talkOptions (src/sim/dialogue.ts)
   | { type: 'closeMenu' };
 
@@ -778,6 +792,7 @@ export interface InputCmd {
   reload: boolean;
   map: boolean; // the map key was pressed this turn: open the world map, or close it (src/sim/atlas.ts)
   interact: boolean; // E was pressed this turn
+  click?: boolean; // the left button went down this turn, on the world and under no screen (sheathed: it is E on what it points at, src/sim/reach.ts)
   interactHeld: boolean; // E is down
   actions: Action[];
 }

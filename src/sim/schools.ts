@@ -17,7 +17,7 @@
 
 import { PLAYER } from '../data/balance';
 import { RANKS, SCHOOL_KINDS, STANDING, TRIAL } from '../data/schools';
-import { setRank } from './acts';
+import { setRank, sway } from './acts';
 import { type Cast, type Person, type School, fullName, holderOf, schoolOf } from './cast';
 import { SPAR, dist } from './core';
 import { type Overworld, enemies, kingdomsOf, roadsFrom, settlementOf } from './overworld';
@@ -164,7 +164,11 @@ function endSpar(w: World, won: boolean, why: string): void {
   if (!s || s.over !== undefined) return;
   s.over = 2.5; s.won = won;
   const e = w.enemies.find((x) => x.id === s.foe);
-  if (e) { e.peace = true; e.angry = false; e.hp = e.maxHp; e.stunT = 0; e.x = e.homeX; e.y = e.homeY; }
+  // (he is at REST again too: a bout ended in the middle of his wind-up left the wind-up playing. The owner, archive N153)
+  if (e) { e.peace = true; e.angry = false; e.hp = e.maxHp; e.stunT = 0; e.x = e.homeX; e.y = e.homeY; e.state = 'idle'; e.stateT = 0; e.n = 0; }
+  // (and he knows who he faced: the first glance says so, src/sim/glance.ts)
+  const him = c && s.who[0] === 'p' ? c.people.find((x) => x.id === Number(s.who.slice(1))) : undefined;
+  if (c && him) { c.bout = { who: him.id, day: o.day, won }; if (him.mind?.met === undefined) sway(o, c, him, {}, { k: 'met' }, true); }
   w.projectiles = w.projectiles.filter((q) => q.fromPlayer);
   const sc = c && s.sc !== undefined ? schoolOf(c, s.sc) : undefined;
   if (won && c && sc && s.rank !== undefined) {
@@ -217,5 +221,5 @@ export function cleanSchools(o: Overworld): void {
   const m = c.member;
   if (m !== undefined && !(m && typeof m === 'object' && schoolOf(c, m.sc) && (m.r === 1 || m.r === 2) && Number.isFinite(m.day))) delete c.member;
   if (c.member?.tried !== undefined && !Number.isFinite(c.member.tried)) delete c.member.tried;
-  delete c.tried; // (the day's trials are not worth keeping: a reload gives the day's trial back)
+  delete c.tried; delete c.bout; // (the day's trials are not worth keeping: a reload gives the day's trial back)
 }

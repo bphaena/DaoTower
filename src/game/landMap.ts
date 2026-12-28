@@ -64,7 +64,7 @@ export function drawLandMap(m: HudHost, time: number): { x: number; y: number; w
       const box = { x: cx - tw / 2, y: ty, w: tw, h: 12 };
       if (names.some((n) => box.x < n.x + n.w && n.x < box.x + box.w && box.y < n.y + n.h && n.y < box.y + box.h)) continue;
       names.push(box);
-      u.fit(cx, ty, title, 10, here ? '#ffffff' : '#ffe9a0', tw, 0.5, 0);
+      u.onMap.add(u.fit(cx, ty, title, 10, here ? '#ffffff' : '#ffe9a0', tw, 0.5, 0));
       break;
     }
   }

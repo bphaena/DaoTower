@@ -35,6 +35,15 @@ export function textFaults(game: Phaser.Game): string[] {
     textsOf(scene.children.list, scene.scene.key === 'Game', texts);
     const boxes = texts.map(boxOf).filter((q) => q.r > q.x && q.b > q.y);
     for (const q of boxes) if (q.x < -2 || q.y < -2 || q.r > W + 2 || q.b > H + 2) faults.push(`off the screen: "${q.s}" (${Math.round(q.x)},${Math.round(q.y)} to ${Math.round(q.r)},${Math.round(q.b)})`);
+    // THE SMALL MAP IS A PICTURE, and no line of the HUD may lie on it (the owner, archive N153: "objective lines overlapping
+    // the corner minimap"). Only a place's own name, written on the land's map on purpose, may.
+    const map = scene.children.list.find((o) => o instanceof Phaser.GameObjects.Image && o.texture.key === 'minimap' && o.visible) as Phaser.GameObjects.Image | undefined;
+    const onMap = (scene as unknown as { hud?: { onMap?: Set<Phaser.GameObjects.Text> } }).hud?.onMap;
+    if (map) for (const t of texts) {
+      if (onMap?.has(t)) continue;
+      const q = boxOf(t), ox = Math.min(q.r, map.x + map.displayWidth) - Math.max(q.x, map.x), oy = Math.min(q.b, map.y + map.displayHeight) - Math.max(q.y, map.y);
+      if (q.r > q.x && q.b > q.y && ox > 2 && oy > 2) faults.push(`on the small map: "${q.s}" (at ${Math.round(Math.max(q.x, map.x))},${Math.round(Math.max(q.y, map.y))})`);
+    }
     for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
       const a = boxes[i], b = boxes[j];
       const ox = Math.min(a.r, b.r) - Math.max(a.x, b.x), oy = Math.min(a.b, b.b) - Math.max(a.y, b.y);

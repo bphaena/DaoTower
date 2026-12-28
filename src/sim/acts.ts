@@ -18,7 +18,8 @@
 
 import { JOB_IDS } from '../data/jobs';
 import { CLOCK, YEAR_DAYS } from '../data/overworld';
-import { PEOPLE, POSTS, SLIDERS, TAGS, type Tag, type TieKind, WANTS, type Want } from '../data/people';
+import { PEOPLE, POSTS, SLIDERS, TAGS, type Slider, type Tag, type TieKind, type Want } from '../data/people';
+import { drawWants, fitPerson, tagFits } from './fit';
 import { type Annal, type AnnalWhy, type Cast, type DeathWhy, type Folk, type Mind, NOBODY, PARTY_ID, type Person, type Post, type School, type Stone, diceName, folkView, hasSpark, schoolOf, yearsOld } from './cast';
 import { cutKin, makeKin, makeTie } from './kin';
 import { type Overworld, type Settlement, daysTable, settlementAt, settlementOf } from './overworld';
@@ -49,14 +50,16 @@ export function nearestSettlement(o: Overworld, node: number, not = -1): Settlem
 
 // ------------------------------------------------------------------ a new named person (not yet a change: whoever makes one says what he is)
 export interface Fresh { age?: [number, number]; clan?: string; sex?: 0 | 1; might?: [number, number] }
-function wantsFor(rng: Rng, likely: readonly Want[]): Want[] {
-  const first = rng.chance(2 / 3) ? rng.pick(likely) : rng.pick(WANTS), out: Want[] = [first];
-  if (rng.chance(0.6)) { const second = rng.chance(0.5) ? rng.pick(likely) : rng.pick(WANTS); if (second !== first) out.push(second); }
-  return out;
+/** His sliders, his tags, and then the wants that fit them (src/sim/fit.ts): made to fit before anybody sees him. */
+function traitsFor(rng: Rng, def: { wants: readonly Want[]; lean?: Partial<Record<Slider, number>> }, leans: boolean, have: Tag[] = []): { want: Want[]; sl: number[]; tags: Tag[] } {
+  const t = { want: [] as Want[], sl: SLIDERS.map((s) => clamp(rng.int(-80, 80) + (leans ? def.lean?.[s] ?? 0 : 0))), tags: tagsFor(rng, have) };
+  fitPerson(t);
+  t.want = drawWants(rng, def.wants, t.sl, t.tags);
+  return t;
 }
 function tagsFor(rng: Rng, have: Tag[] = []): Tag[] {
   const out = have.slice(0, 2);
-  for (let tries = 0; out.length < 2 && tries < 8; tries++) { const t = rng.pick(TAGS); if (!out.includes(t)) out.push(t); }
+  for (let tries = 0; out.length < 2 && tries < 8; tries++) { const t = rng.pick(TAGS); if (!out.includes(t) && tagFits(out, t)) out.push(t); }
   return out;
 }
 /** Someone is named: of this kind of post (a row of POSTS: it gives his age, might, purse and leanings), living in this place. He holds no post until he takes one. */
@@ -65,7 +68,7 @@ export function nameSomeone(o: Overworld, c: Cast, rng: Rng, k: string, node: nu
   const p: Person = {
     id: c.seq++, name: nm.name, clan: x.clan ?? nm.clan, sex,
     born: today(o) - rng.int(age[0], Math.max(age[0], age[1])) * YEAR_DAYS - rng.int(0, YEAR_DAYS - 1), node,
-    want: wantsFor(rng, def.wants), sl: SLIDERS.map((s) => clamp(rng.int(-80, 80) + (def.lean?.[s] ?? 0))), tags: tagsFor(rng),
+    ...traitsFor(rng, def, true),
     kin: [], ties: [], might: rng.int(might[0], Math.max(might[0], might[1])), gems: rng.int(def.gems[0], def.gems[1]),
   };
   c.people.push(p);
@@ -88,7 +91,7 @@ export function raise(o: Overworld, c: Cast, s: Settlement, i: number, why: Rais
   if (c.bonds) delete c.bonds[f[0]];
   const p: Person = {
     id: c.seq++, name: v.name, clan: v.clan, sex: v.sex, born: v.born, node: s.node,
-    want: wantsFor(rng, def.wants), sl: SLIDERS.map((sl) => clamp(rng.int(-80, 80) + (post ? def.lean?.[sl] ?? 0 : 0))), tags: tagsFor(rng, v.tags),
+    ...traitsFor(rng, def, !!post, v.tags),
     kin: [], ties: [], might: Math.max(v.strength, post ? def.might[0] : 0), gems: v.wage * 2, risen: 1,
   };
   c.people.push(p);

@@ -13,6 +13,7 @@ import { hurtEnemy, damagePlayer } from '../src/sim/core';
 import { say, subjectOf } from '../src/sim/dialogue';
 import { kingdomsOf } from '../src/sim/overworld';
 import { fromSave, toSave } from '../src/sim/save';
+import { glanceOf } from '../src/sim/glance';
 import { kingdomsNear, memberOf, patronLink, patronOf, rankIn, sparLine, standingOf, startSpar, trialWith } from '../src/sim/schools';
 import { createWorld, step } from '../src/sim/sim';
 import { spawnEnemy } from '../src/sim/enemies';
@@ -185,5 +186,47 @@ describe('schools', () => {
     expect(back.overworld.cast!.schools.map((x) => patronOf(back.overworld, x))).toEqual(o.cast!.schools.map((x) => patronOf(o, x)));
     const bad = fromSave(JSON.parse(JSON.stringify(raw).split(`"member":{"sc":${sc.id},`).join('"member":{"sc":987654,')), 5)!;
     expect(bad.overworld.cast!.member).toBeUndefined();
+  });
+});
+
+describe('after a bout (Reset Pass 1, piece 1A; the owner, archive N153; line 14)', () => {
+  it('a bout ended in the middle of his wind-up leaves him at rest; and he knows who he faced: the glance never says "does not know you"', () => {
+    const { w, first } = school();
+    const o = w.overworld, key = `p${first.id}`;
+    // (before a word has passed)
+    expect(first.mind?.met).toBeUndefined();
+    expect(glanceOf(w, key)!.lines.join(' ')).toMatch(/does not know you/);
+    const e = body(w, first);
+    expect(startSpar(w, me(w), key, true)).toBe('');
+    w.spar!.drill = 0;
+    // he is winding up as the last touch lands
+    e.state = 'windup'; e.stateT = 0.4; e.n = 2;
+    for (let n = 0; n < 3; n++) { w.spar!.gap = 0; hurtEnemy(w, e, 9999, me(w)); }
+    expect(w.spar!.won).toBe(true);
+    expect(e.state).toBe('idle'); expect(e.stateT).toBe(0);
+    expect(e.peace).toBe(true);
+    expect(o.cast!.bout).toMatchObject({ who: first.id, won: true });
+    const after = glanceOf(w, key)!.lines.join(' ');
+    expect(after).not.toMatch(/does not know you/);
+    expect(after).toMatch(/You had the better of (him|her) on the mats today/);
+    expect(first.mind?.met).toBe(Math.floor(o.day));
+    // the next day: a fellow of his school
+    for (let n = 0; n < 200 && w.spar; n++) step(w, [still]);
+    o.day += 1;
+    const next = glanceOf(w, key)!.lines.join(' ');
+    expect(next).not.toMatch(/does not know you|on the mats today/);
+    expect(next).toMatch(/of (his|her) school/);
+    // (and a day's bout is not kept in a save)
+    expect(fromSave(JSON.parse(JSON.stringify(toSave(w))), 5)!.overworld.cast!.bout).toBeUndefined();
+  });
+
+  it('a bout LOST is remembered too, the same day', () => {
+    const { w, first } = school();
+    const key = `p${first.id}`, e = body(w, first);
+    expect(startSpar(w, me(w), key, true)).toBe('');
+    w.spar!.drill = 0;
+    for (let n = 0; n < 3; n++) { me(w).invuln = 0; damagePlayer(w, me(w), 50, false, e); }
+    expect(w.spar!.won).toBe(false);
+    expect(glanceOf(w, key)!.lines.join(' ')).toMatch(/had the better of you on the mats today/);
   });
 });

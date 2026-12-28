@@ -95,6 +95,8 @@ export interface Cast {
   member?: { sc: number; r: number; day: number; tried?: number };
   /** the day a trial was last tried at a school (dropped when a save is loaded, and when a new life begins) */
   tried?: Record<number, number>;
+  /** the last bout on a school's mats: with whom, the day, and whether the party had the better of it (a day's memory: dropped when a save is loaded) */
+  bout?: { who: number; day: number; won: boolean };
   /** LOSING TO PEOPLE (piece 6: src/sim/defeat.ts): a captivity, the lives the party owes, a school's mark on it, and the day it was last taken */
   held?: import('./defeat').Held; owed?: import('./defeat').Owed[]; mark?: { sc: number; until: number }; taken?: number;
   /** THE FATE PRELUDE (piece 7: src/sim/prelude.ts): dealt once in a world, and what was answered */

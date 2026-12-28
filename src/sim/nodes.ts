@@ -290,10 +290,8 @@ export function buildPlace(o: Overworld, nodeId: number, rng: Rng, ids: { next: 
       addProp('workbench', cx - 3, cy - 2);
       addProp('furnace', cx - 3, cy + 4);
       addProp('waystone', cx + 2, cy - 3); // (a temporary stone to the Tower: src/sim/travel.ts)
-      const npc = (look: string, tx: number, ty: number) => { addProp('npc', tx, ty).look = look; };
-      npc('elder', cx + 3, cy + 2); // (two tiles from where you stand to read the board: E there is never the elder's)
-      npc('villager', cx - 3, cy + 1);
-      npc('child', cx + 1, cy + 8);
+      // (the three painted figures that stood here, an elder, a villager and a child, are gone: nobody could speak to
+      // them. The owner, archive N153: "don't spawn silent mannequins". Everybody seen in a place is one of its people.)
     }
   } else {
     // THE TOWER'S OWN PLACE (owner, archive N120): its gate in the north wall, a paved court before it, the waystone home

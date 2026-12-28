@@ -21,6 +21,7 @@
 // reads settlements, deeds and fields below it and calls their own functions; nothing below calls up, except through
 // the two hooks it fills (`STALL` in src/sim/buildings.ts, `FOLLOW` in src/sim/towerlaw.ts).
 
+import { TOWER } from '../data/balance';
 import { BATTLE } from '../data/battle';
 import { GOOD_THING } from '../data/economy';
 import { CROPS, FARM } from '../data/farming';
@@ -106,16 +107,16 @@ function tidy(c: Cast, s: number): void {
 const store = (c: Cast, s: number): Kept => ((c.stores ??= {})[s] ??= {});
 
 // ------------------------------------------------------------------ hiring
-export interface Offer { job: string; name: string; wage: number; block: string }
+export interface Offer { job: string; name: string; wage: number; block: string; /** does this work fight beside the party? (said on every row: the owner, archive N153) */ fights: boolean }
 /** How many fighters may walk with this party: one, or two at Presence HANDS.presence (and never more than the Tower admits beside its players). */
-export const followMost = (w: World): number => Math.max(0, Math.min(pillarsNow(w.run).pre >= HANDS.presence ? HANDS.followMore : HANDS.follow, 3 - w.players.length));
+export const followMost = (w: World): number => Math.max(0, Math.min(pillarsNow(w.run).pre >= HANDS.presence ? HANDS.followMore : HANDS.follow, TOWER.partyMost - w.players.length));
 export const followers = (o: Overworld): Hand[] => handsOf(o).filter((h) => h.with);
 /**
  * WHAT ONE OF A PLACE'S PEOPLE WOULD BE HIRED AS (`key`: 'p<id>' or 'f<settlement>:<row>', as src/sim/presence.ts
  * names them), each with the wage a season and, if it cannot be done now, why (`block`: a term the rule weighed).
  * `no`: when nothing is offered, what he says to being asked.
  */
-export function hireOffers(w: World, p: Player, key: string): { offers: Offer[]; no: string } {
+export function hireOffers(w: World, p: Player, key: string): { offers: Offer[]; no: string; note?: string } {
   const o = w.overworld, c = o.cast;
   if (!c) return { offers: [], no: '"No."' };
   let s: Settlement | undefined, job = '', base = 0, loy = 50, age = 30, fights = false;
@@ -148,9 +149,11 @@ export function hireOffers(w: World, p: Player, key: string): { offers: Offer[];
     else if (id === 'steward' && age < HANDS.stewardAge) block = "too young to keep another's goods";
     else if (id === 'fighter' && followers(o).length >= followMost(w)) block = followMost(w) < HANDS.followMore && w.players.length === 1 ? `only ${followMost(w)} will follow you (two at Presence ${HANDS.presence})` : 'no more will follow you';
     else if (p.gems < wage) block = `you have not the ${wage} gems of the first season`;
-    offers.push({ job: id, name: def.name, wage, block });
+    offers.push({ job: id, name: def.name, wage, block, fights: !!def.follows });
   }
-  return { offers, no: offers.length ? '' : '"There is no work of yours I could do."' };
+  // (WHY NO FIGHTER'S ROW: only a sword for hire, a place's grunt, is hired to fight. Said, not left out in silence)
+  const note = !offers.length || offers.some((x) => x.fights) ? undefined : `${job === 'porter' ? 'A PORTER is a PACKHAND: one who carries and works, and does not fight.' : 'Not a fighter: this one works, and does not fight.'} A sword for hire is found at an inn.`;
+  return { offers, no: offers.length ? '' : '"There is no work of yours I could do."', ...(note ? { note } : {}) };
 }
 
 /**

@@ -29,6 +29,7 @@ const PARTS = {
   title: 'the overworld and every service in it, the slot machine, your house, and saving (close the browser, continue)',
   dom: "the web-page screens (Phase 4, piece 0): YOUR SAVE on the pause and title screens (a file written, read, refused, REPLACE, TAKE ONE WORLD, UNDO), the feedback box, the wiki by the keys and a card on pointing; each in a window of 1280 by 720 and of 960 by 540. Played last",
   rooms: "rooms, and people you can see (Phase 4, piece 2): a city's streets with its people in them, a first glance at one of them, in at the inn's door, the innkeeper and the counter, the Town Hall and its desk, a school's court, and a blow that is seen",
+  hands: "hands and eyes (Reset Pass 1, piece 1A): the weapon put up at home and in a city, a click that uses a thing and a click that speaks to the one under the pointer, the mouse held across a street (nobody struck), H, every room's corners clear of the HUD with the small map put away, a sacred peak's page and sitting at it, another landmark's page",
   voice: "a voice (Phase 4, piece 3): E beside an innkeeper, things asked and answered in the panel along the foot of the screen, \"why do you want to know?\" and its three answers, a gift, the counter by asking for his service, and PEOPLE on the pause screen",
   hire: "hands for hire (Phase 4, piece 4): somebody of your home asked to work, the offer and its wage, hired by a key, a fighter beside you with his name, HOUSEHOLD on the pause screen (a steward's page, a fighter's), the Hall's ledger with your household and TAKE",
   parley: "words in a fight, and losing to people (Phase 4, piece 6): a band with steel drawn and the [L-ALT] speak mark, the strip with four things to say, what came of it, the leader's halt and its answer, worked in a camp's room (the held screen), let go, the law's cell, a breakout",
@@ -529,9 +530,14 @@ try {
   await key('e');
   check(await world((w) => { const p = w.players[0]; return p.spares.length === 1 && p.spares[0].rarity === 3 && p.weapon.rarity !== 3 && !w.pickups.some((k) => k.kind === 'gear' && !k.dead); }), 'A tap of E with a weapon in each hand should put the find in the pack');
   await key('Tab'); await key('c'); await key('c'); await page.mouse.move(200, 170); await sleep(150); await shot('pause-spares');
-  await click(378, 170); // TO HANDS, on the first row
-  check(await world((w) => { const p = w.players[0]; return p.weapon.rarity === 3 && p.spares.length === 1 && p.spares[0].rarity !== 3; }), 'TO HANDS on the pause screen should swap the spare with the weapon in your hands');
+  await click(375, 157); // TO MAIN, on the first row
+  check(await world((w) => { const p = w.players[0]; return p.weapon.rarity === 3 && p.spares.length === 1 && p.spares[0].rarity !== 3; }), 'TO MAIN on the pause screen should swap the spare with the weapon in your hands');
   await shot('pause-spares-swapped');
+  // TO SECOND: straight into your second slot (the owner, archive N153: "No way to equip a spare into the second slot")
+  const sb = await world((w) => { const p = w.players[0]; return { spare: p.spares[0].id, off: p.offhand.id, weapon: p.weapon.id }; });
+  await click(480, 157); // TO SECOND, on the first row
+  check(await world(`(w) => { const p = w.players[0], b = ${JSON.stringify(sb)}; return p.offhand.id === b.spare && p.spares.length === 1 && p.spares[0].id === b.off && p.weapon.id === b.weapon; }`), 'TO SECOND on the pause screen should put the spare straight into your second slot');
+  await shot('pause-spares-to-second');
   // the weapons you hold, on YOUR GEAR (owner, 2026-12-21: "No way to drop weapons, or move them to or from inventory"): TO PACK and DROP stand over each card
   await key('c'); await key('c'); await key('c'); await key('c'); await sleep(150); await shot('pause-gear-buttons');
   check(await page.evaluate("window.__dst.pauseTab() === 'gear'"), 'C on the pause screen should go round its six tabs and come back to YOUR GEAR');
@@ -2940,6 +2946,137 @@ try {
     await page.evaluate('window.__dst.enterPlace(' + home + ')'); await sleep(1200);
   } // (end of part "rooms")
 
+  if (part('hands')) { // ====================================== part "hands" (DST_ONLY=hands): Reset Pass 1, piece 1A, hands and eyes
+    const talkUp = () => page.evaluate("window.__dst.domScreens().includes('talk')");
+    const bodies = () => page.evaluate('window.__dst.bodies()');
+    const stand = (x, y) => world(`(w) => { const p = w.players[0]; p.menu = null; p.x = ${x}; p.y = ${y}; }`);
+    const me = () => world((w) => { const p = w.players[0]; return { x: p.x, y: p.y, sheathed: !!p.sheathed, menu: p.menu?.kind ?? null, strain: p.strain }; });
+    const at = (x, y) => page.evaluate(`window.__dst.screenOf(${x}, ${y})`);
+    const unhurt = () => world((w) => ({ shots: w.projectiles.filter((q) => q.fromPlayer).length, hurt: w.enemies.filter((e) => !e.dead && e.hp < e.maxHp).length, roused: w.enemies.filter((e) => e.who && !e.peace).length, price: (w.overworld.wanted ?? []).reduce((n, x) => n + x.gems, 0) }));
+    const SAFE = { top: 160, bottom: 176, side: 24, talk: 336 }; // (HUD_SAFE of src/game/safe.ts)
+    await world((w) => { for (const q of w.players) q.menu = null; });
+    // AT HOME THE WEAPON IS PUT UP, and the foot of the screen says so
+    const home = await world((w) => w.overworld.home);
+    await page.evaluate('window.__dst.enterPlace(' + home + ')'); await sleep(1200);
+    check((await me()).sheathed, 'In a settlement the weapon should be put up');
+    await page.mouse.move(900, 200); await sleep(200);
+    await shot('hands-sheathed-at-home');
+    // a click on a thing uses it: the healer, pointed at
+    await goTo('healer'); await sleep(300);
+    const heal = await world((w) => { const q = H(w).props.find((x) => x.kind === 'healer'); return { x: q.x, y: q.y }; });
+    // (outdoors the view leans toward the pointer: where a spot is on the screen is asked again with the pointer near it)
+    const point = async (x, y) => { let q = await at(x, y); for (let i = 0; i < 3; i++) { await page.mouse.move(q.x, q.y); await sleep(350); q = await at(x, y); } await page.mouse.move(q.x, q.y); await sleep(150); return q; };
+    let s = await point(heal.x, heal.y);
+    check((await page.evaluate('window.__dst.uses()')).click, 'Pointing at the healer beside you, a click should have something to use: ' + JSON.stringify({ me: await me(), heal, s }));
+    await shot('hands-a-click-would-use');
+    await click(s.x, s.y);
+    check((await me()).menu === 'healer', 'A click on the healer should open the healer: ' + JSON.stringify(await me()));
+    await world((w) => { w.players[0].menu = null; });
+    // a city: the mouse held and swept across a street strikes nobody
+    const city = await world((w) => { const o = w.overworld; const s = o.settlements.filter((x) => !x.home && x.hall && window.__dst.rooms(x.node).length === 3).sort((a, b) => b.people - a.people)[0]; return s ? { node: s.node, name: s.name } : null; });
+    check(city, 'A world should have a city with an inn, a Town Hall and a school');
+    await page.evaluate('window.__dst.enterPlace(' + city.node + ')'); await sleep(1500);
+    check((await me()).sheathed, 'In a city the weapon should be put up');
+    await page.mouse.move(300, 250); await page.mouse.down(); await page.mouse.move(1000, 480, { steps: 30 }); await sleep(900);
+    await shot('hands-the-mouse-held-in-a-street');
+    await page.mouse.up(); await sleep(200);
+    await world((w) => { w.players[0].menu = null; });
+    for (let i = 0; i < 12; i++) await click(200 + i * 80, 200 + (i % 4) * 90);
+    await world((w) => { w.players[0].menu = null; });
+    let u = await unhurt();
+    check(u.shots === 0 && u.hurt === 0 && u.roused === 0 && u.price === 0, 'Clicks across a street should strike nobody: ' + JSON.stringify(u));
+    // a click on a person speaks to THAT person
+    let spoke = null;
+    for (const b of (await bodies()).slice(0, 10)) {
+      await stand(b.x - 44, b.y + 30); await sleep(350);
+      const now = (await bodies()).find((x) => x.who === b.who);
+      if (!now) continue;
+      await world(`(w) => { const e = w.enemies.find((x) => x.who === '${b.who}'); if (e) delete e.walk; }`);
+      s = await point(now.x, now.y);
+      if (!spoke) await shot('hands-the-one-a-click-would-speak-to');
+      await click(s.x, s.y);
+      if (await talkUp()) { spoke = b; check(await world(`(w) => w.players[0].menu?.who === '${b.who}'`), 'The click should speak to the one under the pointer'); break; }
+      await world((w) => { w.players[0].menu = null; });
+    }
+    check(spoke, 'A click on one of the people of the street should open a first glance');
+    await shot('hands-a-click-speaks');
+    await key('e', 400);
+    await world((w) => { w.players[0].menu = null; });
+    // H draws the weapon, and puts it up again
+    await page.mouse.move(900, 150); await sleep(150);
+    await key('h', 300);
+    check(!(await me()).sheathed, 'H should draw the weapon');
+    await shot('hands-weapon-drawn');
+    await key('h', 300);
+    check((await me()).sheathed, 'H should put the weapon up again');
+    u = await unhurt();
+    check(u.shots === 0 && u.hurt === 0 && u.price === 0, 'Nobody should have been struck: ' + JSON.stringify(u));
+    // IN EVERY ROOM, IN EVERY CORNER, YOU STAND CLEAR OF THE HUD; and the small map is put away indoors
+    for (const room of await page.evaluate('window.__dst.rooms(' + city.node + ')')) {
+      await page.evaluate('window.__dst.enterPlace(' + city.node + ')'); await sleep(900);
+      check(await page.evaluate("window.__dst.enterRoom('" + room + "')"), 'The ' + room + ' should be walked into'); await sleep(1000);
+      const f = await world((w) => ({ w: w.floor.w, h: w.floor.h }));
+      check(!(await page.evaluate('window.__dst.mapShown()')), 'The small map should be put away inside the ' + room);
+      const corners = [['top-left', 1.5, 1.5], ['top-right', f.w - 1.5, 1.5], ['bottom-left', 1.5, f.h - 1.5], ['bottom-right', f.w - 1.5, f.h - 1.5], ['middle', f.w / 2, f.h / 2]];
+      for (const [name, tx, ty] of corners) {
+        await stand(tx * 48, ty * 48); await sleep(900);
+        const p = await me(); s = await at(p.x, p.y);
+        check(s.x >= SAFE.side - 1 && s.x <= 1280 - SAFE.side + 1 && s.y >= SAFE.top - 1 && s.y <= 720 - SAFE.bottom + 1, `In the ${room}, in its ${name} corner, you should stand clear of the HUD: ${JSON.stringify(s)}`);
+        if (room === 'inn' || name === 'bottom-right' || name === 'top-left') await shot(`hands-${room}-${name}`);
+      }
+      // SPEAKING WITH SOMEBODY AT THE FOOT OF THE ROOM: the view lifts, so neither of you stands behind the panel
+      if (room === 'inn') {
+        const b = (await bodies())[0];
+        if (b) {
+          await world(`(w) => { const e = w.enemies.find((x) => x.who === '${b.who}'); e.x = ${(f.w - 2.5) * 48}; e.y = ${(f.h - 1.5) * 48}; delete e.walk; }`);
+          await stand((f.w - 1.5) * 48, (f.h - 1.5) * 48); await sleep(500);
+          s = await at((f.w - 2.5) * 48, (f.h - 1.5) * 48);
+          await page.mouse.move(s.x, s.y); await sleep(250);
+          await click(s.x, s.y); await sleep(900);
+          check(await talkUp(), 'A click on somebody beside you in a room should speak to him');
+          const p = await me(); s = await at(p.x, p.y);
+          check(s.y <= 720 - SAFE.talk + 1 && s.y >= SAFE.top - 1, 'Speaking with somebody at the foot of a room, you should stand above the panel: ' + JSON.stringify(s));
+          await shot('hands-speaking-at-the-foot-of-a-room');
+          await key('e', 400);
+          await world((w) => { w.players[0].menu = null; });
+        }
+      }
+    }
+    // A LANDMARK HAS A PAGE; at a sacred peak you may sit (the owner, archive N153 and N154)
+    await page.evaluate('window.__dst.enterPlace(' + city.node + ')'); await sleep(600);
+    const marks = await world((w) => w.overworld.nodes.map((n, i) => ({ i, kind: n.mark?.kind })).filter((x) => x.kind));
+    const toMark = async (m) => {
+      await page.evaluate('window.__dst.enterPlace(' + m.i + ')'); await sleep(1300);
+      const q = await world(`(w) => { const p = w.players[0]; const l = w.floor.props.filter((x) => x.look === 'mark_${m.kind}').sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; return l ? { x: l.x, y: l.y } : null; }`);
+      if (!q) return false;
+      await stand(q.x, q.y + 48); await sleep(500);
+      return true;
+    };
+    const peak = marks.find((x) => x.kind === 'peak');
+    if (peak && (await toMark(peak))) {
+      await world((w) => { const p = w.players[0]; p.strain = Math.min(40, p.maxStrain ?? 40); w.run.broken = { until: w.overworld.day + 2 }; });
+      await sleep(300); await shot('hands-the-peak-prompt');
+      await key('e', 500);
+      check((await me()).menu === 'mark', 'E at a sacred peak should open its page: ' + JSON.stringify(await me()));
+      await shot('hands-the-peak-page');
+      const left = await world((w) => w.run.broken.until - w.overworld.day);
+      await key('1', 500);
+      const sat = await world((w) => ({ strain: w.players[0].strain, left: w.run.broken.until - w.overworld.day, sat: w.run.sat }));
+      check(sat.strain === 0 && Math.abs(sat.left - left / 2) < 0.02 && sat.sat !== undefined, 'Sitting at the peak should clear strain and halve what is left of being Broken: ' + JSON.stringify(sat) + ' of ' + left);
+      await shot('hands-the-peak-sat');
+      await key('e', 300);
+      await world((w) => { w.players[0].menu = null; delete w.run.broken; delete w.run.sat; });
+    } else console.log('(this world has no sacred peak that can be stood at: its page was not looked at)');
+    const other = marks.find((x) => x.kind !== 'peak');
+    if (other && (await toMark(other))) {
+      await key('e', 500);
+      if ((await me()).menu === 'mark') await shot('hands-a-landmark-page');
+      await world((w) => { w.players[0].menu = null; });
+    }
+    // (the party at home again)
+    await page.evaluate('window.__dst.enterPlace(' + home + ')'); await sleep(1200);
+  } // (end of part "hands")
+
   if (part('voice')) { // ====================================== part "voice" (DST_ONLY=voice): Phase 4, piece 3, speaking with people
     const talkUp = () => page.evaluate("window.__dst.domScreens().includes('talk')");
     const stand = (x, y) => world(`(w) => { const p = w.players[0]; p.menu = null; p.x = ${x}; p.y = ${y}; }`);
@@ -3188,7 +3325,22 @@ try {
     await shot('parley-the-speak-mark');
     await key('v', 300);
     check((await menuKind()) !== 'parley', 'V is a bind and should not open the words (the owner, N152)');
+    // LEFT ALT IS HEARD AS IT COMES UP, and never after the window was left with it held (Alt+Tab; the owner, archive N153)
+    await page.keyboard.down('AltLeft'); await sleep(150);
+    check((await menuKind()) !== 'parley', 'Left Alt should not speak before it is let go');
+    await page.evaluate("window.__dst.game.events.emit('blur')"); await sleep(150);
+    await page.keyboard.up('AltLeft'); await sleep(300);
+    check((await menuKind()) !== 'parley', 'Left Alt let go after the window was left should say nothing');
+    check(await page.evaluate('window.__dst.paused()'), 'Leaving the window should pause the game');
+    await key('Tab', 300);
+    check(!(await page.evaluate('window.__dst.paused()')), 'Tab should take the pause off again');
+    await world((w) => { w.players[0].menu = null; });
+    check(await beside(), 'One of the band should stand to be spoken to'); await sleep(400);
+    // (the plan's line 10: a REAL Left Alt is kept from the browser, down and up, and the page keeps the keyboard)
+    await page.evaluate("window.__alt = {}; for (const k of ['keydown', 'keyup']) window.addEventListener(k, (e) => { if (e.code === 'AltLeft') window.__alt[k] = e.defaultPrevented; })");
     await key('AltLeft', 500);
+    const alt = await page.evaluate('({ ...window.__alt, focus: document.hasFocus() })');
+    check(alt.keydown === true && alt.keyup === true && alt.focus === true, 'A real Left Alt should be kept from the browser, down and up, and the game keep the keyboard: ' + JSON.stringify(alt));
     let s = await parley();
     check(s && s.mode === 'you' && s.rows.length === 4 && (await menuKind()) === 'parley', 'Left Alt should open the strip with four things to say: ' + JSON.stringify(s));
     await shot('parley-the-strip');

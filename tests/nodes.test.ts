@@ -68,7 +68,7 @@ describe('a place you stand in: "Location gains { kind: \'overworld\', nodeId }"
         expect(q.length, `${kind} in world ${seed}`).toBe(1);
         expect(can[below(f, q[0])], `${kind} can be walked to in world ${seed}`).toBe(1);
       }
-      expect(f.props.filter((x) => x.kind === 'npc').length).toBe(3);
+      expect(f.props.filter((x) => x.kind === 'npc').length, 'no painted figure that cannot be spoken to (the owner, archive N153)').toBe(0);
       // and they work as they did
       const p = w.players[0];
       p.hp = 10; p.gems = 500;

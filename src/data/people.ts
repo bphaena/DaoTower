@@ -39,6 +39,30 @@ export const TAG_WORDS: Record<Tag, string> = {
 };
 export const SPARKS: readonly Tag[] = ['bold', 'vengeful', 'martial_talent'];
 
+/**
+ * WANTS THAT FIT (Reset Pass 1, piece 1A; the owner, archive N153: "Wants to be rich" with greed -62. The rules:
+ * src/sim/fit.ts). WANT_LEANS: the slider a want leans on, and which way: it is drawn more often by one who leans
+ * so. CONTRA: what cannot meet in one person. `wants`: a want with a slider under or over a line, or with a tag
+ * (rich with the open-handed; safe with the reckless, or with the bold; to command with the timid; to keep faith
+ * with the faithless). `tags`: two tags. `tagSliders`: a tag with a slider under a line (bold, yet cautious).
+ */
+export const WANT_LEANS: Partial<Record<Want, { s: Slider; sign: 1 | -1 }>> = { wealth: { s: 'greed', sign: 1 }, power: { s: 'boldness', sign: 1 }, safety: { s: 'boldness', sign: -1 }, loyalty: { s: 'honor', sign: 1 } };
+export const CONTRA: {
+  wants: { want: Want; s?: Slider; under?: number; over?: number; tag?: Tag }[];
+  tags: [Tag, Tag][];
+  tagSliders: { tag: Tag; s: Slider; under: number }[];
+} = {
+  wants: [
+    { want: 'wealth', s: 'greed', under: -20 },
+    { want: 'safety', s: 'boldness', over: 60 },
+    { want: 'safety', tag: 'bold' },
+    { want: 'power', s: 'boldness', under: -60 },
+    { want: 'loyalty', s: 'honor', under: -60 },
+  ],
+  tags: [['bloodthirsty', 'soft_hearted']],
+  tagSliders: [{ tag: 'bold', s: 'boldness', under: -20 }],
+};
+
 /** Kin (the owner, archive N141, fix 4): what the other is to this person. Both ends always agree (src/sim/kin.ts). */
 export const KIN_ROLES = ['spouse', 'parent', 'child', 'concubine'] as const;
 export type KinRole = (typeof KIN_ROLES)[number];

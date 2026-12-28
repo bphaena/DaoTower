@@ -16,7 +16,9 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { HEALTH, YEAR_DAYS } from '../src/data/overworld';
-import { PEOPLE, POSTS, TAGS, WANTS } from '../src/data/people';
+import { CONTRA, PEOPLE, POSTS, SLIDERS, TAGS, WANTS, WANT_LEANS } from '../src/data/people';
+import { drawWants, fitPerson, fitTraits, wantFits, wantWeight } from '../src/sim/fit';
+import { Rng } from '../src/sim/rng';
 import { SCHOOL_KINDS } from '../src/data/schools';
 import { folkView, postWords } from '../src/sim/cast';
 import { WEIGHED } from '../src/sim/kin';
@@ -214,4 +216,58 @@ describe('the printed people', () => {
       writeFileSync(`docs/people/people-${seed}.md`, `${text}\n`);
     }
   }, 120_000);
+});
+
+describe('wants that fit the one who holds them (Reset Pass 1, piece 1A; the owner, archive N153; line 13)', () => {
+  const G = SLIDERS.indexOf('greed'), B = SLIDERS.indexOf('boldness'), HON = SLIDERS.indexOf('honor');
+  it('"Wants to be rich" with greed -62 cannot be drawn, and a world from before is mended when it is loaded', () => {
+    expect(wantFits('wealth', [0, -62, 0, 0], [])).toBe(false);
+    expect(wantWeight('wealth', ['wealth'], [0, -62, 0, 0], [])).toBe(0);
+    const rng = new Rng(11);
+    for (let i = 0; i < 2000; i++) {
+      const sl = SLIDERS.map(() => rng.int(-100, 100)), tags = [TAGS[rng.int(0, TAGS.length - 1)]];
+      const want = drawWants(rng, ['wealth', 'safety', 'power', 'loyalty'], sl, tags);
+      expect(want.length === 1 || want.length === 2).toBe(true);
+      expect(new Set(want).size).toBe(want.length);
+      for (const k of want) expect(wantFits(k, sl, tags), `${k} with ${sl.join(' ')} ${tags}`).toBe(true);
+    }
+    // the Marshal of the playtest, as an old save would hold him
+    const o = makeWorld(SEEDS[0]), c = o.cast!;
+    const p = c.people.find((x) => x.post?.k === 'marshal') ?? c.people[0];
+    p.want = ['wealth']; p.sl[G] = -62;
+    const q = c.people.find((x) => x !== p)!;
+    q.want = ['safety', 'status']; q.tags = ['bold', 'pious']; q.sl[B] = -70;
+    const r = c.people.find((x) => x !== p && x !== q)!;
+    r.tags = ['bloodthirsty', 'soft_hearted']; r.want = ['loyalty']; r.sl[HON] = -90;
+    expect(castFaults(o).join(' | ')).toMatch(/wants wealth, against what/);
+    expect(castFaults(o).join(' | ')).toMatch(/two tags that cannot meet/);
+    cleanCast(o);
+    expect(o.cast).toBe(c); // (mended, not made again)
+    expect(p.want).not.toContain('wealth'); expect(p.want.length).toBeGreaterThan(0); expect(p.sl[G]).toBe(-62);
+    expect(q.want).toEqual(['status']); expect(q.sl[B]).toBe(-20); // (the slider gives way to the tag, the want to both)
+    expect(r.tags).toEqual(['bloodthirsty']); expect(r.want).not.toContain('loyalty'); expect(r.want.length).toBe(1);
+    expect(castFaults(o)).toEqual([]);
+    // (and nothing that fits is touched)
+    const text = JSON.stringify(c.people);
+    cleanCast(o);
+    expect(JSON.stringify(c.people)).toBe(text);
+  });
+
+  it('a want is drawn more often by one who leans to it, and every person and resident of twenty worlds fits', () => {
+    const by: Record<string, { n: number; sum: number }> = {};
+    let people = 0, residents = 0;
+    for (const seed of SEEDS) {
+      const o = makeWorld(seed), c = o.cast!;
+      expect(castFaults(o), `world ${seed}`).toEqual([]);
+      for (const p of c.people) {
+        people++;
+        for (const k of p.want) { const lean = WANT_LEANS[k]; if (lean) { const b = (by[k] ??= { n: 0, sum: 0 }); b.n++; b.sum += lean.sign * p.sl[SLIDERS.indexOf(lean.s)]; } }
+        expect(fitPerson({ want: [...p.want], sl: [...p.sl], tags: [...p.tags] })).toBe(false);
+      }
+      for (const l of Object.values(c.folk)) for (const f of l) { residents++; expect(fitTraits(f[5])).toBe(f[5]); expect(CONTRA.tags.some(([a, b]) => folkView(f).tags.includes(a) && folkView(f).tags.includes(b))).toBe(false); }
+    }
+    expect(people).toBeGreaterThan(1000); expect(residents).toBeGreaterThan(2000);
+    // (those who want to be rich are, on the whole, the grasping; those who want to be safe, the cautious; and so on)
+    for (const k of Object.keys(WANT_LEANS)) { expect(by[k].n, k).toBeGreaterThan(30); expect(by[k].sum / by[k].n, `${k}: the mean lean of those who hold it`).toBeGreaterThan(8); }
+  }, 60_000);
 });

@@ -6,6 +6,7 @@ import { AWARENESS, TILE } from '../data/balance';
 import { type InputCmd, type Player, type World } from '../sim/types';
 import { RES } from './main';
 import { H, W } from './menus/host';
+import { HUD_SAFE, roomAxis } from './safe';
 
 /** What the camera needs from the scene. */
 export type CameraHost = Phaser.Scene & {
@@ -51,9 +52,13 @@ export function updateCamera(m: CameraHost, dt: number) {
   // the camera shows W * z by H * z of the world (awareness pulls it out). What follows you, easing, is the middle of
   // the view, a little ahead toward the mouse; so the view pulls out around you, not around its top left corner
   const cx = cam.scrollX + (W * was) / 2, cy = cam.scrollY + (H * was) / 2;
-  // (inside a building the whole room is shown, held still: src/sim/rooms.ts)
-  const f = m.world.floor, room = m.world.loc.kind === 'room' && f.w * TILE <= W && f.h * TILE <= H;
-  const tx = room ? (f.w * TILE) / 2 : p.x + (ptr.x / RES - W / 2) * 0.18, ty = room ? (f.h * TILE) / 2 - 14 : p.y - 20 + (ptr.y / RES - H / 2) * 0.18;
+  // (inside a building the view follows you, and stops where the room's edge would come further in than the HUD's own
+  // band: src/game/safe.ts. The owner, archive N153: a room held still hid you under the HUD at its edges)
+  const f = m.world.floor, room = m.world.loc.kind === 'room', S = HUD_SAFE;
+  const tx = room ? roomAxis(p.x, f.w * TILE, W * z, S.side * z, S.side * z) : p.x + (ptr.x / RES - W / 2) * 0.18;
+  // (out of doors, while you speak, the view stands a little lower: the panel along the foot of the screen cut both speakers at the knee)
+  const speaking = p.menu?.kind === 'talk' || p.menu?.kind === 'parley';
+  const ty = room ? roomAxis(p.y - 20, f.h * TILE, H * z, S.top * z, (p.menu?.kind === 'talk' ? S.talk : S.bottom) * z) : p.y - 20 + (speaking ? S.lift * z : (ptr.y / RES - H / 2) * 0.18);
   const k = m.snapCamera ? 1 : 1 - Math.pow(0.0005, dt);
   m.snapCamera = false;
   cam.setZoom(RES / z);

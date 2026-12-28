@@ -8,7 +8,7 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 
 - **Three places to play.** Main (open testing): V2.5. Beta (friends): moved 2026-12-23. **Alpha: all new work. Do NOT move alpha to beta without the owner's word.**
 - **THE RESET (N153): the owner found the overworld "a dry tech demo". Phase 5's Utility AI is PAUSED (never cut: Act 4). Era 1 is 5 Acts (`docs/ROADMAP.md`): ONE Act built to fun before the next.**
-- **NOW: RESET PASS 1 (`docs/ACT1_RESET_PLAN.md`; all picks approved, N154). PIECE 1 (1A, 1B) IS BEING BUILT. Then PLAYTEST STOP #1: NO piece 2 before the owner's word.**
+- **NOW: RESET PASS 1 (`docs/ACT1_RESET_PLAN.md`; all picks approved, N154). 1A IS ON THE ALPHA; 1B IS BEING BUILT. Then PLAYTEST STOP #1: NO piece 2 before the owner's word.**
 - **Never create or touch `src/game/portraits/*`** (branch `portrait-builder`, N154).
 - **"ANY Two Villages":** no special starter village: every Act 1 system takes any settlement or pair of neighbours (the next settlement along each road), tested on all.
 - QUEUED: the fight pass, horn calls, the siege, the Technique Table. Parley: LEFT ALT (N152), never `T` or `V`. A hand changes only by `src/sim/hire.ts`.

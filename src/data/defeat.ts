@@ -5,6 +5,15 @@ export type Outcome = 'robbed' | 'cell' | 'labour' | 'experiment' | 'rescued' | 
 
 export const OUTCOME_NAMES: Record<Outcome, string> = { robbed: 'ROBBED', cell: 'IMPRISONED', labour: 'FORCED LABOUR', experiment: 'EXPERIMENTED ON', rescued: 'RESCUED', execute: 'LEFT FOR DEAD' };
 
+/**
+ * BROKEN (Reset Pass 1, piece 1B; the owner, archive N153: "Losing all HP should leave you Broken"). A fall to people
+ * or to beasts on the land: the party lies where it fell for `lie` of a day, then is weak for `days`: its blows are
+ * worth `damage`, its health `health`, its legs `speed` of what they were. A night in a bed, or a sit at a sacred
+ * peak, cuts what is left in half (once a day); a healer mends it for `healer` gems for each day left. Counted in the
+ * world's days (the owner's pick 16). All Fable's first numbers (docs/ACT1_RESET_PLAN.md, 5.3).
+ */
+export const BROKEN = { lie: 0.25, days: 2, damage: 0.6, health: 0.7, speed: 0.85, healer: 40 };
+
 export const DEFEAT = {
   grace: 1, // days: nobody is taken twice in a day (a second fall within it is an ordinary one)
   most: 6, // days: the longest any captivity lasts (the guarantee: free within six days, pressing nothing)

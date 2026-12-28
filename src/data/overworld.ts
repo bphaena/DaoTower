@@ -332,7 +332,7 @@ export const RULES = {
 // ------------------------------------------------------------------ worldgen (src/sim/worldgen.ts)
 // The owner's rule B4: 150 to 250 years at most, capitals cannot die in the pre-run, a war sparked by about year 180.
 export const WORLDGEN = {
-  version: 8, // (6: Phase 2, a world with prices; 7: its numbers tuned from the owner's read of the printed markets, archive N133; 8: Phase 3, trade rides in caravans that bands stop) raised when worldgen changes: a world made by an older one is made again (the plan's hole 3)
+  version: 9, // (6: Phase 2, a world with prices; 7: its numbers tuned from the owner's read of the printed markets, archive N133; 8: Phase 3, trade rides in caravans that bands stop; 9: Reset Pass 1, piece 1A, people's wants fit their sliders and tags) raised when worldgen changes: a world made by an older one is made again (the plan's hole 3)
   seed: { tier: 2, people: 150, food: 400, wood: 80, ore: 20 }, // each of the two seed cities, on the first day
   minYears: 150, // the pre-run is at least this long...
   sparkYear: 180, // ...if the kingdoms are at peace by then, a war is sparked...

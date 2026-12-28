@@ -56,6 +56,19 @@ export const MARK_WORDS: Record<MarkKind, { name: string; color: number; what: s
   temple: { name: 'Ancient temple', color: 0xc0a0ff, what: 'A ruin older than either kingdom. Nobody remembers who built it.' },
   sect: { name: 'Sect grounds', color: 0xffd23e, what: 'A small martial sect or clan holds this place and keeps to itself.' },
 };
+/**
+ * What a landmark GIVES TODAY, told when you stand at it and press E (the owner, archive N153: "Hermit Crag is
+ * confusing"; N154: the sacred peak is a place to meditate). Only what a rule of the game really does: a kind that
+ * nothing reads yet says so.
+ */
+export const MARK_GIVES: Record<MarkKind, string> = {
+  tower: 'Its gate leads into the five lands.',
+  vein: 'A settlement that stands on it digs far richer ore, and its neighbours covet the ground.',
+  peak: 'You may sit here and still your breath: your strain is cleared, and if you are Broken, what is left of it is cut in half. Once a day.',
+  deep: 'Beasts stronger than the ground around it, and more of them. Now and then they come out.',
+  temple: 'Nothing is known to come of it yet. It is here to be looked at.',
+  sect: 'A school is seated here. Its master may take a student.',
+};
 /** By tier: 1 a settlement ... 4 a city. */
 export const TIER_WORDS: { name: string; what: string }[] = [
   { name: 'Wilds', what: '' },

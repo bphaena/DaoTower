@@ -382,6 +382,10 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
   cleanPillars(w.run);
   if (!Number.isFinite(w.run.woke)) delete w.run.woke; else w.run.woke = Math.min(w.run.woke!, w.overworld.day);
   if (!Number.isFinite(w.run.rested)) delete w.run.rested;
+  // (Reset Pass 1: the day last sat at a sacred peak; being Broken, until a day; the floors cleared. All optional: a save from before has none)
+  if (!Number.isFinite(w.run.sat)) delete w.run.sat;
+  { const b = w.run.broken as unknown as { until?: unknown; eased?: unknown } | undefined; if (b !== undefined && !(b && typeof b === 'object' && Number.isFinite(b.until))) delete w.run.broken; else if (b && !Number.isFinite(b.eased)) delete w.run.broken!.eased; }
+  if (!(Number.isInteger(w.run.seals) && w.run.seals! >= 0)) delete w.run.seals;
   { const larder = cleanPack(w.run.larder); if (Object.keys(larder).length) w.run.larder = larder; else delete w.run.larder; }
   { const k = w.run.kitchen as unknown, ok: NonNullable<Run['kitchen']> = {};
     if (w.run.made === w.overworld.made && k && typeof k === 'object') for (const [id, e] of Object.entries(k as NonNullable<Run['kitchen']>))

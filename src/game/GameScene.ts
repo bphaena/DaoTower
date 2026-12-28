@@ -32,6 +32,10 @@ import { RES } from './main';
 import { loadLook, loadSave, saveLook, writeSave } from './storage';
 import { css, fitCamera, FONT, Ui } from './ui';
 import { filterCameras, updateAwareness, updateCamera } from './camera';
+import { NO_HANDS, readHands, type Hands } from './hands';
+import { clickTarget as dbgCT, interactTarget as dbgIT } from '../sim/sim';
+import { bodyWords, drawTags, type TagFrame } from './tags';
+import { HUD_BOXES } from './safe';
 import { drawHud, NOTICES } from './hud';
 import { machineKey, machineSpun, machineState, resetMachine } from './menus/machineMenu';
 import { resetSmith, smithEvent, smithKey, smithState } from './menus/smithMenu';
@@ -46,7 +50,7 @@ import { abandon, chartersNear, claimAlert, hostAlert, hostLine, settleSiege, st
 import { marketKey, marketState, resetMarket, setMarketTab } from './menus/marketMenu';
 import { meetKey, roadGateKey } from './menus/travelMenus';
 import { parleyKey } from './menus/parleyMenu';
-import { testListScroll } from './menus/pauseMenu';
+import { pauseKey, testListScroll } from './menus/pauseMenu';
 import { H, rarCol, S, W, type Img } from './menus/host';
 import { PAUSE_TABS } from './menus/pauseMenu';
 import { resetWiki, wikiState } from './menus/wikiMenu';
@@ -80,17 +84,17 @@ const GATE_LABEL = [80, 88, 116];
 /** A word over the land (a load picked up, a lock broken): how long it is shown in milliseconds, how far it rises, a line's height, how near two must be side by side to count as at one spot, and how far over a new word the older ones are still its list. */
 const LAND_WORDS = { ms: 1900, rise: 46, line: 26, wide: 300, reach: 260 };
 /** What a cart's picture hides of the ground behind it, in pixels: so far to each side of it, and so far up from its wheels. */
-/** The HUD's corners on the land (screen pixels, a word's own half width allowed for): the life and gems, the date and the hint, the small map. */
-const HUD_CORNERS = [{ x0: 0, y0: 0, x1: 400, y1: 124 }, { x0: 600, y0: 0, x1: 1280, y1: 82 }, { x0: 990, y0: 0, x1: 1280, y1: 286 }];
 const CART_HIDES = { w: 112, h: 126 };
-type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean; art: boolean; belt: number; form: boolean; skill: number; slot: number; swapSet: boolean; map: boolean };
-const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, reload: false, interact: false, art: false, belt: 0, form: false, skill: 0, slot: 0, swapSet: false, map: false });
+type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean; art: boolean; belt: number; form: boolean; skill: number; slot: number; swapSet: boolean; click: boolean; map: boolean };
+const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, reload: false, interact: false, art: false, belt: 0, form: false, skill: 0, slot: 0, swapSet: false, click: false, map: false });
 
 export interface StartData { mode?: 'new' | 'continue' | 'test'; difficulty?: DifficultyId; look?: PlayerLook; seed?: number; scenario?: string } // test + scenario: the test room // seed: a world chosen on the title screen
 
 export class GameScene extends Phaser.Scene {
   /** The body that can be spoken to with V this frame (src/sim/parley.ts), or -1. */
   private speakId = -1;
+  private altArmed = false;
+  hands: Hands = NO_HANDS;
   world!: World;
   private localId = 0;
   private acc = 0;
@@ -223,8 +227,16 @@ export class GameScene extends Phaser.Scene {
     // parley is LEFT ALT (the owner, N152): V is a bind and nothing else. The browser is kept from taking Alt for its own menu
     this.input.keyboard!.on('keydown-ALT', (ev: KeyboardEvent) => {
       if (ev.location !== 1) return;
-      if (!ev.repeat && !foundTyping() && !this.paused && !this.me.menu && voiceTo(this.world, this.me)) this.actions.push({ type: 'voice' });
+      if (!ev.repeat) this.altArmed = true;
     });
+    // (it speaks as the key is LET GO, and not at all if the window was left meanwhile: Alt and Tab together no longer open a talk. Reset Pass 1, piece 1A)
+    this.input.keyboard!.on('keyup-ALT', (ev: KeyboardEvent) => {
+      if (ev.location !== 1 || !this.altArmed) return;
+      this.altArmed = false;
+      if (!foundTyping() && !this.paused && !this.me.menu && voiceTo(this.world, this.me)) this.actions.push({ type: 'voice' });
+    });
+    // H: draw the weapon, or put it up (src/sim/reach.ts)
+    press('H', () => { if (!this.paused && !this.me.menu && !foundTyping()) this.actions.push({ type: 'steel' }); });
     // (Phaser hands a key on a frame late, too late to stop the browser: that is done on the window itself)
     const noMenu = (ev: KeyboardEvent) => { if (ev.code === 'AltLeft') ev.preventDefault(); };
     window.addEventListener('keydown', noMenu); window.addEventListener('keyup', noMenu);
@@ -238,7 +250,7 @@ export class GameScene extends Phaser.Scene {
     press('C', () => { if (this.paused) this.pauseTab = PAUSE_TABS[(PAUSE_TABS.indexOf(this.pauseTab) + 1) % PAUSE_TABS.length]; else this.edges.slot = 2; });
     press('X', () => { if (!this.paused) this.edges.slot = 1; });
     // number keys and F do different things depending on which menu is open
-    const num = (n: number) => () => { const a = this.menuKey(n); if (a) this.actions.push(a); else if (!this.me.menu && !this.paused && n >= 1 && n <= BELT.slots) this.edges.belt = n; };
+    const num = (n: number) => () => { const a = this.menuKey(n); if (a) this.actions.push(a); else if (this.paused) pauseKey(this, n); else if (!this.me.menu && !this.paused && n >= 1 && n <= BELT.slots) this.edges.belt = n; };
     ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'ZERO'].forEach((k, i) => press(k, num(i + 1)));
     press('F', num(0));
     // at the furnace: T puts the next thing in (weapon, robe, boots)
@@ -249,7 +261,8 @@ export class GameScene extends Phaser.Scene {
     press('P', togglePause);
     press('TAB', togglePause);
     // pause when the window loses focus. The listener belongs to the whole game, so it is taken off again when this scene stops.
-    const onBlur = () => { if (this.world?.status === 'playing' && !this.ended) this.paused = true; };
+    // (and every key and button held is let go: a key whose release the window never saw stayed down. Reset Pass 1, piece 1A)
+    const onBlur = () => { this.altArmed = false; this.wasDown = false; this.input.keyboard?.resetKeys(); this.input.activePointer.buttons = 0; if (this.world?.status === 'playing' && !this.ended) this.paused = true; };
     this.game.events.on(Phaser.Core.Events.BLUR, onBlur);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(Phaser.Core.Events.BLUR, onBlur));
     // M is the map of the world (Phase 1 of the overworld, piece 3; the plan's first guess for the key). Sound on and off moved from M to N.
@@ -272,6 +285,8 @@ export class GameScene extends Phaser.Scene {
     hook.wiki = () => wikiState(); // the wiki tab: which section is up and which page is open
     hook.spots = () => this.spots; // where the pause screen drew each passive that a click switches
     hook.aware = () => this.aware; // how far awareness has pulled the view out (1 = not at all)
+    hook.screenOf = (x: number, y: number) => { const c = this.cameras.main, a = c.getWorldPoint(0, 0), b = c.getWorldPoint(1000, 1000); return { x: ((x - a.x) / (b.x - a.x)) * 1000 / RES, y: ((y - a.y) / (b.y - a.y)) * 1000 / RES }; }; // where a spot of the world is on the screen
+    hook.uses = () => this.hands; // what E, and a click, would use now
     hook.mapShown = () => !!this.miniImg?.visible || this.miniG.commandBuffer.length > 0; // is the map on the screen: its picture, or any of the marks drawn over it
     hook.painted = (key: string) => this.textures.exists(key); // has this picture been painted
     hook.smith = () => smithState(); // the blacksmith's screen: its tab, what is picked
@@ -400,6 +415,7 @@ export class GameScene extends Phaser.Scene {
     switch (kind) {
       case 'furnace': return machineKey(this, n); // (whatever lies in it: a weapon, a robe or boots)
       case 'healer': return n <= 1 ? { type: 'heal' } : null;
+      case 'mark': return n === 1 ? { type: 'meditate' } : null;
       case 'smith': return smithKey(n);
       case 'shop': return n === 0 ? { type: 'buyQi' } : n <= shopStock(this.world).length ? { type: 'buy', index: n - 1 } : null;
       case 'inn': { // (1: the bed; then the kitchen's dishes; then what it cooks of your own)
@@ -475,9 +491,9 @@ export class GameScene extends Phaser.Scene {
     // (while the battle strip is up, no word of the world is drawn under it: a building's name, a militiaman's, anybody's)
     { const cam = this.cameras.main, z = this.aware, on = !this.me.menu && !this.paused && !!(battleLine(w) ?? meetLine(w));
       this.wui.keep = on ? { x0: cam.scrollX + (640 - 400) * z, y0: cam.scrollY + 76 * z, x1: cam.scrollX + (640 + 400) * z, y1: cam.scrollY + 136 * z } : null;
-      // (ON THE LAND the roads' people walk under the corners of the HUD, as nobody of a Tower floor's room does: a
-      // caravan's name and its carts' LOCKED lay on the date and on the small map. No word of the world is drawn there.)
-      this.wui.keeps = w.floor.land && !this.me.menu ? HUD_CORNERS.map((q) => ({ x0: cam.scrollX + q.x0 * z, y0: cam.scrollY + q.y0 * z, x1: cam.scrollX + q.x1 * z, y1: cam.scrollY + q.y1 * z })) : []; }
+      // (ON THE LAND, AND IN A ROOM, people walk under the HUD's own lines, as nobody of a Tower floor's room does: a
+      // caravan's name lay on the date, a name-tag on the line of what you wear. No word of the world is drawn there.)
+      this.wui.keeps = (w.floor.land || w.loc.kind === 'room') && !this.me.menu ? HUD_BOXES.map((q) => ({ x0: cam.scrollX + q.x0 * z, y0: cam.scrollY + q.y0 * z, x1: cam.scrollX + q.x1 * z, y1: cam.scrollY + q.y1 * z })) : []; }
     this.syncPlayers(time);
     this.syncEnemies(time);
     this.syncAllies(time);
@@ -521,6 +537,9 @@ export class GameScene extends Phaser.Scene {
     this.hud.wheel = this.wheelTurned; this.wheelTurned = 0;
     const wp = cam.getWorldPoint(ptr.x, ptr.y);
     const menu = !!this.me.menu;
+    // (with the weapon put up, a click is E on what the pointer is over: src/sim/reach.ts)
+    if (this.hud.click && !menu && !this.paused) this.edges.click = true;
+    this.hands = readHands(this.game, this.world, this.me, wp.x, wp.y + 16, menu || this.paused);
     if (this.me.menu?.kind !== 'found') stopFoundTyping();
     const still = foundTyping(); // (W, A, S and D are letters of a name while one is typed)
     // (the browser check's walk: the keys are held for it toward each spot in turn, so what it measures is a real walk)
@@ -1142,6 +1161,9 @@ export class GameScene extends Phaser.Scene {
     // (a party of the roads at peace is named once, over its first body: the names of a column's people would lie on each other)
     const heads = new Map<number, number>();
     for (const e of this.world.enemies) if (e.party !== undefined && e.peace && !e.cart && !e.dead && !heads.has(e.party)) heads.set(e.party, e.id);
+    // (the words over each body, and the name-tags of a crowd laid out together: src/game/tags.ts)
+    const cam = this.cameras.main, z = this.aware;
+    const tf: TagFrame = { u: this.wui, w: this.world, me: this.me, time, view: { x0: cam.scrollX, y0: cam.scrollY, x1: cam.scrollX + W * z, y1: cam.scrollY + H * z }, speakId: this.speakId, litWho: (this.hands.click ?? this.hands.e)?.who, heads, tags: [], kept: [] };
     this.sync(this.enemyV, this.world.enemies, (e: Enemy) => ({
       shadow: this.add.image(0, 0, 'fx_shadow').setDepth(1).setScale(S * ENEMIES[e.type].scale),
       spr: this.add.image(0, 0, `char_${e.type}_0`).setOrigin(0.5, 1).setScale(S * ENEMIES[e.type].scale),
@@ -1170,49 +1192,9 @@ export class GameScene extends Phaser.Scene {
         const ghost = this.add.image(e.x, e.y + 8, `char_${e.type}_1`).setOrigin(0.5, 1).setScale(sc).setFlipX(e.facing < 0).setDepth(e.y - 1).setTint(def.color).setAlpha(0.45);
         this.tweens.add({ targets: ghost, alpha: 0, duration: 200, onComplete: () => ghost.destroy() });
       }
-      // labels only for enemies on (or just off) the screen
-      const cam = this.cameras.main, z = this.aware;
-      if (e.x < cam.scrollX - 80 || e.x > cam.scrollX + W * z + 80 || e.y < cam.scrollY - 80 || e.y > cam.scrollY + H * z + 160) return;
-      const top = e.y + 8 - v.spr.displayHeight;
-      if (counter) {
-        this.wui.g.lineStyle(5, 0xffd23e, 0.9).strokeCircle(e.x, e.y - 40, 62 + Math.sin(time / 50) * 5);
-        this.wui.text(e.x, top - 8, 'COUNTER STANCE — DO NOT HIT', 16, '#ffd23e', 0.5, 1);
-      } else if (frozen) this.wui.text(e.x, top + 2, `❄ FROZEN ${e.frozenT.toFixed(1)} ❄`, 14, '#8ad8ff', 0.5, 1);
-      else if (e.stunT > 0) this.wui.text(e.x, top + 2, '★ STUNNED ★', 14, '#8ad8ff', 0.5, 1);
-      else if (cantParry) this.wui.text(e.x, top + 4, "!! CAN'T PARRY — DASH !!", 16, '#d08aff', 0.5, 1);
-      else if (winding) this.wui.text(e.x, top + 4, '!', 30, '#ff3b3b', 0.5, 1);
-      else if (e.state === 'dazed') this.wui.text(e.x, top + 2, '@_@', 14, '#9a9aff', 0.5, 1);
-      if (e.cart) {
-        // a cart of the roads: its lock, or that it stands open (src/sim/carts.ts)
-        const open = e.hp <= 0;
-        if (open) v.spr.setTint(0xb0b0b8); else if (e.hurtT <= 0) v.spr.clearTint();
-        this.wui.text(e.x, top - 2, open ? 'OPEN' : 'LOCKED', 11, open ? '#a8a0b8' : '#ffd23e', 0.5, 1);
-        if (!open) this.wui.bar(e.x - 24, e.y + 14, 48, 5, e.hp / e.maxHp, 0xffd23e);
-      } else if (e.who !== undefined) {
-        // one of the place's own people: what he is seen to be (his name is his to give: E)
-        const s = seenOf(this.world.overworld, e.who);
-        // (at peace he is named as you come near: a street of labels would lie on each other)
-        if (s && (!e.peace || Math.hypot(e.x - this.me.x, e.y - this.me.y) < 150)) this.wui.text(e.x, top - 2, e.peace ? s.what.replace(/^(a|the) /, '').toUpperCase() : `${s.what.replace(/^(a|the) /, '').toUpperCase()} Lv${e.level}`, 11, e.peace ? '#e8dcc0' : '#ff8a7a', 0.5, 1);
-        if (e.id === this.speakId) this.wui.text(e.x, top - 18, '[L-ALT] SPEAK', 15, '#ffe890', 0.5, 1);
-        if (!e.peace && e.hp < e.maxHp) this.wui.bar(e.x - 20, e.y + 8, 40, 4, e.hp / e.maxHp, 0xff5a5a);
-      } else if (e.party !== undefined && e.peace) {
-        const o = this.world.overworld, p = heads.get(e.party) === e.id ? partyOf(o, e.party) : undefined;
-        // (PERCEPTION: what a party is, is read from so far off: src/sim/pillars.ts)
-        if (p && Math.hypot(e.x - this.me.x, e.y - this.me.y) <= readsFrom(this.world)) { const words = partyWords(o, p); this.wui.text(e.x, top - 2, words[0].toUpperCase() + words.slice(1), 11, '#e8d09a', 0.5, 1); }
-      } else if (!def.boss) {
-        const label = e.champion ? `★ CHAMPION ${def.name} Lv${e.level} ★` : `${def.name} Lv${e.level}`, size = e.champion ? 13 : 11, ly = top - (winding || e.stunT > 0 || frozen ? 24 : 2);
-        this.wui.text(e.x, ly, label, size, e.champion ? '#ffd23e' : '#d8c8f0', 0.5, 1);
-        // (the one who can be spoken to in this fight: the mark sits on top of his own name, never under another's)
-        if (e.id === this.speakId) this.wui.text(e.x, ly - size - 5, '[L-ALT] SPEAK', 15, '#ffe890', 0.5, 1);
-        // what it is made of: a square for the element it leans to, and a smaller one for its other, just left of its name
-        if (!this.wui.hidden(e.x, ly)) enemyElements(e.type).forEach((el, i) => {
-          const sq = i ? 6 : 9, dx = e.x - label.length * size * 0.3 - 16 - i * 12, dy = ly - size - 1 + (9 - sq);
-          this.wui.rect(dx - 2, dy - 2, sq + 4, sq + 4, 0x0b0710); this.wui.rect(dx, dy, sq, sq, ELEMENTS[el].color);
-        });
-        if (e.champion) this.wui.bar(e.x - 36, e.y + 14, 72, 6, e.hp / e.maxHp, 0xffd23e);
-        else if (e.hp < e.maxHp) this.wui.bar(e.x - 20, e.y + 14, 40, 4, e.hp / e.maxHp, 0xff3b3b);
-      }
+      bodyWords(tf, e, v.spr, e.y + 8 - v.spr.displayHeight, { counter, frozen, cantParry, winding });
     });
+    drawTags(tf);
   }
 
   /** Friends called up by an art: pale blue, and they fade as their time runs out. */

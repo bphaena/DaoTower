@@ -297,3 +297,17 @@ People are spoken with: seven things to ask, eight to do, "why do you want to kn
 
 - **`tower-content`: the Tower's lands 2 to 5 fight with moves of their own** (`src/data/enemies.ts`: `LAND_KITS`, `BOSS_TRAITS`, `BOSS_TRAIT_TUNING`; `src/data/floors.ts`: `ARENA`, each land's `hazard`; the moves themselves in `src/sim/enemies.ts`; `tests/tower-content.test.ts`). Only inside the Tower: the overworld's beasts and people have no kit.
 - **`art-pass`: the pictures repainted** (only `src/assets/draw.ts`, `hero.ts`, `places.ts`): calmer ground, a rim light and a shaded underside on every outlined picture, richer buildings with lit windows and lanterns, quieter rock and webs. No key, size or proportion changed.
+
+## Reset Pass 1, piece 1A: hands and eyes (2026-12-28, Fable; the owner's go, archive N154)
+
+The first piece built after the owner's first deep playtest (N153). What it must go through from now on:
+
+- **The weapon put up** is `src/sim/reach.ts`: `peaceGround` (where), `stepSheath` (called from the player's step), `fightOn`, `toggleSteel` (H, the action `steel`), `unsheathe` (a scene or a test that begins with steel drawn; `drawn(w)` in `tests/helpers.ts`). `Player.sheathed` and `Player.ground` are never saved. A new attack input must be added to `sheathedCmd`, or it will strike in a town.
+- **A click** is `InputCmd.click` (an edge, spent like any press), read only when sheathed: `clickTarget`, `interactAt`. **E** is `eTarget` and `useE` (a thing, a landmark, a person). The screen asks once a frame: `readHands` in `src/game/hands.ts`; the HUD's prompt, the lit name-tag and the pointer all read that one answer.
+- **The action table** is `ACTIONS` in `src/sim/actions.ts`: a system registers its own rows in its own file, and `doAction` asks the table first. **Paused actions** are `runPaused` in `src/sim/menuacts.ts` (`PAUSED_ACTIONS`): the pause screen's gear buttons and all of HOUSEHOLD.
+- **A landmark's page** is `src/sim/peak.ts` (`openMark`, `markView`, `meditate`, `sitBlock`) and `src/game/menus/markMenu.ts`. `Run.sat` is the day you last sat.
+- **Broken** is `src/sim/broken.ts` (`breakParty`, `easeBroken`, `mendBroken`, `brokenLeft`): written here, wired in by piece 1B.
+- **Wants that fit** are `src/sim/fit.ts` (`wantFits`, `drawWants`, `tagFits`, `fitPerson`, `fitTraits`); `traitsFor` in `src/sim/acts.ts` draws sliders, then tags, then wants. `castFaults` fails on a pair of `CONTRA`. `WORLDGEN.version` 9.
+- **The view indoors** is `roomAxis` and `HUD_SAFE` in `src/game/safe.ts` (no Phaser: the tests ask it). **Name-tags** are `src/game/tags.ts` (`layTags`, `bodyWords`, `drawTags`). **The top-right column** of the HUD is a stack that ends at `mapTop`; a text of the small map's own goes in `Ui.onMap`.
+- **A bout's end** (`endSpar`) puts the body at rest and writes `Cast.bout` (the day's bout: never saved).
+- **The browser check** has a part `hands`, and its hook `screenOf` (where a spot of the world is on the screen: by the camera's own `getWorldPoint`, never `worldView`, which is wrong for this camera).

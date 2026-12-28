@@ -74,6 +74,8 @@ export const MOVE = { cornerNudge: 12 };
 
 /** The Tower's law (the owner, archive N141): it admits this many cultivators at a time. Players, and from Phase 4 companions; a summoned skeleton is not one (src/sim/towerlaw.ts). */
 export const TOWER = { partyMost: 3 };
+/** A CLICK WITH THE WEAPON PUT UP (src/sim/reach.ts): how near the pointer must be to one of the place's people, and to a thing, to mean it; and how much further than E a click reaches from where you stand. Pixels. */
+export const REACH = { body: 26, thing: 72, slack: 30 };
 
 export const DASH = {
   speed: 660,

@@ -40,12 +40,14 @@ export class Ui {
   keep: { x0: number; y0: number; x1: number; y1: number } | null = null;
   /** More such places, the same way: the corners of the HUD on the land, where the roads' people walk under it. */
   keeps: { x0: number; y0: number; x1: number; y1: number }[] = [];
+  /** the words written ON the small map this frame (a place's name on the land's map): the automated check lets those lie on it, and no others */
+  readonly onMap = new Set<Phaser.GameObjects.Text>();
 
   constructor(private scene: Phaser.Scene, private depth: number, private scroll: number) {
     this.g = scene.add.graphics().setDepth(depth).setScrollFactor(scroll);
   }
 
-  begin(): void { this.nt = 0; this.ni = 0; this.nu = 0; this.pressed.length = 0; this.g.clear(); }
+  begin(): void { this.nt = 0; this.ni = 0; this.nu = 0; this.pressed.length = 0; this.onMap.clear(); this.g.clear(); }
 
   /** For the automated check: words that lie on a button that is not theirs. Empty when all is well. */
   buttonFaults(): string[] {

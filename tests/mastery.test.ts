@@ -10,7 +10,8 @@ import { effectiveStats, makeGear } from '../src/sim/gear';
 import { fromSave, migrate, toSave } from '../src/sim/save';
 import { affinityLevel, masteryDamage, ownAffinity, practise, profLevel, skillOf } from '../src/sim/sim';
 import { MASTERY, SKILLS } from '../src/data/mastery';
-import { createWorld } from '../src/sim/sim';
+import { drawn } from './helpers';
+import { createWorld as makeWorld } from '../src/sim/sim';
 import { type Projectile, type World } from '../src/sim/types';
 import { run, openArena, setTraits } from './helpers';
 import { PART_SKILLS } from '../src/data/mastery';
@@ -31,6 +32,9 @@ import { strainCost } from '../src/sim/strain';
 import { madeOf, materialName, partAbility, partName, partTitle } from '../src/sim/partnames';
 import { MATERIALS } from '../src/data/materials';
 import { LAND_ELEMENTS } from '../src/data/elements';
+
+// (These tests swing and shoot in the home village, where a weapon is put up now: src/sim/reach.ts. It is drawn for them.)
+const createWorld = (...a: Parameters<typeof makeWorld>) => drawn(makeWorld(...a));
 
 describe('proficiency with a kind of weapon, affinity with one weapon, and the kind\'s skill (owner, 2026-12-19)', () => {
   const armed = (baseId: string) => {

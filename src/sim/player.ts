@@ -4,6 +4,7 @@ import { weaponElements } from './elements';
 import { ARMOR_TUNING } from '../data/armor';
 import { DASH, DEBUFFS, DROPS, KILL_REWARD, PARRY, PLAYER, UNARMED, SWORD_CUT } from '../data/balance';
 import { MELEE, WEAPON_BASES } from '../data/weapons';
+import { BROKEN } from '../data/defeat';
 import { masteryDamage } from './mastery';
 import { useSkill } from './skills';
 import { restOf } from './practice';
@@ -11,7 +12,8 @@ import { applyBinds, swapSet } from './binds';
 import { cutShots, fireShot, meleeHit, swordBeam, useArt, wearDown } from './combat';
 import { dist, levelDamageMult, moveBody, unarmedMult, wearArmor } from './core';
 import { effectiveStats, equip, wornStats } from './gear';
-import { doAction, interact, stepHold } from './interact';
+import { doAction, stepHold } from './interact';
+import { sheathedCmd, stepSheath, useE } from './reach';
 import { buffAmount, stepBuffs, useBelt } from './belt';
 import { bloodSpeed } from './blood';
 import { stepForm, transform } from './forms';
@@ -32,6 +34,8 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
   // your bind slots: T goes to your other set, and a slot's key is whatever that set has on it (src/sim/binds.ts)
   if (cmd.swapSet && !p.dead && !p.menu && p.stunT <= 0) swapSet(w, p);
   cmd = applyBinds(p, cmd);
+  stepSheath(w, p);
+  if (p.sheathed) cmd = sheathedCmd(w, p, cmd); // (a weapon put up: no blow, kick or skill; a click is E on what it points at. src/sim/reach.ts)
   p.invuln -= dt; p.hurtT -= dt; p.fireCd -= dt; p.kickCd -= dt; p.swingT -= dt; p.riposteT -= dt; p.rootT -= dt; p.swingBuf -= dt; p.flurryT -= dt;
   // a weapon skill's rest brings back one charge at a time (a skill you have twice over has two: src/sim/abilities.ts)
   for (const id in p.skillRest) {
@@ -84,7 +88,7 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
     p.dashT -= dt;
     moveBody(f, p, p.dashX * DASH.speed * dt, p.dashY * DASH.speed * dt, PLAYER.radius);
   } else if (p.moving) {
-    const speed = PLAYER.speed * (1 + worn.speed) * (1 + KILL_REWARD.speedBonus * boost) * (p.charge > 0 ? 0.75 : 1) * (p.slowT > 0 ? DEBUFFS.slowMult : 1) * (1 + buffAmount(p, 'swift')) * bloodSpeed(p) * (p.rootT > 0 ? MELEE.rootMove : 1);
+    const speed = PLAYER.speed * (1 + worn.speed) * (1 + KILL_REWARD.speedBonus * boost) * (p.charge > 0 ? 0.75 : 1) * (p.slowT > 0 ? DEBUFFS.slowMult : 1) * (1 + buffAmount(p, 'swift')) * bloodSpeed(p) * (p.rootT > 0 ? MELEE.rootMove : 1) * (p.frail ? BROKEN.speed : 1);
     moveBody(f, p, mx * speed * dt, my * speed * dt, PLAYER.radius);
   }
 
@@ -113,7 +117,7 @@ export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void
   }
   if (cmd.map) toggleMap(w, p);
   for (const a of cmd.actions) { doAction(w, p, a); if (w.floor !== f) return; } // an action may have taken us to another floor
-  if (cmd.interact) { interact(w, p); if (w.floor !== f) return; }
+  if (cmd.interact) { useE(w, p); if (w.floor !== f) return; }
   stepHold(w, p, cmd.interactHeld, dt);
 
   // --- attack

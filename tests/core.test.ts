@@ -33,7 +33,8 @@ import { drinkBlood } from '../src/sim/sim';
 import { MASTERY } from '../src/data/mastery';
 import { addToPack, packCount } from '../src/sim/sim';
 import { spendPresses } from '../src/sim/sim';
-import { createWorld, enterTower, healCost, healPrice, qiPrice, repairCost, repairPrice, shopPrice, step } from '../src/sim/sim';
+import { drawn } from './helpers';
+import { createWorld as makeWorld, enterTower, healCost, healPrice, qiPrice, repairCost, repairPrice, shopPrice, step } from '../src/sim/sim';
 import { MARKET } from '../src/data/economy';
 import { emptyInput, T_FLOOR, T_POOL, T_WALL, type InputCmd, type World } from '../src/sim/types';
 import { run, act, open, dummy, openArena, die, dieThere } from './helpers';
@@ -41,6 +42,9 @@ import { REFILL } from '../src/data/balance';
 import { planOf, siteAt } from '../src/sim/continent';
 import { leaveTower, passTime, placeLines, setCheat } from '../src/sim/sim';
 import { towerOf } from '../src/sim/overworld';
+
+// (These tests swing and shoot in the home village, where a weapon is put up now: src/sim/reach.ts. It is drawn for them.)
+const createWorld = (...a: Parameters<typeof makeWorld>) => drawn(makeWorld(...a));
 
 describe('1. starting a journey', () => {
   it('a new journey starts in the overworld with a Grey Spirit Dart, bare fists in the other slot, and the chosen difficulty', () => {

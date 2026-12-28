@@ -206,7 +206,7 @@ export function talkOptions(w: World, p: Player): { ask: TalkOption[]; act: Talk
   // (he has said what he would be hired as: the answers are the work, each with its wage; one that cannot be done now is not offered)
   // (he has named the trial: stand to it, or not)
   if (p.menu?.talk?.bout) return { ask: [], act: [], why: [{ id: 'bout:go', label: p.menu.talk.bout === 'trial' ? 'STAND TO THE TRIAL' : 'STEP ONTO THE MATS' }, { id: 'bout:no', label: 'NOT NOW' }] };
-  if (p.menu?.talk?.offer) return { ask: [], act: [], why: [...hireOffers(w, p, s.key).offers.filter((x) => !x.block).map((x) => ({ id: `hire:${x.job}`, label: `HIRE AS ${x.name.toUpperCase()}: ${x.wage} GEMS` })), { id: 'hire:no', label: 'NOT NOW' }] };
+  if (p.menu?.talk?.offer) return { ask: [], act: [], why: [...hireOffers(w, p, s.key).offers.filter((x) => !x.block).map((x) => ({ id: `hire:${x.job}`, label: `HIRE AS ${x.name.toUpperCase()} (${x.fights ? 'FIGHTS beside you' : 'does NOT fight'}): ${x.wage} GEMS` })), { id: 'hire:no', label: 'NOT NOW' }] };
   const act: Deed[] = ['talk', 'flatter', 'give', 'threaten'];
   if (serviceOf(w, s)) act.push('service');
   if (s.hand !== undefined) { if (HIRES[handOf(w.overworld, s.hand)?.job ?? '']?.follows) act.push('follow'); act.push('dismiss'); }
@@ -380,9 +380,9 @@ export function say(w: World, p: Player, what: string): void {
     case 'hire': {
       const h = hireOffers(w, p, s.key), open = h.offers.filter((x) => !x.block), shut = h.offers.filter((x) => x.block);
       if (!h.offers.length) { push(w, p, s, you, h.no); return; }
-      const cannot = shut.length ? ` (Not as ${listed(shut.map((x) => `${x.name}: ${x.block}`))}.)` : '';
+      const cannot = (shut.length ? ` (Not as ${listed(shut.map((x) => `${x.name}: ${x.block}`))}.)` : '') + (h.note ? ` (${h.note})` : '');
       if (!open.length) { push(w, p, s, you, '"Not as things stand."', `It cannot be done: ${listed(shut.map((x) => `as ${x.name}, ${x.block}`))}.`); return; }
-      push(w, p, s, you, `"I would. As ${listed(open.map((x) => `${x.name} for ${x.wage} gems a season`))}; the first season paid now."${cannot}`);
+      push(w, p, s, you, `"I would. As ${listed(open.map((x) => `${x.name}${x.fights ? ', to fight beside you,' : ''} for ${x.wage} gems a season`))}; the first season paid now."${cannot}`);
       menu.talk!.offer = true;
       return;
     }

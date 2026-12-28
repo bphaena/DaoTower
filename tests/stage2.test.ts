@@ -28,11 +28,15 @@ import { useBelt, wantsBlood } from '../src/sim/sim';
 import { braziersLit, trialOf } from '../src/sim/sim';
 import { isMaterial } from '../src/sim/materials';
 import { addToPack, canCraft, canGoDown, floorResource, packCount, packList, setBelt, takeFromPack } from '../src/sim/sim';
-import { areaHint, createWorld, enterTower, interactTarget, questAreas, segmentAt } from '../src/sim/sim';
+import { drawn } from './helpers';
+import { areaHint, createWorld as makeWorld, enterTower, interactTarget, questAreas, segmentAt } from '../src/sim/sim';
 import { T_FLOOR, T_SOLID, type World } from '../src/sim/types';
 import { FLOOR_TEST_TIME, run, act, open, clearFloor, clearSegment, openArena, die, dieThere } from './helpers';
 import { gateFloor, leaveTower, passTime } from '../src/sim/sim';
 import { REFILL } from '../src/data/balance';
+
+// (These tests swing and shoot in the home village, where a weapon is put up now: src/sim/reach.ts. It is drawn for them.)
+const createWorld = (...a: Parameters<typeof makeWorld>) => drawn(makeWorld(...a));
 
 describe('V3 stage 2: the menu toolkit (wrapped text and scrolling lists)', () => {
   it('text wraps at spaces, keeps its own line breaks, and cuts a word too long for a line', () => {

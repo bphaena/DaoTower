@@ -9,6 +9,10 @@
 import { describe, expect, it } from 'vitest';
 import { CLOCK, YEAR_DAYS } from '../src/data/overworld';
 import { HANDS, HIRES } from '../src/data/jobs';
+import { TOWER } from '../src/data/balance';
+import { followMost } from '../src/sim/hire';
+import { runPaused } from '../src/sim/menuacts';
+import { talkOptions } from '../src/sim/dialogue';
 import { ownedSlot } from '../src/sim/buildings';
 import { passTime } from '../src/sim/calendar';
 import { type Folk, folkView } from '../src/sim/cast';
@@ -256,4 +260,46 @@ describe('hands for hire', () => {
       expect(start - me(w).gems).toBeLessThanOrEqual(wages + 1e-6 + 1e6 * 0); // wages are the most the household can cost
     }
   }, 120000);
+});
+
+describe('who fights and who does not is said, and the household hears by actions (Reset Pass 1, piece 1A; the owner, archive N153)', () => {
+  it('a PORTER is offered work, never a place at your side, and the offer says why; a sword for hire is offered as one who FIGHTS', () => {
+    const { w, key } = worldWith((v) => v.job === 'porter');
+    const h = hireOffers(w, me(w), key);
+    expect(h.offers.length).toBeGreaterThan(0);
+    expect(h.offers.every((x) => x.fights === false)).toBe(true);
+    expect(h.note).toMatch(/PORTER is a PACKHAND/);
+    expect(h.note).toMatch(/does not fight/);
+    expect(h.note).toMatch(/inn/);
+    // (as he says it, and on each answer)
+    me(w).menu = { kind: 'talk', propId: -1, who: key };
+    say(w, me(w), 'do:hire');
+    expect(me(w).menu!.talk!.log.at(-1)!.says).toMatch(/PACKHAND/);
+    const labels = talkOptions(w, me(w)).why.map((x) => x.label).filter((l) => l.startsWith('HIRE'));
+    expect(labels.length).toBeGreaterThan(0);
+    for (const l of labels) expect(l).toMatch(/does NOT fight/);
+    // a farmer, the same, in plainer words
+    const far = worldWith((v) => v.job === 'farmer');
+    expect(hireOffers(far.w, me(far.w), far.key).note).toMatch(/^Not a fighter/);
+    // a sword for hire
+    const g = worldWith((v) => v.job === 'grunt', true);
+    const off = hireOffers(g.w, me(g.w), g.key);
+    expect(off.offers.find((x) => x.job === 'fighter')?.fights).toBe(true);
+    expect(off.note).toBeUndefined();
+  });
+
+  it('the Tower\'s three are counted from one number; a word to a fighter from the paused HOUSEHOLD screen is an action', () => {
+    const { w, key } = worldWith((v) => v.job === 'grunt', true);
+    expect(followMost(w)).toBeLessThanOrEqual(TOWER.partyMost - w.players.length);
+    const h = hire(w, me(w), key, 'fighter');
+    if (typeof h !== 'object') throw new Error(String(h));
+    expect(followers(w.overworld).length).toBe(1);
+    expect(runPaused(w, me(w).id, [{ type: 'roster', id: h.id, what: 'wait' }])).toEqual(['']);
+    expect(followers(w.overworld).length).toBe(0);
+    // (the party is not where he waits: the rule's own refusal comes back in words, as the screen shows it)
+    expect(runPaused(w, me(w).id, [{ type: 'roster', id: h.id, what: 'follow' }])[0]).toMatch(/^waits at /);
+    expect(followers(w.overworld).length).toBe(0);
+    expect(runPaused(w, me(w).id, [{ type: 'roster', id: h.id, what: 'dismiss' }])).toEqual(['']);
+    expect(handsOf(w.overworld).length).toBe(0);
+  });
 });

@@ -5,7 +5,7 @@ import { ARMOR_TUNING } from '../../data/armor';
 import { DIFFICULTIES, SPARES, TEST_RULES } from '../../data/balance';
 import { realmName } from '../../sim/core';
 import { gearName, wornStats } from '../../sim/gear';
-import { dropHand, dropSpare, handToSpare, spareToHand, sparesFull, type Hand } from '../../sim/sim';
+import { runPaused, scenarioOf, sparesFull, type Hand } from '../../sim/sim';
 import { giveGems, materialWords, packList, seasonWords, setBelt, setCheat, turnDial, wikiFresh } from '../../sim/sim';
 import { BELT, USES, useText } from '../../data/recipes';
 import { FORMS, bloodCount } from '../../data/blood';
@@ -192,14 +192,15 @@ export function drawPause(m: MenuHost) {
   } else {
     // over each weapon you carry ready: put it in the pack, or drop it at your feet (owner, 2026-12-21: "No way to
     // drop weapons, or move them to or from inventory"). They stand over the cards, so a tall card cannot push them away.
-    // (The world stands still while paused, so the rules are asked directly.)
+    // (The world stands still while paused, so no step would read an action: the screen sends its actions through
+    // `runPaused`, src/sim/menuacts.ts. No button here reaches past `Action` to a rule.)
     const CY2 = 136;
     let then: (() => void) | null = null;
     const handButtons = (x: number, hand: Hand) => {
       if (!p[hand]) return;
       const full = sparesFull(p);
-      if (u.button(x, 104, 171, 26, full ? 'PACK FULL' : 'TO PACK', !full, 0x35d455)) then = () => { handToSpare(p, hand); playSound(m, 'menu'); };
-      if (u.button(x + 179, 104, 171, 26, 'DROP', true, 0xff8a5a)) then = () => { dropHand(w, p, hand); playSound(m, 'menu'); };
+      if (u.button(x, 104, 171, 26, full ? 'PACK FULL' : 'TO PACK', !full, 0x35d455)) then = () => { runPaused(w, p.id, [{ type: 'hand', hand, to: 'pack' }]); playSound(m, 'menu'); };
+      if (u.button(x + 179, 104, 171, 26, 'DROP', true, 0xff8a5a)) then = () => { runPaused(w, p.id, [{ type: 'hand', hand, to: 'ground' }]); playSound(m, 'menu'); };
     };
     handButtons(30, 'weapon'); handButtons(390, 'offhand');
     // (a card is never taller than the room it has: the lines at the bottom of the screen start under it)
@@ -229,7 +230,9 @@ export function drawPause(m: MenuHost) {
   // how fast the world's clock runs (owner, 2026-12-23, archive N104: "We can have a slider for testing"; N114: "I'll tune it with the speed slider")
   if (u.button(30, 660, 196, 24, `CLOCK: x${ch.time}`, true, ch.time !== 1 ? 0xff5ad8 : 0x6a5a8a)) turnDial(w, 'time');
   // the World Sim Inspector (the owner's standing rule B2): the whole world, its ticker, and stepping it a year or ten. Not in the test room, which is in no world
-  if (!w.test && u.button(30, 686, 196, 24, 'WORLD INSPECTOR  ►', true, 0xff5ad8)) m.inspect = true;
+  // (a scene of the test room that is set in a place or on a road IS in a world, the test one: it has them too. The owner, archive N153)
+  const sc = scenarioOf(w), worldly = !w.test || !!(sc?.place || sc?.road);
+  if (worldly && u.button(30, 686, 196, 24, 'WORLD INSPECTOR  ►', true, 0xff5ad8)) m.inspect = true;
   // the test room: a list of set-up scenes to try one thing in (owner's brief, 2026-12-22)
   if (u.button(1060, 660, 196, 24, 'TEST ROOM  ►', true, 0xff5ad8)) m.testList = true;
   // the test rules (owner, 2026-12-18): what death costs, how tough enemies are, how good the loot is
@@ -250,9 +253,9 @@ export function drawPause(m: MenuHost) {
   // your save as a file (src/game/menus/saveMenu.ts). Only written out here: a file is brought in on the title, where no game is being played over it
   if (!w.test && u.button(30, 56, 196, 24, 'YOUR SAVE  ►', true, 0xc9a23a)) { playSound(m, 'menu'); openSaveBox(m.game, { canImport: false }); }
   // everyone you have met (src/game/menus/metBox.ts)
-  if (!w.test && w.overworld.cast && u.button(234, 56, 150, 21, 'PEOPLE  ►', true, 0xc9a23a)) { playSound(m, 'menu'); openMet(m.game, w, p); }
+  if (worldly && w.overworld.cast && u.button(234, 56, 150, 21, 'PEOPLE  ►', true, 0xc9a23a)) { playSound(m, 'menu'); openMet(m.game, w, p); }
   // everyone you have hired (src/game/menus/rosterBox.ts)
-  if (!w.test && w.overworld.cast && u.button(234, 80, 150, 21, 'HOUSEHOLD  ►', true, 0xc9a23a)) { playSound(m, 'menu'); openRoster(m.game, w, p); }
+  if (worldly && w.overworld.cast && u.button(234, 80, 150, 21, 'HOUSEHOLD  ►', true, 0xc9a23a)) { playSound(m, 'menu'); openRoster(m.game, w, p); }
   if (feedbackReady() && !feedbackOpen() && u.button(30, 84, 196, 24, 'SEND FEEDBACK', true, 0x2ee6d6)) openFeedback(m.game);
   u.text(640, 662, w.test ? 'This is the test room: nothing here is saved, and your journey is as you left it.' : w.loc.kind === 'tower' ? 'Your journey was saved when you entered this floor. If you leave now, you carry on from the start of this floor.' : 'Your journey is saved.', 12, '#c8b8e0', 0.5, 0.5);
 }
@@ -278,14 +281,21 @@ function drawTestList(m: MenuHost) {
 }
 
 let spareSel = 0; // the spare whose card is showing
+/** A number key on the pause screen: on SPARES, 1 puts the lit spare in your main hand and 2 in your second slot. True if it was used. */
+export function pauseKey(m: MenuHost, n: number): boolean {
+  if (m.pauseTab !== 'spares' || m.testList || m.inspect || (n !== 1 && n !== 2) || !m.me.spares[spareSel]) return false;
+  runPaused(m.world, m.me.id, [{ type: 'spare', i: spareSel, hand: n === 1 ? 'weapon' : 'offhand' }]);
+  playSound(m, 'menu');
+  return true;
+}
 /** Spare weapons: the ones you carry and do not fight with. Point at one to see it beside the weapon in your hands;
- *  put it in your hands (the one you held takes its place) or drop it. (The world stands still while paused, so
- *  the rules are asked directly.) */
+ *  put it in either hand (the one you held takes its place) or drop it. The world stands still while paused: what
+ *  is asked for goes to the rules as an action (`runPaused`, src/sim/menuacts.ts). */
 function drawSpares(m: MenuHost) {
   const u = m.hud, p = m.me, px = 30, pw = 520;
   u.panel(px, 104, pw, 440, 0xe8c890);
-  u.text(px + 14, 114, `SPARE WEAPONS   ·   ${p.spares.length} of ${SPARES.max}   ·   carried, not fought with`, 12, '#c8b8e0');
-  if (!p.spares.length) u.wrapped(px + 40, 220, pw - 80, 'None yet. With a weapon in each hand, E puts a weapon you find in here, and holding E swaps it into your hand instead. On YOUR GEAR, TO PACK puts a weapon you hold in here. From here a spare can be put in your hands or dropped.', 13, '#9a8ab0');
+  u.fit(px + 14, 114, `SPARES  ·  ${p.spares.length} of ${SPARES.max}  ·  the lit one: [1] MAIN, [2] SECOND`, 12, '#c8b8e0', pw - 28);
+  if (!p.spares.length) u.wrapped(px + 40, 220, pw - 80, 'None yet. With a weapon in each hand, E puts a weapon you find in here, and holding E swaps it into your hand instead. On YOUR GEAR, TO PACK puts a weapon you hold in here. From here a spare goes straight into your MAIN hand or your SECOND slot, or is dropped.', 13, '#9a8ab0');
   spareSel = Math.max(0, Math.min(spareSel, p.spares.length - 1));
   let then: (() => void) | null = null;
   p.spares.forEach((g, i) => {
@@ -297,8 +307,10 @@ function drawSpares(m: MenuHost) {
     u.fit(px + 84, y + 8, gearName(g), 14, css(rarCol(g.rarity)), 204); // (it ends before the buttons)
     partPips(m, px + 86, y + 34, g, 18, 6);
     u.text(px + 86, y + 44, `durability ${Math.round(g.durability)}%`, 10, g.durability < 25 ? '#ff5a5a' : '#9a8ab0');
-    if (u.button(px + 296, y + 14, 104, 32, 'TO HANDS', true, 0x35d455)) then = () => { spareToHand(p, i); playSound(m, 'menu'); };
-    if (u.button(px + 408, y + 14, 92, 32, 'DROP', true, 0xff8a5a)) then = () => { dropSpare(m.world, p, i); playSound(m, 'menu'); };
+    // (into either hand, directly: the owner, archive N153, "No way to equip a spare into the second slot")
+    if (u.button(px + 296, y + 5, 99, 24, 'TO MAIN', true, 0x35d455)) then = () => { runPaused(m.world, p.id, [{ type: 'spare', i, hand: 'weapon' }]); playSound(m, 'menu'); };
+    if (u.button(px + 401, y + 5, 99, 24, 'TO SECOND', true, 0x35d455)) then = () => { runPaused(m.world, p.id, [{ type: 'spare', i, hand: 'offhand' }]); playSound(m, 'menu'); };
+    if (u.button(px + 296, y + 32, 204, 23, 'DROP', true, 0xff8a5a)) then = () => { runPaused(m.world, p.id, [{ type: 'dropSpare', i }]); playSound(m, 'menu'); };
   });
   const sel = p.spares[spareSel];
   if (sel) gearCard(m, 560, 104, 345, sel, 'SPARE', true, 452);

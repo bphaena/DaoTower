@@ -15,12 +15,14 @@ import { realmName, unarmedMult, xpToNext } from '../sim/core';
 import { effectiveStats, gearName, wornStats } from '../sim/gear';
 import { T_PATH } from '../sim/map';
 import { shade } from '../assets/draw';
-import { battleLine, sparLine, meetLine, dateWords, affinityLevel, chargesLeft, skillCharges, profAlong, profLevel, keyOf, restOf, skillsOf, heldFor, allSegmentsCleared, areaAt, areaHint, deathRule, hideoutOf, interactTarget, questAreas, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
+import { battleLine, sparLine, meetLine, dateWords, affinityLevel, chargesLeft, skillCharges, profAlong, profLevel, keyOf, restOf, skillsOf, heldFor, allSegmentsCleared, areaAt, areaHint, deathRule, hideoutOf, peaceGround, questAreas, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
 import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Bind, type Player } from '../sim/types';
-import { css } from './ui';
+import { css, wrapText } from './ui';
 import { drawLandMap } from './landMap';
 import { drawFurnaceMenu } from './menus/furnaceMenu';
 import { drawWayMenu } from './menus/wayMenu';
+import { drawMarkMenu } from './menus/markMenu';
+import { sameTarget } from './hands';
 import { drawCarriageMenu, drawInnMenu, drawMeetMenu, drawRoadMenu, drawWaystoneMenu } from './menus/travelMenus';
 import { inFurnace as inFurnaceOf } from '../sim/interact';
 import { drawAltarMenu, drawAscendMenu, drawRebirthMenu, drawSteleMenu } from './menus/heavenMenus';
@@ -50,6 +52,8 @@ import { drawMarketMenu } from './menus/marketMenu';
 
 /** What the HUD needs from the scene, besides what every menu needs. */
 export type HudHost = MenuHost & {
+  /** what E, and a click with the weapon put up, would use this frame (src/game/hands.ts) */
+  readonly hands: import('./hands').Hands;
   /** the message across the middle of the screen, and the seconds it has left */
   banner: { text: string; sub: string; t: number; color: string; news?: string; alert?: string };
   say(text: string, sub: string, color: string, seconds: number): void;
@@ -105,6 +109,7 @@ function drawMenu(m: HudHost, time: number, dt: number) {
     case 'tower': drawTowerMenu(m); break;
     case 'ascend': drawAscendMenu(m); break;
     case 'way': drawWayMenu(m); break;
+    case 'mark': drawMarkMenu(m); break;
     case 'waystone': drawWaystoneMenu(m); break;
     case 'road': drawRoadMenu(m); break;
     case 'meet': drawMeetMenu(m); break;
@@ -217,9 +222,13 @@ export function drawHud(m: HudHost, time: number, dt: number) {
 
   // where you are, and what to do
   const diff = DIFFICULTIES[w.run.difficulty];
-  u.text(W - 24, 16, f.def.title, 16, light ? '#3a3a5a' : '#ffffff', 1, 0);
+  // THE RIGHT-HAND COLUMN IS ONE STACK (Reset Pass 1, piece 1A; the owner, archive N153: "objective lines overlapping the
+  // corner minimap"): each line stands under the last, a long one is fitted or wrapped, and the small map hangs under
+  // whatever came out (`mapTop`). No line of it has a place of its own to run into another from.
+  let ry = 16;
+  u.fit(W - 24, ry, f.def.title, 16, light ? '#3a3a5a' : '#ffffff', COLUMN, 1, 0, 12); ry += 22;
   // the date, by the world's clock (it stands still in the test room and the Heavenly Realm, which are outside the world)
-  u.text(W - 24, 38, w.test || w.loc.kind === 'heaven' ? diff.name : `${dateWords(w.overworld.day)}  ·  ${diff.name}`, 12, css(diff.color), 1, 0);
+  u.text(W - 24, ry, w.test || w.loc.kind === 'heaven' ? diff.name : `${dateWords(w.overworld.day)}  ·  ${diff.name}`, 12, css(diff.color), 1, 0); ry += 18;
   const isFight = f.def.kind === 'fight';
   const done = f.objectiveDone && isFight;
   const roomLeft = w.enemies.filter((e) => e.bossRoom).length;
@@ -231,7 +240,7 @@ export function drawHud(m: HudHost, time: number, dt: number) {
     : f.def.final ? f.def.objective
     : m.bossFound ? 'Clear the SEALED CHAMBER (marked on the map) to open the way up'
     : f.def.objective;
-  u.text(W - 24, 56, goal, 13, done ? '#35d455' : light ? '#6a5a1c' : '#ffd23e', 1, 0);
+  for (const row of wrapText(goal, COLUMN / (13 * 0.6)).slice(0, 3)) { u.text(W - 24, ry, row, 13, done ? '#35d455' : light ? '#6a5a1c' : '#ffd23e', 1, 0); ry += 18; }
   if (isFight && f.areas.length) {
     // the area you are standing in and what to do there; otherwise how the floor stands
     const here = areaAt(w, p.x, p.y), cleared = questAreas(f).filter((a) => a.state === 'cleared').length;
@@ -252,12 +261,15 @@ export function drawHud(m: HudHost, time: number, dt: number) {
       : f.time < 14 && twist ? twist
       : f.time < 28 && landElementLine(f.def.theme) ? landElementLine(f.def.theme)
       : `Areas cleared: ${cleared} of ${questAreas(f).length}`;
-    u.text(W - 24, 74, line, 12, here?.state === 'cleared' ? '#35d455' : f.keys > 0 && !here ? '#ffffff' : light ? '#3a3a5a' : '#c8c0e0', 1, 0);
+    u.fit(W - 24, ry, line, 12, here?.state === 'cleared' ? '#35d455' : f.keys > 0 && !here ? '#ffffff' : light ? '#3a3a5a' : '#c8c0e0', COLUMN, 1, 0); ry += 18;
   }
+  mapTop = Math.max(MAP_TOP, ry);
   if (m.savedT > 0) { m.savedT -= dt; u.text(W - 24, H - 20, 'saved', 12, '#35d455', 1, 0.5, Math.min(1, m.savedT)); }
   drawMinimap(m, time, dt);
 
-  // weapons: the one in your hands, and the one in your other slot
+  // weapons: the one in your hands, and the one in your other slot. Put up in a settlement, it says so (src/sim/reach.ts)
+  if (p.sheathed) u.text(24, H - 156, 'SHEATHED  ·  [H] DRAWS', 12, '#9be28a');
+  else if (peaceGround(w) && !p.dead) u.text(24, H - 156, 'DRAWN  ·  [H] PUTS UP', 12, '#ff9a7a');
   const look = m.gearLook(p.weapon);
   const charge = p.weapon ? WEAPON_BASES[p.weapon.baseId].charge : undefined;
   u.image(60, H - 92, look.key, p.weapon ? 5 : 3, look.tint);
@@ -334,7 +346,7 @@ export function drawHud(m: HudHost, time: number, dt: number) {
   }
 
   // what E would do here, and the card of a weapon, a robe or boots you are standing on (drawn with the prompt, below)
-  const target = !p.menu && !p.dead ? interactTarget(w, p) : null;
+  const target = m.hands.e, clicks = m.hands.click;
   const onGround = target?.pickupId !== undefined ? w.pickups.find((k) => k.id === target.pickupId) : undefined;
   const found = onGround?.armor ?? onGround?.gear;
   // on the left (owner, 2026-12-21), clear of the map: it stands just above the prompt (a long "swap your ... for the ..."
@@ -345,8 +357,10 @@ export function drawHud(m: HudHost, time: number, dt: number) {
   if (!p.menu) drawArrows(m, card);
 
   // the prompt (a menu, when one is open, was drawn above in the HUD's place)
+  // (with the weapon put up, a click is E on what the pointer is over: when that is not what E would use, it is named over the prompt)
+  if (clicks && !sameTarget(clicks, target)) u.fit(640, H - 176, `[CLICK] ${clicks.label}`, 15, '#9be28a', 660, 0.5, 0.5, 11);
   if (target) {
-    u.text(640, H - 150, `[E] ${target.label}`, target.pickupId !== undefined ? 16 : 22, '#ffffff', 0.5, 0.5);
+    u.fit(640, H - 150, `${clicks && sameTarget(clicks, target) ? '[E] or [CLICK]' : '[E]'} ${target.label}`, target.pickupId !== undefined ? 16 : 22, '#ffffff', 700, 0.5, 0.5, 12);
     // what it is for, or what you would be leaving behind, in a smaller line under the prompt
     if (target.note) u.fit(640, H - 124, target.note, 15, '#ffe89a', 660, 0.5, 0.5, 11); // (it stays clear of the weapon's name, bottom left)
     if (target.note2) u.fit(640, H - 106, target.note2, 12, '#e8c890', 660, 0.5, 0.5, 10);
@@ -451,6 +465,9 @@ type Box = { x: number; y: number; w: number; h: number };
 /** The map and the notes under it, top right, as last drawn (null: no map is showing). A pointer must not stand on them
  *  (the browser check, 2026-12-23: "SEALED CHAMBER" over a note under the map). */
 let mapBlock: Box | null = null;
+/** The right-hand column of the HUD: how wide a line of it may be, where the small map hangs when the lines over it are few, and where it hangs this frame. */
+const COLUMN = 600, MAP_TOP = 92;
+let mapTop = MAP_TOP;
 
 /** One pointer. `keepOff` is a panel on the left of the screen that it must not stand on. */
 function pointer(m: HudHost, wx: number, wy: number, label: string, color: number, keepOff: Box | null) {
@@ -500,10 +517,12 @@ function drawMinimap(m: HudHost, time: number, dt: number) {
   const g = m.miniG, w = m.world, f = w.floor, p = m.me, u = m.hud;
   g.clear();
   mapBlock = null;
-  // (not while paused; and not once you have fallen: the notes under the map ran over the words of the fall)
-  const hide = m.paused || p.dead;
+  // (not while paused; and not once you have fallen: the notes under the map ran over the words of the fall. Nor in a
+  // room, which is all on the screen as it is: its map only hid the room's own corner)
+  const hide = m.paused || p.dead || w.loc.kind === 'room';
   m.miniImg?.setVisible(!hide);
   if (!m.miniImg || hide) return;
+  m.miniImg.y = mapTop;
   if (f.land) { mapBlock = drawLandMap(m, time); return; } // (on the land: the map of the land round the party, src/game/landMap.ts)
   m.exploreT -= dt;
   if (m.exploreT <= 0) { m.exploreT = 0.15; explore(m); }

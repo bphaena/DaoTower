@@ -21,5 +21,5 @@ export const towerLawWords = (): string => `The Tower admits ${word(TOWER.partyM
 /** Why the gate is shut to this party (null: it is open). */
 export function towerBars(w: World): string | null {
   const n = cultivators(w), over = n - TOWER.partyMost;
-  return over > 0 ? `${towerLawWords()} You are ${word(n)}: ${word(over)} must wait outside.` : null;
+  return !towerAdmits(w) ? `${towerLawWords()} You are ${word(n)}: ${word(over)} must wait outside.` : null;
 }

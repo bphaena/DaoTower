@@ -237,9 +237,9 @@ export function openMenu(w: World, p: Player, kind: NonNullable<Player['menu']>[
   w.events.push({ type: 'sound', name: 'menu' });
 }
 
-export function interact(w: World, p: Player): void {
+/** E, on what E would use; or on `t`: what a click chose (src/sim/reach.ts). */
+export function interact(w: World, p: Player, t: InteractTarget | null = interactTarget(w, p)): void {
   if (p.menu) { p.menu = null; return; }
-  const t = interactTarget(w, p);
   if (!t) return;
   if (t.who !== undefined) { meetWho(w, t.who); p.menu = { kind: 'talk', propId: -1, who: t.who }; w.events.push({ type: 'sound', name: 'menu' }); return; }
   if (t.party !== undefined) { p.menu = { kind: 'meet', propId: -1, party: t.party }; w.events.push({ type: 'sound', name: 'menu' }); return; }
@@ -391,7 +391,9 @@ export function inFurnace(p: Player): Item | null {
 import { callOut, faceDown } from './parley';
 import { heldChoice } from './defeat';
 import { answerPrelude } from './prelude';
+import { actionRow } from './actions';
 export function doAction(w: World, p: Player, a: Action): void {
+  { const row = actionRow(a); if (row) { row(w, p, a); return; } } // (a newer system's action: its own file holds what it does. src/sim/actions.ts)
   if (a.type === 'closeMenu') {
     if (p.menu?.kind === 'held') return; // (a cell's screen is not walked away from: src/sim/defeat.ts)
     if (p.menu?.kind === 'prelude') return; // (a card is answered or skipped, on its own buttons: src/sim/prelude.ts)

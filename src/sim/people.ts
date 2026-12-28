@@ -31,6 +31,7 @@ import { WEIGHED, kinAgree, fadeTies, isKin, makeForebear, makeKin, makeTie, mou
 import { type Fact, type FactKind, type Overworld, type Settlement, isKingdom, kingdomsOf, nameOf, settlementAt, settlementOf } from './overworld';
 import { heardOf } from './parties';
 import { Rng } from './rng';
+import { fitPerson, fitTraits, tagFits, wantFits } from './fit';
 
 const today = (o: Overworld): number => Math.floor(o.day);
 /** The dice of one season of one world's people. */
@@ -326,6 +327,7 @@ function newFolk(o: Overworld, rng: Rng, i: number): Folk {
   const wage = Math.max(1, Math.round(def.wage * (1 + rng.range(-PEOPLE.wageSpread, PEOPLE.wageSpread))));
   let traits = 1 << rng.int(0, TAGS.length - 1);
   if (rng.chance(0.5)) traits |= 1 << rng.int(0, TAGS.length - 1);
+  traits = fitTraits(traits); // (two tags that cannot meet: src/sim/fit.ts)
   return [rng.int(1, 0x7ffffffe), JOB_IDS.indexOf(job), wage, rng.int(PEOPLE.loyalty[0], PEOPLE.loyalty[1]), rng.int(PEOPLE.strength[0], PEOPLE.strength[1]) + (def.fights ? 8 : 0), traits, today(o) - rng.int(PEOPLE.grown, 50) * YEAR_DAYS - rng.int(0, YEAR_DAYS - 1)];
 }
 function keepFolk(o: Overworld, c: Cast, rng: Rng): void {
@@ -409,6 +411,9 @@ export function castFaults(o: Overworld): string[] {
   for (const p of c.people) {
     const who = `${p.clan} ${p.name} (${p.id})`, age = yearsOld(p, day);
     if (p.died !== undefined) out.push(`${who} lives with a day of death`);
+    // (wants that fit: src/sim/fit.ts. The owner, archive N153: "Wants to be rich" with greed -62)
+    for (const k of p.want) if (!wantFits(k, p.sl, p.tags)) out.push(`${who} wants ${k}, against what ${p.sex ? 'she' : 'he'} is (sliders ${p.sl.join(' ')}; ${p.tags.join(', ')})`);
+    if (p.tags.some((t, i) => !tagFits(p.tags.filter((_, j) => j !== i), t))) out.push(`${who} has two tags that cannot meet (${p.tags.join(', ')})`);
     if (!o.nodes[p.node]) out.push(`${who} lives nowhere`);
     if (!(age >= PEOPLE.grown - 1 && age <= PEOPLE.most + 1)) out.push(`${who} is ${age}`);
     if (!soundLinks(p)) out.push(`${who} has unsound links (${p.kin.length} kin, ${p.ties.length} ties)`);
@@ -547,6 +552,9 @@ export function cleanCast(o: Overworld): void {
   } catch { ok = false; }
   if (!ok || !c) { makeCast(o); return; }
   for (const p of c.people) { delete p.died; delete p.why; if (p.post && !POSTS[p.post.k]) delete p.post; p.tags = p.tags.filter((t) => TAGS.includes(t)); }
+  // (a world from before wants that fit: each person is made to fit once, with no dice, and each resident's tags. src/sim/fit.ts)
+  for (const p of c.people) fitPerson(p, POSTS[p.post?.k ?? '']?.wants);
+  for (const l of Object.values(c.folk)) for (const f of l) f[5] = fitTraits(f[5]);
   c.dead = c.dead.filter((p) => num(p.died));
   if (c.you && !(num(c.you.fame) && num(c.you.threat))) delete c.you;
   if (c.shut && typeof c.shut !== 'object') delete c.shut;

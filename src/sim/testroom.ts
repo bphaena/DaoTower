@@ -210,7 +210,7 @@ function siegeScene(w: World): void {
 function placeScene(w: World, sc: ScenarioDef): void {
   const o = w.overworld, c = o.cast, room = sc.place!.room;
   o.parties = [];
-  if (c) { delete c.held; delete c.taken; delete c.member; delete c.tried; delete c.mark; }
+  if (c) { delete c.held; delete c.taken; delete c.member; delete c.tried; delete c.bout; delete c.mark; }
   const s = [...o.settlements].filter((x) => roomsAt(o, x.node).includes(room)).sort((a, b) => Number(b.node === o.home) - Number(a.node === o.home) || b.people - a.people || a.id - b.id)[0];
   loadFloor(w, { kind: 'overworld', nodeId: s ? s.node : o.home });
   if (!s) return;

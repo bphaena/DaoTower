@@ -25,10 +25,17 @@ export function addSpare(p: Player, g: Gear): boolean {
 }
 
 /** Put spare number `i` in your hands. The weapon you were holding goes to your second slot if that is free,
- *  and takes the spare's place in the pack if it is not. */
-export function spareToHand(p: Player, i: number): boolean {
+ *  and takes the spare's place in the pack if it is not.
+ *  `hand` 'offhand': straight into your SECOND slot instead (the owner, archive N153: "No way to equip a spare into
+ *  the second slot"); what lay there takes the spare's place in the pack. */
+export function spareToHand(p: Player, i: number, hand: Hand = 'weapon'): boolean {
   const g = p.spares[i];
   if (!g) return false;
+  if (hand === 'offhand') {
+    if (p.offhand) p.spares[i] = p.offhand; else p.spares.splice(i, 1);
+    p.offhand = g;
+    return true;
+  }
   if (p.weapon && !p.offhand) { p.offhand = p.weapon; p.spares.splice(i, 1); }
   else if (p.weapon) p.spares[i] = p.weapon;
   else p.spares.splice(i, 1);

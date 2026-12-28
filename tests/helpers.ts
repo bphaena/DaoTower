@@ -9,7 +9,7 @@ import type { Party } from '../src/sim/overworld';
 import { stageComing } from '../src/sim/testroom';
 import { spawnEnemy } from '../src/sim/enemies';
 import { portalOf } from '../src/sim/map';
-import { createWorld, enterTower, segmentAt, step } from '../src/sim/sim';
+import { createWorld, enterTower, segmentAt, step, unsheathe } from '../src/sim/sim';
 import { roadsOf, towerOf } from '../src/sim/overworld';
 import { enterPlace, loadFloor } from '../src/sim/world';
 import { hereFloor, placeFloor } from '../src/sim/here';
@@ -72,6 +72,8 @@ export function walkRoad(w: World, to: number, heard: SimEvent[] = []): SimEvent
   return heard;
 }
 
+/** The weapon of everybody in this world is out, where they stand (a weapon is put up in a settlement: src/sim/reach.ts). For a test that swings there. */
+export const drawn = (w: World): World => { for (const p of w.players) unsheathe(w, p); return w; };
 export const run = (w: World, cmd: Partial<InputCmd> = {}, steps = 1) => {
   for (let i = 0; i < steps; i++) step(w, { 0: { ...emptyInput(), aimX: w.players[0].x, aimY: w.players[0].y - 100, ...cmd } });
 };

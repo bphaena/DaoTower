@@ -206,6 +206,10 @@ export { applyBinds, bindSet, boundTo, cleanBinds, freshBinds, toggleBind, keyOf
 export { useSkill } from './skills';
 export { baseStrain, nextPush, restStrain, strainCost, strainWarning, tolerance, wouldStrain } from './strain';
 export { addSpare, dropHand, dropSpare, handToSpare, spareToHand, sparesFull } from './spares';
+export { clickTarget, eTarget, fightOn, interactAt, peaceGround, toggleSteel, unsheathe } from './reach';
+export { type MarkView, markView, meditate, sitBlock } from './peak';
+export { brokenLeft, brokenWords, breakParty, easeBroken, isBroken, mendBroken, mendPrice } from './broken';
+export { PAUSED_ACTIONS, runPaused } from './menuacts';
 export { abilityLost, extractBlock, extractChance, extractFee, extractPart, favoured, fitPart, fitsAt, floorPurity, forgeBlock, forgeFee, forgeOdds, forgePart, keeperLevel, kindsOf, knowsSmithing, liftPart, purityCap, purityOf, scrapPart, smelt, smeltFee, smeltMost, smithAlong, smithLevel, smithXpFor, townSmithLevel, vesselCap, visitSmith, wornKind, type Anvil } from './smithing';
 export { groundPurity, purityAt } from './purity';
 export { addsOf, bringsOf, buildBlock, buildCost, buildOwn, buyDeed, canGive, canLeave, collect, deedOf, deedPrice, freeSlots, giveGoods, hallAt, hallCost, holdings, ownedSlot, ownsStall, raiseHall, saleOf, stallMove, stallStock, unitsCarried, waiting, worthHere, type BuildCost, type Deed, type SaleState } from './buildings';
