@@ -130,8 +130,11 @@ textarea.dp-field{height:170px;resize:none}
 .tk-narr{font-style:italic;color:var(--dim)}
 .tk-opts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 0}
 .tk-opts .dp-btn{font-size:12px;padding:5px 9px}
-.mt-mood{flex:none;white-space:nowrap;font-size:12px;margin-left:10px}
-.mt-name{flex:none;white-space:nowrap;margin-right:12px}
+.mt-cell{min-width:0}
+.mt-top{display:flex;flex-wrap:wrap;gap:2px 12px;justify-content:space-between;align-items:baseline}
+.mt-name{overflow-wrap:anywhere}
+.mt-mood{font-size:12px}
+.mt-what{font-size:12px;overflow-wrap:anywhere;white-space:normal}
 .tk-lab{font:bold 11px var(--mono);color:var(--gold);width:78px;flex:none}
 .tk-title{font-size:24px;white-space:normal;overflow-wrap:anywhere;margin:0}
 .tk-sub{font-size:13px;color:var(--dim);margin:0 0 8px}

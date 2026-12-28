@@ -18,8 +18,8 @@ export function openMet(game: Phaser.Game, w: World, me: Player): void {
     const list = scroller('met', 0);
     list.style.height = '';
     for (const r of rows) {
-      const line = row(`met:${r.key}`, r.key === pickedKey, () => { pickedKey = r.key; again(); }, el('span', 'mt-name', r.name), el('span', 'dp-dim dp-grow', r.what.includes(r.where) ? r.what : `${r.what}, ${r.where}`), el('span', 'mt-mood', r.mood));
-      (line.lastChild as HTMLElement).style.color = r.dead ? '#8a8078' : r.mood.startsWith('hates') ? '#ff8a7a' : r.mood.startsWith('warm') ? '#9be28a' : r.mood.startsWith('afraid') || r.mood.startsWith('wary') ? '#ffd23e' : '#c8bca8';
+      const line = row(`met:${r.key}`, r.key === pickedKey, () => { pickedKey = r.key; again(); }, el('div', 'dp-grow mt-cell', el('div', 'mt-top', el('span', 'mt-name', r.name), el('span', 'mt-mood', r.mood)), el('div', 'dp-dim mt-what', r.what.includes(r.where) ? r.what : `${r.what}, ${r.where}`)));
+      (line.querySelector('.mt-mood') as HTMLElement).style.color = r.dead ? '#8a8078' : r.mood.startsWith('hates') ? '#ff8a7a' : r.mood.startsWith('warm') ? '#9be28a' : r.mood.startsWith('afraid') || r.mood.startsWith('wary') ? '#ffd23e' : '#c8bca8';
       list.append(line);
     }
     if (!rows.length) list.append(el('p', 'dp-note', 'Nobody yet. Walk up to someone in a town and press E.'));

@@ -2514,4 +2514,6 @@ Checked by the reviewer and found sound: a cart's load is conserved and never ta
 
 **Not checked:** the whole browser check; Node 22 on Linux before the push (GitHub's run is the check).
 
-**Known and left:** PEOPLE's rows were tidied after the last picture look (a name on one line, the place said once): the part `voice` passed again, that picture was not looked at again; the news of a quiet place is one old fact of the chronicle, or nothing; the warming count is not saved (a reload gives two more that day); a threat is seen by nobody (no word spreads from it yet); the save version is still 15.
+**Mended after the first push of this piece (the next commit):** a long row of PEOPLE's list was wider than its box in one world in four (the browser check's own finding; that push went out on a replay that had failed, read wrongly). A row is two lines now; the part `voice` passes on that world and three others, and the picture was looked at.
+
+**Known and left:** the news of a quiet place is one old fact of the chronicle, or nothing; the warming count is not saved (a reload gives two more that day); a threat is seen by nobody (no word spreads from it yet); the save version is still 15.
