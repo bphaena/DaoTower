@@ -95,6 +95,8 @@ export interface Cast {
   member?: { sc: number; r: number; day: number; tried?: number };
   /** the day a trial was last tried at a school (never saved) */
   tried?: Record<number, number>;
+  /** LOSING TO PEOPLE (piece 6: src/sim/defeat.ts): a captivity, the lives the party owes, a school's mark on it, and the day it was last taken */
+  held?: import('./defeat').Held; owed?: import('./defeat').Owed[]; mark?: { sc: number; until: number }; taken?: number;
   hands?: Hand[]; // THE PARTY'S HOUSEHOLD (piece 4; src/sim/hire.ts)
   handSeq?: number; // the next hand's id
   stores?: Record<number, Kept>; // THE HOUSEHOLD'S STOREROOM in each settlement it has hands in: a farmhand's harvest, and what a steward gathers // WORD OF THE PARTY: what its deeds add up to, and how far through the chronicle they have been told

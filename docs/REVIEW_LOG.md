@@ -2541,3 +2541,17 @@ Checked by the reviewer and found sound: a cart's load is conserved and never ta
 **Not checked:** the whole browser check; a real fight's fairness against every kind of body a school's fighter can have (the owner's to feel).
 
 **Known and left:** a sect and a cave cannot be joined yet; a standing never changes; the rank is not shown on the HUD, only in PEOPLE and in what people say.
+
+## Phase 4, piece 6: words in a fight, and losing to people (2026-12-27, Fable; the owner's go for half B, archive N150)
+
+**Changed:** new `src/data/parley.ts`, `src/sim/parley.ts`, `src/data/defeat.ts`, `src/sim/defeat.ts`, `src/game/menus/parleyMenu.ts`, `tests/parley.test.ts`, `tests/defeat.test.ts`. Touched: `types.ts` (menus `parley` and `held`, `World.parley`, `World.fellTo`), `cast.ts` (`Cast.held`, `owed`, `mark`, `taken`), `overworld.ts` (`Camp.yours`), `src/data/rooms.ts` (a cell's bedroll in the Hall and the safehouse), `roads.ts` (`yieldMeet`), `presence.ts` (`calmPlace`), `core.ts` (who struck the last blow), `clock.ts` and `player.ts` (a held party's screen does not stop the clock, and cannot be walked away from), `interact.ts`, `wild.ts` (a broken camp lays down what was yours), `worlds.ts` (`cleanDefeat`), `dialogue.ts` (the mark), `acts.ts` and `hire.ts` (`recruit`), `sim.ts` (the world stands still during the strip; `resolveDeath` asks `takenBy` first), `hud.ts`, `travelMenus.ts` (the third answer), `GameScene.ts` (V), `scripts/browser-check.mjs` (part `parley`), `tests/helpers.ts` (`noWords`).
+
+**Checked:** the tests (all); the build; the browser check's parts `parley` and `road`, their pictures looked at by a Sonnet sub-agent.
+
+**Found by the picture check and mended:** the "[V] SPEAK" mark lay under other name tags (it sits on the speaker's own name now); a hint read "your Presence, but he is the stronger" (now "For you: ... Against: ..."); long hints were shrunk small on the strip and on the toll panel (narrower buttons; the toll's hint has a line of its own); the held screen's hints touched their buttons.
+
+**Older tests changed, and why:** three tests of the roads cut down half a caravan's guards and went on; their leader now calls a halt there, so the tests answer it with steel (`noWords`). "A death on the road ... you wake in your bed" is now "a fall among a caravan's guards is the law's cell": that is the new rule, not a loosening.
+
+**Not checked:** the whole browser check; `world:soak` (nothing of the world's own rules moved: a captivity only moves gems between the party and a camp's chest); how often each outcome falls in real play (the owner's to feel).
+
+**Known and left:** V is both the voice and the third bind (the owner's to settle). The cell and the camp's room are plain rooms with a held screen, not a scene to play. A rescuer is told in a notice, not seen carrying you. The mark takes no health (`DEFEAT.experiment.hp` is not used). A debt owed (`Cast.owed`) is remembered and not yet called in (Phase 5).

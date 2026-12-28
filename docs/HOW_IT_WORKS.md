@@ -237,6 +237,7 @@ You carry two slots. You start with a Grey Spirit Dart and one empty slot.
 
 - **Four keys are yours to fill: X, C, V and G.** Each holds one thing: the first, second or third skill of the weapon in your hands, your robe's art, or your transformation.
 - Until you change anything: **C** the first skill, **X** the second, **V** the transformation, **G** the art.
+- **V also speaks** (Phase 4, piece 6): while someone who fights you can be spoken to (he carries "[V] speak"), V opens the words and does not fire its bind. The owner has this to settle.
 - **To change them:** pause, SKILLS. Each skill that can be bound has four small boxes, X C V G, and the one it is on is lit. Click a box to put the skill there; click the lit one to take it off. A thing is on one key at most; if you put it on a key that is taken, the two change places (or, if it had no key, the other loses its key).
 - **There are two sets, and T swaps them.** Each set has its own keys.
 - **A set also remembers which of your toggled passives are on** (Split Shot, Double Shot, Sky Piercer, and the boots' Wind Step and Iron Leg). Swapping sets switches them. **Set 2 starts with all of them off**: it is the low strain set. What you switch on or off while a set is up, that set remembers.
@@ -1248,6 +1249,8 @@ There is a 1.6 s pause, then what the difficulty box says:
 
 **Your bed** (`src/sim/rest.ts`) is the last one you slept in: your own, at home, until you sleep at an inn. You wake before your house, or before that inn. If the inn's town was abandoned, overrun or shrank below a town, you wake at home. The day you lose is lived by the world. In the Heavenly Realm, and with the test rule "nothing lost on death", you wake at the start of the floor as before.
 
+**A fall to people is not this death** (the roads' parties, a place's people): see "Words in a fight, and losing to people".
+
 **A floor of the tower remembers** (`src/sim/refill.ts`). The enemies you beat on it do not come back at once: they return one by one over 30 days from the day you left it, and a guardian's room comes back all together after those 30 days (until then the way up is open). An enemy you wounded and left keeps its wounds and mends over the same time. A key area you cleared stays cleared for 30 days. Chests, the vault and puzzle rooms stay emptied as before. This holds for a floor you come back to after a death, after walking out, and for one you walk back down to.
 
 In a world you have already ascended from, death is always the Normal kind, whatever the world's difficulty.
@@ -1350,6 +1353,28 @@ Built 2026-12-27 on the alpha (Phase 4, piece 5). Files: `src/data/schools.ts` (
 - **One trial a day at a school; one school at a time** (winning another's trial leaves the first).
 - **Learn Technique** still answers "Techniques are not yet added — coming in the combat pass".
 - **Not yet:** a sect's or a cave's court (no room to walk into); standings that change with events.
+
+
+## Words in a fight, and losing to people
+
+Built 2026-12-27 on the alpha (Phase 4, piece 6). Files: `src/data/parley.ts` (`PARLEY`), `src/sim/parley.ts`, `src/data/defeat.ts` (`DEFEAT`), `src/sim/defeat.ts`, `src/game/menus/parleyMenu.ts`, `tests/parley.test.ts`, `tests/defeat.test.ts`.
+
+- **Who can be spoken to.** Only people: the one who speaks for a party of the roads that fights you (its leader, or the first of them left), and a person of a place who has drawn on you. Never a beast, never anything in the Tower. Within 6 tiles he carries **[V] speak**.
+- **V** stops everything (the clock too) and opens a strip low on the screen: his line, and **[1] TAUNT, [2] OFFER MERCY, [3] DEMAND SURRENDER, [4] STRIKE**. Each of the first three shows how it stands ("It should work", "It could go either way", "He will not have it") and the heaviest thing for you and against you. One answer, and once a party.
+- **The sum** (`weigh`): a base, your Presence, how many of his are down, how hurt he is, your level against his, the price on your head with those who fear it, and his own boldness. 50 passes; within 15 of it the world's dice decide (the same world, the same day's quarter, the same answer). A hint only ever names a term the sum weighed.
+- **TAUNT** that works: he is stunned for 3 seconds and comes for you alone. **MERCY** that works: they stand down and go, your Presence is marked, and at a sum of 78 or more one of them joins your household as a fighter (if there is room: `recruit`, `src/sim/hire.ts`). **SURRENDER** that works: they stand down, and a band throws down half of what is in its camp's chest (real gems out of that chest; none are made). One that fails costs nothing but the try.
+- **The halt.** The first time a leader is under half his health, or half his side is down, with you within 12 tiles, **he** stops the fight, once: the bold offer nothing ("come on then"), the greedy offer their purse, the rest ask to walk away. **[1]** takes it, **[2]** fights on.
+- **The watch's challenge.** In a place whose law has a price on your head, the first of its people to draw on you calls it once: pay the price, go to the cell, or fight.
+- **Face them down.** The toll and price panel on the road has a third answer, with its hint: it works by the same sum, and they stand aside unpaid; failed, steel is drawn.
+- **Losing to people.** When the last of you falls to a party of the roads or a person of a place (the one who struck the blow; with no blow to go by, the nearest of those who fight you within 14 tiles), it is not an ordinary death. What they do is theirs to choose: a party by its kind's row and the dice (a band: robbed 55, worked 35, left for dead 10; a patrol: the cell 92, left for dead 8; a host: the cell 75, left for dead 25; a caravan or carriage: the cell; runaways: robbed), a named person by his own temper (his honour hands you to the law, a school's own takes you to the school, the faithless and bold leave you for dead). A row that cannot be done there (no camp, no Hall) is left out.
+  - **ROBBED:** your gems go into the camp's chest and your pack into its keeping (on Hard, what you hold and wear as well); you wake a day later at the nearest place with people. Take the camp and it is yours again; if the world's soldiers break the camp first, it is lost.
+  - **THE CELL:** a room of a real Town Hall (the place's own, or the nearest Hall of the same law). Purse and pack are in the Hall's chest; your weapons stay with you. 2 to 4 days. **[1]** serve them (the days pass at once), **[2]** pay 25 gems for each day left, from that chest, **[3]** break out: the guards draw steel, 60 gems are put on your head, and through the door you have your goods; felled, you are back on the straw. Let out by serving or paying, the price that law had on your head is settled.
+  - **WORKED:** a room of the band's camp, 3 to 5 days. **[1]** work it off, **[2]** slip away (30 in 100, 12 more a point of Perception; a failed try costs a day more, and is tried once), **[3]** be bought out for 30 gems a day left, if a steward keeps your house and your strongroom holds it.
+  - **THE MARK:** one of a school leaves you at the school's place 3 days later; for 10 days everybody trusts you 8 less.
+  - **RESCUED:** your own fighter who walks with you (unhurt), or someone within a road who likes you (25) or trusts you (35), carries you out of anything but the law's cell: nothing is lost, and the debt is remembered (`Cast.owed`, the last 8).
+  - **LEFT FOR DEAD:** your purse is taken and it is an ordinary death (on Hardcore, the end).
+- **The guarantee.** No captivity is longer than 6 days, and the held screen does not stop the clock: a party that presses nothing is let go, whole, at a place with people. Nobody is taken twice in a day (a second fall within a day is an ordinary death). Tested over 200 worlds.
+- **For the code:** a fall to people goes only through `takenBy`; a captivity (`Cast.held`) ends only by `release`; what was taken lies in `Camp.yours`. None of it applies in the test room.
 
 ## Hands for hire (your household)
 

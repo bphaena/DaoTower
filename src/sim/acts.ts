@@ -110,6 +110,11 @@ export function takeOn(o: Overworld, c: Cast, s: Settlement, i: number, job: str
   tell(c, { day: today(o), a: 'membership', k: 'hired', who: PARTY_ID, at: s.node, why: { k: job, name: `${v.clan} ${v.name}`, s: s.id } });
   return f;
 }
+/** One who was no resident of the place enters the party's service (a fighter of the roads who yielded: src/sim/parley.ts). */
+export function takeOnStranger(o: Overworld, c: Cast, s: Settlement, f: Folk, job: string): void {
+  const v = folkView(f);
+  tell(c, { day: today(o), a: 'membership', k: 'hired', who: PARTY_ID, at: s.node, why: { k: job, name: `${v.clan} ${v.name}`, s: s.id } });
+}
 /** A named person enters the party's service (a steward). */
 export function takeOnNamed(o: Overworld, c: Cast, p: Person, job: string): void {
   mindOf(p).met ??= today(o);

@@ -94,7 +94,7 @@ export interface PlayerLook { hair: number; hairColor: number; band: number; ski
 /** One piece of furniture in your house. */
 export interface Furniture { id: string; tx: number; ty: number; solid: boolean }
 
-export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'carriage' | 'market' | 'hall' | 'camp' | 'found' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'plot' | 'worldMap' | 'meet' | 'talk'; // meet: stopped on a road, and asked for a toll or the price on your head; wait: lying in wait, somebody comes (src/sim/travel.ts): neither has a prop. worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
+export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'carriage' | 'market' | 'hall' | 'camp' | 'found' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'plot' | 'worldMap' | 'meet' | 'talk' | 'parley' | 'held'; // meet: stopped on a road, and asked for a toll or the price on your head; wait: lying in wait, somebody comes (src/sim/travel.ts): neither has a prop. worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
 /** what lies in the furnace: the weapon in your hands, or the robe or boots you wear */
 export type FurnaceItem = 'weapon' | 'robe' | 'boots';
 export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number; item?: FurnaceItem; party?: number; who?: string; talk?: TalkState };
@@ -739,6 +739,10 @@ export type Action =
   | { type: 'ride'; to: number } // at a carriage post: hire a carriage to this town or city (src/sim/travel.ts)
   | { type: 'travel'; to: number } // on the world map (a place you know): walk there, the quick way (src/sim/travel.ts)
   | { type: 'lieInWait'; to: number } // at a road's signpost: watch that road until somebody comes (src/sim/travel.ts)
+  | { type: 'voice' } // V: call out to the one who speaks for those you fight (src/sim/parley.ts)
+  | { type: 'parley'; id: string } // an answer on the strip of words in a fight: a row of parleyRows
+  | { type: 'meetFace' } // asked for a toll or a price: face them down (src/sim/parley.ts)
+  | { type: 'held'; what: string } // held in a cell or a camp: serve, pay, break out, slip away (src/sim/defeat.ts)
   | { type: 'meetChoice'; pay: boolean } // asked for a toll or a price on the road: pay it, or draw steel (src/sim/roads.ts)
   | { type: 'camp'; what: 'break' | 'keep' | 'take' | 'sleep' | 'leave' } // at a camp's fire: break a beaten camp or keep it; as its chief, take your share, sleep, or send the band away (src/sim/outlaw.ts)
   | { type: 'payPrice' } // at a Town Hall: pay the price on your head there (src/sim/wanted.ts)
@@ -805,6 +809,8 @@ export interface World {
   beams: Beam[];
   events: SimEvent[];
   status: 'playing' | 'lost'; // lost = a Hardcore death: the journey is over
+  parley?: import('./parley').Parley; // words in a fight: while it is set the world stands still (src/sim/parley.ts). Never saved
+  fellTo?: { party?: number; who?: string }; // whose blow felled the last of the party, if it was one of the world's people (src/sim/defeat.ts). Never saved
   spar?: import('./schools').Spar; // a bout on a school's mats (src/sim/schools.ts). Never saved
   battle?: Battle; // a host is being fought at the gate of the place the party stands in (src/sim/siege.ts). Never saved
   test?: string; // this world is the test room, playing this scenario (src/data/testroom.ts). Never saved.

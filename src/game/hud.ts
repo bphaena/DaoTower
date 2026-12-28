@@ -43,6 +43,7 @@ import { drawHealerMenu, drawShopMenu, drawStorageMenu, drawTowerMenu } from './
 import { drawCampMenu } from './menus/campMenu';
 import { drawHallMenu } from './menus/hallMenu';
 import { drawTalkMenu } from './menus/talkBox';
+import { drawHeldMenu, drawParleyMenu } from './menus/parleyMenu';
 import { drawFoundMenu } from './menus/foundMenu';
 import { drawMarketMenu } from './menus/marketMenu';
 
@@ -110,6 +111,8 @@ function drawMenu(m: HudHost, time: number, dt: number) {
     case 'market': drawMarketMenu(m); break;
     case 'hall': drawHallMenu(m); break;
     case 'talk': drawTalkMenu(m); break;
+    case 'parley': drawParleyMenu(m); break;
+    case 'held': drawHeldMenu(m); break;
     case 'camp': drawCampMenu(m); break;
     case 'found': drawFoundMenu(m); break;
     case 'carriage': drawCarriageMenu(m); break;

@@ -228,6 +228,10 @@ function rouse(w: World, e: Enemy): void {
   e.runs = PRESENCE.runs;
   e.homeX = e.x + ((e.x - p.x) / d) * TILE * 12; e.homeY = e.y + ((e.y - p.y) / d) * TILE * 12;
 }
+/** The place's people put up their steel (words in a fight: src/sim/parley.ts). One who runs runs on; what was done is not forgotten. */
+export function calmPlace(w: World): void {
+  for (const e of bodies(w)) if (!e.peace && !e.runs) { e.peace = true; e.angry = false; e.state = 'idle'; e.stateT = 0; e.stunT = 0; }
+}
 /** What those who saw make of it: the named among them remember (their minds turn), by the hand that did it. */
 function seenBy(w: World, saw: readonly Enemy[], d: { trust: number; fear: number; aff: number }, k: string): void {
   const o = w.overworld, c = o.cast;

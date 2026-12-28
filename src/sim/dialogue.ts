@@ -18,6 +18,7 @@ import { POSTS, type Tag, WANT_WORDS } from '../data/people';
 import { HANDS, HIRES } from '../data/jobs';
 import { bond, catchLie, give, sway } from './acts';
 import { RANKS } from '../data/schools';
+import { markTrust } from './defeat';
 import { memberOf, practiceWith, rankTrust, schoolOfPerson, standingWords, startSpar, trialWith } from './schools';
 import { cheer, dismissHand, handOf, handOfPerson, handView, hire, hireOffers, setFollow } from './hire';
 import { anyOf, type Cast, folkView, fullName, holderOf, nameById, PARTY_ID, type Person, personOf, placeName, stoneOf, yearsOld } from './cast';
@@ -55,7 +56,7 @@ export function subjectOf(o: Overworld, key: string): Subject | null {
     if (!p) return null;
     const m = p.mind;
     const mine = handOfPerson(o, p.id);
-    const rank = rankTrust(o, p, settlementAt(o, p.node)?.faction);
+    const rank = rankTrust(o, p, settlementAt(o, p.node)?.faction) + markTrust(o); // (a school's mark on you: src/sim/defeat.ts)
     return { key, seen, person: p, ...(mine ? { hand: mine.id, job: HIRES[mine.job]?.name, wage: mine.wage } : {}), node: p.node, sett: settlementAt(o, p.node), trust: (m?.trust ?? 0) + rank, fear: m?.fear ?? 0, aff: m?.aff ?? 0, lies: m?.lies ?? 0, tags: p.tags, honor: p.sl[0] ?? 0, greed: p.sl[1] ?? 0, boldness: p.sl[2] ?? 0, cunning: p.sl[3] ?? 0, craft: p.post?.k ?? 'any', grudge: p.ties.some((t) => t.id === PARTY_ID && t.k === 'grudge') };
   }
   if (key[0] === 'h') {

@@ -24,12 +24,12 @@
 import { BATTLE } from '../data/battle';
 import { GOOD_THING } from '../data/economy';
 import { CROPS, FARM } from '../data/farming';
-import { HANDS, HIRES, HIRE_IDS, JOBS } from '../data/jobs';
+import { HANDS, HIRES, HIRE_IDS, JOBS, JOB_IDS } from '../data/jobs';
 import { PILLARS } from '../data/lines';
 import { GOODS, GOOD_NAMES, YEAR_DAYS, type Good } from '../data/overworld';
 import { RESOURCES } from '../data/resources';
 import { PRESENCE } from '../data/rooms';
-import { CHANGES, letGo, raise, sway, takeOn, takeOnNamed } from './acts';
+import { CHANGES, letGo, raise, sway, takeOn, takeOnNamed, takeOnStranger } from './acts';
 import { launchHost } from './battle';
 import { STALL, ownedSlot, waiting } from './buildings';
 import { type Cast, type Hand, type Kept, folkView, fullName, personOf } from './cast';
@@ -184,6 +184,23 @@ export function hire(w: World, p: Player, key: string, job: string): Hand | stri
   (c.hands ??= []).push(h);
   CHANGES.n++;
   return h;
+}
+
+/**
+ * ONE OF A PARTY OF THE ROADS THAT YIELDED ASKS TO WALK WITH THE PARTY (src/sim/parley.ts): a fighter of its household,
+ * kept at its home, walking with it from this moment. Nothing is paid now: his wage is owed at the season's turn, as
+ * any hand's. Returns his name ('': the party has no home to keep him at, or no more will follow it).
+ */
+export function recruit(w: World, seed: number): string {
+  const o = w.overworld, c = o.cast, home = settlementAt(o, o.home);
+  if (!c || !home || followers(o).length >= followMost(w)) return '';
+  const wage = Math.max(1, Math.round(JOBS.grunt.wage * HIRES.fighter.wage));
+  const f = [(seed >>> 0) || 1, JOB_IDS.indexOf('grunt'), JOBS.grunt.wage, HANDS.recruitLoyalty, 50, 0, Math.floor(o.day - 26 * YEAR_DAYS)];
+  const h: Hand = { id: (c.handSeq = (c.handSeq ?? 0) + 1), job: 'fighter', s: home.id, f, wage, loy: HANDS.recruitLoyalty, since: Math.floor(o.day), with: 1 };
+  takeOnStranger(o, c, home, f, 'fighter');
+  (c.hands ??= []).push(h);
+  CHANGES.n++;
+  return handView(w, h).name;
 }
 
 /** A hand is gone from the household (`why`: the term `letGo` tells). */

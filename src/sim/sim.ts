@@ -40,6 +40,8 @@ import { wakeInBed } from './rest';
 import { stepPresence } from './presence';
 import { stepHands } from './hire';
 import { stepSpar } from './schools';
+import { stepParley, watchParley } from './parley';
+import { stepDefeat, takenBy, winnerOf } from './defeat';
 import { T_BOSS, type Armor, type Gear, type InputCmd, type World } from './types';
 import { STEP, clearMoment, makeRecord } from './world';
 export { loreOf, sectionOf, wikiCount, wikiEntries, wikiFresh, wikiRead, type Lore, type WikiEntry, type WikiLine } from './wiki';
@@ -49,6 +51,7 @@ export { loreOf, sectionOf, wikiCount, wikiEntries, wikiFresh, wikiRead, type Lo
 export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): void {
   w.time += dt;
   if (w.status !== 'playing') { w.endT -= dt; return; }
+  if (w.parley) { stepParley(w, inputs, dt); return; } // (words in a fight: the world stands still. src/sim/parley.ts)
   w.floor.time += dt;
   w.run.seconds += dt;
   stepTravel(w); // the place you stand in, and what its signposts name, are learned (src/sim/travel.ts)
@@ -64,10 +67,12 @@ export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): voi
     for (const e of w.enemies) if (!e.dead) stepEnemy(w, e, dt);
     stepPresence(w, dt); // (the people of the place the party stands in, as bodies: src/sim/presence.ts)
     stepSpar(w, dt); // (a bout on a school's mats: src/sim/schools.ts)
+    stepDefeat(w); // (a party held in a cell or a camp: src/sim/defeat.ts)
     stepHands(w); // (the party's household: a farmhand's day, and the fighters who walk with it. src/sim/hire.ts)
     stepMuster(w, dt); // (the parties of the roads that are bodies on the land: they walk, wait and ask. src/sim/muster.ts)
     separateEnemies(w);
     stepAllies(w, dt);
+    watchParley(w); // (a leader calls the halt, the watch challenges: src/sim/parley.ts)
     stepSiege(w, dt); // a host at the gate of the place the party stands in: the battle (src/sim/siege.ts)
     stepTrials(w, dt);
     stepAreas(w, dt);
@@ -108,6 +113,10 @@ export function deathRule(w: World): { onDeath: 'wear' | 'drop' | 'permadeath'; 
 function resolveDeath(w: World): void {
   // (the test rule "nothing lost on death" turns any death into a free one)
   const kept = w.cheats.keep;
+  // FALLEN TO PEOPLE, on the land or in a place: the one who won chooses what becomes of the party (src/sim/defeat.ts).
+  // Not a death, on any difficulty, unless he leaves it for dead.
+  if (!kept && w.loc.kind !== 'tower' && w.loc.kind !== 'heaven' && w.loc.kind !== 'house') { const win = winnerOf(w); if (win && takenBy(w, win)) return; }
+  delete w.fellTo;
   const diff = kept ? { onDeath: 'wear' as const, durabilityLoss: 0 } : deathRule(w);
   w.run.deaths++;
   if (diff.onDeath === 'permadeath') {
@@ -242,6 +251,8 @@ export { enterRoom, entryLabel, leaveRoom, roomOf, roomsAt } from './rooms';
 export { glanceOf, type Glance } from './glance';
 export { catchesLie, moodOf, MOOD_WORDS, narrate, openness, say, subjectOf, talkOptions, type Subject, type TalkOption } from './dialogue';
 export { metCard, metRows, type MetRow } from './met';
+export { answer, callOut, faceDown, faceHint, parleyRows, parleyView, speakerOf, voiceTo, weigh, type Parley, type ParleyRow } from './parley';
+export { choose, heldChoice, heldOf, heldPrice, heldView, markDays, markTrust, owes, rescuerOf, takenBy, winnerOf, type Held, type Winner } from './defeat';
 export { cleanSchools, kingdomsNear, memberLines, memberOf, patronOf, practiceWith, rankIn, patronLink, rankTrust, sparLine, standingOf, standingWords, startSpar, trialWith, type Spar, type TrialView } from './schools';
 export { cleanHands, dismissHand, followMost, followers, greedyHand, handOf, handView, handsOf, handsSeason, hire, hireOffers, keptWords, loyaltyWord, plotsOf, setFollow, setWord, standFollowers, stepHands, stewardAt, storeHere, storeOf, takeKept, type HandView, type Offer } from './hire';
 export { cleanPillars, mark, marksFor, mightWord, PILLAR_NAMES, pillarsLine, pillarsNow, pillarsOf, readsFrom, type Pillar, type Pillars } from './pillars';

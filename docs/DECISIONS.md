@@ -1392,3 +1392,21 @@ The plan: `docs/OVERWORLD_CONTINUOUS.md`, piece 3. How it works: `docs/HOW_IT_WO
 - **The rank is kept with the world's people** (`Cast.member`), so it is forgotten with a world left behind, as the household is.
 - **Your hired fighter stands aside in a bout,** and Learn Technique keeps the owner's words (N149).
 - **Only schools with a body to speak to can be joined today:** a branch hall, a dojo, an order (in settlements). A sect on its landmark and an ascetic's cave have masters in the world's lists but no court to walk into yet.
+
+## Phase 4, piece 6: Fable's picks (2026-12-27; the owner's go for half B, archive N150)
+
+- **FOR THE OWNER TO SETTLE, NOT PICKED: the V key.** N149 gives parley "its own dedicated key V"; V is also one of the four bind keys (X, C, V, G; the transformation until changed). As built for now: V speaks only while someone who fights you can be spoken to (he carries "[V] speak"), and is the bind at every other moment. Asked in the phase's report.
+- **Six rows, not five:** the plan's five (robbed, the cell, worked, the mark, rescued) and LEFT FOR DEAD, for a winner with no use for a prisoner: your purse, and an ordinary death (on Hardcore, the end). *Why:* a patrol at war and a faithless man should not always be a soft landing; it is the smallest weight of each row.
+- **Who chooses:** a party by its kind's row and the world's dice; a named person by a sum of his own sliders. A row that cannot be done where you fell is left out.
+- **The strip is drawn in the game (a short panel, as the road's toll is); the held screen is a web-page box** (rule B6: the text-heavy one is HTML).
+- **Once by V and once by the leader's halt, for each party; the watch's challenge once a visit.** One answer a strip.
+- **The dice turn with the quarter-day,** so the same world gives the same answer, and waiting a while can change it.
+- **A recruit by mercy** is a fighter of your household (kept by `src/sim/hire.ts`, wage owed at the season's turn), only at a sum of 78 or more and with room for one.
+- **A purse thrown down is half of the camp's chest,** in real gems; a party with no camp has none to throw.
+- **The toll panel gains "Face them down"** rather than moving the toll onto the strip: the panel is built and tested, and the answer is the same sum.
+- **Forced labour is a room of the camp** (the "safehouse" room), not work done in the open: a mine to work is the fight pass's and Phase 5's.
+- **A cell keeps your purse and pack only;** your weapons stay (so a breakout can be fought). Served or paid, the price that law had on your head is settled; a breakout adds 60.
+- **What a band takes lies in its camp** (`Camp.yours`): yours again when you take the camp, lost if the world's soldiers break it first.
+- **A rescuer never carries you out of the law's cell.**
+- **The mark** is 8 less trust with everybody for 10 days, and no health.
+- **None of it in the test room;** piece 7's scenes set a captivity up themselves.

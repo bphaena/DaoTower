@@ -23,6 +23,8 @@ export interface RoomDef {
   /** the posts whose holders keep this room by day (src/data/people.ts), and the jobs of the residents who work in it */
   posts: readonly string[]; jobs: readonly string[];
   placed: boolean;
+  /** the tile one who is held here wakes on (the Hall's cell, a camp's safehouse: src/sim/defeat.ts) */
+  cell?: readonly [number, number];
 }
 
 // (24 tiles by 14: a room is seen whole on the screen, which is 26 and two thirds tiles by 15)
@@ -45,8 +47,9 @@ export const ROOMS: Record<string, RoomDef> = {
     fit: [
       ['desk', 11, 3], ['desk', 12, 3], ['shelf', 9, 1], ['shelf', 14, 1], ['noticeboard', 19, 1], ['noticeboard', 4, 1], ['mat', 11, 6], ['mat', 12, 6],
       ['bench', 5, 6], ['bench', 5, 8], ['bench', 5, 10], ['bench', 18, 6], ['bench', 18, 8], ['bench', 18, 10], ['lamp', 2, 2], ['lamp', 21, 2],
-      ['desk', 2, 5], ['shelf', 1, 8], ['crate', 21, 11], ['crate', 22, 10],
+      ['desk', 2, 5], ['shelf', 1, 8], ['crate', 21, 11], ['crate', 22, 10], ['bedroll', 22, 12],
     ],
+    cell: [22, 12],
     use: { fit: 0, menu: 'hall', label: "the STEWARD'S DESK: the ledger, deeds and orders" },
     stands: [[12, 2], [10, 2], [3, 4], [14, 5], [9, 5], [6, 7], [17, 7], [6, 9], [17, 9], [14, 9], [8, 11], [16, 11], [20, 5], [3, 11]],
     posts: ['head', 'scribe', 'steward', 'ruler', 'heir', 'marshal'], jobs: [],
@@ -73,6 +76,7 @@ export const ROOMS: Record<string, RoomDef> = {
     name: 'a Safehouse', w: 16, h: 12, placed: false,
     fit: [['table', 7, 4], ['bench', 6, 4], ['bench', 8, 4], ['crate', 2, 2], ['crate', 3, 2], ['crate', 12, 8], ['bedroll', 12, 2], ['bedroll', 13, 2], ['lamp', 1, 6], ['shelf', 10, 1]],
     stands: [[7, 5], [5, 6], [10, 6], [4, 9], [11, 4]],
+    cell: [12, 3],
     posts: [], jobs: [],
   },
 };

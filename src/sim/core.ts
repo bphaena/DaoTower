@@ -294,8 +294,11 @@ export function damagePlayer(w: World, p: Player, amount: number, hazard = false
   if (hazard) p.tickT = PLAYER.hurtInvuln; else p.invuln = PLAYER.hurtInvuln;
   p.hurtT = 0.25;
   w.events.push({ type: 'damage', x: p.x, y: p.y, amount, crit: false, toPlayer: true, el: worn.match ? worn.el : undefined, match: worn.match });
-  if (p.hp <= 0) killPlayer(w, p);
-  else {
+  if (p.hp <= 0) {
+    // (whose blow it was, if one of the world's people: src/sim/defeat.ts)
+    if (from && (from.party !== undefined || from.who !== undefined)) w.fellTo = { ...(from.party !== undefined ? { party: from.party } : {}), ...(from.who !== undefined ? { who: from.who } : {}) }; else delete w.fellTo;
+    killPlayer(w, p);
+  } else {
     // what you wear takes the blow too (the blow that kills you is paid for by the difficulty box instead)
     wearArmor(w, p, 'robe', ARMOR_TUNING.wearPerHit);
     wearArmor(w, p, 'boots', ARMOR_TUNING.wearPerHit);

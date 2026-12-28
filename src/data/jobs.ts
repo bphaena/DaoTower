@@ -36,6 +36,7 @@ export const HIRES: Record<string, HireDef> = {
 export const HIRE_IDS = ['farmhand', 'keeper', 'steward', 'fighter'] as const;
 
 export const HANDS = {
+  recruitLoyalty: 35, // one who yielded on the road and asked to walk with you: how loyal he starts (0 to 100; src/sim/parley.ts)
   /** The party's household holds no more hands than this in one world (rule B5: the save's lines). */
   most: 24,
   /** Loyalty runs from 0 to 100. A season paid adds so much; a season unpaid takes so much; a kind word (small talk, a gift) adds so much, a few times a day. */
