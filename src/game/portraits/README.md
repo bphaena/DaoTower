@@ -1,5 +1,21 @@
 # The portrait builder
 
+> **STATUS: DO NOT MERGE AS-IS — PARKED FOR FUTURE PNG ART PACK**
+>
+> **The owner's verdict (2026-12-28), after looking at the rendered portraits in `tmp/portrait-preview.html`:**
+>
+> - **DO NOT MERGE the drawn (SVG / Canvas vector) layers.** They look like early-internet Flash animation and do
+>   not meet the game's visual bar. That is every drawing in `layers/*.ts`.
+> - **KEEP this branch (`portrait-builder`) parked.** The paper-doll engine underneath is clean and ready to reuse
+>   once real illustrated or commercial anime PNG layers are supplied: `types.ts`, `dna.ts`, `fromNpc.ts`,
+>   `pack.ts`, `compose.ts`; ageing; a scar of his own for every hero; equipped slots that override the defaults;
+>   moods and overlays; and the PNG layer loader (`public/portraits/<slot>/<id>.png` with
+>   `public/portraits/manifest.json`).
+>
+> **So: never merge this branch into `alpha` or `main` as it stands, and never wire the drawn portraits into a
+> screen.** To take the work up again, start at "Checklist when resuming with real PNG art" at the bottom of this
+> page. Everything else below describes the branch as built.
+
 Draws a 256 by 256 anime-style bust of any person of the world, in code, from a small plain-JSON `PortraitState`.
 Nothing in the game uses it yet: this folder, `tests/portraits.test.ts` and `scripts/portrait-sheet.mjs` are the whole
 of it, and no other file was touched. This page says how to wire it in later.
@@ -130,3 +146,48 @@ backdrop, hair_back, headgear_back, outfit, armor, jewelry, head, face, makeup, 
   cache, the pack, every post and job of the game.
 - `node scripts/portrait-sheet.mjs`: writes `tmp/portrait-sheet.png` (the whole gallery), one PNG per section, and
   `tmp/portrait-preview.html`, a page to play with every setting. `tmp/` is never committed.
+
+## Checklist when resuming with real PNG art
+
+The owner's verdict at the top of this page stands until real art is in. What follows is the work, in order.
+
+**What stays (the engine):**
+
+- `types.ts`: `PortraitState`, `PortraitDNA`, `PortraitMark`, and every id list. The ids are the contract the art is
+  made to: one picture per id.
+- `dna.ts`: the face from the seed, ageing (`ageProfile`), and each person's own marks (`markGeometry`,
+  `grantMark`, `rollMarks`, `fullState`).
+- `fromNpc.ts`: a person of the world to a state; equipped ids override what the role gives.
+- `pack.ts`: the PNG layer loader and the manifest, with `tint` (hair, skin, iris, the outfit's colours).
+- `compose.ts`: the layer order, the cache, and the ways to get a picture out.
+- `rand.ts`, `color.ts`: the seeded dice and the colour maths the engine uses.
+- `scripts/portrait-sheet.mjs`: still the way to look at the result, for the owner and for a reviewer.
+
+**What gets replaced (the drawing):**
+
+- Every drawn fallback in `layers/*.ts` (backdrop, body, armor, jewelry, head, face, marks, overlays, hair,
+  headgear, bits). These are the pictures the owner turned down.
+- `rig.ts` and `display.ts` serve only that drawing, with one exception, next.
+
+**To do, in order:**
+
+1. [ ] Agree with the owner on the art: its style, its source, and the canvas (the loader expects 320 by 320, the
+   middle of the face at x 160).
+2. [ ] List the pictures needed from the id lists in `types.ts`, by slot. The names a pack is asked for are in
+   `compose.ts` (`composePortrait`): for example `outfit/<outfitId>_<sex>` then `outfit/<outfitId>`,
+   `face/<eyes>_<mood>` then `face/<mood>`, `hair_front/<bangs>_<hairFront>` then `hair_front/<bangs>`,
+   `mark/<kind>` and `mark/<kind>_over`.
+3. [ ] Put the files at `public/portraits/<slot>/<id>.png` and list them in `public/portraits/manifest.json`.
+4. [ ] **Keep each mark's placement.** A mark's picture is moved and turned to this person's own place by the `tf`
+   that `buildMark` works out in `layers/marks.ts`, from the rig. That sum must be kept (moved out of the drawing)
+   or a hero's scar stops being his own.
+5. [ ] **Change `put` in `compose.ts`.** Today a layer is offered to the pack only when its drawn version has
+   shapes; with the drawings gone, a layer must be offered by its slot and ids alone.
+6. [ ] **Decide what a missing picture does.** Today it falls back to the drawn layer. With the drawings removed it
+   should be a loud fault in the tests and the sheet, never a silent hole in a face.
+7. [ ] **Decide how ageing shows in painted art.** Today the drawn face moves with the years (jaw, lines, greying).
+   A pack has no slot for age lines yet, and one head picture has one jaw: this needs its own plan (age bands of
+   head pictures, a lines layer, greying by tint) before art is ordered.
+8. [ ] Rewrite the parts of `tests/portraits.test.ts` that check the drawings ("everything draws", the shape-for-shape checks); the
+   determinism, ageing, mark and pack tests stay.
+9. [ ] Print the sheet, have it looked at, and show the owner. Wire it into a screen only after their go.
