@@ -48,8 +48,9 @@ export const today = (w: World): WorldDate => dateOf(w.overworld.day);
 export const daySeconds = (w: World): number => (w.loc.kind === 'tower' ? CLOCK.daySeconds.tower : CLOCK.daySeconds.overworld);
 /** Is the clock running? Not outside the world (the test room, the Heavenly Realm), not once the journey is lost, and not while every player has a menu open. */
 export function clockRuns(w: World): boolean {
+  if (w.test && w.testPeople && w.overworld.cast?.held && w.status === 'playing') return true; // (a scene of the test room in a cell: its days are served as in a life)
   if (w.test || w.loc.kind === 'test' || w.loc.kind === 'heaven' || w.status !== 'playing') return false;
-  return w.players.length === 0 || w.players.some((p) => p.menu === null);
+  return w.players.length === 0 || w.players.some((p) => p.menu === null || p.menu.kind === 'held'); // (one who is held serves his days: src/sim/defeat.ts)
 }
 /** How many days go by in `dt` real seconds, here and now (0 while the clock stands still). */
 export const daysIn = (w: World, dt: number): number => (clockRuns(w) ? (dt * Math.max(0, w.cheats.time)) / daySeconds(w) : 0);

@@ -144,6 +144,8 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 - **Fighters follow** on the land and into rooms, and **up to two enter the Tower with you**: across floors, into a ruler's room, saved by their own id. The Tower does not grow harder for them, and they are as strong as the place that raised them, not as you.
 - **The household's roster** (web page), and the Town Hall's ledger (a web page since piece 0) gains its staff.
 
+**BUILT 2026-12-27.** Fable's picks are in `docs/DECISIONS.md` ("Phase 4, piece 4"): "your Storage" is a strongroom in each place where you have hands, taken at its Hall; a fighter who falls is hurt for 6 days, not dead; one fighter follows, two at Presence 4, and they count toward the Tower's three.
+
 ### Piece 5. Schools (about 8 hours; no Technique Table, N149)
 
 - **One `School`** (`src/sim/schools.ts`; kinds are rows: sect, dojo or hall, cave, order): a master, a first disciple, students; **a standing toward each kingdom within four roads** (allied, neutral, hostile) and, where one is allied, a patron link both ways. The link and the master are what Phase 5's `CallPatron` will pull on.
@@ -152,17 +154,23 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 - **No Technique Table (the owner, N149).** A master's **Learn Technique** says, in his own voice and then plainly: **"Techniques are not yet added — coming in the combat pass"**. No school teaches a skill in Phase 4; nothing is added to the skill table. The table, the nine cards and every school's technique are built together in the Post-Heart-Check Combat & Technique Pass (`docs/ROADMAP.md`).
 - **The trial is soft** (question 6): it gives a rank. The Tower stays open as today.
 
+**BUILT 2026-12-27.** Fable's picks are in `docs/DECISIONS.md` ("Phase 4, piece 5"): a standing is worked out from the seed, never stored (so it cannot drift yet); the trial is one bout whose first seconds are the drill; nobody in the court can be hurt while a bout is on; a sect's and a cave's courts cannot be walked into yet.
+
 ### Piece 6. Words in a fight, and losing to people (about 10 hours)
 
 - **Parley** (`src/sim/parley.ts`): a party's leader, and any named person, carries a small speech mark when steel is drawn. **V** within reach (the owner, N149; T stays the swap of your two sets of binds, always) freezes everything and opens a strip of two or three lines: TAUNT, OFFER MERCY (RECRUIT), DEMAND SURRENDER, STRIKE, each weighed on their boldness and fear, what they believe of your power, how the fight stands, and your Presence. When a leader is first under half his health, or half his side is down, **he** calls the halt, and what he offers follows his temper. A band's toll and a patrol's demand are asked on the same strip. Beasts and the Tower's enemies are never spoken to.
 - **Defeat by people** (`src/sim/defeat.ts`; rows in `src/data/defeat.ts`): **ROBBED** (what you carried goes to their chest as real goods, to be won back; you wake at your last bed), **IMPRISONED** (a cell in a real Town Hall: pay the price, break out, or serve the days), **FORCED LABOUR** (a camp or a mine: work it off, slip away, be bought out), **EXPERIMENTED ON** (a hostile school: you wake at its gate days later with a mark on you), **RESCUED** (someone who cares was near: nothing lost, and you owe them). The one who won chooses by a sum of his own temper and wants; a party with no named leader uses its kind's row.
 - **The guarantee, as a health test:** from every captivity, over 200 seeds, a player who presses nothing is free within six days with a clear way to the Tower Gate; nobody is taken twice in a day.
 
+**BUILT 2026-12-27.** Fable's picks are in `docs/DECISIONS.md` ("Phase 4, piece 6"). The table has six rows, not five: the plan's five and **LEFT FOR DEAD** (the ruthless: your purse, and an ordinary death). Forced labour is a room of the camp you are kept in, not work done in the open. **ONE THING IS THE OWNER'S TO SETTLE, NOT PICKED: V is also the third bind key** (X, C, V, G). As built, V speaks only while someone who fights you can be spoken to, and is the bind at every other moment.
+
 ### Piece 7. The Fate Prelude, and the close (about 10 hours)
 
 - **The prelude** (web page; first life in a world): three cards drawn from eight patterns (`src/data/prelude.ts`), each filled with real people and places round your home, each with **[SKIP]**. A choice gives a point of Perception or Presence, or a small start, and one real tie: a friend, a mentor, a grudge, a debt. Skipping gives the even start and no ties.
 - **Four test-room scenes:** THE INN: A STRANGER; THE SCHOOL: A TRIAL; THE ROAD: A PARLEY; THE HALL: A CELL.
 - The guide, the wiki, `docs/HOW_IT_WORKS.md`. `npm run world:soak` and the fingerprints. **The whole browser check.** **The self-audit by a fresh reviewer** (exploits: wages that pay more than they cost, a hand hired and robbed in a loop, a ransom that makes gems, a parley that ends any fight; the save and the move; the layers; every picture; rule D fight by fight). **Then the owner plays it** (section 12).
+
+**BUILT 2026-12-27** (the prelude, the four scenes, the documents; the whole browser check and the self-audit are written up in `docs/REVIEW_LOG.md`). Fable's picks are in `docs/DECISIONS.md` ("Phase 4, piece 7"): the game opens the prelude, never the rules (so the automated player and every test begin as before); a card's person is the nearest holder of one of its pattern's posts; a tie is how that person thinks of you, and a debt is kept with the lives you owe; an old world that was never dealt its cards is dealt them at its next new life.
 
 **All eight together: about 88 hours of my working time (half A, pieces 0 to 3: about 50)** (the continuous world was about 51). It is the heaviest phase, as the V3 plan said it would be. Question 1 is what waits if you want it shorter.
 

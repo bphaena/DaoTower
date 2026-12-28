@@ -283,6 +283,12 @@ export function breakCamp(w: World, nodeId: number): void {
   dropGems(w, x, y, B.gems * camp.size, 200);
   // THE CAMP'S CHEST (Phase 3, piece 2): what its band took on the roads lies here too, goods and gems: every unit of
   // it was really taken from somebody's cart (src/sim/parties.ts)
+  // (and what a band took from the party itself lies with it: src/sim/defeat.ts)
+  if (camp.yours) {
+    if (camp.yours.pack) dropPack(w, x, y + 30, camp.yours.pack);
+    (camp.yours.items ?? []).forEach((it, i) => { const pk = dropItem(w, x + (i - 2) * 28, y + 56, it, 0); pk.vx = 0; pk.vy = 0; pk.keep = true; });
+    w.events.push({ type: 'notice', text: 'What they took from you lies here.', color: 0x8affc8 });
+  }
   if (camp.chest) {
     const pack: Record<string, number> = {};
     GOODS.forEach((g, k) => { const n = Math.floor(camp.chest![k] ?? 0); if (n > 0) pack[WILD_RESOURCE[g]] = n; });

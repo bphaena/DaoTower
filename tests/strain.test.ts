@@ -330,8 +330,9 @@ describe('the test room (owner, 2026-12-21, N77: built first)', () => {
       expect(w.test, sc.id).toBe(sc.id);
       // (a scene on a road stands on a real road of the test world's land, with the party met there: tests/roads.test.ts)
       // (and a scene at a gate in a town's own map, with the host coming in: tests/battle.test.ts)
-      expect(w.loc.kind).toBe(sc.road ? 'land' : sc.siege ? 'overworld' : 'test');
-      if (!sc.road && !sc.siege) expect(w.floor.def.kind).toBe('test');
+      // (and a scene in a room of a place, among its people: tests/scenes.test.ts)
+      expect(w.loc.kind).toBe(sc.road ? 'land' : sc.siege ? 'overworld' : sc.place ? 'room' : 'test');
+      if (!sc.road && !sc.siege && !sc.place) expect(w.floor.def.kind).toBe('test');
       expect(p.level).toBe(sc.level);
       expect(p.weapon?.baseId ?? null).toBe(sc.weapon?.base ?? null);
       expect(p.offhand?.baseId ?? null).toBe(sc.offhand?.base ?? null);
@@ -835,7 +836,7 @@ describe('the two sums: an ability draws mainly from the item, a skill mainly fr
     const before = skillMult(p);
     run(w, { switchWeapon: true });
     expect(skillMult(p) / before).toBeCloseTo(1 + SUMS.skillFromItemMost, 6);
-    expect(SCENARIOS.map((s) => s.id)).toEqual(['strain', 'passives', 'skills', 'binds', 'sums', 'elements', 'heavy', 'parts', 'materials', 'forge', 'worn', 'charges', 'wornforge', 'ambush', 'toll', 'siege']);
+    expect(SCENARIOS.map((s) => s.id)).toEqual(['strain', 'passives', 'skills', 'binds', 'sums', 'elements', 'heavy', 'parts', 'materials', 'forge', 'worn', 'charges', 'wornforge', 'ambush', 'toll', 'siege', 'stranger', 'trial', 'parley', 'cell']);
   });
 });
 

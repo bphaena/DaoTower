@@ -23,7 +23,7 @@ import { ride, ridesFrom, useWaystone } from '../src/sim/travel';
 import type { World } from '../src/sim/types';
 import { lawOf, priceBy, pricesOn } from '../src/sim/wanted';
 import { enterPlace, loadFloor } from '../src/sim/world';
-import { coming, die, emptyRoads, gather, goFar, run, standOnRoad, strike } from './helpers';
+import { coming, die, emptyRoads, gather, goFar, noWords, run, standOnRoad, strike } from './helpers';
 
 const LOAD = [0, 40, 12, 3];
 const bodiesOf = (w: World, p: Party) => w.enemies.filter((e) => e.party === p.id && !e.dead);
@@ -140,8 +140,10 @@ function robbed(seed = 7919, from = -1) {
   run(w, {}, 30);
   const m = mustersOf(w)[0], each = m.each, guards = c.guards;
   for (const e of peopleOf(w, m).slice(0, 2)) strike(w, e);
+  noWords(w); // (half of them are down: their leader calls a halt, and is answered with steel)
   for (const x of cartsOf(w, c)) strike(w, x);
   gather(w, c.id);
+  noWords(w);
   expect(m).toMatchObject({ peace: false, fought: true, fell: 2 });
   expect(m.took).toBeGreaterThan(0);
   const town = settlementAt(o, home)!;

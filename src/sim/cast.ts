@@ -68,6 +68,16 @@ export type Act = 'position' | 'ownership' | 'body' | 'minds' | 'membership' | '
  */
 export interface Annal { day: number; a: Act; k: string; who: number; whom?: number; at?: number; n?: number; why?: AnnalWhy }
 export interface AnnalWhy { k: string; fact?: FactKind; s?: number; id?: number; post?: string; name?: string; n?: number }
+/**
+ * A HAND OF THE PARTY'S HOUSEHOLD (piece 4; src/sim/hire.ts): what he was hired as (a row of HIRES), the settlement
+ * he works in, and who he is: a resident (`f`: his own row, taken out of his place's list while he serves, and put
+ * back when he goes) or a named person (`pid`: a steward). `loy`: his loyalty, 0 to 100. `owed`: the seasons he has
+ * gone unpaid, in a row. What the household keeps in a place (a farmhand's barn, a steward's strongroom) is `Kept`: the four
+ * goods, gems, and things by their id (`Cast.stores`, by settlement). `with`: a fighter who walks with the party. `hurt`: the day he is fit again.
+ * `word`: a steward's standing word on a kingdom's claim. `told`: a steward's line of the last season.
+ */
+export interface Hand { id: number; job: string; s: number; f?: Folk; pid?: number; wage: number; loy: number; since: number; owed?: number; with?: 1; hurt?: number; word?: 'yield' | 'refuse'; told?: string }
+export interface Kept { g?: number[]; gems?: number; pack?: Record<string, number> }
 export interface Cast {
   day: number; // the day its people last lived a season
   seq: number; // the next person's id
@@ -80,7 +90,18 @@ export interface Cast {
   annals: Annal[]; // oldest first
   bonds?: Record<number, number>; // the party's bond with a resident, by his seed (at PEOPLE.bond he is named)
   shut?: Record<string, number>; // doors shut because the party killed who kept them: "settlement id:post" to the day it opens
-  you?: { fame: number; threat: number; day: number; n: number }; // WORD OF THE PARTY: what its deeds add up to, and how far through the chronicle they have been told
+  you?: { fame: number; threat: number; day: number; n: number };
+  /** the party's rank in one school (piece 5: src/sim/schools.ts): which, 1 student or 2 disciple, since what day */
+  member?: { sc: number; r: number; day: number; tried?: number };
+  /** the day a trial was last tried at a school (never saved) */
+  tried?: Record<number, number>;
+  /** LOSING TO PEOPLE (piece 6: src/sim/defeat.ts): a captivity, the lives the party owes, a school's mark on it, and the day it was last taken */
+  held?: import('./defeat').Held; owed?: import('./defeat').Owed[]; mark?: { sc: number; until: number }; taken?: number;
+  /** THE FATE PRELUDE (piece 7: src/sim/prelude.ts): dealt once in a world, and what was answered */
+  fate?: import('./prelude').Fate;
+  hands?: Hand[]; // THE PARTY'S HOUSEHOLD (piece 4; src/sim/hire.ts)
+  handSeq?: number; // the next hand's id
+  stores?: Record<number, Kept>; // THE HOUSEHOLD'S STOREROOM in each settlement it has hands in: a farmhand's harvest, and what a steward gathers // WORD OF THE PARTY: what its deeds add up to, and how far through the chronicle they have been told
 }
 
 export const PARTY_ID = 0;

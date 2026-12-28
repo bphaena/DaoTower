@@ -6,6 +6,8 @@
 // The words in braces are filled in for the person: {He} {he} {his} {him} {what} (what he is seen to be: "the
 // innkeeper", "a porter").
 
+import type { Tag } from './people';
+
 /** THE THREE PILLARS (the owner, archive N141 fix 3: "do NOT build a bloated RPG stat sheet"). Might is the level, said as a word; these two belong to the life. */
 export const PILLARS = {
   /** A new life begins with so much of each, and neither goes past `most`. */
@@ -42,6 +44,9 @@ export const DEEDS = {
   hire: { label: 'HIRE', you: 'You ask whether {he} would work for you.' },
   learn: { label: 'LEARN TECHNIQUE', you: 'You ask to be taught.' },
   spar: { label: 'SPAR', you: 'You ask for a bout.' },
+  // (to one of your own hands: src/sim/hire.ts)
+  follow: { label: 'FOLLOW ME', you: 'You tell {him} to take up {his} blade and come.' },
+  dismiss: { label: 'DISMISS', you: 'You tell {him} that {his} service is over.' },
 } as const;
 export type Deed = keyof typeof DEEDS;
 
@@ -120,6 +125,42 @@ export const GESTURES: Record<string, string[]> = {
   any: ['thinks it over', 'scratches {his} chin', 'looks you in the face', 'takes {his} time', 'clears {his} throat'],
 };
 
+/**
+ * THE SHAPES OF THE NARRATOR'S LINE (the owner, archive N150: "almost every stage direction ended with '... before
+ * he/she answers'": vary or trim it). {lead} is how he is, {gesture} what his hands do, {what}/{What} what he is seen to
+ * be. Most shapes simply stop; one in eight keeps the old ending.
+ */
+export const SHAPES = [
+  '{lead}, {what} {gesture}.',
+  '{What} {gesture}.',
+  '{lead}, {what} {gesture}.',
+  '{What} {gesture}. {lead}, {he} answers.',
+  '{lead}, {what} answers.',
+  '{What} {gesture}, and then speaks.',
+  '{lead}, {what} {gesture} before {he} answers.',
+  '{What} {gesture}.',
+];
+
+/**
+ * A TEMPER, SAID (the owner, archive N150: "They call me hates small talk" broke the grammar). A tag is said as a whole
+ * sentence of its own, never glued after "They call me": `i` in the person's own mouth, `of` by the narrator about him.
+ * (`TAG_WORDS` of src/data/people.ts stays the short label for the inspector's lists.)
+ */
+export const TAG_SAID: Record<Tag, { i: string; of: string }> = {
+  hates_small_talk: { i: 'I have no patience for small talk.', of: '{He} has no patience for small talk.' },
+  loyal_to_family: { i: 'My family comes before anything.', of: '{He} puts {his} family before anything.' },
+  holds_grudges: { i: 'I do not forget a wrong.', of: '{He} does not forget a wrong.' },
+  vain: { i: 'They call me vain. Let them.', of: 'They call {him} vain.' },
+  bloodthirsty: { i: 'They say I like blood too well.', of: 'They say {he} likes blood too well.' },
+  bold: { i: 'They call me bold.', of: 'They call {him} bold.' },
+  vengeful: { i: 'What I am owed, I collect.', of: 'What {he} is owed, {he} collects.' },
+  martial_talent: { i: 'They call me a born fighter.', of: 'They call {him} a born fighter.' },
+  pious: { i: 'I keep the rites.', of: '{He} keeps the rites.' },
+  gossip: { i: 'They call me a gossip, and they are right.', of: 'They call {him} a gossip.' },
+  drunkard: { i: 'I drink more than I should.', of: '{He} drinks more than {he} should.' },
+  soft_hearted: { i: 'They call me soft-hearted.', of: 'They call {him} soft-hearted.' },
+};
+
 /** A hostile person's answer to anything. */
 export const REFUSALS = ['"I have nothing to say to you."', '"Ask someone who does not know what you are."', '"Go."'];
 /** One who will not answer, after "why". */
@@ -130,5 +171,3 @@ export const ASKS_WHY = ['"Why do you want to know?"', '"And why would you want 
 /** THE OWNER'S WORDS (archive N149): what a master answers to "Learn Technique" until the combat pass. */
 export const NO_TECHNIQUES = 'Techniques are not yet added — coming in the combat pass';
 /** The same honesty for the two acts whose rules are later pieces of this phase. */
-export const NO_HIRING = 'Hiring is not yet added — coming with "Hands for hire", the next piece';
-export const NO_SPARRING = 'Sparring is not yet added — coming with the schools';

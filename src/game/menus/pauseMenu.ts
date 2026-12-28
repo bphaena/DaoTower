@@ -32,6 +32,7 @@ import { SCENARIOS } from '../../data/testroom';
 import { openSaveBox } from './saveMenu';
 import { drawWiki } from './wikiMenu';
 import { openMet } from './metBox';
+import { openRoster } from './rosterBox';
 
 // what this menu remembers (the tab itself is kept by the scene, because the C key changes it too)
 export const PAUSE_TABS = ['gear', 'pack', 'spares', 'controls', 'skills', 'wiki'] as const;
@@ -250,6 +251,8 @@ export function drawPause(m: MenuHost) {
   if (!w.test && u.button(30, 56, 196, 24, 'YOUR SAVE  ►', true, 0xc9a23a)) { playSound(m, 'menu'); openSaveBox(m.game, { canImport: false }); }
   // everyone you have met (src/game/menus/metBox.ts)
   if (!w.test && w.overworld.cast && u.button(234, 56, 150, 24, 'PEOPLE  ►', true, 0xc9a23a)) { playSound(m, 'menu'); openMet(m.game, w, p); }
+  // everyone you have hired (src/game/menus/rosterBox.ts)
+  if (!w.test && w.overworld.cast && u.button(234, 84, 150, 24, 'HOUSEHOLD  ►', true, 0xc9a23a)) { playSound(m, 'menu'); openRoster(m.game, w, p); }
   if (feedbackReady() && !feedbackOpen() && u.button(30, 84, 196, 24, 'SEND FEEDBACK', true, 0x2ee6d6)) openFeedback(m.game);
   u.text(640, 662, w.test ? 'This is the test room: nothing here is saved, and your journey is as you left it.' : w.loc.kind === 'tower' ? 'Your journey was saved when you entered this floor. If you leave now, you carry on from the start of this floor.' : 'Your journey is saved.', 12, '#c8b8e0', 0.5, 0.5);
 }

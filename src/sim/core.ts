@@ -282,6 +282,8 @@ export function damagePlayer(w: World, p: Player, amount: number, hazard = false
   if (p.dead || w.status !== 'playing') return false;
   if (hazard ? p.tickT > 0 || p.dashT > 0 : p.invuln > 0) return false;
   if (w.cheats.god) return false;
+  // (a bout on a school's mats: a blow is a touch, and nobody is hurt. src/sim/schools.ts)
+  if (SPAR.on?.(w)) { if (hazard) p.tickT = PLAYER.hurtInvuln; else p.invuln = PLAYER.hurtInvuln; p.hurtT = 0.25; SPAR.you?.(w, p); return true; }
   // robes and boots: every point of armour takes 1% off the hit
   // ...and what they are made of resists the element its own overcomes, and is weak to the one that overcomes it
   const worn = wornHit(p, hitElements(w, from));
@@ -292,8 +294,11 @@ export function damagePlayer(w: World, p: Player, amount: number, hazard = false
   if (hazard) p.tickT = PLAYER.hurtInvuln; else p.invuln = PLAYER.hurtInvuln;
   p.hurtT = 0.25;
   w.events.push({ type: 'damage', x: p.x, y: p.y, amount, crit: false, toPlayer: true, el: worn.match ? worn.el : undefined, match: worn.match });
-  if (p.hp <= 0) killPlayer(w, p);
-  else {
+  if (p.hp <= 0) {
+    // (whose blow it was, if one of the world's people: src/sim/defeat.ts)
+    if (from && (from.party !== undefined || from.who !== undefined)) w.fellTo = { ...(from.party !== undefined ? { party: from.party } : {}), ...(from.who !== undefined ? { who: from.who } : {}) }; else delete w.fellTo;
+    killPlayer(w, p);
+  } else {
     // what you wear takes the blow too (the blow that kills you is paid for by the difficulty box instead)
     wearArmor(w, p, 'robe', ARMOR_TUNING.wearPerHit);
     wearArmor(w, p, 'boots', ARMOR_TUNING.wearPerHit);
@@ -313,6 +318,8 @@ export function enemyDamageMult(e: Enemy): number {
  */
 export function hurtEnemy(w: World, e: Enemy, baseDamage: number, by: Player | null, critBonus = 0, killer: Player | null = by, elem?: ElemStats): number {
   if (e.dead) return 0;
+  // (a bout on a school's mats: a blow is a touch, and nobody is hurt; nor is anyone of the court who stands too near, nor he in the moments after it is called. src/sim/schools.ts)
+  if (e.spar || (e.who !== undefined && SPAR.on?.(w))) { if (by && e.spar) SPAR.touched?.(w, e); return 0; }
   if (e.cart && e.hp <= 0) return 0; // (a cart broken open: there is nothing more to break)
   // guardian room enemies cannot be picked off from the doorway: the fight starts when you step inside
   if (e.bossRoom && !w.floor.bossAwake) return 0;
@@ -343,6 +350,8 @@ export function hurtEnemy(w: World, e: Enemy, baseDamage: number, by: Player | n
 }
 
 /** What the meetings on the roads are told of a body of theirs (src/sim/roads.ts, src/sim/carts.ts put their functions here: the core stands below them). */
+/** (hooks a layer above fills: a bout on a school's mats, src/sim/schools.ts) */
+export const SPAR: { on?: (w: World) => boolean; touched?: (w: World, e: Enemy) => void; you?: (w: World, p: Player) => void } = {};
 export const MET: { struck?: (w: World, e: Enemy) => void; fell?: (w: World, e: Enemy) => void; broke?: (w: World, e: Enemy) => void; hit?: (w: World, e: Enemy) => void; slain?: (w: World, e: Enemy) => void } = {}; // (hit, slain: one of a place's own people, src/sim/presence.ts)
 
 export function killEnemy(w: World, e: Enemy, by: Player | null): void {

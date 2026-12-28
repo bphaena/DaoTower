@@ -17,13 +17,15 @@
 
 import { PLAYER, TILE } from '../data/balance';
 import { POSTS } from '../data/people';
-import { JOBS } from '../data/jobs';
+import { HIRES, JOBS } from '../data/jobs';
+import { handOf, handSlain } from './hire';
 import { BODY_LOOKS, PRESENCE, ROOMS } from '../data/rooms';
 import { PILLARS } from '../data/lines';
 import { mark } from './pillars';
 import { YEAR_DAYS } from '../data/overworld';
-import { CHANGES, die, slay, sway } from './acts';
-import { type Folk, type Person, PARTY_ID, folkView, fullName, livingAt, personOf, yearsOld } from './cast';
+import { CHANGES, die, slay, spreadWord, sway } from './acts';
+import { PEOPLE } from '../data/people';
+import { type Folk, type Hand, type Person, PARTY_ID, folkView, fullName, livingAt, personOf, yearsOld } from './cast';
 import { blocked, dist, MET, moveBody } from './core';
 import { spawnEnemy } from './enemies';
 import { hereFloor } from './here';
@@ -81,6 +83,14 @@ function seenFolk(o: Overworld, s: Settlement, f: Folk, i: number): Seen {
     fights: v.fights, level: v.fights ? PRESENCE.guardLevel[Math.min(s.tier, PRESENCE.guardLevel.length - 1)] : 1, named: false, mover: false, seed: v.seed };
 }
 
+/** One of the party's own hands who works in this place (a resident in its service: src/sim/hire.ts), as he is seen. His key is 'h<the hand's id>'. */
+function seenHand(o: Overworld, s: Settlement, h: Hand): Seen | null {
+  if (!h.f) return null;
+  const v = folkView(h.f);
+  return { key: `h${h.id}`, name: `${v.clan} ${v.name}`, what: `your ${HIRES[h.job]?.name ?? 'hand'}`, look: BODY_LOOKS.jobs[v.job] ?? (v.sex ? BODY_LOOKS.woman : BODY_LOOKS.man), sex: v.sex, age: Math.floor((o.day - v.born) / YEAR_DAYS),
+    fights: false, level: v.fights ? PRESENCE.guardLevel[Math.min(s.tier, PRESENCE.guardLevel.length - 1)] : 1, named: false, mover: false, seed: v.seed };
+}
+
 /**
  * WHO IS IN THIS PLACE TODAY, in its streets (`room` null) or in one of its rooms: the named first (the movers before
  * the notables), then the residents; never more than PRESENCE.most. In a room, whoever keeps it stands first.
@@ -95,6 +105,8 @@ export function seenAt(o: Overworld, node: number, room: string | null, day = da
   }
   const s = settlementAt(o, node);
   if (s) (c.folk[s.id] ?? []).forEach((f, i) => { if (whereFolk(f[0], folkView(f).job, day, rooms) === room) out.push(seenFolk(o, s, f, i)); });
+  // (the party's own hands who work here stand in its streets; one who walks with it is at its side, not here)
+  if (s && !room) for (const h of c.hands ?? []) if (h.s === s.id && !h.with) { const x = seenHand(o, s, h); if (x) out.push(x); }
   if (room) { const first = ROOMS[room].posts[0]; out.sort((a, b) => Number(b.keeps === first) - Number(a.keeps === first)); }
   return out.slice(0, PRESENCE.most);
 }
@@ -104,6 +116,7 @@ export function seenOf(o: Overworld, key: string): Seen | null {
   const c = o.cast;
   if (!c) return null;
   if (key[0] === 'p') { const p = personOf(c, Number(key.slice(1))); return p ? seenPerson(o, p, false) : null; }
+  if (key[0] === 'h') { const h = handOf(o, Number(key.slice(1))), hs = h ? settlementOf(o, h.s) : undefined; return h && hs ? seenHand(o, hs, h) : null; }
   const [sid, i] = key.slice(1).split(':').map(Number), s = settlementOf(o, sid), f = s ? c.folk[s.id]?.[i] : undefined;
   return s && f ? seenFolk(o, s, f, i) : null;
 }
@@ -116,7 +129,7 @@ const SEED = new WeakMap<Enemy, number>();
 
 /** The place and the room whose people are bodies now, or null: the party is in no place. */
 function here(w: World): { node: number; room: string | null } | null {
-  if (w.test || w.status !== 'playing') return null;
+  if ((w.test && !w.testPeople) || w.status !== 'playing') return null;
   if (w.loc.kind === 'room') return { node: w.loc.node, room: w.loc.room };
   return w.loc.kind === 'overworld' ? { node: w.loc.nodeId, room: null } : null;
 }
@@ -215,6 +228,10 @@ function rouse(w: World, e: Enemy): void {
   e.runs = PRESENCE.runs;
   e.homeX = e.x + ((e.x - p.x) / d) * TILE * 12; e.homeY = e.y + ((e.y - p.y) / d) * TILE * 12;
 }
+/** The place's people put up their steel (words in a fight: src/sim/parley.ts). One who runs runs on; what was done is not forgotten. */
+export function calmPlace(w: World): void {
+  for (const e of bodies(w)) if (!e.peace && !e.runs) { e.peace = true; e.angry = false; e.state = 'idle'; e.stateT = 0; e.stunT = 0; }
+}
 /** What those who saw make of it: the named among them remember (their minds turn), by the hand that did it. */
 function seenBy(w: World, saw: readonly Enemy[], d: { trust: number; fear: number; aff: number }, k: string): void {
   const o = w.overworld, c = o.cast;
@@ -247,12 +264,15 @@ function fellWho(w: World, e: Enemy): void {
     if (!p) return;
     name = fullName(p);
     die(o, c, p, seen ? { k: 'slain', by: PARTY_ID } : { k: 'slain' });
+  } else if (key[0] === 'h') {
+    name = seenOf(o, key)?.name ?? 'Your hand';
+    handSlain(o, Number(key.slice(1)));
+    if (seen) spreadWord(o, c, law?.node ?? o.home, 'threat', PEOPLE.word.kill);
   } else {
     const [sid, i] = key.slice(1).split(':').map(Number), s = settlementOf(o, sid), row = s ? c.folk[s.id]?.[i] : undefined;
     if (!s || !row || row[0] !== SEED.get(e)) return;
     name = slay(o, c, s, i, seen) ?? '';
-    // (the rows after his have moved up one: their bodies are theirs still)
-    for (const x of w.enemies) if (x.who?.startsWith(`f${sid}:`)) { const j = Number(x.who.split(':')[1]); if (j > i) x.who = `f${sid}:${j - 1}`; }
+    rowGone(w, sid, i);
   }
   delete e.who;
   if (!seen) { w.events.push({ type: 'notice', text: `${name} is dead. Nobody saw whose hand it was.`, color: 0xc0a0ff }); return; }
@@ -261,6 +281,11 @@ function fellWho(w: World, e: Enemy): void {
     const by = lawOf(o, law.s), price = setPrice(o, by, PRESENCE.blood);
     w.events.push({ type: 'notice', text: `Seen killing ${name}: ${price} gems on your head (${lawName(o, by)}).`, color: 0xff6a5a });
   } else w.events.push({ type: 'notice', text: `Seen killing ${name}. It will be told.`, color: 0xff6a5a });
+}
+/** A resident's row has left his place's list (he fell, was named, or was hired): the rows after his have moved up one, and their bodies are theirs still. */
+export function rowGone(w: World, sid: number, i: number): void {
+  for (const x of w.enemies) if (x.who?.startsWith(`f${sid}:`)) { const j = Number(x.who.split(':')[1]); if (j > i) x.who = `f${sid}:${j - 1}`; }
+  for (const p of w.players) if (p.menu?.kind === 'talk' && p.menu.who?.startsWith(`f${sid}:`)) { const j = Number(p.menu.who.split(':')[1]); if (j > i) p.menu.who = `f${sid}:${j - 1}`; }
 }
 MET.hit = struckWho;
 MET.slain = fellWho;

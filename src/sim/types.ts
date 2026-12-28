@@ -94,13 +94,13 @@ export interface PlayerLook { hair: number; hairColor: number; band: number; ski
 /** One piece of furniture in your house. */
 export interface Furniture { id: string; tx: number; ty: number; solid: boolean }
 
-export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'carriage' | 'market' | 'hall' | 'camp' | 'found' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'plot' | 'worldMap' | 'meet' | 'talk'; // meet: stopped on a road, and asked for a toll or the price on your head; wait: lying in wait, somebody comes (src/sim/travel.ts): neither has a prop. worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
+export type MenuKind = 'furnace' | 'healer' | 'shop' | 'merchant' | 'smith' | 'storage' | 'tower' | 'waystone' | 'road' | 'inn' | 'carriage' | 'market' | 'hall' | 'camp' | 'found' | 'ascend' | 'stele' | 'rebirth' | 'decorate' | 'furniture' | 'mirror' | 'altar' | 'craft' | 'way' | 'plot' | 'worldMap' | 'meet' | 'talk' | 'parley' | 'held' | 'prelude'; // meet: stopped on a road, and asked for a toll or the price on your head; wait: lying in wait, somebody comes (src/sim/travel.ts): neither has a prop. worldMap: the map of the world (src/sim/atlas.ts): it has no prop, and is opened by a key
 /** what lies in the furnace: the weapon in your hands, or the robe or boots you wear */
 export type FurnaceItem = 'weapon' | 'robe' | 'boots';
 export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number; item?: FurnaceItem; party?: number; who?: string; talk?: TalkState };
 /** A conversation with one of the world's people (src/sim/dialogue.ts): what has been said, and the topic he has asked "why do you want to know?" about. Never saved. */
 export interface TalkLine { you: string; narr: string; says: string }
-export interface TalkState { log: TalkLine[]; n: number; ask?: string } // party: the menu 'meet': which party of the roads asks (src/sim/roads.ts)
+export interface TalkState { log: TalkLine[]; n: number; ask?: string; offer?: true; bout?: 'trial' | 'practice' } // offer: he has said what he would be hired as, and waits for the answer (src/sim/hire.ts) // party: the menu 'meet': which party of the roads asks (src/sim/roads.ts)
 
 export interface Player {
   id: number;
@@ -205,6 +205,8 @@ export interface Ally {
   post?: { x: number; y: number };
   hp?: number; maxHp?: number;
   range?: number;
+  // A FIGHTER OF THE PARTY'S HOUSEHOLD who walks with it (src/sim/hire.ts): which hand he is, and his name. He has health; nothing of him is kept here
+  hand?: number; name?: string;
 }
 
 /**
@@ -230,6 +232,7 @@ export interface Enemy {
   place?: number; // on the land: the wild place it was set down in (src/sim/wild.ts). Its `slot` is counted within that place
   pack?: number; // on the land between the places: the chunk whose pack it is one of (src/sim/wildland.ts)
   party?: number; // on the land: one of a party of the roads made bodies (src/sim/muster.ts): the party's id. Its `slot` is its place in the column
+  spar?: true; // he is faced in a bout on a school's mats: a blow on him is a touch, and does no harm (src/sim/schools.ts)
   peace?: true; // ...while nobody has drawn steel on that party: it fights nobody, notices nobody, and walks where its column walks
   who?: string; // one of the world's people seen as a body (src/sim/presence.ts): a named person 'p<id>', or a resident 'f<settlement>:<row>'. He is at peace until struck
   walk?: { x: number; y: number; back?: true }; // ...the far end of his stroll
@@ -736,6 +739,11 @@ export type Action =
   | { type: 'ride'; to: number } // at a carriage post: hire a carriage to this town or city (src/sim/travel.ts)
   | { type: 'travel'; to: number } // on the world map (a place you know): walk there, the quick way (src/sim/travel.ts)
   | { type: 'lieInWait'; to: number } // at a road's signpost: watch that road until somebody comes (src/sim/travel.ts)
+  | { type: 'voice' } // V: call out to the one who speaks for those you fight (src/sim/parley.ts)
+  | { type: 'parley'; id: string } // an answer on the strip of words in a fight: a row of parleyRows
+  | { type: 'meetFace' } // asked for a toll or a price: face them down (src/sim/parley.ts)
+  | { type: 'prelude'; pick: number } // the Fate Prelude's card in hand: 0 or 1 a choice, -1 skip it, -2 skip all (src/sim/prelude.ts)
+  | { type: 'held'; what: string } // held in a cell or a camp: serve, pay, break out, slip away (src/sim/defeat.ts)
   | { type: 'meetChoice'; pay: boolean } // asked for a toll or a price on the road: pay it, or draw steel (src/sim/roads.ts)
   | { type: 'camp'; what: 'break' | 'keep' | 'take' | 'sleep' | 'leave' } // at a camp's fire: break a beaten camp or keep it; as its chief, take your share, sleep, or send the band away (src/sim/outlaw.ts)
   | { type: 'payPrice' } // at a Town Hall: pay the price on your head there (src/sim/wanted.ts)
@@ -802,8 +810,12 @@ export interface World {
   beams: Beam[];
   events: SimEvent[];
   status: 'playing' | 'lost'; // lost = a Hardcore death: the journey is over
+  parley?: import('./parley').Parley; // words in a fight: while it is set the world stands still (src/sim/parley.ts). Never saved
+  fellTo?: { party?: number; who?: string }; // whose blow felled the last of the party, if it was one of the world's people (src/sim/defeat.ts). Never saved
+  spar?: import('./schools').Spar; // a bout on a school's mats (src/sim/schools.ts). Never saved
   battle?: Battle; // a host is being fought at the gate of the place the party stands in (src/sim/siege.ts). Never saved
   test?: string; // this world is the test room, playing this scenario (src/data/testroom.ts). Never saved.
+  testPeople?: true; // ...a scene of it in a place of the test world (Phase 4, piece 7): its people are bodies, can be hired, and can hold you, as in a life
   testDay?: number; // ...how many days a scene of it on a road has run (the test world's own clock stands still): the roads' people walk by it (src/sim/muster.ts)
   testT?: number; // the test room: how long its enemies have all been down
   deathT: number; // counts down after the whole party has fallen

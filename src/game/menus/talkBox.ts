@@ -9,7 +9,7 @@ import { button, closeScreen, el, picOf, showScreen } from '../dom';
 import { glanceOf, pillarsLine, seenOf, talkOptions } from '../../sim/sim';
 import type { MenuHost } from './host';
 
-const DEED_KEYS: Record<Deed, string> = { talk: 't', flatter: 'f', give: 'g', threaten: 'h', service: 'r', hire: 'i', learn: 'l', spar: 'p' };
+const DEED_KEYS: Record<Deed, string> = { talk: 't', flatter: 'f', give: 'g', threaten: 'h', service: 'r', hire: 'i', learn: 'l', spar: 'p', follow: 'w', dismiss: 'x' };
 
 export function drawTalkMenu(m: MenuHost): void {
   const who = m.me.menu?.who, g = who ? glanceOf(m.world, who) : null;

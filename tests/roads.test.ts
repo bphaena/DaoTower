@@ -28,7 +28,7 @@ import { lieInWait, ride, travel, tripTo } from '../src/sim/travel';
 import { T_PATH, type Enemy, type Muster, type World } from '../src/sim/types';
 import { cleanWanted, lawName, lawOf, payPrice, priceAt, priceBy, pricesOn, setPrice, wantedHere, wantedLine } from '../src/sim/wanted';
 import { hereFloor } from '../src/sim/here';
-import { act, coming, die, emptyRoads, gather, goFar, open, roadSpots, run, standOnRoad, strike, walkTo } from './helpers';
+import { act, coming, die, emptyRoads, gather, goFar, noWords, open, roadSpots, run, standOnRoad, strike, walkTo } from './helpers';
 
 const SEEDS = [7919, 23757, 63352];
 const S = (s: Settlement): Ref => ({ kind: 'settlement', id: s.id });
@@ -360,6 +360,7 @@ describe('robbing a cart', () => {
     expect(m.stood).toBeGreaterThanOrEqual(ROAD.runs.least);
     for (const q of cartsOf(w, c)) strike(w, q);
     cutDown(w, m, 2);
+    noWords(w); // (half of them are down: their leader calls a halt, and is answered with steel)
     run(w, {}, 5);
     expect(w.enemies.some((e) => e.runs)).toBe(false); // (two still guard it: nobody runs)
     cutDown(w, m, 1);
@@ -728,13 +729,16 @@ describe('more of the road: a hired carriage, and a death', () => {
     }
     expect(tried, 'no settlement of these worlds has a carriage post').toBeGreaterThan(0);
   });
-  it('a death on the road: the meeting is settled as you fall, and you wake in your bed as from anywhere else', () => {
+  it('a fall on the road among a caravan\'s guards: the meeting is settled as you fall, and it is the law\'s cell, not your bed (Phase 4, piece 6: src/sim/defeat.ts)', () => {
     const { w, o, town, c, m } = met(3);
     hurtEnemy(w, cartsOf(w, c)[0], 3, w.players[0]); // (steel is drawn, and they are many)
     expect(m.peace).toBe(false);
     w.cheats.god = false;
+    const deaths = w.run.deaths;
     die(w);
-    expect(w.loc.kind).toBe('overworld');
+    expect(w.loc).toMatchObject({ kind: 'room', room: 'hall' });
+    expect(o.cast!.held).toMatchObject({ k: 'cell' });
+    expect(w.run.deaths).toBe(deaths);
     expect(w.status).toBe('playing');
     expect(mustersOf(w)).toHaveLength(0);
     expect(priceBy(o, lawOf(o, town))).toBe(WANTED.least); // (they all lived to tell of it)

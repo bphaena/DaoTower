@@ -120,6 +120,14 @@ function sheathe(w: World, m: Muster): void {
   for (const e of w.enemies) if (e.party === m.party && !e.dead && !e.cart && !e.runs) { e.peace = true; e.angry = false; e.state = 'idle'; e.stateT = 0; e.n = 0; }
 }
 
+/** A party yields to words (src/sim/parley.ts): it puts up its steel, walks on, and does not turn on you again; a band does not bar your way today. */
+export function yieldMeet(w: World, m: Muster): void {
+  const p = partyOf(w.overworld, m.party);
+  sheathe(w, m);
+  m.paid = true; delete m.ask;
+  if (p && kindOf(p)?.stops) p.paid = Math.round(w.overworld.day * 100) / 100;
+}
+
 // ------------------------------------------------------------------ what is asked of you
 /** The toll bandits ask of one of you: a share of the gems you carry, so many at the least, or all you have if that is less. */
 export const tollOf = (p: Player): number => Math.max(0, Math.min(p.gems, Math.max(ROAD.toll.least, Math.ceil(p.gems * ROAD.toll.share))));

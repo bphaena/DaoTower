@@ -4,7 +4,7 @@
 
 import type Phaser from 'phaser';
 import { button, closeScreen, el, openScreen, row, scroller } from '../dom';
-import { metCard, metRows, pillarsLine } from '../../sim/sim';
+import { memberLines, metCard, metRows, pillarsLine } from '../../sim/sim';
 import type { Player, World } from '../../sim/types';
 
 let pickedKey = '';
@@ -30,7 +30,7 @@ export function openMet(game: Phaser.Game, w: World, me: Player): void {
     else card.append(el('p', 'dp-note', 'Nobody is picked.'));
     root.append(el('div', 'dp-panel pb-box',
       el('h2', 'dp-title', 'PEOPLE'),
-      el('p', 'dp-sub', `Everyone you have met, and what you have learned of them. ${pillarsLine(w, me)}.`),
+      el('p', 'dp-sub', `Everyone you have met, and what you have learned of them. ${pillarsLine(w, me)}. ${memberLines(w.overworld)[0]}`),
       el('div', 'dp-btns', el('span', 'dp-grow'), button('[ESC] CLOSE', () => closeScreen('met'), { quiet: true, id: 'met:close', first: true })),
       el('div', 'pb-body', list, card)));
   });

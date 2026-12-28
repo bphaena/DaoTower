@@ -42,6 +42,8 @@ export interface ScenarioDef {
   road?: { kind: string; guards: number; cargo?: number[] };
   /** A host at the gate of a settlement (Phase 3, piece 3): so many strong, at `enemyLevel`, fought with the place's own militia and wall (src/sim/siege.ts). */
   siege?: { host: number };
+  /** A scene in a room of a settlement of the test world (Phase 4, piece 7): you stand inside it among its people, who speak, hire, spar and hold as in a life. `held`: you begin in its cell. */
+  place?: { room: 'inn' | 'school' | 'hall'; held?: true };
 }
 
 export const SCENARIOS: ScenarioDef[] = [
@@ -366,5 +368,91 @@ export const SCENARIOS: ScenarioDef[] = [
     enemies: [],
     enemyLevel: 4, again: 0,
     siege: { host: 20 },
+  },
+  // ---- Phase 4, piece 7: four scenes of people (the plan's names)
+  {
+    id: 'stranger', name: 'THE INN: A STRANGER',
+    blurb: 'An inn of the test world, with its people in it. Speak to one, learn who they are, and hire a fighter if one will have you.',
+    // (these four scenes' lines are short: indoors a room's own sign stands beside them)
+    lines: [
+      'E beside someone: a first glance',
+      'E again: speak. Ask, answer, or act',
+      'It is kept under PEOPLE (pause)',
+      'For hire? I when you speak',
+      'A hired fighter follows you out',
+      'The south door leads to the street',
+    ],
+    level: 6,
+    weapon: { base: 'saber', rarity: 2, skills: ['saber', null, null] },
+    offhand: { base: 'bow', rarity: 2 },
+    gems: 600,
+    robe: { base: 'battle', rarity: 2, art: 'fire' }, boots: { base: 'leather', rarity: 2, art: 'windstep' },
+    prof: 3,
+    enemies: [],
+    enemyLevel: 4, again: 0,
+    place: { room: 'inn' },
+  },
+  {
+    id: 'trial', name: 'THE SCHOOL: A TRIAL',
+    blurb: 'A school\'s court, with its first disciple waiting. Ask for the trial and stand to it: touches, not wounds.',
+    lines: [
+      'E by the first disciple: speak',
+      'P: SPAR. Then 1: stand to the trial',
+      'First he shows the form',
+      'Then each blow that lands: a touch',
+      'Nobody is hurt in a bout',
+      'Won: you are a student here',
+    ],
+    level: 6,
+    weapon: { base: 'saber', rarity: 2, skills: ['saber', null, null] },
+    offhand: { base: 'bow', rarity: 2 },
+    gems: 0,
+    robe: { base: 'battle', rarity: 2, art: 'fire' }, boots: { base: 'leather', rarity: 2, art: 'windstep' },
+    prof: 3,
+    enemies: [],
+    enemyLevel: 4, again: 0,
+    place: { room: 'school' },
+  },
+  {
+    id: 'parley', name: 'THE ROAD: A PARLEY',
+    blurb: 'Bandits bar the road. Face them down at their toll, or draw steel and speak in the fight: taunt, offer mercy, demand surrender.',
+    lines: [
+      'Walk up the road: they step out and ask',
+      '3: face them down. 2: draw steel',
+      'In the fight: V near the one marked SPEAK',
+      'Each answer says how likely it is, and why',
+      'Cut half of them down: he calls a halt',
+      'Words work once on a band. Then steel',
+    ],
+    level: 8,
+    weapon: { base: 'saber', rarity: 2, skills: ['saber', null, null] },
+    offhand: { base: 'bow', rarity: 2 },
+    gems: 400,
+    robe: { base: 'battle', rarity: 2, art: 'fire' }, boots: { base: 'leather', rarity: 2, art: 'windstep' },
+    prof: 3,
+    enemies: [],
+    enemyLevel: 4, again: 0,
+    road: { kind: 'band', guards: 8 },
+  },
+  {
+    id: 'cell', name: 'THE HALL: A CELL',
+    blurb: 'You wake on a cell\'s straw in a Town Hall, your purse in its chest. Serve the days, pay, or break out past the guards.',
+    lines: [
+      '1: serve the days (they pass at once)',
+      '2: pay, from your purse in the chest',
+      '3: break out. The guards draw steel',
+      'Through the south door you are free',
+      'Or wait: the days pass',
+      'Felled breaking out: it starts over',
+    ],
+    level: 6,
+    weapon: { base: 'saber', rarity: 2, skills: ['saber', null, null] },
+    offhand: { base: 'bow', rarity: 2 },
+    gems: 300,
+    robe: { base: 'battle', rarity: 2, art: 'fire' }, boots: { base: 'leather', rarity: 2, art: 'windstep' },
+    prof: 3,
+    enemies: [],
+    enemyLevel: 4, again: 0,
+    place: { room: 'hall', held: true },
   },
 ];

@@ -11,7 +11,7 @@ import { CHAMPION, ENEMIES } from '../data/enemies';
 import { THEMES, TILESETS } from '../data/floors';
 import { FURNITURE, FURNITURE_IDS } from '../data/house';
 import { FIT_SOLID, type FitLook } from '../data/rooms';
-import { bodies, bodyOf, enterRoom, metRows, pillarsNow, readsFrom, roomsAt, seenOf } from '../sim/sim';
+import { bodies, bodyOf, heldView, leaveRoom, openPrelude, preludeView, memberOf, parleyRows, takenBy, voiceTo, dismissHand, enterRoom, handView, handsOf, hire, hireOffers, metRows, pillarsNow, readsFrom, roomsAt, seenOf } from '../sim/sim';
 import { LOOK_SIZES } from '../data/looks';
 import { RARITIES } from '../data/rarities';
 import { WEAPON_BASES } from '../data/weapons';
@@ -45,6 +45,7 @@ import { foundKey, foundState, foundType, foundTyping, resetFound, setFoundName,
 import { abandon, chartersNear, claimAlert, hostAlert, hostLine, lawOf, setPrice, settlementAt, siteBlock, siteDangers, stageBand, stageComing, stageHostOnRoad, stageParty, stewardOf } from '../sim/sim';
 import { marketKey, marketState, resetMarket, setMarketTab } from './menus/marketMenu';
 import { meetKey, roadGateKey } from './menus/travelMenus';
+import { parleyKey } from './menus/parleyMenu';
 import { testListScroll } from './menus/pauseMenu';
 import { H, rarCol, S, W, type Img } from './menus/host';
 import { PAUSE_TABS } from './menus/pauseMenu';
@@ -88,6 +89,8 @@ const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, 
 export interface StartData { mode?: 'new' | 'continue' | 'test'; difficulty?: DifficultyId; look?: PlayerLook; seed?: number; scenario?: string } // test + scenario: the test room // seed: a world chosen on the title screen
 
 export class GameScene extends Phaser.Scene {
+  /** The body that can be spoken to with V this frame (src/sim/parley.ts), or -1. */
+  private speakId = -1;
   world!: World;
   private localId = 0;
   private acc = 0;
@@ -196,6 +199,8 @@ export class GameScene extends Phaser.Scene {
     const loaded = this.startData.mode === 'continue' ? fromSave(save, fightSeed) : null;
     // (the test room is a world of its own: the save is neither read into it nor written from it)
     this.world = this.startData.mode === 'test' ? createTestWorld(fightSeed, this.startData.scenario ?? '', this.startData.look ?? loadLook()) : loaded ?? createWorld(this.startData.seed ?? fightSeed, this.startData.difficulty ?? 'normal', { records: save.records, vault: save.vault, kept: save.kept, worlds: save.worlds, look: this.startData.look ?? loadLook() });
+    // (THE FATE PRELUDE, before a world's first life: src/sim/prelude.ts. The automated check plays without it unless it asks.)
+    if (this.startData.mode !== 'test' && !loaded && !(window as { __noPrelude?: boolean }).__noPrelude) openPrelude(this.world);
     this.hud = new Ui(this, 100000, 0);
     this.wui = new Ui(this, 90000, 1);
     this.miniImg = undefined; this.miniTex = undefined;
@@ -213,7 +218,8 @@ export class GameScene extends Phaser.Scene {
     press('E', () => { this.edges.interact = true; });
     press('Q', () => { this.edges.switchWeapon = true; });
     // X, C, V and G are the four bind slots (BINDS.keys, in that order): what each does is up to the player's set (src/sim/binds.ts)
-    press('V', () => { if (!this.paused) this.edges.slot = 3; });
+    // (V speaks when there is one to speak to in a fight, and is your third bind at every other moment: src/sim/parley.ts. THE OWNER'S TO SETTLE: docs/DECISIONS.md, "Phase 4, piece 6")
+    press('V', () => { if (this.paused) return; if (!this.me.menu && voiceTo(this.world, this.me)) this.actions.push({ type: 'voice' }); else this.edges.slot = 3; });
     press('G', () => {
       if (this.paused) { setCheat(this.world, 'god', !this.world.cheats.god); return; }
       this.edges.slot = 4;
@@ -325,8 +331,22 @@ export class GameScene extends Phaser.Scene {
       // (Phase 4, piece 2: the rooms of a place and the people seen in it)
       hook.rooms = (node: number) => roomsAt(this.world.overworld, node);
       hook.enterRoom = (room: string) => enterRoom(this.world, room);
+      hook.leaveRoom = () => { leaveRoom(this.world); return true; };
       hook.bodies = () => bodies(this.world).map((e) => ({ who: e.who, x: e.x, y: e.y, peace: !!e.peace, type: e.type, named: e.who![0] === 'p', what: seenOf(this.world.overworld, e.who!)?.what }));
       hook.met = () => ({ rows: metRows(this.world.overworld), pillars: pillarsNow(this.world.run) });
+      hook.parley = () => (this.world.parley ? { ...this.world.parley, rows: parleyRows(this.world, this.me) } : null);
+      hook.voiceTo = () => voiceTo(this.world, this.me)?.id ?? null;
+      hook.held = () => heldView(this.world);
+      hook.prelude = () => preludeView(this.world);
+      hook.openPrelude = () => openPrelude(this.world);
+      hook.takenBy = (win: { party?: number; who?: string }, force?: string) => takenBy(this.world, win, force as never);
+      hook.spar = () => (this.world.spar ? { ...this.world.spar } : null);
+      hook.sparTouch = () => { const e = this.world.enemies.find((x) => x.id === this.world.spar?.foe); if (e && this.world.spar) { this.world.spar.gap = 0; hurtEnemy(this.world, e, 1, this.me); } };
+      hook.member = () => { const m = memberOf(this.world.overworld); return m ? { school: m.sc.name, r: m.r, rank: m.rank } : null; };
+      hook.hands = () => handsOf(this.world.overworld).map((h) => handView(this.world, h));
+      hook.hireAs = (key: string, job: string) => { const h = hire(this.world, this.me, key, job); return typeof h === 'string' ? h : h.id; };
+      hook.dismiss = (id: number) => dismissHand(this.world, id);
+      hook.offers = (key: string) => hireOffers(this.world, this.me, key).offers;
       hook.strikeWho = (who: string, dead: boolean) => { const e = bodyOf(this.world, who); if (e) hurtEnemy(this.world, e, dead ? 1e7 : 1, this.me); return !!e; };
       // the ground painted under the place you stand in, whole (a tile to 16 pixels); on the land, the land round you as the small map has it (a tile to a pixel)
       hook.ground = () => (this.world.floor.land && this.miniTex ? this.miniTex.canvas : this.textures.get('floor_bg').getSourceImage() as HTMLCanvasElement).toDataURL();
@@ -389,6 +409,7 @@ export class GameScene extends Phaser.Scene {
       case 'waystone': return n === 1 ? { type: 'waystone' } : null;
       case 'road': return roadGateKey(this, n);
       case 'meet': return meetKey(n);
+      case 'parley': return parleyKey({ world: this.world, me: this.me }, n);
       case 'worldMap': return n === 1 && tripTo(this.world, worldMapState().sel) ? { type: 'travel', to: worldMapState().sel } : null;
       case 'way': return n === 1 ? { type: 'leave', to: 'down' } : n === 2 ? { type: 'leave', to: 'town' } : null;
       case 'rebirth':
@@ -1160,6 +1181,7 @@ export class GameScene extends Phaser.Scene {
         const s = seenOf(this.world.overworld, e.who);
         // (at peace he is named as you come near: a street of labels would lie on each other)
         if (s && (!e.peace || Math.hypot(e.x - this.me.x, e.y - this.me.y) < 150)) this.wui.text(e.x, top - 2, e.peace ? s.what.replace(/^(a|the) /, '').toUpperCase() : `${s.what.replace(/^(a|the) /, '').toUpperCase()} Lv${e.level}`, 11, e.peace ? '#e8dcc0' : '#ff8a7a', 0.5, 1);
+        if (e.id === this.speakId) this.wui.text(e.x, top - 18, '[V] SPEAK', 15, '#ffe890', 0.5, 1);
         if (!e.peace && e.hp < e.maxHp) this.wui.bar(e.x - 20, e.y + 8, 40, 4, e.hp / e.maxHp, 0xff5a5a);
       } else if (e.party !== undefined && e.peace) {
         const o = this.world.overworld, p = heads.get(e.party) === e.id ? partyOf(o, e.party) : undefined;
@@ -1168,6 +1190,8 @@ export class GameScene extends Phaser.Scene {
       } else if (!def.boss) {
         const label = e.champion ? `★ CHAMPION ${def.name} Lv${e.level} ★` : `${def.name} Lv${e.level}`, size = e.champion ? 13 : 11, ly = top - (winding || e.stunT > 0 || frozen ? 24 : 2);
         this.wui.text(e.x, ly, label, size, e.champion ? '#ffd23e' : '#d8c8f0', 0.5, 1);
+        // (the one who can be spoken to in this fight: the mark sits on top of his own name, never under another's)
+        if (e.id === this.speakId) this.wui.text(e.x, ly - size - 5, '[V] SPEAK', 15, '#ffe890', 0.5, 1);
         // what it is made of: a square for the element it leans to, and a smaller one for its other, just left of its name
         if (!this.wui.hidden(e.x, ly)) enemyElements(e.type).forEach((el, i) => {
           const sq = i ? 6 : 9, dx = e.x - label.length * size * 0.3 - 16 - i * 12, dy = ly - size - 1 + (9 - sq);
@@ -1194,6 +1218,7 @@ export class GameScene extends Phaser.Scene {
       v.glow!.setPosition(a.x, a.y - 20).setDepth(a.y - 1);
       // (a defender of the place, in a battle at its gate: his own name, and his health as it falls)
       if (a.post) this.wui.text(a.x, a.y - 84, a.range ? 'wall archer' : `${a.kind === 'outlaw' ? 'your band' : 'militia'}${a.maxHp && (a.hp ?? 0) < a.maxHp ? ` ${Math.max(1, Math.round(((a.hp ?? 0) / a.maxHp) * 100))}%` : ''}`, 10, '#c8f0a8', 0.5, 1);
+      else if (a.name) this.wui.fit(a.x, a.y - 84, `${a.name}${a.maxHp && (a.hp ?? 0) < a.maxHp ? ` ${Math.max(1, Math.round(((a.hp ?? 0) / a.maxHp) * 100))}%` : ''}`, 10, '#8ad8ff', 150, 0.5, 1); // (a sword for hire who walks with you: his own name)
       else this.wui.text(a.x, a.y - 84, 'ally', 10, '#8ad8ff', 0.5, 1);
     });
   }
@@ -1312,6 +1337,8 @@ export class GameScene extends Phaser.Scene {
   private syncProps(time: number) {
     const w = this.world, f = w.floor, theme = f.def.theme;
     const pulse = 0.7 + Math.sin(time / 150) * 0.3;
+    // (the one who can be spoken to in this fight carries a speech mark: src/sim/parley.ts)
+    { const sp = !this.me.menu && !this.paused ? voiceTo(w, this.me) : null; this.speakId = sp ? sp.id : -1; }
     for (const p of f.props) {
       const v = this.propV.get(p.id);
       if (!v) continue;

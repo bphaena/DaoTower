@@ -21,6 +21,8 @@ import { passTime } from './calendar';
 import { beginSiege } from './siege';
 import { sendParty, stopsOf } from './parties';
 import { blankWorld, clearMoment, loadFloor, makePlayer } from './world';
+import { enterRoom, roomsAt } from './rooms';
+import { takenBy } from './defeat';
 
 export const scenarioOf = (w: World): ScenarioDef | undefined => SCENARIOS.find((s) => s.id === w.test);
 
@@ -199,8 +201,26 @@ function siegeScene(w: World): void {
   loadFloor(w, { kind: 'overworld', nodeId: d.node });
 }
 
+/**
+ * A SCENE IN A ROOM (ScenarioDef.place; Phase 4, piece 7): a settlement of the test world that has such a room (its
+ * home first, then the biggest), with the people who are really in it, by the same rules as in a life
+ * (src/sim/presence.ts, dialogue.ts, hire.ts, schools.ts, defeat.ts). What comes of it stays in the test world,
+ * which is thrown away.
+ */
+function placeScene(w: World, sc: ScenarioDef): void {
+  const o = w.overworld, c = o.cast, room = sc.place!.room;
+  o.parties = [];
+  if (c) { delete c.held; delete c.taken; delete c.member; delete c.tried; delete c.mark; }
+  const s = [...o.settlements].filter((x) => roomsAt(o, x.node).includes(room)).sort((a, b) => Number(b.node === o.home) - Number(a.node === o.home) || b.people - a.people || a.id - b.id)[0];
+  loadFloor(w, { kind: 'overworld', nodeId: s ? s.node : o.home });
+  if (!s) return;
+  w.testPeople = true;
+  enterRoom(w, room);
+}
+
 function setUp(w: World, sc: ScenarioDef): void {
-  delete w.testDay;
+  delete w.testDay; delete w.testPeople; delete w.parley; delete w.spar;
+  if (sc.place) placeScene(w, sc); // (and this one inside a room of a place, among its people)
   const spot = sc.road ? roadScene(w, sc) : null; // (it lays the land round a road of the test world, with the party staged on it)
   if (sc.siege) siegeScene(w); // (and this one round its home town)
   const f = w.floor, at = spot ?? f.spawn;
@@ -211,6 +231,8 @@ function setUp(w: World, sc: ScenarioDef): void {
   });
   enemies(w, sc);
   if (sc.siege) beginSiege(w, { total: sc.siege.host, level: sc.enemyLevel });
+  // (the cell: taken as the watch takes anyone, once you are dressed and carry the scene's purse)
+  if (sc.place?.held && w.testPeople) takenBy(w, { who: 'f0:0' }, 'cell');
   w.testT = 0;
 }
 
@@ -227,7 +249,7 @@ export function stepTestRoom(w: World, dt: number): void {
   const sc = scenarioOf(w);
   // (a scene on a road: the test world's clock stands still, and the roads' people walk by the scene's own: src/sim/muster.ts)
   if (sc?.road && w.players.some((p) => p.menu === null)) w.testDay = (w.testDay ?? 0) + (dt * Math.max(0, w.cheats.time)) / CLOCK.daySeconds.overworld;
-  if (!sc || sc.road || sc.siege) return; // (nobody comes back onto a road, and no second host to a gate: the scene is picked again)
+  if (!sc || sc.road || sc.siege || sc.place) return; // (nobody comes back onto a road, and no second host to a gate: the scene is picked again)
   if (w.enemies.some((e) => !e.dead)) { w.testT = 0; return; }
   w.testT = (w.testT ?? 0) + dt;
   if (w.testT >= sc.again) { enemies(w, sc); w.testT = 0; }

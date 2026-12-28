@@ -10,8 +10,10 @@ import type { World } from './types';
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const word = (n: number): string => WORDS[n] ?? String(n);
 
-/** How many cultivators the party is: its players. (Phase 4: and its companions.) */
-export const cultivators = (w: World): number => w.players.length;
+/** The party's companions (filled by src/sim/hire.ts, a layer above): how many walk with it, and what is done when one falls. */
+export const FOLLOW: { count?: (w: World) => number; fell?: (w: World, hand: number) => void } = {};
+/** How many cultivators the party is: its players, and the hired fighters who walk with them (Phase 4, piece 4). */
+export const cultivators = (w: World): number => w.players.length + (FOLLOW.count?.(w) ?? 0);
 /** Does the Tower let this party in? */
 export const towerAdmits = (w: World): boolean => cultivators(w) <= TOWER.partyMost;
 /** The law, in the world's words, as the gate says it. */

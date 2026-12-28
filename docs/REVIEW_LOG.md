@@ -2517,3 +2517,51 @@ Checked by the reviewer and found sound: a cart's load is conserved and never ta
 **Mended after the first push of this piece (the next commit):** a long row of PEOPLE's list was wider than its box in one world in four (the browser check's own finding; that push went out on a replay that had failed, read wrongly). A row is two lines now; the part `voice` passes on that world and three others, and the picture was looked at.
 
 **Known and left:** the news of a quiet place is one old fact of the chronicle, or nothing; the warming count is not saved (a reload gives two more that day); a threat is seen by nobody (no word spreads from it yet); the save version is still 15.
+
+## Phase 4, piece 4: hands for hire (2026-12-27, Fable; the owner's go for half B, archive N150)
+
+**Changed:** new `src/sim/hire.ts`, `src/game/menus/rosterBox.ts`, `tests/hire.test.ts`. Touched: `src/data/jobs.ts` (`HIRES`, `HANDS`), `src/data/parties.ts` (the `runaway` row), `src/data/lines.ts` (FOLLOW ME, DISMISS), `src/sim/cast.ts` (`Hand`, `Kept`), `acts.ts` (`takeOn`, `takeOnNamed`, `letGo`), `farming.ts` (`sow`, `reap`), `buildings.ts` (`STALL.more`), `towerlaw.ts` (`FOLLOW`), `combat.ts` (a hired ally takes blows), `presence.ts` (a hand is a body, key `h<id>`), `dialogue.ts` (the offer and its answers), `calendar.ts` (`handsSeason`), `sim.ts` (`stepHands`), `worlds.ts` (`cleanHands`), `interact.ts` (COLLECT takes the strongroom), `hallMenu.ts`, `pauseMenu.ts`, `talkBox.ts`, `GameScene.ts`, the manifest (`ally_fighter`), the browser check (part `hire`). Before it, the owner's two prose nits (N150): a temper is a sentence of its own (`TAG_SAID`), and the narrator's line has eight shapes (`SHAPES`).
+
+**Checked:** the tests (all, 940); the build; the browser check's part `hire` on three worlds, its pictures looked at by a Sonnet sub-agent; `npm run people:report` read for the two nits; `npm run check:guide`.
+
+**Found by the checks and mended:** HOUSEHOLD lay on a line of the pause screen (moved under PEOPLE); an offer left unanswered swallowed whatever was said next.
+
+**Not checked:** the whole browser check (it is the phase's end); `world:soak` (hands do not touch the world's own rules).
+
+**Known and left:** on poor ground a plot of greens gives one, and the farmhand plants that one again: such a yard earns nothing (it is the player's own rule, a seed a plot); a follower has no picture of his own face (every fighter looks alike); a fighter never dies in your service; the household of a world left behind is forgotten.
+
+## Phase 4, piece 5: schools (2026-12-27, Fable; the owner's go for half B, archive N150)
+
+**Changed:** new `src/sim/schools.ts`, `tests/schools.test.ts`. Touched: `src/data/schools.ts` (`STANDING`, `RANKS`, `TRIAL`), `cast.ts` (`Cast.member`), `acts.ts` (`setRank`), `core.ts` (the `SPAR` hook in `hurtEnemy` and `damagePlayer`), `types.ts` (`Enemy.spar`, `World.spar`), `combat.ts` (an ally stands aside), `dialogue.ts` (SPAR, and a rank's trust), `met.ts` and `metBox.ts` (a school's standing, your rank), `hud.ts` (the bout's line), `peoplewords.ts`, `sim.ts`, `worlds.ts`, the browser check (part `school`).
+
+**Checked:** the tests (all); the build; the browser check's part `school`, its pictures looked at by a Sonnet sub-agent.
+
+**Found by the checks and mended:** standings were first stored on the school, and a world made again from its seed and date no longer matched itself (two old tests): they are worked out now. A swing held past the last touch struck a man at peace and put a price on the player's head: no blow in the court harms anyone during a bout or just after.
+
+**Not checked:** the whole browser check; a real fight's fairness against every kind of body a school's fighter can have (the owner's to feel).
+
+**Known and left:** a sect and a cave cannot be joined yet; a standing never changes; the rank is not shown on the HUD, only in PEOPLE and in what people say.
+
+## Phase 4, piece 6: words in a fight, and losing to people (2026-12-27, Fable; the owner's go for half B, archive N150)
+
+**Changed:** new `src/data/parley.ts`, `src/sim/parley.ts`, `src/data/defeat.ts`, `src/sim/defeat.ts`, `src/game/menus/parleyMenu.ts`, `tests/parley.test.ts`, `tests/defeat.test.ts`. Touched: `types.ts` (menus `parley` and `held`, `World.parley`, `World.fellTo`), `cast.ts` (`Cast.held`, `owed`, `mark`, `taken`), `overworld.ts` (`Camp.yours`), `src/data/rooms.ts` (a cell's bedroll in the Hall and the safehouse), `roads.ts` (`yieldMeet`), `presence.ts` (`calmPlace`), `core.ts` (who struck the last blow), `clock.ts` and `player.ts` (a held party's screen does not stop the clock, and cannot be walked away from), `interact.ts`, `wild.ts` (a broken camp lays down what was yours), `worlds.ts` (`cleanDefeat`), `dialogue.ts` (the mark), `acts.ts` and `hire.ts` (`recruit`), `sim.ts` (the world stands still during the strip; `resolveDeath` asks `takenBy` first), `hud.ts`, `travelMenus.ts` (the third answer), `GameScene.ts` (V), `scripts/browser-check.mjs` (part `parley`), `tests/helpers.ts` (`noWords`).
+
+**Checked:** the tests (all); the build; the browser check's parts `parley` and `road`, their pictures looked at by a Sonnet sub-agent.
+
+**Found by the picture check and mended:** the "[V] SPEAK" mark lay under other name tags (it sits on the speaker's own name now); a hint read "your Presence, but he is the stronger" (now "For you: ... Against: ..."); long hints were shrunk small on the strip and on the toll panel (narrower buttons; the toll's hint has a line of its own); the held screen's hints touched their buttons.
+
+**Older tests changed, and why:** three tests of the roads cut down half a caravan's guards and went on; their leader now calls a halt there, so the tests answer it with steel (`noWords`). "A death on the road ... you wake in your bed" is now "a fall among a caravan's guards is the law's cell": that is the new rule, not a loosening.
+
+**Not checked:** the whole browser check; `world:soak` (nothing of the world's own rules moved: a captivity only moves gems between the party and a camp's chest); how often each outcome falls in real play (the owner's to feel).
+
+**Known and left:** V is both the voice and the third bind (the owner's to settle). The cell and the camp's room are plain rooms with a held screen, not a scene to play. A rescuer is told in a notice, not seen carrying you. The mark takes no health (`DEFEAT.experiment.hp` is not used). A debt owed (`Cast.owed`) is remembered and not yet called in (Phase 5).
+
+## Phase 4, piece 7: the Fate Prelude, and four scenes of people (2026-12-27, Fable; the owner's go for half B, archive N150)
+
+**Changed:** new `src/data/prelude.ts`, `src/sim/prelude.ts`, `src/game/menus/preludeMenu.ts`, `tests/prelude.test.ts`, `tests/scenes.test.ts`. Touched: `cast.ts` (`Cast.fate`), `pillars.ts` (`raisePillar`), `types.ts` (menu and action `prelude`, `World.testPeople`), `interact.ts`, `player.ts`, `worlds.ts` (`cleanPrelude`), `met.ts` (the tie's line), `sim.ts`, `hud.ts`, `GameScene.ts` (opened on a new life), `src/data/testroom.ts` and `src/sim/testroom.ts` (four scenes; `place`), `presence.ts`, `hire.ts`, `clock.ts`, `defeat.ts` (the test world's people live in those four scenes), `scripts/browser-check.mjs` (part `fate`), `tests/strain.test.ts` (the list of scenes).
+
+**Checked:** the tests (all); the build; the browser check's part `fate`, its pictures looked at by a Sonnet sub-agent.
+
+**Found by the checks and mended:** a scene's lines lay over a room's own sign (the four scenes' lines are short now); the hire key was written H (it is I).
+
+**Known and left:** no wiki pages; a card's words do not change with the person's sex beyond he/she; a tie does nothing yet but change how its person hears you (Phase 5 pulls on it).

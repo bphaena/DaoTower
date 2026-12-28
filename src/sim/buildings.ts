@@ -123,6 +123,8 @@ export function ownerShare(s: Settlement, g: Good, made: number): number {
   for (const [slot, d] of Object.entries(s.deeds)) if (s.buildings[+slot] === kind) taken += lay(d, g, each);
   return Math.min(made, taken);
 }
+/** What the party's household adds to a stall (filled by src/sim/hire.ts, a layer above: a stallkeeper). `more`: so much more of the trade that comes in by road. */
+export const STALL: { more?: (o: Overworld, s: Settlement) => number } = {};
 /** After the season's trade: a market stall's share of what came in by road, out of the place's stores. */
 export function stallShares(o: Overworld): void {
   for (const s of o.settlements) {
@@ -132,7 +134,7 @@ export function stallShares(o: Overworld): void {
     for (const f of o.flows ?? []) if (f.to === s.id) came[f.g] = (came[f.g] ?? 0) + f.n;
     for (const g of GOODS) {
       if (g === 'food' && s.hungry > 0) continue;
-      const got = lay(s.deeds![slot], g, Math.min((came[g] ?? 0) * DEEDS.stall.trade * NET, s.stores[g]));
+      const got = lay(s.deeds![slot], g, Math.min((came[g] ?? 0) * DEEDS.stall.trade * (1 + (STALL.more?.(o, s) ?? 0)) * NET, s.stores[g]));
       s.stores[g] -= got;
     }
   }

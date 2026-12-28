@@ -21,7 +21,7 @@ import { WANTED } from '../../data/roads';
 import { GOODS_OF, MARKET } from '../../data/economy';
 import { BUILDINGS, GOODS, GOOD_NAMES, RULES, TIERS, TIER_MAX, type BuildingId, type Good } from '../../data/overworld';
 import { THINGS } from '../../data/recipes';
-import { hostAlert, ledgerShut, wantedLine, awakeLeft, bringsOf, buildBlock, buildCost, canLeave, charterBlock, charterOf, claimAlert, dateWords, deedPrice, dueOf, foodNeed, freeSlots, grantsCharter, hallAt, hallCost, holdings, nextBuilding, orderBlock, ownedSlot, packCount, purseLeft, saleOf, settlementOf, stallStock, stewardOf, swearChoices, unitsCarried, waiting, worthHere } from '../../sim/sim';
+import { handView, handsOf, keptWords, storeOf, hostAlert, ledgerShut, wantedLine, awakeLeft, bringsOf, buildBlock, buildCost, canLeave, charterBlock, charterOf, claimAlert, dateWords, deedPrice, dueOf, foodNeed, freeSlots, grantsCharter, hallAt, hallCost, holdings, nextBuilding, orderBlock, ownedSlot, packCount, purseLeft, saleOf, settlementOf, stallStock, stewardOf, swearChoices, unitsCarried, waiting, worthHere } from '../../sim/sim';
 import type { Overworld, Settlement } from '../../sim/sim';
 import type { Action } from '../../sim/types';
 import { button, closeScreen, el, picOf, scroller, showScreen } from '../dom';
@@ -95,11 +95,13 @@ export function drawHallMenu(m: MenuHost) {
   // (what the screen shows, in one line: it is built again only when this changes)
   const carried = Object.keys(GOODS_OF).filter((id) => canLeave(id) && packCount(p, id) > 0);
   const sig = JSON.stringify([s.id, tab, tabs.length, p.gems, s.hall, price, s.tier, Math.round(s.people), s.buildings, s.ruined, s.deeds, s.order, GOODS.map((g) => Math.floor(s.stores[g])), s.due, s.came, s.liege, s.faction, s.hungry > 0,
+    handsOf(o).filter((h) => h.s === s.id).map((h) => [h.id, h.job, h.loy, h.owed]), o.cast?.stores?.[s.id],
     alert ? [alert.by.name, Math.ceil(alert.days)] : 0, here ? [here.by, Math.ceil(here.days), here.out] : 0, Math.floor(o.day), GOODS.map((g) => unitsCarried(p, g)), carried.map((id) => packCount(p, id)), carried,
     charterOf(o)?.id, awakeLeft(w) <= 0, holdings(o).length, s.hall && !price && tab === 2 ? [stallStock(s), purseLeft(o, s)] : 0]);
 
   showScreen(m.game, 'hall', { modal: true, cls: 'hl', onKey, onClose: () => { if (m.me.menu?.kind === 'hall') push({ type: 'closeMenu' }); } }, sig, (root) => {
-    const mine = Object.values(s.deeds ?? {}), waits = mine.some((d) => waiting(d).any), all = holdings(o);
+    const staff = handsOf(o).filter((h) => h.s === s.id).map((h) => handView(w, h)), kept = keptWords(storeOf(o, s.id));
+    const mine = Object.values(s.deeds ?? {}), waits = mine.some((d) => waiting(d).any) || !!kept, all = holdings(o);
     const box = el('div', 'dp-panel hl-box');
     const foot = (...lines: string[]): HTMLDivElement => el('div', 'hl-foot', ...lines.map((t, i) => line(i ? 'dp-note' : 'hl-note', t)));
     box.append(
@@ -156,6 +158,10 @@ export function drawHallMenu(m: MenuHost) {
     if (tab === 0) {
       const ruins = s.ruined ?? [], free = freeSlots(s);
       const list = scroller('slots', 0);
+      if (staff.length || kept) list.append(card(MINE, true, [line('hl-tiny', 'YOUR'), line('hl-name', 'Household', css(MINE))],
+        [line('', staff.length ? staff.map((h) => `${h.name}, ${h.jobName} (${h.wage} gems, ${h.owed ? 'UNPAID' : h.loyalty})`).join('  ·  ') : 'Nobody of yours works here now.'),
+          line('dp-note', kept ? `Your strongroom holds: ${kept}` : 'Your strongroom here is empty.', kept ? '#7fe0a0' : '')],
+        act(kept ? 'TAKE' : 'nothing kept', !!kept, MINE, 'hall:kept', () => push({ type: 'collect', slot: -2 }), 'hl-do')));
       s.buildings.forEach((b, i) => {
         const state = saleOf(o, s, i), deed = s.deeds?.[i], brings = bringsOf(o, s, b), perk = DEED_PERKS[b];
         const col = state === 'yours' ? MINE : state === 'sale' ? GOLD : 0x6a5a80;

@@ -180,6 +180,13 @@ export function goFar(w: World): void {
   p.x += (p.x < mid ? 1 : -1) * 60 * TILE;
   run(w, {}, 3);
 }
+/** If their leader calls a halt now (half his side is down: src/sim/parley.ts), the first player answers with steel, and the words pass. */
+export function noWords(w: World): void {
+  run(w);
+  if (!w.parley) return;
+  act(w, { type: 'parley', id: 'strike' });
+  for (let i = 0; i < 600 && w.parley; i++) run(w);
+}
 /** One of the roads' people (or a cart's lock) is struck down by the first player. */
 export const strike = (w: World, e: Enemy): void => { hurtEnemy(w, e, 1e7, w.players[0]); };
 /** The first player picks up every piece of a party's load that lies on the road (as far as the pack has room). */

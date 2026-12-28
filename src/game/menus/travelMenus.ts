@@ -1,3 +1,4 @@
+import { faceHint } from '../../sim/sim';
 // The menus of travel (Phase 1 of the overworld, piece 4). The rules: src/sim/travel.ts.
 
 import { KITCHEN } from '../../data/farming';
@@ -32,12 +33,20 @@ export function roadGateKey(m: MenuHost, n: number): Action | null {
 }
 
 /** What is asked of you on a road, and the two answers. */
-function askRows(m: MenuHost, meet: Muster, X: number, y: number, PW: number): void {
+function askRows(m: MenuHost, meet: Muster, X: number, y0: number, PW: number): void {
+  let y = y0;
   const u = m.hud, w = m.world;
   const asked = askedOf(w, meet), toll = meet.ask === 'toll', can = toll || m.me.gems >= asked;
   u.fit(640, y, toll ? `They ask a toll of ${num(asked)} gems${w.players.length > 1 ? ' of the party' : ''}: a fifth of the gems you carry, ${ROAD.toll.least} at the least.` : `They ask the price on your head: ${num(asked)} gems.`, 14, '#ffd23e', PW - 60, 0.5, 0.5);
   if (u.button(X + 60, y + 22, PW - 120, 44, asked > 0 ? `[1] Pay ${num(asked)} gems` : '[1] Show them an empty purse', can, 0xffd23e)) m.actions.push({ type: 'meetChoice', pay: true });
   if (u.button(X + 60, y + 74, PW - 120, 44, '[2] Draw steel', true, 0xff6a5a)) m.actions.push({ type: 'meetChoice', pay: false });
+  // (words: src/sim/parley.ts)
+  const face = faceHint(w, m.me, meet);
+  if (face !== null) {
+    if (u.button(X + 60, y + 126, PW - 120, 44, '[3] Face them down', true, 0xffb070)) m.actions.push({ type: 'meetFace' });
+    u.fit(640, y + 184, face, 13, '#ffcf9a', PW - 60, 0.5, 0.5, 11);
+  }
+  y += 78;
   u.fit(640, y + 136, toll ? 'Paid, they stand aside. Or close this and turn back: they do not follow.' : 'Paid, that law has no more quarrel with you. Or close this and run: out of their sight for long enough, they lose you.', 12, '#a8a0b8', PW - 60, 0.5, 0.5, 9);
   if (!can) u.fit(640, y + 156, `You carry ${num(m.me.gems)} gems.`, 12, '#ff9a7a', PW - 60, 0.5, 0.5);
 }
@@ -74,14 +83,14 @@ function drawSignpost(m: MenuHost, to: number) {
 export function drawMeetMenu(m: MenuHost) {
   const u = m.hud, w = m.world, o = w.overworld, meet = askerOf(w, m.me), p = meet ? partyOf(o, meet.party) : undefined;
   if (!p || !meet) { m.actions.push({ type: 'closeMenu' }); return; }
-  const PW = 720, PH = 330, n = standing(w, meet);
+  const PW = 720, PH = 408, n = standing(w, meet);
   const { X, Y } = menuPanel(m, meet.ask === 'toll' ? 'THEY BAR THE ROAD' : 'THE PATROL HAS YOU', 0xff9a7a, PW, PH);
   u.fit(640, Y + 58, metWords(o, p, (id) => placeTitle(o, id)), 17, '#ffffff', PW - 60, 0.5, 0.5);
   u.fit(640, Y + 86, n === 1 ? 'One of them stands before you.' : `${n} of them stand before you.`, 13, '#e8e0f0', PW - 60, 0.5, 0.5);
   askRows(m, meet, X, Y + 116, PW);
 }
 /** The number keys of that screen. */
-export const meetKey = (n: number): Action | null => (n === 1 ? { type: 'meetChoice', pay: true } : n === 2 ? { type: 'meetChoice', pay: false } : null);
+export const meetKey = (n: number): Action | null => (n === 1 ? { type: 'meetChoice', pay: true } : n === 2 ? { type: 'meetChoice', pay: false } : n === 3 ? { type: 'meetFace' } : null);
 
 /** A carriage post: the towns and cities a carriage will take you to, the days and the price of each. */
 export function drawCarriageMenu(m: MenuHost) {

@@ -1364,3 +1364,61 @@ The plan: `docs/OVERWORLD_CONTINUOUS.md`, piece 3. How it works: `docs/HOW_IT_WO
 - **The news** is the people's annals of the place and the chronicle's newest fact of it, in the words those already had. Nothing new is recorded for talk.
 - **The voice** is a lead by mood and a gesture by post or job (tables in `src/data/lines.ts`); it holds no fact.
 - **PEOPLE opens from the pause screen** beside YOUR SAVE (a web-page screen), not a seventh tab: the tabs' row is full.
+
+## Phase 4, piece 4: Fable's picks (2026-12-27; the owner's go for half B, archive N150)
+
+- **A hand is one of the world's own people, never a made-up one.** A hired resident's row leaves his place's list while he serves and goes back when he is let go (`takeOn`, `letGo` in `src/sim/acts.ts`). *Why:* the plan's "from those a place has for hire"; and nobody is counted twice.
+- **Who can be hired as what** (`HIRES`, `src/data/jobs.ts`): a farmer, woodcutter, porter or miner as a FARMHAND; a server, porter or hand as a STALLKEEPER; a sword for hire as a FIGHTER; anyone who does not fight as a STEWARD, if steady (loyalty 55 or more) and 25 or older. A guard of the watch is never for hire. A steward costs three times his old wage, a keeper 1.2 times, the others their own.
+- **"Your Storage" is a strongroom in each place where you have hands** (`Cast.stores`), taken at that place's Town Hall (the ledger's Household card, or COLLECT ALL). *Why:* the house's chest is in one place of the world, and a steward two kingdoms away cannot reach it; goods that crossed the world for free would break the roads' economy. *This is my reading of the plan's "carries it to your Storage": say so if the chest at home was meant.*
+- **Wages:** the first season's at the hiring; then one each time a season turns, from that place's strongroom gems first, then your purse. Paid: loyalty +4. Unpaid: -25. Under 15 he leaves. No wage comes back at a dismissal. *Why:* hire-and-dismiss can never make gems.
+- **The robber:** about three residents in ten are greedy (fixed by the person's seed; a named person by greed 40 or more). A greedy hand under loyalty 40 has one chance in two, each season, of emptying the strongroom (and a stall's takings, if he keeps it) and running down one road as a party of the roads (`runaway`), the goods in his cart: catch it and they are yours again. Perception 4 reads "greedy" on the roster before it happens. A paid hand's loyalty only rises, so **a hand who is paid never robs unless you started him low and threatened him.**
+- **A farmhand** works once a day: cuts what is ripe in your plots of his place into the strongroom, clears what winter took, and plants every empty plot of yours from what the strongroom holds (one of the crop each, as your own hand would). Without a steward the barn holds 60 things, then the crop stands.
+- **A stallkeeper** makes your stall take half as much again of the trade (`HANDS.keeperMore`).
+- **A steward** gathers every share that waits for you in his place (deeds, a stall's gems, a founder's share) into the strongroom, with no limit of seasons; pays wages from it; answers a kingdom's claim by the word you left him (YIELD, REFUSE, or none: then the claim waits for you as before); and sends one line a season, as a notice and on his page. He becomes a named person at the hiring (the owner's trigger, N143).
+- **A fighter** is the watch of the place that raised him in strength (the guard level of its size, a militiaman's numbers, +2% a point of strength over 10). He takes blows back as a militiaman does; felled, he is carried out, hurt for 6 days, and comes back (he does not die in your service: a death would be a person's, and that is Phase 5's to weigh). One follows; two at Presence 4. They count toward the Tower's three, so three players can bring none.
+- **Followers are never on a floor:** each is stood again beside you every step from the household's list (`standFollowers`), so nothing new is saved but `with` on his row.
+- **Hands in a world you have left** (remembered as a stub) are not kept: the household is the living world's.
+- **HOUSEHOLD opens from the pause screen** under PEOPLE; the Hall's ledger shows the hands of that place and the strongroom.
+
+## Phase 4, piece 5: Fable's picks (2026-12-27; the owner's go for half B, archive N150)
+
+- **A school's standing toward a kingdom is worked out, never stored** (`standingOf`, `src/sim/schools.ts`): by the world's seed, the school and the kingdom (30 in 100 allied, 20 hostile, else neutral, within four roads of the kingdom's capital); a knight order by its oath (allied to its own kingdom, hostile to whoever that kingdom is at war with, however far). *Why:* a world you have left is made again from its seed and its date alone, and a stored standing broke that law in the tests. So a standing does not drift with events yet: that is Phase 5's to add, as a fact of the chronicle.
+- **The patron** is the nearest kingdom a school is allied to; "the link both ways" is told by the people: the master's page says whose ruler his school serves, the ruler's page whose patron he is (`patronLink`). `patronOf` and the master are what Phase 5's `CallPatron` pulls on.
+- **The trial is one bout.** The plan's "court's drill and a spar": the drill is the bout's first 4 seconds, in which the school's fighter shows the form and nothing of his counts; then touches. A drill of its own (forms to follow) waits for the combat pass, with the techniques.
+- **A touch is a blow that lands; nobody is hurt.** While a bout is on, and for 2.5 seconds after it is called, no blow in that court harms anyone: not you, not him, not a student standing too near. *Why:* a third touch with the button still held would otherwise be a blow on a man at peace, and a price on your head.
+- **Ranks:** outsider, student, disciple. A student's trial is the first disciple's to give: 3 touches before his 3. A disciple's is the master's: 5 before his 3, after 5 days as a student. 75 seconds, or time is called against you. One trial a day at a school. A lost trial costs nothing.
+- **What a rank opens:** student: practice bouts with the school's own, any day, and its people hear you better (+12 trust a rank). Disciple: the master's ear (+24 with the school's own), and the school's standing counted as yours: +12 with the people of its patron kingdom, -12 with those of a kingdom it is hostile to.
+- **One school at a time:** winning another school's trial leaves the first (said before you stand to it).
+- **The rank is kept with the world's people** (`Cast.member`), so it is forgotten with a world left behind, as the household is.
+- **Your hired fighter stands aside in a bout,** and Learn Technique keeps the owner's words (N149).
+- **Only schools with a body to speak to can be joined today:** a branch hall, a dojo, an order (in settlements). A sect on its landmark and an ascetic's cave have masters in the world's lists but no court to walk into yet.
+
+## Phase 4, piece 6: Fable's picks (2026-12-27; the owner's go for half B, archive N150)
+
+- **FOR THE OWNER TO SETTLE, NOT PICKED: the V key.** N149 gives parley "its own dedicated key V"; V is also one of the four bind keys (X, C, V, G; the transformation until changed). As built for now: V speaks only while someone who fights you can be spoken to (he carries "[V] speak"), and is the bind at every other moment. Asked in the phase's report.
+- **Six rows, not five:** the plan's five (robbed, the cell, worked, the mark, rescued) and LEFT FOR DEAD, for a winner with no use for a prisoner: your purse, and an ordinary death (on Hardcore, the end). *Why:* a patrol at war and a faithless man should not always be a soft landing; it is the smallest weight of each row.
+- **Who chooses:** a party by its kind's row and the world's dice; a named person by a sum of his own sliders. A row that cannot be done where you fell is left out.
+- **The strip is drawn in the game (a short panel, as the road's toll is); the held screen is a web-page box** (rule B6: the text-heavy one is HTML).
+- **Once by V and once by the leader's halt, for each party; the watch's challenge once a visit.** One answer a strip.
+- **The dice turn with the quarter-day,** so the same world gives the same answer, and waiting a while can change it.
+- **A recruit by mercy** is a fighter of your household (kept by `src/sim/hire.ts`, wage owed at the season's turn), only at a sum of 78 or more and with room for one.
+- **A purse thrown down is half of the camp's chest,** in real gems; a party with no camp has none to throw.
+- **The toll panel gains "Face them down"** rather than moving the toll onto the strip: the panel is built and tested, and the answer is the same sum.
+- **Forced labour is a room of the camp** (the "safehouse" room), not work done in the open: a mine to work is the fight pass's and Phase 5's.
+- **A cell keeps your purse and pack only;** your weapons stay (so a breakout can be fought). Served or paid, the price that law had on your head is settled; a breakout adds 60.
+- **What a band takes lies in its camp** (`Camp.yours`): yours again when you take the camp, lost if the world's soldiers break it first.
+- **A rescuer never carries you out of the law's cell.**
+- **The mark** is 8 less trust with everybody for 10 days, and no health.
+- **None of it in the test room;** piece 7's scenes set a captivity up themselves.
+
+## Phase 4, piece 7: Fable's picks (2026-12-27; the owner's go for half B, archive N150)
+
+- **The game opens the prelude, never the rules.** A world made by `createWorld` begins as it always did; the scene calls `openPrelude` on a new life. *Why:* the automated player and 980 tests begin a world and walk; rule A6 (the home always has a clean way to the Tower Gate, the bot green on every commit).
+- **Three cards of eight patterns,** chosen and filled by the world's seed and its people as they stand: the same world deals the same cards.
+- **A card's person** is the nearest living holder of one of its pattern's posts, at home first, then one road away; no person is on two cards. A pattern nobody near fits is passed over.
+- **Each answer gives exactly one thing and one tie.** The thing: +1 Perception, +1 Presence, or gems (40 or 60). So the most a prelude gives is the plan's "3 more to spread".
+- **A tie is how that person thinks of you** (trust and liking, by `sway`), told on his page; a debt is also kept with the lives you owe (`Cast.owed`), for Phase 5 to call in. No tie is a new kind of record.
+- **Skip is per card, and for all.** Escape does not close a card (so it is never skipped by accident).
+- **An old world never dealt its cards is dealt them at its next new life** (not on CONTINUE). *Why:* simpler than marking old worlds, and a tester's standing world gets to see it once.
+- **The four scenes are rooms and roads of the test world itself,** with whoever really lives there (an inn may have no innkeeper that year). In those four alone the test world's people are bodies, can be hired, and can hold you, and in the cell its clock runs.
+- **The wiki was not given pages for people, parley or captivity** (the plan lists "the wiki"): the guide and `docs/HOW_IT_WORKS.md` carry it; wiki pages wait for the owner's word on what a player should be told outright.
