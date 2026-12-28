@@ -11,7 +11,7 @@ import { CHAMPION, ENEMIES } from '../data/enemies';
 import { THEMES, TILESETS } from '../data/floors';
 import { FURNITURE, FURNITURE_IDS } from '../data/house';
 import { FIT_SOLID, type FitLook } from '../data/rooms';
-import { bodies, bodyOf, enterRoom, metRows, pillarsNow, readsFrom, roomsAt, seenOf } from '../sim/sim';
+import { bodies, bodyOf, dismissHand, enterRoom, handView, handsOf, hire, hireOffers, metRows, pillarsNow, readsFrom, roomsAt, seenOf } from '../sim/sim';
 import { LOOK_SIZES } from '../data/looks';
 import { RARITIES } from '../data/rarities';
 import { WEAPON_BASES } from '../data/weapons';
@@ -327,6 +327,10 @@ export class GameScene extends Phaser.Scene {
       hook.enterRoom = (room: string) => enterRoom(this.world, room);
       hook.bodies = () => bodies(this.world).map((e) => ({ who: e.who, x: e.x, y: e.y, peace: !!e.peace, type: e.type, named: e.who![0] === 'p', what: seenOf(this.world.overworld, e.who!)?.what }));
       hook.met = () => ({ rows: metRows(this.world.overworld), pillars: pillarsNow(this.world.run) });
+      hook.hands = () => handsOf(this.world.overworld).map((h) => handView(this.world, h));
+      hook.hireAs = (key: string, job: string) => { const h = hire(this.world, this.me, key, job); return typeof h === 'string' ? h : h.id; };
+      hook.dismiss = (id: number) => dismissHand(this.world, id);
+      hook.offers = (key: string) => hireOffers(this.world, this.me, key).offers;
       hook.strikeWho = (who: string, dead: boolean) => { const e = bodyOf(this.world, who); if (e) hurtEnemy(this.world, e, dead ? 1e7 : 1, this.me); return !!e; };
       // the ground painted under the place you stand in, whole (a tile to 16 pixels); on the land, the land round you as the small map has it (a tile to a pixel)
       hook.ground = () => (this.world.floor.land && this.miniTex ? this.miniTex.canvas : this.textures.get('floor_bg').getSourceImage() as HTMLCanvasElement).toDataURL();
@@ -1194,6 +1198,7 @@ export class GameScene extends Phaser.Scene {
       v.glow!.setPosition(a.x, a.y - 20).setDepth(a.y - 1);
       // (a defender of the place, in a battle at its gate: his own name, and his health as it falls)
       if (a.post) this.wui.text(a.x, a.y - 84, a.range ? 'wall archer' : `${a.kind === 'outlaw' ? 'your band' : 'militia'}${a.maxHp && (a.hp ?? 0) < a.maxHp ? ` ${Math.max(1, Math.round(((a.hp ?? 0) / a.maxHp) * 100))}%` : ''}`, 10, '#c8f0a8', 0.5, 1);
+      else if (a.name) this.wui.fit(a.x, a.y - 84, `${a.name}${a.maxHp && (a.hp ?? 0) < a.maxHp ? ` ${Math.max(1, Math.round(((a.hp ?? 0) / a.maxHp) * 100))}%` : ''}`, 10, '#8ad8ff', 150, 0.5, 1); // (a sword for hire who walks with you: his own name)
       else this.wui.text(a.x, a.y - 84, 'ally', 10, '#8ad8ff', 0.5, 1);
     });
   }

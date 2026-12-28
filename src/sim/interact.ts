@@ -34,6 +34,7 @@ import { keeperName, smithMarkup } from './hideout';
 import { TRIAL } from '../data/trials';
 import { RARITY_MAX } from '../data/rarities';
 import { trialLabel, useTrialProp } from './trials';
+import { takeKept } from './hire';
 import { answerClaim, buyCharter, collectDue, dueOf, foundHere, grantsCharter, setOrder, siteHere, stewardOf, swearTo } from './founding';
 import { lootCap, lootLuck, setCheat } from './testrules';
 import { addToPack, takeBundle } from './inventory';
@@ -680,7 +681,9 @@ export function doAction(w: World, p: Player, a: Action): void {
     case 'collect': {
       if (menu !== 'hall' || !isHall(prop)) return;
       // (slot -1: the steward's share alone; no slot: everything that waits here)
-      const s = hallAt(w), got = (a.slot === -1 ? 0 : collect(w, p, a.slot)) + (s?.steward && (a.slot === undefined || a.slot === -1) ? collectDue(w, p, s) : 0);
+      // (slot -2: the household's strongroom alone, src/sim/hire.ts)
+      if (a.slot === -2) return takeKept(w, p) > 0 ? done() : deny();
+      const s = hallAt(w), got = (a.slot === -1 ? 0 : collect(w, p, a.slot)) + (s?.steward && (a.slot === undefined || a.slot === -1) ? collectDue(w, p, s) : 0) + (a.slot === undefined ? takeKept(w, p) : 0);
       return got > 0 ? done() : deny();
     }
     // ---- a settlement of your own (src/sim/founding.ts)

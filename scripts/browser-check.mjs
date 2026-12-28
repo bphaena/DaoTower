@@ -30,6 +30,7 @@ const PARTS = {
   dom: "the web-page screens (Phase 4, piece 0): YOUR SAVE on the pause and title screens (a file written, read, refused, REPLACE, TAKE ONE WORLD, UNDO), the feedback box, the wiki by the keys and a card on pointing; each in a window of 1280 by 720 and of 960 by 540. Played last",
   rooms: "rooms, and people you can see (Phase 4, piece 2): a city's streets with its people in them, a first glance at one of them, in at the inn's door, the innkeeper and the counter, the Town Hall and its desk, a school's court, and a blow that is seen",
   voice: "a voice (Phase 4, piece 3): E beside an innkeeper, things asked and answered in the panel along the foot of the screen, \"why do you want to know?\" and its three answers, a gift, the counter by asking for his service, and PEOPLE on the pause screen",
+  hire: "hands for hire (Phase 4, piece 4): somebody of your home asked to work, the offer and its wage, hired by a key, a fighter beside you with his name, HOUSEHOLD on the pause screen (a steward's page, a fighter's), the Hall's ledger with your household and TAKE",
   people: "the people of the world (Phase 4, piece 1): THE PEOPLE in the inspector, everyone place by place, the four tiers by their keys, the card of a ruler, of a notable and of a resident; in a window of 1280 by 720 and of 960 by 540",
   machine: 'the slot machine at the furnace (lock a reel, spin)',
   overworld: 'the world map (M) and the World Sim Inspector on the pause screen: every place clicked, a season, a year and ten years stepped',
@@ -2989,6 +2990,86 @@ try {
     const home = await world((w) => { for (const q of w.players) q.menu = null; return w.overworld.home; });
     await page.evaluate('window.__dst.enterPlace(' + home + ')'); await sleep(1200);
   } // (end of part "voice")
+
+  if (part('hire')) { // ======================================= part "hire" (DST_ONLY=hire): Phase 4, piece 4, hands for hire
+    const talkUp = () => page.evaluate("window.__dst.domScreens().includes('talk')");
+    const stand = (x, y) => world(`(w) => { const p = w.players[0]; p.menu = null; p.x = ${x}; p.y = ${y}; }`);
+    const talk = () => world((w) => { const m = w.players[0].menu; return m && m.kind === 'talk' ? { who: m.who, offer: !!m.talk?.offer, last: m.talk?.log[m.talk.log.length - 1] ?? null } : null; });
+    const hands = () => page.evaluate('window.__dst.hands()');
+    const home = await world((w) => { for (const q of w.players) q.menu = null; w.players[0].gems = Math.max(w.players[0].gems, 5000); return w.overworld.home; });
+    // (somebody of the streets who would work for you: spoken to, asked, hired, by the keys. Your home first, then the biggest places)
+    const places = [home, ...(await world((w) => w.overworld.settlements.filter((x) => !x.home && x.hall).sort((a, b) => b.people - a.people).slice(0, 5).map((x) => x.node)))];
+    let spoke = null;
+    for (const place of places) { if (spoke) break;
+    await page.evaluate('window.__dst.enterPlace(' + place + ')'); await sleep(1200);
+    for (const b of (await page.evaluate('window.__dst.bodies()')).filter((x) => !x.named)) {
+      const offers = await page.evaluate('window.__dst.offers(' + JSON.stringify(b.who) + ')');
+      if (!offers.some((x) => !x.block)) continue;
+      for (const [dx, dy] of [[-44, 30], [44, 30], [0, 40], [-40, -6], [40, -6]]) {
+        await stand(b.x + dx, b.y + dy); await sleep(200);
+        await key('e', 400);
+        if (await talkUp() && (await talk())?.who === b.who) { spoke = b; break; }
+        await world((w) => { w.players[0].menu = null; }); await sleep(150);
+      }
+      if (spoke) break;
+    } }
+    check(spoke, 'Somebody of your home or of a city should be willing to work for you, and be spoken to');
+    const gems = await world((w) => w.players[0].gems);
+    await key('i', 500);
+    let t = await talk();
+    check(t && t.offer && /gems a season/.test(t.last.says), 'HIRE should be answered with the work and the wage: ' + JSON.stringify(t));
+    await shot('hire-the-offer');
+    await key('1', 600);
+    let hs = await hands();
+    check(hs.length === 1 && (await world((w) => w.players[0].gems)) === gems - hs[0].wage, 'Picking the work should hire him, the first season paid: ' + JSON.stringify(hs));
+    t = await talk();
+    check(hs[0].follows ? !t : t && !t.offer && !/undefined|NaN|\{/.test(t.last.says + t.last.narr + t.last.you), 'He should answer as your hand (a fighter falls in beside you, and the words end): ' + JSON.stringify(t) + ' ' + JSON.stringify(hs[0]));
+    await shot('hire-hired');
+    await world((w) => { w.players[0].menu = null; }); await sleep(300);
+    // (a full household to look at: a steward, a keeper and a sword for hire, wherever the world has them; and a strongroom with things in it)
+    await world((w) => { const o = w.overworld, c = o.cast; w.players[0].gems = 50000;
+      for (const job of ['steward', 'fighter', 'farmhand', 'keeper', 'fighter']) { let done = false;
+        for (const s of [o.settlements.find((x) => x.node === o.home), ...o.settlements]) { if (done) break; const rows = c.folk[s.id] || [];
+          for (let i = 0; i < rows.length; i++) { const k = 'f' + s.id + ':' + i; const off = window.__dst.offers(k).find((x) => x.job === job); if (off && !off.block) { window.__dst.hireAs(k, job); done = true; break; } } } }
+      const hs = c.hands || []; const st = hs.find((h) => h.job === 'steward'); if (st) { st.told = 'Gathered 14 food, 6 wood, 122 gems. Wages paid: 310 gems. The strongroom holds 14 food, 6 wood, 9 wheat, 40 gems.'; st.word = 'refuse'; }
+      if (hs[0]) { hs[0].owed = 2; hs[0].loy = 12; }
+      const hm = o.settlements.find((x) => x.node === o.home); (c.stores = c.stores || {})[hm.id] = { g: [14, 6, 3, 2], gems: 40, pack: { wheat: 9, greens: 4, tea: 2 } }; });
+    hs = await hands();
+    check(hs.length >= 3 && hs.every((h) => h.name && !/undefined/.test(h.name + h.place + h.loyalty)), 'A household should be hired: ' + JSON.stringify(hs).slice(0, 400));
+    await sleep(600);
+    if (hs.some((h) => h.follows)) { check(await world((w) => w.allies.some((a) => a.hand !== undefined && a.name)), 'A hired fighter should stand beside you'); await shot('hire-a-fighter-follows'); }
+    // YOUR HOUSEHOLD, on the pause screen
+    await key('Tab'); await sleep(300);
+    await shot('hire-pause-screen');
+    await click(309, 96); await sleep(500);
+    check(await page.evaluate("window.__dst.domScreens().includes('roster')"), 'HOUSEHOLD on the pause screen should open the roster');
+    await shot('hire-household');
+    for (const job of ['steward', 'fighter']) {
+      const h = hs.find((x) => x.job === job);
+      if (!h) continue;
+      await page.evaluate("document.querySelector('[data-id=\"roster:" + h.id + "\"]')?.click()"); await sleep(400);
+      await shot('hire-household-' + job);
+    }
+    for (const x of await page.evaluate('[...window.__dst.textFaults(), ...(window.__dst.buttonFaults ? window.__dst.buttonFaults() : [])]')) faults.push('the household: ' + x);
+    await key('Escape', 400);
+    check(!(await page.evaluate("window.__dst.domScreens().includes('roster')")), 'Esc should close the roster');
+    await key('Tab'); await sleep(300);
+    // the Hall's ledger: your household, and TAKE
+    await page.evaluate('window.__dst.enterPlace(' + home + ')'); await sleep(1200);
+    await world((w) => { const q = H(w).props.find((x) => x.kind === 'building' && (x.look === 'hall' || x.look === 'hallRuin')); const p = w.players[0]; p.menu = null; if (q) { p.x = q.x; p.y = q.y + 48; } });
+    await sleep(400); await key('e', 600);
+    if (await world((w) => w.players[0].menu?.kind === 'hall')) {
+      await shot('hire-hall-ledger');
+      const before = await world((w) => w.players[0].gems);
+      await page.evaluate("document.querySelector('[data-id=\"hall:kept\"]')?.click()"); await sleep(500);
+      check((await world((w) => w.players[0].gems)) === before + 40, 'TAKE at the Hall should hand over the strongroom');
+      await shot('hire-hall-taken');
+      await key('e', 400);
+    }
+    // (the household is let go again: the parts after this one find the world as it was)
+    await world((w) => { const c = w.overworld.cast; for (const h of [...(c.hands || [])]) window.__dst.dismiss(h.id); delete c.stores; for (const q of w.players) q.menu = null; });
+    check((await hands()).length === 0, 'Dismissed, the household should be empty');
+  } // (end of part "hire")
 
   if (part('people')) { // ===================================== part "people" (DST_ONLY=people): Phase 4, piece 1, the inspector's THE PEOPLE
     const st = () => page.evaluate('window.__dst.peopleBox()');

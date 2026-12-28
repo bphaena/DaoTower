@@ -12,17 +12,19 @@
 // A person changes only by src/sim/acts.ts (`sway`, `catchLie`, `give`, `bond`); nothing here writes to the world.
 // A conversation is the screen 'talk' of the one who speaks (`Player.menu.talk`): it is never saved.
 
-import { DEEDS, type Deed, ASKS_WHY, DECLINES, GESTURES, LEADS, LEADS_PRICE, type Mood, NO_HIRING, NO_SPARRING, NO_TECHNIQUES, PILLARS, REFUSALS, SHAPES, TAG_SAID, TALK, TOPICS, type Topic, WHYS, type Why } from '../data/lines';
+import { DEEDS, type Deed, ASKS_WHY, DECLINES, GESTURES, LEADS, LEADS_PRICE, type Mood, NO_SPARRING, NO_TECHNIQUES, PILLARS, REFUSALS, SHAPES, TAG_SAID, TALK, TOPICS, type Topic, WHYS, type Why } from '../data/lines';
 import { GOODS, GOOD_NAMES, TIERS, YEAR_DAYS } from '../data/overworld';
 import { POSTS, type Tag, WANT_WORDS } from '../data/people';
+import { HANDS, HIRES } from '../data/jobs';
 import { bond, catchLie, give, sway } from './acts';
+import { cheer, dismissHand, handOf, handOfPerson, handView, hire, hireOffers, setFollow } from './hire';
 import { anyOf, type Cast, folkView, fullName, holderOf, nameById, PARTY_ID, type Person, personOf, placeName, stoneOf, yearsOld } from './cast';
 import { priceParts } from './economy';
 import { type Overworld, roadsFrom, type Settlement, settlementAt, settlementOf } from './overworld';
 import { wordOfYou } from './people';
 import { annalWords } from './peoplewords';
 import { mark, pillarsNow } from './pillars';
-import { type Seen, seenOf } from './presence';
+import { type Seen, bodyOf, rowGone, seenOf } from './presence';
 import { boardWhy, priceMark } from './pricewords';
 import { heardRows } from './roadwords';
 import { factWords } from './inspect';
@@ -34,6 +36,8 @@ import { lawName, lawOf, priceAt } from './wanted';
 export interface Subject {
   key: string; seen: Seen;
   person?: Person; folk?: { s: Settlement; i: number; wage: number; job: string };
+  /** one of the party's own hands (a resident in its service, or the named person who is its steward): his id; and what a resident or a hand does and is paid */
+  hand?: number; job?: string; wage?: number;
   node: number; sett?: Settlement;
   trust: number; fear: number; aff: number; lies: number;
   tags: readonly Tag[]; honor: number; greed: number; boldness: number; cunning: number;
@@ -48,12 +52,19 @@ export function subjectOf(o: Overworld, key: string): Subject | null {
     const p = personOf(c, Number(key.slice(1)));
     if (!p) return null;
     const m = p.mind;
-    return { key, seen, person: p, node: p.node, sett: settlementAt(o, p.node), trust: m?.trust ?? 0, fear: m?.fear ?? 0, aff: m?.aff ?? 0, lies: m?.lies ?? 0, tags: p.tags, honor: p.sl[0] ?? 0, greed: p.sl[1] ?? 0, boldness: p.sl[2] ?? 0, cunning: p.sl[3] ?? 0, craft: p.post?.k ?? 'any', grudge: p.ties.some((t) => t.id === PARTY_ID && t.k === 'grudge') };
+    const mine = handOfPerson(o, p.id);
+    return { key, seen, person: p, ...(mine ? { hand: mine.id, job: HIRES[mine.job]?.name, wage: mine.wage } : {}), node: p.node, sett: settlementAt(o, p.node), trust: m?.trust ?? 0, fear: m?.fear ?? 0, aff: m?.aff ?? 0, lies: m?.lies ?? 0, tags: p.tags, honor: p.sl[0] ?? 0, greed: p.sl[1] ?? 0, boldness: p.sl[2] ?? 0, cunning: p.sl[3] ?? 0, craft: p.post?.k ?? 'any', grudge: p.ties.some((t) => t.id === PARTY_ID && t.k === 'grudge') };
+  }
+  if (key[0] === 'h') {
+    const h = handOf(o, Number(key.slice(1))), hs = h ? settlementOf(o, h.s) : undefined;
+    if (!h || !hs || !h.f) return null;
+    const hv = folkView(h.f), aff = h.loy - 50;
+    return { key, seen, hand: h.id, job: HIRES[h.job]?.name ?? 'hand', wage: h.wage, node: hs.node, sett: hs, trust: Math.round(aff / 2) + 20, fear: 0, aff, lies: 0, tags: hv.tags, honor: 0, greed: 0, boldness: 0, cunning: 0, craft: hv.job, grudge: false };
   }
   const [sid, row] = key.slice(1).split(':').map(Number), s = settlementOf(o, sid), f = s ? c.folk[s.id]?.[row] : undefined;
   if (!s || !f) return null;
   const v = folkView(f), b = c.bonds?.[f[0]] ?? 0;
-  return { key, seen, folk: { s, i: row, wage: v.wage, job: v.jobName }, node: s.node, sett: s, trust: Math.round(b / 2), fear: 0, aff: b, lies: 0, tags: v.tags, honor: 0, greed: 0, boldness: 0, cunning: 0, craft: v.job, grudge: false };
+  return { key, seen, folk: { s, i: row, wage: v.wage, job: v.jobName }, job: v.jobName, wage: v.wage, node: s.node, sett: s, trust: Math.round(b / 2), fear: 0, aff: b, lies: 0, tags: v.tags, honor: 0, greed: 0, boldness: 0, cunning: 0, craft: v.job, grudge: false };
 }
 
 const mix = (a: number, b: number): number => { let x = (Math.imul(a ^ 0x9e3779b1, 0x85ebca6b) ^ Math.imul(b + 0x7f4a7c15, 0xc2b2ae35)) >>> 0; x ^= x >>> 15; x = Math.imul(x, 0x2c1b3c6d) >>> 0; return (x ^ (x >>> 13)) >>> 0; };
@@ -157,7 +168,7 @@ function ofYou(w: World, s: Subject): string {
 }
 function ofSelf(w: World, s: Subject): string {
   const o = w.overworld, p = s.person;
-  if (!p) return `"${s.seen.name}. I am a ${s.folk!.job.toLowerCase()} here, for ${s.folk!.wage} gems a season. ${s.tags.length ? TAG_SAID[s.tags[0]].i : 'There is no more to me than that.'}"`;
+  if (!p) return `"${s.seen.name}. I am ${s.hand !== undefined ? `your ${s.job}` : `a ${(s.job ?? 'hand').toLowerCase()}`} here, for ${s.wage ?? 0} gems a season. ${s.tags.length ? TAG_SAID[s.tags[0]].i : 'There is no more to me than that.'}"`;
   const held = p.since !== undefined ? Math.floor((o.day - p.since) / YEAR_DAYS) : 0;
   const out = [`${fullName(p)}. ${yearsOld(p, o.day)} years old.`, p.post ? `${s.seen.what.replace(/^./, (x) => x.toUpperCase())}${held >= 1 ? ` these ${held} year${held === 1 ? '' : 's'}` : ', and new to it'}.` : 'I hold no post.'];
   if (p.want[0]) out.push(`What I want is ${WANT_WORDS[p.want[0]]}${p.want[1] ? `, and ${WANT_WORDS[p.want[1]]}` : ''}.`);
@@ -188,9 +199,12 @@ export function talkOptions(w: World, p: Player): { ask: TalkOption[]; act: Talk
   const none = { ask: [], act: [], why: [] }, who = p.menu?.kind === 'talk' ? p.menu.who : undefined, s = who ? subjectOf(w.overworld, who) : null;
   if (!s) return none;
   if (p.menu?.talk?.ask) return { ask: [], act: [], why: (Object.keys(WHYS) as Why[]).map((k) => ({ id: `why:${k}`, label: WHYS[k].label })) };
+  // (he has said what he would be hired as: the answers are the work, each with its wage; one that cannot be done now is not offered)
+  if (p.menu?.talk?.offer) return { ask: [], act: [], why: [...hireOffers(w, p, s.key).offers.filter((x) => !x.block).map((x) => ({ id: `hire:${x.job}`, label: `HIRE AS ${x.name.toUpperCase()}: ${x.wage} GEMS` })), { id: 'hire:no', label: 'NOT NOW' }] };
   const act: Deed[] = ['talk', 'flatter', 'give', 'threaten'];
   if (serviceOf(w, s)) act.push('service');
-  act.push('hire');
+  if (s.hand !== undefined) { if (HIRES[handOf(w.overworld, s.hand)?.job ?? '']?.follows) act.push('follow'); act.push('dismiss'); }
+  else act.push('hire');
   if (s.person?.post?.k === 'master') act.push('learn');
   if (s.seen.fights) act.push('spar');
   return { ask: (Object.keys(TOPICS) as Topic[]).map((k) => ({ id: `ask:${k}`, label: TOPICS[k].label })), act: act.map((k) => ({ id: `do:${k}`, label: k === 'give' ? `GIVE ${TALK.gift} GEMS` : DEEDS[k].label })), why: [] };
@@ -217,6 +231,8 @@ function mayWarm(o: Overworld, c: Cast, s: Subject): boolean {
 /** His mind moves (a named person's by `sway`, a resident's bond by `bond`). Returns the person a resident became, if this made him somebody to the party. */
 function move(w: World, p: Player, s: Subject, d: { aff?: number; trust?: number; fear?: number }, why: string, quiet: boolean): Person | null {
   const o = w.overworld, c = o.cast!;
+  // (one of the party's own hands: a kind word or a gift keeps him; a hard one does not)
+  if (s.hand !== undefined) cheer(o, s.hand, why === 'gift' ? HANDS.gift : why === 'threat' ? -HANDS.unpaid : Math.sign(d.aff ?? 0) * HANDS.word);
   if (s.person) {
     const before = { aff: s.aff, fear: s.fear }, m = sway(o, c, s.person, d, { k: why }, quiet);
     if (before.aff < TALK.warm && m.aff >= TALK.warm) mark(w, 'pre', PILLARS.warmed);
@@ -269,6 +285,22 @@ export function say(w: World, p: Player, what: string): void {
   const s = subjectOf(o, menu.who);
   if (!s) { p.menu = null; return; }
   const [kind, id] = what.split(':'), pending = menu.talk?.ask as Topic | undefined;
+  if (menu.talk?.offer) menu.talk.offer = undefined; // (whatever is said next, the offer is answered or let lie)
+  if (kind === 'hire') {
+    if (id === 'no') { push(w, p, s, 'You say you will think on it.', '"As you like."'); return; }
+    const old = bodyOf(w, s.key), was = s.folk ? { sid: s.folk.s.id, i: s.folk.i } : null, made = hire(w, p, s.key, id);
+    if (typeof made === 'string') { push(w, p, s, 'You offer the work.', '"Then it cannot be."', `It cannot be done: ${made}.`); return; }
+    // (he is another to the world now: a hand, or a named steward. His body and this conversation are his still)
+    const v = handView(w, made), key = made.pid !== undefined ? `p${made.pid}` : `h${made.id}`;
+    if (was) rowGone(w, was.sid, was.i);
+    if (old) { if (made.with) old.dead = true; else old.who = key; }
+    menu.who = key;
+    w.events.push({ type: 'notice', text: `${v.name} is your ${v.jobName} now: ${v.wage} gems a season, the first paid.`, color: 0x8affc8 }, { type: 'save' });
+    const after = subjectOf(o, key);
+    if (after) push(w, p, after, `You count out ${v.wage} gems.`, made.with ? '"Lead on. I am behind you."' : made.job === 'steward' ? '"I will keep it as if it were my own. Better."' : '"Then I am yours, while the wage comes."', fill(`{He} is your ${v.jobName} now: {he} ${HIRES[made.job].does}.`, after));
+    else if (made.with) p.menu = null;
+    return;
+  }
   // (to see that he is a named person who has now been spoken with: `sway` with nothing sets the day you met)
   if (s.person && s.person.mind?.met === undefined) sway(o, c, s.person, {}, { k: 'met' }, true);
   if (pending) {
@@ -321,6 +353,7 @@ export function say(w: World, p: Player, what: string): void {
       const his = s.seen.level + (s.tags.includes('bold') ? TALK.boldLevels : 0), tells = p.level >= his + TALK.threatOver || wordOfYou(o, { node: s.node } as Person).threat >= TALK.threatWord;
       if (s.person) move(w, p, s, tells ? TALK.threat : TALK.threatFails, 'threat', false);
       else if (s.folk) bond(o, c, s.folk.s, s.folk.i, TALK.threatBond);
+      else if (s.hand !== undefined) cheer(o, s.hand, -HANDS.unpaid);
       push(w, p, again(), you, tells ? '"There is no need for that. Ask what you came to ask."' : '"You do not frighten me."', fill(tells ? '{He} goes pale, and steps back.' : '{He} looks at your hand, and then at you, and does not move.', s));
       return;
     }
@@ -330,9 +363,37 @@ export function say(w: World, p: Player, what: string): void {
       p.menu = { kind: sv.kind, propId: sv.propId };
       return;
     }
-    case 'hire':
-      push(w, p, s, you, s.person?.post ? `"I have my post, and I will keep it." (${NO_HIRING}.)` : s.folk ? `"For ${s.folk.wage} gems a season I might." (${NO_HIRING}.)` : `"I might, for the right master." (${NO_HIRING}.)`);
+    case 'hire': {
+      const h = hireOffers(w, p, s.key), open = h.offers.filter((x) => !x.block), shut = h.offers.filter((x) => x.block);
+      if (!h.offers.length) { push(w, p, s, you, h.no); return; }
+      const cannot = shut.length ? ` (Not as ${listed(shut.map((x) => `${x.name}: ${x.block}`))}.)` : '';
+      if (!open.length) { push(w, p, s, you, '"Not as things stand."', `It cannot be done: ${listed(shut.map((x) => `as ${x.name}, ${x.block}`))}.`); return; }
+      push(w, p, s, you, `"I would. As ${listed(open.map((x) => `${x.name} for ${x.wage} gems a season`))}; the first season paid now."${cannot}`);
+      menu.talk!.offer = true;
       return;
+    }
+    case 'follow': {
+      const why = s.hand !== undefined ? setFollow(w, s.hand, true) : 'not yours';
+      if (why) { push(w, p, s, fill(you, s), '"Not now."', `It cannot be done: ${why}.`); return; }
+      const e = bodyOf(w, s.key);
+      if (e) e.dead = true;
+      w.events.push({ type: 'notice', text: `${s.seen.name} walks with you.`, color: 0x8affc8 });
+      p.menu = null;
+      return;
+    }
+    case 'dismiss': {
+      if (s.hand === undefined) return;
+      const e = bodyOf(w, s.key), name = s.seen.name;
+      dismissHand(w, s.hand);
+      // (a resident goes back among his place's people: the last row of its list is his now)
+      const back = s.sett && !s.person ? `f${s.sett.id}:${(c.folk[s.sett.id]?.length ?? 1) - 1}` : s.key;
+      if (e && !s.person) e.who = back;
+      menu.who = back;
+      w.events.push({ type: 'notice', text: `${name} is in your service no longer.`, color: 0xc8bca8 }, { type: 'save' });
+      const after = subjectOf(o, back);
+      if (after) push(w, p, after, fill(you, s), '"So be it."'); else p.menu = null;
+      return;
+    }
     case 'learn':
       if (s.person?.post?.k !== 'master') { push(w, p, s, you, '"I am no master. Ask at a school."'); return; }
       push(w, p, s, you, `"${NO_TECHNIQUES}."`, fill('{He} shakes {his} head.', s));

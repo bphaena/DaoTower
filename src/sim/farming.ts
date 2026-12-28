@@ -69,6 +69,21 @@ export function plantBlock(o: Overworld, p: Player, node: number, i: PlotId, cro
 /** Would this crop, planted outdoors today, be ripe before winter takes it? (The plot's screen warns when not.) */
 export const ripeInTime = (o: Overworld, i: PlotId, crop: string): boolean => i === 'in' || !CROPS[crop] || o.day + CROPS[crop].days < winterAfter(o.day);
 
+/** A crop goes into an empty plot, whoever's hand plants it (a hired farmhand's: src/sim/hire.ts). False: something grows there, or it is the wrong season. */
+export function sow(o: Overworld, node: number, i: PlotId, crop: string): boolean {
+  const def = CROPS[crop];
+  if (!def || plotOf(o, node, i) || (i !== 'in' && !def.plant.includes(dateOf(o.day).season))) return false;
+  (o.fields ??= {})[plotKey(node, i)] = { crop, day: o.day };
+  return true;
+}
+/** A ripe plot is cut, or what winter took is cleared away, whoever's hand does it. What it gave (nothing of a lost crop), or null: nothing to cut. */
+export function reap(o: Overworld, node: number, i: PlotId): { crop: string; n: number } | null {
+  const v = plotView(o, node, i);
+  if ((v.state !== 'ripe' && v.state !== 'lost') || !v.crop) return null;
+  const n = v.state === 'ripe' ? yieldOf(o, node, i) : 0;
+  clearPlot(o, node, i);
+  return { crop: v.crop, n };
+}
 /** Plant one handful of a crop from this player's pack. */
 export function plant(w: World, p: Player, node: number, i: PlotId, crop: string): boolean {
   const o = w.overworld;

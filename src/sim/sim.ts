@@ -38,6 +38,7 @@ import { stepLand } from './window';
 import { stepFarm } from './farming';
 import { wakeInBed } from './rest';
 import { stepPresence } from './presence';
+import { stepHands } from './hire';
 import { T_BOSS, type Armor, type Gear, type InputCmd, type World } from './types';
 import { STEP, clearMoment, makeRecord } from './world';
 export { loreOf, sectionOf, wikiCount, wikiEntries, wikiFresh, wikiRead, type Lore, type WikiEntry, type WikiLine } from './wiki';
@@ -61,6 +62,7 @@ export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): voi
     stepMercy(w, dt);
     for (const e of w.enemies) if (!e.dead) stepEnemy(w, e, dt);
     stepPresence(w, dt); // (the people of the place the party stands in, as bodies: src/sim/presence.ts)
+    stepHands(w); // (the party's household: a farmhand's day, and the fighters who walk with it. src/sim/hire.ts)
     stepMuster(w, dt); // (the parties of the roads that are bodies on the land: they walk, wait and ask. src/sim/muster.ts)
     separateEnemies(w);
     stepAllies(w, dt);
@@ -238,6 +240,7 @@ export { enterRoom, entryLabel, leaveRoom, roomOf, roomsAt } from './rooms';
 export { glanceOf, type Glance } from './glance';
 export { catchesLie, moodOf, MOOD_WORDS, narrate, openness, say, subjectOf, talkOptions, type Subject, type TalkOption } from './dialogue';
 export { metCard, metRows, type MetRow } from './met';
+export { cleanHands, dismissHand, followMost, followers, greedyHand, handOf, handView, handsOf, handsSeason, hire, hireOffers, keptWords, loyaltyWord, plotsOf, setFollow, setWord, standFollowers, stepHands, stewardAt, storeHere, storeOf, takeKept, type HandView, type Offer } from './hire';
 export { cleanPillars, mark, marksFor, mightWord, PILLAR_NAMES, pillarsLine, pillarsNow, pillarsOf, readsFrom, type Pillar, type Pillars } from './pillars';
 export { emptied } from './refill';
 export { enterHome, enterPlace } from './world';

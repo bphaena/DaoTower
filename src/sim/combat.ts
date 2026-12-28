@@ -3,11 +3,13 @@
 
 import { ARMOR_TUNING, ARTS } from '../data/armor';
 import { DEBUFFS, DROPS, PARRY, PLAYER, SWORD_CUT, TILE } from '../data/balance';
+import { BATTLE } from '../data/battle';
 import { ENEMIES } from '../data/enemies';
 import { THEMES } from '../data/floors';
 import { RARITIES } from '../data/rarities';
 import { GEAR_TUNING, TRAIT_TUNING, WEAPON_BASES } from '../data/weapons';
-import { blocked, critLanded, damagePlayer, dist, enemyRadius, explodeAt, healPlayer, hitPower, hurtEnemy, levelDamageMult, moveBody, newId, parrySuccess, rngOf, spawnPickup, spawnProjectile, wallBetween, wearArmor } from './core';
+import { FOLLOW } from './towerlaw';
+import { blocked, critLanded, damagePlayer, dist, enemyDamageMult, enemyRadius, explodeAt, healPlayer, hitPower, hurtEnemy, levelDamageMult, moveBody, newId, parrySuccess, rngOf, spawnPickup, spawnProjectile, wallBetween, wearArmor } from './core';
 import { artPower } from './sums';
 import { bloodKnockback, bloodMelee, bloodPierce, shotCost } from './blood';
 import { tryCounter } from './enemies';
@@ -70,7 +72,14 @@ export function stepAllies(w: World, dt: number): void {
     const dx = tgt.x - a.x, dy = tgt.y - a.y, d = Math.hypot(dx, dy) || 1;
     a.facing = dx < 0 ? -1 : 1;
     if (d > reach) { a.moving = moveBody(f, a, (dx / d) * t.allySpeed * dt, (dy / d) * t.allySpeed * dt, 11); }
-    else if (foe && a.cd <= 0) { a.cd = t.allyHitEvery; hurtEnemy(w, foe, a.damage, owner); }
+    else if (foe && a.cd <= 0) {
+      a.cd = t.allyHitEvery; hurtEnemy(w, foe, a.damage, owner);
+      // (a hired fighter has health: who he strikes strikes back, as often and as hard as at a militiaman. src/sim/hire.ts)
+      if (a.hand !== undefined && !foe.dead && rngOf(w).chance(BATTLE.militia.hitBack)) {
+        a.hp = (a.hp ?? 0) - BATTLE.militia.hurt * enemyDamageMult(foe);
+        if (a.hp <= 0) { a.dead = true; FOLLOW.fell?.(w, a.hand); }
+      }
+    }
     // never left behind
     if (owner && dist(a.x, a.y, owner.x, owner.y) > 900) { a.x = owner.x; a.y = owner.y; }
   }

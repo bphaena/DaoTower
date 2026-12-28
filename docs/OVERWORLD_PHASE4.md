@@ -144,6 +144,8 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 - **Fighters follow** on the land and into rooms, and **up to two enter the Tower with you**: across floors, into a ruler's room, saved by their own id. The Tower does not grow harder for them, and they are as strong as the place that raised them, not as you.
 - **The household's roster** (web page), and the Town Hall's ledger (a web page since piece 0) gains its staff.
 
+**BUILT 2026-12-27.** Fable's picks are in `docs/DECISIONS.md` ("Phase 4, piece 4"): "your Storage" is a strongroom in each place where you have hands, taken at its Hall; a fighter who falls is hurt for 6 days, not dead; one fighter follows, two at Presence 4, and they count toward the Tower's three.
+
 ### Piece 5. Schools (about 8 hours; no Technique Table, N149)
 
 - **One `School`** (`src/sim/schools.ts`; kinds are rows: sect, dojo or hall, cave, order): a master, a first disciple, students; **a standing toward each kingdom within four roads** (allied, neutral, hostile) and, where one is allied, a patron link both ways. The link and the master are what Phase 5's `CallPatron` will pull on.

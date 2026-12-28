@@ -8,6 +8,7 @@
 import { JOBS } from '../data/jobs';
 import { YEAR_DAYS } from '../data/overworld';
 import { PEOPLE, POSTS, SLIDERS, SLIDER_WORDS, TAG_WORDS, TIES, WANT_WORDS } from '../data/people';
+import { HIRES } from '../data/jobs';
 import { type Annal, type Cast, NOBODY, PARTY_ID, type Person, type Stone, anyOf, folkView, fullName, nameById, personOf, placeName, postWords, schoolKind, stoneOf, yearsOld } from './cast';
 import { dateOf } from './clock';
 import { type FactKind, type Overworld, kingdomsOf, nameOf, settlementOf } from './overworld';
@@ -69,6 +70,12 @@ export function annalWords(o: Overworld, c: Cast, a: Annal): string {
       const job = w.name && JOBS[w.name] ? JOBS[w.name].name : 'resident';
       const why: Record<string, string> = { post: 'was raised to a post', hired: 'was taken into your service', bond: 'became your friend', kin: 'was taken into a great house', ruined: `lived through what you did to ${sName || 'the place'}, and will not forget it` };
       return `${who(c, a.who)}, a ${job} of ${sName || at}, ${why[w.k] ?? 'became someone of note'}.`;
+    }
+    case 'membership:hired': return `${q ? who(c, q.id) : w.name ?? 'Someone'}${sName && !q ? ` of ${nameOf(o, w.s!)}` : ''} entered your service as a ${HIRES[w.k]?.name ?? 'hand'}.`;
+    case 'membership:left': {
+      const name = p ? who(c, p.id) : w.name ?? 'A hand', job = HIRES[w.post ?? '']?.name ?? 'hand';
+      const why: Record<string, string> = { dismissed: 'was let go by you', unpaid: 'left, unpaid', restless: 'left your service, restless', old: 'grew too old for the work, and went home', robbed: `robbed you${a.n ? ` of ${a.n} gems' worth` : ''} and ran`, slain: 'was killed', gone: 'was lost with the place', moved: 'left the place, and your service with it', died: 'died' };
+      return `${name}, your ${job}${at ? ` at ${at}` : ''}, ${why[w.k] ?? 'left your service'}.`;
     }
     case 'membership:wed': return `${who(c, a.who)} wed ${who(c, a.whom ?? NOBODY)}${w.k === 'match' ? ', a match between two places' : ''}.`;
     case 'membership:concubine': return `${who(c, a.who)} took ${who(c, a.whom ?? NOBODY)} as a concubine.`;

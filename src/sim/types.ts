@@ -100,7 +100,7 @@ export type FurnaceItem = 'weapon' | 'robe' | 'boots';
 export type MenuState = null | { kind: MenuKind; propId: number; tx?: number; ty?: number; item?: FurnaceItem; party?: number; who?: string; talk?: TalkState };
 /** A conversation with one of the world's people (src/sim/dialogue.ts): what has been said, and the topic he has asked "why do you want to know?" about. Never saved. */
 export interface TalkLine { you: string; narr: string; says: string }
-export interface TalkState { log: TalkLine[]; n: number; ask?: string } // party: the menu 'meet': which party of the roads asks (src/sim/roads.ts)
+export interface TalkState { log: TalkLine[]; n: number; ask?: string; offer?: true } // offer: he has said what he would be hired as, and waits for the answer (src/sim/hire.ts) // party: the menu 'meet': which party of the roads asks (src/sim/roads.ts)
 
 export interface Player {
   id: number;
@@ -205,6 +205,8 @@ export interface Ally {
   post?: { x: number; y: number };
   hp?: number; maxHp?: number;
   range?: number;
+  // A FIGHTER OF THE PARTY'S HOUSEHOLD who walks with it (src/sim/hire.ts): which hand he is, and his name. He has health; nothing of him is kept here
+  hand?: number; name?: string;
 }
 
 /**

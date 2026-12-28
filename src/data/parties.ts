@@ -44,6 +44,8 @@ export const PARTY_KINDS: Record<string, PartyKindDef> = {
   carriage: { name: 'a carriage', many: 'carriages', crew: 'guards', mark: 'coach', color: 0xf2eee6, travel: 'trip', pace: 1 / 3, does: 'ride', prey: true, word: ['fame', 'threat'], fighters: { blade: 'guard', archer: 'guardarcher', per: 1, least: 1, most: 8 }, wagon: 'coach' },
   patrol: { name: 'a patrol', many: 'patrols', crew: 'soldiers', mark: 'shield', color: 0x6ab8ff, travel: 'round', pace: 1, does: 'none', wards: true, word: ['fame', 'threat'], fighters: { blade: 'soldier', archer: 'soldierarcher', lead: 'captain', per: 1, least: 2, most: 8 } },
   band: { name: 'a band of bandits', many: 'bands of bandits', crew: 'bandits', mark: 'blade', color: 0xff6a5a, travel: 'watch', pace: 1, does: 'none', stops: true, word: [], fighters: { blade: 'bandit', archer: 'banditarcher', lead: 'banditchief', per: 3, least: 3, most: 8 } },
+  // (Phase 4, piece 4: a hand of the party's household who robbed it and ran. His loot rides in a cart; he is nobody's but his own, so no law sets a price for stopping him)
+  runaway: { name: 'a runaway', many: 'runaways', crew: 'thieves', mark: 'blade', color: 0xc0a0ff, travel: 'trip', pace: 1, does: 'none', word: [], fighters: { blade: 'bandit', archer: 'banditarcher', per: 1, least: 1, most: 1 }, wagon: 'cart' },
   host: { name: 'a host', many: 'hosts', crew: 'soldiers', mark: 'banner', color: 0xff4a3a, travel: 'trip', pace: 1, does: 'assault', word: [] },
 };
 

@@ -2517,3 +2517,15 @@ Checked by the reviewer and found sound: a cart's load is conserved and never ta
 **Mended after the first push of this piece (the next commit):** a long row of PEOPLE's list was wider than its box in one world in four (the browser check's own finding; that push went out on a replay that had failed, read wrongly). A row is two lines now; the part `voice` passes on that world and three others, and the picture was looked at.
 
 **Known and left:** the news of a quiet place is one old fact of the chronicle, or nothing; the warming count is not saved (a reload gives two more that day); a threat is seen by nobody (no word spreads from it yet); the save version is still 15.
+
+## Phase 4, piece 4: hands for hire (2026-12-27, Fable; the owner's go for half B, archive N150)
+
+**Changed:** new `src/sim/hire.ts`, `src/game/menus/rosterBox.ts`, `tests/hire.test.ts`. Touched: `src/data/jobs.ts` (`HIRES`, `HANDS`), `src/data/parties.ts` (the `runaway` row), `src/data/lines.ts` (FOLLOW ME, DISMISS), `src/sim/cast.ts` (`Hand`, `Kept`), `acts.ts` (`takeOn`, `takeOnNamed`, `letGo`), `farming.ts` (`sow`, `reap`), `buildings.ts` (`STALL.more`), `towerlaw.ts` (`FOLLOW`), `combat.ts` (a hired ally takes blows), `presence.ts` (a hand is a body, key `h<id>`), `dialogue.ts` (the offer and its answers), `calendar.ts` (`handsSeason`), `sim.ts` (`stepHands`), `worlds.ts` (`cleanHands`), `interact.ts` (COLLECT takes the strongroom), `hallMenu.ts`, `pauseMenu.ts`, `talkBox.ts`, `GameScene.ts`, the manifest (`ally_fighter`), the browser check (part `hire`). Before it, the owner's two prose nits (N150): a temper is a sentence of its own (`TAG_SAID`), and the narrator's line has eight shapes (`SHAPES`).
+
+**Checked:** the tests (all, 940); the build; the browser check's part `hire` on three worlds, its pictures looked at by a Sonnet sub-agent; `npm run people:report` read for the two nits; `npm run check:guide`.
+
+**Found by the checks and mended:** HOUSEHOLD lay on a line of the pause screen (moved under PEOPLE); an offer left unanswered swallowed whatever was said next.
+
+**Not checked:** the whole browser check (it is the phase's end); `world:soak` (hands do not touch the world's own rules).
+
+**Known and left:** on poor ground a plot of greens gives one, and the farmhand plants that one again: such a yard earns nothing (it is the player's own rule, a seed a plot); a follower has no picture of his own face (every fighter looks alike); a fighter never dies in your service; the household of a world left behind is forgotten.

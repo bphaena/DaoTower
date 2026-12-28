@@ -44,6 +44,9 @@ export const DEEDS = {
   hire: { label: 'HIRE', you: 'You ask whether {he} would work for you.' },
   learn: { label: 'LEARN TECHNIQUE', you: 'You ask to be taught.' },
   spar: { label: 'SPAR', you: 'You ask for a bout.' },
+  // (to one of your own hands: src/sim/hire.ts)
+  follow: { label: 'FOLLOW ME', you: 'You tell {him} to take up {his} blade and come.' },
+  dismiss: { label: 'DISMISS', you: 'You tell {him} that {his} service is over.' },
 } as const;
 export type Deed = keyof typeof DEEDS;
 
@@ -168,5 +171,4 @@ export const ASKS_WHY = ['"Why do you want to know?"', '"And why would you want 
 /** THE OWNER'S WORDS (archive N149): what a master answers to "Learn Technique" until the combat pass. */
 export const NO_TECHNIQUES = 'Techniques are not yet added — coming in the combat pass';
 /** The same honesty for the two acts whose rules are later pieces of this phase. */
-export const NO_HIRING = 'Hiring is not yet added — coming with "Hands for hire", the next piece';
 export const NO_SPARRING = 'Sparring is not yet added — coming with the schools';

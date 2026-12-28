@@ -97,6 +97,35 @@ export function raise(o: Overworld, c: Cast, s: Settlement, i: number, why: Rais
   return p;
 }
 
+// ------------------------------------------------------------------ MEMBERSHIP: the party's household (piece 4; src/sim/hire.ts)
+/**
+ * A RESIDENT ENTERS THE PARTY'S SERVICE: his row leaves his place's list (the hand keeps it: src/sim/hire.ts) and
+ * the fact is told. One hired as a steward is named instead (`raise`, the owner's trigger (a)).
+ */
+export function takeOn(o: Overworld, c: Cast, s: Settlement, i: number, job: string): Folk | null {
+  const list = c.folk[s.id], f = list?.[i];
+  if (!list || !f) return null;
+  list.splice(i, 1);
+  const v = folkView(f);
+  tell(c, { day: today(o), a: 'membership', k: 'hired', who: PARTY_ID, at: s.node, why: { k: job, name: `${v.clan} ${v.name}`, s: s.id } });
+  return f;
+}
+/** A named person enters the party's service (a steward). */
+export function takeOnNamed(o: Overworld, c: Cast, p: Person, job: string): void {
+  mindOf(p).met ??= today(o);
+  tell(c, { day: today(o), a: 'membership', k: 'hired', who: PARTY_ID, whom: p.id, at: p.node, why: { k: job } });
+}
+/**
+ * A HAND LEAVES THE PARTY'S SERVICE, and why (the term the rule weighed: 'dismissed', 'unpaid', 'restless', 'old',
+ * 'robbed', 'slain', 'gone': his place fell). A resident's row goes back among his place's (`back`), unless he ran or died.
+ */
+export function letGo(o: Overworld, c: Cast, s: Settlement | undefined, f: Folk | undefined, p: Person | undefined, job: string, why: string, n = 0): void {
+  const back = why !== 'robbed' && why !== 'slain' && why !== 'gone';
+  if (f && s && back) (c.folk[s.id] ??= []).push(f);
+  const v = f ? folkView(f) : undefined;
+  tell(c, { day: today(o), a: 'membership', k: 'left', who: p?.id ?? NOBODY, ...(s ? { at: s.node } : {}), ...(n ? { n } : {}), why: { k: why, post: job, ...(v ? { name: `${v.clan} ${v.name}` } : {}), ...(s ? { s: s.id } : {}) } });
+}
+
 // ------------------------------------------------------------------ MEMBERSHIP: posts
 /** Where the holder of a post lives: his settlement, his kingdom's capital, his school's seat, his stronghold. -1: nowhere (the seat is gone). */
 export function seatNode(o: Overworld, c: Cast, post: Post): number {
