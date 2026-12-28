@@ -3,14 +3,17 @@
 // What a page tells is what the party has LEARNED: his kin and ties once he has told them, what he wants and his
 // temper as far as the party's Perception reads him. Numbers are the inspector's (src/sim/peoplewords.ts).
 
-import { PILLARS } from '../data/lines';
-import { SLIDERS, TAG_WORDS, WANT_WORDS } from '../data/people';
+import { PILLARS, TAG_SAID } from '../data/lines';
+import { SLIDERS, WANT_WORDS } from '../data/people';
 import { anyOf, type Cast, folkView, fullName, nameById, PARTY_ID, type Person, personOf, placeName, postWords, stoneOf, yearsOld } from './cast';
 import { moodOf, MOOD_WORDS, subjectOf } from './dialogue';
 import type { Overworld } from './overworld';
 import { sliderWord } from './peoplewords';
 import { pillarsNow } from './pillars';
 import type { World } from './types';
+
+/** A narrator's sentence about a person, with the he and she filled in. */
+const said = (p: Person, t: string): string => { const f = p.sex === 1; return t.replace(/\{He\}/g, f ? 'She' : 'He').replace(/\{he\}/g, f ? 'she' : 'he').replace(/\{his\}/g, f ? 'her' : 'his').replace(/\{him\}/g, f ? 'her' : 'him'); };
 
 export interface MetRow { key: string; name: string; what: string; where: string; mood: string; dead?: boolean }
 
@@ -61,8 +64,8 @@ export function metCard(w: World, key: string): string[] {
   }
   if (p.mind?.self || per >= PILLARS.seesWants) out.push(`${He} wants ${p.want.map((x) => WANT_WORDS[x]).join(', and ')}.`);
   else out.push(`What ${p.sex ? 'she' : 'he'} wants, you have not learned.`);
-  if (per >= PILLARS.seesTemper) out.push(`${He} is ${SLIDERS.map((_, i) => sliderWord(i, p.sl[i] ?? 0)).join(', ')}${p.tags.length ? `; ${p.tags.map((t) => TAG_WORDS[t]).join(', ')}` : ''}.`);
-  else if (p.mind?.self && p.tags[0]) out.push(`They call ${p.sex ? 'her' : 'him'} ${TAG_WORDS[p.tags[0]]}.`);
+  if (per >= PILLARS.seesTemper) out.push(`${He} is ${SLIDERS.map((_, i) => sliderWord(i, p.sl[i] ?? 0)).join(', ')}.`, ...p.tags.map((t) => said(p, TAG_SAID[t].of)));
+  else if (p.mind?.self && p.tags[0]) out.push(said(p, TAG_SAID[p.tags[0]].of));
   if (p.mind?.told) { const k = kinLines(c, p); out.push(...(k.length ? k : [`${He} has nobody.`])); }
   else out.push(`Of ${p.sex ? 'her' : 'his'} family and friends you know nothing yet: ask.`);
   return out;

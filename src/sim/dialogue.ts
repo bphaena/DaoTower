@@ -12,9 +12,9 @@
 // A person changes only by src/sim/acts.ts (`sway`, `catchLie`, `give`, `bond`); nothing here writes to the world.
 // A conversation is the screen 'talk' of the one who speaks (`Player.menu.talk`): it is never saved.
 
-import { DEEDS, type Deed, ASKS_WHY, DECLINES, GESTURES, LEADS, LEADS_PRICE, type Mood, NO_HIRING, NO_SPARRING, NO_TECHNIQUES, PILLARS, REFUSALS, TALK, TOPICS, type Topic, WHYS, type Why } from '../data/lines';
+import { DEEDS, type Deed, ASKS_WHY, DECLINES, GESTURES, LEADS, LEADS_PRICE, type Mood, NO_HIRING, NO_SPARRING, NO_TECHNIQUES, PILLARS, REFUSALS, SHAPES, TAG_SAID, TALK, TOPICS, type Topic, WHYS, type Why } from '../data/lines';
 import { GOODS, GOOD_NAMES, TIERS, YEAR_DAYS } from '../data/overworld';
-import { POSTS, type Tag, TAG_WORDS, WANT_WORDS } from '../data/people';
+import { POSTS, type Tag, WANT_WORDS } from '../data/people';
 import { bond, catchLie, give, sway } from './acts';
 import { anyOf, type Cast, folkView, fullName, holderOf, nameById, PARTY_ID, type Person, personOf, placeName, stoneOf, yearsOld } from './cast';
 import { priceParts } from './economy';
@@ -85,7 +85,7 @@ export function openness(w: World, s: Subject): number {
 // ------------------------------------------------------------------ the narrator
 const fill = (t: string, s: Subject): string => {
   const f = s.seen.sex === 1;
-  return t.replace(/\{He\}/g, f ? 'She' : 'He').replace(/\{he\}/g, f ? 'she' : 'he').replace(/\{his\}/g, f ? 'her' : 'his').replace(/\{him\}/g, f ? 'her' : 'him').replace(/\{what\}/g, s.seen.what.replace(/^an? /, 'the '));
+  return t.replace(/\{He\}/g, f ? 'She' : 'He').replace(/\{he\}/g, f ? 'she' : 'he').replace(/\{his\}/g, f ? 'her' : 'his').replace(/\{him\}/g, f ? 'her' : 'him').replace(/\{what\}/g, s.seen.what.replace(/^an? /, 'the ')).replace(/\{What\}/g, s.seen.what.replace(/^an? /, 'the ').replace(/^./, (x) => x.toUpperCase()));
 };
 /** The narrator's line before an answer: how he is (his mood), and what his hands are busy with (what he is). */
 export function narrate(w: World, s: Subject, turn: number): string {
@@ -94,7 +94,8 @@ export function narrate(w: World, s: Subject, turn: number): string {
   const own = GESTURES[s.craft] ?? [], gestures = own.length && seed % 3 ? own : GESTURES.any;
   // ("a price on HIS head" is the stranger's: the party's)
   const lead = pick(leads, seed >>> 3).replace('{his} head', 'his head');
-  return fill(`${lead}, {what} ${pick(gestures, seed >>> 9)} before {he} answers.`, s);
+  // (the line's shape varies, and mostly simply stops: the owner, archive N150)
+  return fill(pick(SHAPES, seed >>> 15).replace('{lead}', lead).replace('{gesture}', pick(gestures, seed >>> 9)), s);
 }
 
 // ------------------------------------------------------------------ what he knows: the rules' own facts, in his words
@@ -156,11 +157,11 @@ function ofYou(w: World, s: Subject): string {
 }
 function ofSelf(w: World, s: Subject): string {
   const o = w.overworld, p = s.person;
-  if (!p) return `"${s.seen.name}. I am a ${s.folk!.job.toLowerCase()} here, for ${s.folk!.wage} gems a season. ${s.tags.length ? `They call me ${TAG_WORDS[s.tags[0]]}.` : 'There is no more to me than that.'}"`;
+  if (!p) return `"${s.seen.name}. I am a ${s.folk!.job.toLowerCase()} here, for ${s.folk!.wage} gems a season. ${s.tags.length ? TAG_SAID[s.tags[0]].i : 'There is no more to me than that.'}"`;
   const held = p.since !== undefined ? Math.floor((o.day - p.since) / YEAR_DAYS) : 0;
   const out = [`${fullName(p)}. ${yearsOld(p, o.day)} years old.`, p.post ? `${s.seen.what.replace(/^./, (x) => x.toUpperCase())}${held >= 1 ? ` these ${held} year${held === 1 ? '' : 's'}` : ', and new to it'}.` : 'I hold no post.'];
   if (p.want[0]) out.push(`What I want is ${WANT_WORDS[p.want[0]]}${p.want[1] ? `, and ${WANT_WORDS[p.want[1]]}` : ''}.`);
-  if (p.tags[0]) out.push(`They call me ${TAG_WORDS[p.tags[0]]}.`);
+  if (p.tags[0]) out.push(TAG_SAID[p.tags[0]].i);
   return `"${out.join(' ')}"`;
 }
 function ofKin(w: World, s: Subject): string {

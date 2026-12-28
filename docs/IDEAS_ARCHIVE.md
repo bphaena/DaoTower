@@ -3253,3 +3253,20 @@ To protect quota and let us review the new HTML/DOM UI and Dialogue voice before
 ```
 
 **What was done with it (2026-12-27).** First the documents: `docs/OVERWORLD_PHASE4.md` carries the four changes (its section 0 lists them), `docs/DECISIONS.md` has "The go for Phase 4, half A", the log-only idea is in `IDEAS_6.md` (section 28) and `docs/V3_PLAN.md` (9.21), and the Technique Table is moved whole into the queue after the Heart Check (`docs/ROADMAP.md`). Then pieces 0 to 3 are built on the alpha, each pushed with its checks; the stop is after piece 3's push. Pieces 4 to 7 and the self-audit wait for the owner's next word.
+
+## N150. Half A reviewed ("awesome work"); two dialogue-prose nits to mend first; the go for Phase 4, HALF B (pieces 4, 5, 6 and 7 and the self-audit) (owner, 2026-12-27)
+
+```
+Reviewed Phase 4 Half A (`0a4b3de`) — awesome work! The dark-lacquer HTML/DOM UI, IndexedDB/.daotower saves, siege-vanish fix, enterable rooms, and 930 passing tests all look great.
+
+Before starting Piece 4, fix two tiny dialogue-prose nits caught in `docs/people/conversations.md`:
+1. Verb-phrase tags broke grammar after `"They call me "` (e.g. `"They call me hates small talk"` in Conversation #3) — split noun vs. verb/trait tags cleanly in `src/data/lines.ts`.
+2. Almost every stage direction ended with `"... before he/she answers"` — vary or trim that suffix in `src/data/lines.ts` so conversations read naturally.
+
+**GO ON PHASE 4 AUTOPILOT — HALF B (PIECES 4, 5, 6, AND 7 + SELF-AUDIT)!**
+- Build Pieces 4, 5 (Schools/Dojos/Sects/Masters/Trials/Patronage — keeping the clean placeholder for Techniques, NO Technique Table), 6 (Parley on `V` + 5-Outcome Defeat Table), and 7 (Fate Prelude + 4 Test Room scenes + full browser check + fresh-reviewer End-of-Phase Self-Audit) straight through on `alpha` (do NOT promote to `beta`).
+- Keep your Quota & Context Efficiency rules (`model: "sonnet"` sub-agent for screenshot checks; keep `CLAUDE.md` under 15 KB).
+- Stop when Phase 4 is fully audited and ready for my Soul Milestone playtest!
+```
+
+**What was done with it (2026-12-27).** The two nits first: a temper is now said as a whole sentence of its own (`TAG_SAID` in `src/data/lines.ts`), and the narrator's line has eight shapes of which one keeps "before he answers" (`SHAPES`). Then half B, piece by piece (`docs/HISTORY_LOG.md`).
