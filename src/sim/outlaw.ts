@@ -23,6 +23,7 @@ import { newId, openGround } from './core';
 import { addToPack } from './inventory';
 import { roomFor } from './market';
 import { type Camp, type MapNode, type Overworld } from './overworld';
+import { deedWord } from './people';
 import { BAND_TOOK, disband } from './parties';
 import { groundPurity } from './purity';
 import { hereFloor, placeFloor } from './here';
@@ -45,7 +46,7 @@ export const campName = (n: MapNode): string => n.camp?.name ?? `the camp on the
 export const fireOf = (w: World, node?: number): Prop | undefined => ((node === undefined ? null : placeFloor(w, node)) ?? hereFloor(w)).props.find((q) => q.kind === 'building' && q.look === 'camp');
 
 // THE BAND'S TAKINGS ARE ON THE CHIEF'S HEAD (told by the roads: src/sim/parties.ts, `waylay`)
-BAND_TOOK.told = (o, _camp, owner, worth) => { setPrice(o, lawOf(o, owner), Math.round(worth * OUTLAW.blame)); };
+BAND_TOOK.told = (o, _camp, owner, worth) => { setPrice(o, lawOf(o, owner), Math.round(worth * OUTLAW.blame)); deedWord(o, 'price', owner.node, Math.round(worth * OUTLAW.blame)); };
 
 /** How many of the band sit at the fire (the rest are on the road): they stand with their chief when the camp is stormed. */
 export const folkOf = (camp: Camp): number => Math.max(OUTLAW.folk.least, Math.min(OUTLAW.folk.most, Math.floor(camp.size / OUTLAW.folk.per)));

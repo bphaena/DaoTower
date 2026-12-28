@@ -24,6 +24,7 @@ import { hereFloor, placeFloor } from './here';
 import type { Stand } from './land';
 import { center, tileAt, tileHeight } from './map';
 import { roadsFrom, settlementAt, towerOf, type Camp, type Overworld } from './overworld';
+import { deedWord } from './people';
 import { campFolk, canKeep } from './outlaw';
 import { disband } from './parties';
 import { Rng } from './rng';
@@ -273,6 +274,7 @@ export function breakCamp(w: World, nodeId: number): void {
   n.camp = null;
   disband(o, nodeId); // (its band leaves the road it lay in wait on: src/sim/parties.ts)
   note(o, 'cleared', { kind: 'party', id: 0 }, null, nodeId, stood, { k: 'hero', m: Math.round(camp.size), ...(camp.name ? { name: camp.name } : {}) });
+  deedWord(o, camp.name ? 'lair' : 'camp', nodeId); // (the nearest settlement hears of it: word of the party, src/sim/people.ts)
   // on the ground: the camp lies broken, and its loot is yours
   const pf = placeFloor(w, nodeId) ?? w.floor, q = pf.props.find((x) => x.kind === 'building' && x.look === 'camp');
   const x = q ? q.x : pf.spawn.x, y = q ? q.y + TILE : pf.spawn.y;

@@ -40,9 +40,9 @@ export interface PartyKindDef {
   wagon?: 'cart' | 'coach';
 }
 export const PARTY_KINDS: Record<string, PartyKindDef> = {
-  caravan: { name: 'a caravan', many: 'caravans', crew: 'guards', mark: 'cart', color: 0xffd23e, travel: 'round', pace: 1, does: 'trade', prey: true, word: ['prices'], fighters: { blade: 'guard', archer: 'guardarcher', per: 1, least: 1, most: 8 }, wagon: 'cart' },
-  carriage: { name: 'a carriage', many: 'carriages', crew: 'guards', mark: 'coach', color: 0xf2eee6, travel: 'trip', pace: 1 / 3, does: 'ride', prey: true, word: [], fighters: { blade: 'guard', archer: 'guardarcher', per: 1, least: 1, most: 8 }, wagon: 'coach' },
-  patrol: { name: 'a patrol', many: 'patrols', crew: 'soldiers', mark: 'shield', color: 0x6ab8ff, travel: 'round', pace: 1, does: 'none', wards: true, word: [], fighters: { blade: 'soldier', archer: 'soldierarcher', lead: 'captain', per: 1, least: 2, most: 8 } },
+  caravan: { name: 'a caravan', many: 'caravans', crew: 'guards', mark: 'cart', color: 0xffd23e, travel: 'round', pace: 1, does: 'trade', prey: true, word: ['prices', 'fame', 'threat'], fighters: { blade: 'guard', archer: 'guardarcher', per: 1, least: 1, most: 8 }, wagon: 'cart' },
+  carriage: { name: 'a carriage', many: 'carriages', crew: 'guards', mark: 'coach', color: 0xf2eee6, travel: 'trip', pace: 1 / 3, does: 'ride', prey: true, word: ['fame', 'threat'], fighters: { blade: 'guard', archer: 'guardarcher', per: 1, least: 1, most: 8 }, wagon: 'coach' },
+  patrol: { name: 'a patrol', many: 'patrols', crew: 'soldiers', mark: 'shield', color: 0x6ab8ff, travel: 'round', pace: 1, does: 'none', wards: true, word: ['fame', 'threat'], fighters: { blade: 'soldier', archer: 'soldierarcher', lead: 'captain', per: 1, least: 2, most: 8 } },
   band: { name: 'a band of bandits', many: 'bands of bandits', crew: 'bandits', mark: 'blade', color: 0xff6a5a, travel: 'watch', pace: 1, does: 'none', stops: true, word: [], fighters: { blade: 'bandit', archer: 'banditarcher', lead: 'banditchief', per: 3, least: 3, most: 8 } },
   host: { name: 'a host', many: 'hosts', crew: 'soldiers', mark: 'banner', color: 0xff4a3a, travel: 'trip', pace: 1, does: 'assault', word: [] },
 };
@@ -51,6 +51,9 @@ export const PARTY_KINDS: Record<string, PartyKindDef> = {
 export interface WordDef { name: string; keep: number; passes: boolean }
 export const WORDS: Record<string, WordDef> = {
   prices: { name: 'prices', keep: 120, passes: false }, // (two years: after that a trader goes by the usual prices again)
+  // WORD OF THE PARTY (Phase 4, piece 1; the owner's pipe B): what its deeds add up to, as the place nearest each deed heard it. A rumour: passed on from place to place, by whoever travels
+  fame: { name: 'your fame', keep: 480, passes: true },
+  threat: { name: 'the fear of you', keep: 480, passes: true },
 };
 
 export const PARTIES = {

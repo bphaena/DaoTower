@@ -8,6 +8,7 @@
 import type { Overworld } from './overworld';
 import { launchHost, settleLeft } from './battle';
 import { ROADS } from './parties';
+import { lifeRoll } from './people';
 import { settleSeason } from './settlements';
 
 /** What the roads hand down to the season's rules: their two steps, and how a host is sent (src/sim/battle.ts). */
@@ -17,4 +18,5 @@ const HANDS = { ...ROADS, host: launchHost };
 export function tickSeason(o: Overworld, prerun = false): void {
   settleLeft(o); // (a host that waits at a gate with nobody inside to fight it: the weights settle it before the season's rules begin)
   settleSeason(o, prerun, HANDS);
+  lifeRoll(o); // (THE PEOPLE, a layer above: they read what the season did and never write to it. A world in its pre-run has none yet: src/sim/people.ts)
 }

@@ -1,5 +1,6 @@
 // The overworld, Phase 1 (docs/OVERWORLD_PHASE1.md). Piece 1: the world's clock, and a home for a world's lasting
 // state that outlives a life. (What a world is made of, and its health over twenty seeds: tests/worldgen.test.ts.)
+import { HEALTH } from '../src/data/overworld';
 import { describe, expect, it } from 'vitest';
 import { SAVE, TEST_RULES } from '../src/data/balance';
 import { CLOCK, WORLDGEN, WORLDS, YEAR_DAYS } from '../src/data/overworld';
@@ -261,7 +262,7 @@ describe('a world keeps its history across lives (owner, archive N104): its last
     data.worlds = [{ seed: 15, day: 1e12 }];
     expect(migrate(data)!.worlds![0].day).toBe(WORLDS.farthest * YEAR_DAYS);
   });
-  it('a save holds a bounded number of worlds, the newest whole (the owner\'s rule B5: prune from day one), and stays far under 500 KB', () => {
+  it('a save holds a bounded number of worlds, the newest whole (the owner\'s rule B5: prune from day one), and stays under the save\'s line', () => {
     const w = createWorld(1, 'normal');
     passTime(w, YEAR_DAYS * 100);
     // (a world goes onto the shelf at rest, its roads empty: `openOverworld`)
@@ -271,7 +272,10 @@ describe('a world keeps its history across lives (owner, archive N104): its last
     expect(data.worlds!.length).toBe(WORLDS.kept + WORLDS.remembered);
     expect(data.worlds![0].seed).toBe(1);
     expect(data.worlds!.map(isWhole)).toEqual(data.worlds!.map((_, i) => i < WORLDS.kept));
-    expect(JSON.stringify(data).length).toBeLessThan(500_000);
+    // (500 KB until Phase 4. A world now holds its people, about 130 KB of it: the plan's line for a whole save is 2 MB,
+    // and without their people the same worlds are held to the old line)
+    expect(JSON.stringify(data).length).toBeLessThan(HEALTH.saveBytes);
+    expect(JSON.stringify(data, (k, v) => (k === 'cast' ? undefined : v)).length).toBeLessThan(500_000);
     console.log(`a save with ${WORLDS.kept} whole worlds, each lived in for a century or more, and ${WORLDS.remembered} remembered: ${Math.round(JSON.stringify(data).length / 1024)} KB`);
   });
   it('the test room is outside every world: its clock never runs and it is never anyone\'s world', () => {

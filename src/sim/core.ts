@@ -6,6 +6,8 @@ import { AWAKENED } from '../data/blood';
 import { RARITY_MAX } from '../data/rarities';
 import { CLIMB } from '../data/economy';
 import { landsHeard, noteClimb } from './climb';
+import { towerOf } from './overworld';
+import { deedWord } from './people';
 import { meatDrop } from './farming';
 import { bloodDamage, bloodHealing, bloodTaken, inForm } from './blood';
 import { abilityMult, skillMult } from './sums';
@@ -422,7 +424,8 @@ export function killEnemy(w: World, e: Enemy, by: Player | null): void {
       // D3: the segment's ruler is beaten: the way home is open at last
       if (w.loc.segment + 1 > w.run.segmentsCleared) lessonEarned(w); // (a land's last floor: a smith owes a lesson for it too)
       w.run.segmentsCleared = Math.max(w.run.segmentsCleared, w.loc.segment + 1);
-      noteClimb(w.overworld, w.loc.segment); // (the world remembers it, for every life lived there: its markets follow. src/sim/climb.ts)
+      if (noteClimb(w.overworld, w.loc.segment)) deedWord(w.overworld, 'land', towerOf(w.overworld)); // (and the place nearest the Tower hears of it: word of the party, src/sim/people.ts)
+      // (the world remembers it, for every life lived there: its markets follow. src/sim/climb.ts)
       w.events.push({ type: 'segmentCleared', segment: w.loc.segment });
     }
   }

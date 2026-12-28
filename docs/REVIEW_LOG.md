@@ -2471,3 +2471,23 @@ Checked by the reviewer and found sound: a cart's load is conserved and never ta
 **Seen in the siege pictures and not from this piece:** soldiers' name tags lie over each other and over the battle's line in a melee (the fight pass, queued); one picture was taken mid-shake of a blow.
 
 **Not checked.** The whole browser check (owed before the alpha moves to the beta). `npm run world:soak` and `world:report` (no rule of the world's seasons changed; the soak's fingerprints are checked in piece 1). A real private window, a real full disk, and a real closed tab (stood in for by test stores). Safari and Firefox. Two players. The feedback box's SEND (the owner's form is not set up). A place taken while watched from outside is drawn again only at the next laying of the land or the day's turn.
+
+---
+
+## Phase 4, piece 1: the cast, as rules only (2026-12-27, Fable; the owner's go, archive N149)
+
+**Asked (owner):** "Scalable 3-Tier / Local-LOD Cast, `20` ties cap, `kin`, 6 World-State Mutations, promotion triggers, gravestones, 1,000-yr people test."
+
+**Changed:**
+- New tables: `src/data/people.ts` (wants, sliders, traits, posts, every number as `PEOPLE`), `src/data/jobs.ts`, `src/data/schools.ts`.
+- New rules: `src/sim/cast.ts` (the shapes and lookups), `src/sim/kin.ts` (kin and ties, the cap of 20), `src/sim/acts.ts` (the six changes; the only file that adds to a cast or writes its annals), `src/sim/people.ts` (`makeCast`, `lifeRoll`, `castFaults`, `deedWord`, `wordOfYou`, `cleanCast`), `src/sim/peoplewords.ts` (every sentence, the report, the inspector's list and cards).
+- Hooks: `makeCast` at the end of worldgen; `lifeRoll` in `tickSeason`; `cleanCast` in `cleanWorlds`; `deedWord` where a camp is broken, a land climbed, a price set; `fame` and `threat` in `WORDS`, carried by caravans, carriages and patrols; `hear` takes a second deed of the same day.
+- The inspector: THE PEOPLE (`src/game/menus/peopleBox.ts`, a web-page box). `npm run people:report` (`scripts/people-report.mjs`, `docs/people/`).
+- Tests: `tests/people.test.ts` (11), `tests/acts.test.ts` (15); the thousand-year and 10,000-year runs of `tests/longevity.test.ts` now hold the people's lines too; `LONGEVITY.saveBytes` 150,000 to 400,000; two older size checks hold the world without its people to the old lines.
+
+**Found and mended on the way:** gravestones passed their cap (868 to 954) and the cast 150 KB; schools doubled over a thousand years (dojos of towns no longer capitals); the named drifted upward; an ousted head took his own post back; a school could stand a season without a master (posts were filled before the season's deaths); a second deed on one day lost its word; a dead parent had no "father" or "mother"; a porter could be raised to elder.
+
+**Checked:** `npm test` (912 passed, 3 skipped, 41 files), `npm run build`, `npm run world:soak` (both worlds hold every line over 10,000 years, the people's included; about 70 s a world), `npm run world:report` (the three worlds unchanged but for their saved size, 80 to 123 KB), `npm run people:report` (read), the browser check's part `people` (passed, no console errors; world 649280123), its pictures at 1280 by 720 and 960 by 540 looked at by a Sonnet sub-agent (clean; one clumsy sentence on a resident's card reworded), `npm run check:guide`.
+
+**Not checked:** the whole browser check (only the part `people`; the inspector's narrowed buttons are also pressed by the parts `overworld` and `siege`, by the same coordinates, not run); the tests on Node 22 / Linux before the push (GitHub runs them); the rule that sways a mind, a bond and a ruined life in play (piece 3 and later call them; here they are tested as rules); how the numbers feel (chances of death, weddings, promotion) beyond reading the reports.
+

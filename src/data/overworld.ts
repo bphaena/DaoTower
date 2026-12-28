@@ -392,7 +392,7 @@ export const LONGEVITY = {
   hands: 100, // ...or in which no place changed hands or sides and no kingdom rose or fell
   lairYears: 250, // a stronghold for ever: one that has stood longer than this
   settlements: 8, people: 5000, // runaway collapse: fewer settlements, or fewer people, than this in any year
-  saveBytes: 150_000, // bloat: a world saved after the thousand years is bigger than this (one is about 55 KB)
+  saveBytes: 400_000, // bloat: a world saved after the thousand years, with its people, is bigger than this (HEALTH.worldBytes; one is about 270 KB, of which its people are about 130: PEOPLE.lines.bytes holds them to 150)
   factions: 24, // bloat: the list of factions, dead kingdoms included, is ever longer than this
   risen: 2, fallen: 1, // frozen nations: fewer kingdoms than this rise, or fall, in a world's thousand years
   soakSeeds: [7919, 1739456708], soakYears: 10000, // the deep soak

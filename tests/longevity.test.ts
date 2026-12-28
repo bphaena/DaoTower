@@ -9,6 +9,8 @@
 //
 // The lines a world is held to are LONGEVITY in src/data/overworld.ts.
 
+import { PEOPLE } from '../src/data/people';
+import { castFaults } from '../src/sim/people';
 import { describe, expect, it } from 'vitest';
 import { ECON, ECONOMY_HEALTH } from '../src/data/economy';
 import { GOODS, LONGEVITY, RULES, WORLDS, YEAR_DAYS } from '../src/data/overworld';
@@ -32,12 +34,13 @@ interface LongRun {
   untold: string[]; // strongholds that were there one year and gone the next with no word in the chronicle
   blank: string[]; // sentences of the chronicle with a hole in them
   saveKB: number;
+  named: [number, number]; castKB: number; folk: string[]; // THE PEOPLE (Phase 4): the fewest and the most named people, year by year; the most their part of the save came to; what was wrong with them, the first few
   markets: MarketWatch; // what its prices and its trade did, looked at once a year (Phase 2)
 }
 /** One world, run on year by year with nobody acting in it. */
 function longRun(seed: number, years: number): LongRun {
   const t0 = performance.now(), o = makeWorld(seed), born = o.day, wars0 = o.wars;
-  const r: LongRun = { seed, ms: 0, years, end: o, wars: 0, risen: 0, fallen: 0, kinds: {}, still: 0, hands: 0, lair: 0, kingdoms: [99, 0], settlements: [999, 0], people: Infinity, factions: 0, unsound: [], untold: [], blank: [], saveKB: 0, markets: new MarketWatch(seed) };
+  const r: LongRun = { seed, ms: 0, years, end: o, wars: 0, risen: 0, fallen: 0, kinds: {}, still: 0, hands: 0, lair: 0, kingdoms: [99, 0], settlements: [999, 0], people: Infinity, factions: 0, unsound: [], untold: [], blank: [], saveKB: 0, named: [9999, 0], castKB: 0, folk: [], markets: new MarketWatch(seed) };
   r.markets.look(o);
   let seen = born, lastShift = born, lastHands = born, lairs = new Set<string>();
   for (const n of o.nodes) if (n.camp?.name) lairs.add(n.camp.name);
@@ -63,6 +66,10 @@ function longRun(seed: number, years: number): LongRun {
     r.people = Math.min(r.people, heads);
     r.factions = Math.max(r.factions, o.factions.length);
     if (y % 100 === 0 && !soundWorld(o)) r.unsound.push(y);
+    // the people: how many are named, every year; whether they are sound, and how much of the save they are, every tenth
+    const named = o.cast?.people.length ?? 0;
+    r.named = [Math.min(r.named[0], named), Math.max(r.named[1], named)];
+    if (y % 10 === 0) { if (r.folk.length < 5) for (const f of castFaults(o)) r.folk.push(`year ${y}: ${f}`); r.castKB = Math.max(r.castKB, Math.round(JSON.stringify(o.cast ?? null).length / 1024)); }
     r.markets.look(o);
   }
   r.still = Math.round(Math.max(r.still, (o.day - lastShift) / YEAR_DAYS));
@@ -98,6 +105,11 @@ function hold(r: LongRun): void {
   expect(r.end.feuds.length).toBe((kingdomsOf(r.end).length * (kingdomsOf(r.end).length - 1)) / 2);
   for (const s of r.end.settlements) expect(s.faction === FREE || kingdomsOf(r.end).includes(s.faction), `${at}: ${s.name} belongs to a kingdom that fell`).toBe(true);
   expect(r.blank, `${at}: sentences with a hole in them`).toEqual([]);
+  // THE PEOPLE (Phase 4, piece 1; PEOPLE.lines): sound in every year looked at, their number inside its band, their part of the save under its line
+  expect(r.folk, `${at}: its people are not sound`).toEqual([]);
+  expect(r.named[0], `${at}: too few named people`).toBeGreaterThanOrEqual(PEOPLE.lines.named[0]);
+  expect(r.named[1], `${at}: too many named people`).toBeLessThanOrEqual(PEOPLE.lines.named[1]);
+  expect(r.castKB * 1024, `${at}: its people's part of the save`).toBeLessThan(PEOPLE.lines.bytes);
   // THE MARKETS (Phase 2; the lines of ECONOMY_HEALTH, as in tests/economy.test.ts): every store and price a number
   // within its bounds in every year, no dead market, no world of want or of glut, and things move
   const M = r.markets, H = ECONOMY_HEALTH;

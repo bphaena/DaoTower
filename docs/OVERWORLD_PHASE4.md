@@ -105,6 +105,8 @@ Each piece ends committed and pushed to the alpha with the tests, the build and 
 
 ### Piece 1. The cast, as rules only (about 12 hours; read in the inspector and a printed report, not met)
 
+**BUILT 2026-12-27.** Fable's picks are in `docs/DECISIONS.md` ("Phase 4, piece 1"): the people's facts live in annals of their own; people never write to the world in Phase 4; 400 gravestones of which 240 crowned; a postless person fades after two years; a dojo closes with its capital.
+
 - **People are made on the day a world's history ends**, with dice of their own, from the world as it stands: who rules what, which places are rich, which fell. A world made before Phase 4 gets its people the first time it is loaded. The save version stays 15.
 - **Three tiers** (section 5), kin links, ties (20 a person at most, N149), wants, sliders, tags. **A lineage pass** names the dead rulers of each kingdom from the chronicle's own facts, so a living king has a named father who "took Stonebridge in 212" (question 3).
 - **The six mutations** (`src/sim/acts.ts`): `Position`, `Ownership`, `Body`, `Minds`, `Membership`, `Structure`. From here on, everything a person does, and every social thing the player does, changes the world only through them; each writes one fact with who did it and why. Promotion to tier 1 happens only inside them, by the owner's three triggers.

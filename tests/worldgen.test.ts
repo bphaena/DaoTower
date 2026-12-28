@@ -3,6 +3,7 @@
 // B3, archive N111): twenty worlds, each run a hundred years on, failing on a world that is dead, collapsed,
 // soft-locked, boring, too deadly, too slow to make, or over 500 KB saved. The lines they are held to are HEALTH in
 // src/data/overworld.ts.
+import { PEOPLE } from '../src/data/people';
 import { describe, expect, it } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { CHRONICLE, EPITHET, GRAPH, HEALTH, LANDMARKS, NAMES, PROTECTED, RULES, TIERS, TIER_MAX, WORLDGEN, WORLDS, YEAR_DAYS } from '../src/data/overworld';
@@ -212,10 +213,14 @@ describe('the season\'s rules', () => {
     // (60,000 until Phase 2: a world then kept each place's books and last season's trade, about 6 KB. Since Phase 3 a
     // world being lived in also holds a season's parties on its roads, about 20 KB; a world on the shelf rests with its
     // roads empty, and what each place has heard of the others' prices is the 5 KB it has grown by)
-    expect(JSON.stringify(o).length).toBeLessThan(100_000);
+    // (Since Phase 4 a world holds its people too, held to a line of their own, PEOPLE.lines.bytes: the old lines are for the rest of it)
+    const cast = JSON.stringify(o.cast).length;
+    expect(cast).toBeLessThan(PEOPLE.lines.bytes);
+    expect(JSON.stringify(o).length - cast).toBeLessThan(100_000);
+    expect(JSON.stringify(o).length).toBeLessThan(HEALTH.worldBytes);
     restRoads(o);
     expect(o.parties).toBeUndefined();
-    expect(JSON.stringify(o).length).toBeLessThan(75_000);
+    expect(JSON.stringify(o).length - cast).toBeLessThan(75_000);
     expect(soundWorld(o)).toBe(true);
   });
 });

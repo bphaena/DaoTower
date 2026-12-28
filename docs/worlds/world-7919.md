@@ -473,4 +473,4 @@ What shaped the world, year by year, and why: each reason was written down by th
 - Your home, Willow Rest: a village of the Peach Kingdom, 432 people.
 
 ---
-For the builder: seed 7919; pre-run 165 years (660 seasons); 28 settlements on 48 places; 69 roads; where the kingdoms touch: Amber and Peach: 3 roads, 2 wild places between, 4 belt places both reach; saved size 80 KB.
+For the builder: seed 7919; pre-run 165 years (660 seasons); 28 settlements on 48 places; 69 roads; where the kingdoms touch: Amber and Peach: 3 roads, 2 wild places between, 4 belt places both reach; saved size 123 KB.

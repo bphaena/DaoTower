@@ -246,3 +246,13 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 **What changed in what a player sees:** a host no longer vanishes when you stand outside the gate; YOUR SAVE on the title (F) and pause screens; the wiki, the feedback box and the whole Town Hall screen in lacquer and gold, with scrolling lists; the wiki's arrow keys and link cards; the ledger's tabs by left and right.
 
 **Traps met:** the battle must not begin while you are indoors in your house (`groundHere` asks for the land); a list row must wrap, never end in "…" (the check calls that cut off); a screen opened by a key must not also be given that same key press (a listener added during the event is not called for it, which is what saves it).
+
+## Phase 4, piece 1: the cast, as rules only (2026-12-27, Fable; the owner's go, archive N149)
+
+A world has people: movers, notables, residents, schools, kin, ties, gravestones. Nobody is met yet; they are read in the inspector's THE PEOPLE and in `npm run people:report`.
+
+- **Everything must go through:** `src/sim/acts.ts` for any change to a person (`raise` is the only way a resident is named; `die`, `takePost`, `losePost`, `fillPost`, `wed`, `move`, `give`, `sway`, `bond`, `tie`, `ruin`, `openSchool`, `closeSchool`; a test fails any other file that pushes to `cast.people`, `cast.annals` or sets a `.post`); `makeKin` / `makeTie` of `src/sim/kin.ts` for a link (they keep the cap of 20 and both ends); `lifeRoll` (only from `tickSeason`) for a season of lives; `deedWord` for word of the party; `castFaults` for "is this cast sound"; `peopleByPlace` / `peopleCard` / `personCard` / `annalWords` for anything shown.
+- **The cast is its world's seed and date and nothing else:** made at the end of worldgen, ticked only by the season, dice from `castDice`. `worldAt(seed, day)` gives the same people as a world lived season by season (tested). It never writes to the world.
+- **Faults met:** see the review log's entry (stones over their cap, schools doubling, posts filled before the season's deaths).
+- **Files:** `src/data/people.ts`, `jobs.ts`, `schools.ts`; `src/sim/cast.ts`, `kin.ts`, `acts.ts`, `people.ts`, `peoplewords.ts`; `src/game/menus/peopleBox.ts`; `scripts/people-report.mjs`; `tests/people.test.ts`, `tests/acts.test.ts`.
+

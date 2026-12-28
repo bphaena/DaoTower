@@ -11,6 +11,7 @@ import { SKETCH_RIVER, SKETCH_ROAD, landSketch } from '../../sim/landsketch';
 import { atlasOf, devClaim, devHost, dateWords, inspectCard, marketMap, partyCard, roadKey, roadMarks, setCheat, stepWorld, tickerRows, turnDial } from '../../sim/sim';
 import { css, wrapText, type ListState } from '../ui';
 import type { MenuHost } from './host';
+import { openPeople } from './peopleBox';
 import { drawAtlas, drawSeed, type MapView } from './worldMapMenu';
 
 type Row = { s: string; color: string };
@@ -105,9 +106,11 @@ export function drawInspector(m: MenuHost) {
   if (u.button(sx(3), 594, sw, 30, 'STEP 10 YEARS', true, PINK)) step(YEAR_DAYS * 10);
   u.text(660, 578, 'SHOW', 11, '#c8b8e0');
   if (u.button(660, 594, 150, 30, state.big ? 'TICKER: BIG THINGS' : 'TICKER: EVERYTHING', true, state.big ? 0x6a5a8a : PINK)) state.big = !state.big;
-  if (u.button(816, 594, 136, 30, 'THE WORLD TODAY', !whole, 0xffd23e)) { view.sel = -1; view.party = -1; cardList.scroll = 0; }
+  if (u.button(816, 594, 124, 30, 'WORLD TODAY', !whole, 0xffd23e)) { view.sel = -1; view.party = -1; cardList.scroll = 0; }
   // THE LAND (the continuous world, archive N145): the continent as it lies, instead of the map of places and roads
-  if (u.button(958, 594, 126, 30, state.land ? 'THE MAP' : 'THE LAND', true, state.land ? PINK : 0x6a5a8a)) state.land = !state.land;
+  if (u.button(946, 594, 90, 30, state.land ? 'THE MAP' : 'THE LAND', true, state.land ? PINK : 0x6a5a8a)) state.land = !state.land;
+  // THE PEOPLE (Phase 4): everyone the world holds, place by place, each with a card of every number (a web-page screen)
+  if (u.button(1042, 594, 98, 30, 'THE PEOPLE', true, PINK)) openPeople(m.game, w, picked?.kind === 'settlement' ? picked.name : '');
   u.text(bx(0), 636, 'TEST SWITCHES', 11, '#c8b8e0');
   if (u.button(bx(0), 652, bw, 30, `CLOCK: x${w.cheats.time}`, true, w.cheats.time !== 1 ? PINK : 0x6a5a8a)) turnDial(w, 'time');
   if (u.button(bx(1), 652, bw + 60, 30, `YOUR OWN MAP: ${w.cheats.map ? 'ALL PLACES' : 'what you know'}`, true, w.cheats.map ? PINK : 0x6a5a8a)) setCheat(w, 'map', !w.cheats.map);
@@ -120,7 +123,7 @@ export function drawInspector(m: MenuHost) {
   if (u.button(998, 652, 122, 30, 'SEND A HOST', !w.test, PINK)) state.said = devHost(w);
   if (u.button(1128, 652, 122, 30, 'SEND A CLAIM', !w.test, PINK)) state.said = devClaim(w);
   if (state.said) u.fit(1250, 584, state.said, 11, '#ffd23e', 540, 1, 0.5);
-  if (u.button(1090, 594, 160, 30, 'BACK', true, 0xffd23e)) m.inspect = false;
+  if (u.button(1146, 594, 104, 30, 'BACK', true, 0xffd23e)) m.inspect = false;
   u.text(640, 702, w.loc.kind === 'tower' ? 'On a tower floor nothing is saved part way: the steps you take here are kept when you next reach a place that saves.' : 'The world is saved after every step.', 11, '#9a8ab0', 0.5, 0.5);
 }
 let cardHead = '', landDots = 0;

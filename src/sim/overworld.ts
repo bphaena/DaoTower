@@ -9,6 +9,7 @@
 // named person, is one and the same thing on and off the screen, known by its id.
 
 import type { BuildingId, Good, GroundId, MarkKind } from '../data/overworld';
+import type { Cast } from './cast';
 
 /** A place on the map. With no settlement in it, it is wild. */
 export interface MapNode {
@@ -276,6 +277,7 @@ export interface Overworld {
   climb?: number[]; // THE WORLD REMEMBERS THE CLIMB (Phase 2, piece 3; src/sim/climb.ts): for each step of the climb, the day its land was first cleared, by the party, in any life. What its markets sell follows
   founder?: string; // the name of the settlement the party founded here (kept when it is gone): the party is its Founder in this world's chronicle from then on (src/sim/founding.ts)
   charter?: { s: number; day: number }; // a charter to found a settlement, bought at this town of a kingdom, not yet used
+  cast?: Cast; // ITS PEOPLE (Phase 4, piece 1; src/sim/cast.ts): made on the day its history ends, and living a season at a time after
   chronicle: Fact[]; // oldest first
   gone: Gone[];
   nextId: number;

@@ -32,6 +32,7 @@ import { routHost, hostLost } from './battle';
 import type { RoadLine } from './continent';
 import { MET, dist } from './core';
 import { roadsFrom, settlementOf, type Overworld, type Party, type Settlement } from './overworld';
+import { deedWord } from './people';
 import { kindOf, waylaidOn, whereIs } from './parties';
 import { clearLine } from './path';
 import { campName, partyWords } from './roadwords';
@@ -403,6 +404,7 @@ export function settleMeet(w: World, p: Party, t: Tally): void {
   // (nor has a settlement of your own a price for its steward)
   if (owner && !owner.steward && !def.stops && (t.fought || t.took > 0) && t.alive > 0 && !w.test) {
     const by = lawOf(o, owner), total = setPrice(o, by, Math.max(WANTED.least, Math.round(WANTED.times * t.took)));
+    deedWord(o, 'price', owner.node, Math.max(WANTED.least, Math.round(WANTED.times * t.took))); // (and its place hears to fear you: word of the party, src/sim/people.ts)
     wikiLife(w, 'wanted');
     if (total > 0) w.events.push({ type: 'notice', text: `${t.alive === 1 ? 'One of them' : `${t.alive} of them`} lived to tell: ${lawName(o, by)} has a price of ${num(total)} gems on your head.`, color: 0xff6a5a });
   }

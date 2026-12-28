@@ -28,6 +28,7 @@ const typedSeed = SEED_ASKED ?? String(100000 + Math.floor(Math.random() * 89999
 const PARTS = {
   title: 'the overworld and every service in it, the slot machine, your house, and saving (close the browser, continue)',
   dom: "the web-page screens (Phase 4, piece 0): YOUR SAVE on the pause and title screens (a file written, read, refused, REPLACE, TAKE ONE WORLD, UNDO), the feedback box, the wiki by the keys and a card on pointing; each in a window of 1280 by 720 and of 960 by 540. Played last",
+  people: "the people of the world (Phase 4, piece 1): THE PEOPLE in the inspector, everyone place by place, the four tiers by their keys, the card of a ruler, of a notable and of a resident; in a window of 1280 by 720 and of 960 by 540",
   machine: 'the slot machine at the furnace (lock a reel, spin)',
   overworld: 'the world map (M) and the World Sim Inspector on the pause screen: every place clicked, a season, a year and ten years stepped',
   walk: "the land walked (the continuous world, piece 2): out of the home's gate on your own feet, along a road to the next place and on along another and back, with the pictures; what a frame cost, how many pictures and chunks were ever alive, and that memory did not grow",
@@ -2830,6 +2831,48 @@ try {
     await key('Enter', 1800); await shot('after-test-room');
     check((await scene()) === 'game' && await world((w) => !w.test && w.players[0].gems === 4321), 'CONTINUE after the test room should bring back the journey as it was');
   } // (end of "strain")
+
+  if (part('people')) { // ===================================== part "people" (DST_ONLY=people): Phase 4, piece 1, the inspector's THE PEOPLE
+    const st = () => page.evaluate('window.__dst.peopleBox()');
+    const up = () => page.evaluate("window.__dst.domScreens().includes('people')");
+    const home = await world((w) => { for (const q of w.players) q.menu = null; return w.overworld.home; });
+    await page.evaluate('window.__dst.enterPlace(' + home + ')'); await sleep(1500);
+    const cast = await world((w) => { const c = w.overworld.cast; if (!c) return null; const most = [...c.people].sort((a, b) => (b.kin.length + b.ties.length) - (a.kin.length + a.ties.length))[0]; return { named: c.people.length, movers: c.people.filter((p) => p.mover).length, folk: Object.values(c.folk).reduce((n, l) => n + l.length, 0), ruler: c.people.find((p) => p.post && p.post.k === 'ruler').id, most: most.id, schools: c.schools.length }; });
+    check(cast && cast.named >= 120 && cast.named <= 260 && cast.movers >= 18 && cast.folk >= 100 && cast.schools >= 5, 'A world should have its people: ' + JSON.stringify(cast));
+    await key('Tab'); await click(128, 698); await sleep(300);
+    check(await page.evaluate('window.__dst.inspect()'), 'WORLD INSPECTOR on the pause screen should open the inspector');
+    await shot('people-inspector-buttons');
+    await click(1091, 609); await sleep(500);
+    check(await up() && await page.evaluate('window.__dst.domModal()'), 'THE PEOPLE in the inspector should open the box of the people');
+    let s = await st();
+    check(s.tier === 'EVERYONE' && s.rows === cast.named + cast.folk && s.card >= 6, 'THE PEOPLE should list everyone, with a card open: ' + JSON.stringify(s));
+    await shot('people-everyone');
+    await key('2', 300); s = await st();
+    check(s.tier === 'MOVERS' && s.rows === cast.movers, '[2] should show the movers of the continent only: ' + JSON.stringify(s));
+    await page.click('#dst-dom [data-id="people:p' + cast.ruler + '"]'); await sleep(300);
+    check((await st()).picked === 'p' + cast.ruler, 'A click on a ruler should open his card');
+    await shot('people-a-ruler');
+    await key('3', 300); s = await st();
+    check(s.tier === 'NOTABLES' && s.rows === cast.named - cast.movers, '[3] should show the notables of the places only: ' + JSON.stringify(s));
+    await shot('people-notables');
+    await key('4', 300); s = await st();
+    check(s.tier === 'RESIDENTS' && s.rows === cast.folk && s.picked[0] === 'f' && s.card === 6, '[4] should show the residents only, one of them picked: ' + JSON.stringify(s));
+    await shot('people-residents');
+    // the fullest card there is: whoever has the most kin and ties
+    await key('1', 300);
+    await page.click('#dst-dom [data-id="people:p' + cast.most + '"]'); await sleep(300);
+    await shot('people-most-ties');
+    await key('Escape', 300);
+    check(!(await up()) && await page.evaluate('window.__dst.inspect()'), 'ESC should close the box of the people and leave the inspector up');
+    // a year on, the people are still there and the box still opens (the season's rules ran with them)
+    await click(417, 609); await sleep(500);
+    await click(1091, 609); await sleep(500);
+    check(await up() && (await st()).rows > 250, 'THE PEOPLE should open again after a year has gone by');
+    await shot('people-a-year-on');
+    await key('Escape', 300);
+    await click(1152, 609); await sleep(200); await key('Tab', 400);
+    check(!(await page.evaluate('window.__dst.paused()')), 'The pause screen should close after the inspector');
+  } // (end of part "people")
 
   if (part('dom')) { // ======================================== part "dom" (DST_ONLY=dom): Phase 4, piece 0, the web-page layer and the save as a file
     const screens = () => page.evaluate('window.__dst.domScreens()');

@@ -49,6 +49,7 @@ import { PAUSE_TABS } from './menus/pauseMenu';
 import { resetWiki, wikiState } from './menus/wikiMenu';
 import { resetWorldMap, worldMapState } from './menus/worldMapMenu';
 import { inspectorState, resetInspector } from './menus/inspectorMenu';
+import { peopleBoxState } from './menus/peopleBox';
 import { BINDS, PRACTICE, SKILL_TABLE } from '../data/skilltable';
 import { restOf } from '../sim/practice';
 import { LAND_FRUIT } from '../data/resources';
@@ -250,6 +251,7 @@ export class GameScene extends Phaser.Scene {
     hook.pauseTab = () => this.pauseTab; // which tab of the pause screen is up
     hook.testScroll = () => testListScroll(); // how far the test room's list is scrolled
     hook.buttonFaults = () => (this.scene.isActive() ? this.hud.buttonFaults() : []); // words lying on a button that is not theirs
+    hook.peopleBox = () => peopleBoxState(); // the inspector's THE PEOPLE: the tier shown, how many it lists, whose card is open
     hook.wiki = () => wikiState(); // the wiki tab: which section is up and which page is open
     hook.spots = () => this.spots; // where the pause screen drew each passive that a click switches
     hook.aware = () => this.aware; // how far awareness has pulled the view out (1 = not at all)

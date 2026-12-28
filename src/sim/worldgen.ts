@@ -16,6 +16,7 @@ import { dateOf, nextSeason, seasonCount } from './clock';
 import { BANDITS, FREE, KINGDOM_A, KINGDOM_B, atWar, daysFrom, isKingdom, roadsFrom, roadsOf, settlementAt, towerOf, warsOn, type Edge, type MapNode, type Overworld, type Settlement } from './overworld';
 import { Rng } from './rng';
 import { addSettlement, freshName, isCapital, landWorth, note } from './settlements';
+import { makeCast } from './people';
 import { tickSeason } from './seasons';
 import { stepRoads } from './parties';
 
@@ -209,6 +210,7 @@ function build(seed: number): Overworld {
   }
   o.born = o.day;
   chooseHome(o, rng);
+  makeCast(o); // (ITS PEOPLE, made on the day its history ends, from the world as it stands: src/sim/people.ts)
   return o;
 }
 

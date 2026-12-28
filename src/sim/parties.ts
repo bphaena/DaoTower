@@ -102,10 +102,11 @@ const onRoad = (o: Overworld, p: Party, a: number, b: number, day: number): bool
 /** What a place has heard of a kind about a subject, if anything. */
 export const heardOf = (s: Settlement, k: string, of: Ref): Word | undefined => s.heard?.find((w) => w.k === k && sameRef(w.of, of));
 /** A place hears a word: it keeps the newest of each kind about each subject, and never word about itself. */
-export function hear(s: Settlement, w: Word): void {
+export function hear(s: Settlement, w: Word, again = false): void {
   if (!WORDS[w.k] || (w.of.kind === 'settlement' && w.of.id === s.id)) return;
   const list = (s.heard ??= []), i = list.findIndex((x) => x.k === w.k && sameRef(x.of, w.of));
-  if (i >= 0) { if (list[i].day < w.day) list[i] = w; return; }
+  // (`again`: a second thing done on the same day is news too; a word that only travelled is not)
+  if (i >= 0) { if (list[i].day < w.day || (again && list[i].day === w.day)) list[i] = w; return; }
   list.push(w);
   if (list.length > PARTIES.heardMost) { list.sort((x, y) => y.day - x.day); list.length = PARTIES.heardMost; }
 }

@@ -1320,3 +1320,20 @@ The plan: `docs/OVERWORLD_CONTINUOUS.md`, piece 3. How it works: `docs/HOW_IT_WO
 - **The feedback button on the pause screen moved to the top left, under YOUR SAVE.** It was drawn on top of RETURN TO THE TITLE (never seen: the owner's form is not set up, so the button does not show).
 - **The feedback box's remembered name moved behind `src/game/storage.ts`**, the one file that may touch the browser's storage.
 - **The save's lines are tested as `HEALTH.worldBytes` (400 KB), `saveBytes` (2 MB) and `saveReadMs` (150)**, the read as the best of three.
+
+## Phase 4, piece 1: Fable's picks (2026-12-27; the owner's go, archive N149)
+
+- **The people's facts go to annals of their own** (`cast.annals`, the newest 220), not into the world's chronicle. Why: the chronicle is capped and feeds the world's rules, the ticker and the headlines; a hundred small posts and weddings a decade would push out the wars. Phase 5 may lift the big ones (a crown, a killing) into the chronicle.
+- **People read the world and never write to it, in Phase 4.** A place's fall kills people; people do not yet change a place. A world's history is byte-for-byte the same with and without them (tested). Phase 5's schemes are the way they will act.
+- **Nobody dies of an invented cause.** A death by what befell a place is only rolled when the chronicle holds that fact that season; otherwise only age.
+- **Gravestones: 400 in all, of which up to 240 rulers and masters** (the plan said 400; my first try kept 600 crowned stones besides and went over the 150 KB line).
+- **A person with no post for two years fades back among the residents** (the cast scales down as well as up; without it the named drifted over 260).
+- **A dojo closes when its town is no capital any more** (without it a world had 16 schools after a thousand years).
+- **A concubine's link:** she is his "concubine", he is her "spouse". One at most, only a wed ruler or merchant prince who wants status.
+- **A post with no seat is a standing, not a chair:** three merchant princes and two prodigies a world.
+- **A resident is raised to a post only if his job leads to it and he is past 20** (a guard to captain, a server to innkeeper, a forge hand to smith, a porter to trader). An elder or a healer is never a promoted porter.
+- **Empty posts are filled in the same season the holder died** (lives first, then posts), so a crown or a school is never seen without a head.
+- **Word of you** rides the roads as two new kinds of word, `fame` and `threat`, each one number (your total as that place last heard it). Hooks so far: a camp or stronghold broken, a land of the Tower climbed, a price set on your head. A second deed on the same day replaces the first's word (`hear(..., again)`).
+- **The save's old lines** (a world under 100 KB, six under 500 KB) are kept for the world without its people; with them the plan's lines hold (400 KB, 2 MB).
+- **THE PEOPLE in the inspector is a box of its own** (`src/game/menus/peopleBox.ts`), opened by a new button; WORLD TODAY, THE LAND and BACK were narrowed to make room.
+

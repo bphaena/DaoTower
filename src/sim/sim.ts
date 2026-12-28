@@ -230,6 +230,7 @@ export {
 export { abandon, foodNeed, nextBuilding } from './settlements';
 export { settlementAt, settlementOf, type Overworld, type Party, type Settlement } from './overworld';
 export { liesAt, locKey } from './left';
+export { castLines, peopleByPlace, peopleCard, type PeoplePlace, type PeopleRow } from './peoplewords';
 export { emptied } from './refill';
 export { enterHome, enterPlace } from './world';
 export { shopPrice, shopStock, stockPlace } from './shops';
