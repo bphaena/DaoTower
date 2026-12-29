@@ -1502,3 +1502,33 @@ The plan: `docs/OVERWORLD_CONTINUOUS.md`, piece 3. How it works: `docs/HOW_IT_WO
 - **The fight pass of the queue (N148) is taken into Step 1** for fights between people; horn calls, the siege and the Technique Table stay queued.
 - **Not settled, and written as questions in the roadmap for before Step 2 is planned:** the Town Hub beside the walked continent of N145 and rule A3; "ANY Two Villages" under a hub; Act 2's "Every Building Enterable"; how the 5 Acts sit on "Part 1 of 3"; where the doubled doors are mended. The standing rules of `CLAUDE.md` (A3, "ANY Two Villages") are left as they stand until the owner answers.
 - **The art merge was checked as the brief asked** (the tests and the build), **not by the browser check or the picture check.** Said in the report.
+
+## Shot 1, the Rune Dojo (the branch `rune-tower`): the owner's decisions and Fable's picks (2026-12-29)
+
+**The owner's (archive N156), not picks:** a new branch `rune-tower` from the alpha; the overworld, settlements, kingdoms, cast, economy and `docs/ACT1_RESET_PLAN.md` not touched; the forty runes by name in four tabs; four technique slots of one to five runes; six starter weapons and a roller of one to three runes; solid bodies; the Qi Shield on the right mouse button with a perfect window near 0.18 seconds; a guard break that stuns and lets damage through even when both rings are met; the countermatch table (forms and the five phases); a counter that stacks 60% of the enemy technique's power; a counter-counter window near 0.8 seconds; a three-stack worth about a third of the master's health; a master who marks what was countered ADAPTED and does not repeat it; the keys LMB, RMB, 1 to 4, Shift, Q, B, T and E; a RUNE DOJO button on the title screen; the eight sliders of the tuner and its "Copy Tuned Numbers" button.
+
+**Fable's picks (each can be changed by a word):**
+
+- **Keys the message left open.** `Space` also holds the Qi Shield. `F` is the kick. `R` is the weapon skill; `E` looses it too when no station is in reach (the message gives `E` to both: archive N156, the note under it). `G` goes back to the dojo from the Tower. `[R]` on the title screen starts the dojo, beside the button.
+- **The door.** Walking into the door in the north wall leads to the Tower's first floor; the bar's two buttons choose Floor 1 or Floor 2. The first land of the Tower is always the Demon Land here, so every visit is the same test.
+- **The world stands still while the Workbench or the Weapon Rack is open.** The tuning drawer does not stop it: the sliders are moved while fighting.
+- **Nothing of the dojo is saved**, and the dojo never reads or writes a save: techniques, weapons and tuned numbers last until the page is closed. "Copy Tuned Numbers" is how numbers are kept.
+- **Strain.** Each rune adds its strain from left to right, and the heavy twists (Scale Up, Echo, Overcharge, Split, Linger) then multiply the sum so far, so the order matters and is shown as a sum on the Workbench. A technique that would pass your limit asks for ONE ring; a miss wastes it.
+- **At your limit a plain strike still comes,** at 0.4 of its damage and shaking no footing, so the hands are never dead.
+- **The guard break.** What gets through a broken guard is the blow less a quarter of your full health for each ring met, and never less than a tenth of the blow; the stun is 1.2 seconds either way.
+- **A perfect shield cannot be mashed:** after the shield goes up, raising it again within 0.42 seconds is only a block.
+- **Against the master the first counter lands in full (+60%) AND opens his answer.** Failing the window costs the bonus, not the first counter. The three-stack is held between 30% and 40% of his full health whatever was thrown.
+- **A counter thrown at a feint is wasted** ("FEINT!") and unmasks the technique he meant. Only a master who has adapted feints.
+- **Whatever a master shows can be answered.** Thrust, Palm Strike and Spin Kick have no Form that beats them in the owner's table, and Water has no element that beats it; a row made only of such runes (a Thrust of Water) is never shown: it trades its element, or else its Form.
+- **A master's mixups avoid the runes your counters have beaten,** so the answers that worked stop working and new ones must be made at the Workbench.
+- **Plain strikes and kicks chip footing; they do not break a peer.** A plain strike shakes footing at a fifth of its Form, a kick at half; footing trickles back all the while; a fighter struck three times in a row while not striking raises his guard. (This is what makes the mindless kick-and-strike spammer lose: `tests/clash.test.ts`.)
+- **Chaff.** The Tower's ordinary enemies have no footing bar and fall in four blows or fewer at the first floor; only the dojo's fighters, champions and guardians hold their footing.
+- **Statuses.** Fire, Ice and Wood's roots use the game's own burn, chill and root; Wood's venom and Metal's bleed are new and are plain damage over time.
+- **The rune marks are single Chinese characters** (火 for Fire, 斬 for Slash), each with an English word beside or under it wherever it is shown.
+- **The gong** (`E` beside it) steps to the next sparring partner; the bar's four buttons choose one outright.
+- **The rune world has a HUD of its own:** the main game's belt, binds and weapon cards are not drawn in it.
+- **The great callouts (COUNTER!) are written under your feet, over the technique boxes,** one at a time: the place over a fighter's head is kept for his runes.
+- **The dojo is drawn with the game's 'house' floor and walls;** the bench, rack, gong, door and dummy are new pictures.
+- **A sparring partner's own name is under his feet,** and the Tower's "Swordsman Lv1" tag is not drawn for him.
+- **The squad stands 0.9 of a guard's reach from you** (`RUNE_FEEL.squadRing`), two of the three striking at once.
+- **The testers' guide** has one entry for the dojo, marked as on the branch only; the guide's date moved to 29 December, as its rule asks.

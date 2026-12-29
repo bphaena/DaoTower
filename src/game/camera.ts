@@ -54,7 +54,7 @@ export function updateCamera(m: CameraHost, dt: number) {
   const cx = cam.scrollX + (W * was) / 2, cy = cam.scrollY + (H * was) / 2;
   // (inside a building the view follows you, and stops where the room's edge would come further in than the HUD's own
   // band: src/game/safe.ts. The owner, archive N153: a room held still hid you under the HUD at its edges)
-  const f = m.world.floor, room = m.world.loc.kind === 'room', S = HUD_SAFE;
+  const f = m.world.floor, room = m.world.loc.kind === 'room' || (!!m.world.rune && m.world.loc.kind === 'test'), S = HUD_SAFE; // (the Rune Dojo is one big room)
   const tx = room ? roomAxis(p.x, f.w * TILE, W * z, S.side * z, S.side * z) : p.x + (ptr.x / RES - W / 2) * 0.18;
   // (out of doors, while you speak, the view stands a little lower: the panel along the foot of the screen cut both speakers at the knee)
   const speaking = p.menu?.kind === 'talk' || p.menu?.kind === 'parley';

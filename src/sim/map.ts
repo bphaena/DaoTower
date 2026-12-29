@@ -2,6 +2,7 @@
 // (A place of the overworld is built by src/sim/nodes.ts, from the world's state.)
 
 import { TILE } from '../data/balance';
+import { DOJO } from '../data/runes';
 import { ENEMIES } from '../data/enemies';
 import { BOSS_ROOM, BOSS_ROOMS, type FloorDef } from '../data/floors';
 import type { Rng } from './rng';
@@ -287,6 +288,13 @@ export function buildFloor(def: FloorDef, rng: Rng, ids: { next: () => number },
       if (it.tx < 1 || it.ty < 1 || it.tx >= w - 1 || it.ty >= h - 1 || get(it.tx, it.ty) !== T_FLOOR) continue;
       addProp('furniture', it.tx, it.ty, it.solid).look = it.id;
     }
+  } else if (def.kind === 'test' && def.dojo) {
+    // the rune dojo: one big bare hall, its stations against the walls and its door to the Tower in the north one (src/sim/dojo.ts)
+    floor.spawn = { x: center(midX), y: center(h - 6) };
+    addProp('dojoBench', DOJO.bench.tx, DOJO.bench.ty);
+    addProp('dojoRack', DOJO.rack.tx, DOJO.rack.ty);
+    addProp('dojoGong', DOJO.gong.tx, DOJO.gong.ty);
+    addProp('dojoDoor', DOJO.door.tx, DOJO.door.ty, false);
   } else if (def.kind === 'test') {
     // the test room: one bare room with a little cover
     floor.spawn = { x: center(midX), y: center(h - 4) };

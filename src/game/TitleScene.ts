@@ -88,6 +88,9 @@ export class TitleScene extends Phaser.Scene {
     if (run) menu.add(this.add.text(cx, y + 48, 'Starting a new game replaces the journey above. Your finished lives and your true form are kept.', { fontFamily: FONT, fontSize: '13px', color: '#ff8a8a' }).setOrigin(0.5));
     else this.input.keyboard?.on('keydown-ENTER', () => { if (menu.visible) showPick(); });
     this.input.keyboard?.on('keydown-N', () => { if (menu.visible) showPick(); });
+    // THE RUNE DOJO (the `rune-tower` branch; the owner, N156): one click from here, and no save is touched by it
+    button(menu, cx, 556, 520, 40, '[R]  RUNE DOJO', 0xb48cff, () => start({ mode: 'dojo' }), 20);
+    this.input.keyboard?.on('keydown-R', () => { if (menu.visible) start({ mode: 'dojo' }); });
     const asc = save.records.filter((r) => r.outcome === 'ascended').length, fallen = save.records.length - asc;
     if (save.records.length) menu.add(this.add.text(cx, 590, `Finished lives on this save:  ${asc} ascended,  ${fallen} fallen`, { fontFamily: FONT, fontSize: '15px', color: '#ffe89a' }).setOrigin(0.5));
     menu.add(this.add.text(cx, 640, CONTROLS.slice(0, 9).map(([k, v]) => `${k} ${v.split(':')[0].split('(')[0].trim()}`).join('    '), { fontFamily: FONT, fontSize: '12px', color: '#8878a0', align: 'center', wordWrap: { width: 1220 } }).setOrigin(0.5));

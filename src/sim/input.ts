@@ -14,4 +14,6 @@ export function spendPresses(cmd: InputCmd): void {
   cmd.map = false; if (cmd.click) cmd.click = false;
   cmd.belt = cmd.skill = cmd.slot = 0;
   cmd.actions = [];
+  if (cmd.rune) cmd.rune = 0;
+  if (cmd.wskill) cmd.wskill = false;
 }

@@ -3503,3 +3503,97 @@ Design a tight, playable **Step 1: Grounded Wuxia Combat Overhaul** so the owner
 ```
 
 **What was done with it (2026-12-28).** `art-pass-2` merged into the alpha with `noparry` kept (`27553d3`; the tests and the build green on the merge; the browser check and the picture check were not asked for and not run on it). The two pivots, the pause of Act 1's pieces 2 to 5, the arc and the three logged items: `docs/ROADMAP.md` ("The two steps before Act 1 goes on"), `IDEAS_6.md` (sections 34 to 38), `CLAUDE.md`, `docs/DECISIONS.md` ("Playtest Stop #1"). The plan: `docs/COMBAT_OVERHAUL_PLAN.md`, which waits for the owner's go; no combat code was written. (Fable's notes. The kick was measured before the plan was written, the plan's section 1: in a real fight a rung 0 life that only kicks lost every duel, to the first disciple in 3 seconds and to a village master in 1 to 2, though the kick kept each of them stunned for a quarter to six tenths of the fight; in a school's **trial bout** it wins, by a bug: the fighter stands stunned through the 4 seconds of his drill while the player's touches count, and five kicks take 3 seconds. Whether the owner's two were beaten on the mats or in a real fight is the plan's question 12. Three things this message says meet things said before, and none is settled here: the Town Hub of Step 2 beside the walked, chunk-streamed continent of N145 (standing rule A3) and the rule "ANY Two Villages" of N153, and beside Act 2's "Every Building Enterable", all asked when Step 2 is planned; and whether the Technique Table of N149, put off "so all techniques are built together when we next touch combat", is part of Step 1, which is the plan's question 1. "Card Shooter" is read as the Flying Talismans.)
+
+## N156. A clean pivot to a NEW BRANCH, `rune-tower`: "Shot 1", ONE spacious Training Dojo and a one-door Tower Portal made "genuinely electric, tactile, and addictive" round the 40-Rune, 5-Slot Technique Workbench, Grounded Martial Arts, the Qi Shield and its Strain-Break, and the Rune-Reading Counter → Counter-Counter-Counter clash with an Adaptive Master; a one-click RUNE DOJO button on the title screen; a live "A-to-Z" tuning drawer; the overworld not touched at all; verify, push to `rune-tower`, then STOP for a playtest (2026-12-28)
+
+```
+We are pivoting cleanly to a focused, fun-first build on a **NEW BRANCH `rune-tower`** branched from `alpha` (`87200bf`, which already has `art-pass-2` merged).
+
+### HARD SCOPE DISCIPLINE (READ FIRST!)
+- Create and work on branch **`rune-tower`** from `alpha`.
+- **DO NOT touch the overworld, settlements, kingdoms, cast, economy, or `docs/ACT1_RESET_PLAN.md`!** Ignore the overworld completely in Shot 1.
+- Your ONLY goal in Shot 1 is to make **ONE spacious Training Dojo room** (plus a **1-door Tower Portal** on its north wall into a real Floor 1/2 test fight!) feel **genuinely electric, tactile, and addictive** around our **40-Rune, 5-Slot Technique Workbench** + **Grounded Martial Arts** + **Qi Shield / Strain-Break** + **Rune-Reading Counter → Counter-Counter-Counter Adaptive Combat**.
+- Add a **1-click `"RUNE DOJO"` button right on the Title Screen** so the owner drops straight into Shot 1 with zero friction.
+- Keep `src/sim/` 100% pure (zero `src/game/` imports, zero `Math.random`, zero `Math.pow`), keep `GameScene.ts` lean by putting new systems in clean dedicated modules, and NEVER load PNG screenshots into your main context (use a Sonnet sub-agent for visual checks).
+
+---
+
+### 1. The 40-Rune, 5-Slot Technique System (`src/data/runes.ts`, `src/sim/runes.ts`, `src/sim/runeExec.ts`)
+Build **40 distinct runes** cleanly grouped into **4 tabs (10 each)** and executed by **ONE generic left-to-right Rune Executor** (never hardcoded special-case combos; stacking identical runes like `[Beam] + [Force] + [Force] + [Force] + [Overcharge]` scales naturally!):
+1. **Forms / Deliveries (10):** `Slash`, `Thrust`, `Palm Strike`, `Spin Kick`, `Beam`, `Wave`, `Nova`, `Bolt`, `Dash-Strike`, `Ground Slam`
+2. **Elements & Intents (10):** `Force` (impact/knockback), `Fire` (burn), `Water` (extinguish/push), `Ice` (chill/slow), `Lightning` (chain/shock), `Wood` (venom/root), `Earth` (gravity/crush), `Metal` (bleed/armor-pierce), `Ward` (barrier/absorb), `Vortex` (pull-in)
+3. **Modifiers / Twists (10):** `Scale Up`, `Swift`, `Multi-Hit (Echo)`, `Linger (Zone)`, `Pierce`, `Homing`, `Delayed Detonate`, `Overcharge`, `Life-Leech`, `Split (Fan)`
+4. **Martial / Clash & Flow (10):** `Counter-Break` (interrupts Charge/Beam), `Deflect` (reverses Projectiles), `Feint` (bypasses Guard), `Armor-Crack` (shreds poise), `Stagger`, `Air-Launch`, `Backstep`, `Blink-Behind`, `Qi-Refund` (refunds Strain on hit/clash), `Focus` (crit)
+
+**Rules & Transparent Strain Scaling:**
+- Player has **4 Custom Skill Slots (`1 / 2 / 3 / 4`)**, each holding **1 to 5 runes**.
+- **Pre-load 4 awesome, distinct starter skills** across `1 / 2 / 3 / 4` on entering the Dojo so the player can fight immediately on Second 1 *and* remix them on the Workbench anytime!
+- **Strain Scaling:** Every skill's Strain cost scales clearly and transparently with **rune count + base power + heavy modifiers** (`Overcharge`, `Multi-Hit`, `Scale Up`, etc.) — displayed live on the Workbench alongside Damage, Hit Count, Cooldown, and Counter Tags!
+- **Weapon Runes (1–3 slots max):**
+  - Provide a **Weapon Rack** in the Dojo with 6 starter weapons (Fists, Iron Sword, Spear, Heavy Saber, Staff, Bow) plus a **1-click "Roll Random Rune Weapon"** button (rolls 1–3 runes on a weapon!).
+  - A **1-rune weapon** directly enhances **`LMB`** M1 basic attacks (e.g., `[Force]` = heavier impact/knockback M1; `[Fire]` = burning M1; `[Swift]` = faster M1).
+  - A **2–3 rune weapon** grants a built-in **Weapon Skill** built from those exact runes (usable via `E`/weapon skill or inspectable on the Workbench).
+
+---
+
+### 2. Tactile Martial-Arts Combat, Solid Collision & Qi Shield (`src/sim/combat.ts`, `src/sim/enemies.ts`, `src/sim/player.ts`, `src/sim/strain.ts`)
+- **Solid Body-to-Body Collision:** Smooth circle-to-circle separation between player and enemies AND enemy-to-enemy (never clipping or sticking in walls!) so a 3-Guard Squad physically surrounds and traps you if you don't space or dash!
+- **Grounded Martial Feel & Fixes:**
+  - Fix the **downward fist-punch animation** so punching straight down looks like a clean martial punch (NOT awkward/goofy).
+  - **Anti-Cheese Poise / Hyper-Armor:** Kill kick-spam and M1 stunlock completely — even-footing foes have poise thresholds and punish mindless spam!
+  - **Chaff vs. Even-Footing Peers:** Weak chaff dies quickly in 2–3s per swing; even-footing martial foes have gap-closing lunges, fast dangerous close-range 2–3 hit combos, defensive guard stances, and visible rune skills (never a mindless zombie blob!).
+- **Qi Shield / Perfect-Parry / Strain-Break (`RMB`):**
+  - Holding or tapping **`RMB`** raises a **clear visible Qi Shield aura/ring** around the player.
+  - **Perfect Timing (tight window, default ~0.18s, tunable via Live Slider):** Shield **flashes bright GOLD**, negates the hit completely, refunds a sliver of Strain, and reflects projectiles / staggers melee!
+  - **Imperfect / Held Block:** Does NOT reflect — absorbs incoming damage **into your Strain bar**!
+  - **Over-Strain Guard Break:** If an absorbed hit exceeds your remaining Strain capacity, triggers the **2 Push-Through QTEs** — **even if you pass them**, you still suffer a **Guard-Break Stun** AND take any overflow damage past your Strain + QTE buffer (leaving a survivor at max Strain, low HP, and zero Push-Throughs left!).
+
+---
+
+### 3. Rune-Reading Counter → Counter-Counter-Counter Clash & Adaptive Boss AI (`src/sim/clash.ts`)
+- **Visible Rune Telegraphs:** When a martial foe or Boss casts a rune skill, **large, crisp, high-contrast Rune Sigils + short labels** (e.g., `🔥 FIRE · BEAM` or `⚡ LIGHTNING · SLAM`) appear clearly above them during a readable windup + brief slow-mo telegraph window!
+- **Intuitive Universal Counter Rule (`counterMatch`):**
+  - *Form Counters:* `Ward` counters `Nova / Ground Slam`; `Counter-Break / Thrust` interrupts `Beam / Dash-Strike`; `Blink-Behind / Backstep` punishes `Ground Slam / Slash`; `Deflect` reverses `Bolt / Wave`!
+  - *Elemental Counters (Wuxing):* `Water` > `Fire`, `Fire` > `Ice / Metal`, `Earth` > `Lightning`, `Metal` > `Wood`, `Wood` > `Earth`!
+- **Counter Clash Chain:**
+  - Firing a **`1 / 2 / 3 / 4` skill containing a matching Counter Rune** during the enemy's telegraph triggers a **COUNTER CLASH**: punchy hitstop flash (`~0.22s`), loud impact feedback, `COUNTER!` callout, and your attack **stacks `+60%` of the enemy's incoming attack power** on top of yours!
+  - **Boss Counter-Counter-Counter:** In `Adaptive Master (Boss)` mode, when you counter him, he can fire a **Counter-Counter** back (opening a crisp **`~0.8s` slow-mo Clash Window** flashing his new counter rune!). If you hit a matching `1 / 2 / 3 / 4` skill a second time, you unleash the **3-STACK COUNTER-COUNTER-COUNTER** — stacking all 3 skills + the original blow into a massive ~1/3 HP burst with huge visual/audio impact!
+- **Adaptive Boss Memory (`readPatterns`):**
+  - Once you counter a specific rune pattern, the Master marks that pattern **`ADAPTED`** (shown briefly via a sharp martial callout like `"HE READ MY FLAME BEAM — SWITCHING FORMS!"`), stops repeating it, and dynamically shifts to **mixups, Feints, and different rune elements**!
+
+---
+
+### 4. The Spacious Training Dojo + HTML Workbench + Live "A-to-Z" Tuner + Tower Portal (`src/sim/dojo.ts`, `src/game/menus/workbenchBox.ts`, `src/game/menus/tunerBox.ts`)
+- **Room:** Big, uncluttered, properly-proportioned martial-arts courtyard/dojo (camera smoothly centered on player with HUD safe margins; plenty of space to move, kite, clash, and fight 1v3!).
+- **Controls:**
+  - `LMB`: Basic M1 fist/weapon combo
+  - `RMB`: Qi Shield / Perfect Parry
+  - `1 / 2 / 3 / 4`: Your 4 Custom Rune Skills (also trigger Counter Clashes during enemy rune telegraphs!)
+  - `Shift`: Dash/Evade, `Q`: Swap Weapon, `B`: Toggle Technique Workbench, `T` (or button): Toggle Live Tuning Drawer, `E`: Interact with stations.
+- **5 Clean Interactive Things in the Dojo:**
+  1. **Training Dummy:** Crisp live floating/panel stats — Last Hit, Combo Total, DPS, Strain Cost, Active Rune Tags, Knockback.
+  2. **Live Sparring Partner** (instant 1-click mode selector right on a small Dojo HUD bar or on `E`):
+     - `Passive` (reset/idle)
+     - `Martial Fighter` (solid collision, gap-closer, fast 2–3 hit combo, poise, casts 2-rune skills to Counter)
+     - `Adaptive Master (Boss)` (casts 3-rune techniques, **Counter-Counters** for 3-stack chains, adapts & switches to mixups!)
+     - `3-Guard Squad` (tests solid body collision, flanking, and getting trapped if surrounded!)
+  3. **40-Rune, 5-Slot HTML Technique Workbench (`B` or click bench):** Clean lacquer-and-gold HTML/DOM overlay — pick Skill Slot `1–4`, browse the 4 rune tabs (10 runes each with clear tooltips & counter icons), click/drag runes into the 5 slots, see live Damage / Strain / Cooldown / Counter Tags update instantly, plus a 1-click "Load Starter Presets" button.
+  4. **Weapon Rack & Quick Roller:** Swap between starter weapons + 1-click **"Roll Random Rune Weapon"** (1–3 runes, showing M1 boost or Weapon Skill).
+  5. **Live "A-to-Z" Tuning Drawer (`T` or HUD button):** Collapsible HTML drawer with A/B feel toggle + live sliders (Enemy Move Speed, Combo Tempo, Poise, Solid-Collision Push, Qi Shield Perfect Window, Strain Block Mult, Clash Slow-Mo Duration, Counter Stack Bonus) + 1-click **"Copy Tuned Numbers"** JSON button!
+  6. **North-Wall Tower Portal Door:** Walk through to immediately take your custom 5-rune skills, rolled weapon, and Qi Shield into a real **Tower Floor 1 / Floor 2** fight (with solid body collision active!) — and step back to the Dojo anytime!
+
+---
+
+### 5. Verification Before Pushing (All Required!)
+1. Write thorough unit & feel tests (`tests/runes.test.ts`, `tests/clash.test.ts`):
+   - Every one of the 40 runes executes cleanly across 1–5 slots with zero `NaN`; Strain scales monotonically with rune count/power; 1-rune weapons boost M1 and 2–3 rune weapons grant a weapon skill.
+   - Solid body collision separates player/enemies cleanly and never pushes bodies into walls.
+   - Qi Shield: perfect timing reflects & flashes gold; held block drains Strain; over-Strain triggers 2 Push-Through QTEs + Guard-Break Stun + overflow damage.
+   - Counter → Counter-Counter → 3-Stack Clash math works cleanly; Adaptive Master retires countered patterns and shifts to mixups.
+   - Anti-cheese test: a mindless Kick/M1 spammer LOSES to Martial Fighter & Adaptive Master.
+2. Run `npm test` (confirm ALL existing tests + new tests pass!), `npm run build`, and a targeted Playwright check that opens **Title → `RUNE DOJO` → Workbench → Dummy combo → Qi Shield → Clash Counter → Adaptive Master → Live Tuner → Tower Portal** with 0 console errors.
+3. Have a **Sonnet sub-agent** inspect the screenshots (verifying the downward punch sprite looks clean, the Qi Shield & Rune Sigil telegraphs pop clearly, the 40-Rune HTML Workbench is crisp & readable, and nothing overlaps HUD!).
+4. Commit and push cleanly to **`rune-tower`**, then **STOP** so we can review and playtest Shot 1!
+```
+
+(Built as asked on the branch `rune-tower`, from `alpha` at `87200bf`, and pushed there only: the alpha, the beta and the main game are as they were. What was built, checked and left is in `docs/REVIEW_LOG.md` and `docs/HISTORY_LOG.md` under 2026-12-29; how it works, with every number, is "The Rune Dojo" in `docs/HOW_IT_WORKS.md`; the picks the message left open are in `docs/DECISIONS.md`. Three things this message says meet things said before, and none is settled here. First: N155 put Step 1 behind `docs/COMBAT_OVERHAUL_PLAN.md` and its go ("DO NOT WRITE COMBAT CODE YET"); this message is the owner's own word to write combat now, on a branch of its own, so the plan still waits for its go on the alpha, and whether Shot 1 takes the plan's place, or the plan is rewritten round what the playtest of Shot 1 finds, is the owner's to say. Second: the message gives `E` twice, to the weapon skill ("usable via `E`/weapon skill") and to the dojo's stations ("`E` interact with stations"); built as a pick, `E` uses a station when one is in reach and looses the weapon skill when none is, and `R` always looses it. Third: the "Ultimate Technique" mini-game logged in N155 (all runes unlocked, a training dummy, a gauntlet) is close kin to this dojo; nothing of it was built beyond what this message names.)

@@ -7,7 +7,7 @@ import { AWAKENED, FORM_POWER } from '../data/blood';
 import { BOSS_TRAITS, BOSS_TRAIT_TUNING, CHAMPION, ENEMIES, LAND_KITS, LEVEL_SCALING, type BossTrait, type EnemyDef } from '../data/enemies';
 import { ARENA, THEMES, type LandTwist } from '../data/floors';
 import { SPINE } from '../data/spine';
-import { RUNGS, blocked, damagePlayer, dist, enemyDamageMult, enemyRadius, hitPower, hurtEnemy, levelDamageMult, moveBody, nearestPlayer, newId, openGround, parrySuccess, rngOf, spawnProjectile, wallBetween } from './core';
+import { RUNE, RUNGS, blocked, damagePlayer, dist, enemyDamageMult, enemyRadius, hitPower, hurtEnemy, levelDamageMult, moveBody, nearestPlayer, newId, openGround, parrySuccess, rngOf, spawnProjectile, wallBetween } from './core';
 import { effectiveStats } from './gear';
 import { inBossRoom } from './map';
 import { clearLine, dirToPlayer, dirToSpot } from './path';
@@ -704,6 +704,7 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
   if ((e.dazeT ?? 0) > 0) { e.dazeT = (e.dazeT ?? 0) - dt; return; } // staggered by earth
   if (e.frozenT > 0) { e.frozenT -= dt; return; }
   if (e.stunT > 0) { e.stunT -= dt; return; }
+  if (e.fighter) { RUNE.fight?.(w, e, dt); return; } // (a rune world's sparring partner: his mind is his own. src/sim/fighter.ts)
   // AT PEACE (one of a party of the roads nobody has drawn steel on): he notices nobody; src/sim/muster.ts walks him
   if (e.peace) return;
   // RUNNING (the last of a robbed cart's people: src/sim/roads.ts): he fights nobody, and makes for his spot

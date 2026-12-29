@@ -6,6 +6,7 @@ import { HEAVEN_FLOOR, HOUSE_FLOOR, SEGMENTS, TIME, type FloorDef, type SegmentD
 import { DEFAULT_LOOK, LOOK_SIZES } from '../data/looks';
 import { GEAR_TUNING } from '../data/weapons';
 import { TEST_FLOOR } from '../data/testroom';
+import { DOJO_FLOOR } from '../data/runes';
 import { populateFloor } from './areas';
 import { blocked, newId, openGround, restockShop, rngOf } from './core';
 import { echoOf, gearName, isArmor, itemName, makeGear, refreshMaxHp, wear } from './gear';
@@ -152,7 +153,7 @@ export function floorDefAt(w: World, loc: Location): FloorDef {
   if (loc.kind === 'house') return HOUSE_FLOOR;
   if (loc.kind === 'room') return roomDef(w.overworld, loc.node, loc.room); // (the inside of a building: src/sim/rooms.ts)
   if (loc.kind === 'heaven') return HEAVEN_FLOOR;
-  if (loc.kind === 'test') return TEST_FLOOR;
+  if (loc.kind === 'test') return w.rune?.dojo ? DOJO_FLOOR : TEST_FLOOR; // (the rune dojo is a hall of its own: src/sim/dojo.ts)
   const level = floorLevel(w.run, loc.segment, loc.floor);
   const def = segmentAt(w.run, loc.segment).floors[loc.floor];
   return { ...def, level, bossLevel: level, hideout: hideoutSeed(w.run.seed, loc, def), trial: trialSeed(w.run.seed, loc, def), grove: groveSeed(w.run.seed, loc, def) };

@@ -10,7 +10,7 @@ import { useSkill } from './skills';
 import { restOf } from './practice';
 import { applyBinds, swapSet } from './binds';
 import { cutShots, fireShot, meleeHit, swordBeam, useArt, wearDown } from './combat';
-import { dist, levelDamageMult, moveBody, unarmedMult, wearArmor } from './core';
+import { RUNE, dist, levelDamageMult, moveBody, unarmedMult, wearArmor } from './core';
 import { effectiveStats, equip, wornStats } from './gear';
 import { doAction, stepHold } from './interact';
 import { sheathedCmd, stepSheath, useE } from './reach';
@@ -32,6 +32,7 @@ export function endParry(p: Player): void {
 
 export function stepPlayer(w: World, p: Player, cmd: InputCmd, dt: number): void {
   // your bind slots: T goes to your other set, and a slot's key is whatever that set has on it (src/sim/binds.ts)
+  if (w.rune) { const was = w.floor; cmd = RUNE.input?.(w, p, cmd) ?? cmd; if (w.floor !== was) return; } // (a rune world: its own hands take the weapons' keys, and a screen's request may have taken us to another floor. src/sim/runePlay.ts)
   if (cmd.swapSet && !p.dead && !p.menu && p.stunT <= 0) swapSet(w, p);
   cmd = applyBinds(p, cmd);
   stepSheath(w, p);

@@ -334,6 +334,7 @@ export type FloorKind = 'fight' | 'place' | 'heaven' | 'house' | 'test'; // plac
 export type FloorShape = 'open' | 'cave' | 'pools' | 'rooms';
 
 export interface FloorDef {
+  dojo?: boolean; // the rune dojo: one bare hall (src/sim/dojo.ts)
   kind: FloorKind;
   theme: string;
   tileset: string;

@@ -510,3 +510,9 @@ Whole in N143; the working copy, with what each meets and Fable's holes: `docs/V
 ## 38. The Lego-Block Dating-Sim Flattery / Escalation and Insult / Mockery System (2026-12-28, N155). **LOG ONLY. Not designed.**
 
 - Open-ended composable flattery, and bold relationship moves (a light hand touch, a hug, a kiss) on anyone: "weirding out friends/family or sparking a royal scandal with the Queen". Composable insults and mockery. 5 to 6 punchy CK3-style personality voices, "zero LLM needed". (Builds on the Lego blocks of N153 and N154.)
+
+## 39. Shot 1: the Rune Dojo, on the branch `rune-tower` (2026-12-28, N156). **BUILT (2026-12-29), on `rune-tower` only. WAITS FOR THE OWNER'S PLAYTEST.**
+
+- One Training Dojo, a door to the Tower's first two floors, 40 runes in 5 slots on keys 1 to 4, rune weapons, the Qi Shield and its guard break, counters and the Adaptive Master, the live tuner. How it works: `docs/HOW_IT_WORKS.md`, "The Rune Dojo". Its check: `npm run check:rune`.
+- **Not built, and not asked for in Shot 1 (ideas for after the playtest):** runes found, bought or earned (all 40 are open); techniques and rune weapons kept in a save (the dojo is never saved); the Tower's own enemies showing runes and being countered (only the dojo's fighters do); a master on a Tower floor; two players in the dojo (the rules take a party; one was played); a gamepad.
+- **Open, for the owner:** does Shot 1 take the place of `docs/COMBAT_OVERHAUL_PLAN.md`, or is that plan rewritten round what the playtest finds? Does the rune system replace the weapons, skills and belt of the main game, or stand beside them? (Asked one at a time, after the playtest.)

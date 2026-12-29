@@ -11,6 +11,7 @@
     "test": "vitest run",
     "check:browser": "node scripts/browser-check.mjs",
     "check:guide": "node scripts/guide-check.mjs",
+    "check:rune": "node scripts/rune-check.mjs",
     "list:strongest": "node scripts/strongest-list.mjs",
     "feel:report": "node scripts/feel-report.mjs",
     "world:report": "node scripts/world-report.mjs",

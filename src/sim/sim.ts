@@ -51,11 +51,25 @@ import { T_BOSS, type Armor, type Gear, type InputCmd, type World } from './type
 import { STEP, clearMoment, makeRecord } from './world';
 export { loreOf, sectionOf, wikiCount, wikiEntries, wikiFresh, wikiRead, type Lore, type WikiEntry, type WikiLine } from './wiki';
 
+// (THE RUNE WORLD of the `rune-tower` branch: the dojo, its techniques and its clashes)
+import { reviveDojo, stillStep } from './dojo';
+import { stepRunes } from './runeWorld';
+export { createDojoWorld, dummyOf, goHome, goTower, inDojo, partnersOf, setMode, type DojoState, type DummyStats } from './dojo';
+export { compile, compileM1, counterMatch, counterTags, answersTo, techLabel, bodyOf as runeBody, skillTech, tuned, weaponDef, weaponName, weaponSkill, rollWeapon, cleanRunes, type RuneBody, type RuneState, type RuneWeapon, type Stage, type Tech } from './runes';
+export { castTech, stepActs, type RuneAct } from './runeExec';
+export { matchesNow, runesToBeat, counterTry, readPatterns, type Clash, type Tele } from './clash';
+export { runeRate, ringMet } from './shield';
+export { spawnFighter, type Mind } from './fighter';
+export { useSkill as useRune, techOf } from './runePlay';
+export { separateBodies } from './bodies';
+export { firm, hasPoise } from './poise';
+
 // ---------------------------------------------------------------- step
 
 export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): void {
   w.time += dt;
   if (w.status !== 'playing') { w.endT -= dt; return; }
+  if (w.rune?.still) { stillStep(w, inputs); return; } // (a rune world's workbench is open: the world stands still. src/sim/dojo.ts)
   if (w.fallen) { stepFallen(w, inputs, dt); return; } // (fallen on the land, and reading what was done: the world stands still. src/sim/fall.ts)
   if (w.parley) { stepParley(w, inputs, dt); return; } // (words in a fight: the world stands still. src/sim/parley.ts)
   w.floor.time += dt;
@@ -86,6 +100,7 @@ export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): voi
     stepAreas(w, dt);
     if (w.test) stepTestRoom(w, dt);
   }
+  if (w.rune) stepRunes(w, inputs, dt); // (a rune world: shields, techniques, footing, clashes, the dojo. src/sim/runeWorld.ts)
   stepProjectiles(w, dt);
   stepShockwaves(w, dt);
   stepZones(w, dt);
@@ -99,7 +114,7 @@ export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): voi
   stepWild(w); // a bandit camp whose last bandit has fallen is broken, in the world itself (src/sim/wild.ts)
   if (w.deathT > 0) {
     w.deathT -= dt;
-    if (w.deathT <= 0) { if (w.test) restartTestRoom(w); else resolveDeath(w); }
+    if (w.deathT <= 0) { if (w.rune?.dojo) reviveDojo(w); else if (w.test) restartTestRoom(w); else resolveDeath(w); }
   }
   w.enemies = w.enemies.filter((e) => !e.dead);
   w.allies = w.allies.filter((a) => !a.dead);

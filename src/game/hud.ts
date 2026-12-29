@@ -18,6 +18,7 @@ import { shade } from '../assets/draw';
 import { brokenWords, battleLine, sparLine, meetLine, dateWords, affinityLevel, chargesLeft, skillCharges, profAlong, profLevel, keyOf, restOf, skillsOf, heldFor, allSegmentsCleared, areaAt, areaHint, deathRule, hideoutOf, peaceGround, questAreas, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
 import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Bind, type Player } from '../sim/types';
 import { css, wrapText } from './ui';
+import { drawRuneHud } from './runeHud';
 import { drawLandMap } from './landMap';
 import { drawFurnaceMenu } from './menus/furnaceMenu';
 import { drawWayMenu } from './menus/wayMenu';
@@ -162,6 +163,9 @@ export function drawHud(m: HudHost, time: number, dt: number) {
     u.end();
     return;
   }
+
+  // (a rune world has a HUD of its own: src/game/runeHud.ts. The Tower's map is still drawn; the dojo has none)
+  if (w.rune) { if (w.loc.kind === 'test') { m.miniG.clear(); m.miniImg?.setVisible(false); } else drawMinimap(m, time, dt); drawRuneHud(m, time, dt); u.end(); return; }
 
   // health, cultivation, gems, momentum
   u.bar(24, 24, 280, 22, p.hp / p.maxHp, p.hp < 30 ? 0xff3b3b : 0x35d455);

@@ -79,7 +79,7 @@ export function bodyWords(f: TagFrame, e: Enemy, spr: Phaser.GameObjects.Image, 
   } else if (s.frozen) fixed(f, e.x, top + 2, `❄ FROZEN ${e.frozenT.toFixed(1)} ❄`, 14, '#8ad8ff');
   else if (e.stunT > 0) fixed(f, e.x, top + 2, '★ STUNNED ★', 14, '#8ad8ff');
   else if (s.cantParry) fixed(f, e.x, top + 4, NO_PARRY.words, 16, NO_PARRY_CSS);
-  else if (s.winding) fixed(f, e.x, top + 4, '!', 30, '#ff3b3b');
+  else if (s.winding && !e.fighter) fixed(f, e.x, top + 4, '!', 30, '#ff3b3b'); // (a sparring partner's blow is shown on the mats: src/game/runeView.ts)
   else if (e.state === 'dazed') fixed(f, e.x, top + 2, '@_@', 14, '#9a9aff');
   const d = Math.hypot(e.x - f.me.x, e.y - f.me.y);
   if (e.cart) {
@@ -104,7 +104,7 @@ export function bodyWords(f: TagFrame, e: Enemy, spr: Phaser.GameObjects.Image, 
     const o = f.w.overworld, p = f.heads.get(e.party) === e.id ? partyOf(o, e.party) : undefined;
     // (PERCEPTION: what a party is, is read from so far off: src/sim/pillars.ts)
     if (p && d <= readsFrom(f.w)) { const words = partyWords(o, p); f.tags.push({ x: e.x, y: top - 2, s: words[0].toUpperCase() + words.slice(1), color: '#e8d09a', size: 11, d }); }
-  } else if (!def.boss) {
+  } else if (!def.boss && !e.fighter) {
     // (one of the roads' people stands on a rung too: his realm is said, in red when it is above yours)
     const up = aboveBy(f.w, e) > 0, ranked = e.rung !== undefined && f.w.loc.kind !== 'tower';
     const label = e.champion ? `★ CHAMPION ${def.name} Lv${e.level} ★` : ranked ? `${up ? '▲ ' : ''}${def.name} Lv${e.level} · ${realmName(e.level).toUpperCase()}` : `${def.name} Lv${e.level}`, size = e.champion ? 13 : 11, ly = top - (s.winding || e.stunT > 0 || s.frozen ? 24 : 2);

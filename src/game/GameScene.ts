@@ -33,7 +33,8 @@ import { loadLook, loadSave, saveLook, writeSave } from './storage';
 import { css, fitCamera, FONT, Ui } from './ui';
 import { filterCameras, updateAwareness, updateCamera } from './camera';
 import { NO_HANDS, readHands, type Hands } from './hands';
-import { clickTarget as dbgCT, interactTarget as dbgIT, NO_PARRY_STATES } from '../sim/sim';
+import { clickTarget as dbgCT, interactTarget as dbgIT, NO_PARRY_STATES, createDojoWorld, runeRate } from '../sim/sim';
+import { drawRunes, runeCmd, runeEvent, runeHands, runeStart } from './runeView';
 import { bodyWords, drawTags, type TagFrame } from './tags';
 import { HUD_BOXES } from './safe';
 import { drawHud, NOTICES } from './hud';
@@ -88,7 +89,7 @@ const CART_HIDES = { w: 112, h: 126 };
 type Edges = { dash: boolean; parry: boolean; switchWeapon: boolean; reload: boolean; interact: boolean; art: boolean; belt: number; form: boolean; skill: number; slot: number; swapSet: boolean; click: boolean; map: boolean };
 const noEdges = (): Edges => ({ dash: false, parry: false, switchWeapon: false, reload: false, interact: false, art: false, belt: 0, form: false, skill: 0, slot: 0, swapSet: false, click: false, map: false });
 
-export interface StartData { mode?: 'new' | 'continue' | 'test'; difficulty?: DifficultyId; look?: PlayerLook; seed?: number; scenario?: string } // test + scenario: the test room // seed: a world chosen on the title screen
+export interface StartData { mode?: 'new' | 'continue' | 'test' | 'dojo'; difficulty?: DifficultyId; look?: PlayerLook; seed?: number; scenario?: string } // test + scenario: the test room // seed: a world chosen on the title screen
 
 export class GameScene extends Phaser.Scene {
   /** The body that can be spoken to with V this frame (src/sim/parley.ts), or -1. */
@@ -101,7 +102,7 @@ export class GameScene extends Phaser.Scene {
   keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private edges = noEdges();
   paused = false;
-  private hitstop = 0;
+  hitstop = 0;
   private floorG!: Phaser.GameObjects.Graphics;
   actions: Action[] = [];
   private wasDown = false;
@@ -137,7 +138,7 @@ export class GameScene extends Phaser.Scene {
   /** which place's name was last said in the big words, and when */
   private saidPlace = { node: -1, at: -1e9 };
   hud!: Ui;
-  private wui!: Ui;
+  wui!: Ui;
   banner: { text: string; sub: string; t: number; color: string; news?: string; alert?: string } = { text: '', sub: '', t: 0, color: '#ffffff' };
   private skillTags: Record<number, { text: string; at: number }> = {}; // a weapon skill's name, rising over whoever used it
   hidden: { text: string; color: string }[] = []; // what this floor hides, told under the map
@@ -202,9 +203,9 @@ export class GameScene extends Phaser.Scene {
     const fightSeed = (Math.random() * 2 ** 31) | 0;
     const loaded = this.startData.mode === 'continue' ? fromSave(save, fightSeed) : null;
     // (the test room is a world of its own: the save is neither read into it nor written from it)
-    this.world = this.startData.mode === 'test' ? createTestWorld(fightSeed, this.startData.scenario ?? '', this.startData.look ?? loadLook()) : loaded ?? createWorld(this.startData.seed ?? fightSeed, this.startData.difficulty ?? 'normal', { records: save.records, vault: save.vault, kept: save.kept, worlds: save.worlds, look: this.startData.look ?? loadLook() });
+    this.world = this.startData.mode === 'dojo' ? createDojoWorld(fightSeed, this.startData.look ?? loadLook()) : this.startData.mode === 'test' ? createTestWorld(fightSeed, this.startData.scenario ?? '', this.startData.look ?? loadLook()) : loaded ?? createWorld(this.startData.seed ?? fightSeed, this.startData.difficulty ?? 'normal', { records: save.records, vault: save.vault, kept: save.kept, worlds: save.worlds, look: this.startData.look ?? loadLook() });
     // (THE FATE PRELUDE, before a world's first life: src/sim/prelude.ts. The automated check plays without it unless it asks.)
-    if (this.startData.mode !== 'test' && !loaded && !(window as { __noPrelude?: boolean }).__noPrelude) openPrelude(this.world);
+    if (this.startData.mode !== 'test' && this.startData.mode !== 'dojo' && !loaded && !(window as { __noPrelude?: boolean }).__noPrelude) openPrelude(this.world);
     this.hud = new Ui(this, 100000, 0);
     this.wui = new Ui(this, 90000, 1);
     this.miniImg = undefined; this.miniTex = undefined;
@@ -250,9 +251,10 @@ export class GameScene extends Phaser.Scene {
     press('C', () => { if (this.paused) this.pauseTab = PAUSE_TABS[(PAUSE_TABS.indexOf(this.pauseTab) + 1) % PAUSE_TABS.length]; else this.edges.slot = 2; });
     press('X', () => { if (!this.paused) this.edges.slot = 1; });
     // number keys and F do different things depending on which menu is open
-    const num = (n: number) => () => { const a = this.menuKey(n); if (a) this.actions.push(a); else if (this.paused) pauseKey(this, n); else if (!this.me.menu && !this.paused && n >= 1 && n <= BELT.slots) this.edges.belt = n; };
+    const num = (n: number) => () => { const a = this.menuKey(n); if (a) this.actions.push(a); else if (this.paused) pauseKey(this, n); else if (!this.me.menu && !this.paused && n >= 1 && n <= (this.world.rune ? 4 : BELT.slots)) this.edges.belt = n; };
     ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'ZERO'].forEach((k, i) => press(k, num(i + 1)));
     press('F', num(0));
+    runeStart(this); // (the Rune Dojo's own keys: src/game/runeView.ts)
     // at the furnace: T puts the next thing in (weapon, robe, boots)
     press('T', () => { const mn = this.me.menu; if (mn?.kind === 'furnace' && !this.paused) this.actions.push({ type: 'furnaceItem', item: (['robe', 'boots', 'weapon'] as const)[['weapon', 'robe', 'boots'].indexOf(mn.item ?? 'weapon')] }); else if (!mn && !this.paused) this.edges.swapSet = true; }); // ...and anywhere else: your other set of binds
     const togglePause = () => { if (this.world.status !== 'playing') return; this.paused = !this.paused; this.pauseTab = 'gear'; this.testList = false; this.inspect = false; playSound(this, 'pause'); };
@@ -470,9 +472,9 @@ export class GameScene extends Phaser.Scene {
     if (TEST_HOOKS) this.bodiesMost = Math.max(this.bodiesMost, w.enemies.length + w.allies.length);
     if (TEST_HOOKS && this.frameMs.length < 100000) { this.gapMs.push(deltaMs); this.events.once(Phaser.Scenes.Events.POST_UPDATE, () => this.frameMs.push(performance.now() - frame0)); }
     const dt = Math.min(0.1, deltaMs / 1000);
-    const cmd = this.readInput();
+    const cmd = runeCmd(this, this.readInput());
     if (this.hitstop > 0) this.hitstop -= dt;
-    else if (!this.paused) this.acc += dt;
+    else if (!this.paused) this.acc += dt * runeRate(w); // (a rune world slows for a moment as runes are shown: src/sim/clash.ts)
     let stepped = false;
     while (this.acc >= STEP) {
       stepped = true;
@@ -503,6 +505,7 @@ export class GameScene extends Phaser.Scene {
     this.stepWords();
     this.syncProps(time);
     this.drawHazards(time);
+    drawRunes(this, time);
     for (const s of w.shockwaves) {
       const a = 1 - s.r / s.maxR;
       this.wui.g.lineStyle(10, s.color, 0.35 * a + 0.2).strokeCircle(s.x, s.y, s.r);
@@ -717,8 +720,9 @@ export class GameScene extends Phaser.Scene {
       case 'sound': playSound(this, ev.name); break;
       case 'shockwave': playSound(this, 'shockwave'); cam.shake(250, 0.012); break;
       case 'dash': playSound(this, 'dash'); this.burst(ev.x, ev.y - 10, 0x5af0ff, 6, 120); break;
+      case 'rune': runeEvent(this, ev); break;
       case 'parry':
-        playSound(this, 'parry'); this.hitstop = 0.07;
+        if (this.world.rune) break; playSound(this, 'parry'); this.hitstop = 0.07; // (a rune world tells a perfect catch its own way, in gold: 'perfect', src/game/runeView.ts)
         this.float(ev.x, ev.y - 50, `${ev.melee ? 'PARRY! STUNNED' : 'PARRY!'}${this.me.parryNext > PARRY.chainStart ? `  chain x${this.me.parryNext.toFixed(1)}` : ''}`, '#5af0ff', 26, 900);
         cam.shake(110, 0.006); cam.flash(90, 140, 240, 255);
         this.burst(ev.x, ev.y - 14, 0x5af0ff, 10, 260); this.burst(ev.x, ev.y - 14, 0xffffff, 6, 180);
@@ -1131,6 +1135,7 @@ export class GameScene extends Phaser.Scene {
       const spin = st && !st.melee && p.reloadT > 0 && !p.drawing ? (p.reloadT / st.reloadTime) * Math.PI * 2 * (left ? 1 : -1) : 0;
       v.gun!.setTexture(look.key).setTint(look.tint).setPosition(gx, gy).setRotation(p.aim + sweep + spin).setFlipY(left).setDepth(p.y + (Math.sin(p.aim) > 0 ? 1 : -1)).setVisible(!p.dead).setScale(p.weapon ? S : 2);
       v.glow!.setPosition(gx, gy).setDepth(p.y - 2).setVisible(!p.dead && look.glow !== null).setTint(look.glow ?? 0xffffff).setScale(1 + Math.sin(time / 200) * 0.15).setAlpha(0.8 * look.soft);
+      if (this.world.rune) runeHands(this, p, v.gun!, time);
       if (p.dead) return;
       const g = this.wui.g;
       if (p.push) {

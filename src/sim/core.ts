@@ -143,6 +143,7 @@ export function gainXp(w: World, p: Player, amount: number): void {
 
 /** The player's parry caught something. */
 export function parrySuccess(w: World, p: Player, melee: boolean): void {
+  RUNE.caught?.(w, p, melee); // (a rune world: the Qi Shield's perfect catch. src/sim/shield.ts)
   // the chain grows once per press, however many shots that press caught
   if (!p.parryCaught) { p.parryCaught = true; p.parryNext = Math.min(PARRY.chainMax, p.parryMult + PARRY.chainStep); }
   p.parryChainT = PARRY.chainTime;
@@ -283,6 +284,8 @@ export function damagePlayer(w: World, p: Player, amount: number, hazard = false
   if (p.dead || w.status !== 'playing') return false;
   if (hazard ? p.tickT > 0 || p.dashT > 0 : p.invuln > 0) return false;
   if (w.cheats.god) return false;
+  // (a rune world: the Qi Shield and a Ward drink what they can of a blow. Drunk whole, it still landed: a shot is spent on it. src/sim/shield.ts)
+  if (w.rune && !hazard) { amount = RUNE.guard?.(w, p, amount, from) ?? amount; if (amount <= 0) { p.invuln = Math.max(p.invuln, 0.1); return true; } }
   // (a bout on a school's mats: a blow is a touch, and nobody is hurt. src/sim/schools.ts)
   if (SPAR.on?.(w)) { if (hazard) p.tickT = PLAYER.hurtInvuln; else p.invuln = PLAYER.hurtInvuln; p.hurtT = 0.25; SPAR.you?.(w, p); return true; }
   // (THE SPINE: a blow from one of the world's people who stands above the party lands harder, from one below it lighter. src/sim/spine.ts)
@@ -358,6 +361,15 @@ export function hurtEnemy(w: World, e: Enemy, baseDamage: number, by: Player | n
 /** (hooks a layer above fills: a bout on a school's mats, src/sim/schools.ts) */
 export const SPAR: { on?: (w: World) => boolean; touched?: (w: World, e: Enemy) => void; you?: (w: World, p: Player) => void; turns?: (w: World, e: Enemy) => boolean } = {}; // (turns: he turns a shot aside)
 /** What the spine says of a blow between the party and one of the world's people (src/sim/spine.ts fills these: the core stands below it). `sealed`: a floor's guardian room is cleared. */
+/** What a rune world puts in the base game's way (the `rune-tower` branch: src/sim/runePlay.ts, shield.ts, fighter.ts, dojo.ts fill these; the core stands below them). */
+export const RUNE: {
+  input?: (w: World, p: Player, cmd: import('./types').InputCmd) => import('./types').InputCmd;
+  guard?: (w: World, p: Player, amount: number, from: Enemy | null) => number;
+  caught?: (w: World, p: Player, melee: boolean) => void;
+  fight?: (w: World, e: Enemy, dt: number) => void;
+  use?: (w: World, p: Player) => boolean;
+  reach?: (w: World, p: Player) => boolean;
+} = {};
 export const RUNGS: { dealt?: (w: World, e: Enemy, by: Player) => number; taken?: (w: World, p: Player, from: Enemy) => number; above?: (w: World, e: Enemy) => boolean; sealed?: (w: World) => void } = {};
 export const MET: { struck?: (w: World, e: Enemy) => void; fell?: (w: World, e: Enemy) => void; broke?: (w: World, e: Enemy) => void; hit?: (w: World, e: Enemy) => void; slain?: (w: World, e: Enemy) => void } = {}; // (hit, slain: one of a place's own people, src/sim/presence.ts)
 

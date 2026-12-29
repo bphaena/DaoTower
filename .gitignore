@@ -6,3 +6,5 @@ site
 *.log
 .env*
 scripts/shots
+scripts/shots-rune
+dist-rune

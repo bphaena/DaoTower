@@ -249,6 +249,10 @@ export interface Enemy {
   leaves?: true; // one of a host that broke on the road: he runs, and is gone once nobody is near
   back?: true; // on the land: it has strayed too far from where it lives, or onto settled ground, and is walking home; it notices nobody until it is there (src/sim/window.ts)
   burnT?: number; burnDps?: number; burnTick?: number; // set alight by a demon form
+  // A RUNE WORLD'S OWN (the `rune-tower` branch; never saved). A sparring partner's mind (src/sim/fighter.ts); footing (src/sim/poise.ts); venom and bleeding (src/sim/runeExec.ts)
+  fighter?: import('./fighter').Mind;
+  poise?: number; poiseMax?: number; poiseT?: number; crackT?: number; airT?: number;
+  venomT?: number; venomDps?: number; bleedT?: number; bleedDps?: number; dotTick?: number;
   burnBy?: number; // the id of the player who lit it: a kill by the fire is theirs (enemies are never saved)
   webbed?: boolean; // standing in a web this step
   type: string;
@@ -378,6 +382,7 @@ export interface Beam {
 
 export type PropKind =
   | 'portal' // the way up, inside a guardian room (or out of the tower from a ruler's throne room)
+  | 'dojoBench' | 'dojoRack' | 'dojoDoor' | 'dojoGong' // the rune dojo's stations (src/sim/dojo.ts)
   | 'arrival' // where you arrive on a floor
   | 'furnace' // refining furnace
   | 'decor' // tall scenery
@@ -648,6 +653,7 @@ import type { Overworld, ShelvedWorld } from './overworld';
 
 // Things that happened this step, for the screen and speakers to react to.
 export type SimEvent =
+  | { type: 'rune'; what: string; x: number; y: number; a?: number; b?: number; c?: number; text?: string; runes?: string[]; color?: number; id?: number } // everything a rune world shows and sounds (src/game/runeView.ts reads `what`)
   | { type: 'shot'; x: number; y: number; weapon: string }
   | { type: 'arrow'; x: number; y: number; tx: number; ty: number } // a defender's arrow, from a wall's archer to whom it struck (src/sim/siege.ts)
   | { type: 'swing'; x: number; y: number; aim: number; range: number; arc: number; kind: 'weapon' | 'punch' | 'kick' }
@@ -709,6 +715,7 @@ export type SimEvent =
   | { type: 'save' }; // a good moment to write the save
 
 export type Action =
+  | { type: 'rune'; op: string; n?: number; id?: string; value?: number; runes?: string[] } // everything a rune world's screens ask for (src/sim/dojo.ts)
   | { type: 'feed'; spare: number } // the slot machine: feed it spare weapon number `spare`
   | { type: 'takeParts'; reels: boolean[] } // the slot machine: of the new parts the last pull offered, take these (true) and leave the rest as they were
   | { type: 'feedMaterial'; id: string } // the slot machine: feed it one of a material from the pack
@@ -802,6 +809,9 @@ export interface InputCmd {
   interact: boolean; // E was pressed this turn
   click?: boolean; // the left button went down this turn, on the world and under no screen (sheathed: it is E on what it points at, src/sim/reach.ts)
   interactHeld: boolean; // E is down
+  rune?: number; // A RUNE WORLD: 1 to 4 = that technique's key was pressed this turn (src/sim/runePlay.ts)
+  guard?: boolean; // ...the Qi Shield is held (src/sim/shield.ts)
+  wskill?: boolean; // ...the weapon's own skill was pressed this turn
   actions: Action[];
 }
 
@@ -810,6 +820,7 @@ export function emptyInput(): InputCmd {
 }
 
 export interface World {
+  rune?: import('./runes').RuneState; // A RUNE WORLD (the dojo of the `rune-tower` branch): its techniques, shields and clashes. Never saved
   time: number;
   nextId: number;
   seed: number; // seeds the fight randomness (loot, crits, enemy choices); floor layouts come from run.seed instead

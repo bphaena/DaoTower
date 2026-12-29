@@ -20,6 +20,7 @@ import * as T from './things';
 import { BUILDING_ART, BUILDING_SIZE, board, carriage, cart, gatehouse, inn, rampartTower, roadGate, signpost, stake, waystone } from './places';
 import { CARD_H, CARD_W, partCard } from './cards';
 import { FIT_ART, entry } from './rooms';
+import * as DJ from './dojo';
 import { MATERIALS } from '../data/materials';
 
 export type ImageAsset =
@@ -123,6 +124,10 @@ export const LOOKS: Record<string, D.Look> = {
   lichking: { skin: '#d8e8d0', hair: '#0e1216', head: 'crown', top: '#141a22', top2: '#3aff7a', pants: '#0e1216', shoes: '#000', eye: '#3aff7a', extra: ['robe', 'staff', 'cape', 'sash'], wide: true },
 };
 // (the watch and the swords of a place, Reset Pass 1, piece 1B: rows of how a person FIGHTS. Each is drawn with his own look, `Enemy.look`; these are what such a row looks like with none)
+// (the Rune Dojo's sparring partners: src/data/runes.ts, FIGHTERS)
+LOOKS.dojo_fighter = { skin: '#e0b088', hair: '#1a1420', head: 'topknot', top: '#b8302a', top2: '#1a1420', pants: '#2a2a33', shoes: '#14141c', extra: ['sash'] };
+LOOKS.dojo_master = { skin: '#e8c4a8', hair: '#f0f0f8', head: 'long', top: '#1a1a26', top2: '#ffd23e', pants: '#12121a', shoes: '#000', eye: '#1a1020', extra: ['robe', 'beard', 'sash'] };
+LOOKS.dojo_guard = { skin: '#e0b088', hair: '#3a3a44', head: 'helm', top: '#3a6a5a', top2: '#d8c890', pants: '#2a4038', shoes: '#14141c', extra: ['pauldrons', 'sash'] };
 LOOKS.watch_spear = LOOKS.guard; LOOKS.watch_bow = LOOKS.guardarcher; LOOKS.swordsman = LOOKS.captain; LOOKS.swordmaster = LOOKS.elder;
 // Four-legged ones.
 export const BEASTS: Record<string, { body: string; dark: string; eye: string; bone?: boolean; spider?: boolean }> = {
@@ -204,6 +209,12 @@ function build(): Record<string, ImageAsset> {
   GEM_DENOMS.forEach((d, i) => { m[`gem_${i}`] = gen(9, 10, D.gem(d.color)); });
   for (const id of Object.keys(WEAPON_BASES)) m[`wpn_${id}`] = gen(20, 11, D.weapon(id));
   for (const id of Object.keys(ARMOR_BASES)) m[`arm_${id}`] = gen(16, 16, T.armorIcon(id));
+  // the Rune Dojo (src/assets/dojo.ts)
+  m.prop_dojoBench = gen(36, 30, DJ.dojoBench); m.prop_dojoRack = gen(34, 36, DJ.dojoRack); m.prop_dojoGong = gen(28, 36, DJ.dojoGong); m.prop_dojoDoor = gen(44, 48, DJ.dojoDoor);
+  for (let f = 0; f < 3; f++) m[`char_dojo_dummy_${f}`] = gen(24, 30, DJ.dojoDummy);
+  m.fx_fist = gen(10, 10, DJ.fist);
+  m.fx_arm = gen(8, 10, DJ.arm);
+  if (!m.wpn_staff) m.wpn_staff = gen(20, 11, DJ.staffInHand);
   // a settlement's Town Hall and what stands in its building slots (src/sim/nodes.ts)
   for (const [id, paint] of Object.entries(BUILDING_ART)) m[`prop_building_${id}`] = gen(BUILDING_SIZE.w, BUILDING_SIZE.h, paint);
   // the inside of a building, and the door into it (src/data/rooms.ts)
@@ -268,6 +279,17 @@ const n = (wave: SynthNote['wave'], from: number, to: number, dur: number, vol =
 const synth = (...notes: SynthNote[]): SoundAsset => ({ kind: 'synth', notes });
 
 export const SOUNDS: Record<string, SoundAsset> = {
+  // the Rune Dojo: runes shown, a counter, the three-stack, the Qi Shield (perfect, held, broken), a technique loosed
+  runeTele: synth(n('triangle', 660, 990, 0.09, 0.14), n('triangle', 990, 1320, 0.12, 0.12, 0.09)),
+  runeCounter: synth(n('square', 90, 40, 0.28, 0.3), n('noise', 0, 0, 0.22, 0.3), n('square', 1560, 2340, 0.1, 0.18, 0.02), n('sine', 2340, 3120, 0.3, 0.14, 0.08)),
+  runeStack: synth(n('sine', 110, 30, 0.6, 0.36), n('noise', 0, 0, 0.5, 0.32), n('sawtooth', 220, 55, 0.5, 0.2), n('square', 1320, 2640, 0.14, 0.2, 0.04), n('sine', 2640, 3520, 0.5, 0.16, 0.14), n('square', 1760, 3520, 0.14, 0.16, 0.24)),
+  runeClash: synth(n('sawtooth', 440, 880, 0.12, 0.14), n('square', 880, 660, 0.2, 0.12, 0.1)),
+  runePerfect: synth(n('square', 1980, 2970, 0.07, 0.18), n('sine', 2970, 3960, 0.3, 0.16, 0.05), n('triangle', 1485, 1485, 0.25, 0.08, 0.05)),
+  runeBlock: synth(n('square', 150, 70, 0.08, 0.16), n('noise', 0, 0, 0.06, 0.12)),
+  runeBreak: synth(n('noise', 0, 0, 0.3, 0.3), n('sawtooth', 500, 60, 0.35, 0.22), n('square', 2200, 400, 0.12, 0.12)),
+  runeCast: synth(n('sine', 380, 760, 0.1, 0.1), n('noise', 0, 0, 0.06, 0.06)),
+  runeBurst: synth(n('sine', 160, 50, 0.24, 0.26), n('noise', 0, 0, 0.2, 0.2)),
+  runeBeam: synth(n('sawtooth', 520, 480, 0.12, 0.1), n('sine', 1040, 960, 0.12, 0.06)),
   shot: synth(n('sine', 900, 300, 0.08, 0.12), n('noise', 0, 0, 0.04, 0.06)),
   shot_heavy: synth(n('square', 320, 70, 0.16, 0.14), n('noise', 0, 0, 0.14, 0.18)),
   swing: synth(n('noise', 0, 0, 0.07, 0.1), n('sine', 700, 250, 0.08, 0.05)),
