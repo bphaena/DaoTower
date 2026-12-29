@@ -34,6 +34,27 @@ export const lite = (col: string | number, t: number): string => mix(col, 0xffff
 /** a colour sunk towards a cool dark by t (a shadow: never plain black, so shade keeps its hue) */
 export const dim = (col: string | number, t: number): string => mix(col, 0x140c22, t);
 
+const lumOf = (n: number): number => ((n >> 16) & 255) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11;
+/** Is this ground a loud red (a demon land's)? */
+const isRed = (n: number): boolean => { const R = (n >> 16) & 255, G = (n >> 8) & 255, B = n & 255; return R >= 20 && R > G * 1.9 && R > B * 1.9; };
+/**
+ * Red is the colour of what hurts (a blow to come, a pool of fire, a demon's shot), so no ground is ever red: a red
+ * ground is painted as basalt, a cool charcoal as light as the red was, and keeps its fire in a few thin veins.
+ */
+function basalt(n: number): number {
+  if (!isRed(n)) return n;
+  const v = Math.round(25 + ((n >> 16) & 255) * 0.2);
+  return ((v + 2) << 16) | ((v - 1) << 8) | (v + 6);
+}
+/** A grey stone, cooled and sunk a little (a crag, a boulder): the ground it stands on is warm. A stone of any other colour is left as it is. */
+function coolStone(n: number, t = 0.3): number {
+  const R = (n >> 16) & 255, G = (n >> 8) & 255, B = n & 255;
+  return Math.max(R, G, B) - Math.min(R, G, B) < 30 ? num(mix(n, 0x364260, t)) : n;
+}
+/** A block of a tile that runs off one edge and comes back on the other (x and y from 0 to 15), so the tile has no seam. */
+function wrap(c: Ctx, x: number, y: number, w: number, h: number, color: string | number): void {
+  for (const ox of [0, -16]) for (const oy of [0, -16]) r(c, x + ox, y + oy, w, h, color);
+}
 /** A small steady scatter: the same picture every time, with no dice (0..1 for a pixel and a salt). */
 export function grit(x: number, y: number, salt = 0): number {
   let n = (x * 374761393 + y * 668265263 + salt * 2147483647) | 0;
@@ -305,34 +326,150 @@ function spider(look: { body: string; dark: string; eye: string }, frame: number
 export function tileFloor(t: TilesetDef['floor']): Painter {
   return (c) => {
     // Ground is to be walked on, not looked at: its marks are drawn close to its own colour, over a faint grain,
-    // so that walls, cover, water and people stand out from it at once.
-    const base = hex(t.base), alt = mix(t.alt, t.base, 0.6), speck = mix(t.speck, t.base, 0.55), patch = mix(t.alt, t.base, 0.8);
+    // so that walls, cover, water and people stand out from it at once. Nothing on it is a line as long as the tile,
+    // and its patches run over the tile's edges (`wrap`), so that a field of it does not show its squares.
+    const hot = isRed(t.base);
+    let B = basalt(t.base), A = basalt(t.alt);
+    // bare rock to walk on is warm and pale (the crags over it are cold and dark); a forest's floor is moss and
+    // earth, lighter than its pines; a marsh's mud is brown, so that its dark water has a shore
+    if (t.pattern === 'rock') { const k = (B & 255) > ((B >> 16) & 255) ? 0.56 : 0.42; B = num(lite(mix(B, 0xb89c74, k), 0.07)); A = num(lite(mix(A, 0xc8ac84, k), 0.07)); }
+    if (t.pattern === 'litter') { B = num(mix(B, 0x8c8c58, 0.48)); A = num(mix(A, 0x98985e, 0.48)); }
+    if (t.pattern === 'mud') { B = num(lite(mix(B, 0x806c46, 0.42), 0.06)); A = num(lite(mix(A, 0x8a784e, 0.42), 0.06)); }
+    const fire = lumOf(t.speck) > 90 ? t.speck : 0xff5a1e; // (the fire in a basalt ground)
+    const base = hex(B), alt = mix(A, B, 0.6), speck = mix(t.speck, B, hot ? 0.72 : 0.55), patch = mix(A, B, 0.8), low = shade(B, 0.9);
+    // (the fire in basalt: hairline cracks a shade darker than the stone, a few dull grains of ember in them. One
+    // tile is the whole floor, so nothing in it is a shape the eye can count: no glyph, no bright dot.)
+    const dull = mix(fire, B, 0.8), warm = mix(fire, B, 0.62), crack = shade(B, 0.78);
+    const embers = () => {
+      for (const [x, y, w, h] of [[2, 3, 3, 1], [4, 4, 1, 2], [11, 1, 1, 3], [12, 3, 2, 1], [8, 8, 3, 1], [7, 9, 1, 2], [14, 11, 1, 3], [1, 12, 2, 1], [2, 13, 1, 2], [10, 14, 3, 1]] as [number, number, number, number][]) wrap(c, x, y, w, h, crack);
+      for (const [x, y] of [[4, 5], [12, 2], [8, 9], [14, 13], [2, 14]] as [number, number][]) r(c, x, y, 1, 1, dull);
+      r(c, 3, 3, 1, 1, warm); r(c, 10, 8, 1, 1, warm); r(c, 11, 14, 1, 1, warm);
+    };
     r(c, 0, 0, 16, 16, base);
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const g = grit(x, y, t.base & 255); if (g < 0.1) r(c, x, y, 1, 1, 'rgba(20,12,34,0.10)'); else if (g > 0.93) r(c, x, y, 1, 1, 'rgba(255,255,255,0.05)'); }
     switch (t.pattern) {
-      case 'soil': r(c, 2, 3, 3, 1, alt); r(c, 9, 1, 4, 1, alt); r(c, 6, 8, 5, 1, alt); r(c, 1, 12, 3, 1, alt); r(c, 11, 13, 4, 1, alt); r(c, 13, 6, 1, 1, speck); r(c, 4, 10, 1, 1, speck); break;
+      case 'soil':
+        r(c, 2, 3, 3, 1, alt); r(c, 9, 1, 4, 1, alt); r(c, 6, 8, 5, 1, alt); r(c, 1, 12, 3, 1, alt); r(c, 11, 13, 4, 1, alt);
+        if (hot) embers(); else { r(c, 13, 6, 1, 1, speck); r(c, 4, 10, 1, 1, speck); }
+        break;
       case 'grass': r(c, 2, 2, 1, 2, alt); r(c, 6, 5, 1, 2, alt); r(c, 11, 3, 1, 2, alt); r(c, 13, 10, 1, 2, alt); r(c, 4, 12, 1, 2, alt); r(c, 9, 9, 1, 2, alt); r(c, 14, 1, 1, 1, speck); r(c, 7, 13, 1, 1, speck); break;
-      case 'cracks': r(c, 0, 0, 8, 8, patch); r(c, 8, 8, 8, 8, patch); r(c, 3, 4, 4, 1, shade(t.base, 0.72)); r(c, 6, 5, 1, 3, shade(t.base, 0.72)); r(c, 10, 11, 3, 1, shade(t.base, 0.72)); r(c, 12, 12, 1, 1, speck); break;
-      case 'flagstones': r(c, 0, 0, 16, 1, alt); r(c, 0, 8, 16, 1, alt); r(c, 5, 0, 1, 8, alt); r(c, 12, 8, 1, 8, alt); r(c, 9, 4, 1, 1, speck); break;
-      case 'brick': for (let y = 0; y < 16; y += 4) { r(c, 0, y + 3, 16, 1, alt); r(c, (y * 2 + 3) % 16, y, 1, 3, alt); r(c, (y * 2 + 11) % 16, y, 1, 3, alt); } r(c, 6, 6, 2, 1, speck); break;
-      case 'carpet': r(c, 0, 0, 16, 1, alt); r(c, 0, 0, 1, 16, alt); r(c, 7, 7, 2, 2, speck); r(c, 3, 3, 1, 1, speck); r(c, 12, 12, 1, 1, speck); r(c, 3, 12, 1, 1, alt); r(c, 12, 3, 1, 1, alt); break;
+      case 'cracks': {
+        const d = shade(B, 0.74);
+        wrap(c, 12, 13, 7, 5, patch); wrap(c, 4, 5, 6, 4, patch); // (worn patches over the edges: no chequer)
+        if (hot) embers(); else { r(c, 3, 4, 4, 1, d); r(c, 6, 5, 1, 3, d); r(c, 10, 11, 3, 1, d); r(c, 12, 12, 1, 2, d); r(c, 12, 12, 1, 1, speck); }
+        break;
+      }
+      case 'flagstones': {
+        const seam = mix(A, B, 0.68), lip = 'rgba(255,255,255,0.045)';
+        r(c, 0, 0, 16, 1, seam); r(c, 0, 8, 16, 1, seam); r(c, 5, 0, 1, 8, seam); r(c, 12, 8, 1, 8, seam);
+        r(c, 0, 1, 5, 1, lip); r(c, 6, 1, 10, 1, lip); r(c, 0, 9, 12, 1, lip); r(c, 13, 9, 3, 1, lip); r(c, 9, 4, 1, 1, speck); break;
+      }
+      case 'brick': {
+        const seam = hot ? shade(B, 0.84) : mix(A, B, 0.64);
+        for (let y = 0; y < 16; y += 4) { r(c, 0, y + 3, 16, 1, seam); r(c, (y * 2 + 3) % 16, y, 1, 3, seam); r(c, (y * 2 + 11) % 16, y, 1, 3, seam); }
+        if (hot) { for (const [x, y] of [[4, 3], [13, 7], [7, 11], [1, 15], [10, 15]] as [number, number][]) r(c, x, y, 1, 1, dull); r(c, 5, 3, 1, 1, warm); r(c, 8, 11, 1, 1, warm); } // (a few grains of fire in the mortar)
+        else r(c, 6, 6, 2, 1, speck);
+        break;
+      }
+      case 'carpet': {
+        if (hot) { // polished obsidian: a hairline seam, a faint sheen, one dull stud
+          const edge = shade(B, 0.9), stud = mix(t.speck, B, 0.86);
+          r(c, 0, 0, 16, 1, edge); r(c, 0, 0, 1, 16, edge); r(c, 2, 2, 6, 1, 'rgba(255,255,255,0.03)'); r(c, 2, 3, 1, 4, 'rgba(255,255,255,0.03)');
+          r(c, 11, 5, 1, 1, stud); r(c, 9, 12, 3, 1, crack); r(c, 4, 9, 1, 2, crack);
+          break;
+        }
+        const edge = mix(A, B, 0.7);
+        r(c, 0, 0, 16, 1, edge); r(c, 0, 0, 1, 16, edge); r(c, 1, 1, 15, 1, 'rgba(255,255,255,0.04)');
+        r(c, 7, 7, 2, 2, mix(t.speck, B, 0.62)); r(c, 3, 12, 1, 1, edge); r(c, 12, 3, 1, 1, edge);
+        break;
+      }
       case 'cloud': r(c, 1, 2, 6, 2, alt); r(c, 3, 1, 3, 1, alt); r(c, 9, 9, 6, 2, alt); r(c, 10, 8, 3, 1, alt); r(c, 12, 3, 1, 1, speck); r(c, 4, 12, 1, 1, speck); break;
       // the overworld's grounds (owner, archive N128)
       case 'furrows': for (let y = 0; y < 16; y += 4) { r(c, 0, y + 2, 16, 1, alt); r(c, (y * 3 + 2) % 14, y, 2, 1, speck); r(c, (y * 5 + 9) % 14, y + 1, 1, 1, speck); } break;
       case 'flowers': r(c, 2, 2, 1, 2, shade(t.base, 1.15)); r(c, 11, 3, 1, 2, shade(t.base, 1.15)); r(c, 6, 9, 1, 2, shade(t.base, 1.15)); r(c, 4, 5, 2, 2, alt); r(c, 12, 9, 2, 2, alt); r(c, 8, 13, 2, 2, alt); r(c, 9, 2, 2, 2, speck); r(c, 1, 11, 2, 2, speck); r(c, 14, 14, 1, 1, lite(t.speck, 0.5)); r(c, 6, 1, 1, 1, lite(t.alt, 0.5)); break;
-      case 'rock': { const d = shade(t.base, 0.92); r(c, 1, 1, 6, 3, patch); r(c, 11, 7, 4, 3, patch); r(c, 2, 12, 5, 2, patch); r(c, 0, 5, 9, 1, d); r(c, 9, 5, 1, 6, d); r(c, 9, 11, 7, 1, d); r(c, 4, 6, 1, 5, d); r(c, 13, 2, 1, 1, speck); r(c, 6, 14, 1, 1, speck); break; }
-      case 'litter': r(c, 1, 2, 5, 3, alt); r(c, 9, 8, 6, 3, alt); r(c, 3, 11, 4, 2, alt); r(c, 7, 4, 2, 1, speck); r(c, 12, 13, 2, 1, speck); r(c, 2, 8, 1, 1, speck); r(c, 13, 2, 1, 1, speck); r(c, 10, 3, 3, 1, shade(t.base, 0.72)); r(c, 5, 14, 3, 1, shade(t.base, 0.72)); break;
-      case 'mud': r(c, 2, 3, 6, 1, alt); r(c, 9, 9, 5, 1, alt); r(c, 1, 12, 4, 1, alt); r(c, 10, 3, 4, 2, shade(t.base, 0.7)); r(c, 4, 7, 3, 2, shade(t.base, 0.7)); r(c, 11, 4, 2, 1, shade(t.base, 1.5)); r(c, 6, 13, 1, 2, speck); r(c, 13, 12, 1, 2, speck); r(c, 1, 6, 1, 2, speck); break;
+      case 'rock': {
+        // flat stones bedded in the ground, each with a pale lip and a thin shade under it; pebbles; one hairline
+        const lip = mix(A, B, 0.35), peb = mix(t.speck, B, 0.5);
+        for (const [x, y, w, h] of [[14, 2, 5, 3], [4, 3, 4, 2], [9, 7, 5, 3], [1, 10, 4, 3], [12, 13, 6, 3], [6, 13, 3, 2]] as [number, number, number, number][]) {
+          wrap(c, x + 1, y + h, w - 1, 1, low); wrap(c, x, y, w, h, patch); wrap(c, x, y, w - 1, 1, lip);
+        }
+        for (const [x, y] of [[8, 1], [2, 7], [11, 11], [15, 6], [7, 10]] as [number, number][]) { r(c, x, y, 1, 1, peb); wrap(c, x, (y + 15) % 16, 1, 1, lip); }
+        r(c, 6, 5, 1, 1, low); r(c, 7, 6, 2, 1, low); r(c, 9, 5, 1, 1, low);
+        break;
+      }
+      case 'litter':
+        // moss in soft drifts over the tile's edges, a few fallen needles: nothing much darker than the ground itself
+        wrap(c, 13, 1, 6, 3, patch); wrap(c, 3, 4, 5, 2, patch); wrap(c, 8, 9, 6, 3, patch); wrap(c, 0, 12, 4, 2, patch);
+        r(c, 7, 2, 2, 1, speck); r(c, 11, 6, 1, 2, speck); r(c, 2, 9, 2, 1, speck); r(c, 13, 13, 1, 2, speck); r(c, 5, 14, 2, 1, speck);
+        r(c, 10, 3, 1, 1, low); r(c, 4, 8, 1, 1, low); r(c, 14, 10, 1, 1, low); r(c, 8, 13, 1, 1, low);
+        break;
+      case 'mud':
+        // wet earth: long soft smears a shade darker and a shade paler, a dull sheen, three tufts
+        wrap(c, 10, 3, 5, 2, low); wrap(c, 3, 7, 4, 2, low); wrap(c, 13, 12, 5, 1, low);
+        r(c, 2, 3, 6, 1, alt); r(c, 9, 9, 5, 1, alt); r(c, 1, 12, 4, 1, alt); r(c, 11, 3, 2, 1, 'rgba(255,255,255,0.07)');
+        r(c, 6, 13, 1, 2, speck); r(c, 13, 14, 1, 2, speck); r(c, 1, 6, 1, 2, speck);
+        break;
     }
   };
+}
+/** A crag (the edge of hills and passes): cold dark stone in broken facets, each with a pale lip; its front a sheer face under a bright rim. */
+function cliff(c: Ctx, t: TilesetDef['wall'], face: boolean): void {
+  // (the ground beside it is warm and pale: a crag is cold, dark, and lit hard along its upper edges. Its facets run
+  // over the tile's edges, so a mass of crag shows no squares.)
+  const B = coolStone(t.base, 0.36), L = coolStone(t.light, 0.22), D = coolStone(t.dark, 0.42);
+  const top = mix(B, D, 0.42), facet = mix(B, L, 0.18), lip = lite(L, 0.2), under = mix(B, D, 0.75), crev = dim(D, 0.4);
+  r(c, 0, 0, 16, 16, mix(under, crev, 0.3));
+  // a few great boulders of unequal size, each lit along its upper and left edge, dark on its right and underneath;
+  // the black between them is the crevice. (They run over the tile's edges: a mass of crag shows no squares.)
+  const rock = (x: number, y: number, rows: [number, number][]) => rows.forEach(([dx, w], i) => {
+    const X = (x + dx) % 16, Y = (y + i) % 16, last = i === rows.length - 1;
+    wrap(c, X, Y, w, 1, last ? under : top);
+    if (last) return;
+    if (i === 0) { wrap(c, X, Y, Math.max(1, w - 1), 1, lip); return; }
+    wrap(c, X, Y, 1, 1, i < 3 ? lip : facet); if (w > 4) wrap(c, (X + 1) % 16, Y, i < 3 ? w - 3 : 2, 1, facet); wrap(c, (X + w - 1) % 16, Y, i > 3 ? 2 : 1, 1, under);
+  });
+  rock(0, 1, [[6, 3], [4, 6], [3, 8], [1, 10], [0, 10], [1, 8], [3, 7], [6, 3]]); // (a long shard, leaning)
+  rock(9, 8, [[4, 2], [2, 5], [1, 7], [0, 8], [0, 6], [1, 6], [3, 3]]);
+  rock(12, 1, [[0, 2], [0, 4], [1, 4], [2, 2]]);
+  rock(2, 10, [[2, 2], [1, 5], [0, 6], [0, 4], [1, 2]]);
+  r(c, 4, 4, 3, 1, facet); r(c, 6, 6, 1, 2, under); r(c, 12, 12, 2, 1, under); wrap(c, 9, 15, 2, 1, top); r(c, 0, 8, 1, 1, top);
+  if (!face) return;
+  const wall = mix(B, D, 0.7), streak = mix(B, D, 0.36), drop = [0, 0, 0, 1, 1, 2, 2, 1, 0, 0, 0, 0, 1, 1, 0, 0], brow = lite(L, 0.1);
+  for (let x = 0; x < 16; x++) { const y = drop[x]; r(c, x, y + 1, 1, 15 - y, wall); r(c, x, y, 1, 1, brow); r(c, x, y + 1, 1, 1, under); }
+  for (const [x, y, h] of [[2, 2, 11], [6, 4, 8], [10, 2, 11], [13, 3, 8]] as [number, number, number][]) { r(c, x, y, 1, h, hex(D)); r(c, x + 1, y, 1, h - 3, streak); }
+  r(c, 4, 9, 2, 1, hex(D)); r(c, 11, 10, 2, 1, hex(D)); r(c, 8, 4, 1, 2, streak);
+  r(c, 0, 8, 16, 8, 'rgba(10,6,18,0.2)'); r(c, 0, 12, 16, 4, 'rgba(6,4,14,0.45)'); r(c, 0, 14, 16, 2, 'rgba(4,2,10,0.6)');
+}
+/** A treeline (the edge of a forest): the crowns of dark pines seen from above, each with a sunlit upper edge; its front their trunks, standing in their own shade. */
+function canopy(c: Ctx, t: TilesetDef['wall'], face: boolean): void {
+  const base = hex(t.base), body = mix(t.base, t.light, 0.5), dark = hex(t.dark), deep = dim(t.dark, 0.5), rim = mix(t.light, 0xb4d070, 0.4), rim2 = mix(t.light, 0xb4d070, 0.16);
+  r(c, 0, 0, 16, 16, mix(dark, deep, 0.5));
+  // one great crown, one middling, two small: round, lit along the upper left, dark on the lower right, each over its own shade
+  const crown = (x: number, y: number, w: number, h: number) => {
+    wrap(c, x + 1, (y + h) % 16, w - 1, 1, deep);
+    wrap(c, x + 1, y, w - 2, h, body); wrap(c, x, y + 1, w, h - 2, body);
+    wrap(c, x + w - 2, y + 2, 2, h - 3, base); wrap(c, x + 2, y + h - 2, w - 3, 2, base); wrap(c, x + w - 3, y + h - 3, 1, 1, base);
+    wrap(c, x + 1, y, Math.ceil(w / 2) - 1, 1, rim); wrap(c, x, y + 1, 1, Math.max(1, (h >> 1) - 1), rim); wrap(c, x + 1, y + 1, 2, 1, rim2);
+    if (w > 6) { wrap(c, x + 3, y + 3, 2, 1, base); wrap(c, x + 5, y + 2, 1, 1, rim2); wrap(c, x + 2, y + 5, 1, 1, dark); }
+  };
+  crown(12, 13, 6, 6); crown(12, 3, 4, 3); crown(2, 11, 5, 4); crown(9, 9, 7, 5); crown(1, 1, 10, 8);
+  if (!face) return;
+  r(c, 0, 5, 16, 11, dark); r(c, 0, 8, 16, 8, deep);
+  r(c, 0, 5, 3, 1, body); r(c, 5, 6, 4, 1, body); r(c, 11, 5, 4, 1, body); r(c, 3, 6, 2, 1, base); r(c, 9, 7, 3, 1, base); r(c, 14, 6, 2, 1, base); // (the hem of the leaves)
+  r(c, 0, 13, 16, 3, 'rgba(2,6,4,0.5)'); // (the shade the trunks stand in)
+  r(c, 8, 10, 1, 5, '#1a100a'); r(c, 14, 9, 1, 4, '#1a100a'); // (trunks further in, lost in the dark)
+  r(c, 3, 7, 3, 9, '#3c2412'); r(c, 3, 9, 1, 6, '#624424'); r(c, 5, 8, 1, 8, '#20120a'); r(c, 3, 7, 3, 2, '#20120a'); r(c, 2, 15, 5, 1, '#0c0806'); r(c, 6, 14, 1, 1, '#3c2412');
+  r(c, 10, 10, 2, 6, '#2e1c0e'); r(c, 10, 12, 1, 3, '#48301a'); r(c, 10, 10, 2, 1, '#1a100a'); // (a thinner trunk further in, half in shade)
 }
 /** The edge of a place of the overworld with no wall built round it (16 x 16): a hedge, a treeline, a cliff, reeds. `face`: its front, seen from inside the place. */
 export function tileEdge(kind: 'hedge' | 'canopy' | 'cliff' | 'reeds', t: TilesetDef['wall'], face: boolean): Painter {
   return (c) => {
+    if (kind === 'cliff') return cliff(c, t, face);
+    if (kind === 'canopy') return canopy(c, t, face);
     const base = hex(t.base), light = lite(t.light, 0.1), dark = hex(t.dark), deep = dim(t.dark, 0.45), shine = lite(t.light, 0.34);
     r(c, 0, 0, 16, 16, base);
     switch (kind) {
-      case 'hedge': case 'canopy':
+      case 'hedge':
         // clumps of leaf, each lit from the upper left with a dark underside
         for (const [x, y, w, h] of [[1, 1, 5, 4], [8, 2, 6, 4], [4, 7, 6, 4], [11, 9, 5, 4], [0, 11, 5, 4]] as [number, number, number, number][]) {
           r(c, x, y + h - 1, w, 2, dark); r(c, x, y, w, h, light); r(c, x + w - 1, y + 1, 1, h - 1, base); r(c, x, y, w - 2, 1, shine); r(c, x, y + 1, 1, 1, shine); r(c, x + 2, y + 2, 1, 1, base);
@@ -341,20 +478,17 @@ export function tileEdge(kind: 'hedge' | 'canopy' | 'cliff' | 'reeds', t: Tilese
         if (face) {
           // its front: a wall of shade under the leaves, as tall as the tile
           r(c, 0, 5, 16, 11, dark); r(c, 0, 9, 16, 7, deep); r(c, 0, 5, 3, 1, light); r(c, 5, 6, 4, 1, light); r(c, 11, 5, 4, 1, light); r(c, 3, 6, 2, 1, base); r(c, 9, 7, 3, 1, base); r(c, 14, 7, 2, 1, base);
-          if (kind === 'canopy') { r(c, 3, 7, 3, 9, '#3a2412'); r(c, 11, 6, 3, 10, '#3a2412'); r(c, 3, 7, 1, 9, '#6a4426'); r(c, 11, 6, 1, 10, '#6a4426'); r(c, 5, 8, 1, 8, '#22140a'); r(c, 13, 8, 1, 8, '#22140a'); r(c, 7, 12, 2, 4, '#1a0e08'); }
-          else { r(c, 2, 9, 3, 2, dark); r(c, 9, 10, 4, 2, dark); r(c, 6, 12, 2, 1, dark); r(c, 13, 11, 2, 2, dark); r(c, 2, 9, 2, 1, base); r(c, 9, 10, 2, 1, base); }
+          r(c, 2, 9, 3, 2, dark); r(c, 9, 10, 4, 2, dark); r(c, 6, 12, 2, 1, dark); r(c, 13, 11, 2, 2, dark); r(c, 2, 9, 2, 1, base); r(c, 9, 10, 2, 1, base);
           r(c, 0, 15, 16, 1, 'rgba(0,0,0,0.45)');
         }
         break;
-      case 'cliff':
-        r(c, 0, 0, 16, 2, light); r(c, 0, 0, 16, 1, shine); r(c, 0, 5, 16, 1, dark); r(c, 0, 10, 16, 1, dark); r(c, 4, 2, 1, 3, dark); r(c, 11, 6, 1, 4, dark); r(c, 6, 11, 1, 5, dark); r(c, 13, 1, 2, 1, light); r(c, 1, 7, 3, 1, light); r(c, 8, 12, 4, 1, light);
-        r(c, 0, 6, 11, 1, light); r(c, 12, 6, 4, 1, light); r(c, 0, 11, 6, 1, light); r(c, 7, 11, 9, 1, light);
-        if (face) { r(c, 0, 2, 16, 14, mix(t.base, t.dark, 0.55)); r(c, 0, 2, 16, 1, dark); r(c, 0, 8, 16, 8, 'rgba(10,6,18,0.2)'); r(c, 0, 13, 16, 3, deep); for (const [x, y, h] of [[2, 3, 10], [6, 5, 9], [9, 2, 12], [14, 4, 10]] as [number, number, number][]) { r(c, x, y, 1, h, dark); r(c, x + 1, y, 1, h - 2, mix(t.base, t.light, 0.5)); } r(c, 4, 8, 2, 1, dark); r(c, 11, 10, 3, 1, dark); r(c, 0, 15, 16, 1, 'rgba(0,0,0,0.4)'); }
-        break;
       case 'reeds':
-        r(c, 0, 0, 16, 16, dark);
-        for (const [x, y] of [[2, 2], [5, 0], [8, 3], [11, 1], [14, 4]] as [number, number][]) { r(c, x, y, 1, 16 - y, light); r(c, x - 1, y + 4, 1, 12 - y, base); r(c, x, y, 1, 3, '#8a5a2a'); r(c, x, y, 1, 1, '#c08a4a'); r(c, x + 1, y + 6, 1, 3, shine); }
-        if (face) { r(c, 0, 13, 16, 3, deep); r(c, 0, 15, 16, 1, 'rgba(0,0,0,0.45)'); }
+        // a bank of reeds: soft, of mixed heights, each with a brown head; dark water between their feet
+        r(c, 0, 0, 16, 16, mix(t.base, t.dark, 0.6));
+        for (const [x, y, h] of [[1, 5, 7], [3, 1, 9], [4, 10, 5], [6, 3, 6], [8, 8, 8], [9, 0, 5], [11, 4, 8], [13, 9, 6], [14, 1, 6], [6, 12, 5], [12, 14, 4]] as [number, number, number][]) { wrap(c, x, y, 1, h, x % 3 ? mix(t.light, t.base, 0.35) : base); wrap(c, x, y, 1, 1, mix(t.light, t.base, 0.1)); }
+        for (const [x, y] of [[3, 2], [8, 4], [13, 5]] as [number, number][]) { r(c, x + 1, y + 5, 1, 3, light); r(c, x - 1, y + 8, 1, 2, light); }
+        r(c, 6, 2, 1, 3, '#6a5030'); r(c, 6, 2, 1, 1, '#86683e');
+        if (face) { r(c, 0, 12, 16, 4, 'rgba(8,10,14,0.35)'); r(c, 0, 14, 16, 2, deep); r(c, 0, 15, 16, 1, 'rgba(0,0,0,0.45)'); }
         break;
     }
   };
@@ -391,12 +525,12 @@ export const tileBridge: Painter = (c) => {
 export function tileRoad(t: TilesetDef['floor']): Painter {
   return (c) => {
     // (a dark land's road is lifted, a pale land's is sunk: it is always a step from the ground, never a glare)
-    const lum = ((t.base >> 16) & 255) * 0.3 + ((t.base >> 8) & 255) * 0.59 + (t.base & 255) * 0.11, k = lum < 80 ? 1.42 : lum < 130 ? 1.16 : 0.84;
-    const n = (m: number) => parseInt(shade(t.base, m).slice(1), 16);
+    const B = basalt(t.base), lum = lumOf(B), k = lum < 80 ? 1.42 : lum < 130 ? 1.16 : 0.84;
+    const n = (m: number) => parseInt(shade(B, m).slice(1), 16);
     const base = mix(n(k), 0x8a8a94, 0.1), stone = mix(n(k * 1.16), 0x9a9aa4, 0.16), top = mix(n(k * 1.3), 0xb0b0b8, 0.16), dark = mix(n(k * 0.82), 0x505058, 0.06);
     r(c, 0, 0, 16, 16, base);
     for (const [x, y, w, h] of [[1, 2, 5, 4], [9, 1, 5, 3], [6, 8, 6, 4], [0, 11, 4, 3], [13, 10, 3, 4]] as [number, number, number, number][]) { r(c, x, y, w, h, stone); r(c, x, y, w - 1, 1, top); r(c, x, y + h - 1, w, 1, dark); }
-    r(c, 7, 5, 1, 1, mix(t.speck, t.base, 0.5)); r(c, 3, 9, 1, 1, dark); r(c, 12, 6, 1, 1, dark); r(c, 14, 7, 1, 1, dark); r(c, 5, 14, 2, 1, dark);
+    r(c, 7, 5, 1, 1, mix(t.speck, B, isRed(t.base) ? 0.72 : 0.5)); r(c, 3, 9, 1, 1, dark); r(c, 12, 6, 1, 1, dark); r(c, 14, 7, 1, 1, dark); r(c, 5, 14, 2, 1, dark);
   };
 }
 /** The roads of the overworld and the streets of a town: packed pale earth, a few worn patches and pebbles. */
@@ -433,23 +567,25 @@ export function tileFace(t: TilesetDef['face']): Painter {
     r(c, 0, 10, 16, 6, 'rgba(10,6,18,0.18)'); r(c, 0, 13, 16, 3, 'rgba(10,6,18,0.25)'); r(c, 0, 14, 16, 2, deep); r(c, 0, 15, 16, 1, dim(t.detail, 0.8));
   };
 }
+/** The floor of a guardian's chamber: great dark slabs, barely two tones, a thin seam, one faint rune. Everything that moves in the room is brighter than it. */
 export function tileBoss(t: TilesetDef['bossFloor']): Painter {
   return (c) => {
-    const alt = mix(t.alt, t.base, 0.3), line = mix(t.line, t.base, 0.35);
-    r(c, 0, 0, 16, 16, t.base); r(c, 0, 0, 8, 8, alt); r(c, 8, 8, 8, 8, alt);
-    r(c, 0, 0, 16, 1, line); r(c, 0, 0, 1, 16, line); r(c, 1, 1, 15, 1, 'rgba(255,255,255,0.05)'); r(c, 1, 15, 15, 1, 'rgba(10,6,18,0.16)');
-    r(c, 3, 3, 2, 1, t.rune); r(c, 4, 4, 1, 1, t.rune); r(c, 11, 11, 2, 1, t.rune); r(c, 11, 12, 1, 1, t.rune);
-    r(c, 2, 3, 1, 1, mix(t.rune, t.base, 0.6)); r(c, 13, 11, 1, 1, mix(t.rune, t.base, 0.6));
+    const B = basalt(t.base), A = basalt(t.alt);
+    const alt = mix(A, B, 0.72), line = mix(t.line, B, 0.8), rune = mix(t.rune, B, 0.8);
+    r(c, 0, 0, 16, 16, B); r(c, 0, 0, 8, 8, alt); r(c, 8, 8, 8, 8, alt);
+    r(c, 0, 0, 16, 1, line); r(c, 0, 0, 1, 16, line);
+    r(c, 3, 3, 2, 1, rune); r(c, 4, 4, 1, 1, rune);
   };
 }
 /** A low obstacle, drawn over the floor tile. Shots fly over it: it sits squat on its own shadow, under a hard outline. */
 export function tileLow(t: TilesetDef['low']): Painter {
+  if (t.kind === 'rock') t = { ...t, a: coolStone(t.a, 0.26), b: coolStone(t.b, 0.2) };
   const a = hex(t.a), b = hex(t.b), k = hex(t.c);
   const body: Painter = (c) => {
     switch (t.kind) {
-      case 'rock': r(c, 2, 6, 12, 8, a); r(c, 4, 4, 8, 3, a); r(c, 4, 5, 6, 3, b); r(c, 3, 8, 4, 2, b); r(c, 9, 10, 3, 1, k); r(c, 5, 5, 3, 1, lite(t.b, 0.3)); r(c, 10, 6, 3, 7, dim(t.a, 0.3)); r(c, 7, 9, 1, 4, dim(t.a, 0.4)); r(c, 3, 12, 10, 2, dim(t.a, 0.35)); break;
+      case 'rock': r(c, 2, 6, 12, 8, a); r(c, 4, 4, 8, 3, a); r(c, 4, 5, 6, 3, b); r(c, 3, 8, 4, 2, b); r(c, 9, 10, 3, 1, k); r(c, 4, 4, 7, 1, lite(t.b, 0.34)); r(c, 2, 6, 2, 1, lite(t.b, 0.34)); r(c, 5, 5, 3, 1, lite(t.b, 0.2)); r(c, 10, 6, 3, 7, dim(t.a, 0.3)); r(c, 7, 9, 1, 4, dim(t.a, 0.4)); r(c, 3, 12, 10, 2, dim(t.a, 0.35)); break;
       case 'bush': r(c, 2, 5, 12, 9, a); r(c, 4, 3, 8, 3, a); r(c, 4, 5, 3, 3, b); r(c, 9, 7, 4, 3, b); r(c, 6, 10, 2, 2, b); r(c, 4, 5, 2, 1, lite(t.b, 0.3)); r(c, 9, 7, 2, 1, lite(t.b, 0.3)); r(c, 5, 6, 1, 1, k); r(c, 11, 8, 1, 1, k); r(c, 7, 4, 1, 1, k); r(c, 3, 11, 2, 1, k); r(c, 3, 12, 10, 2, dim(t.a, 0.4)); r(c, 11, 4, 2, 4, dim(t.a, 0.25)); break;
-      case 'tomb': r(c, 4, 2, 8, 12, a); r(c, 5, 1, 6, 1, a); r(c, 5, 3, 6, 1, b); r(c, 4, 2, 1, 11, b); r(c, 10, 3, 2, 11, dim(t.a, 0.3)); r(c, 7, 5, 2, 5, k); r(c, 6, 6, 4, 1, k); r(c, 7, 6, 1, 1, lite(t.c, 0.6)); r(c, 2, 13, 12, 2, shade(t.a, 0.6)); r(c, 2, 13, 12, 1, shade(t.a, 0.8)); break;
+      case 'tomb': r(c, 4, 2, 8, 12, a); r(c, 5, 1, 6, 1, a); r(c, 5, 3, 6, 1, b); r(c, 4, 2, 1, 11, b); r(c, 10, 3, 2, 11, dim(t.a, 0.3)); r(c, 7, 5, 2, 6, mix(t.c, t.a, 0.62)); r(c, 6, 6, 4, 1, mix(t.c, t.a, 0.62)); r(c, 6, 9, 4, 1, mix(t.c, t.a, 0.74)); r(c, 2, 13, 12, 2, shade(t.a, 0.6)); r(c, 2, 13, 12, 1, shade(t.a, 0.8)); break;
       case 'brazier': r(c, 4, 8, 8, 3, a); r(c, 5, 11, 6, 1, a); r(c, 7, 12, 2, 3, a); r(c, 5, 14, 6, 1, a); r(c, 4, 8, 8, 1, lite(t.a, 0.3)); r(c, 5, 4, 6, 4, b); r(c, 6, 2, 3, 3, b); r(c, 9, 3, 1, 2, b); r(c, 7, 4, 2, 3, k); r(c, 6, 6, 4, 2, k); r(c, 7, 6, 2, 1, '#ffffff'); r(c, 7, 1, 1, 1, k); break;
       case 'bones': r(c, 2, 9, 12, 5, b); r(c, 4, 7, 8, 3, b); r(c, 3, 9, 4, 1, a); r(c, 8, 10, 5, 1, a); r(c, 5, 12, 6, 1, a); r(c, 6, 4, 4, 4, a); r(c, 6, 4, 3, 1, lite(t.a, 0.4)); r(c, 7, 6, 1, 1, k); r(c, 9, 6, 1, 1, k); r(c, 2, 13, 12, 1, dim(t.b, 0.4)); r(c, 12, 9, 1, 1, lite(t.a, 0.3)); break;
       case 'crate': r(c, 2, 3, 12, 11, a); r(c, 2, 3, 12, 1, b); r(c, 2, 13, 12, 1, k); r(c, 2, 3, 1, 11, k); r(c, 13, 3, 1, 11, k); r(c, 3, 4, 10, 1, b); for (let i = 0; i < 9; i++) r(c, 3 + i, 5 + i, 2, 1, k); r(c, 3, 5, 1, 8, lite(t.b, 0.2)); r(c, 3, 3, 9, 1, lite(t.b, 0.35)); r(c, 3, 12, 10, 1, dim(t.a, 0.3)); r(c, 12, 4, 1, 1, '#c8c8d0'); r(c, 12, 12, 1, 1, '#c8c8d0'); break;
@@ -486,23 +622,23 @@ export function tileLow(t: TilesetDef['low']): Painter {
 /** Water, lava or bog (a full tile). You cannot walk in it; shots fly over it. Deep at the edges of each swell, bright along its crests. */
 export function tilePool(t: { a: number; b: number; c: number }): Painter {
   return (c) => {
-    const deep = shade(t.a, 0.78), glowc = mix(t.a, t.b, 0.5), hot = lite(t.c, 0.55);
+    // still, deep water: slow dark swells and a few long soft crests that run over the tile's edges. No glitter:
+    // one small glint. (A field of it must not flicker beside the things that matter.)
+    const R = (t.a >> 16) & 255, G = (t.a >> 8) & 255, Bl = t.a & 255, murky = G > R * 1.4 && Bl < G;
+    const deep = shade(t.a, 0.8), glowc = mix(t.a, t.b, murky ? 0.55 : 0.6), soft = mix(t.a, t.b, murky ? 0.2 : 0.3);
     r(c, 0, 0, 16, 16, t.a);
-    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (grit(x, y, 7) < 0.08) r(c, x, y, 1, 1, deep);
-    r(c, 2, 2, 3, 1, deep); r(c, 10, 5, 4, 1, deep); r(c, 5, 9, 3, 1, deep); r(c, 12, 12, 3, 1, deep); r(c, 0, 13, 3, 1, deep); r(c, 7, 15, 4, 1, deep);
-    // each crest: a band of glow, the crest, its bright heart
-    for (const [x, y, w] of [[1, 3, 5], [9, 6, 6], [3, 10, 6], [11, 13, 4], [0, 14, 2], [14, 1, 2]] as [number, number, number][]) {
-      const soft = mix(t.a, glowc, 0.45);
-      r(c, x - 1, y - 1, w + 2, 3, soft); r(c, x, y - 2, w, 5, soft); r(c, x, y - 1, w, 3, glowc); r(c, x + 1, y, w - 1, 1, t.b); if (w > 3) r(c, x + 2, y, w - 4, 1, t.c);
+    wrap(c, 9, 1, 5, 1, deep); wrap(c, 2, 6, 6, 1, deep); wrap(c, 12, 11, 6, 1, deep); wrap(c, 1, 10, 3, 1, deep);
+    for (const [x, y, w] of [[1, 3, 7], [10, 8, 4], [5, 13, 6]] as [number, number, number][]) {
+      wrap(c, x - 1, y, w + 2, 1, soft); wrap(c, x, y - 1, w, 3, soft); wrap(c, x + 1, y, w - 2, 1, glowc); if (!murky) wrap(c, x + 2, y, w - 5, 1, mix(t.b, t.a, 0.2));
     }
-    r(c, 3, 3, 1, 1, hot); r(c, 11, 6, 1, 1, hot); r(c, 5, 10, 1, 1, hot);
-    r(c, 12, 2, 1, 1, t.c); r(c, 5, 13, 1, 1, t.c); r(c, 7, 6, 1, 1, t.c); r(c, 14, 9, 1, 1, hot); r(c, 1, 7, 1, 1, t.c);
+    if (!murky) r(c, 4, 3, 2, 1, mix(t.c, t.b, 0.3)); // (a marsh's water has no shine at all)
   };
 }
 /** Tall scenery that blocks everything (18 x 34, standing on the bottom edge). */
 export function decor(t: TilesetDef['decor']): Painter {
   const glows: Glow[] = t.kind === 'lantern' ? [[8, 7, 8, t.c, 0.1], [8, 7, 4, t.c, 0.14]] : t.kind === 'mushroom' ? [[8, 8, 6, t.c, 0.06]] : t.kind === 'spike' ? [[7, 15, 2, t.c, 0.12], [9, 23, 2, t.c, 0.12]] : t.kind === 'statue' ? [[8, 8, 3, t.c, 0.12]] : [];
-  return lit(outlined(18, 34, (c) => {
+  if (t.kind === 'boulder') t = { ...t, a: coolStone(t.a, 0.3), b: coolStone(t.b, 0.22) };
+  const stands = lit(outlined(18, 34, (c) => {
     const a = hex(t.a), b = hex(t.b), k = hex(t.c);
     const aL = lite(t.a, 0.26), aD = dim(t.a, 0.35), bL = lite(t.b, 0.3), bD = dim(t.b, 0.45);
     switch (t.kind) {
@@ -538,12 +674,17 @@ export function decor(t: TilesetDef['decor']): Painter {
         r(c, 5, 5, 2, 2, k); r(c, 11, 7, 2, 2, k); r(c, 8, 9, 2, 2, k); r(c, 3, 10, 1, 1, k); r(c, 14, 10, 1, 1, k);
         r(c, 4, 3, 8, 2, bL); r(c, 2, 6, 4, 3, bL); r(c, 12, 8, 4, 5, bD); r(c, 7, 14, 1, 16, aL); r(c, 7, 14, 4, 2, aD);
         r(c, 2, 24, 3, 6, a); r(c, 1, 21, 5, 4, b); r(c, 2, 22, 1, 1, k); r(c, 1, 21, 3, 1, bL); break;
-      case 'pine':
-        r(c, 8, 26, 3, 7, a); r(c, 6, 31, 7, 2, a);
+      case 'pine': {
+        // a dark pine: four skirts of needles, each with a sunlit upper edge and a deep underside; a pale trunk
+        const sun = mix(t.c, 0xdcf07c, 0.66), trunk = lite(t.a, 0.14), b = mix(t.b, 0x0c3432, 0.42), bD = dim(b, 0.5), bL = mix(b, t.c, 0.6);
+        r(c, 8, 25, 3, 8, trunk); r(c, 6, 31, 7, 2, trunk);
         r(c, 7, 2, 4, 4, b); r(c, 5, 6, 8, 5, b); r(c, 3, 11, 12, 6, b); r(c, 1, 17, 16, 7, b); r(c, 3, 24, 12, 2, b);
-        for (const [x, y, w, h] of [[7, 2, 4, 4], [5, 6, 8, 5], [3, 11, 12, 6], [1, 17, 16, 7]] as [number, number, number, number][]) { r(c, x, y, Math.ceil(w / 2), 2, bL); r(c, x, y + h - 2, w, 2, bD); r(c, x + w - 2, y + 1, 2, h - 1, bD); }
-        r(c, 3, 24, 12, 2, bD); r(c, 8, 26, 1, 7, aL); r(c, 10, 26, 1, 7, aD);
-        r(c, 8, 4, 2, 1, k); r(c, 6, 9, 2, 1, k); r(c, 5, 14, 3, 1, k); r(c, 4, 20, 3, 1, k); r(c, 11, 19, 2, 1, k); r(c, 10, 12, 2, 1, k); break;
+        for (const [x, y, w, h] of [[7, 2, 4, 4], [5, 6, 8, 5], [3, 11, 12, 6], [1, 17, 16, 7]] as [number, number, number, number][]) {
+          r(c, x, y + h - 2, w, 2, bD); r(c, x + w - 2, y + 1, 2, h - 1, bD); r(c, x, y + 1, Math.ceil(w / 2), 1, bL); r(c, x, y, Math.ceil(w / 2) + 1, 1, sun); r(c, x, y + 1, 1, 2, sun);
+        }
+        r(c, 8, 1, 2, 1, sun); r(c, 3, 24, 12, 2, bD); r(c, 8, 25, 1, 8, lite(trunk, 0.25)); r(c, 10, 25, 1, 8, aD); r(c, 8, 25, 3, 1, aD);
+        r(c, 8, 4, 2, 1, k); r(c, 7, 9, 2, 1, k); r(c, 6, 14, 3, 1, k); r(c, 5, 20, 3, 1, k); r(c, 11, 20, 2, 1, k); r(c, 10, 13, 2, 1, k); break;
+      }
       case 'boulder':
         r(c, 2, 14, 14, 18, a); r(c, 4, 9, 10, 6, a); r(c, 6, 6, 6, 4, a);
         r(c, 5, 10, 5, 8, b); r(c, 7, 7, 3, 3, b); r(c, 3, 16, 4, 6, b); r(c, 6, 11, 2, 2, k); r(c, 11, 18, 2, 1, k); r(c, 4, 24, 3, 1, k);
@@ -556,6 +697,9 @@ export function decor(t: TilesetDef['decor']): Painter {
         r(c, 8, 12, 2, 20, a); r(c, 5, 31, 8, 2, a); r(c, 4, 2, 10, 10, b); r(c, 3, 1, 12, 2, a); r(c, 6, 4, 6, 6, k); r(c, 7, 5, 4, 4, lite(t.c, 0.45)); r(c, 8, 5, 2, 4, '#ffffff'); r(c, 4, 2, 1, 10, bL); r(c, 13, 3, 1, 9, bD); r(c, 3, 1, 12, 1, aL); r(c, 8, 12, 1, 20, aL); r(c, 4, 11, 10, 1, bD); break;
     }
   }), glows);
+  // (it stands on its own shadow: a tree or a stone is rooted in the ground, not laid on it)
+  if (t.kind === 'shelf') return stands;
+  return (c) => { r(c, 5, 29, 12, 1, 'rgba(6,4,14,0.18)'); r(c, 3, 30, 15, 1, 'rgba(6,4,14,0.3)'); r(c, 1, 31, 17, 2, 'rgba(6,4,14,0.44)'); r(c, 3, 33, 14, 1, 'rgba(6,4,14,0.32)'); stands(c); };
 }
 
 /** Fruit hanging on a piece of tall scenery (18 x 34, laid over it): a few round fruits in the land's fruit colour,

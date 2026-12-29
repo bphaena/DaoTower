@@ -1,7 +1,7 @@
 // More pictures drawn in code: treasure chests, your house and its furniture, the heavenly altar,
 // and the robes and boots you can find.
 
-import { outlined, r, shade, type Ctx } from './draw';
+import { lit, outlined, r, shade, type Ctx } from './draw';
 
 type Painter = (c: Ctx) => void;
 
@@ -140,7 +140,7 @@ export const stone: Painter = outlined(18, 20, (c) => {
 /** The workbench in town (26 x 22): a table with a pot, a board and a knife. */
 export const workbench: Painter = outlined(26, 22, (c) => {
   r(c, 1, 9, 24, 4, '#a87234'); r(c, 1, 9, 24, 1, '#c89a54'); r(c, 2, 13, 3, 8, '#6a4218'); r(c, 21, 13, 3, 8, '#6a4218'); r(c, 5, 15, 16, 2, '#6a4218');
-  r(c, 4, 3, 8, 6, '#3a3a44'); r(c, 3, 3, 10, 1, '#55555f'); r(c, 5, 1, 2, 1, '#e8e8f0'); r(c, 8, 0, 2, 2, '#e8e8f0');
+  r(c, 4, 3, 8, 6, '#5a5a6a'); r(c, 3, 3, 10, 1, '#b0b0c4'); r(c, 4, 4, 2, 5, '#7a7a8c'); r(c, 10, 4, 2, 5, '#3a3a48'); r(c, 5, 1, 2, 1, '#f4f4fa'); r(c, 8, 0, 2, 2, '#f4f4fa'); r(c, 1, 10, 24, 1, '#e0b068');
   r(c, 15, 7, 8, 2, '#e8dcc0'); r(c, 16, 5, 3, 2, '#ff5a3a'); r(c, 20, 6, 2, 1, '#5ac84a'); r(c, 14, 4, 1, 4, '#c8c8d8');
 });
 
@@ -169,9 +169,9 @@ export const loadCasket: Painter = outlined(14, 14, (c) => {
 
 /** The way out of your house: a wooden door set in the wall (20 x 24). */
 export const door: Painter = outlined(20, 24, (c) => {
-  r(c, 1, 1, 18, 22, '#3a2412'); r(c, 3, 3, 14, 20, '#7a4a22'); r(c, 9, 3, 2, 20, '#3a2412');
-  r(c, 4, 5, 4, 7, '#8a5a2c'); r(c, 12, 5, 4, 7, '#8a5a2c'); r(c, 4, 14, 4, 7, '#8a5a2c'); r(c, 12, 14, 4, 7, '#8a5a2c');
-  r(c, 7, 12, 1, 2, '#ffd23e'); r(c, 12, 12, 1, 2, '#ffd23e'); r(c, 1, 1, 18, 1, '#c9a23a');
+  r(c, 1, 1, 18, 22, '#6a3c1a'); r(c, 1, 1, 1, 22, '#a8703a'); r(c, 18, 2, 1, 21, '#3a2010'); r(c, 3, 3, 14, 20, '#a8642c'); r(c, 9, 3, 2, 20, '#4a2a12');
+  for (const [x, y] of [[4, 5], [12, 5], [4, 14], [12, 14]] as [number, number][]) { r(c, x, y, 4, 7, '#c88440'); r(c, x, y, 4, 1, '#f0b468'); r(c, x, y + 1, 1, 6, '#e09c54'); r(c, x + 3, y + 1, 1, 6, '#9a5c26'); r(c, x, y + 6, 4, 1, '#8a4e20'); }
+  r(c, 7, 12, 1, 2, '#ffd23e'); r(c, 12, 12, 1, 2, '#ffd23e'); r(c, 1, 1, 18, 1, '#f0c040'); r(c, 1, 2, 18, 1, '#b8842a');
 });
 
 /** A standing bronze mirror (16 x 30). */
@@ -189,69 +189,103 @@ export const altar: Painter = outlined(34, 34, (c) => {
   r(c, 4, 22, 3, 3, '#35d48a'); r(c, 27, 22, 3, 3, '#35d48a');
 });
 
-/** Furniture for your house. Flat pieces are 16 x 16, tall ones 16 x 28 (standing on the bottom edge). */
+/**
+ * Furniture for your house. Flat pieces are 16 x 16, tall ones 16 x 28 (standing on the bottom edge).
+ * Each is also its own picture in the Furnish menu, small, on a dark row: so every piece is painted light and
+ * clean (lacquered wood with a bright lip, silk, jade, porcelain, gold), with one thing on it that names it.
+ */
+const LAC = '#b8642a', LAC_L = '#f0b060', LAC_M = '#d88a3e', LAC_D = '#7a3c16', GILT = '#ffd23e', JADE = '#35d48a', JADE_L = '#b8ffd8', SILK = '#e0483a', SILK_L = '#ff8a6e', CREAM = '#f8f0dc', STEEL = '#e4ecf6';
 export const FURNITURE_ART: Record<string, { w: number; h: number; draw: Painter }> = {
+  // a bed: a lacquered frame with a gilded head, a white pillow, a crimson quilt sewn with gold, a jade hem
   bed: { w: 18, h: 26, draw: outlined(18, 26, (c) => {
-    r(c, 1, 1, 16, 24, '#6a4218'); r(c, 1, 1, 16, 3, '#8a5a24'); r(c, 2, 4, 14, 20, '#e8e0d0');
-    r(c, 3, 5, 12, 5, '#ffffff'); r(c, 4, 6, 10, 3, '#f0e8e0'); r(c, 2, 11, 14, 13, '#8a2a24'); r(c, 2, 11, 14, 2, '#b8403a'); r(c, 2, 16, 14, 1, '#c9a23a'); r(c, 2, 20, 14, 1, '#c9a23a');
-    r(c, 1, 24, 16, 1, '#3a2410');
+    r(c, 1, 1, 16, 24, LAC_M); r(c, 1, 1, 16, 3, LAC_L); r(c, 1, 1, 16, 1, '#ffd898'); r(c, 6, 2, 6, 1, GILT); r(c, 2, 4, 14, 20, CREAM);
+    r(c, 3, 5, 12, 5, '#ffffff'); r(c, 3, 9, 12, 1, '#c8c0d4');
+    r(c, 2, 11, 14, 13, '#f0503e'); r(c, 2, 11, 14, 2, '#ffa088'); r(c, 2, 13, 14, 1, GILT);
+    for (const [x, y] of [[4, 15], [11, 15], [7, 18], [4, 21], [11, 21]] as [number, number][]) { r(c, x, y, 2, 2, GILT); r(c, x, y, 1, 1, '#fff4c2'); }
+    r(c, 2, 23, 14, 1, JADE); r(c, 1, 24, 16, 1, LAC);
   }) },
+  // a tea table: lacquer with a bright lip, a white pot banded in blue, a jade cup
   table: { w: 16, h: 16, draw: outlined(16, 16, (c) => {
-    r(c, 1, 4, 14, 6, '#8a5a24'); r(c, 1, 4, 14, 1, '#a87234'); r(c, 2, 10, 2, 5, '#5a3a14'); r(c, 12, 10, 2, 5, '#5a3a14'); r(c, 1, 9, 14, 1, '#5a3a14');
-    r(c, 5, 2, 4, 3, '#e8e8f0'); r(c, 9, 3, 1, 1, '#e8e8f0'); r(c, 6, 1, 2, 1, '#e8e8f0'); r(c, 11, 3, 2, 2, '#c8d8e8');
+    r(c, 0, 6, 16, 5, LAC_L); r(c, 0, 6, 16, 1, '#ffd898'); r(c, 0, 10, 16, 1, LAC); r(c, 1, 11, 3, 5, LAC_M); r(c, 12, 11, 3, 5, LAC_M); r(c, 1, 11, 1, 5, LAC_L); r(c, 12, 11, 1, 5, LAC_L); r(c, 4, 12, 8, 1, LAC);
+    r(c, 3, 2, 6, 4, '#ffffff'); r(c, 9, 3, 2, 1, '#ffffff'); r(c, 2, 3, 1, 2, '#ffffff'); r(c, 5, 1, 2, 1, '#4a8cff'); r(c, 3, 4, 6, 1, '#4a8cff'); r(c, 12, 3, 3, 3, JADE); r(c, 12, 3, 3, 1, JADE_L);
   }) },
+  // a silk cushion: bright violet, a sheen across it, a gold knot, a tassel at each corner
   cushion: { w: 14, h: 12, draw: outlined(14, 12, (c) => {
-    r(c, 2, 3, 10, 7, '#b04dff'); r(c, 1, 4, 12, 5, '#b04dff'); r(c, 3, 4, 8, 2, '#d090ff'); r(c, 6, 6, 2, 2, '#ffd23e'); r(c, 2, 9, 10, 1, '#7a2ab8');
+    r(c, 2, 2, 10, 8, '#b85aff'); r(c, 1, 3, 12, 6, '#b85aff'); r(c, 3, 2, 8, 2, '#e4b0ff'); r(c, 2, 3, 3, 1, '#f6e4ff'); r(c, 10, 6, 3, 3, '#8a3ad0'); r(c, 2, 9, 10, 1, '#7a2ab8');
+    r(c, 5, 4, 4, 4, '#8a3ad0'); r(c, 4, 5, 6, 2, '#8a3ad0'); r(c, 3, 4, 1, 1, '#8a3ad0'); r(c, 10, 4, 1, 1, '#8a3ad0'); r(c, 3, 8, 1, 1, '#7a2ab8'); r(c, 10, 8, 1, 1, '#7a2ab8'); // (the dimple, its creases)
+    r(c, 6, 5, 2, 2, GILT); r(c, 6, 5, 1, 1, '#fff4c2'); r(c, 0, 1, 2, 2, GILT); r(c, 12, 1, 2, 2, GILT); r(c, 0, 9, 2, 2, GILT); r(c, 12, 9, 2, 2, GILT);
   }) },
+  // a rug: crimson in a gold border, a jade medallion, a pale fringe at both ends
   rug: { w: 16, h: 16, draw: (c) => {
-    r(c, 1, 2, 14, 12, '#8a2a24'); r(c, 2, 3, 12, 10, '#b8403a'); r(c, 3, 4, 10, 8, '#8a2a24'); r(c, 7, 7, 2, 2, '#ffd23e'); r(c, 4, 5, 1, 1, '#ffd23e'); r(c, 11, 5, 1, 1, '#ffd23e'); r(c, 4, 10, 1, 1, '#ffd23e'); r(c, 11, 10, 1, 1, '#ffd23e');
-    for (let x = 1; x < 15; x += 2) { r(c, x, 1, 1, 1, '#e8d8a8'); r(c, x, 14, 1, 1, '#e8d8a8'); }
+    r(c, 1, 2, 14, 12, '#8a1c18'); r(c, 2, 3, 12, 10, '#f0b83a'); r(c, 3, 4, 10, 8, SILK); r(c, 4, 5, 8, 6, '#c8342a');
+    r(c, 6, 6, 4, 4, GILT); r(c, 7, 7, 2, 2, JADE); r(c, 7, 7, 1, 1, JADE_L); for (const [x, y] of [[4, 5], [11, 5], [4, 10], [11, 10]] as [number, number][]) r(c, x, y, 1, 1, GILT);
+    r(c, 3, 4, 10, 1, SILK_L); r(c, 1, 2, 14, 1, '#b8302a');
+    for (let x = 1; x < 15; x += 2) { r(c, x, 1, 1, 1, CREAM); r(c, x, 14, 1, 1, CREAM); }
   } },
+  // a plant in a porcelain pot: white banded with blue, broad bright leaves, one blossom
   plant: { w: 16, h: 28, draw: outlined(16, 28, (c) => {
-    r(c, 4, 20, 8, 7, '#b8603a'); r(c, 3, 19, 10, 2, '#d8804a'); r(c, 5, 26, 6, 1, '#8a4020');
-    r(c, 7, 4, 1, 16, '#3f8a3a'); r(c, 10, 8, 1, 12, '#3f8a3a'); r(c, 5, 10, 1, 10, '#2f6a34');
-    r(c, 8, 5, 4, 1, '#5ab84a'); r(c, 3, 8, 4, 1, '#5ab84a'); r(c, 11, 10, 4, 1, '#5ab84a'); r(c, 1, 13, 4, 1, '#5ab84a'); r(c, 8, 13, 3, 1, '#5ab84a'); r(c, 4, 2, 3, 1, '#5ab84a'); r(c, 6, 16, 3, 1, '#5ab84a');
+    r(c, 4, 20, 8, 7, '#f0f4fa'); r(c, 3, 19, 10, 2, '#ffffff'); r(c, 4, 23, 8, 1, '#4a8cff'); r(c, 6, 22, 1, 1, '#4a8cff'); r(c, 9, 24, 1, 1, '#4a8cff'); r(c, 10, 21, 2, 6, '#c0cce0'); r(c, 5, 26, 6, 1, '#8a98b0');
+    r(c, 7, 4, 1, 16, '#3fa83a'); r(c, 10, 8, 1, 12, '#3fa83a'); r(c, 5, 10, 1, 10, '#2f8a34');
+    for (const [x, y, w] of [[8, 5, 5], [2, 8, 5], [11, 10, 4], [1, 13, 4], [8, 13, 4], [3, 2, 4], [6, 16, 4]] as [number, number, number][]) { r(c, x, y, w, 2, '#4ac840'); r(c, x, y, w - 1, 1, '#9af07a'); }
+    r(c, 11, 3, 3, 3, '#ff8ac8'); r(c, 12, 4, 1, 1, GILT); r(c, 11, 3, 1, 1, '#ffd0e8');
   }) },
-  lantern: { w: 14, h: 28, draw: outlined(14, 28, (c) => {
-    r(c, 6, 14, 2, 12, '#5a3a14'); r(c, 3, 26, 8, 1, '#5a3a14'); r(c, 2, 3, 10, 11, '#d83a2e'); r(c, 1, 2, 12, 2, '#3a2410'); r(c, 1, 13, 12, 2, '#3a2410');
-    r(c, 4, 5, 6, 7, '#ffb48a'); r(c, 6, 6, 2, 5, '#fff4c2'); r(c, 6, 0, 2, 2, '#c9a23a'); r(c, 6, 15, 2, 3, '#ffd23e');
-  }) },
+  // a standing lantern: red silk round a white-hot heart, gold caps, a gold tassel; it glows
+  lantern: { w: 14, h: 28, draw: lit(outlined(14, 28, (c) => {
+    r(c, 6, 15, 2, 11, LAC); r(c, 6, 15, 1, 11, LAC_L); r(c, 3, 26, 8, 1, LAC_D); r(c, 2, 3, 10, 11, '#f04a32'); r(c, 1, 5, 12, 7, '#f04a32'); r(c, 1, 2, 12, 2, GILT); r(c, 1, 13, 12, 2, GILT); r(c, 1, 2, 12, 1, '#fff4c2');
+    r(c, 3, 5, 8, 7, '#ffb060'); r(c, 4, 5, 6, 7, '#ffd88a'); r(c, 5, 6, 4, 5, '#fff4c2'); r(c, 6, 7, 2, 3, '#ffffff'); r(c, 4, 4, 1, 9, '#c8302a'); r(c, 9, 4, 1, 9, '#c8302a');
+    r(c, 6, 0, 2, 2, GILT); r(c, 6, 15, 2, 3, GILT);
+  }), [[6, 8, 6, '#ffb648', 0.1], [6, 8, 3, '#ffe8a0', 0.14]]) },
+  // a bookshelf: a lacquered case, bright spines, a jade jar and a roll of scrolls
   shelf: { w: 16, h: 28, draw: outlined(16, 28, (c) => {
-    r(c, 1, 1, 14, 26, '#5a3a14'); r(c, 1, 1, 14, 1, '#8a5a24'); r(c, 1, 1, 1, 26, '#8a5a24');
-    const cols = ['#8a2a2a', '#2a4a8a', '#2f6a34', '#c9a23a', '#6a3a9a', '#e8d8a8'];
-    for (let y = 3; y < 24; y += 8) { r(c, 2, y + 6, 12, 1, '#8a5a24'); for (let i = 0; i < 6; i++) r(c, 2 + i * 2, y + (i % 2), 2, 6 - (i % 2), cols[(i + y) % cols.length]); }
+    r(c, 1, 1, 14, 26, LAC_M); r(c, 1, 1, 14, 1, '#ffd898'); r(c, 1, 1, 1, 26, LAC_L); r(c, 14, 2, 1, 25, LAC); r(c, 2, 2, 12, 24, '#6a4020');
+    const cols = ['#e0483a', '#4a8cff', '#3fb876', '#ffd23e', '#b85aff', CREAM];
+    for (let y = 3; y < 24; y += 8) {
+      r(c, 2, y + 6, 12, 1, LAC_L); r(c, 2, y + 7, 12, 1, LAC);
+      for (let i = 0; i < 6; i++) { const top = y + (i % 2); r(c, 2 + i * 2, top, 2, y + 6 - top, cols[(i + y) % cols.length]); r(c, 2 + i * 2, top, 1, 2, '#ffffff'); }
+    }
+    r(c, 9, 11, 5, 6, '#6a4020'); r(c, 10, 13, 3, 4, JADE); r(c, 10, 13, 1, 3, JADE_L); r(c, 11, 12, 1, 1, JADE); // (a jade jar on the middle shelf)
   }) },
+  // a weapon rack: a pale frame, a bright sword with a gold guard, a spear with a red tassel
   rack: { w: 16, h: 28, draw: outlined(16, 28, (c) => {
-    r(c, 1, 4, 2, 23, '#5a3a14'); r(c, 13, 4, 2, 23, '#5a3a14'); r(c, 1, 8, 14, 2, '#8a5a24'); r(c, 1, 20, 14, 2, '#8a5a24'); r(c, 0, 26, 16, 1, '#3a2410');
-    r(c, 5, 1, 1, 22, '#dfe8f0'); r(c, 4, 18, 3, 1, '#c9a23a'); r(c, 5, 19, 1, 4, '#6a4218');
-    r(c, 10, 2, 1, 24, '#6a4218'); r(c, 9, 0, 3, 4, '#dfe8f0'); r(c, 10, 4, 1, 1, '#d83a2e');
+    r(c, 1, 4, 2, 23, LAC); r(c, 13, 4, 2, 23, LAC); r(c, 1, 4, 1, 23, LAC_L); r(c, 13, 4, 1, 23, LAC_L); r(c, 1, 8, 14, 2, LAC_M); r(c, 1, 8, 14, 1, LAC_L); r(c, 1, 20, 14, 2, LAC_M); r(c, 1, 20, 14, 1, LAC_L); r(c, 0, 26, 16, 1, LAC_D);
+    r(c, 5, 1, 2, 17, STEEL); r(c, 5, 1, 1, 17, '#ffffff'); r(c, 5, 0, 1, 1, STEEL); r(c, 4, 18, 4, 1, GILT); r(c, 5, 19, 2, 5, '#5a2a8a'); r(c, 5, 24, 2, 1, GILT);
+    r(c, 10, 4, 1, 22, '#e0b070'); r(c, 9, 0, 3, 4, STEEL); r(c, 10, 0, 1, 1, '#ffffff'); r(c, 9, 4, 3, 2, SILK); r(c, 9, 4, 1, 1, SILK_L);
   }) },
-  incense: { w: 14, h: 18, draw: outlined(14, 18, (c) => {
-    r(c, 2, 9, 10, 5, '#8a5a24'); r(c, 1, 8, 12, 2, '#c9a23a'); r(c, 3, 14, 2, 3, '#6a4218'); r(c, 9, 14, 2, 3, '#6a4218'); r(c, 5, 10, 4, 2, '#ff7a2e');
-    r(c, 6, 4, 1, 4, '#c8a070'); r(c, 6, 3, 1, 1, '#ff5a1e'); r(c, 7, 1, 1, 2, 'rgba(255,255,255,0.6)'); r(c, 5, 0, 1, 2, 'rgba(255,255,255,0.4)');
-  }) },
+  // an incense burner: polished bronze on three feet, a coal of fire, a thread of smoke
+  incense: { w: 14, h: 18, draw: lit(outlined(14, 18, (c) => {
+    r(c, 2, 9, 10, 5, '#d8a034'); r(c, 1, 8, 12, 2, GILT); r(c, 1, 8, 12, 1, '#fff4c2'); r(c, 2, 13, 10, 1, '#8a6a1c'); r(c, 3, 14, 2, 3, '#b8842a'); r(c, 9, 14, 2, 3, '#b8842a'); r(c, 3, 10, 2, 2, '#f8d878'); r(c, 10, 10, 2, 4, '#a87a24');
+    r(c, 5, 10, 4, 2, JADE); r(c, 5, 10, 4, 1, JADE_L);
+    r(c, 6, 6, 1, 2, '#e8c890'); r(c, 6, 5, 1, 1, '#ff7a2e'); r(c, 7, 3, 1, 2, '#eef2fa'); r(c, 6, 1, 1, 2, '#eef2fa'); r(c, 7, 0, 1, 1, '#dfe6f2'); // (a short stick, its smoke winding up)
+  }), [[6, 5, 3, '#ff7a2e', 0.16]]) },
   // (Phase 2, piece 4: pieces with a use)
-  stove: { w: 18, h: 20, draw: outlined(18, 20, (c) => {
-    r(c, 1, 5, 16, 14, '#7a6a5a'); r(c, 1, 5, 16, 2, '#9a8a78'); r(c, 2, 17, 14, 2, '#4a3e34'); // the clay body
-    r(c, 5, 10, 8, 7, '#2a1c14'); r(c, 6, 12, 6, 5, '#ff7a2e'); r(c, 7, 13, 4, 3, '#ffd23e'); r(c, 8, 12, 1, 1, '#ffffff'); // the fire door
-    r(c, 3, 2, 5, 3, '#3a3a44'); r(c, 3, 2, 5, 1, '#5a5a68'); r(c, 11, 3, 4, 2, '#c8b890'); r(c, 12, 1, 1, 2, 'rgba(255,255,255,0.5)'); // a pot and a loaf on top
-  }) },
+  // a stove: pale clay, a mouth full of fire, an iron pot and a loaf on top
+  stove: { w: 18, h: 20, draw: lit(outlined(18, 20, (c) => {
+    r(c, 1, 5, 16, 14, '#c89a6c'); r(c, 1, 5, 16, 2, '#f0c898'); r(c, 1, 7, 2, 12, '#deb080'); r(c, 14, 7, 3, 12, '#9a7048'); r(c, 2, 17, 14, 2, '#7a5636'); // the clay body
+    r(c, 5, 10, 8, 7, '#2a1408'); r(c, 6, 12, 6, 5, '#ff7a2e'); r(c, 7, 12, 4, 4, '#ffb42e'); r(c, 7, 13, 4, 3, '#ffe14a'); r(c, 8, 14, 2, 2, '#ffffff'); r(c, 5, 10, 8, 1, '#7a5636'); // the fire door
+    r(c, 3, 2, 5, 3, '#5a5a68'); r(c, 3, 2, 5, 1, '#a8a8b8'); r(c, 2, 2, 1, 1, '#5a5a68'); r(c, 8, 2, 1, 1, '#5a5a68'); r(c, 11, 3, 4, 2, '#f0c870'); r(c, 11, 3, 4, 1, '#fff0b0'); r(c, 5, 0, 1, 2, 'rgba(255,255,255,0.6)'); // a pot and a loaf on top
+  }), [[9, 14, 5, '#ff7a2e', 0.12], [9, 14, 2, '#ffe14a', 0.14]]) },
+  // a larder: an open cupboard, bread, meat, greens, jars
   larder: { w: 18, h: 28, draw: outlined(18, 28, (c) => {
-    r(c, 1, 1, 16, 26, '#6a4218'); r(c, 1, 1, 16, 2, '#8a5a24'); r(c, 2, 4, 14, 22, '#3a2410');
-    for (let i = 0; i < 3; i++) r(c, 2, 10 + i * 6, 14, 1, '#8a5a24'); // shelves
-    r(c, 3, 6, 3, 4, '#e8c070'); r(c, 7, 7, 3, 3, '#d85a5a'); r(c, 12, 6, 3, 4, '#7ad85a'); // bread, meat, greens
-    r(c, 3, 12, 4, 4, '#c8b890'); r(c, 9, 13, 5, 3, '#f0c850'); r(c, 4, 18, 3, 4, '#4a9a6a'); r(c, 10, 19, 4, 3, '#e8dcc0');
-    r(c, 1, 26, 16, 1, '#3a2410');
+    r(c, 1, 1, 16, 26, LAC_M); r(c, 1, 1, 16, 2, LAC_L); r(c, 1, 1, 16, 1, '#ffd898'); r(c, 1, 3, 1, 24, LAC_L); r(c, 16, 3, 1, 24, LAC); r(c, 2, 4, 14, 22, '#7a4c26');
+    for (let i = 0; i < 3; i++) r(c, 2, 10 + i * 6, 14, 1, LAC_L); // shelves
+    r(c, 3, 5, 5, 5, '#f8d070'); r(c, 3, 5, 5, 1, '#fff4c2'); r(c, 9, 6, 3, 4, '#ff7a66'); r(c, 9, 6, 3, 1, '#ffc0b0'); r(c, 13, 5, 3, 5, '#8af060'); r(c, 13, 5, 2, 1, '#d8ffb0'); // bread, meat, greens
+    r(c, 3, 11, 5, 5, '#ffffff'); r(c, 3, 13, 5, 1, '#4a8cff'); r(c, 9, 12, 6, 4, GILT); r(c, 9, 12, 6, 1, '#fff4c2'); r(c, 3, 17, 5, 5, JADE); r(c, 3, 17, 2, 4, JADE_L); r(c, 10, 18, 5, 4, CREAM); r(c, 11, 17, 3, 1, SILK);
+    r(c, 3, 23, 12, 3, '#f0c898'); r(c, 3, 23, 12, 1, '#fff0d0'); r(c, 8, 23, 1, 3, LAC); // (a sack of flour, a crock)
+    r(c, 1, 26, 16, 1, LAC);
   }) },
+  // a planter: a box of pale wood, dark earth, three bright shoots
   planter: { w: 18, h: 16, draw: outlined(18, 16, (c) => {
-    r(c, 1, 7, 16, 8, '#8a5a24'); r(c, 1, 7, 16, 2, '#a87234'); r(c, 2, 14, 14, 1, '#5a3a14'); // the box
-    r(c, 2, 6, 14, 2, '#4a3220'); // earth
-    r(c, 4, 2, 1, 4, '#4a8a3a'); r(c, 3, 3, 3, 1, '#6ac84a'); r(c, 9, 1, 1, 5, '#4a8a3a'); r(c, 8, 2, 3, 1, '#6ac84a'); r(c, 13, 3, 1, 3, '#4a8a3a'); r(c, 12, 4, 3, 1, '#6ac84a');
+    r(c, 1, 7, 16, 8, LAC_M); r(c, 1, 7, 16, 2, LAC_L); r(c, 6, 9, 1, 5, LAC); r(c, 11, 9, 1, 5, LAC); r(c, 2, 14, 14, 1, LAC_D); // the box
+    r(c, 2, 6, 14, 2, '#5a3a22'); r(c, 4, 6, 2, 1, '#7a5632'); r(c, 11, 6, 2, 1, '#7a5632'); // earth
+    r(c, 4, 2, 1, 4, '#3fa83a'); r(c, 3, 3, 3, 1, '#8af060'); r(c, 3, 2, 1, 1, '#8af060'); r(c, 9, 1, 1, 5, '#3fa83a'); r(c, 8, 2, 3, 1, '#8af060'); r(c, 9, 0, 1, 1, '#c8ff9a'); r(c, 13, 3, 1, 3, '#3fa83a'); r(c, 12, 4, 3, 1, '#8af060');
   }) },
+  // a folding screen: three leaves of pale silk in a lacquer frame with gold hinges; a mountain, a red sun, a pine, water
   screen: { w: 18, h: 28, draw: outlined(18, 28, (c) => {
-    r(c, 1, 2, 16, 25, '#3a2410');
-    for (let i = 0; i < 3; i++) { const x = 2 + i * 5; r(c, x, 3, 4, 22, '#f0e8d0'); r(c, x, 14, 4, 11, '#d8e8d0'); }
-    r(c, 3, 8, 2, 5, '#5a6a7a'); r(c, 2, 11, 4, 3, '#5a6a7a'); r(c, 8, 6, 2, 2, '#d83a2e'); r(c, 13, 9, 2, 6, '#3f8a3a'); r(c, 12, 12, 4, 1, '#3f8a3a'); r(c, 7, 17, 4, 1, '#4a8cff'); r(c, 2, 19, 14, 1, '#4a8cff');
+    // (its leaves stand in a zigzag: the middle one set back, lower at the top and higher at the foot. One broad picture on each: a mountain, a red sun, a pine)
+    for (let i = 0; i < 3; i++) { const x = 1 + i * 5, y = i === 1 ? 3 : 1, h = i === 1 ? 23 : 26; r(c, x, y, 6, h, i === 1 ? '#a04a22' : '#c05a28'); r(c, x, y, 6, 1, '#ffd898'); r(c, x, y + h - 1, 6, 1, '#7a3018'); r(c, x + 1, y + 2, 4, h - 4, i === 1 ? '#f4ecd4' : '#fffaea'); }
+    r(c, 2, 12, 4, 8, '#5a82c8'); r(c, 3, 9, 2, 3, '#5a82c8'); r(c, 3, 9, 2, 2, '#f4f8ff'); r(c, 2, 20, 4, 4, '#8ab8ff');
+    r(c, 7, 8, 4, 4, '#f0483a'); r(c, 8, 7, 2, 6, '#f0483a'); r(c, 7, 18, 4, 1, '#8ab8ff'); r(c, 7, 21, 4, 1, '#8ab8ff');
+    r(c, 13, 6, 2, 16, '#7a4a22'); r(c, 12, 7, 4, 3, '#3fb84a'); r(c, 12, 12, 4, 3, '#3fb84a'); r(c, 12, 17, 4, 2, '#3fb84a'); r(c, 12, 7, 4, 1, '#9af07a');
   }) },
 };
 
