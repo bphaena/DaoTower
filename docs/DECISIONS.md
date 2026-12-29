@@ -1486,3 +1486,19 @@ The plan: `docs/OVERWORLD_CONTINUOUS.md`, piece 3. How it works: `docs/HOW_IT_WO
 - **The lines of the notice lane are short** (about seventy letters): what a rung weighs is told in two lines, and the alarm's line names the place and nothing else. *Why:* the picture check found the long line cut off at "40 in 100 on …".
 - **`CAVE_ELITE`** (rung 0 by a settlement or a village, 1 by a town, 2 by the roads; 13.5 seconds of a peer's fire, 0.7 of it with a friend) is written and printed, **not built**: caves are piece 4.
 - **`docs/feel/duels.md` is reprinted only by `npm run feel:report`,** never compared in `npm test`. *Why:* the tests hold the lines; the table is for reading.
+
+## Playtest Stop #1, the two steps, and the plan for Step 1: the owner's decisions and Fable's picks (2026-12-28)
+
+**The owner's (archive N155), not picks:** Step 1, the Grounded Wuxia Combat Overhaul and the live tuning sandbox, comes before any more overworld or Act 1 work; Step 2, the "Option A+ Hybrid Overworld", comes after it; Act 1's pieces 2 to 5 are paused; the game's arc is wuxia then xianxia (the overworld Part 1 of 3, fists and plain weapons and learned martial skills first, rapid-fire spirit weapons later in the Tower); `portrait-builder` is parked and not to be merged; the "Ultimate Technique" mini-game and the Lego flattery / insult system are logged for later.
+
+**Fable's picks in writing it down:**
+
+- **The plan is `docs/COMBAT_OVERHAUL_PLAN.md`, in five pieces with the sandbox FIRST** (arenas, the drawer, the four scripted players and a report that shows today's faults before anything is mended), and two stops (after the enemies' kits, and at the end). *Why:* piece 1B's feel tests passed and the fight was still poor; the owner's hands on the sliders are the real test.
+- **Every number of the plan is a first pick and a slider.** None is locked by being written. The plan's twelve questions each carry a pick; none is settled until the owner answers.
+- **The kick was measured before the plan was written, and the report's cause was not assumed.** A rung 0 life that only kicks loses a real fight (to the first disciple in 3 seconds, to a village master in 1 to 2). It wins a school's trial bout, because the school's fighter stands stunned through his 4-second drill while the player's touches count. Both are faults and both are in the plan; which the owner met is asked (question 12).
+- **The Tower's beasts keep today's code.** Poise and move tables are for the world's people. *Why:* "without breaking existing Tower tests".
+- **The Hunting Bow is tuned to the Grey Spirit Dart's damage a second,** so that the yardstick every person's health is counted from does not move.
+- **"Card Shooter" is read as the Flying Talismans** (the game has no weapon of that name).
+- **The fight pass of the queue (N148) is taken into Step 1** for fights between people; horn calls, the siege and the Technique Table stay queued.
+- **Not settled, and written as questions in the roadmap for before Step 2 is planned:** the Town Hub beside the walked continent of N145 and rule A3; "ANY Two Villages" under a hub; Act 2's "Every Building Enterable"; how the 5 Acts sit on "Part 1 of 3"; where the doubled doors are mended. The standing rules of `CLAUDE.md` (A3, "ANY Two Villages") are left as they stand until the owner answers.
+- **The art merge was checked as the brief asked** (the tests and the build), **not by the browser check or the picture check.** Said in the report.

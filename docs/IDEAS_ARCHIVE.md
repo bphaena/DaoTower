@@ -3429,3 +3429,77 @@ Build **Piece 1A (Hands & Eyes)** and **Piece 1B (Tower-Floor Power Spine, Real 
 ```
 
 **What was done with it (2026-12-28).** The four revisions first, in the plan ("The owner's go, and what it changed"), the roadmap (Act 2's piece 1; the parallel spoke) and `docs/DECISIONS.md` ("The go for Reset Pass 1, piece 1"). Then piece 1, in two pushes (`docs/HISTORY_LOG.md`, `docs/REVIEW_LOG.md`).
+
+## N155. Playtest Stop #1 of piece 1A and 1B ("only ~5% more refined", "cardboard cutouts / Atari-era jank"): kick-spam that broke the Power Spine, zombie-horde enemies with no body collision, sheathed weapons still drawn, doors, the indoor camera, a dojo too small, a guard boss who "has no quarrel" after an arrest; TWO PIVOTS: Step 1, a Grounded Wuxia Combat Overhaul and a live "A-to-Z" tuning sandbox BEFORE any more overworld or Act 1 work; Step 2, the "Option A+ Hybrid Overworld" (a Living Continent Map and an Interactive Town Hub, with real-time playable action interiors); Act 1's pieces 2 to 5 PAUSED; the wuxia → xianxia arc (overworld Part 1 of 3, the Tower Part 2, ascension Part 3); `portrait-builder` PARKED / DO NOT MERGE; the "Ultimate Technique" mini-game and the Lego flattery / insult system logged; and the order to merge `art-pass-2`, write `docs/COMBAT_OVERHAUL_PLAN.md` and stop (owner, with the outside reviewer, 2026-12-28)
+
+```
+You are starting a fresh session on `alpha` (`db52515`) after the owner's Playtest Stop #1 of Piece 1A + 1B.
+
+### FIRST: Cleanly Merge `art-pass-2` Into `alpha` (~5 min)
+1. Merge `origin/art-pass-2` (`5e9e5c6` — touches only `src/assets/draw.ts`, `places.ts`, `rooms.ts`, `things.ts`) into `alpha`.
+   - **Note:** Piece 1B added `noparry` in `src/assets/draw.ts` (around line 714) — make sure the merge keeps `noparry` alongside `art-pass-2`'s repaints!
+2. Run `npm test` and `npm run build` to verify the merge is 100% green, and commit the merge.
+
+### SECOND (DO NOT WRITE COMBAT CODE YET!): Absorb Playtest #1 + Write `docs/COMBAT_OVERHAUL_PLAN.md`
+Read `CLAUDE.md`, `docs/ROADMAP.md`, and the relevant combat/enemy/player files (`src/sim/combat.ts`, `src/sim/enemies.ts`, `src/sim/player.ts`, `src/sim/strain.ts`, `src/sim/spine.ts`, `src/sim/martial.ts`, `src/game/GameScene.ts`) cleanly — no screenshot loading into your main context.
+
+#### Owner's Candid Playtest #1 Findings & Strategic Reset
+The owner played Piece 1A + 1B and found it only ~5% more refined — **the overworld and combat still feel like cardboard cutouts / Atari-era jank.** Specific failures observed:
+1. **Kick-spam cheese broke the entire Power Spine:** Walking up and spamming Kick killed BOTH the 1st Disciple AND the School Master effortlessly (`feel:report` only tested ranged dart kiting, never melee/kick spam!).
+2. **Zombie-horde enemy AI & zero body collision:** Enemies don't physically block movement (so hordes never corner or trap you), guards move like a zombie blob, and almost everyone just does one slow charge/dash instead of real close-range combos, guards, and martial skills/techniques.
+3. **Broken visual/spatial details:** Sheathed vs. drawn has no clear sprite cue (weapon should be hidden when sheathed); buildings show a painted door AND a misaligned second interactive door; most buildings aren't enterable; indoor camera scrolls vertically but does NOT stay centered side-to-side; dojo is way too small for a serious 1v1; punching straight down with fists looks hilariously like jerking off.
+4. **Disconnected NPC state:** Attacked guards at Rung 0 → got knocked out → went to jail → approached the Guard Boss → he said *"No one here knows you, I have no quarrel with you."*
+
+#### Two Big Strategic Pivots (Log Cleanly Into `docs/ROADMAP.md`, `docs/IDEAS_ARCHIVE.md`, and `CLAUDE.md`)
+1. **STEP 1 (IMMEDIATE NEXT BUILD — BEFORE ANY MORE OVERWORLD/ACT 1 WORK): Grounded Wuxia Combat Overhaul + Live "A-to-Z" Tuning Sandbox.**
+   - **Wuxia → Xianxia Progression Arc:** Think of the **Overworld as Part 1 of 3** (first 1–4 hours pure overworld), **Tower as Part 2**, **Ascension as Part 3**.
+   - First ~30% of the game uses **fists and basic physical weapons** (sword, saber, spear, bow) where **learned martial skills** are the #1 combat priority — NOT rapid-fire spirit-dart machine guns! Crazy high-DPS/fire-rate ranged spirit weapons (Card Shooter, Needle Storm, etc.) move to rarer/later Tower tiers so earning them actually feels transcendent.
+2. **STEP 2 (RIGHT AFTER COMBAT FEELS AWESOME): Option A+ Hybrid Overworld (*Tale of Immortal / Mount & Blade* + Real-Time Playable Action Interiors).**
+   - Pause Act 1 Pieces 2–5 on the old clunky walkable-village street shell!
+   - Replace decorative pixel-village walking with a **Living Continent Map + Crisp Interactive Town Hub** (every useful building 1 click away — Inn, Barracks, Guild Hall, Dojo, Market, Town Hall, Warehouses, Noble Estates — with live time-of-day NPC schedules, **`Shadow / Stake Out`** actions to follow e.g. a Guard Captain to a locked warehouse at midnight, and **`Break In`** dropping you into a real playable stealth/combat interior!).
+   - All real action (break-ins, dojo duels, caves, ambushes, prison breaks, sieges, Tower floors) runs in **properly sized, high-craft Combat Arenas** — keeping your entire headless `src/sim/` world engine intact underneath!
+3. **Also Log Cleanly in `docs/IDEAS_ARCHIVE.md` & `docs/ROADMAP.md` (Future Content Queue — NOT Built Now):**
+   - `portrait-builder` branch is **PARKED / DO NOT MERGE** (vector faces rejected; reuse the paper-doll engine & PNG pack loader once real illustrated anime PNG layers exist).
+   - **"Ultimate Technique" Standalone Mini-Game** (post-Technique Workbench: all runes/cards unlocked, stat allocator, training dummy, 5-floor gauntlet, shareable build codes for mass endgame combo testing).
+   - **Lego-Block Dating-Sim Flattery/Escalation & Insult/Mockery System** (open-ended composable flattery + bold relationship moves like light hand touch / hug / kiss on anyone — weirding out friends/family or sparking a royal scandal with the Queen — plus composable insults/mockery; 5–6 punchy CK3-style personality voices, zero LLM needed).
+
+---
+
+### Exact Scope of `docs/COMBAT_OVERHAUL_PLAN.md` (Step 1 Only — Plan First, NO Combat Code Yet!)
+Design a tight, playable **Step 1: Grounded Wuxia Combat Overhaul** so the owner can playtest **1v1 Duels (Disciple / Captain / Master)** and **1v5 Guard/Bandit Brawls** and say *"THIS combat slaps"* BEFORE we rebuild the Overworld Hub:
+
+1. **Solid Body-to-Body Collision:**
+   - Enemies physically collide with the player and with each other (smooth circle-separation impulse, zero getting stuck in walls!) so a surrounding horde genuinely traps you and forces spacing/dash/escape tools.
+2. **Anti-Cheese Martial-Arts Enemy AI & Real Enemy Techniques:**
+   - **Poise / Anti-Stunlock:** Eliminate kick-spam stunlock completely (poise/hyper-armor thresholds + diminishing stun + punish counter if the player spams kick!).
+   - **Real Melee Kits (NOT 1 Slow Dash / Zombie Blob!):**
+     - Gap-closing lunge/charge to catch kiters,
+     - Fast, dangerous close-range 2–3 hit combo strikes,
+     - Defensive guard/spacing & squad flanking (guards hold formation/flank instead of overlapping into one zombie blob),
+     - Real distinct **martial techniques** per archetype (Spearman thrust/sweep, Swordsman/Captain combo + cross-slash + gap-closer, Master multi-skill martial kit, Archer reposition + lead shot).
+3. **Grounded Early-Game Player Kit & Visual Fixes:**
+   - Re-anchor starter loadouts around **fists & basic melee/bow weapons + 2–3 learned martial skills** + **a 3rd movement/spacing skill** for prolonged melee chases.
+   - Move rapid-fire / bullet-hose ranged spirit weapons (Card Shooter, Needle Storm, etc.) cleanly to higher-rarity / Tower-tier progression (keeping Tower progression fun without breaking existing Tower tests!).
+   - Fix the **downward fist-punch animation** cleanly, and **hide the equipped weapon sprite when sheathed** (plus clear visual drawn/sheathed cue).
+4. **Qi Shield / Perfect-Parry / Strain-Break Rework:**
+   - Visible **Qi Shield** graphic when blocking/parrying.
+   - **Perfect Timing (tight window):** Shield **flashes GOLD** and reflects/counters cleanly (on equal/lower rung).
+   - **Imperfect / Held Block:** Does NOT reflect — absorbs incoming damage into **Strain**.
+   - **Over-Strain Guard Break:** If a hit exceeds remaining Strain, triggers the **2 Push-Through QTEs** — even if passed, you suffer a **Guard-Break Stun** + overflow damage past your Strain + QTE buffer, leaving a survivor at max Strain, low HP, and zero Push-Throughs left!
+5. **Spacious Combat Arenas + Live "A-to-Z" Tuning Drawer (Test Room):**
+   - Properly sized, roomy Dojo / Courtyard / Cave fighting arenas (zero cramped boxes!).
+   - A clean, toggleable HTML/DOM **Live Feel Tuner Drawer** inside the Test Room with **A/B preset toggle** + live sliders (enemy move speed, combo speed, poise, knockback, solid-collision push, Qi Shield perfect-window, Strain absorption, damage multipliers) + a 1-click **"Copy Tuned Numbers"** JSON button so the owner can dial feel live in 60 seconds!
+6. **Hard Anti-Cheese `feel:report` Tests:**
+   - Upgrade `tests/feel.test.ts` & `npm run feel:report` to test **4 scripted player archetypes** (Ranged Kiter, **Melee Kick-Spammer**, Shield/Parry Fighter, Stand-and-Trade) — proving a Rung 0 Kick-Spammer CANNOT cheese the 1st Disciple, Captain, or Master!
+   - Also fix the one obvious NPC-memory disconnect noted in Playtest #1 (a guard/boss who just arrested or fought you must NOT say `"No one here knows you"`!) — or note cleanly if that moves straight into Step 2's unified Town Hub NPC model.
+
+---
+
+### Deliverable for This Turn (STOP HERE — DO NOT CODE COMBAT YET)
+1. Merge `origin/art-pass-2` cleanly into `alpha` (keeping `noparry`), verify `npm test` & `npm run build`, and push.
+2. Update `docs/ROADMAP.md`, `docs/IDEAS_ARCHIVE.md`, and `CLAUDE.md` (keeping `CLAUDE.md` under 15 KB).
+3. Write `docs/COMBAT_OVERHAUL_PLAN.md` with concrete files, mechanics, numbers, arena sizes, Live Tuner controls, anti-cheese duel tests, and open questions for the owner.
+4. Push the plan/docs commit to `alpha` and **STOP for our review** before writing any combat code!
+```
+
+**What was done with it (2026-12-28).** `art-pass-2` merged into the alpha with `noparry` kept (`27553d3`; the tests and the build green on the merge; the browser check and the picture check were not asked for and not run on it). The two pivots, the pause of Act 1's pieces 2 to 5, the arc and the three logged items: `docs/ROADMAP.md` ("The two steps before Act 1 goes on"), `IDEAS_6.md` (sections 34 to 38), `CLAUDE.md`, `docs/DECISIONS.md` ("Playtest Stop #1"). The plan: `docs/COMBAT_OVERHAUL_PLAN.md`, which waits for the owner's go; no combat code was written. (Fable's notes. The kick was measured before the plan was written, the plan's section 1: in a real fight a rung 0 life that only kicks lost every duel, to the first disciple in 3 seconds and to a village master in 1 to 2, though the kick kept each of them stunned for a quarter to six tenths of the fight; in a school's **trial bout** it wins, by a bug: the fighter stands stunned through the 4 seconds of his drill while the player's touches count, and five kicks take 3 seconds. Whether the owner's two were beaten on the mats or in a real fight is the plan's question 12. Three things this message says meet things said before, and none is settled here: the Town Hub of Step 2 beside the walked, chunk-streamed continent of N145 (standing rule A3) and the rule "ANY Two Villages" of N153, and beside Act 2's "Every Building Enterable", all asked when Step 2 is planned; and whether the Technique Table of N149, put off "so all techniques are built together when we next touch combat", is part of Step 1, which is the plan's question 1. "Card Shooter" is read as the Flying Talismans.)

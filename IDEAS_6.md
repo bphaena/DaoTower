@@ -487,3 +487,26 @@ Whole in N143; the working copy, with what each meets and Fable's holes: `docs/V
 - **Act 4:** autonomous NPC brains (Phase 5); the Kingdom KPI Pipeline; Advanced Resource Gathering, Slavery and Laws; Tactical RTS-Style Sieges; Wilderness High-Level Set-Pieces and Cult Temples; Layered Anime Paper-Doll Portraits; the Technique Workbench / 4-Bucket Skills / 2D Flight.
 - **Act 5:** the remaining Tower floors; the "Mysterious Wandering Hero"; Ascension.
 - **Small notes kept:** mid-combat parley "IS FUN — keep and sharpen it!"; for multiplayer later, a mutual freeze-frame parley.
+
+## 34. Step 1: the Grounded Wuxia Combat Overhaul and the Live "A-to-Z" Tuning Sandbox (2026-12-28, N155). **PLANNED, NOT BUILT: `docs/COMBAT_OVERHAUL_PLAN.md` waits for the owner's go. Before any more overworld or Act 1 work.**
+
+- Solid bodies; poise and an end to kick-spam; real kits for each kind of fighter and squads that flank; a grounded player kit and learned martial skills; the Qi Shield (gold perfect parry, held block into strain, guard break and the two Push-Through rings); roomy Dojo / Courtyard / Cave arenas; a Live Feel Tuner Drawer with an A/B toggle and "Copy Tuned Numbers"; `feel:report` played by four scripted archetypes.
+- **The arc (wuxia → xianxia):** the Overworld is Part 1 of 3 (the first 1 to 4 hours), the Tower Part 2, Ascension Part 3. The first ~30% of the game is fists and basic physical weapons (sword, saber, spear, bow) with learned martial skills first; rapid-fire spirit weapons ("Card Shooter, Needle Storm, etc.") move to rarer / later Tower tiers.
+
+## 35. Step 2: the "Option A+ Hybrid Overworld" (2026-12-28, N155). **NOT PLANNED. After the owner has played Step 1. Act 1's pieces 2 to 5 are PAUSED behind it. Read N155, and the roadmap's questions, before planning it.**
+
+- A Living Continent Map and a Crisp Interactive Town Hub: every useful building one click away (Inn, Barracks, Guild Hall, Dojo, Market, Town Hall, Warehouses, Noble Estates), live time-of-day NPC schedules, `Shadow / Stake Out` (follow a Guard Captain to a locked warehouse at midnight), `Break In` into a real playable stealth / combat interior.
+- All real action (break-ins, dojo duels, caves, ambushes, prison breaks, sieges, Tower floors) in properly sized Combat Arenas; the headless `src/sim/` world engine kept whole underneath.
+- **Not settled (ask first):** what of the walked, chunk-streamed land (N145, N148) stays; "ANY Two Villages" under a hub; Act 2's "Every Building Enterable".
+
+## 36. The `portrait-builder` branch: PARKED / DO NOT MERGE (2026-12-28, N155). **The vector faces are rejected.**
+
+- "reuse the paper-doll engine & PNG pack loader once real illustrated anime PNG layers exist". The branch is kept; nothing of it comes to the alpha until the owner says. (The spoke of N154.)
+
+## 37. The "Ultimate Technique" Standalone Mini-Game (2026-12-28, N155). **LOG ONLY. After the Technique Workbench.**
+
+- All runes / cards unlocked, a stat allocator, a training dummy, a 5-floor gauntlet, and shareable build codes "for mass endgame combo testing".
+
+## 38. The Lego-Block Dating-Sim Flattery / Escalation and Insult / Mockery System (2026-12-28, N155). **LOG ONLY. Not designed.**
+
+- Open-ended composable flattery, and bold relationship moves (a light hand touch, a hug, a kiss) on anyone: "weirding out friends/family or sparking a royal scandal with the Queen". Composable insults and mockery. 5 to 6 punchy CK3-style personality voices, "zero LLM needed". (Builds on the Lego blocks of N153 and N154.)

@@ -7,11 +7,11 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 ## Where things stand (2026-12-28)
 
 - **Three places to play.** Main (open testing): V2.5. Beta (friends): moved 2026-12-23. **Alpha: all new work. Do NOT move alpha to beta without the owner's word.**
-- **THE RESET (N153): the owner found the overworld "a dry tech demo". Phase 5's Utility AI is PAUSED (never cut: Act 4). Era 1 is 5 Acts (`docs/ROADMAP.md`): ONE Act built to fun before the next.**
-- **NOW: PLAYTEST STOP #1. Reset Pass 1's piece 1 (1A, 1B) is on the alpha. NO piece 2 before the owner's word.**
-- **Never create or touch `src/game/portraits/*`** (branch `portrait-builder`, N154).
-- **"ANY Two Villages":** no special starter village: every Act 1 system takes any settlement or pair of neighbours (the next settlement along each road), tested on all.
-- QUEUED: the fight pass, horn calls, the siege, the Technique Table. Parley: LEFT ALT (N152), never `T` or `V`. A hand changes only by `src/sim/hire.ts`.
+- **THE RESET (N153):** Phase 5's Utility AI is PAUSED (never cut: Act 4). Era 1: 5 Acts (`docs/ROADMAP.md`), ONE built to fun before the next.
+- **NOW (N155): Step 1, `docs/COMBAT_OVERHAUL_PLAN.md`, WAITS FOR THE OWNER'S GO. NO combat code before it.** Then Step 2, the hub overworld (unplanned). Act 1's pieces 2 to 5: PAUSED.
+- **Never create or touch `src/game/portraits/*`; never merge `portrait-builder` (PARKED, N155).**
+- **"ANY Two Villages":** no special starter village: every Act 1 system takes any settlement or pair of neighbours.
+- QUEUED: horn calls, the siege, the Technique Table. Parley: LEFT ALT (N152), never `T` or `V`. A hand changes only by `src/sim/hire.ts`.
 - **Decided rules of the world:** the Tower admits three cultivators (players, companions, co-op; not summoned skeletons). What is put off is QUEUED, never cut; nothing goes to `docs/CUT_IDEAS.md` without the owner's word "cut".
 - **Never settle a contradiction between two things the owner said: ask, one at a time.** Never lock in an "[AGY proposal]" unasked.
 
@@ -103,7 +103,7 @@ A cultivation-themed tower-climbing action game for the browser. The owner (GitH
 - `GAME_BRIEF.md`: the design, and working with the owner.
 - **`IDEAS_6.md`: ideas not built yet. Only for writing a new phase plan, never during autopilot coding (N142).** Add each new idea, short.
 - `docs/IDEAS_ARCHIVE.md`: the owner's words, verbatim, as N1, N2, ... A new message goes at the bottom. Never reword.
-- `docs/ACT1_RESET_PLAN.md`: the plan in hand. `docs/OVERWORLD_PHASE3.md`: built; **section 12 is still owed.**
+- `docs/COMBAT_OVERHAUL_PLAN.md`: the plan in hand. `docs/ACT1_RESET_PLAN.md`: paused. `docs/OVERWORLD_PHASE3.md`: built; **section 12 is still owed.**
 - `docs/V3_PLAN.md`: the six phases (9.3), open questions (9.5), the standing rules whole (10).
 - `docs/ROADMAP.md`: the 5 Acts, what is next, the queue. `docs/DECISIONS.md`: every pick.
 - `docs/HOW_IT_WORKS.md`: every mechanic and number in plain words; updated with every change.

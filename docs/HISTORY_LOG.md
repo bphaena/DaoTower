@@ -329,3 +329,10 @@ The first piece built after the owner's first deep playtest (N153). What it must
 - **A line for the notice lane** holds about seventy letters; a longer one is cut on the screen.
 - **The test room's band** (`stageBand`) takes the first wild place whose road is long enough to come up out of the band's sight.
 - **The browser check** has a part `spine`, and its hook `hit(id, amount)` (a blow of the player's on a body).
+
+## 2026-12-28: Playtest Stop #1, art pass 2 merged, and the plan for the combat overhaul (the owner, N155; documents only)
+
+- **The owner played piece 1** and found it "only ~5% more refined": kick-spam, a zombie blob with no bodies, one slow charge for everyone, a sheathed weapon still drawn, a dojo too small, a guard boss with no memory of an arrest (N155).
+- **The order of work changed:** Step 1, the Grounded Wuxia Combat Overhaul (`docs/COMBAT_OVERHAUL_PLAN.md`, written, waiting for the go); Step 2, the hub overworld (not planned); Act 1's pieces 2 to 5 paused. `docs/ROADMAP.md`, the top section.
+- **`art-pass-2` merged into the alpha** (`27553d3`; only `src/assets/draw.ts`, `places.ts`, `rooms.ts`, `things.ts`; `noparry` kept). Run on the merge: `npm test` (1095 passed, 5 skipped) and `npm run build`. Not run: the browser check and the picture check.
+- **What was found in the code for the plan** (its section 1; for whoever builds it): a stun does not stop an enemy's state clock (`e.stateT += dt` runs before the stun's early return in `stepEnemy`), so a stunned blow times out unstruck; `SPAR.touched` (`src/sim/schools.ts`) has no check of the drill, so a trial is won in the 4 seconds the foe stands stunned; `PLAYER.hurtInvuln` (0.5 s) would swallow the second and third cuts of any combo; `separateEnemies` parts enemies from each other and nothing parts them from a player; every room is 24 by 14 tiles, narrower than the screen, so `roomAxis` holds the camera still sideways; the held weapon (`v.gun` in `GameScene.ts`) is drawn whether sheathed or not; `ofYou` (`src/sim/dialogue.ts`) reads a place's word of you and a person's own regard, and a fight or a cell writes neither.
