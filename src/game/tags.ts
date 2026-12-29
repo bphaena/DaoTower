@@ -11,8 +11,9 @@
 
 import type Phaser from 'phaser';
 import { ELEMENTS } from '../data/elements';
-import { ENEMIES } from '../data/enemies';
-import { enemyElements, partyOf, partyWords, readsFrom, seenOf } from '../sim/sim';
+import { ENEMIES, NO_PARRY } from '../data/enemies';
+import { realmName } from '../sim/core';
+import { aboveBy, enemyElements, partyOf, partyWords, readsFrom, seenOf } from '../sim/sim';
 import type { Enemy, Player, World } from '../sim/types';
 import type { Ui } from './ui';
 
@@ -60,6 +61,8 @@ export interface TagFrame {
   kept: Box[];
 }
 
+/** The colour of a drawn body's level: one who stands above you, and one who does not. */
+const ABOVE_RED = '#ff3b3b', LEVEL_AMBER = '#ffcf9a', NO_PARRY_CSS = '#' + NO_PARRY.rim.toString(16).padStart(6, '0');
 /** A line over a body that is written where it stands, and that no name-tag may lie on. */
 function fixed(f: TagFrame, x: number, y: number, s: string, size: number, color: string): void {
   f.u.text(x, y, s, size, color, 0.5, 1);
@@ -75,7 +78,7 @@ export function bodyWords(f: TagFrame, e: Enemy, spr: Phaser.GameObjects.Image, 
     fixed(f, e.x, top - 8, 'COUNTER STANCE — DO NOT HIT', 16, '#ffd23e');
   } else if (s.frozen) fixed(f, e.x, top + 2, `❄ FROZEN ${e.frozenT.toFixed(1)} ❄`, 14, '#8ad8ff');
   else if (e.stunT > 0) fixed(f, e.x, top + 2, '★ STUNNED ★', 14, '#8ad8ff');
-  else if (s.cantParry) fixed(f, e.x, top + 4, "!! CAN'T PARRY — DASH !!", 16, '#d08aff');
+  else if (s.cantParry) fixed(f, e.x, top + 4, NO_PARRY.words, 16, NO_PARRY_CSS);
   else if (s.winding) fixed(f, e.x, top + 4, '!', 30, '#ff3b3b');
   else if (e.state === 'dazed') fixed(f, e.x, top + 2, '@_@', 14, '#9a9aff');
   const d = Math.hypot(e.x - f.me.x, e.y - f.me.y);
@@ -91,8 +94,9 @@ export function bodyWords(f: TagFrame, e: Enemy, spr: Phaser.GameObjects.Image, 
     // (at peace he is named as you come near, and the tags of a crowd are laid out together: `layTags`)
     if (seen && (!e.peace || lit || d < TAGS.near)) {
       const what = seen.what.replace(/^(a|the) /, '').toUpperCase();
-      const s = e.peace ? what : `${what} Lv${e.level}`;
-      f.tags.push({ x: e.x, y: top - 2, s: lit ? `► ${s} ◄` : s, color: lit ? '#ffffff' : e.peace ? '#e8dcc0' : '#ff8a7a', size: lit ? 13 : 11, d, lit });
+      // (steel drawn: his level and realm, IN RED WHEN HE STANDS ABOVE YOU. The spine: src/sim/spine.ts)
+      const up = aboveBy(f.w, e) > 0, s = e.peace ? what : `${up ? '▲ ' : ''}${what} Lv${e.level} · ${realmName(e.level).toUpperCase()}`;
+      f.tags.push({ x: e.x, y: top - 2, s: lit ? `► ${s} ◄` : s, color: lit ? '#ffffff' : e.peace ? '#e8dcc0' : up ? ABOVE_RED : LEVEL_AMBER, size: lit ? 13 : up ? 12 : 11, d, lit });
     }
     if (e.id === f.speakId) fixed(f, e.x, top - 18, '[L-ALT] SPEAK', 15, '#ffe890');
     if (!e.peace && e.hp < e.maxHp) u.bar(e.x - 20, e.y + 8, 40, 4, e.hp / e.maxHp, 0xff5a5a);
@@ -101,8 +105,10 @@ export function bodyWords(f: TagFrame, e: Enemy, spr: Phaser.GameObjects.Image, 
     // (PERCEPTION: what a party is, is read from so far off: src/sim/pillars.ts)
     if (p && d <= readsFrom(f.w)) { const words = partyWords(o, p); f.tags.push({ x: e.x, y: top - 2, s: words[0].toUpperCase() + words.slice(1), color: '#e8d09a', size: 11, d }); }
   } else if (!def.boss) {
-    const label = e.champion ? `★ CHAMPION ${def.name} Lv${e.level} ★` : `${def.name} Lv${e.level}`, size = e.champion ? 13 : 11, ly = top - (s.winding || e.stunT > 0 || s.frozen ? 24 : 2);
-    u.text(e.x, ly, label, size, e.champion ? '#ffd23e' : '#d8c8f0', 0.5, 1);
+    // (one of the roads' people stands on a rung too: his realm is said, in red when it is above yours)
+    const up = aboveBy(f.w, e) > 0, ranked = e.rung !== undefined && f.w.loc.kind !== 'tower';
+    const label = e.champion ? `★ CHAMPION ${def.name} Lv${e.level} ★` : ranked ? `${up ? '▲ ' : ''}${def.name} Lv${e.level} · ${realmName(e.level).toUpperCase()}` : `${def.name} Lv${e.level}`, size = e.champion ? 13 : 11, ly = top - (s.winding || e.stunT > 0 || s.frozen ? 24 : 2);
+    u.text(e.x, ly, label, size, e.champion ? '#ffd23e' : up ? ABOVE_RED : '#d8c8f0', 0.5, 1);
     // (the one who can be spoken to in this fight: the mark sits on top of his own name, never under another's)
     if (e.id === f.speakId) u.text(e.x, ly - size - 5, '[L-ALT] SPEAK', 15, '#ffe890', 0.5, 1);
     // what it is made of: a square for the element it leans to, and a smaller one for its other, just left of its name

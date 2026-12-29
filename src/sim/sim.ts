@@ -19,6 +19,7 @@ import { stepAreas } from './areas';
 import { stepAllies, stepBeams, stepBossRoom, stepMercy, stepProjectiles, stepShockwaves, stepZones } from './combat';
 import { dropItem } from './core';
 import { resetEnemy, separateEnemies, stepEnemy } from './enemies';
+export { NO_PARRY_STATES } from './enemies';
 import { refreshMaxHp } from './gear';
 import { stepPickups, stepProps } from './interact';
 import { stepBlood } from './forms';
@@ -38,10 +39,14 @@ import { stepLand } from './window';
 import { stepFarm } from './farming';
 import { wakeInBed } from './rest';
 import { stepPresence } from './presence';
+import { stepAlarm } from './alarm';
+import './spinewire'; // (the spine fills the core's RUNGS hooks)
 import { stepHands } from './hire';
 import { stepSpar } from './schools';
 import { stepParley, watchParley } from './parley';
 import { stepDefeat, takenBy, winnerOf } from './defeat';
+import { stepBroken } from './broken';
+import { comeTo, fallsBroken, fellBroken, lieFallen, stepFallen } from './fall';
 import { T_BOSS, type Armor, type Gear, type InputCmd, type World } from './types';
 import { STEP, clearMoment, makeRecord } from './world';
 export { loreOf, sectionOf, wikiCount, wikiEntries, wikiFresh, wikiRead, type Lore, type WikiEntry, type WikiLine } from './wiki';
@@ -51,11 +56,13 @@ export { loreOf, sectionOf, wikiCount, wikiEntries, wikiFresh, wikiRead, type Lo
 export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): void {
   w.time += dt;
   if (w.status !== 'playing') { w.endT -= dt; return; }
+  if (w.fallen) { stepFallen(w, inputs, dt); return; } // (fallen on the land, and reading what was done: the world stands still. src/sim/fall.ts)
   if (w.parley) { stepParley(w, inputs, dt); return; } // (words in a fight: the world stands still. src/sim/parley.ts)
   w.floor.time += dt;
   w.run.seconds += dt;
   stepTravel(w); // the place you stand in, and what its signposts name, are learned (src/sim/travel.ts)
   stepClock(w, dt); // the world's clock (it stands still while a menu is open: src/sim/clock.ts)
+  stepBroken(w); // (a Broken party is frail until its day comes: src/sim/broken.ts)
   for (const p of w.players) {
     const cmd = inputs[p.id];
     if (cmd) stepPlayer(w, p, cmd, dt);
@@ -66,6 +73,7 @@ export function step(w: World, inputs: Record<number, InputCmd>, dt = STEP): voi
     stepMercy(w, dt);
     for (const e of w.enemies) if (!e.dead) stepEnemy(w, e, dt);
     stepPresence(w, dt); // (the people of the place the party stands in, as bodies: src/sim/presence.ts)
+    stepAlarm(w, dt); // (and its alarm: the watch on its way. src/sim/alarm.ts)
     stepSpar(w, dt); // (a bout on a school's mats: src/sim/schools.ts)
     stepDefeat(w); // (a party held in a cell or a camp: src/sim/defeat.ts)
     stepHands(w); // (the party's household: a farmhand's day, and the fighters who walk with it. src/sim/hire.ts)
@@ -117,7 +125,15 @@ function resolveDeath(w: World): void {
   // Not a death, on any difficulty, unless he leaves it for dead.
   // (felled while breaking out of a cell: back on the straw, whoever's blow it was, on any difficulty)
   if (w.overworld.cast?.held?.out && takenBy(w, {})) return;
-  if (!kept && w.loc.kind !== 'tower' && w.loc.kind !== 'heaven' && w.loc.kind !== 'house') { const win = winnerOf(w); if (win && takenBy(w, win)) return; }
+  // A FALL ON THE LAND LEAVES THE PARTY BROKEN (src/sim/fall.ts): it lies where it fell for six hours, then the one who
+  // won does as he chose; left for dead, or fallen to beasts, it comes to in that place. Never its bed a day later.
+  const land = fallsBroken(w), purse = w.players.reduce((n, p) => n + p.gems, 0);
+  let told = w.events.length;
+  if (land) {
+    const win = winnerOf(w);
+    told = lieFallen(w);
+    if (win && takenBy(w, win)) { fellBroken(w, told); return; }
+  } else if (!kept && w.loc.kind === 'test') { const win = winnerOf(w); if (win && takenBy(w, win)) return; }
   delete w.fellTo;
   const diff = kept ? { onDeath: 'wear' as const, durabilityLoss: 0 } : deathRule(w);
   w.run.deaths++;
@@ -165,6 +181,12 @@ function resolveDeath(w: World): void {
     // what you dropped lies where you fell: leaving the floor writes it down with the life (src/sim/left.ts)
     noteMusters(w); // (a death among the people of a road: each meeting is settled before the day goes by)
     leaveSiege(w); // (and a death in a battle at a gate: what is left of each side is settled by the weights)
+    if (land) {
+      const robbed = purse > 0 && w.players.every((p) => p.gems === 0);
+      fellBroken(w, told, [comeTo(w, robbed), diff.onDeath === 'drop' ? 'What you carried lies where you fell, damaged.' : diff.durabilityLoss > 0 ? `Everything you carry lost ${diff.durabilityLoss} durability.` : ''].filter((x) => x));
+      w.events.push({ type: 'respawn', mode: diff.onDeath, fell: true }, { type: 'save' });
+      return;
+    }
     const at = wakeInBed(w);
     w.events.push({ type: 'respawn', mode: diff.onDeath, at });
     w.events.push({ type: 'save' });
@@ -209,6 +231,9 @@ export { addSpare, dropHand, dropSpare, handToSpare, spareToHand, sparesFull } f
 export { clickTarget, eTarget, fightOn, interactAt, peaceGround, toggleSteel, unsheathe } from './reach';
 export { type MarkView, markView, meditate, sitBlock } from './peak';
 export { brokenLeft, brokenWords, breakParty, easeBroken, isBroken, mendBroken, mendPrice } from './broken';
+export { FALLEN_READ, mendCost, type Fallen } from './fall';
+export { aboveBy, belowBy, partyRung, pressure, rungOf } from './spine';
+export { spineLines, willFight } from './alarm';
 export { PAUSED_ACTIONS, runPaused } from './menuacts';
 export { abilityLost, extractBlock, extractChance, extractFee, extractPart, favoured, fitPart, fitsAt, floorPurity, forgeBlock, forgeFee, forgeOdds, forgePart, keeperLevel, kindsOf, knowsSmithing, liftPart, purityCap, purityOf, scrapPart, smelt, smeltFee, smeltMost, smithAlong, smithLevel, smithXpFor, townSmithLevel, vesselCap, visitSmith, wornKind, type Anvil } from './smithing';
 export { groundPurity, purityAt } from './purity';

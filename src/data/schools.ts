@@ -55,6 +55,12 @@ export const RANKS: RankDef[] = [
 export const TRIAL = {
   ranks: [null, { you: 3, him: 3, with: 'disciple', days: 0 }, { you: 5, him: 3, with: 'master', days: 5 }] as (null | { you: number; him: number; with: string; days: number })[],
   time: 75, drill: 4,
+  /**
+   * THE TRIAL UNDER THE SPINE (docs/ACT1_RESET_PLAN.md, 5.1): against one who stands a floor of the Tower or more above
+   * you, you need this many touches and he this few. Level with him or above, the rank's own count stands, and he
+   * turns aside a shot while he is not winding up or striking: touch him with a blade, or shoot into his blow.
+   */
+  need: { below: { you: 5, him: 2 } },
   /** A practice bout: three touches each, nothing at stake. */
   practice: { you: 3, him: 3 },
   /** What rank does to how the school's own people hear you (trust), a step; and, a disciple's, what the patron's people and those hostile to the school make of you. */

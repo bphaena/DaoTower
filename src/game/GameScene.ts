@@ -7,7 +7,7 @@ import { assetImage, createAssets, heroTextures, playSound, toggleMute } from '.
 import { ARMOR_TUNING, ARTS } from '../data/armor';
 import { DIFFICULTIES, PARRY, SPARES, TILE, type DifficultyId } from '../data/balance';
 import { CLOCK } from '../data/overworld';
-import { CHAMPION, ENEMIES } from '../data/enemies';
+import { CHAMPION, ENEMIES, NO_PARRY } from '../data/enemies';
 import { THEMES, TILESETS } from '../data/floors';
 import { FURNITURE, FURNITURE_IDS } from '../data/house';
 import { FIT_SOLID, type FitLook } from '../data/rooms';
@@ -33,7 +33,7 @@ import { loadLook, loadSave, saveLook, writeSave } from './storage';
 import { css, fitCamera, FONT, Ui } from './ui';
 import { filterCameras, updateAwareness, updateCamera } from './camera';
 import { NO_HANDS, readHands, type Hands } from './hands';
-import { clickTarget as dbgCT, interactTarget as dbgIT } from '../sim/sim';
+import { clickTarget as dbgCT, interactTarget as dbgIT, NO_PARRY_STATES } from '../sim/sim';
 import { bodyWords, drawTags, type TagFrame } from './tags';
 import { HUD_BOXES } from './safe';
 import { drawHud, NOTICES } from './hud';
@@ -399,6 +399,7 @@ export class GameScene extends Phaser.Scene {
         return list.length;
       };
       hook.testRoom = (scenario: string) => { this.ended = true; this.scene.start('Game', { mode: 'test', scenario }); };
+      hook.hit = (id: number, amount: number) => { const e = this.world.enemies.find((x) => x.id === id && !x.dead); if (e) hurtEnemy(this.world, e, amount, this.me); return !!e; }; // (a blow struck for the check: the spine and the alarm)
       hook.killMe = () => { const p = this.me; p.invuln = 0; p.dashT = 0; p.hp = 1; damagePlayer(this.world, p, 999); };
     }
     // the world already has things to say (the first floor, the first save)
@@ -414,7 +415,7 @@ export class GameScene extends Phaser.Scene {
     if (!kind || this.paused) return null;
     switch (kind) {
       case 'furnace': return machineKey(this, n); // (whatever lies in it: a weapon, a robe or boots)
-      case 'healer': return n <= 1 ? { type: 'heal' } : null;
+      case 'healer': return n <= 1 ? { type: 'heal' } : n === 2 ? { type: 'mend' } : null;
       case 'mark': return n === 1 ? { type: 'meditate' } : null;
       case 'smith': return smithKey(n);
       case 'shop': return n === 0 ? { type: 'buyQi' } : n <= shopStock(this.world).length ? { type: 'buy', index: n - 1 } : null;
@@ -746,6 +747,7 @@ export class GameScene extends Phaser.Scene {
       }
       case 'respawn':
         playSound(this, 'respawn'); this.snapCamera = true; cam.fadeIn(500, 11, 7, 16);
+        if (ev.fell) break; // (a fall on the land: its own dark screen tells it, src/game/menus/brokenBox.ts)
         if (ev.at !== undefined) {
           // a death anywhere in the world: you wake in the last bed you slept in, a day later (src/sim/rest.ts)
           const where = ev.at === w.overworld.home ? 'YOU WAKE IN YOUR BED AT HOME' : 'YOU WAKE IN YOUR BED AT THE INN';
@@ -1166,30 +1168,30 @@ export class GameScene extends Phaser.Scene {
     const tf: TagFrame = { u: this.wui, w: this.world, me: this.me, time, view: { x0: cam.scrollX, y0: cam.scrollY, x1: cam.scrollX + W * z, y1: cam.scrollY + H * z }, speakId: this.speakId, litWho: (this.hands.click ?? this.hands.e)?.who, heads, tags: [], kept: [] };
     this.sync(this.enemyV, this.world.enemies, (e: Enemy) => ({
       shadow: this.add.image(0, 0, 'fx_shadow').setDepth(1).setScale(S * ENEMIES[e.type].scale),
-      spr: this.add.image(0, 0, `char_${e.type}_0`).setOrigin(0.5, 1).setScale(S * ENEMIES[e.type].scale),
+      spr: this.add.image(0, 0, `char_${e.look ?? e.type}_0`).setOrigin(0.5, 1).setScale(S * ENEMIES[e.type].scale),
       glow: e.champion ? this.add.image(0, 0, 'fx_glow').setTint(0xffd23e).setBlendMode(Phaser.BlendModes.ADD).setDepth(1.5) : undefined,
     }), (e, v) => {
       const def = ENEMIES[e.type];
       const winding = e.stunT <= 0 && (e.state === 'windup' || e.state.endsWith('Wind'));
-      const cantParry = e.state === 'chargeWind' || e.state === 'charge';
+      const cantParry = e.stunT <= 0 && NO_PARRY_STATES.includes(e.state);
       const frame = e.moving && e.frozenT <= 0 ? 1 + (Math.floor(time / 140 + e.id) % 2) : 0;
       const shake = winding || e.state === 'morph' ? Math.sin(time / 18) * 2 : 0;
       const giant = def.behavior === 'sorcerer' ? (e.phase === 2 ? def.ai.giantScale : e.state === 'morph' ? 1 + (def.ai.giantScale - 1) * Math.min(1, e.stateT / def.ai.morphTime) : 1) : 1;
       const sc = S * def.scale * giant * (e.champion ? CHAMPION.scale : 1);
       const frozen = e.frozenT > 0;
       v.glow?.setPosition(e.x, e.y).setScale(2 + Math.sin(time / 200 + e.id) * 0.3).setAlpha(0.55);
-      v.spr.setTexture(`char_${e.type}_${frame}`).setPosition(e.x + shake, e.y + 8).setDepth(e.y).setFlipX(e.facing < 0).setScale(sc);
+      v.spr.setTexture(`char_${e.look ?? e.type}_${frame}`).setPosition(e.x + shake, e.y + 8).setDepth(e.y).setFlipX(e.facing < 0).setScale(sc);
       v.spr.setRotation(e.state === 'dazed' || e.stunT > 0 ? Math.sin(time / 120) * 0.25 : e.state === 'lunge' || e.state === 'charge' || e.state === 'slash' || e.state === 'dart' ? e.facing * 0.3 : e.state === 'spin' ? time / 60 : 0);
       const counter = e.state === 'counter';
       if (counter) v.spr.setTint(0xffe14a).setTintMode(Phaser.TintModes.FILL).setAlpha(0.75 + Math.sin(time / 40) * 0.25);
       else {
         v.spr.setAlpha(e.state === 'blink' ? 0.15 + Math.abs(Math.sin(time / 30)) * 0.3 : e.bossRoom && !this.world.floor.bossAwake ? 0.85 : 1);
         this.flash(v.spr, e.hurtT > 0 || (e.state === 'morph' && Math.floor(time / 60) % 2 === 0),
-          frozen ? 0x6ac8ff : e.stunT > 0 ? 0x8ad8ff : cantParry ? 0xd08aff : winding ? 0xffb0b0 : (e.rootT ?? 0) > 0 ? 0x8ae86a : (e.chillT ?? 0) > 0 ? 0x8ac8ff : (e.dazeT ?? 0) > 0 ? 0xe0b870 : (e.sunderT ?? 0) > 0 ? 0xb8b8c8 : e.state === 'dazed' ? 0x9a9aff : e.buffT > 0 && def.behavior === 'swarmer' ? 0xffe0a0 : 0xffffff);
+          frozen ? 0x6ac8ff : e.stunT > 0 ? 0x8ad8ff : cantParry ? NO_PARRY.core : winding ? 0xffb0b0 : (e.rootT ?? 0) > 0 ? 0x8ae86a : (e.chillT ?? 0) > 0 ? 0x8ac8ff : (e.dazeT ?? 0) > 0 ? 0xe0b870 : (e.sunderT ?? 0) > 0 ? 0xb8b8c8 : e.state === 'dazed' ? 0x9a9aff : e.buffT > 0 && def.behavior === 'swarmer' ? 0xffe0a0 : 0xffffff);
       }
       v.shadow!.setPosition(e.x, e.y + 7).setScale(sc);
       if ((e.state === 'dart' || e.state === 'slash') && Math.floor(time / 16) % 2 === 0) {
-        const ghost = this.add.image(e.x, e.y + 8, `char_${e.type}_1`).setOrigin(0.5, 1).setScale(sc).setFlipX(e.facing < 0).setDepth(e.y - 1).setTint(def.color).setAlpha(0.45);
+        const ghost = this.add.image(e.x, e.y + 8, `char_${e.look ?? e.type}_1`).setOrigin(0.5, 1).setScale(sc).setFlipX(e.facing < 0).setDepth(e.y - 1).setTint(def.color).setAlpha(0.45);
         this.tweens.add({ targets: ghost, alpha: 0, duration: 200, onComplete: () => ghost.destroy() });
       }
       bodyWords(tf, e, v.spr, e.y + 8 - v.spr.displayHeight, { counter, frozen, cantParry, winding });
@@ -1274,9 +1276,10 @@ export class GameScene extends Phaser.Scene {
   private syncProjectiles(time: number) {
     const themeCol = THEMES[this.world.floor.def.theme].color;
     this.sync(this.projV, this.world.projectiles, (p) => {
-      const key = this.textures.exists(`proj_${p.look}`) ? `proj_${p.look}` : 'proj_fireball';
+      const nope = p.unblockable && !p.fromPlayer; // (what cannot be parried wears the one sign for it, whatever threw it)
+      const key = nope ? 'proj_noparry' : this.textures.exists(`proj_${p.look}`) ? `proj_${p.look}` : 'proj_fireball';
       const v: View = { spr: this.add.image(p.x, p.y, key).setScale(p.charged ? S * 1.6 : S) };
-      const glow = p.look === 'reflect' ? 0xffd23e : p.look === 'curse' ? 0xb04dff : p.look === 'intent' ? 0xa8c8ff : p.look === 'lotus' ? 0xff8ac8 : p.unblockable ? 0xd08aff : !p.fromPlayer ? themeCol : null;
+      const glow = p.look === 'reflect' ? 0xffd23e : p.look === 'curse' ? 0xb04dff : p.look === 'intent' ? 0xa8c8ff : p.look === 'lotus' ? 0xff8ac8 : nope ? NO_PARRY.rim : !p.fromPlayer ? themeCol : null;
       if (glow !== null) v.glow = this.add.image(p.x, p.y, 'fx_glow').setTint(glow).setBlendMode(Phaser.BlendModes.ADD).setScale(p.fromPlayer ? 0.9 : 0.6).setAlpha(p.fromPlayer ? 1 : 0.7);
       return v;
     }, (p, v) => {

@@ -54,6 +54,8 @@ function fall(w: World, party: number): void {
   expect(damagePlayer(w, p, 9999, false, e)).toBe(true);
   expect(p.dead).toBe(true);
   run(w, {}, Math.ceil(DEATH.delay * 60) + 2);
+  // (what was done with the party is told on a dark screen while the world stands still: it gets up. src/sim/fall.ts)
+  if (w.fallen) act(w, { type: 'rise' });
 }
 /** The day the dice make a band do this with you (the row's dice turn with the day). */
 function dayFor(w: World, band: Party, what: string): void {
@@ -183,6 +185,9 @@ describe('losing to people', () => {
     expect(p.dead).toBe(false);
     expect(heldOf(o)).toMatchObject({ k: 'cell', until: h.until });
     expect(heldOf(o)!.out).toBeUndefined();
+    expect(w.alarm).toBeUndefined(); // (the fight is over: its guards put up their steel, and nobody hails a man in his cell)
+    run(w, {}, 5);
+    expect(p.menu).toEqual({ kind: 'held', propId: -1 });
     expect(p.gems).toBe(0);
     expect([w.status, w.run.deaths]).toEqual(['playing', deaths]);
     // again, and out through the door

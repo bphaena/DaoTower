@@ -20,7 +20,7 @@ import { TILE } from '../data/balance';
 import { PARLEY, PARLEY_LINES, type Temper } from '../data/parley';
 import { personOf } from './cast';
 import { dist } from './core';
-import { cellNear, takenBy } from './defeat';
+import { cellNear, heldOf, takenBy } from './defeat';
 import { followMost, followers, recruit } from './hire';
 import { settlementAt } from './overworld';
 import { mark, pillarsNow } from './pillars';
@@ -155,7 +155,7 @@ export function watchParley(w: World): void {
   }
   const at = w.loc.kind === 'overworld' ? w.loc.nodeId : w.loc.kind === 'room' ? w.loc.node : -1, s = at >= 0 ? settlementAt(w.overworld, at) : undefined;
   const price = priceAt(w.overworld, s);
-  if (!s || price <= 0 || has(w.floor, 4)) return;
+  if (!s || price <= 0 || has(w.floor, 4) || heldOf(w.overworld)) return; // (one in its cell, or breaking out of it, is not asked anything)
   const e = fighting(w).find((x) => seenOf(w.overworld, x.who!)?.fights && near(x));
   if (!e) return;
   note(w.floor, 4);

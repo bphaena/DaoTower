@@ -6,6 +6,7 @@
 import { FARM } from '../data/farming';
 import { FURNITURE } from '../data/house';
 import { REST } from '../data/overworld';
+import { brokenWords, easeBroken } from './broken';
 import { passTime } from './calendar';
 import { healPlayer } from './core';
 import { settlementAt } from './overworld';
@@ -57,6 +58,8 @@ export function sleep(w: World): boolean {
   if (at < 0 || w.status !== 'playing' || awakeLeft(w) > 0 || w.battle) return false;
   if (settlementAt(w.overworld, at)?.siege || w.overworld.nodes[at]?.camp?.siege) { w.events.push({ type: 'notice', text: 'A host is at the gate: nobody sleeps.', color: 0xff6a5a }); return false; }
   passTime(w, nightLeft(w));
+  // (BROKEN: a night in a bed halves what is left of it, once a day between a bed and a sacred peak. src/sim/broken.ts)
+  if (easeBroken(w)) w.events.push({ type: 'notice', text: `A night in a bed: you will be whole in ${brokenWords(w)}.`, color: 0x8ae86a });
   for (const p of w.players) { if (p.dead) continue; healPlayer(p, p.maxHp); restStrain(p); }
   w.run.bed = at;
   w.run.woke = w.overworld.day;

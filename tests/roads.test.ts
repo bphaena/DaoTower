@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { PLAYER, TILE } from '../src/data/balance';
 import { ECON, GOOD_THING, MARKET } from '../src/data/economy';
 import { CARTS, MUSTER } from '../src/data/muster';
+import { ALARM } from '../src/data/spine';
 import { CLOCK, GOODS, YEAR_DAYS } from '../src/data/overworld';
 import { PARTY_KINDS } from '../src/data/parties';
 import { ROAD, WANTED } from '../src/data/roads';
@@ -491,7 +492,7 @@ describe('a price on your head', () => {
       expect(m.peace).toBe(true);
       // it sees you (at once, or as you walk on)
       expect(walkOn(w, home, next, () => !!m.out)).toBe(true);
-      expect(notices(w).join(' ')).toMatch(/A patrol of .+ has seen you: there is a price on your head\. Pay it, fight, or lose them\./);
+      expect(notices(w).join(' ')).toMatch(/Pay it, fight, or lose them\. A patrol of .+ has seen you: there is a price on your head\./); // (the lane stacks upwards: the second line is sent first)
       return { ...f, town, by, p, patrol, m };
     };
     const a = wanted();
@@ -537,7 +538,7 @@ describe('a price on your head', () => {
 
   it('a soft floor stays: shops, boards, healers, inns and your home never shut', () => {
     const f = fresh(SEEDS[1]);
-    setPrice(f.o, lawOf(f.o, settlementAt(f.o, f.home)!), 500);
+    setPrice(f.o, lawOf(f.o, settlementAt(f.o, f.home)!), ALARM.onSight - 1); // (a head worth more is challenged on sight by the watch: tests/alarm.test.ts)
     enterPlace(f.w, f.home);
     for (const kind of ['shop', 'healer', 'storage', 'board', 'waystone', 'home'] as const) expect(f.w.floor.props.some((q) => q.kind === kind), kind).toBe(true);
     // (and each of them serves you: the board sells, the healer heals, the shop sells qi)
@@ -562,7 +563,7 @@ describe('a price on your head', () => {
       expect(f.w.events.some((e) => e.type === 'notice' && /ledger is shut to you/.test(e.text))).toBe(true);
       // paid there by the key of its screen, the ledger opens again
       act(f.w, { type: 'payPrice' });
-      expect(q.gems).toBe(had - 500); expect(pricesOn(f.o)).toEqual([]);
+      expect(q.gems).toBe(had - (ALARM.onSight - 1)); expect(pricesOn(f.o)).toEqual([]);
     }
   });
 });
@@ -638,6 +639,15 @@ describe('the test room\'s two scenes on a road, on the real land', () => {
     expect(standing(w, again)).toBe(5); expect(again.peace).toBe(true);
     expect(partyOf(o, again.party)!.cargo).toEqual([30, 60, 40, 12]);
     expect(w.pickups.some((k) => k.kind === 'load')).toBe(false);
+  });
+  it('THE ROAD: A TOLL begins out of the band\'s sight in every test world (on a short road it began at the road\'s end, with the band already in the road)', () => {
+    // (1, 25, 37 and 52 were the worlds of the first sixty where it did)
+    for (const seed of [1, 25, 37, 52, 11]) {
+      const w = createTestWorld(seed, 'toll');
+      run(w, {}, 120);
+      const m = mustersOf(w)[0];
+      expect(!!m && !m.out && standing(w, m) === 5, `world ${seed}`).toBe(true);
+    }
   });
   it('THE ROAD: A TOLL: bandits lie in the trees ahead; they step out and ask a fifth of your gems; paid, they stand aside; refused, they fight', () => {
     const w = createTestWorld(11, 'toll'), o = w.overworld, p = w.players[0];

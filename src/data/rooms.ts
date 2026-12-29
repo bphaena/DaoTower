@@ -110,7 +110,7 @@ export const PRESENCE = {
 
 /** The picture a person is seen as: by his post, else by his job; a woman and the old have their own. */
 export const BODY_LOOKS = {
-  posts: { captain: 'guard', trader: 'merchant', magnate: 'merchant', head: 'elder', priest: 'elder', master: 'elder' } as Record<string, string>,
+  posts: { captain: 'captain', marshal: 'captain', trader: 'merchant', magnate: 'merchant', head: 'elder', priest: 'elder', master: 'elder' } as Record<string, string>,
   jobs: { guard: 'guard', grunt: 'guard', farmer: 'farmer', miner: 'farmer', cutter: 'farmer' } as Record<string, string>,
   man: 'townsman', woman: 'townswoman', old: 'elder', oldAge: 62,
 };

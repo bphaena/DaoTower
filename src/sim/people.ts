@@ -19,6 +19,7 @@
 // All dice are the world's: its seed and the number of the season (`castDice`), so the same seed and date give the
 // same people on every machine.
 
+import { hallMight } from './spine';
 import { FIRST_JOBS, JOB_IDS, JOBS } from '../data/jobs';
 import { CLOCK, YEAR_DAYS } from '../data/overworld';
 import { WORDS } from '../data/parties';
@@ -206,13 +207,15 @@ function keepSchools(o: Overworld, c: Cast, rng: Rng, first = false): void {
   for (const sc of c.schools) {
     const def = SCHOOL_KINDS[sc.k], mk = postKey({ k: 'master', sc: sc.id }), dk = postKey({ k: 'disciple', sc: sc.id });
     let master = x.post.get(mk), disciple = x.post.get(dk);
+    // (a hall in a village or smaller is a VILLAGE HALL: its master and first disciple are worth what a village's are. src/sim/spine.ts)
+    const hall = (who: 'master' | 'disciple'): [number, number] | null => (sc.k === 'hall' ? hallMight(o, sc.node, who) : null);
     if (!master) {
       const late = x.late.get(mk);
-      if (disciple) { master = disciple; disciple = undefined; master.might = Math.max(master.might, def.might[0]); takePost(o, c, master, { k: 'master', sc: sc.id }, { k: 'heir', ...(late ? { id: late.id } : {}) }); }
-      else { master = nameSomeone(o, c, rng, 'master', sc.node, { might: def.might }); takePost(o, c, master, { k: 'master', sc: sc.id }, { k: 'came' }); }
+      if (disciple) { master = disciple; disciple = undefined; master.might = Math.max(master.might, (hall('master') ?? def.might)[0]); takePost(o, c, master, { k: 'master', sc: sc.id }, { k: 'heir', ...(late ? { id: late.id } : {}) }); }
+      else { master = nameSomeone(o, c, rng, 'master', sc.node, { might: hall('master') ?? def.might }); takePost(o, c, master, { k: 'master', sc: sc.id }, { k: 'came' }); }
     }
     if (!disciple) {
-      disciple = nameSomeone(o, c, rng, 'disciple', sc.node, { might: [Math.round(master.might * SCHOOLS.disciple[0]), Math.round(master.might * SCHOOLS.disciple[1])] });
+      disciple = nameSomeone(o, c, rng, 'disciple', sc.node, { might: hall('disciple') ?? [Math.round(master.might * SCHOOLS.disciple[0]), Math.round(master.might * SCHOOLS.disciple[1])] });
       takePost(o, c, disciple, { k: 'disciple', sc: sc.id }, { k: 'chosen', id: master.id });
       makeTie(c, disciple, master.id, 'master', 80, day, master);
     }
@@ -322,8 +325,10 @@ function lives(o: Overworld, c: Cast, rng: Rng): void {
 
 // ------------------------------------------------------------------ 8. residents and grunts
 /** A resident, from dice: the first of a place take the first jobs in turn, the rest by how common each job is. */
-function newFolk(o: Overworld, rng: Rng, i: number): Folk {
-  const job = i < FIRST_JOBS.length ? FIRST_JOBS[i] : rng.weighted(JOB_IDS, (j) => JOBS[j].share), def = JOBS[job];
+/** A new resident. `watch`: the place's watch is short, and he is a guard. Else he has the first job the place still lacks (FIRST_JOBS), or one by the jobs' shares: never a guard's (the watch is counted). */
+function newFolk(o: Overworld, rng: Rng, list: readonly Folk[], watch: boolean): Folk {
+  const lack = FIRST_JOBS.find((j) => j !== 'guard' && !list.some((f) => JOB_IDS[f[1]] === j));
+  const job = watch ? 'guard' : lack ?? rng.weighted(JOB_IDS, (j) => (j === 'guard' ? 0 : JOBS[j].share)), def = JOBS[job];
   const wage = Math.max(1, Math.round(def.wage * (1 + rng.range(-PEOPLE.wageSpread, PEOPLE.wageSpread))));
   let traits = 1 << rng.int(0, TAGS.length - 1);
   if (rng.chance(0.5)) traits |= 1 << rng.int(0, TAGS.length - 1);
@@ -339,7 +344,12 @@ function keepFolk(o: Overworld, c: Cast, rng: Rng): void {
     // (now and then one moves on and another comes; and one grown too old for his work makes way)
     if (list.length && rng.chance(list.length / PEOPLE.churn)) list.splice(rng.int(0, list.length - 1), 1);
     for (let i = list.length - 1; i >= 0; i--) if (today(o) - (list[i][6] ?? 0) > 66 * YEAR_DAYS) list.splice(i, 1);
-    while (list.length < want) list.push(newFolk(o, rng, list.length));
+    // THE WATCH, COUNTED (PEOPLE.watch): the guards a place of this size keeps, besides its captain. One too many puts up his spear and takes other work
+    const need = Math.min(want, o.factions[s.faction]?.capital === s.id ? PEOPLE.watchCapital : PEOPLE.watch[Math.min(s.tier, PEOPLE.watch.length - 1)]), G = JOB_IDS.indexOf('guard');
+    const guards = (): number => list.reduce((n, f) => n + (f[1] === G ? 1 : 0), 0);
+    for (let i = list.length - 1; i >= 0 && guards() > need; i--) if (list[i][1] === G) list.splice(i, 1);
+    for (let i = list.length - 1; i >= 0 && list.length > want - (need - guards()); i--) if (list[i][1] !== G) list.splice(i, 1); // (a full place short of guards: the last to come make way)
+    while (list.length < want) list.push(newFolk(o, rng, list, guards() < need));
   }
   for (const id of Object.keys(c.folk)) if (!alive.has(Number(id))) delete c.folk[Number(id)];
   if (c.bonds) { const seeds = new Set<number>(); for (const l of Object.values(c.folk)) for (const f of l) seeds.add(f[0]); for (const k of Object.keys(c.bonds)) if (!seeds.has(Number(k))) delete c.bonds[Number(k)]; if (!Object.keys(c.bonds).length) delete c.bonds; }

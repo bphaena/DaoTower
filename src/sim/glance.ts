@@ -11,6 +11,7 @@ import { wordOfYou } from './people';
 import { schoolOfPerson } from './schools';
 import { type Seen, seenOf } from './presence';
 import { settlementAt } from './overworld';
+import { partyRung } from './spine';
 import type { World } from './types';
 import { priceAt } from './wanted';
 
@@ -33,6 +34,9 @@ export function glanceOf(w: World, key: string): Glance | null {
   if (s.level >= 15) lines.push(`The air about ${him} is heavy: a cultivator of real power.`);
   else if (s.level >= 7) lines.push(`${He} carries ${s.sex ? 'herself' : 'himself'} like one who has fought, and won.`);
   else if (s.fights) lines.push(`${He} wears a blade, and the look of one paid to use it.`);
+  // THE SPINE: one who stands above you is told before the first blow (src/sim/spine.ts)
+  const above = s.rung - partyRung(w);
+  if (above > 0 && s.fights) lines.push(`${He} stands ${above >= 3 ? 'far' : 'a realm'} above you: ${above === 1 ? 'a floor' : `${above} floors`} of the Tower you have not cleared. Your blows would be worth little on ${him}.`);
   // who he is
   const place = node >= 0 ? placeName(o, c, node) : '';
   const post = p?.post ? POSTS[p.post.k]?.name ?? p.post.k : s.what.replace(/^(a|the) /, '');

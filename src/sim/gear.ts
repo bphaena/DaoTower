@@ -11,6 +11,7 @@ import type { Rng } from './rng';
 import { ownSkill, rollFoundSkills } from './partskills';
 import { ARMOR_BASES, ARMOR_SLOTS, ARMOR_TUNING, ARTS, ROBE_STATS } from '../data/armor';
 import { CULTIVATION, DROPS, PLAYER, WEAPON_SLOTS } from '../data/balance';
+import { BROKEN } from '../data/defeat';
 import { PART_SLOTS } from '../data/weapons';
 import type { Armor, ArmorSlot, Gear, Item, Part, Player, Trait } from './types';
 import { pow } from './steady';
@@ -222,7 +223,7 @@ export function wornStats(p: Player): WornStats {
 
 /** The most health this player can have: cultivation level and a robe's bonus. */
 export function maxHpOf(p: Player): number {
-  return Math.round((PLAYER.maxHp + (p.level - 1) * CULTIVATION.hpPerLevel) * (1 + wornStats(p).health) * bloodHealth(p));
+  return Math.round((PLAYER.maxHp + (p.level - 1) * CULTIVATION.hpPerLevel) * (1 + wornStats(p).health) * bloodHealth(p) * (p.frail ? BROKEN.health : 1));
 }
 /** Call after anything that changes it (new robe, level up, loading). Never heals. */
 export function refreshMaxHp(p: Player): void {

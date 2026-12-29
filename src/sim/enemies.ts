@@ -6,7 +6,8 @@ import { EARLY, earlyMult, PARRY, PLAYER, POPULATION, TILE, TUNING, SWORD_CUT } 
 import { AWAKENED, FORM_POWER } from '../data/blood';
 import { BOSS_TRAITS, BOSS_TRAIT_TUNING, CHAMPION, ENEMIES, LAND_KITS, LEVEL_SCALING, type BossTrait, type EnemyDef } from '../data/enemies';
 import { ARENA, THEMES, type LandTwist } from '../data/floors';
-import { blocked, damagePlayer, dist, enemyDamageMult, enemyRadius, hitPower, hurtEnemy, levelDamageMult, moveBody, nearestPlayer, newId, openGround, parrySuccess, rngOf, spawnProjectile, wallBetween } from './core';
+import { SPINE } from '../data/spine';
+import { RUNGS, blocked, damagePlayer, dist, enemyDamageMult, enemyRadius, hitPower, hurtEnemy, levelDamageMult, moveBody, nearestPlayer, newId, openGround, parrySuccess, rngOf, spawnProjectile, wallBetween } from './core';
 import { effectiveStats } from './gear';
 import { inBossRoom } from './map';
 import { clearLine, dirToPlayer, dirToSpot } from './path';
@@ -51,6 +52,9 @@ function startBuff(def: EnemyDef): number {
  * It keeps its wounds: so however hard a guardian is, every attempt brings it closer to falling,
  * and nobody can end up stuck in the tower for good.
  */
+/** The states of a body in which what is coming CANNOT BE PARRIED (the scene marks them with the one sign for "move": crimson and gold, `NO_PARRY`). */
+export const NO_PARRY_STATES: readonly string[] = ['chargeWind', 'charge', 'sweepWind', 'spinWind', 'spin', 'spiralWind', 'spiral', 'soulWind', 'soul', 'sporeWind', 'spore', 'lanceWind', 'lance'];
+
 export function resetEnemy(w: World, e: Enemy): void {
   const def = ENEMIES[e.type];
   e.x = e.spawnX; e.y = e.spawnY; e.homeX = e.spawnX; e.homeY = e.spawnY;
@@ -103,6 +107,12 @@ function sees(w: World, e: Enemy, p: Player): boolean {
 function strike(w: World, e: Enemy, range: number, damage: number, unblockable = false): boolean {
   for (const p of w.players) {
     if (p.dead || dist(e.x, e.y, p.x, p.y) >= range + 13) continue;
+    // (ONE WHO STANDS ABOVE YOU: a parry only takes the edge off his blow. It stuns nobody and sends nothing back. src/sim/spine.ts)
+    if (!unblockable && (p.parryT > 0 || p.riposteT > 0) && RUNGS.above?.(w, e)) {
+      if (p.parryT > 0 && damagePlayer(w, p, damage * SPINE.parry, false, e)) { w.events.push({ type: 'text', x: p.x, y: p.y - 46, text: 'TOO STRONG TO TURN', color: 0xff6a5a }); return true; }
+      if (damagePlayer(w, p, damage, false, e)) return true;
+      continue;
+    }
     if (!unblockable && p.parryT > 0) {
       const def = ENEMIES[e.type];
       const chain = p.parryMult;
@@ -162,8 +172,9 @@ function shoot(w: World, e: Enemy, angle: number, speed: number, damage: number,
 function fan(w: World, e: Enemy, count: number, arc: number, speed: number, damage: number, base = aimAngle(e), o: Shot = {}) {
   for (let i = 0; i < count; i++) shoot(w, e, count === 1 ? base : base - arc / 2 + (arc * i) / (count - 1), speed, damage, o);
 }
+/** A RING OF SHOTS CANNOT BE PARRIED OR CUT (the one rule: a wall or a ring you walk through the gaps of; a shot aimed at you, and a spiral, you may turn. docs/ACT1_RESET_PLAN.md, 5.4). */
 function ring(w: World, e: Enemy, count: number, speed: number, damage: number, offset = 0, o: Shot = {}) {
-  for (let i = 0; i < count; i++) shoot(w, e, offset + (i / count) * Math.PI * 2, speed, damage, o);
+  for (let i = 0; i < count; i++) shoot(w, e, offset + (i / count) * Math.PI * 2, speed, damage, { unblockable: true, ...o });
 }
 function zone(w: World, e: Enemy, x: number, y: number, r: number, delay: number, damage: number, o: Partial<Zone> = {}) {
   w.zones.push({ id: newId(w), x, y, r, delay, damage, life: 0, tick: 0, effect: '', effectTime: 0, look: 'blast', color: ENEMIES[e.type].color, dead: false, ...o });
@@ -330,7 +341,7 @@ function soulWave(w: World, e: Enemy, dmg: number, big: boolean): void {
   const gap = rngOf(w).int(1, n - c.gap - 1);
   for (const [i, s] of row(e.x, e.y, a + Math.PI / 2, n, sp).entries()) {
     if ((i >= gap && i < gap + c.gap) || blocked(w.floor, s.x, s.y, 6)) continue;
-    shoot(w, e, a, c.speed, (big ? c.bossDamage : c.damage) * dmg, { x: s.x, y: s.y, homing: 0, life: c.life, spin: false });
+    shoot(w, e, a, c.speed, (big ? c.bossDamage : c.damage) * dmg, { x: s.x, y: s.y, homing: 0, life: c.life, spin: false, unblockable: true }); // (a wall: its gap is the way through)
   }
   w.events.push({ type: 'sound', name: 'enemyFan' });
 }
@@ -404,7 +415,7 @@ function hooked(w: World, e: Enemy, big: boolean): Player[] {
 function sporeBurst(w: World, e: Enemy, dmg: number, big: boolean): void {
   const c = K.mire.spores, n = big ? c.bossCount : c.count;
   for (const s of spotsRound(w, e, big ? c.bossPods : 1, c.bossSpread)) {
-    for (let i = 0; i < n; i++) shoot(w, e, e.seed * 6 + (i / n) * Math.PI * 2, c.speed, c.damage * dmg, { x: s.x, y: s.y, look: c.shot, life: c.life, homing: 0 });
+    for (let i = 0; i < n; i++) shoot(w, e, e.seed * 6 + (i / n) * Math.PI * 2, c.speed, c.damage * dmg, { x: s.x, y: s.y, look: c.shot, life: c.life, homing: 0, unblockable: true }); // (a ring)
   }
   w.events.push({ type: 'sound', name: 'enemyRing' });
 }
@@ -736,6 +747,19 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
         if (e.stateT >= ai.windup) {
           if (t) {
             aimAt(e, t);
+            // (AN ARCHER WHO LEADS, `ai.lead`: he shoots where you will be if you keep walking as you did while he
+            // drew. Change your step once the arrow is loosed and it passes behind you.)
+            if (ai.lead && e.led && ai.windup > 0) {
+              // (he reckons how fast you go ROUND him, and with a walk, never with a dash: a leap aside while he draws
+              // does not send his arrow wide)
+              const was = Math.atan2(e.led.y - e.y, e.led.x - e.x), now = Math.atan2(t.y - e.y, t.x - e.x);
+              let turn = now - was;
+              turn -= Math.round(turn / (Math.PI * 2)) * Math.PI * 2;
+              const most = PLAYER.speed / Math.max(1, d), rate = Math.max(-most, Math.min(most, turn / ai.windup));
+              const a = now + rate * (d / ai.shotSpeed) * ai.lead;
+              e.dirX = Math.cos(a); e.dirY = Math.sin(a);
+            }
+            delete e.led;
             // (the mire: a slung stone skips off the walls)
             const o: Shot = def.kit === 'mire' && kitOn(w) ? { bounces: K.mire.ricochet.bounces, life: 3 } : {};
             if (e.level >= ai.tripleFromLevel) fan(w, e, 3, ai.tripleArc, ai.shotSpeed, ai.shotDamage * dmg, aimAngle(e), o);
@@ -748,7 +772,7 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
       } else if (t) {
         tryBlink(w, e, t, d);
         if (d > ai.range) chase(w, e, t, def.speed, dt);
-        else if (e.cd <= 0 && sees(w, e, t)) { aimAt(e, t); setState(e, kitOpen(w, e, t, d) ?? 'windup'); }
+        else if (e.cd <= 0 && sees(w, e, t)) { aimAt(e, t); if (ai.lead) e.led = { x: t.x, y: t.y }; setState(e, kitOpen(w, e, t, d) ?? 'windup'); }
         else if (!sees(w, e, t)) chase(w, e, t, def.speed, dt);
         else if (d < ai.range * 0.45) goDir(w, e, (e.x - t.x) / d, (e.y - t.y) / d, def.speed * 0.7, dt);
       }
@@ -756,22 +780,29 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
     }
     case 'lunger': {
       const leap = twistOf(w)?.lunge ?? 1; // the spider lands: they leap from further away, and faster
+      // (THE RUSH of a spearman kept at arm's length, `e.a` 2: a longer wind-up in which he marks you, then a run that
+      // follows you until he is `rushCommit` from you: from there his line is set, and it ends at his first blow with
+      // the spear's whole reach. Walking does not take you off it; a dash at the last moment does. `rush` numbers of his row.)
+      const rush = e.a === 2;
       if (e.state === 'windup') {
-        if (e.stateT >= ai.windup) setState(e, 'lunge');
+        if (rush && t) aimAt(e, t);
+        if (e.stateT >= (rush ? ai.rushWind : ai.windup)) setState(e, 'lunge');
       } else if (e.state === 'lunge') {
-        goDir(w, e, e.dirX, e.dirY, ai.lungeSpeed * leap, dt);
-        if (e.n === 0 && strike(w, e, def.radius + 4, ai.lungeDamage * dmg)) e.n = 1;
-        if (e.state === 'lunge' && e.stateT >= ai.lungeTime) {
+        if (rush && t && e.rush !== -1) { if (d > ai.rushCommit) aimAt(e, t); else e.rush = -1; }
+        goDir(w, e, e.dirX, e.dirY, rush ? ai.rushSpeed : ai.lungeSpeed * leap, dt);
+        if (e.n === 0 && strike(w, e, rush ? ai.rushReach : def.radius + 4, ai.lungeDamage * dmg)) e.n = 1;
+        if (e.state === 'lunge' && (e.stateT >= (rush ? ai.rushTime : ai.lungeTime) || (rush && e.n === 1))) {
           // (the dead do not lunge once: every third lunge is two)
           if (def.kit === 'grave' && kitOn(w) && e.a === 0 && e.atk % K.every === 0) { e.a = 1; setState(e, 'relungeWind'); }
-          else { e.a = 0; setState(e, 'dazed'); }
+          else { e.a = 0; if (rush) e.rush = 0; setState(e, 'dazed'); }
         }
       } else if (e.state === 'dazed') {
         if (e.stateT >= ai.dazedTime) { setState(e, 'chase'); e.cd = 1.0; }
       } else if (t) {
         // (the silk lands: every third attack is a leap through the air, from far off and over low cover)
         if (def.kit === 'silk' && kitOn(w) && e.cd <= 0 && (e.atk + 1) % K.every === 0 && canPounce(w, e, t, d)) { e.atk++; startPounce(w, e, t, dmg, false); }
-        else if (d < ai.lungeRange * leap && e.cd <= 0 && sees(w, e, t)) { aimAt(e, t); e.atk++; setState(e, 'windup'); }
+        else if (d < ai.lungeRange * leap && e.cd <= 0 && sees(w, e, t)) { e.rush = 0; aimAt(e, t); e.atk++; setState(e, 'windup'); }
+        else if (ai.rushEvery && (e.rush = (e.rush ?? 0) + dt) >= ai.rushEvery && d < ai.rushRange && e.cd <= 0 && sees(w, e, t)) { e.rush = 0; e.a = 2; aimAt(e, t); e.atk++; setState(e, 'windup'); }
         else {
           // weave from side to side on the way in
           const v = dirToPlayer(w, e, t);
@@ -922,7 +953,7 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
       } else if (e.state === 'spin') {
         // spins on the spot throwing shots out in a spiral
         while (e.stateT >= e.n * ai.spinGap && e.n * ai.spinGap < ai.spinTime) {
-          for (let k = 0; k < ai.spinArms; k++) shoot(w, e, e.a + (k / ai.spinArms) * Math.PI * 2, ai.spinSpeed, ai.spinDamage * dmg, { life: 3 });
+          for (let k = 0; k < ai.spinArms; k++) shoot(w, e, e.a + (k / ai.spinArms) * Math.PI * 2, ai.spinSpeed, ai.spinDamage * dmg, { life: 3, unblockable: true }); // (the warlord's spin: walls of shots turning, the gaps between its arms the way through)
           e.a += ai.spinTurn; e.n++;
           if (e.n % 4 === 0) w.events.push({ type: 'sound', name: 'spray' });
         }
@@ -986,7 +1017,7 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
       } else if (e.state === 'spiral') {
         const arms = two ? 3 : 2;
         while (e.stateT >= e.n * ai.spiralGap && e.n * ai.spiralGap < ai.spiralTime) {
-          for (let k = 0; k < arms; k++) shoot(w, e, e.a + (k / arms) * Math.PI * 2, ai.spiralSpeed, ai.spiralDamage * dmg, { life: 3.2 });
+          for (let k = 0; k < arms; k++) shoot(w, e, e.a + (k / arms) * Math.PI * 2, ai.spiralSpeed, ai.spiralDamage * dmg, { life: 3.2, unblockable: true }); // (the duelist's spiral: turning walls with the gaps between them)
           e.a += ai.spiralTurn * (e.atk % 2 ? 1 : -1); e.n++;
           if (e.n % 3 === 0) w.events.push({ type: 'sound', name: 'enemyFan' });
         }
@@ -1113,6 +1144,41 @@ export function stepEnemy(w: World, e: Enemy, dt: number): void {
     }
 
     // ---------------------------------------------------------------- TYRANT
+    case 'swordsman': {
+      // ONE OF THE WORLD'S PEOPLE WHO HAS LEARNED THE SWORD (a captain, a master; Reset Pass 1, piece 1B). He closes and
+      // cuts: that can be parried. Every so many moves he raises his blade (told: NO_PARRY_STATES) and comes straight
+      // on: that cannot, so dash aside, and he is open after it. A master also sweeps a ring with one gap in it.
+      if (e.state === 'slashWind') {
+        if (t && e.stateT < ai.slashWindup * 0.6) aimAt(e, t);
+        if (e.stateT >= ai.slashWindup) setState(e, 'slash');
+      } else if (e.state === 'slash') {
+        goDir(w, e, e.dirX, e.dirY, ai.slashSpeed, dt);
+        if (e.n === 0 && strike(w, e, def.radius + 10, ai.slashDamage * dmg)) e.n = 1;
+        if (e.state === 'slash' && e.stateT >= ai.slashTime) { e.cd = ai.rest; setState(e, 'chase'); }
+      } else if (e.state === 'chargeWind') {
+        if (t && e.stateT < ai.heavyWindup * 0.7) aimAt(e, t);
+        if (e.stateT >= ai.heavyWindup) { setState(e, 'charge'); w.events.push({ type: 'sound', name: 'enemyShot' }); }
+      } else if (e.state === 'charge') {
+        goDir(w, e, e.dirX, e.dirY, ai.heavySpeed, dt);
+        if (e.n === 0 && strike(w, e, def.radius + 12, ai.heavyDamage * dmg, true)) e.n = 1;
+        if (e.stateT >= ai.heavyTime) setState(e, 'open');
+      } else if (e.state === 'open') {
+        if (e.stateT >= ai.heavyRest) { e.cd = 0.2; setState(e, 'chase'); }
+      } else if (e.state === 'sweepWind') {
+        if (e.stateT >= ai.sweepWindup) {
+          const gap = Math.floor(rng.range(0, ai.sweepCount));
+          for (let i = 0; i < ai.sweepCount; i++) if ((i - gap + ai.sweepCount) % ai.sweepCount >= ai.sweepGap) shoot(w, e, (i / ai.sweepCount) * Math.PI * 2, ai.sweepSpeed, ai.sweepDamage * dmg, { unblockable: true });
+          w.events.push({ type: 'sound', name: 'enemyShot' });
+          e.cd = ai.rest; setState(e, 'chase');
+        }
+      } else if (t) {
+        if (d < ai.slashRange && e.cd <= 0 && sees(w, e, t)) {
+          aimAt(e, t); e.atk++;
+          setState(e, ai.sweepEvery > 0 && e.atk % ai.sweepEvery === 0 ? 'sweepWind' : e.atk % ai.heavyEvery === 0 ? 'chargeWind' : 'slashWind');
+        } else if (d > def.radius + 34) chase(w, e, t, def.speed, dt);
+      }
+      break;
+    }
     case 'tyrant': {
       if (e.phase === 1 && e.hp < e.maxHp * 0.5) { e.phase = 2; say(w, e, 'phase2', 0xff3b3b, -110); }
       const two = e.phase === 2;

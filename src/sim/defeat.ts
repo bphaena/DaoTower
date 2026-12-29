@@ -19,6 +19,7 @@
 //
 // Captivity is plain JSON with the world's people (`Cast.held`). THE LAYER (rule A5): people.
 
+import { bringWatch, raiseAlarm } from './alarm';
 import { PLAYER, TILE } from '../data/balance';
 import { DEFEAT, DEFEAT_LINES, OUTCOME_NAMES, type Outcome } from '../data/defeat';
 import { PRESENCE, ROOMS } from '../data/rooms';
@@ -32,7 +33,7 @@ import { noteMusters } from './muster';
 import { campName } from './outlaw';
 import { roadsFrom, settlementAt, type Overworld, type Settlement } from './overworld';
 import { pillarsNow } from './pillars';
-import { bodies, seenOf } from './presence';
+import { bodies, calmPlace, seenOf } from './presence';
 import { wakeInBed } from './rest';
 import { ownerOf, partyOf } from './roads';
 import { partyWords } from './roadwords';
@@ -194,7 +195,7 @@ export function takenBy(w: World, win: Winner, force?: Outcome): boolean {
   const o = w.overworld, c = o.cast;
   if (!c) return false;
   // (felled while breaking out of the cell: back on the straw, the days as they were)
-  if (c.held?.out) { delete c.held.out; rise(w); putIn(w, c.held); w.events.push({ type: 'notice', text: 'They drag you back to the cell.', color: 0xff9a7a }); return true; }
+  if (c.held?.out) { delete c.held.out; rise(w); calmPlace(w); putIn(w, c.held); w.events.push({ type: 'notice', text: 'They drag you back to the cell.', color: 0xff9a7a }); return true; }
   if (c.held) return false;
   const done = force ? forced(w, win, force) : choose(w, win);
   if (!done || done.node < 0) return false;
@@ -314,8 +315,9 @@ export function heldChoice(w: World, p: Player, what: string): void {
     if (s) setPrice(o, lawOf(o, s), DEFEAT.cell.breakout); // (setPrice adds to what the law already had)
     let up = 0;
     for (const e of bodies(w)) if (seenOf(o, e.who!)?.fights) { delete e.peace; e.angry = true; up++; }
-    const f = w.floor, door = f.props.find((q) => q.kind === 'door');
-    for (let i = up; i < 2; i++) { const e = spawnEnemy(w, 'guard', (door?.x ?? f.spawn.x) + (i ? 40 : -40), (door?.y ?? f.spawn.y) - TILE * 2, s ? PRESENCE.guardLevel[Math.min(s.tier, PRESENCE.guardLevel.length - 1)] : Math.max(1, p.level)); e.angry = true; }
+    // (THE GAOLER'S TWO ARE THE PLACE'S OWN WATCH, come in from its streets: a killing among them is a killing. src/sim/alarm.ts)
+    if (up < 2) bringWatch(w, 2 - up);
+    raiseAlarm(w, p.x, p.y, undefined, true);
     w.events.push({ type: 'notice', text: `You force the cell's door. The Hall's guards draw steel: reach the south door. (${s ? cap(lawName(o, lawOf(o, s))) : 'The law'} puts ${DEFEAT.cell.breakout} gems more on your head.)`, color: 0xff6a5a }, { type: 'sound', name: 'bossRoom' });
     return;
   }

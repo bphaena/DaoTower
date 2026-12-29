@@ -280,8 +280,9 @@ describe('what a chief has: the band, a share of what it takes, a bed', () => {
     expect(o.day).toBeGreaterThan(day);
     expect(p.hp).toBe(p.maxHp);
     expect(bedOf(w)).toBe(node);
-    // a death far away: you wake at your fire
+    // a death far away, in the Tower: you wake at your fire
     enterPlace(w, o.home);
+    enterTower(w, 0, 0);
     die(w);
     run(w, {}, 200);
     expect(w.loc).toMatchObject({ kind: 'overworld', nodeId: node });

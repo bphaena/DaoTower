@@ -12,6 +12,7 @@ export type Behavior =
   | 'warlord' // guardian: cone sprays, bouncing shots, a walking barrage, rallies the warband; at half health its guards return and it spins and sprays
   | 'duelist' // guardian: never walks, it darts. Fans, a parryable slash, crossing lines of blade strikes, a spiral of shots
   | 'sorcerer' // guardian: debuffs, homing shots, lingering clouds, a closing cage, teleports; second form with sweeping beams
+  | 'swordsman' // one of the world's people who has learned the sword (a captain of the watch, a hall's master): a cut that can be parried, and a told heavy blow that cannot
   | 'tyrant'; // guardian: shockwave stomp, bouncing fan, an unparryable charge, falling fire, a great leap, a counter stance
 
 export interface EnemyDef {
@@ -107,6 +108,18 @@ const BASE: Record<Behavior, Base> = {
       sweepTime: 4.4, sweepTurn: 1.45, ringCount: 12, ringSpeed: 170, ringEvery: 1.1,
     },
   },
+  swordsman: {
+    hp: 120, speed: 150, radius: 14, scale: 1.1, gems: 0, xp: 0, spawnWeight: 0,
+    ai: {
+      // THE CUT: he closes, winds up and cuts through you. It can be parried. `rest`: seconds before his next move.
+      slashRange: 175, slashWindup: 0.4, slashSpeed: 620, slashTime: 0.26, slashDamage: 16, rest: 0.75,
+      // THE HEAVY BLOW (every so many moves): he raises his blade, told in the one sign for "move" (crimson and gold),
+      // then comes straight on. IT CANNOT BE PARRIED: dash aside. He is open for `heavyRest` seconds after.
+      heavyEvery: 3, heavyWindup: 0.85, heavySpeed: 560, heavyTime: 0.42, heavyDamage: 26, heavyRest: 1.2,
+      // THE SWEEP (a master's second told move; 0: never): a ring of blade-light with ONE gap, which cannot be parried.
+      sweepEvery: 0, sweepWindup: 0.75, sweepCount: 18, sweepGap: 4, sweepSpeed: 215, sweepDamage: 12,
+    },
+  },
   tyrant: {
     hp: 1400, speed: 84, radius: 26, scale: 2.1, gems: 220, xp: 140, boss: true, spawnWeight: 0,
     ai: {
@@ -121,6 +134,11 @@ const BASE: Record<Behavior, Base> = {
     },
   },
 };
+
+/** THE ONE SIGN FOR "MOVE" (docs/ACT1_RESET_PLAN.md, 5.4): a crimson core in a gold rim, on every shot that cannot be parried and over whoever is about to throw one. */
+export const NO_PARRY = { core: 0xff2a3c, rim: 0xffd24a, words: "!! CAN'T PARRY — MOVE !!" };
+/** THE PEOPLE'S OWN KITS (Reset Pass 1, piece 1B): which of a behaviour's numbers is its MAIN BLOW. src/sim/martial.ts sets a body's blow by it ("so many blows of his to fell you"). */
+export const MAIN_BLOW: Partial<Record<Behavior, string>> = { lunger: 'lungeDamage', lobber: 'shotDamage', swordsman: 'slashDamage' };
 
 type Over = Partial<Omit<EnemyDef, 'ai' | 'id' | 'name' | 'behavior'>> & { ai?: Record<string, number> };
 function enemy(id: string, name: string, behavior: Behavior, shot: string, color: number, over: Over = {}): EnemyDef {
@@ -300,6 +318,14 @@ const list: EnemyDef[] = [
   enemy('villager', 'Villager', 'lunger', '', 0xa8b8a0, { gems: 0, xp: 0, spawnWeight: 0, thing: true }),
   enemy('merchant', 'Merchant', 'lunger', '', 0xe8c860, { gems: 0, xp: 0, spawnWeight: 0, thing: true }),
   enemy('elder', 'Elder', 'lunger', '', 0xb090e0, { gems: 0, xp: 0, spawnWeight: 0, thing: true }),
+  // THE WATCH AND THE SWORDS OF A PLACE (Reset Pass 1, piece 1B: docs/ACT1_RESET_PLAN.md, 5.1). A person is a peer, not
+  // fodder: src/sim/martial.ts gives each his health and his blow by the rung he stands on (the numbers here are only
+  // his kit: how he moves and strikes). Their pictures are their own looks' (`Enemy.look`): these rows are behaviour.
+  // `guard`: the share your blow is worth while a spearman walks at you with his spear levelled (src/sim/spine.ts).
+  enemy('watch_spear', 'Spearman of the Watch', 'lunger', '', 0x8aa0b8, { gems: 0, xp: 0, spawnWeight: 0, thing: true, ai: { lungeRange: 200, windup: 0.4, lungeSpeed: 460, dazedTime: 0.8, wobble: 0.45, guard: 0.6, rushEvery: 2.5, rushRange: 520, rushWind: 0.55, rushSpeed: 440, rushTime: 1.1, rushCommit: 90, rushReach: 46 } }),
+  enemy('watch_bow', 'Archer of the Watch', 'lobber', 'arrow', 0xa8b8c8, { gems: 0, xp: 0, spawnWeight: 0, thing: true, speed: 96, ai: { shotSpeed: 360, range: 360, cooldown: 1.0, tripleFromLevel: 99, tripleArc: 0.44, lead: 1 } }), // (lead: he shoots where you are walking to)
+  enemy('swordsman', 'Swordsman', 'swordsman', 'arrow', 0xffe08a, { thing: true }),
+  enemy('swordmaster', 'Master of the Sword', 'swordsman', 'arrow', 0xd8b8ff, { thing: true, speed: 165, ai: { sweepEvery: 4, slashWindup: 0.34 } }),
   // THE CARTS OF THE ROADS (src/sim/carts.ts): bodies that roll with their column and have a lock for health. They do
   // nothing by themselves, give nothing when the lock breaks but their real load, and are no page of the wiki (`thing`)
   enemy('cart', 'Caravan Cart', 'lunger', '', 0xc8a878, { hp: 90, gems: 0, xp: 0, radius: 20, scale: 1, speed: 0, thing: true }),

@@ -15,7 +15,7 @@ import { realmName, unarmedMult, xpToNext } from '../sim/core';
 import { effectiveStats, gearName, wornStats } from '../sim/gear';
 import { T_PATH } from '../sim/map';
 import { shade } from '../assets/draw';
-import { battleLine, sparLine, meetLine, dateWords, affinityLevel, chargesLeft, skillCharges, profAlong, profLevel, keyOf, restOf, skillsOf, heldFor, allSegmentsCleared, areaAt, areaHint, deathRule, hideoutOf, peaceGround, questAreas, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
+import { brokenWords, battleLine, sparLine, meetLine, dateWords, affinityLevel, chargesLeft, skillCharges, profAlong, profLevel, keyOf, restOf, skillsOf, heldFor, allSegmentsCleared, areaAt, areaHint, deathRule, hideoutOf, peaceGround, questAreas, braziersLit, trialOf, formCooldownOf, cheatsOn } from '../sim/sim';
 import { T_BOSS, T_LOW, T_POOL, T_SOLID, T_WALL, type Bind, type Player } from '../sim/types';
 import { css, wrapText } from './ui';
 import { drawLandMap } from './landMap';
@@ -46,6 +46,7 @@ import { drawCampMenu } from './menus/campMenu';
 import { drawHallMenu } from './menus/hallMenu';
 import { drawTalkMenu } from './menus/talkBox';
 import { drawHeldMenu, drawParleyMenu } from './menus/parleyMenu';
+import { drawFallen } from './menus/brokenBox';
 import { drawPreludeMenu } from './menus/preludeMenu';
 import { drawFoundMenu } from './menus/foundMenu';
 import { drawMarketMenu } from './menus/marketMenu';
@@ -151,6 +152,8 @@ export function drawHud(m: HudHost, time: number, dt: number) {
   // a menu is open: it has the screen to itself. The HUD's words are drawn over every shape, so they showed through a
   // menu's panel and lay over its own words (owner, 2026-12-22: "text sometimes overlap making them unreadable"). The
   // red frame of low health above still shows, and the clocks of what is hidden run on.
+  // (fallen on the land: the dark screen that tells it has the screen to itself. src/sim/fall.ts)
+  if (w.fallen) { m.miniG.clear(); m.miniImg?.setVisible(false); drawFallen(m); u.end(); return; }
   if (p.menu) {
     m.miniG.clear(); m.miniImg?.setVisible(false);
     if (m.banner.t > 0) m.banner.t -= dt;
@@ -182,6 +185,9 @@ export function drawHud(m: HudHost, time: number, dt: number) {
     else if (p.pushes < STRAIN.pushes) u.text(320, 42, 'pushes return when strain is back to nothing', 11, dim);
   }
   u.text(24, 68, `${realmName(p.level)}  ·  level ${p.level}`, 14, '#ffe89a');
+  // (BROKEN after a fall on the land: how long is left of it. src/sim/broken.ts)
+  // (under the strain bar's own lines: beside the realm it lay over a long realm's name)
+  if (brokenWords(w)) { const t = u.text(320, 58, `BROKEN  ·  whole in ${brokenWords(w)}`, 13, '#ff8a7a'); u.rect(314, 56, t.width + 12, 18, 0x0b0710, 0.7); }
   u.image(36, 106, 'gem_3', 3);
   u.text(56, 106, `${p.gems}`, 26, '#ffd23e', 0, 0.5);
   u.text(56 + String(p.gems).length * 16 + 10, 108, 'gems', 14, dim, 0, 0.5);

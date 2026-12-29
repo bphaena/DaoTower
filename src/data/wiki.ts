@@ -127,7 +127,8 @@ export const BEHAVIOR_WORDS: Record<Behavior, string> = {
   ringer: 'A tough elite that throws rings of shots in every direction.',
   swarmer: 'A fast pack that circles in and hits. It comes with a warlord.',
   warlord: 'A guardian. Cone sprays, bouncing shots and a walking barrage, and it rallies its warband. At half health its guards return and it spins and sprays.',
-  duelist: 'A guardian that never walks: it darts. Fans, a slash you can parry, crossing lines of blade strikes, and a spiral of shots.',
+  duelist: 'A guardian that never walks: it darts. Fans, a slash you can parry, crossing lines of blade strikes, and a spiral of shots that cannot be parried.',
   sorcerer: 'A guardian. Curses, homing shots, lingering clouds, a closing cage, and it teleports. It has a second form with sweeping beams.',
+  swordsman: 'One of the world\'s people who has learned the sword: a captain of the watch, a hall\'s master. He closes and cuts (the cut can be parried). Every third move he raises his blade, marked in crimson and gold, and comes straight on: that blow cannot be parried, so dash aside, and he is open after it. A master also sweeps a ring with one gap in it.',
   tyrant: 'A guardian. A stomp that sends out a shockwave, a bouncing fan, a charge that cannot be parried, falling fire, a great leap, and a counter stance.',
 };

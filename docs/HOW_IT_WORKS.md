@@ -1462,6 +1462,69 @@ The owner's first deep playtest (archive N153) found that a click meant for a pe
 - **After a bout** (`src/sim/schools.ts`, `src/sim/glance.ts`): a bout that ended in the middle of his wind-up left him frozen in it; he is put at rest now. And he knows who he faced: the first glance says "You had the better of him on the mats today" (or he of you), a fellow of your school is named as one, and "does not know you" is said only of somebody you have never exchanged a word or a blow with.
 - **The three painted figures in the home village are gone** (they were props, not people: nobody could be spoken to there). The test room's pause screen now shows WORLD INSPECTOR, PEOPLE and HOUSEHOLD in any scene that has a place or a road.
 
+## The Tower-floor spine, the watch and its alarm, and a fall that leaves you Broken (Reset Pass 1, piece 1B; on the alpha, 2026-12-28)
+
+The owner's words (archive N153): "You start WEAK (town guards wreck a fresh mortal). Clearing Tower Floor 1 makes you the strongest fighter in your starting village, and every Tower floor after that unlocks the next overworld NPC tier." The plan: `docs/ACT1_RESET_PLAN.md`, 5.1 to 5.4. Every number here is a first pick, in `src/data/spine.ts`, `src/data/martial.ts` and `src/data/defeat.ts` (`BROKEN`).
+
+**A rung is a floor of the Tower.** The party stands on as many rungs as this life has cleared floors (`Run.seals`, raised once by a guardian's fall on a floor higher than any before; a life from before this is counted from what it remembers of its climb when it is loaded). A gold line says so: "You stand on rung 1 of the Tower's 22: its people are your peers now." Every person of the world stands on a rung too: `rungOf(might)` is his might of 100 turned into floors of 22, or the rung of his watch or of the party he walks with.
+
+**Between people a rung weighs. Never against beasts, never inside the Tower or the Heavenly Realm.**
+
+| He stands | Your blow on him | His blow on you |
+|---|---|---|
+| 3 or more above you | x0.05 | x5 |
+| 2 above | x0.15 | x3 |
+| 1 above | x0.4 | x1.75 |
+| level | x1 | x1 |
+| 1 below | x1.25 | x0.8 |
+| 2 or more below | x1.5 | x0.6 |
+
+The first blow on one who stands above you says it in two short lines ("He stands a floor of the Tower above you: clear it to stand level." and "Your blows are worth 40 in 100 on him; his land 1.75 times as hard."). With steel drawn his level and realm show over him, **in red with a ▲ when he stands above you**. A parry of a blow from above takes only half off it, stuns nobody and sends nothing back ("TOO STRONG TO TURN").
+
+**Who stands where.**
+
+| Who | Rung |
+|---|---|
+| A townsman with the nerve to fight (militia) | 0 |
+| The watch of a small settlement or a village; a village's captain; a village hall's first disciple | 1 |
+| A town's watch; a sword for hire (never more than one above the place's watch); a village hall's master; a bandit band | 2 |
+| A town's captain; a patrol; the guards of a caravan or a carriage | 3 |
+| A city's watch | 4 |
+| A city's captain | 5 |
+| A capital's watch (its captain: 6 to 8) | 6 |
+
+The one who leads a party of the roads stands one rung above it. A host at a gate has no rung yet (the siege is the fight pass's). A head of a place, its smith, trader, healer and the rest have a might capped by the size of the place (`PLACE_MIGHT`), so nobody in a village but its hall's master stands above rung 1.
+
+**What a body is worth** comes from one table, not from his might: a first life on his own rung (`heroAt(rung)`: the level of that floor, the plain weapon it would have given, nothing worn) needs so many seconds of fire to fell him, and falls to so many of his blows.
+
+| Kit | Who | Seconds of fire to fell | His blows that fell you |
+|---|---|---|---|
+| folk | militia | 3 | 8 |
+| spear | the watch, two in three | 8 | 4.6 |
+| bow | the watch, one in three | 6 | 5 |
+| sword | a captain, a first disciple, anyone named who fights | 14 | 3.3 |
+| master | a school's master | 22 | 3 |
+
+- **A spearman of the watch** walks at you with his spear levelled: your blows are worth 6 in 10 until he strikes or reels. His lunge reaches 200 pixels. Kept out of that reach for 2.5 seconds (and within 520), he lowers the spear and **rushes**: 0.55 seconds of warning, then a run at 440 pixels a second (you walk at 190) that follows you until he is 90 pixels off; from there his line is set. A dash aside at the last moment makes him miss, and he reels for 0.8 seconds either way.
+- **An archer of the watch** keeps his distance (360 pixels), looses an arrow every second and a half, and **leads**: he shoots where you will be if you keep going round him as you did while he drew (he reckons with a walk, never with a dash). Change your step when the arrow leaves the bow.
+- **A swordsman** cuts (that can be parried); every third move he raises his blade under the crimson and gold sign and comes straight on (that cannot); a master also sweeps a ring with one gap in it.
+
+**The watch, counted.** A small settlement has 2 guards, a village 3, a town 5, a city 8, a capital 12, besides its captain (residents rose to 6, 7, 11, 16 and 22 to hold them). They stand in its streets as bodies. `WORLDGEN.version` is 10: a world is made again from its seed the first time it is loaded.
+
+**The alarm** (`src/sim/alarm.ts`; `w.alarm`, never saved). A blow on one of a place's people that somebody sees: whoever saw it and fights draws at once; two seconds later the shout goes up ("MURDER! TO ARMS!") and the whole watch draws and comes **at a run** (1.8 times its walk; one posted across the town is on his own way in within three seconds, never set down in the party's sight), up to 4 townsfolk with nerve (strength 12 or more, or a spark) take up what is to hand, and into a room the watch comes through its door 4 to 8 seconds later. It rings for 90 seconds from the last deed; it ends when the party leaves the place or falls. With a price of 200 gems or more on your head, the watch of that law draws on sight. The first of the watch to draw on one with a price challenges him (the strip: YIELD: GO TO THE CELL, PAY THE PRICE, STRIKE), and the world waits for the answer. A killing while breaking out of a cell is a killing: the two guards at the door are the place's own watch, and the price rises.
+
+**A fall on the land** (`src/sim/fall.ts`). Outside the Tower a life that loses all its health does not wake in its bed. It lies six hours where it fell (the world lives them); then the one who won does as he chose, as before (the watch's cell, a band's camp, robbed, left for dead: `src/sim/defeat.ts`), or, fallen to beasts or to nobody, it comes to in that place (a settlement's square, the edge of a wild place) with the death's cost as its difficulty says. A dark screen tells what was done, and the world stands still until **[1] Get up** (or 90 seconds). On Hardcore, left for dead is still the end. **Inside the Tower nothing changed:** the bed, a day later.
+
+**Broken** (`src/sim/broken.ts`): for 2 days after such a fall, blows are 40 in 100 lighter, health 30 in 100 less, legs 15 in 100 slower (in the Tower too). A red line under the strain bar says how long is left. A second fall starts the count again; it never adds up. A night in a bed or a sit at a sacred peak halves what is left (one of them a day). The healer of your home mends all of it for 40 gems a day left (at least one day's), times what his healing costs there today.
+
+**A school's trial** against one who stands above you: five touches before he touches you twice; level with him or above, the rank's own count.
+
+**What cannot be parried** has one sign everywhere: crimson (`#ff2a3c`) in a gold rim (`#ffd24a`) on the shot, and "!! CAN'T PARRY — MOVE !!" in gold over the one about to do it. It is set on every ring of shots, every wall of shots with a gap in it (a soul wave, a warlord's turning arms, the duelist's spiral, a master's sweep), a charge, a lance, a swordsman's heavy blow. Neither a parry nor a blade's cut stops such a shot. Every guardian and ruler of every land has at least one (`tests/spine.test.ts`).
+
+**The duel table.** `npm run feel:report` plays a scripted duelist of fixed skill (it keeps its distance, walks round, and dashes aside once for a told blow) on rungs 0 to 5 against every row above, twenty duels each in a bare yard, and prints `docs/feel/duels.md`. `npm test` holds the lines that matter: a fresh life loses to a village's spearman 20 of 20 inside 30 seconds; with the first floor cleared it beats him 20 of 20 and the village's captain at least 17 of 20; on rung 1 it never beats a town's captain, on rung 3 it does.
+
+**For whoever changes this:** a rung weighs only through `pressure` (`RUNGS` of `src/sim/core.ts`, wired in `src/sim/spinewire.ts`); a body of the peer table is made only by `standUp` / `arm` (`src/sim/martial.ts`); a rung is gained only by `sealFloor`; an alarm is raised and ended only by `raiseAlarm` / `endAlarm`, and the watch brought only by `bringWatch`; a fall on the land goes through `lieFallen`, `comeTo` and `fellBroken`; Broken changes only by `breakParty`, `easeBroken`, `mendBroken`. A line for the notice lane holds about seventy letters.
+
 ## The printed list of the strongest thing on each floor
 
 `docs/STRONGEST_BY_FLOOR.md` is written by the game's own rules (`src/sim/ceiling.ts`), not by hand. `npm run list:strongest` prints it again, and a test fails when the printed copy no longer matches the game. It is a tool for balancing, not part of the game: nothing in play reads it.

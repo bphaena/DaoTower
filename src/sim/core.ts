@@ -13,6 +13,7 @@ import { bloodDamage, bloodHealing, bloodTaken, inForm } from './blood';
 import { abilityMult, skillMult } from './sums';
 import { elementEffects, elementHit, elementTaken, weaponElements, type ElemStats } from './elements';
 import { dropBlood, formHit } from './forms';
+import { BROKEN } from '../data/defeat';
 import { CULTIVATION, DEATH, DEBUFFS, DROPS, GEM_DENOMS, KILL_REWARD, MOVE, PARRY, PLAYER, TILE, TOWN, TUNING, UNARMED, EARLY, earlyMult } from '../data/balance';
 import { CHAMPION, ENEMIES, LEVEL_SCALING } from '../data/enemies';
 import { SEGMENTS, THEMES } from '../data/floors';
@@ -284,6 +285,8 @@ export function damagePlayer(w: World, p: Player, amount: number, hazard = false
   if (w.cheats.god) return false;
   // (a bout on a school's mats: a blow is a touch, and nobody is hurt. src/sim/schools.ts)
   if (SPAR.on?.(w)) { if (hazard) p.tickT = PLAYER.hurtInvuln; else p.invuln = PLAYER.hurtInvuln; p.hurtT = 0.25; SPAR.you?.(w, p); return true; }
+  // (THE SPINE: a blow from one of the world's people who stands above the party lands harder, from one below it lighter. src/sim/spine.ts)
+  if (from) amount *= RUNGS.taken?.(w, p, from) ?? 1;
   // robes and boots: every point of armour takes 1% off the hit
   // ...and what they are made of resists the element its own overcomes, and is weak to the one that overcomes it
   const worn = wornHit(p, hitElements(w, from));
@@ -330,6 +333,8 @@ export function hurtEnemy(w: World, e: Enemy, baseDamage: number, by: Player | n
   if (by && e.party !== undefined) MET.struck?.(w, e);
   if (by && w.cheats.kill) baseDamage = Math.max(baseDamage, e.hp);
   if (by && by.weakT > 0 && !w.cheats.kill) baseDamage *= DEBUFFS.weakMult;
+  // (THE SPINE: a blow on one who stands above the party is worth a share of itself. BROKEN: the party's blows are lighter. src/sim/spine.ts, src/sim/broken.ts)
+  if (by && !w.cheats.kill) baseDamage *= (RUNGS.dealt?.(w, e, by) ?? 1) * (by.frail ? BROKEN.damage : 1);
   if (by) baseDamage *= bloodDamage(by, w.floor.def.theme);
   if (by && by.buffs.might > 0) baseDamage *= 1 + BUFFS.might.amount; // a qi fruit
   if (e.stunT > 0) baseDamage *= PARRY.stunnedDamageTaken;
@@ -351,7 +356,9 @@ export function hurtEnemy(w: World, e: Enemy, baseDamage: number, by: Player | n
 
 /** What the meetings on the roads are told of a body of theirs (src/sim/roads.ts, src/sim/carts.ts put their functions here: the core stands below them). */
 /** (hooks a layer above fills: a bout on a school's mats, src/sim/schools.ts) */
-export const SPAR: { on?: (w: World) => boolean; touched?: (w: World, e: Enemy) => void; you?: (w: World, p: Player) => void } = {};
+export const SPAR: { on?: (w: World) => boolean; touched?: (w: World, e: Enemy) => void; you?: (w: World, p: Player) => void; turns?: (w: World, e: Enemy) => boolean } = {}; // (turns: he turns a shot aside)
+/** What the spine says of a blow between the party and one of the world's people (src/sim/spine.ts fills these: the core stands below it). `sealed`: a floor's guardian room is cleared. */
+export const RUNGS: { dealt?: (w: World, e: Enemy, by: Player) => number; taken?: (w: World, p: Player, from: Enemy) => number; above?: (w: World, e: Enemy) => boolean; sealed?: (w: World) => void } = {};
 export const MET: { struck?: (w: World, e: Enemy) => void; fell?: (w: World, e: Enemy) => void; broke?: (w: World, e: Enemy) => void; hit?: (w: World, e: Enemy) => void; slain?: (w: World, e: Enemy) => void } = {}; // (hit, slain: one of a place's own people, src/sim/presence.ts)
 
 export function killEnemy(w: World, e: Enemy, by: Player | null): void {
@@ -432,6 +439,7 @@ export function killEnemy(w: World, e: Enemy, by: Player | null): void {
     for (const i of w.floor.gate) w.floor.tiles[i] = T_BOSS; // the doorway opens again // tiles-ok: a guardian's doorway, on a floor of the tower
     w.floor.gateClosed = false;
     w.events.push({ type: 'bossRoomCleared' });
+    RUNGS.sealed?.(w); // (a floor of the Tower cleared: the life stands a rung higher. src/sim/spine.ts)
     if (w.floor.def.final && w.loc.kind === 'tower') {
       // D3: the segment's ruler is beaten: the way home is open at last
       if (w.loc.segment + 1 > w.run.segmentsCleared) lessonEarned(w); // (a land's last floor: a smith owes a lesson for it too)

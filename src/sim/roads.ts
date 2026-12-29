@@ -250,7 +250,8 @@ export function stepMeet(w: World, m: Muster, p: Party, dt: number, at: Stage): 
       if (!sees || m.paid) return; // (faced down, or yielded to words: it stands aside, and does not ask again)
       m.out = true; m.ask = 'price'; m.asked = false; m.paid = false; m.quiet = 0; m.t = 0;
       delete m.home;
-      w.events.push({ type: 'notice', text: `${capital(partyWords(o, p))} has seen you: there is a price on your head. Pay it, fight, or lose them.`, color: 0xff6a5a }, { type: 'sound', name: 'bossRoom' });
+      // (two lines: one was cut short in the notice lane. The lane stacks upwards, so the line to be read second is sent first)
+      w.events.push({ type: 'notice', text: 'Pay it, fight, or lose them.', color: 0xff6a5a }, { type: 'notice', text: `${capital(partyWords(o, p))} has seen you: there is a price on your head.`, color: 0xff6a5a }, { type: 'sound', name: 'bossRoom' });
       return;
     }
     m.quiet = sees ? 0 : m.quiet + dt;

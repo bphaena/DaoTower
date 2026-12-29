@@ -74,6 +74,8 @@ export function walkRoad(w: World, to: number, heard: SimEvent[] = []): SimEvent
 
 /** The weapon of everybody in this world is out, where they stand (a weapon is put up in a settlement: src/sim/reach.ts). For a test that swings there. */
 export const drawn = (w: World): World => { for (const p of w.players) unsheathe(w, p); return w; };
+/** A world with nobody in it: its places stand empty (for a test of what a weapon or a key does, where a stray blow would raise the town: src/sim/alarm.ts). */
+export const alone = (w: World): World => { delete w.overworld.cast; w.enemies = w.enemies.filter((e) => e.who === undefined); return w; };
 export const run = (w: World, cmd: Partial<InputCmd> = {}, steps = 1) => {
   for (let i = 0; i < steps; i++) step(w, { 0: { ...emptyInput(), aimX: w.players[0].x, aimY: w.players[0].y - 100, ...cmd } });
 };
@@ -138,6 +140,8 @@ export function die(w: World) {
   run(w);
   expect(p.dead).toBe(true);
   run(w, {}, Math.ceil(balance.DEATH.delay * 60) + 2);
+  // (a fall on the land is told on a dark screen while the world stands still: the party gets up. src/sim/fall.ts)
+  if (w.fallen) act(w, { type: 'rise' });
 }
 
 /** Die on a floor of the tower, wake in your bed a day later (the rule for a death, piece 4), and walk back onto the floor you fell on. */

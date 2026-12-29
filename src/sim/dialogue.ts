@@ -12,14 +12,15 @@
 // A person changes only by src/sim/acts.ts (`sway`, `catchLie`, `give`, `bond`); nothing here writes to the world.
 // A conversation is the screen 'talk' of the one who speaks (`Player.menu.talk`): it is never saved.
 
-import { DEEDS, type Deed, ASKS_WHY, DECLINES, GESTURES, LEADS, LEADS_PRICE, type Mood, NO_TECHNIQUES, PILLARS, REFUSALS, SHAPES, TAG_SAID, TALK, TOPICS, type Topic, WHYS, type Why } from '../data/lines';
+import { DEEDS, type Deed, ASKS_WHY, DECLINES, GESTURES, LEADS, LEADS_PRICE, type Mood, ABOVE_BOUT, NO_TECHNIQUES, PILLARS, REFUSALS, SHAPES, TAG_SAID, TALK, TOPICS, type Topic, WHYS, type Why } from '../data/lines';
 import { GOODS, GOOD_NAMES, TIERS, YEAR_DAYS } from '../data/overworld';
 import { POSTS, type Tag, WANT_WORDS } from '../data/people';
 import { HANDS, HIRES } from '../data/jobs';
 import { bond, catchLie, give, sway } from './acts';
-import { RANKS } from '../data/schools';
+import { RANKS, TRIAL } from '../data/schools';
 import { markTrust } from './defeat';
-import { memberOf, practiceWith, rankTrust, schoolOfPerson, standingWords, startSpar, trialWith } from './schools';
+import { boutNeed, memberOf, practiceWith, rankTrust, schoolOfPerson, standingWords, startSpar, trialWith } from './schools';
+import { partyRung } from './spine';
 import { cheer, dismissHand, handOf, handOfPerson, handView, hire, hireOffers, setFollow } from './hire';
 import { anyOf, type Cast, folkView, fullName, holderOf, nameById, PARTY_ID, type Person, personOf, placeName, stoneOf, yearsOld } from './cast';
 import { priceParts } from './economy';
@@ -415,17 +416,17 @@ export function say(w: World, p: Player, what: string): void {
     case 'spar':
       {
         if (!s.seen.fights) { push(w, p, s, you, '"I am no fighter."'); return; }
-        const sc = schoolOfPerson(c, s.person), t = trialWith(o, s.person), mine = memberOf(o);
+        const sc = schoolOfPerson(c, s.person), rung = partyRung(w), t = trialWith(o, s.person, rung), mine = memberOf(o), plain = boutNeed(TRIAL.practice, rung, s.person);
         if (!sc || !s.person) { push(w, p, s, you, '"I do not play at fighting. Ask at a school: its first disciple gives the trial."'); return; }
         if (bodyOf(w, s.key) === undefined) { push(w, p, s, you, '"Not here."'); return; }
         if (t && !t.block) {
           push(w, p, s, you, `"Then stand to the trial for a ${t.name} of ${sc.name}. ${t.you} touches of yours before ${t.him} of mine. Nobody is hurt on these mats."`,
-            `A ${t.name}'s rank opens ${t.opens}. ${standingWords(o, sc)}${t.leaves ? ` You would be of ${t.leaves} no longer.` : ''}`);
+            `A ${t.name}'s rank opens ${t.opens}. ${standingWords(o, sc)}${t.leaves ? ` You would be of ${t.leaves} no longer.` : ''}${t.below ? ` ${ABOVE_BOUT}` : ''}`);
           menu.talk!.bout = 'trial';
           return;
         }
         if (practiceWith(o, s.person)) {
-          push(w, p, s, you, `"A bout, then. Three touches."`, t?.block ? `(${t.block.charAt(0).toUpperCase()}${t.block.slice(1)}.)` : mine ? `You are a ${RANKS[mine.r].name} here: there is no rank above it.` : '');
+          push(w, p, s, you, plain.below ? `"A bout, then. ${plain.you} touches of yours, before ${plain.him} of mine."` : `"A bout, then. ${plain.you} touches."`, plain.below ? ABOVE_BOUT : t?.block ? `(${t.block.charAt(0).toUpperCase()}${t.block.slice(1)}.)` : mine ? `You are a ${RANKS[mine.r].name} here: there is no rank above it.` : '');
           menu.talk!.bout = 'practice';
           return;
         }

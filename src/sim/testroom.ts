@@ -14,6 +14,7 @@ import { makeArmor, makeGear, overallRarity, refreshMaxHp, traitsOf } from './ge
 import type { Armor, Player, PlayerLook, World } from './types';
 import { CLOCK } from '../data/overworld';
 import { PARTY_KINDS } from '../data/parties';
+import { MUSTER } from '../data/muster';
 import { ambushAt, shortOf } from './muster';
 import { isKingdom, roadsFrom, roadsOf, settlementAt, towerOf, type Overworld, type Party } from './overworld';
 import { hostsOn, launchHost } from './battle';
@@ -113,9 +114,18 @@ function enemies(w: World, sc: ScenarioDef): void {
  * none). Answers where to walk from and to.
  */
 export function stageBand(o: Overworld, guards: number, level?: number): { from: number; to: number; party: Party } | null {
-  const wild = o.nodes.find((n) => !settlementAt(o, n.id) && n.id !== towerOf(o) && roadsOf(o, n.id).some((r) => settlementAt(o, r.to)));
+  const wilds = o.nodes.filter((n) => !settlementAt(o, n.id) && n.id !== towerOf(o) && roadsOf(o, n.id).some((r) => settlementAt(o, r.to)));
+  const townOf = (n: { id: number }): number => roadsOf(o, n.id).find((r) => settlementAt(o, r.to))!.to;
+  // (THE FIRST OF THEM WHOSE ROAD IS LONG ENOUGH TO COME UP: on a short road the spot a scene begins at, `SCENE.short`
+  // tiles before the band, is the road's end, in the band's sight: it stood in the road before a step was taken,
+  // in about one test world of fifteen. Found by the browser check, Reset Pass 1.)
+  const roomy = (n: { id: number }): boolean => {
+    const amb = ambushAt(o, townOf(n), n.id), s = amb && shortOf(o, townOf(n), n.id, amb, SCENE.short);
+    return !!amb && !!s && Math.hypot(s.x - amb.x, s.y - amb.y) >= SCENE.short * MUSTER.clear * TILE;
+  };
+  const wild = wilds.find(roomy) ?? wilds[0];
   if (!wild) return null;
-  const from = roadsOf(o, wild.id).find((r) => settlementAt(o, r.to))!.to;
+  const from = townOf(wild);
   wild.camp ??= { size: 36, since: o.day };
   wild.camp.watch = from;
   o.parties = (o.parties ?? []).filter((p) => !(p.from === wild.id && p.of.kind === 'place'));

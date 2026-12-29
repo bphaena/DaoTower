@@ -311,3 +311,21 @@ The first piece built after the owner's first deep playtest (N153). What it must
 - **The view indoors** is `roomAxis` and `HUD_SAFE` in `src/game/safe.ts` (no Phaser: the tests ask it). **Name-tags** are `src/game/tags.ts` (`layTags`, `bodyWords`, `drawTags`). **The top-right column** of the HUD is a stack that ends at `mapTop`; a text of the small map's own goes in `Ui.onMap`.
 - **A bout's end** (`endSpar`) puts the body at rest and writes `Cast.bout` (the day's bout: never saved).
 - **The browser check** has a part `hands`, and its hook `screenOf` (where a spot of the world is on the screen: by the camera's own `getWorldPoint`, never `worldView`, which is wrong for this camera).
+
+## 2026-12-28: Reset Pass 1, piece 1B, the spine, the watch, Broken (the owner, N153 and N154; `docs/ACT1_RESET_PLAN.md`, piece 1)
+
+**Why:** the owner's first deep playtest: a fresh mortal could kill a town's watch, and a death anywhere was a night's sleep. "You start WEAK (town guards wreck a fresh mortal). Clearing Tower Floor 1 makes you the strongest fighter in your starting village."
+
+**What was built** (whole in `docs/HOW_IT_WORKS.md`, "The Tower-floor spine…"): rungs and what they weigh; peer bodies; the watch and its alarm; a fall on the land, Broken, the healer; the trial under the spine; one sign for the unparryable; the duel table.
+
+**Everything must go through these:**
+
+- **A rung weighs only through `pressure`** (`src/sim/spine.ts`), reached by the fight's rules as `RUNGS` of `src/sim/core.ts` (set in `src/sim/spinewire.ts`, so the fight's files do not import the world's). A body's rung is `Enemy.rung`; nobody without one is weighed. The party's is `partyRung(w)`; it rises only in `sealFloor`.
+- **A body of a person is made by `standUp` / `arm`** (`src/sim/martial.ts`) from `MARTIAL`: its health and its blow come from `heroAt(rung)` (`src/sim/ceiling.ts`), never from his might. `kitOfWatch` and `kitOfPost` say which row (one of the watch in three is an archer).
+- **The alarm is `w.alarm`, never saved:** `raiseAlarm`, `endAlarm`, `bringWatch`, `willFight` (`src/sim/alarm.ts`). A fall ends it (`lieFallen`), as leaving the place does.
+- **A fall on the land:** `lieFallen` → the victor's choice (`src/sim/defeat.ts`) or `comeTo` → `fellBroken`; the dark screen is `w.fallen`, closed by the action `rise`. Broken changes only by `breakParty`, `easeBroken`, `mendBroken` (`src/sim/broken.ts`).
+- **What cannot be parried:** `Projectile.unblockable` and `NO_PARRY_STATES` (`src/sim/enemies.ts`); the sign's colours and words are `NO_PARRY` (`src/data/enemies.ts`). A new boss needs one of them (`tests/spine.test.ts`, line 8).
+- **The duelist** is `tests/duel.ts` (a bare yard; `play(rung, row, skill, seconds)`); `tests/feel.test.ts` holds the lines; `DST_WRITE_FEEL=1` (by `npm run feel:report`) prints the table.
+- **A line for the notice lane** holds about seventy letters; a longer one is cut on the screen.
+- **The test room's band** (`stageBand`) takes the first wild place whose road is long enough to come up out of the band's sight.
+- **The browser check** has a part `spine`, and its hook `hit(id, amount)` (a blow of the player's on a body).

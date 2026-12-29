@@ -122,6 +122,8 @@ export const LOOKS: Record<string, D.Look> = {
   ally_skeleton: { skin: '#e8f0ff', hair: '#e8f0ff', head: 'skull', top: '#c8d8f0', top2: '#2a4a8a', pants: '#c8d8f0', shoes: '#8a9ab8', eye: '#5ac8ff', extra: ['ribs', 'blade'] },
   lichking: { skin: '#d8e8d0', hair: '#0e1216', head: 'crown', top: '#141a22', top2: '#3aff7a', pants: '#0e1216', shoes: '#000', eye: '#3aff7a', extra: ['robe', 'staff', 'cape', 'sash'], wide: true },
 };
+// (the watch and the swords of a place, Reset Pass 1, piece 1B: rows of how a person FIGHTS. Each is drawn with his own look, `Enemy.look`; these are what such a row looks like with none)
+LOOKS.watch_spear = LOOKS.guard; LOOKS.watch_bow = LOOKS.guardarcher; LOOKS.swordsman = LOOKS.captain; LOOKS.swordmaster = LOOKS.elder;
 // Four-legged ones.
 export const BEASTS: Record<string, { body: string; dark: string; eye: string; bone?: boolean; spider?: boolean }> = {
   hellhound: { body: '#8a1a12', dark: '#3a0806', eye: '#ffb42e' },

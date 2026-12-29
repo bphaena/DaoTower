@@ -26,6 +26,7 @@ import { kingdomsOf, type Overworld } from '../src/sim/overworld';
 import { castFaults, cleanCast, lifeRoll, makeCast } from '../src/sim/people';
 import { annalWords, annalsReport, castLines, forebears, peopleReport, personCard, stoneWords } from '../src/sim/peoplewords';
 import { cleanWorlds } from '../src/sim/worlds';
+import { hallMight } from '../src/sim/spine';
 import { advanceWorld, makeWorld, worldAt } from '../src/sim/worldgen';
 
 const SEEDS = Array.from({ length: HEALTH.seeds }, (_, i) => (i + 1) * 7919);
@@ -50,7 +51,8 @@ describe('the people of a world on its first day', () => {
         expect(p.want.every((w) => WANTS.includes(w)) && p.tags.every((t) => TAGS.includes(t)) && p.tags.length === 2).toBe(true);
         if (p.post) expect(POSTS[p.post.k], p.post.k).toBeTruthy();
         // (a master is as strong as his school's row says: a sect's between 70 and 90 of the Tower's 100)
-        if (p.post?.k === 'master') { const k = SCHOOL_KINDS[c.schools.find((s) => s.id === p.post!.sc)!.k]; expect(p.might).toBeGreaterThanOrEqual(k.might[0]); expect(p.might).toBeLessThanOrEqual(k.might[1]); }
+        // (...but a hall in a village or smaller is a village hall, and its master is worth a village's: Reset Pass 1, piece 1B)
+        if (p.post?.k === 'master') { const sc = c.schools.find((s) => s.id === p.post!.sc)!, k = (sc.k === 'hall' ? hallMight(o, sc.node, 'master') : null) ?? SCHOOL_KINDS[sc.k].might; expect(p.might).toBeGreaterThanOrEqual(k[0]); expect(p.might).toBeLessThanOrEqual(k[1]); }
       }
     }
   });

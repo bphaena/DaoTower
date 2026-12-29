@@ -9,7 +9,8 @@ import { THEMES } from '../data/floors';
 import { RARITIES } from '../data/rarities';
 import { GEAR_TUNING, TRAIT_TUNING, WEAPON_BASES } from '../data/weapons';
 import { FOLLOW } from './towerlaw';
-import { blocked, critLanded, damagePlayer, dist, enemyDamageMult, enemyRadius, explodeAt, healPlayer, hitPower, hurtEnemy, levelDamageMult, moveBody, newId, parrySuccess, rngOf, spawnPickup, spawnProjectile, wallBetween, wearArmor } from './core';
+import { SPINE } from '../data/spine';
+import { RUNGS, SPAR, blocked, critLanded, damagePlayer, dist, enemyDamageMult, enemyRadius, explodeAt, healPlayer, hitPower, hurtEnemy, levelDamageMult, moveBody, newId, parrySuccess, rngOf, spawnPickup, spawnProjectile, wallBetween, wearArmor } from './core';
 import { artPower } from './sums';
 import { bloodKnockback, bloodMelee, bloodPierce, shotCost } from './blood';
 import { tryCounter } from './enemies';
@@ -270,6 +271,7 @@ export function stepProjectiles(w: World, dt: number): void {
         const def = ENEMIES[e.type];
         if (dist(pr.x, pr.y, e.x, e.y - 6) > pr.radius + enemyRadius(e) + 4) continue;
         if (tryCounter(w, e, owner, pr.charged)) { pr.dead = true; break; }
+        if (e.spar && SPAR.turns?.(w, e)) { pr.dead = true; break; } // (a bout with one who is your match: he turns a shot aside, src/sim/schools.ts)
         if (pr.explode > 0) { endProjectile(w, pr, pr.x, pr.y); break; }
         const dealt = hurtEnemy(w, e, pr.damage, owner, pr.parried ? 0 : pr.critBonus, owner, pr.parried ? undefined : pr.elem);
         const from = owner && dealt > 0 ? gearOf(owner, pr.gearId) : undefined;
@@ -286,6 +288,9 @@ export function stepProjectiles(w: World, dt: number): void {
       for (const p of w.players) {
         if (p.dead) continue;
         const d = dist(pr.x, pr.y, p.x, p.y);
+        // (a shot of one who stands above you: a parry stops it, and only takes the edge off it. src/sim/spine.ts)
+        const above = p.parryT > 0 && !pr.unblockable && d < PARRY.radius + pr.radius ? w.enemies.find((e) => e.id === pr.ownerId && !!RUNGS.above?.(w, e)) : undefined;
+        if (above) { pr.dead = true; if (damagePlayer(w, p, pr.damage * SPINE.parry, false, above)) w.events.push({ type: 'text', x: p.x, y: p.y - 46, text: 'TOO STRONG TO TURN', color: 0xff6a5a }); break; }
         if (p.parryT > 0 && !pr.unblockable && d < PARRY.radius + pr.radius) {
           // parried: the shot is sent back where the player is aiming, faster and much harder
           const sp = Math.hypot(pr.vx, pr.vy) * PARRY.reflectSpeedMult;

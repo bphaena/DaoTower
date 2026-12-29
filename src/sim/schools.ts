@@ -22,6 +22,7 @@ import { type Cast, type Person, type School, fullName, holderOf, schoolOf } fro
 import { SPAR, dist } from './core';
 import { type Overworld, enemies, kingdomsOf, roadsFrom, settlementOf } from './overworld';
 import { mark } from './pillars';
+import { partyRung, rungOf } from './spine';
 import type { Enemy, Player, World } from './types';
 
 const mix = (a: number, b: number): number => { let x = (Math.imul(a ^ 0x9e3779b1, 0x85ebca6b) ^ Math.imul(b + 0x7f4a7c15, 0xc2b2ae35)) >>> 0; x ^= x >>> 15; x = Math.imul(x, 0x2c1b3c6d) >>> 0; return (x ^ (x >>> 13)) >>> 0; };
@@ -84,13 +85,19 @@ export function memberOf(o: Overworld): { sc: School; r: number; rank: string; d
 /** A school's own kind, in a word. */
 const kindOf = (sc: School): string => SCHOOL_KINDS[sc.k]?.name ?? 'school';
 
-export interface TrialView { sc: School; rank: number; name: string; opens: string; you: number; him: number; block: string; leaves: string }
+export interface TrialView { sc: School; rank: number; name: string; opens: string; you: number; him: number; block: string; leaves: string; below: boolean }
+/** THE TRIAL UNDER THE SPINE: the touches a bout asks, for a party on this rung against him. `below`: he stands above it (and turns no shot aside). */
+export function boutNeed(row: { you: number; him: number }, mine: number | undefined, p: Person | undefined): { you: number; him: number; below: boolean } {
+  const below = mine !== undefined && !!p && mine < rungOf(p.might), n = TRIAL.need.below;
+  return below ? { you: Math.max(row.you, n.you), him: Math.min(row.him, n.him), below } : { you: row.you, him: row.him, below };
+}
 /**
  * WHAT THIS PERSON OF A SCHOOL WOULD TRY THE PARTY FOR: the next rank, if he is the one who gives its trial (its
  * first disciple for a student's, its master for a disciple's), with why it cannot be today (`block`: a term the rule
- * weighed), and the school that would be left for it (`leaves`). Null: he gives no trial.
+ * weighed), and the school that would be left for it (`leaves`). Null: he gives no trial. `mine`: the rung the party
+ * stands on (the touches asked follow it: `boutNeed`).
  */
-export function trialWith(o: Overworld, p: Person | undefined): TrialView | null {
+export function trialWith(o: Overworld, p: Person | undefined, mine?: number): TrialView | null {
   const c = o.cast, sc = c ? schoolOfPerson(c, p) : undefined;
   if (!c || !sc || !p?.post) return null;
   const now = rankIn(o, sc), next = now + 1, t = TRIAL.ranks[next];
@@ -101,7 +108,7 @@ export function trialWith(o: Overworld, p: Person | undefined): TrialView | null
   else if (m && m.sc === sc.id && o.day - m.day < t.days) block = `a ${RANKS[now].name} for ${Math.floor(o.day - m.day)} days: ${t.days} are asked`;
   else if (m && m.sc === sc.id && m.tried !== undefined && Math.floor(m.tried) === Math.floor(o.day)) block = 'one trial a day';
   else if (c.tried?.[sc.id] !== undefined && Math.floor(c.tried[sc.id]) === Math.floor(o.day)) block = 'one trial a day';
-  return { sc, rank: next, name: RANKS[next].name, opens: RANKS[next].opens, you: t.you, him: t.him, block, leaves: other ? other.name : '' };
+  return { sc, rank: next, name: RANKS[next].name, opens: RANKS[next].opens, ...boutNeed(t, mine, p), block, leaves: other ? other.name : '' };
 }
 /** Would he spar for practice: one of the school the party is a student of (or more). */
 export const practiceWith = (o: Overworld, p: Person | undefined): boolean => !!o.cast && rankIn(o, schoolOfPerson(o.cast, p)) >= 1;
@@ -129,7 +136,7 @@ export function memberLines(o: Overworld): string[] {
 
 // ------------------------------------------------------------------ the bout
 /** A bout on the mats (never saved): who is faced (his body and his key), the touches, the time left, and what it is for (a rank of a school, or nothing: practice). */
-export interface Spar { foe: number; who: string; name: string; you: number; him: number; needYou: number; needHim: number; t: number; gap: number; sc?: number; rank?: number; drill: number; over?: number; won?: boolean }
+export interface Spar { foe: number; who: string; name: string; you: number; him: number; needYou: number; needHim: number; t: number; gap: number; sc?: number; rank?: number; drill: number; over?: number; won?: boolean; guard?: true; turned?: number } // guard: he is your match or less, and turns a shot aside while he is not winding up
 
 const foeOf = (w: World): Enemy | undefined => (w.spar ? w.enemies.find((e) => e.id === w.spar!.foe && !e.dead && e.spar) : undefined);
 /**
@@ -142,9 +149,10 @@ export function startSpar(w: World, p: Player, key: string, trial: boolean): str
   const e = w.enemies.find((x) => x.who === key && !x.dead && x.peace), who = key[0] === 'p' ? c.people.find((x) => x.id === Number(key.slice(1))) : undefined;
   if (!e || !who) return 'nobody here to face';
   if (w.enemies.some((x) => !x.dead && !x.peace && x.who !== undefined)) return 'steel is drawn here';
-  let needYou = TRIAL.practice.you, needHim = TRIAL.practice.him, sc: number | undefined, rank: number | undefined;
+  const mine = partyRung(w), plain = boutNeed(TRIAL.practice, mine, who);
+  let needYou = plain.you, needHim = plain.him, sc: number | undefined, rank: number | undefined;
   if (trial) {
-    const t = trialWith(o, who);
+    const t = trialWith(o, who, mine);
     if (!t) return 'no trial is his to give';
     if (t.block) return t.block;
     needYou = t.you; needHim = t.him; sc = t.sc.id; rank = t.rank;
@@ -152,7 +160,7 @@ export function startSpar(w: World, p: Player, key: string, trial: boolean): str
   } else if (!practiceWith(o, who)) return 'the court is for its own';
   delete e.peace; delete e.walk;
   e.angry = true; e.spar = true;
-  w.spar = { foe: e.id, who: key, name: fullName(who), you: 0, him: 0, needYou, needHim, t: TRIAL.time, gap: 0, drill: TRIAL.drill, ...(sc !== undefined ? { sc, rank } : {}) };
+  w.spar = { foe: e.id, who: key, name: fullName(who), you: 0, him: 0, needYou, needHim, t: TRIAL.time, gap: 0, drill: TRIAL.drill, ...(sc !== undefined ? { sc, rank } : {}), ...(plain.below ? {} : { guard: true as const }) };
   e.stunT = Math.max(e.stunT, TRIAL.drill); // (the drill: he shows the form, and does not strike)
   p.menu = null;
   w.events.push({ type: 'sound', name: 'menu' });
@@ -187,6 +195,7 @@ export function stepSpar(w: World, dt: number): void {
   const e = foeOf(w), p = w.players.find((q) => !q.dead);
   if (!e || !p) { for (const x of w.enemies) if (x.spar) delete x.spar; delete w.spar; return; }
   s.gap = Math.max(0, s.gap - dt); s.drill = Math.max(0, s.drill - dt); s.t -= dt;
+  if (s.turned) s.turned = Math.max(0, s.turned - dt);
   if (dist(p.x, p.y, e.x, e.y) > 620) return endSpar(w, false, 'You left the mats.');
   if (s.t <= 0) return endSpar(w, false, 'Time is called.');
 }
@@ -198,6 +207,13 @@ SPAR.touched = (w, e) => {
   w.events.push({ type: 'damage', x: e.x, y: e.y, amount: 0, crit: true, toPlayer: false }, { type: 'sound', name: 'hit' });
   e.hurtT = 0.2;
   if (s.you >= s.needYou) endSpar(w, true, '');
+};
+/** HE TURNS A SHOT ASIDE: your match or less, standing ready (not winding up, not striking, not shown the form). A blade touches him all the same. */
+SPAR.turns = (w, e) => {
+  const s = w.spar;
+  if (!s?.guard || s.over !== undefined || e.id !== s.foe || s.drill > 0 || e.stunT > 0 || (e.state !== 'idle' && e.state !== 'chase')) return false;
+  if ((s.turned ?? 0) <= 0) { s.turned = 1.2; w.events.push({ type: 'text', x: e.x, y: e.y - 46, text: 'TURNED ASIDE', color: 0xffd24a }, { type: 'sound', name: 'parry' }); }
+  return true;
 };
 SPAR.you = (w, p) => {
   const s = w.spar;
@@ -211,7 +227,7 @@ export function sparLine(w: World): { text: string; color: number } | null {
   const s = w.spar;
   if (!s) return null;
   if (s.over !== undefined) return { text: s.won ? `THE BOUT IS YOURS: ${s.you} TO ${s.him}` : `THE BOUT IS ${s.name.toUpperCase()}'S: ${s.him} TO ${s.you}`, color: s.won ? 0x8affc8 : 0xffd23e };
-  return { text: `${s.sc !== undefined ? 'THE TRIAL' : 'A BOUT'} WITH ${s.name.toUpperCase()}: you ${s.you} of ${s.needYou}, ${s.name.split(' ')[0]} ${s.him} of ${s.needHim}. ${s.drill > 0 ? 'He shows the form.' : `${Math.max(0, Math.ceil(s.t))} seconds.`} Nobody is hurt.`, color: 0xffd23e };
+  return { text: `${s.sc !== undefined ? 'THE TRIAL' : 'A BOUT'} WITH ${s.name.toUpperCase()}: you ${s.you} of ${s.needYou}, ${s.name.split(' ')[0]} ${s.him} of ${s.needHim}. ${s.drill > 0 ? 'He shows the form.' : `${Math.max(0, Math.ceil(s.t))} seconds.`} ${s.guard ? 'He turns a shot aside unless he is striking.' : 'Nobody is hurt.'}`, color: 0xffd23e };
 }
 
 /** A loaded world's rank is made sound: it is of a school that is. */

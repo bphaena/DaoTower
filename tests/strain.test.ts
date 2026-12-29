@@ -18,7 +18,7 @@ import { TRAIT_IDS, WEAPON_BASES } from '../src/data/weapons';
 import { effectiveStats, gearTraits, makeArmor, makeGear, traitOn, traitsOf, wornStats } from '../src/sim/gear';
 import { bootsArtText, canToggle, gearBase, gearSpike, passiveText, toggleBootsArt, toggleTrait } from '../src/sim/passives';
 import { fromSave, migrate, toSave } from '../src/sim/save';
-import { drawn } from './helpers';
+import { alone, drawn } from './helpers';
 import { createTestWorld, createWorld as makeWorld, setCheat, step } from '../src/sim/sim';
 import { heft, readyTier, suitTier, weaponTier } from '../src/sim/heft';
 import { baseStrain, dashFree, lingerRate, nextPush, recoverRate, recoveredIn, spike, suddenStrain, wearyPart, strainCost, strainWarning, tolerance, wouldStrain } from '../src/sim/strain';
@@ -26,7 +26,7 @@ import { emptyInput, type InputCmd, type World } from '../src/sim/types';
 import { dummy, openArena, run, setTraits } from './helpers';
 
 // (These tests swing and shoot in the home village, where a weapon is put up now: src/sim/reach.ts. It is drawn for them.)
-const createWorld = (...a: Parameters<typeof makeWorld>) => drawn(makeWorld(...a));
+const createWorld = (...a: Parameters<typeof makeWorld>) => alone(drawn(makeWorld(...a))); // (and its streets are empty: a stray swing would raise the town, src/sim/alarm.ts)
 
 const armed = (baseId: string | null, seed = 5) => {
   const w = createWorld(seed, 'normal'), p = w.players[0];

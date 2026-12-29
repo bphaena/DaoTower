@@ -372,6 +372,7 @@ export const BOSS_ROOMS: Record<Behavior | 'default', { width: number; height: n
   duelist: { width: 30, height: 20 },
   sorcerer: { width: 29, height: 21 }, // (an odd size: tests/save.test.ts, "the enemy health dial", reads the first enemy of one floor, and its health must halve evenly)
   tyrant: { width: 32, height: 22 },
+  swordsman: { width: 28, height: 20 }, // (never a guardian: one of the world's people)
 };
 
 export interface SegmentDef {

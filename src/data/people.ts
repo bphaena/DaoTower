@@ -123,8 +123,10 @@ export const PEOPLE = {
   /** The posts of a place, in the order they are filled, and how many of them a place of each tier has (index: its tier; a capital has `capital`). The owner's later dial: 5 to 10 and 10 to 20. */
   placePosts: ['head', 'innkeeper', 'captain', 'smith', 'trader', 'healer', 'priest', 'scribe', 'steward'],
   notables: [0, 3, 3, 5, 7], capital: 9,
-  /** Residents and grunts of a place, by its tier, and of a capital. */
-  residents: [0, 4, 4, 8, 12], residentsCapital: 16,
+  /** Residents and grunts of a place, by its tier, and of a capital (Reset Pass 1, piece 1B: they rose with the watch, from 4, 4, 8, 12 and 16). */
+  residents: [0, 6, 7, 11, 16], residentsCapital: 22,
+  /** THE WATCH, COUNTED (the plan, 5.1): so many of a place's residents are its guards, by its tier, and of a capital; BESIDES its captain. Never more, never fewer once the season has turned. */
+  watch: [0, 2, 3, 5, 8], watchCapital: 12,
   /** Movers that belong to no kingdom, school or stronghold: so many merchant princes and rival prodigies a world. */
   magnates: 3, prodigies: 2,
   /** THE OWNER'S CAP (archive N149): kin and ties together, a person. Kin first; the weakest tie gives way to a new one. */

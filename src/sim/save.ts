@@ -6,6 +6,7 @@
 // the start of the floor you were on. And the lasting state of every world this save has known (version 13: a
 // world keeps its history across lives; src/sim/clock.ts), which is kept whether or not a journey is in progress.
 
+import { sealsOf } from './spine';
 import { cleanPartElements, isElement, rollElements } from './elements';
 import { ARMOR_BASES, ARMOR_SLOTS, ARTS, ROBE_STATS } from '../data/armor';
 import { DIFFICULTIES, SAVE, type DifficultyId } from '../data/balance';
@@ -386,6 +387,8 @@ export function fromSave(data: SaveData, fightSeed: number): World | null {
   if (!Number.isFinite(w.run.sat)) delete w.run.sat;
   { const b = w.run.broken as unknown as { until?: unknown; eased?: unknown } | undefined; if (b !== undefined && !(b && typeof b === 'object' && Number.isFinite(b.until))) delete w.run.broken; else if (b && !Number.isFinite(b.eased)) delete w.run.broken!.eased; }
   if (!(Number.isInteger(w.run.seals) && w.run.seals! >= 0)) delete w.run.seals;
+  // (a life from before the spine: its rung is counted from what it remembers of its climb. src/sim/spine.ts)
+  if (w.run.seals === undefined) { const n = sealsOf(w.run); if (n > 0) w.run.seals = n; }
   { const larder = cleanPack(w.run.larder); if (Object.keys(larder).length) w.run.larder = larder; else delete w.run.larder; }
   { const k = w.run.kitchen as unknown, ok: NonNullable<Run['kitchen']> = {};
     if (w.run.made === w.overworld.made && k && typeof k === 'object') for (const [id, e] of Object.entries(k as NonNullable<Run['kitchen']>))

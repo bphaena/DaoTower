@@ -23,7 +23,7 @@ import { roomsAt } from '../src/sim/rooms';
 import { createWorld, enterTower } from '../src/sim/sim';
 import type { Gear, World } from '../src/sim/types';
 import { enterPlace } from '../src/sim/world';
-import { act, goFar, run } from './helpers';
+import { act, alone, goFar, run } from './helpers';
 
 const me = (w: World) => w.players[0];
 /** A town (it keeps an inn) that is not the home, the party standing in it on a clear day. */
@@ -39,7 +39,7 @@ const shots = (w: World): number => w.projectiles.filter((q) => q.fromPlayer).le
 
 describe('the weapon is put up in a settlement (line 9)', () => {
   it('at home it is put up: a held fire, a kick and a skill do nothing; H draws it, and H puts it up again', () => {
-    const w = createWorld(7919), p = me(w);
+    const w = alone(createWorld(7919)), p = me(w); // (its streets empty: a shot that found somebody would be a fight)
     run(w);
     expect(peaceGround(w)).toMatch(/^p\d+$/);
     expect(p.sheathed).toBe(true);

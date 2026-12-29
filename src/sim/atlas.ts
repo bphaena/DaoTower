@@ -29,6 +29,7 @@ import { hostAlert } from './battle';
 import { claimAlert, dueOf, stewardOf } from './founding';
 import { dateWords, seasonWords } from './clock';
 import { multsOf } from './economy';
+import { spineLines } from './alarm';
 import { epithetOf, factWords, markWords, ruinsWords, settlementCard, towerWords, worldLines } from './inspect';
 import { gems, noteWords } from './pricewords';
 import { roadLines, roadNoteWords } from './roadwords';
@@ -274,7 +275,8 @@ export function inspectCard(w: World, id: number): string[] {
   if (!s) return placeLines(w, id, true);
   // (a settlement's card opens with "Name: what it is": the name is the heading, the rest the card's first line)
   const [first, ...rest] = settlementCard(o, s), cut = first.indexOf(': ');
-  return cut < 0 ? [first, ...rest] : [first.slice(0, cut), `${cap(first.slice(cut + 2))}.`, ...rest];
+  const spine = spineLines(w, s.node); // (THE SPINE: who stands on what rung here. src/sim/alarm.ts)
+  return cut < 0 ? [first, ...rest, ...spine] : [first.slice(0, cut), `${cap(first.slice(cut + 2))}.`, ...rest, ...spine];
 }
 /** A place on the inspector's map of prices: what a unit of the good costs there, and how that stands against the usual. */
 export interface MarketPlace { id: number; mult: number; price: string }

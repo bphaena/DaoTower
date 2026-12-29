@@ -169,5 +169,7 @@ export const DECLINES = ['"That is no reason to tell you."', '"Then it is none o
 export const ASKS_WHY = ['"Why do you want to know?"', '"And why would you want to know that?"', '"What is it to you?"'];
 
 /** THE OWNER'S WORDS (archive N149): what a master answers to "Learn Technique" until the combat pass. */
+/** Said under a bout offered by one who stands above you (src/sim/schools.ts, `boutNeed`). */
+export const ABOVE_BOUT = 'He stands above you on the Tower\'s floors: it is harder for you, and he needs fewer touches.';
 export const NO_TECHNIQUES = 'Techniques are not yet added — coming in the combat pass';
 /** The same honesty for the two acts whose rules are later pieces of this phase. */

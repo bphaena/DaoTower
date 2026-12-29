@@ -711,6 +711,8 @@ export const SHOTS: Record<string, { w: number; h: number; draw: Painter }> = {
   talisman: { w: 8, h: 6, draw: outlined(8, 6, (c) => { r(c, 1, 1, 6, 4, '#ffe89a'); r(c, 2, 2, 1, 2, '#b8302a'); r(c, 4, 2, 2, 1, '#b8302a'); r(c, 4, 3, 1, 1, '#b8302a'); }) },
   intent: { w: 18, h: 5, draw: (c) => { r(c, 0, 1, 4, 3, 'rgba(168,200,255,0.4)'); r(c, 4, 1, 14, 3, '#a8c8ff'); r(c, 2, 0, 14, 5, 'rgba(168,200,255,0.5)'); r(c, 8, 1, 9, 3, '#d4e4ff'); r(c, 4, 2, 14, 1, '#ffffff'); r(c, 15, 1, 3, 3, '#ffffff'); } },
   // enemy shots
+  // (WHAT CANNOT BE PARRIED, whoever throws it: a crimson core in a gold rim with a dark outline, two pixels larger than a shot. NO_PARRY in src/data/enemies.ts)
+  noparry: { w: 13, h: 13, draw: outlined(13, 13, (c) => { r(c, 4, 1, 5, 11, '#ffd24a'); r(c, 1, 4, 11, 5, '#ffd24a'); r(c, 2, 2, 9, 9, '#ffd24a'); r(c, 4, 3, 5, 7, '#ff2a3c'); r(c, 3, 4, 7, 5, '#ff2a3c'); r(c, 5, 5, 3, 3, '#ff8a94'); r(c, 6, 6, 1, 1, '#ffffff'); }) },
   fireball: { w: 9, h: 9, draw: orb(9, '#ff3b1e', '#ffd23e') },
   bloodblade: { w: 10, h: 10, draw: (c) => { r(c, 2, 2, 6, 6, 'rgba(255,42,58,0.35)'); r(c, 1, 4, 8, 2, '#ff2a3a'); r(c, 4, 1, 2, 8, '#ff2a3a'); r(c, 3, 3, 4, 4, '#ffa0a8'); r(c, 4, 4, 2, 2, '#ffffff'); r(c, 0, 4, 1, 1, '#fff'); r(c, 9, 5, 1, 1, '#fff'); r(c, 4, 0, 1, 1, '#fff'); r(c, 5, 9, 1, 1, '#fff'); } },
   hexfire: { w: 9, h: 9, draw: orb(9, '#d43aff', '#ffc8ff') },

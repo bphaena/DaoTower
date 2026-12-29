@@ -211,6 +211,8 @@ About **105 hours of work** in all (an estimate; earlier plans ran close to thei
 
 **1B. The spine, the watch, Broken, the walls (about 15 hours).**
 
+> **BUILT, 2026-12-28 (on the alpha). Playtest Stop #1 is now.** What differs from the lines below, each a Fable's pick in `docs/DECISIONS.md`: a spearman of the watch rushes one who keeps out of his reach, and his spear takes 4 in 10 off a blow, not half; an archer of the watch leads his shot; the watch comes to an alarm at a run; the duelist guardian's spiral cannot be parried; the duels of section 7 are fought in a bare yard, five worlds of four; the cave elite's numbers are written (`CAVE_ELITE`) and built in piece 4. What was measured: `docs/feel/duels.md`.
+
 - `src/data/spine.ts`, `src/sim/spine.ts` (`rungOf`, `partyRung`, `pressure`), `src/data/martial.ts`, `heroAt` in `src/sim/ceiling.ts`; `seenAt` (`presence.ts`) builds a body from the peer table; two new rows of `ENEMIES` (`watch_spear`, `watch_bow`) and a captain's told blow.
 - The watch's count and the residents' (`data/people.ts`); might by place; the alarm (`src/sim/alarm.ts`: `w.alarm`, never saved); `willFight`; the breakout's guards are the place's own watch, so a killing among them is a killing; the price challenged on sight.
 - The trial under the spine (`TRIAL.need`): a rung below him you need 5 touches and he 2; level with him, 3 and 3, and he turns aside shots from the front while he is not winding up.

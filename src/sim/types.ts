@@ -238,6 +238,12 @@ export interface Enemy {
   peace?: true; // ...while nobody has drawn steel on that party: it fights nobody, notices nobody, and walks where its column walks
   who?: string; // one of the world's people seen as a body (src/sim/presence.ts): a named person 'p<id>', or a resident 'f<settlement>:<row>'. He is at peace until struck
   walk?: { x: number; y: number; back?: true }; // ...the far end of his stroll
+  look?: string; // the picture he is drawn with, when it is not his row's own (one of the world's people: his row is how he fights, his look who he is)
+  rung?: number; // THE SPINE: the rung of the Tower one of the world's people stands on (src/sim/spine.ts). A body with none is a beast, or of the Tower: no rung weighs on it
+  told?: true; // ...the party has been told he stands above it (once a body)
+  led?: { x: number; y: number }; // an archer who leads: where his mark stood when he began to draw (src/sim/enemies.ts)
+  rush?: number; // a spearman of the watch: the seconds he has been kept out of his spear's reach (src/sim/enemies.ts: then he runs you down)
+  comes?: { x: number; y: number; back?: true; lane?: number; tiles?: number }; // ...he answers a place's alarm: he walks to where the blow was struck, and draws when he sees the party (src/sim/alarm.ts)
   cart?: true; // ...its cart or coach: a body that rolls with the column, with a lock for health (src/sim/carts.ts). Broken open (health 0) it still stands
   stuck?: number; // ...seconds a body at peace has pushed at something in its way (then it finds the way round)
   leaves?: true; // one of a host that broke on the road: he runs, and is gone once nobody is near
@@ -672,7 +678,7 @@ export type SimEvent =
   | { type: 'levelUp'; x: number; y: number; level: number }
   | { type: 'death'; playerId: number }
   | { type: 'strain'; what: 'ring' | 'pass' | 'miss' | 'faint' | 'health' | 'super' | 'rested'; playerId: number } // src/sim/strain.ts
-  | { type: 'respawn'; mode: 'wear' | 'drop' | 'kept'; at?: number } // at: the place of the bed you wake in (none: the start of the floor) // kept: the test rule that death costs nothing
+  | { type: 'respawn'; mode: 'wear' | 'drop' | 'kept'; at?: number; fell?: true } // at: the place of the bed you wake in (none: the start of the floor) // kept: the test rule that death costs nothing
   | { type: 'segmentCleared'; segment: number }
   | { type: 'ascended' }
   | { type: 'bossRoomCleared' }
@@ -750,6 +756,8 @@ export type Action =
   | { type: 'voice' } // V: call out to the one who speaks for those you fight (src/sim/parley.ts)
   | { type: 'parley'; id: string } // an answer on the strip of words in a fight: a row of parleyRows
   | { type: 'meetFace' } // asked for a toll or a price: face them down (src/sim/parley.ts)
+  | { type: 'rise' } // the dark screen of a fall on the land is closed: the party gets up (src/sim/fall.ts)
+  | { type: 'mend' } // at a healer: what is Broken is mended, for gems (src/sim/fall.ts)
   | { type: 'prelude'; pick: number } // the Fate Prelude's card in hand: 0 or 1 a choice, -1 skip it, -2 skip all (src/sim/prelude.ts)
   | { type: 'held'; what: string } // held in a cell or a camp: serve, pay, break out, slip away (src/sim/defeat.ts)
   | { type: 'meetChoice'; pay: boolean } // asked for a toll or a price on the road: pay it, or draw steel (src/sim/roads.ts)
@@ -826,8 +834,10 @@ export interface World {
   events: SimEvent[];
   status: 'playing' | 'lost'; // lost = a Hardcore death: the journey is over
   parley?: import('./parley').Parley; // words in a fight: while it is set the world stands still (src/sim/parley.ts). Never saved
+  fallen?: import('./fall').Fallen; // the party has fallen on the land and reads what was done with it: the world stands still (src/sim/fall.ts). Never saved
   fellTo?: { party?: number; who?: string }; // whose blow felled the last of the party, if it was one of the world's people (src/sim/defeat.ts). Never saved
   spar?: import('./schools').Spar; // a bout on a school's mats (src/sim/schools.ts). Never saved
+  alarm?: import('./alarm').Alarm; // a place's alarm is raised (src/sim/alarm.ts). Never saved
   battle?: Battle; // a host is being fought at the gate of the place the party stands in (src/sim/siege.ts). Never saved
   test?: string; // this world is the test room, playing this scenario (src/data/testroom.ts). Never saved.
   testPeople?: true; // ...a scene of it in a place of the test world (Phase 4, piece 7): its people are bodies, can be hired, and can hold you, as in a life

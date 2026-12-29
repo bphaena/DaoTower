@@ -18,6 +18,8 @@
 //
 // THE LAYER (rule A5): events and traces. The numbers: MUSTER in src/data/muster.ts.
 
+import { SPINE } from '../data/spine';
+import { roadRung } from './spine';
 import { TILE } from '../data/balance';
 import { BATTLE } from '../data/battle';
 import { CONTINENT } from '../data/continent';
@@ -188,12 +190,14 @@ function raise(w: World, l: LandWindow, p: Party, at: Place): Muster | null {
     const n = Math.min(MUSTER.host.most, host.total);
     for (let i = 0; i < n; i++) { const e = addSoldier(w, m, at.x, at.y); if (e) made.push(e); }
   } else if (row) {
-    const level = p.level ?? roadLevel(o, at.a, at.b); // (a party with a level of its own stands at it)
+    // (THE SPINE: the roads' people stand on a rung of the Tower by what they are, and their level is the rung and one. src/sim/spine.ts)
+    const rung = roadRung(w, p), level = rung !== undefined ? rung + 1 : p.level ?? roadLevel(o, at.a, at.b); // (a party with a level of its own stands at it)
     m.stood = who?.n ?? 0;
     for (let i = 0; who && i < who.n; i++) {
       const lead = who.lead && i === 0, type = lead ? row.lead! : i % 3 === 2 ? row.archer : row.blade;
       if (!ENEMIES[type]) { m.fell++; continue; }
-      const e = spawnEnemy(w, type, at.x, at.y, level + (lead ? ROAD.level.lead : 0));
+      const e = spawnEnemy(w, type, at.x, at.y, level + (lead ? (rung !== undefined ? SPINE.lead : ROAD.level.lead) : 0));
+      if (rung !== undefined) e.rung = rung + (lead ? SPINE.lead : 0);
       if (lead) { makeChampion(e); m.lead = true; }
       e.party = p.id; e.slot = i; e.peace = true;
       made.push(e);

@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { REFILL, TILE } from '../src/data/balance';
 import { ENEMIES } from '../src/data/enemies';
+import { BROKEN } from '../src/data/defeat';
 import { PLACES, REST } from '../src/data/overworld';
 import { towerOf } from '../src/sim/overworld';
 import { fromSave, migrate, toSave } from '../src/sim/save';
@@ -17,15 +18,31 @@ const town = (w: World) => w.overworld.settlements.find((s) => !s.home && s.tier
 const near = (w: World, kind: string) => { const p = w.players[0], q = w.floor.props.find((x) => x.kind === kind)!; return Math.hypot(p.x - q.x, p.y - q.y) < TILE * 1.5; };
 
 describe('a death anywhere: "you wake at your spawn bed and the clock moves on 1 day" (the plan of piece 4, step 5; owner, archive N115, N124)', () => {
-  it('in a place of the overworld too: you wake before your house a day later, and the world has lived that day', () => {
+  it('in the Tower: you wake before your house a day later, and the world has lived that day', () => {
     const w = createWorld(11), o = w.overworld, t = town(w);
     enterPlace(w, t.node);
+    enterTower(w, 0, 0);
     const day = o.day;
     die(w);
     expect(w.loc).toEqual({ kind: 'overworld', nodeId: o.home });
     expect(near(w, 'home')).toBe(true);
     expect(o.day - day).toBeGreaterThanOrEqual(REST.deathDays);
     expect(o.day - day).toBeLessThan(REST.deathDays + 0.1);
+    expect(w.players[0].hp).toBe(w.players[0].maxHp);
+    expect(w.run.deaths).toBe(1);
+    expect(w.run.broken).toBeUndefined(); // (a fall inside the Tower stays as it was: the day and the bed)
+  });
+
+  it('ON THE LAND it is not the bed (Reset Pass 1, piece 1B): six hours where you fell, you come to in that place, and you are Broken', () => {
+    const w = createWorld(11), o = w.overworld, t = town(w);
+    enterPlace(w, t.node);
+    const day = o.day;
+    die(w);
+    expect(w.loc).toEqual({ kind: 'overworld', nodeId: t.node });
+    expect(o.day - day).toBeGreaterThanOrEqual(BROKEN.lie);
+    expect(o.day - day).toBeLessThan(BROKEN.lie + 0.1);
+    expect(w.run.broken!.until).toBeCloseTo(o.day + BROKEN.days, 1);
+    expect(w.players[0].dead).toBe(false);
     expect(w.players[0].hp).toBe(w.players[0].maxHp);
     expect(w.run.deaths).toBe(1);
   });
@@ -75,8 +92,12 @@ describe('a death anywhere: "you wake at your spawn bed and the clock moves on 1
     enterPlace(w, t.node);
     const dart = p.weapon!, at = { x: p.x, y: p.y };
     die(w);
-    expect(w.loc).toEqual({ kind: 'overworld', nodeId: o.home });
+    // (a fall on the land: you come to in the place you fell in, and what you dropped lies there beside you)
+    expect(w.loc).toEqual({ kind: 'overworld', nodeId: t.node });
     expect(p.weapon).toBeNull();
+    expect(w.pickups.filter((k) => k.keep && k.gear).map((k) => k.gear!.id)).toEqual([dart.id]);
+    // you walk away, and it stays in that place, kept with the life
+    enterPlace(w, o.home);
     expect(w.run.left!.map((e) => e.at)).toEqual([`o${t.node}`]);
     expect(placeLines(w, t.node, true).some((l) => l.includes('What you dropped'))).toBe(true);
     expect(placeLines(w, o.home, true).some((l) => l.includes('What you dropped'))).toBe(false);

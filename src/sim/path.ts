@@ -68,11 +68,11 @@ export function clearLine(f: Floor, ax: number, ay: number, bx: number, by: numb
 }
 
 /** The direction an enemy should walk to get to a player: straight if the way is clear, around obstacles if not. */
-export function dirToPlayer(w: World, e: Enemy, p: { id: number; x: number; y: number }, radius = 13): { x: number; y: number } {
+export function dirToPlayer(w: World, e: Enemy, p: { id: number; x: number; y: number }, radius = 13, byTiles = false): { x: number; y: number } {
   const f = w.floor;
   const straight = () => { const d = Math.hypot(p.x - e.x, p.y - e.y) || 1; return { x: (p.x - e.x) / d, y: (p.y - e.y) / d }; };
   const big = radius > 20;
-  if (big) {
+  if (byTiles) { /* (tile by tile, whatever lies straight ahead: a body's width does not always fit where a line does) */ } else if (big) {
     // a wide body needs a clear lane, not just a clear line
     const d = Math.hypot(p.x - e.x, p.y - e.y) || 1, ox = (-(p.y - e.y) / d) * radius, oy = ((p.x - e.x) / d) * radius;
     if (clearLine(f, e.x + ox, e.y + oy, p.x + ox, p.y + oy) && clearLine(f, e.x - ox, e.y - oy, p.x - ox, p.y - oy) && clearLine(f, e.x, e.y, p.x, p.y)) return straight();
@@ -100,7 +100,44 @@ export function dirToPlayer(w: World, e: Enemy, p: { id: number; x: number; y: n
  * The direction an enemy should walk to get to a spot of the floor (a host making for a town's square: src/sim/siege.ts):
  * the same way round the walls as to a player. The spot's field is kept under a number of its own, below every player's.
  */
-export function dirToSpot(w: World, e: Enemy, x: number, y: number, radius = 13): { x: number; y: number } {
-  const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
-  return dirToPlayer(w, e, { id: -1 - ((tx & 0xffff) + (ty & 0xffff) * 65536), x, y }, radius);
+export function dirToSpot(w: World, e: Enemy, x: number, y: number, radius = 13, byTiles = false): { x: number; y: number } {
+  return dirToPlayer(w, e, { id: spotId(x, y), x, y }, radius, byTiles);
+}
+const spotId = (x: number, y: number): number => -1 - ((Math.floor(x / TILE) & 0xffff) + (Math.floor(y / TILE) & 0xffff) * 65536);
+
+/**
+ * WHERE ONE'S OWN WAY TO A SPOT COMES WITHIN `near` PIXELS OF IT (the watch, running to an alarm from across a
+ * town: src/sim/alarm.ts runs the part of his way that nobody sees for him). His way is the same one `dirToSpot`
+ * would walk him: tile by tile down the spot's field. One who stands beyond the field (too far, or walled off from
+ * it) comes in by the walkable tile of that ring nearest to him. Null: he is that near already, or no way is known.
+ */
+export function wayIn(w: World, e: { x: number; y: number }, x: number, y: number, near: number): { x: number; y: number } | null {
+  if (Math.hypot(e.x - x, e.y - y) <= near) return null;
+  const f = w.floor, fl = fieldFor(w, { id: spotId(x, y), x, y }, false);
+  const at = (tx: number, ty: number): number => { const i = tileIndex(f, tx, ty); return i < 0 ? -1 : fl.dist[i]; };
+  const mid = (tx: number, ty: number) => ({ x: (tx + 0.5) * TILE, y: (ty + 0.5) * TILE });
+  let tx = Math.floor(e.x / TILE), ty = Math.floor(e.y / TILE), here = at(tx, ty);
+  if (here < 0) {
+    let best = Infinity, bx = 0, by = 0;
+    for (let ly = 0; ly < f.h; ly++) for (let lx = 0; lx < f.w; lx++) {
+      if (fl.dist[lx + ly * f.w] < 0) continue;
+      const m = mid(lx + f.ox, ly + f.oy);
+      if (Math.abs(Math.hypot(m.x - x, m.y - y) - near) > TILE) continue;
+      const d = Math.hypot(m.x - e.x, m.y - e.y);
+      if (d < best) { best = d; bx = m.x; by = m.y; }
+    }
+    return best < Infinity ? { x: bx, y: by } : null;
+  }
+  for (let n = 0; n < 400; n++) {
+    const m = mid(tx, ty);
+    if (Math.hypot(m.x - x, m.y - y) <= near) return m;
+    let nx = -1, ny = -1;
+    for (let k = 0; k < 4; k++) {
+      const ax = tx + (k === 0 ? 1 : k === 1 ? -1 : 0), ay = ty + (k === 2 ? 1 : k === 3 ? -1 : 0), v = at(ax, ay);
+      if (v >= 0 && v < here) { here = v; nx = ax; ny = ay; }
+    }
+    if (nx < 0) return null;
+    tx = nx; ty = ny;
+  }
+  return null;
 }

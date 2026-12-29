@@ -14,7 +14,7 @@ import { hereFloor } from '../src/sim/here';
 import { buildRoom } from '../src/sim/nodes';
 import { settlementAt, type Settlement } from '../src/sim/overworld';
 import { annalWords } from '../src/sim/peoplewords';
-import { bodies, seenAt, syncPresence, whereOf } from '../src/sim/presence';
+import { bodies, seenAt, seenOf, syncPresence, whereOf } from '../src/sim/presence';
 import { enterRoom, leaveRoom, roomsAt } from '../src/sim/rooms';
 import { glanceOf } from '../src/sim/glance';
 import { fromSave, toSave } from '../src/sim/save';
@@ -177,7 +177,10 @@ describe('a place has people in it', () => {
 describe('a blow in a town', () => {
   it('seen: a price on your head under its law, the guard draws steel and the rest run', () => {
     const { w, s } = inTown(), o = w.overworld;
-    const guard = bodies(w).find((e) => e.type === 'guard'), soft = bodies(w).find((e) => e.type !== 'guard')!;
+    // (one of its watch; and one who neither fights nor has the nerve to: src/sim/alarm.ts, whose own tests are tests/alarm.test.ts)
+    const seen = (e: { who?: string }) => seenOf(o, e.who!)!;
+    const guard = bodies(w).find((e) => seen(e).watch), soft = bodies(w).find((e) => !seen(e).fights && !seen(e).nerve && e.who![0] === 'f')!;
+    expect(guard).toBeDefined();
     // (stood together, so that each sees the other)
     if (guard) { guard.x = soft.x + 60; guard.y = soft.y; }
     expect(priceAt(o, s)).toBe(0);

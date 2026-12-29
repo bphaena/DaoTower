@@ -16,6 +16,7 @@
 // party). It never changes a settlement, a faction, a road or a price: PEOPLE READ THE WORLD'S RULES AND NEVER WRITE
 // TO THEM (so a world with nobody acting in it has the same history with people in it).
 
+import { mightAt } from './spine';
 import { JOB_IDS } from '../data/jobs';
 import { CLOCK, YEAR_DAYS } from '../data/overworld';
 import { PEOPLE, POSTS, SLIDERS, TAGS, type Slider, type Tag, type TieKind, type Want } from '../data/people';
@@ -64,7 +65,7 @@ function tagsFor(rng: Rng, have: Tag[] = []): Tag[] {
 }
 /** Someone is named: of this kind of post (a row of POSTS: it gives his age, might, purse and leanings), living in this place. He holds no post until he takes one. */
 export function nameSomeone(o: Overworld, c: Cast, rng: Rng, k: string, node: number, x: Fresh = {}): Person {
-  const def = POSTS[k] ?? POSTS.head, sex: 0 | 1 = x.sex ?? (rng.chance(0.5) ? 1 : 0), nm = diceName(rng, sex), age = x.age ?? def.age, might = x.might ?? def.might;
+  const def = POSTS[k] ?? POSTS.head, sex: 0 | 1 = x.sex ?? (rng.chance(0.5) ? 1 : 0), nm = diceName(rng, sex), age = x.age ?? def.age, might = x.might ?? (def.seat === 'place' ? mightAt(o, k, node, def.might) : null) ?? def.might; // (a place's own posts: by the size of the place. src/sim/spine.ts)
   const p: Person = {
     id: c.seq++, name: nm.name, clan: x.clan ?? nm.clan, sex,
     born: today(o) - rng.int(age[0], Math.max(age[0], age[1])) * YEAR_DAYS - rng.int(0, YEAR_DAYS - 1), node,
@@ -92,7 +93,8 @@ export function raise(o: Overworld, c: Cast, s: Settlement, i: number, why: Rais
   const p: Person = {
     id: c.seq++, name: v.name, clan: v.clan, sex: v.sex, born: v.born, node: s.node,
     ...traitsFor(rng, def, !!post, v.tags),
-    kin: [], ties: [], might: Math.max(v.strength, post ? def.might[0] : 0), gems: v.wage * 2, risen: 1,
+    // (his strength is his might, held to what the place's own people are worth: src/sim/spine.ts. A post he takes sets it by the post: `takePost`)
+    kin: [], ties: [], might: mightAt(o, '', s.node, [v.strength, v.strength])?.[0] ?? v.strength, gems: v.wage * 2, risen: 1,
   };
   c.people.push(p);
   CHANGES.n++;
@@ -146,6 +148,9 @@ export function seatNode(o: Overworld, c: Cast, post: Post): number {
 export function takePost(o: Overworld, c: Cast, p: Person, post: Post, why: AnnalWhy): void {
   const node = seatNode(o, c, post);
   p.post = post;
+  // (A PLACE'S OWN POST: its holder is worth what the place's size says. A village's captain is no city's)
+  const by = POSTS[post.k]?.seat === 'place' && node >= 0 ? mightAt(o, post.k, node, POSTS[post.k].might) : null;
+  if (by) p.might = Math.max(by[0], Math.min(by[1], p.might));
   p.since = today(o);
   if (POSTS[post.k]?.mover) p.mover = 1; else delete p.mover;
   if (node >= 0) p.node = node;

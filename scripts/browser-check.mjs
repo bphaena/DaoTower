@@ -29,6 +29,7 @@ const PARTS = {
   title: 'the overworld and every service in it, the slot machine, your house, and saving (close the browser, continue)',
   dom: "the web-page screens (Phase 4, piece 0): YOUR SAVE on the pause and title screens (a file written, read, refused, REPLACE, TAKE ONE WORLD, UNDO), the feedback box, the wiki by the keys and a card on pointing; each in a window of 1280 by 720 and of 960 by 540. Played last",
   rooms: "rooms, and people you can see (Phase 4, piece 2): a city's streets with its people in them, a first glance at one of them, in at the inn's door, the innkeeper and the counter, the Town Hall and its desk, a school's court, and a blow that is seen",
+  spine: "the spine, the alarm and the fall (Reset Pass 1, piece 1B): a blow that is seen in a village (the alarm raised, the watch drawn and come at a run, a guard's level in red and what a blow on him is worth), the fall told on the dark screen, BROKEN on the HUD, the healer's mend, what cannot be parried in crimson and gold, a guardian's fall as a rung, and the same watch level with you",
   hands: "hands and eyes (Reset Pass 1, piece 1A): the weapon put up at home and in a city, a click that uses a thing and a click that speaks to the one under the pointer, the mouse held across a street (nobody struck), H, every room's corners clear of the HUD with the small map put away, a sacred peak's page and sitting at it, another landmark's page",
   voice: "a voice (Phase 4, piece 3): E beside an innkeeper, things asked and answered in the panel along the foot of the screen, \"why do you want to know?\" and its three answers, a gift, the counter by asking for his service, and PEOPLE on the pause screen",
   hire: "hands for hire (Phase 4, piece 4): somebody of your home asked to work, the offer and its wage, hired by a key, a fighter beside you with his name, HOUSEHOLD on the pause screen (a steward's page, a fighter's), the Hall's ledger with your household and TAKE",
@@ -1718,10 +1719,11 @@ try {
     await page.evaluate('window.__dst.enterPlace(' + town + ')'); await sleep(1200);
     const kinds = () => world((w) => H(w).props.map((q) => q.kind + (q.look ? ':' + q.look : '')).sort().join());
     const open = await kinds();
-    check((await page.evaluate('window.__dst.price(4321)')) === 4321, 'A price should be set with the law of the town you stand in');
+    // (a price under the one the watch draws on sight for, `ALARM.onSight`: this is the town of one who is wanted and left alone; the watch's challenge is part "spine")
+    check((await page.evaluate('window.__dst.price(180)')) === 180, 'A price should be set with the law of the town you stand in');
     await world((w) => { w.players[0].gems = 5000; if (!(w.run.seen ?? []).includes(w.loc.nodeId)) (w.run.seen ??= []).push(w.loc.nodeId); });
     await page.evaluate('window.__dst.enterPlace(' + town + ')'); await sleep(900);
-    check((await page.evaluate('window.__dst.notices()')).some((x) => /price of 4,321 gems on your head/.test(typeof x === 'string' ? x : x.text ?? '')), 'A price on your head should be said as you arrive where it is kept');
+    check((await page.evaluate('window.__dst.notices()')).some((x) => /price of 180 gems on your head/.test(typeof x === 'string' ? x : x.text ?? '')), 'A price on your head should be said as you arrive where it is kept');
     await shot('wanted-arriving'); await faultsNow('arriving where you are wanted');
     await key('m', 500);
     const spot = (await spotsOf('map')).find((s) => s.what === 'map:' + town);
@@ -1744,7 +1746,7 @@ try {
     check((await menuKind()) === 'hall', 'E at the Town Hall should open it');
     await shot('wanted-ledger-shut'); await faultsNow('a ledger shut by a price');
     await key('1', 500);
-    check(await world((w) => w.players[0].gems === 5000 - 4321 && !(w.overworld.wanted ?? []).length), '[1] at a shut ledger should pay the price');
+    check(await world((w) => w.players[0].gems === 5000 - 180 && !(w.overworld.wanted ?? []).length), '[1] at a shut ledger should pay the price');
     await shot('wanted-paid'); await faultsNow('the ledger, open again'); await key('e', 300);
     // a plain trade board has the same word, as its second tab
     const village = await world((w) => (w.overworld.settlements.find((s) => s.tier < 3 && (s.heard ?? []).length > 0 && !s.buildings.includes('market')) ?? { node: -1 }).node);
@@ -3262,7 +3264,9 @@ try {
     await shot('school-the-trial-named');
     await key('1', 600);
     let sp = await page.evaluate('window.__dst.spar()');
-    check(sp && sp.needYou === 3 && !(await talkUp()), 'Standing to it should begin the bout: ' + JSON.stringify(sp));
+    // (THE TRIAL UNDER THE SPINE, Reset Pass 1: a life with no floor of the Tower cleared stands a rung below a first disciple: five touches of yours before two of his; level with him, the rank's own three and three)
+    const under = await world((w) => (w.run.seals ?? 0) < 1);
+    check(sp && sp.needYou === (under ? 5 : 3) && sp.needHim === (under ? 2 : 3) && !(await talkUp()), 'Standing to it should begin the bout: ' + JSON.stringify(sp));
     await sleep(900); await shot('school-the-drill');
     // (a real swing at him, and his at you: nobody is hurt)
     const hp = await world((w) => w.players[0].hp);
@@ -3511,6 +3515,129 @@ try {
     await click(1152, 609); await sleep(200); await key('Tab', 400);
     check(!(await page.evaluate('window.__dst.paused()')), 'The pause screen should close after the inspector');
   } // (end of part "people")
+
+  if (part('spine')) { // ====================================== part "spine" (DST_ONLY=spine): Reset Pass 1, piece 1B, the spine, the alarm, the fall
+    const faultsNow = async (what) => { for (const x of await page.evaluate('[...window.__dst.textFaults(), ...(window.__dst.buttonFaults ? window.__dst.buttonFaults() : [])]')) faults.push(what + ': ' + x); };
+    const said = async () => (await page.evaluate('window.__dst.notices()')).map((x) => (typeof x === 'string' ? x : x.text ?? ''));
+    const state = () => world((w) => { const p = w.players[0]; return { rung: w.run.seals ?? 0, alarm: w.alarm ? { up: !!w.alarm.up, militia: w.alarm.militia } : null, fallen: w.fallen ? w.fallen.lines : null, broken: w.run.broken ? w.run.broken.until - w.overworld.day : 0, hp: p.hp, max: p.maxHp, dead: p.dead, gems: p.gems, menu: p.menu?.kind ?? null, loc: w.loc.kind, drawn: w.enemies.filter((e) => e.rung !== undefined && !e.dead && !e.peace).length, ranked: w.enemies.filter((e) => e.rung !== undefined && !e.dead).length }; });
+    await world((w) => { for (const q of w.players) q.menu = null; w.cheats.roads = true; w.cheats.god = true; delete w.run.seals; delete w.run.broken; });
+    const home = await world((w) => w.overworld.home);
+    await page.evaluate('window.__dst.enterPlace(' + home + ')'); await sleep(1500);
+    let s = await state();
+    check(s.rung === 0 && s.ranked >= 4, 'A village should have its watch and its people on the ladder: ' + JSON.stringify(s));
+    // A BLOW THAT IS SEEN: stood by one of the village's people who has somebody in sight, and struck
+    const mark = await world((w) => { const p = w.players[0]; const all = w.enemies.filter((e) => e.who && !e.dead && e.peace); const e = all.find((x) => all.some((y) => y !== x && Math.hypot(x.x - y.x, x.y - y.y) < 360)) ?? all[0]; if (!e) return null; p.x = e.x + 46; p.y = e.y + 8; return { id: e.id, who: e.who }; });
+    check(mark, 'A village should have somebody to strike');
+    await sleep(400);
+    await key('h', 300);
+    check(await page.evaluate('window.__dst.hit(' + mark.id + ', 1)'), 'The check should be able to strike one of the village');
+    // (a blow on one of its people is a price on your head: the first of the watch to draw challenges you, and the world waits for the answer)
+    let asked = null;
+    for (let i = 0; i < 12 && !asked; i++) { await sleep(300); asked = await world((w) => (w.parley ? { mode: w.parley.mode, price: w.parley.price ?? 0 } : null)); }
+    if (asked) {
+      check(asked.mode === 'challenge' && asked.price > 0, 'The watch should challenge one with a price on his head: ' + JSON.stringify(asked));
+      await sleep(500);
+      await shot('spine-the-watch-challenges'); await faultsNow('the challenge of the watch');
+      await key('3', 500); // STRIKE: words are done
+      check(await world((w) => !w.parley || !!w.parley.said), 'STRIKE should answer the challenge');
+    }
+    await sleep(3200);
+    s = await state();
+    check(s.alarm && s.alarm.up, 'A blow that was seen should raise the alarm within three seconds: ' + JSON.stringify(s));
+    check(s.drawn >= 2, 'The watch should have drawn: ' + JSON.stringify(s));
+    await shot('spine-the-alarm-is-raised'); await faultsNow('the alarm raised');
+    // THE WATCH COMES AT A RUN: within twelve seconds every guard stands near
+    await sleep(7000);
+    const near = await world((w) => { const p = w.players[0]; return w.enemies.filter((e) => e.rung !== undefined && !e.dead && !e.peace && Math.hypot(e.x - p.x, e.y - p.y) < 520).length; });
+    check(near >= 2, 'The watch should have come to the alarm: ' + near);
+    await shot('spine-the-watch-has-come'); await faultsNow('the watch come');
+    // one who stands above you: his level in red, and the first blow says what it is worth
+    const guard = await world((w) => { const p = w.players[0]; const g = w.enemies.filter((e) => e.rung > 0 && !e.dead && !e.peace).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; return g ? { id: g.id, rung: g.rung } : null; });
+    check(guard, 'One of the watch should stand above a fresh life');
+    await page.evaluate('window.__dst.hit(' + guard.id + ', 5)'); await sleep(500);
+    check((await said()).some((x) => /of the Tower above you/.test(x)) && (await said()).some((x) => /Your blows are worth 40 in 100 on him/.test(x)), 'The first blow on one above you should say what it is worth: ' + JSON.stringify(await said()));
+    for (let i = 0; i < 40 && !(await said()).slice(0, 2).some((x) => /Your blows are worth/.test(x)); i++) await sleep(250);
+    await sleep(350);
+    await shot('spine-one-who-stands-above-you');
+    // THE FALL: the watch fells a fresh life, and the dark screen tells it
+    await world((w) => { const p = w.players[0]; w.cheats.god = false; p.hp = 1; p.invuln = 0; });
+    for (let i = 0; i < 40 && !(await state()).fallen; i++) { await sleep(500); if (i === 24) await page.evaluate('window.__dst.killMe()'); }
+    s = await state();
+    check(s.fallen && s.fallen.some((x) => /YOU ARE BROKEN for 2 days/.test(x)) && s.fallen.some((x) => /6 hours pass/.test(x)), 'A fall on the land should be told on the dark screen: ' + JSON.stringify(s));
+    check((await page.evaluate('window.__dst.domScreens()')).includes('fallen'), 'The dark screen should be up');
+    await sleep(600);
+    await shot('spine-fallen'); await faultsNow('the fall told');
+    await key('1', 900);
+    s = await state();
+    check(!s.fallen && !s.dead && s.broken > 1.9 && !s.alarm, 'Up again, the party should be Broken for two days, and the alarm over: ' + JSON.stringify(s));
+    if (s.menu === 'held') {
+      // (the watch took it to the cell: held and Broken at once. It serves its days, and falls once more, to nobody)
+      await sleep(500);
+      await shot('spine-held-and-broken'); await faultsNow('held, and Broken');
+      await key('1', 1800);
+      check((await page.evaluate('window.__dst.held()')) === null, 'Served, the party should be let go');
+      await page.evaluate('window.__dst.enterPlace(' + home + ')'); await sleep(1200);
+      await world((w) => { w.cheats.god = false; delete w.run.broken; });
+      await page.evaluate('window.__dst.killMe()');
+      for (let i = 0; i < 24 && !(await state()).fallen; i++) await sleep(500);
+      s = await state();
+      check(s.fallen && s.fallen.some((x) => /You come to in /.test(x)), 'Fallen to nobody, the party should come to in the place it fell in: ' + JSON.stringify(s));
+      await sleep(500);
+      await shot('spine-fallen-to-nobody'); await faultsNow('the fall to nobody told');
+      await key('1', 900);
+      s = await state();
+    }
+    check(!s.fallen && !s.dead && s.broken > 1.9 && s.loc === 'overworld', 'Up again, the party should be Broken for two days, in the place it fell in: ' + JSON.stringify(s));
+    await world((w) => { w.cheats.god = true; });
+    await sleep(600);
+    await shot('spine-broken-on-the-hud'); await faultsNow('Broken on the HUD');
+    // THE HEALER MENDS IT, for gems by the day left
+    await world((w) => { w.players[0].gems = Math.max(w.players[0].gems, 600); });
+    await goTo('healer'); await sleep(300); await key('e', 600);
+    s = await state();
+    check(s.menu === 'healer', 'E at the healer should open the healer: ' + JSON.stringify(s));
+    await shot('spine-the-healer-mends'); await faultsNow('the healer, Broken');
+    const before = s.gems;
+    await key('2', 600);
+    s = await state();
+    check(s.broken === 0 && s.gems < before, 'The healer should mend what is broken, for gems: ' + JSON.stringify(s));
+    await world((w) => { w.players[0].menu = null; });
+    // WHAT CANNOT BE PARRIED: a guardian in its second half, its ring or its walls in crimson and gold
+    await page.evaluate('window.__dst.enterTower(0, 0)'); await sleep(1200);
+    const boss = await world((w) => { const p = w.players[0], br = w.floor.bossRoom, e = w.enemies.find((x) => x.bossRoom && !x.dead && x.maxHp > 500); if (!e) return null; p.x = (br.tx + br.tw / 2) * 48; p.y = (br.ty + br.th - 3) * 48; e.hp = Math.min(e.hp, e.maxHp * 0.3); return { id: e.id, type: e.type }; });
+    check(boss, 'The first floor should have a guardian');
+    let ring = 0;
+    for (let i = 0; i < 240 && !ring; i++) { await sleep(250); ring = await world((w) => w.projectiles.filter((q) => !q.fromPlayer && q.unblockable).length); }
+    check(ring > 0, 'A guardian in its second half should loose something that cannot be parried (' + (boss && boss.type) + ')');
+    await sleep(250);
+    await shot('spine-what-cannot-be-parried');
+    // ITS FALL IS A RUNG: the gold line, and the village's watch is level with you
+    // (a guardian with a warband: the floor is cleared when the last of its room has fallen)
+    for (const id of await world((w) => w.enemies.filter((x) => x.bossRoom && !x.dead).sort((a, b) => a.maxHp - b.maxHp).map((x) => x.id))) await page.evaluate('window.__dst.hit(' + id + ', 1e9)');
+    await sleep(900);
+    s = await state();
+    check(s.rung === 1, 'A guardian\'s fall should put the life on rung 1: ' + JSON.stringify(s));
+    check((await said()).some((x) => /You stand on rung 1 of the Tower/.test(x)), 'The rung should be told: ' + JSON.stringify(await said()));
+    // (the lane shows two lines at a time: the picture waits for this one's turn)
+    for (let i = 0; i < 40 && !(await said()).slice(0, 2).some((x) => /You stand on rung 1 of the Tower/.test(x)); i++) await sleep(250);
+    await sleep(350);
+    await shot('spine-rung-one');
+    await page.evaluate('window.__dst.enterPlace(' + home + ')'); await sleep(1500);
+    const again = await world((w) => { const p = w.players[0]; const g = w.enemies.filter((e) => e.rung === 1 && !e.dead && !e.who)[0] ?? w.enemies.filter((e) => e.rung === 1 && !e.dead)[0]; if (!g) return null; p.x = g.x + 60; p.y = g.y + 10; return { id: g.id }; });
+    check(again, 'The village should have one of the watch on rung 1');
+    await sleep(300);
+    await page.evaluate('window.__dst.hit(' + again.id + ', 5)');
+    // (a new visit: the watch challenges again, and is answered again)
+    for (let i = 0; i < 10 && !(await world((w) => !!w.parley)); i++) await sleep(300);
+    if (await world((w) => !!w.parley)) await key('3', 500);
+    await sleep(2500);
+    check(!(await said()).slice(-3).some((x) => /of the Tower above you/.test(x)), 'On his rung, nothing should be said of standing above');
+    await shot('spine-level-with-the-watch'); await faultsNow('level with the watch');
+    // (the world is left as it was found: nobody wanted, nothing broken, no rung)
+    await world((w) => { const o = w.overworld; delete w.run.seals; delete w.run.broken; delete w.alarm; if (o.wanted) o.wanted.length = 0; w.cheats.god = false; for (const q of w.players) { q.menu = null; q.hp = q.maxHp; } });
+    await page.evaluate('window.__dst.passTime(1)'); await sleep(300);
+    await page.evaluate('window.__dst.enterPlace(' + home + ')'); await sleep(1200);
+  } // (end of part "spine")
 
   if (part('dom')) { // ======================================== part "dom" (DST_ONLY=dom): Phase 4, piece 0, the web-page layer and the save as a file
     const screens = () => page.evaluate('window.__dst.domScreens()');

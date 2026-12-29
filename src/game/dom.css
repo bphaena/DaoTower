@@ -139,4 +139,9 @@ textarea.dp-field{height:170px;resize:none}
 .tk-title{font-size:24px;white-space:normal;overflow-wrap:anywhere;margin:0}
 .tk-sub{font-size:13px;color:var(--dim);margin:0 0 8px}
 .tk-line{font-family:var(--book);font-size:16px;line-height:1.42;margin:0 0 5px;color:var(--ink);overflow-wrap:anywhere}
+/* the dark screen of a fall on the land (src/game/menus/brokenBox.ts) */
+.dp-back.tk.fl{align-items:center;background:rgba(6,3,5,.95)}
+.fl-box{width:860px;padding:22px 34px 18px}
+.fl-title{color:#ff8a7a;letter-spacing:.06em}
+.fl-broken{color:#ff8a7a;font-weight:bold;margin-top:12px}
 .tk-close{text-align:right;font-size:12px;margin:4px 0 0}

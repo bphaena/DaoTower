@@ -13,7 +13,8 @@
 
 import { HIDEOUT } from '../data/areas';
 import { CLIMB } from '../data/economy';
-import { PLAYER, TOWN } from '../data/balance';
+import { CULTIVATION, PLAYER, TOWN, UNARMED } from '../data/balance';
+import { SUMS } from '../data/skilltable';
 import { CHAMPION, ENEMIES, LEVEL_SCALING } from '../data/enemies';
 import { SEGMENTS } from '../data/floors';
 import { MACHINE } from '../data/machine';
@@ -102,6 +103,19 @@ export function paperDps(g: Gear): number {
   const shots = st.magSize, volleys = Math.ceil(shots / (b.burst?.count ?? 1)), gap = Math.max(1 / st.fireRate, b.charge?.time ?? 0);
   // every charge is one attack: each of its shots has a twin (Double Shot), and two more fly out to the sides of the attack (Split Shot)
   return (shots * st.damage * crit * (st.pellets * (1 + st.twin) + 2 * st.split)) / (volleys * gap + st.reloadTime);
+}
+
+/**
+ * WHAT A FIRST LIFE IS WORTH ON A RUNG OF THE TOWER, on paper (Reset Pass 1, piece 1B: the yardstick the world's
+ * people are built from, src/sim/martial.ts). A life that has cleared `rung` floors: its level is the rung and one;
+ * it holds the weapon a life starts with, plain, of the tier below the best its last floor could drop (Grey before
+ * the first floor); its body has grown as a level grows a weapon's blows. `dps`: every shot landing, as `paperDps`
+ * counts it. `hp`: with nothing worn.
+ */
+export function heroAt(rung: number): { level: number; dps: number; hp: number } {
+  const r = Math.max(0, Math.round(rung)), level = r + 1;
+  const g = makeGear(0, PLAYER.startWeapon, r < 1 ? 0 : Math.max(0, rarityCap(r) - 1));
+  return { level, dps: paperDps(g) * (1 + r * UNARMED.damagePerLevel * SUMS.abilityFromBody), hp: PLAYER.maxHp + r * CULTIVATION.hpPerLevel };
 }
 
 /** A weapon of this kind with every part of this tier and every number rolled as high as it goes. `passives`: every passive slot holds whichever passive adds most to its damage a second (else they are empty). */

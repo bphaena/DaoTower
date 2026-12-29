@@ -24,6 +24,8 @@ const still = { moveX: 0, moveY: 0, aimX: 1, aimY: 0, attack: false, actions: []
 /** A world, its schools weighed, and a school that has both its master and its first disciple. */
 function school(seed = 4242): { w: World; sc: School; master: Person; first: Person } {
   const w = createWorld(seed), o = w.overworld, c = o.cast!;
+  // (THE SPINE: these are the trials of one who stands level with the school's own. One below them: tests/spine.test.ts)
+  w.run.seals = 30;
   for (const sc of c.schools) {
     const master = holderOf(c, 'master', { sc: sc.id }), first = holderOf(c, 'disciple', { sc: sc.id });
     if (master && first) return { w, sc, master, first };
